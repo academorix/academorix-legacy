@@ -7,19 +7,26 @@ import { guard } from "../../lib/errors";
 import { resolveIssuer } from "./issuer";
 import { tenantRoot, userActor, writeOp } from "./op";
 import { me, read, staff } from "./shared";
-import { paymentProvider, type ChargeDestination, type ConnectAccountState } from "./stripe";
+import {
+  isProduction,
+  paymentProvider,
+  type ChargeAccount,
+  type ConnectAccountState,
+} from "./stripe";
 
 /*
- * Academorix Pay — Stripe Connect (decision D6). Each academy gets one Express connected
- * account; the owner / finance finishes onboarding on Stripe's hosted page (an Account Link),
- * and the account's flags come back through `GET …/connect` (refreshed from Stripe) and the
- * signed `account.updated` webhook (webhook.ts).
+ * Academorix Pay — Stripe Connect (decision D6, direct charges since 2026-10-15, ADR 0006). Each
+ * academy gets one connected account (full Stripe Dashboard, the academy pays Stripe's fees,
+ * Stripe carries negative-balance losses); the owner / finance finishes onboarding on Stripe's
+ * hosted page (an Account Link), and the account's flags come back through `GET …/connect`
+ * (refreshed from Stripe) and the signed `account.updated` webhook (webhook.ts).
  *
- * Once the account can take charges, every card payment is a destination charge on it with
- * Academorix's `application_fee_amount` (`chargeDestination`, used by pay / dunning retries);
- * before that, card payments land on the platform account. The merchant wallet is the ledger's
- * `cash` account (card payments in, fees, refunds and payouts out — `GET …/connect/balance`);
- * payouts are mirrored from the signed `payout.paid` / `payout.failed` webhooks.
+ * Once the account can take charges, every card payment is a DIRECT charge on it — the academy is
+ * the seller — with Academorix's `application_fee_amount` (`chargeAccount`, used by pay / dunning
+ * retries / card setup). Before that, card payments land on the platform account outside
+ * production only; production refuses them. The merchant wallet is the ledger's `cash` account
+ * (card payments in; Academorix's fee, Stripe's fee, refunds and payouts out —
+ * `GET …/connect/balance`); payouts are mirrored from the signed `payout.paid` / `payout.failed`.
  *
  * `finance.manage`. Ids and flags only: no bank details, no identity documents reach us.
  */
@@ -114,16 +121,27 @@ export async function saveAccountState(em: EntityManager, s: ConnectAccountState
 }
 
 /**
- * Academorix Pay: where a card payment of `amountMinor` lands — the academy's connected account
- * with Academorix's fee once it can take charges, else null (the platform account).
+ * The Stripe account the caller's academy takes card payments ON (inside withTenant): its
+ * connected account once it can take charges; else null — the platform account, which only
+ * non-production environments use (the academy, not Academorix, is the seller).
  */
-export async function chargeDestination(
+export async function chargeAccountRef(em: EntityManager): Promise<string | null> {
+  const row = await connectRow(em);
+  if (row?.charges_enabled) return row.account_ref;
+  if (isProduction())
+    throw APIError.failedPrecondition(
+      "Card payments start once the academy's Stripe account is active",
+    );
+  return null;
+}
+
+/** Academorix Pay: the direct charge of `amountMinor` — the academy's account and Academorix's fee. */
+export async function chargeAccount(
   em: EntityManager,
   amountMinor: number,
-): Promise<ChargeDestination | null> {
-  const row = await connectRow(em);
-  if (!row?.charges_enabled) return null;
-  return { accountRef: row.account_ref, applicationFeeMinor: academorixPayFee(amountMinor) };
+): Promise<ChargeAccount | null> {
+  const accountRef = await chargeAccountRef(em);
+  return accountRef ? { accountRef, applicationFeeMinor: academorixPayFee(amountMinor) } : null;
 }
 
 /** Only our own app origins (https, or http on localhost for `encore run`) — never an open redirect. */
@@ -281,12 +299,17 @@ export const connectPayouts = api(
 
 export interface MerchantBalanceWire {
   currency: string;
-  /** The academy's Stripe balance as the ledger knows it (`cash`): collected − fees − refunds − payouts. */
+  /**
+   * The academy's Stripe balance as the ledger knows it (`cash`, net): collected − Academorix's
+   * fee − Stripe's fee − refunds − payouts.
+   */
   balanceMinor: number;
-  /** Card payments collected. */
+  /** Card payments collected (gross). */
   collectedMinor: number;
-  /** Academorix Pay application fees. */
+  /** Academorix Pay application fees (net of fees refunded with card refunds). */
   feesMinor: number;
+  /** Stripe's processing fees, from each charge's balance transaction (the academy pays them). */
+  stripeFeesMinor: number;
   /** Refunded to cards. */
   refundedMinor: number;
   /** Paid out to the academy's bank (net of failed payouts). */
@@ -308,7 +331,7 @@ export const connectBalance = api(
           `SELECT e.currency, t.kind, e.account, SUM(e.amount_minor)::text AS s
              FROM ledger_entries e JOIN ledger_transactions t ON t.id = e.txn_id
             WHERE e.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
-              AND e.account IN ('cash', 'platform_fees')
+              AND e.account IN ('cash', 'platform_fees', 'processing_fees')
             GROUP BY e.currency, t.kind, e.account`,
         ),
       );
@@ -319,11 +342,13 @@ export const connectBalance = api(
           balanceMinor: 0,
           collectedMinor: 0,
           feesMinor: 0,
+          stripeFeesMinor: 0,
           refundedMinor: 0,
           paidOutMinor: 0,
         };
         const n = Number(r.s);
         if (r.account === "platform_fees") b.feesMinor += n;
+        else if (r.account === "processing_fees") b.stripeFeesMinor += n;
         else {
           b.balanceMinor += n;
           if (r.kind === "card_payment") b.collectedMinor += n;

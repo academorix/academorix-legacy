@@ -36,6 +36,7 @@ import { userActor, writeOp } from "./op";
 import { loadSettings } from "./settings";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
 import { paymentProvider } from "./stripe";
+import { chargeAccountRef } from "./api-connect";
 import { customerRefOf } from "./stripe-customers";
 import { methodWire, membershipWire } from "./api-family";
 import { walkInPayerOf, WALK_IN_LABEL } from "./walk-in";
@@ -995,23 +996,27 @@ export const createCardSetup = api(
         { op: "createCardSetup", key: req.idempotencyKey, request: req },
         async (tx) => {
           const provider = paymentProvider();
+          // Direct charges: the card is saved on the account it will be charged on.
+          const accountRef = await chargeAccountRef(tx.em);
           const metadata = { tenant_id: tx.tenantID, user_id: a.userID };
-          let customerRef = await customerRefOf(tx.em, a.userID);
+          let customerRef = await customerRefOf(tx.em, a.userID, accountRef);
           if (!customerRef) {
             customerRef = (
               await provider.createCustomer({
+                accountRef,
                 metadata,
-                idempotencyKey: `${tx.tenantID}:customer:${a.userID}`,
+                idempotencyKey: `${tx.tenantID}:customer:${a.userID}:${accountRef ?? "platform"}`,
               })
             ).id;
             await tx.em.execute(
-              `INSERT INTO stripe_customers (tenant_id, user_id, customer_ref, created_at)
-               VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, now())
-               ON CONFLICT (tenant_id, user_id) DO NOTHING`,
-              [fromPublicId("user", a.userID), customerRef],
+              `INSERT INTO stripe_customers (tenant_id, user_id, account_ref, customer_ref, created_at)
+               VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, now())
+               ON CONFLICT (tenant_id, user_id, account_ref) DO NOTHING`,
+              [fromPublicId("user", a.userID), accountRef ?? "", customerRef],
             );
           }
           const si = await provider.createSetupIntent({
+            accountRef,
             customerRef,
             metadata,
             idempotencyKey: `${tx.tenantID}:${tx.key}`,
@@ -1026,6 +1031,7 @@ export const createCardSetup = api(
             setupIntentRef: si.id,
             clientSecret: si.clientSecret,
             customerRef,
+            stripeAccountId: accountRef,
           };
         },
       );

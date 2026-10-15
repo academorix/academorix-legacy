@@ -128,17 +128,25 @@ accepted (a live key is refused); with no key in local / test a fake provider an
 `re_…`: a refund made in the Stripe dashboard is recorded as a processed `provider` refund (credit
 note + posting, `requested_by_user_id` null); a failed / cancelled one is reversed and marked
 `failed`; our own refunds (metadata `refund_id`) are never posted twice.
-The tenant comes from the intent's own metadata or the `provider_refs` map.
-Saving a card: `createCardSetup` makes the payer's Stripe Customer (`stripe_customers`) and a
-SetupIntent; the device's sheet confirms it and `setup_intent.succeeded` stores brand / last 4 /
-expiry + `pm_…`. Saved-card PaymentIntents carry the Customer. Academorix Pay (ADR 0006, D6): one
-Express account per academy (`connect_accounts`), hosted onboarding links, status refreshed from
-Stripe or the Connect webhook (`StripeConnectWebhookSecret`, a separate endpoint). Once the account
-has `charges_enabled`, card payments are destination charges on it with Academorix's
-`application_fee_amount` (`ACADEMORIX_PAY_FEE_BPS`, stored on `payment_intents`); the fee posts as
-`platform_fee` when the payment succeeds, refunds use `reverse_transfer`, and `payout.paid` /
-`payout.failed` post `payout` / `payout_reversed`. The merchant wallet is the ledger's `cash`
-account (`GET /commerce/admin/connect/balance`); payouts are listed from Stripe.
+The tenant comes from the intent's own metadata or the `provider_refs` map — except for an event on
+a connected account (`event.account`), which only ever belongs to the academy owning that account.
+Academorix Pay (ADR 0006, D6, direct charges since 2026-10-15): one connected account per academy
+(`connect_accounts`; `controller`: fees.payer `account`, losses.payments `stripe`,
+requirement_collection `stripe`, stripe_dashboard `full`), hosted onboarding links, status
+refreshed from Stripe or the Connect webhook (`StripeConnectWebhookSecret`, a separate endpoint).
+Once the account has `charges_enabled`, every card payment is a DIRECT charge on it (`Stripe-Account`
+header) with Academorix's `application_fee_amount` (`ACADEMORIX_PAY_FEE_BPS` = 150, stored on
+`payment_intents.account_ref` / `application_fee_minor`); before that the platform account is used
+outside production only. Customers and saved cards are per payer × account (`stripe_customers`,
+`payment_methods.account_ref`): `createCardSetup` makes the Customer and a SetupIntent on the
+academy's account, the device's sheet confirms it (SDK pointed at `stripeAccountId`) and
+`setup_intent.succeeded` stores brand / last 4 / expiry + `pm_…`. When the payment succeeds the fee
+posts as `platform_fee` and Stripe's processing fee (from the balance transaction) as
+`processing_fee`; refunds are made on the connected account with `refund_application_fee` (a
+`platform_fee` reversal, proportional on partials; re-booked if the refund fails), and
+`payout.paid` / `payout.failed` post `payout` / `payout_reversed`. The merchant wallet is the
+ledger's `cash` account (`GET /commerce/admin/connect/balance`: gross, Stripe fee, Academorix fee,
+refunds, payouts, net); payouts are listed from Stripe.
 
 ## Cross-service
 

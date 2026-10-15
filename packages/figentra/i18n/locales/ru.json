@@ -14206,5 +14206,19 @@
   "console.studio.menu.selectAll": "Выделить всё",
   "console.studio.timeline.stepOf": "Шаг {n} из {total}",
   "console.studio.board.shortcut.prevNextStep": "Предыдущий / следующий шаг (ничего не выбрано)",
-  "console.studio.board.shortcut.firstLastStep": "Первый / последний шаг"
+  "console.studio.board.shortcut.firstLastStep": "Первый / последний шаг",
+  "console.families.chase.title": "Семьи, которым нужно напомнить",
+  "console.families.chase.description": "Приглашения, не принятые за два дня, или с истёкшим сроком.",
+  "console.families.chase.expired": "Срок приглашения истёк",
+  "console.families.chase.waiting": "Ждём опекуна",
+  "console.families.chase.resend": "Отправить снова",
+  "console.families.chase.paper": "На бумаге",
+  "console.families.chase.revoke": "Отозвать",
+  "console.families.chase.resent": "Приглашение повторно отправлено: {name}",
+  "console.families.chase.revoked": "Приглашение отозвано: {name}",
+  "console.families.chase.paperTitle": "Подтвердить на бумаге",
+  "console.families.chase.paperBody": "{name} подписал(а) форму на стойке. Дети привязываются сразу.",
+  "console.families.chase.paperConfirm": "Подтвердить",
+  "console.families.chase.paperReason": "Почему на бумаге",
+  "console.families.chase.paperDone": "{name} подтверждён(а) на бумаге"
 }

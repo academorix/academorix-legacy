@@ -11,6 +11,7 @@ export * from "./theming";
 export * from "./security";
 export * from "./archive";
 export * from "./households";
+export * from "./invites";
 export * from "./scheduling";
 export * from "./safety";
 export * from "./commerce";

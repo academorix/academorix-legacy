@@ -5,6 +5,7 @@ import { useI18n } from "@/lib/i18n";
 
 import { useAssistantContext } from "../assistant";
 import { formatTime, formatWeekday } from "../format";
+import { FamiliesToChase } from "../families/families-to-chase";
 import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
 import { KpiStrip, KpiStripSkeleton } from "./kpi-strip";
 import { MetricKpi } from "./metric-kpi";
@@ -39,6 +40,8 @@ export function FrontDeskDashboard() {
         description={formatWeekday(new Date())}
         title={t("console.analytics.desk.title")}
       />
+
+      <FamiliesToChase />
 
       {q.isError ? (
         <Panel title={t("console.analytics.desk.kpis")}>

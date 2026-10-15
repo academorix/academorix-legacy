@@ -101,6 +101,7 @@ import type { StudioApi } from "./studio";
 import type { FinanceApi } from "./finance";
 import type { ArchiveApi } from "./archive";
 import type { HouseholdsApi } from "./households";
+import type { FamilyInvitesApi } from "./invites";
 import type { SettingsApi } from "./settings";
 import type { SettingsFrameworkApi } from "./settings-fw";
 import type { AcademyAdminApi } from "./academy-admin";
@@ -283,6 +284,7 @@ export interface AcademorixClient
     AcademyAdminApi,
     ArchiveApi,
     HouseholdsApi,
+    FamilyInvitesApi,
     SafetyApi,
     CommerceApi,
     WearablesClient,

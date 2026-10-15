@@ -14206,5 +14206,19 @@
   "console.studio.menu.selectAll": "تحديد الكل",
   "console.studio.timeline.stepOf": "الخطوة {n} من {total}",
   "console.studio.board.shortcut.prevNextStep": "الخطوة السابقة / التالية (بلا تحديد)",
-  "console.studio.board.shortcut.firstLastStep": "أول / آخر خطوة"
+  "console.studio.board.shortcut.firstLastStep": "أول / آخر خطوة",
+  "console.families.chase.title": "عائلات للمتابعة",
+  "console.families.chase.description": "دعوات لم تُقبل بعد يومين، أو انتهت صلاحيتها.",
+  "console.families.chase.expired": "انتهت الدعوة",
+  "console.families.chase.waiting": "بانتظار ولي الأمر",
+  "console.families.chase.resend": "إعادة الإرسال",
+  "console.families.chase.paper": "على الورق",
+  "console.families.chase.revoke": "إلغاء",
+  "console.families.chase.resent": "أُعيدت الدعوة إلى {name}",
+  "console.families.chase.revoked": "أُلغيت الدعوة إلى {name}",
+  "console.families.chase.paperTitle": "التأكيد على الورق",
+  "console.families.chase.paperBody": "وقّع {name} النموذج في المكتب. يُربط أبناؤه فورًا.",
+  "console.families.chase.paperConfirm": "تأكيد",
+  "console.families.chase.paperReason": "سبب التأكيد على الورق",
+  "console.families.chase.paperDone": "تم تأكيد {name} على الورق"
 }

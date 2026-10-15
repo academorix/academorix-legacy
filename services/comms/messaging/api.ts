@@ -31,6 +31,7 @@ import { idempotent } from "../../lib/idempotency";
 import { allowedOn } from "../../lib/relations";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { nudge } from "./realtime";
 import {
   HiddenRow,
   MemberRow,
@@ -444,8 +445,13 @@ async function post(
   return { m, intents };
 }
 
-async function notify(intents: readonly NotificationIntent[]) {
+async function notify(intents: readonly NotificationIntent[], tenantId: string, threadId: string) {
   if (intents.length === 0) return;
+  await nudge(
+    tenantId,
+    intents.map((i) => i.recipientUserId),
+    threadId,
+  );
   try {
     await notifications.emitIntents({
       intents: intents.map((i) => ({
@@ -870,7 +876,7 @@ async function runThreadWrite(
       return detail(em, v, t, false, true);
     }),
   );
-  await notify(intents);
+  await notify(intents, a.tenantID, out.id);
   return out;
 }
 
@@ -993,7 +999,7 @@ export const sendMessage = api(
             return d.messages.find((m) => m.id === r.m.id)!;
           }),
       );
-      await notify(intents);
+      await notify(intents, a.tenantID, req.threadId);
       return out;
     }),
 );

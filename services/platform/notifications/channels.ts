@@ -67,6 +67,8 @@ export async function sendEmail(input: {
    * delivered / opened / bounced event find its delivery row. Values: [A-Za-z0-9_-] only.
    */
   tags?: Record<string, string>;
+  /** Resend attachments: `content` is base64 (e.g. the `.ics` of a session). */
+  attachments?: { filename: string; content: string; content_type?: string }[];
 }): Promise<SendOutcome> {
   const key = read(resendApiKey);
   if (!key) {
@@ -102,6 +104,7 @@ export async function sendEmail(input: {
         text: input.text,
         ...(input.replyTo ? { reply_to: input.replyTo } : {}),
         ...(input.headers ? { headers: input.headers } : {}),
+        ...(input.attachments?.length ? { attachments: input.attachments } : {}),
         ...(input.tags
           ? {
               tags: Object.entries(input.tags).map(([name, value]) => ({

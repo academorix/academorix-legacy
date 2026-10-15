@@ -701,7 +701,7 @@ Separate from the Agenda (what happens _inside_ a session). The only link: a pla
 - [x] CI (GitHub Actions): `verify.yml` (affected + pnpm/turbo cache + audit + expo-doctor + bundle budget + changeset status), `preview.yml` (OpenNext + console Worker preview versions, EAS Update `preview`), `release.yml` (changesets PR → landing/console/Studio deploy → EAS Build production behind `mobile-production` approval → EAS Submit). Secrets by name, from Infisical `/ci` via OIDC. `ci/README.md` = GitLab port guide.
 - [x] `apps/web`: `@opennextjs/cloudflare` + `wrangler.jsonc` + `open-next.config.ts` (`build:cf`, `preview:cf`); `apps/mobile/eas.json` profiles + channels; `apps/console` `preview:cf`.
 - [x] Console bundle budget `ci/scripts/console-bundle-budget.mjs`: measured gzip 1372.6 KiB total, 400.7 KiB largest (`ui-kit`); budget +10%.
-- [ ] Open (lint and format cleared, re-measured 2026-10-15: 0 oxlint errors, `format:check` clean): `pnpm audit` high/critical (tar via uniwind-pro, adm-zip via sanity CLI), expo-doctor duplicate `react`, 4 `turbo boundaries` relative-path escapes (studio seed → web, mobile script → brand).
+- [ ] Open (lint and format cleared, re-measured 2026-10-15: `pnpm lint` 0 errors, `format:check` clean): `pnpm audit` high/critical (tar via uniwind-pro, adm-zip via sanity CLI), expo-doctor duplicate `react`, 4 `turbo boundaries` relative-path escapes (studio seed → web, mobile script → brand).
 
 ## Identity — `@academorix/identity` (agent-identity, 2026-09-28)
 

@@ -369,7 +369,7 @@ export function ResourceTable<T extends object>({
         id: c.id,
         header: c.header,
         isRowHeader: c === primary,
-        allowsSorting: Boolean(c.sortable && c.value),
+        allowsSorting: Boolean(c.value && c.sortable !== false),
         align: c.align,
         width: mem.widths?.[c.id] ?? c.width,
         minWidth: c.minWidth ?? 80,
@@ -886,7 +886,7 @@ function SortMenu<T>({
   onSort: (s: { column: string; direction: Direction }) => void;
 }) {
   const t = useT();
-  const sortable = columns.filter((c) => c.sortable && c.value);
+  const sortable = columns.filter((c) => c.value && c.sortable !== false);
   if (!sortable.length) return null;
   const label = sortable.find((c) => c.id === sort?.column)?.header;
   return (
@@ -1055,13 +1055,21 @@ const CardRow = React.memo(function CardRow<T>({
         </Checkbox>
       ) : null}
       {onView ? (
-        <button
-          className="min-w-0 flex-1 rounded-sm text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
-          type="button"
-          onClick={() => onView(row)}
-        >
-          {content}
-        </button>
+        // A cell can hold controls of its own (the ID menu, a link to another record), and a
+        // button may not contain them (axe `nested-interactive`). So the open action is an
+        // empty button stretched over the card, named by the row title; the text sits above it
+        // and passes presses through, while a control inside a cell keeps its own press.
+        <div className="relative min-w-0 flex-1">
+          <button
+            aria-label={title}
+            className="absolute -inset-1 rounded-sm text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            type="button"
+            onClick={() => onView(row)}
+          />
+          <div className="pointer-events-none relative [&_[role=button]]:pointer-events-auto [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto">
+            {content}
+          </div>
+        </div>
       ) : (
         <div className="min-w-0 flex-1">{content}</div>
       )}

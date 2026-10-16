@@ -74,7 +74,7 @@ not `platform/billing` or `platform/payments`.
 
 Scheduling calls commerce **synchronously at booking time** for the authoritative funding
 decision. Proposed row for the allowed-synchronous-calls list (Basalt checklist §7; the
-repo's record is the wiring table in `docs/TASKS.md`):
+repo's record is the wiring table in `docs/standards/backend-events.md`):
 
 | Caller → owner | Endpoints | Rationale |
 | --- | --- | --- |

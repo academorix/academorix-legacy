@@ -112,7 +112,12 @@ figentra.yaml (app + services) + defineEndpoint()  ──►  figentra encore co
 2. `kind-encore-app` holds service **defaults/presets**: middlewares, the idempotency store, rate limits, event
    delivery guarantee — applied to every generated service (replaces the old `defineApp({ defaults })`).
 3. `kind-encore-service.encore.workflows: true` adds the workflow tick topic + cron (14.15).
-4. Validation: event types carry `version`; a v2 topic must declare its v1 predecessor (14.20).
+4. Validation (14.20, ADR 0026; the rules and a reference implementation are `validateEventVersions()` in
+   `@academorix/backend-kit/event-versions`, run today by `services/scripts/events-check.ts`): topic name carries the
+   version (`x`, `x-v2`, …, never `-v1`); the message type has `version: N` equal to it (or `@internal-queue`); a
+   v2+ topic has `@supersedes <previous topic>`; while the predecessor is still declared it is `@deprecated` with
+   `@successor`, a real `@sunset` date and an existing successor; nothing outlives its sunset; a topic name is
+   declared once. Compose reads the same doc-comment tags, so event definitions need no extra manifest keys.
 5. The gateway / CORS stays in the app manifest → generated `encore.app` (one gateway per product).
 
 ## Delivery (post-launch, after compose ships)
@@ -120,7 +125,7 @@ figentra.yaml (app + services) + defineEndpoint()  ──►  figentra encore co
 1. `defineEndpoint()` + registry emission for one service; generated `api.ts` byte-identical to today's endpoints.
 2. Hooks generator and Refine provider read the registry (14.1–14.5).
 3. Permission catalog, MCP tools and ⌘K read it.
-4. Move services one group at a time with structure Wave C (GLM briefs), `compose --check` as the gate.
+4. Move services one group at a time with structure Wave C (Sonnet), `compose --check` as the gate.
 
 ## What changed from the first draft (superseded)
 

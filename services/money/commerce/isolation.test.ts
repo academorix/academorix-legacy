@@ -1,10 +1,11 @@
-import { withGlobal, withTenant } from "@academorix/db";
+import { newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { InvoiceRow, OrderRow } from "./entities";
 import { getOrm } from "./orm";
+import { engine as workflowEngine, registrationBilling } from "./workflows";
 import { makeWorld, type World } from "./test-world";
 
 describe("commerce isolation", () => {
@@ -248,5 +249,49 @@ describe("commerce search", () => {
     await expect(commerce.searchCommerce({ q: "a" }, { authData: A.owner })).rejects.toMatchObject({
       code: "invalid_argument",
     });
+  }, 120_000);
+});
+
+describe("commerce background processes", () => {
+  it("B can't list, open, retry or cancel A's registration-billing runs", async () => {
+    const A = await makeWorld("cw-a");
+    const B = await makeWorld("cw-b");
+    const { runId } = await workflowEngine.start(registrationBilling, {
+      tenantId: A.tenantId,
+      actor: { userId: null, name: "Registration" },
+      // A plan that doesn't exist: the run ends at its first step (reverted), still A's record.
+      input: {
+        dedupeKey: newPublicId("event"),
+        athleteId: A.athleteId,
+        scopePath: A.dubai.path,
+        planId: newPublicId("plan"),
+        payerUserId: A.family.userID,
+        startsOn: "2026-11-01",
+        source: "create",
+        sourceId: null,
+      },
+    });
+    const a = await commerce.workflowRun({ id: runId }, { authData: A.owner });
+    expect(a.run).toMatchObject({
+      state: "reverted",
+      error: "the membership plan no longer exists",
+    });
+    const listB = await commerce.workflowRuns({}, { authData: B.owner });
+    expect(listB.items.map((r) => r.id)).not.toContain(runId);
+    await expect(commerce.workflowRun({ id: runId }, { authData: B.owner })).rejects.toMatchObject({
+      code: "not_found",
+    });
+    await expect(
+      commerce.retryWorkflow({ id: runId, idempotencyKey: idem() }, { authData: B.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      commerce.cancelWorkflow({ id: runId, idempotencyKey: idem() }, { authData: B.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(commerce.workflowRuns({}, { authData: A.family })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    const conn = (await getOrm()).em.fork().getConnection();
+    for (const t of ["workflow_runs", "workflow_steps", "workflow_outbox"])
+      expect((await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n, t).toBe(0);
   }, 120_000);
 });

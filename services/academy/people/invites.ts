@@ -20,6 +20,7 @@ import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
   afterGuardianLinked,
+  announceAthletes,
   newLinkStatus,
   renumber,
   resolveGuardian,
@@ -517,7 +518,7 @@ export const acceptFamilyInvite = api(
           const orm = await getOrm();
           const bound: AuthData & { tenantID: string } = { ...a, tenantID: tenantId };
           const now = new Date();
-          const { inv, fresh, scopePath } = await withTenant(orm, bound, async (em) => {
+          const { inv, fresh, scopePath, athletes } = await withTenant(orm, bound, async (em) => {
             const inv = await em.findOne(FamilyInviteRow, { id: req.id as never });
             if (!inv || inv.guardianUserId !== a.userID)
               throw APIError.notFound("invite not found");
@@ -527,7 +528,7 @@ export const acceptFamilyInvite = api(
               { filters: { scope: false } },
             );
             const scopePath = athletes[0]?.scopePath ?? "";
-            if (inv.status === "accepted") return { inv, fresh: false, scopePath };
+            if (inv.status === "accepted") return { inv, fresh: false, scopePath, athletes };
             if (effectiveStatus(inv, now) !== "sent") {
               if (inv.status === "sent") {
                 inv.status = "expired";
@@ -557,7 +558,7 @@ export const acceptFamilyInvite = api(
               o.updatedAt = now;
             }
             await em.flush();
-            return { inv, fresh: true, scopePath };
+            return { inv, fresh: true, scopePath, athletes };
           });
           if (fresh) {
             const activated = await confirmLinks(tenantId, a.userID);
@@ -569,6 +570,10 @@ export const acceptFamilyInvite = api(
               changes: [{ field: "children", after: inv.athleteIds.length, class: "internal" }],
               idempotencyKey: req.idempotencyKey,
             });
+            await announceAthletes(
+              tenantId,
+              athletes.map((x) => ({ id: x.id as string, scopePath: x.scopePath })),
+            );
           }
           const links = await withTenant(orm, bound, (em) =>
             em.find(GuardianLinkRow, {
@@ -675,6 +680,7 @@ export const declineFamilyInvite = api(
             inv.updatedAt = now;
             const athleteIds = inv.athleteIds.map((u) => toPublicId("athlete", u) as string);
             let scopePath = "";
+            const touched: { id: string; scopePath: string }[] = [];
             for (const athleteId of athleteIds) {
               const links = await em.find(GuardianLinkRow, { athleteId: athleteId as never });
               const mine = links.find((l) => l.userId === a.userID && l.status === "pending_claim");
@@ -687,13 +693,14 @@ export const declineFamilyInvite = api(
                 { filters: { scope: false } },
               );
               scopePath ||= x?.scopePath ?? "";
+              if (x) touched.push({ id: athleteId, scopePath: x.scopePath });
             }
             await em.nativeDelete(FamilyInviteInboxRow, { inviteId: inv.id });
             await em.flush();
             // No child left here: the contact record held an address that isn't theirs.
             if ((await em.count(GuardianLinkRow, { userId: a.userID as never })) === 0)
               await em.nativeDelete(GuardianRow, { userId: a.userID as never });
-            return { inv, scopePath };
+            return { inv, scopePath, touched };
           });
           await recordAudit(bound, tenantId, {
             action: "family_invite.declined",
@@ -703,6 +710,7 @@ export const declineFamilyInvite = api(
             reason: "This isn't me",
             idempotencyKey: req.idempotencyKey,
           });
+          await announceAthletes(tenantId, r.touched);
           const staff = r.inv.createdBy as string | null;
           if (staff) {
             const locale = (await localesOf([staff])).get(staff) ?? "en";
@@ -842,8 +850,8 @@ export const resendFamilyInvite = api(
           const orm = await getOrm();
           const now = new Date();
           const token = newToken(a.tenantID);
-          const { inv, scopePath } = await withTenant(orm, a, async (em) => {
-            const { inv, scopePath } = await managedInvite(em, a, req.id);
+          const { inv, scopePath, athletes } = await withTenant(orm, a, async (em) => {
+            const { inv, scopePath, athletes } = await managedInvite(em, a, req.id);
             if (inv.status === "accepted" || inv.status === "revoked")
               throw APIError.failedPrecondition("This invite was already answered");
             const today = isoDay(now);
@@ -867,7 +875,7 @@ export const resendFamilyInvite = api(
                 userId: inv.guardianUserId,
               });
             await em.flush();
-            return { inv, scopePath };
+            return { inv, scopePath, athletes };
           });
           await deliver(a.tenantID, inv, token);
           await recordAudit(a, a.tenantID, {
@@ -877,6 +885,7 @@ export const resendFamilyInvite = api(
             changes: [{ field: "resend", after: inv.resendCount, class: "internal" }],
             idempotencyKey: req.idempotencyKey,
           });
+          await announceAthletes(a.tenantID, athletes);
           return withTenant(orm, a, async (em) => (await wiresOf(em, [inv]))[0]!);
         },
       );
@@ -894,7 +903,7 @@ export const revokeFamilyInvite = api(
         { tenant: a.tenantID, op: "revokeFamilyInvite", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const { inv, scopePath } = await withTenant(orm, a, async (em) => {
+          const { inv, scopePath, athletes } = await withTenant(orm, a, async (em) => {
             const r = await managedInvite(em, a, req.id);
             if (r.inv.status === "accepted")
               throw APIError.failedPrecondition("This invite was already accepted");
@@ -913,6 +922,7 @@ export const revokeFamilyInvite = api(
             target: { type: "family_invite", id: inv.id, label: null },
             idempotencyKey: req.idempotencyKey,
           });
+          await announceAthletes(a.tenantID, athletes);
           return withTenant(orm, a, async (em) => (await wiresOf(em, [inv]))[0]!);
         },
       );
@@ -1011,6 +1021,7 @@ export const changeFamilyInviteEmail = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announceAthletes(a.tenantID, before.athletes);
           return withTenant(orm, a, async (em) => {
             const fresh = await em.findOne(
               FamilyInviteRow,
@@ -1072,6 +1083,7 @@ export const confirmFamilyInviteOnPaper = api(
             reason,
             idempotencyKey: req.idempotencyKey,
           });
+          await announceAthletes(a.tenantID, athletes);
           return withTenant(orm, a, async (em) => (await wiresOf(em, [inv]))[0]!);
         },
       );
@@ -1137,6 +1149,7 @@ async function setLinkStatus(
         reason: req.reason?.trim() || null,
         idempotencyKey: req.idempotencyKey,
       });
+      await announceAthletes(a.tenantID, [athlete]);
       return { linkStatus: to };
     },
   );

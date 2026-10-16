@@ -4,7 +4,7 @@
 //   off      mapped to an endpoint; its service is switched off (NotAvailableError)
 //   none     no endpoint of its own: session plumbing
 //
-// Flags: `--markdown` (the TASKS.md table), `--json`, `--services=all|people,commerce` (what
+// Flags: `--markdown` (the coverage table), `--json`, `--services=all|people,commerce` (what
 // an app would get with that `…_API_SERVICES` value).
 import { apiCoverage } from "../src/http/coverage.ts";
 import { DEFAULT_HTTP_SERVICES } from "../src/http/routes.ts";

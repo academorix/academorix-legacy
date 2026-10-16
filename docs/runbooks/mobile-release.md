@@ -3,8 +3,8 @@
 The complete record of how the Academorix app (`apps/mobile`, Expo SDK 57 + EAS) reaches App Store
 Connect / TestFlight and Google Play Console, written so each manual step can be automated later.
 Compiled 2026-10-14 from `docs/MOBILE-RELEASE.md`, `apps/mobile/{eas.json,app.json,app.config.ts,
-store.config.json,store/**,.eas/workflows/**}`, `.github/workflows/release.yml`, ADR 0008, BACKLOG
-section 4, `docs/OWNER-ACTIONS.md`, git history and earlier session transcripts.
+store.config.json,store/**,.eas/workflows/**}`, `.github/workflows/release.yml`, ADR 0008, REMAINING-TASKS
+section 4, `REMAINING-TASKS.md` section 18, git history and earlier session transcripts.
 
 Conventions: `TODO(verify)` marks a fact that could not be confirmed from the repo or history. No
 secret value appears here, only names and where each one lives. Run every `eas` command from
@@ -19,7 +19,7 @@ Identifiers (none secret):
 | --- | --- |
 | EAS project | `@academorix/academorix`, id `87186970-dd0a-46c3-9e24-eefae491db46` (owner `academorix`; the `figentra` EAS user is an Owner member) |
 | Bundle id / Android package | `app.academorix.mobile` |
-| Apple Team | `X9L33G82W3` (a **temporary third-party team**, BACKLOG 4.9: transfer to Figentra pending) |
+| Apple Team | `X9L33G82W3` (a **temporary third-party team**, REMAINING-TASKS 4.9: transfer to Figentra pending) |
 | App Store Connect app | Apple ID (`ascAppId`) `6818081943`, in `eas.json` `submit.production.ios` |
 | Marketing version | `1.0.0` (`apps/mobile/app.json` `version`, `store.config.json` `apple.version`) |
 | Build numbers | remote counter (`cli.appVersionSource: "remote"`, `autoIncrement` on `staging` and `production`) |
@@ -54,14 +54,14 @@ Known doc drift to fix while automating (do not trust these without checking):
 - `docs/MOBILE-RELEASE.md` says `preview.yml` / `staging.yml` run on PR / push. Commit `bcf4f8e6`
   made them manual (`workflow_dispatch` only) to save EAS credits. `preview.yml` was not re-read for
   this record; `TODO(verify)`.
-- `store/CHECKLIST.md` says there is no third-party login. Apple and Google sign-in shipped (commit
+- The old store checklist said there is no third-party login (section 19 of `REMAINING-TASKS.md` replaces it). Apple and Google sign-in shipped (commit
   `778359f9`, `usesAppleSignIn: true`, ADR 0009). Update the review notes in `store.config.json`
   ("email and password only") and the 4.8 line.
 - `store/APP-PRIVACY.md` says no Sentry / crash SDK. ADR 0008 added `@sentry/react-native`. The
   Diagnostics rows (iOS) and the Families SDK table (Play) must say so.
-- `docs/MOBILE-RELEASE.md` setup step 3 (ASC key in EAS) and `store/CHECKLIST.md` §0 (blank review
-  contact) are partly stale: `ascAppId` is set; the review contact name is filled (`e5afd795`) but
-  `phone` and `demoUsername` are still blank in `store.config.json`.
+- `docs/MOBILE-RELEASE.md` setup step 3 (ASC key in EAS) and the old store checklist section 0 (blank review
+  contact) are partly stale: `ascAppId` is set; the review contact name is filled (`e5afd795`) and
+  `demoUsername` is `review@academorix.com`; only `phone` (REMAINING-TASKS 19.2) is still blank in `store.config.json`.
 
 ## 2. One-time setup, per store
 
@@ -71,7 +71,7 @@ Known doc drift to fix while automating (do not trust these without checking):
    temporary team. `TODO(verify)`: Paid Applications agreement, tax forms and banking status (needed
    only for paid apps / IAP; the app is free, so only the Free Apps agreement is strictly required).
    Use this team for TestFlight and development; a public release should wait for the transfer to
-   Figentra's own team (BACKLOG 4.9; transfer needs both teams in good standing).
+   Figentra's own team (REMAINING-TASKS 4.9; transfer needs both teams in good standing).
 2. **App ID.** `app.academorix.mobile` registered in Certificates, Identifiers & Profiles.
    Capabilities on the app id: Push Notifications, Associated Domains, Sign in with Apple. Also a
    Services ID for web Sign in with Apple: `app.academorix.signin` (used by the backend, not the app).
@@ -91,18 +91,17 @@ Known doc drift to fix while automating (do not trust these without checking):
 6. **API access for automation.** App Store Connect API key (role **App Manager**, created by the
    Account Holder or an Admin) uploaded to EAS: `eas credentials -p ios`, production, App Store
    Connect API Key. Stored in **EAS credentials** only; the `.p8` is kept in the owner's password
-   manager. The original key (id `5N7FA2XD53`) was exposed and is **due for rotation** (OWNER-ACTIONS
-   section 6, L.15): check what it is enabled for, create a new key with the same capabilities,
+   manager. The original key (id `5N7FA2XD53`) was exposed and is **due for rotation** (REMAINING-TASKS 18.6): check what it is enabled for, create a new key with the same capabilities,
    set it in EAS, regenerate `AppleClientSecret`, only then revoke the old key. Without an API key,
    `eas submit` falls back to an interactive Apple ID + app-specific password, and Transporter works as a manual path.
-7. **Push (APNs).** An APNs key is assigned (BACKLOG 4.4 marks it done). The team is at Apple's
+7. **Push (APNs).** An APNs key is assigned (REMAINING-TASKS 4.4 marks it done). The team is at Apple's
    limit of APNs keys, so the **Sign in with Apple key** and push cannot be two separate new keys:
    one key can carry both capabilities. `TODO(verify)` which key id currently serves push and that a test push reaches a
    TestFlight build (`apps/mobile/lib/push.ts`, `expo-notifications`). `.p8` and key ids live in
    EAS credentials / Infisical, never in the repo.
 8. **TestFlight internal group.** Group named exactly `Academorix Internal`, automatic distribution
    off (the workflows add builds explicitly), testers are App Store Connect users. `TODO(verify)`
-   that it exists and has testers (BACKLOG 0.10 asks to confirm). External testing and Beta App
+   that it exists and has testers (REMAINING-TASKS 0.10 asks to confirm). External testing and Beta App
    Review: not set up.
 9. **Export compliance.** `ios.config.usesNonExemptEncryption: false` in `app.json`. If App Store
    Connect still shows "Missing Compliance", answer "None of the algorithms mentioned above" (HTTPS only).
@@ -115,7 +114,7 @@ Known doc drift to fix while automating (do not trust these without checking):
 
 ### 2.2 Google (Play Console)
 
-1. **Developer account, payments profile, identity verification.** `TODO(verify)` all (BACKLOG 4.8
+1. **Developer account, payments profile, identity verification.** `TODO(verify)` all (REMAINING-TASKS 4.8
    is owner-owned). Personal accounts created after Nov 2023 need a closed test (12 testers, 14 days)
    before production access; confirm whether the account is organisation or personal.
 2. **App record.** Create app in Play Console, package `app.academorix.mobile`, free, app category
@@ -130,14 +129,14 @@ Known doc drift to fix while automating (do not trust these without checking):
 5. **API access for automation.** Service account created in Google Cloud, invited in Play Console
    (Users and permissions) with release permissions, JSON key uploaded with
    `eas credentials -p android` (Google Service Account, for submissions). Stored in **EAS
-   credentials** only. **Not done yet** (BACKLOG 4.8). A second, separate key is the FCM V1 service
+   credentials** only. **Not done yet** (REMAINING-TASKS 4.8). A second, separate key is the FCM V1 service
    account (below).
 6. **Push (FCM V1).** Firebase project `academorix`; the client config files reach builds through
    EAS **file** env vars `GOOGLE_SERVICES_JSON` and `GOOGLE_SERVICE_INFO_PLIST` (production env has
    both; gitignored local copies exist next to `app.config.ts`). **Pending:** upload the FCM V1
    service-account JSON via `eas credentials -p android` (Google Service Account Key for Push
    Notifications) after the owner regains Firebase access (the logged-in CLI account sees no
-   projects, OWNER-ACTIONS section 6).
+   projects, REMAINING-TASKS 18.6-18.7).
 7. **App Links.** `intent-filter` with `autoVerify` for `academorix.com` `/s/`, `/ar/s/`,
    `/auth/magic`. `assetlinks.json` is served by `apps/web/app/.well-known/assetlinks.json/route.ts`
    from env `ANDROID_CERT_SHA256` (comma-separated SHA-256: the **Play App Signing** key and the
@@ -157,7 +156,7 @@ Known doc drift to fix while automating (do not trust these without checking):
    refuses live keys), `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_POSTHOG_KEY` (optional), file vars
    above, `GOOGLE_IOS_URL_SCHEME` (public; without it the iOS Google button is hidden). Table in
    `docs/MOBILE-RELEASE.md`. Check names: `eas env:list --environment production`.
-3. **Sentry (ADR 0008).** DSN is config, not a secret. For source-map upload add `SENTRY_AUTH_TOKEN`
+3. **Sentry (ADR 0008; all three clients: `docs/runbooks/error-tracking.md`).** DSN is config, not a secret. For source-map upload add `SENTRY_AUTH_TOKEN`
    (EAS secret, sensitive), `SENTRY_ORG`, `SENTRY_PROJECT` to the EAS environments; `app.config.ts`
    adds the plugin only when the token exists. `TODO(verify)` whether these three are set.
 4. **GitHub link.** expo.dev, project, GitHub, Expo GitHub app, repo `figentra/academorix` (canonical
@@ -168,7 +167,7 @@ Known doc drift to fix while automating (do not trust these without checking):
 
 ## 3. Store listing
 
-Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `store/CHECKLIST.md`,
+Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `REMAINING-TASKS.md` section 19,
 `store/APP-PRIVACY.md`, `store/PLAY-CONSOLE.md`.
 
 - **Metadata (iOS).** `eas metadata:lint`, then `eas metadata:push` (prompts for Apple ID + 2FA;
@@ -201,16 +200,27 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `store/CHE
   No, UGC No, Ads No, parental controls No, age assurance No); expected 4+. Play: IARC questionnaire
   (All other app types; interaction No while messaging is off), expected Everyone / PEGI 3.
 - **Review notes and demo account.** Notes are in `apple.review.notes`. Demo guardian account on
-  **production** in a dedicated review academy (seeded; also `review-coach@academorix.com` for the
-  coach tabs). Username `review@academorix.com` (in `PLAY-CONSOLE.md`; `apple.review.demoUsername`
-  is still blank). Password: secret **`DemoAccountPassword`**, Infisical prod `/services/backend`,
-  mirrored as an Encore secret; typed by the owner into App Store Connect and Play App access,
-  never in `store.config.json`. Earlier failure: production was empty, so the demo password did not
-  work until the review academy was seeded. `apple.review.phone` is blank (`metadata:push` refuses
-  until filled).
+  **production** in a dedicated review academy (`review@academorix.com`: guardian Sara Al Mansoori, two
+  fictional children, upcoming sessions, an open invoice, a consent form to sign, two pickup people; also
+  `review-coach@academorix.com` for the coach tabs). `apple.review.demoUsername` is
+  `review@academorix.com` (same login in `PLAY-CONSOLE.md` § 3). **There is no `demoPassword` key in
+  `store.config.json`, on purpose**: `eas metadata:push` would send it from the file. The password is the secret
+  **`DemoAccountPassword`** (Infisical prod `/services/backend`, mirrored as an Encore secret). Steps, a human:
+  1. Seed once, after production is up: `POST /ops/seed-demo` with `{"mode":"review"}` (command in
+     `docs/staging.md` → "App Store review academy (production)"; `SeedKey` on stdin), then poll `statusPath`.
+  2. Smoke test on a device: sign in as `review@academorix.com`; see the children, upcoming sessions, the open
+     invoice, the document to sign and the pickup people.
+  3. After `metadata:push` (19.5), type the username and password into App Store Connect → the version → App
+     Review Information → Sign-In Information, and into Play Console → App content → App access.
+  4. **Keep it working for the whole review.** Do not re-run the review seed while a version is in review (a
+     refresh replaces the academy and its ids, so signed-in sessions end); refresh before submitting, not during.
+     Do not delete the account (the review notes ask the reviewer not to either). Never rotate
+     `DemoAccountPassword` mid-review without updating both consoles.
+  Earlier failure: production was empty, so the demo password did not work until the review academy was seeded.
+  `apple.review.phone` is blank (`metadata:push` refuses until filled).
 - **Export compliance.** `usesNonExemptEncryption: false`; no questionnaire needed.
 - **Pricing and availability.** Free, no IAP; start with UAE, then SA, QA, KW, BH, OM; no pre-orders.
-- **Blocker for submission:** in-app account deletion (guideline 5.1.1(v), BACKLOG 4.5). `PLAY-CONSOLE.md`
+- **Blocker for submission:** in-app account deletion (guideline 5.1.1(v), REMAINING-TASKS 4.5). `PLAY-CONSOLE.md`
   already describes "Me, Settings, Delete account" as if built; `TODO(verify)` whether it shipped.
 
 ## 4. Per-release procedure
@@ -265,7 +275,7 @@ Two routes exist. **EAS cloud** (workflows) is the designed path but EAS build c
 | "Set ascAppId in the submit profile" | non-interactive submit needs it | `ascAppId` committed (`fdbcf827`) |
 | EAS credits exhausted (2026-10-04) | automatic per-PR/push builds | preview/staging workflows manual-only; local builds for releases |
 | Git pull conflict and a licensed-package stub during EAS setup | installs without tokens create stubs | tokens as EAS secrets; details lost, `TODO(verify)` |
-| Encore Cloud prod deploy failing on build-time `encore test` (not mobile) | seed coverage test timeout | opt-in `SEED_COVERAGE=1` (BACKLOG 0.1); mobile builds depend on prod API being up |
+| Encore Cloud prod deploy failing on build-time `encore test` (not mobile) | seed coverage test timeout | opt-in `SEED_COVERAGE=1` (REMAINING-TASKS 0.1); mobile builds depend on prod API being up |
 
 ## 6. Automation plan
 
@@ -299,21 +309,21 @@ from Infisical `/ci` (prod) via GitHub OIDC, `expo-github-action` with `EXPO_TOK
 `eas submit --profile production --platform all --latest --non-interactive`. Skipped while
 `EXPO_TOKEN` is absent from the vault. It uses EAS build minutes (the thing that ran out), has no
 TestFlight group/changelog step, and `--platform all` submit will fail for Android until the Play service account exists.
-GitHub Actions on `figentra` was also blocked by billing (OWNER-ACTIONS), so it has not run. `.eas/workflows/production.yml` is the preferred path.
+GitHub Actions on `figentra` was also blocked by billing (REMAINING-TASKS 18.2), so it has not run. `.eas/workflows/production.yml` is the preferred path.
 
 ### 6.3 Ordered TODO list
 
 1. Verify the `TODO(verify)` items above, starting with Play app record and TestFlight group.
-2. Rotate the ASC key (OWNER-ACTIONS L.15), re-upload to EAS, regenerate `AppleClientSecret`, revoke the old key.
+2. Rotate the ASC key (REMAINING-TASKS 18.6), re-upload to EAS, regenerate `AppleClientSecret`, revoke the old key.
 3. Obtain Firebase access; upload the FCM V1 key; send a test push to a TestFlight and a Play build.
 4. Build 15 (iOS + Android) with the chosen route; deliver iOS (submit or Transporter); do the **Play first manual upload**.
 5. Create the Play service account, upload to EAS, test `eas submit -p android` on the internal track.
 6. Read the Play app-signing and EAS upload SHA-256, set `ANDROID_CERT_SHA256` on the web deploy, confirm both `.well-known` files on production.
-7. Fix doc drift (section 1) and complete `store.config.json` (`phone`, `demoUsername`); run `eas metadata:lint` and `metadata:push`.
+7. Fix doc drift (section 1) and complete `store.config.json` (`phone`; `demoUsername` is set); run `eas metadata:lint` and `metadata:push`.
 8. Build/confirm in-app account deletion and the `/legal/delete-account` page.
 9. Capture screenshots (en + ar, all device classes), delete AI shots, upload; submit privacy label, Data safety, content rating, target audience, Families SDK check.
 10. Add `EXPO_PUBLIC_SENTRY_DSN` / `SENTRY_*` / PostHog decisions; set `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` for production only when live cards ship.
 11. Restore EAS credits or pick the permanent route: either EAS workflows (cloud) or a scripted local pipeline (`scripts/release-mobile.sh`: doctor, local build, submit, with `LANG` and `ANDROID_HOME` handled). Wire either behind `release.yml` approval.
 12. Add a CI check that `app.json` `version` equals `store.config.json` `apple.version`, and that `runtimeVersion` policy matches the workflows.
 13. Link GitHub to EAS, then re-enable `preview.yml` triggers only if credits allow.
-14. Transfer the app from the temporary Apple team to Figentra's (BACKLOG 4.9); redo signing, APNs and the ASC key afterwards; update `X9L33G82W3` in `eas.json`, `store.config.json` and the AASA route.
+14. Transfer the app from the temporary Apple team to Figentra's (REMAINING-TASKS 4.9); redo signing, APNs and the ASC key afterwards; update `X9L33G82W3` in `eas.json`, `store.config.json` and the AASA route.

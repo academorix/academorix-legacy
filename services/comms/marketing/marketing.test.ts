@@ -7,7 +7,7 @@ import { authAs, grant, idem } from "../../lib/testing";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
 import { unsubscribeByToken } from "./api-consent";
-import { dispatchTenant } from "./campaigns";
+import { dispatchTenant, renderFor } from "./campaigns";
 import { getOrm } from "./orm";
 
 /*
@@ -155,6 +155,26 @@ describe("audiences (Property 2, 2.2)", () => {
     );
     expect(p.recipients).toBe(1);
     expect(p.description).toContain("U12 Girls");
+  });
+
+  it("WhatsApp is a channel like SMS: no opt-in, no recipient; it is listed unavailable until configured (2.7)", async () => {
+    const p = await marketing.previewMarketingAudience(
+      { filters: audience(), channels: ["whatsapp"] },
+      { authData: W.owner },
+    );
+    expect(p.reachable.whatsapp ?? 0).toBe(0);
+    expect(p.excludedNoConsent.whatsapp).toBe(p.recipients);
+    const o = await marketing.marketingOverview({ authData: W.owner });
+    expect(o.channels.find((c) => c.channel === "whatsapp")).toMatchObject({ available: false });
+  });
+
+  it("a WhatsApp copy ends with the STOP line, like SMS (2.7)", () => {
+    const text = renderFor({ name: "Open day", content }, "whatsapp", "en", {
+      first_name: "Mona",
+      academy_name: "Elite",
+      team_name: null,
+    });
+    expect(text.body).toBe("Join us at Elite on Saturday.\nReply STOP to opt out");
   });
 
   it("saves a named audience with its count", async () => {
@@ -541,11 +561,17 @@ describe("campaigns (Property 1, 5, 6; 2.4–2.8)", () => {
       { authData: W.owner },
     );
     const t = await marketing.testSendCampaign(
-      { idempotencyKey: idem(), campaignId: c.id, channels: ["in_app", "sms"], locale: "en" },
+      {
+        idempotencyKey: idem(),
+        campaignId: c.id,
+        channels: ["in_app", "sms", "whatsapp"],
+        locale: "en",
+      },
       { authData: W.owner },
     );
     expect(t.results.find((r) => r.channel === "in_app")?.status).toBe("sent");
     expect(t.results.find((r) => r.channel === "sms")?.status).toBe("skipped");
+    expect(t.results.find((r) => r.channel === "whatsapp")?.status).toBe("skipped");
     const ownerInbox = await notifications.notifications({}, { authData: W.owner });
     expect(ownerInbox.items.some((n) => n.title.startsWith("[Test]"))).toBe(true);
     const familyInbox = await notifications.notifications(

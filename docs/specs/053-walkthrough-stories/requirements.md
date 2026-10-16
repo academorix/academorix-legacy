@@ -115,7 +115,7 @@ module), the owner (copy review, decisions O1–O8), translators (ar, ru).
 
 | Source | What it established |
 | --- | --- |
-| `docs/TASKLIST.md` §4b | owner-approved scope 5.1–5.6, 5.9 |
+| the retired TASKLIST §4b (git history; open rows are in `REMAINING-TASKS.md` section 15) | owner-approved scope 5.1–5.6, 5.9 |
 | `apps/console/src/components/auth/{carousel,slides,tip-line}.tsx` | carousel pattern, interval, snippet visuals |
 | `apps/console/src/components/platform/page-title.tsx`, `dashboard/nav.ts` | one title row, 18 sections |
 | `apps/console/src/components/help/help-panel.tsx` | help panel, local open state |

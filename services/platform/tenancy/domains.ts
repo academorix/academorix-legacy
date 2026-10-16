@@ -1,16 +1,19 @@
 import { randomBytes } from "node:crypto";
 import { promises as dns } from "node:dns";
 
-import { fromPublicId, toPublicId, uuidv7, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { fromPublicId, toPublicId, uuidv7, withGlobal, withTenant } from "@academorix/db";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+import log from "encore.dev/log";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
+import { idempotencyStore, signupCounters } from "./cache";
+import { cloudflareApi, type TlsStatus } from "./cloudflare-hostnames";
 import { getOrm } from "./orm";
 
 /*
@@ -20,6 +23,7 @@ import { getOrm } from "./orm";
  *   POST   /tenancy/domains                    add a hostname (pending, with a TXT token)
  *   PUT    /tenancy/domains/:domainId/verify   look the DNS records up now
  *   DELETE /tenancy/domains/:domainId          remove it
+ *   GET    /tenancy/workspace-by-host?host=    public: the workspace slug of a verified hostname
  *
  * Ownership is a TXT record `_academorix.<host>` = `academorix-verify=<token>`; routing is a
  * CNAME to `envConfig().customDomainTarget` (an apex flattened by the DNS host passes when its
@@ -48,6 +52,8 @@ export interface CustomDomainView {
   lastCheckedAt: string | null;
   verifiedAt: string | null;
   createdAt: string;
+  tls: TlsStatus;
+  tlsError: string | null;
 }
 
 export interface CustomDomainList {
@@ -66,6 +72,10 @@ interface Row {
   last_checked_at: Date | null;
   verified_at: Date | null;
   created_at: Date;
+  tls_status: TlsStatus;
+  cf_hostname_id: string | null;
+  tls_error: string | null;
+  tls_checked_at: Date | null;
 }
 
 const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
@@ -82,6 +92,8 @@ const view = (r: Row): CustomDomainView => ({
   lastCheckedAt: iso(r.last_checked_at),
   verifiedAt: iso(r.verified_at),
   createdAt: new Date(r.created_at).toISOString(),
+  tls: r.tls_status,
+  tlsError: r.tls_error,
 });
 
 /** A hostname as stored, or null when it isn't one an academy may add. */
@@ -144,7 +156,7 @@ function manager() {
 }
 
 const SELECT = `SELECT id, hostname, verification_token, status, last_problem, last_checked_at,
-  verified_at, created_at FROM custom_domains`;
+  verified_at, created_at, tls_status, cf_hostname_id, tls_error, tls_checked_at FROM custom_domains`;
 
 function domainUuid(id: string): string {
   try {
@@ -163,11 +175,43 @@ export const customDomains = api(
       const canManage = can(a, "settings.tenant.edit", rootOf(a));
       const target = envConfig().customDomainTarget;
       if (!canManage) return { domains: [], target, canManage };
-      const rows = await withTenant(await getOrm(), a, (em) =>
-        em.execute<Row[]>(`${SELECT} WHERE tenant_id = ?::uuid ORDER BY created_at`, [
-          fromPublicId("tenant", a.tenantID),
-        ]),
-      );
+      const orm = await getOrm();
+      const tenantUuid = fromPublicId("tenant", a.tenantID);
+      const load = () =>
+        withTenant(orm, a, (em) =>
+          em.execute<Row[]>(`${SELECT} WHERE tenant_id = ?::uuid ORDER BY created_at`, [
+            tenantUuid,
+          ]),
+        );
+      let rows = await load();
+      // Refresh pending_tls rows at most once per row per 30 seconds.
+      const cf = cloudflareApi();
+      const THIRTY = 30 * 1000;
+      if (cf) {
+        const toRefresh = rows.filter(
+          (r) =>
+            r.tls_status === "pending_tls" &&
+            r.cf_hostname_id &&
+            (!r.tls_checked_at || Date.now() - new Date(r.tls_checked_at).getTime() > THIRTY),
+        );
+        for (const r of toRefresh) {
+          try {
+            const s = await cf.status(r.cf_hostname_id!);
+            await withTenant(orm, a, (em) =>
+              em.execute(
+                `UPDATE custom_domains SET tls_status = ?, tls_error = ?, tls_checked_at = now()
+                 WHERE id = ? AND tenant_id = ?::uuid`,
+                [s.status, s.error, r.id, tenantUuid],
+              ),
+            );
+          } catch {
+            log.warn("Cloudflare status check failed", { hostname: r.hostname });
+          }
+        }
+        if (toRefresh.length > 0) {
+          rows = await load();
+        }
+      }
       return { domains: rows.map(view), target, canManage };
     }),
 );
@@ -281,6 +325,43 @@ export const verifyCustomDomain = api(
         ]);
         return r!;
       });
+
+      // A verified domain gets a Cloudflare custom hostname (and its TLS certificate). Checked on
+      // every successful verification so a failed or pending hostname is retried / refreshed.
+      if (status === "verified") {
+        const cf = cloudflareApi();
+        const setTls = (sql: string, params: unknown[]) =>
+          withTenant(orm, a, (em) =>
+            em.execute(`UPDATE custom_domains SET ${sql} WHERE id = ? AND tenant_id = ?::uuid`, [
+              ...params,
+              uuid,
+              tenantUuid,
+            ]),
+          );
+        if (!cf) {
+          await setTls(`tls_status = 'not_configured'`, []);
+        } else if (!row.cf_hostname_id) {
+          try {
+            const created = await cf.create(row.hostname);
+            await setTls(`cf_hostname_id = ?, tls_status = ?, tls_error = ?, tls_checked_at = now()`, [
+              created.id,
+              created.status,
+              created.error,
+            ]);
+          } catch {
+            // A Cloudflare failure must not undo verification; a later verify retries.
+            log.warn("Cloudflare create failed", { hostname: row.hostname });
+            await setTls(`tls_status = 'failed', tls_error = ?`, ["Certificate setup failed. Try again."]);
+          }
+        } else if (row.tls_status === "pending_tls") {
+          try {
+            const s = await cf.status(row.cf_hostname_id);
+            await setTls(`tls_status = ?, tls_error = ?, tls_checked_at = now()`, [s.status, s.error]);
+          } catch {
+            log.warn("Cloudflare status check failed", { hostname: row.hostname });
+          }
+        }
+      }
       if (status === "verified" && current.status !== "verified")
         await recordAudit(a, a.tenantID, {
           action: "custom_domain.verified",
@@ -289,7 +370,12 @@ export const verifyCustomDomain = api(
           changes: [{ field: "status", before: current.status, after: status, class: "public" }],
           idempotencyKey: req.idempotencyKey,
         });
-      return view(row);
+
+      // Fetch the final row.
+      const [finalRow] = await withTenant(orm, a, (em) =>
+        em.execute<Row[]>(`${SELECT} WHERE id = ? AND tenant_id = ?::uuid`, [uuid, tenantUuid]),
+      );
+      return view(finalRow!);
     }),
 );
 
@@ -303,10 +389,30 @@ export const removeCustomDomain = api(
     guard(async () => {
       const a = manager();
       const uuid = domainUuid(req.domainId);
-      const gone = await withTenant(await getOrm(), a, (em) =>
+      const tenantUuid = fromPublicId("tenant", a.tenantID);
+      const orm = await getOrm();
+
+      // Fetch the row first to get the Cloudflare hostname id.
+      const [current] = await withTenant(orm, a, (em) =>
+        em.execute<Row[]>(`${SELECT} WHERE id = ? AND tenant_id = ?::uuid`, [uuid, tenantUuid]),
+      );
+      if (!current) return { removed: false };
+
+      // Delete from Cloudflare best-effort before the database deletion.
+      const cf = cloudflareApi();
+      if (cf && current.cf_hostname_id) {
+        try {
+          await cf.remove(current.cf_hostname_id);
+        } catch {
+          // Best effort: the domain is removed here either way.
+          log.warn("Cloudflare remove failed", { hostname: current.hostname });
+        }
+      }
+
+      const gone = await withTenant(orm, a, (em) =>
         em.execute<{ hostname: string }[]>(
           `DELETE FROM custom_domains WHERE id = ? AND tenant_id = ?::uuid RETURNING hostname`,
-          [uuid, fromPublicId("tenant", a.tenantID)],
+          [uuid, tenantUuid],
         ),
       );
       if (!gone.length) return { removed: false };
@@ -317,5 +423,38 @@ export const removeCustomDomain = api(
         idempotencyKey: req.idempotencyKey,
       });
       return { removed: true };
+    }),
+);
+
+const HOST_LOOKUP_RULE = {
+  bucket: "workspace-by-host-ip",
+  max: 120,
+  windowMs: 3_600_000,
+} as const satisfies RateLimitRule;
+
+/**
+ * `GET /tenancy/workspace-by-host?host=…` — the console's first call on a custom domain: which
+ * workspace does this verified hostname belong to? Public on purpose (a visitor has no session
+ * yet) and rate-limited per IP; it answers only the slug of a *verified* hostname, which is the
+ * public workspace address anyway. Anything else (unknown, pending, ours, invalid) is `not_found`.
+ * The row is reached through the migration-13 lookup policy, never a cross-tenant read.
+ */
+export const workspaceByHost = api(
+  { expose: true, auth: false, method: "GET", path: "/tenancy/workspace-by-host" },
+  async (req: { host: Query<"host"> }): Promise<{ slug: string }> =>
+    guard(async () => {
+      await hitIp(signupCounters, HOST_LOOKUP_RULE);
+      const host = normaliseHostname((req.host ?? "").replace(/:\d+$/, ""));
+      if (!host) throw APIError.notFound("workspace not found");
+      const rows = await withGlobal(await getOrm(), async (em) => {
+        await em.execute(`select set_config('app.lookup_host', ?, true)`, [host]);
+        return em.execute<{ slug: string }[]>(
+          `SELECT t.slug FROM custom_domains d JOIN tenants t ON t.id = d.tenant_id
+            WHERE d.hostname = ? AND d.status = 'verified'`,
+          [host],
+        );
+      });
+      if (!rows[0]) throw APIError.notFound("workspace not found");
+      return { slug: rows[0].slug };
     }),
 );

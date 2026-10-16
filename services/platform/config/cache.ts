@@ -5,7 +5,7 @@ import {
   expireInMinutes,
 } from "encore.dev/storage/cache";
 
-import { cluster } from "../../lib/cache-cluster";
+import { cluster, strictCluster } from "../../lib/cache-cluster";
 
 import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
 import type { RateLimitKey } from "../../lib/rate-limit";
@@ -17,7 +17,7 @@ export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRe
 });
 
 /** Bootstrap requests (all, and hinted) per address per minute (hashed keys), see hints.ts. */
-export const hintCounters = new IntKeyspace<RateLimitKey>(cluster, {
+export const hintCounters = new IntKeyspace<RateLimitKey>(strictCluster, {
   keyPattern: "config/hint/:bucket/:key/:window",
   defaultExpiry: expireInMinutes(2),
 });

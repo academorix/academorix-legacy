@@ -2,6 +2,7 @@ import {
   addMonthsIso,
   dunningSchedule,
   refreshPlan,
+  renewalOutcome,
   type LedgerAccount,
   type LedgerTxnKind,
 } from "@academorix/domain";
@@ -21,6 +22,7 @@ import {
   PaymentIntentRow,
   PaymentMethodRow,
   PaymentPlanRow,
+  PlanRow,
 } from "./entities";
 import { resolveIssuer } from "./issuer";
 import { post, transactions, type LedgerTxnRow } from "./ledger";
@@ -222,7 +224,7 @@ export const startMembership = api(
 
 // --- crons -----------------------------------------------------------------------------------------
 
-async function forEachTenant(
+export async function forEachTenant(
   name: string,
   fn: (tenantId: string) => Promise<number>,
 ): Promise<number> {
@@ -262,6 +264,82 @@ export async function billMemberships(tenantId: string, day: string): Promise<nu
       async (tx) => {
         const row = await tx.em.findOne(MembershipRow, { id: m.id as never });
         if (!row || !row.nextBillOn || row.nextBillOn > day) return;
+        const billOn = row.nextBillOn;
+        // A scheduled plan change (or "cancel at period end") takes effect at this renewal.
+        const pendingPlan = row.pendingPlanId
+          ? await tx.em.findOne(PlanRow, { id: row.pendingPlanId as never })
+          : null;
+        const outcome = renewalOutcome(
+          {
+            cancelAtPeriodEnd: row.cancelAtPeriodEnd,
+            pendingPlanId: row.pendingPlanId ?? null,
+            currency: row.currency,
+          },
+          pendingPlan
+            ? {
+                id: pendingPlan.id,
+                name: pendingPlan.name,
+                priceMinor: pendingPlan.priceMinor,
+                cadence: pendingPlan.cadence as "monthly" | "termly" | "annual",
+                currency: pendingPlan.currency,
+                active: pendingPlan.active,
+              }
+            : null,
+        );
+        const target = {
+          type: "membership",
+          id: row.id,
+          label: row.planName,
+          athleteId: row.athleteId,
+          parent: { type: "athlete", id: row.athleteId },
+        };
+        if (outcome.action === "cancel") {
+          row.status = "cancelled";
+          row.nextBillOn = null;
+          row.cancelAtPeriodEnd = false;
+          row.pendingPlanId = null;
+          row.updatedAt = tx.now;
+          await tx.audit({
+            action: "membership.cancelled",
+            scopePath: row.scopePath,
+            target,
+            changes: [{ field: "status", before: "active", after: "cancelled", class: "public" }],
+            reason: "Ended at the period end, as requested",
+            dedupeKey: `membership.renewal-cancelled:${row.id}:${billOn}`,
+          });
+          return;
+        }
+        const from = { planName: row.planName, priceMinor: row.priceMinor };
+        if (outcome.switchTo) {
+          row.planId = outcome.switchTo.id as never;
+          row.planName = outcome.switchTo.name;
+          row.priceMinor = outcome.switchTo.priceMinor;
+          row.cadence = outcome.switchTo.cadence;
+        }
+        if (outcome.dropPending) row.pendingPlanId = null;
+        if (outcome.dropPending)
+          await tx.audit({
+            action: "membership.plan_changed",
+            scopePath: row.scopePath,
+            target,
+            changes: [
+              { field: "planName", before: from.planName, after: row.planName, class: "public" },
+              {
+                field: "priceMinor",
+                before: from.priceMinor,
+                after: row.priceMinor,
+                class: "public",
+              },
+              {
+                field: "pendingPlanId",
+                before: pendingPlan?.id ?? null,
+                after: null,
+                class: "internal",
+              },
+            ],
+            reason: outcome.skipped ?? `Applied at renewal: ${row.planName}`,
+            dedupeKey: `membership.renewal-plan:${row.id}:${billOn}`,
+          });
         const months = PERIOD_MONTHS[row.cadence as keyof typeof PERIOD_MONTHS] ?? 1;
         const start = row.nextBillOn;
         const next = addMonthsIso(start, months);

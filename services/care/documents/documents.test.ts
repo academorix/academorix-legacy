@@ -377,6 +377,23 @@ describe("templates + e-signature", () => {
     const old = await documents.signatureRequest({ id: reqId }, g);
     expect(old.templateVersion).toBe(1);
     expect(old.documentHash).toBe(old.signature!.documentHash);
+    // The signed copy: a PDF for the people who may read the request, rebuilt on demand.
+    const pdf = await documents.signedFormPdf({ id: reqId, lang: "en" }, g);
+    expect(pdf.contentType).toBe("application/pdf");
+    expect(pdf.filename).toBe("Participation-waiver-en.pdf");
+    expect(Buffer.from(pdf.content, "base64").subarray(0, 5).toString("latin1")).toBe("%PDF-");
+    const ar = await documents.signedFormPdf({ id: reqId, lang: "ar" }, { authData: w.W.owner });
+    expect(ar.filename).toBe("Participation-waiver-ar.pdf");
+    expect(await code(documents.signedFormPdf({ id: reqId, lang: "fr" }, g))).toBe(
+      "invalid_argument",
+    );
+    expect(await code(documents.signedFormPdf({ id: reqId }, { authData: w.other }))).toBe(
+      "not_found",
+    );
+    // A request nobody has signed yet has no signed copy.
+    expect(await code(documents.signedFormPdf({ id: v2.sent[0]!.id }, g))).toBe(
+      "failed_precondition",
+    );
     // Only template managers edit forms.
     expect(
       await code(

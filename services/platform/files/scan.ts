@@ -8,6 +8,7 @@ import { Subscription } from "encore.dev/pubsub";
 import { iam } from "~encore/clients";
 
 import { envConfig, type EnvName } from "../../lib/env-config";
+import { assertFakesAllowed, fakeProvidersSelected, onRestore } from "../../lib/fakes";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordSystemAudit } from "./audit-publish";
 import { careFiles } from "./bucket";
@@ -63,7 +64,7 @@ export const localProvider: ScanProvider = {
   scan: async (key) => localVerdict(await careFiles.download(key)),
 };
 
-/** Scan-staging buckets (non-secret; created by the owner, docs/OWNER-ACTIONS.md §5). */
+/** Scan-staging buckets (non-secret; created by the owner, REMAINING-TASKS.md 18.5). */
 const SCAN_BUCKET: Record<EnvName, string> = {
   local: "",
   test: "",
@@ -148,9 +149,29 @@ export function guardDutyProvider(
   };
 }
 
+let override: ScanProvider | null = null;
+
+/**
+ * The one test seam (docs/plans/provider-fakes.md): swap the scanner (`fakeScan()`). Refuses
+ * outside `encore test` and PR previews.
+ */
+export function overrideScanProvider(impl: ScanProvider) {
+  assertFakesAllowed("overrideScanProvider");
+  override = impl;
+  onRestore(restoreScanProvider);
+}
+
+export const restoreScanProvider = () => {
+  override = null;
+};
+
+/** An override, else the deterministic local scanner (local, test, PR preview), else GuardDuty. */
 export function scanProvider(): ScanProvider {
+  if (override) return override;
   const env = envConfig().name;
-  return env === "local" || env === "test" ? localProvider : guardDutyProvider();
+  return env === "local" || env === "test" || fakeProvidersSelected()
+    ? localProvider
+    : guardDutyProvider();
 }
 
 /** Minutes a file may wait for a verdict before the sweeper alerts. */

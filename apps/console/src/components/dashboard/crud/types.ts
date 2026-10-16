@@ -15,6 +15,7 @@ export interface ResourceColumn<T> {
   header: string;
   value?: (row: T) => string | number | null | undefined;
   cell?: (row: T) => ReactNode;
+  /** Defaults to true for columns with a value. Set `sortable: false` for columns where order is meaningless (actions, avatars). */
   sortable?: boolean;
   align?: "start" | "end";
   width?: number;

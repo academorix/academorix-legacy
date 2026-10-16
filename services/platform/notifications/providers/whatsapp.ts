@@ -1,6 +1,7 @@
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 
 import { safeEqual } from "@academorix/backend-kit/token-crypto";
+import { assertFakesAllowed, fakeProvidersSelected, onRestore } from "../../../lib/fakes";
 import { header, ProviderError, providerFetch, type WebhookRequest } from "./sms";
 
 /*
@@ -188,3 +189,35 @@ export type WhatsAppProvider = typeof whatsappCloud;
 /** Hex HMAC-SHA256 of the raw body (exported for tests). */
 export const whatsappSignature = (appSecret: string, rawBody: string) =>
   createHmac("sha256", appSecret).update(rawBody).digest("hex");
+
+// --- the seam: override (tests) and the preview's `fake` provider --------------------------------
+
+/** The send half of the port: what `whatsappProvider()` swaps. Verification and parsing stay real. */
+export type WhatsAppSender = Pick<WhatsAppProvider, "send">;
+
+let override: WhatsAppSender | null = null;
+
+/** The one test seam (docs/plans/provider-fakes.md). Refuses outside `encore test` and previews. */
+export function overrideWhatsAppProvider(impl: WhatsAppSender) {
+  assertFakesAllowed("overrideWhatsAppProvider");
+  override = impl;
+  onRestore(restoreWhatsAppProvider);
+}
+
+export const restoreWhatsAppProvider = () => {
+  override = null;
+};
+
+/** A PR preview's `fake` WhatsApp: no call to Meta; the id is stable per message content. */
+const previewWhatsApp: WhatsAppSender = {
+  async send(input) {
+    const seed = `${input.to}:${input.callbackData ?? ""}:${JSON.stringify(input.message)}`;
+    return {
+      providerMessageId: `wamid.preview.${createHash("sha256").update(seed).digest("hex").slice(0, 24)}`,
+    };
+  },
+};
+
+/** An override, else (PR preview) the `fake` provider, else Meta's Cloud API. */
+export const whatsappProvider = (): WhatsAppSender =>
+  override ?? (fakeProvidersSelected() ? previewWhatsApp : whatsappCloud);

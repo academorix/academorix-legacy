@@ -17,7 +17,7 @@ import { identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
-import { announce, recordChange } from "../../lib/realtime/changes";
+import { announce, recordChange, type RecordChangeOp } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import {
   AthleteRow,
@@ -507,6 +507,19 @@ export async function publishEnrollment(
       ),
     ),
   );
+}
+
+/**
+ * Live tables: one `record-changed` notice per athlete whose page changed (guardians, consents,
+ * invites, documents, clearance). Ids only; the scope path is the stored row's. Never throws.
+ */
+export async function announceAthletes(
+  tenantId: string,
+  athletes: readonly { id: string; scopePath: string }[],
+  op: RecordChangeOp = "update",
+): Promise<void> {
+  for (const x of athletes)
+    await announce(recordChanged.publish(recordChange(tenantId, x.scopePath, "athlete", x.id, op)));
 }
 
 /** `athlete-updated` with the athlete's current facts (after-commit; redelivery-safe). */

@@ -14346,5 +14346,8 @@
   "support.operator.erasure.progress": "التقدم",
   "support.operator.erasure.progressValue": "أبلغت {reported} خدمات، و{waiting} بالانتظار، و{kept} تحتفظ بسجلات",
   "support.operator.erasure.grace": "ضمن فترة السماح البالغة 30 يومًا",
-  "support.operator.erasure.blocked": "متوقفة: {services}"
+  "support.operator.erasure.blocked": "متوقفة: {services}",
+  "console.desktop.update.ready": "الإصدار {version} من Academorix جاهز للتثبيت.",
+  "console.desktop.update.install": "أعد التشغيل للتحديث",
+  "console.desktop.update.failed": "تعذّر تثبيت التحديث. سنُبقيه جاهزًا — حاول مرة أخرى بعد قليل."
 }

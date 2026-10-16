@@ -14346,5 +14346,8 @@
   "support.operator.erasure.progress": "Ход",
   "support.operator.erasure.progressValue": "Отчитались сервисов: {reported}, ожидается: {waiting}, хранят записи: {kept}",
   "support.operator.erasure.grace": "В 30-дневном льготном периоде",
-  "support.operator.erasure.blocked": "Заблокировано: {services}"
+  "support.operator.erasure.blocked": "Заблокировано: {services}",
+  "console.desktop.update.ready": "Academorix {version} готов к установке.",
+  "console.desktop.update.install": "Перезапустить и обновить",
+  "console.desktop.update.failed": "Не удалось установить обновление. Оно останется готовым — повторите попытку чуть позже."
 }

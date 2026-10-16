@@ -1,6 +1,6 @@
 # Academorix — agent guide
 
-Read `README.md` and `REMAINING-TASKS.md` first. Product spec: `/Users/akouta/Projects/academorix-domain-blueprint.md`.
+Read `README.md` and `REMAINING-TASKS.md` first.
 
 ## Rules
 

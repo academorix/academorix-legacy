@@ -117,7 +117,6 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 |---|---|---|---|
 | 3D.1 | **Decisions:** target OSes (macOS universal, Windows x64/arm64, Linux AppImage/deb?); direct download vs Mac App Store / Microsoft Store; one app for all academies (workspace switch) vs per-tenant builds; staging + prod channels | P2 | You |
 
-| 3D.3 | Wire the declared plugins in `lib.rs`: single-instance (focus the running window), window-state, deep-link (`academorix://` + console https links open in-app), updater; add `log` / `tauri-plugin-log` deps properly; least-privilege capabilities per window | P2 | Claude |
 | 3D.4 | Auth in the webview: Better Auth session cookie vs bearer token in the OS keychain (`tauri-plugin-stronghold` or keyring); sign-in via system browser + deep-link return for OAuth / SSO / passkeys (WebAuthn support differs per webview: WKWebView, WebView2, WebKitGTK) | P2 | Claude |
 | 3D.5 | CSP and API origins per build (staging / prod) from the build env, not hard-coded; workspace hosts (3.14) | P2 | Claude |
 | 3D.6 | Native shell: app menu + keyboard shortcuts (command palette, new athlete, search), tray / dock badge with pending approvals, native notifications (`tauri-plugin-notification`) for approvals, check-ins, messages | P2 | Claude |

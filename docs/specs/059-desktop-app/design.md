@@ -93,15 +93,27 @@ current one, so the web and desktop output are the same markup.
 
 ### Menu, notifications, badge (R6)
 
-`menu.rs` builds the menu from labels passed by the console at startup (`menu_set_labels`), because
-translations live in `@academorix/i18n`; clicking an item emits `menu://<id>` and the console maps ids
-to existing actions (`open-command-palette`, `focus-search`, `new-athlete`, `sign-out`). Notifications
-use `tauri-plugin-notification`, permission asked from a settings toggle. A `useDesktopSignals` hook
-at the shell root derives from existing queries: pending approvals (`useApprovals`) → badge
-(`setBadgeCount` on macOS; Windows overlay icon through `setOverlayIcon`; Linux counts on the tray
-tooltip), and new inbox items (`useNotifications`) → one native notification each, text from a fixed
-template per kind (the scrub is `notificationText(kind, count)`, which cannot take a name). It does
-not poll on its own: it rides the console's existing refetch interval and the realtime stream.
+Built (3D.6). `src-tauri/src/native.rs` builds the menu (File, Edit, Go, View, Window, Help; the
+application menu first on macOS) and the tray, and keeps handles to the items the page may change.
+Translations live in `@academorix/i18n`, so the console sends the labels once it has loaded
+(`desktop_menu_text`: id → label + enabled, e.g. "New Athlete" greyed for a role that can't open it).
+A click emits `desktop:menu` with the item id; `lib/desktop.ts` (`menuAction`) maps ids to what the
+console already does (command center, preferences, shortcuts sheet, help panel, sign-out, navigate to
+`/people/athletes/new` or `/front-desk/approvals`). The page holds no plugin permission: the
+notification plugin is driven from Rust (`desktop_notify`, `desktop_allow_notifications`).
+
+`DesktopSignals` (`components/dashboard/desktop-signals.tsx`, mounted by the shell only in the desktop
+app) reads the queries the pages already use: `useApprovals` (decidable count) → `desktop_set_attention`
+(badge on macOS / Linux, an overlay dot on Windows, tray tooltip + title + item), the reception board
+(arrivals) and the message inbox (unread). A rise in a count (the first reading only seeds it) while
+the window is in the background becomes one native notification whose text is a fixed template with a
+count (`console.desktop.notify.*`; the templates accept `{n}` only, so a name cannot be put in).
+It does not poll on its own beyond a 60 s fallback for the approvals inbox: it rides the console's
+refetch intervals and the live feed.
+
+Deviations from R6: the choice per kind is per computer (`localStorage`), not a server preference
+(the server has no desktop channel); the desktop notification plugin cannot deliver a click, so a
+notification does not open a record by deep link (the tray's Approvals item and the Go menu do).
 
 ### Connectivity (R7)
 

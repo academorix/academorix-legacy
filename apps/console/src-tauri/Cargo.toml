@@ -13,7 +13,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+# `tray-icon`: the system tray (src/native.rs).
+tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-deep-link = "2"
 tauri-plugin-log = "2"
 tauri-plugin-window-state = "2"
@@ -21,6 +22,8 @@ tauri-plugin-updater = "2"
 # `deep-link`: a second launch's `academorix://` argument is forwarded to the running instance's
 # deep-link plugin. Must stay the first plugin registered (src/lib.rs).
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+# Native notifications, driven from Rust only (src/native.rs); no page permission.
+tauri-plugin-notification = "2"
 log = "0.4"
 serde = { version = "1", features = ["derive"] }
 

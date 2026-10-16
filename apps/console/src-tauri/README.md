@@ -1,6 +1,6 @@
 # Academorix Console — desktop shell (Tauri 2)
 
-`src/lib.rs` wires the plugins; the SPA in `../src` is unchanged and runs the same in a browser.
+`src/lib.rs` wires the plugins; `src/shell.rs` owns links and the updater, `src/native.rs` the menu, tray, badge and notifications (see the console README, "Native shell"); the SPA in `../src` is unchanged and runs the same in a browser.
 
 ## Plugins
 
@@ -10,6 +10,7 @@
 | `window-state` | Saves and restores position, size, maximised / fullscreen per window label. |
 | `deep-link` | `academorix://…` opens in the app (scheme registered by the installer; development runs and AppImages register it at start). |
 | `updater` | Checks GitHub Releases (`…/releases/latest/download/latest.json`) 20 s after launch and every 6 h; the page offers "Restart to update". **Registered only when the build has `ACADEMORIX_UPDATER_PUBKEY`** (see below). |
+| `notification` | Native OS notifications, driven from Rust only (`native::desktop_notify`, `desktop_allow_notifications`); the page holds no permission for it. |
 | `log` | stdout + a rotating file in the OS log dir (5 files × 2 MB). Debug level in dev, info in release. Link logs name the scheme only, never a path. |
 
 ## Links
@@ -29,6 +30,10 @@ reaches the page, and anything that is not ours is dropped.
 Rust → page: event `desktop:navigate` (path) and `desktop:update-ready` (version). Page → Rust:
 `desktop_ready` (drains links that arrived before the SPA was listening — a cold start) and
 `install_update`. The page side is `../src/lib/desktop-shell.ts`.
+
+The native shell adds the event `desktop:menu` (an item id) and the commands `desktop_menu_text`,
+`desktop_set_attention`, `desktop_notify`, `desktop_allow_notifications`; the page side is
+`../src/lib/desktop.ts`. The Tauri `tray-icon` feature is on for the tray.
 
 ## Capabilities (least privilege)
 

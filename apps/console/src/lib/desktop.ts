@@ -1,0 +1,154 @@
+/*
+ * The desktop app's native shell as the page sees it (backlog 3D.6): application menu, tray,
+ * dock / taskbar badge and native notifications. Tauri's `withGlobalTauri` puts `__TAURI__` on
+ * the page; in a browser there is none and every function here is a no-op.
+ *
+ * Rust (src-tauri/src/native.rs) owns the native objects; the page gets no plugin permission.
+ * It listens for one event and calls three app commands:
+ *
+ *   desktop:menu           payload: the id of the menu / tray item that was chosen
+ *   desktop_menu_text      translated label + enabled flag per menu item id
+ *   desktop_allow_notifications  the person switched a notification kind on (OS permission)
+ *   desktop_set_attention  pending approvals -> dock badge, tray tooltip + title, tray item
+ *   desktop_notify         a native notification (title + body, never a child's name)
+ */
+type Invoke = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
+type Listen = (event: string, handler: (e: { payload: unknown }) => void) => Promise<() => void>;
+interface TauriGlobal {
+  core?: { invoke?: Invoke };
+  event?: { listen?: Listen };
+}
+
+const tauri = (): TauriGlobal | undefined => (globalThis as { __TAURI__?: TauriGlobal }).__TAURI__;
+
+/** Whether the console runs inside the desktop app. */
+export const isDesktop = (): boolean => typeof tauri()?.core?.invoke === "function";
+
+/** What the console does for a native menu / tray item (ids are defined in native.rs). */
+export type MenuAction =
+  | { kind: "palette" }
+  | { kind: "preferences" }
+  | { kind: "shortcuts" }
+  | { kind: "help" }
+  | { kind: "signOut" }
+  | { kind: "navigate"; to: string };
+
+/** The route behind "New Athlete" (⌘N) and the tray's approvals item. */
+export const NEW_ATHLETE_PATH = "/people/athletes/new";
+export const APPROVALS_PATH = "/front-desk/approvals";
+
+/** Menu item id → action; ids the console does not know return null. */
+export function menuAction(id: unknown): MenuAction | null {
+  switch (id) {
+    case "palette":
+    case "search":
+      return { kind: "palette" };
+    case "preferences":
+      return { kind: "preferences" };
+    case "shortcuts":
+      return { kind: "shortcuts" };
+    case "help":
+      return { kind: "help" };
+    case "sign-out":
+      return { kind: "signOut" };
+    case "new-athlete":
+      return { kind: "navigate", to: NEW_ATHLETE_PATH };
+    case "tray-approvals":
+      return { kind: "navigate", to: APPROVALS_PATH };
+    default:
+      return null;
+  }
+}
+
+let lastMenuAt = Number.NEGATIVE_INFINITY;
+const now = () => (typeof performance === "undefined" ? Date.now() : performance.now());
+
+/**
+ * True for a moment after a native menu event. A shortcut such as ⌘K can reach both the menu
+ * accelerator and the page's own key handler (Windows / Linux); the page's toggle checks this so
+ * the two never cancel each other out.
+ */
+export const justHandledByMenu = (): boolean => now() - lastMenuAt < 400;
+
+/** Listen for native menu / tray clicks; returns the unlisten function (a no-op in a browser). */
+export function listenMenu(handler: (action: MenuAction) => void): () => void {
+  const listen = tauri()?.event?.listen;
+  if (!listen) return () => undefined;
+  let off: (() => void) | null = null;
+  let stopped = false;
+  void listen("desktop:menu", (e) => {
+    const action = menuAction(e.payload);
+    if (!action) return;
+    lastMenuAt = now();
+    handler(action);
+  }).then((f) => {
+    if (stopped) f();
+    else off = f;
+  });
+  return () => {
+    stopped = true;
+    off?.();
+  };
+}
+
+export interface MenuText {
+  id: string;
+  label?: string;
+  enabled?: boolean;
+}
+
+/** Native menu item and submenu ids the page labels (the contract with native.rs). */
+export const MENU_IDS = {
+  app: "menu-app",
+  file: "menu-file",
+  edit: "menu-edit",
+  go: "menu-go",
+  view: "menu-view",
+  window: "menu-window",
+  help: "menu-help",
+  palette: "palette",
+  search: "search",
+  newAthlete: "new-athlete",
+  approvals: "tray-approvals-menu",
+  preferences: "preferences",
+  shortcuts: "shortcuts",
+  helpItem: "help",
+  signOut: "sign-out",
+  trayOpen: "tray-open",
+  trayApprovals: "tray-approvals",
+} as const;
+
+const invoke = (cmd: string, args: Record<string, unknown>): void => {
+  const call = tauri()?.core?.invoke;
+  if (!call) return;
+  // A native hiccup (no tray on this desktop, notifications refused) never breaks the page.
+  void call(cmd, args).catch(() => undefined);
+};
+
+/** Translate / enable the native menu items. */
+export function setMenuText(entries: readonly MenuText[]): void {
+  invoke("desktop_menu_text", { entries });
+}
+
+/** Pending approvals: dock / launcher badge, tray tooltip + title, tray approvals item. */
+export function setAttention(o: { count: number; tooltip: string; approvalsLabel: string }): void {
+  const count = Number.isFinite(o.count) ? Math.max(0, Math.floor(o.count)) : 0;
+  invoke("desktop_set_attention", {
+    count,
+    tooltip: o.tooltip,
+    approvalsLabel: o.approvalsLabel,
+  });
+}
+
+/**
+ * A native notification. Shown only when the OS has granted permission, which is asked for
+ * from the Preferences switch (`allowDesktopNotifications`), never on launch.
+ */
+export function notifyDesktop(title: string, body = ""): void {
+  invoke("desktop_notify", { title, body });
+}
+
+/** Ask the OS for notification permission; called when the person switches a kind on. */
+export function allowDesktopNotifications(): void {
+  invoke("desktop_allow_notifications", {});
+}

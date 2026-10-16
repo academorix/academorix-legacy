@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main console window: the page loads from the app bundle only and may listen to the shell's events (desktop:navigate, desktop:update-ready). The updater, deep-link, window-state, single-instance and log plugins are driven from Rust and are not granted to any webview. Every new window gets its own capability file naming only what it needs; remote origins get none.",
+  "description": "The main console window: the page loads from the app bundle only and may listen to the shell's events (desktop:navigate, desktop:update-ready, desktop:menu). The updater, deep-link, window-state, single-instance, notification and log plugins, and the menu, tray, dock badge and notifications, are driven from Rust (plugins) or through app commands (native shell); no plugin permission is granted to the page. Every new window gets its own capability file naming only what it needs; remote origins get none.",
   "windows": ["main"],
   "platforms": ["macOS", "windows", "linux"],
   "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]

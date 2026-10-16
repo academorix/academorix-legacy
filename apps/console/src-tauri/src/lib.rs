@@ -1,4 +1,5 @@
 mod auth;
+mod kiosk;
 mod links;
 mod native;
 mod shell;
@@ -7,6 +8,7 @@ use tauri::{Manager, WebviewWindowBuilder};
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
 
+use kiosk::Kiosk;
 use native::Native;
 use shell::Shell;
 
@@ -63,8 +65,10 @@ pub fn run() {
   builder
     .manage(Shell::default())
     .manage(auth::SessionCache::default())
+    .manage(Kiosk::default())
     // Every menu and tray click (the tray's menu events reach the app-level handler too).
     .on_menu_event(|app, event| native::on_menu_event(app, event.id().as_ref()))
+    .on_window_event(kiosk::on_window_event)
     .invoke_handler(tauri::generate_handler![
       shell::desktop_ready,
       shell::install_update,
@@ -75,7 +79,11 @@ pub fn run() {
       native::desktop_menu_text,
       native::desktop_set_attention,
       native::desktop_notify,
-      native::desktop_allow_notifications
+      native::desktop_allow_notifications,
+      kiosk::open_kiosk,
+      kiosk::open_schedule_window,
+      kiosk::set_kiosk_locked,
+      kiosk::exit_kiosk
     ])
     .setup(move |app| {
       let handle = app.handle().clone();

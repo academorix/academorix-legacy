@@ -84,21 +84,28 @@ token, can print, and can run unattended in a public place (kiosk).
 ### R4 — Front-desk kiosk (3D.7)
 
 1. A user holding `reception.use` can open the **check-in station**: a separate fullscreen window
-   showing `/front-desk` only, with the app menu, deep links, command palette and every other route
-   unreachable inside it.
-2. The station locks after a configurable idle time (default 2 minutes, the mobile desk-iPad
-   value) and unlocks with a PIN. The PIN is a per-device secret kept in the keychain as a salted
-   hash; five wrong tries lock for 5 minutes. Forgetting it is cured by signing in again with the
-   account password, which clears it.
-3. HID scanner input: a burst of keystrokes (inter-key gap under 50 ms, 4 or more characters,
-   ending in Enter) while no text field is focused is treated as a scan, not typing. A scan is
-   routed to the **pickup code** or **walk-in lookup** the desk screen already offers; the shell
-   adds no new endpoint. An unrecognised scan shows "Not recognised" and changes nothing.
+   showing `/front-desk/kiosk` only — no shell, no app menu, no command palette, no link to another
+   route; the window may load only its own page and the sign-in screens.
+2. The station opens locked and locks again after a configurable idle time (1, 2, 5, 10 or 15
+   minutes; default 2, the mobile desk-iPad value). It unlocks with a PIN of 4–8 digits chosen the
+   first time on the device (never a repeat or a run). The PIN is a per-device lock kept as a salted
+   hash (ADR-0024); five wrong tries lock for 5 minutes, and the tenth signs the member out. Forgetting
+   it is cured by signing out and in again with the account password, which clears it. A locked
+   window cannot be closed from the keyboard.
+3. HID scanner input: a burst of keystrokes (inter-key gap under 50 ms, 4 or more characters, ending
+   in Enter or Tab) is a scan, not typing; a scan that lands in a focused text field is taken back out
+   of it. A scan is routed to what the desk screen already offers, with no new endpoint: a **pickup
+   code** (six digits, or the pickup QR) opens the pickup check with the code filled in (a scan
+   never releases a child by itself); an athlete id, display id or record QR resolves to the athlete
+   and checks them in to today's arriving or live session. An unrecognised scan shows "Code not
+   recognised" and changes nothing. The station shows counts per session and the last outcome (cleared
+   after 10 s), never a roster; a name search covers the athlete without a card.
 4. The station window gets no filesystem, shell or opener permission (R1 least privilege). Multi-window:
-   a normal console window may be open next to it (for example the schedule); closing the station
-   does not close it.
+   a normal console window may be open next to it (for example the schedule, opened from the
+   station or the reception page); closing the station does not close it. In a browser the station
+   is the same page, with a Fullscreen button, and the schedule opens in a named tab.
 5. Pickup release is never queued or decided offline (mobile OD-5): while unreachable the station
-   shows the academy's fallback text and disables release.
+   shows the academy's fallback text and disables release (the banner itself is 3D.9).
 
 ### R5 — Files and printing (3D.8)
 

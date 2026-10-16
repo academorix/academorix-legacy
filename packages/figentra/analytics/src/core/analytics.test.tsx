@@ -365,10 +365,19 @@ describe("masked replay gating", () => {
       "/safety/report-incident",
       "/safeguarding",
       "/medical",
+      "/front-desk/kiosk",
     ]) {
       expect(replayAllowedOn(path)).toBe(false);
     }
-    for (const path of ["/", "/athletes", "/schedule", "/safety", "/safety/pickup/ath_1"]) {
+    for (const path of [
+      "/",
+      "/athletes",
+      "/schedule",
+      "/safety",
+      "/safety/pickup/ath_1",
+      "/front-desk",
+      "/front-desk/visitors",
+    ]) {
       expect(replayAllowedOn(path)).toBe(true);
     }
   });

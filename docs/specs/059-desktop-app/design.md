@@ -18,7 +18,7 @@ platform. Everything the bridge does is a thin call to a Tauri plugin; the rules
     │                                                   deep-link, updater, dialog, fs (scoped),
     └── lib/desktop/*  ── invoke / plugin API ─►        notification, opener (https only), log
          isDesktop · tokenStore · files ·              commands: token_get/set/clear (keychain),
-         print · notify · badge · kiosk ·                       kiosk_open/close, pin_set/verify
+         print · notify · badge · kiosk ·                       open_kiosk / exit_kiosk / set_kiosk_locked
          scan · connectivity · deepLink                events:   deep-link://navigate, menu://<id>
 ```
 
@@ -62,20 +62,25 @@ trusted origins (`authTrustedOrigins`); that is a change in 3D.4, with its test.
 
 ### Kiosk (R4)
 
-`kiosk_open` creates a window labelled `kiosk` (`fullscreen: true`, `decorations: false`, always on top
-off), loading `/front-desk?station=1`. The console reads `station=1` and renders the reception board
-inside a chrome-less layout (no sidebar, no command palette, no links out). The **Rust side** also
-refuses navigation of that window to any other path (`on_navigation` allows only `/front-desk` and its
-query). Idle lock is a console timer (`useIdleLock`) that shows `<KioskLock>`; the PIN is verified in
-Rust (`pin_verify` compares an Argon2id hash in the keychain with a constant-time check and counts
-failures), so the webview never sees the hash.
+`open_kiosk` creates a window labelled `kiosk` (`fullscreen: true`, `decorations: false`) loading
+`/front-desk/kiosk`; `open_schedule_window` creates `schedule` on `/schedule/calendar`. Both are
+`async` commands in `src-tauri/src/kiosk.rs` (a synchronous window build deadlocks on Windows) and
+focus the open window instead of making a second. The **Rust side** refuses navigation of the kiosk
+window to anything but its own page and the sign-in screens (`on_navigation`), and refuses to close it
+while the page reports it locked (`set_kiosk_locked`; `exit_kiosk` is the page's way out once
+unlocked). `desktop_ready` answers only the `main` window, so these windows never drain the links
+waiting for it. Capabilities: `kiosk.json` grants event listen / unlisten and nothing else.
 
-Scanner input is `scan/burst.ts`: a pure state machine fed `keydown` events (`{ key, t }`) that
-returns `{ kind: "scan", text }` when ≥ 4 characters arrive with gaps ≤ 50 ms and end in Enter, else
-`passthrough`. It runs in a capture-phase listener while the active element is not an input, so a
-human typing in the walk-in search box is untouched. A scan whose text is 4–8 alphanumerics opens
-the pickup sheet with the code filled; anything else goes to walk-in lookup. No new endpoint: it is
-the same `useDeskVerifyPickup` / `useWalkInLookup` the screen uses.
+The console route sits under `KioskGate` (`app/root.tsx`): the console's session, theme, module
+switch and role gate, without the shell. `KioskView` runs the state machine: no PIN on the device →
+choose one; PIN → locked; unlocked → `KioskStation`. The lock is `lib/kiosk-lock.ts` (salted PBKDF2
+hash in the webview, cooldown and sign-out counters; ADR-0024) and `lib/use-idle-lock.ts`.
+
+Scanner input is `lib/scanner.ts` (`createScanBuffer`) behind `lib/use-scanner.ts`: a capture-phase
+listener that feeds `keydown`s to the burst detector and, on a scan, removes the typed code from a
+focused field. `lib/kiosk-scan.ts` reads the code (`classifyScan`: pickup / athlete id / record ref)
+and decides the session (`planCheckIn`, `pickupSessions`). It uses `useResolveRecord`,
+`useDeskCheckIn`, `useWalkInLookup` and the pickup sheet the reception page uses; no new endpoint.
 
 ### Files and print (R5)
 

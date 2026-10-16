@@ -12,7 +12,7 @@ use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, State, Url};
+use tauri::{AppHandle, Emitter, Manager, State, Url, Window};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 use crate::links;
@@ -98,8 +98,13 @@ pub fn allow_navigation(app: &AppHandle, url: &Url) -> bool {
   true
 }
 
+/// Only the main window receives links and updates; the kiosk and schedule windows load the
+/// same page, so their `desktop_ready` must not drain what is waiting for the main one.
 #[tauri::command]
-pub fn desktop_ready(shell: State<'_, Shell>) -> ReadyState {
+pub fn desktop_ready(window: Window, shell: State<'_, Shell>) -> ReadyState {
+  if window.label() != MAIN_WINDOW {
+    return ReadyState { navigate: Vec::new(), update: None };
+  }
   let mut inner = shell.lock();
   inner.ready = true;
   ReadyState {

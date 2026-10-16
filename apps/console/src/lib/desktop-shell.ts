@@ -68,3 +68,15 @@ export async function installUpdate(): Promise<void> {
   if (!invoke) throw new Error("no_update");
   await invoke("install_update");
 }
+
+/**
+ * Call one of the shell's own commands (`open_kiosk`, `set_kiosk_locked` …). Resolves to
+ * `false` in a browser, where there is no shell and nothing to do; rejects with the shell's
+ * error text when the command fails.
+ */
+export async function invokeDesktop(cmd: string, args?: Record<string, unknown>): Promise<boolean> {
+  const invoke = tauri()?.core?.invoke;
+  if (!invoke) return false;
+  await invoke(cmd, args);
+  return true;
+}

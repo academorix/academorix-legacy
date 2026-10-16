@@ -35,12 +35,33 @@ The native shell adds the event `desktop:menu` (an item id) and the commands `de
 `desktop_set_attention`, `desktop_notify`, `desktop_allow_notifications`; the page side is
 `../src/lib/desktop.ts`. The Tauri `tray-icon` feature is on for the tray.
 
+## Windows: the check-in station and the schedule (backlog 3D.7)
+
+`src/kiosk.rs` opens two more windows on the same SPA, by label (asking for one that is open only
+focuses it). Commands, all called from the page (`../src/lib/desktop.ts`):
+
+| Command | What it does |
+| --- | --- |
+| `open_kiosk` | Window `kiosk` on `/front-desk/kiosk`: fullscreen, undecorated. It may navigate only to its own page and the sign-in screens (`on_navigation`; unit-tested in `kiosk.rs`). |
+| `open_schedule_window` | Window `schedule` on `/schedule/calendar`, beside the front desk; closing the station leaves it open. |
+| `set_kiosk_locked` | The station page reports its lock state; while locked the window refuses to close (Alt+F4, Ctrl+W). Quitting the whole app (Cmd+Q) is not intercepted. |
+| `exit_kiosk` | The page closes the station once it is unlocked. |
+
+The PIN, the idle timeout and the scanner logic live in the page (ADR-0024, `../src/lib/kiosk-lock.ts`,
+`scanner.ts`); Rust never sees a PIN. `desktop_ready` answers only the `main` window, so the extra
+windows don't take the links waiting for it. In a browser the same station is a page with a
+Fullscreen button.
+
+Scanner setup (front desk, once per scanner): a USB or Bluetooth HID scanner in keyboard mode, set to
+end each code with Enter (or Tab) and with no prefix or suffix characters.
+
 ## Capabilities (least privilege)
 
 The main window is created in `setup` (`"create": false` in `tauri.conf.json`) so its navigations
 pass the guard. `capabilities/default.json` grants window `main` only `core:event:allow-listen` /
 `allow-unlisten`; plugins are driven from Rust and are not granted to any webview. A new window gets
-its **own** capability file naming just what it uses; remote origins get none. Add a new app command
+its **own** capability file naming just what it uses; remote origins get none. `capabilities/kiosk.json`
+covers `kiosk` and `schedule`: event listen / unlisten only. Add a new app command
 to `generate_handler!` in `src/lib.rs`.
 
 ## Updater signing (human step — backlog 3D.11)
@@ -82,5 +103,7 @@ previous release), then ship a fixed higher version.
 
 ## On the device
 
-Window geometry (`window-state`) and log files (scheme-only link logs, update status). No session,
-no personal data; see the PII table in the root `AGENTS.md`.
+Window geometry (`window-state`, per window label) and log files (scheme-only link logs, update
+status). The check-in station's lock verifier (a salted PIN hash, the idle timeout and a miss counter)
+sits in the webview's storage for that member and academy; no session, no personal data. See the PII
+table in the root `AGENTS.md`.

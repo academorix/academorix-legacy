@@ -620,7 +620,8 @@ export async function seedDemoWorld(opts: {
             guardian: {
               firstName: parent,
               lastName: last,
-              email: `${parent.toLowerCase()}.${last.toLowerCase()}@example.com`,
+              // One guardian per team: the same address across teams would be one lead (a rebooking).
+              email: `${parent.toLowerCase()}.${last.toLowerCase()}.${t.id.replace(/\W/g, "").slice(-8)}@example.com`,
               phone: null,
             },
             source: i ? "Open day" : "Website",

@@ -1,6 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   agentRules: false,
+  // Browser source maps only when CI can upload them to Sentry (scripts/sentry-sourcemaps.mjs
+  // uploads, then deletes them): the deployed site never serves a map.
+  productionBrowserSourceMaps: Boolean(
+    process.env.SENTRY_AUTH_TOKEN?.trim() && process.env.SENTRY_ORG?.trim(),
+  ),
   // tests/e2e builds into its own dir so it never collides with a running `next dev`.
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   // System status lives on Better Stack (STATUS_URL in lib/marketing/site.ts). The old

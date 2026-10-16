@@ -20,6 +20,7 @@ import { ErrorNote } from "../ui";
 import { AuditEventDrawer } from "./event-drawer";
 import {
   actionLabel,
+  AuditRecordCell,
   auditRecordId,
   ChainBadge,
   changeSummary,
@@ -83,6 +84,7 @@ const columns = (t: Translate): readonly ResourceColumn<AuditEventView>[] => [
     minWidth: 200,
     card: "field",
     value: (e) => targetLabel(e),
+    cell: (e) => <AuditRecordCell e={e} />,
   },
   {
     id: "changes",

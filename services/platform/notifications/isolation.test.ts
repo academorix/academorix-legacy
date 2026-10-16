@@ -72,7 +72,7 @@ describe("notifications isolation", () => {
     );
   });
 
-  it("email suppressions + WhatsApp contacts: B and an unscoped query see none of A's rows", async () => {
+  it("email suppressions + WhatsApp contacts + SMS opt-outs: B and an unscoped query see none of A's rows", async () => {
     const orm = await getOrm();
     await withTenant(orm, A.owner, async (em) => {
       await em.execute(
@@ -83,18 +83,50 @@ describe("notifications isolation", () => {
         `INSERT INTO whatsapp_contacts (tenant_id, to_hash, last_outbound_at)
          VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'iso-hash', now())`,
       );
+      await em.execute(
+        `INSERT INTO sms_opt_outs (tenant_id, to_hash, opted_out_at)
+         VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'iso-hash', now())`,
+      );
     });
     const count = (em: EntityManager) =>
       em.execute<{ n: string }[]>(
-        `SELECT ((SELECT COUNT(*) FROM email_suppressions) + (SELECT COUNT(*) FROM whatsapp_contacts))::text AS n`,
+        `SELECT ((SELECT COUNT(*) FROM email_suppressions) + (SELECT COUNT(*) FROM whatsapp_contacts) + (SELECT COUNT(*) FROM sms_opt_outs))::text AS n`,
       );
     expect((await withTenant(orm, B.owner, count))[0]!.n).toBe("0");
     expect((await withGlobal(orm, count))[0]!.n).toBe("0");
-    expect((await withTenant(orm, A.owner, count))[0]!.n).toBe("2");
+    expect((await withTenant(orm, A.owner, count))[0]!.n).toBe("3");
   });
 
   it("an ORM query outside withTenant is refused", async () => {
     const orm = await getOrm();
     await expect(orm.em.fork().find(NotificationRow, {})).rejects.toThrow(/tenant/);
+  });
+
+  // --- template overrides isolation -----------------------------------------------------------
+
+  it("template overrides: B sees none of A's overrides", async () => {
+    await withTenant(await getOrm(), A.owner, async (em) => {
+      await em.execute(
+        `INSERT INTO template_overrides (id, tenant_id, template_key, locale, published_version, created_at, updated_at)
+         VALUES (gen_random_uuid(), NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'payments.payment_due', 'en', NULL, now(), now())`,
+      );
+    });
+    const orm = await getOrm();
+    const rowsB = await withTenant(orm, B.owner, (em) =>
+      em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM template_overrides`),
+    );
+    expect(rowsB[0]!.n).toBe("0");
+    const rowsA = await withTenant(orm, A.owner, (em) =>
+      em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM template_overrides`),
+    );
+    expect(Number(rowsA[0]!.n)).toBeGreaterThanOrEqual(1);
+  });
+
+  it("template overrides: unscoped query sees zero rows", async () => {
+    const orm = await getOrm();
+    const n = await withGlobal(orm, (em) =>
+      em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM template_overrides`),
+    );
+    expect(n[0]!.n).toBe("0");
   });
 });

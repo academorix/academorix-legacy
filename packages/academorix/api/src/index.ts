@@ -29,6 +29,7 @@ export * from "./person-links";
 export * from "./assistant";
 export * from "./activity";
 export * from "./support";
+export * from "./data-lifecycle";
 export * from "./reports";
 export * from "./messaging";
 export * from "./documents";

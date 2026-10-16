@@ -66,6 +66,50 @@ export function appendOnlySql(table: string): string {
   ].join("\n");
 }
 
+/**
+ * The transaction-local setting a tenant erasure (docs/policies/tenant-erasure.md) sets to the
+ * tenant uuid it is erasing. Only `services/lib/tenant-erasure.ts` sets it, and only after
+ * tenancy confirmed the academy's 30-day grace period is over.
+ */
+export const ERASING_TENANT_SETTING = "app.erasing_tenant";
+
+export interface ErasableAppendOnlyOptions {
+  /**
+   * A further SQL condition on `OLD` a DELETE must meet even during an erasure (the audit log:
+   * only events past their own retention). Trusted migration text, never user input.
+   */
+  deleteWhen?: string;
+  /**
+   * Columns an erasure may rewrite to anonymise a kept row (the ledger's account names and
+   * memo). Every other column must stay identical, or the UPDATE raises.
+   */
+  anonymisable?: readonly string[];
+}
+
+/**
+ * Replaces an append-only table's trigger function so it still refuses UPDATE / DELETE /
+ * TRUNCATE — except a DELETE (or an anonymising UPDATE of `anonymisable` columns) of a row of
+ * the tenant being erased, inside the transaction that set ERASING_TENANT_SETTING to that
+ * tenant. The triggers created by `appendOnlySql` keep calling the same function name.
+ */
+export function erasableAppendOnlySql(table: string, opts: ErasableAppendOnlyOptions = {}): string {
+  const t = ident(table);
+  const erasing = `TG_LEVEL = 'ROW' AND OLD.tenant_id::text = current_setting('${ERASING_TENANT_SETTING}', true)`;
+  const del = opts.deleteWhen ? `${erasing} AND (${opts.deleteWhen})` : erasing;
+  const lines = [
+    `CREATE OR REPLACE FUNCTION ${t}_append_only() RETURNS trigger LANGUAGE plpgsql AS $$`,
+    `BEGIN`,
+    `  IF TG_OP = 'DELETE' THEN`,
+    `    IF ${del} THEN RETURN OLD; END IF;`,
+  ];
+  if (opts.anonymisable?.length) {
+    const kept = `(to_jsonb(NEW) - ARRAY[${opts.anonymisable.map((c) => `'${ident(c)}'`).join(", ")}]::text[]) = (to_jsonb(OLD) - ARRAY[${opts.anonymisable.map((c) => `'${ident(c)}'`).join(", ")}]::text[])`;
+    lines.push(`  ELSIF TG_OP = 'UPDATE' THEN`, `    IF ${erasing} AND ${kept} THEN RETURN NEW; END IF;`);
+  }
+  lines.push(`  END IF;`, `  RAISE EXCEPTION '${t} is append-only';`, `END $$;`);
+  return lines.join("\n");
+}
+
 /** The catalog query `migrations.test.ts` uses: RLS state of every table in the schema. */
 export const RLS_STATE_SQL = `
 SELECT c.relname AS table,

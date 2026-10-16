@@ -73,9 +73,10 @@ and no new dependency is introduced.
    (no reversal is booked).
 5. **Disputes** belong to the academy: Stripe debits the disputed amount and dispute fee from the
    academy's balance (`fees.payer = account`). `charge.dispute.*` arrive on the Connect endpoint and
-   open / close the dispute on the academy's invoice; evidence is collected in the console and the
-   academy responds in its Stripe Dashboard (the evidence endpoints store it locally; nothing is sent
-   to Stripe from our side).
+   open / update / close the dispute on the academy's invoice. *Amended by
+   [0012](0012-disputes-answered-through-stripe-and-wallet-pay.md):* evidence (files and written
+   statements) is collected in the console and submitted to Stripe on the dispute's account; the
+   withdrawn / reinstated funds are mirrored in the ledger.
 6. **Merchant wallet.** The ledger's `cash` account is the academy's Stripe balance:
    `GET /commerce/admin/connect/balance` sums per currency gross (`collectedMinor`), Stripe's fee
    (`stripeFeesMinor`), Academorix's fee (`feesMinor`), refunds, payouts (`payout` Dr `bank`, Cr `cash`

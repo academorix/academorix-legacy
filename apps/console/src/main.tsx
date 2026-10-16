@@ -27,20 +27,76 @@ import { RouterProvider } from "react-router";
 
 import { Providers } from "./app/providers";
 import { prefetchRoute, router } from "./app/router";
+import { notify, uiText } from "./components/platform/notify";
 import { installBackend } from "./lib/api";
+import { API_MODE } from "./lib/config";
+import { installDesktopShell, installUpdate, isDesktopShell } from "./lib/desktop-shell";
+import { initErrorReporting, reactRootErrorHandlers, reportError } from "./lib/error-reporting";
 import { installIdentity } from "./lib/identity";
+import { primeHostWorkspace, resolveHostWorkspace } from "./lib/workspace-host";
 
 /** Wire the backend (this build's Encore API) BEFORE the first render, then render. */
-function boot() {
+async function boot() {
+  initErrorReporting();
   installBackend();
   installIdentity();
-  createRoot(document.getElementById("root")!).render(
+
+  // Resolve workspace hint from the host (custom domain) before the first render.
+  if (typeof window !== "undefined" && API_MODE.mode === "http") {
+    const slug = await resolveHostWorkspace(
+      window.location.host,
+      window.location.search,
+      fetch,
+      API_MODE.baseURL,
+    );
+    if (slug) primeHostWorkspace(slug);
+  }
+
+  createRoot(document.getElementById("root")!, reactRootErrorHandlers()).render(
     <StrictMode>
       <Providers>
         <RouterProvider router={router} />
       </Providers>
     </StrictMode>,
   );
+}
+
+/**
+ * The desktop app (Tauri): open deep links / console links as in-app routes and offer a
+ * downloaded update. Does nothing in a browser.
+ */
+function connectDesktopShell() {
+  if (!isDesktopShell()) return;
+  let offered: string | null = null;
+  installDesktopShell({
+    navigate: (path) => void router.navigate(path),
+    updateReady: (version) => {
+      if (offered === version) return;
+      offered = version;
+      notify.info(
+        uiText("console.desktop.update.ready", "Academorix {version} is ready to install.", {
+          version,
+        }),
+        {
+          timeout: 0,
+          action: {
+            label: uiText("console.desktop.update.install", "Restart to update"),
+            onPress: () => {
+              installUpdate().catch((e: unknown) => {
+                reportError(e, { area: "desktop-update" });
+                notify.danger(
+                  uiText(
+                    "console.desktop.update.failed",
+                    "The update couldn't be installed. We'll keep it ready — try again in a moment.",
+                  ),
+                );
+              });
+            },
+          },
+        },
+      );
+    },
+  }).catch((e: unknown) => reportError(e, { area: "desktop-shell" }));
 }
 
 /** Warm the sign-in and dashboard chunks once the page is idle, and any link on hover / focus. */
@@ -58,5 +114,6 @@ function warmRoutes() {
   document.addEventListener("focusin", onIntent);
 }
 
-boot();
+void boot();
+connectDesktopShell();
 warmRoutes();

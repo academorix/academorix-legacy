@@ -5,7 +5,7 @@ import { notifications } from "~encore/clients";
 import { makeWorld, type World } from "../../money/commerce/test-world";
 import { preferenceOf } from "./core";
 import { getOrm } from "./orm";
-import { onGuardianLinks } from "./subscriptions";
+import { onAbsences, onGuardianLinks, onOffers, onRefunds, onWallet } from "./subscriptions";
 import { onAward, onFileQuarantined, onReportDigest, onWearableConnection } from "./wiring";
 
 let W: World;
@@ -115,6 +115,155 @@ describe("notifications ← wearables / development / reports", () => {
       ]),
     );
     expect(rows).toEqual([{ status: "skipped" }]);
+  });
+});
+
+describe("notifications ← commerce / attendance / people (payments, absences, offers)", () => {
+  const kindsOf = async (category: string, who: World["family"], kind: string) =>
+    (await notifications.notifications({ category }, { authData: who })).items.filter(
+      (n) => n.kind === kind,
+    );
+  const money = (amountMinor: number) => ({ amountMinor, currency: "AED" });
+
+  it("a refund tells the payer once per stage; a `resolved` settlement is silent", async () => {
+    const refundId = newPublicId("event");
+    const base = {
+      version: 1 as const,
+      tenantId: W.tenantId,
+      refundId,
+      orderId: null,
+      invoiceId: null,
+      payerUserId: W.family.userID,
+      amount: money(5_000),
+      destination: "card" as const,
+      occurredAt: new Date().toISOString(),
+    };
+    await onRefunds({ ...base, dedupeKey: `${refundId}:requested`, kind: "requested" });
+    await onRefunds({ ...base, dedupeKey: `${refundId}:requested`, kind: "requested" }); // redelivery
+    await onRefunds({ ...base, dedupeKey: `${refundId}:processed`, kind: "processed" });
+    await onRefunds({ ...base, dedupeKey: `${refundId}:failed`, kind: "failed" });
+    await onRefunds({ ...base, dedupeKey: `${refundId}:resolved`, kind: "resolved" });
+    const mine = (
+      await notifications.notifications({ category: "payments" }, { authData: W.family })
+    ).items.filter((n) => n.data.refundId === refundId);
+    expect(mine.map((n) => n.kind).sort()).toEqual([
+      "refund_decided",
+      "refund_failed",
+      "refund_requested",
+    ]);
+    expect(mine.find((n) => n.kind === "refund_decided")).toMatchObject({ title: "Refund issued" });
+    expect(mine.find((n) => n.kind === "refund_failed")?.title).toBe("Refund didn't go through");
+    // another family sees none of it
+    expect(
+      (
+        await notifications.notifications({ category: "payments" }, { authData: W.family2 })
+      ).items.filter((n) => n.data.refundId === refundId),
+    ).toHaveLength(0);
+  });
+
+  it("a rejected refund reads as declined; a wallet credit tells the payer, but not when it came from a refund", async () => {
+    const refundId = newPublicId("event");
+    await onRefunds({
+      version: 1,
+      dedupeKey: `${refundId}:rejected`,
+      tenantId: W.tenantId,
+      kind: "rejected",
+      refundId,
+      orderId: null,
+      invoiceId: null,
+      payerUserId: W.family.userID,
+      amount: money(1_000),
+      destination: "wallet",
+      occurredAt: new Date().toISOString(),
+    });
+    const declined = (await kindsOf("payments", W.family, "refund_decided")).find(
+      (n) => n.data.refundId === refundId,
+    );
+    expect(declined).toMatchObject({ title: "Refund request declined" });
+    expect(declined?.data.approved).toBe(false);
+
+    const grantId = newPublicId("event");
+    const credit = (source: string, key: string) => ({
+      version: 1 as const,
+      dedupeKey: key,
+      tenantId: W.tenantId,
+      grantId,
+      payerUserId: W.family.userID,
+      amount: money(2_500),
+      source,
+      reason: "Goodwill credit",
+      expiresOn: "2027-01-31",
+      occurredAt: new Date().toISOString(),
+    });
+    await onWallet(credit("manual", `${grantId}:manual`));
+    await onWallet(credit("manual", `${grantId}:manual`)); // redelivery
+    await onWallet(credit("refund", `${grantId}:refund`));
+    const added = (await kindsOf("payments", W.family, "wallet_credit_added")).filter(
+      (n) => n.data.grantId === grantId,
+    );
+    expect(added).toHaveLength(1);
+    expect(added[0]!.body).toBe("Goodwill credit. Use it by 2027-01-31.");
+  });
+
+  it("an absent child's guardians hear once per register; present athletes' guardians do not", async () => {
+    const eventId = newPublicId("event");
+    const msg = {
+      version: 1 as const,
+      dedupeKey: `att:${eventId}`,
+      tenantId: W.tenantId,
+      eventId,
+      teamId: newPublicId("team"),
+      scopePath: W.dubai.path,
+      state: "submitted" as const,
+      counts: { present: 0, late: 0, absent: 1, excused: 0 },
+      absentAthleteIds: [W.athleteId],
+      occurredAt: new Date().toISOString(),
+    };
+    await onAbsences(msg);
+    await onAbsences(msg); // redelivery
+    await onAbsences({
+      ...msg,
+      dedupeKey: "att-none",
+      eventId: newPublicId("event"),
+      absentAthleteIds: [],
+    });
+    const found = (await kindsOf("attendance", W.family, "marked_absent")).filter(
+      (n) => n.data.eventId === eventId,
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]!.title).toBe("Marked absent");
+  });
+
+  it("a place offer is announced when sent, extended, expired or withdrawn; an answer is silent", async () => {
+    const offerId = newPublicId("event");
+    const offer = (
+      kind: "sent" | "extended" | "expired" | "withdrawn" | "accepted" | "declined",
+    ) => ({
+      version: 1 as const,
+      dedupeKey: `${offerId}:${kind}`,
+      tenantId: W.tenantId,
+      offerId,
+      kind,
+      teamId: newPublicId("team"),
+      teamName: "U10 Boys",
+      guardianUserId: W.family.userID,
+      childFirstName: "Sam",
+      expiresAt: "2026-11-20T12:00:00Z",
+      occurredAt: new Date().toISOString(),
+    });
+    for (const k of ["sent", "sent", "expired", "withdrawn", "accepted", "declined"] as const)
+      await onOffers(offer(k));
+    const mine = (await kindsOf("announcements", W.family, "place_offer")).filter(
+      (n) => n.data.offerId === offerId,
+    );
+    expect(mine.map((n) => n.title).sort()).toEqual([
+      "A place for Sam in U10 Boys",
+      "The offer for Sam has expired",
+      "The offer for Sam was withdrawn",
+    ]);
+    expect(mine.find((n) => n.title.startsWith("A place"))?.body).toBe(
+      "Accept by 2026-11-20 to keep the place.",
+    );
   });
 });
 

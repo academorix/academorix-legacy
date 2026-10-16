@@ -53,8 +53,8 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | # | Task | P | Owner | Source |
 |---|---|---|---|---|
 | 1.1 | Backups + PITR configured; one restore tested on staging | P0 | You + Claude | LP:102, PT:26 |
-| 1.2 | Monitoring: Better Stack uptime + `status.academorix.com`, alerts, on-call, incident runbook, one-command rollback | P0 | You + Claude | LP:103, PT:57 |
-| 1.3 | Error tracking (Sentry or similar) in console, mobile, landing | P1 | You (account) + Claude | PT:58 |
+| 1.2 | Code done (run/1.2). Left for a human: - You: create the Better Stack account, invite the second on-call person, and create an Uptime API token. Pass it as `BETTERSTACK_API_TOKEN` for one command only. (incident.md §1.1) - You: in Better Stack, build the "Academorix on-call" weekly rotation and add phone numbers. Create the escalation policy named exactly `Academorix production`, and send each person a test alert. (§1.2) - You: make su | P0 | You + Claude | LP:103, PT:57 |
+| 1.3 | Code done (run/1.3). Left for a human: - You (sentry.io): create or confirm the org and the `academorix-console` and `academorix-web` projects, plus the existing mobile one. Turn on "Prevent storing of IP addresses" and data scrubbing. Create an organization token with scopes `project:releases` and `org:read`. - You: put `VITE_SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG` and `SENTRY_AUTH_TOKEN` in Infisical `/ci`. Running `bash  | P1 | You (account) + Claude | PT:58 |
 | 1.4 | Staging smoke + e2e journeys green (register→pay, RSVP→attendance, pickup, refund, transfer, payroll, booking, announcement; EN + AR; desktop + phone) | P0 | Claude | LP:96-97 |
 | 1.9 | Legal decision A8 recorded; terms/privacy/cookies/DPA reviewed by a UAE lawyer (or pilot on "Pending legal review" drafts + signed pilot agreement) | P0 | You + 3rd | LP:105, PT:95 |
 | 1.10 | Pilot agreement template (incl. founding-offer clause, expiry, 10-academy cap, logo/quote consent) | P0 | You + 3rd (Claude drafts) | PT:97, sales |
@@ -66,29 +66,27 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 
 | # | Task | P | Owner |
 |---|---|---|---|
-| 2.2 | Stripe Connect beyond the skeleton: Express onboarding, payouts, disputes (+ file evidence), live refunds, destination charges with `application_fee_amount`, PaymentSheet + Apple/Google Pay | P1 | Claude + You (approval) |
-| 2.6 | Data lifecycle: account deletion (Apple rule), DSAR export, tenant erasure, retention jobs. Account deletion + DSAR + per-service retention are built. **Owner decision 2026-10-15:** write the tenant-erasure policy (`docs/policies/tenant-erasure.md`, owner-approved) — triggered by the academy owner (fresh 2FA + typed academy name) or a platform operator (reason, audited); 30-day `closing` grace (read-only, cancellable, export available); then hard-delete operational/personal data, anonymise financial records kept for statutory retention (default **10 years** after the VAT period — Bahrain NBR since 2024; Saudi ZATCA is 6), keep safeguarding records sealed (default: **until the child turns 25 or 7 years after the case closes, whichever is later**), purge audit after its retention; retention periods are **academy settings in the console** (Settings → Data & privacy) with platform defaults as floors an academy may lengthen but never shorten below the statutory minimum; Figentra ID persons survive (only the tenant link goes); backups roll off. Then slice 1: `tenancy` close/cancel endpoints + versioned `tenant.erasure.requested` event; later slices: per-service handlers | P1 | Claude |
-| 2.7 | Notifications: SMS for digests and leads (both skip today), `CHANNEL_INFO.sms.available`; WhatsApp (048 Phase 2) | P2 | Claude |
+| 2.2 | Code done (run/2.2). Left for a human: - You: approve ADR 0011 (evidence sent to Stripe from Academorix; live publishable key accepted in production builds) and change its status to Accepted. - You: in Stripe Dashboard → Developers → Webhooks → the Connect endpoint, add the events `charge.dispute.updated`, `charge.dispute.funds_withdrawn` and `charge.dispute.funds_reinstated`. Add `charge.dispute.updated` to the platform endpoint as we | P1 | Claude + You (approval) |
+| 2.6 | Code done (run/2.6). Left for a human: - Human (infra owner): confirm the production database's point-in-time-recovery window matches the backup roll-off period quoted to customers. - Human (owner / DPO): get a lawyer or DPO review of the retention defaults for countries beyond the UAE, Bahrain and Saudi Arabia before selling there. - Human (whoever has the local Encore setup): run `pnpm api:inventory` to refresh `tests/e2e/api/invento | P1 | Claude |
+| 2.7 | Code done (run/2.7). Left for a human: - In WhatsApp Manager, submit and get approved the two templates, each in EN and AR: `academy_update` (Utility) and `academy_promotion` (Marketing), body `New message from {{1}}: {{2}}`. Whoever owns the WABA does this (runbook `docs/runbooks/integrations-and-secrets.md`, step 8; ADR 0016). - Set the WhatsApp Phone Number ID in `WHATSAPP_PHONE_NUMBER_ID` in `services/lib/env-config.ts`, and set th | P2 | Claude |
 | 2.8 | Settings migration (049 task 9): move every service store (tenancy `scope_settings`, commerce, finance, front-desk, development, facilities, scheduling, safety, documents, notifications, calendar-sync, branding, security) + remove the `INTEGRATION(042/043/044/046/049)` stand-ins (29 markers; several already stale) | P2 | Claude |
 | 2.9 | 042: operator UI for `/internal/config/*`; move override tables into settings; drop `tenancy.tenants.flags` | P2 | Claude |
 | 2.10 | Event-wiring gaps (structure/scheduling/commerce/medical/wearables subscribers — TK:1150-1272) | P2 | Claude |
 | 2.11 | Commerce subscribes to facilities booking events | P2 | Claude |
-| 2.12 | Organizations & academies (Stripe-style): `account_members`, `/me/organizations`, create academy, roll-up | P2 | Claude |
+| 2.12 | Code done (run/2.12). Left for a human: - **You (owner decision):** bill per academy (today's behaviour) or per organization with per-academy limits (the plan recommends per organization). Until you decide, every academy created inside an organization starts its own 15-day Pro trial, so an owner can stack trials. Record the decision in ADR 0011's "Open" section. - **Claude (separate console row, not part of this backend row):** client m | P2 | Claude |
 | 2.13 | M8 Staff & HR module (not built; finance + front desk wait on it) | P2 | Claude |
-| 2.15 | Messaging realtime (`api.streamOut`), documents signed PDFs, medical consent window enforcement | P2 | Claude |
+
 | 2.17 | Calendar OAuth live (Google/Microsoft ids + secrets + scope verification); commit migration 3 | P2 | You + Claude |
 | 2.18 | Footbar live (tier, client id, fixtures from first real response) | P3 | You + Claude |
 | 2.19 | ZATCA Phase 2 + UAE e-invoicing (needs Saudi VAT number) | P3 | You + Claude |
 | 2.20 | Analytics Phase 2 endpoints on `services/insights/reports` (blocks AI M2–M5) | P2 | Claude |
 | 2.21 | Wallet passes service (Apple/Google) | P3 | Claude + You (Pass Type ID) |
 | 2.22 | AI engine (`services/platform/ai`, M0–M6, ~22 engineer-weeks) | P3 | Claude |
-| 2.23 | Test gaps: person-registry migrations test; presence + studio-sync isolation/migration tests; wiring tests (9/26) | P1 | Claude |
-| 2.26 | Stale comments to fix: `front-desk/reception.ts:38`, `settings/operator.ts:4`, `packages/academorix/api/src/wearables.ts:209`, `flags.ts` staff note; un-`fixme` the trial-expiry e2e (hook exists) | P2 | Claude |
-| 2.27 | Sign-up and other public rate limits are best-effort: their counters live in the `academorix` cache cluster (evictionPolicy allkeys-lru), so memory pressure can evict a counter and reset the count (seen as a flaky `tenancy/signup.test.ts` in CI). Decide: move strict limits to Postgres or a no-eviction cluster | P2 | Claude |
+
 | 2.29 | Data import tooling: CSV / spreadsheet migration of an academy's existing athletes, families and balances (check what the console import stepper already covers before building) (was STATUS) | P2 | Claude |
 | 2.30 | Operator console for Academorix staff: tenant list, audited and consented support impersonation, usage, incidents. There is no `apps/operator`; 2.9 covers only the `/internal/config/*` UI (was pending-tasks 13, STATUS) | P2 | Claude |
 | 2.31 | Audit hash-chain anchor: confirm the chain head is anchored (service exists, `verifyAuditChain` is on http) (was pending-tasks 16) | P3 | Claude |
-| 2.32 | Trials and enrolment gaps: the console trials board keeps its own store, so unify it with enrollment's `TrialSession` / `TrialBooking` (lead-linked) so Leads and Trials show the same bookings; a coach availability editor (seeded today); session packs / credits (debit on attendance, expiry); a scheduled plan change applied at renewal; per-region currency / tax / locale editing (the commercial `Region` stays on each branch); `ResourceTable` per-row action visibility; `saveAttendance` should invalidate `["registers"]`; delete the six unused `catalog.ts` planned entries (was TASKS "Console pages") | P2 | Claude |
+
 | 2.33 | Development leftovers: performance goals from Footbar metrics; check-in photos; move `hideNumbersUnderAge` out of `dev_settings` once the player-card settings have an endpoint; development's non-goal methods are fixture-only in http mode, so an achieved goal's award shows in `awards()` only on the backend; a term-review report block (was TASKS "Goals") | P3 | Claude |
 | 2.34 | Wave 2-3 module depth: tenant-editable norm tables, belt grading, tennis ladders and tournament group stages, drills and curriculum, awards auto-grants and certificate export, recurring hires and deposits (was pending-tasks 84) | P3 | Claude |
 | 2.35 | Reports: saved and scheduled reports, and integrations / webhooks (DSAR export is built) (was pending-tasks 85) | P3 | Claude |
@@ -98,13 +96,13 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | # | Task | P | Owner |
 |---|---|---|---|
 | 3.5 | Disabled Edit on Team and Staff detail; read-only nav items (Organizations, Seasons, Sports, Coaches, Check-in, Progress cards, Assessments) | P2 | Claude |
-| 3.7 | Dark-mode input borders | P2 | Claude |
+
 | 3.8 | Bundle budget decision (~1080 KiB initial / ~2300 total) + CI check | P2 | You (decide) + Claude |
-| 3.9 | WCAG 2.2 AA audit; nested buttons; audit "Record" column raw id; CI a11y checks are warn-only | P2 | Claude |
+
 | 3.10 | Full click-through QA at desktop + 375 px | P1 | Claude |
 | 3.11 | `adminHouseholds` API (Families page is N+1) | P2 | Claude |
 | 3.12 | Set `VITE_POSTHOG_KEY` | P2 | You |
-| 3.13 | Tauri desktop app — expanded into §3D below | P2 | — |
+| 3.13 | Code done (run/3.13). Left for a human: - 3D.1 decisions, owner: confirm target OSes, direct download vs stores, one app vs per-tenant builds. The code assumes macOS universal, Windows x64, Linux, direct download and one app. - 3D.11 signing material, owner: set the Apple Developer ID certificate and notarytool key, Windows signing, the GPG key and the Tauri updater key pair in Infisical `/ci`. Set the repository variables `ACADEMORIX_U | P2 | — |
 | 3.14 | Workspace hosts: decide `.app` vs `.com`; wildcard DNS (see 15.22-15.23) | P2 | You |
 | 3.15 | Dynamic branding: verify end to end on staging (change an academy's colour, then check the console, the app and emails) (was TASKLIST 3.7) | P2 | Claude |
 | 3.16 | Console Arabic beyond the shell: most page content is still English (only shell / nav / settings chrome is in the catalog). English sentences that start with a number jumble inside an RTL paragraph ("13 athletes at drop-out risk" reads "athletes at drop-out risk 13"). The fix is translation, not layout; the console formatters (`format.ts`, `schedule/time.ts`) are English-locked and should follow the UI locale (was TASKS "RTL rules") | P1 | Claude |
@@ -118,20 +116,19 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 | # | Task | P | Owner |
 |---|---|---|---|
 | 3D.1 | **Decisions:** target OSes (macOS universal, Windows x64/arm64, Linux AppImage/deb?); direct download vs Mac App Store / Microsoft Store; one app for all academies (workspace switch) vs per-tenant builds; staging + prod channels | P2 | You |
-| 3D.2 | Spec + ADR: what the desktop app adds over the web console (offline tolerance, front-desk kiosk, printing, notifications, scanners), what stays web-only; `figentra.yaml` member (`cap-desktop` — policy already allows a custom pipeline for it) | P2 | Claude |
-| 3D.3 | Wire the declared plugins in `lib.rs`: single-instance (focus the running window), window-state, deep-link (`academorix://` + console https links open in-app), updater; add `log` / `tauri-plugin-log` deps properly; least-privilege capabilities per window | P2 | Claude |
-| 3D.4 | Auth in the webview: Better Auth session cookie vs bearer token in the OS keychain (`tauri-plugin-stronghold` or keyring); sign-in via system browser + deep-link return for OAuth / SSO / passkeys (WebAuthn support differs per webview: WKWebView, WebView2, WebKitGTK) | P2 | Claude |
-| 3D.5 | CSP and API origins per build (staging / prod) from the build env, not hard-coded; workspace hosts (3.14) | P2 | Claude |
-| 3D.6 | Native shell: app menu + keyboard shortcuts (command palette, new athlete, search), tray / dock badge with pending approvals, native notifications (`tauri-plugin-notification`) for approvals, check-ins, messages | P2 | Claude |
-| 3D.7 | Front-desk kiosk mode: fullscreen check-in station window, HID barcode / QR scanner input, auto-lock to a PIN, multi-window (front desk + schedule) | P2 | Claude |
-| 3D.8 | Files and printing: native save dialogs for CSV / PDF exports (`tauri-plugin-dialog`, `-fs` scoped), print receipts, invoices, badges, pickup slips | P2 | Claude |
+
+| 3D.5 | Code done (run/3D.5). Left for a human: - Row 3.14, owner: decide `.app` vs `.com` for workspace hosts and set up the wildcard DNS and certificate (rows 15.22–15.23). No code change is needed: set `VITE_CONSOLE_APEX` in the staging and production build env. | P2 | Claude |
+
+| 3D.8 | Code done (run/3D.8). Left for a human: - A human must build the desktop app and smoke-test the Rust code. I could not run `cargo check` here and the Rust has never been compiled. On each OS, run `pnpm --filter @academorix/console tauri:dev`, then save a CSV (also try cancelling) and open the print dialog from Finance › Invoices. - A human must check the print layouts on real hardware before a pilot. Spec decision D-7 defers to the OS p | P2 | Claude |
 | 3D.9 | Offline / connectivity: "can't reach Academorix" banner, retry, read-only cached shell; no PII cached on disk beyond what the web console caches (medical / safeguarding never) | P2 | Claude |
 | 3D.10 | Errors + analytics: Sentry for the Rust side and the webview (no PII, like mobile ADR-0008); PostHog `platform: desktop` after consent | P3 | Claude |
 | 3D.11 | Signing: Apple Developer ID certificate + notarization (`notarytool`), Windows code-signing (EV / Azure Trusted Signing), Linux GPG; updater signing key pair — private key and passwords in Infisical `/ci` (prod), set by a human | P2 | You (certs, keys) + Claude |
-| 3D.12 | Release pipeline: GitHub Actions matrix (macos-latest universal, windows-latest, ubuntu) via `tauri-action`, artifacts + `latest.json` updater manifest on a release host (R2/S3 is not allowed — use GitHub Releases or Encore object storage), staging/prod channels, version tied to the console release | P2 | Claude |
+| 3D.12 | Code done (run/3D.12). Left for a human: - You (3D.11): run `pnpm tauri signer generate` once. Put the private key and its password into Infisical `/ci` for both `staging` and `prod`, under `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. - You: set the repository variable `ACADEMORIX_UPDATER_PUBKEY` (the public key). Create the GitHub environments `desktop-production`, with required reviewers, and `desktop-staging`. | P2 | Claude |
 | 3D.13 | Distribution: `/download` page on the landing (exists — add desktop links + checksums), store listings if 3D.1 says so | P3 | Claude + You |
 | 3D.14 | Tests: `tauri-driver` / WebdriverIO smoke (launch, sign in, deep link, update check) on each OS in CI; a11y + RTL in each webview | P2 | Claude |
 | 3D.15 | Docs: `apps/console/src-tauri/README.md` (dev, build, sign, release, rollback), PII table row for anything stored on the device | P3 | Claude |
+| 3D.16 | Silent printing for the front desk (decision 2026-10-16: stay on Tauri, no Electron): a `print` Rust command (`tauri-plugin` style, permission-gated) that prints a rendered PDF/HTML to a named printer without the system dialog — receipt (80 mm roll), badge (86 × 54 mm), pickup slip (A5), invoice (A4); printer list + default per kiosk in desktop settings; falls back to the webview print dialog on the web; serial / USB (cash drawer, scale) only if they reach the roadmap | P2 | Claude |
+| 3D.17 | Shortcut system: one global `useShortcuts()` in the shell bound from the command-center registry (`Mod+K`, `Mod+N`, `/`, `?` …; ignores inputs; binds by `event.code` so Arabic layouts work); the Tauri menu accelerators generated from the same registry (`CmdOrCtrl`, Windows `Alt` mnemonics); platform-correct `Kbd` glyphs in the shortcuts sheet; a `ContextMenu` platform primitive (HeroUI `Menu` at the pointer, long-press on touch) used by resource-table rows (same actions as the `•••` menu), People 360 headers and file lists | P2 | Claude |
 
 ## 4. Mobile & EAS
 
@@ -293,7 +290,7 @@ work or a decision.
 | 12.8 | Integrations app directory (cards, install, configure, permissions) and capability unlock in the domain (e.g. Unifonic → SMS provider) | P2 | Claude |
 | 12.9 | Settings groups missing: Wallets, Referrals (Developer Tools is settings-lane brief 20) (see 15.25) | P2 | Claude |
 | 12.10 | Security: login history, security events, trusted devices | P2 | Claude |
-| 12.11 | Coach Studio: wire the operation layer (`commitBatch`, batch audit), formation as a first-class object (X.79), board comments slot (X.76) | P2 | Claude |
+
 | 12.12 | Studio AI: tool definitions on `platform/ai` + proposal → preview → apply/reject UI (X.82) | P3 | Claude |
 | 12.13 | OCR / document processing service (passport, ID, visa, certificates, invoices, receipts) with confidence + user review | P3 | Claude |
 | 12.14 | Journey engine (definitions, conditions, step types, progress, analytics) on top of onboarding runs | P3 | Claude |
@@ -432,7 +429,7 @@ UAE PASS is the national digital identity (OAuth 2.0 / OIDC; staging `stg-id.uae
 |---|---|---|---|
 | 16.1 | **Onboarding with UAE PASS** (private entity): register on the UAE PASS Developer Portal with the trade licence; submit the Authentication questionnaire (+ Data Sharing if 16.7 goes that way), user-journey diagram and UI wireframes (Claude drafts them from 16.2); receive staging credentials; sign the SPA. Phases: Initiation → Development → Assessment → Go-live | P1 | You (Claude drafts the documents) |
 | 16.2 | **ADR: UAE PASS in identity** — placement `services/platform/identity` (product-agnostic: any Figentra product in the UAE needs it); which personas may use it (guardians, adult athletes, coaches, staff, owners — minors never sign in); SOP policy (SOP1 = login only, "verified" needs SOP2+); account linking (match on verified email/mobile only after the signed-in user confirms; never auto-merge); `idn` handling (special PII: encrypted at rest + salted hash for dedupe, never logged, never sent to clients, masked last 4); verified-name source of truth vs. user-edited names; consent text EN/AR; audit events; retention; PII table rows | P1 | Claude |
-| 16.3 | **Backend: UAE PASS OIDC provider** via Better Auth generic OAuth (state, exact redirect URI, back-channel token with Basic auth, userinfo mapping → person verified attributes); `secret("UaePassClientId")`/`secret("UaePassClientSecret")` declared, values set by the owner per environment; logout propagates to `/idshub/logout`; tests with a fake IdP | P1 | Claude |
+| 16.3 | Code done (run/16.3). Left for a human: - Owner: set `UaePassClientId` and `UaePassClientSecret` per environment (staging values for local and staging, production values for production) once UAE PASS issues them under 16.1. - Owner: set `UaePassIdnEncryptionKey` (format `<kid>:<base64 of 32 random bytes>`) and `UaePassIdnHashKey` (a long random string) for staging and production. - Owner (16.1): register with UAE PASS the redirect URI ` | P1 | Claude |
 | 16.4 | **Console + web: "Sign in with UAE PASS"** button per the UAE PASS Buttons Guidelines (official assets, EN/AR); link/unlink in Settings → Security; "Verified with UAE PASS" badge; sign-out also signs out of UAE PASS | P1 | Claude |
 | 16.5 | **Mobile: UAE PASS app-to-app** — `acr_values` `…mobileondevice` when the UAE PASS app is installed (iOS `LSApplicationQueriesSchemes` `uaepass`/`uaepassstg`, Android package `ae.uaepass.mainapp[.stg]`), own URI scheme callback, web fallback (`…authentication:level:low`); Expo config plugin; needs a new store build | P1 | Claude |
 | 16.6 | **Verified identity in the product**: verified badge on guardian/staff profiles and the Figentra ID; prefill EN/AR names from UAE PASS; staff onboarding can require a verified identity (academy setting); safeguarding/credential checks can show "identity verified" (never the `idn`) | P2 | Claude |
@@ -447,8 +444,8 @@ Plan: `docs/plans/identity-verification-kyc-kyb.md` (provider-neutral orchestrat
 |---|---|---|---|
 | 17.1 | **Phase 0 decisions**: launch countries + ID types; which roles need document KYC (proposal: coaches/staff working with children, tenant admins; guardians only when policy requires; athletes via guardian, no child biometrics); when KYB is required (proposal: before Academorix Pay / payouts, not at trial); AML off by default | P1 | You (decide) + Claude (drafts) |
 | 17.2 | **Vendor due diligence**: Didit written answers — UAE mainland + free-zone + KSA KYB coverage matrix and live tests, document support (Emirates ID, GCC IDs, passports), EU-default processing vs residency, DPA, deletion, pricing after 1 Nov 2026; Veriff scorecard | P1 | You (contract) + Claude (questions + scorecard) |
-| 17.3 | **ADR + domain contract**: `verification` service placement, provider-neutral `IndividualVerificationProvider` / `BusinessVerificationProvider`, normalized statuses + reason codes, policy versioning, events, PII table (no raw IDs/selfies stored; registration numbers restricted) | P1 | Claude |
-| 17.4 | **Backend MVP**: cases, attempts, evidence references, consent records, policy engine, Didit KYC + KYB adapters, signed idempotent webhooks, KYB parent/linked-person aggregation, retention/deletion jobs, audit, isolation tests | P1 | Claude |
+
+| 17.4 | Code done (run/17.4). Left for a human: - You (owner): set `DiditApiKey`, `DiditWebhookSecret`, `DiditKycWorkflowId` and `DiditKybWorkflowId` per environment with `encore secret set --env staging <Name>` and `--type production <Name>`. Follow the new Didit section in `docs/runbooks/integrations-and-secrets.md`. - You (owner): in the Didit console, create the KYC and KYB workflows (AML off) and set shortest data retention. Add the webhoo | P1 | Claude |
 | 17.5 | **Manual review console** (platform operators): queue, reason codes, least-privilege reviewer role with MFA, audited decisions, appeal/resubmit | P2 | Claude |
 | 17.6 | **Product workflows**: coach/staff onboarding check, guardian step-up, academy KYB before Pay activation (feeds Stripe onboarding + Settings → Business entity), verified badges; "verified business" never grants admin rights | P2 | Claude |
 | 17.7 | **Pilot + launch gate**: live UAE (and KSA if in scope) tests, security review of webhooks/tenant isolation/reviewer console, deletion + incident drills, cost dashboard, feature flag + kill switch per provider | P2 | You + Claude |

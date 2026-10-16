@@ -445,13 +445,18 @@ async function post(
   return { m, intents };
 }
 
-async function notify(intents: readonly NotificationIntent[], tenantId: string, threadId: string) {
+/**
+ * After a committed post: tell every member's open sockets (the sender's other devices too) to
+ * refetch, then hand the notification intents over. Neither failure fails the write.
+ */
+async function notify(
+  intents: readonly NotificationIntent[],
+  memberUserIds: readonly string[],
+  tenantId: string,
+  threadId: string,
+) {
+  await nudge(tenantId, memberUserIds, threadId);
   if (intents.length === 0) return;
-  await nudge(
-    tenantId,
-    intents.map((i) => i.recipientUserId),
-    threadId,
-  );
   try {
     await notifications.emitIntents({
       intents: intents.map((i) => ({
@@ -837,12 +842,14 @@ async function runThreadWrite(
   make: (em: Em) => Promise<{ t: Thread; body: string; fileIds?: string[] }>,
 ): Promise<ThreadDetailWire> {
   const intents: NotificationIntent[] = [];
+  const memberIds: string[] = [];
   const out = await idempotent(idempotencyStore, { tenant: a.tenantID, op, key }, async () =>
     withTenant(await getOrm(), a, async (em) => {
       await rememberTenant(em, a.tenantID);
       const { t, body, fileIds } = await make(em);
       await em.flush();
       const members = await em.find(MemberRow, { threadId: t.id as never });
+      memberIds.push(...members.map((m) => m.userId as string));
       const files_ = await attachmentsFor(
         a,
         fileIds,
@@ -876,7 +883,7 @@ async function runThreadWrite(
       return detail(em, v, t, false, true);
     }),
   );
-  await notify(intents, a.tenantID, out.id);
+  await notify(intents, memberIds, a.tenantID, out.id);
   return out;
 }
 
@@ -961,6 +968,7 @@ export const sendMessage = api(
       const a = tenantCaller();
       const v = await viewer(a);
       const intents: NotificationIntent[] = [];
+      const memberIds: string[] = [];
       const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "sendMessage", key: req.idempotencyKey },
@@ -968,6 +976,7 @@ export const sendMessage = api(
           withTenant(await getOrm(), a, async (em) => {
             const { t, oversight } = await readable(em, v, req.threadId);
             const members = await em.find(MemberRow, { threadId: t.id as never });
+            memberIds.push(...members.map((m) => m.userId as string));
             const why = oversight
               ? "You're reading this through safeguarding oversight"
               : checkCanPost(
@@ -999,7 +1008,7 @@ export const sendMessage = api(
             return d.messages.find((m) => m.id === r.m.id)!;
           }),
       );
-      await notify(intents, a.tenantID, req.threadId);
+      await notify(intents, memberIds, a.tenantID, req.threadId);
       return out;
     }),
 );
@@ -1066,7 +1075,7 @@ export const markThreadRead = api(
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("thread", threadId);
-      return withTenant(await getOrm(), a, async (em) => {
+      const out = await withTenant(await getOrm(), a, async (em) => {
         const me = await em.findOne(MemberRow, {
           threadId: threadId as never,
           userId: a.userID as never,
@@ -1075,6 +1084,9 @@ export const markThreadRead = api(
         me.lastReadAt = new Date();
         return { unread: 0 };
       });
+      // The caller's other devices drop the unread mark.
+      await nudge(a.tenantID, [a.userID], threadId);
+      return out;
     }),
 );
 
@@ -1088,7 +1100,8 @@ export const hideMessage = api(
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("message", req.messageId);
-      return idempotent(
+      let threadId = null as string | null;
+      const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "hideMessage", key: req.idempotencyKey },
         async () =>
@@ -1101,6 +1114,7 @@ export const hideMessage = api(
                 })
               : null;
             if (!m || !me || !live(m)) throw APIError.notFound("message not found");
+            threadId = m.threadId as string;
             const why = checkCanHide(me.kind as ParticipantKind);
             if (why) throw APIError.permissionDenied(why);
             if (
@@ -1130,6 +1144,9 @@ export const hideMessage = api(
             return { hidden: true };
           }),
       );
+      // The caller's other devices stop showing it.
+      if (threadId) await nudge(a.tenantID, [a.userID], threadId);
+      return out;
     }),
 );
 

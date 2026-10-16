@@ -820,6 +820,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "signature_request",
     "transition",
   ),
+  "signature_request.exported": a(
+    "Signed form downloaded (PDF)",
+    "athletes",
+    "signature_request",
+    "export",
+    "access",
+  ),
   // medical (M11) — special category
   "medical_profile.updated": a("Medical profile updated", "medical", "medical_profile", "update"),
   "clearance.recorded": a("Medical clearance recorded", "medical", "clearance", "create"),

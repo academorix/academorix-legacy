@@ -615,6 +615,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
+  // organizations above academies (BL 2.12): an academy moved from one organization to another
+  "academy.moved": a("Academy moved to another organization", "settings", "settings", "transition"),
   // remote config (042): a Platform Operator overrode a feature flag for this academy
   "feature_flag.overridden": a("Feature flag changed", "settings", "settings", "update"),
   // onboarding (045): "start with sample data" and its one-click removal (size + row counts)

@@ -94,10 +94,32 @@ export function CustomDomainsBody() {
                 {d.hostname}
               </span>
               {d.status === "verified" ? (
-                <LifecycleChip
-                  label={t("console.settings.domains.status.verified")}
-                  status="active"
-                />
+                <>
+                  <LifecycleChip
+                    label={t("console.settings.domains.status.verified")}
+                    status="active"
+                  />
+                  {d.tls === "active" ? (
+                    <LifecycleChip
+                      label={t("console.settings.domains.tls.active")}
+                      status="active"
+                    />
+                  ) : d.tls === "pending_tls" ? (
+                    <LifecycleChip
+                      label={t("console.settings.domains.tls.pending")}
+                      status="pending"
+                    />
+                  ) : d.tls === "failed" ? (
+                    <LifecycleChip
+                      label={t("console.settings.domains.tls.failed")}
+                      status="inactive"
+                    />
+                  ) : (
+                    <span className="type-small text-muted">
+                      {t("console.settings.domains.tls.notConfigured")}
+                    </span>
+                  )}
+                </>
               ) : (
                 <LifecycleChip
                   label={t("console.settings.domains.status.pending")}
@@ -131,11 +153,18 @@ export function CustomDomainsBody() {
                 ) : null}
               </>
             ) : (
-              <p className="type-small text-muted">
-                {t("console.settings.domains.verifiedOn", {
-                  time: d.verifiedAt ? time.format(new Date(d.verifiedAt)) : "—",
-                })}
-              </p>
+              <>
+                <p className="type-small text-muted">
+                  {t("console.settings.domains.verifiedOn", {
+                    time: d.verifiedAt ? time.format(new Date(d.verifiedAt)) : "—",
+                  })}
+                </p>
+                {d.tls === "failed" && d.tlsError && (
+                  <p className="type-small text-warning" role="status">
+                    {d.tlsError}
+                  </p>
+                )}
+              </>
             )}
             <div className="flex flex-wrap gap-2">
               <Button

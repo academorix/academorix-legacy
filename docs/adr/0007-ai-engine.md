@@ -50,7 +50,7 @@ second Figentra product could use it verbatim, and keeps coaches, athletes and f
 
 - New vendors: Amazon Bedrock (AWS, existing account) and Anthropic as sub-processors once enabled —
   the DPA / privacy-policy rows in `docs/AI.md` §7 apply; the DPO review (PENDING #68) stays open.
-- Residency: `BEDROCK_REGION` is `eu-west-1`, where the backend runs (OWNER-ACTIONS.md §9, decision
+- Residency: `BEDROCK_REGION` is `eu-west-1`, where the backend runs (REMAINING-TASKS.md 18.9, decision
   13). Claude is served there only through the EU geo cross-region inference profile
   (`eu.anthropic.claude-sonnet-5-5`), so inference stays in EU Bedrock regions. Moving to
   `me-central-1` follows the backend's move (`docs/AI.md` §2.8).

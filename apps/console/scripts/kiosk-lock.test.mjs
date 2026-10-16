@@ -1,0 +1,137 @@
+#!/usr/bin/env node
+/*
+ * Backlog 3D.7: the check-in station's PIN lock. A PIN is hashed with a salt and never stored;
+ * wrong tries slow down, and the tenth ends the session.
+ */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import {
+  cooldownMs,
+  clearPin,
+  isWeakPin,
+  MAX_FAILURES,
+  pinStorageKey,
+  readPin,
+  saveIdleMinutes,
+  savePin,
+  verifyPin,
+} from "../src/lib/kiosk-lock.ts";
+
+const memory = () => {
+  const m = new Map();
+  return {
+    getItem: (k) => m.get(k) ?? null,
+    setItem: (k, v) => void m.set(k, v),
+    removeItem: (k) => void m.delete(k),
+    dump: () => [...m.values()].join("\n"),
+  };
+};
+// Few iterations: the tests are about the lock's rules, not the cost of the hash.
+const ITER = 1000;
+const KEY = pinStorageKey("usr_1", "ten_1");
+
+test("the key is per member and academy", () => {
+  assert.notEqual(pinStorageKey("usr_1", "ten_1"), pinStorageKey("usr_2", "ten_1"));
+  assert.notEqual(pinStorageKey("usr_1", "ten_1"), pinStorageKey("usr_1", "ten_2"));
+});
+
+test("weak PINs are refused: repeats and runs", async () => {
+  for (const weak of ["1111", "0000", "1234", "4321", "56789", "98765"])
+    assert.equal(isWeakPin(weak), true, weak);
+  for (const ok of ["1357", "2580", "4829", "1212", "12345679"])
+    assert.equal(isWeakPin(ok), false, ok);
+  const s = memory();
+  await assert.rejects(savePin(s, KEY, "1111", 2, ITER), /weak_pin/);
+  await assert.rejects(savePin(s, KEY, "12", 2, ITER), /weak_pin/);
+  assert.equal(readPin(s, KEY), null);
+});
+
+test("the PIN is stored as a salted hash, never as itself", async () => {
+  const s = memory();
+  await savePin(s, KEY, "4829", 5, ITER);
+  assert.equal(s.dump().includes("4829"), false);
+  const r = readPin(s, KEY);
+  assert.equal(r.length, 4);
+  assert.equal(r.idleMinutes, 5);
+  assert.equal(r.failures, 0);
+  // Two devices (or two PIN changes) never share a hash.
+  const other = memory();
+  await savePin(other, KEY, "4829", 5, ITER);
+  assert.notEqual(readPin(other, KEY).hash, r.hash);
+});
+
+test("the right PIN unlocks and clears earlier misses; a wrong one counts", async () => {
+  const s = memory();
+  await savePin(s, KEY, "4829", 2, ITER);
+  const wrong = await verifyPin(s, KEY, "0000", 1000);
+  assert.deepEqual(wrong, {
+    ok: false,
+    reason: "wrong",
+    failures: 1,
+    retryAt: null,
+    signOut: false,
+  });
+  assert.deepEqual(await verifyPin(s, KEY, "4829", 2000), { ok: true });
+  assert.equal(readPin(s, KEY).failures, 0);
+});
+
+test("the fifth miss starts a cooldown, and no PIN is looked at while it lasts", async () => {
+  const s = memory();
+  await savePin(s, KEY, "4829", 2, ITER);
+  const now = 1_000_000;
+  for (let i = 1; i <= 4; i++) {
+    const r = await verifyPin(s, KEY, "0000", now);
+    assert.equal(r.retryAt, null, `miss ${i}`);
+  }
+  const fifth = await verifyPin(s, KEY, "0000", now);
+  assert.equal(fifth.retryAt, now + 5 * 60_000);
+  // Even the right PIN is not looked at until the wait is over.
+  assert.deepEqual(await verifyPin(s, KEY, "4829", now + 10_000), {
+    ok: false,
+    reason: "cooldown",
+    retryAt: now + 5 * 60_000,
+  });
+  assert.deepEqual(await verifyPin(s, KEY, "4829", now + 5 * 60_000 + 1), { ok: true });
+});
+
+test("five misses lock the station for five minutes", () => {
+  assert.equal(cooldownMs(1), 0);
+  assert.equal(cooldownMs(4), 0);
+  assert.equal(cooldownMs(5), 5 * 60_000);
+  assert.equal(cooldownMs(9), 5 * 60_000);
+});
+
+test("the last miss clears the lock and asks to sign out", async () => {
+  const s = memory();
+  await savePin(s, KEY, "4829", 2, ITER);
+  let now = 0;
+  let last;
+  for (let i = 0; i < MAX_FAILURES; i++) {
+    now += 20 * 60_000; // past any cooldown
+    last = await verifyPin(s, KEY, "0000", now);
+  }
+  assert.equal(last.signOut, true);
+  assert.equal(readPin(s, KEY), null);
+  assert.deepEqual(await verifyPin(s, KEY, "4829", now + 1), { ok: false, reason: "none" });
+});
+
+test("the idle timeout changes without touching the PIN; clearing forgets everything", async () => {
+  const s = memory();
+  await savePin(s, KEY, "4829", 2, ITER);
+  const before = readPin(s, KEY);
+  const after = saveIdleMinutes(s, KEY, 10);
+  assert.equal(after.idleMinutes, 10);
+  assert.equal(after.hash, before.hash);
+  clearPin(s, KEY);
+  assert.equal(readPin(s, KEY), null);
+  assert.equal(saveIdleMinutes(s, KEY, 5), null);
+});
+
+test("a damaged record is no record", () => {
+  const s = memory();
+  s.setItem(KEY, "{not json");
+  assert.equal(readPin(s, KEY), null);
+  s.setItem(KEY, JSON.stringify({ v: 1, salt: "x" }));
+  assert.equal(readPin(s, KEY), null);
+});

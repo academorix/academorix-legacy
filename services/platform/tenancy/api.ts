@@ -10,7 +10,9 @@ import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
 import { assertBranchRoom, liveBranchCount, planOf } from "./plans";
 import { assertPlanRoom } from "../../lib/plan-limits";
-import { activateNode, buildSnapshot, nodeWire, planLevels, publishScope, saveNode } from "./tree";
+import { ScopeRow } from "./entities";
+import { buildSnapshot, nodeWire, planLevels, publishScope, saveNode } from "./tree";
+import { actorOf, engine as workflowEngine, startProvisioning } from "./workflows";
 import type {
   ScopeLevelsResultWire,
   ScopeNodeWire,
@@ -73,20 +75,26 @@ export const saveScopeNode = api(
             }
             // The academy's plan caps its branches (Free: 1) — checked in the same transaction.
             if (!req.id && req.type === "branch") await assertBranchRoom(em);
-            return saveNode(em, a.tenantID, {
+            const saved = await saveNode(em, a.tenantID, {
               id: req.id,
               type: req.type,
               parentId: req.parentId,
               name: req.name,
             });
+            // A new node's set-up (announce → activate → announce) is a durable workflow started
+            // in this transaction (workflows.ts): it exists exactly when the node does.
+            const runId = saved.created
+              ? await startProvisioning(em, a.tenantID, saved.node.id, actorOf(a))
+              : null;
+            return { ...saved, runId };
           });
           let node = result.node;
-          if (result.created) {
-            await publishScope(a.tenantID, node, "created");
-            // No product extension rows exist yet for a bare node, so activation follows at once.
-            // A failure between the two steps is picked up by the reconcile sweeper.
-            node = (await withTenant(orm, a, (em) => activateNode(em, node.id))) ?? node;
-            await publishScope(a.tenantID, node, "activated");
+          if (result.runId) {
+            // No product extension rows exist yet for a bare node, so the set-up runs at once.
+            await workflowEngine.kick(a.tenantID, [result.runId]);
+            node =
+              (await withTenant(orm, a, (em) => em.findOne(ScopeRow, { id: node.id as never }))) ??
+              node;
           }
           if (result.moved) await publishScope(a.tenantID, node, "moved", result.moved.from);
           if (result.renamed && !result.created) await publishScope(a.tenantID, node, "renamed");

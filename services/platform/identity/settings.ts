@@ -16,10 +16,21 @@ import { defineSettings } from "@academorix/settings";
  * platform scope (operators); an academy may only make each key stricter. Identity reads the
  * Effective Values with `settings.tenantValues` (`security-settings.ts`).
  *
- * Appearance keys owned here: digits and the user's language. Mode, preset and text size are
- * spec 043's (`appearance.mode`, `appearance.preset`, `appearance.textSize`) and are declared
- * in this file by 043.
+ * Appearance keys owned here: digits, the user's language, and spec 043's mode, colour preset
+ * and text size (`appearance.mode`, `appearance.preset`, `appearance.textSize` — a member's own,
+ * across devices; `appearance.ts` serves them on `GET|PATCH /identity/me/appearance` and in the
+ * Member Config). The academy's mode lock is applied when the theme is computed, never stored.
  */
+
+/*
+ * Spec 043's vocabulary, repeated here as data: the Settings codegen runs in plain Node, which
+ * cannot load @academorix/theming (its presets are JSON imports). `appearance.test.ts` pins
+ * these lists and defaults to `MODE_PREFERENCES`, `TEXT_SIZES` and `DEFAULT_APPEARANCE`, and the
+ * identity endpoint checks a preset against the vendored set before it writes.
+ */
+export const APPEARANCE_MODES = ["light", "dark", "system"] as const;
+export const APPEARANCE_TEXT_SIZES = ["sm", "md", "lg", "xl"] as const;
+export const APPEARANCE_DEFAULTS = { mode: "system", preset: "academy", textSize: "md" } as const;
 
 const TENANT_EDIT = "settings.tenant.edit";
 
@@ -124,6 +135,56 @@ export default defineSettings("identity", {
     group: "session",
     ui: { min: 1, max: PLATFORM_MAX_SESSION_HOURS, unit: "setting.unit.hours" },
     surfaces: ["console"],
+  },
+  "appearance.mode": {
+    type: "enum",
+    default: APPEARANCE_DEFAULTS.mode,
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: { label: "setting.appearance.mode" },
+    keywords: ["dark", "light", "theme"],
+    page: "appearance",
+    group: "theme",
+    order: 1,
+    ui: {
+      customPage: "appearance-editor",
+      options: APPEARANCE_MODES.map((id) => ({ id, i18n: `theming.mode.${id}` })),
+    },
+    surfaces: ["console", "mobile"],
+  },
+  "appearance.preset": {
+    type: "string",
+    default: APPEARANCE_DEFAULTS.preset,
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: { label: "setting.appearance.preset" },
+    keywords: ["colour", "color", "theme", "accent"],
+    page: "appearance",
+    group: "theme",
+    order: 2,
+    ui: { customPage: "appearance-editor" },
+    surfaces: ["console", "mobile"],
+    // `academy` or a Colour Preset's Product Name (the endpoint checks the vendored set).
+    validate: (v) => (/^[a-z]{2,24}$/.test(String(v)) ? null : "is not a colour preset"),
+  },
+  "appearance.textSize": {
+    type: "enum",
+    default: APPEARANCE_DEFAULTS.textSize,
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: { label: "setting.appearance.textSize" },
+    keywords: ["font", "size", "larger", "text"],
+    page: "appearance",
+    group: "theme",
+    order: 3,
+    ui: {
+      customPage: "appearance-editor",
+      options: APPEARANCE_TEXT_SIZES.map((id) => ({ id, i18n: `theming.textSize.${id}` })),
+    },
+    surfaces: ["console", "mobile"],
   },
   "appearance.digits": {
     type: "enum",
@@ -366,5 +427,37 @@ export default defineSettings("identity", {
     order: 3,
     ui: { customPage: "tables" },
     surfaces: ["console"],
+  },
+  "ui.onboardingChecklist.dismissed": {
+    type: "boolean",
+    default: false,
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    perTenantUser: true,
+    page: "ui",
+    group: "dismissed",
+    order: 1,
+    surfaces: ["console"],
+    i18n: { label: "setting.ui.onboardingChecklist.dismissed" },
+  },
+  "ui.supportNotice.dismissed": {
+    type: "string[]",
+    default: [],
+    scopes: ["user"],
+    permission: {},
+    perTenantUser: true,
+    validate: (v) =>
+      Array.isArray(v) &&
+      v.length <= 20 &&
+      v.every((x) => typeof x === "string" && x.length > 0 && x.length <= 64)
+        ? null
+        : "at most 20 short ids",
+    sensitivity: "public",
+    page: "ui",
+    group: "dismissed",
+    order: 2,
+    surfaces: ["console"],
+    i18n: { label: "setting.ui.supportNotice.dismissed" },
   },
 });

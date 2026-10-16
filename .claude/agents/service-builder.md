@@ -10,7 +10,7 @@ prove it. Stay inside "Files you may touch".
 
 ## Read first
 
-- `AGENTS.md`, `docs/delegation.md`, `services/README.md`
+- `AGENTS.md`, `services/README.md`
 - `services/<name>/AGENTS.md` (its PII table and rules)
 - the files the brief lists under "Read first"
 

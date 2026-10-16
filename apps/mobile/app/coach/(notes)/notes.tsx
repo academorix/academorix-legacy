@@ -1,7 +1,7 @@
 import { Empty } from "@/components/ui/empty";
 import { useI18n } from "@/lib/i18n";
 
-/** Coach Notes — observations on athletes and sessions. No read model yet (see TASKS.md Requests). */
+/** Coach Notes — observations on athletes and sessions. No read model yet (see REMAINING-TASKS.md). */
 export default function CoachNotes() {
   const { t } = useI18n();
   return (

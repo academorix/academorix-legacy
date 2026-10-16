@@ -1,3 +1,4 @@
+import { evidenceId } from "@academorix/domain";
 import { money } from "./billing";
 import type { CaseE, DisputeE, PaymentPlanE, Product, ReturnE } from "./entities";
 import type { CaseWire, DisputeWire, PaymentPlanWire, ProductWire, ReturnWire } from "./wire";
@@ -58,7 +59,17 @@ export function disputeWire(d: DisputeE): DisputeWire {
     status: d.status,
     openedAt: d.openedAt.toISOString(),
     evidenceDueBy: d.evidenceDueBy.toISOString(),
-    evidence: d.evidence.map((e) => ({ ...e })),
+    evidence: d.evidence.map((e, i) => ({
+      id: evidenceId(e, i),
+      kind: e.kind,
+      name: e.name,
+      addedAt: e.addedAt,
+      addedByUserId: e.addedByUserId,
+      fileId: e.fileId ?? null,
+      mime: e.mime ?? null,
+      sizeBytes: e.sizeBytes ?? null,
+      text: e.text ?? null,
+    })),
     submittedAt: d.submittedAt?.toISOString() ?? null,
     closedAt: d.closedAt?.toISOString() ?? null,
   };
@@ -90,6 +101,7 @@ export function productWire(p: Product): ProductWire {
     returnWindowDays: p.returnWindowDays ?? null,
     variants: [...p.variants],
     sessions: p.sessions ?? null,
+    validityDays: p.validityDays ?? null,
     active: p.active,
   };
 }

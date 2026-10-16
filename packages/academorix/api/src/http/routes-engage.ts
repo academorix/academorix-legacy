@@ -81,6 +81,7 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           athleteId: i.athleteId ?? null,
           body: i.body,
           ...(fileIds ? { fileIds } : {}),
+          ...(i.mentions ? { mentions: [...i.mentions] } : {}),
         }),
       );
     },
@@ -111,6 +112,7 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           idempotencyKey: i.idempotencyKey,
           body: i.body,
           ...(fileIds ? { fileIds } : {}),
+          ...(i.mentions ? { mentions: [...i.mentions] } : {}),
         }),
       );
     },
@@ -148,6 +150,11 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           ...(i.athleteId ? { athleteId: i.athleteId } : {}),
         }),
       ),
+  },
+  searchMessages: {
+    service: "messaging",
+    endpoint: "GET /messages/search",
+    impl: (c) => (q) => wire(c.enc.messaging.searchMessages({ ...q })),
   },
 
   // --- dashboard analytics (services/insights/reports; developmentStats via development) ----------------

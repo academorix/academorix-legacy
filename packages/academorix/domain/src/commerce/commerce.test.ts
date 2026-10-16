@@ -395,6 +395,88 @@ describe("disputes and cases", () => {
     ).toMatch(/evidence/);
   });
 
+  it("maps evidence onto Stripe's fields and explains what blocks a submission", async () => {
+    const { disputeEvidencePlan, evidenceInputBlocker, disputeStatusFromStripe } = await import(
+      "./disputes"
+    );
+    const base = { addedAt: "2026-09-15T10:00:00Z", addedByUserId: "usr_a" };
+    const file = (id: string, kind: "receipt" | "other" | "attendance_record", extra = {}) => ({
+      ...base,
+      id,
+      kind,
+      name: `${id}.pdf`,
+      fileId: `fil_${id}`,
+      mime: "application/pdf",
+      sizeBytes: 1_000,
+      ...extra,
+    });
+    const plan = disputeEvidencePlan([
+      file("a", "receipt"),
+      file("b", "receipt"),
+      { ...base, id: "c", kind: "attendance_record", name: "Attendance", text: "Attended 4/4" },
+      { ...base, id: "d", kind: "other", name: "Note", text: "First" },
+      { ...base, id: "e", kind: "receipt", name: "Note 2", text: "Second" },
+    ]);
+    expect(plan).toEqual({
+      ok: true,
+      text: { access_activity_log: "Attended 4/4", uncategorized_text: "First\n\nSecond" },
+      files: [
+        { field: "receipt", evidenceId: "a", fileId: "fil_a" },
+        { field: "uncategorized_file", evidenceId: "b", fileId: "fil_b" },
+      ],
+    });
+    // A third receipt has nowhere to go.
+    const full = disputeEvidencePlan([file("a", "receipt"), file("b", "receipt"), file("c", "receipt")]);
+    expect(full.ok ? null : full.blocker).toMatch(/one file per kind/);
+    // Over 4.5 MB together.
+    const big = disputeEvidencePlan([file("a", "receipt", { sizeBytes: 4_000_000 }), file("b", "attendance_record", { sizeBytes: 1_000_000 })]);
+    expect(big.ok ? null : big.blocker).toMatch(/4\.5 MB/);
+    // A type the network refuses.
+    const gif = disputeEvidencePlan([file("a", "receipt", { mime: "image/gif" })]);
+    expect(gif.ok ? null : gif.blocker).toMatch(/PDF, JPEG or PNG/);
+    // A label with no content (recorded before uploads existed) can't be sent.
+    const legacy = disputeEvidencePlan([{ ...base, kind: "receipt", name: "receipt.pdf" }]);
+    expect(legacy.ok ? null : legacy.blocker).toMatch(/file or written statement/);
+    expect(
+      disputeSubmitBlocker(
+        {
+          status: "needs_response",
+          evidence: [{ ...base, kind: "receipt", name: "receipt.pdf" }],
+          evidenceDueBy: "2026-09-20T00:00:00Z",
+        },
+        now,
+      ),
+    ).toMatch(/file or written statement/);
+
+    expect(evidenceInputBlocker({ name: "Receipt", fileId: "fil_a" })).toBeNull();
+    expect(evidenceInputBlocker({ name: "Receipt", text: "We delivered" })).toBeNull();
+    expect(evidenceInputBlocker({ name: "Receipt" })).toMatch(/either/);
+    expect(evidenceInputBlocker({ name: "Receipt", fileId: "fil_a", text: "x" })).toMatch(/either/);
+    expect(evidenceInputBlocker({ name: "R", fileId: "fil_a" })).toMatch(/Name/);
+    expect(evidenceInputBlocker({ name: "Long", text: "x".repeat(20_001) })).toMatch(/at most/);
+
+    expect(disputeStatusFromStripe("warning_needs_response")).toBe("needs_response");
+    expect(disputeStatusFromStripe("under_review")).toBe("under_review");
+    expect(disputeStatusFromStripe("warning_closed")).toBe("won");
+    expect(disputeStatusFromStripe("lost")).toBe("lost");
+    expect(disputeStatusFromStripe("charge_refunded")).toBeNull();
+  });
+
+  it("dispute withdrawals and reinstatements balance and move the Stripe balance", async () => {
+    const { disputeFundsEntries } = await import("./ledger");
+    const withdrawn = disputeFundsEntries(-10_000, 1_500, "AED");
+    const back = disputeFundsEntries(10_000, 0, "AED");
+    assertBalanced(withdrawn.filter((e) => e.amountMinor !== 0));
+    assertBalanced(back.filter((e) => e.amountMinor !== 0));
+    expect(withdrawn).toContainEqual({ account: "cash", amountMinor: -11_500, currency: "AED" });
+    expect(withdrawn).toContainEqual({ account: "dispute_losses", amountMinor: 10_000, currency: "AED" });
+    expect(withdrawn).toContainEqual({ account: "processing_fees", amountMinor: 1_500, currency: "AED" });
+    const losses = [...withdrawn, ...back]
+      .filter((e) => e.account === "dispute_losses")
+      .reduce((s, e) => s + e.amountMinor, 0);
+    expect(losses).toBe(0);
+  });
+
   it("tracks SLA and needs an outcome to resolve", () => {
     const c = { status: "open" as const, slaDueAt: "2026-09-15T20:00:00Z", resolvedAt: null };
     expect(caseSla(c, now).state).toBe("at_risk");

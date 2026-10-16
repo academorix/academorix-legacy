@@ -10,6 +10,7 @@
     ".": "./src/index.ts",
     "./better-auth": "./src/better-auth/index.ts",
     "./web": "./src/web/index.ts",
+    "./desktop": "./src/desktop/index.ts",
     "./native": "./src/native/index.ts",
     "./native/live": "./src/native/live.ts",
     "./server": "./src/server/index.ts"

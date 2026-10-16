@@ -43,12 +43,13 @@ approval. Never use `--no-verify` or skip the gate to save time.
 
 ## Smoke test (every deploy, both paths)
 
-1. Backend: `curl -fsS https://staging.api.academorix.com/identity/status` answers 200 (the `health.http` in
-   `services/figentra.yaml`). Prod: `https://api.academorix.com/identity/status`.
+1. All three surfaces: `bash tools/scripts/status-check.sh staging` (prod: `prod`) prints one line each and exits 1
+   on a failure. The backend probe is `GET /config/bootstrap?platform=web&version=1.0.0` answering 200 with JSON (the
+   `health.http` in `services/figentra.yaml`; the same URL Better Stack watches, `docs/runbooks/incident.md`).
 2. Rollout shows the new SHA as the serving revision (Encore dashboard → Deploys, or `rollout_get`).
 3. Console and landing load with no console errors; Arabic/RTL toggles; sign-in works against the target API.
 4. Staging only: `bash tools/scripts/seed-env.sh staging` ends with `coverage: N/N`.
-5. If any step fails: redeploy the previous good SHA the same way (`rollback: redeploy-previous`) and open an issue.
+5. If any step fails: `bash tools/scripts/rollback.sh <env> all --sha <previous good SHA>` (`rollback: redeploy-previous`; `docs/runbooks/incident.md` section 4) and open an issue.
 
 ## Record it
 

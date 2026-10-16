@@ -22,7 +22,7 @@ export type Programme =
 
 /**
  * Which programme a sport sorts under — the one place this mapping lives.
- * (Requested upstream as `SportConfig.programme`; see TASKS.md Requests.)
+ * (Requested upstream as `SportConfig.programme`; see REMAINING-TASKS.md.)
  */
 const SPORT_PROGRAMME: Record<SportKey, Programme> = {
   football: "team",

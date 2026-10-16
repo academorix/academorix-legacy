@@ -6,7 +6,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { handleCalendarCallback, onStaffChanged } from "./api";
 import { setCalendarFetchForTests } from "./config";
-import { recordedProviders } from "./test-recordings";
+import { recordedProviders } from "./recorded-providers";
 
 /*
  * The calendar state the settings screen reads (`calendarSync` / `setCalendarSyncPrefs`):

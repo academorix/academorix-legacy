@@ -126,6 +126,21 @@ npx sanity dataset import seed/case-studies-drafts.ndjson production --missing
 npx sanity documents delete resource-status resource-status-ar translation-metadata-resource-status
 ```
 
+**One command for the whole sequence.** `scripts/import-production.sh` runs the steps above in
+the fixed order (seed → timestamped backup, verified readable → migration dry run, then for real →
+`--missing` / `--replace` / `--replace` / `--missing` / `--missing` → stale-id deletes). It asks
+before every step that writes, refuses any `--replace` until its own backup exists, and never reads
+or prints a token (the CLI uses your `npx sanity login` session or `SANITY_AUTH_TOKEN` from your
+shell). `--dry-run` prints the plan and writes nothing; `ASSUME_YES=1` skips the prompts.
+
+```bash
+cd apps/studio
+scripts/import-production.sh --dry-run   # plan only
+scripts/import-production.sh             # the real thing, step by step
+```
+
+The webhook filter, template upload and token rotation stay manual (below and row 5.2).
+
 Until `/ai`'s new content is imported, the landing serves the local `/ai` page instead of the
 dataset's old one (the loader detects the old engine-diagram shape), so deploying code before
 content never breaks the page.

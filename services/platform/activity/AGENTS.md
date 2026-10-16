@@ -10,7 +10,10 @@
   credential (a provider key, a webhook secret) — those have no fallback at all.
 - Activity readers need `console.workspace` **at the academy root**: this service can't see which
   branch a record sits in, so a branch-limited grant is refused rather than reaching another
-  branch's threads. Lift it only with a per-record read check from the owning service.
+  branch's threads. Lift it only with a per-record read check from the owning service — today
+  only `board` (`OWNER_CHECKED` in `api.ts`, studio's `studioRecordAccess`). Owner-checked
+  threads take no attachments (files serves them by purpose to `console.workspace` only).
+- An `anchor` (board pin) is ids and numbers only; never put a label or a name in it.
 - Deleting a comment clears its body, mentions and attachments and removes the attached files
   (`files.removeOwnedFiles`).
 
@@ -18,9 +21,10 @@
 
 | Data                                         | Table                 | Class    | Notes                                                                  |
 | -------------------------------------------- | --------------------- | -------- | ---------------------------------------------------------------------- |
-| Comment body (may name a child or a parent)  | `activity_comments`   | personal | `console.workspace` (academy root) readers only; cleared on delete; never logged or audited |
+| Comment body (may name a child or a parent)  | `activity_comments`   | personal | `console.workspace` (academy root) readers; on a `board`, also whoever studio says can read that board (its team's coaches); cleared on delete; never logged or audited |
 | Author / mentioned names + user ids          | `activity_comments`   | personal | display names as signed in                                             |
 | Attachment metadata (file id, name, type)    | `activity_comments`   | personal | the bytes stay in files (private bucket, signed URLs)                  |
+| Board comment pin (element id, x, y)          | `activity_comments.anchor` | internal | no personal data; board threads are also read by the board's coaches (studio's read check) |
 | Reactions (user id × emoji)                  | `activity_reactions`  | internal |                                                                        |
 | Display ids (record id ↔ sequence number)     | `record_refs`         | internal | no personal data                                                       |
 | QR tokens (issuer name, record id)           | `record_qr_tokens`    | internal | the token itself carries neither                                       |

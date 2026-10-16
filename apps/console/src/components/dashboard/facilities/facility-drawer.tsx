@@ -7,6 +7,7 @@ import {
   useUpdateFacility,
 } from "@academorix/api/react";
 import {
+  copyDayHours,
   DEFAULT_OPENING_HOURS,
   DEFAULT_PUBLIC_RULES,
   describePeak,
@@ -17,6 +18,7 @@ import {
   validatePricing,
   WEEKDAY_LABEL,
   WEEKDAYS,
+  WEEKDAY_SET,
   type DayOfWeek,
   type FacilityBlockKind,
   type FacilityKind,
@@ -25,15 +27,16 @@ import {
   type PublicBookingRules,
   type WeeklyHours,
 } from "@academorix/domain";
-import { Button, Checkbox, FieldError, Input, Label, Switch, TextField } from "@heroui/react";
+import { Button, Checkbox, Chip, FieldError, Input, Label, Switch, TextField } from "@heroui/react";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { HistoryTab } from "../audit";
 import { errorMessage } from "../crud";
 import { DrawerSection, OverlayForm, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { notify } from "@/components/platform/notify";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
-import { BlockPill, formatSlot, minor, wallToIso } from "./kit";
+import { BlockPill, FACILITY_ICON, formatSlot, minor, wallToIso } from "./kit";
 
 /*
  * One facility: details, opening hours, pricing, public booking, blackouts / maintenance,
@@ -130,6 +133,87 @@ function DayChips({
         );
       })}
     </div>
+  );
+}
+
+function CopyPopover({
+  from,
+  onCopy,
+  isDisabled,
+}: {
+  from: DayOfWeek;
+  onCopy: (targets: DayOfWeek[]) => void;
+  isDisabled: boolean;
+}) {
+  const t = useT();
+  const [isOpen, setIsOpen] = useState(false);
+  const [selected, setSelected] = useState<DayOfWeek[]>([]);
+  const otherDays = WEEKDAYS.filter((d) => d !== from);
+
+  const applyCopy = () => {
+    onCopy(selected);
+    setSelected([]);
+    setIsOpen(false);
+  };
+
+  return (
+    <>
+      <Button
+        aria-label={t("console.facilities.facilityDrawer.copyTo")}
+        isDisabled={isDisabled}
+        size="sm"
+        variant="ghost"
+        onPress={() => setIsOpen(true)}
+      >
+        {t("console.facilities.facilityDrawer.copyTo")}
+      </Button>
+      {isOpen ? (
+        <div className="absolute end-0 z-50 mt-2 rounded-md border border-separator bg-surface p-3 shadow-lg">
+          <fieldset>
+            <legend className="type-small mb-2 font-semibold">
+              {t("console.facilities.facilityDrawer.selectDaysToCopyTo")}
+            </legend>
+            <div className="grid gap-1.5" role="group">
+              {otherDays.map((d) => {
+                const checked = selected.includes(d);
+                return (
+                  <Checkbox
+                    key={d}
+                    aria-label={WEEKDAY_LABEL[d]}
+                    isSelected={checked}
+                    onChange={(isSelected) => {
+                      setSelected(isSelected ? [...selected, d] : selected.filter((x) => x !== d));
+                    }}
+                  >
+                    <Checkbox.Content>
+                      <Checkbox.Control>
+                        <Checkbox.Indicator />
+                      </Checkbox.Control>
+                      <span className="ms-2">{WEEKDAY_LABEL[d]}</span>
+                    </Checkbox.Content>
+                  </Checkbox>
+                );
+              })}
+            </div>
+            <div className="mt-3 flex gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                onPress={() => {
+                  setSelected([]);
+                  setIsOpen(false);
+                }}
+              >
+                {t("common.ok")}
+              </Button>
+              <Button isDisabled={selected.length === 0} size="sm" onPress={applyCopy}>
+                {t("console.facilities.facilityDrawer.apply")}
+              </Button>
+            </div>
+          </fieldset>
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -245,24 +329,31 @@ export function FacilityDrawer({
     }
   };
 
+  // Status: blocked (has blocks) or active (default)
+  const isBlocked = f.blocks.length > 0;
+  const Icon = FACILITY_ICON[r.kind as FacilityKind];
+
   return (
     <ResourceDrawer
       meta={
-        <span className="type-small text-muted">
-          {FACILITY_KIND_LABEL[r.kind as FacilityKind]} · {f.branchName}
-        </span>
-      }
-      primary={
-        canManage
-          ? {
-              label: t("console.athletes.rosters.save"),
-              onPress: () => void save(),
-              isPending: update.isPending,
-            }
-          : undefined
+        <div className="flex items-center gap-2">
+          <Icon aria-hidden className="size-4 text-muted" />
+          <span className="type-small text-muted">
+            {FACILITY_KIND_LABEL[r.kind as FacilityKind]} · {f.branchName}
+          </span>
+        </div>
       }
       subtitle={f.label}
-      title={r.name}
+      title={
+        <div className="flex items-center gap-2">
+          <span>{r.name}</span>
+          <Chip size="sm" variant="soft" color={isBlocked ? "warning" : "success"}>
+            {isBlocked
+              ? t("console.facilities.facilityDrawer.status.blocked")
+              : t("console.facilities.facilityDrawer.status.active")}
+          </Chip>
+        </div>
+      }
     >
       <OverlayForm
         className="grid gap-6"
@@ -316,14 +407,57 @@ export function FacilityDrawer({
         <DrawerSection title={t("console.facilities.facilityDrawer.openingHours")}>
           {!isRoot ? (
             <Toggle isDisabled={!canManage} isSelected={inheritHours} onChange={setInheritHours}>
-              Same as {f.hoursFrom && f.hoursFrom !== r.id ? "the parent space" : "the venue"}
+              {t(
+                f.hoursFrom && f.hoursFrom !== r.id
+                  ? "console.facilities.facilityDrawer.sameAsParent"
+                  : "console.facilities.facilityDrawer.sameAsVenue",
+              )}
             </Toggle>
+          ) : null}
+          {!inheritHours && canManage ? (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                onPress={() => {
+                  const Monday = 1 as DayOfWeek;
+                  const source = hours[Monday]
+                    ? Monday
+                    : (WEEKDAYS.find((d) => hours[d] !== null) as DayOfWeek | undefined);
+                  if (source !== undefined) {
+                    const weekly = hours.map((i) => (i ? [i] : [])) as WeeklyHours;
+                    setHours(copyDayHours(weekly, source, WEEKDAY_SET).map((d) => d[0] ?? null));
+                  }
+                }}
+              >
+                {t("console.facilities.facilityDrawer.applyMondayToWeekdays")}
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                onPress={() => {
+                  const Monday = 1 as DayOfWeek;
+                  const source = hours[Monday]
+                    ? Monday
+                    : (WEEKDAYS.find((d) => hours[d] !== null) as DayOfWeek | undefined);
+                  if (source !== undefined) {
+                    const weekly = hours.map((i) => (i ? [i] : [])) as WeeklyHours;
+                    setHours(copyDayHours(weekly, source, WEEKDAYS).map((d) => d[0] ?? null));
+                  }
+                }}
+              >
+                {t("console.facilities.facilityDrawer.applyMondayToAll")}
+              </Button>
+            </div>
           ) : null}
           <div className="mt-3 grid gap-2">
             {WEEKDAYS.map((d) => {
               const i = inheritHours ? (f.hours[d]?.[0] ?? null) : hours[d];
               return (
-                <div key={d} className="grid grid-cols-[3rem_1fr_1fr_auto] items-end gap-2">
+                <div
+                  key={d}
+                  className="relative grid grid-cols-[3rem_1fr_1fr_auto_auto] items-end gap-2"
+                >
                   <span className="type-small pb-2 font-semibold">{WEEKDAY_LABEL[d]}</span>
                   {i ? (
                     <>
@@ -337,7 +471,9 @@ export function FacilityDrawer({
                         }}
                         isInvalid={!!fe.errorOf("hours")}
                       >
-                        <Label className="sr-only">{WEEKDAY_LABEL[d]} opens</Label>
+                        <Label className="sr-only">
+                          {t("console.facilities.facilityDrawer.opens", { day: WEEKDAY_LABEL[d] })}
+                        </Label>
                         <Input />
                       </TextField>
                       <TextField
@@ -354,7 +490,9 @@ export function FacilityDrawer({
                         }}
                         isInvalid={!!fe.errorOf("hours")}
                       >
-                        <Label className="sr-only">{WEEKDAY_LABEL[d]} closes</Label>
+                        <Label className="sr-only">
+                          {t("console.facilities.facilityDrawer.closes", { day: WEEKDAY_LABEL[d] })}
+                        </Label>
                         <Input />
                       </TextField>
                     </>
@@ -364,6 +502,11 @@ export function FacilityDrawer({
                     </span>
                   )}
                   <Button
+                    aria-label={
+                      i
+                        ? t("console.facilities.facilityDrawer.closeDay")
+                        : t("console.facilities.facilityDrawer.openDay")
+                    }
                     isDisabled={inheritHours || !canManage}
                     size="sm"
                     variant="ghost"
@@ -375,8 +518,18 @@ export function FacilityDrawer({
                       )
                     }
                   >
-                    {i ? "Close" : "Open"}
+                    {i
+                      ? t("console.facilities.facilityDrawer.closeDay")
+                      : t("console.facilities.facilityDrawer.openDay")}
                   </Button>
+                  <CopyPopover
+                    from={d}
+                    isDisabled={inheritHours || !canManage}
+                    onCopy={(targets) => {
+                      const weekly = hours.map((i) => (i ? [i] : [])) as WeeklyHours;
+                      setHours(copyDayHours(weekly, d, targets).map((day) => day[0] ?? null));
+                    }}
+                  />
                 </div>
               );
             })}
@@ -481,7 +634,33 @@ export function FacilityDrawer({
         {canManage && SUBDIVISION_KIND[r.kind as FacilityKind] ? (
           <SubdivideSection facility={f} onDirtyChange={setSubdivideDirty} />
         ) : null}
+
+        <DrawerSection title={t("console.athletes.profile.tab.history")}>
+          <HistoryTab id={r.id} limit={10} targetType="facility" />
+        </DrawerSection>
       </OverlayForm>
+
+      {/* Sticky save bar at the bottom */}
+      {canManage ? (
+        <div className="sticky bottom-0 z-10 flex justify-end gap-2 border-t border-separator bg-surface px-4 py-3">
+          <Button
+            isDisabled={update.isPending || !isDirty}
+            size="lg"
+            variant="secondary"
+            onPress={() => layer.forceClose()}
+          >
+            {t("console.records.cancel")}
+          </Button>
+          <Button
+            isDisabled={!isDirty}
+            isPending={update.isPending}
+            size="lg"
+            onPress={() => void save()}
+          >
+            {t("console.athletes.rosters.save")}
+          </Button>
+        </div>
+      ) : null}
     </ResourceDrawer>
   );
 }

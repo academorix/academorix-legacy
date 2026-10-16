@@ -68,6 +68,9 @@ const isDevelopment = (env: SeedEnvironment): boolean =>
 const isPreview = (env: SeedEnvironment): boolean =>
   !isStaging(env) && !isProduction(env) && env.type === "ephemeral" && env.cloud !== "local";
 
+/** Whether `env` is a PR preview (the provider fakes are selected there — lib/fakes). */
+export const isPreviewEnvironment = isPreview;
+
 /** Whether `kind` may be seeded in `env`. Production and unknown environments never seed. */
 export function seedAllowed(env: SeedEnvironment, _kind: SeedKind): boolean {
   return isDevelopment(env) || isPreview(env) || isStaging(env);

@@ -1,6 +1,6 @@
 import { roomId } from "@academorix/collaboration";
 import { Subscription } from "encore.dev/pubsub";
-import { studio } from "~encore/clients";
+import { messaging, studio } from "~encore/clients";
 
 import { RoomRelay } from "../../lib/realtime/relay";
 import { recordChanged } from "../../coaching/studio/events";
@@ -14,9 +14,9 @@ import { PresenceHub, type RoomEvent } from "./hub";
  *   presence-fanout          materialise each event into the room log every instance tails
  *   studio-record-changed    an owner's committed write → `record_changed` in the record's Room
  *
- * Admission asks the owner (`studio.studioRecordAccess`, internal) as the connection's Member:
- * the call runs inside the stream handler, so the Member's AuthData rides along. Studio
- * documents are the only Room types admitted today.
+ * Admission asks the owner (`studio.studioRecordAccess`, internal; `messaging.threadAccess`
+ * for threads) as the connection's Member: the call runs inside the stream handler, so the
+ * Member's AuthData rides along. Studio documents and threads are the Room types admitted today.
  */
 
 let hubRef: PresenceHub | null = null;
@@ -32,8 +32,10 @@ export const hub = new PresenceHub({
   participants,
   members: roomMembers,
   admit: async (type, id) => {
-    if (type !== "board" && type !== "plan" && type !== "lineup") return false;
-    return (await studio.studioRecordAccess({ type, id })).readable;
+    if (type === "thread") return (await messaging.threadAccess({ threadId: id })).readable;
+    if (type === "board" || type === "plan" || type === "lineup")
+      return (await studio.studioRecordAccess({ type, id })).readable;
+    return false;
   },
 });
 hubRef = hub;

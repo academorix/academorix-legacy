@@ -22,4 +22,4 @@ Decision, Consequences, Revival trigger.
 | [0015](0015-coach-studio-operations-formation-comments.md) | Coach Studio: operation batches in the audit log, the formation as an object (board schema v2), board comments on Activity | Accepted |
 | [0016](0016-identity-verification-backend.md) | Identity verification backend: the `services/platform/verification` service on the 0014 contract, Didit first | Accepted |
 | [0017](0017-error-tracking-web.md) | Error tracking in the console and the landing: Sentry, one shared scrub, faults only, source maps from CI | Accepted |
-
+| [0018](0018-rate-limit-counters-on-a-no-eviction-cache.md) | Rate-limit counters on a no-eviction cache cluster (`strictCluster`), not the shared LRU one | Accepted |

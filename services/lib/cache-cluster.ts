@@ -4,10 +4,13 @@ import { CacheCluster } from "encore.dev/storage/cache";
 export const cluster = new CacheCluster("academorix", { evictionPolicy: "allkeys-lru" });
 
 /**
- * Strict counters (public sign-up / ops limits). `noeviction`: under memory pressure Redis
- * refuses new keys instead of silently dropping a live counter (which reset the count). A refused
- * write errors and `consume` fails open with a warning, so the miss is visible, never silent.
- * Keep it for small, short-TTL counters only; everything else uses `cluster`.
+ * Strict counters: every fixed-window rate limit (`lib/rate-limit.ts`: public sign-up, auth,
+ * public links, ops seeding) and the person-lookup cap. `noeviction`: under memory pressure Redis
+ * refuses new keys instead of silently dropping a live counter (which reset the count). The
+ * refused write errors, `consume` / `spent` log a warning and let the request through, so a miss
+ * is visible, never silent. Only tiny counters with a TTL of at most a day belong here (they
+ * expire on their own, so the cluster cannot fill up); caches, idempotency records and anything
+ * larger stay on `cluster`. Placement is pinned by `cache-cluster.test.ts`; see ADR 0018.
  */
 export const strictCluster = new CacheCluster("academorix-strict", {
   evictionPolicy: "noeviction",

@@ -1,16 +1,17 @@
 import { IntKeyspace, expireInHours } from "encore.dev/storage/cache";
 
-import { cluster } from "../../lib/cache-cluster";
+import { strictCluster } from "../../lib/cache-cluster";
 import { clientIp, hit, skipIp, type RateLimitKey, type RateLimitRule } from "../../lib/rate-limit";
 
 /*
  * Rate limits for the public (no sign-in) registration link, on the shared limiter
  * (lib/rate-limit.ts): per (academy, network) and, for a submission, per (academy, guardian
- * email). Only salted hashes are stored. Best effort: if the cache is unavailable the request
- * goes through (the Idempotency-Key still dedupes double submits).
+ * email). Only salted hashes are stored. Counters live on the no-eviction `strictCluster`
+ * (ADR 0018). If the cache is unavailable the request goes through, logged (the Idempotency-Key
+ * still dedupes double submits).
  */
 
-export const publicRequestCounter = new IntKeyspace<RateLimitKey>(cluster, {
+export const publicRequestCounter = new IntKeyspace<RateLimitKey>(strictCluster, {
   keyPattern: "people/public/:bucket/:key/:window",
   defaultExpiry: expireInHours(2),
 });

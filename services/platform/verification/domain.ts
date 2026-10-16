@@ -4,7 +4,19 @@
  * names never leave an adapter.
  */
 
-export const CASE_STATUSES = [
+// Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
+export type CaseStatus =
+  | "not_started"
+  | "session_created"
+  | "in_progress"
+  | "submitted"
+  | "needs_review"
+  | "verified"
+  | "rejected"
+  | "expired"
+  | "cancelled"
+  | "provider_error";
+export const CASE_STATUSES: readonly CaseStatus[] = [
   "not_started",
   "session_created",
   "in_progress",
@@ -15,11 +27,22 @@ export const CASE_STATUSES = [
   "expired",
   "cancelled",
   "provider_error",
-] as const;
-export type CaseStatus = (typeof CASE_STATUSES)[number];
+];
 
 /** Safe, user-showable reasons. Anti-fraud detail is never carried (restricted, reviewer-only). */
-export const REASONS = [
+// Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
+export type Reason =
+  | "document_expired"
+  | "unsupported_document"
+  | "document_unreadable"
+  | "face_match_failed"
+  | "liveness_failed"
+  | "possible_duplicate"
+  | "data_mismatch"
+  | "provider_unavailable"
+  | "manual_review_required"
+  | "abandoned";
+export const REASONS: readonly Reason[] = [
   "document_expired",
   "unsupported_document",
   "document_unreadable",
@@ -30,11 +53,15 @@ export const REASONS = [
   "provider_unavailable",
   "manual_review_required",
   "abandoned",
-] as const;
-export type Reason = (typeof REASONS)[number];
+];
 
-export const PURPOSES = ["staff_onboarding", "guardian_step_up", "tenant_admin"] as const;
-export type Purpose = (typeof PURPOSES)[number];
+// Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
+export type Purpose = "staff_onboarding" | "guardian_step_up" | "tenant_admin";
+export const PURPOSES: readonly Purpose[] = [
+  "staff_onboarding",
+  "guardian_step_up",
+  "tenant_admin",
+];
 
 export const isPurpose = (v: unknown): v is Purpose => PURPOSES.includes(v as Purpose);
 
@@ -101,7 +128,9 @@ export function evaluatePolicy(i: PolicyInput): PolicyDecision {
     i.purpose === "guardian_step_up" || // asked for explicitly by a policy-driven step-up
     (i.purpose === "staff_onboarding" && i.roles.some((r) => STAFF_ROLES.includes(r))) ||
     (i.purpose === "tenant_admin" && i.roles.some((r) => ADMIN_ROLES.includes(r)));
-  return needed ? { allowed: true, version: v } : { allowed: false, version: v, code: "not_required" };
+  return needed
+    ? { allowed: true, version: v }
+    : { allowed: false, version: v, code: "not_required" };
 }
 
 /* ---- Provider interface (capabilities are explicit: KYC and KYB are not interchangeable) ---- */
@@ -134,5 +163,9 @@ export interface IndividualVerificationProvider {
   readonly key: string;
   createSession(input: CreateIndividualSessionInput): Promise<ProviderSession>;
   /** Verifies the signature over the exact raw body and replay window; null = not authentic. */
-  verifyWebhook(headers: Record<string, string>, rawBody: string, now?: Date): VerifiedProviderEvent | null;
+  verifyWebhook(
+    headers: Record<string, string>,
+    rawBody: string,
+    now?: Date,
+  ): VerifiedProviderEvent | null;
 }

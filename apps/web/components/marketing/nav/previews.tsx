@@ -7,7 +7,7 @@ import Link from "next/link";
 
 import type { NavItem, NavPreview } from "@/lib/marketing/content";
 import { sportCard } from "@/lib/marketing/sport-cards";
-import { urlFor } from "@/lib/sanity/image";
+import { sanityLoader, urlFor } from "@/lib/sanity/image";
 
 import { useSiteCopy } from "../../site/site-copy";
 import { Status } from "../badge";
@@ -192,8 +192,9 @@ export function ScreenPreview({
             alt={photo.alt}
             className="size-full object-cover"
             height={420}
-            src={urlFor(photo).width(560).height(420).url()}
-            unoptimized
+            loader={sanityLoader}
+            src={urlFor(photo).url()}
+            sizes="560px"
             width={560}
           />
         ) : screen.surface === "app" ? (

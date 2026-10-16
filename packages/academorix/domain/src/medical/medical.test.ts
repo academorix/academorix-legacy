@@ -13,6 +13,7 @@ import {
   type Injury,
   type MedicalProfile,
 } from "./medical";
+import { MEDICAL_CONSENT_REASON } from "../safety/medical";
 
 const clr = (over: Partial<Clearance>): Clearance => ({
   id: "mcl_1",
@@ -131,6 +132,7 @@ describe("profile access", () => {
     canReadStatus: true,
     athleteId: "ath_a",
     now: new Date("2026-09-28T16:45:00.000Z"),
+    sharingConsent: true,
     sessions: [
       {
         eventId: "evt_1" as const,
@@ -152,6 +154,31 @@ describe("profile access", () => {
     });
     const later = medicalProfileAccess({ ...base, now: new Date("2026-09-28T19:00:00.000Z") });
     expect(later).toMatchObject({ allowed: false, scope: "status" });
+  });
+
+  it("on-duty coach inside the window still needs the family's medical-sharing consent", () => {
+    const denied = medicalProfileAccess({ ...base, sharingConsent: false });
+    expect(denied).toMatchObject({
+      allowed: false,
+      basis: "none",
+      scope: "status",
+      eventId: "evt_1",
+      reason: MEDICAL_CONSENT_REASON,
+    });
+    // A viewer with no status permission learns nothing at all.
+    expect(
+      medicalProfileAccess({ ...base, sharingConsent: false, canReadStatus: false }).scope,
+    ).toBe("none");
+    // Guardians, an adult athlete and medical staff are not gated by it.
+    expect(medicalProfileAccess({ ...base, sharingConsent: false, isGuardian: true }).scope).toBe(
+      "full",
+    );
+    expect(medicalProfileAccess({ ...base, sharingConsent: false, isSelfAdult: true }).scope).toBe(
+      "full",
+    );
+    expect(
+      medicalProfileAccess({ ...base, sharingConsent: false, canReadProfile: true }).scope,
+    ).toBe("full");
   });
 
   it("medical staff need the permission — a role name alone isn't enough", () => {

@@ -1,7 +1,16 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "enables the default permissions",
+  "description": "The main console window: the page loads from the app bundle only and may listen to the shell's events (desktop:navigate, desktop:update-ready, desktop:menu, desktop:auth). It may open realtime WebSockets (the plugin can send the bearer Authorization header) and call the four sign-in commands (session token in the OS keychain, system-browser sign-in), each granted by name. The updater, deep-link, window-state, single-instance, notification, opener and log plugins, and the menu, tray, dock badge and notifications, are driven from Rust (plugins) or through app commands (native shell); no other plugin permission is granted to the page. Every new window gets its own capability file naming only what it needs; remote origins get none.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "platforms": ["macOS", "windows", "linux"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "websocket:default",
+    "allow-auth-get-token",
+    "allow-auth-set-token",
+    "allow-auth-clear-token",
+    "allow-auth-open-browser"
+  ]
 }

@@ -1,9 +1,11 @@
-import { newPublicId } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { competition, development } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
+import { squadGuardians } from "./model";
+import { getOrm } from "./orm";
 import { code, draftFor, past, world, type World } from "./test-world";
 
 /*
@@ -284,6 +286,13 @@ describe("competitions", () => {
         ),
       ),
     ).toMatch(/^(permission_denied|not_found)$/);
+  });
+
+  it("a result's recipients are the guardians of the team's active squad, nobody else's", async () => {
+    const inTenant = async (teamId: string) =>
+      withTenant(await getOrm(), { tenantID: w.tenantId }, (em) => squadGuardians(em, teamId));
+    expect(await inTenant(w.u10.id)).toEqual([w.guardian.userID]);
+    expect(await inTenant(w.u12.id)).toEqual([]);
   });
 
   it("scheduling links the match event back", async () => {

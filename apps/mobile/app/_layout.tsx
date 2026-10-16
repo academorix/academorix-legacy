@@ -1,6 +1,11 @@
 import "../global.css";
 
-import { ApiProvider, ConfigEnvironment, RealtimeProvider } from "@academorix/api/react";
+import {
+  ApiProvider,
+  ConfigEnvironment,
+  RealtimeProvider,
+  useMessageStream,
+} from "@academorix/api/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { Stack, usePathname, useRouter } from "expo-router";
@@ -41,6 +46,8 @@ import { queryClient } from "@/lib/query";
 import { useLiveModulesVersion } from "@/lib/remote-config";
 import { CardPaymentsProvider } from "@/lib/stripe-provider";
 import { SessionProvider, useSession } from "@/lib/session";
+import { useTenant } from "@academorix/tenancy";
+
 import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT } from "@/lib/i18n";
 import { AppTenancy } from "@/lib/tenancy";
 import { ThemeRuntime } from "@/lib/theme-runtime";
@@ -686,6 +693,9 @@ function RootStack() {
 function SessionThemeRuntime({ children }: { children: ReactNode }) {
   const { status } = useSession();
   const signedIn = status === "signedIn";
+  const tenantCtx = useTenant();
+  // Message stream: invalidates messaging queries when frames arrive (debounced).
+  useMessageStream(signedIn ? (tenantCtx.tenant?.id ?? null) : null);
   return (
     <ThemeRuntime signedIn={signedIn}>
       {/* Language, digits and analytics consent follow the member across devices. */}

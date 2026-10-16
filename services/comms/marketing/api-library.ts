@@ -3,10 +3,14 @@ import {
   MARKETING_CHANNELS,
   PERSONALISATION_FIELDS,
   sport,
+  copyFor,
+  personalise,
   validateContent,
   type AudienceFilters,
   type MarketingContent,
+  type MarketingLocale,
 } from "@academorix/domain";
+import { renderEmail } from "@academorix/emails";
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
@@ -18,6 +22,7 @@ import { announce, recordChange } from "../../lib/realtime/changes";
 import { audienceNames, cleanFilters, describeFilters, evaluate, previewOf } from "./audiences";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { academyName } from "./campaigns";
 import { readSettings, validatePatch, writeSettings, type MarketingSettings } from "./settings";
 import { recordChanged } from "../../platform/live/events";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
@@ -29,6 +34,9 @@ import type {
   ReportRowWire,
   ReportWire,
   SettingsViewWire,
+  TemplatePreviewResultWire,
+  TemplatePreviewWire,
+  TemplateVersionViewWire,
   TemplateViewWire,
 } from "./wire";
 
@@ -287,11 +295,12 @@ interface TemplateSqlRow {
   name: string;
   channels: string[];
   content: MarketingContent;
+  version: number;
   updated_at: Date;
   updated_by: string;
 }
 
-const TEMPLATE_COLUMNS = `id::text AS id, name, channels, content, updated_at, updated_by::text AS updated_by`;
+const TEMPLATE_COLUMNS = `id::text AS id, name, channels, content, version, updated_at, updated_by::text AS updated_by`;
 
 async function templateViews(rows: TemplateSqlRow[]): Promise<TemplateViewWire[]> {
   const names = await namesOf(rows.map((r) => toPublicId("user", r.updated_by)));
@@ -300,6 +309,7 @@ async function templateViews(rows: TemplateSqlRow[]): Promise<TemplateViewWire[]
     name: r.name,
     channels: r.channels,
     content: r.content,
+    version: r.version,
     updatedAt: new Date(r.updated_at).toISOString(),
     updatedByName: names.get(toPublicId("user", r.updated_by)) ?? "A member",
   }));
@@ -337,6 +347,21 @@ export const marketingTemplates = api(
     }),
 );
 
+/** Structural equality that ignores object key order (Postgres `jsonb` reorders keys). */
+function sameJson(a: unknown, b: unknown): boolean {
+  const canon = (v: unknown): unknown =>
+    Array.isArray(v)
+      ? v.map(canon)
+      : v && typeof v === "object"
+        ? Object.fromEntries(
+            Object.entries(v as Record<string, unknown>)
+              .sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))
+              .map(([k, x]) => [k, canon(x)]),
+          )
+        : v;
+  return JSON.stringify(canon(a)) === JSON.stringify(canon(b));
+}
+
 function checkTemplate(name: string, channels: string[], content: MarketingContent) {
   if (name.length < 2 || name.length > 80) throw APIError.invalidArgument("Name the template");
   if (channels.some((c) => !isMarketingChannel(c)))
@@ -368,11 +393,25 @@ export const createMarketingTemplate = api(
         () =>
           inTenant(a, async (em) => {
             const id = newPublicId("marketingTemplate");
+            const internalId = fromPublicId("marketingTemplate", id);
             await em.execute(
-              `INSERT INTO templates (id, tenant_id, name, channels, content, updated_by, created_at, updated_at)
-               VALUES (?, ?::uuid, ?, ?::text[], ?::jsonb, ?, now(), now())`,
+              `INSERT INTO templates (id, tenant_id, name, channels, content, version, updated_by, created_at, updated_at)
+               VALUES (?, ?::uuid, ?, ?::text[], ?::jsonb, 1, ?, now(), now())`,
               [
-                fromPublicId("marketingTemplate", id),
+                internalId,
+                tid(em),
+                name,
+                `{${channels.join(",")}}`,
+                JSON.stringify(req.content),
+                fromPublicId("user", a.userID),
+              ],
+            );
+            // Version 1 of the history.
+            await em.execute(
+              `INSERT INTO template_versions (template_id, tenant_id, version, name, channels, content, updated_by, updated_at)
+               VALUES (?, ?::uuid, 1, ?, ?::text[], ?::jsonb, ?, now())`,
+              [
+                internalId,
                 tid(em),
                 name,
                 `{${channels.join(",")}}`,
@@ -396,7 +435,7 @@ export const createMarketingTemplate = api(
               await templateViews(
                 await em.execute<TemplateSqlRow[]>(
                   `SELECT ${TEMPLATE_COLUMNS} FROM templates WHERE id = ? AND tenant_id = ?::uuid`,
-                  [fromPublicId("marketingTemplate", id), tid(em)],
+                  [internalId, tid(em)],
                 ),
               )
             )[0]!;
@@ -440,14 +479,23 @@ export const updateMarketingTemplate = api(
             const channels = req.channels ? [...new Set(req.channels)] : cur.channels;
             const content = req.content ?? cur.content;
             checkTemplate(name, channels, content);
+
+            // A new version only when what the template says changes (not on archive / unarchive).
+            const changed =
+              name !== cur.name ||
+              !sameJson(channels, cur.channels) ||
+              !sameJson(content, cur.content);
+            const newVersion = changed ? cur.version + 1 : cur.version;
+
             await em.execute(
-              `UPDATE templates SET name = ?, channels = ?::text[], content = ?::jsonb, updated_by = ?, updated_at = now(),
+              `UPDATE templates SET name = ?, channels = ?::text[], content = ?::jsonb, version = ?, updated_by = ?, updated_at = now(),
                       archived_at = CASE WHEN ? THEN COALESCE(archived_at, now()) WHEN ? THEN NULL ELSE archived_at END
                 WHERE id = ? AND tenant_id = ?::uuid`,
               [
                 name,
                 `{${channels.join(",")}}`,
                 JSON.stringify(content),
+                newVersion,
                 fromPublicId("user", a.userID),
                 req.archived === true,
                 req.archived === false,
@@ -455,6 +503,23 @@ export const updateMarketingTemplate = api(
                 tid(em),
               ],
             );
+
+            if (changed) {
+              await em.execute(
+                `INSERT INTO template_versions (template_id, tenant_id, version, name, channels, content, updated_by, updated_at)
+                 VALUES (?, ?::uuid, ?, ?, ?::text[], ?::jsonb, ?, now())`,
+                [
+                  cur.id,
+                  tid(em),
+                  newVersion,
+                  name,
+                  `{${channels.join(",")}}`,
+                  JSON.stringify(content),
+                  fromPublicId("user", a.userID),
+                ],
+              );
+            }
+
             await recordAudit(a, a.tenantID, {
               action: "marketing_template.saved",
               scopePath: rootOf(a),
@@ -681,5 +746,209 @@ export const updateMarketingSettings = api(
             return settingsView(next, a);
           }),
       );
+    }),
+);
+
+// --- template versions ---------------------------------------------------------------------------
+
+interface TemplateVersionSqlRow {
+  version: number;
+  name: string;
+  channels: string[];
+  content: MarketingContent;
+  updated_at: Date;
+  updated_by: string;
+}
+
+const VERSION_COLUMNS = `version, name, channels, content, updated_at, updated_by::text AS updated_by`;
+
+async function versionViews(rows: TemplateVersionSqlRow[]): Promise<TemplateVersionViewWire[]> {
+  const names = await namesOf(rows.map((r) => toPublicId("user", r.updated_by)));
+  return rows.map((r) => ({
+    version: r.version,
+    name: r.name,
+    channels: r.channels,
+    content: r.content,
+    updatedAt: new Date(r.updated_at).toISOString(),
+    updatedByName: names.get(toPublicId("user", r.updated_by)) ?? "A member",
+  }));
+}
+
+/** `GET /marketing/templates/:templateId/versions` — append-only history. */
+export const templateVersions = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/templates/:templateId/versions" },
+  async (req: { templateId: string }): Promise<{ items: TemplateVersionViewWire[] }> =>
+    guard(async () => {
+      const a = me();
+      view(a);
+      return inTenant(a, async (em) => {
+        // Check template exists and belongs to tenant
+        const templateId = fromPublicId("marketingTemplate", req.templateId);
+        const exists = await em.execute<{ id: string }[]>(
+          `SELECT id FROM templates WHERE id = ? AND tenant_id = ?::uuid`,
+          [templateId, tid(em)],
+        );
+        if (!exists.length) throw APIError.notFound("template not found");
+
+        const rows = await em.execute<TemplateVersionSqlRow[]>(
+          `SELECT ${VERSION_COLUMNS} FROM template_versions
+            WHERE template_id = ? AND tenant_id = ?::uuid ORDER BY version DESC`,
+          [templateId, tid(em)],
+        );
+        return { items: await versionViews(rows) };
+      });
+    }),
+);
+
+interface RestoreVersionWire extends Idem {
+  templateId: string;
+  version: number;
+}
+
+/** `POST /marketing/templates/:templateId/restore` — point current to a past version. */
+export const restoreTemplateVersion = api(
+  { expose: true, auth: true, method: "POST", path: "/marketing/templates/:templateId/restore" },
+  async (req: RestoreVersionWire): Promise<TemplateViewWire> =>
+    guard(async () => {
+      const a = me();
+      manage(a);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "restoreTemplateVersion", key: req.idempotencyKey },
+        () =>
+          inTenant(a, async (em) => {
+            const templateId = fromPublicId("marketingTemplate", req.templateId);
+            // Check template exists and belongs to tenant
+            const current = await em.execute<TemplateSqlRow[]>(
+              `SELECT ${TEMPLATE_COLUMNS} FROM templates WHERE id = ? AND tenant_id = ?::uuid`,
+              [templateId, tid(em)],
+            );
+            const cur = current[0];
+            if (!cur) throw APIError.notFound("template not found");
+
+            // Fetch the target version
+            const targetRows = await em.execute<TemplateVersionSqlRow[]>(
+              `SELECT ${VERSION_COLUMNS} FROM template_versions
+                WHERE template_id = ? AND version = ? AND tenant_id = ?::uuid`,
+              [templateId, req.version, tid(em)],
+            );
+            const target = targetRows[0];
+            if (!target) throw APIError.notFound("version not found");
+
+            // Don't restore if already at this version
+            if (cur.version === target.version) return (await templateViews(current))[0]!;
+
+            const newVersion = cur.version + 1;
+            await em.execute(
+              `INSERT INTO template_versions (template_id, tenant_id, version, name, channels, content, updated_by, updated_at)
+               VALUES (?, ?::uuid, ?, ?, ?::text[], ?::jsonb, ?, now())`,
+              [
+                templateId,
+                tid(em),
+                newVersion,
+                target.name,
+                `{${target.channels.join(",")}}`,
+                JSON.stringify(target.content),
+                fromPublicId("user", a.userID),
+              ],
+            );
+
+            // The template now points at the appended version.
+            await em.execute(
+              `UPDATE templates SET name = ?, channels = ?::text[], content = ?::jsonb, version = ?, updated_by = ?, updated_at = now()
+               WHERE id = ? AND tenant_id = ?::uuid`,
+              [
+                target.name,
+                `{${target.channels.join(",")}}`,
+                JSON.stringify(target.content),
+                newVersion,
+                fromPublicId("user", a.userID),
+                templateId,
+                tid(em),
+              ],
+            );
+
+            await recordAudit(a, a.tenantID, {
+              action: "marketing_template.saved",
+              scopePath: rootOf(a),
+              target: { type: "marketing_template", id: req.templateId, label: target.name },
+              changes: [
+                { field: "content", after: "restored", class: "public" as const },
+                {
+                  field: "version",
+                  before: cur.version,
+                  after: newVersion,
+                  class: "public" as const,
+                },
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, rootOf(a), "marketing_template", req.templateId, "update"),
+              ),
+            );
+
+            const rows = await em.execute<TemplateSqlRow[]>(
+              `SELECT ${TEMPLATE_COLUMNS} FROM templates WHERE id = ? AND tenant_id = ?::uuid`,
+              [templateId, tid(em)],
+            );
+            return (await templateViews(rows))[0]!;
+          }),
+      );
+    }),
+);
+
+/**
+ * `POST /marketing/templates/:templateId/preview` — the exact email (HTML + text) a recipient
+ * would get, with example values for the personalisation fields and this academy's name.
+ */
+export const previewTemplate = api(
+  { expose: true, auth: true, method: "POST", path: "/marketing/templates/:templateId/preview" },
+  async (req: TemplatePreviewWire): Promise<TemplatePreviewResultWire> =>
+    guard(async () => {
+      const a = me();
+      view(a);
+      if (!isMarketingChannel(req.channel)) throw APIError.invalidArgument("unknown channel");
+      if (req.channel !== "email")
+        throw APIError.invalidArgument("preview is available for the email channel");
+      const locale: MarketingLocale =
+        req.locale === undefined || req.locale === "en"
+          ? "en"
+          : req.locale === "ar" || req.locale === "ru"
+            ? req.locale
+            : (() => {
+                throw APIError.invalidArgument("unknown language");
+              })();
+      const template = await inTenant(a, async (em) => {
+        const rows = await em.execute<TemplateSqlRow[]>(
+          `SELECT ${TEMPLATE_COLUMNS} FROM templates WHERE id = ? AND tenant_id = ?::uuid`,
+          [fromPublicId("marketingTemplate", req.templateId), tid(em)],
+        );
+        return rows[0];
+      });
+      if (!template) throw APIError.notFound("template not found");
+      const problems = validateContent(template.content);
+      if (problems.length) throw APIError.invalidArgument(problems[0]!);
+      const copy = copyFor(template.content, "email", locale);
+      if (!copy) throw APIError.invalidArgument("The template has no email copy");
+
+      const academy = await academyName(a.tenantID);
+      const values = {
+        first_name: FIELD_INFO.first_name.example,
+        academy_name: academy,
+        team_name: FIELD_INFO.team_name.example,
+      };
+      const subject = personalise(copy.subject || template.name, values);
+      const mail = await renderEmail("marketing-campaign", {
+        academy: { name: academy },
+        locale,
+        subject,
+        body: personalise(copy.body, values),
+        cta: null,
+        unsubscribeUrl: "#",
+        preferencesUrl: "#",
+      });
+      return { html: mail.html, text: mail.text };
     }),
 );

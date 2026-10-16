@@ -1,6 +1,6 @@
 # CI
 
-The CI host is not decided yet (docs/STATUS.md §6, 🔒). The pipeline is written as **GitHub Actions**
+The CI host is not decided yet (REMAINING-TASKS.md 13.13, 🔒). The pipeline is written as **GitHub Actions**
 in `.github/workflows/`; everything a job actually does is a `pnpm` script, so porting to
 GitLab CI is a translation of triggers, caching and the secret step — not of logic.
 
@@ -28,7 +28,9 @@ platform only validates it: `wrangler.jsonc`, `open-next.config.ts`, `tests/e2e/
 `build.out_dir`, no secret-looking `vars`). What only CI reads lives in the member's `figentra.yaml`:
 the Lighthouse budgets under `checks.config.lighthouse` (there is no `lighthouserc.json` any more), the
 axe routes under `checks.config.a11y` (`package: @academorix/e2e` — the `a11y` / `a11y-rtl` Playwright
-projects in `tests/e2e/a11y/`). The console size budget is still the script above until the platform plans
+projects in `tests/e2e/a11y/`, all WCAG 2.2 A + AA tags, blocking). The signed-in console and landing axe specs fail on
+critical / serious too (`docs/TESTING.md`, "Accessibility gates"); `pnpm lint` in the console also fails nested interactive
+controls. The console size budget is still the script above until the platform plans
 `size` from `check-size`.
 
 ## Secrets

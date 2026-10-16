@@ -483,10 +483,10 @@ export const useStartConnectOnboarding = () => {
 };
 
 // --- settings values the academy steps write ------------------------------------------------
-// INTEGRATION(049): these are today's `scope_settings` pages (`tenant:<page>`), the same store the
-// console's settings pages save to. When the settings framework lands they become `PUT
-// /settings/values` writes of the keys in 049's migration table (academy.profile.*, payments.methods,
-// invoicing.*, memberships.*); the step components call only these two hooks.
+// These are the console settings pages' stored values (`tenant:<page>` / `<scope>:<page>`): the
+// academy steps and the Settings pages read and write the same store, which is the Settings
+// Service's `pages.values` key behind `GET|PATCH /settings/:key` (spec 049). The step components
+// call only these two hooks.
 
 export const useSettingsValues = (key: string, enabled = true) => {
   const api = useApi();

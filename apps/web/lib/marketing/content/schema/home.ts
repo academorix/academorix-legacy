@@ -53,19 +53,6 @@ export interface AcademyChartsSection extends SectionBase {
   note: string;
 }
 
-export interface RoiCalculatorSection extends SectionBase {
-  _type: "roiCalculator";
-  defaults: { athletes: number; adminHours: number; overduePct: number; monthlyFee: number };
-  /** Assumptions shown next to the result, so the maths is inspectable. */
-  assumptions: {
-    adminSavedPct: number;
-    overdueRecoveredPct: number;
-    hourlyCost: number;
-    currency: string;
-  };
-  note: string;
-}
-
 export interface RtlDemoSection extends SectionBase {
   _type: "rtlDemo";
   points: string[];
@@ -93,5 +80,4 @@ export type HomeSection =
   | SportSwitcherSection
   | SportGridSection
   | AcademyChartsSection
-  | RoiCalculatorSection
   | RtlDemoSection;

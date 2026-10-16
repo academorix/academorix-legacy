@@ -139,7 +139,7 @@ export const PRICING_PAGES: PageDoc[] = [
             yearly: yearly("starter", 56_00),
             ...limits("starter"),
             overage: p(3_00, 3_00, 1_00),
-            paymentFeeBps: 150,
+            paymentFeeBps: ACADEMY_PLANS.starter.payFeeBps,
             storageGb: 10,
             features: [
               "Schedule & attendance",
@@ -163,7 +163,7 @@ export const PRICING_PAGES: PageDoc[] = [
             yearly: yearly("pro", 101_00),
             ...limits("pro"),
             overage: p(2_00, 2_00, 50),
-            paymentFeeBps: 100,
+            paymentFeeBps: ACADEMY_PLANS.pro.payFeeBps,
             storageGb: 50,
             features: [
               "Everything in Starter",
@@ -186,7 +186,7 @@ export const PRICING_PAGES: PageDoc[] = [
             yearly: yearly("business", 181_00),
             ...limits("business"),
             overage: p(1_50, 1_50, 40),
-            paymentFeeBps: 75,
+            paymentFeeBps: ACADEMY_PLANS.business.payFeeBps,
             storageGb: 200,
             features: [
               "Everything in Pro",

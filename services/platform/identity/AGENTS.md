@@ -25,6 +25,8 @@
 | Password hash                                        | `account.password`         | secret       | never read outside Better Auth                                      |
 | Session tokens, IP, user agent                       | `session`                  | secret / pii | never returned except the bearer token to its owner                 |
 | Users, sessions, sign-in activity (Better Auth dashboard) | Better Auth Infrastructure (external) | pii | only where secret `BetterAuthApiKey` is set (`dash()` plugin); owner decision 2026-10-03 — list it as a processor in the privacy notice |
+| Phone number + verified flag | `user.phoneNumber`, `user.phoneNumberVerified` | pii | optional, for phone sign-in on mobile; unique; only the owner and Better Auth read it |
+| Phone numbers sent for verification (Twilio Verify, WhatsApp/SMS) | Twilio (external processor) | pii | only where the Twilio secrets are set; number and code never logged here; list Twilio as a processor in the privacy notice |
 | Demo-world account passwords (staging) | credential hash in `account` | secret | value = secret `DemoAccountPassword`, set by `ensureDemoAccount` only where the seed policy allows demo data; never logged, returned or in a file |
 | TOTP secret, backup codes                            | `twoFactor`                | secret       |                                                                     |
 | Passkey public keys                                  | `passkey`                  | internal     |                                                                     |

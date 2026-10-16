@@ -54,7 +54,6 @@ Encore dashboard; console with Wrangler). 2026-10-14 18:11 UTC: staging backend 
       console-kit-adoption (1); redo coach-studio brief 24 with its review notes; failed briefs (comms 13,
       kit-adoption 02, backend 27, kit-standard 20).
 - [ ] i18n check: reject duplicate keys.
-- [ ] Restart the GLM runner.
 - [ ] Post-launch tracks: workflows (14.15) → messaging fallback (13.2); provider fakes (14.16).
 
 ## Smoke checklist (staging, then prod)

@@ -7,8 +7,6 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "lint": "turbo run lint",
-    "delegate": "node tools/scripts/delegate.mjs",
-    "agents:sync": "node tools/scripts/agents-sync.mjs",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "verify": "pnpm format:check && turbo run lint typecheck test build",

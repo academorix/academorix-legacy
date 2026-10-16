@@ -1,6 +1,6 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { iam, identity, tenancy } from "~encore/clients";
+import { iam, identity, onboarding, tenancy } from "~encore/clients";
 
 // Test-only: the verification link is a Better Auth call (raw `/auth/*`, no typed client).
 import { getAuth } from "../identity/better-auth";
@@ -121,6 +121,12 @@ describe("staff invites", () => {
     expect(grants.items.map((g) => g.role)).toEqual(["coach"]);
     const staff = await tenancy.adminStaff({ authData: A.owner });
     expect(staff.staff.map((s) => s.staff.displayName)).toContain("Daniel Coach");
+    // Their personal onboarding run exists, so the console opens it on first entry.
+    const ob = await onboarding.onboardingSummary({
+      authData: authAs({ tenantID: A.tenantId, userID: invitee.userId }),
+    });
+    expect(ob.personal.runId).not.toBeNull();
+    expect(ob.personal.autoOpen).toBe(true);
     // Spent.
     expect(
       await code(

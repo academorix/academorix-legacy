@@ -209,7 +209,7 @@ describe("Resend webhook (S.74)", () => {
       }),
       RESEND_SECRET,
     );
-    expect((await deliveryRow(id)).status).toBe("delivered");
+    expect((await deliveryRow(id)).status).toBe("read");
     await handleResendWebhook(
       signedResend({
         type: "email.bounced",
@@ -433,7 +433,11 @@ describe("WhatsApp Cloud API port (S.70)", () => {
         }),
       );
     expect((await status("read")).status).toBe(200);
-    expect((await deliveryRow(id)).status).toBe("delivered");
+    expect((await deliveryRow(id)).status).toBe("read");
+    // Out-of-order callbacks never move a row backwards.
+    await status("delivered");
+    await status("failed");
+    expect((await deliveryRow(id)).status).toBe("read");
   });
 
   it("sends CRM lead messages over WhatsApp (S.70)", async () => {

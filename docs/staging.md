@@ -3,7 +3,7 @@
 Operational guide for the Academorix staging environment. **Staging has never been deployed yet**
 (Encore Cloud staging, Cloudflare staging Workers and the EAS preview build are all still to do);
 this is the order to do it in. The launch sequencing lives in `docs/LAUNCH-PLAN.md` §3, the open
-items in `docs/PENDING-TASKS.md`.
+items in `REMAINING-TASKS.md`.
 
 ## Domains
 
@@ -21,7 +21,7 @@ Kept on purpose: the workspace hosts `<slug>.academorix.app` (a UI hint in `apps
 and a Better Auth trusted origin / CORS entry — `https://academorix.app`, `https://*.academorix.app` in
 `services/encore.app` and `packages/figentra/identity/src/server/index.ts`), plus `cal.academorix.app` (calendar feed
 host, `services/academy/scheduling/feeds.ts`) and `releases.academorix.app` (Tauri updater endpoint). Their future is
-the open item "domain ownership: `.app` vs `.com`" in `docs/PENDING-TASKS.md`.
+the open item "Workspace hosts: decide `.app` vs `.com`" (`REMAINING-TASKS.md` 3.14).
 
 Cloudflare account `Academorix` (`8c6048c0174bc3ae148c88792e7db5a9`, written in each `wrangler.jsonc`):
 

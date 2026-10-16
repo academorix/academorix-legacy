@@ -45,6 +45,7 @@ function CardsNotSetUp() {
 function AddCardWithSheet() {
   const { t } = useI18n();
   const setup = useCreateCardSetup();
+  const { key: publishableKey } = useCardPayments();
   const qc = useQueryClient();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -61,7 +62,10 @@ function AddCardWithSheet() {
         });
         return;
       }
-      const done = await saveCardWithSheet(intent.clientSecret);
+      const done = await saveCardWithSheet(intent.clientSecret, {
+        publishableKey,
+        stripeAccountId: intent.stripeAccountId,
+      });
       if (!done.ok) {
         if (!done.cancelled)
           toastFailure(toast, t("mobile.payments.addCard.saveFailed"), new Error(done.message));

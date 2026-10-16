@@ -1,0 +1,10 @@
+# Figentra file contract:
+# Purpose: keep personal data out of git. The contact list lives in ~/.config/academorix/outreach; a CSV or an
+#          out/ folder here is a mistake, and this file makes sure it is never committed.
+# Scope: tools/outreach
+# Owner: docs-governance
+# Secrets: forbidden
+*.csv
+**/*.csv
+out/
+*.html

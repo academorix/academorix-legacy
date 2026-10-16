@@ -23,9 +23,10 @@ The working guide for any agent picking up the Academorix launch campaign. Read 
 | --- | --- |
 | Reels project (Remotion) | `apps/reels/` (`src/compositions`, `content/`, `scripts/`) |
 | All copy (EN + AR) | `apps/reels/content/` (features `f01`–`f12`, teaser, countdown, launch day, LinkedIn, Google Ads, emails, WhatsApp) |
-| Arabic review sheet (593 lines) | `apps/reels/content/review-for-native-speaker.md`. There's no generator script: when you change an Arabic line in a source file, change it here too. |
+| Arabic review sheet (677 lines) | `apps/reels/content/review-for-native-speaker.md`. There's no generator script: when you change an Arabic line in a source file, change it here too. |
 | Screen captures | `apps/reels/public/captures/{en,ar}/` + `manifest.json`; the script is `apps/reels/capture/capture.mjs` (brand-kit mocks only) |
 | Renders (gitignored, on this Mac only) | `apps/reels/out/<lang>/<ratio>/`, listed in `out/INDEX.md` |
+| Direct outreach (tool, copy, rules) | `tools/outreach/`, `apps/reels/content/outreach/`, `docs/runbooks/outreach.md` |
 | Trial analytics | `packages/figentra/analytics` (UTM capture, marketing consent), `services/platform/tenancy/activation.ts` (`trial_activated` sent to GA4) |
 
 ## Commands (run in `apps/reels`)
@@ -41,6 +42,23 @@ pnpm typecheck && pnpm lint && pnpm test              # must stay green
 To re-render one feature, delete its files and run `missing`:
 `rm out/*/*/Feature*-fNN-*; node scripts/render.mjs missing`. Always look at the frames before calling it done
 (contact sheets: `ffmpeg … tile=5x1`, `magick montage`).
+
+## Direct outreach
+
+About 250 emails and 240 numbers of Gulf coaches and academy owners, from a UAE sports directory and from academy
+and coach WhatsApp groups. **Nobody opted in**, so every contact is `consent=none`, and the rules are in
+`docs/runbooks/outreach.md` (branch `mkt/outreach`):
+
+- **Directory contacts:** one identified B2B email (`d1`) and at most one follow-up (`d2`), business addresses only;
+  no WhatsApp, no calls.
+- **WhatsApp-group contacts:** one post in the group where its rules allow it (`whatsapp-group-post.md`); at most one
+  hand-sent 1:1 opener naming the group; never a broadcast list, a new group or automated sending.
+- **Opt-ins** (replied yes, started the trial) get the `s1`–`s3` emails, the warm WhatsApp follow-up and a launch-week
+  call. Opt-outs are honoured within 24 hours; the list is deleted by 30 Nov.
+- **Tool:** `node tools/outreach/src/cli.ts validate|segment|email|whatsapp|calls`. It reads the list only from
+  `~/.config/academorix/outreach/`, prints counts only, and creates Resend **drafts** that a human sends.
+- **Copy:** `apps/reels/content/outreach/` (`cold-email.json`, `whatsapp-1to1.json`, `whatsapp-group-post.md`,
+  `call-script.md`, `early-access.md`), EN + Gulf AR. The founding offer is held out of it.
 
 ## Status
 
@@ -102,7 +120,19 @@ Infisical `/agents` through `tools/scripts/mcp.sh`. ElevenLabs and Meta Ads need
 6. **Landing page:** add a `/pricing#founding` section to the website, then restore the "Held" block in
    `google-ads.md`. Possibly a console `?lang=ar` parameter for Arabic ads.
 7. **Google Ads:** parked. Account 420-968-5947 has no billing, and its currency and timezone are unverified.
-8. **Before merging PR #242:** CI (backend and Encore tests weren't run in marketing sessions), review the two
+8. **Direct outreach** (blocks the first send on Tue 27 Oct):
+   - **Counsel:** the five questions in `docs/runbooks/outreach.md` §8 (UAE PDPL/TDRA on a cold B2B email, the
+     WhatsApp opener to group-harvested numbers, KSA before opt-in and SDAIA's draft Arts. 28–29, cross-border
+     transfer to Resend and EU hosting, telemarketing rules for calls).
+   - **CSV:** place it at `~/.config/academorix/outreach/contacts.csv` (`chmod 700` folder, `chmod 600` file), with
+     `source` = `directory` or `whatsapp_group` and, ideally, `source_detail` = the directory's or group's name. Run
+     `validate`.
+   - **Resend:** add `RESEND_MARKETING_API_KEY` to Infisical `/agents`; add and verify `news.academorix.com` (SPF,
+     DKIM, DMARC steps in the runbook §5).
+   - **Copy placeholders:** `[Founder name]`, `[Company legal name]`, `[Postal address]`, and hosted URLs for the two
+     stills in `cold-email.json` (the tool refuses to draft until they're filled).
+   - **Native review** of the 84 new Arabic lines (`review-for-native-speaker.md` rows 594–677).
+9. **Before merging PR #242:** CI (backend and Encore tests weren't run in marketing sessions), review the two
    `wip:` commits, and confirm the `12_trial_activation` migration on staging.
 
 ## Local state (this Mac, not in git)

@@ -1,0 +1,25 @@
+{
+  "name": "@academorix/outreach",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Launch-campaign direct outreach: validate and segment the owner's contact list (kept outside the repo), Resend broadcast drafts, a WhatsApp click-to-chat page and a call sheet. Never sends.",
+  "type": "module",
+  "bin": {
+    "outreach": "./src/cli.ts"
+  },
+  "scripts": {
+    "outreach": "node src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint -c ../../.oxlintrc.json src",
+    "test": "node --test 'src/**/__tests__/*.test.ts'",
+    "format": "oxfmt -c ../../.oxfmtrc.json .",
+    "format:check": "oxfmt -c ../../.oxfmtrc.json --check ."
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "typescript": "~6.0.3"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

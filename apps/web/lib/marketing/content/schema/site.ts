@@ -117,6 +117,9 @@ export interface ConsentCopy {
   analyticsDescription: string;
   replay: string;
   replayDescription: string;
+  /** Ad measurement (Meta, TikTok, LinkedIn, Google Ads) — its own choice, never implied by analytics. */
+  marketing: string;
+  marketingDescription: string;
   save: string;
   acceptAll: string;
   rejectAll: string;

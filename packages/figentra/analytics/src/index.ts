@@ -30,6 +30,7 @@ export {
 } from "./core/events";
 export {
   allows,
+  CONSENT_SCHEMA,
   consentReducer,
   createConsentStore,
   initialConsent,

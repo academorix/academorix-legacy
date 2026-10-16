@@ -44,6 +44,13 @@ export const STRINGS: Record<string, string> = {
     "نستخدم التخزين الأساسي لتشغيل الموقع. وبإذنك نقيس أيضاً طريقة استخدام الصفحات لنحسّنها — دون أي بيانات عن الأطفال.",
   "Privacy notice": "إشعار الخصوصية",
   "Privacy choices": "خيارات الخصوصية",
+  "Cookie settings": "إعدادات ملفات تعريف الارتباط",
+  "We use essential storage to run the site. With your permission, we also measure how pages are used and how our ads perform — never children's details.":
+    "نستخدم التخزين الأساسي لتشغيل الموقع. وبإذنك نقيس أيضاً طريقة استخدام الصفحات وأداء إعلاناتنا — دون أي بيانات عن الأطفال.",
+  Marketing: "التسويق",
+  "Lets us measure our ads and show you relevant ads on Meta, TikTok, LinkedIn and Google.":
+    "يتيح لنا قياس أداء إعلاناتنا وعرض إعلانات مناسبة لك على Meta وTikTok وLinkedIn وGoogle.",
+  "Reject all": "ارفض الكل",
   "Privacy preferences": "تفضيلات الخصوصية",
   "Choose what we may use. You can change this at any time.":
     "اختر ما نستخدمه. ويمكنك تغيير ذلك في أي وقت.",

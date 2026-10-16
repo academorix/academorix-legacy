@@ -7,7 +7,6 @@ import {
 } from "@academorix/analytics";
 import {
   AnalyticsProvider,
-  ATTRIBUTION_KEYS,
   ConsentBanner,
   type ConsentBannerCopy,
   createAttributionStore,
@@ -18,6 +17,7 @@ import {
   posthogWebAdapter,
   tiktokPixelAdapter,
   useTrackPage,
+  UTM_KEYS,
 } from "@academorix/analytics/web";
 import { useMemo, type ReactNode } from "react";
 import { useLocation } from "react-router";
@@ -32,7 +32,8 @@ import { SUPPORT_SESSION_AT_LOAD } from "@/lib/support-session";
  * `VITE_GA_ID` (the landing's GA4 property, so `trial_started` can be a key event),
  * `VITE_META_PIXEL_ID`, `VITE_TIKTOK_PIXEL_ID`, `VITE_LINKEDIN_PARTNER_ID` (+
  * `VITE_LINKEDIN_TRIAL_CONVERSION_ID`). Without any, events go to the local debug adapter
- * only. Nothing reaches a provider before the consent banner is answered.
+ * only. Nothing reaches a provider before the consent banner is answered; the ad tags (and GA4's
+ * Google Ads signals) need the marketing choice.
  */
 const env = import.meta.env as Record<string, string | undefined>;
 const key = env.VITE_POSTHOG_KEY;
@@ -80,12 +81,14 @@ export const analytics = createAnalytics({
 });
 
 /**
- * First-touch campaign params that arrived on /sign-up (decorated by the landing), plus the
+ * First-touch campaign codes that arrived on /sign-up (decorated by the landing), plus the
  * pricing card's `plan`. Functional storage; forgotten when analytics is rejected or withdrawn.
+ * Ad click ids are never stored here: each ad tag reads its own from the URL, and only loads
+ * with marketing consent.
  */
 export const attribution = createAttributionStore({
   storage: localStorageConsent("academorix.console.attribution"),
-  keys: [...ATTRIBUTION_KEYS, "plan"],
+  keys: [...UTM_KEYS, "plan"],
 });
 analytics.consent.subscribe((s) => {
   if (s.status === "set" && !s.choices.analytics) attribution.clear();
@@ -131,6 +134,8 @@ function useConsentCopy(): ConsentBannerCopy {
       analyticsDescription: t("consent.analyticsDescription"),
       replay: t("consent.replay"),
       replayDescription: t("consent.replayDescription"),
+      marketing: t("consent.marketing"),
+      marketingDescription: t("consent.marketingDescription"),
       save: t("consent.save"),
       acceptAll: t("consent.acceptAll"),
       rejectAll: t("consent.rejectAll"),

@@ -42,6 +42,13 @@ export const STRINGS: Record<string, string> = {
     "Мы используем необходимое хранилище для работы сайта. С вашего разрешения мы также измеряем, как используются страницы, чтобы их улучшать, — никогда не собирая данные детей.",
   "Privacy notice": "Уведомление о конфиденциальности",
   "Privacy choices": "Настройки конфиденциальности",
+  "Cookie settings": "Настройки файлов cookie",
+  "We use essential storage to run the site. With your permission, we also measure how pages are used and how our ads perform — never children's details.":
+    "Мы используем необходимое хранилище для работы сайта. С вашего разрешения мы также измеряем, как используются страницы и как работает наша реклама, — никогда не собирая данные детей.",
+  Marketing: "Маркетинг",
+  "Lets us measure our ads and show you relevant ads on Meta, TikTok, LinkedIn and Google.":
+    "Позволяет нам измерять эффективность нашей рекламы и показывать вам подходящую рекламу в Meta, TikTok, LinkedIn и Google.",
+  "Reject all": "Отклонить все",
   "Privacy preferences": "Параметры конфиденциальности",
   "Choose what we may use. You can change this at any time.":
     "Выберите, что мы можем использовать. Это можно изменить в любой момент.",

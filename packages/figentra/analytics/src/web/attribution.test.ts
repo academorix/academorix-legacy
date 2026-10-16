@@ -4,7 +4,7 @@ import { createConsentStore, memoryConsentStorage } from "../core/consent";
 import { ACADEMORIX_EVENTS } from "../core/events";
 import { REDACTED, scrubUtm } from "../core/redact";
 import { createAnalytics, type TrackedEvent } from "../core/tracker";
-import { createAttributionStore } from "./attribution";
+import { bindAttributionConsent, CLICK_ID_KEYS, createAttributionStore } from "./attribution";
 
 const DAY = 86_400_000;
 const LAUNCH =
@@ -15,14 +15,13 @@ function store(t = { now: 0 }) {
 }
 
 describe("first-touch attribution", () => {
-  it("keeps the first visit's campaign params only, and ignores other params", () => {
+  it("keeps the first visit's campaign codes only, and ignores other params and click ids", () => {
     const s = store();
     expect(s.capture(LAUNCH)).toEqual({
       utm_source: "instagram",
       utm_medium: "reel",
       utm_campaign: "launch-2026-11",
       utm_content: "f03-ar",
-      fbclid: "AbC123",
     });
     s.capture("?utm_source=tiktok&utm_medium=cpc");
     expect(s.get().utm_source).toBe("instagram");
@@ -61,7 +60,7 @@ describe("first-touch attribution", () => {
     expect(href.searchParams.get("plan")).toBe("pro");
     expect(href.searchParams.get("utm_source")).toBe("pricing");
     expect(href.searchParams.get("utm_campaign")).toBe("launch-2026-11");
-    expect(href.searchParams.get("fbclid")).toBe("AbC123");
+    expect(href.searchParams.get("fbclid")).toBeNull();
     expect(s.decorate("/relative")).toBe("/relative");
   });
 
@@ -87,6 +86,48 @@ describe("first-touch attribution", () => {
     });
     expect(s.get()).toEqual({});
     expect(s.capture("?utm_source=x")).toEqual({ utm_source: "x" });
+  });
+});
+
+describe("attribution follows consent", () => {
+  function bound() {
+    const consent = createConsentStore();
+    const utm = store();
+    const clickIds = createAttributionStore({
+      storage: memoryConsentStorage(),
+      keys: CLICK_ID_KEYS,
+    });
+    const unbind = bindAttributionConsent(consent, { utm, clickIds }, LAUNCH);
+    return { consent, utm, clickIds, unbind };
+  }
+
+  it("utm codes are captured at once; click ids wait for marketing", () => {
+    const { consent, utm, clickIds } = bound();
+    expect(utm.get().utm_source).toBe("instagram");
+    expect(clickIds.get()).toEqual({});
+    consent.dispatch({ type: "save", analytics: true, replay: false });
+    expect(clickIds.get()).toEqual({}); // analytics alone never keeps a click id
+    consent.dispatch({ type: "save", analytics: false, replay: false, marketing: true });
+    expect(clickIds.get()).toEqual({ fbclid: "AbC123" });
+    expect(clickIds.decorate("https://console.academorix.com/sign-up")).toContain("fbclid=AbC123");
+  });
+
+  it("withdrawing marketing forgets click ids; refusing analytics forgets utm codes", () => {
+    const { consent, utm, clickIds } = bound();
+    consent.dispatch({ type: "accept_all" });
+    expect(clickIds.get().fbclid).toBe("AbC123");
+    consent.dispatch({ type: "save", analytics: true, replay: false, marketing: false });
+    expect(clickIds.get()).toEqual({});
+    expect(utm.get().utm_source).toBe("instagram");
+    consent.dispatch({ type: "reject_all" });
+    expect(utm.get()).toEqual({});
+  });
+
+  it("unbinding stops following consent", () => {
+    const { consent, clickIds, unbind } = bound();
+    unbind();
+    consent.dispatch({ type: "accept_all" });
+    expect(clickIds.get()).toEqual({});
   });
 });
 

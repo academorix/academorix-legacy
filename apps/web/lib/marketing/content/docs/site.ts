@@ -62,9 +62,9 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
   consent: {
     regionLabel: "Cookie and analytics categories",
     title: "Your privacy, your call",
-    body: "We use essential storage to run the site. With your permission, we also measure how pages are used so we can improve them — never children's details.",
+    body: "We use essential storage to run the site. With your permission, we also measure how pages are used and how our ads perform — never children's details.",
     policyLabel: "Privacy notice",
-    manageLabel: "Privacy choices",
+    manageLabel: "Cookie settings",
     preferencesTitle: "Privacy preferences",
     preferencesBody: "Choose what we may use. You can change this at any time.",
     necessary: "Necessary",
@@ -77,9 +77,12 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
     replay: "Session replay",
     replayDescription:
       "Masked recordings of screens to fix confusing flows. Never on medical or safeguarding screens.",
+    marketing: "Marketing",
+    marketingDescription:
+      "Lets us measure our ads and show you relevant ads on Meta, TikTok, LinkedIn and Google.",
     save: "Save choices",
     acceptAll: "Accept all",
-    rejectAll: "Necessary only",
+    rejectAll: "Reject all",
     choose: "Customise",
     back: "Back",
     close: "Close",

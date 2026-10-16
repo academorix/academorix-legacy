@@ -23,6 +23,14 @@ import { createAnalytics, type AnalyticsAdapter, type TrackedEvent } from "./tra
 
 const NOW = new Date("2026-09-28T12:00:00.000Z");
 
+/** The GA4 Consent Mode update for an analytics / marketing pair. */
+const consentMode = (analytics: string, marketing: string) => ({
+  analytics_storage: analytics,
+  ad_storage: marketing,
+  ad_user_data: marketing,
+  ad_personalization: marketing,
+});
+
 function recorder(category: "local" | "analytics" = "analytics") {
   const events: TrackedEvent[] = [];
   const replay: boolean[] = [];
@@ -263,7 +271,12 @@ describe("consent state machine", () => {
       updatedAt: NOW.toISOString(),
     });
     s = consentReducer(s, { type: "withdraw" }, NOW);
-    expect(s.choices).toEqual({ necessary: true, analytics: false, replay: false });
+    expect(s.choices).toEqual({
+      necessary: true,
+      analytics: false,
+      replay: false,
+      marketing: false,
+    });
     expect(s.status).toBe("set");
     s = consentReducer(s, { type: "save", analytics: false, replay: true }, NOW);
     expect(s.choices.replay).toBe(false); // replay needs analytics
@@ -291,6 +304,59 @@ describe("consent state machine", () => {
         1,
       ).choices.replay,
     ).toBe(false);
+  });
+
+  it("marketing is its own choice: default denied, never implied by analytics", () => {
+    expect(allows(initialConsent(), "marketing")).toBe(false);
+    let s = consentReducer(initialConsent(), { type: "save", analytics: true, replay: true }, NOW);
+    expect(allows(s, "analytics")).toBe(true);
+    expect(allows(s, "marketing")).toBe(false);
+    s = consentReducer(s, { type: "save", analytics: false, replay: false, marketing: true }, NOW);
+    expect(s.choices).toMatchObject({ analytics: false, replay: false, marketing: true });
+    expect(consentReducer(s, { type: "accept_all" }, NOW).choices.marketing).toBe(true);
+    expect(consentReducer(s, { type: "reject_all" }, NOW).choices.marketing).toBe(false);
+    expect(consentReducer(s, { type: "withdraw" }, NOW).choices.marketing).toBe(false);
+  });
+
+  it("migrates a stored v1 choice: answers kept, marketing denied even after accept all", () => {
+    // What the store wrote before the marketing category existed (no `schema` field).
+    const v1 = (choices: object) =>
+      JSON.stringify({
+        status: "set",
+        policyVersion: 1,
+        updatedAt: NOW.toISOString(),
+        choices: { necessary: true, ...choices },
+      });
+    const accepted = readStoredConsent(v1({ analytics: true, replay: true }), 1);
+    expect(accepted).toEqual({
+      status: "set",
+      choices: { necessary: true, analytics: true, replay: true, marketing: false },
+      policyVersion: 1,
+      updatedAt: NOW.toISOString(),
+    });
+    // A v1 record can't carry a marketing yes, whatever it holds.
+    expect(
+      readStoredConsent(v1({ analytics: true, replay: false, marketing: true }), 1).choices
+        .marketing,
+    ).toBe(false);
+    expect(readStoredConsent(v1({ analytics: false, replay: false }), 1).status).toBe("set");
+  });
+
+  it("stores v2 records, and a v2 marketing choice survives a reload", () => {
+    const storage = memoryConsentStorage();
+    createConsentStore({ storage, now: () => NOW }).dispatch({
+      type: "save",
+      analytics: false,
+      replay: false,
+      marketing: true,
+    });
+    expect(JSON.parse(storage.get() ?? "{}")).toMatchObject({ schema: 2 });
+    expect(createConsentStore({ storage }).get().choices).toEqual({
+      necessary: true,
+      analytics: false,
+      replay: false,
+      marketing: true,
+    });
   });
 
   it("storage that throws doesn't break consent", () => {
@@ -507,8 +573,27 @@ describe("adapters", () => {
         ad_personalization: "denied",
       },
     ]);
-    expect(calls).toContainEqual(["consent", "update", { analytics_storage: "granted" }]);
+    expect(calls).toContainEqual(["consent", "update", consentMode("granted", "granted")]);
     expect(calls).toContainEqual(["event", "page_view", { page_path: "/players/:id" }]);
+  });
+
+  it("GA4 Consent Mode: analytics_storage follows analytics, ad_* follow marketing", () => {
+    const win = {} as Window & { dataLayer?: unknown[] };
+    const consent = createConsentStore();
+    createAnalytics({
+      catalog: ACADEMORIX_EVENTS,
+      adapters: [ga4Adapter({ measurementId: "G-TEST", win, loadScript: false })],
+      consent,
+    });
+    const last = () => Array.from((win.dataLayer ?? []).at(-1) as ArrayLike<unknown>);
+    consent.dispatch({ type: "save", analytics: true, replay: false });
+    expect(last()).toEqual(["consent", "update", consentMode("granted", "denied")]);
+    consent.dispatch({ type: "save", analytics: true, replay: false, marketing: true });
+    expect(last()).toEqual(["consent", "update", consentMode("granted", "granted")]);
+    consent.dispatch({ type: "save", analytics: false, replay: false, marketing: true });
+    expect(last()).toEqual(["consent", "update", consentMode("denied", "granted")]);
+    consent.dispatch({ type: "withdraw" });
+    expect(last()).toEqual(["consent", "update", consentMode("denied", "denied")]);
   });
 });
 

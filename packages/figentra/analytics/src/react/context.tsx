@@ -74,7 +74,7 @@ export function useTrackScreen(screen: string | null | undefined, path?: string)
 
 const UNSET: ConsentState = {
   status: "unset",
-  choices: { necessary: true, analytics: false, replay: false },
+  choices: { necessary: true, analytics: false, replay: false, marketing: false },
   policyVersion: 1,
   updatedAt: null,
 };
@@ -94,6 +94,7 @@ export function useConsent() {
       ctx?.analytics.track("consent_updated", {
         analytics: s.choices.analytics,
         replay: s.choices.replay,
+        marketing: s.choices.marketing,
       }),
     [ctx],
   );
@@ -108,9 +109,11 @@ export function useConsent() {
       store && (record(store.dispatch({ type: "accept_all" })), ctx?.setSettingsOpen(false)),
     rejectAll: () =>
       store && (record(store.dispatch({ type: "reject_all" })), ctx?.setSettingsOpen(false)),
-    save: (analytics: boolean, replay: boolean) =>
+    /** `marketing` omitted = denied (surfaces without ad tags). */
+    save: (analytics: boolean, replay: boolean, marketing = false) =>
       store &&
-      (record(store.dispatch({ type: "save", analytics, replay })), ctx?.setSettingsOpen(false)),
+      (record(store.dispatch({ type: "save", analytics, replay, marketing })),
+      ctx?.setSettingsOpen(false)),
     withdraw: () => store && record(store.dispatch({ type: "withdraw" })),
   };
 }

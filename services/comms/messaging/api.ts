@@ -445,7 +445,7 @@ async function post(
   return { m, intents };
 }
 
-async function notify(intents: readonly NotificationIntent[]) {
+export async function notify(intents: readonly NotificationIntent[]) {
   if (intents.length === 0) return;
   try {
     await notifications.emitIntents({

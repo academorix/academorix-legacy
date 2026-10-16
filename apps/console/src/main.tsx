@@ -27,8 +27,10 @@ import { RouterProvider } from "react-router";
 
 import { Providers } from "./app/providers";
 import { prefetchRoute, router } from "./app/router";
+import { notify, uiText } from "./components/platform/notify";
 import { installBackend } from "./lib/api";
-import { initErrorReporting, reactRootErrorHandlers } from "./lib/error-reporting";
+import { installDesktopShell, installUpdate, isDesktopShell } from "./lib/desktop-shell";
+import { initErrorReporting, reactRootErrorHandlers, reportError } from "./lib/error-reporting";
 import { installIdentity } from "./lib/identity";
 
 /** Wire the backend (this build's Encore API) BEFORE the first render, then render. */
@@ -43,6 +45,44 @@ function boot() {
       </Providers>
     </StrictMode>,
   );
+}
+
+/**
+ * The desktop app (Tauri): open deep links / console links as in-app routes and offer a
+ * downloaded update. Does nothing in a browser.
+ */
+function connectDesktopShell() {
+  if (!isDesktopShell()) return;
+  let offered: string | null = null;
+  installDesktopShell({
+    navigate: (path) => void router.navigate(path),
+    updateReady: (version) => {
+      if (offered === version) return;
+      offered = version;
+      notify.info(
+        uiText("console.desktop.update.ready", "Academorix {version} is ready to install.", {
+          version,
+        }),
+        {
+          timeout: 0,
+          action: {
+            label: uiText("console.desktop.update.install", "Restart to update"),
+            onPress: () => {
+              installUpdate().catch((e: unknown) => {
+                reportError(e, { area: "desktop-update" });
+                notify.danger(
+                  uiText(
+                    "console.desktop.update.failed",
+                    "The update couldn't be installed. We'll keep it ready — try again in a moment.",
+                  ),
+                );
+              });
+            },
+          },
+        },
+      );
+    },
+  }).catch((e: unknown) => reportError(e, { area: "desktop-shell" }));
 }
 
 /** Warm the sign-in and dashboard chunks once the page is idle, and any link on hover / focus. */
@@ -61,4 +101,5 @@ function warmRoutes() {
 }
 
 boot();
+connectDesktopShell();
 warmRoutes();

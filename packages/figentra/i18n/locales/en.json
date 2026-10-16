@@ -14345,5 +14345,8 @@
   "support.operator.erasure.progress": "Progress",
   "support.operator.erasure.progressValue": "{reported} services reported, {waiting} waiting, {kept} keeping records",
   "support.operator.erasure.grace": "In the 30-day grace period",
-  "support.operator.erasure.blocked": "Blocked: {services}"
+  "support.operator.erasure.blocked": "Blocked: {services}",
+  "console.desktop.update.ready": "Academorix {version} is ready to install.",
+  "console.desktop.update.install": "Restart to update",
+  "console.desktop.update.failed": "The update couldn't be installed. We'll keep it ready — try again in a moment."
 }

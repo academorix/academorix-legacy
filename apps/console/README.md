@@ -8,7 +8,7 @@ The academy management console — a Vite 7 + React Router 7 + Refine 5 SPA wrap
 # Start development server
 pnpm dev
 
-# Or with Tauri desktop app
+# Or with Tauri desktop app (plugins, deep links, updater: src-tauri/README.md)
 pnpm tauri:dev
 ```
 

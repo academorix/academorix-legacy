@@ -1,12 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "least-privilege permissions for the main console window",
+  "description": "The main console window: the page loads from the app bundle only and may listen to the shell's events (desktop:navigate, desktop:update-ready). The updater, deep-link, window-state, single-instance and log plugins are driven from Rust and are not granted to any webview. Every new window gets its own capability file naming only what it needs; remote origins get none.",
   "windows": ["main"],
-  "permissions": [
-    "core:default",
-    "deep-link:default",
-    "updater:default",
-    "window-state:default"
-  ]
+  "platforms": ["macOS", "windows", "linux"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
 }

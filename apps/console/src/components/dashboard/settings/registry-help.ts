@@ -92,6 +92,9 @@ export const SETTINGS_HELP: Record<
   audit: {
     domain: "safety",
   },
+  workflows: {
+    domain: "data",
+  },
 
   // data domain
   general: {

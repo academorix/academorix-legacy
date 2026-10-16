@@ -1026,6 +1026,28 @@ export function applyOutcome(dl: DeliveryE, out: SendOutcome, now: Date) {
 }
 
 /**
+ * What happens after a transactional WhatsApp send the provider accepted: workflows.ts registers
+ * the receipt wait (backlog 14.15) here at load, so this module never imports the workflow
+ * definitions that build on it (no import cycle).
+ */
+export interface WhatsAppSentHook {
+  /** Start the wait inside the delivery's transaction; returns the run id. */
+  start(
+    em: EntityManager,
+    tenantId: string,
+    input: { deliveryId: string; notificationId: string },
+  ): Promise<string>;
+  /** Drive the started runs once that transaction has committed. */
+  kick(tenantId: string, runIds: string[]): Promise<void>;
+}
+
+let whatsappSent: WhatsAppSentHook | null = null;
+
+export function onWhatsAppSent(hook: WhatsAppSentHook): void {
+  whatsappSent = hook;
+}
+
+/**
  * Send what is due for a tenant: queued instant / deferred deliveries whose time has come, and
  * failed ones whose retry is due (failed → queued → attempt). Digest rows are left to the digest cron.
  */
@@ -1035,7 +1057,8 @@ export async function dispatchDue(
 ): Promise<number> {
   const now = opts.now ?? new Date();
   const orm = await getOrm();
-  return withTenant(orm, { tenantID: tenantId }, async (em) => {
+  const waits: string[] = [];
+  const sent = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     const where: Record<string, unknown> = opts.deliveryId
       ? { id: opts.deliveryId }
       : {
@@ -1062,6 +1085,18 @@ export async function dispatchDue(
         out = { status: "failed", error: e instanceof Error ? e.message.slice(0, 120) : "error" };
       }
       applyOutcome(dl, out, now);
+      // Backlog 13.2 / 14.15: a transactional WhatsApp the provider accepted waits for its receipt
+      // (workflows.ts) — no receipt in 10 minutes, or a failed one, falls back to SMS → email.
+      // Started in this transaction, so the wait exists exactly when the `sent` commits.
+      if (
+        whatsappSent &&
+        dl.channel === "whatsapp" &&
+        out.status === "sent" &&
+        note.category !== "marketing"
+      )
+        waits.push(
+          await whatsappSent.start(em, tenantId, { deliveryId: dl.id, notificationId: note.id }),
+        );
       await publishDelivery(
         tenantId,
         dl,
@@ -1075,6 +1110,8 @@ export async function dispatchDue(
     await em.flush();
     return n;
   });
+  if (waits.length && whatsappSent) await whatsappSent.kick(tenantId, waits);
+  return sent;
 }
 
 /** A digest as one short text (SMS / WhatsApp): counts per section, titles, the inbox link. */

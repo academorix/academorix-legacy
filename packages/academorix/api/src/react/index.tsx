@@ -421,6 +421,7 @@ export * from "./support";
 
 // --- data lifecycle (closing an academy, step-up, operator erasure view) --------------
 export * from "./data-lifecycle";
+export * from "./workflows";
 
 // --- front desk (reception, visitors, day passes, approvals inbox) -------------------
 export * from "./front-desk";

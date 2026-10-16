@@ -2,10 +2,7 @@ import { ERASING_TENANT_SETTING, fromPublicId, withGlobal, withTenant } from "@a
 import type { EntityManager, MikroORM } from "@mikro-orm/postgresql";
 import { info, warn } from "encore.dev/log";
 
-import type {
-  ErasureRetentionV1,
-  TenantErasureRequestedV1,
-} from "../platform/tenancy/events";
+import type { ErasureRetentionV1, TenantErasureRequestedV1 } from "../platform/tenancy/events";
 import { tenantOwnedTables } from "./seed/tenant-data";
 
 /*
@@ -21,7 +18,8 @@ import { tenantOwnedTables } from "./seed/tenant-data";
  *      table except the plan's `keep` list — an explicit `WHERE tenant_id = …` on every
  *      statement as well, children before parents (a table a foreign key still blocks is tried
  *      again in the next pass);
- *   3. forget the tenant in the service's global `known_tenants`, so no cron acts for it again;
+ *   3. forget the tenant in the service's global `known_tenants` / `workflow_tenants`, so no cron
+ *      acts for it again;
  *   4. report to tenancy (`recordErasureStep`): rows deleted / anonymised, the tables kept on
  *      purpose with the date they may go (`keptUntil`), and any table that refused unexpectedly.
  *
@@ -181,23 +179,34 @@ export async function deleteTenantRows(
   return { deleted, retained: remaining };
 }
 
+/**
+ * The global "tenants this service works for" tables a cron iterates: the service's own
+ * `known_tenants` and, when it hosts durable workflows, `workflow_tenants` (@academorix/workflows).
+ */
+const KNOWN_TENANT_TABLES = ["known_tenants", "workflow_tenants"] as const;
+
 async function forgetKnownTenant(orm: MikroORM, uuid: string): Promise<number> {
   const has = await orm.em
     .fork()
     .getConnection()
-    .execute<{ n: number }[]>(
-      `SELECT count(*)::int AS n FROM information_schema.tables
-        WHERE table_schema = 'public' AND table_name = 'known_tenants'`,
+    .execute<{ table_name: string }[]>(
+      `SELECT table_name FROM information_schema.tables
+        WHERE table_schema = 'public' AND table_name = ANY(?::text[])`,
+      [`{${KNOWN_TENANT_TABLES.join(",")}}`],
     );
-  if (!has[0]?.n) return 0;
-  const r = await withGlobal(orm, (em) =>
-    em.execute<{ affectedRows?: number }>(
-      "DELETE FROM known_tenants WHERE tenant_id = ?::uuid",
-      [uuid],
-      "run",
-    ),
-  );
-  return r.affectedRows ?? 0;
+  let n = 0;
+  for (const t of KNOWN_TENANT_TABLES) {
+    if (!has.some((h) => h.table_name === t)) continue;
+    const r = await withGlobal(orm, (em) =>
+      em.execute<{ affectedRows?: number }>(
+        `DELETE FROM ${t} WHERE tenant_id = ?::uuid`,
+        [uuid],
+        "run",
+      ),
+    );
+    n += r.affectedRows ?? 0;
+  }
+  return n;
 }
 
 /** Erase one tenant's rows in this service (the `due` step). Exported for tests. */

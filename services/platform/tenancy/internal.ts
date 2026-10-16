@@ -6,7 +6,6 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -15,7 +14,7 @@ import { getOrm } from "./orm";
 import { countryTimezone } from "./console";
 import { themesOf } from "./theme";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
-import { activateNode, publishScope } from "./tree";
+import { publishScope } from "./tree";
 
 /*
  * Internal endpoints (expose: false): callable only from other services in this app.
@@ -290,41 +289,5 @@ export const provisionTenant = api(
     }),
 );
 
-/** Nodes stuck in `provisioning` longer than this are reconciled. */
-const STUCK_MS = 2 * 60 * 1000;
-
-/** Reconcile nodes left in `provisioning` (a crash between create and activate). */
-export const reconcileProvisioning = api(
-  { expose: false, method: "POST", path: "/internal/tenancy/reconcile-provisioning" },
-  async (): Promise<{ activated: number }> =>
-    guard(async () => {
-      const orm = await getOrm();
-      const tenantIds = await withGlobal(orm, async (em) =>
-        (await em.find(TenantRow, {}, { fields: ["id"] })).map((t) => t.id as string),
-      );
-      let activated = 0;
-      for (const tenantId of tenantIds) {
-        const done = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-          const stuck = await em.find(ScopeRow, {
-            status: "provisioning",
-            createdAt: { $lt: new Date(Date.now() - STUCK_MS) },
-          });
-          const out = [];
-          for (const n of stuck) {
-            const a = await activateNode(em, n.id);
-            if (a) out.push(a);
-          }
-          return out;
-        });
-        for (const n of done) await publishScope(tenantId, n, "activated");
-        activated += done.length;
-      }
-      return { activated };
-    }),
-);
-
-export const _reconcile = new CronJob("tenancy-reconcile-provisioning", {
-  title: "Activate scope nodes stuck in provisioning",
-  every: "5m",
-  endpoint: reconcileProvisioning,
-});
+// Nodes left in `provisioning` are adopted by the set-up workflow's tick (workflows.ts,
+// workflow-api.ts) — the old `tenancy-reconcile-provisioning` sweeper is gone (backlog 14.15).

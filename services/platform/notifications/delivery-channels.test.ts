@@ -1,4 +1,4 @@
-import { newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { notifications, people } from "~encore/clients";
 
@@ -14,6 +14,16 @@ import { ProviderError, setProviderFetchForTests } from "./providers/sms";
 import { templateText, whatsappCloud, whatsappSignature } from "./providers/whatsapp";
 import { handleWhatsAppWebhook, verifySubscription } from "./whatsapp";
 import { sendWhatsApp, setWhatsAppForTests } from "./whatsapp-send";
+import { engine as workflowEngine, receiptRef } from "./workflows";
+
+/** The receipt-wait run of a delivery (0 or 1 ids). */
+async function workflowRunsFor(deliveryId: string): Promise<string[]> {
+  const page = await workflowEngine.listRuns(W.tenantId, {
+    workflow: "whatsapp-delivery",
+    limit: 100,
+  });
+  return page.items.filter((r) => r.key === receiptRef(deliveryId).runKey).map((r) => r.id);
+}
 
 /*
  * S.69 / S.70 / S.72 / S.74: a missing ResendApiKey fails loudly outside local / test; the
@@ -438,6 +448,79 @@ describe("WhatsApp Cloud API port (S.70)", () => {
     await status("delivered");
     await status("failed");
     expect((await deliveryRow(id)).status).toBe("read");
+  });
+
+  it("14.15: a transactional WhatsApp waits for its receipt; delivered ends the wait", async () => {
+    setWhatsAppForTests(WA);
+    fakeMeta();
+    const id = await seedDelivery("whatsapp", { category: "attendance" });
+    await dispatchDue(W.tenantId, { deliveryId: id });
+    const sent = await deliveryRow(id);
+    expect(sent.status).toBe("sent");
+    const [runId] = await workflowRunsFor(id);
+    expect((await workflowEngine.getRun(W.tenantId, runId!)).state).toBe("waiting");
+    await handleWhatsAppWebhook(
+      signedMeta({
+        entry: [
+          {
+            changes: [
+              {
+                value: {
+                  statuses: [
+                    {
+                      id: sent.providerRef,
+                      status: "delivered",
+                      biz_opaque_callback_data: `${W.tenantId}:${id}`,
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    const run = await workflowEngine.getRun(W.tenantId, runId!);
+    expect(run.state).toBe("done");
+    expect(run.steps.map((s) => [s.name, s.state])).toEqual([
+      ["await-receipt", "done"],
+      ["fall-back", "skipped"],
+    ]);
+    expect((await deliveryRow(id)).channel).toBe("whatsapp");
+  });
+
+  it("14.15: no receipt within 10 minutes falls back to SMS, then email, on the same delivery", async () => {
+    setWhatsAppForTests(WA);
+    fakeMeta();
+    const id = await seedDelivery("whatsapp", { category: "attendance" });
+    await dispatchDue(W.tenantId, { deliveryId: id });
+    const [runId] = await workflowRunsFor(id);
+    // Ten minutes pass: the wait's deadline is now.
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute(
+        `UPDATE workflow_steps SET due_at = now() - interval '1 second'
+          WHERE run_id = ?::uuid AND state = 'waiting'`,
+        [fromPublicId("workflowRun", runId!)],
+      ),
+    );
+    await workflowEngine.drive(W.tenantId, runId!);
+    const run = await workflowEngine.getRun(W.tenantId, runId!);
+    expect(run.state).toBe("done");
+    expect(run.steps.map((s) => [s.name, s.state])).toEqual([
+      ["await-receipt", "failed"],
+      ["fall-back", "done"],
+    ]);
+    const dl = await deliveryRow(id);
+    expect(dl.channel).not.toBe("whatsapp");
+    expect(dl.attempts[0]).toMatchObject({ error: "whatsapp: no delivery receipt within 10m" });
+  });
+
+  it("14.15: marketing WhatsApp never starts a receipt wait", async () => {
+    setWhatsAppForTests(WA);
+    fakeMeta();
+    const id = await seedDelivery("whatsapp");
+    await dispatchDue(W.tenantId, { deliveryId: id });
+    expect(await workflowRunsFor(id)).toEqual([]);
   });
 
   it("sends CRM lead messages over WhatsApp (S.70)", async () => {

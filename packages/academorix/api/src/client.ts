@@ -127,6 +127,7 @@ import type { AccessApi } from "./access";
 import type { SecurityApi } from "./security";
 import type { ThemingApi } from "./theming";
 import type { DataLifecycleApi } from "./data-lifecycle";
+import type { WorkflowsApi } from "./workflows";
 
 /*
  * Read models are shaped for screens (one request per screen), the way the
@@ -316,6 +317,7 @@ export interface AcademorixClient
     ThemingApi,
     SecurityApi,
     DataLifecycleApi,
+    WorkflowsApi,
     OnboardingApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;

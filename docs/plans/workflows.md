@@ -1,6 +1,9 @@
 # Durable workflows — design brief (2026-10-14, post-launch)
 
-Status: proposed. Backlog 14.15 — **P1, first post-launch track** (13.2 messaging fallback is its first
+Status: **built (v1)** — `packages/figentra/workflows`, decision [ADR 0030](../adr/0030-durable-workflows.md).
+v1 ships the sequential builder (`.step`, `.sleep`, `.when`, `.returns`), async steps, retries, timers,
+compensation, the sweeper, the outbox, the console view and adopters 1–3 below; parallel branches, hooks,
+sub-workflows and scheduled workflows are not built yet (no adopter needs them). Backlog 14.15 — **P1, first post-launch track** (13.2 messaging fallback is its first
 workflow; no interim hand-rolled fallback). Not for launch week. Reference studied: Medusa v2 `workflows-sdk` +
 `orchestration` + `workflow-engine-{inmemory,redis}` + `locking-postgres` (archive at
 `~/Downloads/2026/archive/medusa-develop/packages/`).

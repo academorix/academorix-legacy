@@ -30,6 +30,7 @@ export * from "./assistant";
 export * from "./activity";
 export * from "./support";
 export * from "./data-lifecycle";
+export * from "./workflows";
 export * from "./reports";
 export * from "./messaging";
 export * from "./documents";

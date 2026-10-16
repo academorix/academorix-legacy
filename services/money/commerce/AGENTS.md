@@ -52,3 +52,4 @@
 | Invoice payer note, void reason                  | `invoices.notes`, `invoices.void_reason`      | internal / may contain PII | staff-entered free text                                      |
 | ZATCA EGS private key + CSID secret              | `zatca_credentials`                           | secret (sealed AES-256-GCM) | `ZatcaCredentialKey`; never leaves the service unsealed      |
 | Signed / cleared invoice XML (seller + payer-free lines) | `zatca_submissions`                    | internal                   | the tax document ZATCA receives; no payer name on B2C        |
+| Registration-billing runs (backlog 14.15) | `workflow_runs` / `workflow_steps` / `workflow_outbox` (RLS), `workflow_tenants` (global, ids only) | internal | input = ids (athlete, payer user, plan, registration), start date, source; outputs = invoice id / number / amount due (minor units); never a name or DOB; console: `workflows.view`; deleted after 30 days (failed: 90) and on erasure |

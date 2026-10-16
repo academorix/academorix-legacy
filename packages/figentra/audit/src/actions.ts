@@ -129,7 +129,9 @@ export type AuditTargetType =
   | "provider_config"
   // activity + record identity (spec 056)
   | "comment"
-  | "record_qr";
+  | "record_qr"
+  // durable workflows (@academorix/workflows, backlog 14.15)
+  | "workflow_run";
 
 export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   support_grant: "Support access",
@@ -242,6 +244,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   provider_config: "Messaging provider",
   comment: "Comment",
   record_qr: "Record QR code",
+  workflow_run: "Background process",
 };
 
 /** Which area of the product an action belongs to (the viewer's module filter). */
@@ -1163,6 +1166,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // record identity (spec 056 §16): QR tokens for a record
   "record_qr.issued": a("Record QR code issued", "access", "record_qr", "create"),
   "record_qr.revoked": a("Record QR code revoked", "access", "record_qr", "transition"),
+  // durable workflows (backlog 14.15): a person retried or cancelled a background process
+  "workflow_run.retried": a("Background process retried", "settings", "workflow_run", "transition"),
+  "workflow_run.cancelled": a(
+    "Background process cancelled",
+    "settings",
+    "workflow_run",
+    "transition",
+  ),
   // access (reads of sensitive records — the "who viewed" projection)
   "record.viewed": a("Record viewed", "access", "athlete", "view", "access"),
   "record.exported": a("Record exported", "access", "athlete", "export", "access"),

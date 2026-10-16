@@ -34,3 +34,4 @@ Decision, Consequences, Revival trigger.
 | [0027](0027-system-rows-for-tenantless-workflow-runs.md) | System rows: tenant-less workflow runs under a narrow RLS policy (`app.system_rows`), operator-only, fanned out per tenant | Accepted |
 | [0028](0028-provider-fakes-and-recorded-inbox.md) | Provider fakes in `encore test`, `fake` providers + recorded inbox + signed webhook replay in PR previews only | Accepted |
 | [0029](0029-service-settings-stores-move-to-the-settings-service.md) | Service settings stores move into the Settings Service (spec 049 task 9): one editor per key, move on first read, secrets and pages included | Accepted |
+| [0030](0030-durable-workflows.md) | Durable workflows: a library engine on each service's own Postgres (steps, retries, timers, compensation, sweeper) with a transactional outbox | Accepted |

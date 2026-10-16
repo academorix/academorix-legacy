@@ -219,6 +219,10 @@ const SpecSettings = named(settings, "SpecSettingsPage");
 const FrameworkSettings = named(settings, "FrameworkSettingsPage");
 const SpecRow = named(settings, "SpecRowDrawer");
 const AuditSettings = named(() => import("@/components/dashboard/audit"), "AuditLogSettingsPage");
+const WorkflowSettings = named(
+  () => import("@/components/dashboard/workflows"),
+  "WorkflowRunsSettingsPage",
+);
 const footbar = () => import("@/components/dashboard/footbar");
 const FootbarSettings = named(footbar, "FootbarSettingsPage");
 const TeamLoad = named(footbar, "TeamLoadView");
@@ -583,6 +587,8 @@ export const routes: RouteObject[] = [
                 ],
               },
               { path: "audit", element: <AuditSettings /> },
+              // Background processes: durable workflow runs (backlog 14.15).
+              { path: "workflows", element: <WorkflowSettings /> },
               // Settings framework pages (spec 049): rendered from the generated Form Metadata.
               { path: "security", element: <FrameworkSettings page="security" /> },
               { path: "appearance", element: <FrameworkSettings page="appearance" /> },

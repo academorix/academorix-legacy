@@ -10,6 +10,7 @@
     "render:all": "node scripts/render.mjs all",
     "render:one": "node scripts/render.mjs one",
     "voice": "node scripts/voice.mjs",
+    "index": "node scripts/index.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint -c ../../.oxlintrc.json src scripts && node ../../ci/scripts/check-rtl.mjs src",
     "test": "node --test scripts/__tests__/*.test.mjs",

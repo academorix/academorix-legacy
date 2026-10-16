@@ -11,6 +11,11 @@ secret value appears here, only names and where each one lives. Run every `eas` 
 `apps/mobile`. `docs/MOBILE-RELEASE.md` stays the day-to-day runbook; this file is the full record
 plus the automation plan.
 
+> **2026-10-15 reconciliation:** the platform's as-built audit of this app settles several `TODO(verify)` items
+> below from the executed session logs. Where it contradicts a section here, section 7 (the end of this file) wins.
+> One-time enrolment into the platform pipeline and Terraform adoption of the store records are in
+> [`store-bootstrap.md`](store-bootstrap.md); this file stays the record and the per-release procedure.
+
 ## 1. Overview and current state
 
 Identifiers (none secret):
@@ -316,3 +321,91 @@ GitHub Actions on `figentra` was also blocked by billing (REMAINING-TASKS 18.2),
 12. Add a CI check that `app.json` `version` equals `store.config.json` `apple.version`, and that `runtimeVersion` policy matches the workflows.
 13. Link GitHub to EAS, then re-enable `preview.yml` triggers only if credits allow.
 14. Transfer the app from the temporary Apple team to Figentra's (REMAINING-TASKS 4.9); redo signing, APNs and the ASC key afterwards; update `X9L33G82W3` in `eas.json`, `store.config.json` and the AASA route.
+
+## 7. As-built reconciliation (2026-10-15)
+
+Source: the platform's audit `docs/research/mobile-as-built.md` (enterprise-ci-cd, 2026-10-15), compiled from
+this repository's history at `83a124d7` and the executed session transcripts. Names and public identifiers only.
+**Conflict rule used there: where a document here and an executed action disagree, the executed action wins.**
+
+### 7.1 Corrections to the sections above
+
+| Section above says | What was executed | Now |
+| --- | --- | --- |
+| 1: build 12 was the first TestFlight build | 12 most likely failed; **13** was the first on TestFlight (and crashed), 14 is the working one | Build 13 first; medium confidence (inferred from the counter) |
+| 1, 2.2: Play app record `TODO(verify)` | App created 2026-10-04; 7 of 10 App content items saved (privacy policy, ads, government, financial, health, advertising ID, IARC Everyone / PEGI 3) | The app exists |
+| 1, 2.2 item 5: Play service account not created | SA `release-manager` (GCP project **`figentra`**, not `academorix`) was invited in Play with production + testing-track release rights on 2026-10-04 and its JSON key uploaded to EAS credentials | It exists; recreate it under Terraform in `academorix` at the next rotation (section 7.4) |
+| 2.1 item 6, 5: an ASC API key (App Manager) was uploaded to EAS and later exposed | **No ASC API key was ever created**: the owner is App Manager and only the third-party Account Holder can enable API access (403 on 2026-10-04; "ASC API Keys cannot be set up in --non-interactive mode" on 2026-10-11). The exposed key is the Apple `.p8` that serves **APNs and Sign in with Apple** | Rotate that `.p8` in the order of 7.3; creating a real ASC key is a prerequisite of unattended iOS submit |
+| 3: `metadata:push` never recorded as run | Pushed on 2026-10-04 (en-US and ar-SA); only the review contact failed (blank phone) | Run; re-push after the 19.2 fix |
+| 3: screenshots `TODO(verify)` | English iPhone 6.5" and iPad 13" (6 each, `06-payments` left out) uploaded 2026-10-04; **Arabic not uploaded**; App Privacy published 2026-10-04 and now **stale** (messaging, medical profiles and Footbar are on in production); pricing set (Free, UAE base, GCC) | Re-enter App Privacy and Data safety before Submit for Review |
+| 1: builds 15 pending | `.ipa` files for 15, 18 and 21 exist on disk, none recorded as uploaded; nothing has ever been **submitted for review**; the 76 GB upload of 2026-10-04 came from `.claude/worktrees` | Submit build 21 or newer after a device test |
+| 2.3 item 2: EAS production has no Stripe key | A production `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` was added 2026-10-11; its mode is unconfirmed (`lib/stripe.ts` refuses live keys) | Confirm the mode |
+| 2.3: environments are the "Starter plan" set | The Expo org `academorix` is on the **Free** plan; build credits ran out 2026-10-04 and reset 2026-11-01; `eas submit` does not use build credits | Buy Starter at minimum; Production for code-signed updates |
+| 2.2 item 2, 3: "target audience includes under-13" | The platform's store-bootstrap decision is **13 and over**; this repository's `PLAY-CONSOLE.md` says under-13 | Owner decision needed (REMAINING-TASKS 8); the Play Families policy applies only to the under-13 answer |
+
+### 7.2 Build history, corrected (iOS, marketing 1.0.0)
+
+| Build | Date | How | Result |
+| --- | --- | --- | --- |
+| 1-3 | 10-04 | EAS cloud `staging` | Errored: capability sync, 76 GB upload, HeroUI licence at install |
+| 5 | 10-04 | EAS cloud `production`, `--auto-submit` | Hung at the Apple login; created the `production` channel and branch |
+| 6-12 | 10-11 | `--local` attempts | Failed (runtime fingerprint mismatch twice, profile/certificate mismatch) |
+| 13 | 10-11 | `--local`, `eas submit --path` | First TestFlight build; crashed after login (`useI18n` outside `<I18nProvider>`) |
+| 14 | 10-11 | `--local`; submit stalled at 46% | Delivered with Transporter; **works** (owner, 10-12) |
+| 15, 18 | 10-13 | `--local` (owner) | `.ipa` on disk; upload unknown. `apps/mobile/build-*.ipa` is untracked and not gitignored |
+| 19-20 | 10-14 | `--local` | Consumed by failed or aborted runs |
+| 21 | 10-14 | `--local` (owner) | `.ipa` on disk, not submitted; iOS Google sign-in hidden (`GOOGLE_IOS_URL_SCHEME` missing in EAS production) |
+
+Android: versionCode 6 (cloud) stopped by the credit limit; versionCode 7 (`--local`) failed on a corrupt NDK
+27.0.12077973 (no `source.properties`). **No `.aab` has ever been built**; the first manual Play upload, Play App Signing
+acceptance and `ANDROID_CERT_SHA256` are all still open. Prefer an EAS cloud build for the first `.aab`.
+
+### 7.3 The Apple `.p8`: rotate in this order
+
+One key backs both the APNs push key in EAS and the Sign in with Apple signing behind `AppleClientSecret`. The
+team is at Apple's APNs key limit, so revoking first breaks push and sign-in together.
+
+1. Apple Developer, Keys: list both APNs-enabled keys and what the other one serves (it is a third-party team). Whether the uploaded key is the SIWA key or an older APNs key is **unreconciled**; check before acting.
+2. Create a **SIWA-only** key; regenerate `AppleClientSecret` from it; a human sets it in Infisical and Encore (prod and staging) and deploys; verify Sign in with Apple on staging, then prod.
+3. Free an APNs slot without breaking anyone, create the new APNs key, upload it with `eas credentials -p ios` (push key), send a test push to a TestFlight build.
+4. Only then revoke the exposed key; move every new `.p8` into the vault and delete local copies. Scrub the old key id from tracked docs.
+
+The Apple team move (section 6.3 item 14) redoes all of this, but rotation still comes first.
+
+### 7.4 Secrets and credentials: state by name (no values)
+
+| Name | State on 2026-10-15 |
+| --- | --- |
+| Apple `.p8` (APNs + SIWA), `AppleClientSecret` (expires 2027-04-01) | Exposed; rotate (7.3). A local `.p8` and `.env.secrets` exist on a disk: move to the vault, delete the files |
+| ASC API key | **Missing** (7.1). Needs the Account Holder; then an App Manager Team key uploaded to EAS |
+| Distribution certificate, App Store profile, push key | EAS-managed; certificate valid to 2027-10-04; the profile was regenerated 2026-10-11 |
+| Android upload keystore | EAS-managed; never used for a successful build |
+| `release-manager` SA JSON key | In EAS credentials; a local copy sits in a Downloads folder: delete it |
+| FCM V1 service-account key | **Missing**; Firebase CLI access is lost (project `academorix`) |
+| `EXPO_TOKEN` | In Infisical `/ci`; whether it is a robot or a personal token is unknown. Use a robot (`ci-academorix`, Developer) |
+| `HEROUI_AUTH_TOKEN` | EAS secret in 3 environments; the 2026-10-04 value was the wrong licence type; replacement unconfirmed |
+| `UNIWIND_AUTH_TOKEN` | EAS secret in 3 environments; shown in a screenshot: rotate |
+| `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | Not set in EAS; source maps are not uploaded |
+| `GOOGLE_IOS_URL_SCHEME`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | Not set in EAS production |
+| `EXPO_PUBLIC_POSTHOG_KEY`, `ANDROID_CERT_SHA256` | Not set (the second blocks `assetlinks.json` until the first Play upload) |
+| `GOOGLE_SERVICES_JSON`, `GOOGLE_SERVICE_INFO_PLIST` | EAS **file** variables in 3 environments (public client config) |
+| `DemoAccountPassword` | Infisical prod `/services/backend` and an Encore secret; typed into the consoles by hand |
+
+### 7.5 Defects found, not yet fixed
+
+- **Push is broken end to end.** No FCM V1 key, and the app registers raw device tokens (`getDevicePushTokenAsync()` in `lib/push.ts`) while the backend sends through the Expo push API, which expects `ExponentPushToken[...]`. Either register `getExpoPushTokenAsync({projectId})` or send to APNs and FCM directly. `academorix-mobile.patch` (see `patches/`) carries the `push.ts` change.
+- **`modules/subject-lift` native source is missing from git**: the root `.gitignore` rule `ios/` also ignores `modules/subject-lift/ios/*`, so every EAS build ships without it (the feature falls back silently). Anchor it as `/apps/mobile/ios/` and commit the module. The mobile patch anchors the rule.
+- **Deep-link drift.** The AASA covers `/s/*`, `/ar/s/*`, `/ru/s/*`, `/auth/magic*`, `/join/*`; the Android intent filters cover only `/s/`, `/ar/s/`, `/auth/magic`. Align `app.json`.
+- **Two pipelines, neither ever run to green**: `release.yml`'s `mobile-build` job and `.eas/workflows/production.yml`; eas-cli is unpinned. The mobile patch removes the duplicate and pins eas-cli; `.easignore` is absent until it lands.
+- **CI never built the app.** The Maestro mobile job disappeared with `verify.yml` (2026-10-13); `check:android-permissions` is not wired in; `apps/mobile` is not enrolled in `figentra.yaml` (the mobile patch enrols it).
+- **OTA**: no `eas update` has ever been published and there is no update code signing. Under `appVersion` an update reaches every 1.0.0 build whatever its native layer. The platform's decision is to return to `fingerprint` once builds run on EAS cloud with an `.easignore`; until then do not publish an OTA update from a build whose native layer differs.
+- **Old Play drafts** `com.academorix.app` and `com.academorix.coach` exist in the account; deleting them is the owner's.
+
+### 7.6 Console-only questions (confirm, then delete the line)
+
+Is the uploaded APNs `.p8` the SIWA key (Apple, Keys)? Was the ASC app's bundle id corrected from `app.Academorix.com` to
+`app.academorix.mobile`, and what is its SKU? Which builds reached TestFlight (13, 14, 15, 18, 21)? Does `Academorix Internal`
+exist and with which testers? Are the Arabic screenshots and the review contact (phone, demo user) saved? Is the Paid Apps agreement
+and ASC API access state known? Plan and credits of the Expo org; is there a robot user; was any `eas update` published? Does
+`https://academorix.com/.well-known/apple-app-site-association` and `.../assetlinks.json` answer 200 in production? Does a push reach
+a TestFlight build? Are the Android Publisher API and the SA's IAM roles in GCP `figentra` as expected?

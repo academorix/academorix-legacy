@@ -1,3 +1,4 @@
+import type { TrialNurtureStep } from "@academorix/domain";
 import { Topic } from "encore.dev/pubsub";
 
 /*
@@ -190,6 +191,27 @@ export interface TrialReminderV1 {
 }
 
 export const trialReminder = new Topic<TrialReminderV1>("trial-reminder", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `tenancy.trial-nurture` v1 — one trial nurture tip is due for a self-serve academy
+ * (@academorix/domain TRIAL_NURTURE; trial-nurture.ts). notifications emails it to each recipient
+ * (the academy's `settings.billing.manage` holders) as `tips.trial_tip`, which they can turn off.
+ * Emitted at most once per (tenant, step), never for a step already done.
+ */
+export interface TrialNurtureV1 {
+  version: 1;
+  tenantId: string;
+  step: TrialNurtureStep;
+  /** The copy's day (0 = the sign-up day): the email's `utm_content` is `d<day>-<lang>`. */
+  day: number;
+  trialEndsAt: string;
+  recipientUserIds: string[];
+  occurredAt: string;
+}
+
+export const trialNurture = new Topic<TrialNurtureV1>("trial-nurture", {
   deliveryGuarantee: "at-least-once",
 });
 

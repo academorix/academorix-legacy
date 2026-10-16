@@ -27,6 +27,7 @@ export const NOTIFICATION_CATEGORIES = [
   "messages",
   "safeguarding",
   "account",
+  "tips",
   "marketing",
 ] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
@@ -94,6 +95,11 @@ export const CATEGORY_INFO: Record<NotificationCategory, CategoryInfo> = {
     description: "Sign-ins, password and access changes",
     mandatory: true,
     mandatoryReason: "Security alerts protect your account and are always delivered.",
+  },
+  tips: {
+    label: "Tips from Academorix",
+    description: "Getting-started emails while your academy is on its free trial",
+    mandatory: false,
   },
   marketing: {
     label: "Marketing",
@@ -249,11 +255,16 @@ export interface NotificationPayloads {
     password_changed: { at: Iso };
     access_changed: { summary: string };
     /** The academy's 15-day trial reached day 10 or 14 (to `settings.billing.manage` holders). */
-    trial_reminder: { day: number; daysLeft: number; trialEndsAt: Iso };
+    trial_reminder: { day: number; daysLeft: number; trialEndsAt: Iso; replyTo?: string };
     /** A BYO messaging provider refused the academy's credentials; the channel is paused (048 7.7). */
     provider_paused: { channel: string; provider: string };
     /** An upload failed the virus scan (or couldn't be scanned) and was quarantined (S.62). */
     file_quarantined: { fileId: string; purpose: string; verdict: "infected" | "unscannable" };
+  };
+  /** Academorix's own lifecycle emails to an academy's billing managers (opt-out, never mandatory). */
+  tips: {
+    /** One trial nurture email (@academorix/domain TRIAL_NURTURE): `day` is the copy's day. */
+    trial_tip: { step: string; day: number; trialEndsAt: Iso; replyTo?: string };
   };
   marketing: {
     /** One campaign send (spec 048): `sendId` ties delivery results back to marketing. */
@@ -381,6 +392,7 @@ export function defaultMatrix(): ChannelMatrix {
     messages: on(true, false),
     safeguarding: on(true, true),
     account: on(true, true),
+    tips: on(false, true),
     marketing: on(false, false),
   };
 }

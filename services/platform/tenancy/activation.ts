@@ -1,12 +1,13 @@
 import { ACADEMORIX_EVENTS, sanitizeProps, scrubUtm } from "@academorix/analytics";
 import { fromPublicId, withTenant } from "@academorix/db";
-import { TRIAL_ACTIVATION } from "@academorix/domain";
+import { TRIAL_ACTIVATION, TRIAL_DAYS } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { info, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
 import { athleteRegistered, type AthleteRegisteredV1 } from "../../academy/people/events";
 import { sessionChanged, type SessionChangedV1 } from "../../academy/scheduling/events";
+import { invoiceChanged, type InvoiceChangedV1 } from "../../money/commerce/events";
 import { envConfig } from "../../lib/env-config";
 import { trialActivated, type TrialActivatedV1 } from "./events";
 import { getOrm } from "./orm";
@@ -18,9 +19,11 @@ import { ga4MeasurementApiSecret } from "./secrets";
  *   POST /signup/academy   saveTrialAttribution: one `trial_activations` row per self-serve
  *                          academy (window start, the founder's analytics consent, and — only with
  *                          consent — GA4 client id + first-touch utm codes, scrubbed).
- *   people.athlete-registered / scheduling.session-changed (created)
- *                          recordSignal: inside the 72 h window, keep the distinct athlete / session
- *                          id; once >= 10 athletes and >= 1 session, set activated_at +
+ *   people.athlete-registered / scheduling.session-changed (created) / commerce.invoice-changed
+ *   (issued)               recordSignal: during the trial, keep the distinct athlete / session /
+ *                          invoice id (the trial nurture skip rules count them, trial-nurture.ts);
+ *                          inside the 72 h window, once >= 10 athletes and >= 1 session (counted
+ *                          on the window's signals only), set activated_at +
  *                          hours_to_activate (once: the row is locked, `activated_at IS NULL`) and
  *                          publish `trial-activated` v1 in the same transaction (a failed publish
  *                          rolls the claim back and the source message is redelivered).
@@ -34,6 +37,7 @@ import { ga4MeasurementApiSecret } from "./secrets";
  */
 
 const WINDOW_MS = TRIAL_ACTIVATION.windowHours * 3_600_000;
+const TRIAL_MS = TRIAL_DAYS * 86_400_000;
 const PLANS = ["starter", "pro", "business"] as const;
 const GA_CLIENT_ID = /^\d{1,20}\.\d{1,20}$/;
 const MP_URL = "https://www.google-analytics.com/mp/collect";
@@ -101,12 +105,12 @@ export async function saveTrialAttribution(
 }
 
 /**
- * Count one athlete / session for the academy's activation; activates (and publishes) when the
- * threshold is met inside the window. Returns the event when this call activated the academy.
+ * Keep one athlete / session / invoice seen during the academy's trial; activates (and publishes)
+ * when the threshold is met inside the window. Returns the event when this call activated it.
  */
 export async function recordSignal(
   tenantId: string,
-  kind: "athlete" | "session",
+  kind: "athlete" | "session" | "invoice",
   refId: string,
   occurredAt: Date,
 ): Promise<TrialActivatedV1 | null> {
@@ -114,19 +118,22 @@ export async function recordSignal(
     const [row] = await em.execute<ActivationRow[]>(
       `SELECT trial_started_at, requested_plan, activated_at FROM trial_activations FOR UPDATE`,
     );
-    if (!row || row.activated_at) return null; // not a self-serve trial, or already activated
-    const elapsed = occurredAt.getTime() - new Date(row.trial_started_at).getTime();
-    if (elapsed < 0 || elapsed > WINDOW_MS) return null;
+    if (!row) return null; // not a self-serve trial
+    const startedAt = new Date(row.trial_started_at);
+    const elapsed = occurredAt.getTime() - startedAt.getTime();
+    if (elapsed < 0 || elapsed > TRIAL_MS) return null;
 
     await em.execute(
       `INSERT INTO trial_activation_signals (tenant_id, kind, ref_id, occurred_at)
        VALUES (?::uuid, ?, ?, ?) ON CONFLICT DO NOTHING`,
       [fromPublicId("tenant", tenantId), kind, refId, occurredAt],
     );
+    if (row.activated_at || kind === "invoice" || elapsed > WINDOW_MS) return null;
     const [n] = await em.execute<{ athletes: number; sessions: number }[]>(
       `SELECT count(*) FILTER (WHERE kind = 'athlete')::int AS athletes,
               count(*) FILTER (WHERE kind = 'session')::int AS sessions
-         FROM trial_activation_signals`,
+         FROM trial_activation_signals WHERE occurred_at <= ?`,
+      [new Date(startedAt.getTime() + WINDOW_MS)],
     );
     if (!n || n.athletes < TRIAL_ACTIVATION.athletes || n.sessions < TRIAL_ACTIVATION.sessions)
       return null;
@@ -162,6 +169,12 @@ export async function onSessionChanged(msg: SessionChangedV1): Promise<void> {
   await recordSignal(msg.tenantId, "session", msg.eventId, new Date(msg.occurredAt));
 }
 
+export async function onInvoiceChanged(msg: InvoiceChangedV1): Promise<void> {
+  if (msg.version !== 1) return warn("invoice-changed: unknown version, skipped");
+  if (msg.kind !== "issued") return;
+  await recordSignal(msg.tenantId, "invoice", msg.invoiceId, new Date(msg.occurredAt));
+}
+
 export const _activationAthletes = new Subscription(
   athleteRegistered,
   "tenancy-trial-activation-athletes",
@@ -175,6 +188,14 @@ export const _activationSessions = new Subscription(
   "tenancy-trial-activation-sessions",
   {
     handler: onSessionChanged,
+  },
+);
+
+export const _activationInvoices = new Subscription(
+  invoiceChanged,
+  "tenancy-trial-activation-invoices",
+  {
+    handler: onInvoiceChanged,
   },
 );
 

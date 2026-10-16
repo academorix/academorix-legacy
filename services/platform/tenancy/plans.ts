@@ -31,6 +31,7 @@ import { idempotencyStore } from "./cache";
 import { ScopeRow, TenantPlanRow, TenantRow } from "./entities";
 import { trialReminder } from "./events";
 import { subscriptionRow } from "./subscription-row";
+import { nurtureOpen, nurtureStepFor, sendNurture } from "./trial-nurture";
 import { billingProvider } from "./billing-provider";
 import { getOrm } from "./orm";
 
@@ -41,8 +42,9 @@ import { getOrm } from "./orm";
  * trial's limits are Pro's. When the trial ends without a chosen plan the academy is
  * `read_only`: every read works, every write is refused centrally (lib/read-only.ts, fed by
  * `planState` through the authHandler) until `POST /tenancy/plan/choose` makes it `active`.
- * Nothing is deleted. The hourly `tenancy-trial-sweep` writes `read_only` back and emits the
- * day-10 / day-14 reminders (`tenancy.trial-reminder` → notifications, email + in-app).
+ * Nothing is deleted. The hourly `tenancy-trial-sweep` writes `read_only` back, emits the
+ * day-10 / day-14 reminders (`tenancy.trial-reminder` → notifications, email + in-app) and the
+ * nurture tips on days 1, 2, 4, 8 and 13 (`tenancy.trial-nurture`, trial-nurture.ts).
  *
  *   GET  /tenancy/plan                    the plan, status, trial end, days left, limits, usage
  *   POST /tenancy/plan/choose             choose Starter / Pro / Business (settings.billing.manage);
@@ -349,12 +351,14 @@ export function dueReminder(trialEnd: Date, lastSent: number | null, now: Date):
 /**
  * The hourly sweep: every trialing academy gets its day-10 / day-14 reminder once (a skipped
  * day-10 is superseded by day 14, never sent late), and a trial past its end is written back
- * as `read_only`. Reminders go to the academy's `settings.billing.manage` holders. The App
- * Store review academy (`is_demo`) is left out.
+ * as `read_only`. A self-serve trial also gets the day's nurture tip (trial-nurture.ts), once
+ * per step, skipped when the step is done; reminder and tip days never coincide. Both go to the
+ * academy's `settings.billing.manage` holders. The App Store review academy (`is_demo`) is left
+ * out; an academy that chose a plan (`active`) or whose trial ended gets neither.
  */
 export const trialSweep = api(
   { expose: false, method: "POST", path: "/internal/tenancy/trial-sweep" },
-  async (): Promise<{ reminded: number; expired: number }> =>
+  async (): Promise<{ reminded: number; expired: number; nurtured: number }> =>
     guard(async () => {
       const orm = await getOrm();
       const now = new Date();
@@ -365,6 +369,7 @@ export const trialSweep = api(
       );
       let reminded = 0;
       let expired = 0;
+      let nurtured = 0;
       for (const tenantId of tenantIds) {
         const due = await withTenant(orm, { tenantID: tenantId }, async (em) => {
           const row = await em.findOne(TenantPlanRow, { status: "trialing" });
@@ -376,30 +381,50 @@ export const trialSweep = api(
             expired += 1;
             return null;
           }
+          const tip = nurtureStepFor(row.trialEndsAt, now);
+          const nurture = tip && (await nurtureOpen(em, tip.step)) ? tip : null;
           const day = dueReminder(row.trialEndsAt, row.trialReminderDay ?? null, now);
-          if (day === null) return null;
+          if (day === null)
+            return nurture ? { day: null, nurture, trialEndsAt: row.trialEndsAt } : null;
           row.trialReminderDay = day;
           row.updatedAt = now;
           await em.flush();
-          return { day, trialEndsAt: row.trialEndsAt };
+          return { day, nurture, trialEndsAt: row.trialEndsAt };
         });
         if (!due) continue;
         const { holders } = await iam.permissionHolders(
           { permission: "settings.billing.manage" },
           { authData: authAs({ tenantID: tenantId, name: "Trial reminders" }) },
         );
+        const recipientUserIds = holders.map((h) => h.userId);
+        if (due.nurture) {
+          const tip = due.nurture;
+          const out = await withTenant(orm, { tenantID: tenantId }, (em) =>
+            sendNurture(em, {
+              version: 1,
+              tenantId,
+              step: tip.step,
+              day: tip.day,
+              trialEndsAt: due.trialEndsAt.toISOString(),
+              recipientUserIds,
+              occurredAt: now.toISOString(),
+            }),
+          );
+          if (out === "sent") nurtured += 1;
+        }
+        if (due.day === null) continue;
         await trialReminder.publish({
           version: 1,
           tenantId,
           day: due.day,
           daysLeft: trialDaysLeft(due.trialEndsAt, now),
           trialEndsAt: due.trialEndsAt.toISOString(),
-          recipientUserIds: holders.map((h) => h.userId),
+          recipientUserIds,
           occurredAt: now.toISOString(),
         });
         reminded += 1;
       }
-      return { reminded, expired };
+      return { reminded, expired, nurtured };
     }),
 );
 

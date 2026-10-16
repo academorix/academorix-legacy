@@ -1,0 +1,7 @@
+{
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/figentra/academorix/releases/download/desktop-staging/latest.json"]
+    }
+  }
+}

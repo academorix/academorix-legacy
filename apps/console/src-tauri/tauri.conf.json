@@ -59,7 +59,7 @@
     "updater": {
       "active": true,
       "endpoints": [
-        "https://releases.academorix.app/console/{{target}}/{{arch}}/{{current_version}}"
+        "https://github.com/figentra/academorix/releases/latest/download/latest.json"
       ],
       "pubkey": ""
     },

@@ -16,7 +16,7 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
     softwareDescription:
       "Schedules, squads, attendance, progress, safeguarding and payments for sports academies — one app for coaches, families and athletes and a console for owners.",
   },
-  contact: { email: "hello@academorix.com" },
+  contact: { email: "hello@academorix.com", whatsapp: "+971 50 790 0848" },
   social: [],
   footer: {
     tagline:

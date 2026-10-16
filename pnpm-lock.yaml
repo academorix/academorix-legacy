@@ -1339,6 +1339,15 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
+  tools/outreach:
+    devDependencies:
+      '@types/node':
+        specifier: 20.19.43
+        version: 20.19.43
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+
 packages:
 
   '@acemir/cssom@0.9.31':

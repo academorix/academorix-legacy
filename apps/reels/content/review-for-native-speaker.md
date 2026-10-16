@@ -8,7 +8,7 @@ How to review: tick ✓ to keep, or write the corrected line in the Fix column. 
 Rules to hold every line to: Latin digits (15, not ١٥), product names in Latin (Academorix, Pro), written natively —
 not translated English — and for voiceover, written for the ear.
 
-Lines: 595.
+Lines: 679.
 
 | # | ✓ | File | Field | Arabic | Dialect | Note | Fix |
 | ---: | --- | --- | --- | --- | --- | --- | --- |
@@ -607,3 +607,87 @@ Lines: 595.
 | 593 |  | `google-ads.md` | AR callout (changed) | <span dir="rtl" lang="ar">بياناتك في أوروبا</span> | gulf | Was «البيانات في المنطقة»: hosting is the EU (Ireland), not the Gulf. |  |
 | 594 |  | `apps/web/lib/marketing/content/ar/site.ts` | WhatsApp chat button: prefilled message (landing) | <span dir="rtl" lang="ar">هلا Academorix، حاب أعرف أكثر عن التجربة المجانية 15 يوم.</span> | gulf | Sent by the visitor, so it is written in their voice. Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). · «حاب» is masculine; a female visitor would say «حابة». Kept masculine as the generic form; confirm. |  |
 | 595 |  | `apps/web/lib/marketing/content/ar/site.ts` | WhatsApp chat button: accessible name (landing, screen readers) | <span dir="rtl" lang="ar">تواصل معنا على واتساب</span> | gulf |  |  |
+| 596 |  | `outreach/cold-email.json` | footer.ar | <span dir="rtl" lang="ar">مرسلة من [Company legal name]، [Postal address]. Academorix من تطوير Figentra. ما يهمك؟ {unsubscribe} وما راح توصلك منا رسائل مرة ثانية.</span> | gulf | Sender line: legal name and postal address are still placeholders. |  |
+| 597 |  | `outreach/cold-email.json` | unsubscribeLabel.ar | <span dir="rtl" lang="ar">ألغِ الاشتراك</span> | gulf | They never subscribed; alternative «إيقاف الرسائل». |  |
+| 598 |  | `outreach/cold-email.json` | fallback.first.ar | <span dir="rtl" lang="ar">فيك</span> | gulf | Shown when there is no first name: «هلا فيك». |  |
+| 599 |  | `outreach/cold-email.json` | fallback.academy.ar | <span dir="rtl" lang="ar">أكاديميتك</span> | gulf |  |  |
+| 600 |  | `outreach/cold-email.json` | fallback.listed_in.ar | <span dir="rtl" lang="ar">دليل رياضي في الإمارات</span> | gulf |  |  |
+| 601 |  | `outreach/cold-email.json` | d1.all.subject | <span dir="rtl" lang="ar">سؤال عن إدارة أكاديميتك</span> | gulf |  |  |
+| 602 |  | `outreach/cold-email.json` | d1.all.preview | <span dir="rtl" lang="ar">مين إحنا، وليش نراسلك، ورابط واحد. ومتابعة وحدة بس.</span> | gulf |  |  |
+| 603 |  | `outreach/cold-email.json` | d1.all.body[0] | <span dir="rtl" lang="ar">هلا {first}،</span> | gulf |  |  |
+| 604 |  | `outreach/cold-email.json` | d1.all.body[1] | <span dir="rtl" lang="ar">معك [Founder name] من Academorix. أراسلك لأني شفت {academy} في {listed_in}، وإحنا توّنا بانين نظام للأكاديميات اللي مثلكم.</span> | gulf |  |  |
+| 605 |  | `outreach/cold-email.json` | d1.all.body[2] | <span dir="rtl" lang="ar">Academorix يجمع الجداول والحضور والرسوم والاستلام الآمن في مكان واحد: لوحة تحكم للاستقبال، وتطبيقات للمدربين والأهالي، بالعربي والإنجليزي. بنيناه في الإمارات لأكاديميات الخليج.</span> | gulf |  |  |
+| 606 |  | `outreach/cold-email.json` | d1.all.body[3] | <span dir="rtl" lang="ar">تقدر تجرب كل مزايا Pro مجاناً 15 يوم، بدون بطاقة. ولما تخلص التجربة، الحساب يصير للقراءة بس، وما ينحذف شي.</span> | gulf |  |  |
+| 607 |  | `outreach/cold-email.json` | d1.all.body[5] | <span dir="rtl" lang="ar">بأرسل لك متابعة قصيرة وحدة الأسبوع الجاي، وبعدها أوقف. ما يهمك؟ اضغط رابط إلغاء الاشتراك تحت وخلاص.</span> | gulf |  |  |
+| 608 |  | `outreach/cold-email.json` | d1.all.body[6] | <span dir="rtl" lang="ar">[Founder name]، Academorix</span> | gulf |  |  |
+| 609 |  | `outreach/cold-email.json` | d1.all.cta | <span dir="rtl" lang="ar">ابدأ تجربتك المجانية</span> | gulf |  |  |
+| 610 |  | `outreach/cold-email.json` | d2.all.subject | <span dir="rtl" lang="ar">صورة وحدة، وبعدها أوقف</span> | gulf |  |  |
+| 611 |  | `outreach/cold-email.json` | d2.all.preview | <span dir="rtl" lang="ar">لوحة المالك من الأكاديمية التجريبية. وهذي آخر رسالة مني.</span> | gulf |  |  |
+| 612 |  | `outreach/cold-email.json` | d2.all.body[1] | <span dir="rtl" lang="ar">متابعة قصيرة لرسالتي الأسبوع اللي فات، وهذي آخرها.</span> | gulf |  |  |
+| 613 |  | `outreach/cold-email.json` | d2.all.body[3] | <span dir="rtl" lang="ar">هذي لوحة المالك: الفروع والفرق، وحصص اليوم والحضور، والرسوم المتأخرة لكل عائلة، وتنبيهات السلامة مثل شهادة موظف منتهية. والبيانات محفوظة في الاتحاد الأوروبي (أيرلندا)، وكل أكاديمية معزولة على مستوى قاعدة البيانات.</span> | gulf |  |  |
+| 614 |  | `outreach/cold-email.json` | d2.all.body[4] | <span dir="rtl" lang="ar">إذا يفيد {academy}، تجربة Pro مجانية 15 يوم، بدون بطاقة.</span> | gulf |  |  |
+| 615 |  | `outreach/cold-email.json` | d2.all.body[6] | <span dir="rtl" lang="ar">وإذا ما يفيد، لا ترد، وما راح توصلك منا رسائل مرة ثانية.</span> | gulf |  |  |
+| 616 |  | `outreach/cold-email.json` | d2.all.image.alt | <span dir="rtl" lang="ar">لوحة المالك في Academorix: الفروع، حصص اليوم، الحضور، الرسوم المتأخرة وتنبيهات السلامة.</span> | gulf |  |  |
+| 617 |  | `outreach/cold-email.json` | d2.all.image.caption | <span dir="rtl" lang="ar">أكاديمية تجريبية، بيانات نموذجية.</span> | gulf |  |  |
+| 618 |  | `outreach/cold-email.json` | s1.owners.subject | <span dir="rtl" lang="ar">أكاديميتك بدون ملفات الإكسل</span> | gulf |  |  |
+| 619 |  | `outreach/cold-email.json` | s1.owners.preview | <span dir="rtl" lang="ar">فتحنا Academorix لأكاديميات الخليج هالأسبوع. جرّب Pro مجاناً 15 يوم، بدون بطاقة.</span> | gulf |  |  |
+| 620 |  | `outreach/cold-email.json` | s1.owners.body[1] | <span dir="rtl" lang="ar">أراسلك لأنك تدير أكاديمية، وهالأسبوع فتحنا Academorix لأكاديميات الخليج.</span> | gulf |  |  |
+| 621 |  | `outreach/cold-email.json` | s1.owners.body[2] | <span dir="rtl" lang="ar">نظام واحد للأكاديمية كلها: لوحة تحكم لك وللاستقبال، وتطبيقات للمدربين والأهالي واللاعبين. الجداول والحضور والرسوم والاستلام الآمن كلها في مكان واحد، بدل ملف إكسل وقروب واتساب.</span> | gulf |  |  |
+| 622 |  | `outreach/cold-email.json` | s1.owners.body[3] | <span dir="rtl" lang="ar">تقدر تجرب كل مزايا Pro مجاناً 15 يوم، وبدون بطاقة. ولما تخلص التجربة، الحساب يصير للقراءة بس لين تختار خطة، وما ينحذف شي.</span> | gulf |  |  |
+| 623 |  | `outreach/cold-email.json` | s1.owners.body[5] | <span dir="rtl" lang="ar">وإذا تبي تشوفه قبل، رد على هالإيميل وأوريك الأكاديمية التجريبية.</span> | gulf |  |  |
+| 624 |  | `outreach/cold-email.json` | s2.owners.subject | <span dir="rtl" lang="ar">أكاديميتك كلها في شاشة وحدة</span> | gulf |  |  |
+| 625 |  | `outreach/cold-email.json` | s2.owners.preview | <span dir="rtl" lang="ar">حصص اليوم والحضور والرسوم المتأخرة وتنبيهات السلامة، بدون ما تسأل أحد.</span> | gulf |  |  |
+| 626 |  | `outreach/cold-email.json` | s2.owners.body[1] | <span dir="rtl" lang="ar">صورة وحدة تشرح Academorix أسرع مني.</span> | gulf |  |  |
+| 627 |  | `outreach/cold-email.json` | s2.owners.body[3] | <span dir="rtl" lang="ar">هذي لوحة المالك. تعرض لك فروعك وفرقك، وحصص اليوم ومين حضر، والعائلات اللي عليها رسوم متأخرة، وتنبيهات السلامة مثل شهادة موظف منتهية. ولما تتغيّر حصة، تنبهك إذا فيه تعارض.</span> | gulf |  |  |
+| 628 |  | `outreach/cold-email.json` | s2.owners.body[4] | <span dir="rtl" lang="ar">بياناتك محفوظة في الاتحاد الأوروبي (أيرلندا)، وكل أكاديمية معزولة على مستوى قاعدة البيانات.</span> | gulf |  |  |
+| 629 |  | `outreach/cold-email.json` | s3.owners.subject | <span dir="rtl" lang="ar">آخر رسالة مني</span> | gulf |  |  |
+| 630 |  | `outreach/cold-email.json` | s3.owners.preview | <span dir="rtl" lang="ar">التجربة المجانية مفتوحة، وما راح أرسل لك عنها مرة ثانية.</span> | gulf |  |  |
+| 631 |  | `outreach/cold-email.json` | s3.owners.body[1] | <span dir="rtl" lang="ar">هذي آخر رسالة مني عن Academorix، فبختصر.</span> | gulf |  |  |
+| 632 |  | `outreach/cold-email.json` | s3.owners.body[2] | <span dir="rtl" lang="ar">إذا الحضور والرسوم والاستلام موزعين بين ملفات وقروبات وماخذين من وقتك، تجربة Pro المجانية 15 يوم موجودة متى ما كنت جاهز. بدون بطاقة، وما ينحذف شي لما تخلص.</span> | gulf |  |  |
+| 633 |  | `outreach/cold-email.json` | s3.owners.body[3] | <span dir="rtl" lang="ar">ونقدر ننقل ملف الإكسل حقك معك في جلسة عمل مدتها ساعة، عشان تبدأ بفرقك الحقيقية مو بشاشة فاضية.</span> | gulf |  |  |
+| 634 |  | `outreach/cold-email.json` | s3.owners.body[5] | <span dir="rtl" lang="ar">وفي كل الأحوال، شكراً على وقتك، والله يوفقك في الموسم.</span> | gulf |  |  |
+| 635 |  | `outreach/cold-email.json` | s1.coaches.subject | <span dir="rtl" lang="ar">الحضور بلمستين، من جوالك</span> | gulf |  |  |
+| 636 |  | `outreach/cold-email.json` | s1.coaches.preview | <span dir="rtl" lang="ar">فتحنا Academorix هالأسبوع، للمدرب اللي يبي يدرّب مو يعبّي أوراق.</span> | gulf |  |  |
+| 637 |  | `outreach/cold-email.json` | s1.coaches.body[1] | <span dir="rtl" lang="ar">أراسل المدربين في الخليج لأننا هالأسبوع فتحنا Academorix للأكاديميات هنا.</span> | gulf |  |  |
+| 638 |  | `outreach/cold-email.json` | s1.coaches.body[2] | <span dir="rtl" lang="ar">تطبيق المدرب يعرض لك حصص اليوم، ومين حاضر ومين غايب ومين جديد. تسجل الحضور بلمستين، وبعد الحصة تحدّث بطاقة اللاعب وأهدافه، وكله بدون لابتوب.</span> | gulf |  |  |
+| 639 |  | `outreach/cold-email.json` | s1.coaches.body[3] | <span dir="rtl" lang="ar">ويشتغل أحسن لما تكون أكاديميتك كلها عليه، وأسهل طريقة تجربه فيها تجربة مجانية 15 يوم لكل مزايا Pro، بدون بطاقة. جهّزها بنفسك، أو حوّل هالإيميل لمسؤول الأكاديمية.</span> | gulf |  |  |
+| 640 |  | `outreach/cold-email.json` | s1.coaches.cta | <span dir="rtl" lang="ar">شوف التجربة المجانية</span> | gulf |  |  |
+| 641 |  | `outreach/cold-email.json` | s2.coaches.subject | <span dir="rtl" lang="ar">كذا صار شكل كشف الحضور</span> | gulf |  |  |
+| 642 |  | `outreach/cold-email.json` | s2.coaches.preview | <span dir="rtl" lang="ar">مين حاضر، مين غايب، مين جديد. لمستين وخلصت.</span> | gulf |  |  |
+| 643 |  | `outreach/cold-email.json` | s2.coaches.body[1] | <span dir="rtl" lang="ar">هذا كشف الحضور في تطبيق المدرب، من الأكاديمية التجريبية.</span> | gulf |  |  |
+| 644 |  | `outreach/cold-email.json` | s2.coaches.body[3] | <span dir="rtl" lang="ar">تفتح حصة اليوم، تضغط على الحاضرين، وتأكد. والإدارة تشوفه على طول، فما أحد يلاحقك على الكشوفات آخر الأسبوع. والأهالي يأكدون الحضور من تطبيقهم، فتعرف مين جاي قبل لا تبدأ الحصة.</span> | gulf |  |  |
+| 645 |  | `outreach/cold-email.json` | s2.coaches.image.alt | <span dir="rtl" lang="ar">كشف الحضور في تطبيق المدرب من Academorix: قائمة لاعبين حاضرين وغايبين.</span> | gulf |  |  |
+| 646 |  | `outreach/cold-email.json` | s3.coaches.preview | <span dir="rtl" lang="ar">التجربة مفتوحة متى ما كانت أكاديميتك جاهزة.</span> | gulf |  |  |
+| 647 |  | `outreach/cold-email.json` | s3.coaches.body[1] | <span dir="rtl" lang="ar">هذي آخر رسالة مني عن الموضوع، وعد.</span> | gulf |  |  |
+| 648 |  | `outreach/cold-email.json` | s3.coaches.body[2] | <span dir="rtl" lang="ar">إذا كشوفات الحضور عندك للحين على ورق أو في قروب، تجربة Pro المجانية 15 يوم مفتوحة متى ما حبيت أنت أو مالك الأكاديمية تجربونها. بدون بطاقة، وما ينحذف شي لما تخلص.</span> | gulf |  |  |
+| 649 |  | `outreach/cold-email.json` | s3.coaches.body[3] | <span dir="rtl" lang="ar">وإذا يفيد، حوّل هالإيميل للي يدير أكاديميتك، وننقل ملف الإكسل حقهم معهم في جلسة مدتها ساعة.</span> | gulf |  |  |
+| 650 |  | `outreach/cold-email.json` | s3.coaches.body[5] | <span dir="rtl" lang="ar">شكراً على وقتك، وموسم موفق.</span> | gulf |  |  |
+| 651 |  | `outreach/whatsapp-1to1.json` | fallback.group.ar | <span dir="rtl" lang="ar">نفس القروب</span> | gulf |  |  |
+| 652 |  | `outreach/whatsapp-1to1.json` | openers.group.owners.ar | <span dir="rtl" lang="ar">هلا {first}، معك [Founder name] من Academorix. إحنا الاثنين في {group}، ومن هناك شفت رقمك. بنينا نظام للأكاديميات الرياضية مثل {academy}. تسمح لي أرسل لك فيديو 30 ثانية؟ وإذا لا، ولا يهمك، ما راح أراسلك مرة ثانية.</span> | gulf |  |  |
+| 653 |  | `outreach/whatsapp-1to1.json` | openers.group.coaches.ar | <span dir="rtl" lang="ar">هلا {first}، معك [Founder name] من Academorix. إحنا الاثنين في {group}، ومن هناك شفت رقمك. سوّينا تطبيق للمدربين يسجل الحضور بلمستين. تسمح لي أرسل لك فيديو 30 ثانية؟ وإذا لا، ولا يهمك، ما راح أراسلك مرة ثانية.</span> | gulf |  |  |
+| 654 |  | `outreach/whatsapp-1to1.json` | openers.warm.ar | <span dir="rtl" lang="ar">هلا {first}، معك [Founder name] من Academorix، مثل ما اتفقنا. أرسل لك الفيديو (30 ثانية) الحين؟</span> | gulf |  |  |
+| 655 |  | `outreach/whatsapp-1to1.json` | followUps.yes.ar | <span dir="rtl" lang="ar">حيّاك، الفيديو فوق. وإذا شفته مفيد، تقدر تجرب كل مزايا Pro مجاناً 15 يوم وبدون بطاقة: {link} وأي سؤال، أنا موجود هنا.</span> | gulf |  |  |
+| 656 |  | `outreach/whatsapp-1to1.json` | followUps.no.ar | <span dir="rtl" lang="ar">ولا يهمك، شكراً إنك رديت. ما راح أراسلك مرة ثانية. موسم موفق.</span> | gulf |  |  |
+| 657 |  | `outreach/whatsapp-1to1.json` | followUps.later.ar | <span dir="rtl" lang="ar">أكيد. متى يناسبك؟ أرسل لك وقتها مرة وحدة بس، ومو قبل.</span> | gulf |  |  |
+| 658 |  | `outreach/whatsapp-group-post.md` | line 21 | <span dir="rtl" lang="ar">هلا [Admin first name]، معك [Founder name] من Academorix، نظام للأكاديميات الرياضية. يناسبك أنزّل رسالة قصيرة وفيديو 30 ثانية عنه في القروب؟ وإذا ما يناسب، ولا يهمك.</span> | gulf |  |  |
+| 659 |  | `outreach/whatsapp-group-post.md` | line 39 | <span dir="rtl" lang="ar">هلا بالجميع، معكم [Founder name]. بنينا Academorix في الإمارات للأكاديميات اللي مثلنا: الجداول والحضور والرسوم والاستلام الآمن في مكان واحد، مع تطبيقات للمدربين والأهالي، بالعربي والإنجليزي. الفيديو يوضحه في 30 ثانية.</span> | gulf |  |  |
+| 660 |  | `outreach/whatsapp-group-post.md` | line 42 | <span dir="rtl" lang="ar">تقدرون تجربون كل مزايا Pro مجاناً 15 يوم، بدون بطاقة: https://console.academorix.com/sign-up?plan=pro&utm_source=whatsapp&utm_medium=outreach&utm_campaign=launch-2026-11&utm_content=group-post-ar</span> | gulf |  |  |
+| 661 |  | `outreach/whatsapp-group-post.md` | line 45 | <span dir="rtl" lang="ar">أي سؤال، هنا أو على الخاص. وما راح أراسل أحد ما طلب.</span> | gulf |  |  |
+| 662 |  | `outreach/whatsapp-group-post.md` | line 47 | <span dir="rtl" lang="ar">"Academies like ours" assumes the owner is a member as an academy person. If not, use "for sports academies" / «للأكاديميات الرياضية».</span> | gulf |  |  |
+| 663 |  | `outreach/call-script.md` | line 46 | <span dir="rtl" lang="ar">**البداية (10 ثواني).** «هلا [First name]، معك [Founder name] من Academorix. رديت على رسالتي عن نظام الأكاديميات. يناسبك دقيقة الحين؟» (إذا لا: «متى يناسبك؟» سجّل الوقت وسكّر.)</span> | gulf |  |  |
+| 664 |  | `outreach/call-script.md` | line 50 | <span dir="rtl" lang="ar">**ليش (20 ثانية).** «أغلب الأكاديميات اللي نكلمها ماشية على ملف إكسل وقروب واتساب وأوراق حضور. Academorix يجمعها في مكان واحد: لوحة تحكم لك وللاستقبال، وتطبيقات للمدربين والأهالي. المدرب يسجل الحضور بلمستين، والأهل يشوفون الحصص والفواتير، وأنت تشوف حصص اليوم والحضور والرسوم المتأخرة في شاشة وحدة.»</span> | gulf |  |  |
+| 665 |  | `outreach/call-script.md` | line 54 | <span dir="rtl" lang="ar">**العرض (15 ثانية).** «تقدر تجرب كل مزايا Pro مجاناً 15 يوم، بدون بطاقة. وإذا ما كملت، الحساب يصير للقراءة بس وما ينحذف شي. ونقدر ننقل ملف الإكسل حقك معك في جلسة عمل مدتها ساعة.»</span> | gulf |  |  |
+| 666 |  | `outreach/call-script.md` | line 57 | <span dir="rtl" lang="ar">**الطلب (15 ثانية).** «تبي نحجز الجلسة هالأسبوع، ولا أرسل لك الرابط وتبدأ بنفسك؟»</span> | gulf |  |  |
+| 667 |  | `outreach/call-script.md` | line 61 | <span dir="rtl" lang="ar">**السعر.** «الخطط تبدأ من 249 درهم شهرياً لـ Starter، وPro بـ 449، وBusiness بـ 799، من غير الضريبة. وإذا دفعت سنوي، تدفع 10 شهور عن 12. والتجربة مجانية وبدون بطاقة، فتشوف إذا يوفر عليك أكثر من تكلفته قبل لا تدفع شي.»</span> | gulf |  |  |
+| 668 |  | `outreach/call-script.md` | line 63 | <span dir="rtl" lang="ar">**«نستخدم إكسل وواتساب».** «وهذا اللي تستخدمه أغلب الأكاديميات، ويمشي لين ما يمشي: ثلاث نسخ من القائمة، ورسوم تلاحقها بنفسك. جيب ملفك مثل ما هو، وننقله معك، وخلّ الواتساب للسوالف.»</span> | gulf |  |  |
+| 669 |  | `outreach/call-script.md` | line 65 | <span dir="rtl" lang="ar">**أمان البيانات.** «بياناتك محفوظة في الاتحاد الأوروبي، في أيرلندا. وكل أكاديمية معزولة على مستوى قاعدة البيانات، وفيه سجل يوضح مين شاف ملف أي طفل، والاستلام يكون بأشخاص محددين وكود لمرة وحدة أو QR.» (لا تقول إن عندنا شهادة أو اختبار اختراق أو تقييم خصوصية مكتمل: هذي مخططة، مو منجزة.)</span> | gulf |  |  |
+| 670 |  | `outreach/call-script.md` | line 68 | <span dir="rtl" lang="ar">**العربي.** «الموقع وإيميلات الأهالي والتنبيهات بالعربي والإنجليزي، والتطبيقات تتحول للعربي واتجاهه. وفي لوحة تحكم الإدارة، القوائم والإعدادات بالعربي اليوم، وباقي الصفحات جاية شاشة شاشة.»</span> | gulf |  |  |
+| 671 |  | `outreach/call-script.md` | line 70 | <span dir="rtl" lang="ar">**الدفع بالبطاقة؟** «الدفع بالبطاقة داخل التطبيق مو مفعّل للحين. ولين يتفعّل، الأهالي يدفعون كاش أو تحويل أو بالشبكة عندك، وأنت تسجل الفاتورة مدفوعة في ثواني.»</span> | gulf |  |  |
+| 672 |  | `outreach/call-script.md` | line 72 | <span dir="rtl" lang="ar">**«ما يهمني» / «لا تتصل».** «أبشر، شكراً لك. بشيل رقمك من القائمة اليوم.» وبعدها حط **X** في الورقة، وأضف الرقم والإيميل في `optouts.txt` بنفس اليوم.</span> | gulf |  |  |
+| 673 |  | `outreach/early-access.md` | line 37 | <span dir="rtl" lang="ar">**العنوان:** قبل ما نفتح يوم 2 نوفمبر</span> | gulf |  |  |
+| 674 |  | `outreach/early-access.md` | line 39 | <span dir="rtl" lang="ar">هلا [First name]،</span> | gulf |  |  |
+| 675 |  | `outreach/early-access.md` | line 41 | <span dir="rtl" lang="ar">قبل ما نفتح Academorix لكل الأكاديميات يوم الاثنين 2 نوفمبر، حاب كم شخص أعرفهم يدخلون قبل، وأنت منهم.</span> | gulf |  |  |
+| 676 |  | `outreach/early-access.md` | line 43 | <span dir="rtl" lang="ar">ابدأ الحين تجربة 15 يوم لكل مزايا Pro (بدون بطاقة)، ونسوي معك جلسة عمل مدتها ساعة ننقل فيها ملف الإكسل حق [Academy name] ونجهز الموسم والفرق. عندنا [slot] أو [slot] هالأسبوع.</span> | gulf |  |  |
+| 677 |  | `outreach/early-access.md` | line 48 | <span dir="rtl" lang="ar">وقل لي وش اللي ما ضبط معك. رأيك بيحدد وش نصلّح أول.</span> | gulf |  |  |
+| 678 |  | `outreach/early-access.md` | line 52 | <span dir="rtl" lang="ar">**نسخة الواتساب:**</span> | gulf |  |  |
+| 679 |  | `outreach/early-access.md` | line 54 | <span dir="rtl" lang="ar">هلا [First name]، قبل ما نفتح Academorix يوم 2 نوفمبر، حاب كم شخص أعرفهم يجربونه قبل. مجاناً 15 يوم وبدون بطاقة، ونجهز [Academy name] معك في جلسة ساعة. يناسبك موعد هالأسبوع؟</span> | gulf |  |  |

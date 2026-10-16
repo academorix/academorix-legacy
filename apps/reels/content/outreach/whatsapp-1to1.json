@@ -1,0 +1,44 @@
+{
+  "$comment": "WhatsApp 1:1 messages, sent by hand from the WhatsApp Business app, never in bulk. Read by tools/outreach (whatsapp command). 'group' openers go once, and only once, to contacts whose number was seen in a shared WhatsApp group: they name the group and ask permission; no reply or a no ends it. 'warm' goes to contacts who already said yes. Directory-only numbers get no WhatsApp. {first}, {academy}, {group} are filled per contact (fallbacks below); {link} gets the trial URL with UTMs. The owner sends the 30-second feature reel as a file before the 'yes' reply. Arabic is gulf, a draft until the native review signs it off. The tool refuses to build the page while any [Placeholder] remains.",
+  "link": "https://console.academorix.com/sign-up?plan=pro&utm_source=whatsapp&utm_medium=outreach&utm_campaign=launch-2026-11",
+  "fallback": {
+    "academy": {
+      "en": "your academy",
+      "ar": "أكاديميتك"
+    },
+    "group": {
+      "en": "the same academy group",
+      "ar": "نفس القروب"
+    }
+  },
+  "openers": {
+    "group": {
+      "owners": {
+        "en": "Hi {first}, I'm [Founder name] from Academorix. We're both in {group}, which is where I saw your number. We've built software for sports academies like {academy}. Can I send you a 30-second video? If not, no problem: I won't message again.",
+        "ar": "هلا {first}، معك [Founder name] من Academorix. إحنا الاثنين في {group}، ومن هناك شفت رقمك. بنينا نظام للأكاديميات الرياضية مثل {academy}. تسمح لي أرسل لك فيديو 30 ثانية؟ وإذا لا، ولا يهمك، ما راح أراسلك مرة ثانية."
+      },
+      "coaches": {
+        "en": "Hi {first}, I'm [Founder name] from Academorix. We're both in {group}, which is where I saw your number. We've built a coach app that takes the register in two taps. Can I send you a 30-second video? If not, no problem: I won't message again.",
+        "ar": "هلا {first}، معك [Founder name] من Academorix. إحنا الاثنين في {group}، ومن هناك شفت رقمك. سوّينا تطبيق للمدربين يسجل الحضور بلمستين. تسمح لي أرسل لك فيديو 30 ثانية؟ وإذا لا، ولا يهمك، ما راح أراسلك مرة ثانية."
+      }
+    },
+    "warm": {
+      "en": "Hi {first}, it's [Founder name] from Academorix, as promised. Shall I send the 30-second video now?",
+      "ar": "هلا {first}، معك [Founder name] من Academorix، مثل ما اتفقنا. أرسل لك الفيديو (30 ثانية) الحين؟"
+    }
+  },
+  "followUps": {
+    "yes": {
+      "en": "Great, it's just above. If it looks useful, you can try every Pro feature free for 15 days, no card: {link} Happy to answer anything here.",
+      "ar": "حيّاك، الفيديو فوق. وإذا شفته مفيد، تقدر تجرب كل مزايا Pro مجاناً 15 يوم وبدون بطاقة: {link} وأي سؤال، أنا موجود هنا."
+    },
+    "no": {
+      "en": "No problem at all, thanks for letting me know. I won't message you again. Good luck with the season.",
+      "ar": "ولا يهمك، شكراً إنك رديت. ما راح أراسلك مرة ثانية. موسم موفق."
+    },
+    "later": {
+      "en": "Of course. When would suit you better? I'll message you once then, and not before.",
+      "ar": "أكيد. متى يناسبك؟ أرسل لك وقتها مرة وحدة بس، ومو قبل."
+    }
+  }
+}

@@ -1,0 +1,347 @@
+{
+  "$comment": "Outreach email. d1/d2: the cold B2B note and its one follow-up for directory contacts (consent=none, business addresses only), then stop unless they engage. s1-s3: the launch sequence, only for contacts who opted in (replied yes, signed up) or have an existing relationship. Read by tools/outreach (email command): {first}, {academy} and {listed_in} become Resend contact variables with the fallbacks below, {cta} the button with UTMs, {image} the still, and the footer gets {{{RESEND_UNSUBSCRIBE_URL}}}. The tool refuses to draft while any [Placeholder] remains. Bodies ≤ 120 words (a test checks). Arabic is gulf (soft white Khaleeji), a draft until the native review signs it off.",
+  "cta": {
+    "url": "https://console.academorix.com/sign-up?plan=pro",
+    "utm": "utm_source=email&utm_medium=outreach&utm_campaign=launch-2026-11"
+  },
+  "fallback": {
+    "first": {
+      "en": "there",
+      "ar": "فيك"
+    },
+    "academy": {
+      "en": "your academy",
+      "ar": "أكاديميتك"
+    },
+    "listed_in": {
+      "en": "a UAE sports directory",
+      "ar": "دليل رياضي في الإمارات"
+    }
+  },
+  "footer": {
+    "en": "Sent by [Company legal name], [Postal address]. Academorix is built by Figentra. Not interested? {unsubscribe} and you won't hear from us again.",
+    "ar": "مرسلة من [Company legal name]، [Postal address]. Academorix من تطوير Figentra. ما يهمك؟ {unsubscribe} وما راح توصلك منا رسائل مرة ثانية."
+  },
+  "unsubscribeLabel": {
+    "en": "Unsubscribe",
+    "ar": "ألغِ الاشتراك"
+  },
+  "emails": [
+    {
+      "id": "d1",
+      "audience": "all",
+      "lang": "en",
+      "dialect": "en",
+      "subject": "A question about your academy's admin",
+      "preview": "Who we are, why we're writing, and one link. One follow-up at most.",
+      "body": [
+        "Hi {first},",
+        "I'm [Founder name] from Academorix. I'm writing because {academy} is listed in {listed_in}, and we've just built software for academies like yours.",
+        "Academorix puts schedules, registers, fees and safe pickup in one place: a console for the front desk and apps for coaches and families, in Arabic and English. We built it in the UAE for Gulf academies.",
+        "You can try every Pro feature free for 15 days, no card. When the trial ends, the account goes read-only and nothing is deleted.",
+        "{cta}",
+        "I'll send one short follow-up next week, then stop. Not relevant? Use the unsubscribe link below and that's it.",
+        "[Founder name], Academorix"
+      ],
+      "cta": "Start your free trial"
+    },
+    {
+      "id": "d2",
+      "audience": "all",
+      "lang": "en",
+      "dialect": "en",
+      "subject": "One picture, then I'll stop",
+      "preview": "The owner overview, from our demo academy. This is my last email.",
+      "body": [
+        "Hi {first},",
+        "A short follow-up to last week's note, and my last one.",
+        "{image}",
+        "This is the owner overview: branches and squads, today's sessions and attendance, overdue fees by family, and safety flags such as a lapsed staff credential. Data is hosted in the EU (Ireland), and each academy is isolated at the database level.",
+        "If it's useful for {academy}, the 15-day Pro trial is free, with no card.",
+        "{cta}",
+        "If not, no reply is needed. You won't hear from us again.",
+        "[Founder name], Academorix"
+      ],
+      "cta": "Start your free trial",
+      "image": {
+        "src": "[Hosted URL of apps/reels/public/captures/en/console-overview.png]",
+        "alt": "The Academorix owner overview: branches, today's sessions, attendance, overdue fees and safety flags.",
+        "caption": "Demo academy, sample data."
+      }
+    },
+    {
+      "id": "d1",
+      "audience": "all",
+      "lang": "ar",
+      "dialect": "gulf",
+      "subject": "سؤال عن إدارة أكاديميتك",
+      "preview": "مين إحنا، وليش نراسلك، ورابط واحد. ومتابعة وحدة بس.",
+      "body": [
+        "هلا {first}،",
+        "معك [Founder name] من Academorix. أراسلك لأني شفت {academy} في {listed_in}، وإحنا توّنا بانين نظام للأكاديميات اللي مثلكم.",
+        "Academorix يجمع الجداول والحضور والرسوم والاستلام الآمن في مكان واحد: لوحة تحكم للاستقبال، وتطبيقات للمدربين والأهالي، بالعربي والإنجليزي. بنيناه في الإمارات لأكاديميات الخليج.",
+        "تقدر تجرب كل مزايا Pro مجاناً 15 يوم، بدون بطاقة. ولما تخلص التجربة، الحساب يصير للقراءة بس، وما ينحذف شي.",
+        "{cta}",
+        "بأرسل لك متابعة قصيرة وحدة الأسبوع الجاي، وبعدها أوقف. ما يهمك؟ اضغط رابط إلغاء الاشتراك تحت وخلاص.",
+        "[Founder name]، Academorix"
+      ],
+      "cta": "ابدأ تجربتك المجانية"
+    },
+    {
+      "id": "d2",
+      "audience": "all",
+      "lang": "ar",
+      "dialect": "gulf",
+      "subject": "صورة وحدة، وبعدها أوقف",
+      "preview": "لوحة المالك من الأكاديمية التجريبية. وهذي آخر رسالة مني.",
+      "body": [
+        "هلا {first}،",
+        "متابعة قصيرة لرسالتي الأسبوع اللي فات، وهذي آخرها.",
+        "{image}",
+        "هذي لوحة المالك: الفروع والفرق، وحصص اليوم والحضور، والرسوم المتأخرة لكل عائلة، وتنبيهات السلامة مثل شهادة موظف منتهية. والبيانات محفوظة في الاتحاد الأوروبي (أيرلندا)، وكل أكاديمية معزولة على مستوى قاعدة البيانات.",
+        "إذا يفيد {academy}، تجربة Pro مجانية 15 يوم، بدون بطاقة.",
+        "{cta}",
+        "وإذا ما يفيد، لا ترد، وما راح توصلك منا رسائل مرة ثانية.",
+        "[Founder name]، Academorix"
+      ],
+      "cta": "ابدأ تجربتك المجانية",
+      "image": {
+        "src": "[Hosted URL of apps/reels/public/captures/ar/console-overview.png]",
+        "alt": "لوحة المالك في Academorix: الفروع، حصص اليوم، الحضور، الرسوم المتأخرة وتنبيهات السلامة.",
+        "caption": "أكاديمية تجريبية، بيانات نموذجية."
+      }
+    },
+    {
+      "id": "s1",
+      "audience": "owners",
+      "lang": "en",
+      "dialect": "en",
+      "subject": "Your academy, without the spreadsheet",
+      "preview": "Academorix opened to Gulf academies this week. 15 days of Pro, free, no card.",
+      "body": [
+        "Hi {first},",
+        "I'm writing because you run an academy, and this week we opened Academorix to academies across the Gulf.",
+        "It's one system for the whole academy: a console for you and your front desk, and apps for coaches, families and athletes. Schedules, registers, fees and safe pickup live in one place instead of a spreadsheet and a WhatsApp group.",
+        "You can try every Pro feature free for 15 days, with no card. When the trial ends, the account goes read-only until you choose a plan, and nothing is deleted.",
+        "{cta}",
+        "If you'd rather see it first, reply and I'll walk you through our demo academy.",
+        "[Founder name], Academorix"
+      ],
+      "cta": "Start your free trial"
+    },
+    {
+      "id": "s2",
+      "audience": "owners",
+      "lang": "en",
+      "dialect": "en",
+      "subject": "Your whole academy on one screen",
+      "preview": "Today's sessions, attendance, overdue fees and safety flags, without asking anyone.",
+      "body": [
+        "Hi {first},",
+        "One picture, because it explains Academorix faster than I can.",
+        "{image}",
+        "This is the owner overview. It shows your branches and squads, today's sessions and who turned up, which families have overdue fees, and safety flags such as a lapsed staff credential. When a session moves, it warns you about clashes.",
+        "Your data is hosted in the EU (Ireland), and each academy is isolated at the database level.",
+        "{cta}",
+        "[Founder name], Academorix"
+      ],
+      "cta": "Start your free trial",
+      "image": {
+        "src": "[Hosted URL of apps/reels/public/captures/en/console-overview.png]",
+        "alt": "The Academorix owner overview: branches, today's sessions, attendance, overdue fees and safety flags.",
+        "caption": "Demo academy, sample data."
+      }
+    },
+    {
+      "id": "s3",
+      "audience": "owners",
+      "lang": "en",
+      "dialect": "en",
+      "subject": "Last note from me",
+      "preview": "The free trial stays open. I won't email about it again.",
+      "body": [
+        "Hi {first},",
+        "This is my last email about Academorix, so I'll keep it short.",
+        "If registers, fees and pickup are spread across spreadsheets and chats and eating your evenings, the 15-day Pro trial is there whenever you're ready. No card, and nothing is deleted when it ends.",
+        "We'll also import your spreadsheet with you in a 60-minute working session, so you start with your real squads, not an empty screen.",
+        "{cta}",
+        "Either way, thank you for reading, and good luck with the season.",
+        "[Founder name], Academorix"
+      ],
+      "cta": "Start your free trial"
+    },
+    {
+      "id": "s1",
+      "audience": "coaches",
+      "lang": "en",
+      "dialect": "en",
+      "subject": "Registers in two taps, on your phone",
+      "preview": "Academorix opened this week, for coaches who'd rather coach.",
+      "body": [
+        "Hi {first},",
+        "I'm writing to coaches across the Gulf because this week we opened Academorix to academies here.",
+        "The coach app shows today's sessions and who's in, out or new. You take the register in two taps, and after the session you update player cards and goals, without a laptop.",
+        "It works best when your academy is on it, so the easiest way in is a 15-day free trial of every Pro feature, no card. Set it up yourself, or forward this to whoever runs your academy.",
+        "{cta}",
+        "[Founder name], Academorix"
+      ],
+      "cta": "See the free trial"
+    },
+    {
+      "id": "s2",
+      "audience": "coaches",
+      "lang": "en",
+      "dialect": "en",
+      "subject": "What a register looks like now",
+      "preview": "Who's in, who's out, who's new. Two taps and it's done.",
+      "body": [
+        "Hi {first},",
+        "Here's the register in the coach app, from our demo academy.",
+        "{image}",
+        "Open today's session, tap who's there, confirm. The academy sees it straight away, so nobody chases you for registers at the end of the week. Families RSVP in their own app, so you know who's coming before the session starts.",
+        "{cta}",
+        "[Founder name], Academorix"
+      ],
+      "cta": "Start your free trial",
+      "image": {
+        "src": "[Hosted URL of apps/reels/public/captures/en/mobile-coach-register.png]",
+        "alt": "The Academorix coach app register: a list of athletes marked present or absent.",
+        "caption": "Demo academy, sample data."
+      }
+    },
+    {
+      "id": "s3",
+      "audience": "coaches",
+      "lang": "en",
+      "dialect": "en",
+      "subject": "Last note from me",
+      "preview": "The trial is open whenever your academy is ready.",
+      "body": [
+        "Hi {first},",
+        "Last email from me on this, I promise.",
+        "If your registers still live on paper or in a chat, the 15-day Pro trial is open whenever you or your academy's owner want to try it. No card, and nothing is deleted when it ends.",
+        "If it helps, forward this to the person who runs your academy. We'll import their spreadsheet with them in a 60-minute session.",
+        "{cta}",
+        "Thanks for reading, and have a good season.",
+        "[Founder name], Academorix"
+      ],
+      "cta": "Start your free trial"
+    },
+    {
+      "id": "s1",
+      "audience": "owners",
+      "lang": "ar",
+      "dialect": "gulf",
+      "subject": "أكاديميتك بدون ملفات الإكسل",
+      "preview": "فتحنا Academorix لأكاديميات الخليج هالأسبوع. جرّب Pro مجاناً 15 يوم، بدون بطاقة.",
+      "body": [
+        "هلا {first}،",
+        "أراسلك لأنك تدير أكاديمية، وهالأسبوع فتحنا Academorix لأكاديميات الخليج.",
+        "نظام واحد للأكاديمية كلها: لوحة تحكم لك وللاستقبال، وتطبيقات للمدربين والأهالي واللاعبين. الجداول والحضور والرسوم والاستلام الآمن كلها في مكان واحد، بدل ملف إكسل وقروب واتساب.",
+        "تقدر تجرب كل مزايا Pro مجاناً 15 يوم، وبدون بطاقة. ولما تخلص التجربة، الحساب يصير للقراءة بس لين تختار خطة، وما ينحذف شي.",
+        "{cta}",
+        "وإذا تبي تشوفه قبل، رد على هالإيميل وأوريك الأكاديمية التجريبية.",
+        "[Founder name]، Academorix"
+      ],
+      "cta": "ابدأ تجربتك المجانية"
+    },
+    {
+      "id": "s2",
+      "audience": "owners",
+      "lang": "ar",
+      "dialect": "gulf",
+      "subject": "أكاديميتك كلها في شاشة وحدة",
+      "preview": "حصص اليوم والحضور والرسوم المتأخرة وتنبيهات السلامة، بدون ما تسأل أحد.",
+      "body": [
+        "هلا {first}،",
+        "صورة وحدة تشرح Academorix أسرع مني.",
+        "{image}",
+        "هذي لوحة المالك. تعرض لك فروعك وفرقك، وحصص اليوم ومين حضر، والعائلات اللي عليها رسوم متأخرة، وتنبيهات السلامة مثل شهادة موظف منتهية. ولما تتغيّر حصة، تنبهك إذا فيه تعارض.",
+        "بياناتك محفوظة في الاتحاد الأوروبي (أيرلندا)، وكل أكاديمية معزولة على مستوى قاعدة البيانات.",
+        "{cta}",
+        "[Founder name]، Academorix"
+      ],
+      "cta": "ابدأ تجربتك المجانية",
+      "image": {
+        "src": "[Hosted URL of apps/reels/public/captures/ar/console-overview.png]",
+        "alt": "لوحة المالك في Academorix: الفروع، حصص اليوم، الحضور، الرسوم المتأخرة وتنبيهات السلامة.",
+        "caption": "أكاديمية تجريبية، بيانات نموذجية."
+      }
+    },
+    {
+      "id": "s3",
+      "audience": "owners",
+      "lang": "ar",
+      "dialect": "gulf",
+      "subject": "آخر رسالة مني",
+      "preview": "التجربة المجانية مفتوحة، وما راح أرسل لك عنها مرة ثانية.",
+      "body": [
+        "هلا {first}،",
+        "هذي آخر رسالة مني عن Academorix، فبختصر.",
+        "إذا الحضور والرسوم والاستلام موزعين بين ملفات وقروبات وماخذين من وقتك، تجربة Pro المجانية 15 يوم موجودة متى ما كنت جاهز. بدون بطاقة، وما ينحذف شي لما تخلص.",
+        "ونقدر ننقل ملف الإكسل حقك معك في جلسة عمل مدتها ساعة، عشان تبدأ بفرقك الحقيقية مو بشاشة فاضية.",
+        "{cta}",
+        "وفي كل الأحوال، شكراً على وقتك، والله يوفقك في الموسم.",
+        "[Founder name]، Academorix"
+      ],
+      "cta": "ابدأ تجربتك المجانية"
+    },
+    {
+      "id": "s1",
+      "audience": "coaches",
+      "lang": "ar",
+      "dialect": "gulf",
+      "subject": "الحضور بلمستين، من جوالك",
+      "preview": "فتحنا Academorix هالأسبوع، للمدرب اللي يبي يدرّب مو يعبّي أوراق.",
+      "body": [
+        "هلا {first}،",
+        "أراسل المدربين في الخليج لأننا هالأسبوع فتحنا Academorix للأكاديميات هنا.",
+        "تطبيق المدرب يعرض لك حصص اليوم، ومين حاضر ومين غايب ومين جديد. تسجل الحضور بلمستين، وبعد الحصة تحدّث بطاقة اللاعب وأهدافه، وكله بدون لابتوب.",
+        "ويشتغل أحسن لما تكون أكاديميتك كلها عليه، وأسهل طريقة تجربه فيها تجربة مجانية 15 يوم لكل مزايا Pro، بدون بطاقة. جهّزها بنفسك، أو حوّل هالإيميل لمسؤول الأكاديمية.",
+        "{cta}",
+        "[Founder name]، Academorix"
+      ],
+      "cta": "شوف التجربة المجانية"
+    },
+    {
+      "id": "s2",
+      "audience": "coaches",
+      "lang": "ar",
+      "dialect": "gulf",
+      "subject": "كذا صار شكل كشف الحضور",
+      "preview": "مين حاضر، مين غايب، مين جديد. لمستين وخلصت.",
+      "body": [
+        "هلا {first}،",
+        "هذا كشف الحضور في تطبيق المدرب، من الأكاديمية التجريبية.",
+        "{image}",
+        "تفتح حصة اليوم، تضغط على الحاضرين، وتأكد. والإدارة تشوفه على طول، فما أحد يلاحقك على الكشوفات آخر الأسبوع. والأهالي يأكدون الحضور من تطبيقهم، فتعرف مين جاي قبل لا تبدأ الحصة.",
+        "{cta}",
+        "[Founder name]، Academorix"
+      ],
+      "cta": "ابدأ تجربتك المجانية",
+      "image": {
+        "src": "[Hosted URL of apps/reels/public/captures/ar/mobile-coach-register.png]",
+        "alt": "كشف الحضور في تطبيق المدرب من Academorix: قائمة لاعبين حاضرين وغايبين.",
+        "caption": "أكاديمية تجريبية، بيانات نموذجية."
+      }
+    },
+    {
+      "id": "s3",
+      "audience": "coaches",
+      "lang": "ar",
+      "dialect": "gulf",
+      "subject": "آخر رسالة مني",
+      "preview": "التجربة مفتوحة متى ما كانت أكاديميتك جاهزة.",
+      "body": [
+        "هلا {first}،",
+        "هذي آخر رسالة مني عن الموضوع، وعد.",
+        "إذا كشوفات الحضور عندك للحين على ورق أو في قروب، تجربة Pro المجانية 15 يوم مفتوحة متى ما حبيت أنت أو مالك الأكاديمية تجربونها. بدون بطاقة، وما ينحذف شي لما تخلص.",
+        "وإذا يفيد، حوّل هالإيميل للي يدير أكاديميتك، وننقل ملف الإكسل حقهم معهم في جلسة مدتها ساعة.",
+        "{cta}",
+        "شكراً على وقتك، وموسم موفق.",
+        "[Founder name]، Academorix"
+      ],
+      "cta": "ابدأ تجربتك المجانية"
+    }
+  ]
+}

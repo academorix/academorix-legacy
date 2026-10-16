@@ -629,6 +629,29 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
+  // tenant erasure (docs/policies/tenant-erasure.md): closing an academy, cancelling it, and the
+  // erasure starting after the grace period — kept as long as the financial records it explains
+  "tenant.closure_requested": a(
+    "Academy closure requested",
+    "settings",
+    "settings",
+    "transition",
+    "financial",
+  ),
+  "tenant.closure_cancelled": a(
+    "Academy closure cancelled",
+    "settings",
+    "settings",
+    "transition",
+    "financial",
+  ),
+  "tenant.erasure_started": a(
+    "Academy erasure started",
+    "settings",
+    "settings",
+    "transition",
+    "financial",
+  ),
   // organizations above academies (BL 2.12): an academy moved from one organization to another
   "academy.moved": a("Academy moved to another organization", "settings", "settings", "transition"),
   // remote config (042): a Platform Operator overrode a feature flag for this academy

@@ -82,7 +82,23 @@ export const TenantRow = defineEntity({
     /** The App Store review academy (the one fictional academy production holds): left out of
      *  the trial sweep, billing / dunning and marketing dispatch; labelled for operators. */
     isDemo: p.boolean().default(false),
+    /** active | setup | suspended | closing | erasing | erased (docs/policies/tenant-erasure.md). */
     status: p.text(),
+    /** Closure requested at; erasure starts no earlier than `eraseAfter` (closingAt + 30 days). */
+    closingAt: p.datetime().columnType("timestamptz").nullable(),
+    eraseAfter: p.datetime().columnType("timestamptz").nullable(),
+    /** Operator-initiated closures: the audited reason. */
+    closureReason: p.text().nullable(),
+    /** owner | operator. */
+    closureSource: p.text().nullable(),
+    /** When erasure started (status erasing / erased). */
+    erasingAt: p.datetime().columnType("timestamptz").nullable(),
+    /** When the last service reported (status erased). */
+    erasedAt: p.datetime().columnType("timestamptz").nullable(),
+    /** ErasureRetentionV1 snapshot taken at `erasingAt`. */
+    erasureRetention: p.json<Record<string, unknown>>().nullable(),
+    /** Last `due` publish (the sweep re-sends daily to services that have not reported). */
+    erasurePublishedAt: p.datetime().columnType("timestamptz").nullable(),
     /** Where a self-served academy is based (ISO 3166-1 alpha-2); null when we provisioned it. */
     country: p.text().nullable(),
     /** The language a self-served academy started in (en | ar). */

@@ -38,7 +38,8 @@ describe("tenancy migrations", () => {
       .filter((t) => !t.enabled)
       .map((t) => t.table)
       .sort();
-    expect(global).toEqual(["account_members", "accounts", "tenants"].sort());
+    // tenant_erasure_steps: erasure bookkeeping (ids, counts, table names) for academies that are gone.
+    expect(global).toEqual(["account_members", "accounts", "tenant_erasure_steps", "tenants"].sort());
   });
 
   it("entities and migrations agree", async () => {

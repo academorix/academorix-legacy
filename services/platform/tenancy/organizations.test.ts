@@ -368,6 +368,32 @@ describe("organizations", () => {
     });
   });
 
+  describe("an erased academy", () => {
+    it("drops out of the organization views and gets no roll-up row", async () => {
+      const gone = await tenancy.createOrganizationAcademy(
+        { ...academy(`org-gone-${testSlug("g")}`), id: orgId },
+        { authData: owner.auth },
+      );
+      const orm = await getOrm();
+      await withGlobal(orm, async (em) => {
+        const t = await em.findOneOrFail(TenantRow, { id: gone.tenantId as never });
+        t.status = "erased";
+        await em.flush();
+      });
+      await markRollupDirty(gone.tenantId);
+      const rows = await withTenant(orm, { tenantID: gone.tenantId }, (em) =>
+        em.find(AcademyRollupRow, { tenantId: gone.tenantId as never }),
+      );
+      expect(rows).toHaveLength(0);
+      const home = await tenancy.organizationHome({ id: orgId }, { authData: owner.auth });
+      expect(home.academies.map((x) => x.tenantId)).not.toContain(gone.tenantId);
+      const { organizations } = await tenancy.myOrganizations({ authData: owner.auth });
+      expect(
+        organizations.find((o) => o.id === orgId)!.academies.map((x) => x.id),
+      ).not.toContain(gone.tenantId);
+    });
+  });
+
   describe("moving an academy", () => {
     it("moves an academy between two organizations the caller owns, entities included", async () => {
       const moving = await tenancy.createStandaloneAcademy(academy(`mv-${testSlug("m")}`), {

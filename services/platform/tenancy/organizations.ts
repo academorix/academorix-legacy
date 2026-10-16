@@ -51,6 +51,9 @@ import type {
   OrgRoleWire,
 } from "../../lib/contracts/tenancy";
 
+/** An academy past its grace period (erasure running or done) no longer belongs in any organization view. */
+const GONE_STATUSES = ["erasing", "erased"];
+
 /*
  * Organizations above academies, Stripe-style (BL 2.12; LAUNCH-PLAN "Organizations and
  * academies", owner-approved 2026-09-30). An organization is an `accounts` row (`acc_…`); its
@@ -168,7 +171,7 @@ export async function organizationsOf(a: AuthData): Promise<OrganizationWire[]> 
     );
     const tenants = await em.find(
       TenantRow,
-      { accountId: { $in: ids as never[] } },
+      { accountId: { $in: ids as never[] }, status: { $nin: GONE_STATUSES } },
       { orderBy: { name: "asc" } },
     );
     const roleOf = new Map(roles.map((m) => [m.accountId as string, m]));
@@ -369,7 +372,7 @@ export const moveAcademyToOrganization = api(
               return null;
             }
           });
-          if (!tenant) throw APIError.notFound("academy not found");
+          if (!tenant || GONE_STATUSES.includes(tenant.status)) throw APIError.notFound("academy not found");
           const from = tenant.accountId as string;
           const tenantId = tenant.id as string;
           if (from !== req.id) {
@@ -537,7 +540,11 @@ export const addOrganizationMember = api(
           });
           if (problem) throw APIError.permissionDenied(problem);
           const all = (await withGlobal(await getOrm(), (em) =>
-            em.find(TenantRow, { accountId: req.id as never }, { fields: ["id"] }),
+            em.find(
+              TenantRow,
+              { accountId: req.id as never, status: { $nin: GONE_STATUSES } },
+              { fields: ["id"] },
+            ),
           )).map((t) => t.id as string);
           const reach: OrgReach = { role, academyIds: req.academyIds ?? null };
           const bad = reachProblem(reach, all);
@@ -617,7 +624,11 @@ export const updateOrganizationMember = api(
           if (problem) throw APIError.permissionDenied(problem);
           // An admin may only narrow or widen a viewer's reach; the role rule above covers it.
           const all = await withGlobal(await getOrm(), async (em) =>
-            (await em.find(TenantRow, { accountId: req.id as never }, { fields: ["id"] })).map(
+            (await em.find(
+              TenantRow,
+              { accountId: req.id as never, status: { $nin: GONE_STATUSES } },
+              { fields: ["id"] },
+            )).map(
               (t) => t.id as string,
             ),
           );
@@ -690,7 +701,11 @@ export const organizationHome = api(
       const a = caller();
       const { org, me } = await membership(a, id, "view");
       const tenants = await withGlobal(await getOrm(), (em) =>
-        em.find(TenantRow, { accountId: id as never }, { orderBy: { name: "asc" } }),
+        em.find(
+          TenantRow,
+          { accountId: id as never, status: { $nin: GONE_STATUSES } },
+          { orderBy: { name: "asc" } },
+        ),
       );
       const reach = new Set(
         academiesInReach(

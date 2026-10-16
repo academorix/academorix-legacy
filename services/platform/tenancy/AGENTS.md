@@ -15,6 +15,14 @@
   cross-tenant policy or query for it. The roll-up (`academy_rollups`, `rollup_concerns`) is
   tenant-owned and read per academy; safeguarding is a count of `concern_raised` alerts, never a
   read of safety's cases.
+- Closing an academy (docs/policies/tenant-erasure.md, ADR 0018): `closure` / `close` /
+  `close/cancel` in `erasure.ts`, the hourly sweep and `recordErasureStep` in `erasure-run.ts`.
+  `tenants` carries `status` closing → erasing → erased plus the closure facts. A service erases
+  only after `erasureClearance` says erasing (never on the message alone); `ERASURE_SERVICES`
+  lists every service with a database — add a new one there in the same change that gives it a
+  `tenant-erasure.ts`. An erasing / erased academy must never appear in an organization view or
+  receive a roll-up row (`GONE_STATUSES`, `status NOT IN ('erasing','erased')`). Any new
+  tenant-owned table is deleted by the generic pass; one kept on purpose goes in the plan's `keep`.
 
 ## PII
 
@@ -31,3 +39,5 @@
 | Scope node names                                | `scopes`                                                    | public                                                                |                                                                              |
 | Staff name, title, work e-mail, login id        | `structure_staff`                                           | pii                                                                   | published on `staff-changed` (safety, calendar-sync, scheduling, reports)    |
 | Team profiles, seasons, settings pages          | `structure_teams`, `structure_seasons`, `scope_settings`    | public / internal                                                     | coach names travel in `team-changed` snapshots                               |
+| Closure facts (who closed it, the operator's written reason, dates, retention snapshot) | `tenants` (`closure_*`, `erasure_*`) | internal | the reason is shown to owners / admins; kept on the tombstone |
+| Erasure progress (service, row counts, table names, dates — never content) | `tenant_erasure_steps` (global, code-enforced) | internal | operators (Operator Console overview); survives the academy it describes |

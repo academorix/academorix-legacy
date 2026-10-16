@@ -42,6 +42,7 @@ export async function markRollupDirty(tenantId: string): Promise<void> {
       `INSERT INTO academy_rollups (tenant_id, currency, dirty, updated_at)
        SELECT t.id, t.reporting_currency, true, now() FROM tenants t
         WHERE t.id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+          AND t.status NOT IN ('erasing', 'erased')
        ON CONFLICT (tenant_id) DO UPDATE SET dirty = true, updated_at = now()`,
     ),
   );
@@ -53,7 +54,9 @@ export async function recordConcern(m: SafetyAlertV1): Promise<void> {
   await withTenant(await getOrm(), { tenantID: m.tenantId }, (em) =>
     em.execute(
       `INSERT INTO rollup_concerns (tenant_id, alert_key, occurred_at)
-       VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?)
+       SELECT t.id, ?::text, ?::timestamptz FROM tenants t
+        WHERE t.id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+          AND t.status NOT IN ('erasing', 'erased')
        ON CONFLICT (tenant_id, alert_key) DO NOTHING`,
       [m.dedupeKey, new Date(m.occurredAt)],
     ),
@@ -150,6 +153,7 @@ export const refreshStaleRollups = api(
         em.execute<{ id: string; reporting_currency: string }[]>(
           `SELECT t.id::text AS id, t.reporting_currency FROM tenants t
             WHERE EXISTS (SELECT 1 FROM account_members m WHERE m.account_id = t.account_id)
+              AND t.status NOT IN ('erasing', 'erased')
             ORDER BY t.created_at`,
         ),
       );

@@ -75,6 +75,17 @@ academy) under each academy's own tenant context: events mark rows dirty (`invoi
 cron recomputes them from `reports.academyRollupFigures`. Moving an academy moves its own business
 entities (policy `business_entities_own_academy`, migration 13) and refuses while one is shared.
 
+**Closing and erasing an academy** (`erasure.ts`, `erasure-run.ts`, migrations 14–15; policy
+`docs/policies/tenant-erasure.md`, ADR 0013): `GET /tenancy/closure`, `POST /tenancy/close` (owner,
+fresh authenticator code via identity `stepUpFresh` + the typed academy name) and
+`POST /tenancy/close/cancel`; operators go through support (`/internal/tenancy/erasure/request|cancel`,
+reason required). `closing` is read-only for 30 days (`lib/read-only.ts`), then the hourly
+`tenancy-erasure-sweep` snapshots the retention settings (never below the floors), sets `erasing`
+and publishes `tenancy.tenant-erasure-requested` v1 `due`; every service erases its own rows
+(`lib/tenant-erasure.ts`), reports through `recordErasureStep`, and tenancy marks the academy
+`erased` (an anonymised tombstone) once all have; kept financial / safeguarding / audit rows are
+purged when the date each service reported arrives (`purge`).
+
 **Plans** (`plans.ts`, `tenant_plans`, RLS ENABLE + FORCE): one row per academy; no row = an academy
 we provisioned (no limits). Limits come from `@academorix/domain` `ACADEMY_PLANS` and are enforced
 where things are created: branches here (`saveScopeNode`, `setScopeLevels`), athletes in people

@@ -1,6 +1,6 @@
-import { printDocument } from "../../lib/desktop/print";
-import { IS_DESKTOP_BUILD } from "../../lib/desktop/runtime";
-import { saveDataUrl, saveFile } from "../../lib/desktop/save-file";
+import { printDocument } from "../../lib/desktop/print.ts";
+import { IS_DESKTOP_BUILD } from "../../lib/desktop/runtime.ts";
+import { saveDataUrl, saveFile } from "../../lib/desktop/save-file.ts";
 
 /*
  * Board export. PNG: the canvas rendered at print resolution. PDF: the same image in a

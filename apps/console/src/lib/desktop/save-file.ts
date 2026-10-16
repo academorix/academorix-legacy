@@ -1,4 +1,4 @@
-import { IS_DESKTOP_BUILD, invoke } from "./runtime";
+import { IS_DESKTOP_BUILD, invoke } from "./runtime.ts";
 
 /*
  * Saving a generated file (CSV, JSON, PNG, SVG, a text of backup codes). One door for every

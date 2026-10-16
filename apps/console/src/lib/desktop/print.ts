@@ -1,4 +1,4 @@
-import { IS_DESKTOP_BUILD, invoke } from "./runtime";
+import { IS_DESKTOP_BUILD, invoke } from "./runtime.ts";
 
 /*
  * Printing. The web console calls `window.print()`; a Tauri webview cannot rely on it (WKWebView

@@ -39,6 +39,7 @@ import { PlanFromPrice } from "../preferences/plan-price";
 import { TrialBand } from "../pricing/trial-band";
 import { SpeedBar } from "../speed-bar";
 import { SportPattern } from "../sport-pattern";
+import { DesktopDownloads } from "../desktop-downloads";
 import { StoreBadges } from "../store-badges";
 import { SmartLink } from "../smart-link";
 import { MarkedTitle, SectionShell, TONE, cardCls, textLinkCls } from "./shell";
@@ -756,6 +757,7 @@ function AppBeta({ section, site }: SectionProps<AppBetaSection>) {
             ))}
           </ul>
           <StoreBadges listedOnly labels={site.settings.labels.store} locale={site.locale} />
+          <DesktopDownloads />
         </div>
         <BetaForm copy={site.settings.forms} />
       </div>

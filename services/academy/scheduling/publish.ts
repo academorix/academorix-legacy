@@ -1,6 +1,6 @@
 import { withTenant } from "@academorix/db";
 
-import { announce, recordChange } from "../../lib/realtime/changes";
+import { announce, recordChange, type RecordChangeOp } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { ResourceRow, TeamRow, type Event } from "./entities";
 import { sessionChanged, trialSessionChanged, type SessionChangedV1 } from "./events";
@@ -13,6 +13,20 @@ import { getOrm } from "./orm";
  */
 
 const DEFAULT_TRIAL_CAPACITY = 20;
+
+/**
+ * Live tables (`record-changed`, ids only) for a write that is not a session move: an RSVP
+ * answered, a plan attached, a roster synced, a private booking. Never throws.
+ */
+export async function announceChange(
+  tenantId: string,
+  scopePath: string,
+  resource: string,
+  id: string,
+  op: RecordChangeOp = "update",
+): Promise<void> {
+  await announce(recordChanged.publish(recordChange(tenantId, scopePath, resource, id, op)));
+}
 
 export async function publishSessionChanges(
   tenantId: string,

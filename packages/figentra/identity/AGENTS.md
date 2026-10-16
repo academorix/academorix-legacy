@@ -7,6 +7,10 @@
 - Never store a password in a client. Password policy checks run here; the server verifies.
 - Bearer tokens live only in secure storage (`secureTokenStore`) on native, and are cleared on
   sign-out. Storage failures read as "no token".
+- The desktop console (`@academorix/identity/desktop`, backlog 3D.4) keeps its bearer token only in
+  the OS keychain (`keychainTokenStore`). Sign-in is the system browser + a PKCE-bound one-time code
+  returned by the `academorix://auth/callback` deep link; the deep link never carries a token, and
+  the PKCE verifier never leaves the app's memory.
 - Biometric results stay on the device. The `BiometricGate` returns a yes or no, never the data.
 - `src/server/` is a typed sketch of the plan, not a running server. Do not wire it into an app.
 - Never import from `services/` or `apps/`.

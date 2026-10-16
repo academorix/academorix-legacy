@@ -4,13 +4,21 @@ import { competition, scheduling } from "~encore/clients";
 
 import { draftFor, world as compWorld } from "../competition/test-world";
 import type { FixtureChangedV1 } from "../competition/events";
-import { EventRow, RosterRow, RsvpRow } from "./entities";
+import { EventRow, PersonLinkRow, RosterRow, RsvpRow, TeamRow } from "./entities";
 import { getOrm } from "./orm";
-import { onEnrollmentChanged, onFixtureChanged, onMedicalStatus } from "./subscriptions";
+import {
+  onAthleteRegistered,
+  onEnrollmentChanged,
+  onFixtureChanged,
+  onGuardianLinked,
+  onMedicalStatus,
+  onStaffChanged,
+  onTeamChanged,
+} from "./subscriptions";
 import { oneOff, opsWorld, type OpsWorld } from "./test-world";
 
 /*
- * scheduling ← people / medical / competition (handlers called directly: `encore test` doesn't
+ * scheduling ← tenancy (teams, staff) / people (guardian links, rosters) / medical / competition (handlers called directly: `encore test` doesn't
  * deliver Pub/Sub).
  */
 
@@ -103,6 +111,151 @@ describe("rosters from people.enrollment-changed", () => {
         enrolled(newPublicId("athlete"), "started", { teamId: newPublicId("team") }),
       ),
     ).rejects.toThrow(/not known yet/);
+  });
+});
+
+describe("teams and person links from tenancy / people", () => {
+  const t = () => ({ tenantID: w.tenantId });
+  const base = () => ({
+    version: 1 as const,
+    tenantId: w.tenantId,
+    occurredAt: new Date().toISOString(),
+  });
+  const team = async (id: string) =>
+    withTenant(await getOrm(), t(), (em) =>
+      em.findOne(TeamRow, { id: id as never }, { filters: { scope: false } }),
+    );
+  const links = async (userId: string) =>
+    withTenant(await getOrm(), t(), (em) => em.find(PersonLinkRow, { userId: userId as never }));
+  const snapshot = (teamId: string, over: Record<string, unknown> = {}) => ({
+    teamId,
+    scopeId: newPublicId("scope"),
+    scopePath: w.u10.path,
+    branch: { scopeId: newPublicId("scope"), path: w.u10.path, name: "Downtown" },
+    name: "U13 Boys",
+    sportKey: "football",
+    ageGroup: "U13",
+    level: "Development",
+    capacity: 20,
+    status: "active",
+    season: null,
+    ageRule: null,
+    registrationWindow: null,
+    plan: null,
+    coaches: [
+      { staffId: "stf_a", userId: null, name: "Assistant", title: "Assistant", role: "assistant" },
+      { staffId: "stf_h", userId: null, name: "Head", title: "Head coach", role: "head_coach" },
+    ],
+    ...over,
+  });
+
+  it("team-changed upserts the team (head coach first), ignores a stale revision and an unknown version", async () => {
+    const id = newPublicId("team");
+    const msg = (revision: number, over: Record<string, unknown> = {}) => ({
+      ...base(),
+      dedupeKey: `team:${id}:${revision}`,
+      kind: "updated" as const,
+      revision,
+      team: snapshot(id, over) as never,
+    });
+    await onTeamChanged(msg(2));
+    await onTeamChanged(msg(2)); // redelivery
+    expect(await team(id)).toMatchObject({
+      name: "U13 Boys",
+      ageGroup: "U13",
+      level: "Development",
+      branchName: "Downtown",
+      coachStaffIds: ["stf_h", "stf_a"],
+      structureRevision: 2,
+    });
+    expect((await team(id))?.coaches.map((c) => c.role)).toEqual(["head_coach", "assistant"]);
+
+    await onTeamChanged(msg(1, { name: "stale" }));
+    expect((await team(id))?.name).toBe("U13 Boys");
+    await onTeamChanged(msg(3, { name: "U13 Girls", ageGroup: "" }));
+    expect(await team(id)).toMatchObject({
+      name: "U13 Girls",
+      ageGroup: null,
+      structureRevision: 3,
+    });
+
+    const other = newPublicId("team");
+    await onTeamChanged({ ...msg(1), team: snapshot(other) as never, version: 2 as 1 });
+    expect(await team(other)).toBeNull();
+  });
+
+  it("staff-changed links the login to the staff record and removes it when they leave", async () => {
+    const userId = newPublicId("user");
+    const staff = (kind: "saved" | "left", userId: string | null) => ({
+      ...base(),
+      dedupeKey: `staff:${kind}`,
+      kind,
+      revision: 1,
+      staff: {
+        staffId: "stf_link",
+        userId,
+        name: "Coach",
+        title: "Coach",
+        email: null,
+        office: false,
+        teamIds: [],
+        status: kind === "saved" ? "active" : "left",
+      },
+    });
+    await onStaffChanged(staff("saved", userId));
+    await onStaffChanged(staff("saved", userId)); // redelivery
+    expect(await links(userId)).toMatchObject([{ relation: "staff", targetId: "stf_link" }]);
+    await onStaffChanged(staff("left", userId));
+    expect(await links(userId)).toEqual([]);
+    // a staff member without a login has nothing to link
+    await expect(onStaffChanged(staff("saved", null))).resolves.toBeUndefined();
+  });
+
+  it("guardian-linked and athlete-registered keep the guardian ↔ child links", async () => {
+    const guardian = newPublicId("user");
+    const second = newPublicId("user");
+    const child = newPublicId("athlete");
+    await onAthleteRegistered({
+      ...base(),
+      dedupeKey: "reg-1",
+      scopeId: newPublicId("scope"),
+      scopePath: w.u10.path,
+      athleteId: child,
+      athlete: { firstName: "Hamad", lastName: "K", dateOfBirth: "2016-01-01" },
+      guardians: [
+        { userId: guardian, isPrimary: true },
+        { userId: second, isPrimary: false },
+      ],
+      enrollment: null,
+      membership: null,
+      source: "create",
+      sourceId: null,
+      actorUserId: null,
+    });
+    expect(await links(guardian)).toMatchObject([{ relation: "guardian", targetId: child }]);
+    expect(await links(second)).toHaveLength(1);
+
+    const unlink = (kind: "linked" | "unlinked") => ({
+      ...base(),
+      dedupeKey: `g:${kind}`,
+      athleteId: child,
+      userId: second,
+      kind,
+      childCount: kind === "linked" ? 1 : 0,
+    });
+    await onGuardianLinked(unlink("unlinked"));
+    expect(await links(second)).toEqual([]);
+    expect(await links(guardian)).toHaveLength(1); // the other guardian keeps theirs
+    await onGuardianLinked(unlink("linked"));
+    await onGuardianLinked(unlink("linked"));
+    expect(await links(second)).toHaveLength(1);
+    // another tenant's link table never sees this tenant's rows
+    const stranger = newPublicId("tenant");
+    expect(
+      await withTenant(await getOrm(), { tenantID: stranger }, (em) =>
+        em.find(PersonLinkRow, { userId: guardian as never }),
+      ),
+    ).toEqual([]);
   });
 });
 

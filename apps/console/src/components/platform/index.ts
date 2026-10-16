@@ -16,6 +16,7 @@ export {
 } from "./command-center/registry";
 export { ShortcutsSheet } from "./command-center/shortcuts-sheet";
 export { LanguageMenu } from "./language-menu";
+export { PrintHost } from "./print/print-host";
 export {
   DEFAULT_PREFERENCES,
   PREFERENCE_KEYS,

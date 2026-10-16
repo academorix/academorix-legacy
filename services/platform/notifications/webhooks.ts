@@ -15,6 +15,7 @@ import { getOrm } from "./orm";
 import { smsProvider } from "./providers/registry";
 import type { WebhookRequest } from "./providers/sms";
 import { credentialsFor, loadSmsConfig } from "./sms-config";
+import { isStartKeyword } from "./whatsapp-send";
 
 /*
  * Provider webhooks (spec 048, 7.8): delivery status and inbound opt-out keywords for SMS.
@@ -109,8 +110,23 @@ export async function handleSmsWebhook(
     }
 
     // inbound
-    if (!isStopKeyword(parsed.text)) return json(200, { ok: true, ignored: true });
     const hash = sha256Hex(parsed.from);
+    if (isStartKeyword(parsed.text)) {
+      // START lifts the number's own STOP (CRM leads have no consent ledger to flip).
+      await em.execute(
+        `DELETE FROM sms_opt_outs WHERE to_hash = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+        [hash],
+      );
+      return json(200, { ok: true });
+    }
+    if (!isStopKeyword(parsed.text)) return json(200, { ok: true, ignored: true });
+    // The number itself is the record for a CRM lead (no account): hashed, per academy.
+    await em.execute(
+      `INSERT INTO sms_opt_outs (tenant_id, to_hash, opted_out_at)
+       VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, now())
+       ON CONFLICT (tenant_id, to_hash) DO UPDATE SET opted_out_at = EXCLUDED.opted_out_at`,
+      [hash],
+    );
     const rows = await em.execute<{ recipient_user_id: string }[]>(
       `SELECT recipient_user_id::text AS recipient_user_id FROM deliveries
         WHERE channel = 'sms' AND to_hash = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid

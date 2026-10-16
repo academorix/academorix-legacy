@@ -148,7 +148,7 @@ export interface LeadMessageRequestedV1 {
   dedupeKey: string;
   tenantId: string;
   purpose: "service" | "marketing";
-  channel: "email" | "whatsapp";
+  channel: "email" | "whatsapp" | "sms";
   body: string;
   recipients: { leadId: string; name: string; email: string | null; phone: string | null }[];
   sentByUserId: string;

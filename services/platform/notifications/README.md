@@ -91,6 +91,26 @@ unavailable everywhere (`channelAvailability`) and a send fails `not configured:
 - Webhook: callback `https://<api host>/notifications/webhooks/whatsapp`, verify token =
   `WhatsAppWebhookVerifyToken`, subscribe to `messages`. Statuses `delivered` / `read` / `failed`
   update the delivery and publish `delivery-updated` (read → opened).
+- **Marketing (048 Phase 2, ADR 0020).** WhatsApp is a campaign channel. Promotions (category
+  `marketing`, and CRM lead messages with purpose `marketing`) outside the 24-hour window use a
+  second approved template in the **Marketing** category, `academy_promotion` (EN + AR; name in
+  `env-config` `whatsapp.marketingTemplateName`), same body shape `New message from {{1}}: {{2}}`
+  — never the utility template. Every promotional text ends with the STOP line. A STOP from the
+  number sets `whatsapp_contacts.opted_out_at` and, for an account holder, publishes
+  `inbound-keyword` (channel `whatsapp`) so marketing appends the opt-out. One WhatsApp message
+  is one billable unit (`deliveries.units = 1`). A marketing WhatsApp never falls back to SMS /
+  email (a fallback would skip that channel's consent).
+- **Receipt wait and fallback (13.2, durable since 14.15).** A synchronous bounce falls back to SMS →
+  email at once (`withFallback`). A transactional WhatsApp the provider accepted (`sent`) starts the
+  `whatsapp-delivery` workflow in the same transaction (`workflows.ts`, `@academorix/workflows`, ADR
+  0030): it waits up to 10 minutes for Meta's receipt (the status webhook completes the wait).
+  Delivered / read ends it; `failed` (e.g. not on WhatsApp) or no receipt in 10 minutes runs SMS →
+  email on the same delivery row (each failed hop is an attempt line). Runs show in Settings →
+  Background processes (`GET /notifications/workflows/runs`, `…/:id`, `POST …/:id/retry`,
+  `…/:id/cancel`); the `notifications-workflows` cron (1 min) wakes the waits, retries, sweeps and
+  purges finished runs after 30 days.
+- `whatsappStatus` (internal GET `/internal/notifications/whatsapp-status`) tells marketing
+  whether the channel can send in this environment (the number id and both secrets set).
 
 **Seeing it locally.** Email: `encore run`, trigger anything that mails (sign-up verification, an
 announcement with the email channel, an invoice) and open http://localhost:8025. Push: register a
@@ -121,3 +141,39 @@ authentication failure pauses it and tells the admin who set it up.
   confirmation (Twilio answers its own English keywords itself).
 - Each SMS delivery records `provider`, `account_model`, `units` (segments) and a SHA-256 of the
   number (`to_hash`, for STOP matching) — never the number.
+- **One send path** (`core.ts` `sendSmsText`): deliveries, daily digests, CRM lead messages and
+  marketing tests all go through it — not set up / unverified / paused ⇒ `skipped`; a BYO auth
+  failure pauses the channel and tells the admin.
+- **Digests** on SMS / WhatsApp are one short text per recipient × send time (`digestText`).
+- **CRM lead messages** (`lead-messages.ts`, people's `lead-message-requested`) on SMS and
+  WhatsApp: only leads with a valid mobile number; a marketing purpose appends the STOP line; a
+  lead has no account, so a STOP to the SMS number is kept as a SHA-256 in `sms_opt_outs`
+  (per academy; START lifts it) and every lead SMS skips such a number.
+- Per-academy availability (`channelAvailability`): SMS once the provider is `verified`, WhatsApp
+  once Academorix's number is configured. `CHANNEL_INFO[ch].available` is only the default when
+  no per-academy value is passed (SMS / WhatsApp: false).
+
+## Provider fakes, recorded inbox and webhook replay (ADR 0028)
+
+`encore test`: `fakeSms()`, `fakeEmail()`, `fakePush()` (`providers/fake-*.ts`) and
+`overrideWhatsAppProvider()` swap the provider at its registry; each records typed sends and offers
+`assertSent` / `assertNotSent` / `assertSentCount` / `assertNothingSent` / `sent()` / `failNext` /
+`failWhen`. Call `afterEach(restoreAllFakes)` (`services/lib/fakes`) once per test file. The same
+fakes exist for Stripe (`money/commerce/fake-stripe.ts`), subscription billing
+(`platform/tenancy/fake-billing.ts`), AI (`platform/ai/fake-ai.ts`), file scanning
+(`platform/files/fake-scan.ts`), Footbar (`coaching/wearables/fake-footbar.ts`) and calendar sync
+(`academy/calendar-sync/fake-calendar.ts`).
+
+PR preview (Encore ephemeral environment): every registry answers its `fake` provider (no secret,
+nothing real is sent) and email / SMS / WhatsApp / push are stored in `test_outbox`. All guarded by
+`X-Seed-Key` (the preview's `SeedKey`), `not_found` outside `encore test` / previews:
+
+| Endpoint | Method | Path | Purpose |
+| --- | --- | --- | --- |
+| `testInbox` | GET | `/ops/test/inbox?channel=&to=&tenantId=&limit=` | the recorded messages, newest first |
+| `clearTestInbox` | POST | `/ops/test/inbox/clear` | forget them (one academy or all) |
+| `testReplayFixtures` | GET | `/ops/test/replay` | the replayable provider callbacks and their parameters |
+| `testReplay` | POST | `/ops/test/replay` | post one recorded callback (signed with the preview's test secret) to its real webhook route |
+
+Playwright reads them through `tests/e2e/support/preview.ts` (`PREVIEW_API_URL`, `PREVIEW_SEED_KEY`).
+The seeded demo academy is the existing `POST /ops/seed-demo` (`bash tools/scripts/seed-env.sh preview --pr <n>`).

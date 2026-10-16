@@ -8,7 +8,7 @@ signed out again with "This account uses the Academorix web dashboard"
 (`apps/mobile/lib/session.tsx` `load()` → `isConsoleOnly` / `refuseOnMobile`,
 `packages/figentra/identity/src/core/policy.ts`). Their daily work away from a desk includes approving a
 refund, seeing an alert, checking a child in at the door or taking a cash payment. All of it means
-finding a laptop. The owner approved a small staff mode on 2026-10-10 (`docs/TASKLIST.md` §4b,
+finding a laptop. The owner approved a small staff mode on 2026-10-10 (the retired TASKLIST §4b (git history; open rows are in `REMAINING-TASKS.md` section 15),
 item 5.7): a few tasks per role on the phone, and an "Open in console" deep link for everything
 else.
 

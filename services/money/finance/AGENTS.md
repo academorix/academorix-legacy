@@ -18,6 +18,7 @@
 | --------------------------------------------------------------- | ---------------------------------------- | -------- | ----------------------------------------------------- |
 | Staff bank details (IBAN, account name, bank, WPS routing code) | `pay_profiles.bank`                      | pii      | masked on every read; full only in bank / WPS exports |
 | UAE MOL personal number                                         | `pay_profiles.wps_person_id`             | pii      | masked (`•••• 0050`)                                  |
+| The academy's WPS employer MOL id + routing code, expense policy | Settings Service keys `finance.wpsEmployerId`, `.wpsEmployerRoutingCode`, `.approvalThresholdMinor`, `.receiptRequiredOverMinor` (legacy `finance_settings` until moved) | internal | employer identifiers, not a person; `expenses.manage` edits through `PATCH /finance/settings`; history + audit from the framework |
 | Staff display name, pay rates, payslips                         | `pay_profiles`, `pay_runs`               | internal | payroll.view only                                     |
 | Receipts (file refs), vendor tax numbers                        | `expenses.receipt`, `vendors.tax_number` | internal | files via platform files later                        |
 | Reimbursed staff user id                                        | `expenses.payee_user_id`                 | internal | four-eyes check                                       |

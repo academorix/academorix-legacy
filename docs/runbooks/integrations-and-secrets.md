@@ -71,7 +71,7 @@ Set in staging and prod; **not** in local/development (by design).
 2. developers.facebook.com → My Apps → Create app → type **Business** → add the **WhatsApp** product.
 3. WhatsApp → API Setup: add the real phone number (must not be on the WhatsApp app), verify by SMS/voice, set the
    display name (Meta reviews it). Note the **Phone number ID** and **WhatsApp Business Account ID** (not secret —
-   they go in messaging settings).
+   the Phone number ID goes in `env-config`, step 10).
 4. **Permanent token** (`WhatsAppAccessToken`): Business settings → Users → **System users** → Add (Admin) →
    Assign assets: the app (full control) and the WhatsApp account → **Generate token** with
    `whatsapp_business_messaging` + `whatsapp_business_management`, expiry **Never**. (The temporary token on the API
@@ -80,12 +80,19 @@ Set in staging and prod; **not** in local/development (by design).
 6. `WhatsAppWebhookVerifyToken`: generate yourself (`openssl rand -hex 24`).
 7. WhatsApp → Configuration → Webhook: Callback URL `{API}/notifications/webhooks/whatsapp`, Verify token = the value
    from step 6 → Verify and save → subscribe to **messages** (statuses arrive on it).
-8. Message templates (WhatsApp Manager → Templates): every business-initiated message (reminders, OTP, invoices)
-   needs an approved template in each language (en, ar). OTP must use the **Authentication** category with a
-   copy-code button. Template names must match the ones the notifications service sends — TODO(verify) list them
-   from `services/platform/notifications`.
+8. Message templates (WhatsApp Manager → Templates): every business-initiated message needs an approved template
+   in each language (**en, ar**). The names are fixed by `services/lib/env-config.ts`:
+   - `academy_update` — category **Utility**, body `New message from {{1}}: {{2}}` ({{1}} academy name, {{2}} the
+     notification text; examples e.g. "Al Noor Academy" / "Training moved to 6 pm"). Transactional messages,
+     digests and service replies to leads.
+   - `academy_promotion` — category **Marketing**, body `New message from {{1}}: {{2}}`. Campaigns and marketing
+     lead messages outside the 24-hour window (ADR 0020). The STOP line is part of {{2}}.
+   Do not put promotions in the Utility template. OTP, if ever sent over WhatsApp, must use the **Authentication**
+   category with a copy-code button (not used today).
 9. Payment method on the WhatsApp account (conversation-based billing) — otherwise sends fail after the free tier.
-10. Verify: console → Settings → Messaging → WhatsApp → send a test template to your number.
+10. Set the **Phone number ID** (step 3) in `WHATSAPP_PHONE_NUMBER_ID` in `services/lib/env-config.ts` for staging /
+    production (public; empty = WhatsApp reports unavailable). Verify: console → Marketing → Single send → test
+    send on the WhatsApp channel (goes to your own number).
 
 ### Email — Resend: `ResendApiKey`, `ResendWebhookSecret`
 1. resend.com → Domains → add `academorix.com` (or a subdomain like `mail.academorix.com`) → add the SPF, DKIM
@@ -94,6 +101,14 @@ Set in staging and prod; **not** in local/development (by design).
 3. Webhooks → Add endpoint `{API}/notifications/webhooks/resend`, events: delivered, bounced, complained,
    delivery_delayed → copy the **signing secret** → `ResendWebhookSecret` (set in staging and prod only).
 4. Verify: sign-up / password-reset email to yourself; the delivery log in the console updates from the webhook.
+
+### Better Stack (uptime, status page, on-call) — `BETTERSTACK_API_TOKEN` (an operator's shell variable, not an Encore secret)
+Used only by `tools/scripts/betterstack-sync.mjs`, run by a human; no service reads it. Full set-up, on-call policy and
+DNS: `docs/runbooks/incident.md` section 1.
+1. Better Stack → Settings → API tokens → create an **Uptime API token**.
+2. Keep it in your password manager or Infisical and pass it as an environment variable for the one command; never write
+   it to a file or paste it in chat.
+3. Verify: `node tools/scripts/betterstack-sync.mjs` (dry run) lists the monitors it would create.
 
 ## Payments — Stripe: `StripeSecretKey`, `StripeWebhookSecret`, `StripeConnectWebhookSecret`, `StripeBillingWebhookSecret`
 Staging uses **test mode** keys, prod **live mode** keys — never mix.
@@ -109,6 +124,25 @@ Staging uses **test mode** keys, prod **live mode** keys — never mix.
    The exact event lists are in `services/money/commerce/webhook.ts` and `services/platform/tenancy/billing.ts`.
 4. Verify: `stripe trigger payment_intent.succeeded` against staging (Stripe CLI), and a test checkout with card
    `4242 4242 4242 4242`.
+
+## Identity verification — Didit: `DiditApiKey`, `DiditWebhookSecret`, `DiditKycWorkflowId`, `DiditKybWorkflowId`
+Backlog 17.4, ADR 0016, `services/platform/verification`. Needs the 17.1 decisions and the 17.2 Didit answers
+(DPA, residency, pricing) first. Unset = verification answers "not set up yet" and every webhook answers 401.
+1. Didit Business Console → create the application → **API & Webhooks** → API key with scopes `write:sessions`
+   and `delete:sessions` → `DiditApiKey`.
+2. Console → Workflows → **KYC**: document + liveness + face match, AML **off**, ID types per decision 17.1 →
+   copy the workflow id → `DiditKycWorkflowId`.
+3. Workflows → **KYB**: registry check + key people, AML **off**; the registry coverage must be confirmed per
+   country first (17.2) → workflow id → `DiditKybWorkflowId`.
+4. Data retention: set the shortest period the console allows (our own deletion job removes evidence 30 days
+   after the decision, or at once on a person's request).
+5. Webhooks → add destination `{API}/verification/webhooks/didit`, `webhook_version: v3`, events
+   `status.updated` and `data.updated` → copy the destination's `secret_shared_key` → `DiditWebhookSecret`.
+   Staging uses its own Didit application, destination (`https://staging.api.academorix.com/…`) and values.
+6. Verify (staging; the console screens come with 17.6): as a coach, `POST /verification/cases`
+   (`staff_onboarding`) → `…/consent` → `…/sessions`, open the returned URL with a test document; the case
+   moves `session_created → in_progress → verified` (`GET /verification/cases/:id`). An unsigned request to
+   the webhook answers 401.
 
 ## Sign-in providers (Better Auth, callback base `{API}/auth/callback/<provider>`)
 
@@ -149,7 +183,7 @@ Google verification before going beyond 100 test users).
 | `BedrockApiKey` | AWS → Bedrock → API keys (scoped to the region and models used) | — | alternative AI provider |
 | `ExpoAccessToken` | expo.dev → Account → Access tokens (robot user preferred) | — | server-side push via Expo |
 | `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` | AWS IAM user with only the file-scanning permissions | — | staging + prod only; prefer short-lived credentials later |
-| `SentryDsn` | sentry.io → project → Client keys (DSN) | — | not really secret, set in staging + prod |
+| `SentryDsn` | sentry.io → project → Client keys (DSN) | — | not really secret, set in staging + prod. Client DSNs (console, landing, mobile) are build config, see `docs/runbooks/error-tracking.md` |
 | `CloudflareCustomHostnameToken` | Cloudflare → My Profile → API Tokens → custom token: Zone → **SSL and Certificates: Edit** + **Custom Hostnames: Edit** on the `academorix.com` zone only | — | **not set anywhere yet**; arrives with the settings lane (academy custom domains) |
 
 ## Gaps to close (from `encore secret list`, 2026-10-14)

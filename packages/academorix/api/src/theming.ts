@@ -2,10 +2,13 @@
  * Spec 043 — the academy theme (tenancy) and the member's appearance (identity).
  *
  * `GET /me/config` carries the member's appearance (`MemberConfig.appearance`, the same
- * `UserAppearanceWire`); the endpoints below remain the read / write path for each.
- * INTEGRATION(049): both become settings keys (`branding.theme`, `appearance.*`); the shapes
- * stay.
+ * `UserAppearanceWire`); the endpoints below remain the read / write path for each. Both are
+ * stored as Setting Values (spec 049): the academy theme is the key `branding.theme`, the
+ * member's appearance the user-scope keys `appearance.mode`, `appearance.preset` and
+ * `appearance.textSize`; the wire shapes below are unchanged.
  */
+
+import type { MemberConfig } from "./config";
 
 /** The academy's branding choices (`@academorix/theming` TenantThemeInput, wire-widened). */
 export interface TenantThemeInputWire {
@@ -59,4 +62,22 @@ export interface ThemingApi {
     preset?: string;
     textSize?: string;
   }): Promise<{ appearance: UserAppearanceWire | null }>;
+}
+
+// ── Member Config selectors (spec 042) ────────────────────────────────────────────────────────
+
+/** Select the academy's theme from a Member Config for painting (spec 042). */
+export function selectAcademyTheme(
+  m: MemberConfig | undefined,
+): { tenantId: string; theme: TenantThemeInputWire | null } | undefined {
+  if (!m || !m.academy) return undefined;
+  return { tenantId: m.academy.id, theme: m.academy.theme };
+}
+
+/** Select the member's appearance from a Member Config for painting (spec 042). */
+export function selectAppearance(
+  m: MemberConfig | undefined,
+): { appearance: UserAppearanceWire | null } | undefined {
+  if (!m) return undefined;
+  return { appearance: m.appearance };
 }

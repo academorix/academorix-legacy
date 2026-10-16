@@ -434,6 +434,10 @@ export function ChannelPreviews({
                     {preferenceLine(locale)}
                   </p>
                 </div>
+              ) : c === "whatsapp" ? (
+                <p className="max-w-[320px] rounded-2xl rounded-es-sm bg-surface-secondary px-3 py-2 text-sm whitespace-pre-line">
+                  {`${fill(copy.body)}\n${smsOptOutLine(locale)}`}
+                </p>
               ) : (
                 <SmsPreview text={`${fill(copy.body)}\n${smsOptOutLine(locale)}`} />
               )}

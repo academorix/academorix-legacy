@@ -374,10 +374,12 @@ function CandidateCard({
       <div className="flex items-start gap-2">
         <span className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere]">
           {name}
-          <span className="text-muted">
-            {" "}
-            · {ageGroupFor(c.child.dateOfBirth, c.startsAt.slice(0, 10))}
-          </span>
+          {c.child.dateOfBirth ? (
+            <span className="text-muted">
+              {" "}
+              · {ageGroupFor(c.child.dateOfBirth, c.startsAt.slice(0, 10))}
+            </span>
+          ) : null}
         </span>
         <Kanban.DragHandle
           aria-label={t("console.enrollment.trials.moveCard", { name })}

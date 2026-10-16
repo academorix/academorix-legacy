@@ -9,7 +9,7 @@ You change `apps/mobile`, the Expo app for coaches, families and athletes, as a 
 
 ## Read first
 
-- `AGENTS.md` (rules 1–10; rule 7, "Native feel", is binding here), `docs/delegation.md`
+- `AGENTS.md` (rules 1–10; rule 7, "Native feel", is binding here)
 - `docs/specs/050-mobile-e2e/design.md` for test ids and journeys
 - the files the brief lists
 

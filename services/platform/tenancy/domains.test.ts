@@ -1,10 +1,12 @@
-import { beforeAll, describe, expect, it } from "vitest";
-import { withTenant } from "@academorix/db";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { checkDomain, normaliseHostname, type Resolver } from "./domains";
+import { TenantRow } from "./entities";
 import { getOrm } from "./orm";
+import { setCloudflareFetchForTests } from "./cloudflare-hostnames";
 
 /*
  * Custom domains (Settings → Domains, BL 3.1): hostname rules, the DNS check (TXT ownership,
@@ -165,5 +167,125 @@ describe("custom domains: endpoints", () => {
     expect((await tenancy.customDomains(A.owner)).domains.map((x) => x.hostname)).not.toContain(
       host,
     );
+  });
+});
+
+describe("custom domains: Cloudflare TLS integration", () => {
+  let A: Awaited<ReturnType<typeof academy>>;
+  const host = `${testSlug("portal")}.example.test`;
+
+  beforeAll(async () => {
+    A = await academy("dcf");
+  });
+
+  it("without Cloudflare configured the state is not_configured after verification", async () => {
+    // The default test environment has cloudflareZoneId: "" (not configured).
+    const d = await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host }, A.owner);
+
+    // Mock DNS to pass verification.
+    const dns = await import("node:dns");
+    const orm = await getOrm();
+    vi.spyOn(dns.promises, "resolveTxt").mockResolvedValue([
+      [
+        `academorix-verify=${
+          (
+            await withTenant(orm, A.owner.authData, (em) =>
+              em.execute<{ verification_token: string }[]>(
+                `SELECT verification_token FROM custom_domains WHERE hostname = ?`,
+                [host],
+              ),
+            )
+          )[0]!.verification_token
+        }`,
+      ],
+    ]);
+    vi.spyOn(dns.promises, "resolveCname").mockResolvedValue(["domains.console.academorix.test"]);
+
+    const verified = await tenancy.verifyCustomDomain(
+      { domainId: d.id, idempotencyKey: idem() },
+      A.owner,
+    );
+    expect(verified.status).toBe("verified");
+    expect(verified.tls).toBe("not_configured");
+    expect(verified.tlsError).toBeNull();
+
+    vi.clearAllMocks();
+  });
+
+  it("removing a verified domain succeeds even without Cloudflare (best effort)", async () => {
+    // Add and verify a domain without Cloudflare.
+    const host2 = `${testSlug("portal")}.example.test`;
+    const d = await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host2 }, A.owner);
+
+    // Verify directly in DB.
+    const orm = await getOrm();
+    await withTenant(orm, A.owner.authData, (em) =>
+      em.execute(
+        `UPDATE custom_domains SET status = 'verified', verified_at = now(), tls_status = 'not_configured' WHERE hostname = ?`,
+        [host2],
+      ),
+    );
+
+    expect(
+      await tenancy.removeCustomDomain({ domainId: d.id, idempotencyKey: idem() }, A.owner),
+    ).toEqual({ removed: true });
+  });
+
+  it("another tenant cannot see the tls status or refresh the row (isolation)", async () => {
+    const B = await academy("dcf-b");
+    const host3 = `${testSlug("portal")}.example.test`;
+    const d = await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host3 }, A.owner);
+
+    // Set up as verified with Cloudflare hostname.
+    const orm = await getOrm();
+    await withTenant(orm, A.owner.authData, (em) =>
+      em.execute(
+        `UPDATE custom_domains SET status = 'verified', verified_at = now(), cf_hostname_id = 'cf-iso-123', tls_status = 'pending_tls' WHERE hostname = ?`,
+        [host3],
+      ),
+    );
+
+    // B should not see A's domain.
+    const bList = await tenancy.customDomains(B.owner);
+    expect(bList.domains.map((x) => x.hostname)).not.toContain(host3);
+
+    // B cannot operate on A's domain.
+    expect(
+      await code(tenancy.verifyCustomDomain({ domainId: d.id, idempotencyKey: idem() }, B.owner)),
+    ).toBe("not_found");
+    expect(
+      await tenancy.removeCustomDomain({ domainId: d.id, idempotencyKey: idem() }, B.owner),
+    ).toEqual({ removed: false });
+  });
+});
+
+describe("custom domains: workspace by host (public lookup)", () => {
+  it("answers the slug of a verified hostname only; pending, unknown and our own hosts are not_found", async () => {
+    const A = await academy("dwh");
+    const host = `${testSlug("lookup")}.example.test`;
+    await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host }, A.owner);
+
+    // Pending: not found, and nothing leaks.
+    expect(await code(tenancy.workspaceByHost({ host }))).toBe("not_found");
+
+    const orm = await getOrm();
+    await withTenant(orm, A.owner.authData, (em) =>
+      em.execute(
+        `UPDATE custom_domains SET status = 'verified', verified_at = now()
+          WHERE hostname = ? AND tenant_id = ?::uuid`,
+        [host, fromPublicId("tenant", A.tenantId)],
+      ),
+    );
+    const slug = (await withGlobal(orm, (em) => em.findOneOrFail(TenantRow, { id: A.tenantId as never })))
+      .slug;
+    expect(await tenancy.workspaceByHost({ host })).toEqual({ slug });
+    // Case and port are normalised away.
+    expect(await tenancy.workspaceByHost({ host: `${host.toUpperCase()}:443` })).toEqual({ slug });
+
+    expect(await code(tenancy.workspaceByHost({ host: "nobody.example.test" }))).toBe("not_found");
+    expect(await code(tenancy.workspaceByHost({ host: "console.academorix.com" }))).toBe(
+      "not_found",
+    );
+    expect(await code(tenancy.workspaceByHost({ host: "not a host" }))).toBe("not_found");
   });
 });

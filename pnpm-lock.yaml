@@ -644,6 +644,9 @@ importers:
       '@sanity/image-url':
         specifier: 2.1.1
         version: 2.1.1
+      '@sentry/browser':
+        specifier: ^10.75.3
+        version: 10.75.3
       '@tanstack/react-query':
         specifier: ^5.90.0
         version: 5.104.0(react@19.3.0)
@@ -693,6 +696,9 @@ importers:
       '@opennextjs/cloudflare':
         specifier: ^1.20.11
         version: 1.20.11(next@16.3.8(@babel/core@7.29.7)(@playwright/test@1.63.0)(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(wrangler@4.151.0(@types/node@20.19.43))
+      '@sentry/cli':
+        specifier: ^2.58.4
+        version: 2.58.4
       '@tailwindcss/postcss':
         specifier: 4.3.3
         version: 4.3.3

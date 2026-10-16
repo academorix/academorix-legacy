@@ -16,3 +16,4 @@ Decision, Consequences, Revival trigger.
 | [0009](0009-native-social-sign-in-and-app-auth-links.md) | Native social sign-in (Apple, Google), native passkey sign-in and app magic links | Proposed |
 | [0010](0010-package-and-service-structure.md) | Package and service structure: one domain vocabulary, `domain-<group>` packages, `backend-kit`, script-driven moves | Accepted |
 | [0011](0011-organizations-above-academies.md) | Organizations above academies: members layered on per-academy grants, an event-fed roll-up | Accepted |
+| [0012](0012-error-tracking-web.md) | Error tracking in the console and the landing: Sentry, one shared scrub, faults only, source maps from CI | Accepted |

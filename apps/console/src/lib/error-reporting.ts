@@ -18,7 +18,7 @@ import { APP_ENV, APP_VERSION } from "./config";
 const DSN = (import.meta.env.VITE_SENTRY_DSN as string | undefined) ?? "";
 
 /** Whether this build reports to Sentry. */
-export const errorReportingConfigured = DSN.length > 0;
+export const errorReportingConfigured = DSN.length > 0 && DSN !== "__unset__";
 
 /** Browser noise that is not an app fault. */
 const IGNORED_ERRORS = [

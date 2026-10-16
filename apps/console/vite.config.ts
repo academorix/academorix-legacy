@@ -95,7 +95,7 @@ function sentryUpload(env: Record<string, string>) {
     sentryVitePlugin({
       authToken,
       org,
-      project: process.env.SENTRY_PROJECT?.trim() || "academorix-console",
+      project: "academorix-console", // figentra.yaml cap-observability
       telemetry: false,
       release: { name: release },
       sourcemaps: { filesToDeleteAfterUpload: ["./dist/**/*.map"] },

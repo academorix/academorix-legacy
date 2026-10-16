@@ -21,7 +21,7 @@
 
 | Data                                                 | Table                      | Class        | Notes                                                               |
 | ---------------------------------------------------- | -------------------------- | ------------ | ------------------------------------------------------------------- |
-| Name, email                                          | `user`                     | pii          | the user themselves; staff through memberships                      |
+| Name, email                                          | `user`                     | pii          | the user themselves; staff through memberships; an organization's owners / admins for its members (internal `userDirectory`, read at request time, never stored by tenancy) |
 | Password hash                                        | `account.password`         | secret       | never read outside Better Auth                                      |
 | Session tokens, IP, user agent                       | `session`                  | secret / pii | never returned except the bearer token to its owner                 |
 | Users, sessions, sign-in activity (Better Auth dashboard) | Better Auth Infrastructure (external) | pii | only where secret `BetterAuthApiKey` is set (`dash()` plugin); owner decision 2026-10-03 — list it as a processor in the privacy notice |

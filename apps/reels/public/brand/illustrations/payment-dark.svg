@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="320" style="color:#F5F5F4" viewBox="0 0 560 320" role="img" aria-label="Spot illustration: a fee receipt beside a payment card, its total settled by a volt band">
+<path d="M96 132h184v112H96zM96 164h184" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/>
+<path d="M120 200h40v24h-40z" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/><path d="M180 212h76" fill="none" stroke="#373835" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/>
+<path d="M312 40H464V262L439 246L414 262L388 246L363 262L338 246L312 262Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/>
+<path d="M336 84h104M336 114h104M336 144h64" fill="none" stroke="#373835" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/>
+<path d="M336 180h104" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/>
+<rect x="336" y="196" width="104" height="24" fill="#B5FF56"/>
+<path d="M40 290h480" fill="none" stroke="#373835" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></svg>

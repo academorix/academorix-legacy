@@ -1,0 +1,62 @@
+{
+  "draft": true,
+  "id": "f03",
+  "slug": "coach-app",
+  "order": 3,
+  "feature": "The coach app",
+  "visuals": {
+    "clips": ["iphone-coach-profile-ai-summary", "m-check-in", "iphone-family-home-ai"],
+    "pictogram": "core/coach",
+    "illustration": "attendance"
+  },
+  "en": {
+    "hook": "Your coaches' whole day, in one pocket.",
+    "beats": [
+      "Today's sessions, squads and venues at a glance",
+      "Take the register in seconds, even offline",
+      "Notes and progress land with the family"
+    ],
+    "cta": "Give every coach the day in their pocket",
+    "voiceover": "Coaches don't sit at desks. With the Academorix coach app, today's sessions, squads and venues are one tap away. The register takes seconds, even offline. And every note and progress update reaches the family. Start your fifteen-day Pro trial. No card.",
+    "onScreen": [
+      "Today's sessions at a glance",
+      "The register in seconds, even offline",
+      "Progress reaches the family"
+    ],
+    "caption": "[DRAFT] Coaches don't sit at desks. Sessions, the register and progress notes in one app. 15-day Pro trial, no card.",
+    "hashtags": ["#Academorix", "#AcademyOperations"],
+    "linkedin": "[DRAFT] Your coaches run the academy from the pitch, the pool and the mat. The Academorix coach app puts the day, the register and progress notes in their pocket.",
+    "carousel": [
+      { "title": "Coaches don't sit at desks", "body": "So the academy goes where they go." },
+      { "title": "Today, at a glance", "body": "Sessions, squads and venues on one screen." },
+      { "title": "The register in seconds", "body": "Tap to mark. Works offline, syncs later." },
+      { "title": "Progress, shared", "body": "Notes reach the family the moment they're saved." },
+      { "title": "Try it for 15 days", "body": "Pro, free, no card." }
+    ]
+  },
+  "ar": {
+    "hook": "يوم المدرّب كله في جيبه.",
+    "beats": [
+      "حصص اليوم والفرق والملاعب بنظرة واحدة",
+      "سجّل الحضور في ثوانٍ، حتى دون إنترنت",
+      "الملاحظات والتقدّم تصل إلى العائلة"
+    ],
+    "cta": "امنح كل مدرّب يومه في جيبه",
+    "voiceover": "المدرّبون لا يجلسون خلف المكاتب. مع تطبيق المدرّب من أكاديموريكس، حصص اليوم والفرق والملاعب على بُعد لمسة. تسجيل الحضور في ثوانٍ، حتى دون إنترنت. وكل ملاحظة وتقدّم يصل إلى العائلة. ابدأ تجربة Pro لمدة 15 يومًا، بلا بطاقة.",
+    "onScreen": [
+      "حصص اليوم بنظرة واحدة",
+      "الحضور في ثوانٍ، حتى دون إنترنت",
+      "التقدّم يصل إلى العائلة"
+    ],
+    "caption": "[مسودة] المدرّبون لا يجلسون خلف المكاتب. الحصص والحضور وملاحظات التقدّم في تطبيق واحد. تجربة Pro لمدة 15 يومًا بلا بطاقة.",
+    "hashtags": ["#أكاديموريكس", "#إدارة_الأكاديميات"],
+    "linkedin": "[مسودة] مدرّبوك يديرون الأكاديمية من الملعب والمسبح والبساط. تطبيق المدرّب من أكاديموريكس يضع اليوم والحضور وملاحظات التقدّم في جيوبهم.",
+    "carousel": [
+      { "title": "المدرّب لا يجلس خلف مكتب", "body": "لذا تذهب الأكاديمية معه أينما ذهب." },
+      { "title": "اليوم بنظرة واحدة", "body": "الحصص والفرق والملاعب في شاشة واحدة." },
+      { "title": "الحضور في ثوانٍ", "body": "المس للتسجيل. يعمل دون إنترنت ويزامن لاحقًا." },
+      { "title": "التقدّم، مشتركًا", "body": "تصل الملاحظات إلى العائلة لحظة حفظها." },
+      { "title": "جرّبه 15 يومًا", "body": "باقة Pro مجانًا، بلا بطاقة." }
+    ]
+  }
+}

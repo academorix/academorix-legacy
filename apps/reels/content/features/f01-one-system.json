@@ -1,0 +1,68 @@
+{
+  "draft": true,
+  "id": "f01",
+  "slug": "one-system",
+  "order": 1,
+  "feature": "One system for the whole academy",
+  "visuals": {
+    "clips": ["dashboard", "m-schedule", "m-payments"],
+    "pictogram": "core/report",
+    "illustration": "onboarding"
+  },
+  "en": {
+    "hook": "Five tools. One academy. One system.",
+    "beats": [
+      "Enrolment, classes and fees in one console",
+      "Every branch and programme on one schedule",
+      "Families pay and check in from their phone"
+    ],
+    "cta": "Run the whole academy on one system",
+    "voiceover": "Spreadsheets for enrolment. A group chat for schedules. A payment app for fees. Academorix puts the whole academy in one system: enrolment, classes and fees in one console, every branch on one schedule, and families who pay and check in from their phone. Start your fifteen-day Pro trial. No card.",
+    "onScreen": [
+      "Enrolment, classes and fees in one place",
+      "Every branch on one schedule",
+      "Families pay and check in from their phone"
+    ],
+    "caption": "[DRAFT] One academy, one system. Enrolment, classes, attendance, families and fees, across every branch. Start a 15-day Pro trial, no card.",
+    "hashtags": ["#Academorix", "#AcademyOperations"],
+    "linkedin": "[DRAFT] Most academies run on five tools that never agree. Academorix replaces them with one system for enrolment, classes, attendance, families and fees.",
+    "carousel": [
+      {
+        "title": "Five tools. One academy.",
+        "body": "Spreadsheets, chats and payment links that never agree."
+      },
+      { "title": "One console", "body": "Enrolment, classes and fees in one place." },
+      { "title": "One schedule", "body": "Every branch and every programme, side by side." },
+      { "title": "One family app", "body": "Guardians pay, check in and follow progress." },
+      { "title": "Try it for 15 days", "body": "Pro, free, no card." }
+    ]
+  },
+  "ar": {
+    "hook": "خمسة تطبيقات. أكاديمية واحدة.",
+    "beats": [
+      "التسجيل والصفوف والرسوم في لوحة واحدة",
+      "كل الفروع والبرامج في جدول واحد",
+      "العائلات تدفع وتسجّل الحضور من الجوال"
+    ],
+    "cta": "أدر أكاديميتك كلها من نظام واحد",
+    "voiceover": "جداول للتسجيل، ومجموعة محادثة للمواعيد، وتطبيق آخر للرسوم. أكاديموريكس يجمع الأكاديمية كلها في نظام واحد: التسجيل والصفوف والرسوم في لوحة واحدة، وكل الفروع في جدول واحد، والعائلات تدفع وتسجّل الحضور من جوالها. ابدأ تجربة Pro لمدة 15 يومًا، بلا بطاقة.",
+    "onScreen": [
+      "التسجيل والصفوف والرسوم في مكان واحد",
+      "كل الفروع في جدول واحد",
+      "العائلات تدفع وتسجّل الحضور من الجوال"
+    ],
+    "caption": "[مسودة] أكاديمية واحدة، نظام واحد. التسجيل والصفوف والحضور والعائلات والرسوم في كل الفروع. جرّب Pro لمدة 15 يومًا بلا بطاقة.",
+    "hashtags": ["#أكاديموريكس", "#إدارة_الأكاديميات"],
+    "linkedin": "[مسودة] تعمل معظم الأكاديميات بخمس أدوات لا تتفق أبدًا. أكاديموريكس يستبدلها بنظام واحد للتسجيل والصفوف والحضور والعائلات والرسوم.",
+    "carousel": [
+      { "title": "خمس أدوات. أكاديمية واحدة.", "body": "جداول ومحادثات وروابط دفع لا تتفق أبدًا." },
+      { "title": "لوحة واحدة", "body": "التسجيل والصفوف والرسوم في مكان واحد." },
+      { "title": "جدول واحد", "body": "كل الفروع وكل البرامج جنبًا إلى جنب." },
+      {
+        "title": "تطبيق واحد للعائلة",
+        "body": "أولياء الأمور يدفعون ويسجّلون الحضور ويتابعون التقدّم."
+      },
+      { "title": "جرّبه 15 يومًا", "body": "باقة Pro مجانًا، بلا بطاقة." }
+    ]
+  }
+}

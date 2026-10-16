@@ -1,0 +1,142 @@
+{
+  "brand": "academorix",
+  "status": "approved",
+  "source": "Academorix Brand Definition 1.0.0 motion tokens (durations, easings, lean, press-scale, exit-ratio)",
+  "durations": {
+    "motion-instant": {
+      "ms": 80,
+      "reducedMotionMs": 0
+    },
+    "motion-quick": {
+      "ms": 140,
+      "reducedMotionMs": 0
+    },
+    "motion-snap": {
+      "ms": 200,
+      "reducedMotionMs": 0
+    },
+    "motion-sprint": {
+      "ms": 280,
+      "reducedMotionMs": 120
+    },
+    "motion-sweep": {
+      "ms": 420,
+      "reducedMotionMs": 120
+    }
+  },
+  "easings": {
+    "ease-burst": "cubic-bezier(0.16, 1, 0.3, 1)",
+    "ease-drive": "cubic-bezier(0.7, 0, 0.84, 0)",
+    "ease-sweep": "cubic-bezier(0.83, 0, 0.17, 1)",
+    "ease-press": "cubic-bezier(0.3, 0, 0.2, 1)"
+  },
+  "lean": "-12deg",
+  "pressScale": 0.97,
+  "exitRatio": 0.7,
+  "rules": [
+    "The 12° lean is the motion device: a volt bar at skewX(lean) sweeps in the reading direction and mirrors in RTL.",
+    "The marks never animate: they swap behind the bar; the endorsement appears by opacity only.",
+    "Enter with ease-burst; exit with ease-drive at exit-ratio × the enter duration. No springs, no overshoot.",
+    "Nothing loops or auto-plays. GIF and WebP play once. Under reduced motion the sweep is a 120 ms opacity cross-fade.",
+    "Numbers never count up: a changed number swaps and holds a static 2px volt underline for 2000 ms."
+  ],
+  "logoAnimation": {
+    "totalMs": 3314,
+    "introMs": 1820,
+    "outroStartMs": 2820,
+    "intro": [
+      {
+        "at": 0,
+        "element": "bar",
+        "change": "sweep in from reading start; the symbol swaps in behind it at mid-sweep",
+        "duration": "motion-sweep",
+        "easing": "ease-sweep"
+      },
+      {
+        "at": 920,
+        "element": "bar",
+        "change": "second sweep; the lockup swaps in behind it at mid-sweep",
+        "duration": "motion-sweep",
+        "easing": "ease-sweep"
+      },
+      {
+        "at": 1340,
+        "element": "underline",
+        "change": "4px skewed underline settles under the wordmark",
+        "duration": "motion-snap",
+        "easing": "ease-burst"
+      },
+      {
+        "at": 1540,
+        "element": "endorsement",
+        "change": "by figentra_ appears (opacity only)",
+        "duration": "motion-sprint",
+        "easing": "ease-burst"
+      }
+    ],
+    "outro": [
+      {
+        "at": 2820,
+        "element": "bar",
+        "change": "exit sweep at 0.7 × the enter duration; the lockup swaps out at mid-sweep",
+        "duration": "motion-sweep × exit-ratio (294 ms)",
+        "easing": "ease-drive"
+      }
+    ],
+    "frames": {
+      "fps": 20,
+      "gif": "960×540, plays once",
+      "webp": "960×540, plays once"
+    }
+  },
+  "sweep": {
+    "totalMs": 1220,
+    "sweepMs": 420,
+    "underlineMs": 200,
+    "reducedMotion": "120 ms opacity cross-fade, no translate, skew or scale"
+  },
+  "formats": {
+    "16x9": {
+      "width": 1920,
+      "height": 1080,
+      "safe": {
+        "action": 0.035,
+        "title": 0.05
+      }
+    },
+    "9x16": {
+      "width": 1080,
+      "height": 1920,
+      "safe": {
+        "action": 0.035,
+        "title": 0.06,
+        "top": 0.14,
+        "bottom": 0.2
+      }
+    },
+    "1x1": {
+      "width": 1080,
+      "height": 1080,
+      "safe": {
+        "action": 0.035,
+        "title": 0.05
+      }
+    }
+  },
+  "subtitles": {
+    "latin": {
+      "font": "Barlow 600",
+      "sizePx": 44,
+      "lineHeight": 1.3
+    },
+    "arabic": {
+      "font": "Tajawal 500",
+      "sizePx": 46,
+      "lineHeight": 1.6
+    },
+    "colour": "foreground on a solid night box; never translucent, never volt",
+    "maxLines": 2,
+    "maxCharsPerLine": 42,
+    "position": "bottom, inside title-safe; above the platform zone on 9:16"
+  }
+}

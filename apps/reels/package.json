@@ -1,0 +1,36 @@
+{
+  "name": "@academorix/reels",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Academorix launch-campaign video (Remotion): reels, stories, carousels, posts and the launch film. Never deployed.",
+  "type": "module",
+  "scripts": {
+    "dev": "remotion studio src/index.ts",
+    "studio": "remotion studio src/index.ts",
+    "render:all": "node scripts/render.mjs all",
+    "render:one": "node scripts/render.mjs one",
+    "voice": "node scripts/voice.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint -c ../../.oxlintrc.json src scripts && node ../../ci/scripts/check-rtl.mjs src",
+    "test": "node --test scripts/__tests__/*.test.mjs",
+    "format": "oxfmt -c ../../.oxfmtrc.json .",
+    "format:check": "oxfmt -c ../../.oxfmtrc.json --check ."
+  },
+  "dependencies": {
+    "@academorix/brand": "workspace:*",
+    "@remotion/bundler": "catalog:",
+    "@remotion/cli": "catalog:",
+    "@remotion/fonts": "catalog:",
+    "@remotion/media": "catalog:",
+    "@remotion/renderer": "catalog:",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "remotion": "catalog:",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "@types/react": "19.3.0",
+    "typescript": "~6.0.3"
+  }
+}

@@ -93,6 +93,11 @@ import StaffInviteEmail, {
   type StaffInviteEmailProps,
   type StaffInviteRole,
 } from "./emails/staff-invite";
+import TrialNurtureEmail, {
+  subject as trialNurtureSubject,
+  type TrialEmailStep,
+  type TrialNurtureEmailProps,
+} from "./emails/trial-nurture";
 import TrialReminderEmail, {
   subject as trialReminderSubject,
   type TrialReminderEmailProps,
@@ -129,6 +134,8 @@ export type {
   StaffInviteEmailProps,
   StaffInviteRole,
   TrialReminderEmailProps,
+  TrialNurtureEmailProps,
+  TrialEmailStep,
   VerifyEmailProps,
 };
 export {
@@ -153,6 +160,7 @@ export {
   SessionChangeEmail,
   StaffInviteEmail,
   TrialReminderEmail,
+  TrialNurtureEmail,
   VerifyEmail,
 };
 
@@ -182,6 +190,7 @@ export interface EmailTemplates {
   "factor-changed": FactorChangedEmailProps;
   "password-breached": PasswordBreachedEmailProps;
   "trial-reminder": TrialReminderEmailProps;
+  "trial-nurture": TrialNurtureEmailProps;
 }
 export type EmailTemplateName = keyof EmailTemplates;
 
@@ -212,6 +221,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "factor-changed": FactorChangedEmail,
   "password-breached": PasswordBreachedEmail,
   "trial-reminder": TrialReminderEmail,
+  "trial-nurture": TrialNurtureEmail,
 };
 
 /** Subject line per template, in the template's locale. */
@@ -239,6 +249,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "factor-changed": factorChangedSubject,
   "password-breached": passwordBreachedSubject,
   "trial-reminder": trialReminderSubject,
+  "trial-nurture": trialNurtureSubject,
 };
 
 export interface RenderedEmail {

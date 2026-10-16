@@ -3,8 +3,8 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";
 
-import { invoiceChanged } from "../../money/commerce/events";
-import { athleteRegistered } from "../../academy/people/events";
+import { invoiceChanged, type InvoiceChangedV1 } from "../../money/commerce/events";
+import { athleteRegistered, type AthleteRegisteredV1 } from "../../academy/people/events";
 import { getOrm } from "./orm";
 import { tid } from "./tenant-sql";
 
@@ -72,26 +72,30 @@ export async function recordConversion(tenantId: string, c: ConversionInput): Pr
   return withTenant(await getOrm(), { tenantID: tenantId }, (em) => attributeConversion(em, c));
 }
 
+export async function onAthleteRegistered(msg: AthleteRegisteredV1): Promise<void> {
+  await recordConversion(msg.tenantId, {
+    kind: "signup",
+    sourceId: msg.athleteId,
+    userIds: msg.guardians.map((g) => g.userId),
+    occurredAt: msg.occurredAt,
+  });
+}
+
 export const _signups = new Subscription(athleteRegistered, "marketing-conversion-signup", {
-  handler: async (msg) => {
-    await recordConversion(msg.tenantId, {
-      kind: "signup",
-      sourceId: msg.athleteId,
-      userIds: msg.guardians.map((g) => g.userId),
-      occurredAt: msg.occurredAt,
-    });
-  },
+  handler: onAthleteRegistered,
 });
 
+export async function onInvoiceChanged(msg: InvoiceChangedV1): Promise<void> {
+  if (msg.kind !== "paid") return;
+  await recordConversion(msg.tenantId, {
+    kind: "payment",
+    sourceId: msg.invoiceId,
+    userIds: [msg.payerUserId],
+    occurredAt: msg.occurredAt,
+    amount: msg.total,
+  });
+}
+
 export const _payments = new Subscription(invoiceChanged, "marketing-conversion-payment", {
-  handler: async (msg) => {
-    if (msg.kind !== "paid") return;
-    await recordConversion(msg.tenantId, {
-      kind: "payment",
-      sourceId: msg.invoiceId,
-      userIds: [msg.payerUserId],
-      occurredAt: msg.occurredAt,
-      amount: msg.total,
-    });
-  },
+  handler: onInvoiceChanged,
 });

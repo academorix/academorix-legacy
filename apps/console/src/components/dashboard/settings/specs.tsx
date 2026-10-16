@@ -12,6 +12,7 @@ import { ApiKeysRows } from "./api-keys-card";
 import { BillingRequest, InvoiceRows, SubscriptionRows } from "./billing-cards";
 import { MerchantWalletRows, PayoutRows, StripeConnectRows } from "./connect-card";
 import { CustomDomainsBody } from "./domains-card";
+import { AcademyClosureBody } from "./closure-card";
 import { DataExportBody, RetentionRows } from "./privacy-cards";
 
 /*
@@ -266,6 +267,12 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               to: "/settings/audit",
             },
           ],
+        },
+        {
+          id: "closure",
+          title: t("console.settings.closure.title"),
+          helper: t("console.settings.closure.helper"),
+          render: () => <AcademyClosureBody />,
         },
       ],
     },

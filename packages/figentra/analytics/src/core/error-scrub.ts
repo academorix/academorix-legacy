@@ -1,0 +1,102 @@
+import { normalizePath, PERSON_ID_PREFIXES, REDACTED } from "./redact";
+
+/*
+ * Error-report scrubbing (backlog 1.3): the same child-PII rule as product analytics, applied to
+ * what an error tracker (Sentry) is about to send from the console, the landing and the mobile
+ * app. Structural types only, so the core stays free of any SDK. The apps call these from the
+ * SDK's `beforeSend` / `beforeBreadcrumb`; tested in error-scrub.test.ts.
+ */
+
+const EMAIL_G = /[^\s@"'<>]+@[^\s@"'<>]+\.[^\s@"'<>]+/g;
+const DIGIT_RUN_G = /\d[\d\s().-]{5,}\d/g;
+const ISO_DATE_G = /\b\d{4}-\d{2}-\d{2}\b/g;
+const PERSON_ID_G = new RegExp(`\\b(?:${PERSON_ID_PREFIXES.join("|")})_[A-Za-z0-9_-]+`, "g");
+const MAX_MESSAGE = 300;
+
+/** An error message with emails, person ids, dates and long digit runs replaced by `[redacted]`. */
+export function scrubMessage(value: string): string {
+  return value
+    .slice(0, MAX_MESSAGE)
+    .replace(EMAIL_G, REDACTED)
+    .replace(PERSON_ID_G, REDACTED)
+    .replace(ISO_DATE_G, REDACTED)
+    .replace(DIGIT_RUN_G, REDACTED);
+}
+
+/** A URL reduced to its origin and a normalised path: no query, no fragment, no ids. */
+export function scrubUrl(value: string): string {
+  try {
+    const u = new URL(value);
+    return `${u.origin}${normalizePath(u.pathname)}`;
+  } catch {
+    return normalizePath(value);
+  }
+}
+
+/** The slice of an SDK error event that can carry personal data. */
+export interface ScrubbableEvent {
+  user?: unknown;
+  server_name?: string;
+  message?: string;
+  transaction?: string;
+  extra?: unknown;
+  request?: {
+    url?: string;
+    cookies?: unknown;
+    headers?: unknown;
+    data?: unknown;
+    query_string?: unknown;
+  };
+  exception?: { values?: Array<{ value?: string }> };
+  breadcrumbs?: ScrubbableBreadcrumb[];
+}
+
+/** The slice of an SDK breadcrumb the scrub reads. */
+export interface ScrubbableBreadcrumb {
+  category?: string;
+  message?: string;
+  data?: Record<string, unknown>;
+}
+
+/**
+ * Keep a navigation breadcrumb with its routes normalised (`/players/ath_1?x=1` → `/players/:id`);
+ * drop every other breadcrumb (console and network breadcrumbs carry messages and URLs).
+ */
+export function scrubBreadcrumb<T extends ScrubbableBreadcrumb>(crumb: T): T | null {
+  if (crumb.category !== "navigation") return null;
+  const data: Record<string, unknown> = {};
+  for (const k of ["from", "to", "url"]) {
+    const v = crumb.data?.[k];
+    if (typeof v === "string") data[k] = normalizePath(v);
+  }
+  return { ...crumb, message: undefined, data };
+}
+
+/**
+ * Drop what can identify a person from an error event: the user, IP, cookies, headers, request
+ * body, extra data and server name; reduce the URL, transaction and breadcrumbs to normalised
+ * routes; scrub emails, person ids, dates and long numbers out of every message.
+ */
+export function scrubErrorEvent<T extends ScrubbableEvent>(event: T): T {
+  const e: ScrubbableEvent = event;
+  delete e.user;
+  delete e.server_name;
+  delete e.extra;
+  if (e.request) {
+    delete e.request.cookies;
+    delete e.request.headers;
+    delete e.request.data;
+    delete e.request.query_string;
+    if (e.request.url) e.request.url = scrubUrl(e.request.url);
+  }
+  if (e.message) e.message = scrubMessage(e.message);
+  if (e.transaction) e.transaction = normalizePath(e.transaction);
+  for (const ex of e.exception?.values ?? []) if (ex.value) ex.value = scrubMessage(ex.value);
+  if (e.breadcrumbs) {
+    e.breadcrumbs = e.breadcrumbs.flatMap((b) => {
+      const kept = scrubBreadcrumb(b);
+      return kept ? [kept] : [];
+    });
+  }
+  return event;
+}

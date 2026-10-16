@@ -66,7 +66,7 @@ describe("trial plan", () => {
       daysLeft: 15,
       limits: { branches: 2, staffLogins: 10, athletes: 200, athletesHardCap: true },
     });
-    expect(await tenancy.planState({ tenantId: A.tenantId })).toEqual({ readOnly: false });
+    expect(await tenancy.planState({ tenantId: A.tenantId })).toMatchObject({ readOnly: false });
     expect(await tenancy.planLimits({ authData: A.owner })).toEqual({
       plan: "pro",
       status: "trialing",
@@ -75,7 +75,7 @@ describe("trial plan", () => {
 
   it("once the end passes the academy is read-only, before and after the sweep", async () => {
     await setTrial(A.tenantId, -60_000);
-    expect(await tenancy.planState({ tenantId: A.tenantId })).toEqual({ readOnly: true });
+    expect(await tenancy.planState({ tenantId: A.tenantId })).toMatchObject({ readOnly: true });
     expect(await tenancy.academyPlan({ authData: A.owner })).toMatchObject({
       status: "read_only",
       daysLeft: null,
@@ -142,7 +142,7 @@ describe("trial plan", () => {
       { authData: ro },
     );
     expect(v).toMatchObject({ plan: "starter", status: "active", daysLeft: null });
-    expect(await tenancy.planState({ tenantId: A.tenantId })).toEqual({ readOnly: false });
+    expect(await tenancy.planState({ tenantId: A.tenantId })).toMatchObject({ readOnly: false });
   });
 });
 
@@ -192,9 +192,9 @@ describe("tenant isolation of the trial record", () => {
     const B = await academy("tib");
     await setTrial(A.tenantId, -60_000, "read_only");
     // B's state is its own.
-    expect(await tenancy.planState({ tenantId: B.tenantId })).toEqual({ readOnly: false });
+    expect(await tenancy.planState({ tenantId: B.tenantId })).toMatchObject({ readOnly: false });
     await tenancy.choosePlan({ idempotencyKey: idem(), plan: "business" }, { authData: B.owner });
-    expect(await tenancy.planState({ tenantId: A.tenantId })).toEqual({ readOnly: true });
+    expect(await tenancy.planState({ tenantId: A.tenantId })).toMatchObject({ readOnly: true });
     const orm = await getOrm();
     const inB = await withTenant(orm, { tenantID: B.tenantId }, (em) => em.find(TenantPlanRow, {}));
     expect(inB.map((r) => [r.tenantId, r.plan, r.status])).toEqual([
@@ -230,10 +230,10 @@ describe("POST /dev/expire-trial (local-only test hook)", () => {
     const B = await academy("dxb");
     const v = await tenancy.devExpireTrial({ authData: A.owner });
     expect(v).toMatchObject({ plan: "pro", status: "read_only", daysLeft: null });
-    expect(await tenancy.planState({ tenantId: A.tenantId })).toEqual({ readOnly: true });
-    expect(await tenancy.planState({ tenantId: B.tenantId })).toEqual({ readOnly: false });
+    expect(await tenancy.planState({ tenantId: A.tenantId })).toMatchObject({ readOnly: true });
+    expect(await tenancy.planState({ tenantId: B.tenantId })).toMatchObject({ readOnly: false });
     // Choosing a plan lifts it, as in the real flow.
     await tenancy.choosePlan({ idempotencyKey: idem(), plan: "pro" }, { authData: A.owner });
-    expect(await tenancy.planState({ tenantId: A.tenantId })).toEqual({ readOnly: false });
+    expect(await tenancy.planState({ tenantId: A.tenantId })).toMatchObject({ readOnly: false });
   });
 });

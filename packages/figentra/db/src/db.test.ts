@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { decodeCursor, encodeCursor, pageLimit } from "./cursor";
 import { fromPublicId, InvalidIdError, newPublicId, toPublicId } from "./public-id";
-import { tenantTableSql } from "./rls";
+import { erasableAppendOnlySql, tenantTableSql } from "./rls";
 import { scopePredicate } from "./scope-predicate";
 import { uuidv7, uuidv7Time } from "./uuid";
 
@@ -73,5 +73,31 @@ describe("cursors", () => {
     expect(pageLimit(1000)).toBe(100);
     expect(pageLimit(0)).toBe(1);
     expect(pageLimit(undefined)).toBe(50);
+  });
+});
+
+describe("erasable append-only template (tenant erasure)", () => {
+  it("allows only a DELETE of the erased tenant's rows by default", () => {
+    const sql = erasableAppendOnlySql("consents");
+    expect(sql).toContain("CREATE OR REPLACE FUNCTION consents_append_only()");
+    expect(sql).toContain("current_setting('app.erasing_tenant', true)");
+    expect(sql).toContain("IF TG_OP = 'DELETE' THEN");
+    expect(sql).not.toContain("TG_OP = 'UPDATE'");
+    expect(sql).toContain("RAISE EXCEPTION 'consents is append-only'");
+  });
+
+  it("adds a delete condition and anonymisable columns when asked", () => {
+    const sql = erasableAppendOnlySql("ledger_entries", {
+      deleteWhen: "OLD.amount_minor > 0",
+      anonymisable: ["account"],
+    });
+    expect(sql).toContain("AND (OLD.amount_minor > 0)");
+    expect(sql).toContain("ELSIF TG_OP = 'UPDATE' THEN");
+    expect(sql).toContain("(to_jsonb(NEW) - ARRAY['account']::text[]) = (to_jsonb(OLD) - ARRAY['account']::text[])");
+  });
+
+  it("refuses a bad identifier", () => {
+    expect(() => erasableAppendOnlySql("x; drop table y")).toThrow();
+    expect(() => erasableAppendOnlySql("t", { anonymisable: ["a b"] })).toThrow();
   });
 });

@@ -78,6 +78,12 @@ export interface EnvConfig {
     readonly phoneNumberId: string;
     /** The approved utility template used outside the 24-hour window: {{1}} academy, {{2}} text. */
     readonly templateName: string;
+    /**
+     * The approved MARKETING-category template for promotional sends outside the window
+     * (campaigns, marketing lead messages): {{1}} academy, {{2}} text. Meta bills and polices
+     * promotions separately, so they never go out through the utility template.
+     */
+    readonly marketingTemplateName: string;
     /** Languages that template is approved in (the first is the fallback). */
     readonly templateLanguages: readonly string[];
   };
@@ -161,7 +167,12 @@ const STRIPE_PUBLISHABLE_KEY = {
  */
 const WHATSAPP_PHONE_NUMBER_ID = { staging: "", production: "" } as const;
 /** The utility template (submit it in WhatsApp Manager; text in services/platform/notifications/README.md). */
-const WHATSAPP_TEMPLATE = { name: "academy_update", languages: ["en", "ar"] } as const;
+const WHATSAPP_TEMPLATE = {
+  name: "academy_update",
+  /** Marketing category (submit in WhatsApp Manager; text in services/platform/notifications/README.md). */
+  marketingName: "academy_promotion",
+  languages: ["en", "ar"],
+} as const;
 
 /** Residency decision pending: the registry stays off everywhere (tests enable it themselves). */
 const PERSON_REGISTRY_ENABLED = false;
@@ -257,6 +268,7 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
         ? ""
         : WHATSAPP_PHONE_NUMBER_ID[name === "production" ? "production" : "staging"],
       templateName: WHATSAPP_TEMPLATE.name,
+      marketingTemplateName: WHATSAPP_TEMPLATE.marketingName,
       templateLanguages: WHATSAPP_TEMPLATE.languages,
     },
     customDomainTarget: CUSTOM_DOMAIN_TARGET[name === "test" ? "local" : name],

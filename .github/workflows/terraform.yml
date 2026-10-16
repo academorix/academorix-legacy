@@ -1,0 +1,62 @@
+# Figentra file contract:
+# Purpose: the thin caller of the platform's reusable terraform workflow for academorix — checks, fixture plan, a
+#          sanitized plan per environment root on a pull request, the weekly drift plan and the provider-mirror
+#          refresh. It holds no pipeline logic: every step lives in figentra/enterprise-ci-cd at the pinned SHA.
+# Scope: terraform/stacks/academorix/** (ADR 0011).
+# Owner: release-operations
+# Secrets: none static. AWS by GitHub OIDC into the academorix account's plan/apply roles; vendor tokens from
+#          Infisical /ci through vault-oidc; `secrets: inherit` below passes no repository secret the called
+#          workflow reads (it reads `vars.*` only) and exists only because the caller contract asked for it.
+#
+# STATE OF THE CONTRACT — read before relying on this file.
+# The platform's terraform.yml becomes workflow_call-able for a product repository under platform task DEC-4. Today
+# its workflow_call block takes only `mode` and `product` (built for the platform's own weekly drift run), it checks
+# out the CALLING repository and runs `terraform/scripts/*` from that checkout, and its apply path is
+# workflow_dispatch-only. Until DEC-4 lands (the called workflow checking out the platform at this same SHA for its
+# scripts, and exposing the apply inputs), this caller will start but the real plan jobs cannot find the scripts: do
+# not enable it as a required check, and expect the INPUT NAMES BELOW TO CHANGE when DEC-4 does. Pin and inputs move
+# together, in one pull request, with the SHA in terraform/**/main.tf (terraform/README.md).
+#
+# Needs (a human sets them; docs/runbooks/platform-v2-upgrade.md §5): repository variables TERRAFORM_PRODUCTS,
+# INFISICAL_IDENTITY_ID, INFISICAL_PROJECT_ID, INFISICAL_TERRAFORM_IDENTITY_ID, optionally TERRAFORM_COST_LIMITS_USD;
+# per-environment variable TERRAFORM_CONFIG; GitHub environments development, staging, production,
+# terraform-reviewer and terraform-two-person.
+name: terraform
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - terraform/**/.terraform.lock.hcl
+  pull_request:
+    paths:
+      - terraform/**
+      - .github/workflows/terraform.yml
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "`drift` — plan every root and open an issue per non-empty plan; `mirror` — refresh the provider mirror"
+        type: choice
+        options: [drift, mirror]
+        default: drift
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    # Permissions are the union of what the called jobs request (GitHub refuses to start a called workflow whose
+    # jobs ask for more than its caller grants): OIDC for AWS and Infisical, the sticky plan comment, the approvals
+    # API of the apply path, and the drift issue.
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+      actions: read
+      issues: write
+    uses: figentra/enterprise-ci-cd/.github/workflows/terraform.yml@9d4f8f095ceb6d528ce8b06c83cd1593a15ff547
+    with:
+      product: academorix
+      # On a pull request or a lock-file push the called workflow must see neither `drift` nor `mirror`'s default.
+      mode: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || '' }}
+    secrets: inherit

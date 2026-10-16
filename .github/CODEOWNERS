@@ -1,0 +1,19 @@
+# Figentra file contract:
+# Purpose: who must review a change to the files that decide how academorix is deployed and what policy it is
+#          held to. The pipeline's own rule (platform AGENTS.md): policy and infrastructure change only with a
+#          code owner's review.
+# Scope: repository root.
+# Owner: release-operations
+# Secrets: forbidden
+#
+# Single owner for now: a second code owner is pending. Until it is added, a change here is approved by the one
+# owner, and branch protection cannot require "someone other than the author" — add the second owner, then turn on
+# "require review from code owners" and "dismiss stale approvals" for main.
+
+/terraform/       @akouta
+/policy.yaml      @akouta
+/policy/          @akouta
+/figentra.yaml    @akouta
+/.gitleaks.toml   @akouta
+/.github/         @akouta
+/docs/adr/        @akouta

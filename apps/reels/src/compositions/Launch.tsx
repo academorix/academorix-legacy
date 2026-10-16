@@ -157,9 +157,9 @@ function Doors({ lang, formatId }: { lang: Lang; formatId: FormatId }) {
       >
         <KineticHeadline
           text={c.doorsTitle}
-          width={wide ? width * 0.36 : (width - safe.inline * 2) * 0.9}
+          width={wide ? width * 0.42 : (width - safe.inline * 2) * 0.9}
           maxSize={wide ? 150 : 130}
-          maxChars={wide ? 10 : 13}
+          maxChars={wide ? 12 : 13}
           start={2}
         />
         <div style={{ display: "grid", gap: wide ? 20 : 18, flex: wide ? "0 0 44%" : undefined }}>
@@ -208,6 +208,7 @@ export function Teaser({ lang }: { lang: Lang }) {
               maxChars={8}
               start={6}
               accentLast
+              bar={false}
             />
             <Anim start={6} delay={10}>
               <p style={{ ...bodyType(lang, 46, 500), margin: 0, maxWidth: "20ch" }}>

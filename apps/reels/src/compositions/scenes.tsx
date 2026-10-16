@@ -88,7 +88,7 @@ export function BeatScene({
   const scale = wide
     ? phone
       ? (availH * 0.98) / 872
-      : 0.66
+      : 0.74
     : phone
       ? Math.min(1.12, (availH - 230) / 872)
       : (width - safe.inline) / 1683; // the laptop may run into the inline margins
@@ -106,7 +106,7 @@ export function BeatScene({
             paddingBlock: safe.top,
           }}
         >
-          <div style={{ flex: "0 0 36%", display: "grid" }}>
+          <div style={{ flex: "0 0 34%", display: "grid" }}>
             <FeatureCallout
               text={text}
               step={step}

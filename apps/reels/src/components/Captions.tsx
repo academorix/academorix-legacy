@@ -54,10 +54,10 @@ export function timeLines(lines: { text: string; startMs: number; endMs: number 
     const weights = words.map((w) => w.length + 2);
     const total = weights.reduce((a, b) => a + b, 0);
     let t = startMs;
-    return words.map((text, i) => {
+    return words.map((word, i) => {
       const d = (span * weights[i]!) / total;
       const w = {
-        text,
+        text: word,
         startMs: Math.round(t),
         endMs: Math.round(i === words.length - 1 ? endMs : t + d),
       };

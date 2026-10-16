@@ -40,7 +40,8 @@ function Screen({
     return <Video src={staticFile(media.src)} muted loop style={style} objectFit="cover" />;
   }
   // A still taller than the screen scrolls slowly from the top: the screen feels used, not printed.
-  const overflow = Math.max(0, (media.h / media.w) * screen.w - screen.h);
+  const overflow =
+    durationInFrames > 1 ? Math.max(0, (media.h / media.w) * screen.w - screen.h) : 0; // stills: top
   const scroll = interpolate(
     frame,
     [durationInFrames * 0.25, durationInFrames],

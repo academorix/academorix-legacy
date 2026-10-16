@@ -160,7 +160,7 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 
 | # | Task | P | Owner |
 |---|---|---|---|
-| 5.1 | Sanity imports in order (backup → migration → landing `--missing` → en-replace → ar-full → library → case studies → cleanups) | P0 | You (token) + Claude |
+| 5.1 | Code done (run/5.1). Left for a human: - You: run `cd apps/studio && npx sanity login && scripts/import-production.sh` (or export `SANITY_AUTH_TOKEN` in your shell first). Run `--dry-run` first if you want to see the plan. - You: open sanity.io/manage → API → Webhooks and add `post`, `caseStudy`, `template`, `webinar`, `changelogEntry` and `helpArticle` to the revalidate webhook filter. - You: upload the template files with `npx sanity | P0 | You (token) + Claude |
 | 5.2 | Revoke the two old Sanity tokens; read token + revalidate secret per Worker | P0 | You |
 | 5.3 | Deploy Studio; revalidate webhook; draft mode | P1 | You + Claude |
 | 5.5 | Make Sanity the only content source (drop local fallbacks) | P2 | Claude |

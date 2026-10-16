@@ -204,6 +204,8 @@ export const useUpdateNotificationDefaults = () =>
 /** Sends land in announcements lists, the delivery log and (for staff recipients) the inbox. */
 export const useSendAnnouncement = () =>
   useNotificationWrite("sendAnnouncement", ["admin", "notifications", "announcements"]);
+/** Messages only the caller; nothing to refresh. */
+export const useSendChannelTest = () => useNotificationWrite("sendChannelTest", []);
 export const useRetryDelivery = () => useNotificationWrite("retryDelivery", ["admin"]);
 
 // --- template overrides (writes) ---------------------------------------------

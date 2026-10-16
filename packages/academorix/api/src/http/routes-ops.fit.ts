@@ -87,6 +87,8 @@ export const OPS_ROUTE_SERVES = {
   adminDeliveryLog:
     fits<Serves<Wire<"notifications", "adminDeliveryLog">, Out<"adminDeliveryLog">>>(true),
   retryDelivery: fits<Serves<Wire<"notifications", "retryDelivery">, Out<"retryDelivery">>>(true),
+  sendChannelTest:
+    fits<Serves<Wire<"notifications", "sendChannelTest">, Out<"sendChannelTest">>>(true),
   announcements:
     fits<Serves<Wire<"notifications", "announcements">["items"], Out<"announcements">>>(true),
   adminNotificationTemplates:

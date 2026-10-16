@@ -124,6 +124,15 @@ export interface AdminNotificationSettings {
   canEdit: boolean;
 }
 
+export type ChannelTestChannel = "email" | "sms" | "whatsapp" | "push";
+
+export interface ChannelTestResult {
+  channel: ChannelTestChannel;
+  status: "sent" | "skipped" | "failed";
+  /** Why it was not sent; null when sent. */
+  note: string | null;
+}
+
 export interface AudienceOptions {
   scopes: readonly { id: Id<"scope">; name: string; kind: string; path: string }[];
   teams: readonly {
@@ -318,4 +327,6 @@ export interface NotificationsApi {
     title?: string | null;
     body?: string;
   }): Promise<{ channels: readonly TemplatePreview[] }>;
+  /** One test message on a channel to the caller's own address / number / devices (13.8). */
+  sendChannelTest(input: Idempotent & { channel: ChannelTestChannel }): Promise<ChannelTestResult>;
 }

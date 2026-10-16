@@ -150,7 +150,7 @@ export function TemplateDrawer({
         locale,
         version: latest.version,
       });
-      notify.success(t("console.ops.notifications.template.published"));
+      notify.success(t("console.ops.notifications.template.publishedToast"));
     } catch (e) {
       notify.apiError(e);
     }

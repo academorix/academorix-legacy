@@ -2,10 +2,15 @@ import { notify } from "@/components/platform/notify";
 import {
   isApiError,
   type AdminNotificationSettings,
+  type ChannelTestChannel,
   type NotificationTemplate,
   type NotificationTemplateRow,
 } from "@academorix/api";
-import { useAdminNotificationSettings, useUpdateNotificationDefaults } from "@academorix/api/react";
+import {
+  useAdminNotificationSettings,
+  useSendChannelTest,
+  useUpdateNotificationDefaults,
+} from "@academorix/api/react";
 import {
   parseClock,
   type DeliveryMode,
@@ -13,7 +18,7 @@ import {
   type NotificationChannel,
 } from "@academorix/domain";
 import { Envelope, Lock } from "@gravity-ui/icons";
-import { Checkbox, Chip, Input, Label, Switch, TextField } from "@heroui/react";
+import { Button, Checkbox, Chip, Input, Label, Switch, TextField } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
@@ -325,6 +330,8 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
         />
       </SettingsCard>
 
+      {readOnly ? null : <ChannelTests channels={channels.map((c) => c.channel)} />}
+
       {readOnly ? null : (
         <ContextualSaveBar
           dirty={dirty}
@@ -334,5 +341,59 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
         />
       )}
     </>
+  );
+}
+
+const TESTABLE: readonly ChannelTestChannel[] = ["email", "sms", "whatsapp", "push"];
+
+/** One test message per channel, to the signed-in admin only (backlog 13.8). */
+function ChannelTests({ channels }: { channels: readonly NotificationChannel[] }) {
+  const t = useT();
+  const labels = useNotificationLabels();
+  const send = useSendChannelTest();
+  const [busy, setBusy] = useState<ChannelTestChannel | null>(null);
+  const testable = TESTABLE.filter((c) => channels.includes(c));
+  if (testable.length === 0) return null;
+
+  const run = async (channel: ChannelTestChannel) => {
+    setBusy(channel);
+    try {
+      const r = await send.mutateAsync({ channel });
+      const name = labels.channel(channel);
+      if (r.status === "sent")
+        notify.success(t("console.ops.notifications.settings.testSent", { channel: name }));
+      else
+        notify.danger(t("console.ops.notifications.settings.testNotSent", { channel: name }), {
+          description: r.note ?? undefined,
+        });
+    } catch (e) {
+      notify.danger(t("console.ops.notifications.settings.testFailed"), {
+        description: isApiError(e) ? e.message : t("console.ops.notifications.settings.tryAgain"),
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <SettingsCard
+      helper={t("console.ops.notifications.settings.testHint")}
+      title={t("console.ops.notifications.settings.testTitle")}
+    >
+      <div className="flex flex-wrap gap-2">
+        {testable.map((c) => (
+          <Button
+            key={c}
+            isPending={busy === c}
+            isDisabled={busy !== null}
+            size="sm"
+            variant="secondary"
+            onPress={() => void run(c)}
+          >
+            {t("console.ops.notifications.settings.testSend", { channel: labels.channel(c) })}
+          </Button>
+        ))}
+      </div>
+    </SettingsCard>
   );
 }

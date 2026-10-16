@@ -763,7 +763,7 @@ async function attemptOn(
 }
 
 /** A recipient's mobile number in this academy (people), used to send and never stored. */
-async function phoneOf(tenantId: string, userId: string): Promise<string | null> {
+export async function phoneOf(tenantId: string, userId: string): Promise<string | null> {
   try {
     const r = await people.contactPhones({ userIds: [userId] }, { authData: system(tenantId) });
     return r.phones[0]?.phone ?? null;

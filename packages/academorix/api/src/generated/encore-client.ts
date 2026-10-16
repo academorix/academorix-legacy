@@ -21601,6 +21601,22 @@ export namespace notifications {
         }[]
     }
 
+    export type TestSendChannel = "email" | "sms" | "whatsapp" | "push"
+
+    export interface TestSendResultWire {
+        channel: TestSendChannel
+        status: "sent" | "skipped" | "failed"
+        /**
+         * Why it was not sent; null when sent. Never carries a number, address or token.
+         */
+        note: string | null
+    }
+
+    export interface TestSendWire {
+        idempotencyKey: string
+        channel: string
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -21628,6 +21644,7 @@ export namespace notifications {
             this.seedCompetition = this.seedCompetition.bind(this)
             this.seedOps = this.seedOps.bind(this)
             this.sendAnnouncement = this.sendAnnouncement.bind(this)
+            this.sendChannelTest = this.sendChannelTest.bind(this)
             this.setSmsProviderCredentials = this.setSmsProviderCredentials.bind(this)
             this.smsProviderConfig = this.smsProviderConfig.bind(this)
             this.smsWebhook = this.smsWebhook.bind(this)
@@ -22093,6 +22110,25 @@ export namespace notifications {
     deliveries: number
     sendAt: string
 }
+        }
+
+        /**
+         * `POST /notifications/admin/test-send` — one test message on `channel` to the caller.
+         */
+        public async sendChannelTest(params: TestSendWire): Promise<TestSendResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                channel: params.channel,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/admin/test-send`, JSON.stringify(body), {headers})
+            return await resp.json() as TestSendResultWire
         }
 
         /**
@@ -23913,6 +23949,20 @@ export namespace tenancy {
         plan: string
     }
 
+    export interface CloseRequest {
+        idempotencyKey: string
+        /**
+         * The academy's name, typed by the owner as the confirmation.
+         */
+        academyName: string
+    }
+
+    export interface ClosureWire {
+        status: string
+        closingAt: string | null
+        eraseAfter: string | null
+    }
+
     export interface CreateAcademyRequest {
         idempotencyKey: string
         name: string
@@ -24483,7 +24533,9 @@ export namespace tenancy {
             this.billingPortal = this.billingPortal.bind(this)
             this.branchStaff = this.branchStaff.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
+            this.cancelClosing = this.cancelClosing.bind(this)
             this.choosePlan = this.choosePlan.bind(this)
+            this.closeAcademy = this.closeAcademy.bind(this)
             this.context = this.context.bind(this)
             this.createAcademy = this.createAcademy.bind(this)
             this.createBusinessEntity = this.createBusinessEntity.bind(this)
@@ -24998,6 +25050,19 @@ export namespace tenancy {
 }
         }
 
+        public async cancelClosing(params: {
+    idempotencyKey: string
+}): Promise<ClosureWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/close/cancel`, undefined, {headers})
+            return await resp.json() as ClosureWire
+        }
+
         /**
          * `POST /tenancy/plan/choose` — the owner (or whoever holds `settings.billing.manage`) picks
          * Starter, Pro or Business. The academy becomes `active` at once (lifting read-only); Enterprise
@@ -25017,6 +25082,22 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/plan/choose`, JSON.stringify(body), {headers})
             return await resp.json() as AcademyPlanWire
+        }
+
+        public async closeAcademy(params: CloseRequest): Promise<ClosureWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                academyName: params.academyName,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/close`, JSON.stringify(body), {headers})
+            return await resp.json() as ClosureWire
         }
 
         /**

@@ -378,4 +378,8 @@ DNS 1.1.1.1 / 8.8.8.8 fixed it.
   / `encore db shell` CLI for the linked environment).
 - Worker logs: `wrangler tail --env staging`; Worker rollback: `wrangler rollback --env staging`.
 - Backend rollback: roll the Encore Cloud environment back to the previous rollout from the dashboard.
+- Backups and restore: the databases are on RDS with daily backups and point-in-time recovery (Encore default: 7 days).
+  A restore always creates a **new** instance; the environment is never overwritten. Settings, the staging restore
+  test (`pnpm ops:restore-check`), and the real-recovery plan: `docs/runbooks/database-restore.md`. A database
+  reset (`seed-env.sh --reset`, `POST /ops/reset-demo`) deletes rows; it is not a backup and a restore does not undo it.
 - Mobile: ship a fix over EAS Update on the `preview` channel, or rebuild the previous commit.

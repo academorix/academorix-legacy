@@ -61,6 +61,7 @@ starts).
 ## Human steps that remain
 
 - The backup roll-off period quoted to customers must match the production database's actual
-  point-in-time-recovery window (set by whoever owns the Encore Cloud / AWS account).
+  point-in-time-recovery window (set by whoever owns the Encore Cloud / AWS account). The actual value is recorded
+  in `docs/runbooks/database-restore.md` §A; a restore also brings erased data back until erasure is re-run (§C step 4).
 - The retention defaults follow the owner decision of 2026-10-15; a lawyer / DPO review of them
   per country before selling outside the UAE, Bahrain and Saudi Arabia is still an open owner item.

@@ -60,8 +60,8 @@ Known doc drift to fix while automating (do not trust these without checking):
 - `store/APP-PRIVACY.md` says no Sentry / crash SDK. ADR 0008 added `@sentry/react-native`. The
   Diagnostics rows (iOS) and the Families SDK table (Play) must say so.
 - `docs/MOBILE-RELEASE.md` setup step 3 (ASC key in EAS) and the old store checklist section 0 (blank review
-  contact) are partly stale: `ascAppId` is set; the review contact name is filled (`e5afd795`) but
-  `phone` and `demoUsername` are still blank in `store.config.json`.
+  contact) are partly stale: `ascAppId` is set; the review contact name is filled (`e5afd795`) and
+  `demoUsername` is `review@academorix.com`; only `phone` (REMAINING-TASKS 19.2) is still blank in `store.config.json`.
 
 ## 2. One-time setup, per store
 
@@ -200,13 +200,24 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `REMAINING
   No, UGC No, Ads No, parental controls No, age assurance No); expected 4+. Play: IARC questionnaire
   (All other app types; interaction No while messaging is off), expected Everyone / PEGI 3.
 - **Review notes and demo account.** Notes are in `apple.review.notes`. Demo guardian account on
-  **production** in a dedicated review academy (seeded; also `review-coach@academorix.com` for the
-  coach tabs). Username `review@academorix.com` (in `PLAY-CONSOLE.md`; `apple.review.demoUsername`
-  is still blank). Password: secret **`DemoAccountPassword`**, Infisical prod `/services/backend`,
-  mirrored as an Encore secret; typed by the owner into App Store Connect and Play App access,
-  never in `store.config.json`. Earlier failure: production was empty, so the demo password did not
-  work until the review academy was seeded. `apple.review.phone` is blank (`metadata:push` refuses
-  until filled).
+  **production** in a dedicated review academy (`review@academorix.com`: guardian Sara Al Mansoori, two
+  fictional children, upcoming sessions, an open invoice, a consent form to sign, two pickup people; also
+  `review-coach@academorix.com` for the coach tabs). `apple.review.demoUsername` is
+  `review@academorix.com` (same login in `PLAY-CONSOLE.md` § 3). **There is no `demoPassword` key in
+  `store.config.json`, on purpose**: `eas metadata:push` would send it from the file. The password is the secret
+  **`DemoAccountPassword`** (Infisical prod `/services/backend`, mirrored as an Encore secret). Steps, a human:
+  1. Seed once, after production is up: `POST /ops/seed-demo` with `{"mode":"review"}` (command in
+     `docs/staging.md` → "App Store review academy (production)"; `SeedKey` on stdin), then poll `statusPath`.
+  2. Smoke test on a device: sign in as `review@academorix.com`; see the children, upcoming sessions, the open
+     invoice, the document to sign and the pickup people.
+  3. After `metadata:push` (19.5), type the username and password into App Store Connect → the version → App
+     Review Information → Sign-In Information, and into Play Console → App content → App access.
+  4. **Keep it working for the whole review.** Do not re-run the review seed while a version is in review (a
+     refresh replaces the academy and its ids, so signed-in sessions end); refresh before submitting, not during.
+     Do not delete the account (the review notes ask the reviewer not to either). Never rotate
+     `DemoAccountPassword` mid-review without updating both consoles.
+  Earlier failure: production was empty, so the demo password did not work until the review academy was seeded.
+  `apple.review.phone` is blank (`metadata:push` refuses until filled).
 - **Export compliance.** `usesNonExemptEncryption: false`; no questionnaire needed.
 - **Pricing and availability.** Free, no IAP; start with UAE, then SA, QA, KW, BH, OM; no pre-orders.
 - **Blocker for submission:** in-app account deletion (guideline 5.1.1(v), REMAINING-TASKS 4.5). `PLAY-CONSOLE.md`
@@ -308,7 +319,7 @@ GitHub Actions on `figentra` was also blocked by billing (REMAINING-TASKS 18.2),
 4. Build 15 (iOS + Android) with the chosen route; deliver iOS (submit or Transporter); do the **Play first manual upload**.
 5. Create the Play service account, upload to EAS, test `eas submit -p android` on the internal track.
 6. Read the Play app-signing and EAS upload SHA-256, set `ANDROID_CERT_SHA256` on the web deploy, confirm both `.well-known` files on production.
-7. Fix doc drift (section 1) and complete `store.config.json` (`phone`, `demoUsername`); run `eas metadata:lint` and `metadata:push`.
+7. Fix doc drift (section 1) and complete `store.config.json` (`phone`; `demoUsername` is set); run `eas metadata:lint` and `metadata:push`.
 8. Build/confirm in-app account deletion and the `/legal/delete-account` page.
 9. Capture screenshots (en + ar, all device classes), delete AI shots, upload; submit privacy label, Data safety, content rating, target audience, Families SDK check.
 10. Add `EXPO_PUBLIC_SENTRY_DSN` / `SENTRY_*` / PostHog decisions; set `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` for production only when live cards ship.

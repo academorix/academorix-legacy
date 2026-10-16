@@ -284,7 +284,10 @@ printf 'X-Seed-Key: %s\n' "$SEED_KEY" | curl -sS -X POST https://api.academorix.
 # → { runId, mode: "review", status: "queued", statusPath }; then GET statusPath with the same X-Seed-Key header
 ```
 
-The run takes a few minutes. Refresh before each store submission (sessions move with the calendar).
+The run takes a few minutes. Refresh before each store submission (sessions move with the calendar), **never while a
+version is in review**: a refresh replaces the academy with new ids and ends the reviewer's signed-in session. The
+sign-in password is the `DemoAccountPassword` secret (identity), never part of the request; it is typed by a human into
+App Store Connect and Play Console and is not in `store.config.json` (`apple.review.demoUsername` holds the email only).
 
 ### Plan: per-tenant sample data ("Start with sample data" / "Remove sample data")
 

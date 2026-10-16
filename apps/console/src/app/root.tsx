@@ -28,6 +28,7 @@ import { useAuthAcademy } from "@/lib/auth-branding";
 import { useI18n, useT } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CONFIG_ERROR } from "@/lib/config";
+import { reportError } from "@/lib/error-reporting";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
 import { ConsoleTenancy } from "@/lib/tenancy";
@@ -246,6 +247,11 @@ export function RouteError() {
   const t = useT();
   const error = useRouteError();
   const notFound = isRouteErrorResponse(error) && error.status === 404;
+  useEffect(() => {
+    // A route response (404, a thrown Response) is an answer; anything else is a fault. A render
+    // error also reaches React's `onCaughtError`: Sentry's dedupe drops the second copy.
+    if (!isRouteErrorResponse(error)) reportError(error, { area: "route" });
+  }, [error]);
   if (import.meta.env.DEV) console.error(error);
   return (
     <div className="grid min-h-dvh place-items-center bg-background px-4" role="alert">

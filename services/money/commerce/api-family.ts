@@ -37,7 +37,7 @@ import { orderWire } from "./orders";
 import { createRefund, refundView } from "./refunds";
 import { loadSettings, nextNumber } from "./settings";
 import { holds, me, read, today } from "./shared";
-import { chargeAccount, chargeAccountRef } from "./api-connect";
+import { chargeAccount, chargeAccountRef, chargeCountry } from "./api-connect";
 import { paymentProvider } from "./stripe";
 import { walletView } from "./wallet";
 import { customerRefOf } from "./stripe-customers";
@@ -528,6 +528,7 @@ export const payWithSplit = api(
               clientSecret: created.clientSecret,
               status: created.status,
               stripeAccountId: onAccount?.accountRef ?? null,
+              merchantCountryCode: onAccount ? await chargeCountry(em) : null,
             };
           }
           await em.flush();

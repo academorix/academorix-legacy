@@ -419,6 +419,9 @@ export * from "./audit";
 // --- support access + help (spec 046) ------------------------------------------------
 export * from "./support";
 
+// --- data lifecycle (closing an academy, step-up, operator erasure view) --------------
+export * from "./data-lifecycle";
+
 // --- front desk (reception, visitors, day passes, approvals inbox) -------------------
 export * from "./front-desk";
 

@@ -15,3 +15,4 @@ export * from "./medical";
 export * from "./incident";
 export * from "./emergency";
 export * from "./autonomy";
+export * from "./family-checklist";

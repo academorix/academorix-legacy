@@ -8,6 +8,8 @@ import { developmentKeys } from "./development";
 import { documentsKeys } from "./documents";
 import { facilityKeys } from "./facilities";
 import { financeKeys } from "./finance";
+import { privateSessionKeys } from "./private-sessions";
+import { reportKeys } from "./reports";
 import { frontDeskKeys } from "./front-desk";
 import { goalKeys } from "./goals";
 import { marketingKeys } from "./marketing";
@@ -17,6 +19,7 @@ import { rosterKeys } from "./rosters";
 import { scheduleKeys } from "./scheduling";
 import { supportKeys } from "./support";
 import { tenancyKeys } from "./tenancy";
+import { themingKeys } from "./theming";
 
 /** True when `prefix` is a prefix of `key` (react-query's partial matching). */
 const prefixes = (prefix: readonly unknown[], key: readonly unknown[]) =>
@@ -60,6 +63,42 @@ describe("LIVE_RESOURCE_KEYS — resource → query key prefixes", () => {
     expect(hits("team", queryKeys.adminTeams)).toBe(true);
     expect(hits("team", queryKeys.team("tea_1"))).toBe(true);
     expect(hits("team", queryKeys.myTeams)).toBe(true);
+  });
+
+  it("tenant, sport, staff and region changes reach the screens that show them", () => {
+    expect(hits("tenant", tenancyKeys.snapshot)).toBe(true);
+    expect(hits("tenant", queryKeys.tenant)).toBe(true);
+    expect(hits("tenant", themingKeys.tenant)).toBe(true);
+    expect(hits("tenant", queryKeys.adminAthletePage({}))).toBe(false);
+    expect(hits("sport", queryKeys.adminSports)).toBe(true);
+    expect(hits("sport", queryKeys.tenant)).toBe(true);
+    expect(hits("staff", queryKeys.adminStaff)).toBe(true);
+    expect(hits("staff", queryKeys.adminTeams)).toBe(true);
+    expect(hits("region", regionKeys.board)).toBe(true);
+    expect(hits("region", queryKeys.adminAthletePage({}))).toBe(false);
+  });
+
+  it("a transfer change reaches the transfers inbox and rosters", () => {
+    expect(hits("transfer", queryKeys.adminTransfers())).toBe(true);
+    expect(
+      hits(
+        "transfer",
+        queryKeys.adminTransferPreview({ enrollmentId: "e", toTeamId: "t", effectiveOn: "d" }),
+      ),
+    ).toBe(true);
+    expect(hits("transfer", rosterKeys.board(null))).toBe(true);
+    expect(hits("transfer", queryKeys.adminSeasons)).toBe(false);
+  });
+
+  it("private bookings and coaches reach the private-sessions board", () => {
+    expect(hits("private_booking", privateSessionKeys.board)).toBe(true);
+    expect(hits("private_coach", privateSessionKeys.board)).toBe(true);
+    expect(hits("private_booking", queryKeys.adminSeasons)).toBe(false);
+  });
+
+  it("an attendance change reaches the athlete's attendance report, not the analytics", () => {
+    expect(hits("attendance", reportKeys.athlete("ath_1", {} as never))).toBe(true);
+    expect(hits("attendance", reportKeys.attendance({} as never))).toBe(false);
   });
 
   it("never names the whole 'admin' or 'audit' roots (too broad for a notice)", () => {

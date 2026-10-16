@@ -36,7 +36,7 @@ import {
   type Team,
 } from "./entities";
 import type { SessionChangedV1 } from "./events";
-import { publishSessionChanges } from "./publish";
+import { announceChange, publishSessionChanges } from "./publish";
 import {
   DAY,
   callerLinks,
@@ -965,6 +965,8 @@ export const respondRsvp = api(
               changes: [{ field: "status", after: r.status, class: "public" }],
               idempotencyKey: req.idempotencyKey,
             });
+          // The session's RSVP counts (event page, board, coach home) changed.
+          if (changed) await announceChange(a.tenantID, e.scopePath, "event", e.id);
           return rsvpWire(r);
         },
       );

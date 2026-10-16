@@ -950,6 +950,11 @@ export const setSportEnabled = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, x.root.path, "sport", req.sportKey, "update"),
+            ),
+          );
           return out;
         },
       );
@@ -994,6 +999,11 @@ export const setSportTerminology = api(
             changes: [{ field: "terminology", after: Object.keys(overrides), class: "public" }],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, x.root.path, "sport", req.sportKey, "update"),
+            ),
+          );
           return out;
         },
       );
@@ -1587,6 +1597,17 @@ export const saveBillingRegion = api(
               : undefined,
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(
+                a.tenantID,
+                saved.rootPath,
+                "region",
+                saved.id,
+                saved.before ? "update" : "create",
+              ),
+            ),
+          );
           return regionsBoard(a);
         },
       );
@@ -1942,6 +1963,11 @@ export const saveBranchNotes = api(
             changes: [{ field: "notes", before: out.had, after: notes !== "", class: "internal" }],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, out.branch.path, "scope", out.branch.scopeId, "update"),
+            ),
+          );
           return out.saved;
         },
       );
@@ -2001,6 +2027,11 @@ export const setStaffPhoto = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, x.root.path, "staff", s.staffId, "update"),
+            ),
+          );
           return { staffId: s.staffId, photoFileId: req.fileId };
         },
       );
@@ -2060,6 +2091,11 @@ export const updateStaff = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, x.root.path, "staff", s.staffId, "update"),
+            ),
+          );
           return staffWire({ ...s, name, title: req.title }, x);
         },
       );

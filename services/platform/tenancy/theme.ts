@@ -20,9 +20,11 @@ import { config, files } from "~encore/clients";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import type { TenantThemeInputWire, TenantThemeWire } from "../../lib/contracts/tenancy";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { recordChanged } from "../live/events";
 import { tenantUpdated } from "./events";
 import { getOrm } from "./orm";
 import { planOf } from "./plans";
@@ -213,6 +215,18 @@ export const saveTenantTheme = api(
             fields: ["theme"],
             occurredAt: new Date().toISOString(),
           });
+          // Live tables: the branding screen and every session's tenant context refetch.
+          await announce(
+            recordChanged.publish(
+              recordChange(
+                a.tenantID,
+                a.grantedPaths[0]?.split(".")[0] ?? "root",
+                "tenant",
+                a.tenantID,
+                "update",
+              ),
+            ),
+          );
           return {
             tenantId: a.tenantID,
             theme: toWire(input),

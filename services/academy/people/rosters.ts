@@ -6,6 +6,8 @@ import { medical, people, tenancy } from "~encore/clients";
 import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../../platform/live/events";
 import type { Caller } from "./access";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -262,7 +264,7 @@ async function applyDetails(
   enrollmentId: string,
   d: { jerseyNumber?: number | null; position?: string | null; squadRole?: string },
 ) {
-  await withTenant(await getOrm(), a, async (em) => {
+  const entry = await withTenant(await getOrm(), a, async (em) => {
     const e = await em.findOneOrFail(
       EnrollmentRow,
       { id: enrollmentId as never },
@@ -278,7 +280,14 @@ async function applyDetails(
     }
     e.updatedAt = new Date();
     await em.flush();
+    return { id: e.id as string, scopePath: e.scopePath };
   });
+  // Live tables: rosters, the athlete's page and the team's squad refetch.
+  await announce(
+    recordChanged.publish(
+      recordChange(a.tenantID, entry.scopePath, "enrollment", entry.id, "update"),
+    ),
+  );
 }
 
 /** `POST /people/rosters/entries` — enrolls an athlete (M2 rules) and sets number / position / role. */

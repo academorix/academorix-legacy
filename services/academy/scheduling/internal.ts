@@ -28,6 +28,7 @@ import {
   type Event,
 } from "./entities";
 import { rosterChanged } from "./events";
+import { announceChange } from "./publish";
 import { eventWire, loadCalendar, resourceOf, resourceWire, slotOf } from "./model";
 import { getOrm } from "./orm";
 import type { ResourceWire, ScheduledEventWire } from "./wire";
@@ -213,6 +214,9 @@ export const syncRoster = api(
             left: leavers.map((l) => l.athleteId),
             occurredAt: new Date().toISOString(),
           });
+        // Live tables: the team's squad and the sessions' RSVP lists changed.
+        if (joiners.length || leavers.length)
+          await announceChange(a.tenantID, team.scopePath, "team", req.teamId);
         return { size: req.members.length };
       });
     }),
@@ -748,6 +752,7 @@ export const setSessionStudio = api(
         if (req.kind === "plan") e.sessionPlanId = req.id;
         else e.lineupId = req.id;
         await em.flush();
+        await announceChange(a.tenantID, e.scopePath, "event", e.id);
         return { sessionPlanId: e.sessionPlanId ?? null, lineupId: e.lineupId ?? null };
       });
     }),

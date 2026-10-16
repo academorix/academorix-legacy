@@ -216,6 +216,32 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  updateRegion: {
+    service: "tenancy",
+    endpoint: "PATCH /tenancy/regions/:regionId",
+    impl: (c) => (i) => {
+      const { regionId, ...rest } = i;
+      return wire(c.enc.tenancy.updateRegion(regionId, rest));
+    },
+  },
+  saveBillingRegion: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/billing-regions",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.saveBillingRegion({
+          idempotencyKey: i.idempotencyKey,
+          ...(i.id ? { id: i.id } : {}),
+          name: i.name,
+          currency: i.currency,
+          locale: i.locale,
+          timezone: i.timezone,
+          taxBps: i.taxBps,
+          countries: [...i.countries],
+          ...(i.branchIds ? { branchIds: [...i.branchIds] } : {}),
+        }),
+      ),
+  },
   archiveRegion: {
     service: "tenancy",
     endpoint: "PUT /tenancy/regions/:regionId/archive",
@@ -249,6 +275,22 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
           capacity: i.capacity,
           ...(i.status ? { status: i.status } : {}),
           coaches: i.coaches.map((x) => ({ staffId: x.staffId, role: x.role })),
+        }),
+      ),
+  },
+  branchStaff: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/branches/:branchId/staff",
+    impl: (c) => (i) => wire(c.enc.tenancy.branchStaff(i.branchScopeId)),
+  },
+  saveBranchNotes: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/branches/:branchId/notes",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.saveBranchNotes(i.branchScopeId, {
+          idempotencyKey: i.idempotencyKey,
+          notes: i.notes,
         }),
       ),
   },

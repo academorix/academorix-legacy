@@ -222,7 +222,9 @@ interface RunReportRequest {
 }
 
 export const runReport = api(
-  { expose: true, auth: true, method: "POST", path: "/reports/run" },
+  // A read through POST (the report's parameters): stays open while the academy is read-only,
+  // closing included (READ_ONLY_EXEMPT, lib/read-only.ts; docs/policies/tenant-erasure.md).
+  { expose: true, auth: true, method: "POST", path: "/reports/run", tags: ["read-only-exempt"] },
   async (req: RunReportRequest): Promise<ReportRunWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -234,7 +236,8 @@ export const runReport = api(
 
 /** CSV (RFC 4180, formulas neutralised). `reports.export`; audited as `report.exported`. */
 export const exportReport = api(
-  { expose: true, auth: true, method: "POST", path: "/reports/export" },
+  // An export writes only its audit record: available for a closing academy's whole grace period.
+  { expose: true, auth: true, method: "POST", path: "/reports/export", tags: ["read-only-exempt"] },
   async (
     req: RunReportRequest & { idempotencyKey: Header<"Idempotency-Key"> },
   ): Promise<ReportExportWire> =>

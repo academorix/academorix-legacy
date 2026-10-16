@@ -404,6 +404,7 @@ export async function publishFixture(
   f: FixtureRec,
   kind: FixtureChangedV1["kind"],
   teamRows: Map<string, CompTeam>,
+  em: Em,
 ) {
   if (!f.teamId) return;
   if (f.awayEntryId === null && b.c.format !== "gala") return;
@@ -426,6 +427,8 @@ export async function publishFixture(
     opponent,
     eventWord: sport(b.c.sportKey).terminology.event ?? "Match",
   });
+  const recipientUserIds =
+    kind === "result" && fields.result ? await squadGuardians(em, f.teamId) : undefined;
   await fixtureChanged.publish({
     version: 1,
     dedupeKey: `${kind}:${f.id}:${f.version}`,
@@ -445,6 +448,17 @@ export async function publishFixture(
     venue: fields.venue,
     status: fields.status,
     result: fields.result ? { ...fields.result } : null,
+    ...(recipientUserIds ? { recipientUserIds } : {}),
     occurredAt: new Date().toISOString(),
   });
+}
+
+/** Guardians of the athletes currently in a team's squad (competition's own read models). */
+export async function squadGuardians(em: Em, teamId: string): Promise<string[]> {
+  const squad = await em.find(CompSquadRow, { teamId: teamId as never, active: true });
+  if (!squad.length) return [];
+  const links = await em.find(CompGuardianRow, {
+    athleteId: { $in: squad.map((s) => s.athleteId) as never[] },
+  });
+  return [...new Set(links.map((l) => l.userId as string))];
 }

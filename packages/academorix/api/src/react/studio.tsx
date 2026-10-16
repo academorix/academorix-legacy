@@ -1,4 +1,4 @@
-import type { Id } from "@academorix/domain";
+import type { FormatKey, Id } from "@academorix/domain";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
@@ -25,6 +25,7 @@ export const studioKeys = {
   lineups: (teamId?: string) => ["studio", "lineups", teamId ?? "all"] as const,
   lineup: (id: string) => ["studio", "lineup", id] as const,
   session: (eventId: string) => ["studio", "session", eventId] as const,
+  formations: (format?: string) => ["studio", "formations", format ?? "all"] as const,
   myRoles: ["studio", "myRoles"] as const,
   myRole: (id: string, athleteId?: string) => ["studio", "myRole", id, athleteId ?? null] as const,
 };
@@ -66,6 +67,16 @@ export const useStudioBoard = (id: Id<"board"> | null | undefined) => {
 export const useStudioDrills = (q?: StudioDrillQuery) => {
   const api = useApi();
   return useQuery({ queryKey: studioKeys.drills(q), queryFn: () => api.studioDrills(q) });
+};
+
+/** Saved formation templates (X.79) for one format (the board's surface). */
+export const useStudioFormationTemplates = (format: FormatKey | null | undefined) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: studioKeys.formations(format ?? ""),
+    queryFn: () => api.studioFormationTemplates({ format: format! }),
+    enabled: !!format,
+  });
 };
 
 export const useStudioPlans = (teamId?: Id<"team">) => {
@@ -168,6 +179,27 @@ export const useSaveStudioPlan = () =>
   useStudioWrite("saveStudioPlan", (api, i) => api.saveStudioPlan(i));
 export const useSaveStudioLineup = () =>
   useStudioWrite("saveStudioLineup", (api, i) => api.saveStudioLineup(i), [["event"], ["events"]]);
+export const useSaveStudioFormationTemplate = () =>
+  useStudioWrite("saveStudioFormationTemplate", (api, i) => api.saveStudioFormationTemplate(i));
+export const useArchiveStudioFormationTemplate = () =>
+  useStudioWrite("archiveStudioFormationTemplate", (api, i) =>
+    api.archiveStudioFormationTemplate(i),
+  );
+
+/**
+ * Live Boards: report committed operation batches for the audit trail. Changes no data, so it
+ * invalidates nothing (a refetch would fight the live document). Retries reuse the key.
+ */
+export const useRecordStudioBoardBatches = () => {
+  const api = useApi();
+  return useMutation({
+    mutationKey: ["studio", "recordStudioBoardBatches"],
+    mutationFn: (input: Input<"recordStudioBoardBatches">) =>
+      api.recordStudioBoardBatches({ ...input, idempotencyKey: newIdempotencyKey() }),
+    retry: 2,
+  });
+};
+
 export const useArchiveStudioItem = () =>
   useStudioWrite("archiveStudioItem", (api, i) => api.archiveStudioItem(i));
 export const useAttachToSession = () =>

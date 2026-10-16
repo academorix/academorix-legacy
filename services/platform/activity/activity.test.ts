@@ -102,7 +102,7 @@ describe("comments", () => {
     );
 
   it("adds, replies, mentions only mentionable members, and pages newest first", async () => {
-    const people = (await activity.mentionable(as(W.owner))).people;
+    const people = (await activity.mentionable({}, as(W.owner))).people;
     expect(people.map((p) => p.name)).toEqual(["Ali Admin", "Reem Owner"]);
     const stranger = newPublicId("user");
     const c = await add(
@@ -227,7 +227,7 @@ describe("comments", () => {
       activity.recordActivity({ entityType: "athlete", entityId: athlete }, as(W.coach)),
     ).rejects.toMatchObject({ code: "permission_denied" });
     await expect(add(W.coach, "hi")).rejects.toMatchObject({ code: "permission_denied" });
-    await expect(activity.mentionable(as(W.coach))).rejects.toMatchObject({
+    await expect(activity.mentionable({}, as(W.coach))).rejects.toMatchObject({
       code: "permission_denied",
     });
   });

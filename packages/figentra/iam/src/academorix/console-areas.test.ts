@@ -53,6 +53,7 @@ const COACH_DENIED = [
   "/commerce/orders",
   "/commerce/refunds",
   "/commerce/wallets",
+  "/commerce/session-credits",
   "/commerce/discounts",
   "/commerce/payment-plans",
   "/settings/billing",

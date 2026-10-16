@@ -7,12 +7,8 @@ export {
   SettingsRows,
   useSettingsDraft,
 } from "./kit";
-export {
-  AcademyCreateRoute,
-  EntityCreateRoute,
-  EntityEditRoute,
-  OrganizationSettingsPage,
-} from "./organization-page";
+export { AcademyCreateRoute, OrganizationSettingsPage } from "./organization-page";
+export { EntityCreateRoute, EntityEditRoute } from "./entities";
 export { SETTINGS_ITEMS, settingsItem, type SettingsItem } from "./registry";
 export { rememberRoute, SettingsLayout } from "./settings-shell";
 export { SpecRowDrawer, SpecSettingsPage } from "./spec-page";

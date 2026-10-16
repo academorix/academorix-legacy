@@ -100,10 +100,10 @@ const LAYERS = [
   { id: "notes", name: "Notes", visible: true, locked: false },
 ];
 const content = (over: Record<string, unknown> = {}) => ({
-  schemaVersion: 1,
+  schemaVersion: 2,
   mode: "field",
   surfaceId: "generic-field",
-  formationId: null,
+  formation: null,
   layers: LAYERS,
   tokens: [],
   arrows: [],

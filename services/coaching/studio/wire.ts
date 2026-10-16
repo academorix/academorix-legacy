@@ -8,11 +8,27 @@
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type JsonObject = Record<string, any>;
 
+export interface FormationSlotWire {
+  id: string;
+  role: string;
+  depth: number;
+  lateral: number;
+}
+
+/** The board's formation object (schema v2, X.79). */
+export interface BoardFormationWire {
+  templateId: string | null;
+  name: string;
+  format: string;
+  area: string;
+  slots: FormationSlotWire[];
+}
+
 export interface BoardContentWire {
   schemaVersion: number;
   mode: string;
   surfaceId: string | null;
-  formationId: string | null;
+  formation: BoardFormationWire | null;
   layers: JsonObject[];
   tokens: JsonObject[];
   arrows: JsonObject[];
@@ -241,4 +257,31 @@ export interface MyRoleViewWire {
   role: { token: JsonObject; arrows: JsonObject[]; movesInFrames: number } | null;
   lane: string | null;
   updatedAt: string;
+}
+
+/** One committed operation batch, as the editor reports it (`summarizeBatch`). */
+export interface BatchSummaryWire {
+  id: string;
+  name: string;
+  source: string;
+  actorId: string;
+  opCount: number;
+  byType: Record<string, number>;
+  elementIds: string[];
+}
+
+/** A saved formation template: the academy's library or a coach's own (X.79). */
+export interface StudioFormationTemplateWire {
+  id: string;
+  /** own | academy */
+  source: string;
+  format: string;
+  name: string;
+  area: string;
+  phase: string;
+  slots: FormationSlotWire[];
+  ownerUserId: string | null;
+  version: number;
+  updatedAt: string;
+  canEdit: boolean;
 }

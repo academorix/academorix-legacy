@@ -27,6 +27,7 @@ import {
   canReadTeam,
   lineupSummary,
   planSummary,
+  storedContent,
   teamRef,
   teams,
   type TeamInfo,
@@ -265,7 +266,7 @@ export const myRoles = api(
         for (const athleteId of who) {
           for (const b of boards) {
             if (!b.athleteIds.includes(athleteId)) continue;
-            const c = b.content as unknown as BoardContent;
+            const c = storedContent(b);
             const r = myRoleOf(c, athleteId);
             const lane = c.swim?.lanes.find((l) => l.athleteIds.includes(athleteId as never));
             const t = all.get(b.teamId!);
@@ -324,7 +325,7 @@ export const myRole = api(
         if (b) {
           if (!b.sharedWithAthletes || !b.teamId || !b.athleteIds.includes(athleteId))
             throw APIError.notFound("board not found");
-          const c = b.content as unknown as BoardContent;
+          const c = storedContent(b);
           const t = all.get(b.teamId);
           return {
             athleteId,

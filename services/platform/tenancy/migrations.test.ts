@@ -21,6 +21,8 @@ describe("tenancy migrations", () => {
       "tenant_plans",
       "custom_domains",
       "tenant_subscriptions",
+      "academy_rollups",
+      "rollup_concerns",
     ])
       expect(s.get(t)).toMatchObject({
         enabled: true,
@@ -36,7 +38,7 @@ describe("tenancy migrations", () => {
       .filter((t) => !t.enabled)
       .map((t) => t.table)
       .sort();
-    expect(global).toEqual(["accounts", "tenants"].sort());
+    expect(global).toEqual(["account_members", "accounts", "tenants"].sort());
   });
 
   it("entities and migrations agree", async () => {

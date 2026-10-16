@@ -84,7 +84,7 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | 2.22 | AI engine (`services/platform/ai`, M0–M6, ~22 engineer-weeks) | P3 | Claude |
 | 2.23 | Test gaps: person-registry migrations test; presence + studio-sync isolation/migration tests; wiring tests (9/26) | P1 | Claude |
 | 2.26 | Stale comments to fix: `front-desk/reception.ts:38`, `settings/operator.ts:4`, `packages/academorix/api/src/wearables.ts:209`, `flags.ts` staff note; un-`fixme` the trial-expiry e2e (hook exists) | P2 | Claude |
-| 2.27 | Sign-up and other public rate limits are best-effort: their counters live in the `academorix` cache cluster (evictionPolicy allkeys-lru), so memory pressure can evict a counter and reset the count (seen as a flaky `tenancy/signup.test.ts` in CI). Decide: move strict limits to Postgres or a no-eviction cluster | P2 | Claude |
+
 | 2.29 | Data import tooling: CSV / spreadsheet migration of an academy's existing athletes, families and balances (check what the console import stepper already covers before building) (was STATUS) | P2 | Claude |
 | 2.30 | Operator console for Academorix staff: tenant list, audited and consented support impersonation, usage, incidents. There is no `apps/operator`; 2.9 covers only the `/internal/config/*` UI (was pending-tasks 13, STATUS) | P2 | Claude |
 | 2.31 | Audit hash-chain anchor: confirm the chain head is anchored (service exists, `verifyAuditChain` is on http) (was pending-tasks 16) | P3 | Claude |

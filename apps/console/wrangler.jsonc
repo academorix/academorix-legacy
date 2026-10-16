@@ -12,6 +12,8 @@
 //   pnpm --filter @academorix/console build
 // vite.config.ts refuses a staging / production build without VITE_API_URL; the console only
 // ever talks to the API (no demo data), and staging / production show the pilot modules only.
+// VITE_CONSOLE_APEX (optional) is the host workspaces live under, `<slug>.<apex>`; it defaults per
+// environment (src/lib/console-hosts.ts) and is where the 3.14 domain choice is applied.
 // VITE_COOKIE_DOMAIN lets the landing read the `amx_signed_in` hint cookie (see README.md).
 {
   "$schema": "node_modules/wrangler/config-schema.json",

@@ -122,11 +122,14 @@ the `platform` super-property set from `isDesktop()` and consent unchanged.
 
 ### Build channels, CSP and releases (R9)
 
-`src-tauri/tauri.conf.json` keeps only static values. A `scripts/desktop-config.mjs` step (run before
-`tauri build`) writes `tauri.conf.generated.json` with: CSP from `API_ORIGIN`, `CONSOLE_HOSTS`,
-`SENTRY_INGEST`; updater `endpoints` and `pubkey` from `UPDATER_ENDPOINT` / `UPDATER_PUBKEY`;
+`src-tauri/tauri.conf.json` keeps only static values. A `scripts/desktop-config.mjs` step (run by `scripts/desktop-build.mjs`, which also sets
+`VITE_APP_ENV` so `beforeBuildCommand` builds the right bundle, before `tauri build`) writes `tauri.conf.generated.json` with: CSP from `VITE_API_URL`, `VITE_SENTRY_DSN`,
+`VITE_POSTHOG_*` and `DESKTOP_CONNECT_ORIGINS`; the workspace apex (`VITE_CONSOLE_APEX`, shared with the
+web bundle through `src/lib/console-hosts.ts`) is baked into the webview build so deep links
+`https://<slug>.<apex>/…` resolve the same way; updater `endpoints` and `pubkey` from
+`DESKTOP_UPDATER_ENDPOINT` / `DESKTOP_UPDATER_PUBKEY`;
 `identifier` suffix `.staging` for the staging channel (so both can be installed). The script's
-pure `buildCsp(env)` has a unit test and rejects `*`, `http:` and unlisted origins. The release
+pure `buildCsp` has a unit test and rejects `*`, `http:` and unlisted origins. The release
 workflow (3D.12) is custom (policy allows it): matrix `macos-latest` (universal), `windows-latest`,
 `ubuntu-latest` via `tauri-action`; signing secrets from Infisical `/ci`; artifacts + `latest.json` to
 GitHub Releases.

@@ -32,9 +32,16 @@ wrangler deploy
 # Development
 pnpm tauri:dev
 
-# Production build
-pnpm tauri:build
+# Installers for one channel (each needs its build env, below)
+VITE_API_URL=https://api.academorix.com pnpm tauri:build                    # production
+VITE_API_URL=https://staging.api.academorix.com pnpm tauri:build:staging   # staging
 ```
+
+`tauri:build[:staging]` runs `scripts/desktop-build.mjs`: the channel sets `VITE_APP_ENV` for the console
+bundle and writes `src-tauri/tauri.conf.generated.json` (git-ignored; CSP, identifier, product name,
+updater) from the build env, then `tauri build --config` merges it. A build without `VITE_API_URL`
+stops before anything compiles. Don't run bare `tauri build`: `tauri.conf.json` carries only the
+local-dev CSP.
 
 ## Architecture
 
@@ -186,6 +193,7 @@ Production builds require:
 | `VITE_API_URL` | `https://api.academorix.com` | API origin (staging: `https://staging.api.academorix.com`, later `https://staging.api.academorix.com`) |
 | `VITE_COOKIE_DOMAIN` | `.academorix.com` | Cookie scope |
 | `VITE_LANDING_URL` | `https://academorix.com` | Marketing site |
+| `VITE_CONSOLE_APEX` | `console.academorix.com` | Optional. Host workspaces live under (`<slug>.<apex>`); defaults per environment (`src/lib/console-hosts.ts`). Set it when the owner decides the domain (REMAINING-TASKS 3.14), no code change |
 | `VITE_SENTRY_DSN` | (public DSN of `academorix-console`) | Error reporting, off when unset (ADR 0017) |
 | `VITE_APP_VERSION` | commit sha | Release name for reports and source maps |
 
@@ -244,6 +252,23 @@ style-src 'self' 'unsafe-inline'
 - Build size tracked in CI
 - Performance budget enforced (< 1.5MB gzip)
 - Chunk warnings for >500KB bundles
+
+### Desktop build env (3D.5)
+
+Public build config, never secrets; the desktop CSP lists only what the build is configured to call.
+
+| Variable | Used for |
+|----------|----------|
+| `VITE_API_URL` | Required. API origin: `connect-src` gets it and its `wss:` twin (https only, never local) |
+| `VITE_CONSOLE_APEX` | Workspace apex baked into the bundle (deep links `https://<slug>.<apex>/…`) |
+| `VITE_SENTRY_DSN` | Its ingest origin joins `connect-src` |
+| `VITE_POSTHOG_KEY` / `VITE_POSTHOG_HOST` | With a key, the PostHog host joins `connect-src` |
+| `DESKTOP_CONNECT_ORIGINS` | Extra https origins, comma or space separated: set the object-storage origin of the signed upload URLs (files service) here, or uploads are blocked in the webview. `*`, `http:`, paths and bare wildcards are refused |
+| `DESKTOP_UPDATER_ENDPOINT` + `DESKTOP_UPDATER_PUBKEY` | Both or neither: override the updater endpoint and public key (3D.11 / 3D.12) |
+
+The map provider (CARTO) is a fixed origin in the script. Intercom chat and Google One Tap stay web-only
+(the CSP does not allow their scripts); the staging build installs next to production
+(`app.academorix.console.staging`).
 
 ## Code Signing (🔒 TODO)
 

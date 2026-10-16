@@ -144,9 +144,9 @@ describe("desktop handoff", () => {
   it("only a member's own browser session can issue one", async () => {
     const b = await browserSession();
     const challenge = challengeOf(newVerifier());
-    expect(
-      await code(identity.desktopHandoff({ challenge: "x" }, { authData: b.authData })),
-    ).toBe("invalid_argument");
+    expect(await code(identity.desktopHandoff({ challenge: "x" }, { authData: b.authData }))).toBe(
+      "invalid_argument",
+    );
     // A JWT / API key has no session to hand off.
     expect(
       await code(
@@ -182,7 +182,10 @@ describe("desktop handoff", () => {
     await db.exec`UPDATE "session" SET "expiresAt" = now() - interval '1 minute' WHERE id = ${b.sid}`;
     expect(
       await code(
-        identity.desktopHandoff({ challenge: challengeOf(newVerifier()) }, { authData: b.authData }),
+        identity.desktopHandoff(
+          { challenge: challengeOf(newVerifier()) },
+          { authData: b.authData },
+        ),
       ),
     ).toBe("unauthenticated");
   });

@@ -18,3 +18,4 @@ Decision, Consequences, Revival trigger.
 | [0011](0011-organizations-above-academies.md) | Organizations above academies: members layered on per-academy grants, an event-fed roll-up | Accepted |
 | [0012](0012-disputes-answered-through-stripe-and-wallet-pay.md) | Disputes answered through Stripe with file evidence, chargeback funds in the ledger, Apple Pay / Google Pay and live keys in the app (amends 0006 §5–6) | Proposed |
 | [0013](0013-uae-pass-in-identity.md)   | UAE PASS in identity: a Better Auth generic-OAuth provider, verified attributes per user, sealed Emirates ID | Accepted |
+| [0014](0014-identity-verification-service.md) | Identity verification (KYC + KYB): `services/platform/verification`, provider-neutral adapters, normalized statuses, policy versioning | Accepted |

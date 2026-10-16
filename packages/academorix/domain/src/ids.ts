@@ -270,6 +270,17 @@ export const ID_PREFIX = {
   customDomain: "cdo",
   /** Marketing: a signup or payment attributed to a campaign send. */
   marketingConversion: "mcv",
+  // --- identity verification (BL 17.3, ADR 0014) ---
+  /** Verification: one KYC (person) or KYB (business) case. */
+  verificationCase: "vcs",
+  /** Verification: one provider session within a case. */
+  verificationAttempt: "vat",
+  /** Verification: one append-only consent (or legal-basis) record for a case. */
+  verificationConsent: "vcr",
+  /** Verification: one platform reviewer decision on a case. */
+  verificationReview: "vrv",
+  /** Verification: one pointer to evidence held by the vendor (never the evidence). */
+  verificationEvidence: "vev",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

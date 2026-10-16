@@ -430,8 +430,15 @@ async function syncParties(
     }
 
     // The provider's view of the person's check (covers a lost child webhook).
-    if (u.childDeleted) row.status = "cancelled";
-    else if (row.childCaseId && u.childStatus) {
+    if (u.childDeleted) {
+      // Deleted at the provider: it can never settle and never counts as a pass (review).
+      const child = row.childCaseId
+        ? await em.findOne(VerificationCaseRow, { id: row.childCaseId as never })
+        : null;
+      if (child && !isTerminal(child.status as CaseStatus))
+        await moveCase(em, child, "cancelled", [], now, actor, { action: "verification_case.cancelled" });
+      row.status = "cancelled";
+    } else if (row.childCaseId && u.childStatus) {
       const child = await em.findOne(VerificationCaseRow, { id: row.childCaseId as never });
       if (child) {
         const next = nextStatus(child.status as CaseStatus, u.childStatus);

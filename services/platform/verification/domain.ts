@@ -6,7 +6,21 @@
 
 /* ---- statuses ------------------------------------------------------------------------------- */
 
-export const CASE_STATUSES = [
+export type CaseStatus =
+  | "not_required" |
+  "not_started" |
+  "session_created" |
+  "in_progress" |
+  "submitted" |
+  "pending_provider" |
+  "awaiting_user" |
+  "needs_review" |
+  "verified" |
+  "rejected" |
+  "expired" |
+  "cancelled" |
+  "provider_error";
+export const CASE_STATUSES: readonly CaseStatus[] = [
   "not_required",
   "not_started",
   "session_created",
@@ -20,8 +34,7 @@ export const CASE_STATUSES = [
   "expired",
   "cancelled",
   "provider_error",
-] as const;
-export type CaseStatus = (typeof CASE_STATUSES)[number];
+];
 
 export const isCaseStatus = (v: unknown): v is CaseStatus =>
   CASE_STATUSES.includes(v as CaseStatus);
@@ -135,7 +148,29 @@ export function nextStatus(from: CaseStatus, to: CaseStatus): CaseStatus | null 
 /* ---- reasons -------------------------------------------------------------------------------- */
 
 /** Why a status is what it is; separate from the status. */
-export const REASONS = [
+export type Reason =
+  | "document_expired" |
+  "unsupported_document" |
+  "document_unreadable" |
+  "face_match_failed" |
+  "liveness_failed" |
+  "possible_duplicate" |
+  "data_mismatch" |
+  "provider_unavailable" |
+  "manual_review_required" |
+  "abandoned" |
+  "consent_withdrawn" |
+  "minor_subject" |
+  "registry_match" |
+  "registry_mismatch" |
+  "registry_unavailable" |
+  "company_inactive" |
+  "ownership_data_incomplete" |
+  "representative_pending" |
+  "linked_persons_pending" |
+  "linked_person_failed" |
+  "authority_not_proven";
+export const REASONS: readonly Reason[] = [
   "document_expired",
   "unsupported_document",
   "document_unreadable",
@@ -158,8 +193,7 @@ export const REASONS = [
   "linked_persons_pending",
   "linked_person_failed",
   "authority_not_proven",
-] as const;
-export type Reason = (typeof REASONS)[number];
+];
 
 export const isReason = (v: unknown): v is Reason => REASONS.includes(v as Reason);
 
@@ -174,13 +208,17 @@ const uniq = <T>(xs: readonly T[]): T[] => [...new Set(xs)];
 
 /* ---- purposes, subjects, parties ------------------------------------------------------------ */
 
-export const PURPOSES = [
+export type Purpose =
+  | "staff_onboarding" |
+  "guardian_step_up" |
+  "tenant_admin" |
+  "business_payouts";
+export const PURPOSES: readonly Purpose[] = [
   "staff_onboarding",
   "guardian_step_up",
   "tenant_admin",
   "business_payouts",
-] as const;
-export type Purpose = (typeof PURPOSES)[number];
+];
 export const isPurpose = (v: unknown): v is Purpose => PURPOSES.includes(v as Purpose);
 
 /** DB vocabulary: a person (KYC) or the academy's legal entity (KYB). */
@@ -193,14 +231,19 @@ export const PURPOSE_SUBJECT: Record<Purpose, SubjectKind> = {
   business_payouts: "organization",
 };
 
-export const PARTY_ROLES = [
+export type PartyRole =
+  | "director" |
+  "officer" |
+  "shareholder" |
+  "ubo" |
+  "authorized_representative";
+export const PARTY_ROLES: readonly PartyRole[] = [
   "director",
   "officer",
   "shareholder",
   "ubo",
   "authorized_representative",
-] as const;
-export type PartyRole = (typeof PARTY_ROLES)[number];
+];
 
 /* ---- normalized provider results ------------------------------------------------------------ */
 

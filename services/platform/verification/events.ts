@@ -10,7 +10,20 @@ import { Topic } from "encore.dev/pubsub";
  * verified result allows. A verified business never grants an admin right.
  */
 
-export const VERIFICATION_EVENT_NAMES = [
+export type VerificationEventName =
+  | "verification.case-created"
+  | "verification.session-created"
+  | "verification.status-changed"
+  | "verification.verified"
+  | "verification.rejected"
+  | "verification.pending-review"
+  | "verification.expired"
+  | "verification.cancelled"
+  | "verification.consent-recorded"
+  | "verification.consent-withdrawn"
+  | "verification.evidence-deletion-requested"
+  | "verification.party-updated";
+export const VERIFICATION_EVENT_NAMES: readonly VerificationEventName[] = [
   "verification.case-created",
   "verification.session-created",
   "verification.status-changed",
@@ -23,8 +36,7 @@ export const VERIFICATION_EVENT_NAMES = [
   "verification.consent-withdrawn",
   "verification.evidence-deletion-requested",
   "verification.party-updated",
-] as const;
-export type VerificationEventName = (typeof VERIFICATION_EVENT_NAMES)[number];
+];
 
 export interface VerificationChangedV1 {
   version: 1;

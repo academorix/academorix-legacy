@@ -1,51 +1,35 @@
-import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { withGlobal } from "@academorix/db";
 import type { IncomingMessage } from "node:http";
 
 import { api } from "encore.dev/api";
 import { error } from "encore.dev/log";
 
-import { recordSystemAudit } from "./audit-publish";
-import {
-  canTransition,
-  isTerminal,
-  type CaseStatus,
-  type IndividualVerificationProvider,
-} from "./domain";
-import {
-  VerificationAttemptRow,
-  VerificationCaseRow,
-  VerificationEvidenceRow,
-  WebhookEventRow,
-} from "./entities";
+import type { ProviderBase } from "./domain";
+import { WebhookEventRow } from "./entities";
 import { getOrm } from "./orm";
-import { kycProvider } from "./providers/registry";
+import { providerByKey } from "./providers/registry";
+import { applyUpdate, findRoute } from "./store";
 
 /*
- * Provider webhook (backlog 17.4):
+ * Provider webhooks (backlog 17.4):
  *
- *   POST /verification/webhooks/didit   PUBLIC (Didit → us)
+ *   POST /verification/webhooks/didit   PUBLIC (Didit → us): KYC and KYB session events
  *
- * Authenticated by the provider's signature over the raw body inside a replay window: an
- * unsigned, mis-signed or stale request answers 401 and changes nothing. A signed event is
- * processed once (ledger keyed by the provider's event) and idempotently (forward-only status).
- * The tenant comes from our own correlation id and is checked against the attempt's session id;
- * the ledger is global, everything else runs inside `withTenant`.
+ * Authenticated by the provider's HMAC over the whole body inside a replay window (the adapter):
+ * an unsigned, mis-signed or stale request answers 401 and changes nothing. A signed event is
+ * processed once per provider event id (the ledger, written after the change commits — a crash in
+ * between only means the provider's retry is applied again, which is idempotent) and in order
+ * (store.applyUpdate ignores an update older than the newest applied one).
  *
- * Retention of provider-held evidence: a terminal result records an evidence *reference* with a
- * deletion deadline; the deletion job is the next slice (17.4 remainder).
+ * The tenant comes from our own route table keyed by the provider session id — never from the
+ * body. A session event we cannot route yet (a key person's KYC that arrives before the parent's
+ * decision listed it) answers 404 so the provider retries; reconciliation (jobs.ts) covers the rest.
  */
 
-interface WebhookResult {
+export interface WebhookResult {
   status: number;
-  contentType: string;
-  body: string;
+  body: Record<string, unknown>;
 }
-
-const json = (status: number, body: unknown): WebhookResult => ({
-  status,
-  contentType: "application/json",
-  body: JSON.stringify(body),
-});
 
 async function readBody(req: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];
@@ -53,7 +37,7 @@ async function readBody(req: IncomingMessage): Promise<string> {
   for await (const c of req) {
     const b = typeof c === "string" ? Buffer.from(c) : (c as Buffer);
     size += b.length;
-    if (size > 200_000) throw new Error("payload too large");
+    if (size > 1_000_000) throw new Error("payload too large");
     chunks.push(b);
   }
   return Buffer.concat(chunks).toString("utf8");
@@ -64,91 +48,41 @@ const lowerHeaders = (req: IncomingMessage): Record<string, string> =>
     Object.entries(req.headers).map(([k, v]) => [k.toLowerCase(), Array.isArray(v) ? v[0]! : (v ?? "")]),
   );
 
-/** Default retention of provider-held evidence; the real value is an open decision (17.1 / 17.2). */
-export const EVIDENCE_RETENTION_DAYS = 30;
+async function ledger(provider: string, eventKey: string, now: Date, outcome: string | null) {
+  const orm = await getOrm();
+  if (outcome === null)
+    return withGlobal(orm, (em) => em.count(WebhookEventRow, { provider, eventKey }));
+  await withGlobal(orm, (em) =>
+    em.execute(
+      `INSERT INTO verification_webhook_events (provider, event_key, received_at, outcome)
+       VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+      [provider, eventKey, now.toISOString(), outcome],
+    ),
+  );
+  return 0;
+}
 
-export async function handleVerificationWebhook(
-  provider: IndividualVerificationProvider,
+export async function handleProviderWebhook(
+  provider: ProviderBase,
   headers: Record<string, string>,
   rawBody: string,
   now = new Date(),
 ): Promise<WebhookResult> {
   const ev = provider.verifyWebhook(headers, rawBody, now);
-  if (!ev) return json(401, { error: "unauthorized" });
+  if (!ev) return { status: 401, body: { error: "unauthorized" } };
+  if ((await ledger(provider.key, ev.eventKey, now, null)) > 0)
+    return { status: 200, body: { ok: true, duplicate: true } };
 
-  const orm = await getOrm();
-  const seen = await withGlobal(orm, (em) =>
-    em.count(WebhookEventRow, { provider: provider.key, eventKey: ev.eventKey }),
-  );
-  if (seen > 0) return json(200, { ok: true, duplicate: true });
-
-  const [tenantId, caseId] = (ev.correlation ?? "").split(":");
-  try {
-    fromPublicId("tenant", tenantId ?? "");
-    fromPublicId("verificationCase", caseId ?? "");
-  } catch {
-    return json(200, { ok: true, ignored: true });
+  if (!ev.update) {
+    await ledger(provider.key, ev.eventKey, now, "ignored");
+    return { status: 200, body: { ok: true, ignored: true } };
   }
+  const route = await findRoute(provider.key, ev.update.sessionId);
+  if (!route) return { status: 404, body: { error: "unknown session" } };
 
-  const changed = await withTenant(orm, { tenantID: tenantId! }, async (em) => {
-    const attempt = await em.findOne(VerificationAttemptRow, {
-      providerSessionId: ev.sessionId,
-      provider: provider.key,
-    });
-    // The session must belong to the case the correlation names: a forged pairing changes nothing.
-    if (!attempt || (attempt.caseId as string) !== caseId) return null;
-    const c = await em.findOne(VerificationCaseRow, { id: caseId as never });
-    if (!c) return null;
-    const from = c.status as CaseStatus;
-    if (isTerminal(ev.status)) {
-      attempt.result = ev.status;
-      attempt.reason = ev.reason;
-      attempt.completedAt = ev.occurredAt;
-    }
-    let moved = false;
-    if (canTransition(from, ev.status)) {
-      c.status = ev.status;
-      c.reason = ev.reason;
-      c.updatedAt = now;
-      if (ev.status === "verified") c.verifiedAt = ev.occurredAt;
-      moved = true;
-      if (isTerminal(ev.status))
-        em.create(VerificationEvidenceRow, {
-          id: newPublicId("verificationEvidence") as never,
-          tenantId: tenantId as never,
-          caseId: c.id as never,
-          provider: provider.key,
-          providerRef: ev.sessionId,
-          evidenceType: "id_document",
-          collectedAt: ev.occurredAt,
-          deleteAfter: new Date(now.getTime() + EVIDENCE_RETENTION_DAYS * 86_400_000),
-          deletedAt: null,
-        });
-    }
-    await em.flush();
-    return moved ? { from, rootPath: c.rootPath } : null;
-  });
-
-  if (changed)
-    await recordSystemAudit(tenantId!, "Verification provider", {
-      action: `verification_case.${ev.status}`,
-      scopePath: changed.rootPath,
-      target: { type: "verification_case", id: caseId! },
-      changes: [
-        { field: "status", before: changed.from, after: ev.status, class: "public" },
-        ...(ev.reason ? [{ field: "reason", after: ev.reason, class: "public" }] : []),
-      ],
-      dedupeKey: `verification:${provider.key}:${ev.eventKey}`,
-    });
-
-  await withGlobal(orm, (em) =>
-    em.execute(
-      `INSERT INTO verification_webhook_events (provider, event_key, received_at)
-       VALUES (?, ?, ?) ON CONFLICT DO NOTHING`,
-      [provider.key, ev.eventKey, now.toISOString()],
-    ),
-  );
-  return json(200, { ok: true });
+  const outcome = await applyUpdate(route, ev.update, now);
+  await ledger(provider.key, ev.eventKey, now, outcome);
+  return { status: 200, body: { ok: true } };
 }
 
 /** `POST /verification/webhooks/didit` — PUBLIC (Didit → us): signature-verified; 401 otherwise. */
@@ -157,17 +91,17 @@ export const diditWebhook = api.raw(
   async (req, resp) => {
     let result: WebhookResult;
     try {
-      result = await handleVerificationWebhook(
-        kycProvider(),
-        lowerHeaders(req),
-        await readBody(req),
-      );
+      const provider = providerByKey("didit");
+      result = provider
+        ? await handleProviderWebhook(provider, lowerHeaders(req), await readBody(req))
+        : { status: 404, body: { error: "unknown provider" } };
     } catch (e) {
-      error("verification webhook failed", { error: e instanceof Error ? e.message : "unknown" });
-      result = json(500, { error: "temporarily unavailable" });
+      // Never log the body: it may carry a decision with personal data.
+      error("verification webhook failed", { error: e instanceof Error ? e.name : "unknown" });
+      result = { status: 500, body: { error: "temporarily unavailable" } };
     }
     resp.statusCode = result.status;
-    resp.setHeader("content-type", result.contentType);
-    resp.end(result.body);
+    resp.setHeader("content-type", "application/json");
+    resp.end(JSON.stringify(result.body));
   },
 );

@@ -110,6 +110,25 @@ Staging uses **test mode** keys, prod **live mode** keys — never mix.
 4. Verify: `stripe trigger payment_intent.succeeded` against staging (Stripe CLI), and a test checkout with card
    `4242 4242 4242 4242`.
 
+## Identity verification — Didit: `DiditApiKey`, `DiditWebhookSecret`, `DiditKycWorkflowId`, `DiditKybWorkflowId`
+Backlog 17.4, ADR 0012, `services/platform/verification`. Needs the 17.1 decisions and the 17.2 Didit answers
+(DPA, residency, pricing) first. Unset = verification answers "not set up yet" and every webhook answers 401.
+1. Didit Business Console → create the application → **API & Webhooks** → API key with scopes `write:sessions`
+   and `delete:sessions` → `DiditApiKey`.
+2. Console → Workflows → **KYC**: document + liveness + face match, AML **off**, ID types per decision 17.1 →
+   copy the workflow id → `DiditKycWorkflowId`.
+3. Workflows → **KYB**: registry check + key people, AML **off**; the registry coverage must be confirmed per
+   country first (17.2) → workflow id → `DiditKybWorkflowId`.
+4. Data retention: set the shortest period the console allows (our own deletion job removes evidence 30 days
+   after the decision, or at once on a person's request).
+5. Webhooks → add destination `{API}/verification/webhooks/didit`, `webhook_version: v3`, events
+   `status.updated` and `data.updated` → copy the destination's `secret_shared_key` → `DiditWebhookSecret`.
+   Staging uses its own Didit application, destination (`https://staging.api.academorix.com/…`) and values.
+6. Verify (staging; the console screens come with 17.6): as a coach, `POST /verification/cases`
+   (`staff_onboarding`) → `…/consent` → `…/sessions`, open the returned URL with a test document; the case
+   moves `session_created → in_progress → verified` (`GET /verification/cases/:id`). An unsigned request to
+   the webhook answers 401.
+
 ## Sign-in providers (Better Auth, callback base `{API}/auth/callback/<provider>`)
 
 ### Google — `GoogleClientSecret` (+ client id in config)

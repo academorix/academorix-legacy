@@ -11,6 +11,8 @@ describe("verification migrations", () => {
       "verification_attempts",
       "verification_evidence",
       "verification_consents",
+      "verification_parties",
+      "verification_outbox",
     ])
       expect(s.get(t)).toMatchObject({
         enabled: true,
@@ -20,14 +22,18 @@ describe("verification migrations", () => {
       });
   });
 
-  it("the webhook ledger is the only global table", async () => {
+  it("only the webhook ledger, the session routes and the tenant list are global", async () => {
     const s = await rlsState(await getOrm());
     expect(
       [...s.values()]
         .filter((t) => !t.enabled)
         .map((t) => t.table)
         .sort(),
-    ).toEqual(["verification_webhook_events"]);
+    ).toEqual([
+      "verification_known_tenants",
+      "verification_session_routes",
+      "verification_webhook_events",
+    ]);
   });
 
   it("entities and migrations agree", async () => {

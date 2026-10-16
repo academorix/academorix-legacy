@@ -1,7 +1,5 @@
 import { createHash } from "node:crypto";
 
-import { STAFF_ROLE_KEYS } from "@academorix/iam";
-
 import type { Purpose, SubjectKind } from "./domain";
 
 /*
@@ -48,7 +46,18 @@ export interface VerificationPolicy {
   allowMinorSubject: false;
 }
 
-const STAFF = STAFF_ROLE_KEYS.filter((r) => r !== "viewer");
+/** Staff roles that work with children (the read-only `viewer` is not asked). Literal: a version is frozen. */
+const STAFF = [
+  "owner",
+  "admin",
+  "branch_manager",
+  "front_desk",
+  "finance",
+  "medical",
+  "coach",
+  "head_coach",
+  "dsl",
+] as const;
 
 /** Append-only. Never edit a published entry: add the next version. */
 export const POLICIES: readonly VerificationPolicy[] = Object.freeze([

@@ -1,10 +1,10 @@
 # Trial nurture sequence — days 0, 1, 3, 7, 12, 14
 
 From: `Academorix <hello@academorix.com>` (marketing; product notifications stay on `notifications@academorix.com`).
-Placeholders: `[First name]`, `[Academy name]`. Emails are signed by the team, not a person. Each email nudges one activation step:
+Placeholders: `[First name]`, `[Academy name]`, `[End date]`. Emails are signed by the team, not a person. Each email nudges one activation step:
 create academy → add athletes → first session → invite coach → invoice. Skip an email when its step is already done
 (send the next one instead). Day 12 and 14 sit beside the product's own trial reminders (day 10 and day 14, email and
-in-app): send the day-14 email only if it is merged with, or clearly different from, the product reminder.
+in-app): the day-14 email is merged with the product's day-14 reminder, so it says the trial ends in 2 days.
 
 Arabic emails are light MSA (`dialect: msa`), because they carry step-by-step instructions; the sign-off stays warm.
 
@@ -101,12 +101,12 @@ Arabic emails are light MSA (`dialect: msa`), because they carry step-by-step in
 
 ### Day 14 — Choose your plan
 
-- **Subject:** Your trial ends tomorrow. Nothing will be deleted.
+- **Subject:** Your trial ends in 2 days. Nothing will be deleted.
 - **Preview:** Pick a plan to keep working. Founding Academies: Pro at AED 249/month for 12 months.
 
 > Hi [First name],
 >
-> Your trial of every Pro feature ends tomorrow.
+> Your trial of every Pro feature ends in 2 days, on [End date].
 >
 > If you choose a plan, nothing changes: your academy keeps running. If you don't, [Academy name] goes read-only.
 > Every record is kept, you can still read it all, and nothing is deleted. You can choose a plan whenever you're ready.
@@ -213,12 +213,12 @@ Arabic emails are light MSA (`dialect: msa`), because they carry step-by-step in
 
 ### اليوم 14 — اختر خطتك
 
-- **العنوان:** تجربتك تنتهي غدًا، ولن يُحذف شيء
+- **العنوان:** تجربتك تنتهي خلال يومين، ولن يُحذف شيء
 - **المعاينة:** اختر خطة لتواصل العمل. الأكاديميات المؤسِّسة: Pro بـ 249 درهمًا شهريًا لمدة 12 شهرًا.
 
 > مرحبًا [First name]،
 >
-> تنتهي غدًا تجربتك لكل مزايا Pro.
+> تنتهي خلال يومين تجربتك لكل مزايا Pro، في [End date].
 >
 > إن اخترت خطة، لا يتغيّر شيء وتستمر أكاديميتك كما هي. وإن لم تختر، يصبح حساب [Academy name] للقراءة فقط: كل
 > البيانات محفوظة، ويمكنك الاطلاع عليها كلها، ولا يُحذف شيء. واختر خطتك متى شئت.

@@ -477,9 +477,9 @@ Lines: 808.
 | 463 |  | `email-trial.md` | اليوم 12 — أرسل أول فاتورة (line 210) | <span dir="rtl" lang="ar">اليوم.</span> | msa |  |  |
 | 464 |  | `email-trial.md` | اليوم 12 — أرسل أول فاتورة (line 210) | <span dir="rtl" lang="ar">**[أنشئ فاتورة]**</span> | msa |  |  |
 | 465 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 214) | <span dir="rtl" lang="ar">### اليوم 14 — اختر خطتك</span> | msa |  |  |
-| 466 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 218) | <span dir="rtl" lang="ar">**العنوان:** تجربتك تنتهي غدًا، ولن يُحذف شيء</span> | msa |  |  |
+| 466 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 218) | <span dir="rtl" lang="ar">**العنوان:** تجربتك تنتهي خلال يومين، ولن يُحذف شيء</span> | msa | Changed: the email goes out 2 days before the end (merged with the product's day-14 reminder). |  |
 | 467 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 219) | <span dir="rtl" lang="ar">**المعاينة:** اختر خطة لتواصل العمل. الأكاديميات المؤسِّسة: Pro بـ 249 درهمًا شهريًا لمدة 12 شهرًا.</span> | msa | Diacritic on مؤسِّسة to avoid misreading as مؤسَّسة (established). · «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
-| 468 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 221) | <span dir="rtl" lang="ar">تنتهي غدًا تجربتك لكل مزايا Pro.</span> | msa |  |  |
+| 468 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 221) | <span dir="rtl" lang="ar">تنتهي خلال يومين تجربتك لكل مزايا Pro، في [End date].</span> | msa | Changed: «خلال يومين» + the end date, as the email template sends it. |  |
 | 469 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 223) | <span dir="rtl" lang="ar">إن اخترت خطة، لا يتغيّر شيء وتستمر أكاديميتك كما هي. وإن لم تختر، يصبح حساب [Academy name] للقراءة فقط: كل</span> | msa |  |  |
 | 470 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 224) | <span dir="rtl" lang="ar">البيانات محفوظة، ويمكنك الاطلاع عليها كلها، ولا يُحذف شيء. واختر خطتك متى شئت.</span> | msa |  |  |
 | 471 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 226) | <span dir="rtl" lang="ar">الخطط شهريًا بالدرهم، غير شاملة ضريبة القيمة المضافة: Starter 249 · Pro 449 · Business 799. وفي الاشتراك السنوي</span> | msa |  |  |

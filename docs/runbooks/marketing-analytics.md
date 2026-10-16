@@ -32,10 +32,38 @@ only `[a-z0-9._-]`, no run of 7+ digits; anything else arrives as `[redacted]`.
 
 "Academy + ≥ 10 athletes + ≥ 1 session within 3 days" is only honest where the data lives: a
 browser check would miss owners who never revisit the dashboard (or decline analytics there) and
-double-count across devices. It is catalogued now so its shape is fixed; the emitter is a follow-up in
-the academy backend (a job at academy creation + 72 h that counts athletes and sessions and sends the
-event through a server-side sink, carrying the first-touch `utm_*` saved with the academy). Until that
-ships, no surface sends it.
+double-count across devices.
+
+How it works (`services/platform/tenancy/activation.ts`, tenancy README "Trial activation"):
+
+1. At `POST /signup/academy` the console sends `attribution`: the analytics consent and — only with
+   consent — the GA4 client id (`_ga` cookie), the pricing-card `plan` and the first-touch `utm_*`.
+   tenancy keeps them in `trial_activations` (utm scrubbed again server-side; nothing kept without
+   consent). Academies created another way (sales, demo, seed) have no row and never activate.
+2. tenancy follows people `athlete-registered` and scheduling `session-changed` (`created`). The
+   first message that brings the academy to ≥ 10 distinct athletes and ≥ 1 session within 72 h of
+   creation sets `activated_at` + `hours_to_activate` and publishes the domain event
+   `trial-activated` v1 — once per academy.
+3. tenancy's own subscriber sends `trial_activated` (`plan`, `hours_to_activate`, `utm_*`) to GA4
+   over the **Measurement Protocol**, only when the founder had consented, once. It reuses the
+   founder's GA4 client id, so the event joins their landing → console session in GA4; with no
+   `_ga` cookie a fresh client id is used (the utm params still attribute it). Ad signals are sent
+   as denied (`ad_user_data`, `ad_personalization`), matching the console's Consent Mode.
+
+Server-side configuration (a human sets each):
+
+| Where | Name | What |
+| --- | --- | --- |
+| `services/lib/env-config.ts` `GA4_MEASUREMENT_ID` (staging, production) | `ga4MeasurementId` | the same GA4 measurement id `G-…` as `NEXT_PUBLIC_GA_ID` (public, in code) |
+| Encore secret (tenancy) | `GA4MeasurementApiSecret` | GA4 → Admin → Data streams → the web stream → **Measurement Protocol API secrets** → Create. `encore secret set --type <dev\|prod> GA4MeasurementApiSecret` |
+
+Either unset → tenancy logs `trial_activated: GA4 measurement id or GA4MeasurementApiSecret unset,
+not sent` and goes on; the activation itself is still recorded and `trial-activated` still published.
+To make it a key event: once the first `trial_activated` shows in GA4 → Events, toggle **Mark as key
+event** (same as `trial_started`, below).
+
+Not covered: academies created before this shipped have no `trial_activations` row; athletes
+archived after registering still count (the metric is "reached 10 within 72 h").
 
 ## UTM convention
 

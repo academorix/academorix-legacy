@@ -22,3 +22,19 @@ export function seedKey(): string | undefined {
     return undefined;
   }
 }
+
+/**
+ * The GA4 Measurement Protocol API secret (GA4 → Admin → Data streams → the web stream →
+ * Measurement Protocol API secrets) for server-side `trial_activated` (tenancy/activation.ts).
+ * Pair: `ga4MeasurementId` in lib/env-config.ts.
+ */
+const ga4ApiSecret = secret("GA4MeasurementApiSecret");
+
+/** The Measurement Protocol API secret, or undefined when unset (then nothing is sent). */
+export function ga4MeasurementApiSecret(): string | undefined {
+  try {
+    return ga4ApiSecret() || undefined;
+  } catch {
+    return undefined;
+  }
+}

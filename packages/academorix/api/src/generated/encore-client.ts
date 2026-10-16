@@ -23541,6 +23541,11 @@ export namespace tenancy {
         country: string
         language: string
         slug: string
+        /**
+         * The founder's analytics consent and first-touch campaign codes, for the server-side
+         * `trial_activated` (tenancy/activation.ts). Without it: no consent, nothing sent to analytics.
+         */
+        attribution?: SignupAttributionWire
     }
 
     export interface CreateEntityRequest {
@@ -23937,6 +23942,32 @@ export namespace tenancy {
     }
 
     export type SettingsValue = string | number | boolean | string[] | null
+
+    /**
+     * What the console sends with `POST /signup/academy` (all optional but the consent flag).
+     */
+    export interface SignupAttributionWire {
+        /**
+         * The founder granted analytics consent in the console before creating the academy.
+         */
+        analyticsConsent: boolean
+
+        /**
+         * GA4 client id from the `_ga` cookie (`<random>.<seconds>`).
+         */
+        gaClientId?: string | null
+
+        /**
+         * The pricing card's `?plan=`.
+         */
+        plan?: string | null
+
+        utmSource?: string | null
+        utmMedium?: string | null
+        utmCampaign?: string | null
+        utmContent?: string | null
+        utmTerm?: string | null
+    }
 
     export interface SlugAvailabilityWire {
         slug: string
@@ -24628,11 +24659,12 @@ export namespace tenancy {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                country:  params.country,
-                language: params.language,
-                name:     params.name,
-                slug:     params.slug,
-                sports:   params.sports,
+                attribution: params.attribution,
+                country:     params.country,
+                language:    params.language,
+                name:        params.name,
+                slug:        params.slug,
+                sports:      params.sports,
             }
 
             // Now make the actual call to the API

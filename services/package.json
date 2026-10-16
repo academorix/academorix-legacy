@@ -19,6 +19,7 @@
     "format:check": "oxfmt -c ../.oxfmtrc.json --check ."
   },
   "dependencies": {
+    "@academorix/analytics": "workspace:^",
     "@academorix/api": "workspace:^",
     "@academorix/audit": "workspace:^",
     "@academorix/backend-kit": "workspace:^",

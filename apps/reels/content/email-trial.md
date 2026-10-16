@@ -1,7 +1,7 @@
 # Trial nurture sequence — days 0, 1, 3, 7, 12, 14
 
 From: `Academorix <hello@academorix.com>` (marketing; product notifications stay on `notifications@academorix.com`).
-Placeholders: `[First name]`, `[Academy name]`, `[Founder name]`. Each email nudges one activation step:
+Placeholders: `[First name]`, `[Academy name]`. Emails are signed by the team, not a person. Each email nudges one activation step:
 create academy → add athletes → first session → invite coach → invoice. Skip an email when its step is already done
 (send the next one instead). Day 12 and 14 sit beside the product's own trial reminders (day 10 and day 14, email and
 in-app): send the day-14 email only if it is merged with, or clearly different from, the product reminder.
@@ -120,7 +120,7 @@ Arabic emails are light MSA (`dialect: msa`), because they carry step-by-step in
 >
 > Questions? Reply here and a person will answer.
 >
-> [Founder name], Academorix
+> The Academorix team
 
 ## العربية (`dialect: msa`)
 
@@ -233,4 +233,4 @@ Arabic emails are light MSA (`dialect: msa`), because they carry step-by-step in
 >
 > لديك سؤال؟ ردّ على هذه الرسالة، وسيجيبك شخص من فريقنا.
 >
-> [Founder name]، Academorix
+> فريق Academorix

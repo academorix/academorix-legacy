@@ -18,6 +18,8 @@ export const featureLangSchema = z.object({
   beats: z.tuple([line, line, line]),
   /** End-card call to action line (the trial button + terms are fixed and added for you). */
   cta: line,
+  /** Which voices.json voice reads the voiceover; defaults to `reel` (`family` for parent-facing pieces). */
+  voice: z.enum(["reel", "formal", "family"]).optional(),
   /** Script for the voice pipeline (scripts/voice.mjs). */
   voiceover: line,
   /** Caption lines shown when there is no voice track (silent fallback), spread over the beats in order. */

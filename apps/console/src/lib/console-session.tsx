@@ -27,7 +27,7 @@ import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flo
 
 import { identity } from "./identity";
 import { isNetworkFailure } from "./network-error";
-import { clearKioskPin } from "./desktop/kiosk-store";
+import { clearPin } from "./desktop/kiosk-pin";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 import { clearMemberCaches, setLiveMember } from "./remote-config";
 import { dropSupportToken, endSupportSession, readSupportToken } from "./support-session";
@@ -282,7 +282,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     // So do half-finished create-flow drafts (they can carry a child's name).
     clearUserDrafts(browserDraftStorage(), me?.user.id);
     // The front-desk kiosk's PIN lock belongs to the signed-in staff member's session.
-    clearKioskPin();
+    void clearPin();
     // And the local record of which tours this person has seen (the server keeps the real one).
     clearConsoleTours(me?.user.id);
     try {

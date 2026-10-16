@@ -3,33 +3,30 @@ import { useDeskCheckIn, useReceptionBoard, useResolveRecord } from "@academorix
 import type { Id } from "@academorix/domain";
 import { Button, Input, Label, TextField } from "@heroui/react";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useNavigate } from "react-router";
 
 import { useDeskCan } from "@/components/dashboard/front-desk/kit";
-import { notify } from "@/components/platform/notify";
-import { readKioskPin, writeKioskPin } from "@/lib/desktop/kiosk-store";
+import { errorSentence, notify } from "@/components/platform/notify";
 import {
-  createPinRecord,
   createScanReader,
   firstName,
   KIOSK_IDLE_LOCK_MS,
-  lockoutMs,
   locateArrival,
   normalizeScan,
   PIN_PATTERN,
-  verifyPin,
-  type PinRecord,
 } from "@/lib/desktop/kiosk-model";
-import { IS_DESKTOP_BUILD, invoke } from "@/lib/desktop/runtime";
+import { pinStatus, setPin as savePin, verifyPin, type PinStatus } from "@/lib/desktop/kiosk-pin";
+import { invoke, isDesktop, windowLabel } from "@/lib/desktop/runtime";
 import { useI18n } from "@/lib/i18n";
 
 /*
- * /front-desk/kiosk — the check-in station (docs/adr/0021, backlog 3D.7): a full-screen window
+ * /front-desk/kiosk — the check-in station (docs/adr/0023, backlog 3D.7): a full-screen window
  * (opened from the menu or Reception) that checks athletes in from a badge. A USB / Bluetooth
  * barcode or QR scanner types the code like a keyboard (`createScanReader` tells a burst from a
  * person); the code is a display id (ATH-000123) or a record QR token, resolved by the server.
  * It checks in with the member's own session and permissions (`reception.checkin`), shows a first
- * name only, locks itself after two idle minutes behind a PIN kept as a salted hash on this
- * computer, and clears what it shows after a few seconds.
+ * name only, locks itself after two idle minutes behind a PIN the shell keeps as a salted hash in
+ * the OS keychain (the page never sees it), and clears what it shows after a few seconds.
  */
 
 type Outcome =
@@ -40,17 +37,31 @@ const SHOW_MS = 5_000;
 
 export default function KioskView() {
   const { t } = useI18n();
+  const navigate = useNavigate();
   const allowed = useDeskCan("reception.checkin");
   const board = useReceptionBoard(undefined, allowed.can);
   const resolve = useResolveRecord();
   const checkIn = useDeskCheckIn();
   const sessions = (board.data?.sessions ?? []) as readonly ReceptionSession[];
 
-  const [pin, setPin] = useState<PinRecord | null>(() => readKioskPin());
-  const [locked, setLocked] = useState(() => readKioskPin() !== null);
+  // null until the shell has answered: the station starts locked when a PIN is set.
+  const [pin, setPin] = useState<PinStatus | null>(null);
+  const [locked, setLocked] = useState(true);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [manual, setManual] = useState("");
   const busy = useRef(false);
+
+  useEffect(() => {
+    let live = true;
+    void pinStatus().then((status) => {
+      if (!live) return;
+      setPin(status);
+      setLocked(status.set);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   // The result fades on its own so the next person in the queue never reads the last one's.
   useEffect(() => {
@@ -61,7 +72,7 @@ export default function KioskView() {
 
   // Idle → lock (only with a PIN set).
   useEffect(() => {
-    if (!pin || locked) return;
+    if (!pin?.set || locked) return;
     let timer = setTimeout(() => setLocked(true), KIOSK_IDLE_LOCK_MS);
     const reset = () => {
       clearTimeout(timer);
@@ -140,9 +151,11 @@ export default function KioskView() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // The station's own window closes; the same page opened in a browser or the main window goes back to Reception.
   const exit = () => {
-    if (IS_DESKTOP_BUILD) void invoke("close_kiosk_window").catch(() => undefined);
-    else window.history.back();
+    if (isDesktop() && windowLabel() === "kiosk")
+      void invoke("close_kiosk_window").catch(() => undefined);
+    else void navigate("/front-desk");
   };
 
   if (!allowed.can)
@@ -154,10 +167,19 @@ export default function KioskView() {
       </Shell>
     );
 
-  if (locked && pin)
+  if (!pin)
+    return (
+      <Shell title={t("console.kiosk.title")}>
+        <p className="type-body text-muted" role="status">
+          {t("console.kiosk.loading")}
+        </p>
+      </Shell>
+    );
+
+  if (locked && pin.set)
     return (
       <Shell title={t("console.kiosk.locked")}>
-        <Keypad record={pin} onUnlock={() => setLocked(false)} />
+        <Keypad initialWait={pin.retryAfter} onUnlock={() => setLocked(false)} />
       </Shell>
     );
 
@@ -165,7 +187,7 @@ export default function KioskView() {
     <Shell
       actions={
         <>
-          {pin ? (
+          {pin.set ? (
             <Button size="sm" variant="secondary" onPress={() => setLocked(true)}>
               {t("console.kiosk.lock")}
             </Button>
@@ -226,13 +248,8 @@ export default function KioskView() {
           </Button>
         </form>
 
-        {!pin ? (
-          <SetPin
-            onSet={(r) => {
-              writeKioskPin(r);
-              setPin(r);
-            }}
-          />
+        {!pin.available ? null : !pin.set ? (
+          <SetPin onSet={() => setPin({ available: true, set: true, retryAfter: 0 })} />
         ) : (
           <p className="type-small text-center text-muted">{t("console.kiosk.idleLock")}</p>
         )}
@@ -261,8 +278,8 @@ function Shell({
   );
 }
 
-/** Set the lock PIN (first run): stored as a salted PBKDF2 hash on this computer, never the digits. */
-function SetPin({ onSet }: { onSet: (r: PinRecord) => void }) {
+/** Set the lock PIN (first run). The shell stores a salted hash in the OS keychain, never the digits. */
+function SetPin({ onSet }: { onSet: () => void }) {
   const { t } = useI18n();
   const [value, setValue] = useState("");
   return (
@@ -271,10 +288,13 @@ function SetPin({ onSet }: { onSet: (r: PinRecord) => void }) {
       onSubmit={(e) => {
         e.preventDefault();
         if (!PIN_PATTERN.test(value)) return;
-        void createPinRecord(value).then((r) => {
-          setValue("");
-          onSet(r);
-        });
+        savePin(value).then(
+          () => {
+            setValue("");
+            onSet();
+          },
+          (err: unknown) => notify.danger(t("console.kiosk.failed"), { description: errorSentence(err) }),
+        );
       }}
     >
       <p className="type-small text-muted">{t("console.kiosk.setPinHint")}</p>
@@ -298,12 +318,14 @@ function SetPin({ onSet }: { onSet: (r: PinRecord) => void }) {
   );
 }
 
-/** The lock screen: a PIN field; five wrong tries in a row close it for 30 s, doubling to 5 min. */
-function Keypad({ record, onUnlock }: { record: PinRecord; onUnlock: () => void }) {
+/**
+ * The lock screen: a PIN field. The shell counts wrong tries (five in a row close the keypad for
+ * 30 s, doubling to 5 min, and the wait survives a relaunch) and answers how long to wait.
+ */
+function Keypad({ initialWait, onUnlock }: { initialWait: number; onUnlock: () => void }) {
   const { t } = useI18n();
   const [value, setValue] = useState("");
-  const [failures, setFailures] = useState(0);
-  const [until, setUntil] = useState(0);
+  const [until, setUntil] = useState(() => (initialWait > 0 ? Date.now() + initialWait * 1000 : 0));
   const [now, setNow] = useState(() => Date.now());
   const [wrong, setWrong] = useState(false);
   const waiting = Math.max(0, Math.ceil((until - now) / 1000));
@@ -320,21 +342,21 @@ function Keypad({ record, onUnlock }: { record: PinRecord; onUnlock: () => void 
       onSubmit={(e) => {
         e.preventDefault();
         if (waiting > 0 || !PIN_PATTERN.test(value)) return;
-        void verifyPin(value, record).then((ok) => {
-          setValue("");
-          if (ok) {
-            onUnlock();
-            return;
-          }
-          const n = failures + 1;
-          setFailures(n);
-          setWrong(true);
-          const lock = lockoutMs(n);
-          if (lock) {
-            setUntil(Date.now() + lock);
-            setNow(Date.now());
-          }
-        });
+        verifyPin(value).then(
+          (verdict) => {
+            setValue("");
+            if (verdict.ok) {
+              onUnlock();
+              return;
+            }
+            setWrong(true);
+            if (verdict.retryAfter > 0) {
+              setUntil(Date.now() + verdict.retryAfter * 1000);
+              setNow(Date.now());
+            }
+          },
+          () => setWrong(true),
+        );
       }}
     >
       <TextField

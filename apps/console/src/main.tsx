@@ -31,6 +31,7 @@ import { notify, uiText } from "./components/platform/notify";
 import { installBackend } from "./lib/api";
 import { API_MODE } from "./lib/config";
 import { installDesktopShell, installUpdate, isDesktopShell } from "./lib/desktop-shell";
+import { windowLabel } from "./lib/desktop/runtime";
 import { initErrorReporting, reactRootErrorHandlers, reportError } from "./lib/error-reporting";
 import { installIdentity } from "./lib/identity";
 import { primeHostWorkspace, resolveHostWorkspace } from "./lib/workspace-host";
@@ -67,6 +68,9 @@ async function boot() {
  */
 function connectDesktopShell() {
   if (!isDesktopShell()) return;
+  // The check-in station window holds no shell commands (capabilities/kiosk.json): links and
+  // updates belong to the main window.
+  if (windowLabel() !== "main") return;
   let offered: string | null = null;
   installDesktopShell({
     navigate: (path) => void router.navigate(path),

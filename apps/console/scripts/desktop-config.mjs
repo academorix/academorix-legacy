@@ -41,7 +41,9 @@ const HOST_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
 /** `production` / `prod` / `staging` / `stage` → the channel name; anything else throws. */
 export function normaliseChannel(raw) {
-  const v = String(raw ?? "").trim().toLowerCase();
+  const v = String(raw ?? "")
+    .trim()
+    .toLowerCase();
   if (v === "production" || v === "prod") return "production";
   if (v === "staging" || v === "stage") return "staging";
   throw new Error(`Desktop channel must be one of ${CHANNELS.join(" | ")} (got "${raw ?? ""}").`);
@@ -57,7 +59,8 @@ export function apiOrigin(raw) {
   if (!v) throw new Error("VITE_API_URL is required to build the desktop CSP.");
   const u = new URL(v); // throws on a malformed URL
   if (u.protocol !== "https:") throw new Error(`VITE_API_URL must be https (got ${u.origin}).`);
-  if (isLocalHost(u.hostname)) throw new Error(`VITE_API_URL must not be a local address (got ${u.origin}).`);
+  if (isLocalHost(u.hostname))
+    throw new Error(`VITE_API_URL must not be a local address (got ${u.origin}).`);
   return u.origin;
 }
 
@@ -84,11 +87,15 @@ export function posthogOrigin(key, host) {
  */
 export function extraOrigins(raw) {
   const out = [];
-  for (const item of String(raw ?? "").split(/[\s,]+/).filter(Boolean)) {
+  for (const item of String(raw ?? "")
+    .split(/[\s,]+/)
+    .filter(Boolean)) {
     const m = /^https:\/\/(\*\.)?([a-z0-9.-]+)(:\d{1,5})?\/?$/i.exec(item);
     const labels = m?.[2].toLowerCase().split(".");
     if (!m || labels.length < 2 || !labels.every((l) => HOST_LABEL.test(l)))
-      throw new Error(`DESKTOP_CONNECT_ORIGINS: "${item}" is not an https origin (no *, http:, path or bare wildcard).`);
+      throw new Error(
+        `DESKTOP_CONNECT_ORIGINS: "${item}" is not an https origin (no *, http:, path or bare wildcard).`,
+      );
     out.push(`https://${m[1] ?? ""}${m[2].toLowerCase()}${m[3] ?? ""}`);
   }
   return out;
@@ -98,7 +105,9 @@ export function extraOrigins(raw) {
 export function buildCsp({ api, sentry = null, posthog = null, extra = [] }) {
   if (!api) throw new Error("buildCsp needs the API origin.");
   const ws = api.replace(/^https:/, "wss:");
-  const connect = [...new Set(["'self'", api, ws, sentry, posthog, ...MAP_ORIGINS, ...extra].filter(Boolean))];
+  const connect = [
+    ...new Set(["'self'", api, ws, sentry, posthog, ...MAP_ORIGINS, ...extra].filter(Boolean)),
+  ];
   return [
     "default-src 'self'",
     "script-src 'self'",
@@ -132,7 +141,9 @@ export function desktopConfig(channelRaw, env = process.env) {
   const endpoint = (env.DESKTOP_UPDATER_ENDPOINT ?? "").trim();
   const pubkey = (env.DESKTOP_UPDATER_PUBKEY ?? "").trim();
   if (Boolean(endpoint) !== Boolean(pubkey))
-    throw new Error("Set DESKTOP_UPDATER_ENDPOINT and DESKTOP_UPDATER_PUBKEY together, or neither.");
+    throw new Error(
+      "Set DESKTOP_UPDATER_ENDPOINT and DESKTOP_UPDATER_PUBKEY together, or neither.",
+    );
   if (endpoint && new URL(endpoint.replaceAll("{{", "").replaceAll("}}", "")).protocol !== "https:")
     throw new Error("DESKTOP_UPDATER_ENDPOINT must be https.");
 

@@ -21,11 +21,16 @@ import {
 const connect = (csp) => /connect-src ([^;]*)/.exec(csp)?.[1].split(" ") ?? [];
 
 test("the CSP carries only this build's API origin (+ its websocket)", () => {
-  const { config } = desktopConfig("staging", { VITE_API_URL: "https://staging.api.academorix.com/" });
+  const { config } = desktopConfig("staging", {
+    VITE_API_URL: "https://staging.api.academorix.com/",
+  });
   const c = connect(config.app.security.csp);
   assert.ok(c.includes("https://staging.api.academorix.com"));
   assert.ok(c.includes("wss://staging.api.academorix.com"));
-  assert.ok(!c.some((o) => o.includes("//api.academorix.com")), "production origin must not leak into staging");
+  assert.ok(
+    !c.some((o) => o.includes("//api.academorix.com")),
+    "production origin must not leak into staging",
+  );
   assert.ok(!c.some((o) => o.startsWith("http://") || o.startsWith("ws://")));
 });
 
@@ -76,13 +81,19 @@ test("the PostHog default matches the web adapter's", () => {
 });
 
 test("extra origins: https hosts only, one leading wildcard label at most", () => {
-  assert.deepEqual(extraOrigins("https://a.example.com, https://*.b.example.com:8443 https://C.example.com/"), [
-    "https://a.example.com",
-    "https://*.b.example.com:8443",
-    "https://c.example.com",
-  ]);
+  assert.deepEqual(
+    extraOrigins("https://a.example.com, https://*.b.example.com:8443 https://C.example.com/"),
+    ["https://a.example.com", "https://*.b.example.com:8443", "https://c.example.com"],
+  );
   assert.deepEqual(extraOrigins(""), []);
-  for (const bad of ["*", "https://*", "https://*.com", "http://a.example.com", "https://a.example.com/path", "a.example.com"])
+  for (const bad of [
+    "*",
+    "https://*",
+    "https://*.com",
+    "http://a.example.com",
+    "https://a.example.com/path",
+    "a.example.com",
+  ])
     assert.throws(() => extraOrigins(bad), /DESKTOP_CONNECT_ORIGINS/, bad);
 });
 
@@ -103,8 +114,15 @@ test("workspace apex follows the channel, or VITE_CONSOLE_APEX when the owner ha
   const env = { VITE_API_URL: "https://api.example.com" };
   assert.equal(desktopConfig("production", env).apex, "console.academorix.com");
   assert.equal(desktopConfig("staging", env).apex, "staging.console.academorix.com");
-  assert.equal(desktopConfig("production", { ...env, VITE_CONSOLE_APEX: "Console.Academorix.App" }).apex, "console.academorix.app");
-  assert.throws(() => desktopConfig("production", { ...env, VITE_CONSOLE_APEX: "https://console.academorix.app" }), /bare host/);
+  assert.equal(
+    desktopConfig("production", { ...env, VITE_CONSOLE_APEX: "Console.Academorix.App" }).apex,
+    "console.academorix.app",
+  );
+  assert.throws(
+    () =>
+      desktopConfig("production", { ...env, VITE_CONSOLE_APEX: "https://console.academorix.app" }),
+    /bare host/,
+  );
 });
 
 test("the updater is configured by the env as a pair, or not at all", () => {
@@ -115,12 +133,26 @@ test("the updater is configured by the env as a pair, or not at all", () => {
     DESKTOP_UPDATER_ENDPOINT: "https://updates.example.com/{{target}}/{{arch}}/{{current_version}}",
     DESKTOP_UPDATER_PUBKEY: "public-key-value",
   }).config.plugins.updater;
-  assert.deepEqual(withPair.endpoints, ["https://updates.example.com/{{target}}/{{arch}}/{{current_version}}"]);
+  assert.deepEqual(withPair.endpoints, [
+    "https://updates.example.com/{{target}}/{{arch}}/{{current_version}}",
+  ]);
   assert.equal(withPair.pubkey, "public-key-value");
-  assert.throws(() => desktopConfig("production", { ...env, DESKTOP_UPDATER_ENDPOINT: "https://u.example.com/x" }), /together/);
-  assert.throws(() => desktopConfig("production", { ...env, DESKTOP_UPDATER_PUBKEY: "k" }), /together/);
   assert.throws(
-    () => desktopConfig("production", { ...env, DESKTOP_UPDATER_ENDPOINT: "http://u.example.com/x", DESKTOP_UPDATER_PUBKEY: "k" }),
+    () =>
+      desktopConfig("production", { ...env, DESKTOP_UPDATER_ENDPOINT: "https://u.example.com/x" }),
+    /together/,
+  );
+  assert.throws(
+    () => desktopConfig("production", { ...env, DESKTOP_UPDATER_PUBKEY: "k" }),
+    /together/,
+  );
+  assert.throws(
+    () =>
+      desktopConfig("production", {
+        ...env,
+        DESKTOP_UPDATER_ENDPOINT: "http://u.example.com/x",
+        DESKTOP_UPDATER_PUBKEY: "k",
+      }),
     /https/,
   );
 });

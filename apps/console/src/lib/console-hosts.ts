@@ -43,7 +43,9 @@ export function resolveConsoleApex(rawEnv: string | undefined, override?: string
   const o = (override ?? "").trim().toLowerCase();
   if (o) {
     if (!isConsoleApex(o))
-      throw new Error(`VITE_CONSOLE_APEX must be a bare host name like console.example.com (got "${o}").`);
+      throw new Error(
+        `VITE_CONSOLE_APEX must be a bare host name like console.example.com (got "${o}").`,
+      );
     return o;
   }
   return DEFAULT_APEX[normaliseConsoleEnv(rawEnv)];

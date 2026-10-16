@@ -96,7 +96,7 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | # | Task | P | Owner |
 |---|---|---|---|
 | 3.5 | Disabled Edit on Team and Staff detail; read-only nav items (Organizations, Seasons, Sports, Coaches, Check-in, Progress cards, Assessments) | P2 | Claude |
-| 3.7 | Dark-mode input borders | P2 | Claude |
+
 | 3.8 | Bundle budget decision (~1080 KiB initial / ~2300 total) + CI check | P2 | You (decide) + Claude |
 | 3.9 | WCAG 2.2 AA audit; nested buttons; audit "Record" column raw id; CI a11y checks are warn-only | P2 | Claude |
 | 3.10 | Full click-through QA at desktop + 375 px | P1 | Claude |

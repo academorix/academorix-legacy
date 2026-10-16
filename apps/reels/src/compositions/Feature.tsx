@@ -82,15 +82,28 @@ export const featureMetadata: CalculateMetadataFunction<FeatureProps> = async ({
   };
 };
 
-/** Silent-track captions: the onScreen lines spread across the beats. */
-function silentWords(lines: string[], fromFrame: number, toFrame: number): WordTiming[] {
-  const span = (toFrame - fromFrame) / lines.length;
+/**
+ * Silent-track captions, aligned to the picture: the first onScreen line under the hook, one line per beat, any
+ * remaining line (bar the last: the trial line the end card already says) in the second half of beat 3.
+ */
+function silentWords(lines: string[], cuts: number[], endAt: number): WordTiming[] {
+  const ms = (f: number) => (f / FPS) * 1000;
+  const cue = (text: string, from: number, to: number) => ({
+    text,
+    startMs: ms(from + 6),
+    endMs: ms(to - 16), // ≥ 0.5 s gap: each line is its own cue
+  });
+  const [hook, b1, b2, b3, extra] = lines;
+  const spans = [cuts[0]!, cuts[1]!, cuts[2]!, endAt];
+  const third = extra && lines.length > 5 ? Math.round((spans[2]! + endAt) / 2) : endAt;
   return timeLines(
-    lines.map((text, i) => ({
-      text,
-      startMs: ((fromFrame + i * span + 6) / FPS) * 1000,
-      endMs: ((fromFrame + (i + 1) * span - 16) / FPS) * 1000, // ≥ 0.5 s gap: each line is its own cue
-    })),
+    [
+      hook ? cue(hook, 0, spans[0]!) : null,
+      b1 ? cue(b1, spans[0]!, spans[1]!) : null,
+      b2 ? cue(b2, spans[1]!, spans[2]!) : null,
+      b3 ? cue(b3, spans[2]!, third) : null,
+      extra && third < endAt ? cue(extra, third, endAt) : null,
+    ].filter((c) => c !== null),
   );
 }
 
@@ -101,7 +114,7 @@ export function FeatureReel({ feature, lang, media = [], voice }: FeatureProps) 
   const format = FORMATS["9x16"];
   const words = voice?.words.length ? voice.words : null;
   const t = reelTiming(words ? words[words.length - 1]!.endMs : undefined);
-  const capWords = words ?? silentWords(copy.onScreen, HOOK, t.endAt);
+  const capWords = words ?? silentWords(copy.onScreen, t.cuts, t.endAt);
   return (
     <Stage lang={lang}>
       <Sequence durationInFrames={HOOK}>

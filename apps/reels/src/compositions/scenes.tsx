@@ -153,7 +153,7 @@ export function BeatScene({
       ? ((availH - 60) * 0.98) / 872
       : 0.66
     : phone
-      ? Math.min(1.12, (availH - 290) / 872)
+      ? Math.min(1.12, (availH - 290 - 150) / 872) // ends above the caption band
       : (width - safe.inline) / 1683; // the laptop may run into the inline margins
   const empty = (
     <NoScreen
@@ -230,7 +230,7 @@ export function BeatScene({
               end={durationInFrames}
             />
           </div>
-          <div style={{ display: "grid", placeItems: "center" }}>
+          <div style={{ display: "grid", placeItems: "center", paddingBottom: 150 }}>
             <NoScreen
               illustration={illustration}
               pictogram={pictogram}

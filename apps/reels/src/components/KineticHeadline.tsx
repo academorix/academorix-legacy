@@ -15,7 +15,12 @@ import { C, displayType, type Lang, useLang } from "../brand/theme";
 export function wrapLines(text: string, maxChars: number): string[] {
   const lines: string[] = [];
   let line = "";
-  for (const word of text.trim().split(/\s+/)) {
+  // A figure stays on the line of the word before it ("AT 4", "الساعة 4،", "AED 249").
+  const words = text
+    .trim()
+    .replace(/(\S+) (?=\d)/g, "$1\u00A0")
+    .split(/[ \t\n]+/);
+  for (const word of words) {
     if (line && (line + " " + word).length > maxChars) {
       lines.push(line);
       line = word;

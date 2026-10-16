@@ -399,7 +399,7 @@ Open items found by sweeping every other task list, the specs and the unmerged b
 | 15.23 | Tenant CMS pages (policies, terms) and finish custom-domain serving: host -> tenant lookup + TLS via Cloudflare for SaaS (`workspace-host.ts` parses only `<slug>.CONSOLE_APEX`) | P2 | Claude + You (Cloudflare token) | TASKLIST X.70:662 |
 | 15.24 | Document templates editor (Tiptap, variables, branding, versions, preview, publish) on the existing versioned-template backend in `services/care/documents` | P2 | Claude | TASKLIST X.68:660 |
 | 15.25 | Referral programme: dashboard, rewards, mobile invite flow, landing join (owner decision: 1 month free both sides; 12.9 lists only the settings group) | P2 | Claude | TASKLIST X.59:646; owner-actions §16 #10 |
-| 15.26 | Realtime: `record-changed` publishers for tenancy, people/athletes, scheduling, attendance (spec 051 X.42) | P2 | Claude | TASKLIST 3.10:141, X.42:619 |
+
 | 15.27 | Staging seed errors: "pickup people" and "inbox" internal errors; 4 empty tables (`notifications.provider_credentials`, `studio.board_documents`, ...); prerequisite for 0.8 | P1 | Claude | TASKLIST 1.6:105 |
 | 15.28 | Audit health: confirm no `audit-append` errors on staging/prod after #52/#54 | P1 | Claude | TASKLIST B.2:193 |
 | 15.29 | Extend the `catalog-coverage` guard to permissions + flags | P3 | Claude | TASKLIST B.3:194 |

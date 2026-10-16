@@ -85,6 +85,15 @@ export interface BillingProvider {
     idempotencyKey: string;
   }): Promise<ProviderSubscription>;
   listInvoices(customerRef: string, limit: number): Promise<ProviderInvoice[]>;
+  /**
+   * Stop (or resume) renewal at the end of the paid period — closing an academy
+   * (docs/policies/tenant-erasure.md) stops it; cancelling the closure resumes it.
+   */
+  setCancelAtPeriodEnd(p: {
+    subscriptionRef: string;
+    cancel: boolean;
+    idempotencyKey: string;
+  }): Promise<ProviderSubscription>;
   /** Stripe's hosted customer portal: card update, invoices, cancellation. */
   portal(p: { customerRef: string; returnUrl: string }): Promise<string>;
 }
@@ -137,6 +146,16 @@ export const fakeBillingProvider: BillingProvider = {
   },
   async listInvoices() {
     return [];
+  },
+  async setCancelAtPeriodEnd(p) {
+    return {
+      id: p.subscriptionRef,
+      status: "active",
+      itemId: fakeId("si", p.subscriptionRef),
+      currentPeriodEnd: new Date(Date.now() + 30 * DAY_MS),
+      cancelAtPeriodEnd: p.cancel,
+      trialEnd: null,
+    };
   },
   async portal(p) {
     return p.returnUrl;
@@ -304,6 +323,16 @@ function stripeBilling(key: string): BillingProvider {
         hostedUrl: i.hosted_invoice_url ?? null,
         pdfUrl: i.invoice_pdf ?? null,
       }));
+    },
+    async setCancelAtPeriodEnd(p) {
+      return subscriptionOf(
+        await req<StripeSub>(
+          "POST",
+          `subscriptions/${encodeURIComponent(p.subscriptionRef)}`,
+          { cancel_at_period_end: p.cancel ? "true" : "false" },
+          p.idempotencyKey,
+        ),
+      );
     },
     async portal(p) {
       const s = await req<{ url: string }>("POST", "billing_portal/sessions", {

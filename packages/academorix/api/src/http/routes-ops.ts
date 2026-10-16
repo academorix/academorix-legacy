@@ -480,6 +480,11 @@ export const OPS_ROUTES: HttpRoutes = {
     endpoint: "GET /documents/signature-requests/:id",
     impl: (c) => (id) => wire(c.enc.documents.signatureRequest(id)),
   },
+  signedFormPdf: {
+    service: "documents",
+    endpoint: "GET /documents/signature-requests/:id/pdf",
+    impl: (c) => (i) => wire(c.enc.documents.signedFormPdf(i.requestId, { lang: i.lang })),
+  },
   signDocument: {
     service: "documents",
     endpoint: "PUT /documents/signature-requests/:requestId/sign",

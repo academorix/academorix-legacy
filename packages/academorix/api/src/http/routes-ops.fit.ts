@@ -167,6 +167,7 @@ export const OPS_ROUTE_SERVES = {
     ),
   signatureRequest:
     fits<Serves<Wire<"documents", "signatureRequest">, Out<"signatureRequest">>>(true),
+  signedFormPdf: fits<Serves<Wire<"documents", "signedFormPdf">, Out<"signedFormPdf">>>(true),
   signDocument: fits<Serves<Wire<"documents", "signDocument">, Out<"signDocument">>>(true),
   declineSignature:
     fits<Serves<Wire<"documents", "declineSignature">, Out<"declineSignature">>>(true),

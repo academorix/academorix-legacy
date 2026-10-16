@@ -148,6 +148,16 @@ export async function payFeeBps(tenantID: string): Promise<number> {
   return payFeeBpsFor(p.plan, p.status);
 }
 
+/**
+ * The ISO country of the account card payments are taken ON, for the device's Apple Pay / Google
+ * Pay sheet (`merchantCountryCode`): the connected account's country once it can take charges;
+ * null on the platform account (non-production only), where the wallets are not offered.
+ */
+export async function chargeCountry(em: EntityManager): Promise<string | null> {
+  const row = await connectRow(em);
+  return row?.charges_enabled ? row.country : null;
+}
+
 /** Academorix Pay: the direct charge of `amountMinor` — the academy's account and Academorix's fee. */
 export async function chargeAccount(
   em: EntityManager,
@@ -317,7 +327,7 @@ export interface MerchantBalanceWire {
   currency: string;
   /**
    * The academy's Stripe balance as the ledger knows it (`cash`, net): collected − Academorix's
-   * fee − Stripe's fee − refunds − payouts.
+   * fee − Stripe's fee − refunds − payouts − chargebacks.
    */
   balanceMinor: number;
   /** Card payments collected (gross). */
@@ -330,6 +340,8 @@ export interface MerchantBalanceWire {
   refundedMinor: number;
   /** Paid out to the academy's bank (net of failed payouts). */
   paidOutMinor: number;
+  /** Withdrawn by Stripe for chargebacks, net of what won disputes reinstated (fees excluded). */
+  disputedMinor: number;
 }
 
 /**
@@ -347,7 +359,7 @@ export const connectBalance = api(
           `SELECT e.currency, t.kind, e.account, SUM(e.amount_minor)::text AS s
              FROM ledger_entries e JOIN ledger_transactions t ON t.id = e.txn_id
             WHERE e.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
-              AND e.account IN ('cash', 'platform_fees', 'processing_fees')
+              AND e.account IN ('cash', 'platform_fees', 'processing_fees', 'dispute_losses')
             GROUP BY e.currency, t.kind, e.account`,
         ),
       );
@@ -361,10 +373,12 @@ export const connectBalance = api(
           stripeFeesMinor: 0,
           refundedMinor: 0,
           paidOutMinor: 0,
+          disputedMinor: 0,
         };
         const n = Number(r.s);
         if (r.account === "platform_fees") b.feesMinor += n;
         else if (r.account === "processing_fees") b.stripeFeesMinor += n;
+        else if (r.account === "dispute_losses") b.disputedMinor += n;
         else {
           b.balanceMinor += n;
           if (r.kind === "card_payment") b.collectedMinor += n;

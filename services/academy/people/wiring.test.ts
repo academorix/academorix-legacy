@@ -2,10 +2,11 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
-import { EnrollmentRow, OfferRow, TrialSessionRow } from "./entities";
+import { EnrollmentRow, OfferRow, TeamRefRow, TrialSessionRow } from "./entities";
 import { getOrm } from "./orm";
 import { RATE_LIMITED, retryAfterOf } from "../../lib/rate-limit";
 import { limitPublic, PUBLIC_LIMITS } from "./rate-limit";
+import { onAgeRuleChanged, onSeasonChanged, onTeamChanged, onWindowChanged } from "./structure";
 import {
   onCardUpdated,
   onMedicalStatus,
@@ -16,7 +17,8 @@ import { buildTestWorld, draft, type TestWorld } from "./testing";
 
 /*
  * people ← commerce (first invoice / pay link), scheduling (trial sessions), development (card
- * mirror) and medical (clearance → eligibility); public registration rate limits.
+ * mirror), medical (clearance → eligibility) and tenancy structure (team / season / age rule /
+ * registration window); public registration rate limits.
  * Handlers are called directly: `encore test` doesn't deliver Pub/Sub.
  */
 
@@ -175,6 +177,196 @@ describe("people ← scheduling / development / medical", () => {
     });
     const after = (await people.getAthlete({ id: athleteId }, { authData: W.owner })).eligibility;
     expect(after.medicalClearance).toBe("expired");
+  });
+});
+
+describe("people ← tenancy structure (team, season, age rule, window)", () => {
+  const base = () => ({
+    version: 1 as const,
+    tenantId: W.tenantId,
+    occurredAt: new Date().toISOString(),
+  });
+  const ref = (id: string) =>
+    inTenant((em) => em.findOne(TeamRefRow, { id: id as never }, { filters: { scope: false } }));
+  const snapshot = (teamId: string, over: Record<string, unknown> = {}) => ({
+    teamId,
+    scopeId: W.teams.u10.scopeId,
+    scopePath: W.teams.u10.scopePath,
+    branch: { scopeId: W.branch.id, path: W.branch.path, name: "Downtown" },
+    name: "U14 Boys",
+    sportKey: "football",
+    ageGroup: "U14",
+    level: "development",
+    capacity: 18,
+    status: "active",
+    season: {
+      id: W.seasonId,
+      name: "2026/27",
+      status: "active",
+      startsOn: "2026-09-01",
+      endsOn: "2027-06-30",
+    },
+    ageRule: { cutoff: "2026-09-01", minAge: 12, maxAge: 13 },
+    registrationWindow: null,
+    plan: null,
+    coaches: [
+      {
+        staffId: "stf_1",
+        userId: W.coachUserId,
+        name: "Coach",
+        title: "Coach",
+        role: "coach" as const,
+      },
+      {
+        staffId: "stf_2",
+        userId: null,
+        name: "No login",
+        title: "Assistant",
+        role: "assistant" as const,
+      },
+    ],
+    ...over,
+  });
+
+  it("team-changed upserts the read model, drops stale revisions and waits for a season", async () => {
+    const teamId = newPublicId("team");
+    const msg = (revision: number, team = snapshot(teamId)) => ({
+      ...base(),
+      dedupeKey: `team:${teamId}:${revision}`,
+      kind: "updated" as const,
+      revision,
+      team: team as never,
+    });
+    await onTeamChanged(msg(3));
+    expect(await ref(teamId)).toMatchObject({
+      name: "U14 Boys",
+      capacity: 18,
+      structureRevision: 3,
+      seasonName: "2026/27",
+      branchName: "Downtown",
+      coachUserIds: [W.coachUserId], // a coach without a login is not a user
+    });
+
+    // Redelivery and an older revision change nothing …
+    await onTeamChanged(msg(3));
+    await onTeamChanged(msg(2, snapshot(teamId, { name: "stale", capacity: 1 })));
+    expect(await ref(teamId)).toMatchObject({
+      name: "U14 Boys",
+      capacity: 18,
+      structureRevision: 3,
+    });
+    // … a newer one wins.
+    await onTeamChanged(msg(4, snapshot(teamId, { name: "U14 Girls", capacity: 22 })));
+    expect(await ref(teamId)).toMatchObject({
+      name: "U14 Girls",
+      capacity: 22,
+      structureRevision: 4,
+    });
+
+    // A team that has no season yet is not mirrored; an unknown message version is ignored.
+    const noSeason = newPublicId("team");
+    await onTeamChanged(msg(1, snapshot(noSeason, { season: null })));
+    expect(await ref(noSeason)).toBeNull();
+    const v2 = newPublicId("team");
+    await onTeamChanged({ ...msg(1, snapshot(v2)), version: 2 as 1 });
+    expect(await ref(v2)).toBeNull();
+  });
+
+  it("age-rule and window messages patch just their field, by revision; unknown teams are skipped", async () => {
+    const teamId = newPublicId("team");
+    await onTeamChanged({
+      ...base(),
+      dedupeKey: `team:${teamId}:1`,
+      kind: "created",
+      revision: 1,
+      team: snapshot(teamId) as never,
+    });
+    const rule = { cutoff: "2027-01-01", minAge: null, maxAge: 11 };
+    const win = {
+      id: "win_1",
+      name: "Autumn",
+      capacity: 20,
+      registered: 4,
+      closesAt: "2026-12-01",
+    };
+    await onAgeRuleChanged({ ...base(), dedupeKey: "a1", teamId, revision: 2, ageRule: rule });
+    await onWindowChanged({
+      ...base(),
+      dedupeKey: "w1",
+      teamId,
+      revision: 3,
+      registrationWindow: win,
+    });
+    expect(await ref(teamId)).toMatchObject({
+      name: "U14 Boys",
+      ageRule: rule,
+      registrationWindow: win,
+      structureRevision: 3,
+    });
+
+    // An older revision (late redelivery) does not undo the newer state; a clear applies.
+    await onAgeRuleChanged({ ...base(), dedupeKey: "a0", teamId, revision: 1, ageRule: null });
+    expect((await ref(teamId))?.ageRule).toEqual(rule);
+    await onWindowChanged({
+      ...base(),
+      dedupeKey: "w2",
+      teamId,
+      revision: 4,
+      registrationWindow: null,
+    });
+    expect(await ref(teamId)).toMatchObject({ registrationWindow: null, structureRevision: 4 });
+
+    const unknown = newPublicId("team");
+    await onAgeRuleChanged({
+      ...base(),
+      dedupeKey: "a9",
+      teamId: unknown,
+      revision: 1,
+      ageRule: rule,
+    });
+    await onWindowChanged({
+      ...base(),
+      dedupeKey: "w9",
+      teamId: unknown,
+      revision: 1,
+      registrationWindow: win,
+    });
+    expect(await ref(unknown)).toBeNull();
+  });
+
+  it("season-changed renames every team in that season and no other", async () => {
+    const seasonA = newPublicId("season");
+    const seasonB = newPublicId("season");
+    const inA = newPublicId("team");
+    const inB = newPublicId("team");
+    const season = (id: string) => ({
+      id,
+      name: "2027/28",
+      status: "upcoming",
+      startsOn: "2027-09-01",
+      endsOn: "2028-06-30",
+    });
+    for (const [id, sid] of [
+      [inA, seasonA],
+      [inB, seasonB],
+    ] as const)
+      await onTeamChanged({
+        ...base(),
+        dedupeKey: `team:${id}:1`,
+        kind: "created",
+        revision: 1,
+        team: snapshot(id, { season: { ...season(sid), name: "old", status: "active" } }) as never,
+      });
+    await onSeasonChanged({
+      ...base(),
+      dedupeKey: "season-a",
+      season: season(seasonA),
+      teamIds: [inA],
+    });
+    expect(await ref(inA)).toMatchObject({ seasonName: "2027/28", seasonStatus: "upcoming" });
+    expect(await ref(inB)).toMatchObject({ seasonName: "old", seasonStatus: "active" });
+    // the tenant's other teams are untouched
+    expect(await ref(W.teams.u10.id)).toMatchObject({ seasonName: "2026/27" });
   });
 });
 

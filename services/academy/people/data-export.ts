@@ -32,7 +32,8 @@ import type {
  * medical notes), every enrollment past and present, guardians with their contact details and
  * custody notes, consents, document records (numbers masked, as on every read) and the history.
  * The academy's data controller decides (`settings.tenant.edit` on the academy); each export is
- * audited as `record.exported` and shows in the family's access log.
+ * audited as `record.exported` and shows in the family's access log. It keeps working while the
+ * academy is read-only, closing included (docs/policies/tenant-erasure.md).
  */
 
 export interface AthleteDataExportWire {
@@ -47,7 +48,15 @@ export interface AthleteDataExportWire {
 
 /** `POST /people/athletes/:id/data-export` */
 export const athleteDataExport = api(
-  { expose: true, auth: true, method: "POST", path: "/people/athletes/:id/data-export" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/people/athletes/:id/data-export",
+    // READ_ONLY_EXEMPT (lib/read-only.ts): an export writes nothing but its audit record, and a
+    // closing academy must keep it available for its whole grace period (tenant-erasure policy).
+    tags: ["read-only-exempt"],
+  },
   async (req: {
     id: string;
     idempotencyKey: Header<"Idempotency-Key">;

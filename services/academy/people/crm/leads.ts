@@ -464,7 +464,7 @@ export const logLeadActivity = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "leads.manage", null);
-      if (!["note", "call", "email", "whatsapp", "meeting"].includes(req.kind))
+      if (!["note", "call", "email", "whatsapp", "sms", "meeting"].includes(req.kind))
         throw APIError.invalidArgument("unknown activity kind");
       const body = req.body.trim();
       if (!body)
@@ -508,7 +508,7 @@ interface MessageLeadsRequest {
   leadIds: string[];
   /** service | marketing */
   purpose: string;
-  /** email | whatsapp */
+  /** email | whatsapp | sms */
   channel: string;
   body: string;
 }
@@ -525,8 +525,8 @@ export const messageLeads = api(
       requirePermission(a, "leads.message", null);
       if (req.purpose !== "service" && req.purpose !== "marketing")
         throw APIError.invalidArgument("purpose is service or marketing");
-      if (req.channel !== "email" && req.channel !== "whatsapp")
-        throw APIError.invalidArgument("channel is email or whatsapp");
+      if (req.channel !== "email" && req.channel !== "whatsapp" && req.channel !== "sms")
+        throw APIError.invalidArgument("channel is email, whatsapp or sms");
       const body = req.body.trim();
       if (!body)
         throw APIError.invalidArgument("write a message").withDetails({
@@ -561,7 +561,7 @@ export const messageLeads = api(
               const why = contactBlocker(
                 leadDomain(l),
                 req.purpose as ContactPurpose,
-                req.channel as "email",
+                req.channel === "email" ? "email" : "phone",
               );
               if (why) {
                 skipped.push({ leadId: l.id, name: leadName(l), reason: why });
@@ -587,7 +587,7 @@ export const messageLeads = api(
               dedupeKey: `lead.message:${a.tenantID}:${req.idempotencyKey}`,
               tenantId: a.tenantID,
               purpose: req.purpose as "service" | "marketing",
-              channel: req.channel as "email" | "whatsapp",
+              channel: req.channel as "email" | "whatsapp" | "sms",
               body,
               recipients,
               sentByUserId: a.userID,

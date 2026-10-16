@@ -9,7 +9,7 @@
 #   bash tools/scripts/deploy-frontends.sh staging --ensure-keys   # only create missing optional keys
 #
 # Public URLs are fixed below (they are not secrets). Optional public keys (Google client id, PostHog,
-# GA, Sentry DSN) and the Cloudflare token come from Infisical `/ci` for that environment and are
+# GA, Sentry DSNs; SENTRY_AUTH_TOKEN + SENTRY_ORG switch on the source-map upload) and the Cloudflare token come from Infisical `/ci` for that environment and are
 # injected into the build/deploy process only — never printed or written to a file. A missing optional
 # key just turns its feature off; `--ensure-keys` creates it as __unset__ in Infisical (the CLI rejects
 # empty values) so a human can fill it; __unset__ is treated as not set.
@@ -35,7 +35,7 @@ case "$env_name" in
 esac
 
 # Optional public build keys, read from Infisical /ci (names only here).
-OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID)
+OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID SENTRY_AUTH_TOKEN SENTRY_ORG)
 
 PLACEHOLDER=__unset__ # Infisical rejects empty values; a key holding this is treated as not set.
 # Run a command with /ci injected, dropping any optional key still on the placeholder.
@@ -80,7 +80,7 @@ fi
 deploy_console() {
   echo "== console: build"
   VITE_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" \
-  VITE_API_URL="$api" VITE_COOKIE_DOMAIN=.academorix.com VITE_LANDING_URL="$site" \
+  VITE_APP_VERSION="$sha" VITE_API_URL="$api" VITE_COOKIE_DOMAIN=.academorix.com VITE_LANDING_URL="$site" \
     vault pnpm --filter @academorix/console build
   echo "== console: deploy"
   (cd apps/console && vault pnpm exec wrangler deploy "${wrangler_env[@]}")
@@ -94,6 +94,7 @@ deploy_web() {
     return 1
   fi
   echo "== landing: build"
+  NEXT_PUBLIC_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" NEXT_PUBLIC_APP_VERSION="$sha" \
   NEXT_PUBLIC_SITE_URL="$site" NEXT_PUBLIC_CONSOLE_URL="$console_url" \
   NEXT_PUBLIC_SANITY_PROJECT_ID=8h1qe8ww NEXT_PUBLIC_SANITY_DATASET=production \
   ACADEMORIX_API_URL="$api" ACADEMORIX_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" \

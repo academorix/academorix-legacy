@@ -40,6 +40,9 @@ import type { CreditGrantId, LedgerTxnId } from "./ids";
  *   platform_fees        expense   — Academorix's application fee on each card payment
  *   processing_fees      expense   — Stripe's processing fee (the academy is the seller and pays it)
  *   (payouts)            Dr bank, Cr cash when Stripe pays the balance out to the academy's bank
+ *   dispute_losses       expense   — card money Stripe withdrew for a chargeback (back when a
+ *                                    dispute is won and Stripe reinstates it); Stripe's dispute
+ *                                    fee goes to processing_fees
  */
 
 export type SystemAccount =
@@ -57,7 +60,8 @@ export type SystemAccount =
   | "cash_desk"
   | "terminal_clearing"
   | "platform_fees"
-  | "processing_fees";
+  | "processing_fees"
+  | "dispute_losses";
 
 export type LedgerAccount =
   | SystemAccount
@@ -87,7 +91,9 @@ export type LedgerTxnKind =
   | "platform_fee"
   | "processing_fee"
   | "payout"
-  | "payout_reversed";
+  | "payout_reversed"
+  | "dispute_withdrawal"
+  | "dispute_reinstated";
 
 export interface LedgerEntry {
   account: LedgerAccount;
@@ -282,6 +288,25 @@ export const payoutEntries = (
   { account: "bank", amountMinor: reversed ? -amount : amount, currency },
   { account: "cash", amountMinor: reversed ? amount : -amount, currency },
 ];
+
+/**
+ * One balance transaction of a dispute (`charge.dispute.funds_withdrawn` / `funds_reinstated`),
+ * as Stripe reports it on the academy's balance: `amount` signed (negative when withdrawn), `fee`
+ * Stripe's dispute fee (negative when Stripe gives it back), net = amount − fee.
+ */
+export function disputeFundsEntries(
+  amount: number,
+  fee: number,
+  currency: string,
+): LedgerEntry[] {
+  assertMinor(Math.abs(amount));
+  assertMinor(Math.abs(fee));
+  return [
+    { account: "cash", amountMinor: amount - fee, currency },
+    { account: "dispute_losses", amountMinor: -amount, currency },
+    { account: "processing_fees", amountMinor: fee, currency },
+  ];
+}
 
 export type DeskPaymentMethod = "cash" | "card_terminal";
 
@@ -515,6 +540,7 @@ const SYSTEM_ACCOUNTS: readonly SystemAccount[] = [
   "terminal_clearing",
   "platform_fees",
   "processing_fees",
+  "dispute_losses",
 ];
 const PARTY_ACCOUNT = /^(wallet|receivable|expense|payable|wages_payable):.+$/;
 const TXN_KINDS: readonly LedgerTxnKind[] = [
@@ -535,6 +561,8 @@ const TXN_KINDS: readonly LedgerTxnKind[] = [
   "processing_fee",
   "payout",
   "payout_reversed",
+  "dispute_withdrawal",
+  "dispute_reinstated",
 ];
 
 /** A ledger account code, or null when the string isn't one. */

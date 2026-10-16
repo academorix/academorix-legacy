@@ -7,6 +7,8 @@ import { careWorld, code, type CareWorld } from "../../care/safety/test-world";
 import { MessageRow, ThreadRow } from "./entities";
 import { getOrm } from "./orm";
 import { purgeTenant } from "./api";
+import { hub } from "./fanout";
+import type { MessagingFrame } from "./hub";
 
 /* Ported from the retired fixture adapter's messaging tests. */
 
@@ -210,6 +212,69 @@ describe("threads under the safeguarding rules", () => {
     expect(await withTenant(await getOrm(), w.owner, (em) => em.count(MessageRow, {}))).toBe(
       before - 1,
     );
+  });
+});
+
+describe("messaging stream", () => {
+  it("a post reaches every member's open socket (sender's other devices too), ids only", async () => {
+    const heard = (userId: string) => {
+      const frames: MessagingFrame[] = [];
+      const id = `sock-${userId}`;
+      return {
+        frames,
+        open: () =>
+          hub.open({
+            id,
+            viewer: { tenantID: w.tenantId, userID: userId },
+            send: (f) => void frames.push(f),
+          }),
+        close: () => hub.close(id),
+      };
+    };
+    // The fan-out is a subscription plus a tail pass: wait until a socket has heard `n` frames.
+    const until = async (frames: MessagingFrame[], n: number) => {
+      for (let i = 0; i < 100 && frames.length < n; i++)
+        await new Promise((r) => setTimeout(r, 100));
+      expect(frames.length).toBeGreaterThanOrEqual(n);
+    };
+    const guardian = heard(w.guardian.userID);
+    const coach = heard(w.headCoach.userID);
+    const bystander = heard(w.otherGuardian.userID);
+    await Promise.all([guardian.open(), coach.open(), bystander.open()]);
+    try {
+      const t = await messaging.startThread(
+        {
+          idempotencyKey: idem(),
+          subject: "Live nudge",
+          userIds: [w.headCoach.userID],
+          body: "Anyone there?",
+        },
+        { authData: w.guardian },
+      );
+      await until(coach.frames, 1);
+      await until(guardian.frames, 1);
+      expect(coach.frames[0]).toMatchObject({ t: "message", threadId: t.id });
+      expect(guardian.frames[0]).toMatchObject({ t: "message", threadId: t.id });
+      expect(bystander.frames).toEqual([]);
+
+      await messaging.sendMessage(
+        { idempotencyKey: idem(), threadId: t.id, body: "Yes." },
+        { authData: w.headCoach },
+      );
+      await until(guardian.frames, 2);
+      await until(coach.frames, 2);
+
+      // Reading elsewhere sends a `read` frame to the thread's members.
+      await messaging.markThreadRead({ threadId: t.id }, { authData: w.guardian });
+      await until(guardian.frames, 3);
+      expect(guardian.frames.at(-1)).toMatchObject({ t: "read", threadId: t.id });
+      expect(bystander.frames).toEqual([]);
+      expect(JSON.stringify([...guardian.frames, ...coach.frames])).not.toMatch(/Anyone|Yes\./);
+    } finally {
+      guardian.close();
+      coach.close();
+      bystander.close();
+    }
   });
 });
 

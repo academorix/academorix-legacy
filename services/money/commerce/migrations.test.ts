@@ -4,7 +4,7 @@ import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
 import { getOrm } from "./orm";
 
 /** Global by design: ids only (tenants seen by the crons, Stripe event ids, provider refs). */
-const GLOBAL = ["known_tenants", "provider_refs", "stripe_events"];
+const GLOBAL = ["known_tenants", "provider_refs", "stripe_events", "workflow_tenants"];
 
 describe("commerce migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {

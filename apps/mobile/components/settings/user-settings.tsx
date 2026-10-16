@@ -33,8 +33,9 @@ function userGroups(): Group[] {
   const out: Group[] = [];
   for (const p of SETTINGS_PAGES)
     for (const g of p.groups) {
-      // Tours has its own section (components/settings/tours-settings.tsx).
-      if (g.id === "tours") continue;
+      // Tours has its own section (components/settings/tours-settings.tsx), and mode / colour
+      // preset / text size are edited in the appearance editor (components/appearance).
+      if (g.id === "tours" || g.id === "theme") continue;
       const user = g.keys
         .map((k) => SETTINGS_FORM[k])
         .filter((m) => (m.scopes as readonly string[]).includes("user") && !m.operatorOnly);

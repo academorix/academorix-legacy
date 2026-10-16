@@ -52,6 +52,8 @@ export interface CustomDomainView {
   lastCheckedAt: string | null;
   verifiedAt: string | null;
   createdAt: string;
+  tls: "none" | "pending_tls" | "active" | "failed" | "not_configured";
+  tlsError: string | null;
 }
 
 export interface CustomDomainList {

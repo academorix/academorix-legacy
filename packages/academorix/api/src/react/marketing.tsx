@@ -3,7 +3,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
-import type { AudiencePreviewInput, CampaignQuery, MarketingReportQuery } from "../marketing";
+import type {
+  AudiencePreviewInput,
+  CampaignQuery,
+  MarketingReportQuery,
+  MarketingTemplatePreview,
+} from "../marketing";
 import { useApi } from "./api-context";
 
 /*
@@ -22,6 +27,7 @@ export const marketingKeys = {
   audienceOptions: ["marketing", "audience-options"] as const,
   preview: (input: AudiencePreviewInput) => ["marketing", "preview", input] as const,
   templates: ["marketing", "templates"] as const,
+  templateVersions: (id: string) => ["marketing", "template-versions", id] as const,
   automations: ["marketing", "automations"] as const,
   report: (q?: MarketingReportQuery) => ["marketing", "report", q ?? {}] as const,
   settings: ["marketing", "settings"] as const,
@@ -128,6 +134,18 @@ export const useMarketingTemplates = () => {
   return useQuery({ queryKey: marketingKeys.templates, queryFn: () => api.marketingTemplates() });
 };
 
+/** A template's append-only version history (newest first). */
+export const useMarketingTemplateVersions = (
+  templateId: Id<"marketingTemplate"> | null | undefined,
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.templateVersions(templateId ?? ""),
+    queryFn: () => api.templateVersions(templateId!),
+    enabled: !!templateId,
+  });
+};
+
 export const useMarketingAutomations = () => {
   const api = useApi();
   return useQuery({ queryKey: marketingKeys.automations, queryFn: () => api.automations() });
@@ -183,6 +201,7 @@ export const useCreateAudience = () => useMarketingWrite("createAudience");
 export const useUpdateAudience = () => useMarketingWrite("updateAudience");
 export const useCreateMarketingTemplate = () => useMarketingWrite("createMarketingTemplate");
 export const useUpdateMarketingTemplate = () => useMarketingWrite("updateMarketingTemplate");
+export const useRestoreMarketingTemplateVersion = () => useMarketingWrite("restoreTemplateVersion");
 export const useCreateAutomation = () => useMarketingWrite("createAutomation");
 export const useUpdateAutomation = () => useMarketingWrite("updateAutomation");
 export const useSetAutomationStatus = () => useMarketingWrite("setAutomationStatus");
@@ -192,6 +211,12 @@ export const useSetMyMarketingConsent = () => useMarketingWrite("setMyMarketingC
 export const useUpdateSmsProvider = () => useMarketingWrite("updateSmsProvider");
 export const useSetSmsCredentials = () => useMarketingWrite("setSmsCredentials");
 export const useVerifySmsProvider = () => useMarketingWrite("verifySmsProvider");
+
+/** The exact email for a saved template: a one-shot read (POST only because of the body). */
+export const usePreviewMarketingTemplate = () => {
+  const api = useApi();
+  return useMutation({ mutationFn: (input: MarketingTemplatePreview) => api.previewMarketingTemplate(input) });
+};
 
 /** CSV export (5.3): a one-shot read, not cached. */
 export const useMarketingReportCsv = () => {

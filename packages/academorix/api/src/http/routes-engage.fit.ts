@@ -51,6 +51,7 @@ export const ENGAGE_ROUTE_SERVES = {
   replyPrivately: fits<Serves<Wire<"messaging", "replyPrivately">, Out<"replyPrivately">>>(true),
   markThreadRead: fits<Serves<Wire<"messaging", "markThreadRead">, Out<"markThreadRead">>>(true),
   reportMessage: fits<Serves<Wire<"messaging", "reportMessage">, Out<"reportMessage">>>(true),
+  searchMessages: fits<Serves<Wire<"messaging", "searchMessages">, Out<"searchMessages">>>(true),
   messageContacts:
     fits<Serves<Wire<"messaging", "messageContacts">["contacts"], Out<"messageContacts">>>(true),
   // hideMessage: the wire says `hidden: boolean`, the contract the literal `true` (always true on success).

@@ -12,6 +12,54 @@ export const AccountRow = defineEntity({
   },
 });
 
+/** A user's role in an account (organization). Global registry; user ids are identity's. */
+export const AccountMemberRow = defineEntity({
+  name: "AccountMemberRow",
+  tableName: "account_members",
+  properties: {
+    accountId: publicIdPk("account"),
+    userId: p.text().primary(),
+    role: p.text(), // owner | admin | viewer (@academorix/domain ORG_ROLES)
+    /** Academies (`ten_…`) an admin / viewer reaches; null = every academy (always, for owners). */
+    academyIds: p.array().columnType("text[]").nullable(),
+    /** Who added the member (`usr_…`); null for the founder and the backfill. */
+    addedBy: p.text().nullable(),
+    createdAt: p.datetime().columnType("timestamptz"),
+    updatedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/** The organization home's read model: one academy's headline figures. Tenant-owned (RLS). */
+export const AcademyRollupRow = defineEntity({
+  name: "AcademyRollupRow",
+  tableName: "academy_rollups",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    currency: p.text(),
+    activeAthletes: p.integer().default(0),
+    overdueInvoices: p.integer().default(0),
+    overdueMinor: p.bigint("number").default(0),
+    collected30dMinor: p.bigint("number").fieldName("collected_30d_minor").default(0),
+    safeguardingConcerns30d: p.integer().fieldName("safeguarding_concerns_30d").default(0),
+    dirty: p.boolean().default(true),
+    refreshedAt: p.datetime().columnType("timestamptz").nullable(),
+    updatedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/** safety `concern_raised` alerts (ids + time only) for the roll-up's 30-day count. Tenant-owned. */
+export const RollupConcernRow = defineEntity({
+  name: "RollupConcernRow",
+  tableName: "rollup_concerns",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    alertKey: p.text().primary(),
+    occurredAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
 /** One academy — the isolation boundary. Global registry: its own id IS the tenant id. */
 export const TenantRow = defineEntity({
   name: "TenantRow",
@@ -34,7 +82,23 @@ export const TenantRow = defineEntity({
     /** The App Store review academy (the one fictional academy production holds): left out of
      *  the trial sweep, billing / dunning and marketing dispatch; labelled for operators. */
     isDemo: p.boolean().default(false),
+    /** active | setup | suspended | closing | erasing | erased (docs/policies/tenant-erasure.md). */
     status: p.text(),
+    /** Closure requested at; erasure starts no earlier than `eraseAfter` (closingAt + 30 days). */
+    closingAt: p.datetime().columnType("timestamptz").nullable(),
+    eraseAfter: p.datetime().columnType("timestamptz").nullable(),
+    /** Operator-initiated closures: the audited reason. */
+    closureReason: p.text().nullable(),
+    /** owner | operator. */
+    closureSource: p.text().nullable(),
+    /** When erasure started (status erasing / erased). */
+    erasingAt: p.datetime().columnType("timestamptz").nullable(),
+    /** When the last service reported (status erased). */
+    erasedAt: p.datetime().columnType("timestamptz").nullable(),
+    /** ErasureRetentionV1 snapshot taken at `erasingAt`. */
+    erasureRetention: p.json<Record<string, unknown>>().nullable(),
+    /** Last `due` publish (the sweep re-sends daily to services that have not reported). */
+    erasurePublishedAt: p.datetime().columnType("timestamptz").nullable(),
     /** Where a self-served academy is based (ISO 3166-1 alpha-2); null when we provisioned it. */
     country: p.text().nullable(),
     /** The language a self-served academy started in (en | ar). */
@@ -118,3 +182,5 @@ export const ScopeRow = defineEntity({
 export type Tenant = InferEntity<typeof TenantRow>;
 export type Scope = InferEntity<typeof ScopeRow>;
 export type BusinessEntity = InferEntity<typeof BusinessEntityRow>;
+export type AccountMember = InferEntity<typeof AccountMemberRow>;
+export type AcademyRollupRecord = InferEntity<typeof AcademyRollupRow>;

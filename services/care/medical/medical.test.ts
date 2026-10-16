@@ -1,6 +1,6 @@
 import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { medical } from "~encore/clients";
+import { medical, safety } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
 import { soonSession } from "../../academy/scheduling/test-world";
@@ -50,7 +50,14 @@ describe("the medical card", () => {
     ).toBe("invalid_argument");
   });
 
+  const consent = (granted: boolean, who = w.guardian) =>
+    safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "medical_sharing", granted },
+      { authData: who },
+    );
+
   it("a coach sees it only inside the session window, and never another team's athlete", async () => {
+    await consent(true);
     const locked = await medical.medicalCard({ athleteId: adam }, { authData: w.headCoach });
     expect(locked.access.allowed).toBe(false);
     expect(locked.card).toBeNull();
@@ -62,6 +69,43 @@ describe("the medical card", () => {
     expect(await code(medical.medicalCard({ athleteId: adam }, { authData: u12Coach }))).toBe(
       "not_found",
     );
+  });
+
+  it("inside the window the coach still needs the family's medical-sharing consent; withdrawing closes it at once", async () => {
+    const eventId = await soonSession(w, 20);
+    const read = () => medical.medicalCard({ athleteId: adam, eventId }, { authData: w.headCoach });
+    const profile = () =>
+      medical.medicalProfile({ athleteId: adam, eventId }, { authData: w.headCoach });
+
+    await consent(false);
+    const refused = await read();
+    expect(refused.access).toMatchObject({ allowed: false, basis: "none", eventId });
+    expect(refused.access.reason).toMatch(/medical sharing/i);
+    expect(refused.access.window).toBeNull();
+    expect(refused.card).toBeNull();
+    const refusedProfile = await profile();
+    expect(refusedProfile.profile).toBeNull();
+    expect(refusedProfile.access.allowed).toBe(false);
+    expect(JSON.stringify(refusedProfile)).not.toMatch(/Peanuts|Asthma|Salbutamol/);
+
+    await consent(true);
+    const granted = await read();
+    expect(granted.access).toMatchObject({ allowed: true, basis: "on_duty" });
+    expect(granted.card?.allergies[0]?.name).toBe("Peanuts");
+    expect((await profile()).access.scope).toBe("emergency");
+
+    await consent(false);
+    expect((await read()).card).toBeNull();
+
+    // The family, and medical staff, never need the consent.
+    expect(
+      (await medical.medicalCard({ athleteId: adam }, { authData: w.guardian })).card,
+    ).not.toBeNull();
+    expect(
+      (await medical.medicalProfile({ athleteId: adam }, { authData: w.medic })).access.scope,
+    ).toBe("full");
+    // Another family's guardian can't change this child's consent.
+    expect(await code(consent(true, w.otherGuardian))).toBe("not_found");
   });
 });
 

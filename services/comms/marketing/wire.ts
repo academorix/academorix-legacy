@@ -97,8 +97,30 @@ export interface TemplateViewWire {
   name: string;
   channels: string[];
   content: MarketingContent;
+  version: number;
   updatedAt: string;
   updatedByName: string;
+}
+
+export interface TemplateVersionViewWire {
+  version: number;
+  name: string;
+  channels: string[];
+  content: MarketingContent;
+  updatedAt: string;
+  updatedByName: string;
+}
+
+export interface TemplatePreviewWire {
+  templateId: string;
+  channel: string;
+  /** `en` (default), `ar` or `ru`. */
+  locale?: string;
+}
+
+export interface TemplatePreviewResultWire {
+  html: string;
+  text: string;
 }
 
 export interface ReportRowWire {

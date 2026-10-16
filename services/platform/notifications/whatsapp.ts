@@ -1,5 +1,5 @@
 import { isStopKeyword, stopConfirmation } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
+import { toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 
@@ -7,8 +7,10 @@ import { safeEqual, sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { academyOf, fallbackAfterAsyncFailure, knownTenants, publishDelivery } from "./core";
 import { applyProviderStatus } from "./delivery-status";
 import { DeliveryRow, NotificationRow } from "./entities";
+import { inboundKeyword } from "./events";
 import { getOrm } from "./orm";
-import { whatsappCloud, type WhatsAppCredentials } from "./providers/whatsapp";
+import { whatsappCloud, whatsappProvider, type WhatsAppCredentials } from "./providers/whatsapp";
+import { engine as workflowEngine, receiptRef } from "./workflows";
 import { json, lowerHeaders, readBody, type WebhookResult } from "./webhooks";
 import { isStartKeyword, webhookVerifyToken, whatsappCredentials } from "./whatsapp-send";
 
@@ -30,16 +32,25 @@ async function applyStatus(
   const tenantId = ev.callbackData?.split(":")[0];
   if (!tenantId?.startsWith("ten_")) return;
   const orm = await getOrm();
-  await withTenant(orm, { tenantID: tenantId }, async (em) => {
+  const runId = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     const dl = await em.findOne(DeliveryRow, {
       providerRef: ev.providerMessageId,
       channel: "whatsapp",
     });
-    if (!dl) return;
-    if (ev.status === "sent") return;
+    if (!dl) return null;
+    if (ev.status === "sent") return null;
     const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
     if (ev.status === "failed" && dl.status === "sent" && note && note.category !== "marketing") {
-      // Backlog 13.2: "not on WhatsApp" often arrives here, after the send returned `sent`.
+      // Backlog 13.2: "not on WhatsApp" often arrives here, after the send returned `sent`. The
+      // delivery's receipt wait (workflows.ts) runs the SMS → email fallback as its next step.
+      const r = await workflowEngine.completeStep(
+        tenantId,
+        receiptRef(dl.id),
+        { status: "failed", error: ev.error ?? "undelivered" },
+        { em },
+      );
+      if (r.outcome !== "no_run") return r.runId;
+      // A delivery sent before receipt waits existed: fall back now, as before.
       const out = await fallbackAfterAsyncFailure(
         em,
         tenantId,
@@ -57,7 +68,7 @@ async function applyStatus(
         out.status === "sent" ? null : out.error,
         now,
       );
-      return;
+      return null;
     }
     const changed = applyProviderStatus(
       dl,
@@ -75,7 +86,23 @@ async function applyStatus(
         ev.status === "failed" ? (dl.lastError ?? null) : null,
         now,
       );
+    // Delivered or read ends a transactional delivery's receipt wait (no fallback).
+    if (
+      (ev.status === "delivered" || ev.status === "read") &&
+      note &&
+      note.category !== "marketing"
+    ) {
+      const r = await workflowEngine.completeStep(
+        tenantId,
+        receiptRef(dl.id),
+        { status: "delivered", error: null },
+        { em },
+      );
+      return r.runId;
+    }
+    return null;
   });
+  if (runId) await workflowEngine.kick(tenantId, [runId]);
 }
 
 /**
@@ -105,10 +132,30 @@ async function applyInbound(
       ),
     );
     if (hit.length === 0 || !stop) continue;
+    // Marketing keeps its own ledger: the latest WhatsApp delivery to this number says whose it is.
+    const who = await withTenant(orm, { tenantID: tenantId }, (em) =>
+      em.execute<{ recipient_user_id: string }[]>(
+        `SELECT recipient_user_id::text AS recipient_user_id FROM deliveries
+          WHERE channel = 'whatsapp' AND to_hash = ?
+            AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+          ORDER BY created_at DESC LIMIT 1`,
+        [hash],
+      ),
+    );
+    if (who[0])
+      await inboundKeyword.publish({
+        version: 1,
+        dedupeKey: `whatsapp:${hash.slice(0, 16)}:${now.toISOString().slice(0, 16)}`,
+        tenantId,
+        recipientUserId: toPublicId("user", who[0].recipient_user_id),
+        channel: "whatsapp",
+        keyword: ev.text.trim().toLowerCase().slice(0, 20),
+        occurredAt: now.toISOString(),
+      });
     const locale = /[؀-ۿ]/.test(ev.text) ? "ar" : /[а-яё]/i.test(ev.text) ? "ru" : "en";
     try {
       // The person just wrote: the window is open, a session text is allowed.
-      await whatsappCloud.send(
+      await whatsappProvider().send(
         {
           to: ev.from,
           message: {

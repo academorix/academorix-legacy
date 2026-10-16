@@ -20,6 +20,7 @@ bests through development.
 
 **Events.** Publishes `fixture-changed` v1 (scheduled / moved / result / cancelled, for
 fixtures involving our teams — scheduling turns them into `match` events and calls
-`linkFixtureEvent`) and `audit-recorded`. Subscribes to `athlete-registered`,
+`linkFixtureEvent`; a `result` also carries `recipientUserIds`, the guardians of the team's active
+squad, which notifications turns into `schedule.fixture_result`) and `audit-recorded`. Subscribes to `athlete-registered`,
 `enrollment-changed`, `guardian-linked` (people) and `scope-changed`.
 Calls `development.recordGalaTimes` synchronously (the result screen shows the PBs).

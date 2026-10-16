@@ -12,6 +12,7 @@ import {
   useSendForSignature,
   useSignatureRequest,
   useSignatureRequests,
+  useSignedFormPdf,
   useVerifyDocument,
 } from "@academorix/api/react";
 import {
@@ -30,7 +31,8 @@ import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
+import { base64ToBlob, saveFile } from "@/lib/save-file";
 
 import { Bound, Facts, NoAccess, NotePrompt } from "../commerce/kit";
 import {
@@ -527,13 +529,42 @@ function SignaturesTab({ canSend }: { canSend: boolean }) {
   );
 }
 
+/** Saves a base64 file the server built (the signed PDF): the OS save dialog on the desktop. */
+function saveBase64File(f: { filename: string; contentType: string; content: string }) {
+  return saveFile(f.filename, base64ToBlob(f.content, f.contentType));
+}
+
 function SignatureDetail({ id }: { id: Id<"signatureRequest"> }) {
   const t = useT();
+  const { locale } = useI18n();
   const q = useSignatureRequest(id);
+  const pdf = useSignedFormPdf();
   const d = q.data;
+  const download = async () => {
+    try {
+      const f = await pdf.mutateAsync({ requestId: id, lang: locale === "ar" ? "ar" : "en" });
+      // A cancelled save dialog is the person's answer, not a success to announce.
+      if (await saveBase64File(f))
+        notify.success(t("console.care.care.documents.pdfDownloaded"), { description: f.filename });
+    } catch (e) {
+      notify.apiError(e, { description: t("console.care.care.documents.pdfFailed") });
+    }
+  };
   return (
     <ResourceDrawer
       cancelLabel={t("console.care.care.documents.close")}
+      secondary={
+        d?.signature
+          ? [
+              {
+                label: t("console.care.care.documents.pdfDownload"),
+                icon: <FileText />,
+                isPending: pdf.isPending,
+                onPress: () => void download(),
+              },
+            ]
+          : undefined
+      }
       meta={d ? <SignaturePill status={d.effectiveStatus} /> : null}
       subtitle={
         d

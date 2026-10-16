@@ -466,20 +466,6 @@ export const GoalCheerRow = defineEntity({
   },
 });
 
-/** The academy's development settings (one row per tenant; absent = defaults). */
-export const DevSettingsRow = defineEntity({
-  name: "DevSettingsRow",
-  tableName: "dev_settings",
-  filters: tenantFilters(),
-  properties: {
-    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
-    goalLimit: p.integer(),
-    /** The player card's `hideNumbersUnderAge`, applied to goals for athlete / family viewers. */
-    hideNumbersUnderAge: p.integer().nullable(),
-    updatedAt: ts(),
-  },
-});
-
 /** Read model: the academy's display name (certificates). */
 export const DevTenantRow = defineEntity({
   name: "DevTenantRow",
@@ -595,7 +581,6 @@ export const ENTITIES = [
   GoalRow,
   GoalCheckInRow,
   GoalCheerRow,
-  DevSettingsRow,
   ShareRow,
   ShareTokenRow,
   SpecialCardRow,

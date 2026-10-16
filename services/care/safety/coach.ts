@@ -202,6 +202,9 @@ async function sessionView(
           athleteIds: ids,
         },
       ],
+      // The window for this session only: the card itself is served by `medical`, which applies
+      // each athlete's medical-sharing consent on every read.
+      sharingConsent: true,
     }),
     canStart: ratio.ok,
     started: !!(await em.findOne(StartRow, { eventId: s.event.id as never })),

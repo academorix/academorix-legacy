@@ -13,6 +13,7 @@ import {
   MembershipChangeError,
   membershipCan,
   membershipRenewalOn,
+  renewalOutcome,
   type MembershipState,
 } from "./memberships";
 
@@ -114,5 +115,46 @@ describe("manual payments and voids", () => {
     expect(invoiceVoidBlocker("partially_paid", 100)).toMatch(/refund/);
     expect(invoiceVoidBlocker("paid", 1)).toMatch(/refund/);
     expect(invoiceVoidBlocker("void", 0)).toMatch(/already/);
+  });
+});
+
+describe("renewalOutcome (scheduled plan change at renewal)", () => {
+  const plan = {
+    id: "pln_b",
+    name: "Squad plus",
+    priceMinor: 45_000,
+    cadence: "monthly" as const,
+    currency: "AED",
+    active: true,
+  };
+  const m = { cancelAtPeriodEnd: false, pendingPlanId: "pln_b" as string | null, currency: "AED" };
+
+  it("switches to the pending plan and clears the choice", () => {
+    expect(renewalOutcome(m, plan)).toEqual({
+      action: "renew",
+      switchTo: plan,
+      dropPending: true,
+      skipped: null,
+    });
+  });
+  it("renews unchanged when nothing is scheduled", () => {
+    expect(renewalOutcome({ ...m, pendingPlanId: null }, null)).toEqual({
+      action: "renew",
+      switchTo: null,
+      dropPending: false,
+      skipped: null,
+    });
+  });
+  it("keeps the current plan and says why when the scheduled plan is archived or in another currency", () => {
+    const archived = renewalOutcome(m, { ...plan, active: false });
+    expect(archived).toMatchObject({ action: "renew", switchTo: null, dropPending: true });
+    expect((archived as { skipped: string }).skipped).toMatch(/no longer offered/);
+    const gone = renewalOutcome(m, null);
+    expect(gone).toMatchObject({ switchTo: null, dropPending: true });
+    const usd = renewalOutcome(m, { ...plan, currency: "USD" });
+    expect((usd as { skipped: string }).skipped).toMatch(/USD/);
+  });
+  it("cancel at period end wins over a scheduled change", () => {
+    expect(renewalOutcome({ ...m, cancelAtPeriodEnd: true }, plan)).toEqual({ action: "cancel" });
   });
 });

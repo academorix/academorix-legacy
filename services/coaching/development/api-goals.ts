@@ -39,7 +39,6 @@ import {
   CardRow,
   DevAthleteRow,
   DevEnrollmentRow,
-  DevSettingsRow,
   GoalCheckInRow,
   GoalCheerRow,
   GoalRow,
@@ -66,6 +65,7 @@ import {
   visibleGoal,
   type GoalOutbox,
 } from "./goals";
+import { saveDevSettings } from "./settings";
 import {
   activeEnrollments,
   athleteOr404,
@@ -856,29 +856,30 @@ export const saveGoalSettings = api(
         { tenant: a.tenantID, op: "saveGoalSettings", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const before = await withTenant(orm, a, async (em) => {
-            const row = await em.findOne(DevSettingsRow, {});
-            const prev = row?.goalLimit ?? null;
-            if (row) {
-              row.goalLimit = req.goalLimit;
-              if (req.hideNumbersUnderAge !== undefined)
-                row.hideNumbersUnderAge = req.hideNumbersUnderAge;
-              row.updatedAt = new Date();
-            } else
-              em.create(DevSettingsRow, {
-                tenantId: a.tenantID as never,
+          const { before } = await withTenant(orm, a, async (em) =>
+            saveDevSettings(
+              em,
+              {
                 goalLimit: req.goalLimit,
-                hideNumbersUnderAge: req.hideNumbersUnderAge ?? null,
-                updatedAt: new Date(),
-              });
-            await em.flush();
-            return prev;
-          });
+                ...(req.hideNumbersUnderAge !== undefined
+                  ? { hideNumbersUnderAge: req.hideNumbersUnderAge }
+                  : {}),
+              },
+              a.userID,
+            ),
+          );
           await recordAudit(a, a.tenantID, {
             action: "goal_settings.updated",
             scopePath: rootOf(a),
             target: { type: "settings", id: "goals", label: "Goal limit" },
-            changes: [{ field: "goalLimit", before, after: req.goalLimit, class: "internal" }],
+            changes: [
+              {
+                field: "goalLimit",
+                before: before.goalLimit,
+                after: req.goalLimit,
+                class: "internal",
+              },
+            ],
             idempotencyKey: req.idempotencyKey,
           });
           // Settings are tenant-wide; no live publish (not a list record).

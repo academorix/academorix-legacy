@@ -14,7 +14,16 @@ import {
 } from "@academorix/api/react";
 import type { Id, SessionPhase } from "@academorix/domain";
 import { formatMoney } from "@academorix/domain";
-import { CircleCheck, CreditCard, PersonPlus, ShieldExclamation, Ticket } from "@gravity-ui/icons";
+import {
+  Calendar,
+  CircleCheck,
+  CreditCard,
+  Display,
+  PersonPlus,
+  Printer,
+  ShieldExclamation,
+  Ticket,
+} from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
@@ -26,7 +35,10 @@ import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { PageShell } from "../layout";
 import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { ArrivalPill, timeOf, useDeskCan } from "./kit";
+import { openKiosk, openScheduleWindow } from "@/lib/desktop";
 import { useT } from "@/lib/i18n";
+import { pickupSlipDoc } from "@/lib/print-builders";
+import { printDocument } from "@/lib/print-job";
 
 /*
  * /front-desk — Reception. Today's board: every session's arrivals on guardian safety's
@@ -41,12 +53,12 @@ export function ReceptionView() {
   const t = useT();
   const allowed = useDeskCan("reception.use");
   const navigate = useNavigate();
+  // The check-in station and the schedule are windows of their own (desktop) or a page / tab (browser).
+  const openWindow = (open: () => Promise<void>) =>
+    void open().catch(() => notify.danger(t("console.kiosk.station.openFailed")));
   const board = useReceptionBoard(undefined, allowed.can);
   const [q, setQ] = useState("");
-  const [pickupFor, setPickupFor] = useState<{
-    session: ReceptionSession;
-    row: ArrivalRow | null;
-  } | null>(null);
+  const [pickupFor, setPickupFor] = useState<PickupTarget | null>(null);
 
   if (!allowed.can)
     return (
@@ -64,6 +76,17 @@ export function ReceptionView() {
       actions={
         <>
           <ModuleChip module="M9" status="live" />
+          <Button
+            variant="secondary"
+            onPress={() => openWindow(() => openKiosk((path) => void navigate(path)))}
+          >
+            <Display aria-hidden className="size-4" />
+            {t("console.kiosk.reception.open")}
+          </Button>
+          <Button variant="secondary" onPress={() => openWindow(openScheduleWindow)}>
+            <Calendar aria-hidden className="size-4" />
+            {t("console.kiosk.reception.openSchedule")}
+          </Button>
           {b?.can.visitors ? (
             <Button
               variant="secondary"
@@ -439,11 +462,19 @@ function WalkIns({
 
 type Method = "code" | "person" | "unknown";
 
-function PickupSheet({
+/** What the pickup sheet opens on: a session, optionally one athlete, optionally a scanned code. */
+export interface PickupTarget {
+  session: ReceptionSession;
+  row: ArrivalRow | null;
+  /** A code the check-in station's scanner read; the desk still confirms before it is verified. */
+  initialCode?: string;
+}
+
+export function PickupSheet({
   target,
   onClose,
 }: {
-  target: { session: ReceptionSession; row: ArrivalRow | null } | null;
+  target: PickupTarget | null;
   onClose: () => void;
 }) {
   const t = useT();
@@ -464,12 +495,13 @@ function PickupSheet({
   );
 }
 
-function PickupBody({ target }: { target: { session: ReceptionSession; row: ArrivalRow | null } }) {
+function PickupBody({ target }: { target: PickupTarget }) {
   const t = useT();
   const verify = useDeskVerifyPickup();
   const { session, row } = target;
   const [method, setMethod] = useState<Method>(row ? "person" : "code");
-  const [code, setCode] = useState("");
+  const [initialCode] = useState(target.initialCode ?? "");
+  const [code, setCode] = useState(initialCode);
   const [initialPerson] = useState<string>(row?.pickupList[0]?.authorisationId ?? "");
   const [person, setPerson] = useState<string>(initialPerson);
   const [desc, setDesc] = useState("");
@@ -478,10 +510,20 @@ function PickupBody({ target }: { target: { session: ReceptionSession; row: Arri
   // A typed code / description or a changed collector is unsaved: ×, Esc and backdrop ask
   // "Discard unsaved changes?" first. Once verified (released or blocked) there is nothing to lose.
   const dirty =
-    result === null && (code.trim() !== "" || desc.trim() !== "" || person !== initialPerson);
+    result === null &&
+    (code.trim() !== initialCode.trim() || desc.trim() !== "" || person !== initialPerson);
   const { setDirty } = useOverlayLayer();
   useEffect(() => setDirty(dirty), [dirty, setDirty]);
   useEffect(() => () => setDirty(false), [setDirty]);
+
+  // A released pickup has a slip for the desk's file; a blocked one has none.
+  const slip = result
+    ? pickupSlipDoc(
+        result,
+        session.title,
+        result.collector ? result.collector.relationship.replace(/_/g, " ") : null,
+      )
+    : null;
 
   const submit = async () => {
     try {
@@ -545,6 +587,12 @@ function PickupBody({ target }: { target: { session: ReceptionSession; row: Arri
             <p>
               {result.collector.name} ({result.collector.relationship.replace(/_/g, " ")})
             </p>
+          ) : null}
+          {slip ? (
+            <Button size="sm" variant="secondary" onPress={() => printDocument(slip)}>
+              <Printer aria-hidden className="size-4" />
+              {t("console.print.action.pickup")}
+            </Button>
           ) : null}
         </div>
       ) : (

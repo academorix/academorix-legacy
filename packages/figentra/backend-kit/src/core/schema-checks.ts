@@ -12,6 +12,8 @@ export interface RlsState {
   enabled: boolean;
   forced: boolean;
   has_policy: boolean;
+  /** The table also admits system rows (`tenant_id NULL`) inside `withSystem` (ADR 0026). */
+  has_system_policy: boolean;
   has_tenant_id: boolean;
 }
 

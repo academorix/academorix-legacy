@@ -146,6 +146,30 @@ Scheduled and platform workflows (cron sweeps, retention purges) have no tenant.
 template already decides (tenancy rule), never by switching RLS off. A system run that touches tenant data fans
 out one child run per tenant (each in its own `withTenant`).
 
+Decided in [ADR 0026](../adr/0026-system-rows-for-tenantless-workflow-runs.md) (REMAINING-TASKS 14.19); the
+primitives are in `@academorix/db` and `services/lib/system-access.ts`:
+
+- **Tables**: `workflow_runs`, `workflow_steps` and `workflow_outbox` keep `tenant_id` but nullable, and their
+  migration ends with `tenantTableSql({ table, systemRows: true })`. That adds a third permissive policy,
+  `<table>_system_rows`: `tenant_id IS NULL AND current_setting('app.system_rows', true) = 'on'` (USING and
+  WITH CHECK). It is not the migration bypass (`app.bypass_rls` stays migration-only).
+- **Context**: `withSystem(orm, em => …)` sets `app.system_rows = 'on'` transaction-locally, no tenant, and points
+  the ORM tenant filter at `tenant_id IS NULL`. Inside it only system rows exist; outside it they don't (a tenant
+  session's `tenant_id = x` is never true for NULL). Neither side can write a row into the other.
+- **Who opens it**: platform code with no request (the service's `CronJob` / `workflow-tick` handler, the engine)
+  calls `withSystem`; an operator endpoint (list system runs, a run's timeline, retry a step, cancel) calls
+  `withSystemForOperator(orm, auth, …)` — Operator Flag outside a support session + a second factor, everyone
+  else `not_found`. The `workflows.view` permission per academy never reaches system runs.
+- **Starting one**: `run()` with no `currentAuth()` (a cron) or an explicit `system: true` from platform code
+  stores `tenant_id NULL` and actor `system:<workflow>`; idempotent start works the same (`ON CONFLICT DO NOTHING`
+  on the caller's `runId`, inside `withSystem`).
+- **Child runs**: a step of a system run that touches tenant data calls `fanOutPerTenant(orm, tenantIds, …)`; each
+  tenant gets its own `withTenant` transaction in which the engine inserts the child run (`tenant_id` = that
+  tenant, `parent_run_id` = the system run, `runId` = `<parentRunId>:<tenantId>` so a resumed fan-out never
+  duplicates a child). One tenant's failure fails that child only; the parent step completes when every child is
+  terminal and records the per-tenant outcome. The tenant list comes from the service's own records or the
+  tenancy registry, never from a request.
+
 ## Primitives before and after compose
 
 Until encore-compose ships, a service hand-declares the workflow tick topic (`events.ts`) and cron (`jobs.ts`)

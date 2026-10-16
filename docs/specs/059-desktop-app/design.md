@@ -185,3 +185,34 @@ console's `checks`: `typecheck`, `lint`, `test` still gate the web code the shel
 `apps/console/src-tauri/{Cargo.toml,src/lib.rs,src/main.rs,tauri.conf.json,capabilities/*}`,
 `apps/console/src/lib/desktop/*` (new), `apps/console/scripts/check-platform.mjs` (new rule),
 `apps/console/figentra.yaml` (done), `apps/console/README.md` (done), identity trusted origins (3D.4).
+
+## As built: sign-in, station, files, connectivity, telemetry (3D.4, 3D.7–3D.10, 3D.13–3D.15)
+
+Recorded in [ADR-0023](../../adr/0023-desktop-app-sign-in-station-and-device-data.md). Where the build
+differs from the plan above:
+
+- **No `@tauri-apps/*` import and no plugin permission for the page.** `withGlobalTauri` puts `__TAURI__`
+  on the page; `lib/desktop/runtime.ts` is the only door (`invoke`, `listen`, `windowLabel`) and every
+  app command is listed in `build.rs` and granted per window. Plugins (dialog, opener, notification,
+  updater, deep-link) are driven from Rust.
+- **Sign-in (R3).** PKCE plus a confirmation code shown on both screens; the browser page is
+  `/desktop/sign-in`, the return is `academorix://auth/callback`, which `links.rs` maps to the route
+  `/auth/callback`. Identity: `desktop-handoff.ts` (`POST /identity/desktop/handoff` and `/exchange`,
+  table `desktop_handoffs`). The token is the Better Auth session token, kept by Rust `keyring`; the
+  console build with `VITE_TARGET=desktop` sends it as the bearer (`lib/live.ts`).
+- **Station (R4).** The window loads `/front-desk/kiosk` (not `?station=1`): its own full-page route, no
+  console chrome; Rust refuses any other navigation there (`kiosk_allows`, tested). The PIN is verified in
+  Rust (`kiosk.rs`): the page sends digits and gets `{ ok, retryAfter }`; the hash and the counter sit in the
+  keychain, so a relaunch does not reset the wait. PBKDF2-HMAC-SHA256 (150 000 rounds) instead of Argon2id: the
+  `pbkdf2` / `sha2` crates are already in the tree through Tauri, and the keypad lockout is the real limit.
+- **Files and print (R5).** `saveFile` writes through one Rust command that takes the bytes the member
+  is exporting and writes only to the path the native dialog returned, instead of an `fs` plugin scope;
+  nothing in the console holds a filesystem permission at all.
+- **Connectivity (R7).** A probe of the API origin (HEAD, no-cors) after 10 s of failure, back-off 5 s →
+  60 s, instead of observing React Query's cache; it works the same in both windows and writes nothing.
+- **Errors (R8).** Rust Sentry only when the build has a DSN, scrubbed in `before_send`; no breadcrumbs.
+- **Downloads (3D.13).** `desktop-release.yml` publishes `downloads.json` (SHA-256 per installer, GPG
+  signature link for Linux files) before it promotes a production release; the landing's `/download` reads
+  `releases/latest/download/downloads.json`.
+- **Tests (3D.14).** `tests/desktop` (`@academorix/desktop-e2e`), run by the release workflow on the Windows
+  and Linux legs.

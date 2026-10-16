@@ -26,3 +26,11 @@ These map one-to-one onto `REMAINING-TASKS.md` rows 3D.3 to 3D.15 (3D.1 decision
 - Every string through `@academorix/i18n` (en, ar, ru); RTL checked.
 - No secret value in the repo; names only (`secret("…")` / Infisical paths).
 - A feature that works in a browser stays working in a browser.
+
+## Status of the build (updated with 3.13)
+
+| Row | State |
+| --- | --- |
+| 3D.3, 3D.5, 3D.6, 3D.12 | built (ADR-0021, ADR-0022) |
+| 3D.4 sign-in + keychain, 3D.7 station, 3D.8 files + print, 3D.9 banner, 3D.10 errors, 3D.13 download list, 3D.14 smoke, 3D.15 docs | built (ADR-0023); see "As built" in design.md |
+| 3D.1 decisions, 3D.11 signing material, store listings | human (owner / certificates) |

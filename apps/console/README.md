@@ -106,8 +106,9 @@ VITE_APP_ENV=production VITE_API_URL=https://api.academorix.com pnpm build      
 
 ## Desktop Features (Tauri)
 
-Scope, rules and the build plan: [ADR-0021](../../docs/adr/0021-desktop-app-scope.md) and
-[spec 059](../../docs/specs/059-desktop-app/requirements.md). The shell is this console in a native
+Scope, rules and the build plan: [ADR-0021](../../docs/adr/0021-desktop-app-scope.md),
+[ADR-0023](../../docs/adr/0023-desktop-app-sign-in-station-and-device-data.md) (sign-in, station, files,
+offline, device data) and [spec 059](../../docs/specs/059-desktop-app/requirements.md). The shell is this console in a native
 window plus a short list of things a browser can't do; the manifest declares it as `cap-desktop`
 (`figentra.yaml`, custom pipeline). The plugins below are wired in
 `src-tauri/src/lib.rs` (backlog row 3D.3); releases are built by `desktop-release.yml` (row 3D.12).
@@ -142,6 +143,47 @@ and the commands `desktop_menu_text`, `desktop_set_attention`, `desktop_notify`,
   background. One switch per kind in Preferences ("Desktop notifications", this computer only); the OS
   permission is requested when a switch is turned on, never at launch. The plugin cannot route a click
   on desktop, so a notification does not open a record: use the tray item or the dock badge.
+
+### Sign-in through the system browser (3D.4)
+
+`VITE_TARGET=desktop` (set by `tauri.conf.json`'s before-build / before-dev commands: `pnpm build:desktop`,
+`pnpm dev:desktop`) turns on the desktop branches; the web bundle drops them. The sign-in screen has one
+button: it opens `https://<console>/desktop/sign-in?challenge=…&state=…` in the system browser (the console
+host of this channel, `src/lib/console-hosts.ts`; `VITE_CONSOLE_URL` overrides it, a development build uses
+`http://localhost:3200`). The member signs in there as usual (passkey, Google / Apple, UAE PASS, two-step),
+compares the **confirmation code** shown on both screens and presses "Open the desktop app"; the page opens
+`academorix://auth/callback?code=…&state=…`, which lands on `/auth/callback`, redeems the one-time code with
+the PKCE verifier the app kept and stores the session token in the OS keychain
+(`src/lib/desktop/token-store.ts`, Rust `keyring`). The token is sent as the bearer
+(`src/lib/live.ts`); signing out deletes it. Backend: `services/platform/identity/desktop-handoff.ts`.
+
+### Check-in station (3D.7)
+
+Reception → "Open check-in station" (or the route `/front-desk/kiosk`) opens a full-screen second window
+(`open_kiosk_window`; its capability file is the smallest: session, PIN, close). A USB / Bluetooth HID
+barcode or QR scanner types its code as a burst of keys ending in Enter; `createScanReader`
+(`src/lib/desktop/kiosk-model.ts`) tells that from typing, the server resolves the code
+(`useResolveRecord`) and checks the athlete in to the earliest open session with the member's own
+`reception.checkin` permission. The screen shows a first name only, clears after five seconds, locks after
+two idle minutes behind a 4–8 digit PIN the shell keeps (salted hash in the keychain, five tries then a
+growing wait) and says "Not recognised" for anything else. Signing out deletes the PIN. In a browser the
+same page works without a lock.
+
+### Files and printing (3D.8)
+
+Every export goes through `saveFile` (`src/lib/desktop/save-file.ts`): the web keeps its `<a download>`,
+the desktop opens the native "Save as" and Rust writes exactly the file the member chose. `printPage` /
+`printDocument` (`print.ts`) open the native print dialog (it offers "Save as PDF"); receipts, invoices,
+badges and pickup slips print from `.print-doc` layouts with their own `@page` size
+(`components/platform/print-docs.tsx`, `dashboard/athletes/badge-print.tsx`, `styles.css`).
+
+### Offline, errors and analytics (3D.9, 3D.10)
+
+After 10 s without an answer from the API a "Can't reach Academorix" banner appears (retry 5 s → 60 s,
+or the Retry button) over the screens already loaded; nothing is queued or persisted. Errors go to the
+console's Sentry tagged `platform: desktop`; the Rust side reports only when the build has
+`ACADEMORIX_DESKTOP_SENTRY_DSN`, with no user, IP, server name, request or breadcrumb. PostHog events carry
+`platform: desktop` after consent, like the web.
 
 ### Deep links
 

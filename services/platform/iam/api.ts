@@ -373,6 +373,9 @@ export async function onScopeChanged(msg: ScopeChangedV1): Promise<void> {
   });
 }
 
+/** Same handler under the name the wiring tests use. */
+export const onScopeMoved = onScopeChanged;
+
 export const _scopeMoves = new Subscription(scopeChanged, "iam-rewrite-scope-paths", {
   handler: onScopeChanged,
 });

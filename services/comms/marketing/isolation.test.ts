@@ -24,6 +24,7 @@ const TENANT_TABLES = [
   "campaigns",
   "audiences",
   "templates",
+  "template_versions",
   "consent_records",
   "sends",
   "marketing_settings",
@@ -216,6 +217,28 @@ describe("marketing isolation", () => {
           { idempotencyKey: idem(), audienceId, name: "Hijack" },
           { authData: B.owner },
         ),
+      ),
+    ).toBe("not_found");
+  });
+
+  it("template versions: A's history, restore and preview are not found for B", async () => {
+    expect(
+      (await marketing.templateVersions({ templateId }, { authData: A.owner })).items.length,
+    ).toBeGreaterThan(0);
+    expect(await code(marketing.templateVersions({ templateId }, { authData: B.owner }))).toBe(
+      "not_found",
+    );
+    expect(
+      await code(
+        marketing.restoreTemplateVersion(
+          { idempotencyKey: idem(), templateId, version: 1 },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        marketing.previewTemplate({ templateId, channel: "email" }, { authData: B.owner }),
       ),
     ).toBe("not_found");
   });

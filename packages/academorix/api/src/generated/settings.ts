@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1uv7814";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1djwbxu";
 
 export type SettingKey =
   | "appearance.density"
@@ -94,6 +94,8 @@ export type SettingKey =
   | "tables.layouts"
   | "tours.autoplay"
   | "tours.seen"
+  | "ui.onboardingChecklist.dismissed"
+  | "ui.supportNotice.dismissed"
   | "units.system";
 
 export interface SettingValues {
@@ -182,6 +184,8 @@ export interface SettingValues {
   "tables.layouts": unknown;
   "tours.autoplay": boolean;
   "tours.seen": unknown;
+  "ui.onboardingChecklist.dismissed": boolean;
+  "ui.supportNotice.dismissed": string[];
   "units.system": "metric" | "imperial";
 }
 
@@ -3346,6 +3350,66 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "ui.onboardingChecklist.dismissed": {
+    "key": "ui.onboardingChecklist.dismissed",
+    "module": "identity",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ui.onboardingChecklist.dismissed",
+    "description": null,
+    "keywords": [],
+    "page": "ui",
+    "group": "dismissed",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
+  },
+  "ui.supportNotice.dismissed": {
+    "key": "ui.supportNotice.dismissed",
+    "module": "identity",
+    "type": "string[]",
+    "default": [],
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ui.supportNotice.dismissed",
+    "description": null,
+    "keywords": [],
+    "page": "ui",
+    "group": "dismissed",
+    "order": 2,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
+  },
   "units.system": {
     "key": "units.system",
     "module": "tenancy",
@@ -3614,6 +3678,18 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       }
     ]
+  },
+  {
+    "id": "ui",
+    "groups": [
+      {
+        "id": "dismissed",
+        "keys": [
+          "ui.onboardingChecklist.dismissed",
+          "ui.supportNotice.dismissed"
+        ]
+      }
+    ]
   }
 ];
 
@@ -3758,6 +3834,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.tours.autoplay",
   "setting.tours.autoplay.description",
   "setting.tours.seen",
+  "setting.ui.onboardingChecklist.dismissed",
+  "setting.ui.supportNotice.dismissed",
   "setting.unit.days",
   "setting.unit.hours",
   "setting.unit.years",

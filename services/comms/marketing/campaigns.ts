@@ -1,8 +1,10 @@
 import {
+  blocksToText,
   copyFor,
   emptyResults,
   nextAllowedSendAt,
   personalise,
+  personaliseBlocks,
   preferenceLine,
   sendTimes,
   smsOptOutLine,
@@ -11,6 +13,7 @@ import {
   type CampaignResults,
   type CampaignSchedule,
   type CampaignState,
+  type EmailBlock,
   type MarketingChannel,
   type MarketingContent,
   type MarketingLocale,
@@ -226,6 +229,8 @@ export async function resultsFor(
 export interface Rendered {
   title: string;
   body: string;
+  /** Email only: the personalised structured blocks, when the copy has them. */
+  blocks?: EmailBlock[];
 }
 
 /**
@@ -245,10 +250,13 @@ export function renderFor(
     (channel === "email" ? copy.subject : copy.title) || copy.title || copy.subject || c.name,
     v,
   ).slice(0, 150);
-  let body = personalise(copy.body, v).trim();
+  const blocks =
+    channel === "email" && copy.blocks?.length ? personaliseBlocks(copy.blocks, v) : undefined;
+  // Blocks-only copy still has a plain-text body (previews, the inbox row, plain-text email).
+  let body = personalise(copy.body || (blocks ? blocksToText(blocks) : ""), v).trim();
   if (channel === "sms" || channel === "whatsapp") body = `${body}\n${smsOptOutLine(locale)}`;
   if (channel === "in_app") body = `${body}\n\n${preferenceLine(locale)}`;
-  return { title, body };
+  return blocks ? { title, body, blocks } : { title, body };
 }
 
 // --- dispatcher ----------------------------------------------------------------------------------
@@ -531,6 +539,8 @@ async function handDue(tenantId: string, now: Date): Promise<number> {
           data: {
             campaignId: c.id,
             sendId,
+            // The wire's data values are scalars: blocks travel as JSON text.
+            blocks: text.blocks ? JSON.stringify(text.blocks) : null,
             unsubscribeUrl: token
               ? `${envConfig().apiBaseUrl}/marketing/unsubscribe/${token}`
               : null,

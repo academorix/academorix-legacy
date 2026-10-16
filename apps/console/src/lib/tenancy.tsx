@@ -1,6 +1,6 @@
 import {
   useLiveInvalidation,
-  useLiveMessages,
+  useMessageStream,
   useSwitchTenant,
   useTenancy,
 } from "@academorix/api/react";
@@ -106,12 +106,12 @@ export function ConsoleTenancy({ children }: { children: ReactNode }) {
 /**
  * Live tables: one change feed for the signed-in tenant; every list built on the
  * `@academorix/api/react` hooks refetches when the server says its records changed. The caller's
- * own inbox stream (`/messages/stream`) keeps messages live the same way. Off in fixture builds
+ * messaging stream (`/messaging/stream`) keeps messages live the same way. Off in fixture builds
  * (no realtime connection) and before a tenant is entered.
  */
 function LiveTables({ tenantId }: { tenantId: string | null }) {
   useLiveInvalidation(tenantId);
-  useLiveMessages(tenantId);
+  useMessageStream(tenantId);
   return null;
 }
 

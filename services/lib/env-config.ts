@@ -92,6 +92,12 @@ export interface EnvConfig {
    * workspaces live under the console's host, custom domains land on the same edge).
    */
   readonly customDomainTarget: string;
+  /**
+   * Cloudflare zone id for custom hostnames (Cloudflare for SaaS, spec 049).
+   * Empty string = Cloudflare for SaaS not configured; custom domains stay in not_configured state.
+   * Owner fills in per environment.
+   */
+  readonly cloudflareZoneId: string;
 }
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -184,6 +190,13 @@ const CUSTOM_DOMAIN_TARGET = {
   production: "domains.console.academorix.com",
 } as const;
 
+/**
+ * Cloudflare zone id (public) that holds the academy custom hostnames (Cloudflare for SaaS,
+ * spec 049), per environment. "" = not configured: verified domains stay `not_configured`.
+ * Pair: secret `CloudflareCustomHostnameToken`. The owner fills both per environment.
+ */
+const CLOUDFLARE_ZONE_ID = { staging: "", production: "" } as const;
+
 const ORIGINS = {
   local: { consoleUrl: "http://localhost:3200", siteUrl: "http://localhost:3000" },
   staging: {
@@ -272,6 +285,7 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
       templateLanguages: WHATSAPP_TEMPLATE.languages,
     },
     customDomainTarget: CUSTOM_DOMAIN_TARGET[name === "test" ? "local" : name],
+    cloudflareZoneId: name === "staging" || name === "production" ? CLOUDFLARE_ZONE_ID[name] : "",
   };
 }
 

@@ -378,55 +378,6 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
         },
       ],
     },
-    invoicing: {
-      id: "invoicing",
-      title: t("console.settings.specs.invoicing.title"),
-      description: t("console.settings.specs.invoicing.description"),
-      defaults: () => ({ showTaxNumber: true, zatca: false }),
-      cards: [
-        {
-          id: "tax",
-          title: t("console.settings.specs.invoicing.taxTitle"),
-          helper: t("console.settings.specs.invoicing.taxHelper"),
-          rows: ({ scope }) => [
-            {
-              id: "region",
-              label: t("console.settings.specs.invoicing.region"),
-              value: () =>
-                scope?.region ? `${scope.region.name} · ${scope.region.currency}` : "—",
-            },
-            {
-              id: "vat",
-              label: t("console.settings.specs.invoicing.vatRate"),
-              value: () => (scope?.region ? pct(scope.region.taxBps) : "—"),
-            },
-            {
-              id: "entity",
-              label: t("console.settings.specs.invoicing.entity"),
-              value: () => t("console.settings.specs.invoicing.entityValue"),
-              to: "/settings/organization",
-            },
-          ],
-          fields: () => [
-            toggle("showTaxNumber", t("console.settings.specs.invoicing.showTaxNumber")),
-          ],
-        },
-        {
-          id: "einvoicing",
-          title: t("console.settings.specs.invoicing.einvoicingTitle"),
-          helper: t("console.settings.specs.invoicing.einvoicingHelper"),
-          fields: ({ scope }) => [
-            toggle(
-              "zatca",
-              t("console.settings.specs.invoicing.zatca"),
-              scope?.region?.currency === "SAR"
-                ? undefined
-                : t("console.settings.specs.invoicing.zatcaSarOnly"),
-            ),
-          ],
-        },
-      ],
-    },
     memberships: {
       id: "memberships",
       title: t("console.settings.specs.memberships.title"),
@@ -455,73 +406,6 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               ["next", t("console.settings.specs.memberships.prorateNext")],
             ]),
           ],
-        },
-      ],
-    },
-    notifications: {
-      id: "notifications",
-      title: t("console.settings.specs.notifications.title"),
-      description: t("console.settings.specs.notifications.description"),
-      defaults: () => ({
-        sessionPush: true,
-        sessionEmail: false,
-        paymentEmail: true,
-        paymentPush: true,
-        reminderHours: 24,
-      }),
-      cards: [
-        {
-          id: "defaults",
-          title: t("console.settings.specs.notifications.defaultsTitle"),
-          helper: t("console.settings.specs.notifications.defaultsHelper"),
-          fields: () => [
-            toggle("sessionPush", t("console.settings.specs.notifications.sessionPush")),
-            toggle("sessionEmail", t("console.settings.specs.notifications.sessionEmail")),
-            toggle("paymentPush", t("console.settings.specs.notifications.paymentPush")),
-            toggle("paymentEmail", t("console.settings.specs.notifications.paymentEmail")),
-            num("reminderHours", t("console.settings.specs.notifications.reminderHours"), 1),
-          ],
-        },
-        {
-          id: "templates",
-          title: t("console.settings.specs.notifications.templatesTitle"),
-          rows: () =>
-            (
-              [
-                [
-                  "session-reminder",
-                  t("console.settings.specs.notifications.template.sessionReminder"),
-                ],
-                [
-                  "session-cancelled",
-                  t("console.settings.specs.notifications.template.sessionCancelled"),
-                ],
-                [
-                  "invoice-issued",
-                  t("console.settings.specs.notifications.template.invoiceIssued"),
-                ],
-                [
-                  "payment-received",
-                  t("console.settings.specs.notifications.template.paymentReceived"),
-                ],
-                ["welcome", t("console.settings.specs.notifications.template.welcome")],
-              ] as const
-            ).map(([id, label]) => ({
-              id,
-              label,
-              value: () => "EN · AR",
-              drawer: {
-                title: label,
-                fields: [
-                  text("subjectEn", t("console.settings.specs.notifications.subjectEn"), {
-                    wide: true,
-                  }),
-                  text("subjectAr", t("console.settings.specs.notifications.subjectAr"), {
-                    wide: true,
-                  }),
-                ],
-              },
-            })),
         },
       ],
     },
@@ -603,23 +487,6 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
                     : "—",
                 to: `/academy/organizations/branches/${b.branch.scopeId}`,
               })),
-        },
-      ],
-    },
-    calendar: {
-      id: "calendar",
-      title: t("console.settings.specs.calendar.title"),
-      description: t("console.settings.specs.calendar.description"),
-      defaults: () => ({ staffFeed: true, familyFeed: true }),
-      cards: [
-        {
-          id: "feeds",
-          title: t("console.settings.specs.calendar.feedsTitle"),
-          helper: t("console.settings.specs.calendar.feedsHelper"),
-          fields: () => [
-            toggle("staffFeed", t("console.settings.specs.calendar.staffFeed")),
-            toggle("familyFeed", t("console.settings.specs.calendar.familyFeed")),
-          ],
         },
       ],
     },

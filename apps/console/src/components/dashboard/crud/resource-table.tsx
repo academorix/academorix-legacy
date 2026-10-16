@@ -369,7 +369,7 @@ export function ResourceTable<T extends object>({
         id: c.id,
         header: c.header,
         isRowHeader: c === primary,
-        allowsSorting: Boolean(c.sortable && c.value),
+        allowsSorting: Boolean(c.value && c.sortable !== false),
         align: c.align,
         width: mem.widths?.[c.id] ?? c.width,
         minWidth: c.minWidth ?? 80,
@@ -886,7 +886,7 @@ function SortMenu<T>({
   onSort: (s: { column: string; direction: Direction }) => void;
 }) {
   const t = useT();
-  const sortable = columns.filter((c) => c.sortable && c.value);
+  const sortable = columns.filter((c) => c.value && c.sortable !== false);
   if (!sortable.length) return null;
   const label = sortable.find((c) => c.id === sort?.column)?.header;
   return (

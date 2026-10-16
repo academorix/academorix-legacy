@@ -32,7 +32,11 @@ import { getOrm } from "./orm";
 export const SYNC_BACK_MS = 86_400_000;
 export const SYNC_AHEAD_MS = 60 * 86_400_000;
 
-/** Internal queue: a push notification (or "sync now") for one connection. */
+/**
+ * Internal queue: a push notification (or "sync now") for one connection.
+ *
+ * @internal-queue — private to this service: no `version`, no other subscriber.
+ */
 export interface CalendarSyncRequested {
   tenantId: string;
   connectionId: string;

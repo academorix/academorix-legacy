@@ -135,7 +135,6 @@ export const useMessageSearch = (q: string, opts: { enabled?: boolean } = {}) =>
   });
 };
 
-
 /*
  * Message stream. The server's `/messaging/stream` feed says "message" or "read" in a thread
  * (ids only), and this hook refreshes messaging queries when a frame arrives, debounced.

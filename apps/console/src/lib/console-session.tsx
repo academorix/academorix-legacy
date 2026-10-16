@@ -27,6 +27,7 @@ import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flo
 
 import { identity } from "./identity";
 import { isNetworkFailure } from "./network-error";
+import { clearKioskPin } from "./desktop/kiosk-store";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 import { clearMemberCaches, setLiveMember } from "./remote-config";
 import { dropSupportToken, endSupportSession, readSupportToken } from "./support-session";
@@ -102,6 +103,11 @@ interface ConsoleSession {
     code: string;
     trustDevice?: boolean;
   }): Promise<SignInResult>;
+  /**
+   * Desktop app only (docs/adr/0021): the system browser signed the member in and handed back a
+   * one-time `code`; redeem it with the app's PKCE `verifier` for a session of this app's own.
+   */
+  completeBrowserSignIn(input: { code: string; verifier: string }): Promise<SignInResult>;
   signOut(): Promise<void>;
 }
 
@@ -253,11 +259,30 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     [finish],
   );
 
+  const completeBrowserSignIn = useCallback(
+    async (input: { code: string; verifier: string }): Promise<SignInResult> => {
+      try {
+        const session = await identity.completeDesktopHandoff(input);
+        return await finish({ status: "signed_in", session });
+      } catch (e) {
+        if (isNetworkFailure(e)) return { ok: false, reason: "network" };
+        return {
+          ok: false,
+          reason: "error",
+          message: isIdentityError(e) || isApiError(e) ? e.message : "Sign-in failed. Try again.",
+        };
+      }
+    },
+    [finish],
+  );
+
   const signOut = useCallback(async () => {
     // Onboarding drafts on this browser go with the session (spec 045, 2.6); the server runs stay.
     clearConsoleJourneys(me?.activeTenantId, me?.user.id);
     // So do half-finished create-flow drafts (they can carry a child's name).
     clearUserDrafts(browserDraftStorage(), me?.user.id);
+    // The front-desk kiosk's PIN lock belongs to the signed-in staff member's session.
+    clearKioskPin();
     // And the local record of which tours this person has seen (the server keeps the real one).
     clearConsoleTours(me?.user.id);
     try {
@@ -294,9 +319,10 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       ended,
       signIn,
       completeTwoFactor,
+      completeBrowserSignIn,
       signOut,
     }),
-    [status, me, ended, signIn, completeTwoFactor, signOut],
+    [status, me, ended, signIn, completeTwoFactor, completeBrowserSignIn, signOut],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
@@ -326,11 +352,13 @@ export function useConsoleSession(): ConsoleSession {
 
 /** The one query string a post-sign-in destination may carry: the invite link's token. */
 const INVITE_NEXT = /^\/invite\/accept\?token=[\w.~-]+$/;
+/** The desktop app's browser sign-in page, with the PKCE challenge and state it was opened with. */
+const DESKTOP_NEXT = /^\/desktop\/sign-in\?challenge=[\w-]{43}&state=[\w-]{16,128}$/;
 
 /** Only same-app dashboard paths are accepted as a post-sign-in destination. */
 export function safeNext(next: string | null | undefined): string {
   return next &&
-    (/^(\/[\w-]+)*\/?$/.test(next) || INVITE_NEXT.test(next)) &&
+    (/^(\/[\w-]+)*\/?$/.test(next) || INVITE_NEXT.test(next) || DESKTOP_NEXT.test(next)) &&
     !next.startsWith("//") &&
     next !== "/sign-in"
     ? next

@@ -588,3 +588,26 @@ body {
 .loading-delayed {
   animation: loading-delayed-in 100ms ease-out 150ms both;
 }
+
+/*
+ * Printing one document (usePrintDocument, lib/desktop/print.ts): the `.print-doc` node sits under
+ * <body>, invisible on screen. While `<body>` carries `amx-printing-doc` the app is hidden and only
+ * that document prints — black on white, whatever the theme.
+ */
+.print-doc {
+  display: none;
+}
+@media print {
+  body.amx-printing-doc > #root {
+    display: none !important;
+  }
+  body.amx-printing-doc > .print-doc {
+    display: block !important;
+    background: #fff;
+    color: #000;
+    font-family: "Barlow", system-ui, sans-serif;
+  }
+  body.amx-printing-doc {
+    background: #fff;
+  }
+}

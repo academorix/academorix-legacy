@@ -1,3 +1,7 @@
+import { printDocument } from "../../lib/desktop/print";
+import { IS_DESKTOP_BUILD } from "../../lib/desktop/runtime";
+import { saveDataUrl, saveFile } from "../../lib/desktop/save-file";
+
 /*
  * Board export. PNG: the canvas rendered at print resolution. PDF: the same image in a
  * print-ready page handed to the browser's print dialog ("Save as PDF") through a hidden
@@ -12,12 +16,7 @@ export const safeName = (title: string) =>
     .toLowerCase() || "board";
 
 export function downloadPng(dataUrl: string, title: string) {
-  const a = document.createElement("a");
-  a.href = dataUrl;
-  a.download = `${safeName(title)}.png`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  void saveDataUrl(`${safeName(title)}.png`, dataUrl);
 }
 
 export function svgDocument(svg: string, title: string): string {
@@ -44,15 +43,7 @@ export function svgDocument(svg: string, title: string): string {
 
 export function downloadSvg(svg: string, title: string) {
   const doc = svgDocument(svg, title);
-  const blob = new Blob([doc], { type: "image/svg+xml" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${safeName(title)}.svg`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  void saveFile(`${safeName(title)}.svg`, doc, "image/svg+xml");
 }
 
 const escape = (s: string) =>
@@ -63,6 +54,11 @@ const escape = (s: string) =>
 
 /** Opens the print dialog with the board image, title and optional notes (one page, landscape). */
 export function printPdf(dataUrl: string, title: string, lines: readonly string[] = []) {
+  // The desktop webview can't print an iframe: print the board as its own document in the page.
+  if (IS_DESKTOP_BUILD) {
+    printBoardInPage(dataUrl, title, lines);
+    return;
+  }
   const frame = document.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");
   Object.assign(frame.style, {
@@ -104,4 +100,37 @@ ${lines.length ? `<ul>${lines.map((l) => `<li>${escape(l)}</li>`).join("")}</ul>
   };
   if (img && !img.complete) img.onload = go;
   else go();
+}
+
+/** Desktop: the board, title and notes as a `.print-doc` node under <body>, printed alone. */
+function printBoardInPage(dataUrl: string, title: string, lines: readonly string[]) {
+  const root = document.createElement("div");
+  root.className = "print-doc";
+  root.setAttribute("aria-hidden", "true");
+  const h1 = document.createElement("h1");
+  h1.textContent = title;
+  const img = document.createElement("img");
+  img.alt = title;
+  img.src = dataUrl;
+  img.style.width = "100%";
+  img.style.maxHeight = "150mm";
+  img.style.objectFit = "contain";
+  root.append(h1, img);
+  if (lines.length) {
+    const ul = document.createElement("ul");
+    for (const l of lines) {
+      const li = document.createElement("li");
+      li.textContent = l;
+      ul.append(li);
+    }
+    root.append(ul);
+  }
+  document.body.append(root);
+  const remove = () => {
+    root.remove();
+    window.removeEventListener("afterprint", remove);
+  };
+  window.addEventListener("afterprint", remove);
+  setTimeout(remove, 5 * 60_000 + 1000);
+  void printDocument(root);
 }

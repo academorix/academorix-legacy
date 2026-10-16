@@ -13,6 +13,8 @@
  * `@tauri-apps/*` package and a browser simply has no such object.
  */
 
+import { normaliseConsoleEnv, resolveConsoleApex } from "../console-hosts.ts";
+
 /** Replaced by `define` in vite.config.ts (`VITE_TARGET=desktop`); absent under the Node test runner. */
 declare const __DESKTOP__: boolean | undefined;
 
@@ -37,17 +39,27 @@ export function isDesktop(): boolean {
   return IS_DESKTOP_BUILD && typeof tauri()?.core?.invoke === "function";
 }
 
-/** The web console's origin: where the system browser signs in. Public build config. */
-export const CONSOLE_ORIGIN: string | null = (() => {
-  const env = (import.meta as { env?: Record<string, string | undefined> }).env;
-  const raw = env?.VITE_CONSOLE_URL?.trim();
-  if (!raw) return null;
+/**
+ * The web console's origin, where the system browser signs the member in. `VITE_CONSOLE_URL`
+ * overrides it (a staging stack on another host); otherwise it is the console host this build
+ * already knows for its channel (`console-hosts.ts`, the same apex the workspace links use), and
+ * a development build points at the dev server (`pnpm dev:desktop`). Public build config.
+ */
+export function consoleOrigin(env: Record<string, string | undefined>): string | null {
+  const explicit = env.VITE_CONSOLE_URL?.trim();
   try {
-    return new URL(raw).origin;
+    if (explicit) return new URL(explicit).origin;
+    const channel = normaliseConsoleEnv(env.VITE_APP_ENV);
+    if (channel === "development") return "http://localhost:3200";
+    return `https://${resolveConsoleApex(channel, env.VITE_CONSOLE_APEX)}`;
   } catch {
     return null;
   }
-})();
+}
+
+export const CONSOLE_ORIGIN: string | null = consoleOrigin(
+  (import.meta as { env?: Record<string, string | undefined> }).env ?? {},
+);
 
 /** Run one of our Rust commands. Rejects with the command's own message string. */
 export async function invoke<T = void>(

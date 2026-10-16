@@ -9,6 +9,7 @@ import {
   type RouteObject,
 } from "react-router";
 
+import { IS_DESKTOP_BUILD } from "@/lib/desktop/runtime";
 import { canonicalPath, LEGACY_ROUTE_PATHS } from "@/lib/legacy-routes";
 
 import { AppRoot, ConsoleGate, OnboardingGate, PageSkeleton, RouteError, RoutePage } from "./root";
@@ -220,7 +221,15 @@ const RegisterAthlete = named(athletes, "RegisterAthleteRoute");
 const ImportAthletes = named(athletes, "ImportAthletesRoute");
 const AthleteProfile = named(athletes, "AthleteProfileRoute");
 const AthleteTransfer = named(athletes, "TransferRoute");
-const SignIn = named(() => import("@/routes/sign-in"), "default");
+const SignIn = named(
+  () =>
+    IS_DESKTOP_BUILD ? import("@/components/desktop/desktop-sign-in") : import("@/routes/sign-in"),
+  "default",
+);
+// The web page the desktop app's system-browser sign-in lands on (docs/adr/0021).
+const DesktopHandoff = named(() => import("@/components/desktop/desktop-handoff-page"), "default");
+// The front-desk check-in station (full screen, no shell; docs/adr/0021).
+const Kiosk = named(() => import("@/components/desktop/kiosk-view"), "default");
 const SignUp = named(() => import("@/routes/sign-up"), "default");
 const ForgotPassword = named(() => import("@/routes/forgot-password"), "default");
 const PersonalJourney = named(
@@ -469,6 +478,11 @@ export const routes: RouteObject[] = [
         element: fullPage("mobile.safety.stage.ended", <SessionExpired />),
       },
       { path: "signed-out", element: fullPage("mobile.me.signedOut", <SignedOut />) },
+      // Desktop app sign-in, browser side (public like sign-in: it asks the member to sign in first).
+      {
+        path: "desktop/sign-in",
+        element: fullPage("console.desktop.handoff.docTitle", <DesktopHandoff />),
+      },
       // A staff invite link (public landing; accepting needs the session).
       { path: "invite/accept", element: fullPage("auth.invite.docTitle", <InviteAccept />) },
       // Onboarding (spec 045): signed in, full screen (outside the shell), resumable.
@@ -477,6 +491,8 @@ export const routes: RouteObject[] = [
         children: [
           { path: "onboarding/personal", element: fullPage(undefined, <PersonalJourney />) },
           { path: "onboarding/academy", element: fullPage(undefined, <AcademyJourney />) },
+          // The front-desk check-in station: signed in, full screen, no console chrome.
+          { path: "front-desk/kiosk", element: fullPage("console.kiosk.title", <Kiosk />) },
         ],
       },
       {

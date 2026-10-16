@@ -10,7 +10,8 @@ import { WCAG_22_AA_TAGS } from "../support/a11y";
  * Signed-in pages are scanned by console/a11y.spec.ts and console/platform-a11y.spec.ts against the
  * real backend; there a critical or serious violation fails the test.
  */
-const routes = ["/sign-in", "/sign-up", "/forgot-password"];
+// /desktop/sign-in without its parameters is the "invalid link" state of the desktop app's browser sign-in.
+const routes = ["/sign-in", "/sign-up", "/forgot-password", "/desktop/sign-in"];
 
 for (const route of routes) {
   test(`axe: ${route}`, async ({ page }, testInfo) => {

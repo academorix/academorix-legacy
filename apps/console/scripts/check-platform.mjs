@@ -32,6 +32,8 @@ const allowed = {
     "src/components/dashboard/crud/",
     // why: summary/aggregate tables (SummaryTable)
     "src/components/platform/summary-table.tsx",
+    // why: paper — printed invoices lay out a plain table for the printer (print stylesheet, no interactivity)
+    "src/components/platform/print-docs.tsx",
     // Chart companions: the "show as table" data behind a chart, laid out by the chart itself.
     "src/components/dashboard/footbar/charts.tsx",
     "src/components/dashboard/reports/report-charts.tsx",

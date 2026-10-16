@@ -182,6 +182,7 @@ export const useSaveAttendance = () =>
     "team",
     "athlete",
     "events",
+    "registers",
   ]);
 export const useMarkAttendance = () =>
   useWrite("markAttendance", () => [
@@ -191,6 +192,7 @@ export const useMarkAttendance = () =>
     "team",
     "athlete",
     "events",
+    "registers",
   ]);
 export const useUpdateAttributes = () =>
   useWrite("updateAttributes", () => ["athlete", "team", "admin"]);

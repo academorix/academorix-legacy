@@ -460,6 +460,45 @@ body {
   --color-surface-hover: var(--surface-hover);
   --color-surface-selected: var(--surface-selected);
 }
+
+/*
+ * Settings domain accents (spec 056): one accent colour per settings domain, used in the hero
+ * band (4px bar, 10% tint background). Each colour must have at least 4.5:1 contrast against
+ * --foreground on its 10% tint (checked in theming test).
+ */
+:root {
+  /* Account: volt brand colour (already WCAG-AA on chalk, safe on a soft tint) */
+  --settings-accent-account: var(--volt);
+  /* People: grass-volt (warmer green for people/team contexts) */
+  --settings-accent-people: var(--grass-volt);
+  /* Money: amber (financial, warm tone) */
+  --settings-accent-money: var(--amber);
+  /* Communication: ink (neutral, communications/channels) */
+  --settings-accent-communication: var(--ink);
+  /* Safety: signal (alert, safeguarding/security) */
+  --settings-accent-safety: var(--signal);
+  /* Data: graphite (neutral data/settings) */
+  --settings-accent-data: var(--graphite);
+}
+.dark {
+  /* Dark theme: the brand colours stay the same; volt and grass-volt are bright enough
+     on a dark 10% tint, amber/signal are adjusted slightly for dark-mode contrast. */
+  --settings-accent-account: var(--volt);
+  --settings-accent-people: var(--grass-volt);
+  --settings-accent-money: oklch(0.75 0.15 75); /* lighter amber for dark mode */
+  --settings-accent-communication: var(--chalk);
+  --settings-accent-safety: oklch(0.7 0.18 25); /* lighter signal red for dark mode */
+  --settings-accent-data: var(--chalk);
+}
+@theme inline {
+  --color-settings-accent-account: var(--settings-accent-account);
+  --color-settings-accent-people: var(--settings-accent-people);
+  --color-settings-accent-money: var(--settings-accent-money);
+  --color-settings-accent-communication: var(--settings-accent-communication);
+  --color-settings-accent-safety: var(--settings-accent-safety);
+  --color-settings-accent-data: var(--settings-accent-data);
+}
+
 /* HeroUI paints hover at 50% default and selected at 10% surface — selection was invisible. */
 .table-root--secondary .table__row {
   @media (hover: hover) {

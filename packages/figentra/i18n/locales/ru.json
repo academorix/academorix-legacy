@@ -10784,6 +10784,8 @@
   "console.settings.kit.discard": "Отменить",
   "console.settings.kit.save": "Сохранить",
   "console.settings.kit.saved": "Настройки сохранены",
+  "console.settings.hero.learnMore": "Подробнее",
+  "console.settings.hero.watchVideo": "Смотреть видео",
   "console.settings.general.title": "Общие",
   "console.settings.general.loading": "Загрузка",
   "console.settings.general.saved": "Общие настройки сохранены",
@@ -10908,6 +10910,10 @@
   "console.settings.domains.noneWhy": "Добавьте свой домен, чтобы у семей был веб-адрес с названием вашей академии.",
   "console.settings.domains.status.pending": "Ожидание DNS",
   "console.settings.domains.status.verified": "Подтверждён",
+  "console.settings.domains.tls.active": "TLS активен",
+  "console.settings.domains.tls.pending": "TLS в ожидании",
+  "console.settings.domains.tls.failed": "TLS ошибка",
+  "console.settings.domains.tls.notConfigured": "TLS не настроен",
   "console.settings.domains.instructions": "Добавьте эти две записи у регистратора домена, затем проверьте. Изменения DNS могут появиться через несколько часов.",
   "console.settings.domains.txtName": "Имя записи TXT",
   "console.settings.domains.txtValue": "Значение записи TXT",
@@ -11263,6 +11269,8 @@
   "console.settings.organization.accountName": "Название учётной записи",
   "console.settings.organization.loadingAccount": "Загрузка учётной записи",
   "console.settings.organization.add": "Добавить",
+  "console.settings.organization.invoicingEntityMoved": "Юрлица для счетов",
+  "console.settings.organization.invoicingEntityMovedBody": "Управляйте юрлицами для выставления счетов в Настройки → Счета и налоги.",
   "console.settings.organization.entitiesHelper": "Юрлица, выставляющие счета. Каждая организация или филиал выставляет счета через одно из них; филиал без собственного юрлица наследует юрлицо организации.",
   "console.settings.organization.entityStatus": "Статус юрлица",
   "console.settings.organization.active": "Активные",
@@ -14206,5 +14214,7 @@
   "console.studio.menu.selectAll": "Выделить всё",
   "console.studio.timeline.stepOf": "Шаг {n} из {total}",
   "console.studio.board.shortcut.prevNextStep": "Предыдущий / следующий шаг (ничего не выбрано)",
-  "console.studio.board.shortcut.firstLastStep": "Первый / последний шаг"
+  "console.studio.board.shortcut.firstLastStep": "Первый / последний шаг",
+  "setting.ui.onboardingChecklist.dismissed": "Контрольный список начала работы скрыт",
+  "setting.ui.supportNotice.dismissed": "Уведомление поддержки скрыто"
 }

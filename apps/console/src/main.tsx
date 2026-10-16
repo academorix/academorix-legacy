@@ -28,12 +28,26 @@ import { RouterProvider } from "react-router";
 import { Providers } from "./app/providers";
 import { prefetchRoute, router } from "./app/router";
 import { installBackend } from "./lib/api";
+import { API_MODE } from "./lib/config";
 import { installIdentity } from "./lib/identity";
+import { primeHostWorkspace, resolveHostWorkspace } from "./lib/workspace-host";
 
 /** Wire the backend (this build's Encore API) BEFORE the first render, then render. */
-function boot() {
+async function boot() {
   installBackend();
   installIdentity();
+
+  // Resolve workspace hint from the host (custom domain) before the first render.
+  if (typeof window !== "undefined" && API_MODE.mode === "http") {
+    const slug = await resolveHostWorkspace(
+      window.location.host,
+      window.location.search,
+      fetch,
+      API_MODE.baseURL,
+    );
+    if (slug) primeHostWorkspace(slug);
+  }
+
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <Providers>

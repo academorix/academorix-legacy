@@ -10784,6 +10784,8 @@
   "console.settings.kit.discard": "تجاهل",
   "console.settings.kit.save": "حفظ",
   "console.settings.kit.saved": "تم حفظ الإعدادات",
+  "console.settings.hero.learnMore": "معرفة المزيد",
+  "console.settings.hero.watchVideo": "مشاهدة الفيديو",
   "console.settings.general.title": "عام",
   "console.settings.general.loading": "جارٍ التحميل",
   "console.settings.general.saved": "تم حفظ الإعدادات العامة",
@@ -10908,6 +10910,10 @@
   "console.settings.domains.noneWhy": "أضف نطاقًا تملكه ليحصل أولياء الأمور على عنوان ويب باسم أكاديميتك.",
   "console.settings.domains.status.pending": "بانتظار DNS",
   "console.settings.domains.status.verified": "تم التحقق",
+  "console.settings.domains.tls.active": "TLS نشط",
+  "console.settings.domains.tls.pending": "TLS قيد الانتظار",
+  "console.settings.domains.tls.failed": "TLS فشل",
+  "console.settings.domains.tls.notConfigured": "TLS غير مُعد",
   "console.settings.domains.instructions": "أضف هذين السجلّين لدى مزوّد نطاقك ثم تحقّق. قد يستغرق ظهور تغييرات DNS بضع ساعات.",
   "console.settings.domains.txtName": "اسم سجل TXT",
   "console.settings.domains.txtValue": "قيمة سجل TXT",
@@ -11263,6 +11269,8 @@
   "console.settings.organization.accountName": "اسم الحساب",
   "console.settings.organization.loadingAccount": "جارٍ تحميل الحساب",
   "console.settings.organization.add": "إضافة",
+  "console.settings.organization.invoicingEntityMoved": "الجهات المُصدِرة للفواتير",
+  "console.settings.organization.invoicingEntityMovedBody": "أدِر الجهات القانونية للفوترة ضمن الإعدادات ← الفوترة والضرائب.",
   "console.settings.organization.entitiesHelper": "الجهات القانونية التي تُصدر الفواتير. تُصدر كل مؤسسة أو فرع فواتيرها عبر جهة واحدة، والفرع الذي لا يملك جهة خاصة يرث جهة مؤسسته.",
   "console.settings.organization.entityStatus": "حالة الجهة",
   "console.settings.organization.active": "النشطة",
@@ -14206,5 +14214,7 @@
   "console.studio.menu.selectAll": "تحديد الكل",
   "console.studio.timeline.stepOf": "الخطوة {n} من {total}",
   "console.studio.board.shortcut.prevNextStep": "الخطوة السابقة / التالية (بلا تحديد)",
-  "console.studio.board.shortcut.firstLastStep": "أول / آخر خطوة"
+  "console.studio.board.shortcut.firstLastStep": "أول / آخر خطوة",
+  "setting.ui.onboardingChecklist.dismissed": "تم تجاهل قائمة البدء",
+  "setting.ui.supportNotice.dismissed": "تم تجاهل إشعار الدعم"
 }

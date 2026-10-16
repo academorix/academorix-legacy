@@ -23661,6 +23661,8 @@ export namespace tenancy {
         lastCheckedAt: string | null
         verifiedAt: string | null
         createdAt: string
+        tls: TlsStatus
+        tlsError: string | null
     }
 
     export interface DemoCoverageSummary {
@@ -24116,6 +24118,8 @@ export namespace tenancy {
         position: string
     }
 
+    export type TlsStatus = "none" | "pending_tls" | "active" | "failed" | "not_configured"
+
     export interface UpdateEntityRequest {
         idempotencyKey: string
         patch: {
@@ -24201,6 +24205,7 @@ export namespace tenancy {
             this.upsertRegistrationWindow = this.upsertRegistrationWindow.bind(this)
             this.upsertTeam = this.upsertTeam.bind(this)
             this.verifyCustomDomain = this.verifyCustomDomain.bind(this)
+            this.workspaceByHost = this.workspaceByHost.bind(this)
             this.workspaceSlugAvailability = this.workspaceSlugAvailability.bind(this)
         }
 
@@ -25504,6 +25509,30 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/domains/${encodeURIComponent(domainId)}/verify`, undefined, {headers})
             return await resp.json() as CustomDomainView
+        }
+
+        /**
+         * `GET /tenancy/workspace-by-host?host=…` — the console's first call on a custom domain: which
+         * workspace does this verified hostname belong to? Public on purpose (a visitor has no session
+         * yet) and rate-limited per IP; it answers only the slug of a *verified* hostname, which is the
+         * public workspace address anyway. Anything else (unknown, pending, ours, invalid) is `not_found`.
+         * The row is reached through the migration-13 lookup policy, never a cross-tenant read.
+         */
+        public async workspaceByHost(params: {
+    host: string
+}): Promise<{
+    slug: string
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                host: params.host,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/workspace-by-host`, undefined, {query})
+            return await resp.json() as {
+    slug: string
+}
         }
 
         public async workspaceSlugAvailability(params: {

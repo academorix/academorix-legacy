@@ -64,13 +64,9 @@
       "pubkey": ""
     },
     "deep-link": {
-      "schemes": ["academorix", "amx-console"],
       "desktop": {
-        "protocols": ["academorix"]
+        "schemes": ["academorix", "amx-console"]
       }
-    },
-    "window-state": {
-      "enabled": true
     }
   }
 }

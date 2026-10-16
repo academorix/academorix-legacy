@@ -8,12 +8,13 @@
  * Secrets: forbidden
  *
  *   node scripts/render.mjs all                         every composition
+ *   node scripts/render.mjs missing                     every composition whose output file does not exist yet
  *   node scripts/render.mjs one <Comp> <key> <lang>     e.g. one FeatureReel f01-one-system en · one LaunchFilm 16x9 ar
  *                                                       (all slides for FeatureCarousel; key may be omitted: one Teaser en)
  *   node scripts/render.mjs frames <compositionId> <frame,frame,…>   review stills → out/_frames/
  *   node scripts/render.mjs qa <id-regex>              first, middle and last frame of every match → out/_frames/
  */
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bundle } from "@remotion/bundler";
@@ -23,8 +24,8 @@ import { matcher, outputPath } from "./paths.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const [mode, ...args] = process.argv.slice(2);
 const usage =
-  "usage: render.mjs all | one <Comp> [<key>] <lang> | frames <id> <f,f,…> | qa <id-regex>";
-if (!["all", "one", "frames", "qa"].includes(mode ?? "")) {
+  "usage: render.mjs all | missing | one <Comp> [<key>] <lang> | frames <id> <f,f,…> | qa <id-regex>";
+if (!["all", "missing", "one", "frames", "qa"].includes(mode ?? "")) {
   console.error(usage);
   process.exit(2);
 }
@@ -80,7 +81,10 @@ if (mode === "qa") {
   }
 } else {
   let ids = comps.map((c) => c.id);
-  if (mode === "one") {
+  if (mode === "missing") {
+    ids = comps.filter((c) => !existsSync(outputPath(root, c))).map((c) => c.id);
+    console.warn(`${ids.length} of ${comps.length} missing`);
+  } else if (mode === "one") {
     const [comp, ...rest] = args;
     if (!comp || !rest.length) {
       console.error(usage);

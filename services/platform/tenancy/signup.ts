@@ -23,6 +23,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
 import { AccountMemberRow, TenantPlanRow, TenantRow } from "./entities";
 import { provisionTenant } from "./internal";
+import { applyNewAcademyAccess } from "./org-access";
 import { getOrm } from "./orm";
 import { newTrial, planView, type AcademyPlanWire } from "./plans";
 import { activateNode, publishScope, saveNode } from "./tree";
@@ -46,11 +47,19 @@ import { activateNode, publishScope, saveNode } from "./tree";
  *
  * The tenant is never an input: steps 2–5 run with AuthData the server builds for the new
  * tenant (the founder's own user id), exactly as the dev seed does.
+ *
+ * The same flow (`foundAcademy`) serves `POST /academies` (a new organization + academy) and
+ * `POST /organizations/:id/academies` (inside an organization, organizations.ts): there step 3
+ * is the organization's access instead of the founder grant (org-access.ts, BL 2.12).
  */
 
-const RULES = {
+export const RULES = {
   slugIp: { bucket: "slug-ip", max: 120, windowMs: 3_600_000 },
   academyUser: { bucket: "academy-user", max: 3, windowMs: 86_400_000 },
+  /** Academies created inside an existing organization, per user per day. */
+  orgAcademyUser: { bucket: "org-academy-user", max: 10, windowMs: 86_400_000 },
+  /** Organizations created without an academy, per user per day. */
+  organizationUser: { bucket: "organization-user", max: 5, windowMs: 86_400_000 },
   academyIp: { bucket: "academy-ip", max: 10, windowMs: 86_400_000 },
 } as const satisfies Record<string, RateLimitRule>;
 
@@ -127,10 +136,42 @@ export const createAcademy = api(
     }),
 );
 
+/** Founding an academy: on sign-up / `POST /academies` (a new organization) or inside one. */
+export interface FoundAcademyInput {
+  idempotencyKey: string;
+  name: string;
+  sports: string[];
+  country: string;
+  language: string;
+  slug: string;
+}
+
 async function founderFlow(a: AuthData, req: CreateAcademyRequest): Promise<CreatedAcademyWire> {
+  return foundAcademy(a, req, { organizationId: null, userRule: RULES.academyUser });
+}
+
+/**
+ * Found an academy for the signed-in, verified caller.
+ *
+ *   organizationId null  a NEW organization named after the academy; the caller owns it and
+ *                        holds the founder's owner grant (self-serve sign-up, `POST /academies`).
+ *   organizationId set   inside that organization (`POST /organizations/:id/academies`) — the
+ *                        caller's organization role was checked by the caller of this function.
+ *                        No founder grant: every member whose role reaches every academy (owners,
+ *                        all-academy admins / viewers) gets the organization's grant on the new
+ *                        academy (`applyNewAcademyAccess`); a creator with chosen academies gets
+ *                        the new one added to their reach.
+ *
+ * `userRule` is the per-user rate limit of the entry point; the per-IP one is shared.
+ */
+export async function foundAcademy(
+  a: AuthData,
+  req: FoundAcademyInput,
+  opts: { organizationId: string | null; userRule: RateLimitRule },
+): Promise<CreatedAcademyWire> {
   const account = await identity.accountStatus();
   if (!account.emailVerified) throw APIError.failedPrecondition("verify your email address first");
-  await hit(signupCounters, RULES.academyUser, a.userID);
+  await hit(signupCounters, opts.userRule, a.userID);
   await hitIp(signupCounters, RULES.academyIp);
 
   const slug = normalizeWorkspaceSlug(req.slug);
@@ -147,7 +188,7 @@ async function founderFlow(a: AuthData, req: CreateAcademyRequest): Promise<Crea
   let t;
   try {
     t = await provisionTenant({
-      accountId: null,
+      accountId: opts.organizationId,
       accountName: name,
       slug,
       name,
@@ -178,16 +219,20 @@ async function founderFlow(a: AuthData, req: CreateAcademyRequest): Promise<Crea
 
   const orm = await getOrm();
   const now = new Date();
-  // The founder owns the new organization (it is theirs alone: accountId was null above).
-  await withGlobal(orm, async (em) => {
-    em.create(AccountMemberRow, {
-      accountId: t.accountId as never,
-      userId: a.userID,
-      role: "owner",
-      createdAt: now,
+  // A new organization is the founder's alone: they own it.
+  if (!opts.organizationId)
+    await withGlobal(orm, async (em) => {
+      em.create(AccountMemberRow, {
+        accountId: t.accountId as never,
+        userId: a.userID,
+        role: "owner",
+        academyIds: null,
+        addedBy: null,
+        createdAt: now,
+        updatedAt: now,
+      });
+      await em.flush();
     });
-    await em.flush();
-  });
   const branch = await withTenant(orm, { tenantID: t.tenantId }, async (em) => {
     if (!(await em.findOne(TenantPlanRow, {})))
       em.create(TenantPlanRow, {
@@ -218,7 +263,8 @@ async function founderFlow(a: AuthData, req: CreateAcademyRequest): Promise<Crea
     personas: [],
     requireVerified: false,
   });
-  await iam.grantFounder({ authData: founder });
+  if (opts.organizationId) await applyNewAcademyAccess(a, opts.organizationId, t.tenantId);
+  else await iam.grantFounder({ authData: founder });
 
   await recordAudit(founder, t.tenantId, {
     action: "academy.created",

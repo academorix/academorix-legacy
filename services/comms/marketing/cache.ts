@@ -1,6 +1,6 @@
 import { IntKeyspace, StructKeyspace, expireInHours } from "encore.dev/storage/cache";
 
-import { cluster } from "../../lib/cache-cluster";
+import { cluster, strictCluster } from "../../lib/cache-cluster";
 import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
 import type { RateLimitKey } from "../../lib/rate-limit";
 
@@ -11,7 +11,7 @@ export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRe
 });
 
 /** Per-tenant send limits (campaign sends, test sends, public unsubscribe), lib/rate-limit.ts. */
-export const sendLimits = new IntKeyspace<RateLimitKey>(cluster, {
+export const sendLimits = new IntKeyspace<RateLimitKey>(strictCluster, {
   keyPattern: "marketing/limit/:bucket/:key/:window",
   defaultExpiry: expireInHours(2),
 });

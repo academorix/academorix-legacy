@@ -1,9 +1,10 @@
-# 0011 — The desktop app (Tauri 2): what it adds over the web console, what stays web-only
+# 0021 — The desktop app (Tauri 2): what it adds over the web console, what stays web-only
 
 - Status: Proposed
 - Date: 2026-10-16
 - Deciders: pending owner review (REMAINING-TASKS 3D.1 decides OSes, stores, tenant model, channels)
 - Refines: `apps/console/src-tauri` (bare shell today), `policy.yaml` (`cap-desktop` may replace the pipeline)
+- Spec: `docs/specs/059-desktop-app/` (requirements, design, owner decisions, tasks)
 
 ## Context
 
@@ -47,9 +48,19 @@ browser first and is never made desktop-only.
 
 The console is deployed by the standard `kind-web-app` pipeline (Workers static assets). The desktop
 build is a different artifact (signed installers, updater manifest), so it is declared as the
-`cap-desktop` capability on the console manifest and uses a custom pipeline, which `policy.yaml`
-(`pipelines.custom_replaces_allowed_for`) already allows. Releases go to GitHub Releases or Encore
+`cap-desktop` capability on the console manifest (`apps/console/figentra.yaml`:
+`cap-desktop: { dir: src-tauri, pipeline: custom }`) and uses a custom pipeline, which `policy.yaml`
+(`pipelines.custom_replaces_allowed_for: [kind-mobile-app, cap-desktop]`) already allows. The web
+deploy (`kind-web-app`, Workers) is unchanged and never waits on a desktop build. Releases go to GitHub Releases or Encore
 object storage (R2/S3 are not allowed), versioned with the console release (3D.12).
+
+## What the shell must not do
+
+- Re-implement a screen, a permission check or a request in Rust. Native commands are a bridge
+  (open a file dialog, print, store a token, badge the dock) and carry no business logic.
+- Read tenant, scope or role from the shell. The webview asks the server, as the browser does.
+- Keep a second offline data store. The web console never caches API responses (workbox caches the
+  app shell only); the desktop app inherits that rule.
 
 ## Consequences
 

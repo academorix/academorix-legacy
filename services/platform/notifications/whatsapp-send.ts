@@ -103,7 +103,8 @@ const notConfigured = (): SendOutcome => ({
 
 /**
  * One WhatsApp message to `to` for this academy (inside withTenant): a session text when the
- * person wrote within 24 h, else the approved template ({{1}} academy, {{2}} the text). A STOP
+ * person wrote within 24 h, else the approved template ({{1}} academy, {{2}} the text; the
+ * marketing-category one for promotions). A STOP
  * from the number skips it. Returns the outcome and the hash of the number.
  */
 export async function sendWhatsApp(
@@ -114,6 +115,11 @@ export async function sendWhatsApp(
     academyName: string;
     locale: string | null;
     callbackData: string | null;
+    /**
+     * `marketing` for promotions (campaigns, marketing lead messages): outside the window they
+     * go through the approved marketing template, never the utility one. Default `utility`.
+     */
+    purpose?: "utility" | "marketing";
   },
   now = new Date(),
 ): Promise<{ outcome: SendOutcome; toHash: string }> {
@@ -134,7 +140,10 @@ export async function sendWhatsApp(
     return { outcome: { status: "skipped", error: "recipient replied STOP on WhatsApp" }, toHash };
   const template: WhatsAppMessage = {
     kind: "template",
-    name: envConfig().whatsapp.templateName,
+    name:
+      input.purpose === "marketing"
+        ? envConfig().whatsapp.marketingTemplateName
+        : envConfig().whatsapp.templateName,
     language: templateLanguage(input.locale),
     params: [input.academyName, input.text],
   };

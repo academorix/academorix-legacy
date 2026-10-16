@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1qokggd";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1uv7814";
 
 export type SettingKey =
   | "appearance.density"
@@ -76,6 +76,10 @@ export type SettingKey =
   | "platform.status"
   | "platform.status.message"
   | "privacy.analytics"
+  | "privacy.retention.auditYears"
+  | "privacy.retention.financialYears"
+  | "privacy.retention.safeguardingAge"
+  | "privacy.retention.safeguardingYearsAfterClose"
   | "security.factor.graceDays"
   | "security.factor.requireFor"
   | "security.password.breachCheck"
@@ -160,6 +164,10 @@ export interface SettingValues {
   "platform.status": "operational" | "maintenance";
   "platform.status.message": string;
   "privacy.analytics": "unset" | "granted" | "denied";
+  "privacy.retention.auditYears": number;
+  "privacy.retention.financialYears": number;
+  "privacy.retention.safeguardingAge": number;
+  "privacy.retention.safeguardingYearsAfterClose": number;
   "security.factor.graceDays": number;
   "security.factor.requireFor": ("owner" | "admin" | "branch_manager" | "front_desk" | "finance" | "medical" | "coach")[];
   "security.password.breachCheck": boolean;
@@ -2665,6 +2673,158 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "privacy.retention.auditYears": {
+    "key": "privacy.retention.auditYears",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 3,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.privacy.retention.auditYears",
+    "description": "setting.privacy.retention.auditYears.description",
+    "keywords": [
+      "retention",
+      "erasure",
+      "delete",
+      "gdpr",
+      "pdpl",
+      "vat"
+    ],
+    "page": "privacy",
+    "group": "retention",
+    "order": 4,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 30,
+    "unit": "setting.unit.years",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "min",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "privacy.retention.financialYears": {
+    "key": "privacy.retention.financialYears",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 10,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.privacy.retention.financialYears",
+    "description": "setting.privacy.retention.financialYears.description",
+    "keywords": [
+      "retention",
+      "erasure",
+      "delete",
+      "gdpr",
+      "pdpl",
+      "vat"
+    ],
+    "page": "privacy",
+    "group": "retention",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 6,
+    "max": 30,
+    "unit": "setting.unit.years",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "min",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "privacy.retention.safeguardingAge": {
+    "key": "privacy.retention.safeguardingAge",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 25,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.privacy.retention.safeguardingAge",
+    "description": "setting.privacy.retention.safeguardingAge.description",
+    "keywords": [
+      "retention",
+      "erasure",
+      "delete",
+      "gdpr",
+      "pdpl",
+      "vat"
+    ],
+    "page": "privacy",
+    "group": "retention",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 25,
+    "max": 40,
+    "unit": "setting.unit.yearsOfAge",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "min",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "privacy.retention.safeguardingYearsAfterClose": {
+    "key": "privacy.retention.safeguardingYearsAfterClose",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 7,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.privacy.retention.safeguardingYearsAfterClose",
+    "description": "setting.privacy.retention.safeguardingYearsAfterClose.description",
+    "keywords": [
+      "retention",
+      "erasure",
+      "delete",
+      "gdpr",
+      "pdpl",
+      "vat"
+    ],
+    "page": "privacy",
+    "group": "retention",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 7,
+    "max": 30,
+    "unit": "setting.unit.years",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "min",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "security.factor.graceDays": {
     "key": "security.factor.graceDays",
     "module": "identity",
@@ -3397,6 +3557,15 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "privacy.analytics"
         ]
+      },
+      {
+        "id": "retention",
+        "keys": [
+          "privacy.retention.financialYears",
+          "privacy.retention.safeguardingAge",
+          "privacy.retention.safeguardingYearsAfterClose",
+          "privacy.retention.auditYears"
+        ]
       }
     ]
   },
@@ -3559,6 +3728,14 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.platform.status.message",
   "setting.privacy.analytics",
   "setting.privacy.analytics.description",
+  "setting.privacy.retention.auditYears",
+  "setting.privacy.retention.auditYears.description",
+  "setting.privacy.retention.financialYears",
+  "setting.privacy.retention.financialYears.description",
+  "setting.privacy.retention.safeguardingAge",
+  "setting.privacy.retention.safeguardingAge.description",
+  "setting.privacy.retention.safeguardingYearsAfterClose",
+  "setting.privacy.retention.safeguardingYearsAfterClose.description",
   "setting.security.factor.graceDays",
   "setting.security.factor.graceDays.description",
   "setting.security.factor.requireFor",
@@ -3583,6 +3760,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.tours.seen",
   "setting.unit.days",
   "setting.unit.hours",
+  "setting.unit.years",
+  "setting.unit.yearsOfAge",
   "setting.units.system",
   "setting.units.system.description"
 ];

@@ -248,25 +248,39 @@ export const planLimits = api(
     }),
 );
 
+/** What the authHandler needs to know about the tenant a request enters. */
+export interface PlanStateWire {
+  /** Writes are refused (trial ended without a plan, or the academy is closing). */
+  readOnly: boolean;
+  /** The academy is in its closing grace period (docs/policies/tenant-erasure.md). */
+  closing: boolean;
+  /** The academy is being or has been erased: nobody enters it. */
+  closed: boolean;
+}
+
 /**
  * Internal, called by the authHandler for every request that enters a tenant: whether the
- * academy is read-only now. `tenantId` is the membership-checked tenant of the session, never
- * client input. A tenant without a plan record (sales-provisioned) is never read-only.
+ * academy is read-only now, closing, or gone. `tenantId` is the membership-checked tenant of
+ * the session, never client input. A tenant without a plan record (sales-provisioned) is never
+ * read-only because of its plan.
  */
 export const planState = api(
   { expose: false, method: "POST", path: "/internal/tenancy/plan-state" },
-  async (req: { tenantId: string }): Promise<{ readOnly: boolean }> =>
+  async (req: { tenantId: string }): Promise<PlanStateWire> =>
     guard(async () => {
-      const [s, closing] = await withTenant(
+      const [s, status] = await withTenant(
         await getOrm(),
         { tenantID: req.tenantId },
-        async (em) => [
-          await planOf(em),
-          // A closing academy is read-only for its whole grace period (tenant-erasure policy).
-          (await em.findOne(TenantRow, { id: req.tenantId as never }))?.status === "closing",
-        ],
+        async (em) =>
+          [
+            await planOf(em),
+            (await em.findOne(TenantRow, { id: req.tenantId as never }))?.status ?? null,
+          ] as const,
       );
-      return { readOnly: closing || s?.status === "read_only" };
+      const closing = status === "closing";
+      const closed = status === "erasing" || status === "erased";
+      // A closing academy is read-only for its whole grace period (tenant-erasure policy).
+      return { readOnly: closing || closed || s?.status === "read_only", closing, closed };
     }),
 );
 

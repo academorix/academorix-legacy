@@ -20785,6 +20785,23 @@ export namespace identity {
         verified: boolean
     }
 
+    export interface StepUpRequest {
+        /**
+         * The 6-digit code from the member's authenticator app.
+         */
+        code: string
+
+        cookie?: string
+        authorization?: string
+    }
+
+    export interface StepUpWire {
+        /**
+         * ISO time until which the session counts as freshly verified.
+         */
+        freshUntil: string
+    }
+
     export interface SwitchTenantRequest {
         idempotencyKey: string
         /**
@@ -20840,6 +20857,7 @@ export namespace identity {
             this.saveMyAppearance = this.saveMyAppearance.bind(this)
             this.signupOutbox = this.signupOutbox.bind(this)
             this.signupStatus = this.signupStatus.bind(this)
+            this.stepUp = this.stepUp.bind(this)
             this.switchTenant = this.switchTenant.bind(this)
         }
 
@@ -21087,6 +21105,23 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/signup/status`, JSON.stringify(params))
             return await resp.json() as SignupStatusResponse
+        }
+
+        public async stepUp(params: StepUpRequest): Promise<StepUpWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                authorization: params.authorization,
+                cookie:        params.cookie,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                code: params.code,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/step-up`, JSON.stringify(body), {headers})
+            return await resp.json() as StepUpWire
         }
 
         /**
@@ -23050,6 +23085,61 @@ export namespace support {
         region: "us" | "eu" | "au"
     }
 
+    export interface OperatorClosureRequest {
+        idempotencyKey: string
+        reason: string
+    }
+
+    export interface OperatorClosureRequest {
+        idempotencyKey: string
+        reason: string
+    }
+
+    /**
+     * One service's erasure report for a closed academy (tenancy `recordErasureStep`).
+     */
+    export interface OperatorErasureStepWire {
+        service: string
+        /**
+         * done | kept | blocked
+         */
+        status: string
+
+        deleted: number
+        anonymised: number
+        keptTables: string[]
+        retainedTables: string[]
+        keptUntil: string | null
+        reportedAt: string
+    }
+
+    /**
+     * A closing / erasing / erased academy (docs/policies/tenant-erasure.md). No person's data.
+     */
+    export interface OperatorErasureWire {
+        tenantId: string
+        name: string
+        /**
+         * closing | erasing | erased
+         */
+        status: string
+
+        /**
+         * owner | operator
+         */
+        source: string | null
+
+        closingAt: string | null
+        eraseAfter: string | null
+        erasingAt: string | null
+        erasedAt: string | null
+        steps: OperatorErasureStepWire[]
+        /**
+         * Services that have not reported yet.
+         */
+        waitingFor: string[]
+    }
+
     export interface OperatorGrantWire {
         id: string
         scope: "account" | "academy"
@@ -23205,6 +23295,9 @@ export namespace support {
             this.help = this.help.bind(this)
             this.intercomIdentity = this.intercomIdentity.bind(this)
             this.listGrants = this.listGrants.bind(this)
+            this.operatorCancelClosure = this.operatorCancelClosure.bind(this)
+            this.operatorCloseAcademy = this.operatorCloseAcademy.bind(this)
+            this.operatorErasures = this.operatorErasures.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
             this.operatorTenants = this.operatorTenants.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
@@ -23337,6 +23430,60 @@ export namespace support {
             const resp = await this.baseClient.callTypedAPI("GET", `/support/grants`)
             return await resp.json() as {
     grants: SupportGrantWire[]
+}
+        }
+
+        public async operatorCancelClosure(tenantId: string, params: OperatorClosureRequest): Promise<{
+    status: string
+    eraseAfter: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(tenantId)}/close/cancel`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    status: string
+    eraseAfter: string | null
+}
+        }
+
+        public async operatorCloseAcademy(tenantId: string, params: OperatorClosureRequest): Promise<{
+    status: string
+    eraseAfter: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(tenantId)}/close`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    status: string
+    eraseAfter: string | null
+}
+        }
+
+        public async operatorErasures(): Promise<{
+    academies: OperatorErasureWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/erasures`)
+            return await resp.json() as {
+    academies: OperatorErasureWire[]
 }
         }
 
@@ -23532,6 +23679,72 @@ export namespace tenancy {
     export interface ChoosePlanRequest {
         idempotencyKey: string
         plan: string
+    }
+
+    export interface CloseRequest {
+        idempotencyKey: string
+        /**
+         * The academy's name, typed by the owner as the confirmation.
+         */
+        academyName: string
+    }
+
+    export type ClosureSource = "owner" | "operator"
+
+    export interface ClosureViewWire {
+        /**
+         * The academy's name — what the owner must type to confirm.
+         */
+        academyName: string
+
+        /**
+         * The caller may close the academy (the owner; not under support access).
+         */
+        canClose: boolean
+
+        /**
+         * The caller may cancel this closure (the owner, for a closure the owner started).
+         */
+        canCancel: boolean
+
+        /**
+         * The reason support gave, for an operator closure (owners / admins only).
+         */
+        reason: string | null
+
+        /**
+         * active | setup | suspended | closing
+         */
+        status: string
+
+        closingAt: string | null
+        /**
+         * When erasure starts (closingAt + 30 days); null unless closing.
+         */
+        eraseAfter: string | null
+
+        /**
+         * Who started the closure: owner | operator; null unless closing.
+         */
+        source: ClosureSource | null
+    }
+
+    export interface ClosureWire {
+        /**
+         * active | setup | suspended | closing
+         */
+        status: string
+
+        closingAt: string | null
+        /**
+         * When erasure starts (closingAt + 30 days); null unless closing.
+         */
+        eraseAfter: string | null
+
+        /**
+         * Who started the closure: owner | operator; null unless closing.
+         */
+        source: ClosureSource | null
     }
 
     export interface CreateAcademyRequest {
@@ -24089,7 +24302,10 @@ export namespace tenancy {
             this.archiveStructure = this.archiveStructure.bind(this)
             this.billingPortal = this.billingPortal.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
+            this.cancelClosing = this.cancelClosing.bind(this)
             this.choosePlan = this.choosePlan.bind(this)
+            this.closeAcademy = this.closeAcademy.bind(this)
+            this.closureState = this.closureState.bind(this)
             this.context = this.context.bind(this)
             this.createAcademy = this.createAcademy.bind(this)
             this.createBusinessEntity = this.createBusinessEntity.bind(this)
@@ -24590,6 +24806,19 @@ export namespace tenancy {
 }
         }
 
+        public async cancelClosing(params: {
+    idempotencyKey: string
+}): Promise<ClosureWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/close/cancel`, undefined, {headers})
+            return await resp.json() as ClosureWire
+        }
+
         /**
          * `POST /tenancy/plan/choose` — the owner (or whoever holds `settings.billing.manage`) picks
          * Starter, Pro or Business. The academy becomes `active` at once (lifting read-only); Enterprise
@@ -24609,6 +24838,31 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/plan/choose`, JSON.stringify(body), {headers})
             return await resp.json() as AcademyPlanWire
+        }
+
+        public async closeAcademy(params: CloseRequest): Promise<ClosureWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                academyName: params.academyName,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/close`, JSON.stringify(body), {headers})
+            return await resp.json() as ClosureWire
+        }
+
+        /**
+         * `GET /tenancy/closure` — the closure state; any member (the console shows a banner).
+         */
+        public async closureState(): Promise<ClosureViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/closure`)
+            return await resp.json() as ClosureViewWire
         }
 
         /**

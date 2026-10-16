@@ -230,23 +230,55 @@ export const tenantUpdated = new Topic<TenantUpdatedV1>("tenant-updated", {
   deliveryGuarantee: "at-least-once",
 });
 
-// --- tenant erasure (erasure.ts, docs/policies/tenant-erasure.md) -------------------------------
+// --- tenant erasure (erasure.ts, erasure-run.ts, docs/policies/tenant-erasure.md) ------------
 
 /**
- * `tenancy.tenant-erasure-requested` v1: an academy entered its 30-day `closing` grace period,
- * or left it. Nothing is deleted on `requested`; per-service erasure handlers subscribe and act
- * only once a later `due` event arrives (a later slice). `cancelled` tells them to stand down.
+ * The retention an academy chose (Settings → Data & privacy; platform defaults are the floors),
+ * snapshotted by tenancy when erasure starts — the settings service erases its own rows too, so
+ * every service acts on this copy, never on a live read.
+ */
+export interface ErasureRetentionV1 {
+  /** Financial records are kept this many years after the end of the year erasure started. */
+  financialYears: number;
+  /** A sealed safeguarding case is kept until the child reaches this age … */
+  safeguardingAge: number;
+  /** … or this many years after the case closed, whichever is later. */
+  safeguardingYearsAfterClose: number;
+  /** The audit log is kept at least this many years after each event (and never less than the
+   *  event's own retention class). */
+  auditYears: number;
+}
+
+/**
+ * `tenancy.tenant-erasure-requested` v1 — an academy's closure lifecycle:
+ *
+ *   requested  the academy entered its 30-day `closing` grace period (read-only, cancellable).
+ *              Nothing is deleted; subscribers may stop outbound work (reminders, campaigns).
+ *   cancelled  the closure was cancelled before the grace period ended; stand down.
+ *   due        the grace period is over: every service with tenant data erases its own rows
+ *              (hard-delete; financial records anonymised and kept; safeguarding cases sealed;
+ *              the audit log kept until its retention) and reports to
+ *              `tenancy.recordErasureStep`. A handler re-checks with `tenancy.erasureClearance`
+ *              before deleting anything, so a stale or replayed message deletes nothing.
+ *   purge      `service`'s kept rows reached the end of their retention: delete what is due and
+ *              report again (tenancy re-sends at the next date it reports).
+ *
+ * Redelivery-safe: every handler is idempotent (deleting what is gone deletes nothing).
  */
 export interface TenantErasureRequestedV1 {
   version: 1;
-  /** `erasure:<tenantId>:<closingAt>:<kind>`. */
+  /** `erasure:<tenantId>:<closingAt>:<kind>[:<service>:<attempt>]`. */
   dedupeKey: string;
   tenantId: string;
-  kind: "requested" | "cancelled";
-  /** owner | operator. */
+  kind: "requested" | "cancelled" | "due" | "purge";
+  /** owner | operator | system. */
   source: string;
   /** Earliest start of erasure (closing_at + 30 days); null on `cancelled`. */
   eraseAfter: string | null;
+  /** `due` / `purge`: the retention snapshot; null otherwise. */
+  retention: ErasureRetentionV1 | null;
+  /** `purge`: the one service that acts; null otherwise. */
+  service: string | null;
   occurredAt: string;
 }
 

@@ -1,0 +1,130 @@
+{
+  "id": "f11",
+  "slug": "onboarding",
+  "order": 11,
+  "feature": "Onboarding",
+  "visuals": {
+    "clips": [
+      "landing-signup",
+      "console-athletes-import",
+      "console-structure-tree",
+      "console-schedule-month",
+      "console-invoice-first"
+    ],
+    "pictogram": "core/next",
+    "illustration": "onboarding"
+  },
+  "en": {
+    "hook": "Bring your spreadsheet. Leave with a running academy.",
+    "beats": [
+      "Day 0: sign up, no card.",
+      "Day 1: we import your spreadsheet with you.",
+      "Week 1: schedule, register, first invoice."
+    ],
+    "cta": "Start your 15-day free trial at academorix.com/pricing",
+    "voiceover": "Switching systems sounds like a month of evenings. It isn't. Day zero, you sign up, no card. Day one, a sixty-minute working session: we import your spreadsheet and build your season and squads with you. By the end of week one you've run a schedule, taken a register and sent your first invoice. And if you don't choose a plan, nothing is deleted. Start your 15-day free trial.",
+    "onScreen": [
+      "Day 0 · sign up, no card",
+      "Day 1 · 60-minute import, with you",
+      "Season and squads built",
+      "Week 1 · first invoice",
+      "Nothing is ever deleted",
+      "15-day free trial · no card"
+    ],
+    "caption": "Bring your spreadsheet. Leave with a running academy.\n\nDay 0: sign up, no card.\nDay 1: a 60-minute working session where we import your spreadsheet and build your season and squads with you.\nWeek 1: schedule, register, first invoice.\nDay 15: choose a plan, or keep read-only access. Nothing is deleted.\n\nLink in bio.",
+    "hashtags": [
+      "#Academorix",
+      "#SportsAcademy",
+      "#AcademyOwners",
+      "#AcademyOperations",
+      "#YouthSport",
+      "#UAE",
+      "#Dubai",
+      "#Riyadh",
+      "#Bahrain",
+      "#أكاديموريكس",
+      "#Onboarding",
+      "#GoLive"
+    ],
+    "linkedin": "The reason most academies stay on spreadsheets isn't love. It's the fear of the switch.\n\nMonths of data, three versions of the roster, and nobody with a free evening to move it. So here's how we do it:\n\nDay 0: you sign up. 15 days of every Pro feature, no card.\nDay 1: a 60-minute working session. We import your spreadsheet and build your season and squads with you.\nWeek 1: you run the schedule, take registers and send your first invoice.\nDay 15: you choose a plan. If you don't, the academy becomes read-only. Every record is kept, nothing is deleted.\n\nThat last line matters. Your data is never held hostage to a subscription.\n\nDuring the founding period, a person from our team helps every academy through go-live, not a help-centre article.\n\nStart when you're ready: academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "Up and running in one session",
+        "body": "Bring your spreadsheet. Leave with a running academy."
+      },
+      {
+        "title": "Day 0",
+        "body": "Sign up. 15 days of every Pro feature, no card."
+      },
+      {
+        "title": "Day 1",
+        "body": "A 60-minute working session: we import your spreadsheet and build your season and squads with you."
+      },
+      {
+        "title": "Week 1, then day 15",
+        "body": "Schedule, register, first invoice. Then choose a plan, or stay read-only. Nothing deleted."
+      },
+      {
+        "title": "Start today",
+        "body": "15 days of every Pro feature, no card. academorix.com/pricing"
+      }
+    ]
+  },
+  "ar": {
+    "dialect": "gulf",
+    "hook": "تبدأ اليوم، وبياناتك ننقلها معك.",
+    "beats": [
+      "اليوم الأول: تسجّل، بدون بطاقة.",
+      "اليوم الثاني: ننقل ملف الإكسل معك.",
+      "الأسبوع الأول: جدول، حضور، وأول فاتورة."
+    ],
+    "cta": "ابدأ تجربتك المجانية 15 يوم على academorix.com/pricing",
+    "voiceover": "تغيير النظام يبان إنه شهر من السهر. بس لا. أول يوم، تسجّل بدون بطاقة. ثاني يوم، جلسة ساعة وحدة: ننقل ملف الإكسل حقك، ونبني الموسم والفرق معك. وقبل لا يخلص الأسبوع، يكون عندك جدول، وكشف حضور، وأول فاتورة. وإذا ما اخترت خطة، ما ينحذف شي. جرّبه 15 يوم مجاناً.",
+    "onScreen": [
+      "يوم 1 · تسجيل بدون بطاقة",
+      "يوم 2 · ساعة معك ننقل بياناتك",
+      "الموسم والفرق جاهزة",
+      "الأسبوع 1 · أول فاتورة",
+      "ما ينحذف شي أبداً",
+      "15 يوم مجاناً · بدون بطاقة"
+    ],
+    "caption": "تبدأ اليوم، وبياناتك ننقلها معك.\n\nأول يوم: تسجّل، بدون بطاقة.\nثاني يوم: جلسة ساعة، ننقل فيها ملف الإكسل ونبني الموسم والفرق معك.\nالأسبوع الأول: جدول، حضور، وأول فاتورة.\nيوم 15: تختار خطة، أو يبقى الحساب للقراءة بس. وما ينحذف شي.\n\nالرابط في البايو.",
+    "hashtags": [
+      "#أكاديموريكس",
+      "#Academorix",
+      "#أكاديمية_رياضية",
+      "#إدارة_الأكاديميات",
+      "#أكاديميات_رياضية",
+      "#الإمارات",
+      "#السعودية",
+      "#البحرين",
+      "#دبي",
+      "#الرياض",
+      "#بداية_سهلة",
+      "#تحول_رقمي"
+    ],
+    "linkedin": "السبب اللي يخلي أغلب الأكاديميات تبقى على الإكسل مو إنها تحبه. السبب الخوف من النقل.\n\nبيانات شهور، وثلاث نسخ من قائمة اللاعبين، وما أحد عنده وقت يفضى لها. فهذي طريقتنا:\n\nأول يوم: تسجّل. 15 يوم بكل مزايا Pro، بدون بطاقة.\nثاني يوم: جلسة عمل ساعة. ننقل ملف الإكسل ونبني الموسم والفرق معك.\nالأسبوع الأول: تشغّل الجدول، وتاخذ الحضور، وترسل أول فاتورة.\nيوم 15: تختار خطة. وإذا ما اخترت، الحساب يصير للقراءة بس. كل البيانات محفوظة، وما ينحذف شي.\n\nهالنقطة الأخيرة مهمة. بياناتك ما تنحجز عشان اشتراك.\n\nوفي فترة التأسيس، فيه شخص من فريقنا يمشي مع كل أكاديمية لين تنطلق، مو مقال في مركز المساعدة.\n\nابدأ وقت ما تكون جاهز: academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "جاهز في جلسة وحدة",
+        "body": "جيب ملف الإكسل، وطلع بأكاديمية شغّالة."
+      },
+      {
+        "title": "أول يوم",
+        "body": "تسجّل. 15 يوم بكل مزايا Pro، بدون بطاقة."
+      },
+      {
+        "title": "ثاني يوم",
+        "body": "جلسة ساعة: ننقل ملف الإكسل حقك ونبني الموسم والفرق معك."
+      },
+      {
+        "title": "الأسبوع الأول، وبعدين يوم 15",
+        "body": "جدول وحضور وأول فاتورة. بعدها تختار خطة، أو للقراءة بس. ما ينحذف شي."
+      },
+      {
+        "title": "ابدأ اليوم",
+        "body": "15 يوم بكل مزايا Pro، بدون بطاقة. academorix.com/pricing"
+      }
+    ]
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "id": "f06",
+  "slug": "your-brand",
+  "order": 6,
+  "feature": "Your brand (coming soon, not live at launch)",
+  "visuals": {
+    "clips": ["pitch-brand-presets"],
+    "pictogram": "ui-additions/sliders"
+  },
+  "en": {
+    "hook": "Your academy. Your brand. Coming next.",
+    "beats": [
+      "Coming soon: your logo, colours and fonts, set once.",
+      "Coming soon: your brand across the console, family app and emails.",
+      "Not dated yet. Your trial starts today."
+    ],
+    "cta": "Start your 15-day free trial at academorix.com/pricing",
+    "voiceover": "Here's something we're building right now. Your logo, your colours, your fonts, set once in settings. Then the console, the family app and every email wear your academy's brand, not ours. Every parent sees your academy. It isn't live yet, and we won't put a date on it until we're sure. Everything else you've seen this week works today. Start your 15-day free trial.",
+    "onScreen": [
+      "Coming soon",
+      "Your logo · colours · fonts",
+      "Console, family app, emails",
+      "Not live yet, not dated",
+      "Everything else works today",
+      "15-day free trial · no card"
+    ],
+    "caption": "Coming soon, and we'd rather tell you straight.\n\nWe're building academy branding: your logo, colours and fonts, set once, across the console, the family app and every email. It isn't live yet, and we won't give a date until we're sure.\n\nEverything else in this series works today.\n\n15 days of every Pro feature, no card.\nLink in bio.",
+    "hashtags": [
+      "#Academorix",
+      "#SportsAcademy",
+      "#AcademyOwners",
+      "#AcademyOperations",
+      "#YouthSport",
+      "#UAE",
+      "#Dubai",
+      "#Riyadh",
+      "#Bahrain",
+      "#أكاديموريكس",
+      "#ComingSoon",
+      "#BuildInPublic"
+    ],
+    "linkedin": "A note on something we haven't shipped yet.\n\nEvery academy owner wants the same thing from their software: parents should see your academy, not ours.\n\nWe're building exactly that. You'll set your logo, colours, fonts and corner style once in settings, and the console, the family app and every email will wear your brand, with a small \"Powered by Academorix\".\n\nIt is not live at launch, and we're not putting a date on it until the product team is confident. I'd rather say \"not dated\" than miss a promise.\n\nWhat is live today: one console for the office, apps for coaches, families and athletes, invoicing, safe pickup and Arabic and English for families.\n\nIf you start a trial now and branding matters to you, tell us. Founding academies shape what we build next.\n\n15 days of every Pro feature, no card: academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "Coming soon: your brand",
+        "body": "We're building academy branding now. Here's what it will do, and what works today."
+      },
+      {
+        "title": "Set it once",
+        "body": "Your logo, colours, fonts and corner style, chosen once in settings."
+      },
+      {
+        "title": "Everywhere families look",
+        "body": "The console, the family app and every email will wear your academy's brand."
+      },
+      {
+        "title": "Not dated yet",
+        "body": "It isn't live at launch. We'll give a date only when we're sure."
+      },
+      {
+        "title": "Start with what's live",
+        "body": "15 days of every Pro feature, no card. academorix.com/pricing"
+      }
+    ]
+  },
+  "ar": {
+    "dialect": "gulf",
+    "hook": "أكاديميتك بشعارك وألوانك. قريباً.",
+    "beats": [
+      "قريباً: شعارك وألوانك وخطوطك، تضبطها مرة وحدة.",
+      "قريباً: هويتك في لوحة التحكم وتطبيق العائلة والإيميلات.",
+      "ما له تاريخ للحين. وتجربتك تبدأ اليوم."
+    ],
+    "cta": "ابدأ تجربتك المجانية 15 يوم على academorix.com/pricing",
+    "voiceover": "نبي نقول لك عن شي نشتغل عليه الحين. شعارك، وألوانك، وخطوطك، تضبطها مرة وحدة من الإعدادات. وبعدها لوحة التحكم وتطبيق العائلة وكل إيميل يطلع بهوية أكاديميتك، مو هويتنا. بس للأمانة، هذي الميزة مو جاهزة للحين، وما بنعطي تاريخ لين نتأكد. وكل شي ثاني شفته هالأسبوع شغّال اليوم. جرّبه 15 يوم مجاناً.",
+    "onScreen": [
+      "قريباً",
+      "شعارك · ألوانك · خطوطك",
+      "لوحة التحكم، التطبيق، الإيميل",
+      "مو جاهزة للحين، وبدون تاريخ",
+      "والباقي شغّال اليوم",
+      "15 يوم مجاناً · بدون بطاقة"
+    ],
+    "caption": "قريباً، ونحب نكون واضحين معكم.\n\nنشتغل على هوية الأكاديمية: شعارك وألوانك وخطوطك، تضبطها مرة وحدة، وتطلع في لوحة التحكم وتطبيق العائلة وكل إيميل. الميزة مو جاهزة للحين، وما بنعطي تاريخ لين نتأكد.\n\nوكل شي ثاني في هالسلسلة شغّال اليوم.\n\n15 يوم بكل مزايا Pro، بدون بطاقة.\nالرابط في البايو.",
+    "hashtags": [
+      "#أكاديموريكس",
+      "#Academorix",
+      "#أكاديمية_رياضية",
+      "#إدارة_الأكاديميات",
+      "#أكاديميات_رياضية",
+      "#الإمارات",
+      "#السعودية",
+      "#البحرين",
+      "#دبي",
+      "#الرياض",
+      "#قريبا",
+      "#هوية_بصرية"
+    ],
+    "linkedin": "كلمة عن شي ما أطلقناه للحين.\n\nكل مالك أكاديمية يبي نفس الشي من النظام اللي يستخدمه: إن الأهالي يشوفون أكاديميته هو، مو إحنا.\n\nونشتغل على هذا بالضبط. بتضبط شعارك وألوانك وخطوطك وشكل الزوايا مرة وحدة من الإعدادات، وتطلع لوحة التحكم وتطبيق العائلة وكل إيميل بهويتك، مع عبارة صغيرة «Powered by Academorix».\n\nالميزة مو متاحة وقت الإطلاق، وما بنحط لها تاريخ لين يتأكد فريق المنتج. نفضّل نقول «بدون تاريخ» على إننا نوعد وما نوفي.\n\nاللي شغّال اليوم: لوحة تحكم وحدة للإدارة، وتطبيقات للمدرب والعائلة واللاعب، والفواتير، والاستلام الآمن، والعربي والإنجليزي للعائلات.\n\nإذا بدأت تجربتك الحين والهوية تهمك، قل لنا. الأكاديميات المؤسسة تشاركنا في تحديد اللي نبنيه بعدين.\n\n15 يوم بكل مزايا Pro، بدون بطاقة: academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "قريباً: هويتك أنت",
+        "body": "نشتغل الحين على هوية الأكاديمية. هذا اللي بتسويه، وهذا الشغّال اليوم."
+      },
+      {
+        "title": "تضبطها مرة وحدة",
+        "body": "شعارك وألوانك وخطوطك وشكل الزوايا، تختارها مرة وحدة من الإعدادات."
+      },
+      {
+        "title": "وين ما يشوف الأهل",
+        "body": "لوحة التحكم وتطبيق العائلة وكل إيميل بيطلع بهوية أكاديميتك."
+      },
+      {
+        "title": "بدون تاريخ للحين",
+        "body": "مو متاحة وقت الإطلاق. بنعطي التاريخ بس لما نتأكد."
+      },
+      {
+        "title": "ابدأ باللي شغّال",
+        "body": "15 يوم بكل مزايا Pro، بدون بطاقة. academorix.com/pricing"
+      }
+    ]
+  }
+}

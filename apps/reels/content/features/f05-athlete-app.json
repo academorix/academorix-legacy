@@ -1,0 +1,125 @@
+{
+  "id": "f05",
+  "slug": "athlete-app",
+  "order": 5,
+  "feature": "Athlete app (13+)",
+  "visuals": {
+    "clips": [
+      "mobile-athlete-home",
+      "mobile-athlete-card",
+      "mobile-athlete-goals",
+      "mobile-athlete-schedule"
+    ],
+    "pictogram": "core/athlete",
+    "illustration": "pennant-win"
+  },
+  "en": {
+    "hook": "Your card. Your goals. Your week.",
+    "beats": [
+      "Athletes 13 and over get their own app.",
+      "Their own card and goals.",
+      "Their own schedule, in their pocket."
+    ],
+    "cta": "Start your 15-day free trial at academorix.com/pricing",
+    "voiceover": "At thirteen, they want to own it. Not just their parent's phone, their own. The athlete app gives teenagers in your academy their own card, their own goals and their own week. They see what their coach is working on with them, and where they train next. Parents still see what they need in the family app. Your card, your goals, your week. Start your 15-day free trial.",
+    "onScreen": [
+      "At 13, they want their own",
+      "Their card",
+      "Their goals",
+      "Their week",
+      "Parents still in the loop",
+      "15-day free trial · no card"
+    ],
+    "caption": "At 13, they want to own it.\n\nThe Academorix athlete app gives teenagers their own card, their own goals and their own schedule. Parents keep the family app, so nobody is left out.\n\nBuilt for athletes aged 13 and over.\n\nAcademy owners: try every Pro feature free for 15 days. No card.\nLink in bio.",
+    "hashtags": [
+      "#Academorix",
+      "#SportsAcademy",
+      "#AcademyOwners",
+      "#AcademyOperations",
+      "#YouthSport",
+      "#UAE",
+      "#Dubai",
+      "#Riyadh",
+      "#Bahrain",
+      "#أكاديموريكس",
+      "#YouthAthletes",
+      "#AthleteDevelopment"
+    ],
+    "linkedin": "Something changes around thirteen. Athletes stop being passengers in their own development.\n\nThey want to know what their coach thinks, what they're working on, and when they train next, without asking a parent to check the family chat.\n\nSo Academorix has a separate app for athletes aged 13 and over:\n- their own player card\n- the goals their coach has set with them\n- their week: sessions and where to be\n\nParents keep the family app and still see what they need. The academy decides what each person sees, and for younger players, academies can hide card numbers altogether.\n\nOur bet: a teenager who can see their own progress has one more reason to come back next season.\n\nTry it in your academy: 15 days of every Pro feature, no card. academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "Your card. Your goals.",
+        "body": "Your week. An app for athletes aged 13 and over."
+      },
+      {
+        "title": "Their own card",
+        "body": "Athletes see their own player card, not a screenshot from a parent's phone."
+      },
+      {
+        "title": "Goals they can see",
+        "body": "What their coach is working on with them, in their pocket."
+      },
+      {
+        "title": "Parents still in the loop",
+        "body": "Families keep their own app. The academy decides who sees what."
+      },
+      {
+        "title": "Keep athletes for seasons",
+        "body": "15 days of every Pro feature, no card. academorix.com/pricing"
+      }
+    ]
+  },
+  "ar": {
+    "dialect": "gulf",
+    "hook": "بطاقتك، أهدافك، وأسبوعك. كلها في جوالك.",
+    "beats": ["اللاعب من 13 سنة له تطبيقه الخاص.", "بطاقته وأهدافه.", "وجدوله في جيبه."],
+    "cta": "ابدأ تجربتك المجانية 15 يوم على academorix.com/pricing",
+    "voiceover": "في عمر 13 يبي كل شي يكون له. مو جوال أبوه، جواله هو. تطبيق اللاعب يعطي اللاعبين في أكاديميتك بطاقتهم، وأهدافهم، وأسبوعهم. يعرف وش يشتغل عليه مع مدربه، ووين تمرينه الجاي. والأهل يتابعون اللي يهمهم من تطبيق العائلة. جرّبه 15 يوم مجاناً.",
+    "onScreen": [
+      "في عمر 13، يبي شي له",
+      "بطاقته",
+      "أهدافه",
+      "أسبوعه",
+      "والأهل يتابعون",
+      "15 يوم مجاناً · بدون بطاقة"
+    ],
+    "caption": "في عمر 13، يبي كل شي يكون له.\n\nتطبيق اللاعب في Academorix يعطي اللاعب بطاقته وأهدافه وجدوله. والأهل عندهم تطبيق العائلة، فما أحد ينحرم من المتابعة.\n\nمخصص للاعبين من عمر 13 سنة وفوق.\n\nلملاك الأكاديميات: جرّبوا كل مزايا Pro مجاناً 15 يوم، بدون بطاقة.\nالرابط في البايو.",
+    "hashtags": [
+      "#أكاديموريكس",
+      "#Academorix",
+      "#أكاديمية_رياضية",
+      "#إدارة_الأكاديميات",
+      "#أكاديميات_رياضية",
+      "#الإمارات",
+      "#السعودية",
+      "#البحرين",
+      "#دبي",
+      "#الرياض",
+      "#رياضيين_صغار",
+      "#تطوير_اللاعبين"
+    ],
+    "linkedin": "فيه شي يتغير عند عمر 13. اللاعب ما يبي يكون متفرج على تطوره.\n\nيبي يعرف رأي مدربه، ووش يشتغل عليه، ومتى تمرينه الجاي، بدون ما يطلب من أبوه أو أمه يشيكون قروب العائلة.\n\nعشان كذا Academorix فيه تطبيق خاص للاعبين من عمر 13 سنة وفوق:\n- بطاقة اللاعب الخاصة فيه\n- الأهداف اللي حطها مع مدربه\n- أسبوعه: الحصص ووين لازم يكون\n\nوالأهل يبقون على تطبيق العائلة ويشوفون اللي يحتاجونه. الأكاديمية هي اللي تحدد مين يشوف إيش، وللاعبين الأصغر، تقدر الأكاديمية تخفي أرقام البطاقة كلها.\n\nوقناعتنا: اللاعب اللي يشوف تطوره بعينه، عنده سبب زيادة يرجع الموسم الجاي.\n\nجرّبه في أكاديميتك: 15 يوم بكل مزايا Pro، بدون بطاقة. academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "بطاقتك، أهدافك، أسبوعك",
+        "body": "تطبيق خاص للاعبين من عمر 13 سنة وفوق."
+      },
+      {
+        "title": "بطاقته هو",
+        "body": "اللاعب يشوف بطاقته بنفسه، مو سكرين شوت من جوال أهله."
+      },
+      {
+        "title": "أهداف قدام عينه",
+        "body": "وش يشتغل عليه مع مدربه، كله في جيبه."
+      },
+      {
+        "title": "والأهل يتابعون",
+        "body": "العائلة لها تطبيقها. والأكاديمية تحدد مين يشوف إيش."
+      },
+      {
+        "title": "خلّ لاعبينك يكملون",
+        "body": "15 يوم بكل مزايا Pro، بدون بطاقة. academorix.com/pricing"
+      }
+    ]
+  }
+}

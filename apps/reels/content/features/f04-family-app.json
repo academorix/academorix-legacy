@@ -1,0 +1,130 @@
+{
+  "id": "f04",
+  "slug": "family-app",
+  "order": 4,
+  "feature": "Family app",
+  "visuals": {
+    "clips": [
+      "mobile-family-home",
+      "mobile-family-schedule-rsvp",
+      "mobile-family-safe-pickup",
+      "mobile-family-progress",
+      "email-fee-invoice-en"
+    ],
+    "pictogram": "core/guardian",
+    "illustration": "pennant-win"
+  },
+  "en": {
+    "hook": "Two children. Two sports. One calm app.",
+    "beats": [
+      "The next session, with RSVP and who's collecting.",
+      "One payer, many guardians.",
+      "Progress the whole family can see."
+    ],
+    "cta": "Start your 15-day free trial at academorix.com/pricing",
+    "voiceover": "Two children, two sports, two timetables, and one very busy family chat. Give your families one calm app instead. They see every child's next session and tap to say they're going. They name who's collecting today. Invoices arrive by email and in the app. One parent pays, every guardian stays in the loop, and the whole family can follow progress. Start your 15-day free trial.",
+    "onScreen": [
+      "Two children. Two sports.",
+      "Next session · Going",
+      "Who's collecting today",
+      "One payer, many guardians",
+      "Progress they can see",
+      "15-day free trial · no card"
+    ],
+    "caption": "Two children, two sports, one calm app.\n\nWith the Academorix family app, parents see each child's next session, RSVP in a tap, name who's collecting, and follow progress. One parent pays; every guardian stays in the loop.\n\nFewer \"is training on today?\" messages for your front desk.\n\nAcademy owners: try it free for 15 days, no card.\nLink in bio.",
+    "hashtags": [
+      "#Academorix",
+      "#SportsAcademy",
+      "#AcademyOwners",
+      "#AcademyOperations",
+      "#YouthSport",
+      "#UAE",
+      "#Dubai",
+      "#Riyadh",
+      "#Bahrain",
+      "#أكاديموريكس",
+      "#SportsParents",
+      "#ParentLife"
+    ],
+    "linkedin": "Every academy owner knows the message: \"Is training on today?\"\n\nMultiply it by every family, every week, and it becomes a job. Families aren't being difficult; they just have nowhere else to look.\n\nThe Academorix family app gives them that place:\n- every child's next session, with a one-tap RSVP\n- who's collecting today, named by the family\n- invoices and reminders by email and in the app\n- one payer, many guardians, so both parents and a grandparent can follow along\n- progress the family can see\n\nFamilies with more than one child in more than one sport see them all in one app.\n\nWhen parents can find the answer themselves, your front desk gets its afternoon back.\n\nYou can try it with your own families: 15 days of every Pro feature, no card. academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "Two children, one calm app",
+        "body": "Every child, every sport, one place for the family to look."
+      },
+      {
+        "title": "Next session, one tap",
+        "body": "Families see what's next and tap to say they're going."
+      },
+      {
+        "title": "Who's collecting?",
+        "body": "The family names who's collecting today, before anyone reaches the gate."
+      },
+      {
+        "title": "One payer, many guardians",
+        "body": "One parent pays. Every guardian follows the schedule and the progress."
+      },
+      {
+        "title": "Give families one place",
+        "body": "15 days of every Pro feature, no card. academorix.com/pricing"
+      }
+    ]
+  },
+  "ar": {
+    "dialect": "gulf",
+    "hook": "ولدين، رياضتين، وتطبيق واحد هادي.",
+    "beats": [
+      "الحصة الجاية، والتأكيد، ومين بيستلم.",
+      "واحد يدفع، وكل أولياء الأمر يتابعون.",
+      "تطور العيال قدام الأهل."
+    ],
+    "cta": "ابدأ تجربتك المجانية 15 يوم على academorix.com/pricing",
+    "voiceover": "ولدين، رياضتين، جدولين، وقروب عائلة ما يهدأ. عطِ الأهالي تطبيق واحد هادي بدال هذا كله. يشوفون حصة كل ولد، ويأكدون الحضور بضغطة. ويحددون مين بيستلم اليوم. والفواتير توصلهم بالإيميل وفي التطبيق. واحد يدفع، وكل أولياء الأمر يتابعون التطور. جرّبه 15 يوم مجاناً.",
+    "onScreen": [
+      "ولدين. رياضتين.",
+      "الحصة الجاية · بحضر",
+      "مين بيستلم اليوم؟",
+      "واحد يدفع، والكل يتابع",
+      "التطور قدامهم",
+      "15 يوم مجاناً · بدون بطاقة"
+    ],
+    "caption": "ولدين، رياضتين، وتطبيق واحد هادي.\n\nمع تطبيق العائلة في Academorix، ولي الأمر يشوف حصة كل ولد، ويأكد الحضور بضغطة، ويحدد مين بيستلم، ويتابع التطور. واحد يدفع، والباقي يتابعون.\n\nيعني رسايل أقل من نوع «فيه تمرين اليوم؟».\n\nلملاك الأكاديميات: جرّبوه 15 يوم مجاناً، بدون بطاقة.\nالرابط في البايو.",
+    "hashtags": [
+      "#أكاديموريكس",
+      "#Academorix",
+      "#أكاديمية_رياضية",
+      "#إدارة_الأكاديميات",
+      "#أكاديميات_رياضية",
+      "#الإمارات",
+      "#السعودية",
+      "#البحرين",
+      "#دبي",
+      "#الرياض",
+      "#أولياء_الأمور",
+      "#رياضة_الأطفال"
+    ],
+    "linkedin": "كل مالك أكاديمية يعرف هالرسالة: «فيه تمرين اليوم؟»\n\nاضربها في عدد العائلات وعدد الأسابيع، وتصير وظيفة كاملة. الأهالي ما يقصدون يتعبونك، بس ما عندهم مكان ثاني يشوفون فيه.\n\nتطبيق العائلة في Academorix يعطيهم هالمكان:\n- الحصة الجاية لكل ولد، وتأكيد الحضور بضغطة\n- مين بيستلم اليوم، والأهل هم اللي يحددونه\n- الفواتير والتذكيرات بالإيميل وفي التطبيق\n- واحد يدفع وأكثر من ولي أمر يتابع، الأب والأم وحتى الجد\n- تطور العيال قدامهم\n\nوالعائلة اللي عندها أكثر من ولد في أكثر من رياضة، تشوفهم كلهم في تطبيق واحد.\n\nلما الأهل يلقون الجواب بنفسهم، الاستقبال عندك يرتاح.\n\nجرّبه مع عائلاتك: 15 يوم بكل مزايا Pro، بدون بطاقة. academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "كل العيال، تطبيق واحد",
+        "body": "كل ولد وكل رياضة، في مكان واحد يرجع له الأهل."
+      },
+      {
+        "title": "الحصة الجاية بضغطة",
+        "body": "الأهل يشوفون الحصة الجاية ويأكدون الحضور بضغطة وحدة."
+      },
+      {
+        "title": "مين بيستلم؟",
+        "body": "العائلة تحدد مين بيستلم اليوم، قبل لا يوصل أحد للبوابة."
+      },
+      {
+        "title": "واحد يدفع، والكل يتابع",
+        "body": "ولي أمر واحد يدفع، وكل أولياء الأمر يتابعون الجدول والتطور."
+      },
+      {
+        "title": "عطِ الأهالي مكان واحد",
+        "body": "15 يوم بكل مزايا Pro، بدون بطاقة. academorix.com/pricing"
+      }
+    ]
+  }
+}

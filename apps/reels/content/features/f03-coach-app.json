@@ -1,0 +1,129 @@
+{
+  "id": "f03",
+  "slug": "coach-app",
+  "order": 3,
+  "feature": "Coach app",
+  "visuals": {
+    "clips": [
+      "mobile-coach-today",
+      "mobile-coach-register",
+      "mobile-coach-registers-status",
+      "mobile-coach-player-card"
+    ],
+    "pictogram": "core/coach",
+    "illustration": "attendance"
+  },
+  "en": {
+    "hook": "Whistle in one hand. Register in the other.",
+    "beats": [
+      "Today's sessions: who's in, who's out, who's new.",
+      "The register in two taps.",
+      "Player cards and goals after the whistle."
+    ],
+    "cta": "Start your 15-day free trial at academorix.com/pricing",
+    "voiceover": "A coach's job is with the players, not behind a laptop. Open the coach app and today is already there: who's in, who's out, who's new. Take the register in two taps. After the whistle, open a player's card and update their goals. Every register shows as confirmed or still open, so nothing slips through. Run the session, not the admin. Start your 15-day free trial.",
+    "onScreen": [
+      "No laptop needed",
+      "Today: in · out · new",
+      "Register in two taps",
+      "Cards and goals after the whistle",
+      "Run the session, not the admin",
+      "15-day free trial · no card"
+    ],
+    "caption": "Run the session, not the admin.\n\nThe coach app opens on today: who's in, who's out, who's new. The register takes two taps. After the whistle, update a player's card and goals right there on the phone.\n\nYour coaches never need to open a laptop.\n\nGive your coaches the app free for 15 days. No card.\nLink in bio.",
+    "hashtags": [
+      "#Academorix",
+      "#SportsAcademy",
+      "#AcademyOwners",
+      "#AcademyOperations",
+      "#YouthSport",
+      "#UAE",
+      "#Dubai",
+      "#Riyadh",
+      "#Bahrain",
+      "#أكاديموريكس",
+      "#Coaching",
+      "#CoachLife"
+    ],
+    "linkedin": "Ask any head coach what eats their week and you'll hear the same answer: admin.\n\nRegisters on paper that someone types up later. Messages asking whether a player is coming. Notes on progress that live in a coach's head until the season ends.\n\nThe Academorix coach app is built for the minutes around a session, not a desk:\n- today's sessions with who's in, who's out and who's new\n- the register in two taps\n- every register marked confirmed or still open, so the office knows\n- the player's card and goals, updated after the whistle\n\nThe coach never needs to open a laptop, and the owner sees attendance the moment it's taken.\n\nGood coaches are hard to find. The least we can do is give them their time back.\n\nTry it with your coaches: 15 days of every Pro feature, no card. academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "Run the session, not the admin",
+        "body": "The coach app is built for the touchline, not the desk."
+      },
+      {
+        "title": "Today, ready",
+        "body": "Open the app and today's sessions are there: who's in, who's out, who's new."
+      },
+      {
+        "title": "Two taps",
+        "body": "That's the whole register. It shows as confirmed the moment it's done."
+      },
+      {
+        "title": "After the whistle",
+        "body": "Open a player's card and update their goals while the session is still fresh."
+      },
+      {
+        "title": "Give your coaches time back",
+        "body": "15 days of every Pro feature, no card. academorix.com/pricing"
+      }
+    ]
+  },
+  "ar": {
+    "dialect": "gulf",
+    "hook": "خلّك مع اللاعبين، مو مع الأوراق.",
+    "beats": [
+      "حصص اليوم: مين حاضر، مين غايب، ومين جديد.",
+      "كشف الحضور بضغطتين.",
+      "بطاقة اللاعب وأهدافه بعد الصافرة."
+    ],
+    "cta": "ابدأ تجربتك المجانية 15 يوم على academorix.com/pricing",
+    "voiceover": "شغل المدرب مع اللاعبين، مو ورا اللابتوب. افتح تطبيق المدرب، وتلقى يومك جاهز: مين حاضر، مين غايب، ومين جديد. كشف الحضور بضغطتين بس. وبعد الصافرة، افتح بطاقة اللاعب وحدّث أهدافه. وكل كشف واضح إذا انعتمد أو لسا مفتوح، فما يضيع شي. خلّك مع اللاعبين. جرّبه 15 يوم مجاناً.",
+    "onScreen": [
+      "بدون لابتوب",
+      "اليوم: حاضر · غايب · جديد",
+      "الحضور بضغطتين",
+      "البطاقة والأهداف بعد الصافرة",
+      "خلّك مع اللاعبين",
+      "15 يوم مجاناً · بدون بطاقة"
+    ],
+    "caption": "خلّك مع اللاعبين، مو مع الأوراق.\n\nتطبيق المدرب يفتح على يومك: مين حاضر، مين غايب، ومين جديد. كشف الحضور بضغطتين. وبعد الصافرة، تحدّث بطاقة اللاعب وأهدافه من جوالك.\n\nمدربينك ما يحتاجون يفتحون لابتوب أبداً.\n\nجرّبه مع مدربينك 15 يوم مجاناً، بدون بطاقة.\nالرابط في البايو.",
+    "hashtags": [
+      "#أكاديموريكس",
+      "#Academorix",
+      "#أكاديمية_رياضية",
+      "#إدارة_الأكاديميات",
+      "#أكاديميات_رياضية",
+      "#الإمارات",
+      "#السعودية",
+      "#البحرين",
+      "#دبي",
+      "#الرياض",
+      "#مدرب",
+      "#تدريب_رياضي"
+    ],
+    "linkedin": "اسأل أي مدرب رئيسي وش ياكل وقته في الأسبوع، وبيقول لك: الشغل الإداري.\n\nكشوف حضور على ورق ينتظر أحد يدخلها بعدين. رسايل تسأل هل اللاعب بيحضر. وملاحظات عن تطور اللاعبين تبقى في راس المدرب لين يخلص الموسم.\n\nتطبيق المدرب في Academorix مصمم للدقايق اللي حول الحصة، مو للمكتب:\n- حصص اليوم: مين حاضر، مين غايب، ومين جديد\n- كشف الحضور بضغطتين\n- كل كشف واضح إذا انعتمد أو لسا مفتوح، فالإدارة تعرف\n- بطاقة اللاعب وأهدافه، تتحدث بعد الصافرة\n\nالمدرب ما يحتاج يفتح لابتوب، والمالك يشوف الحضور أول ما ينسجل.\n\nالمدرب الزين صعب تلقاه. أقل شي نسويه إننا نرجّع له وقته.\n\nجرّبه مع مدربينك: 15 يوم بكل مزايا Pro، بدون بطاقة. academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "خلّك مع اللاعبين",
+        "body": "تطبيق المدرب مصمم للملعب، مو للمكتب."
+      },
+      {
+        "title": "يومك جاهز",
+        "body": "تفتح التطبيق وحصص اليوم قدامك: مين حاضر، مين غايب، ومين جديد."
+      },
+      {
+        "title": "ضغطتين بس",
+        "body": "هذا كشف الحضور كله. وينعتمد أول ما تخلص."
+      },
+      {
+        "title": "بعد الصافرة",
+        "body": "افتح بطاقة اللاعب وحدّث أهدافه والحصة لسا في بالك."
+      },
+      {
+        "title": "رجّع لمدربينك وقتهم",
+        "body": "15 يوم بكل مزايا Pro، بدون بطاقة. academorix.com/pricing"
+      }
+    ]
+  }
+}

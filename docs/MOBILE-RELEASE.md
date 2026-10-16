@@ -36,6 +36,8 @@ the fingerprint, build and update jobs all read the same set.
 | `EXPO_PUBLIC_APP_ENV`                | plain text | `development`           | `staging`                            | `production`                  |
 | `EXPO_PUBLIC_API_URL`                | plain text | `http://127.0.0.1:4000` | `https://staging.api.academorix.com` | `https://api.academorix.com`  |
 | `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` | plain text | Stripe test key         | Stripe test key                      | not set (no production key)   |
+| `GOOGLE_IOS_URL_SCHEME` (optional)   | plain text | reversed iOS client id  | reversed iOS client id               | reversed iOS client id        |
+| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` (optional) | plain text | iOS OAuth client id | iOS OAuth client id            | iOS OAuth client id           |
 | `HEROUI_AUTH_TOKEN`                  | **secret** | human sets              | human sets                           | human sets                    |
 | `UNIWIND_AUTH_TOKEN`                 | **secret** | human sets              | human sets                           | human sets                    |
 | `EXPO_PUBLIC_POSTHOG_KEY` (optional) | plain text | —                       | when analytics is wanted             | when analytics is wanted      |
@@ -201,13 +203,26 @@ The run is on expo.dev → Workflows.
 
 **Production (manual).**
 
-1. Bump `version` in `apps/mobile/app.json` if this is a new App Store version, and merge.
-2. From `apps/mobile` in a clean, up-to-date checkout of `main` (the CLI uploads the local project
+1. Bump `version` in `apps/mobile/app.json` if this is a new App Store version, and merge. Keep
+   `apple.version` in `apps/mobile/store.config.json` equal to it (both are `1.0.0` for the first release).
+2. Pre-flight, from `apps/mobile`: `pnpm check:ios-release`. It fails when the two versions differ,
+   when `ios.config.usesNonExemptEncryption` is not `false`, when `ios.usesAppleSignIn` is not `true`,
+   when the icon is not a 1024 x 1024 PNG, or when `apple.release.automaticRelease` is not `false`.
+   Check the names of the `production` EAS variables with `eas env:list --environment production`
+   (table above): `HEROUI_AUTH_TOKEN` and `UNIWIND_AUTH_TOKEN` must exist, or the install fails with
+   "Invalid or inactive CI/CD license key". For the Google button on iOS also `GOOGLE_IOS_URL_SCHEME`
+   and `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`; without them the build still ships, with Sign in with Apple
+   and email only.
+3. From `apps/mobile` in a clean, up-to-date checkout of `main` (the CLI uploads the local project
    directory): `eas workflow:run .eas/workflows/production.yml`. An optional `changelog`
-   input fills TestFlight's "What to Test".
-3. iOS: test the build from TestFlight. Then in App Store Connect → the app → the version → pick
-   the build → **Submit for Review**. Release is manual or phased, by a human.
-4. Android: the release sits as a draft on the internal track. Promote it in Play Console
+   input fills TestFlight's "What to Test". The workflow also builds Android and submits it to the
+   Play internal track as a draft; cancel the `build_android` job in the dashboard if only iOS is wanted.
+4. iOS: wait for TestFlight processing (10–30 minutes, then an email), smoke-test the build on a
+   device (sign in with email, Apple and Google; only pilot modules show). Then in App Store
+   Connect → the app → the version → **Build** → pick it (manual) → **Submit for Review**. Export
+   compliance needs no answer: the binary carries it. The icon comes from the build. Release is
+   by hand after approval (`automaticRelease: false`), or switch the version to phased release.
+5. Android: the release sits as a draft on the internal track. Promote it in Play Console
    (internal → closed → production) once tested.
 
 Check a run: `eas workflow:runs`, `eas build:list`, `eas submit:list -p ios`. A finished build or

@@ -203,10 +203,27 @@ export const pricingEnterprise = defineSection(
   { requireTitle: true },
 );
 
+export const pricingFounding = defineSection(
+  "pricingFounding",
+  "Founding offer",
+  [
+    text("body", { required: true }),
+    strList("points", { required: true }),
+    strList("terms", {
+      required: true,
+      description: "The conditions in plain words: the cap, VAT, the price after the offer ends.",
+    }),
+    typed("cta", "linkRef", { required: true }),
+    pictogramField(),
+  ],
+  { requireTitle: true },
+);
+
 export const PRICING_SECTIONS = [
   pricingPlans,
   pricingEstimator,
   pricingComparison,
   pricingAddOns,
   pricingEnterprise,
+  pricingFounding,
 ];

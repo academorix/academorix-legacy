@@ -194,7 +194,7 @@ Lines: 595.
 | 180 |  | `features/f08-childrens-data.json` | ar.caption | <span dir="rtl" lang="ar">سؤالين لازم كل أكاديمية تعرف تجاوب عليهم: مين بيستلم هالطفل؟ ومين فتح ملفه؟<br><br>Academorix يجاوب على الثنين. استلام آمن للأشخاص المحددين برمز لمرة وحدة أو QR. المدرب اللي فحوصاته منتهية ما يقدر يمسك حصة. وكل فتح لملف طفل ينسجل. والبيانات مستضافة في أوروبا، وكل أكاديمية معزولة.<br><br>(آدم من الأكاديمية التجريبية، شخصية وهمية.)<br><br>15 يوم مجاناً، بدون بطاقة. الرابط في البايو.</span> | gulf | مين vs منو: chose مين (reads Saudi/neutral); Emirati/Kuwaiti ear may prefer منو. Pick one for the whole campaign. · «الرابط في البايو» common on Gulf IG; alternative «الرابط في الحساب». · «لين» = until (Gulf). · «الثنين» (both) Gulf; some write «الاثنين». · Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. · Product name stays Latin. TTS: say a-ka-DEM-o-rix; if the voice misreads Latin, feed it أكاديموريكس for audio only. |  |
 | 181 |  | `features/f08-childrens-data.json` | ar.hashtags[10] | <span dir="rtl" lang="ar">#سلامة_الأطفال</span> | gulf |  |  |
 | 182 |  | `features/f08-childrens-data.json` | ar.hashtags[11] | <span dir="rtl" lang="ar">#حماية_الطفل</span> | gulf |  |  |
-| 183 |  | `features/f08-childrens-data.json` | ar.linkedin | <span dir="rtl" lang="ar">فيه سؤالين أغلب الأكاديميات ما تقدر تجاوب عليهم اليوم:<br><br>«مين بيستلم هالطفل؟» وغالباً الجواب عند البوابة، من الذاكرة.<br>«مين فتح ملف هالطفل؟» وغالباً، ما أحد يعرف.<br><br>بنينا Academorix عشان يكون للسؤالين جواب.<br><br>- استلام آمن: بس الأشخاص اللي حددتهم العائلة، برمز لمرة وحدة أو QR<br>- رخص الطاقم بتواريخ انتهائها، والفحص المنتهي يوقف الحصة<br>- سجل بكل من فتح ملف الطفل<br>- البيانات مستضافة في أوروبا، وكل أكاديمية معزولة على مستوى قاعدة البيانات<br><br>وأبي أكون دقيق في اللي ما ندّعيه: تقييم الخصوصية الرسمي واختبار الأمان المستقل مخطط لهم، وما تمّوا للحين، والأكاديميات التجريبية تشتغل باتفاقية تجريبية موقّعة. بنتكلم عنها لما تخلص، مو قبل.<br><br>السلامة لازم تكون جزء من المنتج، مو ملف سياسات.<br><br>15 يوم بكل مزايا Pro، بدون بطاقة: academorix.com/pricing</span> | gulf | مين vs منو: chose مين (reads Saudi/neutral); Emirati/Kuwaiti ear may prefer منو. Pick one for the whole campaign. · «مو» negation: standard white Khaleeji. · «لين» = until (Gulf). · Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. · Product name stays Latin. TTS: say a-ka-DEM-o-rix; if the voice misreads Latin, feed it أكاديموريكس for audio only. |  |
+| 183 |  | `features/f08-childrens-data.json` | ar.linkedin | <span dir="rtl" lang="ar">فيه سؤالين أغلب الأكاديميات ما تقدر تجاوب عليهم اليوم:<br><br>«مين بيستلم هالطفل؟» وغالباً الجواب عند البوابة، من الذاكرة.<br>«مين فتح ملف هالطفل؟» وغالباً، ما أحد يعرف.<br><br>بنينا Academorix عشان يكون للسؤالين جواب.<br><br>- استلام آمن: بس الأشخاص اللي حددتهم العائلة، برمز لمرة وحدة أو QR<br>- رخص الطاقم بتواريخ انتهائها، والفحص المنتهي يوقف الحصة<br>- سجل بكل من فتح ملف الطفل<br>- البيانات مستضافة في أوروبا، وكل أكاديمية معزولة على مستوى قاعدة البيانات<br><br>ونبي نكون دقيقين في اللي ما ندّعيه: تقييم الخصوصية الرسمي واختبار الأمان المستقل مخطط لهم، وما تمّوا للحين، والأكاديميات التجريبية تشتغل باتفاقية تجريبية موقّعة. بنتكلم عنها لما تخلص، مو قبل.<br><br>السلامة لازم تكون جزء من المنتج، مو ملف سياسات.<br><br>15 يوم بكل مزايا Pro، بدون بطاقة: academorix.com/pricing</span> | gulf | مين vs منو: chose مين (reads Saudi/neutral); Emirati/Kuwaiti ear may prefer منو. Pick one for the whole campaign. · «مو» negation: standard white Khaleeji. · «لين» = until (Gulf). · Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. · Product name stays Latin. TTS: say a-ka-DEM-o-rix; if the voice misreads Latin, feed it أكاديموريكس for audio only. |  |
 | 184 |  | `features/f08-childrens-data.json` | ar.carousel[0].title | <span dir="rtl" lang="ar">مصمم لبيانات الأطفال</span> | gulf |  |  |
 | 185 |  | `features/f08-childrens-data.json` | ar.carousel[0].body | <span dir="rtl" lang="ar">السلامة جزء من المنتج، مو ملف سياسات.</span> | gulf | «مو» negation: standard white Khaleeji. |  |
 | 186 |  | `features/f08-childrens-data.json` | ar.carousel[1].title | <span dir="rtl" lang="ar">استلام آمن</span> | gulf |  |  |
@@ -408,87 +408,87 @@ Lines: 595.
 | 394 |  | `launch-day.md` | 22:00 — ستوري الشكر (line 235) | <span dir="rtl" lang="ar">«شكراً.»</span> | gulf |  |  |
 | 395 |  | `launch-day.md` | 22:00 — ستوري الشكر (line 236) | <span dir="rtl" lang="ar">«للأكاديميات التجريبية، والمدربين، والأهالي اللي جرّبوه أول.»</span> | gulf |  |  |
 | 396 |  | `launch-day.md` | 22:00 — ستوري الشكر (line 237) | <span dir="rtl" lang="ar">«أول يوم خلص. والتجربة مفتوحة: 15 يوم، كل مزايا Pro، بدون بطاقة.» ملصق الرابط ← `academorix.com/pricing`</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
-| 397 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 30) | <span dir="rtl" lang="ar">**العربي:**</span> | gulf |  |  |
-| 398 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 32) | <span dir="rtl" lang="ar">زور أي أكاديمية بعد المغرب. الكشافات شغالة، والمدربين زينين، والعيال يتعبون. وبعدين تخلص الحصة،</span> | gulf | «زور» imperative of زار (visit) — confirm spelling. |  |
-| 399 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 33) | <span dir="rtl" lang="ar">ويبدأ الشغل الحقيقي.</span> | gulf |  |  |
-| 400 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 35) | <span dir="rtl" lang="ar">أحد يدخّل كشف الحضور الورقي في إكسل. وأحد يرجع في قروب الواتساب عشان يعرف مين دفع. وولي أمر عند البوابة يسأل</span> | gulf | مين vs منو: chose مين (reads Saudi/neutral); Emirati/Kuwaiti ear may prefer منو. Pick one for the whole campaign. · قروب (group) as Gulf loanword; alternative مجموعة if too casual. |  |
-| 401 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 36) | <span dir="rtl" lang="ar">مين بيستلم ولده الليلة، والجواب من الذاكرة.</span> | gulf | مين vs منو: chose مين (reads Saudi/neutral); Emirati/Kuwaiti ear may prefer منو. Pick one for the whole campaign. |  |
-| 402 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 38) | <span dir="rtl" lang="ar">وهذا مو تقصير من أحد. الأدوات اللي تستخدمها الأكاديميات انصنعت للمكاتب، مو للملاعب والمسابح.</span> | gulf | «مو» negation: standard white Khaleeji. |  |
-| 403 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 40) | <span dir="rtl" lang="ar">فبنينا Academorix: نظام واحد للأكاديمية كلها. لوحة تحكم للمالك والإدارة، وتطبيق للمدرب، وتطبيق للعائلة،</span> | gulf | Product name stays Latin. TTS: say a-ka-DEM-o-rix; if the voice misreads Latin, feed it أكاديموريكس for audio only. |  |
-| 404 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 41) | <span dir="rtl" lang="ar">وتطبيق للاعب من عمر 13. نفس السجل ورا كل باب، وسجل تدقيق واحد لكل تعديل.</span> | gulf |  |  |
-| 405 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 43) | <span dir="rtl" lang="ar">بنيناه في الإمارات، لأكاديميات الخليج، بالعربي والإنجليزي.</span> | gulf |  |  |
-| 406 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 45) | <span dir="rtl" lang="ar">الـ 12 يوم الجاية بشارككم كل يوم جزء منه. ويوم 2 نوفمبر يفتح للكل.</span> | gulf |  |  |
-| 407 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 47) | <span dir="rtl" lang="ar">وإذا عندك أكاديمية وتبي تشوفه بدري، التجربة مفتوحة: 15 يوم بكل مزايا Pro، بدون بطاقة. academorix.com/pricing</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
+| 397 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 31) | <span dir="rtl" lang="ar">**العربي:**</span> | gulf |  |  |
+| 398 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 33) | <span dir="rtl" lang="ar">زور أي أكاديمية بعد المغرب. الكشافات شغالة، والمدربين زينين، والعيال يتعبون. وبعدين تخلص الحصة،</span> | gulf | «زور» imperative of زار (visit) — confirm spelling. |  |
+| 399 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 34) | <span dir="rtl" lang="ar">ويبدأ الشغل الحقيقي.</span> | gulf |  |  |
+| 400 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 36) | <span dir="rtl" lang="ar">أحد يدخّل كشف الحضور الورقي في إكسل. وأحد يرجع في قروب الواتساب عشان يعرف مين دفع. وولي أمر عند البوابة يسأل</span> | gulf | مين vs منو: chose مين (reads Saudi/neutral); Emirati/Kuwaiti ear may prefer منو. Pick one for the whole campaign. · قروب (group) as Gulf loanword; alternative مجموعة if too casual. |  |
+| 401 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 37) | <span dir="rtl" lang="ar">مين بيستلم ولده الليلة، والجواب من الذاكرة.</span> | gulf | مين vs منو: chose مين (reads Saudi/neutral); Emirati/Kuwaiti ear may prefer منو. Pick one for the whole campaign. |  |
+| 402 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 39) | <span dir="rtl" lang="ar">وهذا مو تقصير من أحد. الأدوات اللي تستخدمها الأكاديميات انصنعت للمكاتب، مو للملاعب والمسابح.</span> | gulf | «مو» negation: standard white Khaleeji. |  |
+| 403 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 41) | <span dir="rtl" lang="ar">فبنينا Academorix: نظام واحد للأكاديمية كلها. لوحة تحكم للمالك والإدارة، وتطبيق للمدرب، وتطبيق للعائلة،</span> | gulf | Product name stays Latin. TTS: say a-ka-DEM-o-rix; if the voice misreads Latin, feed it أكاديموريكس for audio only. |  |
+| 404 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 42) | <span dir="rtl" lang="ar">وتطبيق للاعب من عمر 13. نفس السجل ورا كل باب، وسجل تدقيق واحد لكل تعديل.</span> | gulf |  |  |
+| 405 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 44) | <span dir="rtl" lang="ar">بنيناه في الإمارات، لأكاديميات الخليج، بالعربي والإنجليزي.</span> | gulf |  |  |
+| 406 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 46) | <span dir="rtl" lang="ar">الـ 12 يوم الجاية بنشارككم كل يوم جزء منه. ويوم 2 نوفمبر يفتح للكل.</span> | gulf |  |  |
+| 407 |  | `linkedin.md` | 1. Tue 20 Oct — Why we built it (line 48) | <span dir="rtl" lang="ar">وإذا عندك أكاديمية وتبي تشوفه بدري، التجربة مفتوحة: 15 يوم بكل مزايا Pro، بدون بطاقة. academorix.com/pricing</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
 | 408 |  | `linkedin.md` | 6. Sun 1 Nov — Launching tomorrow (line 138) | <span dir="rtl" lang="ar">بكرة الساعة 8 الصبح، Academorix يفتح لكل أكاديميات الخليج.</span> | gulf | Product name stays Latin. TTS: say a-ka-DEM-o-rix; if the voice misreads Latin, feed it أكاديموريكس for audio only. |  |
-| 409 |  | `linkedin.md` | 6. Sun 1 Nov — Launching tomorrow (line 140) | <span dir="rtl" lang="ar">خلال الـ 12 يوم اللي فاتت شاركتكم وش يسوي: شاشة المالك، والحضور بضغطتين، وتطبيق العائلة، وتطبيق اللاعب، والرسوم</span> | gulf |  |  |
+| 409 |  | `linkedin.md` | 6. Sun 1 Nov — Launching tomorrow (line 140) | <span dir="rtl" lang="ar">خلال الـ 12 يوم اللي فاتت شاركناكم وش يسوي: شاشة المالك، والحضور بضغطتين، وتطبيق العائلة، وتطبيق اللاعب، والرسوم</span> | gulf |  |  |
 | 410 |  | `linkedin.md` | 6. Sun 1 Nov — Launching tomorrow (line 141) | <span dir="rtl" lang="ar">بدون ملاحقة، والاستلام الآمن، وكل الرياضات، والعربي والإنجليزي، والبداية في جلسة وحدة.</span> | gulf |  |  |
-| 411 |  | `linkedin.md` | 6. Sun 1 Nov — Launching tomorrow (line 143) | <span dir="rtl" lang="ar">وحاولت أكون صريح في اللي مو جاهز: الدفع بالبطاقة أونلاين مو مفعّل للحين، وهوية الأكاديمية نشتغل</span> | gulf | «مو» negation: standard white Khaleeji. |  |
+| 411 |  | `linkedin.md` | 6. Sun 1 Nov — Launching tomorrow (line 143) | <span dir="rtl" lang="ar">وحاولنا نكون صريحين في اللي مو جاهز: الدفع بالبطاقة أونلاين مو مفعّل للحين، وهوية الأكاديمية نشتغل</span> | gulf | «مو» negation: standard white Khaleeji. |  |
 | 412 |  | `linkedin.md` | 6. Sun 1 Nov — Launching tomorrow (line 144) | <span dir="rtl" lang="ar">عليها الحين، ولوحة التحكم تتعرّب صفحة صفحة، والروسي بعدين.</span> | gulf |  |  |
 | 413 |  | `linkedin.md` | 6. Sun 1 Nov — Launching tomorrow (line 146) | <span dir="rtl" lang="ar">عرضين، والاثنين واضحين: كل أكاديمية تاخذ 15 يوم بكل مزايا Pro، بدون بطاقة. وأول 10 أكاديميات مؤسِّسة ياخذون</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. · Diacritic on مؤسِّسة to avoid misreading as مؤسَّسة (established). |  |
 | 414 |  | `linkedin.md` | 6. Sun 1 Nov — Launching tomorrow (line 147) | <span dir="rtl" lang="ar">Pro بـ 249 درهم شهرياً لمدة 12 شهر، مع جلسة ننقل فيها بياناتهم، وشخص مسؤول عن تأسيسهم، واجتماع شهري للمؤسسين.</span> | gulf | «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
 | 415 |  | `linkedin.md` | 6. Sun 1 Nov — Launching tomorrow (line 149) | <span dir="rtl" lang="ar">نشوفكم بكرة. academorix.com/pricing</span> | gulf |  |  |
-| 416 |  | `linkedin.md` | 8. Post-launch — Mon 9 Nov — Founding Academies (line 192) | <span dir="rtl" lang="ar">كلمة لملاك الأكاديميات اللي لسا يفكرون.</span> | gulf |  |  |
-| 417 |  | `linkedin.md` | 8. Post-launch — Mon 9 Nov — Founding Academies (line 194) | <span dir="rtl" lang="ar">عرض الأكاديميات المؤسِّسة لأول 10 أكاديميات: Pro بـ 249 درهم شهرياً بدل 449، ثابت لمدة 12 شهر. ومعه جلسة ننقل</span> | gulf | Diacritic on مؤسِّسة to avoid misreading as مؤسَّسة (established). · «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
-| 418 |  | `linkedin.md` | 8. Post-launch — Mon 9 Nov — Founding Academies (line 195) | <span dir="rtl" lang="ar">فيها بياناتك معك، وشخص مسؤول عن تأسيسك، واجتماع شهري للمؤسسين تقول لنا فيه وش نبني بعدين.</span> | gulf |  |  |
-| 419 |  | `linkedin.md` | 8. Post-launch — Mon 9 Nov — Founding Academies (line 197) | <span dir="rtl" lang="ar">ما بنشر عد تنازلي للأماكن. لما تخلص، العرض يسكّر، وبعد 12 شهر الأكاديميات المؤسِّسة تنتقل لسعر Pro العادي.</span> | gulf | Diacritic on مؤسِّسة to avoid misreading as مؤسَّسة (established). |  |
-| 420 |  | `linkedin.md` | 8. Post-launch — Mon 9 Nov — Founding Academies (line 199) | <span dir="rtl" lang="ar">وإذا تبي تشوف بنفسك أول، ابدأ التجربة: 15 يوم بكل مزايا Pro، بدون بطاقة. ولما تخلص التجربة، الحساب يصير للقراءة</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
-| 421 |  | `linkedin.md` | 8. Post-launch — Mon 9 Nov — Founding Academies (line 200) | <span dir="rtl" lang="ar">بس لين تختار خطة، وما ينحذف شي.</span> | gulf | «لين» = until (Gulf). |  |
-| 422 |  | `email-trial.md` | العربية (`dialect: msa`) (line 126) | <span dir="rtl" lang="ar">## العربية (`dialect: msa`)</span> | msa |  |  |
-| 423 |  | `email-trial.md` | اليوم 0 — أنشئ أكاديميتك (line 128) | <span dir="rtl" lang="ar">### اليوم 0 — أنشئ أكاديميتك</span> | msa |  |  |
+| 416 |  | `linkedin.md` | 8. Post-launch — Tue 10 Nov — Founding Academies (line 192) | <span dir="rtl" lang="ar">كلمة لملاك الأكاديميات اللي لسا يفكرون.</span> | gulf |  |  |
+| 417 |  | `linkedin.md` | 8. Post-launch — Tue 10 Nov — Founding Academies (line 194) | <span dir="rtl" lang="ar">عرض الأكاديميات المؤسِّسة لأول 10 أكاديميات: Pro بـ 249 درهم شهرياً بدل 449 (بدون الضريبة)، ثابت لمدة 12 شهر. ومعه جلسة ننقل</span> | gulf | Diacritic on مؤسِّسة to avoid misreading as مؤسَّسة (established). · «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
+| 418 |  | `linkedin.md` | 8. Post-launch — Tue 10 Nov — Founding Academies (line 195) | <span dir="rtl" lang="ar">فيها بياناتك معك، وشخص مسؤول عن تأسيسك، واجتماع شهري للمؤسسين تقول لنا فيه وش نبني بعدين.</span> | gulf |  |  |
+| 419 |  | `linkedin.md` | 8. Post-launch — Tue 10 Nov — Founding Academies (line 197) | <span dir="rtl" lang="ar">ما بنشر عد تنازلي للأماكن. لما تخلص، العرض يسكّر، وبعد 12 شهر الأكاديميات المؤسِّسة تنتقل لسعر Pro العادي.</span> | gulf | Diacritic on مؤسِّسة to avoid misreading as مؤسَّسة (established). |  |
+| 420 |  | `linkedin.md` | 8. Post-launch — Tue 10 Nov — Founding Academies (line 199) | <span dir="rtl" lang="ar">وإذا تبي تشوف بنفسك أول، ابدأ التجربة: 15 يوم بكل مزايا Pro، بدون بطاقة. ولما تخلص التجربة، الحساب يصير للقراءة</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
+| 421 |  | `linkedin.md` | 8. Post-launch — Tue 10 Nov — Founding Academies (line 200) | <span dir="rtl" lang="ar">بس لين تختار خطة، وما ينحذف شي.</span> | gulf | «لين» = until (Gulf). |  |
+| 422 |  | `email-trial.md` | العربية (`dialect: msa`) (line 125) | <span dir="rtl" lang="ar">## العربية (`dialect: msa`)</span> | msa |  |  |
+| 423 |  | `email-trial.md` | اليوم 0 — أنشئ أكاديميتك (line 127) | <span dir="rtl" lang="ar">### اليوم 0 — أنشئ أكاديميتك</span> | msa |  |  |
 | 424 |  | `email-trial.md` | اليوم 0 — أنشئ أكاديميتك (line 130) | <span dir="rtl" lang="ar">**العنوان:** أكاديميتك جاهزة في 10 دقائق</span> | msa |  |  |
 | 425 |  | `email-trial.md` | اليوم 0 — أنشئ أكاديميتك (line 131) | <span dir="rtl" lang="ar">**المعاينة:** الفروع والأقسام والفرق أولًا، وكل شيء بعدها يُبنى عليها.</span> | msa |  |  |
-| 426 |  | `email-trial.md` | اليوم 0 — أنشئ أكاديميتك (line 133) | <span dir="rtl" lang="ar">مرحبًا [First name]،</span> | msa |  |  |
-| 427 |  | `email-trial.md` | اليوم 0 — أنشئ أكاديميتك (line 135) | <span dir="rtl" lang="ar">أهلًا بك في Academorix. بدأت تجربتك المجانية لمدة 15 يومًا بكل مزايا Pro، ودون أي بطاقة.</span> | msa | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. · Product name stays Latin. TTS: say a-ka-DEM-o-rix; if the voice misreads Latin, feed it أكاديموريكس for audio only. |  |
-| 428 |  | `email-trial.md` | اليوم 0 — أنشئ أكاديميتك (line 137) | <span dir="rtl" lang="ar">خطوة واحدة اليوم: جهّز هيكل أكاديميتك. أضف فروعك، ثم الأقسام والفرق. عشر دقائق الآن توفّر عليك ساعة لاحقًا، لأن</span> | msa |  |  |
-| 429 |  | `email-trial.md` | اليوم 0 — أنشئ أكاديميتك (line 138) | <span dir="rtl" lang="ar">الجداول وسجلات الحضور والرسوم كلها تُبنى على هذا الهيكل.</span> | msa |  |  |
-| 430 |  | `email-trial.md` | اليوم 0 — أنشئ أكاديميتك (line 140) | <span dir="rtl" lang="ar">**[جهّز أكاديميتك]**</span> | msa |  |  |
-| 431 |  | `email-trial.md` | اليوم 0 — أنشئ أكاديميتك (line 142) | <span dir="rtl" lang="ar">وإن كنت تفضّل أن نعمل عليها معًا، ردّ على هذه الرسالة ونحجز لك جلسة عمل مدتها ساعة.</span> | msa |  |  |
-| 432 |  | `email-trial.md` | اليوم 0 — أنشئ أكاديميتك (line 144) | <span dir="rtl" lang="ar">فريق Academorix</span> | msa | Product name stays Latin. TTS: say a-ka-DEM-o-rix; if the voice misreads Latin, feed it أكاديموريكس for audio only. |  |
-| 433 |  | `email-trial.md` | اليوم 1 — أضف لاعبيك (line 146) | <span dir="rtl" lang="ar">### اليوم 1 — أضف لاعبيك</span> | msa |  |  |
+| 426 |  | `email-trial.md` | اليوم 0 — أنشئ أكاديميتك (line 132) | <span dir="rtl" lang="ar">مرحبًا [First name]،</span> | msa |  |  |
+| 427 |  | `email-trial.md` | اليوم 0 — أنشئ أكاديميتك (line 134) | <span dir="rtl" lang="ar">أهلًا بك في Academorix. بدأت تجربتك المجانية لمدة 15 يومًا بكل مزايا Pro، ودون أي بطاقة.</span> | msa | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. · Product name stays Latin. TTS: say a-ka-DEM-o-rix; if the voice misreads Latin, feed it أكاديموريكس for audio only. |  |
+| 428 |  | `email-trial.md` | اليوم 0 — أنشئ أكاديميتك (line 136) | <span dir="rtl" lang="ar">خطوة واحدة اليوم: جهّز هيكل أكاديميتك. أضف فروعك، ثم الأقسام والفرق. عشر دقائق الآن توفّر عليك ساعة لاحقًا، لأن</span> | msa |  |  |
+| 429 |  | `email-trial.md` | اليوم 0 — أنشئ أكاديميتك (line 137) | <span dir="rtl" lang="ar">الجداول وسجلات الحضور والرسوم كلها تُبنى على هذا الهيكل.</span> | msa |  |  |
+| 430 |  | `email-trial.md` | اليوم 0 — أنشئ أكاديميتك (line 139) | <span dir="rtl" lang="ar">**[جهّز أكاديميتك]**</span> | msa |  |  |
+| 431 |  | `email-trial.md` | اليوم 0 — أنشئ أكاديميتك (line 141) | <span dir="rtl" lang="ar">وإن كنت تفضّل أن نعمل عليها معًا، ردّ على هذه الرسالة ونحجز لك جلسة عمل مدتها ساعة.</span> | msa |  |  |
+| 432 |  | `email-trial.md` | اليوم 0 — أنشئ أكاديميتك (line 143) | <span dir="rtl" lang="ar">فريق Academorix</span> | msa | Product name stays Latin. TTS: say a-ka-DEM-o-rix; if the voice misreads Latin, feed it أكاديموريكس for audio only. |  |
+| 433 |  | `email-trial.md` | اليوم 1 — أضف لاعبيك (line 145) | <span dir="rtl" lang="ar">### اليوم 1 — أضف لاعبيك</span> | msa |  |  |
 | 434 |  | `email-trial.md` | اليوم 1 — أضف لاعبيك (line 148) | <span dir="rtl" lang="ar">**العنوان:** أحضر ملف الإكسل</span> | msa |  |  |
 | 435 |  | `email-trial.md` | اليوم 1 — أضف لاعبيك (line 149) | <span dir="rtl" lang="ar">**المعاينة:** استورد اللاعبين والعائلات دفعة واحدة، أو دعنا نستوردهم معك.</span> | msa |  |  |
-| 436 |  | `email-trial.md` | اليوم 1 — أضف لاعبيك (line 153) | <span dir="rtl" lang="ar">خطوة اليوم: أضف لاعبيك. لا حاجة لإدخالهم واحدًا واحدًا. افتح «الرياضيون ← استيراد»، وارفع الملف الذي تستخدمه</span> | msa |  |  |
-| 437 |  | `email-trial.md` | اليوم 1 — أضف لاعبيك (line 154) | <span dir="rtl" lang="ar">اليوم، وسيربط Academorix كل لاعب بعائلته وأولياء أمره.</span> | msa | Product name stays Latin. TTS: say a-ka-DEM-o-rix; if the voice misreads Latin, feed it أكاديموريكس for audio only. |  |
-| 438 |  | `email-trial.md` | اليوم 1 — أضف لاعبيك (line 156) | <span dir="rtl" lang="ar">ملفك غير مرتّب، وفيه ثلاث نسخ من القائمة؟ هذا طبيعي. احجز جلسة مدتها ساعة، ونستورده معك ونبني الموسم والفرق</span> | msa |  |  |
-| 439 |  | `email-trial.md` | اليوم 1 — أضف لاعبيك (line 157) | <span dir="rtl" lang="ar">في الجلسة نفسها.</span> | msa |  |  |
-| 440 |  | `email-trial.md` | اليوم 1 — أضف لاعبيك (line 159) | <span dir="rtl" lang="ar">**[استورد اللاعبين]** · **[احجز الجلسة]**</span> | msa |  |  |
-| 441 |  | `email-trial.md` | اليوم 3 — شغّل أول حصة (line 163) | <span dir="rtl" lang="ar">### اليوم 3 — شغّل أول حصة</span> | msa |  |  |
+| 436 |  | `email-trial.md` | اليوم 1 — أضف لاعبيك (line 152) | <span dir="rtl" lang="ar">خطوة اليوم: أضف لاعبيك. لا حاجة لإدخالهم واحدًا واحدًا. افتح «الرياضيون ← استيراد»، وارفع الملف الذي تستخدمه</span> | msa |  |  |
+| 437 |  | `email-trial.md` | اليوم 1 — أضف لاعبيك (line 153) | <span dir="rtl" lang="ar">اليوم، وسيربط Academorix كل لاعب بعائلته وأولياء أمره.</span> | msa | Product name stays Latin. TTS: say a-ka-DEM-o-rix; if the voice misreads Latin, feed it أكاديموريكس for audio only. |  |
+| 438 |  | `email-trial.md` | اليوم 1 — أضف لاعبيك (line 155) | <span dir="rtl" lang="ar">ملفك غير مرتّب، وفيه ثلاث نسخ من القائمة؟ هذا طبيعي. احجز جلسة مدتها ساعة، ونستورده معك ونبني الموسم والفرق</span> | msa |  |  |
+| 439 |  | `email-trial.md` | اليوم 1 — أضف لاعبيك (line 156) | <span dir="rtl" lang="ar">في الجلسة نفسها.</span> | msa |  |  |
+| 440 |  | `email-trial.md` | اليوم 1 — أضف لاعبيك (line 158) | <span dir="rtl" lang="ar">**[استورد اللاعبين]** · **[احجز الجلسة]**</span> | msa |  |  |
+| 441 |  | `email-trial.md` | اليوم 3 — شغّل أول حصة (line 162) | <span dir="rtl" lang="ar">### اليوم 3 — شغّل أول حصة</span> | msa |  |  |
 | 442 |  | `email-trial.md` | اليوم 3 — شغّل أول حصة (line 165) | <span dir="rtl" lang="ar">**العنوان:** سجّل أول حضور</span> | msa |  |  |
 | 443 |  | `email-trial.md` | اليوم 3 — شغّل أول حصة (line 166) | <span dir="rtl" lang="ar">**المعاينة:** جدول حصة واحدة، وسجّل الحضور بلمستين، وشاهده في لوحة المالك.</span> | msa |  |  |
-| 444 |  | `email-trial.md` | اليوم 3 — شغّل أول حصة (line 170) | <span dir="rtl" lang="ar">فرقك جاهزة، فلنرها تتدرّب.</span> | msa |  |  |
-| 445 |  | `email-trial.md` | اليوم 3 — شغّل أول حصة (line 172) | <span dir="rtl" lang="ar">جدول حصة حقيقية واحدة هذا الأسبوع. وعند بدايتها افتح سجل الحضور (من لوحة التحكم، أو من تطبيق المدرّب على</span> | msa |  |  |
-| 446 |  | `email-trial.md` | اليوم 3 — شغّل أول حصة (line 173) | <span dir="rtl" lang="ar">الهاتف) وسجّل الحاضرين بلمستين. ثم افتح لوحة المالك: ستجد حصص اليوم والحضور أمامك.</span> | msa |  |  |
-| 447 |  | `email-trial.md` | اليوم 3 — شغّل أول حصة (line 175) | <span dir="rtl" lang="ar">**[جدول حصة]**</span> | msa |  |  |
-| 448 |  | `email-trial.md` | اليوم 7 — ادعُ مدرّبًا (line 179) | <span dir="rtl" lang="ar">### اليوم 7 — ادعُ مدرّبًا</span> | msa |  |  |
+| 444 |  | `email-trial.md` | اليوم 3 — شغّل أول حصة (line 169) | <span dir="rtl" lang="ar">فرقك جاهزة، فلنرها تتدرّب.</span> | msa |  |  |
+| 445 |  | `email-trial.md` | اليوم 3 — شغّل أول حصة (line 171) | <span dir="rtl" lang="ar">جدول حصة حقيقية واحدة هذا الأسبوع. وعند بدايتها افتح سجل الحضور (من لوحة التحكم، أو من تطبيق المدرّب على</span> | msa |  |  |
+| 446 |  | `email-trial.md` | اليوم 3 — شغّل أول حصة (line 172) | <span dir="rtl" lang="ar">الهاتف) وسجّل الحاضرين بلمستين. ثم افتح لوحة المالك: ستجد حصص اليوم والحضور أمامك.</span> | msa |  |  |
+| 447 |  | `email-trial.md` | اليوم 3 — شغّل أول حصة (line 174) | <span dir="rtl" lang="ar">**[جدول حصة]**</span> | msa |  |  |
+| 448 |  | `email-trial.md` | اليوم 7 — ادعُ مدرّبًا (line 178) | <span dir="rtl" lang="ar">### اليوم 7 — ادعُ مدرّبًا</span> | msa |  |  |
 | 449 |  | `email-trial.md` | اليوم 7 — ادعُ مدرّبًا (line 181) | <span dir="rtl" lang="ar">**العنوان:** أعِد لمدرّب واحد وقته</span> | msa |  |  |
 | 450 |  | `email-trial.md` | اليوم 7 — ادعُ مدرّبًا (line 182) | <span dir="rtl" lang="ar">**المعاينة:** ادعُ مدرّبًا، ولن يحتاج حاسوبًا لتسجيل الحضور بعد اليوم.</span> | msa |  |  |
-| 451 |  | `email-trial.md` | اليوم 7 — ادعُ مدرّبًا (line 186) | <span dir="rtl" lang="ar">مضى أسبوع. وأسرع طريقة لتعرف إن كان Academorix يناسب أكاديميتك أن تضعه في يد مدرّب.</span> | msa | Product name stays Latin. TTS: say a-ka-DEM-o-rix; if the voice misreads Latin, feed it أكاديموريكس for audio only. |  |
-| 452 |  | `email-trial.md` | اليوم 7 — ادعُ مدرّبًا (line 188) | <span dir="rtl" lang="ar">ادعُ مدرّبًا واحدًا من «الطاقم ← دعوة». سيحصل على تطبيق المدرّب: حصص اليوم، ومن حضر ومن غاب ومن هو جديد،</span> | msa |  |  |
-| 453 |  | `email-trial.md` | اليوم 7 — ادعُ مدرّبًا (line 189) | <span dir="rtl" lang="ar">والحضور بلمستين، وبطاقة اللاعب وأهدافه بعد الصافرة.</span> | msa |  |  |
-| 454 |  | `email-trial.md` | اليوم 7 — ادعُ مدرّبًا (line 191) | <span dir="rtl" lang="ar">اسأله يوم الجمعة عن رأيه. جوابه أهم من جوابنا.</span> | msa |  |  |
-| 455 |  | `email-trial.md` | اليوم 7 — ادعُ مدرّبًا (line 193) | <span dir="rtl" lang="ar">**[ادعُ مدرّبًا]**</span> | msa |  |  |
-| 456 |  | `email-trial.md` | اليوم 12 — أرسل أول فاتورة (line 197) | <span dir="rtl" lang="ar">### اليوم 12 — أرسل أول فاتورة</span> | msa |  |  |
+| 451 |  | `email-trial.md` | اليوم 7 — ادعُ مدرّبًا (line 185) | <span dir="rtl" lang="ar">مضى أسبوع. وأسرع طريقة لتعرف إن كان Academorix يناسب أكاديميتك أن تضعه في يد مدرّب.</span> | msa | Product name stays Latin. TTS: say a-ka-DEM-o-rix; if the voice misreads Latin, feed it أكاديموريكس for audio only. |  |
+| 452 |  | `email-trial.md` | اليوم 7 — ادعُ مدرّبًا (line 187) | <span dir="rtl" lang="ar">ادعُ مدرّبًا واحدًا من «الطاقم ← دعوة». سيحصل على تطبيق المدرّب: حصص اليوم، ومن حضر ومن غاب ومن هو جديد،</span> | msa |  |  |
+| 453 |  | `email-trial.md` | اليوم 7 — ادعُ مدرّبًا (line 188) | <span dir="rtl" lang="ar">والحضور بلمستين، وبطاقة اللاعب وأهدافه بعد الصافرة.</span> | msa |  |  |
+| 454 |  | `email-trial.md` | اليوم 7 — ادعُ مدرّبًا (line 190) | <span dir="rtl" lang="ar">اسأله يوم الجمعة عن رأيه. جوابه أهم من جوابنا.</span> | msa |  |  |
+| 455 |  | `email-trial.md` | اليوم 7 — ادعُ مدرّبًا (line 192) | <span dir="rtl" lang="ar">**[ادعُ مدرّبًا]**</span> | msa |  |  |
+| 456 |  | `email-trial.md` | اليوم 12 — أرسل أول فاتورة (line 196) | <span dir="rtl" lang="ar">### اليوم 12 — أرسل أول فاتورة</span> | msa |  |  |
 | 457 |  | `email-trial.md` | اليوم 12 — أرسل أول فاتورة (line 199) | <span dir="rtl" lang="ar">**العنوان:** أرسل فاتورة واحدة، ودعها تتابع عنك</span> | msa |  |  |
 | 458 |  | `email-trial.md` | اليوم 12 — أرسل أول فاتورة (line 200) | <span dir="rtl" lang="ar">**المعاينة:** فواتير وتذكيرات بالبريد وفي التطبيق، والدفع النقدي أو بالتحويل يُسجَّل في ثوانٍ.</span> | msa |  |  |
-| 459 |  | `email-trial.md` | اليوم 12 — أرسل أول فاتورة (line 204) | <span dir="rtl" lang="ar">بقيت ثلاثة أيام في تجربتك، وبقيت الخطوة التي تغيّر أكثر شيء: الرسوم.</span> | msa |  |  |
-| 460 |  | `email-trial.md` | اليوم 12 — أرسل أول فاتورة (line 206) | <span dir="rtl" lang="ar">أرسل فاتورة حقيقية واحدة لعائلة واحدة. ستصلهم بالبريد وفي تطبيق العائلة، وتتبعها التذكيرات تلقائيًا. وإن دفعوا</span> | msa |  |  |
-| 461 |  | `email-trial.md` | اليوم 12 — أرسل أول فاتورة (line 207) | <span dir="rtl" lang="ar">عند الاستقبال نقدًا أو بالتحويل، سجّلها مدفوعة في ثوانٍ. وكل استرجاع أو رصيد يبقى في سجل التدقيق.</span> | msa |  |  |
-| 462 |  | `email-trial.md` | اليوم 12 — أرسل أول فاتورة (line 209) | <span dir="rtl" lang="ar">الدفع بالبطاقة داخل التطبيق لم يُفعَّل بعد. وحتى يُفعَّل، تدفع العائلات كما تدفع اليوم.</span> | msa |  |  |
+| 459 |  | `email-trial.md` | اليوم 12 — أرسل أول فاتورة (line 203) | <span dir="rtl" lang="ar">بقيت ثلاثة أيام في تجربتك، وبقيت الخطوة التي تغيّر أكثر شيء: الرسوم.</span> | msa |  |  |
+| 460 |  | `email-trial.md` | اليوم 12 — أرسل أول فاتورة (line 205) | <span dir="rtl" lang="ar">أرسل فاتورة حقيقية واحدة لعائلة واحدة. ستصلهم بالبريد وفي تطبيق العائلة، وتتبعها التذكيرات تلقائيًا. وإن دفعوا</span> | msa |  |  |
+| 461 |  | `email-trial.md` | اليوم 12 — أرسل أول فاتورة (line 206) | <span dir="rtl" lang="ar">عند الاستقبال نقدًا أو بالتحويل، سجّلها مدفوعة في ثوانٍ. وكل استرجاع أو رصيد يبقى في سجل التدقيق.</span> | msa |  |  |
+| 462 |  | `email-trial.md` | اليوم 12 — أرسل أول فاتورة (line 208) | <span dir="rtl" lang="ar">الدفع بالبطاقة داخل التطبيق لم يُفعَّل بعد. وحتى يُفعَّل، تدفع العائلات كما تدفع اليوم.</span> | msa |  |  |
 | 463 |  | `email-trial.md` | اليوم 12 — أرسل أول فاتورة (line 210) | <span dir="rtl" lang="ar">اليوم.</span> | msa |  |  |
-| 464 |  | `email-trial.md` | اليوم 12 — أرسل أول فاتورة (line 212) | <span dir="rtl" lang="ar">**[أنشئ فاتورة]**</span> | msa |  |  |
-| 465 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 216) | <span dir="rtl" lang="ar">### اليوم 14 — اختر خطتك</span> | msa |  |  |
+| 464 |  | `email-trial.md` | اليوم 12 — أرسل أول فاتورة (line 210) | <span dir="rtl" lang="ar">**[أنشئ فاتورة]**</span> | msa |  |  |
+| 465 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 214) | <span dir="rtl" lang="ar">### اليوم 14 — اختر خطتك</span> | msa |  |  |
 | 466 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 218) | <span dir="rtl" lang="ar">**العنوان:** تجربتك تنتهي غدًا، ولن يُحذف شيء</span> | msa |  |  |
 | 467 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 219) | <span dir="rtl" lang="ar">**المعاينة:** اختر خطة لتواصل العمل. الأكاديميات المؤسِّسة: Pro بـ 249 درهمًا شهريًا لمدة 12 شهرًا.</span> | msa | Diacritic on مؤسِّسة to avoid misreading as مؤسَّسة (established). · «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
-| 468 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 223) | <span dir="rtl" lang="ar">تنتهي غدًا تجربتك لكل مزايا Pro.</span> | msa |  |  |
-| 469 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 225) | <span dir="rtl" lang="ar">إن اخترت خطة، لا يتغيّر شيء وتستمر أكاديميتك كما هي. وإن لم تختر، يصبح حساب [Academy name] للقراءة فقط: كل</span> | msa |  |  |
-| 470 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 226) | <span dir="rtl" lang="ar">البيانات محفوظة، ويمكنك الاطلاع عليها كلها، ولا يُحذف شيء. واختر خطتك متى شئت.</span> | msa |  |  |
-| 471 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 228) | <span dir="rtl" lang="ar">الخطط شهريًا بالدرهم، غير شاملة ضريبة القيمة المضافة: Starter 249 · Pro 449 · Business 799. وفي الاشتراك السنوي</span> | msa |  |  |
-| 472 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 229) | <span dir="rtl" lang="ar">تدفع 10 أشهر مقابل 12.</span> | msa |  |  |
-| 473 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 231) | <span dir="rtl" lang="ar">**عرض الأكاديميات المؤسِّسة:** أول 10 أكاديميات تحصل على Pro بـ 249 درهمًا شهريًا لمدة 12 شهرًا، مع جلسة</span> | msa | Diacritic on مؤسِّسة to avoid misreading as مؤسَّسة (established). · «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
-| 474 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 232) | <span dir="rtl" lang="ar">استيراد معك، وجهة اتصال مخصّصة للتأهيل، واجتماع شهري للمؤسِّسين.</span> | msa |  |  |
-| 475 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 234) | <span dir="rtl" lang="ar">**[اختر خطة]**</span> | msa |  |  |
-| 476 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 236) | <span dir="rtl" lang="ar">لديك سؤال؟ ردّ على هذه الرسالة، وسيجيبك شخص من فريقنا.</span> | msa |  |  |
-| 477 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 238) | <span dir="rtl" lang="ar">[Founder name]، Academorix</span> | msa | Product name stays Latin. TTS: say a-ka-DEM-o-rix; if the voice misreads Latin, feed it أكاديموريكس for audio only. |  |
+| 468 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 221) | <span dir="rtl" lang="ar">تنتهي غدًا تجربتك لكل مزايا Pro.</span> | msa |  |  |
+| 469 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 223) | <span dir="rtl" lang="ar">إن اخترت خطة، لا يتغيّر شيء وتستمر أكاديميتك كما هي. وإن لم تختر، يصبح حساب [Academy name] للقراءة فقط: كل</span> | msa |  |  |
+| 470 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 224) | <span dir="rtl" lang="ar">البيانات محفوظة، ويمكنك الاطلاع عليها كلها، ولا يُحذف شيء. واختر خطتك متى شئت.</span> | msa |  |  |
+| 471 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 226) | <span dir="rtl" lang="ar">الخطط شهريًا بالدرهم، غير شاملة ضريبة القيمة المضافة: Starter 249 · Pro 449 · Business 799. وفي الاشتراك السنوي</span> | msa |  |  |
+| 472 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 227) | <span dir="rtl" lang="ar">تدفع 10 أشهر مقابل 12.</span> | msa |  |  |
+| 473 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 229) | <span dir="rtl" lang="ar">**عرض الأكاديميات المؤسِّسة:** أول 10 أكاديميات تحصل على Pro بـ 249 درهمًا شهريًا لمدة 12 شهرًا، مع جلسة</span> | msa | Diacritic on مؤسِّسة to avoid misreading as مؤسَّسة (established). · «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
+| 474 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 230) | <span dir="rtl" lang="ar">استيراد معك، وجهة اتصال مخصّصة للتأهيل، واجتماع شهري للمؤسِّسين.</span> | msa |  |  |
+| 475 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 232) | <span dir="rtl" lang="ar">**[اختر خطة]**</span> | msa |  |  |
+| 476 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 234) | <span dir="rtl" lang="ar">لديك سؤال؟ ردّ على هذه الرسالة، وسيجيبك شخص من فريقنا.</span> | msa |  |  |
+| 477 |  | `email-trial.md` | اليوم 14 — اختر خطتك (line 236) | <span dir="rtl" lang="ar">فريق Academorix</span> | msa | Product name stays Latin. TTS: say a-ka-DEM-o-rix; if the voice misreads Latin, feed it أكاديموريكس for audio only. |  |
 | 478 |  | `whatsapp.md` | العربية (line 67) | <span dir="rtl" lang="ar">هلا [Name]، شكراً على تواصلك مع Academorix، نظام التشغيل للأكاديميات الرياضية. أنت مالك أكاديمية أو مدير، ولا</span> | gulf | Product name stays Latin. TTS: say a-ka-DEM-o-rix; if the voice misreads Latin, feed it أكاديموريكس for audio only. |  |
 | 479 |  | `whatsapp.md` | العربية (line 68) | <span dir="rtl" lang="ar">مدرب، ولا ولي أمر؟ عشان أوجهك للمكان الصح.</span> | gulf |  |  |
 | 480 |  | `whatsapp.md` | العربية (line 72) | <span dir="rtl" lang="ar">خططنا شهرية بالدرهم، وما تشمل الضريبة:</span> | gulf |  |  |
@@ -509,81 +509,81 @@ Lines: 595.
 | 495 |  | `whatsapp.md` | العربية (line 99) | <span dir="rtl" lang="ar">الحين، وما لهم تاريخ للحين. أول ما يتحدد، نبلغك.</span> | gulf |  |  |
 | 496 |  | `whatsapp.md` | العربية (line 103) | <span dir="rtl" lang="ar">شكراً على رسالتك. إحنا برا الدوام الحين، وبنرد عليك وقت الدوام ([working hours]). وإلى ذاك الوقت،</span> | gulf |  |  |
 | 497 |  | `whatsapp.md` | العربية (line 104) | <span dir="rtl" lang="ar">تقدر تبدأ تجربة مجانية 15 يوم بدون بطاقة: academorix.com/pricing</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
-| 498 |  | `google-ads.md` | YouTube / Demand Gen (line 143) | <span dir="rtl" lang="ar">Video: `launch-film.json` (16:9 for in-stream, 9:16 for Shorts) or any `features/fNN` reel. CTA button: "Start free trial" / «ابدأ التجربة».</span> | gulf |  |  |
-| 499 |  | `google-ads.md` | العربية (خليجي) (line 145) | <span dir="rtl" lang="ar">## العربية (خليجي)</span> | gulf |  |  |
-| 500 |  | `google-ads.md` | العربية (خليجي) (line 147) | <span dir="rtl" lang="ar">Final URL: `https://academorix.com/pricing` · Display path: `academorix.com/تجربة-مجانية/أكاديميات`</span> | gulf |  |  |
-| 501 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 153) | <span dir="rtl" lang="ar">برنامج لإدارة أكاديميتك</span> | gulf |  |  |
-| 502 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 154) | <span dir="rtl" lang="ar">أكاديميتك كلها في نظام واحد</span> | gulf |  |  |
-| 503 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 155) | <span dir="rtl" lang="ar">جرّبه 15 يوم مجاناً</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
-| 504 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 156) | <span dir="rtl" lang="ar">بدون بطاقة، وبدون التزام</span> | gulf |  |  |
-| 505 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 159) | <span dir="rtl" lang="ar">تطبيق للمدرب وتطبيق للعائلة</span> | gulf |  |  |
-| 506 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 160) | <span dir="rtl" lang="ar">كل ولي أمر يقرأ بلغته</span> | gulf |  |  |
-| 507 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 161) | <span dir="rtl" lang="ar">استلام آمن برمز أو QR</span> | gulf |  |  |
-| 508 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 162) | <span dir="rtl" lang="ar">مبني في الإمارات للخليج</span> | gulf |  |  |
-| 509 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 163) | <span dir="rtl" lang="ar">الخطط من 249 درهم شهرياً</span> | gulf |  |  |
-| 510 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 164) | <span dir="rtl" lang="ar">عرض المؤسسين: Pro بـ 249</span> | gulf | «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
-| 511 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 165) | <span dir="rtl" lang="ar">ننقل بياناتك معك</span> | gulf |  |  |
-| 512 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 166) | <span dir="rtl" lang="ar">ما ينحذف شي بعد التجربة</span> | gulf |  |  |
-| 513 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 167) | <span dir="rtl" lang="ar">لأكاديميات الخليج الرياضية</span> | gulf |  |  |
-| 514 |  | `google-ads.md` | Descriptions (4, ≤ 90 characters) (line 173) | <span dir="rtl" lang="ar">لوحة تحكم للإدارة، وتطبيقات للمدرب والعائلة واللاعب. جرّبه 15 يوم مجاناً.</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
-| 515 |  | `google-ads.md` | Descriptions (4, ≤ 90 characters) (line 174) | <span dir="rtl" lang="ar">الفواتير والتذكيرات والاشتراكات والأقساط في مكان واحد. بالعربي والإنجليزي.</span> | gulf |  |  |
-| 516 |  | `google-ads.md` | Descriptions (4, ≤ 90 characters) (line 175) | <span dir="rtl" lang="ar">استلام آمن، وفحص رخص المدربين، وسجل بكل من فتح ملف الطفل.</span> | gulf |  |  |
-| 517 |  | `google-ads.md` | Descriptions (4, ≤ 90 characters) (line 176) | <span dir="rtl" lang="ar">كل مزايا Pro لمدة 15 يوم، بدون بطاقة. بعدها للقراءة بس، وما ينحذف شي.</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
-| 518 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 182) | <span dir="rtl" lang="ar">ابدأ تجربتك المجانية</span> | gulf |  |  |
-| 519 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 183) | <span dir="rtl" lang="ar">الأسعار بالدرهم</span> | gulf |  |  |
-| 520 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 183) | <span dir="rtl" lang="ar">خطط Starter وPro وBusiness</span> | gulf |  |  |
-| 521 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 183) | <span dir="rtl" lang="ar">السنوي: 10 شهور عن 12</span> | gulf |  |  |
-| 522 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 184) | <span dir="rtl" lang="ar">عرض الأكاديميات المؤسسة</span> | gulf |  |  |
-| 523 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 184) | <span dir="rtl" lang="ar">لأول 10 أكاديميات بس</span> | gulf |  |  |
-| 524 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 184) | <span dir="rtl" lang="ar">Pro بـ 249 درهم لمدة 12 شهر</span> | gulf | «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
-| 525 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 185) | <span dir="rtl" lang="ar">تطبيق المدرب</span> | gulf |  |  |
-| 526 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 185) | <span dir="rtl" lang="ar">حصص اليوم قدامك</span> | gulf |  |  |
-| 527 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 186) | <span dir="rtl" lang="ar">تطبيق العائلة</span> | gulf |  |  |
-| 528 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 186) | <span dir="rtl" lang="ar">الحصة الجاية ومين بيستلم</span> | gulf | مين vs منو: chose مين (reads Saudi/neutral); Emirati/Kuwaiti ear may prefer منو. Pick one for the whole campaign. |  |
-| 529 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 187) | <span dir="rtl" lang="ar">بيانات الأطفال</span> | gulf |  |  |
-| 530 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 187) | <span dir="rtl" lang="ar">سجل بكل من فتح الملف</span> | gulf |  |  |
-| 531 |  | `google-ads.md` | Callouts (≤ 25) (line 196) | <span dir="rtl" lang="ar">15 يوم مجاناً</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
-| 532 |  | `google-ads.md` | Callouts (≤ 25) (line 197) | <span dir="rtl" lang="ar">عربي وإنجليزي</span> | gulf |  |  |
-| 533 |  | `google-ads.md` | Callouts (≤ 25) (line 198) | <span dir="rtl" lang="ar">مبني في الإمارات</span> | gulf |  |  |
-| 534 |  | `google-ads.md` | Keywords (line 208) | <span dir="rtl" lang="ar">"برنامج إدارة أكاديمية"</span> | gulf |  |  |
-| 535 |  | `google-ads.md` | Keywords (line 209) | <span dir="rtl" lang="ar">"برنامج إدارة أكاديمية رياضية"</span> | gulf |  |  |
-| 536 |  | `google-ads.md` | Keywords (line 210) | <span dir="rtl" lang="ar">"نظام إدارة أكاديمية رياضية"</span> | gulf |  |  |
-| 537 |  | `google-ads.md` | Keywords (line 211) | <span dir="rtl" lang="ar">"تطبيق أكاديمية رياضية"</span> | gulf |  |  |
-| 538 |  | `google-ads.md` | Keywords (line 212) | <span dir="rtl" lang="ar">"برنامج حضور وغياب للمدربين"</span> | gulf |  |  |
-| 539 |  | `google-ads.md` | Keywords (line 213) | <span dir="rtl" lang="ar">"برنامج رسوم الأكاديمية"</span> | gulf |  |  |
-| 540 |  | `google-ads.md` | Keywords (line 214) | <span dir="rtl" lang="ar">"نظام اشتراكات أكاديمية"</span> | gulf |  |  |
-| 541 |  | `google-ads.md` | Keywords (line 215) | <span dir="rtl" lang="ar">"برنامج أكاديمية كرة قدم"</span> | gulf |  |  |
-| 542 |  | `google-ads.md` | Keywords (line 216) | <span dir="rtl" lang="ar">"برنامج أكاديمية سباحة"</span> | gulf |  |  |
-| 543 |  | `google-ads.md` | Keywords (line 217) | <span dir="rtl" lang="ar">"برنامج إدارة نادي رياضي"</span> | gulf |  |  |
-| 544 |  | `google-ads.md` | Keywords (line 218) | <span dir="rtl" lang="ar">"برنامج إدارة أكاديمية الرياض"</span> | gulf |  |  |
-| 545 |  | `google-ads.md` | Keywords (line 219) | <span dir="rtl" lang="ar">"برنامج إدارة أكاديمية دبي"</span> | gulf |  |  |
-| 546 |  | `google-ads.md` | Keywords (line 220) | <span dir="rtl" lang="ar">"نظام إدارة أكاديمية البحرين"</span> | gulf |  |  |
-| 547 |  | `google-ads.md` | Keywords (line 224) | <span dir="rtl" lang="ar">[برنامج إدارة أكاديمية]</span> | gulf |  |  |
-| 548 |  | `google-ads.md` | Keywords (line 225) | <span dir="rtl" lang="ar">[نظام إدارة أكاديمية رياضية]</span> | gulf |  |  |
-| 549 |  | `google-ads.md` | Keywords (line 229) | <span dir="rtl" lang="ar">قبول مدارس</span> | gulf |  |  |
-| 550 |  | `google-ads.md` | Keywords (line 230) | <span dir="rtl" lang="ar">تسجيل مدرسة</span> | gulf |  |  |
-| 551 |  | `google-ads.md` | Keywords (line 231) | <span dir="rtl" lang="ar">جامعة</span> | gulf |  |  |
-| 552 |  | `google-ads.md` | Keywords (line 232) | <span dir="rtl" lang="ar">وظائف</span> | gulf |  |  |
-| 553 |  | `google-ads.md` | Keywords (line 233) | <span dir="rtl" lang="ar">وظيفة</span> | gulf |  |  |
-| 554 |  | `google-ads.md` | Keywords (line 234) | <span dir="rtl" lang="ar">رواتب</span> | gulf |  |  |
-| 555 |  | `google-ads.md` | Keywords (line 235) | <span dir="rtl" lang="ar">تحميل مجاني</span> | gulf |  |  |
-| 556 |  | `google-ads.md` | Keywords (line 236) | <span dir="rtl" lang="ar">تحميل برنامج</span> | gulf |  |  |
-| 557 |  | `google-ads.md` | Keywords (line 238) | <span dir="rtl" lang="ar">مهكر</span> | gulf |  |  |
-| 558 |  | `google-ads.md` | Keywords (line 239) | <span dir="rtl" lang="ar">دورة</span> | gulf |  |  |
-| 559 |  | `google-ads.md` | Keywords (line 240) | <span dir="rtl" lang="ar">دورات</span> | gulf |  |  |
-| 560 |  | `google-ads.md` | Keywords (line 241) | <span dir="rtl" lang="ar">كورس</span> | gulf |  |  |
-| 561 |  | `google-ads.md` | Keywords (line 242) | <span dir="rtl" lang="ar">شهادة</span> | gulf |  |  |
-| 562 |  | `google-ads.md` | Keywords (line 243) | <span dir="rtl" lang="ar">أكاديمية قريبة مني</span> | gulf |  |  |
-| 563 |  | `google-ads.md` | Keywords (line 244) | <span dir="rtl" lang="ar">التسجيل في أكاديمية</span> | gulf |  |  |
-| 564 |  | `google-ads.md` | Keywords (line 245) | <span dir="rtl" lang="ar">اختبارات قبول</span> | gulf |  |  |
-| 565 |  | `google-ads.md` | Keywords (line 246) | <span dir="rtl" lang="ar">منحة</span> | gulf |  |  |
-| 566 |  | `google-ads.md` | YouTube / Demand Gen (line 255) | <span dir="rtl" lang="ar">15 يوم بكل مزايا Pro، بدون بطاقة</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
-| 567 |  | `google-ads.md` | YouTube / Demand Gen (line 256) | <span dir="rtl" lang="ar">خلّك مع اللاعبين، مو مع الأوراق</span> | gulf | «مو» negation: standard white Khaleeji. |  |
-| 568 |  | `google-ads.md` | YouTube / Demand Gen (line 258) | <span dir="rtl" lang="ar">مبني في الإمارات لأكاديميات الخليج</span> | gulf |  |  |
-| 569 |  | `google-ads.md` | YouTube / Demand Gen (line 265) | <span dir="rtl" lang="ar">الحضور بضغطتين، وفواتير تذكّر الأهل بنفسها، واستلام آمن. 15 يوم مجاناً، بدون بطاقة.</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
-| 570 |  | `google-ads.md` | YouTube / Demand Gen (line 266) | <span dir="rtl" lang="ar">عرض المؤسسين: أول 10 أكاديميات ياخذون Pro بـ 249 درهم شهرياً لمدة 12 شهر.</span> | gulf | «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
-| 571 |  | `google-ads.md` | YouTube / Demand Gen (line 272) | <span dir="rtl" lang="ar">كل مزايا Pro مجاناً 15 يوم. بدون بطاقة. بعدها للقراءة بس، وما ينحذف شي.</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
-| 572 |  | `google-ads.md` | YouTube / Demand Gen (line 273) | <span dir="rtl" lang="ar">العربي والإنجليزي لكل عائلة. مبني في الإمارات لأكاديميات الخليج الرياضية.</span> | gulf |  |  |
+| 498 |  | `google-ads.md` | YouTube / Demand Gen (line 162) | <span dir="rtl" lang="ar">Video: `launch-film.json` (16:9 for in-stream, 9:16 for Shorts) or any `features/fNN` reel. CTA button: "Start free trial" / «ابدأ التجربة».</span> | gulf |  |  |
+| 499 |  | `google-ads.md` | العربية (خليجي) (line 164) | <span dir="rtl" lang="ar">## العربية (خليجي)</span> | gulf |  |  |
+| 500 |  | `google-ads.md` | العربية (خليجي) (line 166) | <span dir="rtl" lang="ar">Final URL: `https://academorix.com/ar/pricing` · Display path: `academorix.com/تجربة-مجانية/أكاديميات`</span> | gulf |  |  |
+| 501 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 172) | <span dir="rtl" lang="ar">برنامج لإدارة أكاديميتك</span> | gulf |  |  |
+| 502 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 173) | <span dir="rtl" lang="ar">أكاديميتك كلها في نظام واحد</span> | gulf |  |  |
+| 503 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 174) | <span dir="rtl" lang="ar">جرّبه 15 يوم مجاناً</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
+| 504 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 175) | <span dir="rtl" lang="ar">بدون بطاقة، وبدون التزام</span> | gulf |  |  |
+| 505 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 178) | <span dir="rtl" lang="ar">تطبيق للمدرب وتطبيق للعائلة</span> | gulf |  |  |
+| 506 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 179) | <span dir="rtl" lang="ar">كل ولي أمر يقرأ بلغته</span> | gulf |  |  |
+| 507 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 180) | <span dir="rtl" lang="ar">استلام آمن برمز أو QR</span> | gulf |  |  |
+| 508 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 181) | <span dir="rtl" lang="ar">مبني في الإمارات للخليج</span> | gulf |  |  |
+| 509 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 182) | <span dir="rtl" lang="ar">الخطط من 249 درهم شهرياً</span> | gulf |  |  |
+| 510 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 186) | <span dir="rtl" lang="ar">عرض المؤسسين: Pro بـ 249</span> | gulf | «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
+| 511 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 183) | <span dir="rtl" lang="ar">ننقل بياناتك معك</span> | gulf |  |  |
+| 512 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 184) | <span dir="rtl" lang="ar">ما ينحذف شي بعد التجربة</span> | gulf |  |  |
+| 513 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 185) | <span dir="rtl" lang="ar">لأكاديميات الخليج الرياضية</span> | gulf |  |  |
+| 514 |  | `google-ads.md` | Descriptions (4, ≤ 90 characters) (line 192) | <span dir="rtl" lang="ar">لوحة تحكم للإدارة، وتطبيقات للمدرب والعائلة واللاعب. جرّبه 15 يوم مجاناً.</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
+| 515 |  | `google-ads.md` | Descriptions (4, ≤ 90 characters) (line 193) | <span dir="rtl" lang="ar">الفواتير والتذكيرات والاشتراكات والأقساط في مكان واحد. بالعربي والإنجليزي.</span> | gulf |  |  |
+| 516 |  | `google-ads.md` | Descriptions (4, ≤ 90 characters) (line 194) | <span dir="rtl" lang="ar">استلام آمن، وفحص رخص المدربين، وسجل بكل من فتح ملف الطفل.</span> | gulf |  |  |
+| 517 |  | `google-ads.md` | Descriptions (4, ≤ 90 characters) (line 195) | <span dir="rtl" lang="ar">كل مزايا Pro لمدة 15 يوم، بدون بطاقة. بعدها للقراءة بس، وما ينحذف شي.</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
+| 518 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 201) | <span dir="rtl" lang="ar">ابدأ تجربتك المجانية</span> | gulf |  |  |
+| 519 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 202) | <span dir="rtl" lang="ar">الأسعار بالدرهم</span> | gulf |  |  |
+| 520 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 202) | <span dir="rtl" lang="ar">خطط Starter وPro وBusiness</span> | gulf |  |  |
+| 521 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 202) | <span dir="rtl" lang="ar">السنوي: 10 شهور عن 12</span> | gulf |  |  |
+| 522 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 207) | <span dir="rtl" lang="ar">عرض الأكاديميات المؤسسة</span> | gulf |  |  |
+| 523 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 207) | <span dir="rtl" lang="ar">لأول 10 أكاديميات بس</span> | gulf |  |  |
+| 524 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 207) | <span dir="rtl" lang="ar">Pro بـ 249 درهم لمدة 12 شهر</span> | gulf | «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
+| 525 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 204) | <span dir="rtl" lang="ar">تطبيق المدرب</span> | gulf |  |  |
+| 526 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 204) | <span dir="rtl" lang="ar">حصص اليوم قدامك</span> | gulf |  |  |
+| 527 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 205) | <span dir="rtl" lang="ar">تطبيق العائلة</span> | gulf |  |  |
+| 528 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 205) | <span dir="rtl" lang="ar">الحصة الجاية ومين بيستلم</span> | gulf | مين vs منو: chose مين (reads Saudi/neutral); Emirati/Kuwaiti ear may prefer منو. Pick one for the whole campaign. |  |
+| 529 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 206) | <span dir="rtl" lang="ar">بيانات الأطفال</span> | gulf |  |  |
+| 530 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 206) | <span dir="rtl" lang="ar">سجل بكل من فتح الملف</span> | gulf |  |  |
+| 531 |  | `google-ads.md` | Callouts (≤ 25) (line 216) | <span dir="rtl" lang="ar">15 يوم مجاناً</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
+| 532 |  | `google-ads.md` | Callouts (≤ 25) (line 217) | <span dir="rtl" lang="ar">عربي وإنجليزي</span> | gulf |  |  |
+| 533 |  | `google-ads.md` | Callouts (≤ 25) (line 218) | <span dir="rtl" lang="ar">مبني في الإمارات</span> | gulf |  |  |
+| 534 |  | `google-ads.md` | Keywords (line 228) | <span dir="rtl" lang="ar">"برنامج إدارة أكاديمية"</span> | gulf |  |  |
+| 535 |  | `google-ads.md` | Keywords (line 229) | <span dir="rtl" lang="ar">"برنامج إدارة أكاديمية رياضية"</span> | gulf |  |  |
+| 536 |  | `google-ads.md` | Keywords (line 230) | <span dir="rtl" lang="ar">"نظام إدارة أكاديمية رياضية"</span> | gulf |  |  |
+| 537 |  | `google-ads.md` | Keywords (line 231) | <span dir="rtl" lang="ar">"تطبيق أكاديمية رياضية"</span> | gulf |  |  |
+| 538 |  | `google-ads.md` | Keywords (line 232) | <span dir="rtl" lang="ar">"برنامج حضور وغياب للمدربين"</span> | gulf |  |  |
+| 539 |  | `google-ads.md` | Keywords (line 233) | <span dir="rtl" lang="ar">"برنامج رسوم الأكاديمية"</span> | gulf |  |  |
+| 540 |  | `google-ads.md` | Keywords (line 234) | <span dir="rtl" lang="ar">"نظام اشتراكات أكاديمية"</span> | gulf |  |  |
+| 541 |  | `google-ads.md` | Keywords (line 235) | <span dir="rtl" lang="ar">"برنامج أكاديمية كرة قدم"</span> | gulf |  |  |
+| 542 |  | `google-ads.md` | Keywords (line 236) | <span dir="rtl" lang="ar">"برنامج أكاديمية سباحة"</span> | gulf |  |  |
+| 543 |  | `google-ads.md` | Keywords (line 237) | <span dir="rtl" lang="ar">"برنامج إدارة نادي رياضي"</span> | gulf |  |  |
+| 544 |  | `google-ads.md` | Keywords (line 238) | <span dir="rtl" lang="ar">"برنامج إدارة أكاديمية الرياض"</span> | gulf |  |  |
+| 545 |  | `google-ads.md` | Keywords (line 239) | <span dir="rtl" lang="ar">"برنامج إدارة أكاديمية دبي"</span> | gulf |  |  |
+| 546 |  | `google-ads.md` | Keywords (line 240) | <span dir="rtl" lang="ar">"نظام إدارة أكاديمية البحرين"</span> | gulf |  |  |
+| 547 |  | `google-ads.md` | Keywords (line 244) | <span dir="rtl" lang="ar">[برنامج إدارة أكاديمية]</span> | gulf |  |  |
+| 548 |  | `google-ads.md` | Keywords (line 245) | <span dir="rtl" lang="ar">[نظام إدارة أكاديمية رياضية]</span> | gulf |  |  |
+| 549 |  | `google-ads.md` | Keywords (line 249) | <span dir="rtl" lang="ar">قبول مدارس</span> | gulf |  |  |
+| 550 |  | `google-ads.md` | Keywords (line 250) | <span dir="rtl" lang="ar">تسجيل مدرسة</span> | gulf |  |  |
+| 551 |  | `google-ads.md` | Keywords (line 251) | <span dir="rtl" lang="ar">جامعة</span> | gulf |  |  |
+| 552 |  | `google-ads.md` | Keywords (line 252) | <span dir="rtl" lang="ar">وظائف</span> | gulf |  |  |
+| 553 |  | `google-ads.md` | Keywords (line 253) | <span dir="rtl" lang="ar">وظيفة</span> | gulf |  |  |
+| 554 |  | `google-ads.md` | Keywords (line 254) | <span dir="rtl" lang="ar">رواتب</span> | gulf |  |  |
+| 555 |  | `google-ads.md` | Keywords (line 255) | <span dir="rtl" lang="ar">تحميل مجاني</span> | gulf |  |  |
+| 556 |  | `google-ads.md` | Keywords (line 256) | <span dir="rtl" lang="ar">تحميل برنامج</span> | gulf |  |  |
+| 557 |  | `google-ads.md` | Keywords (line 258) | <span dir="rtl" lang="ar">مهكر</span> | gulf |  |  |
+| 558 |  | `google-ads.md` | Keywords (line 259) | <span dir="rtl" lang="ar">دورة</span> | gulf |  |  |
+| 559 |  | `google-ads.md` | Keywords (line 260) | <span dir="rtl" lang="ar">دورات</span> | gulf |  |  |
+| 560 |  | `google-ads.md` | Keywords (line 261) | <span dir="rtl" lang="ar">كورس</span> | gulf |  |  |
+| 561 |  | `google-ads.md` | Keywords (line 262) | <span dir="rtl" lang="ar">شهادة</span> | gulf |  |  |
+| 562 |  | `google-ads.md` | Keywords (line 263) | <span dir="rtl" lang="ar">أكاديمية قريبة مني</span> | gulf |  |  |
+| 563 |  | `google-ads.md` | Keywords (line 264) | <span dir="rtl" lang="ar">التسجيل في أكاديمية</span> | gulf |  |  |
+| 564 |  | `google-ads.md` | Keywords (line 265) | <span dir="rtl" lang="ar">اختبارات قبول</span> | gulf |  |  |
+| 565 |  | `google-ads.md` | Keywords (line 266) | <span dir="rtl" lang="ar">منحة</span> | gulf |  |  |
+| 566 |  | `google-ads.md` | YouTube / Demand Gen (line 275) | <span dir="rtl" lang="ar">15 يوم بكل مزايا Pro، بدون بطاقة</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
+| 567 |  | `google-ads.md` | YouTube / Demand Gen (line 276) | <span dir="rtl" lang="ar">خلّك مع اللاعبين، مو مع الأوراق</span> | gulf | «مو» negation: standard white Khaleeji. |  |
+| 568 |  | `google-ads.md` | YouTube / Demand Gen (line 278) | <span dir="rtl" lang="ar">مبني في الإمارات لأكاديميات الخليج</span> | gulf |  |  |
+| 569 |  | `google-ads.md` | YouTube / Demand Gen (line 285) | <span dir="rtl" lang="ar">الحضور بضغطتين، وفواتير تذكّر الأهل بنفسها، واستلام آمن. 15 يوم مجاناً، بدون بطاقة.</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
+| 570 |  | `google-ads.md` | YouTube / Demand Gen (line 286) | <span dir="rtl" lang="ar">عرض المؤسسين: أول 10 أكاديميات ياخذون Pro بـ 249 درهم شهرياً لمدة 12 شهر.</span> | gulf | «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
+| 571 |  | `google-ads.md` | YouTube / Demand Gen (line 292) | <span dir="rtl" lang="ar">كل مزايا Pro مجاناً 15 يوم. بدون بطاقة. بعدها للقراءة بس، وما ينحذف شي.</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
+| 572 |  | `google-ads.md` | YouTube / Demand Gen (line 293) | <span dir="rtl" lang="ar">العربي والإنجليزي لكل عائلة. مبني في الإمارات لأكاديميات الخليج الرياضية.</span> | gulf |  |  |
 | 573 |  | `launch.json` | Launch film problem 1 (wave 2 renders) | <span dir="rtl" lang="ar">كل أكاديمية تقوم على أناس يهتمون.</span> | msa | Added for the wave-2 renders; burnt into video, so a change means a re-render. |  |
 | 574 |  | `launch.json` | Launch film problem 2 (wave 2 renders) | <span dir="rtl" lang="ar">جداول. محادثات. أوراق.</span> | msa | Added for the wave-2 renders; burnt into video, so a change means a re-render. |  |
 | 575 |  | `launch.json` | Doors title (wave 2 renders) | <span dir="rtl" lang="ar">نظام واحد للأكاديمية كلها</span> | msa | Added for the wave-2 renders; burnt into video, so a change means a re-render. |  |

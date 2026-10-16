@@ -1,6 +1,7 @@
-# LinkedIn — teaser period and after (founder's voice)
+# LinkedIn — teaser period and after (company voice)
 
-Author: `[Founder name]` (placeholder; never replace it with an invented person). Each post ends on the trial at
+Channel: the **Figentra company page**, so every post speaks as the company ("we"), never as one person. Posts go out
+Tue/Thu/Sun at 9:00 Dubai time, queued in Buffer as drafts. Each post ends on the trial at
 `academorix.com/pricing`. Arabic versions of the 22, 25, 27 and 29 Oct topics are the `ar.linkedin` fields in
 `features/f02`, `f07`, `f08` and `f11`. The three posts below without a feature file have their Arabic version here,
 in light Gulf. Screens are always the demo academy.
@@ -22,7 +23,7 @@ in light Gulf. Screens are always the demo academy.
 >
 > We built it in the UAE, for GCC academies, in Arabic and English.
 >
-> For the next 12 days I'll share one piece of it a day. On 2 November it opens to everyone.
+> For the next 12 days we'll share one piece of it a day. On 2 November it opens to everyone.
 >
 > If you run an academy and want to look early, the trial is already open: 15 days of every Pro feature, no card.
 > academorix.com/pricing
@@ -42,7 +43,7 @@ in light Gulf. Screens are always the demo academy.
 >
 > بنيناه في الإمارات، لأكاديميات الخليج، بالعربي والإنجليزي.
 >
-> الـ 12 يوم الجاية بشارككم كل يوم جزء منه. ويوم 2 نوفمبر يفتح للكل.
+> الـ 12 يوم الجاية بنشارككم كل يوم جزء منه. ويوم 2 نوفمبر يفتح للكل.
 >
 > وإذا عندك أكاديمية وتبي تشوفه بدري، التجربة مفتوحة: 15 يوم بكل مزايا Pro، بدون بطاقة. academorix.com/pricing
 
@@ -68,7 +69,7 @@ in light Gulf. Screens are always the demo academy.
 
 > The hardest conversation in an academy isn't about selection. It's about money.
 >
-> I don't think a coach should ever have to ask a parent for fees at pickup. So in Academorix the invoice does the
+> We don't think a coach should ever have to ask a parent for fees at pickup. So in Academorix the invoice does the
 > asking. Families get it by email and in the app, and reminders follow on their own. Recurring memberships and
 > instalments are set up once. Cash, transfer or card-terminal payments taken at the desk are marked paid in seconds.
 > Refunds and wallet credit keep an audit trail.
@@ -91,7 +92,7 @@ in light Gulf. Screens are always the demo academy.
 > Staff credentials carry expiry dates, and a coach whose check has lapsed can't run a session. Every view of a
 > child's record is logged. Data is hosted in the EU, and every academy is isolated at the database level.
 >
-> And because this is children's data, I want to be exact about what we don't claim yet. Our formal privacy
+> And because this is children's data, we want to be exact about what we don't claim yet. Our formal privacy
 > assessment and independent security testing are planned, not done. Our pilot academies run under a signed
 > pilot agreement. When that work is done, we'll publish it. Not before.
 >
@@ -109,7 +110,7 @@ in light Gulf. Screens are always the demo academy.
 > Week 1: your schedule runs, registers are taken, your first invoice goes out.
 > Day 15: choose a plan. If you don't, the academy goes read-only. Every record is kept. Nothing is deleted.
 >
-> That last line is the one I care about most. Your academy's data belongs to your academy, not to a subscription.
+> That last line is the one we care about most. Your academy's data belongs to your academy, not to a subscription.
 >
 > During the founding period, a person from our team walks every academy through go-live.
 >
@@ -119,11 +120,11 @@ in light Gulf. Screens are always the demo academy.
 
 > Tomorrow at 8am, Academorix opens to every academy in the GCC.
 >
-> Over the last 12 days I've shared what it does: the owner overview, the coach register in two taps, the family
+> Over the last 12 days we've shared what it does: the owner overview, the coach register in two taps, the family
 > app, the athlete app, fees without the chasing, safe pickup, every sport, Arabic and English, and onboarding in one
 > session.
 >
-> I've also tried to be straight about what isn't ready: online card payments aren't switched on yet,
+> We've also tried to be straight about what isn't ready: online card payments aren't switched on yet,
 > academy branding is being built now, the staff console is going Arabic screen by screen, and Russian comes later.
 >
 > Two offers, both simple. Every academy gets 15 days of every Pro feature, no card. And the first 10 Founding
@@ -136,10 +137,10 @@ in light Gulf. Screens are always the demo academy.
 
 > بكرة الساعة 8 الصبح، Academorix يفتح لكل أكاديميات الخليج.
 >
-> خلال الـ 12 يوم اللي فاتت شاركتكم وش يسوي: شاشة المالك، والحضور بضغطتين، وتطبيق العائلة، وتطبيق اللاعب، والرسوم
+> خلال الـ 12 يوم اللي فاتت شاركناكم وش يسوي: شاشة المالك، والحضور بضغطتين، وتطبيق العائلة، وتطبيق اللاعب، والرسوم
 > بدون ملاحقة، والاستلام الآمن، وكل الرياضات، والعربي والإنجليزي، والبداية في جلسة وحدة.
 >
-> وحاولت أكون صريح في اللي مو جاهز: الدفع بالبطاقة أونلاين مو مفعّل للحين، وهوية الأكاديمية نشتغل
+> وحاولنا نكون صريحين في اللي مو جاهز: الدفع بالبطاقة أونلاين مو مفعّل للحين، وهوية الأكاديمية نشتغل
 > عليها الحين، ولوحة التحكم تتعرّب صفحة صفحة، والروسي بعدين.
 >
 > عرضين، والاثنين واضحين: كل أكاديمية تاخذ 15 يوم بكل مزايا Pro، بدون بطاقة. وأول 10 أكاديميات مؤسِّسة ياخذون
@@ -149,7 +150,7 @@ in light Gulf. Screens are always the demo academy.
 
 ## 7. Post-launch — Thu 5 Nov — What's live, what's next
 
-> Three days after launch, a straight list. No dates I can't keep.
+> Three days after launch, a straight list. No dates we can't keep.
 >
 > Live today:
 >
@@ -166,31 +167,31 @@ in light Gulf. Screens are always the demo academy.
 > - the rest of the staff console in Arabic
 > - Russian, apps and family emails first
 >
-> When the product team gives a date, I'll share it here first.
+> When we have a date, we'll share it here first.
 >
 > 15 days of every Pro feature, no card: academorix.com/pricing
 
-## 8. Post-launch — Mon 9 Nov — Founding Academies
+## 8. Post-launch — Tue 10 Nov — Founding Academies
 
 > A note to academy owners who are still deciding.
 >
-> The Founding Academy offer is for the first 10 academies: Pro at AED 249 a month instead of 449, locked for 12
-> months. It comes with an import session done with you, a named onboarding contact and a monthly founders' call
-> where you tell us what to build next.
+> The Founding Academy offer is for the first 10 academies: Pro at AED 249 a month instead of 449 (excluding
+> VAT), locked for 12 months. It comes with an import session done with you, a named onboarding contact and a
+> monthly founders' call where you tell us what to build next.
 >
-> I'm not going to post a countdown of places. When they're gone, the offer closes, and after 12 months founding
+> We're not going to post a countdown of places. When they're gone, the offer closes, and after 12 months founding
 > academies move to the standard Pro price.
 >
 > If you'd rather see it first, start the trial: 15 days of every Pro feature, no card. When the trial ends, your
 > academy goes read-only until you choose a plan, and nothing is deleted.
 >
-> academorix.com/pricing
+> academorix.com/pricing#founding
 
 **العربي:**
 
 > كلمة لملاك الأكاديميات اللي لسا يفكرون.
 >
-> عرض الأكاديميات المؤسِّسة لأول 10 أكاديميات: Pro بـ 249 درهم شهرياً بدل 449، ثابت لمدة 12 شهر. ومعه جلسة ننقل
+> عرض الأكاديميات المؤسِّسة لأول 10 أكاديميات: Pro بـ 249 درهم شهرياً بدل 449 (بدون الضريبة)، ثابت لمدة 12 شهر. ومعه جلسة ننقل
 > فيها بياناتك معك، وشخص مسؤول عن تأسيسك، واجتماع شهري للمؤسسين تقول لنا فيه وش نبني بعدين.
 >
 > ما بنشر عد تنازلي للأماكن. لما تخلص، العرض يسكّر، وبعد 12 شهر الأكاديميات المؤسِّسة تنتقل لسعر Pro العادي.
@@ -198,4 +199,4 @@ in light Gulf. Screens are always the demo academy.
 > وإذا تبي تشوف بنفسك أول، ابدأ التجربة: 15 يوم بكل مزايا Pro، بدون بطاقة. ولما تخلص التجربة، الحساب يصير للقراءة
 > بس لين تختار خطة، وما ينحذف شي.
 >
-> academorix.com/pricing
+> academorix.com/pricing#founding

@@ -159,6 +159,22 @@ export const STRINGS: Record<string, string> = {
 
   // AI feature
   "AI assistants": "ИИ-ассистенты",
+
+  // Founding Academy offer (#founding)
+  "Founding Academy offer": "Предложение для академий-основателей",
+  "The first 10 academies get Pro for AED 249 a month":
+    "Первые 10 академий получают Pro за AED 249 в месяц",
+  "Pro is normally AED 449 a month. Our first 10 academies get it for AED 249 a month, locked for 12 months, with a done-with-you import session.":
+    "Обычно Pro стоит AED 449 в месяц. Первые 10 академий получают его за AED 249 в месяц — цена зафиксирована на 12 месяцев, плюс сессия импорта данных вместе с нами.",
+  "Every Pro feature": "Все возможности Pro",
+  "Price locked for 12 months": "Цена зафиксирована на 12 месяцев",
+  "Done-with-you data import": "Импорт данных вместе с нами",
+  "Open to the first 10 academies only. We confirm your place in writing.":
+    "Только для первых 10 академий. Мы подтверждаем ваше место письменно.",
+  "AED 249 a month, excluding VAT. VAT is not currently charged.":
+    "AED 249 в месяц без учёта НДС. В настоящее время НДС не взимается.",
+  "After 12 months, the normal Pro price applies: AED 449 a month today.":
+    "Через 12 месяцев действует обычная цена Pro: сейчас AED 449 в месяц.",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */
@@ -167,4 +183,5 @@ export const MARKS: Record<string, string> = {
   "Estimate your monthly price": "стоимость в месяц",
   "Everything in each plan": "каждый тариф",
   "Running schools, federations or several brands?": "несколькими брендами",
+  "The first 10 academies get Pro for AED 249 a month": "AED 249 в месяц",
 };

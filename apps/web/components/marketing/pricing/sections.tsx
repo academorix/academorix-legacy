@@ -11,6 +11,7 @@ import type {
   PricingComparisonSection,
   PricingEnterpriseSection,
   PricingEstimatorSection,
+  PricingFoundingSection,
   PricingPlansSection,
   PricingSection,
 } from "@/lib/marketing/content";
@@ -112,8 +113,11 @@ function AddOns({ section, doc }: SectionProps<PricingAddOnsSection>) {
   );
 }
 
-/** Schools & enterprise band. Secondary action: the page's volt action is the popular plan's CTA. */
-function Enterprise({ section }: SectionProps<PricingEnterpriseSection>) {
+/**
+ * Schools & enterprise band, and the Founding Academy offer (the same band plus its terms).
+ * Secondary action: the page's volt action is the popular plan's CTA.
+ */
+function Band({ section }: SectionProps<PricingEnterpriseSection | PricingFoundingSection>) {
   const id = section.anchor ?? section._key;
   return (
     <section
@@ -128,6 +132,13 @@ function Enterprise({ section }: SectionProps<PricingEnterpriseSection>) {
             <MarkedTitle mark={section.titleMark} title={section.title} />
           </Display>
           <p className="type-body-lg max-w-[56ch] text-muted">{section.body}</p>
+          {"terms" in section ? (
+            <ul className="type-caption flex max-w-[56ch] list-disc flex-col gap-1 ps-4 text-muted">
+              {section.terms.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          ) : null}
           <CtaLink
             className="mt-2 self-start"
             href={section.cta.href}
@@ -160,5 +171,6 @@ export const PRICING_SECTIONS: SectionRenderers<PricingSection> = {
   pricingEstimator: Estimator,
   pricingComparison: Comparison,
   pricingAddOns: AddOns,
-  pricingEnterprise: Enterprise,
+  pricingEnterprise: Band,
+  pricingFounding: Band,
 };

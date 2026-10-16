@@ -1,4 +1,9 @@
-import type { ActivityComment, AuditEventView, FileRef } from "@academorix/api";
+import type {
+  ActivityAnchor,
+  ActivityComment,
+  AuditEventView,
+  FileRef,
+} from "@academorix/api";
 import {
   useActivityMentionable,
   useAddActivityComment,
@@ -22,6 +27,7 @@ import {
   CircleCheck,
   Ellipsis,
   FaceSmile,
+  MapPin,
   Paperclip,
   Pin,
 } from "@gravity-ui/icons";
@@ -38,7 +44,14 @@ import {
   TextArea,
   TextField,
 } from "@heroui/react";
-import { useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { AuditEventDrawer } from "@/components/dashboard/audit/event-drawer";
 import { actionLabel, changeSummary, roleLabel } from "@/components/dashboard/audit/kit";
@@ -84,15 +97,34 @@ type Entry =
   | { kind: "comment"; at: string; comment: ActivityComment }
   | { kind: "event"; at: string; event: AuditEventView };
 
+/**
+ * Board comments (X.76): what a board thread adds to Activity. The new top-level comment takes
+ * the editor's pin (the selected element or the last point on the board); anchored comments
+ * show "On the board" to jump to their pin; `focusId` scrolls to and rings one comment.
+ */
+export interface ActivityPins {
+  /** The pin a new top-level comment gets, with a short caption of what it's on. */
+  anchor: { value: ActivityAnchor; caption: string } | null;
+  /** The number a comment's pin shows on the board, when it has one. */
+  pinNumber(commentId: string): number | null;
+  onShowPin(comment: ActivityComment): void;
+  focusId: string | null;
+}
+
+const PinsContext = createContext<ActivityPins | null>(null);
+
 export function ActivityPanel({
   type,
   id,
   history,
+  pins,
 }: {
   type: RecordType;
   id: string;
   /** The audit target type whose history joins the timeline; omit for comments only. */
   history?: AuditTargetType;
+  /** Board threads only: pins on the board (X.76). */
+  pins?: ActivityPins;
 }) {
   const { t } = useI18n();
   const q = useRecordActivity(type, id);
@@ -131,6 +163,7 @@ export function ActivityPanel({
   if (q.isError) return <ErrorState compact error={q.error} onRetry={() => void q.refetch()} />;
 
   return (
+    <PinsContext.Provider value={pins ?? null}>
     <section aria-label={t("console.activity.title")} className="space-y-4">
       <Composer entityId={id} entityType={type} />
       {first?.pinned.length ? (
@@ -229,6 +262,7 @@ export function ActivityPanel({
         />
       ) : null}
     </section>
+    </PinsContext.Provider>
   );
 }
 
@@ -265,6 +299,15 @@ function CommentView({
       },
     );
   const top = !c.parentId;
+  const pins = useContext(PinsContext);
+  const focused = pins?.focusId === c.id;
+  const pinNo = top && c.anchor ? (pins?.pinNumber(c.id) ?? null) : null;
+  useEffect(() => {
+    if (focused)
+      document
+        .getElementById(`activity-comment-${c.id}`)
+        ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [focused, c.id]);
   const done = {
     resolve: t("console.activity.done.resolve"),
     reopen: t("console.activity.done.reopen"),
@@ -275,7 +318,8 @@ function CommentView({
   return (
     <article
       aria-label={t("console.activity.commentBy", { name: c.author.name })}
-      className="space-y-1.5"
+      className={`space-y-1.5 rounded-md ${focused ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : ""}`}
+      id={`activity-comment-${c.id}`}
     >
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="text-sm font-semibold">
@@ -296,6 +340,26 @@ function CommentView({
             <Pin aria-hidden className="size-3" />
             {t("console.activity.pinnedBy", { name: c.pinnedBy ?? "" })}
           </Chip>
+        ) : null}
+        {top && c.anchor && !c.deleted && pins ? (
+          <Button
+            aria-label={
+              pinNo !== null
+                ? t("console.activity.showPin", { n: pinNo })
+                : t("console.activity.onBoard")
+            }
+            className="h-6 px-1.5 text-xs"
+            size="sm"
+            variant="secondary"
+            onPress={() => pins.onShowPin(c)}
+          >
+            <MapPin aria-hidden className="size-3" />
+            {pinNo !== null ? (
+              <span className="type-data">{pinNo}</span>
+            ) : (
+              t("console.activity.onBoard")
+            )}
+          </Button>
         ) : null}
         {!c.deleted ? (
           <Dropdown>
@@ -519,7 +583,13 @@ function Composer({
   const [files, setFiles] = useState<FileRef[]>([]);
   const [attaching, setAttaching] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const people = useActivityMentionable();
+  const pins = useContext(PinsContext);
+  // A board thread's readers differ from the workspace: ask for that record's people.
+  const people = useActivityMentionable(
+    true,
+    entityType === "board" ? { entityType, entityId } : undefined,
+  );
+  const anchor = !initial && !parentId ? (pins?.anchor ?? null) : null;
   const add = useAddActivityComment();
   const edit = useEditActivityComment();
   const options = useMemo(
@@ -558,6 +628,7 @@ function Composer({
           body,
           ...(parentId ? { parentId } : {}),
           ...(files.length ? { attachments: files.map((f) => f.id) } : {}),
+          ...(anchor ? { anchor: anchor.value } : {}),
         },
         { onSuccess: done, onError: (e) => notify.apiError(e) },
       );
@@ -601,6 +672,12 @@ function Composer({
           </p>
         ) : null}
       </TextField>
+      {anchor ? (
+        <p className="type-small flex items-center gap-1 text-muted">
+          <MapPin aria-hidden className="size-3.5" />
+          {t("console.activity.pinTo", { what: anchor.caption })}
+        </p>
+      ) : null}
       {people.data?.length ? (
         <EntityCombobox
           multiple
@@ -622,7 +699,7 @@ function Composer({
         />
       ) : null}
       <div className="flex flex-wrap items-center justify-end gap-2">
-        {!initial && !attaching ? (
+        {!initial && !attaching && entityType !== "board" ? (
           <Button size="sm" variant="ghost" onPress={() => setAttaching(true)}>
             <Paperclip aria-hidden className="size-3.5" />
             {t("console.activity.attach")}

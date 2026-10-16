@@ -8,12 +8,16 @@ import { notify } from "@/components/platform/notify";
 import { useI18n } from "@/lib/i18n";
 
 import { EntityCombobox } from "../pickers";
+import { FrameworkFields } from "./framework/framework-page";
 import { SettingsRow, SettingsRows } from "./kit";
 
 /*
  * Settings → Data & privacy (S.11, BL 2.6 / 3.1).
  *   Retention — what the daily retention jobs remove and when (the same constants they run on:
- *               messaging's purge, front desk's visitor redaction).
+ *               messaging's purge, front desk's visitor redaction), then the academy's own
+ *               retention periods for when it is closed (settings `privacy.retention.*`,
+ *               docs/policies/tenant-erasure.md): platform defaults are floors — the server
+ *               refuses a shorter value; an academy may only lengthen them.
  *   Data export — a data subject access request: one athlete's record, guardians, consents,
  *               documents (numbers masked) and history as a JSON file
  *               (`POST /people/athletes/:id/data-export`, `settings.tenant.edit`, audited as
@@ -23,7 +27,8 @@ import { SettingsRow, SettingsRows } from "./kit";
 export function RetentionRows() {
   const { t } = useI18n();
   return (
-    <SettingsRows>
+    <>
+      <SettingsRows>
       <SettingsRow
         description={t("console.settings.privacy.messagesBody")}
         label={t("console.settings.privacy.messages")}
@@ -37,7 +42,13 @@ export function RetentionRows() {
         label={t("console.settings.privacy.visitors")}
         value={t("console.settings.privacy.days", { count: VISITOR_RETENTION_DAYS })}
       />
-    </SettingsRows>
+      </SettingsRows>
+      <div className="border-t border-separator px-4 pt-3 sm:px-5">
+        <p className="text-sm font-semibold">{t("console.settings.privacy.afterClosure")}</p>
+        <p className="type-small text-muted">{t("console.settings.privacy.afterClosureBody")}</p>
+      </div>
+      <FrameworkFields group="retention" page="privacy" scope="tenant" />
+    </>
   );
 }
 

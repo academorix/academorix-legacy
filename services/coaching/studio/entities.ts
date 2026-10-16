@@ -135,8 +135,38 @@ export const BoardDocumentRow = defineEntity({
   },
 });
 
-export const ENTITIES = [BoardRow, DrillRow, PlanRow, LineupRow, MedicalRow, BoardDocumentRow];
+/** A saved formation template (X.79): `own` (its owner) or `academy` (studio.academy.edit). */
+export const FormationTemplateRow = defineEntity({
+  name: "FormationTemplateRow",
+  tableName: "formation_templates",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("formationTemplate"),
+    ...tenantColumns(),
+    source: p.text(),
+    ownerUserId: p.text().nullable(),
+    format: p.text(),
+    name: p.text(),
+    area: p.text(),
+    phase: p.text(),
+    slots: p.json<{ id: string; role: string; depth: number; lateral: number }[]>(),
+    version: p.integer(),
+    updatedAt: ts(),
+    archivedAt: ts().nullable(),
+  },
+});
+
+export const ENTITIES = [
+  BoardRow,
+  DrillRow,
+  PlanRow,
+  LineupRow,
+  MedicalRow,
+  BoardDocumentRow,
+  FormationTemplateRow,
+];
 export type Board = InferEntity<typeof BoardRow>;
 export type DrillEntity = InferEntity<typeof DrillRow>;
+export type FormationTemplate = InferEntity<typeof FormationTemplateRow>;
 export type Plan = InferEntity<typeof PlanRow>;
 export type LineupEntity = InferEntity<typeof LineupRow>;

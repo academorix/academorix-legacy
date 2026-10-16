@@ -27,6 +27,7 @@ describe("identity migrations", () => {
         "breach_rechecks",
         "jwks",
         "known_devices",
+        "sign_in_events",
         "signup_claims",
         "passkey",
         "persons",

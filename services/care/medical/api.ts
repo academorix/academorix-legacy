@@ -60,7 +60,10 @@ import type {
  *   - medical staff (restricted `medical.profile.read`) read everything; clinical notes sit
  *     behind a RESTRICTIVE RLS policy that only `withClinical` opens, after that check;
  *   - a coach of the athlete's team (`medical.card.read`, own-teams) reads the card + emergency
- *     plan only from 30 minutes before to 30 minutes after a session with the athlete;
+ *     plan only from 30 minutes before to 30 minutes after a session with the athlete, and only
+ *     while the guardian's `medical_sharing` consent for that athlete is granted (opt-in, latest
+ *     decision wins; without it the coach gets the status words and a reason that names the
+ *     consent);
  *   - `medical.status.read` holders see the status words; owner / admin never hold a restricted
  *     key, so they never see a profile.
  * Every read is audited (`record.viewed`); non-guardian content reads reach the family's access
@@ -138,6 +141,8 @@ async function decide(
     athleteId: x.id,
     now: new Date(),
     sessions,
+    // Read from safety's consent ledger on every call, so a withdrawal closes the card at once.
+    sharingConsent: x.medicalSharing,
   });
 }
 

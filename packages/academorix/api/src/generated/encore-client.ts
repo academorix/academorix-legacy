@@ -7021,6 +7021,15 @@ export namespace documents {
         canEdit: boolean
     }
 
+    /**
+     * A signed form as a file: `content` is the base64 of the PDF (the console saves it, the app shares it).
+     */
+    export interface SignedFormFileWire {
+        filename: string
+        contentType: "application/pdf"
+        content: string
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -7039,6 +7048,7 @@ export namespace documents {
             this.signDocument = this.signDocument.bind(this)
             this.signatureRequest = this.signatureRequest.bind(this)
             this.signatureRequests = this.signatureRequests.bind(this)
+            this.signedFormPdf = this.signedFormPdf.bind(this)
         }
 
         public async attachDocumentFile(documentId: string, params: {
@@ -7308,6 +7318,26 @@ export namespace documents {
             return await resp.json() as {
     requests: SignatureRequestWire[]
 }
+        }
+
+        /**
+         * `GET /documents/signature-requests/:id/pdf?lang=en|ar` — the signed form as a PDF (brand-kit
+         * layout; Arabic is RTL). Readable by the people who may read the request: a guardian it was
+         * addressed to, and `documents.signatures.send` staff; anyone else gets not_found. Only a signed
+         * request has one. Rebuilt from the immutable signature and template version, never stored; the
+         * download is audited without content.
+         */
+        public async signedFormPdf(id: string, params: {
+    lang?: string
+}): Promise<SignedFormFileWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                lang: params.lang,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/documents/signature-requests/${encodeURIComponent(id)}/pdf`, undefined, {query})
+            return await resp.json() as SignedFormFileWire
         }
     }
 }
@@ -13598,6 +13628,18 @@ export namespace messaging {
         oversight: boolean
     }
 
+    /**
+     * One outbound frame (flat: Encore parses the stream's message type).
+     */
+    export interface MessagingFrame {
+        /**
+         * `hello` on connect, `message` per nudge, `ping` as a keep-alive.
+         */
+        t: "hello" | "message" | "ping"
+
+        threadId?: string
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -13608,6 +13650,7 @@ export namespace messaging {
             this.messageContacts = this.messageContacts.bind(this)
             this.messageInbox = this.messageInbox.bind(this)
             this.messageThread = this.messageThread.bind(this)
+            this.messages = this.messages.bind(this)
             this.previewThread = this.previewThread.bind(this)
             this.replyPrivately = this.replyPrivately.bind(this)
             this.reportMessage = this.reportMessage.bind(this)
@@ -13687,6 +13730,13 @@ export namespace messaging {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/messages/threads/${encodeURIComponent(threadId)}`)
             return await resp.json() as ThreadDetailWire
+        }
+
+        /**
+         * The caller's own inbox stream: `hello`, a `message` frame (thread id only) per new message, `ping`.
+         */
+        public async messages(): Promise<StreamIn<MessagingFrame>> {
+            return await this.baseClient.createStreamIn(`/messages/stream`)
         }
 
         public async previewThread(params: {

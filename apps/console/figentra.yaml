@@ -21,6 +21,8 @@ capabilities:
       production: [console.academorix.com]
       staging: [staging.console.academorix.com]
   cap-a11y-strict: true
+  # Desktop shell (src-tauri), ADR-0011: signed installers + updater manifest via a custom pipeline (policy.yaml allows it).
+  cap-desktop: { dir: src-tauri, pipeline: custom }
 
 runtime: { language: typescript, versions: { node: "24" }, package_manager: pnpm }
 

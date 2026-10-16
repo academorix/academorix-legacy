@@ -3,7 +3,7 @@ import type { AudienceFilters, CampaignSchedule, MarketingContent } from "@acade
 import { defineEntity, p } from "@mikro-orm/core";
 
 /*
- * marketing's tables (migrations/1_marketing.up.sql, 2_automations.up.sql). Handlers read and write through
+ * marketing's tables (migrations/*.sql). Handlers read and write through
  * `withTenant` with SQL; the entities keep the schema-drift check honest.
  */
 
@@ -63,13 +63,14 @@ export const TemplateVersionRow = defineEntity({
   tableName: "template_versions",
   filters: tenantFilters(),
   properties: {
-    templateId: publicIdPk("marketingTemplate").fieldName("template_id"),
-    version: p.integer(),
+    ...tenantColumns(),
+    templateId: publicIdPk("marketingTemplate"),
+    version: p.integer().primary(),
     name: p.text(),
     channels: p.array().columnType("text[]"),
     content: p.json<MarketingContent>(),
-    updatedBy: publicIdRef("user").fieldName("updated_by"),
-    updatedAt: ts().fieldName("updated_at"),
+    updatedBy: publicIdRef("user"),
+    updatedAt: ts(),
   },
 });
 

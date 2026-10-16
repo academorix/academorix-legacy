@@ -14,11 +14,13 @@ import {
   type RecurrenceCadence,
   type WpsFile,
 } from "@academorix/domain";
+import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
-import { identity, tenancy } from "~encore/clients";
+import { identity, settings, tenancy } from "~encore/clients";
 
 import { can } from "../../lib/authz";
+import { createModuleSettings, tenantUuidOf } from "../../lib/module-settings";
 import {
   CategoryRow,
   PayProfileRow,
@@ -31,6 +33,7 @@ import {
   type Vendor,
 } from "./entities";
 import type { Caller } from "./op";
+import { getOrm } from "./orm";
 import type {
   ExpenseViewWire,
   FinanceRefWire,
@@ -62,17 +65,104 @@ export interface FinanceSettings {
   wpsEmployerRoutingCode: string | null;
 }
 
+/** The stored shape: an unset employer id is the empty string (a Setting Value is never null). */
+type Stored = {
+  approvalThresholdMinor: number;
+  receiptRequiredOverMinor: number;
+  wpsEmployerId: string;
+  wpsEmployerRoutingCode: string;
+};
+
+const FIELDS = [
+  "approvalThresholdMinor",
+  "receiptRequiredOverMinor",
+  "wpsEmployerId",
+  "wpsEmployerRoutingCode",
+] as const satisfies readonly (keyof Stored)[];
+
+const toStored = (s: FinanceSettings): Stored => ({
+  ...s,
+  wpsEmployerId: s.wpsEmployerId ?? "",
+  wpsEmployerRoutingCode: s.wpsEmployerRoutingCode ?? "",
+});
+const fromStored = (s: Stored): FinanceSettings => ({
+  ...s,
+  wpsEmployerId: s.wpsEmployerId || null,
+  wpsEmployerRoutingCode: s.wpsEmployerRoutingCode || null,
+});
+
+/*
+ * Finance's academy settings are the `finance.*` keys of the Settings Service (spec 049, task
+ * 9; ./settings-definitions.ts). The academy's former `finance_settings` row is copied there on
+ * its first read and deleted (lib/module-settings.ts).
+ */
+export const settingsStore = createModuleSettings<Stored>({
+  module: "finance",
+  fields: FIELDS,
+  defaults: () =>
+    toStored({
+      approvalThresholdMinor: DEFAULT_EXPENSE_POLICY.approvalThresholdMinor,
+      receiptRequiredOverMinor: DEFAULT_EXPENSE_POLICY.receiptRequiredOverMinor,
+      wpsEmployerId: null,
+      wpsEmployerRoutingCode: null,
+    }),
+  port: {
+    // Encore wants the client called here, not passed around.
+    tenantValuesInternal: (r) => settings.tenantValuesInternal(r),
+    importLegacyOverrides: (r) => settings.importLegacyOverrides(r),
+  },
+  systemActor: "system:finance-move",
+  // Read on most requests; this service's own writes and `settings-changed` (settings-cache.ts) drop it.
+  cache: { ttlMs: 15_000 },
+  legacy: {
+    async peek(em) {
+      const [row] = await em.execute<{ settings: Partial<FinanceSettings> }[]>(
+        `SELECT settings FROM finance_settings WHERE tenant_id = ?::uuid`,
+        [tenantUuidOf(em)],
+      );
+      if (!row) return null;
+      const v = row.settings;
+      return {
+        values: {
+          ...(v.approvalThresholdMinor !== undefined
+            ? { approvalThresholdMinor: v.approvalThresholdMinor }
+            : {}),
+          ...(v.receiptRequiredOverMinor !== undefined
+            ? { receiptRequiredOverMinor: v.receiptRequiredOverMinor }
+            : {}),
+          ...(v.wpsEmployerId !== undefined ? { wpsEmployerId: v.wpsEmployerId ?? "" } : {}),
+          ...(v.wpsEmployerRoutingCode !== undefined
+            ? { wpsEmployerRoutingCode: v.wpsEmployerRoutingCode ?? "" }
+            : {}),
+        },
+        updatedBy: null,
+      };
+    },
+    async drop(tenantId) {
+      await withTenant(await getOrm(), { tenantID: tenantId }, (own) =>
+        own.execute(`DELETE FROM finance_settings WHERE tenant_id = ?::uuid`, [tenantUuidOf(own)]),
+      );
+    },
+  },
+});
+
 export async function loadSettings(em: EntityManager): Promise<FinanceSettings> {
-  const rows = await em.execute<{ settings: Partial<FinanceSettings> }[]>(
-    `SELECT settings FROM finance_settings WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+  return fromStored((await settingsStore.read(em)).values);
+}
+
+/** Save `next` as `by` (`usr_…`): only the fields that differ from `before` are written. */
+export async function saveSettings(
+  em: EntityManager,
+  before: FinanceSettings,
+  next: FinanceSettings,
+  by: string,
+): Promise<void> {
+  await settingsStore.write(
+    em,
+    { values: toStored(before), version: 0, updatedBy: null, updatedAt: null },
+    toStored(next),
+    by,
   );
-  return {
-    approvalThresholdMinor: DEFAULT_EXPENSE_POLICY.approvalThresholdMinor,
-    receiptRequiredOverMinor: DEFAULT_EXPENSE_POLICY.receiptRequiredOverMinor,
-    wpsEmployerId: null,
-    wpsEmployerRoutingCode: null,
-    ...rows[0]?.settings,
-  };
 }
 
 export const UNKNOWN = "Unknown";

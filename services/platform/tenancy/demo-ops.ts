@@ -1,4 +1,4 @@
-import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { randomUUID } from "node:crypto";
 
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
@@ -15,6 +15,7 @@ import {
   seedAllowed,
   type SeedEnvironment,
 } from "../../lib/seed/policy";
+import { seedKeyMatches } from "../../lib/seed/seed-key";
 import { demoSeedLock, demoSeedRuns, idempotencyStore, opsSeedCounters } from "./cache";
 import type { DemoRunMode, DemoRunStatus, DemoSeedRunRecord } from "./demo-run-types";
 import { runDemoWorld } from "./demo-run";
@@ -57,16 +58,7 @@ const OPS_RULE: RateLimitRule = { bucket: "ops-seed-ip", max: 20, windowMs: 15 *
 
 const LOCK = { lock: "demo-world" };
 
-/** Constant-time comparison of a presented key with the configured one (both hashed first). */
-export function seedKeyMatches(
-  presented: string | undefined,
-  expected: string | undefined,
-): boolean {
-  if (!presented || !expected) return false;
-  const a = createHash("sha256").update(presented).digest();
-  const b = createHash("sha256").update(expected).digest();
-  return timingSafeEqual(a, b);
-}
+export { seedKeyMatches };
 
 /** What a call asks for: a run of `mode`, or a run's status. */
 export type OpsAction = DemoRunMode | "status";

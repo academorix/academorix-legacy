@@ -20,7 +20,7 @@ import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { createHash } from "node:crypto";
-import { files, notifications, people, safety } from "~encore/clients";
+import { files, notifications, people, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
@@ -45,6 +45,7 @@ import {
   type Version,
 } from "./entities";
 import { getOrm } from "./orm";
+import { renderSignedFormPdf, type SignedFormLang } from "./pdf/signed-form-pdf";
 
 /*
  * Documents & e-signature.
@@ -58,6 +59,10 @@ import { getOrm } from "./orm";
  *   - Templates are versioned: saving makes a new version; a signed request keeps its version.
  *   - A signature is immutable: signer, time, typed name, drawn path and the SHA-256 of the exact
  *     text signed (`signingCanonical`); every signature is audited.
+ *   - The signed copy is a PDF rebuilt on demand from the immutable signature + template version
+ *     (`signedFormPdf`), never stored: it carries the signed text, the signature, the request id
+ *     and the hash, and says whether the stored text still reproduces the hash. Each download is
+ *     audited (`signature_request.exported`).
  */
 
 type Em = EntityManager;
@@ -225,6 +230,13 @@ export interface SignatureRequestWire {
   signature: SignatureWire | null;
   signBlocked: string | null;
   canCancel: boolean;
+}
+
+/** A signed form as a file: `content` is the base64 of the PDF (the console saves it, the app shares it). */
+export interface SignedFormFileWire {
+  filename: string;
+  contentType: "application/pdf";
+  content: string;
 }
 
 export interface SignableDocumentWire extends SignatureRequestWire {
@@ -1021,22 +1033,37 @@ function splitName(n: string) {
   return { firstName: parts[0] ?? "", lastName: parts.slice(1).join(" ") || (parts[0] ?? "") };
 }
 
+/** A title as a safe file name stem: letters and digits (any script), dashes between words. */
+export const fileStem = (title: string) =>
+  title
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .slice(0, 60)
+    .replace(/^-+|-+$/g, "") || "form";
+
+/** The form text as the signer saw it: the version's body with the athlete filled in. */
+const filledText = (v: Pick<Version, "body">, r: Pick<Request_, "athleteName">) =>
+  fillTemplate(v.body, { athlete: r.athleteName.split(" ")[0]!, academy: ACADEMY });
+
+/** SHA-256 of what a given signer signs: the version, the filled text, who it is for. */
+const hashFor = (r: Request_, text: string, signerUserId: string) =>
+  sha256(
+    signingCanonical({
+      templateId: r.templateId,
+      version: r.templateVersion,
+      filledBody: text,
+      athleteId: r.athleteId,
+      signerUserId,
+    }),
+  );
+
 async function signable(em: Em, a: Caller, r: Request_): Promise<SignableDocumentWire> {
   const v = await versionOf(em, { id: r.templateId as never }, r.templateVersion);
-  const text = fillTemplate(v.body, { athlete: r.athleteName.split(" ")[0]!, academy: ACADEMY });
+  const text = filledText(v, r);
   const signer = r.signerUserIds.includes(a.userID) ? a.userID : (r.signerUserIds[0] ?? a.userID);
   return {
     ...(await requestWire(em, a, r)),
     text,
-    documentHash: sha256(
-      signingCanonical({
-        templateId: r.templateId,
-        version: r.templateVersion,
-        filledBody: text,
-        athleteId: r.athleteId,
-        signerUserId: signer,
-      }),
-    ),
+    documentHash: hashFor(r, text, signer),
     signerName: r.signerUserIds.includes(a.userID) ? splitName(a.displayName) : null,
   };
 }
@@ -1049,6 +1076,78 @@ export const signatureRequest = api(
       return withTenant(await getOrm(), a, async (em) =>
         signable(em, a, await requestOr404(em, a, id)),
       );
+    }),
+);
+
+/**
+ * `GET /documents/signature-requests/:id/pdf?lang=en|ar` — the signed form as a PDF (brand-kit
+ * layout; Arabic is RTL). Readable by the people who may read the request: a guardian it was
+ * addressed to, and `documents.signatures.send` staff; anyone else gets not_found. Only a signed
+ * request has one. Rebuilt from the immutable signature and template version, never stored; the
+ * download is audited without content.
+ */
+export const signedFormPdf = api(
+  { expose: true, auth: true, method: "GET", path: "/documents/signature-requests/:id/pdf" },
+  async (req: { id: string; lang?: Query<string> }): Promise<SignedFormFileWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (req.lang && req.lang !== "en" && req.lang !== "ar")
+        throw APIError.invalidArgument("lang is en or ar");
+      const lang: SignedFormLang = req.lang === "ar" ? "ar" : "en";
+      const data = await withTenant(await getOrm(), a, async (em) => {
+        const r = await requestOr404(em, a, req.id);
+        const sig = await em.findOne(SignatureRow, { requestId: r.id as never });
+        if (r.status !== "signed" || !sig)
+          throw APIError.failedPrecondition("This form hasn't been signed yet");
+        const v = await versionOf(em, { id: r.templateId as never }, r.templateVersion);
+        const text = filledText(v, r);
+        return {
+          r,
+          sig,
+          v,
+          text,
+          hashMatches: hashFor(r, text, sig.signerUserId) === sig.documentHash,
+        };
+      });
+      const { r, sig, v, text, hashMatches } = data;
+      const academy = await tenancy
+        .tenantSummaries({ ids: [a.tenantID] })
+        .then((x) => x.tenants[0]?.name ?? null)
+        .catch(() => null);
+      const bytes = await renderSignedFormPdf(
+        {
+          academyName: academy ?? "Academy",
+          requestId: r.id,
+          title: v.title,
+          templateVersion: r.templateVersion,
+          athleteName: r.athleteName,
+          text,
+          signerName: sig.signerName,
+          typedName: sig.typedName,
+          drawnSvgPath: sig.drawnSvgPath,
+          signedAt: iso(sig.signedAt)!,
+          validUntil: r.validUntil ?? null,
+          documentHash: sig.documentHash,
+          hashMatches,
+        },
+        lang,
+      );
+      await recordAudit(a, a.tenantID, {
+        action: "signature_request.exported",
+        scopePath: await requestScope(a, r.athleteId),
+        target: {
+          type: "signature_request",
+          id: r.id,
+          label: v.title,
+          athleteId: r.athleteId,
+        },
+        changes: [{ field: "format", after: `pdf:${lang}`, class: "public" }],
+      });
+      return {
+        filename: `${fileStem(v.title)}-${lang}.pdf`,
+        contentType: "application/pdf",
+        content: Buffer.from(bytes).toString("base64"),
+      };
     }),
 );
 

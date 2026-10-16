@@ -41,7 +41,7 @@ const NEW_CARD = "__new";
  */
 export default function PaySplit() {
   const { t } = useI18n();
-  const { state: cardPayments, key: publishableKey } = useCardPayments();
+  const { state: cardPayments, key: publishableKey, live } = useCardPayments();
   const params = useLocalSearchParams<{ orderId?: string; invoiceId?: string }>();
   const target = params.orderId
     ? { orderId: params.orderId as OrderId }
@@ -139,13 +139,17 @@ export default function PaySplit() {
         paymentMethodId: needsCard && !sheet ? (method?.id ?? null) : null,
       });
       // The card part with no saved card: Stripe's PaymentSheet confirms the PaymentIntent the
-      // server created; the signed webhook then settles the invoice (test mode).
+      // server created; the signed webhook then settles the invoice.
       const secret = r.paymentIntent?.clientSecret;
       if (secret && cardPayments === "ready") {
         setSheetBusy(true);
         const done = await payWithSheet(secret, {
           publishableKey,
           stripeAccountId: r.paymentIntent?.stripeAccountId,
+          // Apple Pay / Google Pay in the sheet: the academy's account country + this currency.
+          merchantCountryCode: r.paymentIntent?.merchantCountryCode,
+          currency: r.byCard.currency,
+          live,
         });
         setSheetBusy(false);
         if (!done.ok) {

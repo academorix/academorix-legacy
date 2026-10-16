@@ -3,10 +3,14 @@ import {
   MARKETING_CHANNELS,
   PERSONALISATION_FIELDS,
   sport,
+  copyFor,
+  personalise,
   validateContent,
   type AudienceFilters,
   type MarketingContent,
+  type MarketingLocale,
 } from "@academorix/domain";
+import { renderEmail } from "@academorix/emails";
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
@@ -18,6 +22,7 @@ import { announce, recordChange } from "../../lib/realtime/changes";
 import { audienceNames, cleanFilters, describeFilters, evaluate, previewOf } from "./audiences";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { academyName } from "./campaigns";
 import { readSettings, validatePatch, writeSettings, type MarketingSettings } from "./settings";
 import { recordChanged } from "../../platform/live/events";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
@@ -30,6 +35,7 @@ import type {
   ReportWire,
   SettingsViewWire,
   TemplatePreviewResultWire,
+  TemplatePreviewWire,
   TemplateVersionViewWire,
   TemplateViewWire,
 } from "./wire";
@@ -341,6 +347,21 @@ export const marketingTemplates = api(
     }),
 );
 
+/** Structural equality that ignores object key order (Postgres `jsonb` reorders keys). */
+function sameJson(a: unknown, b: unknown): boolean {
+  const canon = (v: unknown): unknown =>
+    Array.isArray(v)
+      ? v.map(canon)
+      : v && typeof v === "object"
+        ? Object.fromEntries(
+            Object.entries(v as Record<string, unknown>)
+              .sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))
+              .map(([k, x]) => [k, canon(x)]),
+          )
+        : v;
+  return JSON.stringify(canon(a)) === JSON.stringify(canon(b));
+}
+
 function checkTemplate(name: string, channels: string[], content: MarketingContent) {
   if (name.length < 2 || name.length > 80) throw APIError.invalidArgument("Name the template");
   if (channels.some((c) => !isMarketingChannel(c)))
@@ -385,12 +406,13 @@ export const createMarketingTemplate = api(
                 fromPublicId("user", a.userID),
               ],
             );
-            // Insert version 1 row
+            // Version 1 of the history.
             await em.execute(
-              `INSERT INTO template_versions (template_id, version, name, channels, content, updated_by, updated_at)
-               VALUES (?, 1, ?, ?::text[], ?::jsonb, ?, now())`,
+              `INSERT INTO template_versions (template_id, tenant_id, version, name, channels, content, updated_by, updated_at)
+               VALUES (?, ?::uuid, 1, ?, ?::text[], ?::jsonb, ?, now())`,
               [
                 internalId,
+                tid(em),
                 name,
                 `{${channels.join(",")}}`,
                 JSON.stringify(req.content),
@@ -456,13 +478,14 @@ export const updateMarketingTemplate = api(
             const name = req.name !== undefined ? req.name.trim() : cur.name;
             const channels = req.channels ? [...new Set(req.channels)] : cur.channels;
             const content = req.content ?? cur.content;
-            const contentChanged =
-              req.content && JSON.stringify(req.content) !== JSON.stringify(cur.content);
-            const nameChanged = req.name !== undefined && name !== cur.name;
             checkTemplate(name, channels, content);
 
-            // Increment version only on content or name changes (not archive/unarchive)
-            const newVersion = contentChanged || nameChanged ? cur.version + 1 : cur.version;
+            // A new version only when what the template says changes (not on archive / unarchive).
+            const changed =
+              name !== cur.name ||
+              !sameJson(channels, cur.channels) ||
+              !sameJson(content, cur.content);
+            const newVersion = changed ? cur.version + 1 : cur.version;
 
             await em.execute(
               `UPDATE templates SET name = ?, channels = ?::text[], content = ?::jsonb, version = ?, updated_by = ?, updated_at = now(),
@@ -481,13 +504,13 @@ export const updateMarketingTemplate = api(
               ],
             );
 
-            // Insert new version row only when content or name changes
-            if (contentChanged || nameChanged) {
+            if (changed) {
               await em.execute(
-                `INSERT INTO template_versions (template_id, version, name, channels, content, updated_by, updated_at)
-                 VALUES (?, ?, ?, ?::text[], ?::jsonb, ?, now())`,
+                `INSERT INTO template_versions (template_id, tenant_id, version, name, channels, content, updated_by, updated_at)
+                 VALUES (?, ?::uuid, ?, ?, ?::text[], ?::jsonb, ?, now())`,
                 [
                   cur.id,
+                  tid(em),
                   newVersion,
                   name,
                   `{${channels.join(",")}}`,
@@ -768,8 +791,9 @@ export const templateVersions = api(
         if (!exists.length) throw APIError.notFound("template not found");
 
         const rows = await em.execute<TemplateVersionSqlRow[]>(
-          `SELECT ${VERSION_COLUMNS} FROM template_versions WHERE template_id = ? ORDER BY version DESC`,
-          [templateId],
+          `SELECT ${VERSION_COLUMNS} FROM template_versions
+            WHERE template_id = ? AND tenant_id = ?::uuid ORDER BY version DESC`,
+          [templateId, tid(em)],
         );
         return { items: await versionViews(rows) };
       });
@@ -804,8 +828,9 @@ export const restoreTemplateVersion = api(
 
             // Fetch the target version
             const targetRows = await em.execute<TemplateVersionSqlRow[]>(
-              `SELECT ${VERSION_COLUMNS} FROM template_versions WHERE template_id = ? AND version = ?`,
-              [templateId, req.version],
+              `SELECT ${VERSION_COLUMNS} FROM template_versions
+                WHERE template_id = ? AND version = ? AND tenant_id = ?::uuid`,
+              [templateId, req.version, tid(em)],
             );
             const target = targetRows[0];
             if (!target) throw APIError.notFound("version not found");
@@ -813,13 +838,13 @@ export const restoreTemplateVersion = api(
             // Don't restore if already at this version
             if (cur.version === target.version) return (await templateViews(current))[0]!;
 
-            // Insert new version row
             const newVersion = cur.version + 1;
             await em.execute(
-              `INSERT INTO template_versions (template_id, version, name, channels, content, updated_by, updated_at)
-               VALUES (?, ?, ?, ?::text[], ?::jsonb, ?, now())`,
+              `INSERT INTO template_versions (template_id, tenant_id, version, name, channels, content, updated_by, updated_at)
+               VALUES (?, ?::uuid, ?, ?, ?::text[], ?::jsonb, ?, now())`,
               [
                 templateId,
+                tid(em),
                 newVersion,
                 target.name,
                 `{${target.channels.join(",")}}`,
@@ -828,7 +853,7 @@ export const restoreTemplateVersion = api(
               ],
             );
 
-            // Update current version pointer
+            // The template now points at the appended version.
             await em.execute(
               `UPDATE templates SET name = ?, channels = ?::text[], content = ?::jsonb, version = ?, updated_by = ?, updated_at = now()
                WHERE id = ? AND tenant_id = ?::uuid`,
@@ -874,68 +899,56 @@ export const restoreTemplateVersion = api(
     }),
 );
 
-import { renderEmail } from "@academorix/emails";
-
-interface TemplatePreviewRequestWire {
-  templateId: string;
-  channel: string;
-}
-
-/** `POST /marketing/templates/:templateId/preview` — render exact HTML for email channel. */
+/**
+ * `POST /marketing/templates/:templateId/preview` — the exact email (HTML + text) a recipient
+ * would get, with example values for the personalisation fields and this academy's name.
+ */
 export const previewTemplate = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/templates/:templateId/preview" },
-  async (req: TemplatePreviewRequestWire): Promise<TemplatePreviewResultWire> =>
+  async (req: TemplatePreviewWire): Promise<TemplatePreviewResultWire> =>
     guard(async () => {
       const a = me();
       view(a);
-      return inTenant(a, async (em) => {
-        const templateId = fromPublicId("marketingTemplate", req.templateId);
-        // Check template exists and belongs to tenant
+      if (!isMarketingChannel(req.channel)) throw APIError.invalidArgument("unknown channel");
+      if (req.channel !== "email")
+        throw APIError.invalidArgument("preview is available for the email channel");
+      const locale: MarketingLocale =
+        req.locale === undefined || req.locale === "en"
+          ? "en"
+          : req.locale === "ar" || req.locale === "ru"
+            ? req.locale
+            : (() => {
+                throw APIError.invalidArgument("unknown language");
+              })();
+      const template = await inTenant(a, async (em) => {
         const rows = await em.execute<TemplateSqlRow[]>(
           `SELECT ${TEMPLATE_COLUMNS} FROM templates WHERE id = ? AND tenant_id = ?::uuid`,
-          [templateId, tid(em)],
+          [fromPublicId("marketingTemplate", req.templateId), tid(em)],
         );
-        const template = rows[0];
-        if (!template) throw APIError.notFound("template not found");
-
-        // Validate channel
-        if (!isMarketingChannel(req.channel)) throw APIError.invalidArgument("unknown channel");
-        if (req.channel !== "email")
-          throw APIError.invalidArgument("preview only supports email channel");
-
-        // Get content for channel
-        const copy = { en: template.content.default.en, ar: template.content.default.ar };
-        if (!copy.en && !copy.ar) throw APIError.invalidArgument("template has no content");
-
-        // Validate content
-        const problems = validateContent(template.content);
-        if (problems.length) throw APIError.invalidArgument(problems[0]!);
-
-        // Sample values for preview (from personalisation fields)
-        const sampleValues = {
-          first_name: "Sample",
-          academy_name: "Elite Sports Academy",
-          team_name: "U12 Lions",
-        };
-
-        // Interpolate sample values into body
-        const interpolate = (body: string) =>
-          body.replace(
-            /\{\{(\w+)\}\}/g,
-            (_, field) => sampleValues[field as keyof typeof sampleValues] || `{{${field}}}`,
-          );
-
-        // Render email
-        const mail = await renderEmail("marketing-campaign", {
-          academy: { name: sampleValues.academy_name },
-          subject: copy.en?.subject ? interpolate(copy.en.subject) : "Preview",
-          body: copy.en?.body ? interpolate(copy.en.body) : "Preview body",
-          locale: "en",
-          unsubscribeUrl: "https://preview.academorix.com/unsubscribe",
-          preferencesUrl: "https://preview.academorix.com/preferences",
-        });
-
-        return { html: mail.html, text: mail.text };
+        return rows[0];
       });
+      if (!template) throw APIError.notFound("template not found");
+      const problems = validateContent(template.content);
+      if (problems.length) throw APIError.invalidArgument(problems[0]!);
+      const copy = copyFor(template.content, "email", locale);
+      if (!copy) throw APIError.invalidArgument("The template has no email copy");
+
+      const academy = await academyName(a.tenantID);
+      const values = {
+        first_name: FIELD_INFO.first_name.example,
+        academy_name: academy,
+        team_name: FIELD_INFO.team_name.example,
+      };
+      const subject = personalise(copy.subject || template.name, values);
+      const mail = await renderEmail("marketing-campaign", {
+        academy: { name: academy },
+        locale,
+        subject,
+        body: personalise(copy.body, values),
+        cta: null,
+        unsubscribeUrl: "#",
+        preferencesUrl: "#",
+      });
+      return { html: mail.html, text: mail.text };
     }),
 );

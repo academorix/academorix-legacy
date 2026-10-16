@@ -12,6 +12,7 @@ describe("marketing migrations", () => {
       "marketing_settings",
       "audiences",
       "templates",
+      "template_versions",
       "campaigns",
       "consent_records",
       "sends",
@@ -26,12 +27,6 @@ describe("marketing migrations", () => {
         has_policy: true,
         has_tenant_id: true,
       });
-    // template_versions is tenant-isolated via template_id FK (no direct tenant_id column)
-    expect(s.get("template_versions"), "template_versions").toMatchObject({
-      enabled: true,
-      forced: true,
-      has_policy: true,
-    });
   });
 
   it("the global-by-design tables are exactly the known list", async () => {

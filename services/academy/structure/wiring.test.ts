@@ -7,7 +7,6 @@ import { describe, expect, it } from "vitest";
  * - (none yet - structure owns the data)
  *
  * Structure publishes:
- * - structure-changed
  * - season-changed
  * - window-changed
  * - age-rule-changed
@@ -15,10 +14,8 @@ import { describe, expect, it } from "vitest";
 
 describe("structure wiring", () => {
   it("exports event topics", async () => {
-    const { structureChanged, seasonChanged, registrationWindowChanged, ageRuleChanged } =
-      await import("./events");
+    const { seasonChanged, registrationWindowChanged, ageRuleChanged } = await import("./events");
 
-    expect(structureChanged.name).toBe("structure-changed");
     expect(seasonChanged.name).toBe("season-changed");
     expect(registrationWindowChanged.name).toBe("window-changed");
     expect(ageRuleChanged.name).toBe("age-rule-changed");

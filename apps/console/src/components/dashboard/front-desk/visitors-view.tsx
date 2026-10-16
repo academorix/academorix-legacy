@@ -20,7 +20,7 @@ import {
   type Id,
   type VisitorPurpose,
 } from "@academorix/domain";
-import { ArrowRightFromSquare, ShieldCheck } from "@gravity-ui/icons";
+import { ArrowRightFromSquare, Printer, ShieldCheck } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
@@ -41,6 +41,8 @@ import { CreateFlow, defineCreateFlow, type FlowValues } from "../flows";
 import { EmptyNote, Panel } from "../ui";
 import { timeOf, useDeskCan, VisitorFlagPill, VisitorStatusPill } from "./kit";
 import { useT } from "@/lib/i18n";
+import { badgeDoc, canPrintBadge } from "@/lib/print-builders";
+import { printDocument } from "@/lib/print-job";
 import { fieldHelp } from "../help/registry";
 
 type T = ReturnType<typeof useT>;
@@ -191,6 +193,13 @@ export function VisitorsView() {
 
   const rowActions: RowAction<VisitorView>[] = manage.can
     ? [
+        {
+          id: "badge",
+          label: t("console.print.action.badge"),
+          icon: <Printer aria-hidden className="size-4" />,
+          isAvailable: canPrintBadge,
+          onAction: (v) => printDocument(badgeDoc(v, purposeLabel(v.purpose))),
+        },
         {
           id: "escort",
           label: t("console.rest.visitors.assignEscort"),
@@ -608,6 +617,12 @@ export function VisitorCreateRoute() {
           description: r.flags.length
             ? t("console.rest.visitors.badgeNeedsEscort", { badge: r.badge })
             : t("console.rest.visitors.badge", { badge: r.badge }),
+          // The badge is handed over at the desk, right now: the toast stays long enough to print it.
+          action: {
+            label: t("console.print.action.badge"),
+            onPress: () => printDocument(badgeDoc(r, purposeLabel(r.purpose))),
+          },
+          timeout: 15_000,
         });
         return { to: "/front-desk/visitors" };
       }}

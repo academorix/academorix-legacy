@@ -15,6 +15,7 @@ used.
 | `@academorix/identity/better-auth` | `createBetterAuthIdentityClient`, the Better Auth client adapter                                        |
 | `@academorix/identity/web`         | Console session handling: cookie sessions and a localStorage token store                                |
 | `@academorix/identity/native`      | Expo bearer tokens in pluggable secure storage (`secureTokenStore`)                                     |
+| `@academorix/identity/desktop`     | Tauri console: keychain-backed bearer, PKCE helpers, system-browser handoff (`createDesktopHandoff`)  |
 | `@academorix/identity/native/live` | The live biometric gate for the app                                                                     |
 | `@academorix/identity/server`      | `defineAuthServerConfig`: a typed sketch of the server plan. It is not a server (see `src/server/README.md`) |
 

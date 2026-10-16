@@ -234,6 +234,8 @@ export interface MarketingTemplateVersion {
 export interface MarketingTemplatePreview {
   templateId: Id<"marketingTemplate">;
   channel: MarketingChannel;
+  /** Defaults to English. */
+  locale?: MarketingLocale;
 }
 
 export interface MarketingTemplatePreviewResult {
@@ -514,7 +516,7 @@ export interface MarketingApi {
     version: number;
     idempotencyKey: string;
   }): Promise<MarketingTemplateView>;
-  previewTemplate(input: MarketingTemplatePreview): Promise<MarketingTemplatePreviewResult>;
+  previewMarketingTemplate(input: MarketingTemplatePreview): Promise<MarketingTemplatePreviewResult>;
   // automations
   automations(): Promise<{ items: readonly AutomationView[] }>;
   createAutomation(input: AutomationInput): Promise<AutomationView>;

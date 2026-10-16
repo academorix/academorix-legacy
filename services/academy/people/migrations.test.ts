@@ -20,8 +20,6 @@ const TENANT_TABLES = [
   "waitlist_entries",
   "offers",
   "tenant_roots",
-  "trial_slots",
-  "trial_candidates",
   "family_invites",
 ];
 

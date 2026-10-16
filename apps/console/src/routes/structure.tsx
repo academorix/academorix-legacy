@@ -318,6 +318,8 @@ function BranchDetail({ id }: { id: string | undefined }) {
   );
 }
 
+export { BranchPage } from "@/components/dashboard/branch/branch-page";
+
 export function BranchEditRoute() {
   const t = useT();
   const createFlow = useMemo(() => branchFlow(t), [t]);

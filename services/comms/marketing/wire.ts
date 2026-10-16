@@ -114,6 +114,8 @@ export interface TemplateVersionViewWire {
 export interface TemplatePreviewWire {
   templateId: string;
   channel: string;
+  /** `en` (default), `ar` or `ru`. */
+  locale?: string;
 }
 
 export interface TemplatePreviewResultWire {

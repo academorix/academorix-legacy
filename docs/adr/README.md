@@ -5,7 +5,7 @@ Decision, Consequences, Revival trigger.
 
 | ADR                                    | Title                                                                                           | Status   |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------- | -------- |
-| [0001](0001-delegation-to-opencode.md) | Delegation: bounded work goes to opencode (GLM-5 on Bedrock), design and review stay on Claude | Accepted |
+| [0001](0001-delegation-to-opencode.md) | Delegation: bounded work goes to opencode (GLM-5 on Bedrock), design and review stay on Claude | Superseded |
 | [0002](0002-alternate-app-icons.md)     | Alternate app icons: `expo-alternate-app-icons` (spec 057)                                      | Proposed |
 | [0003](0003-whatsapp-cloud-api.md)     | WhatsApp through Meta's WhatsApp Cloud API, called directly                                     | Accepted |
 | [0004](0004-malware-scanning-guardduty.md) | Malware scanning: GuardDuty Malware Protection for S3 through a scan-staging bucket | Accepted |
@@ -15,3 +15,4 @@ Decision, Consequences, Revival trigger.
 | [0008](0008-sentry-mobile-errors.md)   | Sentry for errors and crashes in the mobile app (no personal data, DSN as public config)       | Accepted |
 | [0009](0009-native-social-sign-in-and-app-auth-links.md) | Native social sign-in (Apple, Google), native passkey sign-in and app magic links | Proposed |
 | [0010](0010-package-and-service-structure.md) | Package and service structure: one domain vocabulary, `domain-<group>` packages, `backend-kit`, script-driven moves | Accepted |
+| [0011](0011-organizations-above-academies.md) | Organizations above academies: members layered on per-academy grants, an event-fed roll-up | Accepted |

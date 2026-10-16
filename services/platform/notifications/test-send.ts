@@ -6,13 +6,13 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { sendEmail, sendPush, type SendOutcome } from "./channels";
-import { academyOf, callbackDataFor, emailRecipient, phoneOf, smsCallbackUrl } from "./core";
+import { academyOf, emailRecipient, phoneOf, smsCallbackUrl } from "./core";
 import { PushDeviceRow } from "./entities";
 import { getOrm } from "./orm";
 import { smsProvider } from "./providers/registry";
 import { ProviderError } from "./providers/sms";
 import { credentialsFor, loadSmsConfig } from "./sms-config";
-import { sendWhatsApp } from "./whatsapp-send";
+import { callbackDataFor, sendWhatsApp } from "./whatsapp-send";
 
 /*
  * Backlog 13.8 — Settings → Notifications "Send a test": one message on one channel to the

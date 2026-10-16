@@ -1,0 +1,4 @@
+# Renders and generated voice are reproducible outputs, never committed.
+out/
+public/audio/
+public/music/

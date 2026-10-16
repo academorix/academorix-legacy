@@ -1,0 +1,34 @@
+{
+  "draft": true,
+  "heroes": ["f01", "f03", "f01", "f03"],
+  "en": {
+    "problem": [
+      "Spreadsheets for enrolment.",
+      "Group chats for schedules.",
+      "Payment links for fees."
+    ],
+    "doorsTitle": "One system. Five ways in.",
+    "doors": [
+      { "title": "Owners", "body": "Every branch, every number", "pictogram": "core/report" },
+      { "title": "Front desk", "body": "Enrol, collect, check in", "pictogram": "core/invoice" },
+      { "title": "Coaches", "body": "The day in their pocket", "pictogram": "core/coach" },
+      { "title": "Families", "body": "Pay, book, follow progress", "pictogram": "core/guardian" },
+      { "title": "Athletes", "body": "Their card, their goals", "pictogram": "core/athlete" }
+    ],
+    "close": "The operating system for academies.",
+    "cta": "Launching Monday 2 November"
+  },
+  "ar": {
+    "problem": ["جداول للتسجيل.", "محادثات للمواعيد.", "روابط دفع للرسوم."],
+    "doorsTitle": "نظام واحد. خمسة أبواب.",
+    "doors": [
+      { "title": "المالكون", "body": "كل فرع، وكل رقم", "pictogram": "core/report" },
+      { "title": "الاستقبال", "body": "تسجيل وتحصيل وحضور", "pictogram": "core/invoice" },
+      { "title": "المدرّبون", "body": "اليوم كله في الجيب", "pictogram": "core/coach" },
+      { "title": "العائلات", "body": "دفع وحجز ومتابعة", "pictogram": "core/guardian" },
+      { "title": "الرياضيون", "body": "بطاقتهم وأهدافهم", "pictogram": "core/athlete" }
+    ],
+    "close": "نظام التشغيل للأكاديميات.",
+    "cta": "الإطلاق الاثنين 2 نوفمبر"
+  }
+}

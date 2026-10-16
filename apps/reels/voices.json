@@ -1,0 +1,36 @@
+{
+  "en": {
+    "reel": {
+      "id": "TX3LPaxmHKxFdv7VOQHJ",
+      "name": "Liam",
+      "note": "ElevenLabs default voice, young American, energetic social read. Replaceable."
+    },
+    "formal": {
+      "id": "JBFqnCBsd6RMkjVDRZzb",
+      "name": "George",
+      "note": "ElevenLabs default voice, warm British narration. Replaceable."
+    },
+    "family": {
+      "id": "EXAVITQu4vr4xnSDxMaL",
+      "name": "Sarah",
+      "note": "ElevenLabs default voice, soft female American. Replaceable."
+    }
+  },
+  "ar": {
+    "reel": {
+      "id": "t9akNmCDhz230CEXOYmn",
+      "name": "Abdullah Saadoun",
+      "note": "Saudi, casual. Voice Library."
+    },
+    "formal": {
+      "id": "3nav5pHC1EYvWOd5LmnA",
+      "name": "Saud",
+      "note": "Deep, formal. Voice Library."
+    },
+    "family": {
+      "id": "VjxKp6w1MCufETfW5zFM",
+      "name": "Nouf",
+      "note": "Saudi commercial and documentary, female. Parent-facing pieces (f04 family app). Voice Library."
+    }
+  }
+}

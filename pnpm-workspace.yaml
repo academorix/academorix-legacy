@@ -20,6 +20,13 @@ catalog:
   "size-limit": "14.2.0"
   "@size-limit/file": "14.2.0"
   "cspell": "10.3.6"
+  # Remotion (apps/reels, marketing video, never deployed): every remotion / @remotion/* package at one version.
+  "remotion": "4.0.535"
+  "@remotion/bundler": "4.0.535"
+  "@remotion/cli": "4.0.535"
+  "@remotion/fonts": "4.0.535"
+  "@remotion/media": "4.0.535"
+  "@remotion/renderer": "4.0.535"
 
 # Packages allowed to run install scripts (security approval — same set as drs-lounge + esbuild for vitest).
 onlyBuiltDependencies:

@@ -25,3 +25,4 @@ Decision, Consequences, Revival trigger.
 | [0018](0018-tenant-erasure.md) | Tenant erasure: closing grace period, per-service handlers, erasable append-only tables, step-up | Accepted |
 | [0019](0019-rate-limit-counters-on-a-no-eviction-cache.md) | Rate-limit counters on a no-eviction cache cluster (`strictCluster`), not the shared LRU one | Accepted |
 | [0020](0020-whatsapp-marketing-channel.md) | WhatsApp as a marketing channel (048 Phase 2) and one SMS send path for leads and digests | Accepted |
+| [0021](0021-desktop-app-scope.md)      | The desktop app (Tauri 2): what it adds over the web console, what stays web-only (spec 059) | Proposed |

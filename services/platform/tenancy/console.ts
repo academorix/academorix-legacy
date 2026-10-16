@@ -8,6 +8,7 @@ import {
   REGISTRY_SPORTS,
   sport,
   terminology as sportTerminology,
+  validateBillingRegion,
   validateBranch,
   validateSeason,
   validateTerminologyOverrides,
@@ -20,7 +21,11 @@ import {
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
+<<<<<<< HEAD
 import { files, iam, people, tenancy } from "~encore/clients";
+=======
+import { commerce, files, iam, people, tenancy } from "~encore/clients";
+>>>>>>> run/integration
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
@@ -42,6 +47,7 @@ import {
 } from "./seasons-store";
 import { publishStaff } from "./structure";
 import { activateNode, publishScope, saveNode } from "./tree";
+import { actorOf, engine as workflowEngine, startProvisioning } from "./workflows";
 
 /*
  * The console's structure screens (BE-2, 2026-09-30): Structure, Seasons, Sports, Regions,
@@ -201,6 +207,8 @@ export interface Academy {
   root: Scope;
   organizations: OrganizationWire[];
   regions: RegionWire[];
+  /** False while `regions` is the one derived from the tenant (no commercial region saved yet). */
+  regionsSaved: boolean;
   branches: (BranchWire & { path: string })[];
   seasons: SeasonWire[];
   windows: WindowWire[];
@@ -288,11 +296,12 @@ async function loadAcademy(em: EntityManager, tenantId: string): Promise<Academy
 
   let regions = (
     await em.execute<{ region_id: string; profile: Omit<RegionWire, "id"> }[]>(
-      `SELECT region_id::text AS region_id, profile FROM structure_regions WHERE tenant_id = ?::uuid ORDER BY updated_at`,
+      `SELECT region_id::text AS region_id, profile FROM structure_regions WHERE tenant_id = ?::uuid ORDER BY updated_at, region_id`,
       [fromPublicId("tenant", tenantId)],
     )
   ).map((r) => ({ ...r.profile, id: toPublicId("region", r.region_id) }));
-  if (regions.length === 0) {
+  const regionsSaved = regions.length > 0;
+  if (!regionsSaved) {
     const base = COUNTRY_REGION[t.country ?? "AE"] ?? COUNTRY_REGION.AE!;
     regions = [
       {
@@ -401,6 +410,7 @@ async function loadAcademy(em: EntityManager, tenantId: string): Promise<Academy
     root,
     organizations,
     regions,
+    regionsSaved,
     branches,
     seasons,
     windows,
@@ -945,6 +955,11 @@ export const setSportEnabled = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, x.root.path, "sport", req.sportKey, "update"),
+            ),
+          );
           return out;
         },
       );
@@ -989,6 +1004,11 @@ export const setSportTerminology = api(
             changes: [{ field: "terminology", after: Object.keys(overrides), class: "public" }],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, x.root.path, "sport", req.sportKey, "update"),
+            ),
+          );
           return out;
         },
       );
@@ -1100,11 +1120,16 @@ export const upsertBranch = api(
               location: existing?.location ?? null,
             };
             await writeNodeProfile(em, node.id, "branch", profile);
-            return { node, created: saved.created, moved: saved.moved, x, profile };
+            // The created / activated announcements are the set-up workflow's (workflows.ts),
+            // through its outbox: published only once this transaction has committed.
+            const runId = saved.created
+              ? await startProvisioning(em, a.tenantID, node.id, actorOf(a))
+              : null;
+            return { node, created: saved.created, moved: saved.moved, x, profile, runId };
           });
           if (out.moved) await publishScope(a.tenantID, out.node, "moved", out.moved.from);
-          await publishScope(a.tenantID, out.node, out.created ? "created" : "renamed");
-          if (out.created) await publishScope(a.tenantID, out.node, "activated");
+          if (out.runId) await workflowEngine.kick(a.tenantID, [out.runId]);
+          else await publishScope(a.tenantID, out.node, "renamed");
           await recordAudit(a, a.tenantID, {
             action: "branch.saved",
             scopePath: out.node.path,
@@ -1164,6 +1189,15 @@ export interface RegionsBoardWire {
   parents: { id: string; name: string; type: string }[];
   regions: RegionRowWire[];
   unassigned: RegionBranchWire[];
+  /**
+   * The commercial regions branches bill under (currency, tax, locale, time zone) — not scope
+   * nodes. `saved` is false for the one derived from the academy's country until it is edited.
+   */
+  billingRegions: {
+    region: RegionWire;
+    saved: boolean;
+    branches: { scopeId: string; name: string }[];
+  }[];
   canManage: boolean;
 }
 
@@ -1195,6 +1229,7 @@ const regionProfile = (x: Academy, saved?: Partial<RegionProfile>): RegionProfil
 };
 
 /**
+<<<<<<< HEAD
  * Whether a region's branches already have invoices (a currency change would orphan them).
  * INTEGRATION(C1): commerce owns invoices and tenancy has no read model of them; asking
  * commerce would be a new synchronous cross-service call, so this answers false until an
@@ -1202,6 +1237,13 @@ const regionProfile = (x: Academy, saved?: Partial<RegionProfile>): RegionProfil
  */
 async function regionHasInvoices(_a: Caller, _regionId: string): Promise<boolean> {
   return false;
+=======
+ * Whether the academy already has invoices at or under the region (a currency change would
+ * orphan them). Commerce owns invoices; it answers yes / no only.
+ */
+async function regionHasInvoices(scopePath: string): Promise<boolean> {
+  return (await commerce.hasInvoicesUnder({ scopePath })).exists;
+>>>>>>> run/integration
 }
 
 async function regionsBoard(a: Caller): Promise<RegionsBoardWire> {
@@ -1256,6 +1298,13 @@ async function regionsBoard(a: Caller): Promise<RegionsBoardWire> {
       unassigned: x.branches
         .filter((b) => !regionNodes.some((r) => r.status !== "archived" && under(r, b)))
         .map(branchRow),
+      billingRegions: x.regions.map((region) => ({
+        region,
+        saved: x.regionsSaved,
+        branches: x.branches
+          .filter((b) => b.regionId === region.id)
+          .map((b) => ({ scopeId: b.scopeId, name: b.name })),
+      })),
       canManage: canManage(a),
     };
   });
@@ -1375,7 +1424,11 @@ export const updateRegion = api(
               taxBps: req.taxBps ?? before.taxBps,
               timezone: req.timezone ?? before.timezone,
             };
+<<<<<<< HEAD
             if (after.currency !== before.currency && (await regionHasInvoices(a, r.id)))
+=======
+            if (after.currency !== before.currency && (await regionHasInvoices(r.path)))
+>>>>>>> run/integration
               throw APIError.failedPrecondition(
                 "This region already has invoices, so its currency can't change",
               );
@@ -1461,6 +1514,125 @@ export const archiveRegion = api(
             parentId: node.parentId ?? null,
             status: node.status,
           };
+        },
+      );
+    }),
+);
+
+interface SaveBillingRegionRequest extends Idem {
+  /** `reg_…` of the commercial region to edit; omitted creates one. */
+  id?: string;
+  name: string;
+  currency: string;
+  locale: string;
+  timezone: string;
+  taxBps: number;
+  countries: string[];
+  /** Branches (scope ids) that bill under this region from now on; others keep theirs. */
+  branchIds?: string[];
+}
+
+/**
+ * `POST /tenancy/billing-regions` — create or edit a commercial region (currency, tax, locale,
+ * time zone, countries) and optionally move branches under it (`structure.edit`). The first
+ * save materialises the region derived from the academy's country so branches that point at it
+ * keep pointing at it. Returns the refreshed Regions board.
+ */
+export const saveBillingRegion = api(
+  { expose: true, auth: true, method: "POST", path: "/tenancy/billing-regions" },
+  async (req: SaveBillingRegionRequest): Promise<RegionsBoardWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "structure.edit", null);
+      if (req.id) fromPublicId("region", req.id);
+      const branchIds = [...new Set(req.branchIds ?? [])];
+      for (const b of branchIds) fromPublicId("scope", b);
+      const draft = {
+        name: req.name?.trim() ?? "",
+        currency: (req.currency ?? "").trim(),
+        locale: (req.locale ?? "").trim(),
+        timezone: (req.timezone ?? "").trim(),
+        taxBps: req.taxBps,
+        countries: [...new Set((req.countries ?? []).map((c) => c.trim()))],
+      };
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "saveBillingRegion", key: req.idempotencyKey },
+        async () => {
+          const tenantUuid = fromPublicId("tenant", a.tenantID);
+          const saved = await withTenant(await getOrm(), a, async (em) => {
+            const x = await loadAcademy(em, a.tenantID);
+            const before = req.id ? x.regions.find((r) => r.id === req.id) : undefined;
+            if (req.id && !before) throw APIError.notFound("billing region not found");
+            const why = validateBillingRegion(draft, x.regions, req.id);
+            if (why) throw APIError.invalidArgument(why);
+            for (const b of branchIds)
+              if (!x.branches.some((z) => z.scopeId === b))
+                throw APIError.notFound("branch not found");
+            const upsert = (id: string, profile: Omit<RegionWire, "id">) =>
+              em.execute(
+                `INSERT INTO structure_regions (tenant_id, region_id, profile, updated_at)
+                 VALUES (?::uuid, ?::uuid, ?::jsonb, now())
+                 ON CONFLICT (tenant_id, region_id) DO UPDATE SET profile = EXCLUDED.profile, updated_at = now()`,
+                [tenantUuid, fromPublicId("region", id), JSON.stringify(profile)],
+              );
+            // The first save keeps the derived region (branches may already point at it).
+            if (!x.regionsSaved)
+              for (const { id, ...profile } of x.regions) await upsert(id, profile);
+            const id = req.id ?? newPublicId("region");
+            await upsert(id, draft);
+            // Pin every branch to the region it bills under today, so editing a region (which
+            // moves it to the end of the list) never changes where an unpinned branch falls.
+            const pin = (scopeId: string, regionId: string) =>
+              em.execute(
+                `INSERT INTO structure_nodes (tenant_id, scope_id, kind, profile, updated_at)
+                 VALUES (?::uuid, ?::uuid, 'branch', ?::jsonb, now())
+                 ON CONFLICT (tenant_id, scope_id)
+                 DO UPDATE SET profile = structure_nodes.profile || EXCLUDED.profile, updated_at = now()`,
+                [tenantUuid, fromPublicId("scope", scopeId), JSON.stringify({ regionId })],
+              );
+            for (const b of x.branches) await pin(b.scopeId, b.regionId);
+            for (const b of branchIds) await pin(b, id);
+            return { id, before, rootPath: x.root.path };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "region.billing_saved",
+            scopePath: saved.rootPath,
+            target: { type: "billing_region", id: saved.id, label: draft.name },
+            changes: (
+              [
+                ["name", saved.before?.name, draft.name],
+                ["currency", saved.before?.currency, draft.currency],
+                ["locale", saved.before?.locale, draft.locale],
+                ["timezone", saved.before?.timezone, draft.timezone],
+                ["taxBps", saved.before?.taxBps, draft.taxBps],
+                ["countries", saved.before?.countries, draft.countries],
+              ] as const
+            )
+              .filter(([, b, n]) => JSON.stringify(b) !== JSON.stringify(n))
+              .map(([field, b, n]) => ({
+                field,
+                ...(b === undefined ? {} : { before: b }),
+                after: n,
+                class: "public" as const,
+              })),
+            reason: branchIds.length
+              ? `${branchIds.length} branch(es) now bill under it`
+              : undefined,
+            idempotencyKey: req.idempotencyKey,
+          });
+          await announce(
+            recordChanged.publish(
+              recordChange(
+                a.tenantID,
+                saved.rootPath,
+                "region",
+                saved.id,
+                saved.before ? "update" : "create",
+              ),
+            ),
+          );
+          return regionsBoard(a);
         },
       );
     }),
@@ -1572,7 +1744,8 @@ export const upsertTeam = api(
               });
               const node = (await activateNode(em, saved.node.id)) ?? saved.node;
               teamId = toPublicId("team", fromPublicId("scope", node.id));
-              return { node, teamId, existing: null };
+              const runId = await startProvisioning(em, a.tenantID, node.id, actorOf(a));
+              return { node, teamId, existing: null, runId };
             }
             if (existing.name !== req.name.trim()) {
               const saved = await saveNode(em, a.tenantID, {
@@ -1581,14 +1754,13 @@ export const upsertTeam = api(
                 parentId: x.nodes.find((n) => n.id === existing.scopeId)?.parentId ?? null,
                 name: req.name,
               });
-              return { node: saved.node, teamId: teamId!, existing };
+              return { node: saved.node, teamId: teamId!, existing, runId: null };
             }
-            return { node: null, teamId: teamId!, existing };
+            return { node: null, teamId: teamId!, existing, runId: null };
           });
-          if (prep.node) {
-            await publishScope(a.tenantID, prep.node, prep.existing ? "renamed" : "created");
-            if (!prep.existing) await publishScope(a.tenantID, prep.node, "activated");
-          }
+          // A new team node's created / activated go through the set-up workflow's outbox.
+          if (prep.runId) await workflowEngine.kick(a.tenantID, [prep.runId]);
+          else if (prep.node) await publishScope(a.tenantID, prep.node, "renamed");
           const snap = await tenancy.saveTeam({
             teamId: prep.teamId,
             name: req.name.trim(),
@@ -1815,6 +1987,14 @@ export const saveBranchNotes = api(
             changes: [{ field: "notes", before: out.had, after: notes !== "", class: "internal" }],
             idempotencyKey: req.idempotencyKey,
           });
+<<<<<<< HEAD
+=======
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, out.branch.path, "scope", out.branch.scopeId, "update"),
+            ),
+          );
+>>>>>>> run/integration
           return out.saved;
         },
       );
@@ -1874,6 +2054,11 @@ export const setStaffPhoto = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, x.root.path, "staff", s.staffId, "update"),
+            ),
+          );
           return { staffId: s.staffId, photoFileId: req.fileId };
         },
       );
@@ -1933,6 +2118,11 @@ export const updateStaff = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, x.root.path, "staff", s.staffId, "update"),
+            ),
+          );
           return staffWire({ ...s, name, title: req.title }, x);
         },
       );

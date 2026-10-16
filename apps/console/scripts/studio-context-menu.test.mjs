@@ -15,10 +15,10 @@ const DEFAULT_LAYERS = [
 ];
 
 const emptyBoard = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   mode: "field",
   surfaceId: "generic-field",
-  formationId: null,
+  formation: null,
   layers: [...DEFAULT_LAYERS],
   tokens: [],
   arrows: [],
@@ -405,4 +405,15 @@ test("note shows duplicate, lock-layer, bring-front, send-back, delete", () => {
     items.find((i) => i.id === "delete"),
     "Should have delete",
   );
+});
+
+test("canvas offers a comment pinned at the point (X.76)", () => {
+  const items = menuItems({ kind: "canvas", at: { x: 10, y: 10 } }, emptyBoard, {
+    readOnly: false,
+    canPaste: false,
+    squadAvailable: false,
+  });
+  const comment = items.find((i) => i.id === "comment-here");
+  assert.ok(comment, "Should have comment-here");
+  assert.equal(comment.separatorBefore, true);
 });

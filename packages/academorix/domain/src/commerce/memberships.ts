@@ -164,3 +164,56 @@ export function applyPayerMembershipAction(
       return { ...s, cancelAtPeriodEnd: false };
   }
 }
+
+/** The plan a pending change points at, as billing sees it on the renewal day. */
+export interface RenewalPlan {
+  id: string;
+  name: string;
+  priceMinor: number;
+  cadence: "monthly" | "termly" | "annual";
+  currency: string;
+  /** Archived plans take no new members. */
+  active: boolean;
+}
+
+/**
+ * What the renewal does to a membership whose bill date has come (the billing cron calls it
+ * once per period):
+ * - `cancel` — "cancel at period end" was chosen: the membership ends, nothing is invoiced;
+ * - `renew` — invoice the next period, on `switchTo` when a scheduled plan change is due
+ *   (the pending plan is still active and bills in the membership's currency) and on the
+ *   current plan otherwise. `dropPending` clears the pending choice either way, and
+ *   `skipped` says why a scheduled change could not be applied (the audit carries it).
+ */
+export type RenewalOutcome =
+  | { action: "cancel" }
+  | {
+      action: "renew";
+      switchTo: RenewalPlan | null;
+      dropPending: boolean;
+      skipped: string | null;
+    };
+
+export function renewalOutcome(
+  s: { cancelAtPeriodEnd: boolean; pendingPlanId: string | null; currency: string },
+  pending: RenewalPlan | null,
+): RenewalOutcome {
+  if (s.cancelAtPeriodEnd) return { action: "cancel" };
+  if (!s.pendingPlanId)
+    return { action: "renew", switchTo: null, dropPending: false, skipped: null };
+  if (!pending || !pending.active)
+    return {
+      action: "renew",
+      switchTo: null,
+      dropPending: true,
+      skipped: "The scheduled plan is no longer offered; the membership stays on its current plan",
+    };
+  if (pending.currency !== s.currency)
+    return {
+      action: "renew",
+      switchTo: null,
+      dropPending: true,
+      skipped: `The scheduled plan bills in ${pending.currency}, the membership in ${s.currency}; it stays on its current plan`,
+    };
+  return { action: "renew", switchTo: pending, dropPending: true, skipped: null };
+}

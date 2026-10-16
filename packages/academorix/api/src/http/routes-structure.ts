@@ -224,6 +224,27 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
       return wire(c.enc.tenancy.updateRegion(regionId, rest));
     },
   },
+<<<<<<< HEAD
+=======
+  saveBillingRegion: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/billing-regions",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.saveBillingRegion({
+          idempotencyKey: i.idempotencyKey,
+          ...(i.id ? { id: i.id } : {}),
+          name: i.name,
+          currency: i.currency,
+          locale: i.locale,
+          timezone: i.timezone,
+          taxBps: i.taxBps,
+          countries: [...i.countries],
+          ...(i.branchIds ? { branchIds: [...i.branchIds] } : {}),
+        }),
+      ),
+  },
+>>>>>>> run/integration
   archiveRegion: {
     service: "tenancy",
     endpoint: "PUT /tenancy/regions/:regionId/archive",

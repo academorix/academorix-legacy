@@ -51,8 +51,21 @@ export interface RegionsBoard {
   regions: readonly RegionRow[];
   /** Branches not under any region. */
   unassigned: readonly RegionBranch[];
+  /**
+   * The commercial regions branches bill under (currency, tax, locale, time zone) — a separate
+   * thing from the scope-level regions above. `saved` is false for the one derived from the
+   * academy's country until someone edits it.
+   */
+  billingRegions: readonly BillingRegionRow[];
   /** `structure.edit` (owners / admins). */
   canManage: boolean;
+}
+
+export interface BillingRegionRow {
+  region: Region;
+  saved: boolean;
+  /** The branches that bill under it. */
+  branches: readonly { scopeId: Id<"scope">; name: string }[];
 }
 
 export interface RegionsApi {
@@ -80,6 +93,26 @@ export interface RegionsApi {
       timezone?: string;
     },
   ): Promise<RegionRow>;
+<<<<<<< HEAD
+=======
+  /**
+   * Create (no `id`) or edit a commercial region — currency (ISO 4217), tax (basis points),
+   * locale, time zone, countries — and move branches under it (`branchIds`; others keep theirs).
+   * The commercial `Region` stays on each branch; this edits what it says. Owners and admins.
+   */
+  saveBillingRegion(
+    input: Idempotent & {
+      id?: Id<"region">;
+      name: string;
+      currency: string;
+      locale: string;
+      timezone: string;
+      taxBps: number;
+      countries: readonly string[];
+      branchIds?: readonly Id<"scope">[];
+    },
+  ): Promise<RegionsBoard>;
+>>>>>>> run/integration
   /** `failed_precondition` while it still holds active branches. History is kept. */
   archiveRegion(input: Idempotent & { regionId: Id<"scope"> }): Promise<ScopeNode>;
 }

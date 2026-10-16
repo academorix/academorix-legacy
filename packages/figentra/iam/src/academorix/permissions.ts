@@ -31,6 +31,17 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   "iam.grants.view": { group: "Users & access", label: "See staff and their access" },
   "iam.grants.manage": { group: "Users & access", label: "Give, change and revoke access" },
   "audit.view": { group: "Users & access", label: "Read the audit log" },
+  "workflows.view": {
+    group: "Settings",
+    label: "See background processes",
+    description:
+      "The academy's durable background processes (message fallbacks, structure set-up, registration billing): their steps, retries and failures. Ids and counts only.",
+  },
+  "workflows.manage": {
+    group: "Settings",
+    label: "Retry and cancel background processes",
+    description: "Retry a stuck step or cancel a run (its finished steps are undone). Audited.",
+  },
   "audit.reveal_pii": {
     group: "Users & access",
     label: "Reveal personal data in the audit log",

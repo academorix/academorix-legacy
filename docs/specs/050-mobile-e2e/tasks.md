@@ -477,7 +477,7 @@ does not exist.
 - [ ] 18. Checkpoint: fixes K1–K20 each have a green test or a signed checklist row.
 
 - [ ] 19. Release gate
-  - [ ] 19.1 Update `docs/MOBILE-RELEASE.md` (production requires green `e2e` + signed Device Checklist), `docs/TESTING.md` (new journeys, contract project, CI), `apps/mobile/.maestro/journeys/README.md`, `docs/BACKLOG.md` §4 (link this spec, tick items).
+  - [ ] 19.1 Update `docs/MOBILE-RELEASE.md` (production requires green `e2e` + signed Device Checklist), `docs/TESTING.md` (new journeys, contract project, CI), `apps/mobile/.maestro/journeys/README.md`, `REMAINING-TASKS.md` §4 (link this spec, tick items).
     - Owner: Claude · Files: listed
     - Acceptance: docs name every flow and the gate.
     - Verify: review.

@@ -22,8 +22,8 @@ export const TENANT_FILTER = "tenant";
 export const SCOPE_FILTER = "scope";
 
 export interface TenantFilterArgs {
-  /** Public tenant id from AuthData. */
-  tenantId: string;
+  /** Public tenant id from AuthData; null inside `withSystem` (system rows only). */
+  tenantId: string | null;
 }
 
 export interface ScopeFilterArgs {

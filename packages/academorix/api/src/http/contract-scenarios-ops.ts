@@ -33,6 +33,50 @@ export const OPS_SCENARIOS: readonly Scenario[] = [
     },
   },
   {
+    name: "owner-announcement-translated",
+    persona: "owner",
+    async run(api) {
+      await api.me();
+      const r = await api.sendAnnouncement({
+        idempotencyKey: "test-translated-announcement",
+        audience: { scopeIds: [], teamIds: [], personas: ["guardian"] },
+        channels: ["in_app"],
+        title: "Training update",
+        body: "Training is moved indoors.",
+        translations: {
+          ar: { title: "تحديث التدريب", body: "تم نقل التدريب إلى الداخل." },
+          ru: { title: "Обновление тренировки", body: "Тренировка перенесена в помещение." },
+        },
+        sendAt: null,
+      });
+      return {
+        sendAnnouncement: r,
+        announcements: await api.announcements(),
+      };
+    },
+  },
+  {
+    name: "owner-notification-templates",
+    persona: "owner",
+    async run(api) {
+      await api.me();
+      const templates = await api.adminNotificationTemplates({ limit: 10 });
+      const first = templates.items[0];
+      const overrides = first && (await api.templateOverrides(first.key));
+      const preview =
+        first &&
+        (await api.previewTemplate({
+          key: first.key,
+          locale: "en",
+        }));
+      return {
+        adminNotificationTemplates: templates,
+        templateOverrides: overrides,
+        previewTemplate: preview,
+      };
+    },
+  },
+  {
     name: "owner-safety",
     persona: "owner",
     async run(api) {

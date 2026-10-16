@@ -29,6 +29,28 @@ import { seedAllowed } from "./policy";
  * id, where no session can reach them once the tenant is gone. The result names them.
  */
 
+/**
+ * Tables whose rows moved into the Settings Service (spec 049, task 9). Each is read once per
+ * academy (the first read copies its row and deletes it), so the demo world never fills them
+ * and the coverage count leaves them out; they stay in the purge, which deletes whatever an
+ * environment still holds. Drop the table (a new migration) once every environment is empty,
+ * then remove it from this list.
+ */
+export const RETIRED_SETTINGS_TABLES: ReadonlySet<string> = new Set([
+  "academy_defaults",
+  "calendar_prefs",
+  "calendar_settings",
+  "commerce_settings",
+  "desk_settings",
+  "dev_settings",
+  "facility_settings",
+  "finance_settings",
+  "marketing_settings",
+  "provider_credentials",
+  "safety_settings",
+  "scope_settings",
+]);
+
 /** Refuses (as not_found) when this environment may not hold the demo world. */
 export function assertDemoSeedAllowed(): void {
   if (!seedAllowed(appMeta().environment, "demo")) throw APIError.notFound("not found");
@@ -100,7 +122,7 @@ export async function countTenantRows(
   tenantIds: readonly string[],
   opts: DemoDataOptions = {},
 ): Promise<TableRowCount[]> {
-  const tables = await tenantOwnedTables(orm);
+  const tables = (await tenantOwnedTables(orm)).filter((t) => !RETIRED_SETTINGS_TABLES.has(t));
   const totals = new Map(tables.map((t) => [t, 0]));
   for (const tenantID of tenantIds) {
     fromPublicId("tenant", tenantID);

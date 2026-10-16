@@ -3332,7 +3332,7 @@ test.describe("enrollment", () => {
       verdict(await invite(patch), "owner", [400], `invite with ${name}`, "wrong-status", {
         body: patch,
       });
-    verdict(await invite({ slotId: GHOST("tsl") }), "owner", [404], "invite to an unknown session");
+    verdict(await invite({ slotId: GHOST("evt") }), "owner", [404], "invite to an unknown session");
 
     // transitions are ordered: attendance -> decision -> convert
     verdict(
@@ -3360,7 +3360,7 @@ test.describe("enrollment", () => {
       "convert before an offer",
     );
     verdict(
-      await owner.put(`/people/trials/candidates/${GHOST("tcd")}/attendance`, { attended: true }),
+      await owner.put(`/people/trials/candidates/${GHOST("tbk")}/attendance`, { attended: true }),
       "owner",
       [404],
       "unknown candidate",

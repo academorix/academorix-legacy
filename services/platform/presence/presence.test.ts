@@ -127,6 +127,28 @@ describe("presence hub", () => {
     await A.hub.close(b.id);
   });
 
+  it("thread: admission mirrors member rule; non-member receives not_found", async () => {
+    const T = tenant();
+    const admit = (type: string) => type === "thread";
+    const A = instance(admit);
+    const B = instance((_t) => false); // Non-member sees not_found
+    const member = conn(T, "usr_member", "Member");
+    const nonMember = conn(T, "usr_other", "Other");
+    A.hub.open(member);
+    B.hub.open(nonMember);
+    await A.hub.handle(member.id, { t: "join", room: "thread:thr_01JTESTTHREAD0" as RoomId });
+    await fanout(A, B);
+    expect(of(member.frames, "snapshot")).toHaveLength(1);
+    await B.hub.handle(nonMember.id, { t: "join", room: "thread:thr_01JTESTTHREAD0" as RoomId });
+    await fanout(A, B);
+    expect(of(nonMember.frames, "error")).toEqual([
+      { t: "error", room: "thread:thr_01JTESTTHREAD0", code: "not_found" },
+    ]);
+    expect(of(member.frames, "joined")).toHaveLength(0); // Non-member never joined
+    await A.hub.close(member.id);
+    await B.hub.close(nonMember.id);
+  });
+
   it("1.5: a participant whose heartbeat lapsed is swept and reported once", async () => {
     const T = tenant();
     const A = instance();

@@ -118,6 +118,14 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: null,
   },
   {
+    key: "messages.mention",
+    category: "messages",
+    name: "You were mentioned",
+    description: "Someone mentioned you in a message",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
     key: "safeguarding.pickup_notice",
     category: "safeguarding",
     name: "Pickup notice",

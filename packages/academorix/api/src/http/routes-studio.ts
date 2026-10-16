@@ -51,6 +51,41 @@ export const STUDIO_ROUTES: HttpRoutes = {
     endpoint: "POST /studio/boards",
     impl: (c) => (i) => wire(c.enc.studio.saveStudioBoard(w(i))),
   },
+  recordStudioBoardBatches: {
+    service: "studio",
+    endpoint: "POST /studio/boards/:id/batches",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.studio.recordStudioBoardBatches(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          batches: w(i.batches),
+        }),
+      ),
+  },
+
+  // --- formation templates (X.79) -----------------------------------------------------------
+  studioFormationTemplates: {
+    service: "studio",
+    endpoint: "GET /studio/formations",
+    impl: (c) => async (q) =>
+      wire<R<"studioFormationTemplates">>(
+        (await c.enc.studio.studioFormationTemplates(q?.format ? { format: q.format } : {}))
+          .templates,
+      ),
+  },
+  saveStudioFormationTemplate: {
+    service: "studio",
+    endpoint: "POST /studio/formations",
+    impl: (c) => (i) => wire(c.enc.studio.saveStudioFormationTemplate(w(i))),
+  },
+  archiveStudioFormationTemplate: {
+    service: "studio",
+    endpoint: "PUT /studio/formations/:id/archive",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.studio.archiveStudioFormationTemplate(i.id, { idempotencyKey: i.idempotencyKey }),
+      ),
+  },
 
   // --- drills ------------------------------------------------------------------------------
   studioDrills: {

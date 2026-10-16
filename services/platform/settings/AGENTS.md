@@ -14,6 +14,11 @@
 - Writes: check order is fixed (Registry → scope → permission → plan gate → lock → stricter →
   type → rule) so a refusal changes nothing. Every write bumps the row `version` and takes a
   fresh `settings_seq`; a reset leaves a tombstone (`cleared = true`).
+- A module's former table moves here on its first read (`services/lib/module-settings.ts`): copy through
+  `importLegacyOverrides` (never overwrites a different newer value), then delete the row. Secrets move
+  through `writeTenantSecret` (`overwrite: false`). Equality checks compare key-sorted JSON (jsonb reorders keys).
+- A module key whose old endpoint was permission-gated (commerce, finance, front desk, safety, settings pages) is `pii` with a
+  `viewPermission`, so `GET /settings/effective` never widens who can read it; history and audit show it masked.
 - Platform values are operator-only (`operator.ts`, spec 046's operator flag). Platform writes are not
   sent to the audit service (it is per tenant); `global_history` keeps them.
 
@@ -21,7 +26,7 @@
 
 | Data | Table | Class | Notes |
 | --- | --- | --- | --- |
-| Values of `pii` keys (e.g. a future WPS employer id) | `scope_values.value` | pii | returned only with the key's edit / view permission; masked (`••••` + last 2) in history and audit; `logReads` keys audited as `record.viewed` |
+| Values of `pii` keys (e.g. the WPS employer id, commerce / finance / safety policy, settings pages) | `scope_values.value` | pii | returned only with the key's edit / view permission; masked (`••••` + last 2) in history and audit; `logReads` keys audited as `record.viewed` |
 | Tenant-provided credentials (`secret` keys) | `secret_values.ciphertext` | secret | AES-256-GCM under the academy data key; never returned; history / audit read "set" / "cleared" |
 | Academy data keys | `tenant_data_keys.wrapped_key` | secret | sealed by `SettingsEnvelopeKey` |
 | A person's own preferences (language, digits, …) | `user_values`, `scope_values` (user) | internal | owner-only (code); global table by design |

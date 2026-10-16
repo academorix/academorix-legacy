@@ -25,6 +25,8 @@ import { pendingInvite } from "./invite-flow";
 import { clearConsoleJourneys } from "@/components/onboarding/local-cache";
 import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flows/flow-draft";
 
+import { backend } from "./api";
+import { signInWithSystemBrowser } from "./desktop-auth";
 import { identity } from "./identity";
 import { isNetworkFailure } from "./network-error";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
@@ -102,6 +104,12 @@ interface ConsoleSession {
     code: string;
     trustDevice?: boolean;
   }): Promise<SignInResult>;
+  /**
+   * Desktop shell only (backlog 3D.4): sign in through the system browser — any method the web
+   * console offers, passkeys / OAuth / SSO included — and come back by deep link. Resolves when
+   * the browser returned and the console session is ready; `signal` cancels the wait.
+   */
+  signInWithBrowser(signal?: AbortSignal): Promise<SignInResult>;
   signOut(): Promise<void>;
 }
 
@@ -223,6 +231,29 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     [finish],
   );
 
+  const signInWithBrowser = useCallback(
+    async (signal?: AbortSignal): Promise<SignInResult> => {
+      if (!backend) return { ok: false, reason: "error", message: "Sign-in failed. Try again." };
+      try {
+        await signInWithSystemBrowser(backend.baseURL, signal);
+        const session = await identity.session();
+        if (!session) return { ok: false, reason: "error", message: "Sign-in failed. Try again." };
+        return await finish({ status: "signed_in", session });
+      } catch (e) {
+        if (isIdentityError(e, "cancelled")) return { ok: false, reason: "cancelled" };
+        if (isNetworkFailure(e)) return { ok: false, reason: "network" };
+        if (isIdentityError(e, "rate_limited"))
+          return { ok: false, reason: "rate_limited", message: "Too many attempts." };
+        return {
+          ok: false,
+          reason: "error",
+          message: isIdentityError(e) || isApiError(e) ? e.message : "Sign-in failed. Try again.",
+        };
+      }
+    },
+    [finish],
+  );
+
   const completeTwoFactor = useCallback(
     async (input: {
       factor: "totp" | "backup_code";
@@ -294,9 +325,10 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       ended,
       signIn,
       completeTwoFactor,
+      signInWithBrowser,
       signOut,
     }),
-    [status, me, ended, signIn, completeTwoFactor, signOut],
+    [status, me, ended, signIn, completeTwoFactor, signInWithBrowser, signOut],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

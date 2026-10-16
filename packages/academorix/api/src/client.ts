@@ -117,6 +117,7 @@ import type { FilesApi } from "./files";
 import type { SearchApi } from "./search";
 import type { MedicalApi } from "./medical";
 import type { PlayerCardApi } from "./player-card";
+import type { FamilyInvitesApi } from "./family-invites";
 import type { SharesApi } from "./shares";
 import type { WearablesClient } from "./wearables";
 import type { ReportsApi } from "./reports";
@@ -307,6 +308,7 @@ export interface AcademorixClient
     MedicalApi,
     PlayerCardApi,
     SharesApi,
+    FamilyInvitesApi,
     ConsolePagesApi,
     AssistantApi,
     ActivityApi,

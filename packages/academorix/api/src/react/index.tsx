@@ -444,6 +444,7 @@ export * from "./assistant";
 export * from "./marketing";
 
 // --- share links (public, expiring snapshots of a card / award / goal) ------------------
+export * from "./family-invites";
 export * from "./shares";
 export * from "./activity";
 export * from "./competition";

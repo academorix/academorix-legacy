@@ -20,7 +20,8 @@ TASKLIST 3.12. Which console pages are not wired to a real backend. Audited from
    declared.
 5. **Stub**: the declaring file was checked for `INTEGRATION(`, `PLACEHOLDER`,
    `settings-stub`, fixtures or demo data, and each hit was read by hand. Most
-   `INTEGRATION(042/049)` notes mean "storage moves later" and the endpoint still works. Only the
+   `INTEGRATION(042/049)` notes meant "storage moves later" and the endpoint still worked (the
+   storage has since moved into the Settings Service: spec 049 task 9, ADR 0026). Only the
    two listed below change what a user sees.
 6. **Flags**: `apps/console/src/lib/modules.ts` (route → module key) against `MODULE_FLAGS` in
    `packages/academorix/api/src/flags.ts`. **off** = `pilot: false`, so on staging and production the
@@ -104,7 +105,7 @@ Settings Service (049). That panel is shared chrome, so it is not counted agains
 | `/settings/general` | — (always) | `useOnboardingSummary` · refine: `scope-settings` `branches` `business-entities` `tenant-settings` | tenancy (7), onboarding (1) | wired | "Units & ID formats" card is a `ComingSoonCard`. |
 | `/settings/users` | — (always) | `useAccessGrants` `useChangeAccessGrant` `useGiveAccessGrant` `useRevokeAccessGrant` `useSaveScopeNode` `useSetScopeLevels` · refine: `tenant-settings` `scope-settings` `staff` | iam (4), tenancy (6), identity (1) | wired | Invite card is a `ComingSoonCard` ("email invites arrive in a later release"), although `POST /iam/invites` exists and `/staff/invite` uses it. |
 | `/settings/plan` | — (always) | `useAcademyPlan` `useChooseAcademyPlan` · refine: `scope-settings` | tenancy (4) | wired |  |
-| `/settings/branding` | — (always) | `useSaveTenantTheme` `useTenantTheme` · refine: `scope-settings` | tenancy (4) | wired | `tenantTheme` / `saveTenantTheme` carry `INTEGRATION(042/049)` notes (storage moves later) but are functional. |
+| `/settings/branding` | — (always) | `useSaveTenantTheme` `useTenantTheme` · refine: `scope-settings` | tenancy (4) | wired | `tenantTheme` / `saveTenantTheme` store the theme as the Settings key `branding.theme` (spec 049, ADR 0026). |
 | `/settings/structure` | — (always) | same file as `/settings/users` | same as `/settings/users` | wired |  |
 | `/settings/sports/:sportKey` | `sports` (on) | `useGoalSettings` `usePlayerCardSettings` `useSaveGoalSettings` `useSavePlayerCardSettings` · refine: `sports` `seasons` `branches` | tenancy (9), development (4) | wired |  |
 | `/settings/sports` | `sports` (on) | `useGoalSettings` `usePlayerCardSettings` `useSaveGoalSettings` `useSavePlayerCardSettings` · refine: `sports` | tenancy (3), development (4) | wired |  |
@@ -599,7 +600,7 @@ Each method once (423), with its endpoint as `packages/academorix/api/src/http/r
 | `saveReport` | `POST /reports/saved` | `services/insights/reports/api.ts` | wired |
 | `saveReportSchedule` | `POST /reports/schedules` | `services/insights/reports/api.ts` | wired |
 | `saveScopeNode` | `POST /tenancy/scopes` | `services/platform/tenancy/api.ts` | wired |
-| `saveScopeSettings` | `PATCH /settings/:key` | `services/platform/tenancy/account.ts` | wired |
+| `saveScopeSettings` | `PATCH /settings/:key` | `services/platform/tenancy/pages.ts` | wired |
 | `saveStudioBoard` | `POST /studio/boards` | `services/coaching/studio/boards.ts` | wired |
 | `saveStudioDrill` | `POST /studio/drills` | `services/coaching/studio/drills.ts` | wired |
 | `saveStudioLineup` | `POST /studio/lineups` | `services/coaching/studio/lineups.ts` | wired |
@@ -609,7 +610,7 @@ Each method once (423), with its endpoint as `packages/academorix/api/src/http/r
 | `saveVendor` | `POST /finance/vendors` | `services/money/finance/api.ts` | wired |
 | `scheduleBoard` | `GET /schedule/board` | `services/academy/scheduling/api.ts` | wired |
 | `scheduleCampaign` | `PUT /marketing/campaigns/:campaignId/schedule` | `services/comms/marketing/api-campaigns.ts` | wired |
-| `scopeSettings` | `GET /settings/:key` | `services/platform/tenancy/account.ts` | wired |
+| `scopeSettings` | `GET /settings/:key` | `services/platform/tenancy/pages.ts` | wired |
 | `scoutingNotes` | `GET /development/scouting/notes` | `services/coaching/development/api-scouting.ts` | wired |
 | `scoutingOverview` | `GET /development/scouting` | `services/coaching/development/api-scouting.ts` | wired |
 | `sellDayPass` | `POST /front-desk/day-passes` | `services/academy/front-desk/passes.ts` | wired |

@@ -2,9 +2,10 @@
  * Spec 043 — the academy theme (tenancy) and the member's appearance (identity).
  *
  * `GET /me/config` carries the member's appearance (`MemberConfig.appearance`, the same
- * `UserAppearanceWire`); the endpoints below remain the read / write path for each.
- * INTEGRATION(049): both become settings keys (`branding.theme`, `appearance.*`); the shapes
- * stay.
+ * `UserAppearanceWire`); the endpoints below remain the read / write path for each. Both are
+ * stored as Setting Values (spec 049): the academy theme is the key `branding.theme`, the
+ * member's appearance the user-scope keys `appearance.mode`, `appearance.preset` and
+ * `appearance.textSize`; the wire shapes below are unchanged.
  */
 
 import type { MemberConfig } from "./config";

@@ -214,9 +214,9 @@ export const demoSeedRequested = new Topic<DemoSeedRequestedV1>("demo-seed-reque
 // --- academy branding (spec 043) -------------------------------------------------------------
 
 /**
- * `tenancy.tenant-updated` v1: an academy-level public field changed (today: its theme).
- * INTEGRATION(042): the config service subscribes and bumps the member/bootstrap ETag, so
- * clients pick the new theme up on their next check.
+ * `tenancy.tenant-updated` v1: an academy-level public field changed (today: its theme). The
+ * config service needs no subscription: the member / bootstrap ETag is a hash of the composed
+ * payload (config/etag.ts), so clients pick the new theme up on their next check.
  */
 export interface TenantUpdatedV1 {
   version: 1;

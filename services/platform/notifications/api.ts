@@ -51,6 +51,7 @@ import {
   type NotificationE,
 } from "./entities";
 import { getOrm } from "./orm";
+import { saveDefaults } from "./settings";
 import { ANNOUNCEMENT_PERSONA_LABELS, NOTIFICATION_TEMPLATES } from "./templates";
 
 /*
@@ -593,11 +594,7 @@ export const updateNotificationDefaults = api(
               digestAt: req.digestAt ?? cur.digestAt,
               timezone: req.timezone ?? cur.timezone,
             });
-            await em.execute(
-              `INSERT INTO academy_defaults (tenant_id, settings, updated_at) VALUES (?, ?::jsonb, now())
-             ON CONFLICT (tenant_id) DO UPDATE SET settings = EXCLUDED.settings, updated_at = now()`,
-              [tenantUuid, JSON.stringify(d)],
-            );
+            await saveDefaults(em, d, a.userID);
             return {
               d,
               sent: await sentByTemplate(em, tenantUuid),

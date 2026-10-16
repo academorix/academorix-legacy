@@ -13,7 +13,7 @@ import { guard } from "../../lib/errors";
 import { AccountRow, ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { countryTimezone } from "./console";
-import { themeWire } from "./theme";
+import { themesOf } from "./theme";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { activateNode, publishScope } from "./tree";
 
@@ -90,6 +90,7 @@ export const tenantSummaries = api(
       const orm = await getOrm();
       return withGlobal(orm, async (em) => {
         const rows = await em.find(TenantRow, { id: { $in: req.ids.slice(0, 200) as never[] } });
+        const themes = await themesOf(rows);
         return {
           tenants: rows.map((t) => ({
             id: t.id,
@@ -99,7 +100,7 @@ export const tenantSummaries = api(
             brandColor: t.brandColor,
             status: t.status,
             defaultLocale: t.defaultLocale ?? null,
-            theme: themeWire(t.theme),
+            theme: themes.get(t.id) ?? null,
           })),
         };
       });
@@ -159,7 +160,7 @@ export const academyProfile = api(
           brandColor: t.brandColor,
           defaultLocale: t.defaultLocale ?? null,
           reportingCurrency: t.reportingCurrency,
-          theme: themeWire(t.theme),
+          theme: (await themesOf([t])).get(t.id) ?? null,
           timezone: req.tenantId ? await academyTimezone(orm, t.id, t.country) : null,
         },
       };

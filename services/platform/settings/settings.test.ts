@@ -431,3 +431,138 @@ describe("spec 042: the first move — override tables → Setting Values", () =
     expect(await code(put(A.owner, "tenant", "modules.athletes", true))).toBe("permission_denied");
   });
 });
+
+describe("spec 049 task 9: the module stores moved into Setting Values", () => {
+  it("moves a node-scope value, idempotently, and no other academy sees it", async () => {
+    const rows = [
+      {
+        layer: "node" as const,
+        tenantId: A.tenantId,
+        nodeId: A.branch.id,
+        key: "pages.values",
+        value: { general: { phone: "+971 50 000 0000" } },
+      },
+    ];
+    expect(await settings.importLegacyOverrides({ rows })).toEqual({ written: 1, unchanged: 0 });
+    expect(await settings.importLegacyOverrides({ rows })).toEqual({ written: 0, unchanged: 1 });
+    expect((await settings.compareLegacyOverrides({ rows })).mismatches).toEqual([]);
+    const at = await entry(A.owner, "pages.values", `node:${A.branch.id}`);
+    expect(at).toMatchObject({ overridden: true, source: "node" });
+    expect((at.value as Record<string, unknown>).general).toEqual({ phone: "+971 50 000 0000" });
+    // The academy scope is untouched, and another academy's tenant cannot name this node.
+    expect((await entry(A.owner, "pages.values")).overridden).toBe(false);
+    expect(
+      await code(settings.effective({ scope: `node:${A.branch.id}` }, { authData: B.owner })),
+    ).toBe("not_found");
+    // A node row needs its node id.
+    expect(
+      await code(
+        settings.importLegacyOverrides({
+          rows: [{ layer: "node", tenantId: A.tenantId, key: "pages.values", value: {} }],
+        }),
+      ),
+    ).toBe("invalid_argument");
+  });
+
+  it("refuses to move a secret through the plain-value path", async () => {
+    expect(
+      await code(
+        settings.importLegacyOverrides({
+          rows: [
+            {
+              layer: "tenant",
+              tenantId: A.tenantId,
+              key: "zztest.provider.credentials",
+              value: "x",
+            },
+          ],
+        }),
+      ),
+    ).toBe("invalid_argument");
+  });
+
+  it("writes and reads a secret for its own module and tenant only; a move never overwrites", async () => {
+    const key = "zztest.provider.credentials";
+    const base = { caller: "notifications", tenantId: A.tenantId, key };
+    expect(
+      await settings.writeTenantSecret({
+        ...base,
+        value: "sentinel-first-9f3c-never-printed",
+        actor: A.owner.userID,
+        overwrite: false,
+      }),
+    ).toEqual({ written: true });
+    // A move over an existing secret changes nothing …
+    expect(
+      await settings.writeTenantSecret({
+        ...base,
+        value: "sentinel-stale-1a2b-never-printed",
+        actor: "system:test-move",
+        overwrite: false,
+      }),
+    ).toEqual({ written: false });
+    expect((await settings.readTenantSecret(base)).value).toBe("sentinel-first-9f3c-never-printed");
+    // … a save by the module's own editor does.
+    expect(
+      await settings.writeTenantSecret({
+        ...base,
+        value: "sentinel-second-4d5e-never-printed",
+        actor: A.owner.userID,
+        overwrite: true,
+      }),
+    ).toEqual({ written: true });
+    expect((await settings.readTenantSecret(base)).value).toBe(
+      "sentinel-second-4d5e-never-printed",
+    );
+    // Clients see only "set"; another academy sees nothing; another module is refused.
+    const seen = await entry(A.owner, key);
+    expect(seen.value).toBeNull();
+    expect(seen.secret).toMatchObject({ set: true });
+    expect(JSON.stringify(seen)).not.toContain("sentinel-");
+    expect((await entry(B.owner, key)).secret).toMatchObject({ set: false });
+    expect((await settings.readTenantSecret({ ...base, tenantId: B.tenantId })).value).toBeNull();
+    expect(await code(settings.readTenantSecret({ ...base, caller: "marketing" }))).toBe(
+      "permission_denied",
+    );
+    expect(
+      await code(
+        settings.writeTenantSecret({
+          ...base,
+          caller: "marketing",
+          value: "x",
+          actor: "system:test",
+          overwrite: true,
+        }),
+      ),
+    ).toBe("permission_denied");
+    // Not a secret key → refused.
+    expect(
+      await code(
+        settings.readTenantSecret({
+          caller: "identity",
+          tenantId: A.tenantId,
+          key: "appearance.mode",
+        }),
+      ),
+    ).toBe("invalid_argument");
+  });
+
+  it("serves a member's own stored user values with their saved time, to nobody else", async () => {
+    await put(A.manager, "user", "appearance.mode", "dark");
+    const mine = await settings.userValuesInternal(
+      { prefix: "appearance." },
+      { authData: A.manager },
+    );
+    const mode = mine.entries.find((e) => e.key === "appearance.mode");
+    expect(mode).toMatchObject({ value: "dark" });
+    expect(Number.isNaN(Date.parse(mode!.updatedAt))).toBe(false);
+    expect(
+      (
+        await settings.userValuesInternal({ prefix: "appearance." }, { authData: A.coach })
+      ).entries.find((e) => e.key === "appearance.mode"),
+    ).toBeUndefined();
+    expect(
+      await code(settings.userValuesInternal({ prefix: "bad prefix" }, { authData: A.manager })),
+    ).toBe("invalid_argument");
+  });
+});

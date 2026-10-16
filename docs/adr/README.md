@@ -30,3 +30,4 @@ Decision, Consequences, Revival trigger.
 | [0023](0023-desktop-sign-in.md) | Desktop sign-in: OS-keychain bearer token, system-browser handoff with a PKCE-bound one-time code | Accepted |
 | [0024](0024-kiosk-pin-lock-in-the-webview.md) | The check-in station's PIN lock lives in the webview, hashed, per member and academy (refines 0021, spec 059 R4) | Accepted |
 | [0025](0025-desktop-connectivity-telemetry-and-release.md) | Desktop app: connectivity banner, Rust-side telemetry with no personal data, installer list, smoke test | Accepted |
+| [0026](0026-service-settings-stores-move-to-the-settings-service.md) | Service settings stores move into the Settings Service (spec 049 task 9): one editor per key, move on first read, secrets and pages included | Accepted |

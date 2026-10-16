@@ -44,6 +44,7 @@ import {
   type NotificationE,
 } from "./entities";
 import { getOrm } from "./orm";
+import { storedDefaults } from "./settings";
 
 /*
  * The pipeline: intent → shouldDeliver(recipient's preferences) → one inbox row (deduped on
@@ -84,10 +85,7 @@ export function defaultsFrom(stored: Partial<AcademyDefaults> | null): AcademyDe
 }
 
 export async function loadDefaults(em: EntityManager): Promise<AcademyDefaults> {
-  const rows = await em.execute<{ settings: Partial<AcademyDefaults> }[]>(
-    `SELECT settings FROM academy_defaults WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
-  );
-  return defaultsFrom(rows[0]?.settings ?? null);
+  return defaultsFrom(await storedDefaults(em));
 }
 
 /** A user's effective preference: their own row over the academy's defaults. */

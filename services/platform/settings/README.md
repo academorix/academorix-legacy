@@ -41,7 +41,9 @@ One declaration, one store, one resolution rule and one audit trail for every se
 | `GET /settings/scopes` | the switcher: academy, nodes under the caller's grants, Me (+ platform for operators) |
 | `GET /settings/history/:key?scope=` | `settings.tenant.view` |
 | `POST /internal/settings/effective`, `/read-secret` | other services (AuthData of the request) |
-| `POST /internal/settings/import-042`, `/compare-042` | the system move of 042's override tables; marketing also writes through it |
+| `POST /internal/settings/import-042`, `/compare-042` | the system move of 042's override tables and of every module store (spec 049 task 9: layers `global`, `tenant`, `node`, `user`); the modules below write through it as the saving member |
+| `POST /internal/settings/tenant-module-values`, `/user-module-values` | a module's academy-scope values for a job with no member; a member's own user-scope values with their saved time |
+| `POST /internal/settings/read-tenant-secret`, `/write-tenant-secret` | a secret's plaintext to, and a write from, the module that declared the key, for a job / webhook / the module's own editor; a move never overwrites |
 
 Consumers read through `services/lib/settings-client.ts` (per-tenant cache, invalidated by
 `settings-changed`, 10-minute stale fallback, then Registry defaults).
@@ -62,7 +64,13 @@ Consumers read through `services/lib/settings-client.ts` (per-tenant cache, inva
   `operatorFactorSatisfied` in `lib/support-access.ts`); without both, platform-scope and
   operator-only reads and writes are refused.
 - **044** reads `security.*` through the settings client; **043** declares `branding.theme`
-  and `appearance.mode|preset|textSize`.
+  (tenancy) and `appearance.mode|preset|textSize` (identity).
+- **Task 9** (ADR 0026): `commerce.*`, `finance.*`, `frontDesk.*`, `development.*`, `facilities.*`,
+  `scheduling.*`, `safety.*`, `calendar.*`, `notifications.*` (defaults + BYO SMS credential
+  secrets) and `pages.values` (the Settings pages' values, per academy and per node) replace
+  each service's own table. The owning service reads and writes through
+  `services/lib/module-settings.ts`; every such key is `operatorOnly` except the member's own
+  `calendar.overlayEnabled` and `appearance.*`.
 
 Tests: `encore test settings/` — no secret needed. Test-only keys (secret, pii, plan-gated,
 node, per-tenant user) are added by `test-fixtures.ts` in `encore test` only.

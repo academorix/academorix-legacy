@@ -181129,7 +181129,7 @@
     ],
     "name": "ScopeSettingsWire"
    },
-   "source": "services/platform/tenancy/account.ts:292"
+   "source": "services/platform/tenancy/pages.ts:105"
   },
   {
    "service": "tenancy",
@@ -181250,7 +181250,7 @@
     ],
     "name": "ScopeSettingsWire"
    },
-   "source": "services/platform/tenancy/account.ts:311"
+   "source": "services/platform/tenancy/pages.ts:119"
   },
   {
    "service": "tenancy",

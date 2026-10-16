@@ -12,6 +12,19 @@ import { defineSettings } from "@academorix/settings";
  * 2026-10-15): how long an erased academy's kept records stay. The platform value is the floor
  * (`stricterOnly: min`): an academy may lengthen a period, never shorten it. Tenancy snapshots
  * the four values when erasure starts (`ErasureRetentionV1`) and every service acts on that copy.
+ *
+ * `branding.theme` (spec 043): the academy's Tenant Theme Input (logo pair, colours, radius,
+ * typeface, default mode). One editor — tenancy's `PATCH /tenancy/theme` (theme.ts: the
+ * `academyBranding` entitlement, the contrast / font rules, logo attachment, audit) — writes it
+ * through the settings service's system move, so the key is `operatorOnly`; null = the
+ * Academorix baseline. Read back by tenancy for the theme endpoints, the academy profile
+ * (sign-in pages) and the summaries email uses.
+ *
+ * `pages.values` (the Settings pages' stored values, `GET|PATCH /settings/:key`): one JSON map
+ * `{ <page>: { <field>: value } }` per academy and per scope node — the page names are the
+ * console's, free-form by contract, so the key holds the map rather than one key per field.
+ * Written only through tenancy's `PATCH /settings/:key` (the page merge, the 200-field cap,
+ * its own audit) — `operatorOnly` for the same reason.
  */
 
 const TENANT_EDIT = "settings.tenant.edit";
@@ -49,7 +62,57 @@ const retention = (
   surfaces: ["console"] as const,
 });
 
+const isObj = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** A page's field value, as `GET /settings/:key` serves it. */
+const isPageValue = (v: unknown): boolean =>
+  v === null ||
+  typeof v === "string" ||
+  typeof v === "number" ||
+  typeof v === "boolean" ||
+  (Array.isArray(v) && v.every((x) => typeof x === "string"));
+
 export default defineSettings("tenancy", {
+  "branding.theme": {
+    type: "json",
+    default: null,
+    scopes: ["tenant"],
+    operatorOnly: true,
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    i18n: { label: "setting.branding.theme" },
+    keywords: ["logo", "brand", "colour", "theme"],
+    page: "branding",
+    group: "theme",
+    order: 1,
+    ui: { customPage: "branding" },
+    surfaces: ["console"],
+    // The theme's own rules (contrast, vetted fonts, logos) are checked by tenancy's endpoint
+    // with @academorix/theming, which plain-Node codegen cannot load; here: a JSON object or null.
+    validate: (v) => (v === null || isObj(v) ? null : "must be a theme object or null"),
+  },
+  "pages.values": {
+    type: "json",
+    default: {},
+    scopes: ["tenant", "node"],
+    operatorOnly: true,
+    permission: { tenant: TENANT_EDIT, node: TENANT_EDIT },
+    // The pages are read with `settings.tenant.view` (tenancy's `GET /settings/:key`).
+    sensitivity: "pii",
+    viewPermission: "settings.tenant.view",
+    i18n: { label: "setting.pages.values" },
+    page: "pages",
+    group: "values",
+    order: 1,
+    ui: { customPage: "settings-pages" },
+    surfaces: ["console"],
+    validate: (v) =>
+      isObj(v) &&
+      Object.values(v).every((page) => isObj(page) && Object.values(page).every(isPageValue))
+        ? null
+        : "must map each page to its field values",
+  },
   "units.system": {
     type: "enum",
     default: "metric",

@@ -1599,7 +1599,7 @@ export const updateCommerceSettings = api(
             throw APIError.invalidArgument(
               "Document number prefixes are 2–6 capital letters or digits",
             );
-          await saveSettings(tx.em, next);
+          await saveSettings(tx.em, before, next, a.userID);
           await tx.audit({
             action: "settings.updated",
             scopePath: await tenantRoot(tx),

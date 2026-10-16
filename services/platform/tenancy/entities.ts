@@ -34,7 +34,15 @@ export const TenantRow = defineEntity({
     /** The App Store review academy (the one fictional academy production holds): left out of
      *  the trial sweep, billing / dunning and marketing dispatch; labelled for operators. */
     isDemo: p.boolean().default(false),
+    /** active | setup | suspended | closing (docs/policies/tenant-erasure.md). */
     status: p.text(),
+    /** Closure requested at (status `closing` only); erasure starts no earlier than `eraseAfter`. */
+    closingAt: p.datetime().columnType("timestamptz").nullable(),
+    eraseAfter: p.datetime().columnType("timestamptz").nullable(),
+    /** Operator-initiated closures: the audited reason. */
+    closureReason: p.text().nullable(),
+    /** owner | operator. */
+    closureSource: p.text().nullable(),
     /** Where a self-served academy is based (ISO 3166-1 alpha-2); null when we provisioned it. */
     country: p.text().nullable(),
     /** The language a self-served academy started in (en | ar). */

@@ -1,10 +1,12 @@
 import { Topic } from "encore.dev/pubsub";
 
-/*
+/**
  * `messaging-fanout` — the cross-instance hop for messaging events. Internal to messaging:
  * only messaging publishes and subscribes. The subscription writes each message into the
  * shared-cache room log every instance tails (`lib/realtime/relay.ts`). Room = the tenant id.
  * Payload = ids only (thread, message), never a body, subject, name or attachment.
+ *
+ * @internal-queue — private to this service: no `version`, no other subscriber.
  */
 
 export interface MessagingFanoutV1 {

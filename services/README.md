@@ -135,6 +135,15 @@ ADR 0019), never on the shared LRU `cluster`.
 `~encore/clients` or publish typed, versioned events. The one allowed cross-service import is
 a `Topic` from another service's `events.ts`.
 
+**Event versions** (ADR 0026). The topic name carries the version (`athlete-registered` = v1,
+`athlete-registered-v2` = v2) and the message type says the same `version: N`. A breaking change is
+a new topic: the owner dual-publishes both with `publishVersions` (`@academorix/backend-kit/event-publish`,
+one `dedupeKey` per fact), each consumer swaps its subscription to v2, then v1 is removed after its
+`@sunset` day. Doc-comment tags read by the check: `@supersedes <topic>` on v2+, `@deprecated` +
+`@successor <topic>` + `@sunset YYYY-MM-DD` on an old version still published, `@internal-queue` on a
+private single-service queue (no `version`). `pnpm --filter @academorix/backend events:check` (part of
+`lint`) enforces it; the same rules move into `figentra encore compose` (14.22).
+
 **Events.** `audit-recorded` v1 (audit), `scope-changed` + structure `team-changed` / `season-changed` / `age-rule-changed` / `window-changed` / `staff-changed` v1 (tenancy — a team IS a scope node, `tenancy/structure.ts`), `grant-changed` v1 (iam), `invoice-issued-for-registration` v1 (commerce), `session-changed` / `trial-session-changed` / `roster-changed` v1 (scheduling), `athlete-updated` / `lead-changed` v1 (people), `athlete-registered` / `enrollment-changed` / `guardian-linked` / `offer-changed` / `lead-message-requested` v1 (people), `card-updated` / `award-issued` v1 (development), `fixture-changed` v1 (competition), `report-digest-requested` v1 (reports), `safety-alert` v1 (safety), `verification-changed` v1 (verification; ids, statuses, safe reasons — no subscriber until 17.6), `medical-status-changed` / `medical-accessed` v1 (medical), `file-uploaded` v1 (files), `flag-override-changed` v1 (config), `studio-record-changed` v1 (studio → presence), `record-changed` v1 (tenancy / people / scheduling → live; ids only), `presence-fanout` / `studio-sync-fanout` (internal fan-out hops, `lib/realtime/relay.ts`). Each service publishes
 audit events from its own `audit-publish.ts`. Who subscribes to what: the events table in `docs/standards/backend-events.md`. Handlers are exported and
 called directly in `*/wiring.test.ts`; they are idempotent upserts (`lib/retry.ts` retries a

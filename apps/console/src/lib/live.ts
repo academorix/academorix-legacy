@@ -1,12 +1,7 @@
 import { createHttpClient, createRealtime } from "@academorix/api/http";
-import type { TokenStore } from "@academorix/identity";
-import { jwtBearerAuth } from "@academorix/identity/native";
-import { createNativeIdentityClient } from "@academorix/identity/native/live";
 import { createWebIdentityClient } from "@academorix/identity/web";
 
 import { API_MODE } from "./config";
-import { IS_DESKTOP_BUILD } from "./desktop/runtime";
-import { keychainTokenStore } from "./desktop/token-store";
 import { maintenanceBlock } from "./remote-config";
 import { readSupportToken } from "./support-session";
 import { activeScope } from "./tenancy";
@@ -32,7 +27,6 @@ import { activeScope } from "./tenancy";
 export function createLive() {
   if (API_MODE.mode !== "http") return null;
   const { baseURL, services, localDevelopment } = API_MODE;
-  if (IS_DESKTOP_BUILD) return createDesktopLive(baseURL, services, localDevelopment);
   return {
     baseURL,
     api: createHttpClient({
@@ -49,46 +43,6 @@ export function createLive() {
     identity: createWebIdentityClient({ baseURL: `${baseURL}/auth`, apiBaseURL: baseURL }),
     // Presence + Live Boards (spec 047): same origin, same cookie, WebSocket streams.
     realtime: createRealtime({ baseURL, auth: { kind: "cookie" } }),
-  };
-}
-
-/** The desktop app's backend: bearer session token in the OS keychain, JWT per request batch. */
-function createDesktopLive(
-  baseURL: string,
-  services: Extract<typeof API_MODE, { mode: "http" }>["services"],
-  localDevelopment: boolean,
-) {
-  const session = keychainTokenStore();
-  const auth = jwtBearerAuth({ authBaseURL: `${baseURL}/auth`, session });
-  // A sign-in or sign-out through the identity client changes who the cached JWT names: drop it.
-  // (A rotated token, written by `auth` itself, must not: it would cancel its own mint.)
-  const identityStore: TokenStore = {
-    get: () => session.get(),
-    set: async (t) => {
-      auth.invalidate();
-      await session.set(t);
-    },
-    clear: async () => {
-      auth.invalidate();
-      await session.clear();
-    },
-  };
-  return {
-    baseURL,
-    api: createHttpClient({
-      baseURL,
-      auth,
-      scopePath: () => activeScope.path(),
-      localDevelopment,
-      blocked: maintenanceBlock,
-      ...(services ? { services } : {}),
-    }),
-    identity: createNativeIdentityClient({
-      baseURL: `${baseURL}/auth`,
-      apiBaseURL: baseURL,
-      storage: identityStore,
-    }),
-    realtime: createRealtime({ baseURL, auth }),
   };
 }
 

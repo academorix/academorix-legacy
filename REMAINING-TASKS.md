@@ -75,14 +75,13 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | 2.11 | Commerce subscribes to facilities booking events | P2 | Claude |
 | 2.12 | Code done (run/2.12). Left for a human: - **You (owner decision):** bill per academy (today's behaviour) or per organization with per-academy limits (the plan recommends per organization). Until you decide, every academy created inside an organization starts its own 15-day Pro trial, so an owner can stack trials. Record the decision in ADR 0011's "Open" section. - **Claude (separate console row, not part of this backend row):** client m | P2 | Claude |
 | 2.13 | M8 Staff & HR module (not built; finance + front desk wait on it) | P2 | Claude |
-| 2.15 | Messaging realtime (`api.streamOut`), documents signed PDFs, medical consent window enforcement | P2 | Claude |
+
 | 2.17 | Calendar OAuth live (Google/Microsoft ids + secrets + scope verification); commit migration 3 | P2 | You + Claude |
 | 2.18 | Footbar live (tier, client id, fixtures from first real response) | P3 | You + Claude |
 | 2.19 | ZATCA Phase 2 + UAE e-invoicing (needs Saudi VAT number) | P3 | You + Claude |
 | 2.20 | Analytics Phase 2 endpoints on `services/insights/reports` (blocks AI M2–M5) | P2 | Claude |
 | 2.21 | Wallet passes service (Apple/Google) | P3 | Claude + You (Pass Type ID) |
 | 2.22 | AI engine (`services/platform/ai`, M0–M6, ~22 engineer-weeks) | P3 | Claude |
-| 2.23 | Test gaps: person-registry migrations test; presence + studio-sync isolation/migration tests; wiring tests (9/26) | P1 | Claude |
 
 | 2.29 | Data import tooling: CSV / spreadsheet migration of an academy's existing athletes, families and balances (check what the console import stepper already covers before building) (was STATUS) | P2 | Claude |
 | 2.30 | Operator console for Academorix staff: tenant list, audited and consented support impersonation, usage, incidents. There is no `apps/operator`; 2.9 covers only the `/internal/config/*` UI (was pending-tasks 13, STATUS) | P2 | Claude |
@@ -97,9 +96,9 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | # | Task | P | Owner |
 |---|---|---|---|
 | 3.5 | Disabled Edit on Team and Staff detail; read-only nav items (Organizations, Seasons, Sports, Coaches, Check-in, Progress cards, Assessments) | P2 | Claude |
-| 3.7 | Dark-mode input borders | P2 | Claude |
+
 | 3.8 | Bundle budget decision (~1080 KiB initial / ~2300 total) + CI check | P2 | You (decide) + Claude |
-| 3.9 | WCAG 2.2 AA audit; nested buttons; audit "Record" column raw id; CI a11y checks are warn-only | P2 | Claude |
+
 | 3.10 | Full click-through QA at desktop + 375 px | P1 | Claude |
 | 3.11 | `adminHouseholds` API (Families page is N+1) | P2 | Claude |
 | 3.12 | Set `VITE_POSTHOG_KEY` | P2 | You |
@@ -117,17 +116,16 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 | # | Task | P | Owner |
 |---|---|---|---|
 | 3D.1 | **Decisions:** target OSes (macOS universal, Windows x64/arm64, Linux AppImage/deb?); direct download vs Mac App Store / Microsoft Store; one app for all academies (workspace switch) vs per-tenant builds; staging + prod channels | P2 | You |
-| 3D.2 | Spec + ADR: what the desktop app adds over the web console (offline tolerance, front-desk kiosk, printing, notifications, scanners), what stays web-only; `figentra.yaml` member (`cap-desktop` — policy already allows a custom pipeline for it) | P2 | Claude |
-| 3D.3 | Wire the declared plugins in `lib.rs`: single-instance (focus the running window), window-state, deep-link (`academorix://` + console https links open in-app), updater; add `log` / `tauri-plugin-log` deps properly; least-privilege capabilities per window | P2 | Claude |
+
 | 3D.4 | Auth in the webview: Better Auth session cookie vs bearer token in the OS keychain (`tauri-plugin-stronghold` or keyring); sign-in via system browser + deep-link return for OAuth / SSO / passkeys (WebAuthn support differs per webview: WKWebView, WebView2, WebKitGTK) | P2 | Claude |
-| 3D.5 | CSP and API origins per build (staging / prod) from the build env, not hard-coded; workspace hosts (3.14) | P2 | Claude |
-| 3D.6 | Native shell: app menu + keyboard shortcuts (command palette, new athlete, search), tray / dock badge with pending approvals, native notifications (`tauri-plugin-notification`) for approvals, check-ins, messages | P2 | Claude |
+| 3D.5 | Code done (run/3D.5). Left for a human: - Row 3.14, owner: decide `.app` vs `.com` for workspace hosts and set up the wildcard DNS and certificate (rows 15.22–15.23). No code change is needed: set `VITE_CONSOLE_APEX` in the staging and production build env. | P2 | Claude |
+
 | 3D.7 | Front-desk kiosk mode: fullscreen check-in station window, HID barcode / QR scanner input, auto-lock to a PIN, multi-window (front desk + schedule) | P2 | Claude |
 | 3D.8 | Files and printing: native save dialogs for CSV / PDF exports (`tauri-plugin-dialog`, `-fs` scoped), print receipts, invoices, badges, pickup slips | P2 | Claude |
 | 3D.9 | Offline / connectivity: "can't reach Academorix" banner, retry, read-only cached shell; no PII cached on disk beyond what the web console caches (medical / safeguarding never) | P2 | Claude |
 | 3D.10 | Errors + analytics: Sentry for the Rust side and the webview (no PII, like mobile ADR-0008); PostHog `platform: desktop` after consent | P3 | Claude |
 | 3D.11 | Signing: Apple Developer ID certificate + notarization (`notarytool`), Windows code-signing (EV / Azure Trusted Signing), Linux GPG; updater signing key pair — private key and passwords in Infisical `/ci` (prod), set by a human | P2 | You (certs, keys) + Claude |
-| 3D.12 | Release pipeline: GitHub Actions matrix (macos-latest universal, windows-latest, ubuntu) via `tauri-action`, artifacts + `latest.json` updater manifest on a release host (R2/S3 is not allowed — use GitHub Releases or Encore object storage), staging/prod channels, version tied to the console release | P2 | Claude |
+| 3D.12 | Code done (run/3D.12). Left for a human: - You (3D.11): run `pnpm tauri signer generate` once. Put the private key and its password into Infisical `/ci` for both `staging` and `prod`, under `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. - You: set the repository variable `ACADEMORIX_UPDATER_PUBKEY` (the public key). Create the GitHub environments `desktop-production`, with required reviewers, and `desktop-staging`. | P2 | Claude |
 | 3D.13 | Distribution: `/download` page on the landing (exists — add desktop links + checksums), store listings if 3D.1 says so | P3 | Claude + You |
 | 3D.14 | Tests: `tauri-driver` / WebdriverIO smoke (launch, sign in, deep link, update check) on each OS in CI; a11y + RTL in each webview | P2 | Claude |
 | 3D.15 | Docs: `apps/console/src-tauri/README.md` (dev, build, sign, release, rollback), PII table row for anything stored on the device | P3 | Claude |

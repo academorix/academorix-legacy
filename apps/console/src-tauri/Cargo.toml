@@ -13,20 +13,32 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+# `tray-icon`: the system tray (src/native.rs).
 tauri = { version = "2", features = ["tray-icon"] }
-tauri-plugin-window-state = "2"
 tauri-plugin-deep-link = "2"
-tauri-plugin-updater = "2"
-tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
-tauri-plugin-dialog = "2"
-tauri-plugin-notification = "2"
-tauri-plugin-opener = "2"
 tauri-plugin-log = "2"
+tauri-plugin-window-state = "2"
+tauri-plugin-updater = "2"
+# `deep-link`: a second launch's `academorix://` argument is forwarded to the running instance's
+# deep-link plugin. Must stay the first plugin registered (src/lib.rs).
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+# Native notifications, driven from Rust only (src/native.rs); no page permission.
+tauri-plugin-notification = "2"
+# Native "Save as" for exports (src/commands.rs); driven from Rust only, no page permission.
+tauri-plugin-dialog = "2"
+# Opens https links (the browser sign-in) in the system browser; driven from Rust only.
+tauri-plugin-opener = "2"
 log = "0.4"
-# OS keychain for the session token (macOS Keychain, Windows Credential Manager, Secret Service).
+# OS keychain for the session token and the check-in station PIN (macOS Keychain, Windows
+# Credential Manager, Secret Service): src/keychain.rs.
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
 base64 = "0.22"
-# Rust-side error reports: no personal data (see src/telemetry.rs).
+# The PIN is stored as a salted PBKDF2-HMAC-SHA256 hash and compared in constant time (src/kiosk.rs).
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+sha2 = "0.10"
+subtle = "2"
+getrandom = "0.2"
+# Rust-side error reports with no personal data (src/telemetry.rs).
 sentry = { version = "0.34", default-features = false, features = [
   "backtrace",
   "contexts",

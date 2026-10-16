@@ -23,8 +23,6 @@ import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { Bound } from "../commerce/kit";
 import { runWithToast } from "../crud";
-import { printPage } from "@/lib/desktop/print";
-import { saveFile } from "@/lib/desktop/save-file";
 
 /*
  * Shared pieces for Reports & exports and Attendance analytics: permissions, formatting,
@@ -249,7 +247,13 @@ export function ChartWithTable({
 
 export function downloadCsv(x: ReportExport) {
   // BOM so Excel opens UTF-8 (Arabic names) correctly.
-  void saveFile(x.filename, new Blob(["﻿", x.csv], { type: "text/csv;charset=utf-8" }));
+  const blob = new Blob(["﻿", x.csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = x.filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function ExportButtons({
@@ -263,7 +267,7 @@ export function ExportButtons({
   const ex = useExportReport();
   return (
     <div className="flex items-center gap-2 print:hidden">
-      <Button size="sm" variant="secondary" onPress={() => void printPage()}>
+      <Button size="sm" variant="secondary" onPress={() => window.print()}>
         <Printer aria-hidden className="size-4" />
         {t("console.ops.reports.print")}
       </Button>

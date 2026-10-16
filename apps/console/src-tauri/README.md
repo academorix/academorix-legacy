@@ -1,80 +1,86 @@
-# Academorix desktop app (Tauri 2)
+# Academorix Console — desktop shell (Tauri 2)
 
-The academy console in a native shell. Decision record: `docs/adr/0021-desktop-app-tauri.md`; checklist:
-`docs/specs/059-desktop-app/design.md`.
+`src/lib.rs` wires the plugins; `src/shell.rs` owns links and the updater, `src/native.rs` the menu, tray, badge and notifications (see the console README, "Native shell"); the SPA in `../src` is unchanged and runs the same in a browser.
 
-```
-src-tauri/
-  src/lib.rs          plugins, deep links, command registration
-  src/commands.rs     the commands the webview may call (keychain, files, print, badge, notify, kiosk, updates)
-  src/keychain.rs     the session token in the OS keychain
-  src/menu.rs         app menu, shortcuts, tray
-  src/telemetry.rs    Rust-side Sentry, no personal data
-  build.rs            the list of commands (each becomes an `allow-<command>` permission)
-  capabilities/       which window may call what (default = main, kiosk = check-in station)
-  tauri.conf.json     what never changes per build; the per-build part is generated (below)
-```
+## Plugins
 
-## Develop
+| Plugin | What it does here |
+| --- | --- |
+| `single-instance` (first plugin, `deep-link` feature) | A second launch focuses the running window; an `academorix://` argument of that launch reaches the running instance's deep-link handler. |
+| `window-state` | Saves and restores position, size, maximised / fullscreen per window label. |
+| `deep-link` | `academorix://…` opens in the app (scheme registered by the installer; development runs and AppImages register it at start). |
+| `updater` | Checks GitHub Releases (`…/releases/latest/download/latest.json`) 20 s after launch and every 6 h; the page offers "Restart to update". **Registered only when the build has `ACADEMORIX_UPDATER_PUBKEY`** (see below). |
+| `notification` | Native OS notifications, driven from Rust only (`native::desktop_notify`, `desktop_allow_notifications`); the page holds no permission for it. |
+| `log` | stdout + a rotating file in the OS log dir (5 files × 2 MB). Debug level in dev, info in release. Link logs name the scheme only, never a path. |
 
-```bash
-# the web console's origin, for the system-browser sign-in (staging is fine)
-export VITE_CONSOLE_URL=https://staging.console.academorix.com
-pnpm --filter @academorix/console tauri:dev    # starts `pnpm dev:desktop` on :3200 and the window
-```
+## Links
 
-`tauri:dev` talks to the local Encore API (`http://localhost:4000`) unless `VITE_API_URL` is set. Needs Rust (stable) and, on Linux,
-`libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libsecret-1-dev`.
+`src/links.rs` maps a link to an in-app `path?query`; nothing else (host, scheme, fragment) ever
+reaches the page, and anything that is not ours is dropped.
 
-## Build
+- `academorix://athletes/ath_1?tab=x` → `/athletes/ath_1?tab=x` (first segment is the host slot);
+  `academorix://console.academorix.com/teams` → `/teams`.
+- `https://console.academorix.com/…`, `https://staging.console.academorix.com/…` (and the apex in
+  `VITE_CONSOLE_APEX` when the build sets one) → the same path. `https://<slug>.<apex>/…` adds
+  `?workspace=<slug>`, the hint the console already reads; the academy still comes from the session.
+- Desktop OSes cannot claim `https://` links for an app (only custom schemes), so a console link is
+  opened in-app when it is followed inside the webview (the navigation guard turns it into a route
+  instead of loading the remote site, which would have no IPC) or handed to the app as an argument.
 
-```bash
-VITE_APP_ENV=staging VITE_API_URL=… VITE_CONSOLE_URL=… pnpm --filter @academorix/console tauri:build:staging
-```
+Rust → page: event `desktop:navigate` (path) and `desktop:update-ready` (version). Page → Rust:
+`desktop_ready` (drains links that arrived before the SPA was listening — a cold start) and
+`install_update`. The page side is `../src/lib/desktop-shell.ts`.
 
-`scripts/desktop-config.mjs` turns the environment into `src-tauri/tauri.generated.conf.json` (git-ignored): the CSP with the API origin
-and its socket, the Sentry / PostHog hosts, the channel's name and identifier (staging installs next to production), and `APP_VERSION`.
-Compile-time values for the Rust side: `ACADEMORIX_APP_ENV`, `ACADEMORIX_DESKTOP_SENTRY_DSN`, `ACADEMORIX_UPDATER_PUBKEY`,
-`ACADEMORIX_UPDATE_ENDPOINT`. Without the last two the updater isn't registered and the update commands answer "updates aren't set up".
+The native shell adds the event `desktop:menu` (an item id) and the commands `desktop_menu_text`,
+`desktop_set_attention`, `desktop_notify`, `desktop_allow_notifications`; the page side is
+`../src/lib/desktop.ts`. The Tauri `tray-icon` feature is on for the tray.
 
-## Release (CI)
+## Capabilities (least privilege)
 
-`.github/workflows/desktop.yml`, "Run workflow", channel `staging` or `production` (production waits for approval). It builds macOS
-universal, Windows x64 and Linux x64, signs what has keys, publishes the rolling release `desktop-<channel>` on GitHub Releases
-(installers, `latest.json`, `downloads.json` with SHA-256) and smoke-tests the Windows and Linux builds in their real webviews.
-The version is `apps/console/package.json`'s. The landing's `/download` shows the list when `NEXT_PUBLIC_DESKTOP_DOWNLOADS_URL` is
-`https://github.com/<org>/<repo>/releases/download/desktop-production/downloads.json`.
+The main window is created in `setup` (`"create": false` in `tauri.conf.json`) so its navigations
+pass the guard. `capabilities/default.json` grants window `main` only `core:event:allow-listen` /
+`allow-unlisten`; plugins are driven from Rust and are not granted to any webview. A new window gets
+its **own** capability file naming just what it uses; remote origins get none. Add a new app command
+to `generate_handler!` in `src/lib.rs`.
 
-### One-time setup (a human; values never go in a file)
+## Updater signing (human step — backlog 3D.11)
 
-1. **Updater key pair.** `pnpm --filter @academorix/console tauri signer generate -w ~/.academorix-updater.key`. Put the private key in
-   Infisical `/ci` (prod) as `TAURI_SIGNING_PRIVATE_KEY` and its password as `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`; set the **public** key as the
-   repository variable `DESKTOP_UPDATER_PUBKEY`. Losing the private key strands installed apps (they only accept updates signed by it).
-2. **Repository variables:** `DESKTOP_API_URL_STAGING`, `DESKTOP_API_URL_PRODUCTION` (https API origins), `DESKTOP_CONSOLE_URL_STAGING`,
-   `DESKTOP_CONSOLE_URL_PRODUCTION` (the web consoles), `DESKTOP_SENTRY_DSN` (public). Create the GitHub environments `desktop-staging` and
-   `desktop-production` (the latter with required reviewers).
-3. **macOS.** An Apple Developer ID Application certificate exported as .p12 → `APPLE_CERTIFICATE` (base64) + `APPLE_CERTIFICATE_PASSWORD`;
-   `APPLE_SIGNING_IDENTITY` ("Developer ID Application: … (TEAMID)"); an App Store Connect API key for `notarytool` → `APPLE_API_ISSUER`,
-   `APPLE_API_KEY`, `APPLE_API_KEY_P8` (the .p8 text). Without them the macOS build is produced unsigned and the workflow says so.
-4. **Windows.** Azure Trusted Signing (or an EV certificate): `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` in the vault and the signing
-   command (with `%1` for the file) as the repository variable `WINDOWS_SIGN_COMMAND`.
-5. **Linux.** `GPG_PRIVATE_KEY` + `GPG_PASSPHRASE`: each `.AppImage` / `.deb` gets a detached `.asc` on the release.
-6. Run the workflow with `staging`, walk the acceptance list in the spec, then `production`.
+1. `pnpm tauri signer generate -w <key file>` once. The **private key and its password** go to
+   Infisical `/ci` (names `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, for both
+   `staging` and `prod`); never into the repo.
+2. The **public key** (not secret) is the repository variable `ACADEMORIX_UPDATER_PUBKEY`; the release
+   workflow compiles it in. Without it the app is built with no updater (local builds, CI smoke).
+3. macOS notarisation (`APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`,
+   `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`) and Windows signing are further 3D.11 values in the
+   same vault folder; the Tauri CLI reads them from the environment.
 
-### Roll back
+## Release (backlog 3D.12, [ADR-0022](../../../docs/adr/0022-desktop-release-pipeline.md))
 
-The updater follows `latest.json` on the rolling release. To roll back, re-run the workflow on the last good commit (its version replaces the
-manifest; the app only installs a version **higher** than its own, so cut a new patch version from that commit through changesets) or delete the
-bad release's `latest.json` so apps stop updating while you fix forward. Installed apps never downgrade on their own.
+`.github/workflows/desktop-release.yml` builds macOS (universal), Windows and Linux with `tauri-action`
+and publishes to **GitHub Releases** (the release host; R2 / S3 are not allowed). The version is the
+console's `apps/console/package.json` (changesets); `tauri.conf.json` points at it, CI stamps the
+resolved value. The rules (`scripts/desktop-release.mjs`) are unit-tested.
 
-## What is stored on the device (AGENTS.md PII table)
+| | production | staging |
+| --- | --- | --- |
+| Trigger | push tag `desktop-v<console version>` (commit on `main`), or dispatch `production` | dispatch `staging` (any branch) |
+| Version | `x.y.z` | `x.y.z-<run number>` (numeric: the Windows MSI rejects other identifiers) |
+| Release | `desktop-v<version>`, a pre-release until all OSes uploaded and `latest.json` verified, then **latest** | one rolling pre-release `desktop-staging`, recreated each run |
+| App id / name | `app.academorix.console` | `…console.staging` (installs next to production) |
+| API | `https://api.academorix.com` | `https://staging.api.academorix.com` |
+| Updater endpoint | `releases/latest/download/latest.json` | `releases/download/desktop-staging/latest.json` (`tauri.staging.conf.json`) |
 
-| What | Where | Notes |
-|---|---|---|
-| Session token | OS keychain, service `app.academorix.console` | only the signed-in member's own bearer; deleted on sign-out; never logged |
-| Check-in station PIN | `localStorage`: salted PBKDF2 hash, never the digits | cleared on sign-out; 5 wrong tries lock the keypad 30 s, doubling to 5 min |
-| Window size / position | the app's data directory (window-state) | no personal data |
-| Logs | the OS log directory (`tauri-plugin-log`) | ids and codes only; no names, tokens or bodies |
-| Everything else the console reads | memory only | no React Query persistence; medical and safeguarding are never cached (`gcTime: 0`) |
+Release: bump the console version through changesets, merge to `main`, then
+`git tag desktop-v<version> && git push origin desktop-v<version>` (or Run workflow → production).
+The environment `desktop-production` should have required reviewers. A published version is immutable;
+re-running one fails, bump the version. `tauri.release.conf.json` (updater artifacts) is passed by the
+workflow only, so local `tauri build` needs no signing key.
 
-Notifications carry counts ("3 requests need a decision"), never a name.
+**Rollback:** the updater only offers a *higher* version, so fix forward. To stop offering a bad
+production release meanwhile: `gh release edit desktop-v<x> --prerelease` (`latest` falls back to the
+previous release), then ship a fixed higher version.
+
+## On the device
+
+Window geometry (`window-state`) and log files (scheme-only link logs, update status). No session,
+no personal data; see the PII table in the root `AGENTS.md`.

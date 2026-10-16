@@ -6,6 +6,8 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+import { resolveConsoleApex } from "./src/lib/console-hosts";
+
 /*
  * The academy console: a static SPA. Deployed later as Cloudflare Workers static assets
  * (wrangler.jsonc, SPA fallback) and wrapped by Tauri v2 for desktop; installable PWA.
@@ -71,13 +73,8 @@ function apiPolicy(env: Record<string, string>) {
   const strict = ["production", "prod", "staging", "stage"].includes(appEnv);
   if (strict && !(env.VITE_API_URL ?? "").trim())
     throw new Error(`VITE_APP_ENV=${appEnv} needs VITE_API_URL (the API origin).`);
-}
-
-/** staging / production (the builds that must name their backend). */
-function apiStrict(env: Record<string, string>) {
-  return ["production", "prod", "staging", "stage"].includes(
-    (env.VITE_APP_ENV ?? "").trim().toLowerCase(),
-  );
+  // A malformed workspace apex would mis-route every workspace link: refuse it at build time.
+  resolveConsoleApex(appEnv, env.VITE_CONSOLE_APEX);
 }
 
 /**
@@ -122,22 +119,11 @@ function sentryUpload(env: Record<string, string>) {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
   apiPolicy(env);
-  const desktop = (env.VITE_TARGET ?? "").trim().toLowerCase() === "desktop";
-  // The desktop app signs in through the web console in the system browser: it needs its origin.
-  if (desktop && apiStrict(env) && !(env.VITE_CONSOLE_URL ?? "").trim())
-    throw new Error(
-      "A staging / production desktop build needs VITE_CONSOLE_URL (the web console's origin).",
-    );
   return {
-    // The Tauri build (docs/adr/0021): a literal, so the web bundle drops every desktop branch.
-    define: { __DESKTOP__: JSON.stringify(desktop) },
     plugins: [
       react(),
       tailwindcss(),
       VitePWA({
-        // A webview on a custom scheme has no service worker; the desktop app updates through
-        // the Tauri updater and always reads live data (no cached API responses either way).
-        disable: desktop,
         registerType: "autoUpdate",
         injectRegister: "auto",
         manifest: {

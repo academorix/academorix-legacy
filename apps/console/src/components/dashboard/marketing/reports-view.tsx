@@ -7,7 +7,6 @@ import { useMemo, useState } from "react";
 import { useI18n, useT } from "@/lib/i18n";
 import { SummaryTable } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
-import { saveFile } from "@/lib/desktop/save-file";
 
 import { EmptyNote, ErrorNote, PageHeader, RowsSkeleton } from "../ui";
 import { useChannelLabel, useErrorText, useFormatNumber } from "./shared";
@@ -56,7 +55,12 @@ export function MarketingReportsView() {
   const exportCsv = async () => {
     try {
       const file = await csv.mutateAsync(query);
-      await saveFile(file.filename, file.csv, "text/csv;charset=utf-8");
+      const url = URL.createObjectURL(new Blob([file.csv], { type: "text/csv;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.filename;
+      a.click();
+      URL.revokeObjectURL(url);
     } catch (e) {
       notify.danger(t("marketing.report.exportFailed"), { description: errorText(e) });
     }

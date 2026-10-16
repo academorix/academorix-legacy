@@ -269,13 +269,16 @@ export function receiptSummary(receipts: readonly Receipt[]): string {
 }
 
 /**
- * One `messages.message` intent per member except the sender. Bodies are a short preview
- * only — never an attachment name — and quiet hours / digest apply (not mandatory).
+ * One `messages.message` intent per member except the sender (and except mentioned members).
+ * Bodies are a short preview only — never an attachment name — and quiet hours / digest apply (not mandatory).
+ * Mentioned members receive a `messages.mention` intent instead (via mentionIntents).
  */
 export function messageIntents(input: {
   thread: Pick<MessageThread, "id" | "subject" | "members" | "athleteIds">;
   message: Pick<Message, "id" | "senderUserId" | "body" | "attachments" | "sentAt">;
   senderName: string;
+  /** User ids to skip (they get mention intents instead). */
+  mentionedUserIds?: readonly string[];
 }): NotificationIntent[] {
   const text = input.message.body.trim();
   const preview = text
@@ -283,14 +286,50 @@ export function messageIntents(input: {
       ? `${text.slice(0, 89)}…`
       : text
     : `Sent ${input.message.attachments.length === 1 ? "an attachment" : `${input.message.attachments.length} attachments`}`;
+  const mentioned = new Set(input.mentionedUserIds ?? []);
   return input.thread.members
-    .filter((m) => m.userId !== input.message.senderUserId)
+    .filter((m) => m.userId !== input.message.senderUserId && !mentioned.has(m.userId))
     .map((m) =>
       notificationIntent("messages", "message", {
         dedupeKey: `message:${input.message.id}:${m.userId}`,
         recipientUserId: m.userId,
         athleteId: input.thread.athleteIds.length === 1 ? input.thread.athleteIds[0]! : null,
         title: `${input.senderName} · ${input.thread.subject}`,
+        body: preview,
+        createdAt: input.message.sentAt,
+        data: { threadId: input.thread.id, fromName: input.senderName },
+      }),
+    );
+}
+
+/**
+ * One `messages.mention` intent per mentioned member (not the sender, must be a thread member).
+ * Title does NOT include the thread subject (may name a child). Preview follows the same 90-char rule.
+ */
+export function mentionIntents(input: {
+  thread: Pick<MessageThread, "id" | "members">;
+  message: Pick<Message, "id" | "senderUserId" | "body" | "attachments" | "sentAt">;
+  senderName: string;
+  /** Public user ids mentioned in the message (validated as thread members by the caller). */
+  mentionedUserIds: readonly string[];
+}): NotificationIntent[] {
+  const text = input.message.body.trim();
+  const preview = text
+    ? text.length > 90
+      ? `${text.slice(0, 89)}…`
+      : text
+    : `Sent ${input.message.attachments.length === 1 ? "an attachment" : `${input.message.attachments.length} attachments`}`;
+  const memberIds = new Set(input.thread.members.map((m) => m.userId));
+  return input.mentionedUserIds
+    .filter(
+      (userId) => userId !== input.message.senderUserId && memberIds.has(userId as Id<"user">),
+    )
+    .map((userId) =>
+      notificationIntent("messages", "mention", {
+        dedupeKey: `mention:${input.message.id}:${userId}`,
+        recipientUserId: userId,
+        athleteId: null,
+        title: `${input.senderName} mentioned you`,
         body: preview,
         createdAt: input.message.sentAt,
         data: { threadId: input.thread.id, fromName: input.senderName },

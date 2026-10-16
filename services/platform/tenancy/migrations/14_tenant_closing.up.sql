@@ -1,6 +1,6 @@
 -- Tenant erasure (docs/policies/tenant-erasure.md): an academy being closed is `closing` for a
 -- 30-day grace period (read-only, cancellable), after which the per-service erasure handlers
--- run. `tenants` is a global registry (no RLS) — unchanged.
+-- run. `tenants` is a global registry (no RLS); `status` now also takes `closing`.
 
 ALTER TABLE tenants
   ADD COLUMN closing_at     timestamptz,   -- when closure was requested; null unless closing

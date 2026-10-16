@@ -11,7 +11,7 @@ import { emailVerified, type EmailVerifiedV1 } from "../../platform/identity/eve
 import { cardUpdated, type CardUpdatedV1 } from "../../coaching/development/events";
 import { medicalStatusChanged, type MedicalStatusChangedV1 } from "../../care/medical/events";
 import { trialSessionChanged, type TrialSessionChangedV1 } from "../scheduling/events";
-import { scopeChanged } from "../../platform/tenancy/events";
+import { scopeChanged, type ScopeChangedV1 } from "../../platform/tenancy/events";
 import { afterGuardianLinked, rememberRoot } from "./core";
 import {
   AthleteRow,
@@ -43,26 +43,28 @@ const SCOPED_TABLES = [
  * `scope-changed`: a move rewrites every scope_path under the old path (and the team read
  * model's branch paths); the root node is remembered for rows with no team.
  */
-export const _scopeChanges = new Subscription(scopeChanged, "people-follow-scopes", {
-  handler: async (msg) => {
-    if (!msg.path.includes(".") && msg.kind !== "archived")
-      await rememberRoot(msg.tenantId, msg.scopeId, msg.path);
-    if (msg.kind !== "moved" || !msg.oldPath) return;
-    const orm = await getOrm();
-    await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
-      for (const t of SCOPED_TABLES)
-        await em.execute(
-          `UPDATE ${t} SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
-            WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND scope_path <@ ?::ltree`,
-          [msg.path, msg.oldPath, msg.oldPath],
-        );
+export async function onScopeChanged(msg: ScopeChangedV1): Promise<void> {
+  if (!msg.path.includes(".") && msg.kind !== "archived")
+    await rememberRoot(msg.tenantId, msg.scopeId, msg.path);
+  if (msg.kind !== "moved" || !msg.oldPath) return;
+  const orm = await getOrm();
+  await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
+    for (const t of SCOPED_TABLES)
       await em.execute(
-        `UPDATE team_refs SET branch_path = (?::ltree || subpath(branch_path::ltree, nlevel(?::ltree)))::text
-          WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND branch_path::ltree <@ ?::ltree`,
+        `UPDATE ${t} SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
+          WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND scope_path <@ ?::ltree`,
         [msg.path, msg.oldPath, msg.oldPath],
       );
-    });
-  },
+    await em.execute(
+      `UPDATE team_refs SET branch_path = (?::ltree || subpath(branch_path::ltree, nlevel(?::ltree)))::text
+        WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND branch_path::ltree <@ ?::ltree`,
+      [msg.path, msg.oldPath, msg.oldPath],
+    );
+  });
+}
+
+export const _scopeChanges = new Subscription(scopeChanged, "people-follow-scopes", {
+  handler: onScopeChanged,
 });
 
 /**

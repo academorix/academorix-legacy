@@ -3,7 +3,6 @@ import { Button, Checkbox } from "@heroui/react";
 import { useState } from "react";
 
 import { useI18n } from "@/lib/i18n";
-import { saveFile } from "@/lib/desktop/save-file";
 
 /*
  * Backup codes, shown once (spec 044, Requirement 6.3): a grid, copy and download (.txt), and an
@@ -45,7 +44,12 @@ export function BackupCodes({ codes, onDone }: { codes: readonly string[]; onDon
           size="sm"
           variant="secondary"
           onPress={() => {
-            void saveFile("academorix-backup-codes.txt", text, "text/plain");
+            const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "academorix-backup-codes.txt";
+            a.click();
+            URL.revokeObjectURL(url);
           }}
         >
           <FileArrowDown aria-hidden className="size-4" />

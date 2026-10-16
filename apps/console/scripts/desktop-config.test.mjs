@@ -1,80 +1,158 @@
 #!/usr/bin/env node
-/* Backlog 3D.5: the desktop CSP and channel identity come from the build environment. */
+/*
+ * Backlog 3D.5: the desktop CSP, channels and workspace hosts come from the build env.
+ *   node --test scripts/*.test.mjs
+ */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { buildDesktopConfig, originOf, socketOrigin } from "./desktop-config.mjs";
+import {
+  DEFAULT_POSTHOG_HOST,
+  apiOrigin,
+  buildCsp,
+  desktopConfig,
+  extraOrigins,
+  normaliseChannel,
+  posthogOrigin,
+  sentryOrigin,
+} from "./desktop-config.mjs";
 
-test("the API origin and its socket go into connect-src, from the env", () => {
-  const c = buildDesktopConfig({ appEnv: "production", apiUrl: "https://api.example.test/v1/" });
-  const csp = c.app.security.csp;
-  assert.match(csp, /connect-src[^;]*https:\/\/api\.example\.test(?=[ ;])/);
-  assert.match(csp, /connect-src[^;]*wss:\/\/api\.example\.test/);
-  assert.doesNotMatch(csp, /academorix\.com/); // nothing hard-coded
-  assert.match(csp, /default-src 'self'/);
-  assert.match(csp, /object-src 'none'/);
+const connect = (csp) => /connect-src ([^;]*)/.exec(csp)?.[1].split(" ") ?? [];
+
+test("the CSP carries only this build's API origin (+ its websocket)", () => {
+  const { config } = desktopConfig("staging", {
+    VITE_API_URL: "https://staging.api.academorix.com/",
+  });
+  const c = connect(config.app.security.csp);
+  assert.ok(c.includes("https://staging.api.academorix.com"));
+  assert.ok(c.includes("wss://staging.api.academorix.com"));
+  assert.ok(
+    !c.some((o) => o.includes("//api.academorix.com")),
+    "production origin must not leak into staging",
+  );
+  assert.ok(!c.some((o) => o.startsWith("http://") || o.startsWith("ws://")));
+});
+
+test("no unsafe-eval, no bare wildcard source, no plain http", () => {
+  const csp = buildCsp({ api: "https://api.example.com", extra: ["https://files.example.com"] });
   assert.doesNotMatch(csp, /unsafe-eval/);
+  assert.doesNotMatch(csp, /(^|[\s;])\*([\s;]|$)/);
+  assert.doesNotMatch(csp, /\bhttp:/);
+  assert.match(csp, /object-src 'none'/);
   assert.match(csp, /script-src 'self'(;|$)/);
 });
 
-test("staging is its own app: name and identifier differ", () => {
-  const s = buildDesktopConfig({ appEnv: "staging", apiUrl: "https://stg.example.test" });
-  const p = buildDesktopConfig({ appEnv: "production", apiUrl: "https://api.example.test" });
-  assert.notEqual(s.identifier, p.identifier);
-  assert.match(s.productName, /Staging/);
-  assert.equal(p.identifier, "app.academorix.console");
+test("API origin: https, not local, required", () => {
+  assert.equal(apiOrigin("https://api.example.com/v1?x=1"), "https://api.example.com");
+  assert.throws(() => apiOrigin(""), /required/);
+  assert.throws(() => apiOrigin("   "), /required/);
+  assert.throws(() => apiOrigin("http://api.example.com"), /https/);
+  assert.throws(() => apiOrigin("https://localhost:4000"), /local/);
+  assert.throws(() => apiOrigin("not a url"));
 });
 
-test("a build without an API origin, or a bad channel / version, is refused", () => {
-  assert.throws(() => buildDesktopConfig({ appEnv: "production" }), /VITE_API_URL/);
-  assert.throws(
-    () => buildDesktopConfig({ appEnv: "development", apiUrl: "http://localhost:4000" }),
-    /staging or production/,
+test("Sentry and PostHog join connect-src only when the build uses them", () => {
+  const base = { VITE_API_URL: "https://api.example.com" };
+  const none = connect(desktopConfig("production", base).config.app.security.csp);
+  assert.ok(!none.some((o) => o.includes("sentry") || o.includes("posthog")));
+
+  const withBoth = connect(
+    desktopConfig("production", {
+      ...base,
+      VITE_SENTRY_DSN: "https://abc@o1.ingest.sentry.io/2",
+      VITE_POSTHOG_KEY: "phc_public",
+    }).config.app.security.csp,
   );
-  assert.throws(
-    () => buildDesktopConfig({ appEnv: "production", apiUrl: "http://api.example.test" }),
-    /https/,
+  assert.ok(withBoth.includes("https://o1.ingest.sentry.io"));
+  assert.ok(withBoth.includes(DEFAULT_POSTHOG_HOST));
+  assert.equal(sentryOrigin(""), null);
+  assert.equal(posthogOrigin("", "https://x.example.com"), null);
+  assert.equal(posthogOrigin("k", "https://ph.example.com/"), "https://ph.example.com");
+  assert.throws(() => sentryOrigin("http://k@host/1"), /https/);
+});
+
+test("the PostHog default matches the web adapter's", () => {
+  const src = readFileSync(
+    new URL("../../../packages/figentra/analytics/src/adapters/posthog-web.ts", import.meta.url),
+    "utf8",
+  );
+  assert.ok(src.includes(`apiHost = "${DEFAULT_POSTHOG_HOST}"`));
+});
+
+test("extra origins: https hosts only, one leading wildcard label at most", () => {
+  assert.deepEqual(
+    extraOrigins("https://a.example.com, https://*.b.example.com:8443 https://C.example.com/"),
+    ["https://a.example.com", "https://*.b.example.com:8443", "https://c.example.com"],
+  );
+  assert.deepEqual(extraOrigins(""), []);
+  for (const bad of [
+    "*",
+    "https://*",
+    "https://*.com",
+    "http://a.example.com",
+    "https://a.example.com/path",
+    "a.example.com",
+  ])
+    assert.throws(() => extraOrigins(bad), /DESKTOP_CONNECT_ORIGINS/, bad);
+});
+
+test("channels install side by side and never share an identifier", () => {
+  const env = { VITE_API_URL: "https://api.example.com" };
+  const s = desktopConfig("stage", env);
+  const p = desktopConfig("prod", env);
+  assert.equal(s.channel, "staging");
+  assert.equal(p.channel, "production");
+  assert.notEqual(s.config.identifier, p.config.identifier);
+  assert.equal(s.config.identifier, `${p.config.identifier}.staging`);
+  assert.notEqual(s.config.productName, p.config.productName);
+  assert.throws(() => normaliseChannel("development"));
+  assert.throws(() => normaliseChannel(undefined));
+});
+
+test("workspace apex follows the channel, or VITE_CONSOLE_APEX when the owner has chosen (3.14)", () => {
+  const env = { VITE_API_URL: "https://api.example.com" };
+  assert.equal(desktopConfig("production", env).apex, "console.academorix.com");
+  assert.equal(desktopConfig("staging", env).apex, "staging.console.academorix.com");
+  assert.equal(
+    desktopConfig("production", { ...env, VITE_CONSOLE_APEX: "Console.Academorix.App" }).apex,
+    "console.academorix.app",
   );
   assert.throws(
     () =>
-      buildDesktopConfig({ appEnv: "staging", apiUrl: "https://s.example.test", version: "v1" }),
-    /semver/,
+      desktopConfig("production", { ...env, VITE_CONSOLE_APEX: "https://console.academorix.app" }),
+    /bare host/,
   );
 });
 
-test("the sentry ingest host (never its key) and a custom PostHog host join connect-src", () => {
-  const c = buildDesktopConfig({
-    appEnv: "production",
-    apiUrl: "https://api.example.test",
-    sentryDsn: "https://publickey@o123.ingest.sentry.io/456",
-    posthogHost: "https://ph.example.test",
-  });
-  const csp = c.app.security.csp;
-  assert.match(csp, /https:\/\/o123\.ingest\.sentry\.io/);
-  assert.doesNotMatch(csp, /publickey/);
-  assert.match(csp, /https:\/\/ph\.example\.test/);
-});
-
-test("the version is the console release when given", () => {
-  assert.equal(
-    buildDesktopConfig({ appEnv: "production", apiUrl: "https://a.example.test", version: "1.4.2" })
-      .version,
-    "1.4.2",
+test("the updater is configured by the env as a pair, or not at all", () => {
+  const env = { VITE_API_URL: "https://api.example.com" };
+  assert.equal(desktopConfig("production", env).config.plugins, undefined);
+  const withPair = desktopConfig("production", {
+    ...env,
+    DESKTOP_UPDATER_ENDPOINT: "https://updates.example.com/{{target}}/{{arch}}/{{current_version}}",
+    DESKTOP_UPDATER_PUBKEY: "public-key-value",
+  }).config.plugins.updater;
+  assert.deepEqual(withPair.endpoints, [
+    "https://updates.example.com/{{target}}/{{arch}}/{{current_version}}",
+  ]);
+  assert.equal(withPair.pubkey, "public-key-value");
+  assert.throws(
+    () =>
+      desktopConfig("production", { ...env, DESKTOP_UPDATER_ENDPOINT: "https://u.example.com/x" }),
+    /together/,
   );
-});
-
-test("origin helpers", () => {
-  assert.equal(originOf("https://a.test/x?y"), "https://a.test");
-  assert.equal(originOf("javascript:alert(1)"), null);
-  assert.equal(socketOrigin("http://localhost:4000"), "ws://localhost:4000");
-});
-
-test("a Windows signing command is passed through, and only when given", () => {
-  const base = { appEnv: "production", apiUrl: "https://a.example.test" };
-  assert.equal(buildDesktopConfig(base).bundle.windows, undefined);
-  assert.equal(
-    buildDesktopConfig({ ...base, windowsSignCommand: " sign-tool %1 " }).bundle.windows
-      .signCommand,
-    "sign-tool %1",
+  assert.throws(
+    () => desktopConfig("production", { ...env, DESKTOP_UPDATER_PUBKEY: "k" }),
+    /together/,
+  );
+  assert.throws(
+    () =>
+      desktopConfig("production", {
+        ...env,
+        DESKTOP_UPDATER_ENDPOINT: "http://u.example.com/x",
+        DESKTOP_UPDATER_PUBKEY: "k",
+      }),
+    /https/,
   );
 });

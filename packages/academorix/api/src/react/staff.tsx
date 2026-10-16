@@ -37,6 +37,29 @@ export const useSaveTeam = () => {
   });
 };
 
+export const useBranchStaff = (branchScopeId: Id<"scope">) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: ["admin", "branch-staff", branchScopeId],
+    queryFn: () => api.branchStaff({ branchScopeId }),
+  });
+};
+
+export const useSaveBranchNotes = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      input: WithKey<{ branchScopeId: Id<"scope">; notes: string }>,
+    ): ReturnType<StaffApi["saveBranchNotes"]> =>
+      api.saveBranchNotes({
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["admin", "branch-staff"] }),
+  });
+};
+
 export const useSetStaffPhoto = () => {
   const api = useApi();
   const qc = useQueryClient();

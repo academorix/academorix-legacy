@@ -6,7 +6,6 @@ import { useCallback } from "react";
 
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n, useT } from "@/lib/i18n";
-import { saveFile } from "@/lib/desktop/save-file";
 
 import { Pill } from "../commerce/kit";
 
@@ -102,7 +101,14 @@ export const percentBps = formatBps;
 
 /** Save generated text as a file (payroll exports are built locally; no network). */
 export function downloadText(filename: string, content: string, contentType: string) {
-  void saveFile(filename, content, `${contentType};charset=utf-8`);
+  const url = URL.createObjectURL(new Blob([content], { type: `${contentType};charset=utf-8` }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
 /** "2026-09" for today, and the n previous months. */

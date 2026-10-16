@@ -2,7 +2,7 @@ import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 
 import { enrollmentChanged, type EnrollmentChangedV1 } from "../../academy/people/events";
-import { scopeChanged } from "../../platform/tenancy/events";
+import { scopeChanged, type ScopeChangedV1 } from "../../platform/tenancy/events";
 import { PlacementRow } from "./entities";
 import { getOrm } from "./orm";
 
@@ -46,17 +46,20 @@ export const _enrollments = new Subscription(enrollmentChanged, "wearables-place
   handler: applyEnrollment,
 });
 
+/** A scope move rewrites the denormalised scope_path of every placement under the old path. */
+export async function onScopeChanged(msg: ScopeChangedV1): Promise<void> {
+  if (msg.kind !== "moved" || !msg.oldPath) return;
+  const orm = await getOrm();
+  const tenantUuid = fromPublicId("tenant", msg.tenantId);
+  await withTenant(orm, { tenantID: msg.tenantId }, (em) =>
+    em.execute(
+      `UPDATE athlete_placements SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
+        WHERE tenant_id = ?::uuid AND scope_path <@ ?::ltree`,
+      [msg.path, msg.oldPath, tenantUuid, msg.oldPath],
+    ),
+  );
+}
+
 export const _scopeMoves = new Subscription(scopeChanged, "wearables-rewrite-scope-paths", {
-  handler: async (msg) => {
-    if (msg.kind !== "moved" || !msg.oldPath) return;
-    const orm = await getOrm();
-    const tenantUuid = fromPublicId("tenant", msg.tenantId);
-    await withTenant(orm, { tenantID: msg.tenantId }, (em) =>
-      em.execute(
-        `UPDATE athlete_placements SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
-          WHERE tenant_id = ?::uuid AND scope_path <@ ?::ltree`,
-        [msg.path, tenantUuid, msg.oldPath],
-      ),
-    );
-  },
+  handler: onScopeChanged,
 });

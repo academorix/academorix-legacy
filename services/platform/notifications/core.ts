@@ -10,8 +10,10 @@ import {
   shouldDeliver,
   toNotification,
   TRIAL_DAYS,
+  validateBlocks,
   type DeliveryRecord,
   type DeliveryStatus,
+  type EmailBlock,
   type NotificationIntent,
   type Preference,
 } from "@academorix/domain";
@@ -163,6 +165,25 @@ export async function deliverIntent(
     });
     const inApp = plan.decisions.find((d) => d.channel === "in_app");
     const n = toNotification(intent, newPublicId("notification"));
+
+    // The academy's published override for this kind, in the recipient's language. The
+    // recipient's locale is looked up (two service calls) only when the academy has one.
+    const kindKey = `${intent.category}.${intent.kind}`;
+    if (await hasPublishedOverride(em, kindKey)) {
+      const locale = await recipientLocale(
+        tenantId,
+        intent.recipientUserId,
+        await academyOf(tenantId),
+      );
+      const overridden = await applyOverride(em, kindKey, locale, {
+        title: n.title,
+        body: n.body,
+        data: n.data as Record<string, unknown>,
+      });
+      n.title = overridden.title;
+      n.body = overridden.body;
+    }
+
     const inserted = await em.execute<{ id: string }[]>(
       `INSERT INTO notifications (id, tenant_id, recipient_user_id, category, kind, title, body, athlete_id, data, deep_link,
                                   actions, mandatory, in_inbox, dedupe_key, created_at)
@@ -254,6 +275,102 @@ export async function academyOf(tenantId: string): Promise<AcademyInfo> {
     };
   } catch {
     return { name: "Your academy", logoUrl: null, defaultLocale: null };
+  }
+}
+
+/**
+ * A recipient's locale for this academy (same resolution as emailRecipient, without the email address):
+ * people contactLanguages → identity contacts locale → academy default → "en".
+ */
+export async function recipientLocale(
+  tenantId: string,
+  userId: string,
+  academy: AcademyInfo,
+): Promise<string> {
+  const as = { authData: system(tenantId) };
+  try {
+    const guardian = await people
+      .contactLanguages({ userIds: [userId] }, as)
+      .then((r) => r.languages[0]?.language ?? null)
+      .catch(() => null);
+    if (guardian) return guardian;
+    const c = (await identity.contacts({ userIds: [userId] }, as)).contacts[0];
+    if (c?.locale) return c.locale;
+  } catch {
+    // Fall through
+  }
+  return academy.defaultLocale ?? "en";
+}
+
+/** Whether the academy published an override of this kind in any language. */
+async function hasPublishedOverride(em: EntityManager, kindKey: string): Promise<boolean> {
+  const rows = await em.execute<{ found: boolean }[]>(
+    `SELECT EXISTS (
+       SELECT 1 FROM template_overrides
+        WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+          AND template_key = ? AND published_version IS NOT NULL
+     ) AS found`,
+    [kindKey],
+  );
+  return rows[0]?.found === true;
+}
+
+/**
+ * Apply a published override (if any) to a notification's title and body.
+ * Called inside deliverIntent after toNotification().
+ */
+export async function applyOverride(
+  em: EntityManager,
+  kindKey: string,
+  locale: string,
+  notification: { title: string; body: string; data: Record<string, unknown> },
+): Promise<{ title: string; body: string }> {
+  const rows = await em.execute<
+    {
+      title: string | null;
+      body: string;
+    }[]
+  >(
+    `SELECT v.title, v.body
+       FROM template_override_versions v
+       JOIN template_overrides o ON o.id = v.override_id
+      WHERE o.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND o.template_key = ? AND o.locale = ?
+        AND o.published_version = v.version
+      LIMIT 1`,
+    [kindKey, locale],
+  );
+  if (rows.length === 0) return notification;
+
+  const override = rows[0]!;
+  const data = notification.data as Record<string, string | number | boolean | null>;
+  const title = override.title
+    ? override.title.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (_, name: string) => {
+        const v = data[name];
+        return v !== null && v !== undefined ? String(v) : "";
+      })
+    : notification.title;
+  const body = override.body.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (_, name: string) => {
+    const v = data[name];
+    return v !== null && v !== undefined ? String(v) : "";
+  });
+
+  return { title, body };
+}
+
+/**
+ * The structured blocks a marketing send carries, or null. Marketing validated them when the
+ * campaign was saved; they are checked again here because `data` is a loose record, and a
+ * list that fails falls back to the plain-text body.
+ */
+function emailBlocksOf(v: unknown): EmailBlock[] | null {
+  if (typeof v !== "string" || !v) return null;
+  try {
+    const blocks: unknown = JSON.parse(v);
+    if (!Array.isArray(blocks) || blocks.length === 0) return null;
+    return validateBlocks(blocks as EmailBlock[]).length === 0 ? (blocks as EmailBlock[]) : null;
+  } catch {
+    return null;
   }
 }
 
@@ -456,6 +573,7 @@ export async function emailFor(
         ...frame,
         subject: n.title,
         body: n.body,
+        blocks: emailBlocksOf(d.blocks),
         cta: str(d.url)
           ? {
               label:
@@ -652,7 +770,7 @@ async function attemptOn(
 }
 
 /** A recipient's mobile number in this academy (people), used to send and never stored. */
-async function phoneOf(tenantId: string, userId: string): Promise<string | null> {
+export async function phoneOf(tenantId: string, userId: string): Promise<string | null> {
   try {
     const r = await people.contactPhones({ userIds: [userId] }, { authData: system(tenantId) });
     return r.phones[0]?.phone ?? null;

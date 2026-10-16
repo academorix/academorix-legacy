@@ -14,7 +14,6 @@
 export type {
   AuthMethod,
   ClientSurface,
-  DesktopHandoff,
   IdentitySession,
   LookupResult,
   PasskeySummary,

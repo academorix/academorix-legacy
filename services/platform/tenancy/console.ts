@@ -20,7 +20,7 @@ import {
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
-import { files, people, tenancy } from "~encore/clients";
+import { commerce, files, iam, people, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
@@ -188,7 +188,13 @@ interface StaffProfile {
 }
 
 export interface Academy {
-  tenant: { id: string; name: string; businessType: string; reportingCurrency: string };
+  tenant: {
+    id: string;
+    name: string;
+    businessType: string;
+    reportingCurrency: string;
+    country: string;
+  };
   tenantSports: TenantSport[];
   labels: Record<string, { label?: string; pluralLabel?: string }>;
   nodes: Scope[];
@@ -387,6 +393,7 @@ async function loadAcademy(em: EntityManager, tenantId: string): Promise<Academy
       name: t.name,
       businessType: t.businessType,
       reportingCurrency: t.reportingCurrency,
+      country: t.country ?? "AE",
     },
     tenantSports,
     labels: (cfg?.labels ?? {}) as Academy["labels"],
@@ -993,13 +1000,13 @@ export const setSportTerminology = api(
 async function writeNodeProfile(
   em: EntityManager,
   scopeId: string,
-  kind: "branch" | "organization",
+  kind: "branch" | "organization" | "region",
   profile: Record<string, unknown>,
 ) {
   await em.execute(
     `INSERT INTO structure_nodes (tenant_id, scope_id, kind, profile, updated_at)
      VALUES (${TENANT}, ?, ?, ?::jsonb, now())
-     ON CONFLICT (tenant_id, scope_id) DO UPDATE SET profile = EXCLUDED.profile, updated_at = now()`,
+     ON CONFLICT (tenant_id, scope_id) DO UPDATE SET profile = structure_nodes.profile || EXCLUDED.profile, updated_at = now()`,
     [fromPublicId("scope", scopeId), kind, JSON.stringify(profile)],
   );
 }
@@ -1138,20 +1145,61 @@ interface RegionBranchWire {
   billing: { id: string; name: string; currency: string; taxBps: number; timezone: string } | null;
   teamCount: number;
 }
+export interface RegionRowWire {
+  node: ScopeNodeWire;
+  /** The region's commercial profile (ISO-3166 country, ISO-4217 currency, tax, IANA zone). */
+  country: string;
+  currency: string;
+  taxBps: number;
+  timezone: string;
+  parentName: string;
+  branchCount: number;
+  branches: RegionBranchWire[];
+  currencies: string[];
+}
 export interface RegionsBoardWire {
   label: string;
   pluralLabel: string;
   levelEnabled: boolean;
   parents: { id: string; name: string; type: string }[];
-  regions: {
-    node: ScopeNodeWire;
-    parentName: string;
-    branchCount: number;
-    branches: RegionBranchWire[];
-    currencies: string[];
-  }[];
+  regions: RegionRowWire[];
   unassigned: RegionBranchWire[];
   canManage: boolean;
+}
+
+interface RegionProfile {
+  country: string;
+  currency: string;
+  taxBps: number;
+  timezone: string;
+}
+
+/** Saved commercial profiles of region scope nodes (`structure_nodes`, kind `region`). */
+async function regionProfiles(em: EntityManager, tenantId: string) {
+  const rows = await em.execute<{ scope_id: string; profile: Partial<RegionProfile> }[]>(
+    `SELECT scope_id::text AS scope_id, profile FROM structure_nodes WHERE tenant_id = ?::uuid AND kind = 'region'`,
+    [fromPublicId("tenant", tenantId)],
+  );
+  return new Map(rows.map((r) => [toPublicId("scope", r.scope_id), r.profile]));
+}
+
+/** A region without a saved profile shows the academy's country, reporting currency and tax. */
+const regionProfile = (x: Academy, saved?: Partial<RegionProfile>): RegionProfile => {
+  const base = COUNTRY_REGION[x.tenant.country] ?? COUNTRY_REGION.AE!;
+  return {
+    country: saved?.country ?? x.tenant.country,
+    currency: saved?.currency ?? x.tenant.reportingCurrency,
+    taxBps: saved?.taxBps ?? base.taxBps,
+    timezone: saved?.timezone ?? base.timezone,
+  };
+};
+
+/**
+ * Whether the academy already has invoices at or under the region (a currency change would
+ * orphan them). Commerce owns invoices; it answers yes / no only.
+ */
+async function regionHasInvoices(scopePath: string): Promise<boolean> {
+  return (await commerce.hasInvoicesUnder({ scopePath })).exists;
 }
 
 async function regionsBoard(a: Caller): Promise<RegionsBoardWire> {
@@ -1172,6 +1220,7 @@ async function regionsBoard(a: Caller): Promise<RegionsBoardWire> {
       };
     };
     const regionNodes = x.nodes.filter((n) => n.type === "region");
+    const profiles = await regionProfiles(em, a.tenantID);
     const under = (r: Scope, b: { path: string }) => b.path.startsWith(`${r.path}.`);
     const regions = regionNodes.map((r) => {
       const bs = x.branches.filter((b) => under(r, b)).map(branchRow);
@@ -1185,6 +1234,7 @@ async function regionsBoard(a: Caller): Promise<RegionsBoardWire> {
           parentId: r.parentId ?? null,
           status: r.status,
         },
+        ...regionProfile(x, profiles.get(r.id)),
         parentName: x.nodes.find((n) => n.id === r.parentId)?.name ?? "",
         branchCount: bs.length,
         branches: bs,
@@ -1257,6 +1307,114 @@ export const moveBranchToRegion = api(
           });
           if (moved) await publishScope(a.tenantID, moved.node, "moved", moved.from);
           return regionsBoard(a);
+        },
+      );
+    }),
+);
+
+/**
+ * `PATCH /tenancy/regions/:regionId` — rename a region and edit its commercial profile
+ * (country, currency, default tax, time zone). `structure.edit`; a currency change is refused
+ * once the region has invoices. The audit records field names with before / after (public
+ * business data, no personal data).
+ */
+export const updateRegion = api(
+  { expose: true, auth: true, method: "PATCH", path: "/tenancy/regions/:regionId" },
+  async (
+    req: Idem & {
+      regionId: string;
+      name?: string;
+      country?: string;
+      currency?: string;
+      taxBps?: number;
+      timezone?: string;
+    },
+  ): Promise<RegionRowWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "structure.edit", null);
+      fromPublicId("scope", req.regionId);
+      if (req.country !== undefined && !/^[A-Z]{2}$/.test(req.country))
+        throw APIError.invalidArgument("Country is a two-letter ISO code, e.g. AE");
+      if (req.currency !== undefined && !/^[A-Z]{3}$/.test(req.currency))
+        throw APIError.invalidArgument("Currency is a three-letter ISO code, e.g. AED");
+      if (
+        req.taxBps !== undefined &&
+        !(Number.isInteger(req.taxBps) && req.taxBps >= 0 && req.taxBps <= 10_000)
+      )
+        throw APIError.invalidArgument("Tax is a whole number of basis points, 0 to 10000");
+      if (req.timezone !== undefined) {
+        try {
+          Intl.DateTimeFormat("en", { timeZone: req.timezone });
+        } catch {
+          throw APIError.invalidArgument("Time zone is an IANA name, e.g. Asia/Dubai");
+        }
+      }
+      if (
+        req.name === undefined &&
+        req.country === undefined &&
+        req.currency === undefined &&
+        req.taxBps === undefined &&
+        req.timezone === undefined
+      )
+        throw APIError.invalidArgument("Nothing to change");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "updateRegion", key: req.idempotencyKey },
+        async () => {
+          const out = await withTenant(await getOrm(), a, async (em) => {
+            const r = await em.findOne(ScopeRow, { id: req.regionId as never, type: "region" });
+            if (!r || r.status === "archived") throw APIError.notFound("region not found");
+            const x = await loadAcademy(em, a.tenantID);
+            const before = regionProfile(x, (await regionProfiles(em, a.tenantID)).get(r.id));
+            const after: RegionProfile = {
+              country: req.country ?? before.country,
+              currency: req.currency ?? before.currency,
+              taxBps: req.taxBps ?? before.taxBps,
+              timezone: req.timezone ?? before.timezone,
+            };
+            if (after.currency !== before.currency && (await regionHasInvoices(r.path)))
+              throw APIError.failedPrecondition(
+                "This region already has invoices, so its currency can't change",
+              );
+            const renamed = req.name !== undefined && req.name.trim() !== r.name;
+            const nameBefore = r.name;
+            const saved = renamed
+              ? await saveNode(em, a.tenantID, {
+                  id: r.id,
+                  type: "region",
+                  parentId: r.parentId ?? null,
+                  name: req.name!,
+                })
+              : null;
+            await writeNodeProfile(em, r.id, "region", { ...after });
+            const node = saved?.node ?? r;
+            return { node, renamed, nameBefore, before, after };
+          });
+          if (out.renamed) await publishScope(a.tenantID, out.node, "renamed");
+          const changes = [
+            ...(out.renamed
+              ? [{ field: "name", before: out.nameBefore, after: out.node.name, class: "public" }]
+              : []),
+            ...(["country", "currency", "taxBps", "timezone"] as const)
+              .filter((f) => out.before[f] !== out.after[f])
+              .map((f) => ({
+                field: f,
+                before: out.before[f],
+                after: out.after[f],
+                class: "public",
+              })),
+          ];
+          await recordAudit(a, a.tenantID, {
+            action: "region.updated",
+            scopePath: out.node.path,
+            target: { type: "region", id: out.node.id, label: out.node.name },
+            changes,
+            idempotencyKey: req.idempotencyKey,
+          });
+          const row = (await regionsBoard(a)).regions.find((z) => z.node.id === out.node.id);
+          if (!row) throw APIError.notFound("region not found");
+          return row;
         },
       );
     }),
@@ -1543,6 +1701,121 @@ export const adminStaff = api(
               }),
           })),
       };
+    }),
+);
+
+// --- a branch's staff and notes (X.35) -----------------------------------------------------------
+
+export interface BranchNotesWire {
+  notes: string;
+  notesEditedBy: string | null;
+  notesEditedAt: string | null;
+}
+export interface BranchStaffWire extends BranchNotesWire {
+  staff: {
+    staffId: string;
+    name: string;
+    /** The console role granted at the branch (`branch_manager`, `coach` …). */
+    role: string;
+    email: string;
+    teams: { id: string; name: string; sportKey: string; ageGroup: string; level: string }[];
+  }[];
+}
+
+async function branchNotes(em: EntityManager, tenantId: string, branchId: string) {
+  const rows = await em.execute<{ profile: Partial<BranchNotesWire> }[]>(
+    `SELECT profile FROM structure_nodes WHERE tenant_id = ?::uuid AND scope_id = ?::uuid AND kind = 'branch'`,
+    [fromPublicId("tenant", tenantId), fromPublicId("scope", branchId)],
+  );
+  const p = rows[0]?.profile ?? {};
+  return {
+    notes: p.notes ?? "",
+    notesEditedBy: p.notesEditedBy ?? null,
+    notesEditedAt: p.notesEditedAt ?? null,
+  };
+}
+
+/**
+ * `GET /tenancy/branches/:branchId/staff` — the people granted a role at or under the branch
+ * (iam), with their directory entry and the branch teams they coach, plus the branch notes
+ * (`structure.view`). A granted user with no staff profile is not listed (no name to show).
+ */
+export const branchStaff = api(
+  { expose: true, auth: true, method: "GET", path: "/tenancy/branches/:branchId/staff" },
+  async (req: { branchId: string }): Promise<BranchStaffWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      needView(a);
+      fromPublicId("scope", req.branchId);
+      const { x, notes } = await read(a, async (em, x) => ({
+        x,
+        notes: await branchNotes(em, a.tenantID, req.branchId),
+      }));
+      const branch = x.branches.find((b) => b.scopeId === req.branchId);
+      if (!branch) throw APIError.notFound("branch not found");
+      const { holders } = await iam.pathHolders({ scopePath: branch.path });
+      const teams = x.teams.filter(
+        (t) => t.branchScopeId === branch.scopeId && t.status === "active",
+      );
+      return {
+        ...notes,
+        staff: holders
+          .flatMap((h) => {
+            const s = x.staff.find((z) => z.userId === h.userId && z.status === "active");
+            return s ? [{ s, role: h.role }] : [];
+          })
+          .sort((p, q) => p.s.name.localeCompare(q.s.name))
+          .map(({ s, role }) => ({
+            staffId: s.staffId,
+            name: s.name,
+            role,
+            email: s.email ?? "",
+            teams: teams.filter((t) => t.coaches.some((c) => c.staffId === s.staffId)).map(teamRef),
+          })),
+      };
+    }),
+);
+
+/**
+ * `PUT /tenancy/branches/:branchId/notes` — replace the branch's internal notes (owners /
+ * admins, `structure.edit`). The audit records that the notes changed, never their text.
+ */
+export const saveBranchNotes = api(
+  { expose: true, auth: true, method: "PUT", path: "/tenancy/branches/:branchId/notes" },
+  async (req: Idem & { branchId: string; notes: string }): Promise<BranchNotesWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "structure.edit", null);
+      fromPublicId("scope", req.branchId);
+      const notes = req.notes.trim();
+      if (notes.length > 4000) throw APIError.invalidArgument("Notes are 4000 characters at most");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "saveBranchNotes", key: req.idempotencyKey },
+        async () => {
+          const out = await withTenant(await getOrm(), a, async (em) => {
+            const x = await loadAcademy(em, a.tenantID);
+            const branch = x.branches.find((b) => b.scopeId === req.branchId);
+            if (!branch) throw APIError.notFound("branch not found");
+            const had = (await branchNotes(em, a.tenantID, req.branchId)).notes !== "";
+            const saved: BranchNotesWire = {
+              notes,
+              notesEditedBy: a.displayName,
+              notesEditedAt: new Date().toISOString(),
+            };
+            await writeNodeProfile(em, req.branchId, "branch", { ...saved });
+            return { saved, had, branch };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "branch.notes_saved",
+            scopePath: out.branch.path,
+            target: { type: "branch", id: out.branch.scopeId, label: out.branch.name },
+            changes: [{ field: "notes", before: out.had, after: notes !== "", class: "internal" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return out.saved;
+        },
+      );
     }),
 );
 

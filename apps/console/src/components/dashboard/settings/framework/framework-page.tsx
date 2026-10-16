@@ -103,6 +103,7 @@ export function FrameworkSettingsPage({ page: fixedPage }: { page?: string }) {
           </div>
         ) : null
       }
+      itemId={page}
       title={title}
     >
       {scopes.isError ? (
@@ -195,14 +196,7 @@ function FrameworkGroups({
       })}
     </div>
   );
-  if (bare)
-    return (
-      <>
-        {groups.map((g) => (
-          <div key={g.id}>{fields(g)}</div>
-        ))}
-      </>
-    );
+  if (bare) return <>{groups.map((g) => <div key={g.id}>{fields(g)}</div>)}</>;
   return (
     <>
       {groups.map((g) => (

@@ -1,5 +1,5 @@
 import { Spinner } from "@heroui/react";
-import { lazy, Suspense, useEffect, useMemo, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, type ReactNode } from "react";
 import { RouterProvider as AriaRouterProvider } from "react-aria-components";
 import {
   isRouteErrorResponse,
@@ -25,13 +25,12 @@ import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { FormSkeleton, KpiSkeleton, RowsSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
 import { useAuthAcademy } from "@/lib/auth-branding";
-import { useI18n, useT } from "@/lib/i18n";
+import { LocaleSync, useI18n, useT } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CONFIG_ERROR } from "@/lib/config";
 import { reportError } from "@/lib/error-reporting";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
-import { IS_DESKTOP_BUILD } from "@/lib/desktop/runtime";
 import { ConsoleTenancy } from "@/lib/tenancy";
 import { ThemeSync } from "@/lib/theme-sync";
 
@@ -65,11 +64,6 @@ function ConfigErrorScreen({ reason }: { reason: string }) {
   );
 }
 
-/** The desktop shell's glue (docs/adr/0021): a separate chunk that only the desktop build ever loads. */
-const DesktopBridge = IS_DESKTOP_BUILD
-  ? lazy(() => import("@/components/desktop/desktop-bridge"))
-  : null;
-
 /** Root route: react-aria links navigate through React Router; the console session. */
 export function AppRoot() {
   return CONFIG_ERROR ? <ConfigErrorScreen reason={CONFIG_ERROR} /> : <ConfiguredRoot />;
@@ -83,11 +77,6 @@ function ConfiguredRoot() {
         {/* Remote config (spec 042): update / maintenance / offline before anything else. */}
         <ConfigGate>
           <ConsoleSessionProvider>
-            {DesktopBridge ? (
-              <Suspense fallback={null}>
-                <DesktopBridge />
-              </Suspense>
-            ) : null}
             <Outlet />
           </ConsoleSessionProvider>
         </ConfigGate>
@@ -164,6 +153,7 @@ export function ConsoleGate() {
         <ThemeSync />
         <PreferencesSync />
         <TableLayoutSync userId={me?.user.id ?? null} tenantId={me?.activeTenantId ?? null} />
+        <LocaleSync />
         <AssistantProvider>
           {/* A new account's journey opens before the home screen (spec 045). */}
           <JourneyAutoOpen />

@@ -1,26 +1,28 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window: the signed-in console. Native work goes through our own commands only.",
+  "description": "The main console window: the page loads from the app bundle only and may listen to the shell's events (desktop:navigate, desktop:update-ready, desktop:menu). The updater, deep-link, window-state, single-instance, notification, dialog, opener and log plugins are driven from Rust: the page gets no plugin permission, only our own commands (listed in build.rs): the shell and native menu, the session token in the OS keychain, native Save as, printing, system-browser links and the check-in station. Every new window gets its own capability file naming only what it needs; remote origins get none.",
   "windows": ["main"],
+  "platforms": ["macOS", "windows", "linux"],
   "permissions": [
-    "core:default",
     "core:event:allow-listen",
     "core:event:allow-unlisten",
-    "deep-link:default",
-    "window-state:default",
-    "allow-app-version",
+    "allow-desktop-ready",
+    "allow-install-update",
+    "allow-desktop-menu-text",
+    "allow-desktop-set-attention",
+    "allow-desktop-notify",
+    "allow-desktop-allow-notifications",
     "allow-session-token-get",
     "allow-session-token-set",
     "allow-session-token-clear",
     "allow-open-external",
     "allow-save-file",
     "allow-print-page",
-    "allow-set-pending-badge",
-    "allow-notify-pending",
     "allow-open-kiosk-window",
-    "allow-take-pending-deep-links",
-    "allow-check-for-update",
-    "allow-install-update"
+    "allow-kiosk-pin-status",
+    "allow-kiosk-pin-set",
+    "allow-kiosk-pin-verify",
+    "allow-kiosk-pin-clear"
   ]
 }

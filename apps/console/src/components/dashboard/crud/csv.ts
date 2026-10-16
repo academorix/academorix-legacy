@@ -1,5 +1,4 @@
 import type { ResourceColumn } from "./types";
-import { saveFile } from "@/lib/desktop/save-file";
 
 const escape = (v: string) => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
@@ -11,12 +10,17 @@ export function toCsv<T>(columns: readonly ResourceColumn<T>[], rows: readonly T
   return [head, ...body].join("\r\n");
 }
 
-/** Save a CSV — a browser download on the web, a native "Save as" in the desktop app. */
+/** Save a CSV in the browser — nothing leaves the device. */
 export function downloadCsv(filename: string, csv: string) {
-  void saveFile(
-    filename.endsWith(".csv") ? filename : `${filename}.csv`,
-    new Blob([`﻿${csv}`], { type: "text/csv;charset=utf-8" }),
-  );
+  const blob = new Blob([`﻿${csv}`], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename.endsWith(".csv") ? filename : `${filename}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 /** The ID column's header in a CSV file — a file-format key, read back by the athlete import. */

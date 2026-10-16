@@ -285,6 +285,8 @@ export const ID_PREFIX = {
   verificationEvidence: "vev",
   /** Verification: a key person (officer / UBO / representative) linked to a KYB case. */
   verificationParty: "vpt",
+  /** Notifications: a template override (per-locale text replacement). */
+  notificationOverride: "nov",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

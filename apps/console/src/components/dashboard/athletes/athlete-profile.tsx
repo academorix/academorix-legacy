@@ -2,7 +2,6 @@ import { usePageCommands, type Command } from "@/components/platform/command-cen
 import { notify } from "@/components/platform/notify";
 import { ActivityPanel } from "@/components/platform/records/activity-panel";
 import { DisplayId } from "@/components/platform/records/display-id";
-import { useBadgePrint } from "./badge-print";
 import type { AdminAthleteDetail } from "@academorix/api";
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
@@ -38,7 +37,6 @@ import {
   Pencil,
   PersonPlus,
   PersonXmark,
-  Printer,
   Receipt,
   Star,
 } from "@gravity-ui/icons";
@@ -140,11 +138,6 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const navigate = useNavigate();
   const { tenant } = useTenant();
   const stack = useStackedOverlay();
-  const badge = useBadgePrint({
-    id: id ?? "",
-    name: q.data ? fullName(q.data.athlete) : "",
-    detail: "",
-  });
   const editFlow = useMemo(() => makeEditFlow(tr), [tr]);
   const update = useUpdateAthlete();
   const [editSession, setEditSession] = useState(0);
@@ -311,11 +304,10 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
     ...(coach ? [] : [{ id: "activity" as const, label: tr("console.activity.title") }]),
   ];
 
-  const hasMenu = d.can.edit || d.can.requestTransfer || allowed.length > 0 || badge.available;
+  const hasMenu = d.can.edit || d.can.requestTransfer || allowed.length > 0;
 
   return (
     <>
-      {badge.node}
       <Person360
         actions={
           hasMenu ? (
@@ -336,7 +328,6 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
                   onAction={(k) => {
                     if (k === "edit") openEdit();
                     else if (k === "transfer") void navigate("transfer");
-                    else if (k === "badge") badge.start();
                     else setStatusAction(k as AthleteStatusAction);
                   }}
                 >
@@ -353,12 +344,6 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
                     >
                       <ArrowRightArrowLeft aria-hidden className="size-4 text-muted" />
                       <Label>{tr("console.athletes.enrollments.requestTransfer")}</Label>
-                    </Dropdown.Item>
-                  ) : null}
-                  {badge.available ? (
-                    <Dropdown.Item id="badge" textValue={tr("console.print.badge")}>
-                      <Printer aria-hidden className="size-4 text-muted" />
-                      <Label>{tr("console.print.badge")}</Label>
                     </Dropdown.Item>
                   ) : null}
                   {allowed.map((a) => {

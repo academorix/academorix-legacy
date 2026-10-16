@@ -74,6 +74,7 @@ export type AuditTargetType =
   | "file"
   | "person_link"
   | "expense"
+  | "recurring_expense"
   | "vendor"
   | "pay_profile"
   | "staff"
@@ -179,6 +180,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   policy: "Policy",
   emergency: "Emergency broadcast",
   expense: "Expense",
+  recurring_expense: "Recurring expense",
   vendor: "Vendor",
   pay_profile: "Pay profile",
   staff: "Staff member",
@@ -845,6 +847,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "athletes",
     "signature_request",
     "transition",
+  ),
+  "signature_request.exported": a(
+    "Signed form downloaded (PDF)",
+    "athletes",
+    "signature_request",
+    "export",
+    "access",
   ),
   // medical (M11) — special category
   "medical_profile.updated": a("Medical profile updated", "medical", "medical_profile", "update"),

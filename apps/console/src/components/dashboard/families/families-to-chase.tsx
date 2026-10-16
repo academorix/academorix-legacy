@@ -3,8 +3,8 @@ import {
   useFamiliesToChase,
   useResendFamilyInvite,
   useRevokeFamilyInvite,
-  type FamilyInviteView,
 } from "@academorix/api/react";
+import type { FamilyInviteView } from "@academorix/api";
 import { roleCan } from "@academorix/iam";
 import { Button } from "@heroui/react";
 import { useState } from "react";

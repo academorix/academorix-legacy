@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { scrubEvent } from "./error-reporting";
 
@@ -15,7 +16,7 @@ describe("scrubEvent", () => {
         query_string: "name=Sam",
       },
     });
-    expect(e.user).toBeUndefined();
-    expect(e.request).toEqual({ url: "https://console.example/athletes/ath_1" });
+    assert.equal(e.user, undefined);
+    assert.deepEqual(e.request, { url: "https://console.example/athletes/ath_1" });
   });
 });

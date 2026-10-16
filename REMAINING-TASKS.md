@@ -71,7 +71,7 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | 2.7 | Code done (run/2.7). Left for a human: - In WhatsApp Manager, submit and get approved the two templates, each in EN and AR: `academy_update` (Utility) and `academy_promotion` (Marketing), body `New message from {{1}}: {{2}}`. Whoever owns the WABA does this (runbook `docs/runbooks/integrations-and-secrets.md`, step 8; ADR 0016). - Set the WhatsApp Phone Number ID in `WHATSAPP_PHONE_NUMBER_ID` in `services/lib/env-config.ts`, and set th | P2 | Claude |
 | 2.8 | Settings migration (049 task 9): move every service store (tenancy `scope_settings`, commerce, finance, front-desk, development, facilities, scheduling, safety, documents, notifications, calendar-sync, branding, security) + remove the `INTEGRATION(042/043/044/046/049)` stand-ins (29 markers; several already stale) | P2 | Claude |
 | 2.9 | 042: operator UI for `/internal/config/*`; move override tables into settings; drop `tenancy.tenants.flags` | P2 | Claude |
-| 2.10 | Event-wiring gaps (structure/scheduling/commerce/medical/wearables subscribers — TK:1150-1272) | P2 | Claude |
+
 | 2.11 | Commerce subscribes to facilities booking events | P2 | Claude |
 | 2.12 | Code done (run/2.12). Left for a human: - **You (owner decision):** bill per academy (today's behaviour) or per organization with per-academy limits (the plan recommends per organization). Until you decide, every academy created inside an organization starts its own 15-day Pro trial, so an owner can stack trials. Record the decision in ADR 0011's "Open" section. - **Claude (separate console row, not part of this backend row):** client m | P2 | Claude |
 | 2.13 | M8 Staff & HR module (not built; finance + front desk wait on it) | P2 | Claude |

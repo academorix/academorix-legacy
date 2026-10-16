@@ -1,6 +1,6 @@
 # CI
 
-The CI host is not decided yet (docs/STATUS.md §6, 🔒). The pipeline is written as **GitHub Actions**
+The CI host is not decided yet (REMAINING-TASKS.md 13.13, 🔒). The pipeline is written as **GitHub Actions**
 in `.github/workflows/`; everything a job actually does is a `pnpm` script, so porting to
 GitLab CI is a translation of triggers, caching and the secret step — not of logic.
 

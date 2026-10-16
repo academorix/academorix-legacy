@@ -176,14 +176,21 @@ export function MerchantWalletRows() {
       {balances.map((b) => (
         <SettingsRow
           key={b.currency}
-          description={t("console.settings.connect.walletBreakdown", {
-            collected: m(b.collectedMinor, b.currency),
-            fees: m(b.feesMinor, b.currency),
-            stripeFees: m(b.stripeFeesMinor, b.currency),
-            refunded: m(b.refundedMinor, b.currency),
-            paidOut: m(b.paidOutMinor, b.currency),
-            fee,
-          })}
+          description={
+            t("console.settings.connect.walletBreakdown", {
+              collected: m(b.collectedMinor, b.currency),
+              fees: m(b.feesMinor, b.currency),
+              stripeFees: m(b.stripeFeesMinor, b.currency),
+              refunded: m(b.refundedMinor, b.currency),
+              paidOut: m(b.paidOutMinor, b.currency),
+              fee,
+            }) +
+            (b.disputedMinor
+              ? ` ${t("console.settings.connect.walletDisputed", {
+                  amount: m(b.disputedMinor, b.currency),
+                })}`
+              : "")
+          }
           label={t("console.settings.connect.walletBalance", { currency: b.currency })}
           value={<span className="tabular-nums">{m(b.balanceMinor, b.currency)}</span>}
         />

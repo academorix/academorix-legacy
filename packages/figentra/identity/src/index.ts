@@ -1,5 +1,5 @@
 /*
- * @academorix/identity — authentication for every Academorix app (STATUS.md §2).
+ * @academorix/identity — authentication for every Academorix app.
  *
  *   "@academorix/identity"              platform-agnostic core: session types, IdentityClient,
  *                                       error codes, sign-in policy, BiometricGate

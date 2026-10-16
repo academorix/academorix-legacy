@@ -866,7 +866,7 @@ function BoardEditor({
   // --- studio shell commands (⌘K) -----------------------------------------------------------
   const toolGroups = useMemo(() => buildToolGroups(tr), [tr]);
   useStudioCommands({
-    onTool: (t) => setTool(t),
+    onTool: setTool,
     onUndo: () => setHistory(undo),
     onRedo: () => setHistory(redo),
     onSave: doSave,
@@ -1544,7 +1544,7 @@ function BoardEditor({
             onFit={() => canvas.current?.fit()}
             onRedo={() => setHistory(redo)}
             onToggleKeys={() => setShowKeys((v) => !v)}
-            onTool={(t) => setTool(t)}
+            onTool={setTool}
             onUndo={() => setHistory(undo)}
             onZoom={(f) => canvas.current?.zoom(f)}
           />

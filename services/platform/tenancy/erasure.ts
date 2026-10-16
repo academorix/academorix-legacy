@@ -4,6 +4,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { TenantRow, type Tenant } from "./entities";
@@ -177,6 +178,16 @@ export const operatorRequestErasure = api(
     guard(async () => {
       const reason = req.reason?.trim();
       if (!reason) throw APIError.invalidArgument("a reason is required");
-      return (await beginClosing(req.tenantId, "operator", reason)).closure;
+      const { closure, changed } = await beginClosing(req.tenantId, "operator", reason);
+      if (changed)
+        await recordAudit(authAs({ tenantID: req.tenantId, name: "Platform operator" }), req.tenantId, {
+          action: "tenant.closure_requested",
+          scopePath: "root",
+          target: { type: "settings", id: `${req.tenantId}:closure`, label: "Academy closure" },
+          changes: [{ field: "status", before: "active", after: "closing", class: "public" }],
+          reason,
+          idempotencyKey: null,
+        });
+      return closure;
     }),
 );

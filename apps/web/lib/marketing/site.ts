@@ -1,5 +1,7 @@
 /** Site-wide constants for the marketing app. */
 
+import { DEFAULT_LOCALE, type Locale } from "../i18n/locale";
+
 /** Public origin used for canonical URLs, the sitemap and JSON-LD. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://academorix.com").replace(
   /\/$/,
@@ -68,15 +70,31 @@ const CONSOLE_FALLBACK: Record<string, (query: string) => string> = {
 /**
  * The browser href for a content href. `console:/sign-up?plan=pro` becomes
  * `${NEXT_PUBLIC_CONSOLE_URL}/sign-up?plan=pro`, or `/demo?plan=pro` when the console URL is
- * unknown. Every other href is returned as it is.
+ * unknown. Outside English the console link carries `lang=<locale>` (the console saves it as the
+ * language choice), so an Arabic visitor signs up in Arabic; the click-time UTM decoration in
+ * `lib/analytics.tsx` keeps it. Every other href is returned as it is.
  */
-export function resolveHref(href: string): string {
+export function resolveHref(href: string, locale: Locale = DEFAULT_LOCALE): string {
   if (!href.startsWith("console:")) return href;
   const path = href.slice("console:".length) || "/";
-  if (CONSOLE_ORIGIN) return `${CONSOLE_ORIGIN}${path === "/" ? "" : path}`;
+  if (CONSOLE_ORIGIN) {
+    const url = `${CONSOLE_ORIGIN}${path === "/" ? "" : path}`;
+    if (locale === DEFAULT_LOCALE) return url;
+    const [beforeHash = url, hash = ""] = url.split(/(?=#)/);
+    return `${beforeHash}${beforeHash.includes("?") ? "&" : "?"}lang=${locale}${hash}`;
+  }
   const [pathname = "/", query = ""] = path.split(/(?=\?)/);
   const fallback = CONSOLE_FALLBACK[pathname];
   return fallback ? fallback(query) : `/demo${query}`;
+}
+
+/**
+ * `https://wa.me/<digits>?text=<message>` for a number in any human format (`+971 50 000 0000`),
+ * or `null` when there is no number — then no button renders.
+ */
+export function whatsappHref(number: string | undefined, message: string): string | null {
+  const digits = number?.replace(/\D/g, "") ?? "";
+  return digits ? `https://wa.me/${digits}?text=${encodeURIComponent(message)}` : null;
 }
 
 /** Absolute URL for a site path. */

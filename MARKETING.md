@@ -55,6 +55,13 @@ To re-render one feature, delete its files and run `missing`:
 - Google Ads sitelink URLs checked on the live site.
 - The founding offer is held out of the ads.
 - f08 re-rendered with the corrected copy.
+- Landing extras (`mkt/landing-extras`):
+  - floating WhatsApp chat button (EN/AR/RU prefilled text, `data-cta="whatsapp"`). It renders only once a number is
+    set: Sanity `siteSettings.contact.whatsapp`, else the build env `NEXT_PUBLIC_WHATSAPP_NUMBER`. **Owner: set one.**
+  - console links on `/ar` and `/ru` carry `lang=ar|ru` (`resolveHref`), UTM decoration kept
+    (`apps/web/scripts/console-links.test.mjs`);
+  - studio seed check green again (the `labels.roi` copy is back in the snapshot, without the card-on-file claim);
+  - `launch-day.md` LinkedIn story post in the company voice, as on `mkt/founding-linkedin`.
 
 **MCP tools:** Buffer, Google Ads and Google Analytics are approved in Claude Code (`.claude/settings.local.json`)
 and configured for OpenCode (`.opencode/opencode.jsonc`, kept out of git via `.git/info/exclude`). Keys come from

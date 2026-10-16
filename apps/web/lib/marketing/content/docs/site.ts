@@ -41,6 +41,8 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
     menuFooterLine: "Every sport, one academy.",
     explorePlatform: "Explore the platform",
     newBadge: "New",
+    whatsappLabel: "Chat with us on WhatsApp",
+    whatsappMessage: "Hi Academorix, I'd like to know more about the 15-day free trial.",
   },
   preferences: {
     languageLabel: "Language",
@@ -371,6 +373,25 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       thousands: "AED {value}k",
       cellTitle: "{day} week {week}: {value}%",
       cellEmpty: "{day}: no sessions",
+    },
+    // Copy for the Studio's ROI calculator section (the site renders none today); the Studio
+    // schema still requires the group, so the seed carries it. No card-on-file claim: card
+    // payments are not switched on yet.
+    roi: {
+      yourAcademy: "Your academy",
+      activeAthletes: "Active athletes",
+      averageFee: "Average monthly fee per athlete",
+      adminHours: "Admin hours per week",
+      latePayments: "Share of fees paid late",
+      estimatedMonthly: "Estimated each month",
+      estimateSubtitle: "in admin time and late fees, estimated",
+      adminHoursBack: "Admin hours back",
+      hoursValue: "{hours} h",
+      lateRecovered: "Late fees recovered",
+      lateNow: "of {amount} late now",
+      assumptions: "Assumptions",
+      assumptionsBody:
+        "{adminPct}% of admin time saved by self-serve RSVP, offline registers and automatic reminders; admin time costed at {hourly} per hour; {recoveredPct}% of late fees recovered by automatic reminders. {weeks} weeks per month.",
     },
     timeline: { play: "Play the timeline", pause: "Pause the timeline" },
     sports: {

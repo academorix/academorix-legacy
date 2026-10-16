@@ -13,20 +13,31 @@ import { C, type Lang, useLang } from "./theme";
 
 /** The A symbol in volt (outlined file). */
 export function BrandSymbol({ size, style }: { size: number; style?: CSSProperties }) {
+  const { ground } = useLang();
   return (
     <Img
-      src={staticFile("brand/logos/symbol-volt.svg")}
+      src={staticFile(`brand/logos/symbol-${ground === "paper" ? "grass-volt" : "volt"}.svg`)}
       style={{ width: size, height: size, display: "block", ...style }}
     />
   );
 }
 
 // Outlined artwork proportions (viewBox) — the lockup is laid out from these, never from live text.
-const EN_LOGO = { file: "brand/logos/logo-en-dark.svg", w: 420, h: 64 };
-const AR_WORDMARK = { file: "brand/logos/wordmark-ar-dark.svg", w: 336.92, h: 80 };
+// `dark` artwork is for the Night ground, `light` for Paper (grass symbol, graphite name).
+type G = "dark" | "light";
+const EN_LOGO = { file: (g: G) => `brand/logos/logo-en-${g}.svg`, w: 420, h: 64 };
+const AR_WORDMARK = { file: (g: G) => `brand/logos/wordmark-ar-${g}.svg`, w: 336.92, h: 80 };
 const ENDORSE = {
-  en: { file: "brand/logos/endorsement/by-figentra.horizontal.dark.en.svg", w: 583.16, h: 98.67 },
-  ar: { file: "brand/logos/endorsement/by-figentra.horizontal.dark.ar.svg", w: 510.79, h: 123.43 },
+  en: {
+    file: (g: G) => `brand/logos/endorsement/by-figentra.horizontal.${g}.en.svg`,
+    w: 583.16,
+    h: 98.67,
+  },
+  ar: {
+    file: (g: G) => `brand/logos/endorsement/by-figentra.horizontal.${g}.ar.svg`,
+    w: 510.79,
+    h: 123.43,
+  },
 };
 
 /**
@@ -46,20 +57,21 @@ export function Lockup({
 }) {
   const ctx = useLang();
   const lang = langProp ?? ctx.lang;
+  const g: G = ctx.ground === "paper" ? "light" : "dark";
   const e = ENDORSE[lang];
   const eh = height * 0.4; // endorsement cap height ≈ 0.40× the name's (endorsement README)
   return (
     <div style={{ display: "flex", alignItems: "center", gap: height * 0.36 }}>
       {lang === "en" ? (
         <Img
-          src={staticFile(EN_LOGO.file)}
+          src={staticFile(EN_LOGO.file(g))}
           style={{ height, width: (height * EN_LOGO.w) / EN_LOGO.h }}
         />
       ) : (
         <div style={{ display: "flex", alignItems: "center", gap: height * 0.3 }}>
           <BrandSymbol size={height} />
           <Img
-            src={staticFile(AR_WORDMARK.file)}
+            src={staticFile(AR_WORDMARK.file(g))}
             style={{ height: height * 1.1, width: (height * 1.1 * AR_WORDMARK.w) / AR_WORDMARK.h }}
           />
         </div>
@@ -70,7 +82,7 @@ export function Lockup({
             style={{ width: 1.5, height: height * 0.8, background: C.border, opacity: endorsement }}
           />
           <Img
-            src={staticFile(e.file)}
+            src={staticFile(e.file(g))}
             style={{ height: eh, width: (eh * e.w) / e.h, opacity: endorsement }}
           />
         </>
@@ -127,7 +139,7 @@ export function Pattern({
   drift = 18,
   opacity = 1,
   fade,
-  ground = "night",
+  ground: groundProp,
 }: {
   kind?: PatternKind;
   scale?: number;
@@ -138,7 +150,8 @@ export function Pattern({
   ground?: "night" | "paper";
 }) {
   const frame = useCurrentFrame();
-  const { dir } = useLang();
+  const { dir, ground: stageGround } = useLang();
+  const ground = groundProp ?? stageGround;
   const [w, h] = TILE[kind];
   const t = frame / 30;
   const x = t * drift * dir;

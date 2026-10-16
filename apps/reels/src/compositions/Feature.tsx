@@ -83,28 +83,12 @@ export const featureMetadata: CalculateMetadataFunction<FeatureProps> = async ({
 };
 
 /**
- * Silent-track captions, aligned to the picture: the first onScreen line under the hook, one line per beat, any
- * remaining line (bar the last: the trial line the end card already says) in the second half of beat 3.
+ * Silent-track captions: the first onScreen line under the hook only. During the beats the callout is the caption —
+ * the copy's onScreen lines do not map one-to-one onto the beats, and two different lines on screen contradict.
  */
-function silentWords(lines: string[], cuts: number[], endAt: number): WordTiming[] {
+function silentWords(lines: string[], hookEnd: number): WordTiming[] {
   const ms = (f: number) => (f / FPS) * 1000;
-  const cue = (text: string, from: number, to: number) => ({
-    text,
-    startMs: ms(from + 6),
-    endMs: ms(to - 16), // ≥ 0.5 s gap: each line is its own cue
-  });
-  const [hook, b1, b2, b3, extra] = lines;
-  const spans = [cuts[0]!, cuts[1]!, cuts[2]!, endAt];
-  const third = extra && lines.length > 5 ? Math.round((spans[2]! + endAt) / 2) : endAt;
-  return timeLines(
-    [
-      hook ? cue(hook, 0, spans[0]!) : null,
-      b1 ? cue(b1, spans[0]!, spans[1]!) : null,
-      b2 ? cue(b2, spans[1]!, spans[2]!) : null,
-      b3 ? cue(b3, spans[2]!, third) : null,
-      extra && third < endAt ? cue(extra, third, endAt) : null,
-    ].filter((c) => c !== null),
-  );
+  return lines[0] ? timeLines([{ text: lines[0], startMs: ms(6), endMs: ms(hookEnd - 4) }]) : [];
 }
 
 /** FeatureReel — 9:16, 20–30 s: hook → three device beats with callouts → trial end card. */
@@ -114,7 +98,7 @@ export function FeatureReel({ feature, lang, media = [], voice }: FeatureProps) 
   const format = FORMATS["9x16"];
   const words = voice?.words.length ? voice.words : null;
   const t = reelTiming(words ? words[words.length - 1]!.endMs : undefined);
-  const capWords = words ?? silentWords(copy.onScreen, t.cuts, t.endAt);
+  const capWords = words ?? silentWords(copy.onScreen, HOOK);
   return (
     <Stage lang={lang}>
       <Sequence durationInFrames={HOOK}>

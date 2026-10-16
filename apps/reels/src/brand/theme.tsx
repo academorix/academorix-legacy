@@ -39,10 +39,10 @@ export const FONT = {
 export type Lang = "en" | "ar";
 export const LANGS: readonly Lang[] = ["en", "ar"];
 
-type LangCtx = { lang: Lang; dir: 1 | -1; rtl: boolean };
-const Ctx = createContext<LangCtx>({ lang: "en", dir: 1, rtl: false });
+type LangCtx = { lang: Lang; dir: 1 | -1; rtl: boolean; ground: "night" | "paper" };
+const Ctx = createContext<LangCtx>({ lang: "en", dir: 1, rtl: false, ground: "night" });
 
-/** Current language, `dir` = +1 LTR / -1 RTL (multiply physical x offsets by it). */
+/** Current language, `dir` = +1 LTR / -1 RTL (multiply physical x offsets by it), and the ground (marks follow it). */
 export const useLang = (): LangCtx => useContext(Ctx);
 
 /** Display type: EN Barlow Condensed italic 900 uppercase; AR Changa 800 upright (kit `.display-xl`). */
@@ -84,7 +84,9 @@ export function Stage({
 }) {
   const rtl = lang === "ar";
   return (
-    <Ctx.Provider value={{ lang, dir: rtl ? -1 : 1, rtl }}>
+    <Ctx.Provider
+      value={{ lang, dir: rtl ? -1 : 1, rtl, ground: theme === "light" ? "paper" : "night" }}
+    >
       <AbsoluteFill
         lang={lang}
         dir={rtl ? "rtl" : "ltr"}

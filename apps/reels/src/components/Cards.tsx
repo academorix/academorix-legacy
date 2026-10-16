@@ -48,7 +48,7 @@ export function SpeedBar({
   height: number;
   style?: CSSProperties;
 }) {
-  const { dir } = useLang();
+  const { dir, ground } = useLang();
   return (
     <span
       aria-hidden
@@ -58,6 +58,8 @@ export function SpeedBar({
         width,
         height,
         background: C.volt,
+        // Volt on paper always carries a 1.5 px graphite keyline (brand rule).
+        boxShadow: ground === "paper" ? `0 0 0 1.5px ${C.graphite}` : undefined,
         transform: leanSkew(dir),
         ...style,
       }}

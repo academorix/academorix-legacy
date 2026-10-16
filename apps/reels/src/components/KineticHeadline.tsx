@@ -15,10 +15,11 @@ import { C, displayType, type Lang, useLang } from "../brand/theme";
 export function wrapLines(text: string, maxChars: number): string[] {
   const lines: string[] = [];
   let line = "";
-  // A figure stays on the line of the word before it ("AT 4", "الساعة 4،", "AED 249").
+  // A figure stays with its words: the one before it ("الساعة 4،", "AED 249") and, when it ends no clause, the one after ("12 ميزة", "15 DAYS").
   const words = text
     .trim()
-    .replace(/(\S+) (?=\d)/g, "$1\u00A0")
+    .replace(/([^\s.،,:؟?!]) (?=\d)/g, "$1\u00A0")
+    .replace(/(^|\s)(\d[\d/.,]*) (?=\S)/g, "$1$2\u00A0")
     .split(/[ \t\n]+/);
   for (const word of words) {
     if (line && (line + " " + word).length > maxChars) {
@@ -50,6 +51,7 @@ export function KineticHeadline({
   stagger = 3,
   color = C.foreground,
   accentLast = false,
+  maxLines = 5,
   style,
 }: {
   text: string;
@@ -66,11 +68,16 @@ export function KineticHeadline({
   color?: string;
   /** Set the last line in volt (one accent per layout). */
   accentLast?: boolean;
+  /** At most this many lines (the measure widens to fit). */
+  maxLines?: number;
   style?: CSSProperties;
 }) {
   const frame = useCurrentFrame();
-  const { lang, dir } = useLang();
-  const lines = wrapLines(text, maxChars ?? (lang === "ar" ? 16 : 14));
+  const { lang, dir, ground } = useLang();
+  // Widen the measure until the text fits in `maxLines`; the size then shrinks to the width.
+  let measure = maxChars ?? (lang === "ar" ? 16 : 14);
+  let lines = wrapLines(text, measure);
+  while (lines.length > maxLines && measure < 60) lines = wrapLines(text, ++measure);
   const size = fitDisplaySize(lines, width, maxSize, lang);
   const type = displayType(lang, size);
   const enterF = msToFrames(DUR.sweep);
@@ -98,6 +105,7 @@ export function KineticHeadline({
             height: size * (lang === "ar" ? 0.9 : 0.8),
             marginTop: size * (lang === "ar" ? 0.18 : 0.05),
             background: C.volt,
+            boxShadow: ground === "paper" ? `0 0 0 1.5px ${C.graphite}` : undefined,
             transform: `translateX(${(-1 + barIn) * 40 * dir + exit * 40 * dir}px) ${leanSkew(dir)}`,
             opacity: Math.min(barIn, 1 - exit),
           }}

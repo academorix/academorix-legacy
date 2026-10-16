@@ -52,17 +52,18 @@ export function createMessageRegistry(): MessageRegistry {
       await Promise.all(
         namespaces.map((ns) => {
           const id = `${catalog}\0${ns}`;
-          let p = cache.get(id);
+          let p: Promise<Catalog> | undefined = cache.get(id);
           if (!p) {
             const loader = sources.get(ns)?.[catalog];
             if (!loader) throw new Error(`no "${catalog}" messages registered for "${ns}"`);
-            p = loader().then((m) => {
-              const messages = "default" in m ? m.default : m;
+            const loading: Promise<Catalog> = loader().then((m) => {
+              const messages = ("default" in m && typeof m.default === "object" ? m.default : m) as Catalog;
               done.set(catalog, { ...done.get(catalog), [ns]: messages });
               return messages;
             });
-            p.catch(() => cache.delete(id)); // a failed load can be retried
-            cache.set(id, p);
+            loading.catch(() => cache.delete(id)); // a failed load can be retried
+            cache.set(id, loading);
+            p = loading;
           }
           return p;
         }),

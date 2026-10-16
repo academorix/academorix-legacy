@@ -53,6 +53,7 @@ import {
   setStage,
   teamsByIds,
 } from "./shared";
+import { bookedOn, bookLead, recordLeadAttendance } from "./trial-link";
 
 /*
  * Leads — the acquisition pipeline before an athlete exists: the kanban board with source
@@ -616,18 +617,6 @@ export const messageLeads = api(
 
 // --- trials -----------------------------------------------------------------------------------
 
-async function bookedOn(em: EntityManager, eventIds: readonly string[]) {
-  const rows = eventIds.length
-    ? await em.find(TrialBookingRow, {
-        eventId: { $in: [...eventIds] as never[] },
-        status: { $ne: "cancelled" },
-      })
-    : [];
-  const n = new Map<string, number>();
-  for (const b of rows) n.set(b.eventId, (n.get(b.eventId) ?? 0) + 1);
-  return n;
-}
-
 /** Trial sessions from a week ago on (scheduling owns them; this is people's read model). */
 export const trialSessions = api(
   { expose: true, auth: true, method: "GET", path: "/people/trial-sessions" },
@@ -699,8 +688,6 @@ export const bookTrial = api(
             const prev = l.trialBookingId
               ? await em.findOne(TrialBookingRow, { id: l.trialBookingId as never })
               : null;
-            if (prev && prev.status === "booked") prev.status = "cancelled";
-            const by = actorOf(a);
             const b = em.create(TrialBookingRow, {
               id: newPublicId("trialBooking"),
               tenantId: a.tenantID as never,
@@ -713,19 +700,13 @@ export const bookTrial = api(
               note: null,
               bookedAt: new Date(),
               bookedByUserId: a.userID as never,
+              child: null,
+              guardian: null,
+              source: null,
+              decision: null,
+              updatedAt: new Date(),
             });
-            l.trialBookingId = b.id as never;
-            logActivity(
-              em,
-              a.tenantID,
-              l.id,
-              "trial",
-              `Trial booked: ${s.title}${prev ? " (rebooked)" : ""}`,
-              by,
-            );
-            if (["new", "contacted", "trial_done"].includes(l.stage))
-              setStage(em, l, "trial_booked", by);
-            l.updatedAt = new Date();
+            bookLead(em, a.tenantID, l, b, s.title, actorOf(a), prev);
             await em.flush();
             return { l, b, view: await oneView(em, l, a) };
           });
@@ -796,19 +777,8 @@ export const recordTrial = api(
             b.status = req.attended ? "attended" : "no_show";
             b.outcome = req.attended ? (req.outcome ?? null) : null;
             b.note = req.note?.trim() || null;
-            const by = actorOf(a);
-            logActivity(
-              em,
-              a.tenantID,
-              l.id,
-              "trial",
-              req.attended
-                ? `Attended the trial${b.note ? ` — ${b.note}` : ""}`
-                : "Didn't attend the trial",
-              by,
-            );
-            if (req.attended && l.stage === "trial_booked") setStage(em, l, "trial_done", by);
-            l.updatedAt = new Date();
+            b.updatedAt = new Date();
+            recordLeadAttendance(em, a.tenantID, l, !!req.attended, b.note ?? null, actorOf(a));
             await em.flush();
             return { l, b, view: await oneView(em, l, a) };
           });

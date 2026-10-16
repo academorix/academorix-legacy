@@ -343,10 +343,8 @@ export function PrivateSessionsView() {
                     id: "cancel",
                     label: t("console.enrollment.privateSessions.cancelSession"),
                     tone: "danger",
-                    onAction: (b) =>
-                      b.can.cancel
-                        ? setCancelling(b)
-                        : void notify.info(t("console.enrollment.privateSessions.onlyUpcoming")),
+                    isAvailable: (b) => b.can.cancel,
+                    onAction: (b) => setCancelling(b),
                   },
                 ]
               : []

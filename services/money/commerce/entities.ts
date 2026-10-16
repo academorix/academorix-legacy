@@ -66,6 +66,8 @@ export const ProductRow = defineEntity({
     returnWindowDays: p.integer().nullable(),
     variants: textArray(),
     sessions: p.integer().nullable(),
+    /** A session pack's validity in days from purchase (null = the default, 90). */
+    validityDays: p.integer().nullable(),
     active: p.boolean(),
     createdAt: ts(),
   },
@@ -271,6 +273,47 @@ export const CreditGrantRow = defineEntity({
     expiresOn: p.date().nullable(),
     reason: p.text(),
     grantedBy: publicIdRef("user").nullable(),
+  },
+});
+
+/** Session credits: a lot (a paid pack line or a manual grant), immutable; remaining = SUM(entries). */
+export const SessionCreditLotRow = defineEntity({
+  name: "SessionCreditLotRow",
+  tableName: "session_credit_lots",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("sessionCreditLot"),
+    ...scopedColumns(),
+    athleteId: publicIdRef("athlete"),
+    source: p.text(),
+    sourceKey: p.text(),
+    invoiceId: publicIdRef("invoice").nullable(),
+    productId: publicIdRef("product").nullable(),
+    unitsGranted: p.integer(),
+    grantedAt: ts(),
+    expiresOn: p.date().nullable(),
+    reason: p.text(),
+    grantedBy: publicIdRef("user").nullable(),
+  },
+});
+
+/** Session credits: one append-only movement on a lot (grant / debit / reversal / expiry / void). */
+export const SessionCreditEntryRow = defineEntity({
+  name: "SessionCreditEntryRow",
+  tableName: "session_credit_entries",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("sessionCreditEntry"),
+    ...tenantColumns(),
+    lotId: publicIdRef("sessionCreditLot"),
+    athleteId: publicIdRef("athlete"),
+    kind: p.text(),
+    units: p.integer(),
+    key: p.text(),
+    sessionRef: publicIdRef("event").nullable(),
+    reason: p.text(),
+    actorUserId: publicIdRef("user").nullable(),
+    createdAt: ts(),
   },
 });
 
@@ -494,6 +537,8 @@ export const ENTITIES = [
   PaymentPlanRow,
   PaymentMethodRow,
   PaymentIntentRow,
+  SessionCreditLotRow,
+  SessionCreditEntryRow,
 ];
 
 export type Invoice = InferEntity<typeof InvoiceRow>;
@@ -510,5 +555,7 @@ export type DiscountE = InferEntity<typeof DiscountRow>;
 export type PaymentPlanE = InferEntity<typeof PaymentPlanRow>;
 export type PaymentMethodE = InferEntity<typeof PaymentMethodRow>;
 export type PaymentIntentE = InferEntity<typeof PaymentIntentRow>;
+export type SessionCreditLotE = InferEntity<typeof SessionCreditLotRow>;
+export type SessionCreditEntryE = InferEntity<typeof SessionCreditEntryRow>;
 export type CreditNoteE = InferEntity<typeof CreditNoteRow>;
 export type DebitNoteE = InferEntity<typeof DebitNoteRow>;

@@ -127,7 +127,7 @@ export function TrialsView() {
       }
       description={
         board
-          ? `${t("console.enrollment.trials.invitedCount", { count: candidates.filter((c) => trialStage(c) === "invited").length })} · ${t("console.enrollment.trials.upcomingCount", { count: slots.filter((s) => !s.past).length })}${teamScoped ? ` · ${t("console.enrollment.trials.yourTeams")}` : ""}`
+          ? `${t("console.enrollment.trials.invitedCount", { count: candidates.filter((c) => trialStage(c) === "invited").length })} · ${t("console.enrollment.trials.upcomingCount", { count: slots.filter((s) => !s.past && !s.cancelled).length })}${teamScoped ? ` · ${t("console.enrollment.trials.yourTeams")}` : ""}`
           : undefined
       }
       filterCount={Number(team !== ALL) + Number(stage !== ALL)}
@@ -190,7 +190,7 @@ export function TrialsView() {
             />
             <MetricKpi
               label={t("console.analytics.list.upcomingTrialSessions")}
-              value={slots.filter((x) => !x.past).length}
+              value={slots.filter((x) => !x.past && !x.cancelled).length}
               isActive={view === "sessions"}
               onPress={() => setView(view === "sessions" ? "board" : "sessions")}
             />
@@ -264,7 +264,9 @@ function Sessions({
                     {sport(s.sportKey).name} · {s.branchName}
                   </p>
                 </div>
-                {s.past ? (
+                {s.cancelled ? (
+                  <ToneChip label={t("console.enrollment.trials.cancelled")} tone="danger" />
+                ) : s.past ? (
                   <ToneChip label={t("console.enrollment.trials.done")} tone="default" />
                 ) : full ? (
                   <ToneChip label={t("console.enrollment.trials.full")} tone="warning" />
@@ -282,7 +284,7 @@ function Sessions({
                   })}
                   {s.past ? ` · ${t("console.enrollment.trials.came", { count: s.attended })}` : ""}
                 </span>
-                {board.can.invite && !s.past && !full ? (
+                {board.can.invite && !s.past && !s.cancelled && !full ? (
                   <Button
                     className="min-h-11 sm:min-h-9"
                     size="sm"
@@ -405,12 +407,29 @@ export function TrialCandidateRoute() {
               items={[
                 {
                   label: t("console.enrollment.trials.age"),
-                  value: t("console.enrollment.trials.ageValue", {
-                    age: c.child.age,
-                    date: formatShortDate(c.child.dateOfBirth),
-                  }),
+                  value:
+                    c.child.age !== null && c.child.dateOfBirth ? (
+                      t("console.enrollment.trials.ageValue", {
+                        age: c.child.age,
+                        date: formatShortDate(c.child.dateOfBirth),
+                      })
+                    ) : (
+                      <span className="text-muted">{t("console.enrollment.trials.dobUnknown")}</span>
+                    ),
                 },
                 { label: t("console.enrollment.trials.source"), value: c.source ?? "—" },
+                ...(c.leadId
+                  ? [
+                      {
+                        label: t("console.enrollment.trials.lead"),
+                        value: (
+                          <Link className="font-medium text-link" to={`/enrollment/leads/${c.leadId}`}>
+                            {t("console.enrollment.trials.openLead")}
+                          </Link>
+                        ),
+                      },
+                    ]
+                  : []),
                 {
                   label: t("console.enrollment.trials.guardian"),
                   wide: true,
@@ -621,7 +640,7 @@ const inviteFlow = (t: Translate) =>
             kind: "select",
             required: true,
             options: d.board.slots
-              .filter((s) => !s.past && s.invited < s.capacity)
+              .filter((s) => !s.past && !s.cancelled && s.invited < s.capacity)
               .map((s) => ({ id: s.id, label: `${s.teamName} · ${when(s)}` })),
           },
           {

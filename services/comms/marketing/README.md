@@ -88,6 +88,17 @@ academy per run.
   the latest `sent` / `delivered` send to that person in the last `CONVERSION_WINDOW_DAYS` (14)
   gets the conversion (last touch), once per source event. Results count them per channel.
 
+## WhatsApp (Phase 2)
+
+`whatsapp` is a fifth campaign / automation / template channel (`MARKETING_CHANNELS`), on
+Academorix's shared WABA (owner decision 2026-10-11: managed, one shared WABA at launch, BYO
+later). Same consent rules as SMS: a recorded opt-in per person (the ledger takes
+`channel = whatsapp`, mirrored to notifications), a mobile number on file, never a minor, the STOP
+line on every message; an inbound STOP on WhatsApp appends an opt-out (`keyword`) through
+`inbound-keyword`. Availability comes from notifications' `whatsappStatus`
+(`/marketing/overview` → `channels`). Copy falls back to the `default` content (a `whatsapp`
+block can override it). See ADR `docs/adr/0016-whatsapp-marketing-channel.md`.
+
 ## Integration stubs (parallel build)
 
 - Marketing settings (done): the `marketing.*` keys are Setting Values (`settings-definitions.ts`);
@@ -98,6 +109,6 @@ academy per run.
 
 ## Not in Phase 1
 
-WhatsApp, credits / top-ups and metering (Phase 2 — SMS already records provider, account model
-and units per send), A/B tests, referrals (Phase 4), CSV
+credits / top-ups and metering (Phase 2 — SMS and WhatsApp already record provider, account model
+and units per send; credits need prices, a human decision), A/B tests, referrals (Phase 4), CSV
 import with double opt-in (6.8), open / click tracking (provider events not wired yet).

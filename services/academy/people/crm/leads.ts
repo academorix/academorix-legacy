@@ -464,7 +464,7 @@ export const logLeadActivity = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "leads.manage", null);
-      if (!["note", "call", "email", "whatsapp", "meeting"].includes(req.kind))
+      if (!["note", "call", "email", "whatsapp", "sms", "meeting"].includes(req.kind))
         throw APIError.invalidArgument("unknown activity kind");
       const body = req.body.trim();
       if (!body)

@@ -230,7 +230,7 @@ export interface Rendered {
 
 /**
  * One recipient's copy for one channel: their language, allow-listed fields only (3.4), and the
- * channel's unsubscribe mechanism (6.2): STOP line in SMS, preference line in in-app (push
+ * channel's unsubscribe mechanism (6.2): STOP line in SMS and WhatsApp, preference line in in-app (push
  * carries the preference deep link), unsubscribe link in email (the template).
  */
 export function renderFor(
@@ -246,7 +246,7 @@ export function renderFor(
     v,
   ).slice(0, 150);
   let body = personalise(copy.body, v).trim();
-  if (channel === "sms") body = `${body}\n${smsOptOutLine(locale)}`;
+  if (channel === "sms" || channel === "whatsapp") body = `${body}\n${smsOptOutLine(locale)}`;
   if (channel === "in_app") body = `${body}\n\n${preferenceLine(locale)}`;
   return { title, body };
 }

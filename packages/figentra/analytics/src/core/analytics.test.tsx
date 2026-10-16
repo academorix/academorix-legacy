@@ -74,8 +74,9 @@ describe("no child PII — catalog", () => {
     expect(marketingChannelSet(["sms", "email"])).toBe("email,sms");
     expect(marketingChannelSet(["in_app", "push", "email", "sms"])).toBe("email,push,in_app,sms");
     expect(marketingChannelSet([])).toBeNull();
-    expect(marketingChannelSet(["whatsapp"])).toBeNull();
-    expect(new Set(MARKETING_CHANNEL_SETS).size).toBe(15);
+    expect(marketingChannelSet(["whatsapp", "sms"])).toBe("sms,whatsapp");
+    expect(marketingChannelSet(["carrier_pigeon"])).toBeNull();
+    expect(new Set(MARKETING_CHANNEL_SETS).size).toBe(31);
   });
 });
 

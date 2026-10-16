@@ -14,15 +14,19 @@ import { ageOn } from "./people";
 
 // ───────────────────────────── channels and providers ─────────────────────────────
 
-/** Channels a campaign can use in Phase 1 (+ SMS by owner decision). WhatsApp is Phase 2. */
+/**
+ * Channels a campaign can use: Phase 1 (email, push, in-app) + SMS by owner decision + WhatsApp
+ * (Phase 2: Academorix's shared WABA, approved marketing template — notifications' README).
+ */
 export const MARKETING_CHANNELS = [
   "email",
   "push",
   "in_app",
   "sms",
+  "whatsapp",
 ] as const satisfies readonly MarketingChannel[];
 /** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
-export type MarketingChannel = "email" | "push" | "in_app" | "sms";
+export type MarketingChannel = "email" | "push" | "in_app" | "sms" | "whatsapp";
 export const isMarketingChannel = (c: string): c is MarketingChannel =>
   (MARKETING_CHANNELS as readonly string[]).includes(c);
 
@@ -275,7 +279,7 @@ export function isStopKeyword(text: string): boolean {
   return (STOP_KEYWORDS as readonly string[]).includes(t);
 }
 
-/** The opt-out line every promotional SMS ends with (6.2). */
+/** The opt-out line every promotional SMS / WhatsApp message ends with (6.2). */
 export function smsOptOutLine(locale: MarketingLocale): string {
   return locale === "ar"
     ? "لإيقاف الرسائل أرسل STOP"

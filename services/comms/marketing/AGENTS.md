@@ -14,6 +14,8 @@
 - Settings are `marketing.*` keys (`settings-definitions.ts`), stored by the Settings Service and
   read / written through `settings.ts`; credentials are never
   marketing's (notifications owns the SMS port and its encrypted credentials).
+- WhatsApp is a channel like SMS (consent, number on file, STOP line); promotions use the
+  Marketing-category template in notifications, never the utility one (ADR 0016).
 
 ## PII
 

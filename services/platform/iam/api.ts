@@ -358,7 +358,7 @@ export const resolve = api(
 );
 
 /** Scope moves rewrite the denormalised scope_path of every grant under the old path. */
-export async function onScopeMoved(msg: ScopeChangedV1): Promise<void> {
+export async function onScopeChanged(msg: ScopeChangedV1): Promise<void> {
   if (msg.kind !== "moved" || !msg.oldPath) return;
   const orm = await getOrm();
   const tenantUuid = fromPublicId("tenant", msg.tenantId);
@@ -373,6 +373,9 @@ export async function onScopeMoved(msg: ScopeChangedV1): Promise<void> {
   });
 }
 
+/** Same handler under the name the wiring tests use. */
+export const onScopeMoved = onScopeChanged;
+
 export const _scopeMoves = new Subscription(scopeChanged, "iam-rewrite-scope-paths", {
-  handler: onScopeMoved,
+  handler: onScopeChanged,
 });

@@ -10,10 +10,15 @@
  */
 import type {
   Availability,
+  BatchSummary,
   InjuryStatus,
   BoardContent,
   Drill,
   DrillCategory,
+  FormatKey,
+  Formation,
+  FormationArea,
+  FormationSlot,
   DrillDraft,
   DrillSource,
   EligibilityStatus,
@@ -190,6 +195,39 @@ export type BoardDraft = {
   drillId?: Id<"drill"> | null;
   /** Required on update (optimistic lock). */
   version?: number;
+  /**
+   * The operation batches committed since the last save (`summarizeBatches`): one audit event
+   * each, ids and counts only.
+   */
+  batches?: readonly BatchSummary[];
+};
+
+/** A saved formation template (X.79): the academy's library or a coach's own. */
+export interface StudioFormationTemplate {
+  id: Id<"formationTemplate">;
+  source: "own" | "academy";
+  format: FormatKey;
+  name: string;
+  area: FormationArea;
+  phase: Formation["phase"];
+  slots: readonly FormationSlot[];
+  ownerUserId: Id<"user"> | null;
+  version: number;
+  updatedAt: Iso;
+  canEdit: boolean;
+}
+
+export type FormationTemplateDraft = {
+  id?: Id<"formationTemplate">;
+  /** own (default) | academy (`studio.academy.edit`); fixed once created. */
+  source?: "own" | "academy";
+  format: FormatKey;
+  name: string;
+  area: FormationArea;
+  phase?: Formation["phase"];
+  slots: readonly FormationSlot[];
+  /** Required on update (optimistic lock). */
+  version?: number;
 };
 
 export type PlanDraft = PlanContent & {
@@ -221,6 +259,24 @@ export interface StudioApi {
   studioBoard(id: Id<"board">): Promise<StudioBoardView>;
   /** Creates (no id) or updates (id + version). `aborted` when someone saved first. */
   saveStudioBoard(input: Idempotent & BoardDraft): Promise<StudioBoardView>;
+  /**
+   * Live Boards: report committed operation batches (no save carries them while the server
+   * persists the document). Editors of the board only.
+   */
+  recordStudioBoardBatches(
+    input: Idempotent & { id: Id<"board">; batches: readonly BatchSummary[] },
+  ): Promise<{ recorded: number }>;
+
+  /** Saved formation templates the caller can read (optionally one format). */
+  studioFormationTemplates(query?: {
+    format?: FormatKey;
+  }): Promise<readonly StudioFormationTemplate[]>;
+  saveStudioFormationTemplate(
+    input: Idempotent & FormationTemplateDraft,
+  ): Promise<StudioFormationTemplate>;
+  archiveStudioFormationTemplate(
+    input: Idempotent & { id: Id<"formationTemplate"> },
+  ): Promise<{ archived: boolean }>;
 
   studioDrills(query?: StudioDrillQuery): Promise<readonly StudioDrillView[]>;
   saveStudioDrill(

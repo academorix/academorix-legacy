@@ -15,7 +15,9 @@ import {
   onBookingCancelled,
   onBookingCreated,
   onHirePaid,
+  onRegistrationInvoice,
 } from "./subscriptions";
+import { engine as workflowEngine, registrationBilling } from "./workflows";
 import { makeWorld, type World } from "./test-world";
 
 /*
@@ -282,6 +284,42 @@ describe("walk-in payer, first membership invoice, refund decided at the desk", 
     expect(rows.ms).toHaveLength(1);
     expect(rows.invs).toHaveLength(1);
     expect(rows.invs[0]!.payerUserId).toBe(W.family.userID);
+
+    // Backlog 14.15: one registration-billing run (the redelivery returned it), now waiting for
+    // the invoice's payment; `invoice-changed paid` completes it.
+    const runs = (
+      await workflowEngine.listRuns(W.tenantId, { workflow: registrationBilling.name, limit: 100 })
+    ).items.filter((r) => r.key === `registration:${msg.dedupeKey}`);
+    expect(runs).toHaveLength(1);
+    let run = await workflowEngine.getRun(W.tenantId, runs[0]!.id);
+    expect(run.state).toBe("waiting");
+    expect(run.steps.map((s) => [s.name, s.state])).toEqual([
+      ["start-membership", "done"],
+      ["announce-invoice", "done"],
+      ["await-payment", "waiting"],
+    ]);
+    const inv = rows.invs[0]!;
+    const changed = {
+      version: 1 as const,
+      dedupeKey: newPublicId("event"),
+      tenantId: W.tenantId,
+      invoiceId: inv.id as string,
+      number: inv.number,
+      payerUserId: W.family.userID,
+      athleteId: W.athleteId,
+      scopePath: W.dubai.path,
+      total: { amountMinor: inv.totalMinor, currency: inv.currency },
+      amountDue: { amountMinor: 0, currency: inv.currency },
+      dueOn: String(inv.dueOn).slice(0, 10),
+      dayOffset: 0,
+      occurredAt: new Date().toISOString(),
+    };
+    await onRegistrationInvoice({ ...changed, kind: "payment_failed" });
+    expect((await workflowEngine.getRun(W.tenantId, run.id)).state).toBe("waiting");
+    await onRegistrationInvoice({ ...changed, kind: "paid" });
+    run = await workflowEngine.getRun(W.tenantId, run.id);
+    expect(run.state).toBe("done");
+    expect(run.steps.at(-1)).toMatchObject({ name: "await-payment", state: "done" });
   });
 
   it("an over-threshold refund reaches the front-desk inbox and the owner approves it there", async () => {

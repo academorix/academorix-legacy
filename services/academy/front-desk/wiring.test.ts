@@ -158,7 +158,6 @@ describe("frontdesk ← people.transfer-changed (approvals inbox)", () => {
     const transferId = newPublicId("transfer");
     const athleteId = newPublicId("athlete");
     const soon = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
-    const later = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 
     const base = {
       version: 1 as const,
@@ -212,7 +211,6 @@ describe("frontdesk ← people.transfer-changed (approvals inbox)", () => {
     const tenantId = newPublicId("tenant");
     const transferId = newPublicId("transfer");
     const athleteId = newPublicId("athlete");
-    const later = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 
     await onTransferChanged({
       version: 1,
@@ -227,7 +225,7 @@ describe("frontdesk ← people.transfer-changed (approvals inbox)", () => {
       toTeamName: "U12",
       fromBranchName: "Branch A",
       toBranchName: "Branch A",
-      effectiveOn: later,
+      effectiveOn: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10),
       requestedByName: "Coach",
       requestedAt: new Date().toISOString(),
       occurredAt: new Date().toISOString(),

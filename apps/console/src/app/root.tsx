@@ -1,5 +1,5 @@
 import { Spinner } from "@heroui/react";
-import { Suspense, useEffect, useMemo, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, type ReactNode } from "react";
 import { RouterProvider as AriaRouterProvider } from "react-aria-components";
 import {
   isRouteErrorResponse,
@@ -25,11 +25,13 @@ import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { FormSkeleton, KpiSkeleton, RowsSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
 import { useAuthAcademy } from "@/lib/auth-branding";
-import { useI18n, useT } from "@/lib/i18n";
+import { LocaleSync, useI18n, useT } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CONFIG_ERROR } from "@/lib/config";
+import { reportError } from "@/lib/error-reporting";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
+import { IS_DESKTOP_BUILD } from "@/lib/desktop/runtime";
 import { ConsoleTenancy } from "@/lib/tenancy";
 import { ThemeSync } from "@/lib/theme-sync";
 
@@ -63,6 +65,11 @@ function ConfigErrorScreen({ reason }: { reason: string }) {
   );
 }
 
+/** The "can't reach Academorix" banner (docs/adr/0025): a separate chunk that only the desktop build ever loads. */
+const ConnectionBanner = IS_DESKTOP_BUILD
+  ? lazy(() => import("@/components/desktop/connection-banner"))
+  : null;
+
 /** Root route: react-aria links navigate through React Router; the console session. */
 export function AppRoot() {
   return CONFIG_ERROR ? <ConfigErrorScreen reason={CONFIG_ERROR} /> : <ConfiguredRoot />;
@@ -76,6 +83,11 @@ function ConfiguredRoot() {
         {/* Remote config (spec 042): update / maintenance / offline before anything else. */}
         <ConfigGate>
           <ConsoleSessionProvider>
+            {ConnectionBanner ? (
+              <Suspense fallback={null}>
+                <ConnectionBanner />
+              </Suspense>
+            ) : null}
             <Outlet />
           </ConsoleSessionProvider>
         </ConfigGate>
@@ -122,15 +134,11 @@ function FullScreenSpinner({ label }: { label?: string }) {
   );
 }
 
-/** Every route except /sign-in requires a console session. */
-export function ConsoleGate() {
-  const t = useT();
+/** Where a signed-out visitor goes, keeping the way back (spec 044 Requirement 9). */
+function useSignedOutRedirect() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const { status, me, ended } = useConsoleSession();
-  // A new Member Config module set re-renders the shell, nav and route gate (spec 042, 5.5).
-  useLiveModulesVersion();
-
   useEffect(() => {
     if (status !== "signed_out") return;
     const next = encodeURIComponent(pathname + search);
@@ -140,6 +148,15 @@ export function ConsoleGate() {
     else if (ended === "signed_out") void navigate("/signed-out", { replace: true });
     else void navigate(`/sign-in?next=${next}`, { replace: true });
   }, [status, ended, pathname, search, navigate]);
+  return { status, me };
+}
+
+/** Every route except /sign-in requires a console session. */
+export function ConsoleGate() {
+  const t = useT();
+  const { status, me } = useSignedOutRedirect();
+  // A new Member Config module set re-renders the shell, nav and route gate (spec 042, 5.5).
+  useLiveModulesVersion();
 
   // Before any table mounts: saved views are keyed by user and academy (idempotent).
   setMemoryScope(me?.user.id ?? null, me?.activeTenantId ?? null);
@@ -152,6 +169,7 @@ export function ConsoleGate() {
         <ThemeSync />
         <PreferencesSync />
         <TableLayoutSync userId={me?.user.id ?? null} tenantId={me?.activeTenantId ?? null} />
+        <LocaleSync />
         <AssistantProvider>
           {/* A new account's journey opens before the home screen (spec 045). */}
           <JourneyAutoOpen />
@@ -167,6 +185,31 @@ export function ConsoleGate() {
             </ConsoleShell>
           </PageHelpProvider>
         </AssistantProvider>
+      </ConsoleTenancy>
+    </ConsoleRefine>
+  );
+}
+
+/**
+ * The front-desk check-in station (backlog 3D.7): the console's session, academy theme and
+ * route gate (role + module switch), but no shell — no nav, no assistant, no page help — so the
+ * whole screen is the station and nothing on it leads elsewhere.
+ */
+export function KioskGate() {
+  const { status, me } = useSignedOutRedirect();
+  useLiveModulesVersion();
+  if (status !== "ready") return <FullScreenSpinner />;
+  return (
+    <ConsoleRefine>
+      <MemberConfigSync key={me?.activeTenantId ?? "none"} tenantId={me?.activeTenantId ?? null} />
+      <ConsoleTenancy>
+        <ThemeSync />
+        <PreferencesSync />
+        <Suspense fallback={<FullScreenSpinner />}>
+          <RouteGate>
+            <Outlet />
+          </RouteGate>
+        </Suspense>
       </ConsoleTenancy>
     </ConsoleRefine>
   );
@@ -246,6 +289,11 @@ export function RouteError() {
   const t = useT();
   const error = useRouteError();
   const notFound = isRouteErrorResponse(error) && error.status === 404;
+  useEffect(() => {
+    // A route response (404, a thrown Response) is an answer; anything else is a fault. A render
+    // error also reaches React's `onCaughtError`: Sentry's dedupe drops the second copy.
+    if (!isRouteErrorResponse(error)) reportError(error, { area: "route" });
+  }, [error]);
   if (import.meta.env.DEV) console.error(error);
   return (
     <div className="grid min-h-dvh place-items-center bg-background px-4" role="alert">

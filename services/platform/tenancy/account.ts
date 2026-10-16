@@ -1,5 +1,5 @@
 import { missingTaxDetails } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
@@ -270,90 +270,6 @@ export const renameAccount = api(
             idempotencyKey: req.idempotencyKey,
           });
           return { id: out.acc.id, name: out.acc.name, tenantIds: out.tenantIds };
-        },
-      );
-    }),
-);
-
-export type SettingsValue = string | number | boolean | string[] | null;
-
-export interface ScopeSettingsWire {
-  key: string;
-  values: Record<string, SettingsValue>;
-}
-
-const SETTINGS_KEY = /^[A-Za-z0-9_.-]{1,64}:[A-Za-z0-9_.-]{1,64}$/;
-
-function checkKey(key: string) {
-  if (!SETTINGS_KEY.test(key)) throw APIError.invalidArgument("key is <scopeId|tenant>:<page>");
-}
-
-/** `GET /settings/:key` — a settings page's stored values (`{}` until saved). `settings.tenant.view`. */
-export const scopeSettings = api(
-  { expose: true, auth: true, method: "GET", path: "/settings/:key" },
-  async ({ key }: { key: string }): Promise<ScopeSettingsWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requirePermission(a, "settings.tenant.view", null);
-      checkKey(key);
-      const tenantUuid = fromPublicId("tenant", a.tenantID);
-      const rows = await withTenant(await getOrm(), a, (em) =>
-        em.execute<{ values: Record<string, SettingsValue> }[]>(
-          `SELECT values FROM scope_settings WHERE tenant_id = ?::uuid AND key = ?`,
-          [tenantUuid, key],
-        ),
-      );
-      return { key, values: rows[0]?.values ?? {} };
-    }),
-);
-
-/** `PATCH /settings/:key` — merge `values` into the stored ones. `settings.tenant.edit`. */
-export const saveScopeSettings = api(
-  { expose: true, auth: true, method: "PATCH", path: "/settings/:key" },
-  async (req: {
-    idempotencyKey: Header<"Idempotency-Key">;
-    key: string;
-    values: Record<string, SettingsValue>;
-  }): Promise<ScopeSettingsWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requirePermission(a, "settings.tenant.edit", null);
-      checkKey(req.key);
-      if (Object.keys(req.values).length > 200)
-        throw APIError.invalidArgument("too many settings in one save");
-      return idempotent(
-        idempotencyStore,
-        { tenant: a.tenantID, op: "saveScopeSettings", key: req.idempotencyKey },
-        async () => {
-          const tenantUuid = fromPublicId("tenant", a.tenantID);
-          const out = await withTenant(await getOrm(), a, async (em) => {
-            const [prev] = await em.execute<{ values: Record<string, SettingsValue> }[]>(
-              `SELECT values FROM scope_settings WHERE tenant_id = ?::uuid AND key = ? FOR UPDATE`,
-              [tenantUuid, req.key],
-            );
-            const before = prev?.values ?? {};
-            const next = { ...before, ...req.values };
-            await em.execute(
-              `INSERT INTO scope_settings (tenant_id, key, values, updated_at)
-             VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?::jsonb, now())
-             ON CONFLICT (tenant_id, key) DO UPDATE SET values = EXCLUDED.values, updated_at = now()`,
-              [req.key, JSON.stringify(next)],
-            );
-            return { before, next };
-          });
-          await recordAudit(a, a.tenantID, {
-            action: "settings.updated",
-            scopePath: a.grantedPaths[0]?.split(".")[0] ?? "root",
-            target: { type: "settings", id: req.key, label: req.key },
-            changes: Object.keys(req.values).map((k) => ({
-              field: k,
-              before: (out.before[k] ?? null) as never,
-              after: (out.next[k] ?? null) as never,
-              class: "public" as const,
-            })),
-            idempotencyKey: req.idempotencyKey,
-          });
-          return { key: req.key, values: out.next };
         },
       );
     }),

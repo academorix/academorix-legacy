@@ -3,7 +3,7 @@ import { scopeLabel } from "./structure";
 import { isWithin, type ScopeNode } from "./tenancy";
 
 /*
- * The configurable scope tree (TASKLIST.md → "Configurable scope tree").
+ * The configurable scope tree.
  *
  *   ScopeTypeSet   the *definition* of the levels a product offers — `defineScopeTypes()` is the
  *                  factory; `ACADEMORIX_SCOPE_TYPES` is Academorix's preset.

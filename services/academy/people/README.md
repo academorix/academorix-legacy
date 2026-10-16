@@ -89,3 +89,13 @@ test academy through the real endpoints with synthetic AuthData. Zero secrets.
 `PATCH /people/rosters/entries/:enrollmentId` · `PUT /people/rosters/entries/:enrollmentId/end` ·
 `GET /people/teams/:teamId/roster`. Eligibility is medical's clearance STATUS word only; staff
 names from tenancy's team snapshots; add / end go through `enrollAthlete` / `endEnrollment`.
+
+## Trials: one model for Leads and Teams › Trials (REMAINING-TASKS 2.32)
+
+A Teams › Trials "session" is a `trial_sessions` row (the ones scheduling syncs from trial events and the ones
+scheduled on the board, `origin = board`) and a "candidate" is a `trial_bookings` row. Inviting a child finds the
+open lead holding the guardian's email (or creates a walk-in lead), books the lead onto the session and moves it
+to Trial booked; attendance moves it to Trial done and an offer to Offer — the same helpers Leads uses
+(`crm/trial-link.ts`). Migration `7_trials_unify` copies the old board tables (`trial_slots`, `trial_candidates`)
+into these and drops them. A booking made from a lead carries no child details, so it shows on the board with the
+name only and is converted through the lead.

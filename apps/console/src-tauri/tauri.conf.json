@@ -1,18 +1,20 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Academorix Console",
-  "version": "0.1.0",
+  "version": "../package.json",
   "identifier": "app.academorix.console",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:3200",
-    "beforeBuildCommand": "pnpm build",
-    "beforeDevCommand": "pnpm dev"
+    "beforeBuildCommand": "pnpm build:desktop",
+    "beforeDevCommand": "pnpm dev:desktop"
   },
   "app": {
     "withGlobalTauri": true,
     "windows": [
       {
+        "label": "main",
+        "create": false,
         "title": "Academorix Console",
         "width": 1280,
         "height": 800,
@@ -24,7 +26,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src 'self' https://api.academorix.com https://staging.api.academorix.com; img-src 'self' data: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'",
+      "csp": "default-src 'self'; connect-src 'self' http://localhost:4000 ws://localhost:4000 ws://localhost:3200; img-src 'self' data: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'",
       "dangerousDisableAssetCspModification": false
     }
   },
@@ -43,7 +45,8 @@
     "longDescription": "Desktop application for managing academy operations, athletes, teams, scheduling, and finances.",
     "macOS": {
       "minimumSystemVersion": "10.13",
-      "entitlements": null,
+      "hardenedRuntime": true,
+      "entitlements": "entitlements.plist",
       "exceptionDomain": "",
       "frameworks": [],
       "providerShortName": null,
@@ -53,24 +56,20 @@
       "certificateThumbprint": null,
       "digestAlgorithm": "sha256",
       "timestampUrl": ""
+    },
+    "linux": {
+      "deb": { "depends": ["libdbus-1-3"] }
     }
   },
   "plugins": {
     "updater": {
-      "active": true,
-      "endpoints": [
-        "https://releases.academorix.app/console/{{target}}/{{arch}}/{{current_version}}"
-      ],
+      "endpoints": ["https://github.com/figentra/academorix/releases/latest/download/latest.json"],
       "pubkey": ""
     },
     "deep-link": {
-      "schemes": ["academorix", "amx-console"],
       "desktop": {
-        "protocols": ["academorix"]
+        "schemes": ["academorix"]
       }
-    },
-    "window-state": {
-      "enabled": true
     }
   }
 }

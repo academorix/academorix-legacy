@@ -74,8 +74,9 @@ describe("no child PII — catalog", () => {
     expect(marketingChannelSet(["sms", "email"])).toBe("email,sms");
     expect(marketingChannelSet(["in_app", "push", "email", "sms"])).toBe("email,push,in_app,sms");
     expect(marketingChannelSet([])).toBeNull();
-    expect(marketingChannelSet(["whatsapp"])).toBeNull();
-    expect(new Set(MARKETING_CHANNEL_SETS).size).toBe(15);
+    expect(marketingChannelSet(["whatsapp", "sms"])).toBe("sms,whatsapp");
+    expect(marketingChannelSet(["carrier_pigeon"])).toBeNull();
+    expect(new Set(MARKETING_CHANNEL_SETS).size).toBe(31);
   });
 });
 
@@ -364,10 +365,19 @@ describe("masked replay gating", () => {
       "/safety/report-incident",
       "/safeguarding",
       "/medical",
+      "/front-desk/kiosk",
     ]) {
       expect(replayAllowedOn(path)).toBe(false);
     }
-    for (const path of ["/", "/athletes", "/schedule", "/safety", "/safety/pickup/ath_1"]) {
+    for (const path of [
+      "/",
+      "/athletes",
+      "/schedule",
+      "/safety",
+      "/safety/pickup/ath_1",
+      "/front-desk",
+      "/front-desk/visitors",
+    ]) {
       expect(replayAllowedOn(path)).toBe(true);
     }
   });

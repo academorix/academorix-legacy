@@ -16,6 +16,7 @@
     "paths": {
       "~encore/*": ["./encore.gen/*"],
       "@academorix/identity/server": ["../packages/figentra/identity/src/server/index.ts"],
+      "@academorix/workflows/testing": ["../packages/figentra/workflows/src/testing/index.ts"],
       "@academorix/backend-kit/*": ["../packages/figentra/backend-kit/src/core/*.ts"],
       "@academorix/theming/*": ["../packages/figentra/theming/src/*/index.ts"],
       "@academorix/*": [

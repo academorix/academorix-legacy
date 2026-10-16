@@ -20,7 +20,7 @@ export type Programme =
 /*
  * Presentation-only lookup: which brand programme family a sport's tags use.
  * Typed over every SportKey so a new registry sport fails the typecheck until it is
- * placed. Requested upstream as `SportConfig.programme` (TASKS.md → Requests).
+ * placed. Requested upstream as `SportConfig.programme` (REMAINING-TASKS.md).
  */
 const SPORT_PROGRAMME: Readonly<Record<SportKey, Programme>> = {
   football: "team",

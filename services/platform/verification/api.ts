@@ -250,7 +250,7 @@ export const createSession = api(
     guard(async () => {
       const a = tenantCaller();
       if (!LOCALES.includes(req.locale)) throw APIError.invalidArgument("unsupported locale");
-      if (req.returnUrl !== undefined && !/^https:\/\//.test(req.returnUrl))
+      if (req.returnUrl !== undefined && !req.returnUrl.startsWith("https://"))
         throw APIError.invalidArgument("returnUrl must be https");
       return idempotent(
         idempotencyStore,

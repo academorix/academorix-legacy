@@ -7,9 +7,7 @@
     "",
     "claude: aliases (haiku, sonnet, opus, fable) or full ids (claude-opus-5-5).",
     "kiro: only ids Kiro's model service lists (`/model` in a Kiro chat); claude-sonnet-4 is the",
-    "  one documented id, so frontier falls back to Kiro's default until a stronger id is confirmed.",
-    "opencode: provider/model[#variant]. Every tier on one Bedrock model today; any provider this",
-    "  repository allows can be used per tier."
+    "  one documented id, so frontier falls back to Kiro's default until a stronger id is confirmed."
   ],
   "tiers": ["economy", "standard", "frontier"],
   "assistants": {
@@ -22,11 +20,6 @@
       "economy": "claude-sonnet-4",
       "standard": "claude-sonnet-4",
       "frontier": null
-    },
-    "opencode": {
-      "economy": "amazon-bedrock/zai.glm-5",
-      "standard": "amazon-bedrock/zai.glm-5",
-      "frontier": "amazon-bedrock/zai.glm-5"
     }
   }
 }

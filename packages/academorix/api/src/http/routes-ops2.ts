@@ -297,6 +297,27 @@ export const OPS2_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  sessionCredits: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/session-credits",
+    impl: (c) => (q) => wire(c.enc.commerce.sessionCredits({ athleteId: q?.athleteId })),
+  },
+  grantSessionCredits: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/session-credits",
+    impl: (c) => (i) => wire(c.enc.commerce.grantSessionCredits({ ...i })),
+  },
+  voidSessionCredits: {
+    service: "commerce",
+    endpoint: "PUT /commerce/admin/session-credits/:lotId/void",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.voidSessionCredits(i.lotId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
   savePrivateCoach: {
     service: "scheduling",
     endpoint: "PUT /private-sessions/coaches/:staffId",

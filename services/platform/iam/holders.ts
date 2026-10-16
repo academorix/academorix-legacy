@@ -1,5 +1,5 @@
 import { ACADEMORIX_PERMISSIONS, consoleRolesWith } from "@academorix/iam";
-import { withTenant } from "@academorix/db";
+import { assertLtreePath, fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
@@ -49,6 +49,41 @@ export const permissionHolders = api(
         const prev = best.get(g.subjectUserId);
         if (g.role && (prev === undefined || rank(g.role) < rank(prev)))
           best.set(g.subjectUserId, g.role);
+      }
+      return { holders: [...best].map(([userId, role]) => ({ userId, role })) };
+    }),
+);
+
+/**
+ * Internal (C3, 2026-10-14): the users holding an active role grant AT or UNDER a scope path
+ * (a branch page's staff). Grants above the path (an owner at the root) are not listed. Ids and
+ * role keys only; tenancy joins names. Tenant from AuthData; RLS scopes the read.
+ */
+export const pathHolders = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/iam/path-holders" },
+  async (req: { scopePath: string }): Promise<{ holders: PermissionHolderWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const path = assertLtreePath(req.scopePath);
+      const now = new Date();
+      const rows = await withTenant(await getOrm(), a, (em) =>
+        em.execute<
+          { subject_user_id: string; role: string; starts_at: Date | null; expires_at: Date | null }[]
+        >(
+          `SELECT subject_user_id::text AS subject_user_id, role, starts_at, expires_at
+             FROM grants
+            WHERE tenant_id = ?::uuid AND revoked_at IS NULL AND role IS NOT NULL
+              AND scope_path <@ ?::ltree
+            ORDER BY created_at`,
+          [fromPublicId("tenant", a.tenantID), path],
+        ),
+      );
+      const best = new Map<string, string>();
+      for (const g of rows) {
+        if (g.starts_at && new Date(g.starts_at) > now) continue;
+        if (g.expires_at && new Date(g.expires_at) <= now) continue;
+        const userId = toPublicId("user", g.subject_user_id);
+        if (!best.has(userId)) best.set(userId, g.role);
       }
       return { holders: [...best].map(([userId, role]) => ({ userId, role })) };
     }),

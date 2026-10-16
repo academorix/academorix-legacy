@@ -274,7 +274,7 @@ export interface EnrollmentApi {
   logLeadActivity(
     input: Idempotent & {
       leadId: LeadId;
-      kind: Extract<LeadActivityKind, "note" | "call" | "email" | "whatsapp" | "meeting">;
+      kind: Extract<LeadActivityKind, "note" | "call" | "email" | "whatsapp" | "sms" | "meeting">;
       body: string;
       followUpOn?: IsoDate | null;
     },
@@ -284,7 +284,7 @@ export interface EnrollmentApi {
     input: Idempotent & {
       leadIds: readonly LeadId[];
       purpose: ContactPurpose;
-      channel: "email" | "whatsapp";
+      channel: "email" | "whatsapp" | "sms";
       body: string;
     },
   ): Promise<MessageLeadsResult>;

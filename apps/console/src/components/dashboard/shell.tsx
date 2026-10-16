@@ -23,11 +23,14 @@ import { useConsent, useTrack } from "@academorix/analytics/react";
 import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
+import { DesktopSignals } from "./desktop-signals";
+import { isDesktop, justHandledByMenu, listenMenu } from "@/lib/desktop";
 import { TenantLabels, useI18n, useLabel, useT } from "@/lib/i18n";
 import { physicalSide } from "@academorix/i18n";
 import { useTenant } from "@academorix/tenancy";
 import {
   LanguageMenu,
+  OPEN_HELP_EVENT,
   OPEN_PALETTE_EVENT,
   OPEN_PREFERENCES_EVENT,
   PreferencesDrawer,
@@ -38,12 +41,13 @@ import {
 } from "@/components/platform";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy } from "@/components/appearance/powered-by";
-import { CommandCenter, ShortcutsSheet, rememberRecent } from "@/components/platform";
+import { CommandCenter, PrintHost, ShortcutsSheet, rememberRecent } from "@/components/platform";
 import { useIntercomMessenger } from "@/lib/intercom";
 import { AcademyNotice } from "@/components/help/academy-notice";
 import { HelpButton } from "@/components/help/help-panel";
 import { ImpersonationBanner } from "@/components/impersonation-banner";
 
+import { ClosureBanner } from "./plan/closure-banner";
 import { PlanBanner } from "./plan/plan-banner";
 import { FactorBanner, FactorGate } from "./security/factor-gate";
 import { SampleBanner } from "@/components/onboarding/sample-banner";
@@ -501,6 +505,9 @@ function HeaderBreadcrumb({ pathname }: { pathname: string }) {
  * the ✨ header button opens the Academorix Assistant. The nav and the palette list only
  * the areas the role may open (a coach: their teams' areas).
  */
+/** The element the skip link lands on: the page area inside <main>. */
+const MAIN_CONTENT_ID = "main-content";
+
 export function ConsoleShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
@@ -539,6 +546,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // ⌘K "Recent": the nav area the person is in (ids only).
+  const { signOut } = useConsoleSession();
   const userId = useConsoleSession().me?.user.id ?? null;
   const navId = navItem?.id;
   useEffect(() => {
@@ -580,11 +588,28 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(OPEN_PALETTE_EVENT, open);
   }, []);
 
+  // Desktop app: native menu / tray items (⌘K, ⌘N, ⇧⌘F, ⌘, …) arrive as events; a no-op in a
+  // browser. Opening is idempotent, so a shortcut that reaches both the menu and the page is safe.
+  useEffect(
+    () =>
+      listenMenu((action) => {
+        if (action.kind === "palette") setPaletteOpen(true);
+        else if (action.kind === "preferences") setPrefsOpen(true);
+        else if (action.kind === "shortcuts") setShortcutsOpen(true);
+        else if (action.kind === "help") window.dispatchEvent(new Event(OPEN_HELP_EVENT));
+        else if (action.kind === "signOut")
+          void signOut().then(() => navigate("/signed-out", { replace: true }));
+        else void navigate(action.to);
+      }),
+    [navigate, signOut],
+  );
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setPaletteOpen((o) => !o);
+        // The desktop menu's own ⌘K may have just opened it: don't toggle it shut again.
+        if (!justHandledByMenu()) setPaletteOpen((o) => !o);
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
         e.preventDefault();
@@ -606,6 +631,19 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     <TenantLabels>
       <StoryProvider>
         <ShellLayoutProvider value={layout}>
+          {/* Bypass blocks (WCAG 2.4.1): the first Tab stop jumps over the sidebar and top bar. */}
+          <a
+            className="fixed start-3 top-3 z-[100] -translate-y-24 rounded-md bg-surface px-4 py-2 font-medium text-foreground shadow-overlay focus:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            href={`#${MAIN_CONTENT_ID}`}
+            onClick={(e) => {
+              e.preventDefault();
+              const target = document.getElementById(MAIN_CONTENT_ID);
+              target?.focus({ preventScroll: true });
+              target?.scrollIntoView({ block: "start" });
+            }}
+          >
+            {t("console.shell.skipToContent")}
+          </a>
           {/* HeroUI Pro App Layout: sidebar + navbar + main + the right contextual aside. */}
           <AppLayout
             aside={layout.asideTitle ? <ContextAside title={layout.asideTitle} /> : undefined}
@@ -726,8 +764,11 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             onSidebarOpenChange={() => undefined}
           >
             <div
-              className={`flex flex-col ${layout.chrome === "canvas" && !inSettings ? "h-full min-h-0" : "min-h-full"}`}
+              className={`flex flex-col outline-none ${layout.chrome === "canvas" && !inSettings ? "h-full min-h-0" : "min-h-full"}`}
+              id={MAIN_CONTENT_ID}
+              tabIndex={-1}
             >
+              <ClosureBanner />
               <PlanBanner />
               <FactorBanner />
               <SampleBanner />
@@ -795,6 +836,8 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             <ShortcutsSheet isOpen={shortcutsOpen} onOpenChange={setShortcutsOpen} />
             <AssistantPanel />
             <PreferencesDrawer isOpen={prefsOpen} onOpenChange={setPrefsOpen} />
+            <PrintHost />
+            {isDesktop() ? <DesktopSignals /> : null}
           </AppLayout>
         </ShellLayoutProvider>
       </StoryProvider>

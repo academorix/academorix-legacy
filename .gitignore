@@ -70,8 +70,6 @@ secrets.json
 # Screenshot directories
 .screens/
 
-# Agent briefs
-.agents/briefs/
 
 # figentra collect output (derived, platform-owned)
 infrastructure/.generated/
@@ -79,3 +77,6 @@ infrastructure/.generated/
 # Platform gate outputs (figentra ci verify: licenses, sbom), written into each member
 licenses.json
 sbom.cdx.json
+
+# Desktop build: written by apps/console/scripts/desktop-config.mjs from the build env
+apps/console/src-tauri/tauri.conf.generated.json

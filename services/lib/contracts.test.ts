@@ -5,6 +5,7 @@ import type {
   StudioBoardSummary,
   StudioBoardView,
   StudioDrillView,
+  StudioFormationTemplate,
   StudioLineupSummary,
   StudioLineupView,
   StudioPlanSummary,
@@ -60,6 +61,7 @@ import type {
   StudioBoardSummaryWire,
   StudioBoardViewWire,
   StudioDrillViewWire,
+  StudioFormationTemplateWire,
   StudioLineupSummaryWire,
   StudioLineupViewWire,
   StudioPlanSummaryWire,
@@ -130,7 +132,8 @@ describe("wire types cover the client contract", () => {
       fits<Fits<SessionStudio, SessionStudioWire>>(true),
       fits<Fits<MyRoleCard, MyRoleCardWire>>(true),
       fits<Fits<MyRoleView, MyRoleViewWire>>(true),
-    ]).toHaveLength(30);
+      fits<Fits<StudioFormationTemplate, StudioFormationTemplateWire>>(true),
+    ]).toHaveLength(31);
   });
 });
 

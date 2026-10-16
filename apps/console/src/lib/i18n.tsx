@@ -1,3 +1,4 @@
+import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
 import { tenantLabelOverrides, type Digits } from "@academorix/i18n";
 import {
   ACADEMORIX_LOCALES,
@@ -8,12 +9,14 @@ import en from "@academorix/i18n/locales/en.json";
 import { createI18nHooks, I18nOverrides, I18nProvider } from "@academorix/i18n/react";
 import { useScopeLevels } from "@academorix/tenancy";
 import { setFormatLocale } from "@/components/dashboard/datetime";
+import { fromUserEntries, toWrites } from "@/lib/locale-sync-model";
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -72,6 +75,24 @@ const DigitsContext = createContext<{ digits: Digits; setDigits: (d: Digits) => 
 /** The person's digits preference: Western (default) or Arabic-Indic. */
 export const useDigitsPreference = () => useContext(DigitsContext);
 
+type PersistCallback = (key: "appearance.locale" | "appearance.digits", value: string) => void;
+
+interface LocalePersistContextValue {
+  /** Register a callback to persist locale/digits changes to the server. */
+  setPersist: (cb: PersistCallback | null) => void;
+  /** Hydrate from server values without triggering persist. */
+  hydrate: (values: { locale?: AcademorixLocale; digits?: "latn" | "arab" }) => void;
+}
+
+const LocalePersistContext = createContext<LocalePersistContextValue | null>(null);
+
+/** Access the locale sync context (throws outside ConsoleI18n). */
+export const useLocaleSync = () => {
+  const ctx = useContext(LocalePersistContext);
+  if (!ctx) throw new Error("useLocaleSync outside ConsoleI18n");
+  return ctx;
+};
+
 export function ConsoleI18n({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<AcademorixLocale>(() => {
     const stored = ACADEMORIX_LOCALES.resolve(read(LOCALE_KEY) ?? navigator.language);
@@ -83,9 +104,29 @@ export function ConsoleI18n({ children }: { children: ReactNode }) {
   const [digits, setDigitsState] = useState<Digits>(() =>
     read(DIGITS_KEY) === "arab" ? "arab" : "latn",
   );
+  const persist = useRef<PersistCallback | null>(null);
   const setLocale = useCallback((next: AcademorixLocale) => {
     write(LOCALE_KEY, next);
     setLocaleState(next);
+    persist.current?.("appearance.locale", next);
+  }, []);
+  const setDigits = useCallback((d: Digits) => {
+    write(DIGITS_KEY, d);
+    setDigitsState(d);
+    persist.current?.("appearance.digits", d);
+  }, []);
+  const hydrate = useCallback((values: { locale?: AcademorixLocale; digits?: "latn" | "arab" }) => {
+    if (values.locale) {
+      write(LOCALE_KEY, values.locale);
+      setLocaleState(values.locale);
+    }
+    if (values.digits) {
+      write(DIGITS_KEY, values.digits);
+      setDigitsState(values.digits);
+    }
+  }, []);
+  const setPersist = useCallback((cb: PersistCallback | null) => {
+    persist.current = cb;
   }, []);
   const [catalogs, setCatalogs] = useState<Catalogs>({ en });
   const needed = ACADEMORIX_LOCALES.get(locale).catalog;
@@ -108,29 +149,29 @@ export function ConsoleI18n({ children }: { children: ReactNode }) {
   const digitsValue = useMemo(
     () => ({
       digits,
-      setDigits: (d: Digits) => {
-        write(DIGITS_KEY, d);
-        setDigitsState(d);
-      },
+      setDigits,
     }),
-    [digits],
+    [digits, setDigits],
   );
+  const persistValue = useMemo(() => ({ setPersist, hydrate }), [setPersist, hydrate]);
   // First paint in a language still loading: wait (index.html already set lang / dir).
   if (!activeLocale) return null;
   return (
-    <DigitsContext.Provider value={digitsValue}>
-      <I18nProvider
-        syncDocument
-        catalogs={catalogs}
-        digits={digits}
-        locale={activeLocale}
-        locales={ACADEMORIX_LOCALES}
-        onLocaleChange={setLocale}
-        onMissing={warnMissing}
-      >
-        <AriaLocale>{children}</AriaLocale>
-      </I18nProvider>
-    </DigitsContext.Provider>
+    <LocalePersistContext.Provider value={persistValue}>
+      <DigitsContext.Provider value={digitsValue}>
+        <I18nProvider
+          syncDocument
+          catalogs={catalogs}
+          digits={digits}
+          locale={activeLocale}
+          locales={ACADEMORIX_LOCALES}
+          onLocaleChange={setLocale}
+          onMissing={warnMissing}
+        >
+          <AriaLocale>{children}</AriaLocale>
+        </I18nProvider>
+      </DigitsContext.Provider>
+    </LocalePersistContext.Provider>
   );
 }
 
@@ -167,4 +208,51 @@ export function useLabel() {
       t.dynamic(`${kind}.${id}`, fallback),
     [t],
   );
+}
+
+/**
+ * Signed-in only: pulls the person's locale/digits once from user settings and uploads
+ * any values chosen before sign-in. Mounted inside ConsoleGate.
+ */
+export function LocaleSync() {
+  const { hydrate, setPersist } = useLocaleSync();
+  const user = useEffectiveSettings("user");
+  const save = useSaveSetting();
+  const hydrated = useRef(false);
+  const mutate = save.mutate;
+
+  // Effect 1: Hydrate from server once, then upload missing values.
+  useEffect(() => {
+    if (hydrated.current || !user.data) return;
+    hydrated.current = true;
+    const serverValues = fromUserEntries(user.data.entries, SHOW_QA_LOCALES);
+    // Upload values missing from server (pre-sign-in choices)
+    const writes = toWrites(
+      { locale: read(LOCALE_KEY) ?? "en", digits: read(DIGITS_KEY) ?? "latn" },
+      { locale: serverValues.locale, digits: serverValues.digits },
+    );
+    for (const { key, value } of writes) {
+      mutate({ scope: "user", key, value }, { onError: () => undefined });
+    }
+    if (serverValues.locale || serverValues.digits) {
+      // Validate locale with ACADEMORIX_LOCALES before hydrating
+      const validLocale = serverValues.locale
+        ? ACADEMORIX_LOCALES.isLocale(serverValues.locale)
+          ? serverValues.locale
+          : undefined
+        : undefined;
+      hydrate({
+        locale: validLocale,
+        digits: serverValues.digits,
+      });
+    }
+  }, [user.data, hydrate, mutate]);
+
+  // Effect 2: Register persist callback to save future changes
+  useEffect(() => {
+    setPersist((key, value) => mutate({ scope: "user", key, value }, { onError: () => undefined }));
+    return () => setPersist(null);
+  }, [setPersist, mutate]);
+
+  return null;
 }

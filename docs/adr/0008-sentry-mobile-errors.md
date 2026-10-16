@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-10-11
 - Deciders: the owner ("apply all recommendations", 2026-10-11); TASKLIST L.29 / M.10
-- Refines: `apps/mobile/AGENTS.md` PII table (no new personal data), `docs/OWNER-ACTIONS.md` (Sentry
+- Refines: `apps/mobile/AGENTS.md` PII table (no new personal data), `REMAINING-TASKS.md` 18.x (Sentry
   projects + DSNs already provisioned)
 
 ## Context
@@ -38,6 +38,8 @@ phone must carry no personal data.
   once the owner adds `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` to the EAS environments.
 - A new native module: the next store build must be a full EAS build (not an OTA update).
 - If the app is ever offered to under-13s, Sentry's Families-policy status is checked first (L.25).
+- Update (backlog 1.3, ADR 0017): events also pass the shared `scrubErrorEvent` / `scrubBreadcrumb`
+  from `@academorix/analytics`, and failed requests are reported only when `isReportableError`.
 
 ## Revival trigger
 

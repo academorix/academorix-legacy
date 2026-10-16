@@ -36,7 +36,7 @@ import { userActor, writeOp } from "./op";
 import { loadSettings } from "./settings";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
 import { paymentProvider } from "./stripe";
-import { chargeAccountRef } from "./api-connect";
+import { chargeAccountRef, chargeCountry } from "./api-connect";
 import { customerRefOf } from "./stripe-customers";
 import { methodWire, membershipWire } from "./api-family";
 import { walkInPayerOf, WALK_IN_LABEL } from "./walk-in";
@@ -1032,6 +1032,7 @@ export const createCardSetup = api(
             clientSecret: si.clientSecret,
             customerRef,
             stripeAccountId: accountRef,
+            merchantCountryCode: accountRef ? await chargeCountry(tx.em) : null,
           };
         },
       );

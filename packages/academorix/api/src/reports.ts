@@ -253,7 +253,7 @@ export interface ReportDigest {
   reportUrl: string;
   /** Null when the recipient can't export — the email links instead of attaching. */
   csv: ReportExport | null;
-  /** Always "waiting_on_provider" until Resend is wired (see TASKS.md). */
+  /** Always "waiting_on_provider" until Resend is wired (see REMAINING-TASKS.md 13.11). */
   delivery: "waiting_on_provider" | "sent";
 }
 

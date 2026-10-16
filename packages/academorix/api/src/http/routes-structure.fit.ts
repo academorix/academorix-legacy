@@ -74,7 +74,12 @@ export const STRUCTURE_ROUTE_SERVES = {
   saveRegion: fits<Serves<Wire<"tenancy", "saveScopeNode">, Out<"saveRegion">>>(true),
   moveBranchToRegion:
     fits<Serves<Wire<"tenancy", "moveBranchToRegion">, Out<"moveBranchToRegion">>>(true),
+  saveBillingRegion:
+    fits<Serves<Wire<"tenancy", "saveBillingRegion">, Out<"saveBillingRegion">>>(true),
   archiveRegion: fits<Serves<Wire<"tenancy", "archiveRegion">, Out<"archiveRegion">>>(true),
+  updateRegion: fits<Serves<Wire<"tenancy", "updateRegion">, Out<"updateRegion">>>(true),
+  branchStaff: fits<Serves<Wire<"tenancy", "branchStaff">, Out<"branchStaff">>>(true),
+  saveBranchNotes: fits<Serves<Wire<"tenancy", "saveBranchNotes">, Out<"saveBranchNotes">>>(true),
   adminTeams:
     fits<
       Serves<

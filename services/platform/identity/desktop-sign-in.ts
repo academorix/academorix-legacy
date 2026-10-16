@@ -118,7 +118,8 @@ export const desktopHandoff = api(
   async (req: DesktopHandoffRequest): Promise<DesktopHandoffResponse> =>
     guard(async () => {
       const a = caller();
-      if (a.actingFor) throw APIError.permissionDenied("Support access can't sign in a desktop app");
+      if (a.actingFor)
+        throw APIError.permissionDenied("Support access can't sign in a desktop app");
       // Only the system browser's cookie session may hand off: not a JWT, an API key or a bearer.
       if (a.method !== "session_cookie" || !a.sessionID)
         throw APIError.failedPrecondition("Sign in on the web to continue in the desktop app");
@@ -142,7 +143,13 @@ export const desktopHandoff = api(
 );
 
 export const desktopExchange = api(
-  { expose: true, auth: false, method: "POST", path: "/identity/desktop/exchange", sensitive: true },
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/identity/desktop/exchange",
+    sensitive: true,
+  },
   async (req: DesktopExchangeRequest): Promise<DesktopExchangeResponse> =>
     guard(async () => {
       await hitIp(signupAttempts, EXCHANGE_IP_LIMIT);

@@ -72,9 +72,7 @@ export function authorizeUrl(consoleOrigin: string, p: Pick<Pkce, "challenge" | 
 }
 
 /** What the browser page reads from its own URL; null unless both values are well-formed. */
-export function parseAuthorizeParams(
-  search: string,
-): { challenge: string; state: string } | null {
+export function parseAuthorizeParams(search: string): { challenge: string; state: string } | null {
   const q = new URLSearchParams(search);
   const challenge = q.get("challenge") ?? "";
   const state = q.get("state") ?? "";
@@ -144,7 +142,11 @@ export function createDesktopHandoff(opts: {
 
   return {
     async issue(challenge) {
-      const r = await post<{ code?: unknown }>("/identity/desktop/handoff", { challenge }, "include");
+      const r = await post<{ code?: unknown }>(
+        "/identity/desktop/handoff",
+        { challenge },
+        "include",
+      );
       if (typeof r.code !== "string") throw new IdentityError("unknown", "No sign-in code.");
       return r.code;
     },

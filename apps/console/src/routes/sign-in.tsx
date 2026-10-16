@@ -24,12 +24,7 @@ import { AppleMark, GoogleMark } from "@/components/auth/social-icons";
 import { WorkspaceLogo, WorkspacePicker } from "@/components/dashboard/workspace/workspace-picker";
 import { PasswordField } from "@/components/password-field";
 import { useAuthAcademy } from "@/lib/auth-branding";
-import {
-  safeNext,
-  useConsoleSession,
-  type ConsoleSignIn,
-  type SignInResult,
-} from "@/lib/console-session";
+import { safeNext, useConsoleSession, type ConsoleSignIn } from "@/lib/console-session";
 import { useTheme } from "@/lib/theme";
 import { useI18n } from "@/lib/i18n";
 import { isDesktop } from "@/lib/desktop-auth";
@@ -112,8 +107,6 @@ export default function SignInPage() {
   const [params] = useSearchParams();
   const next = safeNext(params.get("next"));
   const { status, signIn, completeTwoFactor, signInWithBrowser } = useConsoleSession();
-  // Desktop shell (Tauri, 3D.4): every method runs in the system browser, not in this webview.
-  const desktop = isDesktop();
   const { t } = useI18n();
   const track = useTrack();
   const demo = useDemoAccounts();
@@ -146,6 +139,9 @@ export default function SignInPage() {
   /** Methods the server offers for the looked-up address (the same answer for any address). */
   const [methods, setMethods] = useState<readonly SignInMethod[]>([]);
   const emailRef = useRef<HTMLInputElement>(null);
+  /** Desktop shell: passkeys / SSO run in the system browser (3D.4); this is its pending wait. */
+  const desktop = isDesktop();
+  const browserWait = useRef<AbortController | null>(null);
   const codeRef = useRef<HTMLInputElement>(null);
 
   const step$ = (
@@ -350,10 +346,34 @@ export default function SignInPage() {
     }
   }
 
+  /** Desktop shell: sign in through the system browser and come back by deep link. */
+  async function continueInBrowser() {
+    browserWait.current?.abort();
+    const wait = new AbortController();
+    browserWait.current = wait;
+    setBusy("browser");
+    setError(null);
+    const r = await signInWithBrowser(wait.signal);
+    if (browserWait.current === wait) browserWait.current = null;
+    setBusy(null);
+    if (r.ok) {
+      step$("method", "none", "success");
+      return void navigate(next, { replace: true });
+    }
+    if (r.reason === "cancelled") return;
+    step$("method", "none", "failure");
+    if (r.reason === "no_console") setError(t("auth.signIn.useMobile", { name: r.name }));
+    else if (r.reason === "network") setError(t("auth.error.network"));
+    else setError(t("auth.desktop.error"));
+  }
+
+  // Leaving the page ends the wait.
+  useEffect(() => () => browserWait.current?.abort(), []);
+
   /** Google One Tap and the passkey autofill complete a sign-in without the email step. */
   const anonymous: Chosen = { email: "", workspace: null, workspaces: [] };
   const identifying = step.kind === "identify" && status !== "ready" && !desktop;
-  useGoogleOneTap(identifying && Boolean(GOOGLE_CLIENT_ID), (idToken) => {
+  useGoogleOneTap(identifying && !desktop && Boolean(GOOGLE_CLIENT_ID), (idToken) => {
     void (async () => {
       setBusy("google");
       const r = await signIn({ email: "", method: "google_token", idToken });
@@ -368,7 +388,7 @@ export default function SignInPage() {
 
   // WebAuthn conditional UI: the email field offers the browser's passkeys; picking one signs in.
   useEffect(() => {
-    if (!identifying) return;
+    if (!identifying || desktop) return;
     let live = true;
     void (async () => {
       try {
@@ -413,16 +433,6 @@ export default function SignInPage() {
       {children}
     </AuthFrame>
   );
-
-  if (desktop && step.kind === "identify")
-    return frame(
-      <DesktopBrowserSignIn
-        signIn={signInWithBrowser}
-        onSignedIn={() => void enter(anonymous)}
-        onNoConsole={(name) => setError(t("auth.signIn.useMobile", { name }))}
-        error={error}
-      />,
-    );
 
   if (step.kind === "passkey-offer")
     return frame(<PasskeyOffer onDone={() => void navigate(next, { replace: true })} />);
@@ -663,6 +673,30 @@ export default function SignInPage() {
     );
   }
 
+  // --- identify, desktop shell: the system browser does the signing in (3D.4) ---
+  if (desktop)
+    return frame(
+      <Card className="space-y-4 p-5" data-testid="desktop-sign-in">
+        <p className="type-small text-muted">
+          {t(busy === "browser" ? "auth.desktop.waiting" : "auth.desktop.hint")}
+        </p>
+        {error ? (
+          <p className="type-small text-danger" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <Button fullWidth isPending={busy === "browser"} onPress={() => void continueInBrowser()}>
+          <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+          {t("auth.desktop.signIn")}
+        </Button>
+        {busy === "browser" ? (
+          <Button fullWidth size="sm" variant="ghost" onPress={() => browserWait.current?.abort()}>
+            {t("auth.desktop.cancel")}
+          </Button>
+        ) : null}
+      </Card>,
+    );
+
   // --- identify ---
   const consoleAccounts = (demo.data ?? []).filter((a: DemoAccount) => a.consoleRole);
   return frame(
@@ -784,78 +818,6 @@ export default function SignInPage() {
         </section>
       )}
     </>,
-  );
-}
-
-/**
- * Desktop shell: one button. The system browser handles the password, passkey, OAuth and SSO
- * (WebAuthn support differs per webview, OAuth redirects don't return to one) and brings the
- * person back by deep link; this window only waits and can cancel.
- */
-function DesktopBrowserSignIn({
-  signIn,
-  onSignedIn,
-  onNoConsole,
-  error,
-}: {
-  signIn: (signal?: AbortSignal) => Promise<SignInResult>;
-  onSignedIn: () => void;
-  onNoConsole: (name: string) => void;
-  error: string | null;
-}) {
-  const { t } = useI18n();
-  const [waiting, setWaiting] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
-  const abort = useRef<AbortController | null>(null);
-  useEffect(() => () => abort.current?.abort(), []);
-
-  async function start() {
-    abort.current?.abort();
-    const controller = new AbortController();
-    abort.current = controller;
-    setFailure(null);
-    setWaiting(true);
-    const r = await signIn(controller.signal);
-    if (abort.current !== controller) return;
-    setWaiting(false);
-    if (r.ok) return onSignedIn();
-    if (r.reason === "cancelled") return;
-    if (r.reason === "no_console") return onNoConsole(r.name);
-    setFailure(t(r.reason === "network" ? "auth.error.network" : "auth.desktop.error"));
-  }
-
-  const shown = failure ?? error;
-  return (
-    <Card className="space-y-4 p-5" data-testid="desktop-sign-in">
-      <p className="type-small text-muted">{t("auth.desktop.hint")}</p>
-      {waiting ? (
-        <p className="type-small" role="status">
-          {t("auth.desktop.waiting")}
-        </p>
-      ) : null}
-      {shown ? (
-        <p className="type-small text-danger" role="alert">
-          {shown}
-        </p>
-      ) : null}
-      {waiting ? (
-        <Button
-          fullWidth
-          variant="secondary"
-          onPress={() => {
-            abort.current?.abort();
-            setWaiting(false);
-          }}
-        >
-          {t("auth.desktop.cancel")}
-        </Button>
-      ) : (
-        <Button fullWidth onPress={() => void start()}>
-          {t("auth.desktop.signIn")}
-          <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
-        </Button>
-      )}
-    </Card>
   );
 }
 

@@ -106,6 +106,14 @@ academorix://console.academorix.com/athletes/123
 amx-console://athletes/456
 ```
 
+### Sign-in (backlog 3D.4, ADR 0022)
+
+- The session is a Better Auth **bearer token in the OS keychain** (Rust `keyring`, `src-tauri/src/auth.rs`), never a cookie, `localStorage` or a URL. The webview sends the same short-lived JWT as the mobile app. Realtime streams go through `tauri-plugin-websocket` (it can send the `Authorization` header).
+- **Sign-in runs in the system browser** (passkeys, OAuth and SSO differ per webview: WKWebView, WebView2, WebKitGTK): the app opens `/desktop/authorize?challenge=…&state=…`, the page signs in with any web method and returns `academorix://auth/callback?code=…&state=…`; the app exchanges code + PKCE verifier (kept in memory) for its own session (`/identity/desktop/exchange`). The code is single use and lasts 60 s.
+- Dev: `pnpm tauri:dev` opens `http://localhost:3200/desktop/authorize` (local Encore API). The deep link needs the app installed (`pnpm tauri:build`) on Windows / Linux; on macOS the dev build registers it only when bundled.
+- Linux needs a Secret Service (GNOME Keyring, KWallet); without one the person stays signed in until they quit.
+- Console build for another domain: set `ACADEMORIX_CONSOLE_APEXES` (comma list) when compiling the Rust side so the browser opener accepts its hosts.
+
 ### Auto-Update
 
 - Endpoint: `https://releases.academorix.app/console/{{target}}/{{arch}}/{{current_version}}`

@@ -53,9 +53,12 @@ describe("createDesktopHandoff", () => {
     const calls: { url: string; init: RequestInit }[] = [];
     const fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
       calls.push({ url: String(url), init: init! });
-      return new Response(JSON.stringify(String(url).endsWith("handoff") ? { code: "c" } : { token: "t" }), {
-        status: 200,
-      });
+      return new Response(
+        JSON.stringify(String(url).endsWith("handoff") ? { code: "c" } : { token: "t" }),
+        {
+          status: 200,
+        },
+      );
     });
     const h = createDesktopHandoff({ apiBaseURL: "https://api.test/", fetch });
     expect(await h.issue("chal")).toBe("c");

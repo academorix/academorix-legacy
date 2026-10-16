@@ -151,7 +151,9 @@ describe("desktop handoff + exchange", () => {
     const b = await browser();
     const challenge = challengeOf(verifier());
     expect(
-      await code(identity.desktopHandoff({ challenge }, { authData: { ...b.auth, method: "jwt" } })),
+      await code(
+        identity.desktopHandoff({ challenge }, { authData: { ...b.auth, method: "jwt" } }),
+      ),
     ).toBe("failed_precondition");
     expect(
       await code(
@@ -163,9 +165,9 @@ describe("desktop handoff + exchange", () => {
         identity.desktopHandoff({ challenge }, { authData: { ...b.auth, sessionID: null } }),
       ),
     ).toBe("failed_precondition");
-    expect(
-      await code(identity.desktopHandoff({ challenge: "nope" }, { authData: b.auth })),
-    ).toBe("invalid_argument");
+    expect(await code(identity.desktopHandoff({ challenge: "nope" }, { authData: b.auth }))).toBe(
+      "invalid_argument",
+    );
   });
 
   it("a support (impersonation) session can't hand off", async () => {

@@ -36,7 +36,11 @@ export function desktopWebSocket(connect: Connect = TauriWebSocket.connect.bind(
     private socket: TauriWebSocket | null = null;
     private wantClosed = false;
 
-    constructor(url: string, _protocols?: string | string[], options?: { headers?: Record<string, string> }) {
+    constructor(
+      url: string,
+      _protocols?: string | string[],
+      options?: { headers?: Record<string, string> },
+    ) {
       void this.open(url, options?.headers);
     }
 

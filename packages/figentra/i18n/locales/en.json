@@ -116,6 +116,7 @@
   "nav.item.templates": "Notification settings",
   "nav.item.delivery-log": "Delivery log",
   "console.shell.consoleNavigation": "Console navigation",
+  "console.shell.skipToContent": "Skip to main content",
   "console.shell.consoleSections": "Console sections",
   "console.shell.filterSections": "Filter sections",
   "console.shell.noSectionsMatch": "No sections match “{filter}”.",

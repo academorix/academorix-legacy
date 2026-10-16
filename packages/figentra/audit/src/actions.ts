@@ -74,6 +74,7 @@ export type AuditTargetType =
   | "file"
   | "person_link"
   | "expense"
+  | "recurring_expense"
   | "vendor"
   | "pay_profile"
   | "staff"
@@ -179,6 +180,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   policy: "Policy",
   emergency: "Emergency broadcast",
   expense: "Expense",
+  recurring_expense: "Recurring expense",
   vendor: "Vendor",
   pay_profile: "Pay profile",
   staff: "Staff member",

@@ -153,11 +153,16 @@ the build environment. Code signing needs certificates a human sets up (🔒, ro
 - ✅ ARIA landmarks
 - ✅ Color contrast
 - ⚠️ Screen reader testing (needs verification)
-- ⚠️ Automated audits in CI
+- ✅ Automated audits in CI — blocking axe scans (WCAG 2.0/2.1/2.2 A + AA) of the public routes (LTR + RTL), the signed-in pages and the landing; see `docs/TESTING.md`, "Accessibility gates"
+- ✅ One control per element — `pnpm lint` (`scripts/check-platform.mjs`, rule `nested`) rejects a button, link, checkbox or input inside another button or link
+- ✅ Skip link to the main content (first Tab stop in the shell)
 
 ### Testing
 
 ```bash
+# the axe gates (public routes; the signed-in ones need `encore run` + the seed)
+pnpm --filter @academorix/e2e exec playwright test --project=a11y --project=a11y-rtl
+
 # Lighthouse audit
 npx lighthouse http://localhost:3200 --only-categories=accessibility
 
@@ -206,10 +211,9 @@ pnpm build:prod
 
 ## CI/CD
 
-GitHub Actions workflows:
-
-1. **`console-size.yml`** — Bundle size budget (< 1.5MB gzip)
-2. **`console-a11y.yml`** — Accessibility audit (axe-core)
+The pipeline is declared in `figentra.yaml` (see `ci/README.md`): the bundle size budget (`size`) and the
+accessibility gate (`cap-a11y-strict`, the `a11y` / `a11y-rtl` Playwright projects, axe over WCAG 2.2 A + AA) are
+blocking checks.
 
 ## Security
 

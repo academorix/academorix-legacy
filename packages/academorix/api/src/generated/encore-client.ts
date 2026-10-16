@@ -12587,6 +12587,11 @@ export namespace marketing {
         rows: ReportRowWire[]
     }
 
+    export interface RestoreVersionWire {
+        version: number
+        idempotencyKey: string
+    }
+
     export interface ScheduleWire {
         version: number
         schedule: src.CampaignSchedule
@@ -12644,11 +12649,30 @@ export namespace marketing {
         idempotencyKey: string
     }
 
+    export interface TemplatePreviewRequestWire {
+        channel: string
+    }
+
+    export interface TemplatePreviewResultWire {
+        html: string
+        text: string
+    }
+
+    export interface TemplateVersionViewWire {
+        version: number
+        name: string
+        channels: string[]
+        content: src.MarketingContent
+        updatedAt: string
+        updatedByName: string
+    }
+
     export interface TemplateViewWire {
         id: string
         name: string
         channels: string[]
         content: src.MarketingContent
+        version: number
         updatedAt: string
         updatedByName: string
     }
@@ -12722,11 +12746,14 @@ export namespace marketing {
             this.myMarketingConsent = this.myMarketingConsent.bind(this)
             this.personMarketingConsent = this.personMarketingConsent.bind(this)
             this.previewMarketingAudience = this.previewMarketingAudience.bind(this)
+            this.previewTemplate = this.previewTemplate.bind(this)
             this.recordMarketingConsent = this.recordMarketingConsent.bind(this)
+            this.restoreTemplateVersion = this.restoreTemplateVersion.bind(this)
             this.scheduleCampaign = this.scheduleCampaign.bind(this)
             this.setAutomationStatus = this.setAutomationStatus.bind(this)
             this.setMyMarketingConsent = this.setMyMarketingConsent.bind(this)
             this.submitWebsiteLead = this.submitWebsiteLead.bind(this)
+            this.templateVersions = this.templateVersions.bind(this)
             this.testSendCampaign = this.testSendCampaign.bind(this)
             this.unsubscribe = this.unsubscribe.bind(this)
             this.updateAudience = this.updateAudience.bind(this)
@@ -13043,6 +13070,15 @@ export namespace marketing {
         }
 
         /**
+         * `POST /marketing/templates/:templateId/preview` — render exact HTML for email channel.
+         */
+        public async previewTemplate(templateId: string, params: TemplatePreviewRequestWire): Promise<TemplatePreviewResultWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/templates/${encodeURIComponent(templateId)}/preview`, JSON.stringify(params))
+            return await resp.json() as TemplatePreviewResultWire
+        }
+
+        /**
          * `POST /marketing/consent` — staff capture (6.6): the person agreed (or declined) to the
          * shown consent text version, at registration or later. Recipients only — never a minor.
          */
@@ -13065,6 +13101,25 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/consent`, JSON.stringify(body), {headers})
             return await resp.json() as PersonConsentViewWire
+        }
+
+        /**
+         * `POST /marketing/templates/:templateId/restore` — point current to a past version.
+         */
+        public async restoreTemplateVersion(templateId: string, params: RestoreVersionWire): Promise<TemplateViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/templates/${encodeURIComponent(templateId)}/restore`, JSON.stringify(body), {headers})
+            return await resp.json() as TemplateViewWire
         }
 
         /**
@@ -13139,6 +13194,19 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/public/marketing/website-leads`, JSON.stringify(params))
             return await resp.json() as WebsiteLeadResponse
+        }
+
+        /**
+         * `GET /marketing/templates/:templateId/versions` — append-only history.
+         */
+        public async templateVersions(templateId: string): Promise<{
+    items: TemplateVersionViewWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/templates/${encodeURIComponent(templateId)}/versions`)
+            return await resp.json() as {
+    items: TemplateVersionViewWire[]
+}
         }
 
         /**

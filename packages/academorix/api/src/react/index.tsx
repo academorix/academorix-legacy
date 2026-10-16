@@ -458,6 +458,7 @@ export * from "./regions";
 export * from "./rosters";
 export * from "./staff";
 export * from "./trials";
+export * from "./invites";
 export * from "./private-sessions";
 export * from "./registers";
 export * from "./memberships";

@@ -29,6 +29,7 @@ import { STRUCTURE_ROUTES } from "./routes-structure";
 import { STUDIO_ROUTES } from "./routes-studio";
 import { SUPPORT_ROUTES } from "./routes-support";
 import { MARKETING_ROUTES } from "./routes-marketing";
+import { INVITES_ROUTES } from "./routes-invites";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
 
@@ -1231,6 +1232,7 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Teams › Trials (DEVELOP): the trials board over people.
   ...TRIALS_ROUTES,
+  ...INVITES_ROUTES,
   ...MARKETING_ROUTES,
 
   // Development beyond goals: tests, pathways, scouting, awards, player card extras (DEVELOP).

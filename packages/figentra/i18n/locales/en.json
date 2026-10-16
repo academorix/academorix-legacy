@@ -14207,5 +14207,19 @@
   "console.studio.menu.unlockLayer": "Unlock layer",
   "console.studio.menu.paste": "Paste",
   "console.studio.menu.addPlayerHere": "Add player here",
-  "console.studio.menu.selectAll": "Select all"
+  "console.studio.menu.selectAll": "Select all",
+  "console.families.chase.title": "Families to chase",
+  "console.families.chase.description": "Invites still unclaimed after two days, or expired.",
+  "console.families.chase.expired": "Invite expired",
+  "console.families.chase.waiting": "Waiting for the guardian",
+  "console.families.chase.resend": "Resend",
+  "console.families.chase.paper": "On paper",
+  "console.families.chase.revoke": "Revoke",
+  "console.families.chase.resent": "Invite re-sent to {name}",
+  "console.families.chase.revoked": "Invite to {name} revoked",
+  "console.families.chase.paperTitle": "Confirm on paper",
+  "console.families.chase.paperBody": "{name} signed the form at the desk. Their children are linked at once.",
+  "console.families.chase.paperConfirm": "Confirm",
+  "console.families.chase.paperReason": "Why on paper",
+  "console.families.chase.paperDone": "{name} confirmed on paper"
 }

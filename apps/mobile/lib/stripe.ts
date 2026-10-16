@@ -1,36 +1,42 @@
 import { initPaymentSheet, initStripe, presentPaymentSheet } from "@stripe/stripe-react-native";
 
+import {
+  publishableKeyUsable,
+  resolveCardPaymentsFor,
+  walletSheetOptions,
+  type CardPayments,
+  type RemotePayments,
+} from "./card-payments";
+import { APP_ENV } from "./config";
+
 /*
- * Card payments through Stripe's PaymentSheet, TEST MODE ONLY.
+ * Card payments through Stripe's PaymentSheet, with Apple Pay and Google Pay inside the sheet
+ * (rules in `card-payments.ts`).
  *
- * The publishable key is the public env value `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` (a human
- * sets it; none is invented here). A live key (`pk_live_…`) is refused so this build can never
- * take a real card. The card number and CVC stay inside Stripe's SDK.
+ * The publishable key is public configuration: the academy's Payment Config, else the build's
+ * `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` (a human sets it; none is invented here). A test key works
+ * in every build; a live key (`pk_live_…`) only in a production build. The card number and CVC
+ * stay inside Stripe's SDK.
  *
- *   ready        a `pk_test_…` key: pay and save cards with the sheet.
- *   not_set_up   no usable key: card payments are off (a clear note).
+ *   ready        a usable key and the academy takes cards: pay and save cards with the sheet
+ *   not_set_up   no usable key: card payments are off (a clear note)
+ *
+ * Apple Pay needs the build's merchant id (`EXPO_PUBLIC_APPLE_PAY_MERCHANT_ID`; app.config.ts adds
+ * the same value to the native entitlement); without it only Google Pay and cards are offered.
  */
 export const STRIPE_KEY = process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
+export const APPLE_PAY_MERCHANT_ID = process.env.EXPO_PUBLIC_APPLE_PAY_MERCHANT_ID ?? "";
 
-export const stripeKeyIsTest = STRIPE_KEY.startsWith("pk_test_");
-
-export type CardPayments = "ready" | "not_set_up";
+export type { CardPayments } from "./card-payments";
 
 /** The build-time answer (no Member Config yet). Screens use `useCardPayments()`. */
-export const cardPayments: CardPayments = stripeKeyIsTest ? "ready" : "not_set_up";
+export const cardPayments: CardPayments = publishableKeyUsable(STRIPE_KEY, APP_ENV)
+  ? "ready"
+  : "not_set_up";
 
-/**
- * Card payments from the academy's Payment Config (spec 042 Member Config) when it answered: its
- * publishable key (public configuration, never a secret) and whether `card` is an enabled
- * method; otherwise the build's env key. Still test mode only: a live key is never "ready".
- */
-export function resolveCardPayments(
-  payments: { status: string; publishableKey: string | null; methods: string[] } | null | undefined,
-): { state: CardPayments; key: string } {
-  const remote = payments?.status === "ok" ? payments : null;
-  const key = remote?.publishableKey || STRIPE_KEY;
-  const cardOn = remote ? remote.methods.includes("card") : true;
-  return { state: key.startsWith("pk_test_") && cardOn ? "ready" : "not_set_up", key };
+/** Card payments from the academy's Payment Config when it answered; otherwise the build's key. */
+export function resolveCardPayments(payments: RemotePayments | null | undefined) {
+  return resolveCardPaymentsFor(payments, STRIPE_KEY, APP_ENV);
 }
 
 export type SheetResult = { ok: true } | { ok: false; cancelled: boolean; message: string };
@@ -62,11 +68,16 @@ async function present(
 /**
  * Academorix Pay uses direct charges: the intent lives ON the academy's connected account, so the
  * SDK is pointed at that account (`stripeAccountId`, from the server's answer — never chosen here)
- * before each sheet; null / absent is the platform account.
+ * before each sheet; null / absent is the platform account. `merchantCountryCode` (the account's
+ * country, from the server) and `currency` turn on Apple Pay / Google Pay.
  */
 export interface SheetAccount {
   publishableKey: string;
   stripeAccountId?: string | null;
+  merchantCountryCode?: string | null;
+  currency?: string | null;
+  /** The key is live (Google Pay leaves its test environment). */
+  live?: boolean;
 }
 
 const pointSdkAt = (a: SheetAccount) =>
@@ -74,16 +85,27 @@ const pointSdkAt = (a: SheetAccount) =>
     publishableKey: a.publishableKey,
     stripeAccountId: a.stripeAccountId ?? undefined,
     urlScheme: "academorix",
+    merchantIdentifier: APPLE_PAY_MERCHANT_ID || undefined,
+  });
+
+const wallets = (a: SheetAccount) =>
+  walletSheetOptions({
+    merchantCountryCode: a.merchantCountryCode,
+    currency: a.currency,
+    appleMerchantId: APPLE_PAY_MERCHANT_ID,
+    live: a.live ?? false,
   });
 
 /** Confirm a PaymentIntent (the card part of a payment) in Stripe's sheet. */
 export async function payWithSheet(paymentIntentClientSecret: string, account: SheetAccount) {
   await pointSdkAt(account);
-  return present(await initPaymentSheet({ ...BASE, paymentIntentClientSecret }));
+  return present(
+    await initPaymentSheet({ ...BASE, ...wallets(account), paymentIntentClientSecret }),
+  );
 }
 
 /** Save a card: confirm a SetupIntent in Stripe's sheet. */
 export async function saveCardWithSheet(setupIntentClientSecret: string, account: SheetAccount) {
   await pointSdkAt(account);
-  return present(await initPaymentSheet({ ...BASE, setupIntentClientSecret }));
+  return present(await initPaymentSheet({ ...BASE, ...wallets(account), setupIntentClientSecret }));
 }

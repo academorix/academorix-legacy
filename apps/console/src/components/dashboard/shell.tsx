@@ -44,6 +44,7 @@ import { AcademyNotice } from "@/components/help/academy-notice";
 import { HelpButton } from "@/components/help/help-panel";
 import { ImpersonationBanner } from "@/components/impersonation-banner";
 
+import { ClosureBanner } from "./plan/closure-banner";
 import { PlanBanner } from "./plan/plan-banner";
 import { FactorBanner, FactorGate } from "./security/factor-gate";
 import { SampleBanner } from "@/components/onboarding/sample-banner";
@@ -728,6 +729,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             <div
               className={`flex flex-col ${layout.chrome === "canvas" && !inSettings ? "h-full min-h-0" : "min-h-full"}`}
             >
+              <ClosureBanner />
               <PlanBanner />
               <FactorBanner />
               <SampleBanner />

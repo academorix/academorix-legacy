@@ -6,6 +6,8 @@
 - Finance data (`rpt_invoices`, `rpt_collections`) is served only with `reports.finance`.
 - A digest is computed over the recipient's own grants and re-checked at send time.
 - `schedule_index` is global by design (ids + times, no PII); everything else is RLS FORCE.
+- `academyRollupFigures` (internal, BL 2.12) answers counts and integer minor units for the
+  caller's academy only — tenancy's organization roll-up. Never add a name, payer or number to it.
 
 ## PII
 

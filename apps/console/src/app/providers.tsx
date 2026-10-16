@@ -1,11 +1,12 @@
 import { isNotAvailable } from "@academorix/api";
 import { ApiProvider, ConfigEnvironment, RealtimeProvider } from "@academorix/api/react";
 import { Toast } from "@heroui/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
 import { api, backend } from "@/lib/api";
 import { APP_ENV } from "@/lib/config";
+import { reportRequestError } from "@/lib/error-reporting";
 import { NotifyBridge, PreferencesProvider } from "@/components/platform";
 import { ConsoleI18n } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
@@ -39,6 +40,9 @@ export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
+        // Server faults and bugs reach the error tracker; answers the member can act on don't.
+        queryCache: new QueryCache({ onError: reportRequestError }),
+        mutationCache: new MutationCache({ onError: reportRequestError }),
         defaultOptions: {
           queries: {
             staleTime: 30_000,

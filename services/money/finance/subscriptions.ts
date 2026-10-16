@@ -3,7 +3,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";
 import { warn } from "encore.dev/log";
 
-import { attendanceSubmitted } from "../../academy/attendance/events";
+import { attendanceSubmitted, type AttendanceSubmittedV1 } from "../../academy/attendance/events";
 import { authAs } from "../../lib/synthetic-auth";
 import { wearableCostIncurred, type WearableCostIncurredV1 } from "../../coaching/wearables/events";
 import { VendorRow } from "./entities";
@@ -11,17 +11,19 @@ import { writeOp, type Caller } from "./op";
 import { getOrm } from "./orm";
 
 /** attendance.attendance-submitted → the register read model (evidence a session was delivered). */
+export async function onAttendanceSubmitted(msg: AttendanceSubmittedV1): Promise<void> {
+  await withTenant(await getOrm(), { tenantID: msg.tenantId }, (em) =>
+    em.execute(
+      `INSERT INTO registers (tenant_id, event_id, state, updated_at)
+       VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, now())
+       ON CONFLICT (tenant_id, event_id) DO UPDATE SET state = EXCLUDED.state, updated_at = now()`,
+      [fromPublicId("event", msg.eventId), msg.state],
+    ),
+  );
+}
+
 export const _registers = new Subscription(attendanceSubmitted, "finance-registers", {
-  handler: async (msg) => {
-    await withTenant(await getOrm(), { tenantID: msg.tenantId }, (em) =>
-      em.execute(
-        `INSERT INTO registers (tenant_id, event_id, state, updated_at)
-         VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, now())
-         ON CONFLICT (tenant_id, event_id) DO UPDATE SET state = EXCLUDED.state, updated_at = now()`,
-        [fromPublicId("event", msg.eventId), msg.state],
-      ),
-    );
-  },
+  handler: onAttendanceSubmitted,
 });
 
 /** The platform vendor wearable pass-through costs are owed to (one per academy, per provider). */

@@ -46,17 +46,22 @@ export const SURFACE_IDS = [
 export type SurfaceId = (typeof SURFACE_IDS)[number];
 
 /** Which formation library a surface uses (a half pitch still plays 11-a-side). */
-export type FormatKey =
-  | "football-11"
-  | "football-9"
-  | "football-7"
-  | "football-5"
-  | "futsal"
-  | "basketball"
-  | "tennis-doubles"
-  | "handball"
-  | "volleyball"
-  | "generic";
+export const FORMAT_KEYS = [
+  "football-11",
+  "football-9",
+  "football-7",
+  "football-5",
+  "futsal",
+  "basketball",
+  "tennis-doubles",
+  "handball",
+  "volleyball",
+  "generic",
+] as const;
+export type FormatKey = (typeof FORMAT_KEYS)[number];
+
+export const isFormatKey = (v: unknown): v is FormatKey =>
+  typeof v === "string" && (FORMAT_KEYS as readonly string[]).includes(v);
 
 export type Ground = "grass" | "court" | "hard" | "indoor";
 

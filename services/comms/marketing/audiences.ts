@@ -146,7 +146,7 @@ export async function evaluate(
         bump(ev.excludedNoConsent, ch);
         continue;
       }
-      if (ch === "sms" && !r.hasPhone) {
+      if ((ch === "sms" || ch === "whatsapp") && !r.hasPhone) {
         bump(ev.excludedNoAddress, ch);
         continue;
       }

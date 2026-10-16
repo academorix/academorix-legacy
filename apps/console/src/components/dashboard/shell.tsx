@@ -23,11 +23,14 @@ import { useConsent, useTrack } from "@academorix/analytics/react";
 import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
+import { DesktopSignals } from "./desktop-signals";
+import { isDesktop, justHandledByMenu, listenMenu } from "@/lib/desktop";
 import { TenantLabels, useI18n, useLabel, useT } from "@/lib/i18n";
 import { physicalSide } from "@academorix/i18n";
 import { useTenant } from "@academorix/tenancy";
 import {
   LanguageMenu,
+  OPEN_HELP_EVENT,
   OPEN_PALETTE_EVENT,
   OPEN_PREFERENCES_EVENT,
   PreferencesDrawer,
@@ -38,7 +41,7 @@ import {
 } from "@/components/platform";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy } from "@/components/appearance/powered-by";
-import { CommandCenter, ShortcutsSheet, rememberRecent } from "@/components/platform";
+import { CommandCenter, PrintHost, ShortcutsSheet, rememberRecent } from "@/components/platform";
 import { useIntercomMessenger } from "@/lib/intercom";
 import { AcademyNotice } from "@/components/help/academy-notice";
 import { HelpButton } from "@/components/help/help-panel";
@@ -543,6 +546,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // ⌘K "Recent": the nav area the person is in (ids only).
+  const { signOut } = useConsoleSession();
   const userId = useConsoleSession().me?.user.id ?? null;
   const navId = navItem?.id;
   useEffect(() => {
@@ -584,11 +588,28 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(OPEN_PALETTE_EVENT, open);
   }, []);
 
+  // Desktop app: native menu / tray items (⌘K, ⌘N, ⇧⌘F, ⌘, …) arrive as events; a no-op in a
+  // browser. Opening is idempotent, so a shortcut that reaches both the menu and the page is safe.
+  useEffect(
+    () =>
+      listenMenu((action) => {
+        if (action.kind === "palette") setPaletteOpen(true);
+        else if (action.kind === "preferences") setPrefsOpen(true);
+        else if (action.kind === "shortcuts") setShortcutsOpen(true);
+        else if (action.kind === "help") window.dispatchEvent(new Event(OPEN_HELP_EVENT));
+        else if (action.kind === "signOut")
+          void signOut().then(() => navigate("/signed-out", { replace: true }));
+        else void navigate(action.to);
+      }),
+    [navigate, signOut],
+  );
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setPaletteOpen((o) => !o);
+        // The desktop menu's own ⌘K may have just opened it: don't toggle it shut again.
+        if (!justHandledByMenu()) setPaletteOpen((o) => !o);
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
         e.preventDefault();
@@ -815,6 +836,8 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             <ShortcutsSheet isOpen={shortcutsOpen} onOpenChange={setShortcutsOpen} />
             <AssistantPanel />
             <PreferencesDrawer isOpen={prefsOpen} onOpenChange={setPrefsOpen} />
+            <PrintHost />
+            {isDesktop() ? <DesktopSignals /> : null}
           </AppLayout>
         </ShellLayoutProvider>
       </StoryProvider>

@@ -8,7 +8,7 @@ import {
 
 import { createAssistantChat, type AssistantChat } from "./assistant-chat";
 import { createChangeFeed, type ChangeFeed } from "./live-changes";
-import { createMessageFeed, type MessageFeed } from "./message-feed";
+import { createMessageFeed, type MessageFeed } from "./messaging-feed";
 
 /*
  * `createRealtime` — spec 047's streams over the same Encore API origin as `createHttpClient`
@@ -44,7 +44,7 @@ export interface Realtime {
   liveDoc(boardId: string): LiveDocSession;
   /** The live-tables feed `/live/changes` (`api.streamOut`, `live-changes.ts`). */
   changes(): ChangeFeed;
-  /** The caller's inbox feed `/messages/stream` (`api.streamOut`, `message-feed.ts`). */
+  /** The messaging feed `/messaging/stream` (`api.streamOut`, `messaging-feed.ts`). */
   messages(): MessageFeed;
   /** The Assistant chat `/assistant/chat` (one socket per question, `assistant-chat.ts`). */
   assistantChat(): AssistantChat;
@@ -121,12 +121,12 @@ export function createRealtime(opts: RealtimeOptions): Realtime {
   const open = webSocketOpener(opts);
   let presence: PresenceSession | null = null;
   let feed: ChangeFeed | null = null;
-  let inbox: MessageFeed | null = null;
+  let msgFeed: MessageFeed | null = null;
   const docs = new Set<LiveDocSession>();
   return {
     presence: () => (presence ??= new PresenceSession(open, "/presence")),
     changes: () => (feed ??= createChangeFeed(open)),
-    messages: () => (inbox ??= createMessageFeed(open)),
+    messages: () => (msgFeed ??= createMessageFeed(open)),
     assistantChat: () => createAssistantChat(open),
     liveDoc(boardId: string) {
       const s = new LiveDocSession(open, `/studio/sync/${encodeURIComponent(boardId)}`);
@@ -143,8 +143,8 @@ export function createRealtime(opts: RealtimeOptions): Realtime {
       presence = null;
       feed?.close();
       feed = null;
-      inbox?.close();
-      inbox = null;
+      msgFeed?.close();
+      msgFeed = null;
       for (const d of docs) d.close();
     },
   };

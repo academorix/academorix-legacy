@@ -12,6 +12,7 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 
 import { useI18n } from "@/lib/i18n";
+import { dataUrlToBlob, saveFile } from "@/lib/save-file";
 
 import { notify } from "../notify";
 import { recordLink } from "./record-links";
@@ -178,13 +179,13 @@ function QrImage({ token, displayId }: { token: RecordQrToken; displayId: string
         })}
       </figcaption>
       {src ? (
-        <a
+        <button
           className="type-small font-medium text-accent underline-offset-2 hover:underline"
-          download={`${displayId}-qr.png`}
-          href={src}
+          type="button"
+          onClick={() => void saveFile(`${displayId}-qr.png`, dataUrlToBlob(src))}
         >
           {t("console.records.qr.download")}
-        </a>
+        </button>
       ) : null}
     </figure>
   );

@@ -35,8 +35,8 @@ export {
   parseMessageFrame,
   type MessageFeed,
   type MessageFeedListener,
-  type MessageNudge,
-} from "./message-feed";
+  type MessageFrame,
+} from "./messaging-feed";
 export {
   createAssistantChat,
   type AssistantChat,

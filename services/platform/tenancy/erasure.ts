@@ -177,8 +177,7 @@ export async function endClosing(
   return { closure: wire(out.t), changed: out.closingAt !== null };
 }
 
-const ownerMayClose = (a: AuthData) =>
-  !a.actingFor && can(a, "settings.ownership.transfer", null);
+const ownerMayClose = (a: AuthData) => !a.actingFor && can(a, "settings.ownership.transfer", null);
 
 /** `GET /tenancy/closure` — the closure state; any member (the console shows a banner). */
 export const closureState = api(
@@ -197,8 +196,7 @@ export const closureState = api(
         academyName: t.name,
         canClose: owner && (t.status === "active" || t.status === "setup"),
         canCancel: owner && closing && t.closureSource !== "operator",
-        reason:
-          closing && can(a, "settings.tenant.edit", null) ? (t.closureReason ?? null) : null,
+        reason: closing && can(a, "settings.tenant.edit", null) ? (t.closureReason ?? null) : null,
       };
     }),
 );
@@ -220,8 +218,7 @@ export const closeAcademy = api(
   async (req: CloseRequest): Promise<ClosureWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (a.actingFor)
-        throw APIError.permissionDenied("Support access can't close an academy");
+      if (a.actingFor) throw APIError.permissionDenied("Support access can't close an academy");
       requirePermission(a, "settings.ownership.transfer", null);
       return idempotent(
         idempotencyStore,
@@ -305,7 +302,8 @@ export const operatorRequestErasure = api(
     guard(async () => {
       const reason = req.reason?.trim();
       if (!reason) throw APIError.invalidArgument("Give the reason for closing this academy");
-      if (reason.length > 500) throw APIError.invalidArgument("Keep the reason under 500 characters");
+      if (reason.length > 500)
+        throw APIError.invalidArgument("Keep the reason under 500 characters");
       return (await beginClosing(req.tenantId, "operator", reason)).closure;
     }),
 );

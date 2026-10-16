@@ -6,6 +6,8 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+import { resolveConsoleApex } from "./src/lib/console-hosts";
+
 /*
  * The academy console: a static SPA. Deployed later as Cloudflare Workers static assets
  * (wrangler.jsonc, SPA fallback) and wrapped by Tauri v2 for desktop; installable PWA.
@@ -71,6 +73,8 @@ function apiPolicy(env: Record<string, string>) {
   const strict = ["production", "prod", "staging", "stage"].includes(appEnv);
   if (strict && !(env.VITE_API_URL ?? "").trim())
     throw new Error(`VITE_APP_ENV=${appEnv} needs VITE_API_URL (the API origin).`);
+  // A malformed workspace apex would mis-route every workspace link: refuse it at build time.
+  resolveConsoleApex(appEnv, env.VITE_CONSOLE_APEX);
 }
 
 /**

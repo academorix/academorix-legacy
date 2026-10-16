@@ -1,22 +1,26 @@
 import { Reconnector, type SocketOpener } from "@academorix/collaboration";
 
 /*
- * The inbox feed: the caller's own `api.streamOut` (`/messages/stream`, services/comms/messaging).
- * The server sends `hello` on connect, `message` per change to one of the caller's threads (a new
- * message, a read mark or a hide on another device — thread id only, never a body or a name) and
- * `ping` as a keep-alive. A nudge says "refetch"; what the caller may read is the API's answer.
+ * The messaging feed: one `api.streamOut` (`/messaging/stream`) shared by every subscriber.
+ * The server sends `hello` on connect, `message` per committed send or read mark in the
+ * caller's threads (ids only), and `ping` as a keep-alive. The tenant and user are the
+ * session's; the client sends nothing.
  *
  * Opened on the first subscriber, closed after the last; reconnects with the shared backoff
  * (1 s, 2 s, 4 s … 30 s). Every connect after the first is reported as `reconnected`, because
- * messages that arrived while the socket was down were missed.
+ * messages made while the socket was down were missed.
  */
 
-export interface MessageNudge {
+export interface MessageFrame {
+  kind: "message" | "read";
   threadId: string;
+  messageId?: string;
+  at: string;
 }
 
 export interface MessageFeedListener {
-  message(n: MessageNudge): void;
+  /** A new message in a thread or a read mark. */
+  frame(f: MessageFrame): void;
   /** The feed came back after a drop (or a server-side rotation): refetch what is on screen. */
   reconnected(): void;
 }
@@ -27,16 +31,23 @@ export interface MessageFeed {
   close(): void;
 }
 
-/** A `message` frame, or null for `hello` / `ping` / anything malformed. */
-export function parseMessageFrame(data: unknown): MessageNudge | null {
+/** A `message` or `read` frame, or null for `hello` / `ping` / anything malformed. */
+export function parseMessageFrame(data: unknown): MessageFrame | null {
   if (typeof data !== "object" || data === null) return null;
   const f = data as Record<string, unknown>;
-  if (f.t !== "message") return null;
+  if (f.t !== "message" && f.t !== "read") return null;
   if (typeof f.threadId !== "string" || !f.threadId) return null;
-  return { threadId: f.threadId };
+  if (typeof f.at !== "string") return null;
+  const kind = f.t as "message" | "read";
+  return {
+    kind,
+    threadId: f.threadId,
+    messageId: typeof f.messageId === "string" ? f.messageId : undefined,
+    at: f.at,
+  };
 }
 
-export function createMessageFeed(open: SocketOpener, path = "/messages/stream"): MessageFeed {
+export function createMessageFeed(open: SocketOpener, path = "/messaging/stream"): MessageFeed {
   const listeners = new Set<MessageFeedListener>();
   let conn: Reconnector | null = null;
   let opened = false;
@@ -49,8 +60,8 @@ export function createMessageFeed(open: SocketOpener, path = "/messages/stream")
         opened = true;
       },
       message: (data) => {
-        const n = parseMessageFrame(data);
-        if (n) for (const l of listeners) l.message(n);
+        const frame = parseMessageFrame(data);
+        if (frame) for (const l of listeners) l.frame(frame);
       },
       down: () => undefined,
     });

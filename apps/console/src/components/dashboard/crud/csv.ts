@@ -11,10 +11,10 @@ export function toCsv<T>(columns: readonly ResourceColumn<T>[], rows: readonly T
   return [head, ...body].join("\r\n");
 }
 
-/** Save a CSV in the browser — nothing leaves the device. */
+/** Save a CSV (the OS save dialog in the desktop app, a download in a browser) — nothing leaves the device. */
 export function downloadCsv(filename: string, csv: string) {
   const blob = new Blob([`﻿${csv}`], { type: "text/csv;charset=utf-8" });
-  saveFile(filename.endsWith(".csv") ? filename : `${filename}.csv`, blob, 0);
+  void saveFile(filename.endsWith(".csv") ? filename : `${filename}.csv`, blob, 0);
 }
 
 /** The ID column's header in a CSV file — a file-format key, read back by the athlete import. */

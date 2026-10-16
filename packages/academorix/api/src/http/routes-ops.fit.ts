@@ -87,8 +87,26 @@ export const OPS_ROUTE_SERVES = {
   adminDeliveryLog:
     fits<Serves<Wire<"notifications", "adminDeliveryLog">, Out<"adminDeliveryLog">>>(true),
   retryDelivery: fits<Serves<Wire<"notifications", "retryDelivery">, Out<"retryDelivery">>>(true),
+  sendChannelTest:
+    fits<Serves<Wire<"notifications", "sendChannelTest">, Out<"sendChannelTest">>>(true),
   announcements:
     fits<Serves<Wire<"notifications", "announcements">["items"], Out<"announcements">>>(true),
+  adminNotificationTemplates:
+    fits<Serves<Wire<"notifications", "listTemplates">, Out<"adminNotificationTemplates">>>(true),
+  templateOverrides:
+    fits<Serves<Wire<"notifications", "getTemplateOverrides">, Out<"templateOverrides">>>(true),
+  saveTemplateOverride:
+    fits<Serves<Wire<"notifications", "saveTemplateOverride">, Out<"saveTemplateOverride">>>(true),
+  publishTemplateOverride:
+    fits<Serves<Wire<"notifications", "publishTemplateOverride">, Out<"publishTemplateOverride">>>(
+      true,
+    ),
+  revertTemplateOverride:
+    fits<Serves<Wire<"notifications", "revertTemplateOverride">, Out<"revertTemplateOverride">>>(
+      true,
+    ),
+  previewTemplate:
+    fits<Serves<Wire<"notifications", "previewTemplateOverride">, Out<"previewTemplate">>>(true),
   // safety
   familySafety: fits<Serves<Wire<"safety", "familySafety">, Out<"familySafety">>>(true),
   pickupOverview: fits<Serves<Wire<"safety", "pickupOverview">, Out<"pickupOverview">>>(true),

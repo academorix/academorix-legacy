@@ -1,6 +1,6 @@
 # Academorix Console — desktop shell (Tauri 2)
 
-`src/lib.rs` wires the plugins; the SPA in `../src` is unchanged and runs the same in a browser.
+`src/lib.rs` wires the plugins; `src/shell.rs` owns links and the updater, `src/native.rs` the menu, tray, badge and notifications (see the console README, "Native shell"), `src/files.rs` the save and print dialogs (README, "Files and printing"); the SPA in `../src` is unchanged and runs the same in a browser.
 
 ## Plugins
 
@@ -10,6 +10,8 @@
 | `window-state` | Saves and restores position, size, maximised / fullscreen per window label. |
 | `deep-link` | `academorix://…` opens in the app (scheme registered by the installer; development runs and AppImages register it at start). |
 | `updater` | Checks GitHub Releases (`…/releases/latest/download/latest.json`) 20 s after launch and every 6 h; the page offers "Restart to update". **Registered only when the build has `ACADEMORIX_UPDATER_PUBKEY`** (see below). |
+| `notification` | Native OS notifications, driven from Rust only (`native::desktop_notify`, `desktop_allow_notifications`); the page holds no permission for it. |
+| `dialog` | The OS save dialog for exports, driven from Rust only (`files::desktop_save_file`); the page holds no permission for it. `tauri-plugin-fs` is **not** used: the single write goes to the path the dialog returned. |
 | `log` | stdout + a rotating file in the OS log dir (5 files × 2 MB). Debug level in dev, info in release. Link logs name the scheme only, never a path. |
 
 ## Links
@@ -30,6 +32,24 @@ Rust → page: event `desktop:navigate` (path) and `desktop:update-ready` (versi
 `desktop_ready` (drains links that arrived before the SPA was listening — a cold start) and
 `install_update`. The page side is `../src/lib/desktop-shell.ts`.
 
+The native shell adds the event `desktop:menu` (an item id) and the commands `desktop_menu_text`,
+`desktop_set_attention`, `desktop_notify`, `desktop_allow_notifications`; the page side is
+`../src/lib/desktop.ts`. The Tauri `tray-icon` feature is on for the tray.
+
+## Files and printing (3D.8)
+
+`src/files.rs`, page side `../src/lib/desktop.ts` (`saveFileNative`, `printPage`) and
+`../src/lib/save-file.ts`:
+
+- `desktop_save_file` — raw request body = the file's bytes, header `x-filename` = the suggested name
+  (percent-encoded). Opens the save dialog (extension filter), writes to the chosen path only, answers
+  `true` (written) / `false` (cancelled). The name is reduced to a base name; files over 64 MB are refused.
+- `desktop_print` — the OS print dialog for the main window (macOS: the webview's native print;
+  Windows / Linux: `window.print()` in the webview). The document is mounted by the page first.
+
+No capability is added: the webview calls both through app commands, so a webview (or a script in it)
+can never choose a path or reach the dialog / fs plugin directly.
+
 ## Capabilities (least privilege)
 
 The main window is created in `setup` (`"create": false` in `tauri.conf.json`) so its navigations
@@ -41,10 +61,39 @@ to `generate_handler!` in `src/lib.rs`.
 ## Updater signing (human step — backlog 3D.11)
 
 1. `pnpm tauri signer generate -w <key file>` once. The **private key and its password** go to
-   Infisical `/ci` (prod); never into the repo.
-2. The **public key** (not secret) is the build variable `ACADEMORIX_UPDATER_PUBKEY` for the release
-   job. Without it the app is built with no updater (local builds, CI smoke).
-3. The release pipeline (3D.12) publishes `latest.json` and signed bundles to GitHub Releases.
+   Infisical `/ci` (names `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, for both
+   `staging` and `prod`); never into the repo.
+2. The **public key** (not secret) is the repository variable `ACADEMORIX_UPDATER_PUBKEY`; the release
+   workflow compiles it in. Without it the app is built with no updater (local builds, CI smoke).
+3. macOS notarisation (`APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`,
+   `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`) and Windows signing are further 3D.11 values in the
+   same vault folder; the Tauri CLI reads them from the environment.
+
+## Release (backlog 3D.12, [ADR-0022](../../../docs/adr/0022-desktop-release-pipeline.md))
+
+`.github/workflows/desktop-release.yml` builds macOS (universal), Windows and Linux with `tauri-action`
+and publishes to **GitHub Releases** (the release host; R2 / S3 are not allowed). The version is the
+console's `apps/console/package.json` (changesets); `tauri.conf.json` points at it, CI stamps the
+resolved value. The rules (`scripts/desktop-release.mjs`) are unit-tested.
+
+| | production | staging |
+| --- | --- | --- |
+| Trigger | push tag `desktop-v<console version>` (commit on `main`), or dispatch `production` | dispatch `staging` (any branch) |
+| Version | `x.y.z` | `x.y.z-<run number>` (numeric: the Windows MSI rejects other identifiers) |
+| Release | `desktop-v<version>`, a pre-release until all OSes uploaded and `latest.json` verified, then **latest** | one rolling pre-release `desktop-staging`, recreated each run |
+| App id / name | `app.academorix.console` | `…console.staging` (installs next to production) |
+| API | `https://api.academorix.com` | `https://staging.api.academorix.com` |
+| Updater endpoint | `releases/latest/download/latest.json` | `releases/download/desktop-staging/latest.json` (`tauri.staging.conf.json`) |
+
+Release: bump the console version through changesets, merge to `main`, then
+`git tag desktop-v<version> && git push origin desktop-v<version>` (or Run workflow → production).
+The environment `desktop-production` should have required reviewers. A published version is immutable;
+re-running one fails, bump the version. `tauri.release.conf.json` (updater artifacts) is passed by the
+workflow only, so local `tauri build` needs no signing key.
+
+**Rollback:** the updater only offers a *higher* version, so fix forward. To stop offering a bad
+production release meanwhile: `gh release edit desktop-v<x> --prerelease` (`latest` falls back to the
+previous release), then ship a fixed higher version.
 
 ## On the device
 

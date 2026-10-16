@@ -67,9 +67,9 @@ const TeamCreate = named(
   () => import("@/components/dashboard/teams/team-create-flow"),
   "TeamCreateRoute",
 );
-const TeamEdit = named(
-  () => import("@/components/dashboard/teams/team-create-flow"),
-  "TeamEditRoute",
+const TeamDrawer = named(
+  () => import("@/components/dashboard/teams/team-drawer"),
+  "TeamDrawerRoute",
 );
 // Console pages that left "planned" (regions, rosters, trials, private sessions, registers,
 // memberships) — one chunk per page.
@@ -77,6 +77,10 @@ const regionsPage = () => import("@/components/dashboard/regions/regions-view");
 const Regions = named(regionsPage, "RegionsView");
 const RegionCreate = named(regionsPage, "RegionCreateRoute");
 const RegionDetail = named(regionsPage, "RegionRoute");
+const RegionEdit = named(
+  () => import("@/components/dashboard/regions/region-edit-drawer"),
+  "RegionEditRoute",
+);
 const rostersPage = () => import("@/components/dashboard/rosters/rosters-view");
 const Rosters = named(rostersPage, "RostersView");
 const RosterAdd = named(rostersPage, "RosterAddRoute");
@@ -180,8 +184,8 @@ const Offers = named(() => import("@/components/dashboard/enrollment/offers-view
 
 const structure = () => import("@/routes/structure");
 const BranchCreate = named(structure, "BranchCreateRoute");
-const BranchDetail = named(structure, "BranchDetailRoute");
 const BranchEdit = named(structure, "BranchEditRoute");
+const BranchPage = named(() => import("@/components/dashboard/branch/branch-page"), "BranchPage");
 
 const seasons = () => import("@/routes/seasons");
 const SeasonCreate = named(seasons, "SeasonCreateRoute");
@@ -482,14 +486,12 @@ export const routes: RouteObject[] = [
           {
             path: "academy/organizations",
             element: page("settings.item.structure", <Structure />),
-            children: [
-              { path: "branches/new", element: <BranchCreate /> },
-              {
-                path: "branches/:id",
-                element: <BranchDetail />,
-                children: [{ path: "edit", element: <BranchEdit /> }],
-              },
-            ],
+            children: [{ path: "branches/new", element: <BranchCreate /> }],
+          },
+          {
+            path: "academy/organizations/branches/:id",
+            element: page("settings.item.structure", <BranchPage />),
+            children: [{ path: "edit", element: <BranchEdit /> }],
           },
           {
             path: "academy/seasons",
@@ -519,9 +521,8 @@ export const routes: RouteObject[] = [
                 path: "organization",
                 element: <OrganizationSettings />,
                 children: [
-                  { path: "entities/new", element: <EntityCreate /> },
-                  { path: "entities/:entityId", element: <EntityEdit /> },
                   { path: "academies/new", element: <AcademyCreate /> },
+                  { path: "entities/*", element: <Navigate to="/settings/invoicing" replace /> },
                 ],
               },
               {
@@ -545,7 +546,14 @@ export const routes: RouteObject[] = [
               { path: "notifications", element: <NotificationSettings /> },
               { path: "calendar", element: <CalendarSync /> },
               { path: "integrations/footbar", element: <FootbarSettings /> },
-              { path: "invoicing", element: <InvoicingSettings /> },
+              {
+                path: "invoicing",
+                element: <InvoicingSettings />,
+                children: [
+                  { path: "entities/new", element: <EntityCreate /> },
+                  { path: "entities/:entityId", element: <EntityEdit /> },
+                ],
+              },
               { path: "audit", element: <AuditSettings /> },
               // Settings framework pages (spec 049): rendered from the generated Form Metadata.
               { path: "security", element: <FrameworkSettings page="security" /> },
@@ -686,10 +694,15 @@ export const routes: RouteObject[] = [
           {
             path: "teams",
             element: page("scope.team.other", <Teams />),
-            children: [
-              { path: "new", element: <TeamCreate /> },
-              { path: ":teamId/edit", element: <TeamEdit /> },
-            ],
+            children: [{ path: "new", element: <TeamCreate /> }],
+          },
+          {
+            path: "teams/:teamId",
+            element: <TeamDrawer />,
+          },
+          {
+            path: "teams/:teamId/edit",
+            element: <Navigate replace to="../?mode=edit" />,
           },
           {
             path: "teams/rosters",
@@ -733,6 +746,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: "new", element: <RegionCreate /> },
               { path: ":regionId", element: <RegionDetail /> },
+              { path: ":regionId/edit", element: <RegionEdit /> },
             ],
           },
           {

@@ -103,7 +103,8 @@ token, can print, and can run unattended in a public place (kiosk).
 ### R5 — Files and printing (3D.8)
 
 1. Exports (CSV, PDF) use the OS save dialog instead of an invisible browser download. The write is
-   scoped to the chosen path; the app holds no standing filesystem permission.
+   scoped to the chosen path; the app holds no standing filesystem permission (built: 3D.8,
+   `desktop_save_file`).
 2. Print: receipts, invoices, badges and pickup slips print to the OS printer from a dedicated
    print layout (`print:` styles already used by the reports kit), with a native print dialog. Thermal
    receipt printers are reached through the OS driver; no raw ESC/POS in this spec.
@@ -111,6 +112,8 @@ token, can print, and can run unattended in a public place (kiosk).
    export (who, what, count) is unchanged.
 4. The browser behaviour stays as is: the same buttons work on the web with `window.print()` and
    `<a download>`.
+5. Receipts, invoices, badges and pickup slips never carry a pickup code, a pickup photo or medical
+   detail; a slip exists only for a released pickup. A cancelled save dialog writes nothing.
 
 ### R6 — Menu, notifications and badge (3D.6)
 
@@ -150,8 +153,10 @@ token, can print, and can run unattended in a public place (kiosk).
 
 1. Two channels, **staging** and **production**. API origin, console hosts, updater endpoint and
    Sentry DSN come from the build environment; none is a constant in `tauri.conf.json` or Rust.
-2. The CSP is generated from those values at build time. `connect-src` lists the API origin and the
-   Sentry ingest, nothing else; no `unsafe-eval`.
+2. The CSP is generated from those values at build time. `connect-src` lists the API origin (and its
+   `wss:` twin), the Sentry ingest and PostHog host when the build uses them, the fixed map provider and
+   any origins in `DESKTOP_CONNECT_ORIGINS` (e.g. the object-storage origin of signed upload URLs);
+   nothing else; no `unsafe-eval`, no `*`, no `http:`.
 3. Capabilities are per window and least-privilege: `main` gets the plugins in R2/R5/R6; `kiosk` gets
    `core:window` basics and the event bridge only. No window gets `shell`, `http` or `fs` wildcard.
 4. Installers are signed (Apple Developer ID + notarisation, Windows code signing, updater signature)

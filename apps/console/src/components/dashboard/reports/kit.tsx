@@ -17,6 +17,7 @@ import { Link } from "react-router";
 
 import { SummaryTable } from "@/components/platform/summary-table";
 
+import { printPage } from "@/lib/desktop";
 import { saveFile } from "@/lib/save-file";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n, useT } from "@/lib/i18n";
@@ -249,7 +250,7 @@ export function ChartWithTable({
 export function downloadCsv(x: ReportExport) {
   // BOM so Excel opens UTF-8 (Arabic names) correctly.
   const blob = new Blob(["﻿", x.csv], { type: "text/csv;charset=utf-8" });
-  saveFile(x.filename, blob);
+  void saveFile(x.filename, blob);
 }
 
 export function ExportButtons({
@@ -263,7 +264,7 @@ export function ExportButtons({
   const ex = useExportReport();
   return (
     <div className="flex items-center gap-2 print:hidden">
-      <Button size="sm" variant="secondary" onPress={() => window.print()}>
+      <Button size="sm" variant="secondary" onPress={() => void printPage()}>
         <Printer aria-hidden className="size-4" />
         {t("console.ops.reports.print")}
       </Button>

@@ -32,9 +32,16 @@ wrangler deploy
 # Development
 pnpm tauri:dev
 
-# Production build
-pnpm tauri:build
+# Installers for one channel (each needs its build env, below)
+VITE_API_URL=https://api.academorix.com pnpm tauri:build                    # production
+VITE_API_URL=https://staging.api.academorix.com pnpm tauri:build:staging   # staging
 ```
+
+`tauri:build[:staging]` runs `scripts/desktop-build.mjs`: the channel sets `VITE_APP_ENV` for the console
+bundle and writes `src-tauri/tauri.conf.generated.json` (git-ignored; CSP, identifier, product name,
+updater) from the build env, then `tauri build --config` merges it. A build without `VITE_API_URL`
+stops before anything compiles. Don't run bare `tauri build`: `tauri.conf.json` carries only the
+local-dev CSP.
 
 ## Architecture
 
@@ -102,8 +109,8 @@ VITE_APP_ENV=production VITE_API_URL=https://api.academorix.com pnpm build      
 Scope, rules and the build plan: [ADR-0021](../../docs/adr/0021-desktop-app-scope.md) and
 [spec 059](../../docs/specs/059-desktop-app/requirements.md). The shell is this console in a native
 window plus a short list of things a browser can't do; the manifest declares it as `cap-desktop`
-(`figentra.yaml`, custom pipeline). What is built today is only the bare window: the plugins below are
-declared in `tauri.conf.json` and wired by backlog row 3D.3.
+(`figentra.yaml`, custom pipeline). The plugins below are wired in
+`src-tauri/src/lib.rs` (backlog row 3D.3); releases are built by `desktop-release.yml` (row 3D.12).
 
 | Adds over the web console | Row |
 | --- | --- |
@@ -116,6 +123,45 @@ declared in `tauri.conf.json` and wired by backlog row 3D.3.
 
 Everything else stays in the browser (landing, `/download`, parent and athlete views, camera scanning).
 
+### Native shell: menu, tray, badge, notifications (3D.6)
+
+Rust (`src-tauri/src/native.rs`) owns the menu, tray icon, dock / taskbar badge and notifications; the
+page gets no plugin permission and talks to it through `src/lib/desktop.ts` (the event `desktop:menu`
+and the commands `desktop_menu_text`, `desktop_set_attention`, `desktop_notify`,
+`desktop_allow_notifications`). In a browser all of it is a no-op.
+
+- **Menu** (File, Edit, Go, View, Window, Help; the macOS app menu first): ⌘/Ctrl+K command center,
+  ⇧⌘/Ctrl+F search (opens the same command center), ⌘/Ctrl+N new athlete, ⌘/Ctrl+, preferences, Sign Out,
+  Keyboard Shortcuts, Help. Labels are translated by the page (`console.desktop.menu.*`, en / ar / ru)
+  once it loads, and "New Athlete" is greyed for a role that cannot open `/people/athletes/new`.
+- **Badge + tray**: approvals the person can decide (`useApprovals`, `counts.decidable`) → dock / launcher
+  badge (macOS, Linux), a dot on the taskbar button (Windows), tray tooltip and title, and the tray's
+  "Approvals" item (opens `/front-desk/approvals`). Cleared on sign-out.
+- **Notifications** (`components/dashboard/desktop-signals.tsx`): a new approval, a new check-in at the
+  front desk, a new unread message. Counts only — never a name — and only while the window is in the
+  background. One switch per kind in Preferences ("Desktop notifications", this computer only); the OS
+  permission is requested when a switch is turned on, never at launch. The plugin cannot route a click
+  on desktop, so a notification does not open a record: use the tray item or the dock badge.
+
+### Files and printing (3D.8)
+
+Rust (`src-tauri/src/files.rs`) owns the save and print dialogs; the page reaches them through
+`src/lib/desktop.ts` and holds no plugin permission. In a browser everything below falls back to a
+download / `window.print()`.
+
+- **Exports** (every CSV, the signed-form and invoice PDFs, payroll files, backup codes, data exports,
+  board PNG / SVG, record QR) go through `saveFile` (`src/lib/save-file.ts`): the OS save dialog, the
+  file written to the one path the person picks, nothing written on cancel.
+- **Printing** (`src/lib/print-job.ts`, `components/platform/print/`): `printDocument(doc)` prints a
+  payment receipt (80 mm), an invoice (A4), a visitor badge (86 × 54 mm) or a pickup slip (A5), plus a
+  Coach Studio board. Entry points: Finance › Invoices (row and drawer: Print invoice, Print receipt, Save
+  PDF; a "Print receipt" action on the toast right after recording a payment), Front desk › Visitors
+  (Print badge, also on the sign-in toast), reception pickup sheet (Print pickup slip once released).
+  Documents are worded in the console's language (Arabic prints right to left) and never carry a pickup
+  code, photo or medical detail. Reports keep their own print rule and call the same `printPage()`.
+- Thermal receipt printers are used through their OS driver; raw ESC/POS is out of scope (spec 059 D-7).
+  Paper sizes are the print dialog's defaults — check a real 80 mm roll printer before a pilot rollout.
+
 ### Deep links
 
 `academorix://<console-host>/athletes/123` opens the path in the running app. Only the `academorix`
@@ -123,8 +169,12 @@ scheme and the build's console hosts are accepted.
 
 ### Auto-update
 
-Signed updates from the release host chosen in spec 059 (D-10); the endpoint and public key come from
-the build environment. Code signing needs certificates a human sets up (🔒, row 3D.11).
+Signed updates from GitHub Releases (spec 059 D-10): `.github/workflows/desktop-release.yml` builds
+macOS (universal), Windows and Linux, publishes `latest.json` and the installers, with a `staging` and a
+`production` channel; the desktop version is this package's version. Release steps and rollback:
+[src-tauri/README.md](./src-tauri/README.md#release-backlog-3d12-adr-0022). The updater public key is
+the repository variable `ACADEMORIX_UPDATER_PUBKEY`; the private key and code-signing certificates
+are Infisical `/ci` values a human sets up (🔒, row 3D.11).
 
 ## Internationalization
 
@@ -191,6 +241,7 @@ Production builds require:
 | `VITE_API_URL` | `https://api.academorix.com` | API origin (staging: `https://staging.api.academorix.com`, later `https://staging.api.academorix.com`) |
 | `VITE_COOKIE_DOMAIN` | `.academorix.com` | Cookie scope |
 | `VITE_LANDING_URL` | `https://academorix.com` | Marketing site |
+| `VITE_CONSOLE_APEX` | `console.academorix.com` | Optional. Host workspaces live under (`<slug>.<apex>`); defaults per environment (`src/lib/console-hosts.ts`). Set it when the owner decides the domain (REMAINING-TASKS 3.14), no code change |
 | `VITE_SENTRY_DSN` | (public DSN of `academorix-console`) | Error reporting, off when unset (ADR 0017) |
 | `VITE_APP_VERSION` | commit sha | Release name for reports and source maps |
 
@@ -248,6 +299,23 @@ style-src 'self' 'unsafe-inline'
 - Build size tracked in CI
 - Performance budget enforced (< 1.5MB gzip)
 - Chunk warnings for >500KB bundles
+
+### Desktop build env (3D.5)
+
+Public build config, never secrets; the desktop CSP lists only what the build is configured to call.
+
+| Variable | Used for |
+|----------|----------|
+| `VITE_API_URL` | Required. API origin: `connect-src` gets it and its `wss:` twin (https only, never local) |
+| `VITE_CONSOLE_APEX` | Workspace apex baked into the bundle (deep links `https://<slug>.<apex>/…`) |
+| `VITE_SENTRY_DSN` | Its ingest origin joins `connect-src` |
+| `VITE_POSTHOG_KEY` / `VITE_POSTHOG_HOST` | With a key, the PostHog host joins `connect-src` |
+| `DESKTOP_CONNECT_ORIGINS` | Extra https origins, comma or space separated: set the object-storage origin of the signed upload URLs (files service) here, or uploads are blocked in the webview. `*`, `http:`, paths and bare wildcards are refused |
+| `DESKTOP_UPDATER_ENDPOINT` + `DESKTOP_UPDATER_PUBKEY` | Both or neither: override the updater endpoint and public key (3D.11 / 3D.12) |
+
+The map provider (CARTO) is a fixed origin in the script. Intercom chat and Google One Tap stay web-only
+(the CSP does not allow their scripts); the staging build installs next to production
+(`app.academorix.console.staging`).
 
 ## Code Signing (🔒 TODO)
 

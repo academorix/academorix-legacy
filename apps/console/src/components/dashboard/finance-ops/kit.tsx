@@ -102,7 +102,7 @@ export const percentBps = formatBps;
 
 /** Save generated text as a file (payroll exports are built locally; no network). */
 export function downloadText(filename: string, content: string, contentType: string) {
-  saveFile(filename, new Blob([content], { type: `${contentType};charset=utf-8` }));
+  void saveFile(filename, new Blob([content], { type: `${contentType};charset=utf-8` }));
 }
 
 /** "2026-09" for today, and the n previous months. */

@@ -40,6 +40,8 @@ const allowed = {
     "src/components/dashboard/development/performance-view.tsx",
     "src/components/dashboard/notifications/settings-page.tsx",
     "src/components/onboarding/personal-journey.tsx",
+    // Paper documents (receipt, invoice): figures laid out for print, never on screen (3D.8).
+    "src/components/platform/print/print-documents.tsx",
   ],
   // toast: notification provider layer
   toast: [

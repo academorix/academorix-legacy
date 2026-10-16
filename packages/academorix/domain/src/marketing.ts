@@ -153,11 +153,24 @@ export const MARKETING_LOCALES = ["en", "ar", "ru"] as const satisfies readonly 
 /** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
 export type MarketingLocale = "en" | "ar" | "ru";
 
+/**
+ * A closed block schema for email templates. Spelled out (not `typeof …[number]`): Encore's
+ * schema parser reads wire types.
+ */
+export type EmailBlock =
+  | { t: "heading"; text: string }
+  | { t: "text"; text: string }
+  | { t: "button"; label: string; url: string }
+  | { t: "image"; url: string; alt: string }
+  | { t: "divider" };
+
 /** One language's copy. `subject` is email only; `title` is push / in-app only. */
 export interface MarketingCopy {
   subject?: string | null;
   title?: string | null;
   body: string;
+  /** Structured blocks (email channel only). */
+  blocks?: EmailBlock[];
 }
 
 /** Content per channel per language. A channel without its own copy uses `default`. */
@@ -195,7 +208,8 @@ export function validateContent(content: MarketingContent): string[] {
   if (!content.default?.en && !content.default?.ar && blocks.length === 0)
     problems.push("Write the message");
   for (const [where, copy] of blocks) {
-    if (!copy.body?.trim()) problems.push(`${where}: write the message`);
+    const hasBlocks = copy.blocks && copy.blocks.length > 0;
+    if (!copy.body?.trim() && !hasBlocks) problems.push(`${where}: write the message`);
     for (const [field, text] of [
       ["subject", copy.subject],
       ["title", copy.title],
@@ -207,8 +221,93 @@ export function validateContent(content: MarketingContent): string[] {
       for (const f of unknownFields(text))
         problems.push(`${where}: {{${f}}} is not a personalisation field`);
     }
+    if (copy.blocks) {
+      for (const p of validateBlocks(copy.blocks)) problems.push(`${where}: ${p}`);
+    }
   }
   return problems;
+}
+
+/**
+ * A block's link or image address: an absolute https URL with no placeholder in it (a name in
+ * a URL would travel to whoever serves the image or the page).
+ */
+function urlProblems(raw: string, at: string): string[] {
+  if (raw.length > 2000) return [`${at}: URL longer than 2000 characters`];
+  if (/\{\{/.test(raw)) return [`${at}: a URL can't contain personalisation fields`];
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return [`${at}: invalid URL`];
+  }
+  return url.protocol === "https:" ? [] : [`${at}: URL must be https`];
+}
+
+/** Problems with email blocks (empty = valid). */
+export function validateBlocks(blocks: EmailBlock[]): string[] {
+  const problems: string[] = [];
+  if (blocks.length > 30) problems.push("too many blocks (max 30)");
+  for (let i = 0; i < blocks.length; i++) {
+    const b = blocks[i]!;
+    const at = `block ${i + 1}`;
+    if (b.t === "heading") {
+      if (b.text.length > 150) problems.push(`${at}: heading longer than 150 characters`);
+      for (const f of unknownFields(b.text))
+        problems.push(`${at}: {{${f}}} is not a personalisation field`);
+    } else if (b.t === "text") {
+      if (b.text.length > 4000) problems.push(`${at}: text longer than 4000 characters`);
+      for (const f of unknownFields(b.text))
+        problems.push(`${at}: {{${f}}} is not a personalisation field`);
+    } else if (b.t === "button") {
+      if (b.label.length > 60) problems.push(`${at}: button label longer than 60 characters`);
+      for (const f of unknownFields(b.label))
+        problems.push(`${at}: {{${f}}} is not a personalisation field`);
+      problems.push(...urlProblems(b.url, at));
+    } else if (b.t === "image") {
+      problems.push(...urlProblems(b.url, at));
+      if (!b.alt?.trim()) problems.push(`${at}: image alt text is required`);
+      else if (b.alt.length > 200) problems.push(`${at}: alt text longer than 200 characters`);
+      if (b.alt) {
+        for (const f of unknownFields(b.alt))
+          problems.push(`${at}: {{${f}}} is not a personalisation field`);
+      }
+    } else if (b.t === "divider") {
+      // nothing to validate
+    } else {
+      problems.push(`${at}: unknown block type`);
+    }
+  }
+  return problems;
+}
+
+/** The plain text of a block list (headings and text; buttons as their label) for previews. */
+export function blocksToText(blocks: readonly EmailBlock[]): string {
+  return blocks
+    .flatMap((b) =>
+      b.t === "heading" || b.t === "text" ? [b.text] : b.t === "button" ? [b.label] : [],
+    )
+    .join("\n\n");
+}
+
+/** Personalise placeholders in blocks. */
+export function personaliseBlocks(
+  blocks: EmailBlock[],
+  values: Partial<Record<PersonalisationField, string | null>>,
+): EmailBlock[] {
+  return blocks.map((b) => {
+    if (b.t === "heading") return { t: "heading" as const, text: personalise(b.text, values) };
+    if (b.t === "text") return { t: "text" as const, text: personalise(b.text, values) };
+    if (b.t === "button")
+      return {
+        t: "button" as const,
+        label: personalise(b.label, values),
+        url: b.url,
+      };
+    if (b.t === "image")
+      return { t: "image" as const, url: b.url, alt: personalise(b.alt, values) };
+    return b;
+  });
 }
 
 // ───────────────────────────── SMS segments ─────────────────────────────

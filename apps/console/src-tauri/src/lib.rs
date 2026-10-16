@@ -1,11 +1,16 @@
+mod files;
 mod links;
+mod native;
 mod shell;
 
 use tauri::{Manager, WebviewWindowBuilder};
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
 
-use shell::{Shell, MAIN_WINDOW};
+use native::Native;
+use shell::Shell;
+
+pub use shell::MAIN_WINDOW;
 
 /// The updater's minisign PUBLIC key (not a secret), baked in at build time by the release
 /// pipeline from `ACADEMORIX_UPDATER_PUBKEY`. A build without one (local, CI smoke) registers
@@ -18,18 +23,6 @@ fn updater_pubkey() -> Option<&'static str> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-<<<<<<< HEAD
-  tauri::Builder::default()
-    .plugin(tauri_plugin_dialog::init())
-    .plugin(tauri_plugin_fs::init())
-    .setup(|app| {
-      if cfg!(debug_assertions) {
-        app.handle().plugin(
-          tauri_plugin_log::Builder::default()
-            .level(log::LevelFilter::Info)
-            .build(),
-        )?;
-=======
   let pubkey = updater_pubkey();
 
   let mut builder = tauri::Builder::default()
@@ -55,7 +48,11 @@ pub fn run() {
     )
     // Position, size, maximised / fullscreen per window label, restored on the next launch.
     .plugin(tauri_plugin_window_state::Builder::default().build())
-    .plugin(tauri_plugin_deep_link::init());
+    .plugin(tauri_plugin_deep_link::init())
+    // Native notifications (driven from Rust: `native::desktop_notify`).
+    .plugin(tauri_plugin_notification::init())
+    // The save dialog for exports (driven from Rust: `files::desktop_save_file`).
+    .plugin(tauri_plugin_dialog::init());
 
   if let Some(key) = pubkey {
     builder = builder.plugin(tauri_plugin_updater::Builder::new().pubkey(key).build());
@@ -63,7 +60,18 @@ pub fn run() {
 
   builder
     .manage(Shell::default())
-    .invoke_handler(tauri::generate_handler![shell::desktop_ready, shell::install_update])
+    // Every menu and tray click (the tray's menu events reach the app-level handler too).
+    .on_menu_event(|app, event| native::on_menu_event(app, event.id().as_ref()))
+    .invoke_handler(tauri::generate_handler![
+      shell::desktop_ready,
+      shell::install_update,
+      native::desktop_menu_text,
+      native::desktop_set_attention,
+      native::desktop_notify,
+      native::desktop_allow_notifications,
+      files::desktop_save_file,
+      files::desktop_print
+    ])
     .setup(move |app| {
       let handle = app.handle().clone();
 
@@ -80,6 +88,9 @@ pub fn run() {
       WebviewWindowBuilder::from_config(&handle, config)?
         .on_navigation(move |url| shell::allow_navigation(&nav_handle, url))
         .build()?;
+
+      // Application menu, tray icon and badge state (managed `Native`).
+      native::setup(app)?;
 
       // Installed Windows / Linux builds register the scheme in the installer; development
       // runs and AppImages (no installer) register it themselves.
@@ -103,7 +114,6 @@ pub fn run() {
 
       if pubkey.is_some() {
         shell::spawn_update_checks(handle);
->>>>>>> run/integration
       }
       Ok(())
     })

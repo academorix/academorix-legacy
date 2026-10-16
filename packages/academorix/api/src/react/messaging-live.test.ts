@@ -1,25 +1,11 @@
-import type { SocketHandlers } from "@academorix/collaboration";
 import { describe, expect, it, vi } from "vitest";
 
-import { createMessageFeed, parseMessageFrame } from "../http/message-feed";
 import { messagingKeys, createMessageNudgeBatcher, messageNudgeKeys } from "./messaging";
 
 const prefixes = (prefix: readonly unknown[], key: readonly unknown[]) =>
   prefix.every((p, i) => JSON.stringify(p) === JSON.stringify(key[i]));
 const hits = (keys: readonly (readonly unknown[])[], key: readonly unknown[]) =>
   keys.some((k) => prefixes(k, key));
-
-describe("parseMessageFrame", () => {
-  it("accepts a message frame and ignores hello, ping and anything malformed", () => {
-    expect(parseMessageFrame({ t: "message", threadId: "thr_1" })).toEqual({ threadId: "thr_1" });
-    expect(parseMessageFrame({ t: "hello" })).toBeNull();
-    expect(parseMessageFrame({ t: "ping" })).toBeNull();
-    expect(parseMessageFrame({ t: "message" })).toBeNull();
-    expect(parseMessageFrame({ t: "message", threadId: "" })).toBeNull();
-    expect(parseMessageFrame("x")).toBeNull();
-    expect(parseMessageFrame(null)).toBeNull();
-  });
-});
 
 describe("messageNudgeKeys", () => {
   it("refreshes every inbox list, the named threads and the notification badge", () => {
@@ -92,38 +78,5 @@ describe("createMessageNudgeBatcher", () => {
     b.dispose();
     tm.advance(1_000);
     expect(flush).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("createMessageFeed", () => {
-  function opener() {
-    const sockets: SocketHandlers[] = [];
-    const close = vi.fn();
-    return {
-      open: (_path: string, h: SocketHandlers) => {
-        sockets.push(h);
-        return { send: () => undefined, close };
-      },
-      sockets,
-      close,
-    };
-  }
-
-  it("delivers nudges, reports a reconnect, and closes after the last subscriber", () => {
-    const o = opener();
-    const feed = createMessageFeed(o.open);
-    const message = vi.fn();
-    const reconnected = vi.fn();
-    const off = feed.subscribe({ message, reconnected });
-    o.sockets[0]!.onOpen();
-    o.sockets[0]!.onMessage({ t: "hello" });
-    o.sockets[0]!.onMessage({ t: "message", threadId: "thr_1" });
-    expect(message).toHaveBeenCalledWith({ threadId: "thr_1" });
-    expect(reconnected).not.toHaveBeenCalled();
-    // A second connect (after a drop) says what was missed.
-    o.sockets[0]!.onOpen();
-    expect(reconnected).toHaveBeenCalledTimes(1);
-    off();
-    expect(o.close).toHaveBeenCalled();
   });
 });

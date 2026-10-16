@@ -1,16 +1,17 @@
+import type { RoomId } from "@academorix/collaboration";
 import type { Id } from "@academorix/domain";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
-import { useRealtime } from "./collaboration";
+import { usePresenceRoom, useRealtime } from "./collaboration";
 
 /*
  * Messaging (M10) hooks. Reads sit under "messages"; a write refreshes messages, the
- * notification inbox (new message badges) and the audit log. The server pushes a nudge (thread id
- * only) over `/messages/stream` when something in the caller's inbox changed — `useLiveMessages`
+ * notification inbox (new message badges) and the audit log. The server pushes a frame (thread id
+ * only) over `/messaging/stream` when something in the caller's inbox changed — `useMessageStream`
  * turns it into a refetch. The polling below stays as the fallback for a dropped socket and for
  * builds with no realtime connection.
  */
@@ -21,6 +22,7 @@ export const messagingKeys = {
   thread: (id: string) => ["messages", "thread", id] as const,
   contacts: (q: string) => ["messages", "contacts", q] as const,
   preview: (ids: readonly string[]) => ["messages", "preview", [...ids].sort().join(",")] as const,
+  search: (q: string) => ["messages", "search", q] as const,
 };
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -67,7 +69,7 @@ export const useMessageInbox = (
     queryKey: messagingKeys.inbox(scope, folder, q),
     queryFn: () => api.messageInbox({ scope, folder, ...(q.trim() ? { q } : {}) }),
     placeholderData: keepPreviousData,
-    refetchInterval: 30_000,
+    refetchInterval: 120_000,
     enabled,
   });
 };
@@ -79,7 +81,7 @@ export const useMessageThread = (id: Id<"thread"> | null | undefined) => {
     queryKey: messagingKeys.thread(id ?? ""),
     queryFn: () => api.messageThread(id!),
     enabled: !!id,
-    refetchInterval: 15_000,
+    refetchInterval: 60_000,
   });
 };
 
@@ -197,12 +199,32 @@ export function createMessageNudgeBatcher(o: {
   };
 }
 
+/** Full-text search across messages in threads the caller belongs to. */
+export const useMessageSearch = (q: string, opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  const { enabled = true } = opts;
+  return useQuery({
+    queryKey: messagingKeys.search(q.trim()),
+    queryFn: () => api.searchMessages({ q: q.trim() }),
+    placeholderData: keepPreviousData,
+    enabled: enabled && q.trim().length >= 2,
+  });
+};
+
+/*
+ * Message stream. The server's `/messaging/stream` feed says "message" or "read" in a thread
+ * (ids only: no body, subject or name ever travels on it), and this hook refetches what that
+ * touches. Polling in `useMessageInbox` / `useMessageThread` stays as the fallback for a dropped
+ * socket and for builds with no realtime connection.
+ */
+
 /**
  * Keep the inbox and open threads live while `tenantId` is set and a realtime connection exists:
- * the server's per-caller nudge refetches them. Without a connection (fixture builds, tests) it
- * does nothing and the polling in `useMessageInbox` / `useMessageThread` carries on.
+ * a frame refetches the inbox lists, the named thread and the notification badges (bursts are
+ * batched); a reconnect refetches every messages query. Without a connection (fixture builds,
+ * tests) it does nothing.
  */
-export function useLiveMessages(tenantId: string | null | undefined): void {
+export function useMessageStream(tenantId: string | null | undefined): void {
   const realtime = useRealtime();
   const qc = useQueryClient();
   useEffect(() => {
@@ -215,7 +237,7 @@ export function useLiveMessages(tenantId: string | null | undefined): void {
     let off: () => void = () => undefined;
     try {
       off = realtime.messages().subscribe({
-        message: (n) => batcher.add(n.threadId),
+        frame: (f) => batcher.add(f.threadId),
         reconnected: () => batcher.addAll(),
       });
     } catch {
@@ -226,4 +248,42 @@ export function useLiveMessages(tenantId: string | null | undefined): void {
       batcher.dispose();
     };
   }, [realtime, tenantId, qc]);
+}
+
+/**
+ * Thread typing indicator. Uses presence room `thread:${threadId}` to show who else is editing.
+ * `typingNames` are the OTHER participants whose state is `editing`.
+ * `setTyping(on)` flips the caller's own state with a 4 s auto-off timer.
+ */
+export function useThreadTyping(threadId: Id<"thread"> | null | undefined): {
+  typingNames: string[];
+  setTyping(on: boolean): void;
+} {
+  const room: RoomId | null = threadId ? `thread:${threadId}` : null;
+  const view = usePresenceRoom(room, { editing: false });
+  const realtime = useRealtime();
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // typingNames: OTHER participants whose state is "editing"
+  const typingNames = view.others.filter((p) => p.state === "editing").map((p) => p.name);
+
+  const setTyping = (on: boolean) => {
+    if (!realtime || !room) return;
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = null;
+    realtime.presence().setState(room, on ? "editing" : "viewing");
+    if (on) {
+      timerRef.current = setTimeout(() => {
+        realtime?.presence().setState(room, "viewing");
+      }, 4_000);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  return { typingNames, setTyping };
 }

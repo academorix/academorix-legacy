@@ -5,6 +5,7 @@ import { Button, Card, Description, Input, Label, TextField } from "@heroui/reac
 import { useMemo, useState } from "react";
 
 import { useI18n, useT } from "@/lib/i18n";
+import { saveFile } from "@/lib/save-file";
 import { SummaryTable } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
 
@@ -55,12 +56,7 @@ export function MarketingReportsView() {
   const exportCsv = async () => {
     try {
       const file = await csv.mutateAsync(query);
-      const url = URL.createObjectURL(new Blob([file.csv], { type: "text/csv;charset=utf-8" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = file.filename;
-      a.click();
-      URL.revokeObjectURL(url);
+      await saveFile(file.filename, new Blob([file.csv], { type: "text/csv;charset=utf-8" }));
     } catch (e) {
       notify.danger(t("marketing.report.exportFailed"), { description: errorText(e) });
     }

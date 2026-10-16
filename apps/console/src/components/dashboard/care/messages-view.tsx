@@ -2,19 +2,21 @@ import type { MessageContact, MessageView, ThreadDetail, ThreadSummary } from "@
 import {
   useMessageContacts,
   useMessageInbox,
+  useMessageSearch,
   useMessageThread,
   useReportMessage,
   useSendBroadcast,
   useSendMessage,
   useStartThread,
   useThreadPreview,
+  useThreadTyping,
 } from "@academorix/api/react";
 import { formatFileSize, type FileDraft, type Id } from "@academorix/domain";
 import { Flag, Megaphone, Paperclip, ShieldCheck } from "@gravity-ui/icons";
 import { Button, Chip, TextArea } from "@heroui/react";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { clsx } from "clsx";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SummariseChip, useAssistantContext } from "../assistant";
 import { useSearchParams } from "react-router";
@@ -26,6 +28,8 @@ import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { PageShell, ViewSwitcher } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { fileToDraft, formatWhen } from "./kit";
+import { MentionPicker } from "./mention-picker";
+import { activeMention, applyMention, collectMentions } from "./mentions";
 
 /*
  * /messages (M10) — the staff inbox. Threads with families and adult athletes; a guardian is
@@ -99,6 +103,8 @@ export function MessagesView() {
           aria-label={tr("console.care.care.messages.conversations")}
           className="min-h-0 overflow-y-auto rounded-md border border-border bg-surface"
         >
+          {/* Message search hits */}
+          {q.trim().length >= 2 ? <MessageSearchHits q={q} onSelect={(id) => open(id)} /> : null}
           {inbox.isError ? (
             <ErrorNote error={inbox.error} onRetry={() => void inbox.refetch()} />
           ) : null}
@@ -139,6 +145,35 @@ export function MessagesView() {
         }}
       />
     </PageShell>
+  );
+}
+
+function MessageSearchHits({ q, onSelect }: { q: string; onSelect: (id: Id<"thread">) => void }) {
+  const tr = useT();
+  const search = useMessageSearch(q);
+  if (!search.data || search.data.items.length === 0) return null;
+  return (
+    <div className="border-b border-border p-3">
+      <p className="type-small mb-2 font-medium text-muted">
+        {tr("console.care.care.messages.inMessages")}
+      </p>
+      <ul className="space-y-1">
+        {search.data.items.slice(0, 5).map((h) => (
+          <li key={`${h.threadId}-${h.messageId}`}>
+            <button
+              className="block w-full rounded-md px-2 py-1.5 text-start hover:bg-surface-secondary"
+              type="button"
+              onClick={() => onSelect(h.threadId)}
+            >
+              <p className="truncate font-medium">{h.senderName}</p>
+              <p className="type-small truncate text-muted">
+                {h.snippet} · {formatWhen(h.sentAt)}
+              </p>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -206,21 +241,63 @@ function Conversation({ t }: { t: ThreadDetail }) {
   const tr = useT();
   const send = useSendMessage();
   const report = useReportMessage();
+  const typing = useThreadTyping(t.id);
   const [body, setBody] = useState("");
   const [files, setFiles] = useState<FileDraft[]>([]);
   const [reporting, setReporting] = useState<MessageView | null>(null);
+  const [mentionRect, setMentionRect] = useState<DOMRect | null>(null);
+  const [caret, setCaret] = useState(0);
   const input = useRef<HTMLInputElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   // The assistant may summarise the thread — never one read through safeguarding oversight.
   useAssistantContext(t.oversight ? null : { kind: "thread", recordId: t.id, label: t.subject });
+
+  // Throttled typing indicator: once per 2s
+  const setTypingThrottled = useCallback(
+    (on: boolean) => {
+      if (typingTimer.current) clearTimeout(typingTimer.current);
+      typingTimer.current = setTimeout(
+        () => {
+          typing.setTyping(on);
+        },
+        on ? 0 : 500,
+      );
+      if (on) {
+        typingTimer.current = setTimeout(() => {
+          // Auto-off after 4s handled in hook
+        }, 2000);
+      }
+    },
+    [typing],
+  );
+
+  // Cleanup typing timer on unmount
+  useEffect(() => {
+    return () => {
+      if (typingTimer.current) clearTimeout(typingTimer.current);
+      typing.setTyping(false);
+    };
+  }, [typing]);
+
+  const active = activeMention(body, caret);
+  // Find the current user's ID from messages marked as "mine"
+  const myUserId = t.messages.find((m) => m.mine)?.sender.userId;
+  const mentionMembers = t.members.filter((m) => m.userId !== myUserId);
+
   const submit = async () => {
     try {
-      await send.mutateAsync({ threadId: t.id, body, attachments: files });
+      const mentions = collectMentions(body, t.members);
+      await send.mutateAsync({ threadId: t.id, body, attachments: files, mentions });
       setBody("");
       setFiles([]);
+      typing.setTyping(false);
     } catch (e) {
       notify.danger(errorSentence(e));
     }
   };
+
   return (
     <>
       <header className="space-y-2 border-b border-border px-5 py-3">
@@ -302,8 +379,37 @@ function Conversation({ t }: { t: ThreadDetail }) {
           </li>
         ))}
       </ol>
+      {/* Typing indicator */}
+      {typing.typingNames.length > 0 ? (
+        <p className="type-small border-t border-border px-5 py-2 text-muted" aria-live="polite">
+          {typing.typingNames.length === 1
+            ? tr("console.care.care.messages.typingOne", { name: typing.typingNames[0] })
+            : tr("console.care.care.messages.typingSeveral", {
+                names: typing.typingNames.join(", "),
+                count: typing.typingNames.length,
+              })}
+        </p>
+      ) : null}
       {t.postBlocked === null ? (
-        <footer className="space-y-2 border-t border-border px-5 py-3">
+        <footer className="relative space-y-2 border-t border-border px-5 py-3">
+          {/* Mention picker */}
+          {active && mentionRect ? (
+            <MentionPicker
+              members={mentionMembers}
+              onClose={() => setMentionRect(null)}
+              onSelect={(member) => {
+                const result = applyMention(body, active.start, caret, {
+                  userId: member.userId,
+                  name: member.name,
+                });
+                setBody(result.text);
+                setCaret(result.caret);
+                setMentionRect(null);
+              }}
+              query={active.query}
+              rect={mentionRect}
+            />
+          ) : null}
           {files.length ? (
             <div className="flex flex-wrap gap-1.5">
               {files.map((f, i) => (
@@ -346,12 +452,28 @@ function Conversation({ t }: { t: ThreadDetail }) {
               <Paperclip aria-hidden className="size-4" />
             </Button>
             <TextArea
+              ref={textareaRef}
               aria-label={tr("console.care.care.messages.message")}
               className="min-h-10 flex-1"
               placeholder={tr("console.care.care.messages.writeMessage")}
               rows={2}
               value={body}
-              onChange={(e) => setBody(e.target.value)}
+              onBlur={() => typing.setTyping(false)}
+              onChange={(e) => {
+                setBody(e.target.value);
+                setCaret(e.target.selectionStart);
+                setTypingThrottled(true);
+                // Update mention rect for picker positioning
+                const rect = textareaRef.current?.getBoundingClientRect();
+                if (rect) setMentionRect(rect);
+              }}
+              onKeyDown={(e) => {
+                setCaret(e.currentTarget.selectionStart);
+                // Escape closes picker
+                if (e.key === "Escape" && mentionRect) {
+                  setMentionRect(null);
+                }
+              }}
             />
             <Button
               isDisabled={send.isPending || (!body.trim() && !files.length)}

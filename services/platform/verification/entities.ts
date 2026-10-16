@@ -1,0 +1,106 @@
+import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
+import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
+
+/*
+ * verification's entities (backlog 17.4). The four case tables are tenant-owned (tenant filter +
+ * RLS); the webhook ledger is global by design — see migrations/1_verification.up.sql.
+ * Nothing here holds a document image, selfie, biometric or full provider payload.
+ */
+
+const ts = () => p.datetime().columnType("timestamptz");
+
+export const VerificationCaseRow = defineEntity({
+  name: "VerificationCaseRow",
+  tableName: "verification_cases",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("verificationCase"),
+    ...tenantColumns(),
+    subjectKind: p.text(),
+    subjectUserId: publicIdRef("user").nullable(),
+    purpose: p.text(),
+    country: p.text().nullable(),
+    rootPath: p.text(),
+    policyVersion: p.text(),
+    status: p.text(),
+    reason: p.text().nullable(),
+    requestedBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+    verifiedAt: ts().nullable(),
+    expiresAt: ts().nullable(),
+  },
+});
+
+export const VerificationAttemptRow = defineEntity({
+  name: "VerificationAttemptRow",
+  tableName: "verification_attempts",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("verificationAttempt"),
+    ...tenantColumns(),
+    caseId: publicIdRef("verificationCase"),
+    attemptNo: p.integer(),
+    provider: p.text(),
+    providerSessionId: p.text(),
+    result: p.text().nullable(),
+    reason: p.text().nullable(),
+    createdAt: ts(),
+    completedAt: ts().nullable(),
+  },
+});
+
+export const VerificationEvidenceRow = defineEntity({
+  name: "VerificationEvidenceRow",
+  tableName: "verification_evidence",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("verificationEvidence"),
+    ...tenantColumns(),
+    caseId: publicIdRef("verificationCase"),
+    provider: p.text(),
+    providerRef: p.text(),
+    evidenceType: p.text(),
+    collectedAt: ts(),
+    deleteAfter: ts(),
+    deletedAt: ts().nullable(),
+  },
+});
+
+export const VerificationConsentRow = defineEntity({
+  name: "VerificationConsentRow",
+  tableName: "verification_consents",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("verificationConsent"),
+    ...tenantColumns(),
+    caseId: publicIdRef("verificationCase"),
+    subjectUserId: publicIdRef("user"),
+    purpose: p.text(),
+    noticeVersion: p.text(),
+    locale: p.text(),
+    recordedAt: ts(),
+    withdrawnAt: ts().nullable(),
+  },
+});
+
+/** Provider event ledger: global, composite key (provider, event_key). */
+export const WebhookEventRow = defineEntity({
+  name: "WebhookEventRow",
+  tableName: "verification_webhook_events",
+  properties: {
+    provider: p.text().primary(),
+    eventKey: p.text().primary(),
+    receivedAt: ts(),
+  },
+});
+
+export const ENTITIES = [
+  VerificationCaseRow,
+  VerificationAttemptRow,
+  VerificationEvidenceRow,
+  VerificationConsentRow,
+  WebhookEventRow,
+];
+
+export type VerificationCaseEntity = InferEntity<typeof VerificationCaseRow>;

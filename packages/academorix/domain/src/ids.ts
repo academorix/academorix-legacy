@@ -246,6 +246,15 @@ export const ID_PREFIX = {
   impersonationSession: "ims",
   /** Support: a contact-support ticket. */
   supportTicket: "stk",
+  // --- identity verification (backlog 17) ---
+  /** Verification: a KYC / KYB case for one subject and purpose. */
+  verificationCase: "vcs",
+  /** Verification: one provider session (attempt) of a case. */
+  verificationAttempt: "vat",
+  /** Verification: a reference to provider-held evidence (never the evidence itself). */
+  verificationEvidence: "vev",
+  /** Verification: a recorded consent / notice acknowledgement. */
+  verificationConsent: "vcn",
   // --- marketing (spec 048) ---
   /** Marketing: a campaign or single send (promotional, category `marketing`). */
   campaign: "mca",

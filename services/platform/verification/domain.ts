@@ -1,14 +1,19 @@
 /*
- * Provider-neutral verification domain (backlog 17.3/17.4): Academorix-owned statuses and reason
- * codes, the versioned policy engine and the provider capability interfaces. Provider status
- * names never leave an adapter.
+ * Provider-neutral verification domain (backlog 17.3 / 17.4): Academorix-owned statuses, reason
+ * codes, the KYB aggregation rule and the provider capability interfaces. Provider status names
+ * never leave an adapter (`providers/<name>.ts`); everything past it speaks these types.
  */
 
+/* ---- statuses ------------------------------------------------------------------------------- */
+
 export const CASE_STATUSES = [
+  "not_required",
   "not_started",
   "session_created",
   "in_progress",
   "submitted",
+  "pending_provider",
+  "awaiting_user",
   "needs_review",
   "verified",
   "rejected",
@@ -18,7 +23,118 @@ export const CASE_STATUSES = [
 ] as const;
 export type CaseStatus = (typeof CASE_STATUSES)[number];
 
-/** Safe, user-showable reasons. Anti-fraud detail is never carried (restricted, reviewer-only). */
+export const isCaseStatus = (v: unknown): v is CaseStatus =>
+  CASE_STATUSES.includes(v as CaseStatus);
+
+/** A case in one of these changes again only through a new attempt, a review or re-verification. */
+export const TERMINAL_STATUSES: readonly CaseStatus[] = [
+  "verified",
+  "rejected",
+  "expired",
+  "cancelled",
+];
+export const isTerminal = (s: CaseStatus): boolean => TERMINAL_STATUSES.includes(s);
+
+/** Statuses a decision has been reached in (a reviewer may still change `needs_review`). */
+const DECIDED: readonly CaseStatus[] = ["verified", "rejected", "needs_review"];
+
+/*
+ * The transition table. Provider events arrive out of order and are retried, so anything not
+ * listed is ignored. The provider is authoritative on a decision, so every in-flight status may
+ * reach a decision directly (a missed "In Progress" must not strand a case). Leaving a decision
+ * is only: verified → expired | needs_review, rejected → needs_review | a new attempt.
+ */
+const NEXT: Record<CaseStatus, readonly CaseStatus[]> = {
+  not_required: ["not_started"],
+  not_started: ["session_created", "cancelled", "not_required"],
+  session_created: [
+    "in_progress",
+    "awaiting_user",
+    "submitted",
+    "pending_provider",
+    "needs_review",
+    "verified",
+    "rejected",
+    "expired",
+    "cancelled",
+    "provider_error",
+  ],
+  in_progress: [
+    "awaiting_user",
+    "submitted",
+    "pending_provider",
+    "needs_review",
+    "verified",
+    "rejected",
+    "expired",
+    "cancelled",
+    "provider_error",
+  ],
+  awaiting_user: [
+    "in_progress",
+    "submitted",
+    "pending_provider",
+    "needs_review",
+    "verified",
+    "rejected",
+    "expired",
+    "cancelled",
+  ],
+  submitted: [
+    "pending_provider",
+    "awaiting_user",
+    "needs_review",
+    "verified",
+    "rejected",
+    "provider_error",
+  ],
+  pending_provider: [
+    "awaiting_user",
+    "needs_review",
+    "verified",
+    "rejected",
+    "expired",
+    "provider_error",
+  ],
+  needs_review: ["verified", "rejected", "awaiting_user", "expired", "cancelled"],
+  provider_error: [
+    "session_created",
+    "pending_provider",
+    "needs_review",
+    "verified",
+    "rejected",
+    "cancelled",
+  ],
+  verified: ["expired", "needs_review"],
+  rejected: ["needs_review", "session_created"],
+  expired: ["session_created"],
+  cancelled: ["session_created"],
+};
+
+export function canTransition(from: CaseStatus, to: CaseStatus): boolean {
+  return NEXT[from].includes(to);
+}
+
+/**
+ * Where a case goes when the provider reports `to`. A provider that reverses its own decision
+ * (approved after declined, or the other way round) never flips the result silently: the case
+ * goes to a person (`needs_review`). Null = ignore the event.
+ */
+export function nextStatus(from: CaseStatus, to: CaseStatus): CaseStatus | null {
+  if (from === to) return null;
+  if (canTransition(from, to)) return to;
+  if (
+    (from === "verified" || from === "rejected") &&
+    DECIDED.includes(to) &&
+    canTransition(from, "needs_review")
+  )
+    return "needs_review";
+  return null;
+}
+
+/* ---- reasons -------------------------------------------------------------------------------- */
+
+/** Why a status is what it is; separate from the status. */
 export const REASONS = [
   "document_expired",
   "unsupported_document",
@@ -30,109 +146,276 @@ export const REASONS = [
   "provider_unavailable",
   "manual_review_required",
   "abandoned",
+  "consent_withdrawn",
+  "minor_subject",
+  // KYB check values (structured, never a substitute for the case status)
+  "registry_match",
+  "registry_mismatch",
+  "registry_unavailable",
+  "company_inactive",
+  "ownership_data_incomplete",
+  "representative_pending",
+  "linked_persons_pending",
+  "linked_person_failed",
+  "authority_not_proven",
 ] as const;
 export type Reason = (typeof REASONS)[number];
 
-export const PURPOSES = ["staff_onboarding", "guardian_step_up", "tenant_admin"] as const;
-export type Purpose = (typeof PURPOSES)[number];
+export const isReason = (v: unknown): v is Reason => REASONS.includes(v as Reason);
 
+/** Anti-fraud signals: reviewers see them; the subject, tenant admins and events never do. */
+export const RESTRICTED_REASONS: readonly Reason[] = ["possible_duplicate", "data_mismatch"];
+
+export function safeReasons(reasons: readonly string[]): Reason[] {
+  return reasons.filter((r): r is Reason => isReason(r) && !RESTRICTED_REASONS.includes(r));
+}
+
+const uniq = <T>(xs: readonly T[]): T[] => [...new Set(xs)];
+
+/* ---- purposes, subjects, parties ------------------------------------------------------------ */
+
+export const PURPOSES = [
+  "staff_onboarding",
+  "guardian_step_up",
+  "tenant_admin",
+  "business_payouts",
+] as const;
+export type Purpose = (typeof PURPOSES)[number];
 export const isPurpose = (v: unknown): v is Purpose => PURPOSES.includes(v as Purpose);
 
-const TERMINAL: readonly CaseStatus[] = ["verified", "rejected", "expired", "cancelled"];
-const RANK: Record<CaseStatus, number> = {
-  not_started: 0,
-  session_created: 1,
-  in_progress: 2,
-  submitted: 3,
-  needs_review: 4,
-  verified: 5,
-  rejected: 5,
-  expired: 5,
-  cancelled: 5,
-  provider_error: -1,
+/** DB vocabulary: a person (KYC) or the academy's legal entity (KYB). */
+export type SubjectKind = "individual" | "organization";
+
+export const PURPOSE_SUBJECT: Record<Purpose, SubjectKind> = {
+  staff_onboarding: "individual",
+  guardian_step_up: "individual",
+  tenant_admin: "individual",
+  business_payouts: "organization",
 };
 
+export const PARTY_ROLES = [
+  "director",
+  "officer",
+  "shareholder",
+  "ubo",
+  "authorized_representative",
+] as const;
+export type PartyRole = (typeof PARTY_ROLES)[number];
+
+/* ---- normalized provider results ------------------------------------------------------------ */
+
+/** The only person facts we keep. No name, no date of birth, no document number. */
+export interface IndividualFacts {
+  /** ISO 3166-1 alpha-3 as the provider reports the issuing state. */
+  documentCountry?: string;
+  /** passport | id_card | driving_licence | residence_permit | other */
+  documentType?: string;
+  /** YYYY-MM-DD: drives re-verification. */
+  documentExpiry?: string;
+  /** Derived from the date of birth at the provider, which is then discarded. */
+  isAdult?: boolean;
+}
+
+/** The only business facts we keep (restricted: owner / operators). */
+export interface BusinessFacts {
+  /** Legal name as the registry returns it (a company name, not personal data). */
+  legalName?: string;
+  /** Last 4 characters of the registration number; the full number is never stored. */
+  registrationLast4?: string;
+  registryCountry?: string;
+  registryStatus?: "active" | "inactive" | "unknown";
+  /** True when the record came from an official registry (false = manual entry / declared). */
+  fromRegistry?: boolean;
+  /** The provider's own registry verification outcome. */
+  registryVerified?: boolean | null;
+  /** Ownership data delivered in full; false/undefined = a coverage gap, never "no owners". */
+  ownershipComplete?: boolean;
+}
+
+export type CaseFacts = IndividualFacts & BusinessFacts;
+
+export interface PartyUpdate {
+  providerPartyId: string;
+  entityType: "person" | "company";
+  roles: PartyRole[];
+  /** Basis points (35 % = 3500); null when not disclosed. */
+  ownershipBp: number | null;
+  source: "registry" | "declared";
+  requiresVerification: boolean;
+  skipped: boolean;
+  /** The provider's child KYC (or nested KYB) session for this party. */
+  childSessionId: string | null;
+  childStatus: CaseStatus | null;
+  /** The child session was deleted at the provider: it can never settle and never counts as a pass. */
+  childDeleted: boolean;
+}
+
+export type SessionKind = "individual" | "business";
+
+/** One normalized provider state for a session (from a signed webhook or a decision fetch). */
+export interface ProviderUpdate {
+  sessionId: string;
+  kind: SessionKind;
+  status: CaseStatus;
+  reasons: Reason[];
+  /** The provider's record time; older updates than the last applied change nothing. */
+  occurredAt: Date;
+  facts: CaseFacts | null;
+  /** KYB only: the key people, when the provider sent them. */
+  parties: PartyUpdate[] | null;
+}
+
+/* ---- KYB aggregation ------------------------------------------------------------------------ */
+
+export interface AggregateInput {
+  /** The provider's status for the parent business session. */
+  providerStatus: CaseStatus;
+  providerReasons: readonly Reason[];
+  facts: BusinessFacts;
+  parties: readonly AggregateParty[];
+}
+
+export interface AggregateParty {
+  requiresVerification: boolean;
+  skipped: boolean;
+  childDeleted: boolean;
+  /** The person's own check status (child case), or the provider's when no child case exists. */
+  status: CaseStatus | null;
+}
+
 /**
- * Webhooks arrive out of order and are retried: a terminal case never changes, and a case
- * never moves backwards (`provider_error` is a note on the attempt, not a case transition).
+ * The parent KYB case is verified only when the provider approved it, the entity was found in an
+ * official registry and is active, ownership data is complete, and every person the policy
+ * requires has passed their own check. A missing owner / officer is a coverage gap (review), not
+ * a pass and not a rejection. A person still verifying keeps the case `awaiting_user`.
  */
-export function canTransition(from: CaseStatus, to: CaseStatus): boolean {
-  if (TERMINAL.includes(from) || to === "provider_error") return false;
-  return RANK[to] >= RANK[from] && to !== from;
+export function aggregateBusiness(i: AggregateInput): { status: CaseStatus; reasons: Reason[] } {
+  const p = i.providerStatus;
+  const base = [...i.providerReasons];
+  if (p === "rejected" || p === "expired" || p === "cancelled" || p === "provider_error")
+    return { status: p, reasons: uniq(base) };
+
+  const required = i.parties.filter((x) => x.requiresVerification && !x.skipped);
+  const failed = required.filter(
+    (x) =>
+      x.childDeleted ||
+      x.status === "rejected" ||
+      x.status === "expired" ||
+      x.status === "cancelled",
+  );
+  const reviewing = required.filter((x) => !x.childDeleted && x.status === "needs_review");
+  const pending = required.filter(
+    (x) =>
+      !x.childDeleted &&
+      (x.status === null || !(isTerminal(x.status) || x.status === "needs_review")),
+  );
+
+  if (p !== "verified" && p !== "needs_review")
+    return {
+      status: pending.length && p !== "not_started" ? "awaiting_user" : p,
+      reasons: uniq([...base, ...(pending.length ? (["linked_persons_pending"] as Reason[]) : [])]),
+    };
+
+  const review: Reason[] = [];
+  if (p === "needs_review") review.push("manual_review_required");
+  if (failed.length) review.push("linked_person_failed");
+  if (reviewing.length) review.push("manual_review_required");
+  const f = i.facts;
+  if (f.fromRegistry !== true) review.push("registry_unavailable");
+  else if (f.registryVerified === false) review.push("registry_mismatch");
+  if (f.registryStatus === "inactive") review.push("company_inactive");
+  else if (f.registryStatus !== "active" && f.fromRegistry === true)
+    review.push("registry_unavailable");
+  if (f.ownershipComplete !== true) review.push("ownership_data_incomplete");
+
+  if (review.length) return { status: "needs_review", reasons: uniq([...base, ...review]) };
+  if (pending.length)
+    return { status: "awaiting_user", reasons: uniq([...base, "linked_persons_pending"]) };
+  return { status: "verified", reasons: uniq([...base, "registry_match"]) };
 }
 
-export const isTerminal = (s: CaseStatus): boolean => TERMINAL.includes(s);
+/* ---- expiry --------------------------------------------------------------------------------- */
 
-/** Attempts allowed per case before a reviewer must open a resubmission (retry limit). */
-export const MAX_ATTEMPTS = 3;
-
-/** Bump when the rules below change; stored on every case. */
-export const POLICY_VERSION = "2026-10-v1";
-
-export interface PolicyInput {
-  purpose: Purpose;
-  /** Role keys the subject holds (or will hold) in the academy. */
-  roles: readonly string[];
-  /** Under 18: never asked for a document or selfie directly (guardian-led flow only). */
-  subjectIsMinor: boolean;
-  country: string | null;
+/** When a verified result stops being valid: the earlier of the policy period and the document's expiry. */
+export function expiryOf(
+  verifiedAt: Date,
+  validDays: number | null,
+  documentExpiry: string | undefined,
+): Date | null {
+  const byPolicy =
+    validDays === null ? null : new Date(verifiedAt.getTime() + validDays * 86_400_000);
+  const byDoc =
+    documentExpiry && /^\d{4}-\d{2}-\d{2}$/.test(documentExpiry)
+      ? new Date(`${documentExpiry}T23:59:59Z`)
+      : null;
+  if (byPolicy && byDoc) return byPolicy < byDoc ? byPolicy : byDoc;
+  return byPolicy ?? byDoc;
 }
 
-export type PolicyDecision =
-  | { allowed: true; version: string }
-  | { allowed: false; version: string; code: "minor_subject" | "not_required" | "country" };
+/* ---- provider interfaces (capabilities explicit: KYC and KYB are not interchangeable) ------- */
 
-/**
- * Launch countries and per-role requirements are open decisions (17.1): `null` = any country.
- * shortcut: staff/admin roles are matched by key, not by a configurable per-tenant rule;
- * move to tenant settings when 17.6 needs per-academy requirements.
- */
-export const LAUNCH_COUNTRIES: readonly string[] | null = null;
-
-const STAFF_ROLES = ["coach", "staff", "medical", "dsl"];
-const ADMIN_ROLES = ["owner", "admin"];
-
-export function evaluatePolicy(i: PolicyInput): PolicyDecision {
-  const v = POLICY_VERSION;
-  if (i.subjectIsMinor) return { allowed: false, version: v, code: "minor_subject" };
-  if (LAUNCH_COUNTRIES && i.country && !LAUNCH_COUNTRIES.includes(i.country))
-    return { allowed: false, version: v, code: "country" };
-  const needed =
-    i.purpose === "guardian_step_up" || // asked for explicitly by a policy-driven step-up
-    (i.purpose === "staff_onboarding" && i.roles.some((r) => STAFF_ROLES.includes(r))) ||
-    (i.purpose === "tenant_admin" && i.roles.some((r) => ADMIN_ROLES.includes(r)));
-  return needed ? { allowed: true, version: v } : { allowed: false, version: v, code: "not_required" };
-}
-
-/* ---- Provider interface (capabilities are explicit: KYC and KYB are not interchangeable) ---- */
-
-export interface CreateIndividualSessionInput {
-  /** Echoed back by the provider on every webhook; carries our ids only, never personal data. */
-  correlation: string;
-  locale: string;
-  /** Where the provider sends the person afterwards. */
-  returnUrl: string | null;
-}
+export type Locale = "en" | "ar" | "ru";
 
 export interface ProviderSession {
   sessionId: string;
-  /** Short-lived launch URL the client opens. */
+  /** Short-lived hosted-flow URL the client opens; never stored. */
   launchUrl: string;
 }
 
-export interface VerifiedProviderEvent {
-  /** Idempotency key of this delivery (stable across the provider's retries). */
+/** A signed provider delivery, already authenticated. */
+export interface VerifiedWebhook {
+  /** Idempotency key of the delivery (stable across the provider's retries). */
   eventKey: string;
-  sessionId: string;
-  correlation: string | null;
-  status: CaseStatus;
-  reason: Reason | null;
-  occurredAt: Date;
+  /** Null for events about something other than a verification session (entity, transaction). */
+  update: ProviderUpdate | null;
 }
 
-export interface IndividualVerificationProvider {
+export interface DeleteEvidenceInput {
+  providerRef: string;
+  /** The subject asked for erasure (purge retained templates too). */
+  erasure: boolean;
+  /** Our durable reference for the instruction (the evidence id). */
+  instructionId: string;
+}
+
+export interface ProviderBase {
   readonly key: string;
+  /** Signature over the exact body + replay window; null = not authentic, change nothing. */
+  verifyWebhook(
+    headers: Record<string, string>,
+    rawBody: string,
+    now?: Date,
+  ): VerifiedWebhook | null;
+  /** Deletes the session's evidence at the provider; "gone" = it no longer exists there. */
+  deleteEvidence(input: DeleteEvidenceInput): Promise<"deleted" | "gone">;
+}
+
+export interface CreateIndividualSessionInput {
+  /** Opaque, stable subject reference (our user id) — groups a person's sessions at the provider. */
+  subjectRef: string;
+  /** Our ids only (tenant, case, attempt); echoed back in webhooks. Never personal data. */
+  correlation: { tenantId: string; caseId: string; attemptId: string };
+  locale: Locale;
+  returnUrl: string | null;
+}
+
+export interface IndividualVerificationProvider extends ProviderBase {
   createSession(input: CreateIndividualSessionInput): Promise<ProviderSession>;
-  /** Verifies the signature over the exact raw body and replay window; null = not authentic. */
-  verifyWebhook(headers: Record<string, string>, rawBody: string, now?: Date): VerifiedProviderEvent | null;
+  /** The authoritative decision (reconciliation when a webhook was lost). */
+  getDecision(sessionId: string): Promise<ProviderUpdate>;
+}
+
+export interface CreateBusinessSessionInput {
+  /** Opaque, stable business reference (our tenant id). */
+  subjectRef: string;
+  correlation: { tenantId: string; caseId: string; attemptId: string };
+  locale: Locale;
+  returnUrl: string | null;
+  /** Pre-fills the registry search; passed through, never stored in full. */
+  expected: { legalName?: string; registryCountry?: string; registrationNumber?: string };
+}
+
+export interface BusinessVerificationProvider extends ProviderBase {
+  createBusinessSession(input: CreateBusinessSessionInput): Promise<ProviderSession>;
+  getBusinessDecision(sessionId: string): Promise<ProviderUpdate>;
 }

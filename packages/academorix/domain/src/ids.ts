@@ -255,6 +255,8 @@ export const ID_PREFIX = {
   verificationEvidence: "vev",
   /** Verification: a recorded consent / notice acknowledgement. */
   verificationConsent: "vcn",
+  /** Verification: a key person (officer / UBO / representative) linked to a KYB case. */
+  verificationParty: "vpt",
   // --- marketing (spec 048) ---
   /** Marketing: a campaign or single send (promotional, category `marketing`). */
   campaign: "mca",

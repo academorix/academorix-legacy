@@ -114,6 +114,8 @@ export type AuditTargetType =
   // support access (spec 046)
   | "support_grant"
   | "support_session"
+  // identity verification (backlog 17)
+  | "verification_case"
   // marketing (spec 048)
   | "campaign"
   | "audience"
@@ -128,6 +130,7 @@ export type AuditTargetType =
 export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   support_grant: "Support access",
   support_session: "Support session",
+  verification_case: "Identity verification",
   athlete: "Athlete",
   message_thread: "Message thread",
   message: "Message",
@@ -1008,6 +1011,63 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "support_session",
     "view",
     "security",
+  ),
+  // identity verification (backlog 17.4): ids, statuses and safe reason codes only — never a
+  // document, selfie, name, date of birth or registration number
+  "verification_case.opened": a("Verification opened", "access", "verification_case", "create"),
+  "verification_case.consented": a(
+    "Verification notice accepted",
+    "access",
+    "verification_case",
+    "create",
+  ),
+  "verification_case.consent_withdrawn": a(
+    "Verification consent withdrawn",
+    "access",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.session_started": a(
+    "Verification check started",
+    "access",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.status_changed": a(
+    "Verification status changed",
+    "access",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.cancelled": a(
+    "Verification cancelled",
+    "access",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.parties_updated": a(
+    "Business key people updated",
+    "access",
+    "verification_case",
+    "update",
+  ),
+  "verification_case.deletion_requested": a(
+    "Verification data deletion requested",
+    "access",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.evidence_deleted": a(
+    "Verification evidence deleted at the provider",
+    "access",
+    "verification_case",
+    "delete",
+  ),
+  "verification_case.purged": a(
+    "Verification records purged (retention)",
+    "access",
+    "verification_case",
+    "delete",
   ),
   // activity (spec 056 §14): ids only — a comment body never enters the audit log
   "comment.created": a("Comment added", "communication", "comment", "create"),

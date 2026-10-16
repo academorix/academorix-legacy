@@ -15,7 +15,7 @@ import type {
 import { getPage, getSiteSettings, pathOf } from "./content";
 import { mobileAppLd } from "./ld";
 import { defineShareMeta } from "./share-meta";
-import { SITE_NAME, SITE_URL, STORE_URLS, absoluteUrl } from "./site";
+import { INDEXABLE, SITE_NAME, SITE_URL, STORE_URLS, absoluteUrl } from "./site";
 import { BRAND_GROUND, manifestPath, siteIcons } from "./web-app";
 
 /** A Sanity share image as Open Graph image metadata (1200×630, hotspot-aware). */
@@ -54,6 +54,7 @@ export async function siteMetadata(locale: Locale): Promise<Metadata> {
     // Smart App Banner (backlog 11.6): iOS Safari offers to open/install the app; the numeric
     // App Store Connect Apple ID is public (apps/mobile/eas.json submit.production.ios.ascAppId).
     itunes: { appId: APP_STORE_ID },
+    ...(INDEXABLE ? {} : { robots: { index: false, follow: false } }),
   };
 }
 
@@ -94,7 +95,11 @@ export function pathMetadata(
       type: opts?.type,
       alternates: true,
     }),
-    robots: seo.noIndex ? { index: false, follow: true } : undefined,
+    robots: !INDEXABLE
+      ? { index: false, follow: false }
+      : seo.noIndex
+        ? { index: false, follow: true }
+        : undefined,
   };
 }
 

@@ -34,7 +34,11 @@
     "structure:test": "node tools/scripts/package-families.test.mjs",
     "structure:inventory": "node tools/scripts/structure-inventory.mjs",
     "new:package": "node tools/scripts/new-package.mjs",
-    "ci:gate": "bash tools/ci/gate-local.sh"
+    "ci:gate": "bash tools/ci/gate-local.sh",
+    "ops:status": "bash tools/scripts/status-check.sh",
+    "ops:rollback": "bash tools/scripts/rollback.sh",
+    "ops:monitoring": "node tools/scripts/betterstack-sync.mjs",
+    "ops:monitoring:test": "node --test tools/scripts/betterstack-sync.test.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",

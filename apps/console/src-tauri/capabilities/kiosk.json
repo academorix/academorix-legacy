@@ -1,18 +1,14 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "kiosk",
-  "description": "The front-desk check-in station (a second window): its session, its own PIN lock, a way to close itself and nothing else. No files, no printing, no external links, no notifications, no shell or updater commands, no plugin permission.",
+  "description": "The front-desk check-in station: its session, a way to close itself and nothing else (no files, no printing, no external links, no notifications).",
   "windows": ["kiosk"],
-  "platforms": ["macOS", "windows", "linux"],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "allow-session-token-get",
     "allow-session-token-set",
     "allow-session-token-clear",
-    "allow-kiosk-pin-status",
-    "allow-kiosk-pin-set",
-    "allow-kiosk-pin-verify",
     "allow-close-kiosk-window"
   ]
 }

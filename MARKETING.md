@@ -101,7 +101,8 @@ and coach WhatsApp groups. **Nobody opted in**, so every contact is `consent=non
 - Demo-seed guardian links fixed; live console screens in f08 and f11 (re-rendered).
 - Landing extras (`mkt/landing-extras`):
   - floating WhatsApp chat button (EN/AR/RU prefilled text, `data-cta="whatsapp"`). It renders only once a number is
-    set: Sanity `siteSettings.contact.whatsapp`, else the build env `NEXT_PUBLIC_WHATSAPP_NUMBER`. **Owner: set one.**
+    set: Sanity `siteSettings.contact.whatsapp`, else the build env `NEXT_PUBLIC_WHATSAPP_NUMBER`. The number
+    (+971 50 790 0848) is now in the content snapshot; it reaches Sanity with the studio seed `--missing`.
   - console links on `/ar` and `/ru` carry `lang=ar|ru` (`resolveHref`), UTM decoration kept
     (`apps/web/scripts/console-links.test.mjs`);
   - studio seed check green again (the `labels.roi` copy is back in the snapshot, without the card-on-file claim);
@@ -109,6 +110,14 @@ and coach WhatsApp groups. **Nobody opted in**, so every contact is `consent=non
 - LinkedIn posts rewritten in the company voice; post 8 moved to Tue 10 Nov; no `[Founder name]` left anywhere.
 - `/pricing#founding` section on the landing (EN/AR/RU, Sanity `pricingFounding` + local fallback, test).
 - Founding ad lines restored; console `?lang=ar` added and used in the Arabic ad URLs.
+- Trial nurture emails live in the product (`mkt/trial-emails`, see Trial emails above; tenancy migration
+  `13_trial_nurture`). The day-14 email says "ends in 2 days, on <date>" and keeps the Founding Academy line;
+  `email-trial.md` and its review rows match.
+- Direct outreach tool, copy and compliance runbook (`mkt/outreach`, see Direct outreach above).
+- Press kit and testimonial consent drafts (`mkt/press-kit`): embargoed press release (EN/AR), fact sheet, journalist
+  FAQ, pitch email, media list in `apps/reels/content/press/`; consent form with a separate guardian form, adults only
+  by default, in `apps/reels/content/consent/` (**draft for legal review, not for signature**).
+- All five branches merged into `mkt/launch-campaign` (2026-10-16); the review sheet has 808 rows, renumbered.
 
 **MCP tools:** Buffer, Google Ads and Google Analytics are approved in Claude Code (`.claude/settings.local.json`)
 and configured for OpenCode (`.opencode/opencode.jsonc`, kept out of git via `.git/info/exclude`). Keys come from
@@ -164,8 +173,13 @@ Infisical `/agents` through `tools/scripts/mcp.sh`. ElevenLabs and Meta Ads need
    - **Copy placeholders:** `[Founder name]`, `[Company legal name]`, `[Postal address]`, and hosted URLs for the two
      stills in `cold-email.json` (the tool refuses to draft until they're filled).
    - **Native review** of the 84 new Arabic lines (`review-for-native-speaker.md` rows 596–679).
-9. **Before merging PR #242:** CI (backend and Encore tests weren't run in marketing sessions), review the two
-   `wip:` commits, and confirm the `12_trial_activation` migration on staging.
+9. **Press kit:** fill `[Spokesperson name, title]`, `[Media contact name, email]`, `[Press email]`, `[Phone]` and
+   approve the draft quote; counsel reviews the testimonial consent (questions at its end) before anyone signs it.
+   Native review of the 129 press/consent Arabic lines (rows 680–808).
+10. **Before merging PR #242:** deploy staging; run tenancy migrations `12_trial_activation` and `13_trial_nurture`
+    there; run the studio seed with `--missing` (new WhatsApp strings, `siteSettings.contact.whatsapp`, the
+    `pricingFounding` section); review the two `wip:` commits. `pnpm verify` and `encore test` for tenancy, notifications and config are green
+    locally (2026-10-16).
 
 ## Local state (this Mac, not in git)
 

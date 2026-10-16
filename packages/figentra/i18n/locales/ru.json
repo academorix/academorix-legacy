@@ -13500,6 +13500,7 @@
   "console.eventRow.vs": "против {opponent}",
   "console.configGate.newerVersion": "Доступна новая версия консоли.",
   "console.configGate.reload": "Перезагрузить",
+  "console.configGate.retry": "Повторить",
   "console.configGate.updateTitle": "Требуется обновление",
   "console.configGate.updateBody": "Эта версия консоли больше не поддерживается. Перезагрузите страницу, чтобы получить последнюю.",
   "console.configGate.maintenanceTitle": "Технические работы",

@@ -240,29 +240,29 @@ export function BrandingPreview({
       <div className="lg:col-span-2">
         <Frame label={t("theming.branding.preview.email")} mode="light" output={output}>
           {/* Emails are light-only (docs/EMAILS.md); band + keyline from the email palette. */}
-          <div className="bg-[#f9fbf5] p-3 font-sans">
-            <div className="mx-auto max-w-[420px] overflow-hidden rounded-md bg-white">
+          <div className="bg-background p-3 font-sans">
+            <div className="mx-auto max-w-[420px] overflow-hidden rounded-md bg-surface">
               <div
                 className="flex items-center gap-2 px-4 py-3"
                 style={{
-                  background: palette?.band ?? "#090b08",
-                  borderBottom: `3px solid ${palette?.keyline ?? "#b5ff56"}`,
-                  color: palette?.bandForeground ?? "#f5f5f4",
+                  background: palette?.band ?? "var(--foreground)",
+                  borderBottom: `3px solid ${palette?.keyline ?? "var(--accent)"}`,
+                  color: palette?.bandForeground ?? "var(--background)",
                 }}
               >
                 {crest(22)}
                 <span className="text-sm font-bold">{academyName}</span>
               </div>
-              <div className="space-y-1.5 px-4 py-3 text-[#151711]">
+              <div className="space-y-1.5 px-4 py-3 text-foreground">
                 <p className="m-0 text-sm font-bold">
                   {t("theming.branding.preview.emailHeading")}
                 </p>
                 <p className="m-0 text-xs">{t("theming.branding.preview.emailBody")}</p>
-                <span className="text-xs underline" style={{ color: palette?.link ?? "#3a7411" }}>
+                <span className="text-xs underline" style={{ color: palette?.link ?? "var(--link)" }}>
                   {t("theming.branding.preview.emailLink")}
                 </span>
               </div>
-              <div className="border-t border-[#d3d5cf] px-4 py-2 text-[10px] text-[#575952]">
+              <div className="border-t border-separator px-4 py-2 text-[10px] text-muted">
                 {t("theming.poweredBy")}{" "}
                 <strong className="font-display uppercase italic">Academorix</strong>
               </div>

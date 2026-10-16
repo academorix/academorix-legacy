@@ -283,6 +283,8 @@ export const ID_PREFIX = {
   verificationReview: "vrv",
   /** Verification: one pointer to evidence held by the vendor (never the evidence). */
   verificationEvidence: "vev",
+  /** Verification: a key person (officer / UBO / representative) linked to a KYB case. */
+  verificationParty: "vpt",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

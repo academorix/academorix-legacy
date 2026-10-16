@@ -20,3 +20,4 @@ Decision, Consequences, Revival trigger.
 | [0013](0013-uae-pass-in-identity.md)   | UAE PASS in identity: a Better Auth generic-OAuth provider, verified attributes per user, sealed Emirates ID | Accepted |
 | [0014](0014-identity-verification-service.md) | Identity verification (KYC + KYB): `services/platform/verification`, provider-neutral adapters, normalized statuses, policy versioning | Accepted |
 | [0015](0015-coach-studio-operations-formation-comments.md) | Coach Studio: operation batches in the audit log, the formation as an object (board schema v2), board comments on Activity | Accepted |
+| [0016](0016-identity-verification-backend.md) | Identity verification backend: the `services/platform/verification` service on the 0014 contract, Didit first | Accepted |

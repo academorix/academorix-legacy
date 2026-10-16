@@ -14,7 +14,7 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { identity, tenancy } from "~encore/clients";
 
-import { scopeChanged } from "../tenancy/events";
+import { scopeChanged, type ScopeChangedV1 } from "../tenancy/events";
 import { recordAudit } from "./audit-publish";
 import {
   can,
@@ -358,19 +358,21 @@ export const resolve = api(
 );
 
 /** Scope moves rewrite the denormalised scope_path of every grant under the old path. */
+export async function onScopeChanged(msg: ScopeChangedV1): Promise<void> {
+  if (msg.kind !== "moved" || !msg.oldPath) return;
+  const orm = await getOrm();
+  const tenantUuid = fromPublicId("tenant", msg.tenantId);
+  await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
+    const users = await em.execute<{ subject_user_id: string }[]>(
+      `UPDATE grants SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree)), updated_at = now()
+        WHERE tenant_id = ?::uuid AND scope_path <@ ?::ltree RETURNING subject_user_id`,
+      [msg.path, msg.oldPath, tenantUuid, msg.oldPath],
+    );
+    for (const u of new Set(users.map((r) => r.subject_user_id)))
+      await bumpVersion(em, tenantUuid, u);
+  });
+}
+
 export const _scopeMoves = new Subscription(scopeChanged, "iam-rewrite-scope-paths", {
-  handler: async (msg) => {
-    if (msg.kind !== "moved" || !msg.oldPath) return;
-    const orm = await getOrm();
-    const tenantUuid = fromPublicId("tenant", msg.tenantId);
-    await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
-      const users = await em.execute<{ subject_user_id: string }[]>(
-        `UPDATE grants SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree)), updated_at = now()
-          WHERE tenant_id = ?::uuid AND scope_path <@ ?::ltree RETURNING subject_user_id`,
-        [msg.path, msg.oldPath, tenantUuid, msg.oldPath],
-      );
-      for (const u of new Set(users.map((r) => r.subject_user_id)))
-        await bumpVersion(em, tenantUuid, u);
-    });
-  },
+  handler: onScopeChanged,
 });

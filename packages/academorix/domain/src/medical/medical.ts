@@ -10,8 +10,9 @@
  *   a short window after a return-to-play clearance, otherwise `available`.
  * - **Access** (`medicalProfileAccess`) reuses safety's `medicalAccess` on-duty window:
  *   guardians and medical staff read the full profile, an adult athlete their own, an
- *   on-duty coach only the emergency subset inside the session window, anyone holding the
- *   status permission only the status word. Owner / admin get no special reach — the
+ *   on-duty coach only the emergency subset inside the session window and only while the
+ *   family's medical-sharing consent is granted, anyone holding the status permission only the
+ *   status word. Owner / admin get no special reach — the
  *   profile permission is restricted. Every read is audited by the caller.
  */
 import type { MedicalClearance } from "../athletes";
@@ -274,6 +275,11 @@ export function medicalProfileAccess(input: {
   athleteId: string;
   now: Date;
   sessions: readonly DutySession[];
+  /**
+   * The family's `medical_sharing` consent for this athlete. Without it the on-duty coach gets
+   * the status words only, even inside the session window.
+   */
+  sharingConsent: boolean;
 }): MedicalProfileAccess {
   if (input.canReadProfile)
     return {
@@ -304,6 +310,7 @@ export function medicalProfileAccess(input: {
     athleteId: input.athleteId,
     now: input.now,
     sessions: input.sessions,
+    sharingConsent: input.sharingConsent,
   });
   if (duty.allowed) return { ...duty, scope: "emergency", clinical: false };
   return {

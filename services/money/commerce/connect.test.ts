@@ -190,6 +190,8 @@ describe("Academorix Pay: direct charges, fees, refunds, payouts, merchant walle
     aInvoiceId = paid.invoice.id;
     expect(paid.byCard.amountMinor).toBe(18_900);
     expect(paid.paymentIntent?.stripeAccountId).toBe(ref);
+    // Apple Pay / Google Pay in the device's sheet need the account's country.
+    expect(paid.paymentIntent?.merchantCountryCode).toBe("AE");
     const [pi] = await withTenant(await getOrm(), A.owner, (em) =>
       em.execute<{ account_ref: string; application_fee_minor: string }[]>(
         `SELECT account_ref, application_fee_minor::text FROM payment_intents WHERE provider_ref = ?`,
@@ -216,6 +218,7 @@ describe("Academorix Pay: direct charges, fees, refunds, payouts, merchant walle
         stripeFeesMinor: 648,
         refundedMinor: 0,
         paidOutMinor: 0,
+        disputedMinor: 0,
         balanceMinor: 17_968,
       },
     ]);
@@ -305,6 +308,8 @@ describe("Academorix Pay: direct charges, fees, refunds, payouts, merchant walle
     // B is not connected: its card payment is on the platform account (non-production only).
     const paid = await kitOrderPaid(B);
     expect(paid.paymentIntent?.stripeAccountId).toBeNull();
+    // The platform account: no wallets offered.
+    expect(paid.paymentIntent?.merchantCountryCode).toBeNull();
     expect(await succeeded(ref, paid.paymentIntent!.providerRef, B, paid.invoice.id)).toMatchObject(
       { outcome: "ignored" },
     );
@@ -330,6 +335,7 @@ describe("Academorix Pay: direct charges, fees, refunds, payouts, merchant walle
         stripeFeesMinor: 0,
         refundedMinor: 0,
         paidOutMinor: 0,
+        disputedMinor: 0,
         balanceMinor: 18_900,
       },
     ]);

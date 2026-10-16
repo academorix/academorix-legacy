@@ -14,7 +14,7 @@ import { tenancy } from "~encore/clients";
 import { facilityOccupancyChanged } from "../facilities/events";
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
-import { scopeChanged } from "../../platform/tenancy/events";
+import { scopeChanged, type ScopeChangedV1 } from "../../platform/tenancy/events";
 import {
   BusyRow,
   EventRow,
@@ -669,22 +669,24 @@ export const updateResource = api(
 // --- subscriptions --------------------------------------------------------------------------------
 
 /** Scope moves rewrite the denormalised scope_path of everything under the old path. */
+export async function onScopeChanged(msg: ScopeChangedV1): Promise<void> {
+  const orm = await getOrm();
+  await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
+    if (msg.kind === "moved" && msg.oldPath) {
+      for (const table of ["teams", "resources", "series", "events", "rsvps"])
+        await em.execute(
+          `UPDATE ${table} SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
+            WHERE scope_path <@ ?::ltree`,
+          [msg.path, msg.oldPath, msg.oldPath],
+        );
+    }
+    if (msg.kind === "archived" && msg.type === "team")
+      await em.nativeUpdate(TeamRow, { scopeId: msg.scopeId as never }, { status: "archived" });
+  });
+}
+
 export const _scopeMoves = new Subscription(scopeChanged, "scheduling-rewrite-scope-paths", {
-  handler: async (msg) => {
-    const orm = await getOrm();
-    await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
-      if (msg.kind === "moved" && msg.oldPath) {
-        for (const table of ["teams", "resources", "series", "events", "rsvps"])
-          await em.execute(
-            `UPDATE ${table} SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
-              WHERE scope_path <@ ?::ltree`,
-            [msg.path, msg.oldPath, msg.oldPath],
-          );
-      }
-      if (msg.kind === "archived" && msg.type === "team")
-        await em.nativeUpdate(TeamRow, { scopeId: msg.scopeId as never }, { status: "archived" });
-    });
-  },
+  handler: onScopeChanged,
 });
 
 /** facilities' bookings + blocks become slots the conflict engine sees. */

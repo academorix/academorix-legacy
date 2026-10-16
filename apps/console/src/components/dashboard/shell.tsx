@@ -44,6 +44,7 @@ import { AcademyNotice } from "@/components/help/academy-notice";
 import { HelpButton } from "@/components/help/help-panel";
 import { ImpersonationBanner } from "@/components/impersonation-banner";
 
+import { ClosureBanner } from "./plan/closure-banner";
 import { PlanBanner } from "./plan/plan-banner";
 import { FactorBanner, FactorGate } from "./security/factor-gate";
 import { SampleBanner } from "@/components/onboarding/sample-banner";
@@ -501,6 +502,9 @@ function HeaderBreadcrumb({ pathname }: { pathname: string }) {
  * the ✨ header button opens the Academorix Assistant. The nav and the palette list only
  * the areas the role may open (a coach: their teams' areas).
  */
+/** The element the skip link lands on: the page area inside <main>. */
+const MAIN_CONTENT_ID = "main-content";
+
 export function ConsoleShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
@@ -606,6 +610,19 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     <TenantLabels>
       <StoryProvider>
         <ShellLayoutProvider value={layout}>
+          {/* Bypass blocks (WCAG 2.4.1): the first Tab stop jumps over the sidebar and top bar. */}
+          <a
+            className="fixed start-3 top-3 z-[100] -translate-y-24 rounded-md bg-surface px-4 py-2 font-medium text-foreground shadow-overlay focus:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            href={`#${MAIN_CONTENT_ID}`}
+            onClick={(e) => {
+              e.preventDefault();
+              const target = document.getElementById(MAIN_CONTENT_ID);
+              target?.focus({ preventScroll: true });
+              target?.scrollIntoView({ block: "start" });
+            }}
+          >
+            {t("console.shell.skipToContent")}
+          </a>
           {/* HeroUI Pro App Layout: sidebar + navbar + main + the right contextual aside. */}
           <AppLayout
             aside={layout.asideTitle ? <ContextAside title={layout.asideTitle} /> : undefined}
@@ -726,8 +743,11 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             onSidebarOpenChange={() => undefined}
           >
             <div
-              className={`flex flex-col ${layout.chrome === "canvas" && !inSettings ? "h-full min-h-0" : "min-h-full"}`}
+              className={`flex flex-col outline-none ${layout.chrome === "canvas" && !inSettings ? "h-full min-h-0" : "min-h-full"}`}
+              id={MAIN_CONTENT_ID}
+              tabIndex={-1}
             >
+              <ClosureBanner />
               <PlanBanner />
               <FactorBanner />
               <SampleBanner />

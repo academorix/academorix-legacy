@@ -123,12 +123,42 @@ export function FrameworkSettingsPage({ page: fixedPage }: { page?: string }) {
  * under its scope switcher; a coded page embeds it for its own keys (General → Units).
  */
 export function FrameworkCards({ page, scope }: { page: string; scope: SettingsScopeSelector }) {
+  return <FrameworkGroups page={page} scope={scope} />;
+}
+
+/**
+ * One framework group's fields without a card — for a coded card that adds the keys to its own
+ * rows (Data & privacy → Retention).
+ */
+export function FrameworkFields({
+  page,
+  group,
+  scope,
+}: {
+  page: string;
+  group: string;
+  scope: SettingsScopeSelector;
+}) {
+  return <FrameworkGroups bare group={group} page={page} scope={scope} />;
+}
+
+function FrameworkGroups({
+  page,
+  scope,
+  group,
+  bare = false,
+}: {
+  page: string;
+  scope: SettingsScopeSelector;
+  group?: string;
+  bare?: boolean;
+}) {
   const { t } = useI18n();
   const { hash } = useLocation();
   const scopes = useSettingsScopes();
   const labels = useScopeLabels(scopes.data ?? []);
   const set = useEffectiveSettings(scope);
-  const groups = pageGroups(page, kindOf(scope));
+  const groups = pageGroups(page, kindOf(scope)).filter((g) => !group || g.id === group);
   const byKey = useMemo(
     () => new Map((set.data?.entries ?? []).map((e) => [e.key as string, e])),
     [set.data],
@@ -147,26 +177,30 @@ export function FrameworkCards({ page, scope }: { page: string; scope: SettingsS
   if (!scopes.data || !set.data)
     return <RowsSkeleton label={t.dynamic(`settingPage.${page}`, page)} rows={2} />;
   if (!groups.length) return <p className="type-small text-muted">{t("settings.fw.empty")}</p>;
+  const fields = (g: (typeof groups)[number]) => (
+    <div className="divide-y divide-separator">
+      {g.keys.map((meta) => {
+        const entry = byKey.get(meta.key);
+        if (!entry || (meta.operatorOnly && !entry.editable)) return null;
+        return (
+          <SettingField
+            key={`${scope}:${meta.key}:${set.data?.version ?? 0}`}
+            entry={entry}
+            meta={meta}
+            scope={scope}
+            scopes={scopes.data ?? []}
+            sourceLabel={labels.sourceLabel}
+          />
+        );
+      })}
+    </div>
+  );
+  if (bare) return <>{groups.map((g) => <div key={g.id}>{fields(g)}</div>)}</>;
   return (
     <>
       {groups.map((g) => (
         <SettingsCard key={g.id} title={t.dynamic(`settingGroup.${g.id}`, g.id)}>
-          <div className="divide-y divide-separator">
-            {g.keys.map((meta) => {
-              const entry = byKey.get(meta.key);
-              if (!entry || (meta.operatorOnly && !entry.editable)) return null;
-              return (
-                <SettingField
-                  key={`${scope}:${meta.key}:${set.data?.version ?? 0}`}
-                  entry={entry}
-                  meta={meta}
-                  scope={scope}
-                  scopes={scopes.data ?? []}
-                  sourceLabel={labels.sourceLabel}
-                />
-              );
-            })}
-          </div>
+          {fields(g)}
         </SettingsCard>
       ))}
     </>

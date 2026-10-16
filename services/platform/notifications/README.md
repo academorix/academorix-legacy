@@ -91,6 +91,17 @@ unavailable everywhere (`channelAvailability`) and a send fails `not configured:
 - Webhook: callback `https://<api host>/notifications/webhooks/whatsapp`, verify token =
   `WhatsAppWebhookVerifyToken`, subscribe to `messages`. Statuses `delivered` / `read` / `failed`
   update the delivery and publish `delivery-updated` (read → opened).
+- **Marketing (048 Phase 2, ADR 0020).** WhatsApp is a campaign channel. Promotions (category
+  `marketing`, and CRM lead messages with purpose `marketing`) outside the 24-hour window use a
+  second approved template in the **Marketing** category, `academy_promotion` (EN + AR; name in
+  `env-config` `whatsapp.marketingTemplateName`), same body shape `New message from {{1}}: {{2}}`
+  — never the utility template. Every promotional text ends with the STOP line. A STOP from the
+  number sets `whatsapp_contacts.opted_out_at` and, for an account holder, publishes
+  `inbound-keyword` (channel `whatsapp`) so marketing appends the opt-out. One WhatsApp message
+  is one billable unit (`deliveries.units = 1`). A marketing WhatsApp never falls back to SMS /
+  email (a fallback would skip that channel's consent).
+- `whatsappStatus` (internal GET `/internal/notifications/whatsapp-status`) tells marketing
+  whether the channel can send in this environment (the number id and both secrets set).
 
 **Seeing it locally.** Email: `encore run`, trigger anything that mails (sign-up verification, an
 announcement with the email channel, an invoice) and open http://localhost:8025. Push: register a
@@ -121,3 +132,14 @@ authentication failure pauses it and tells the admin who set it up.
   confirmation (Twilio answers its own English keywords itself).
 - Each SMS delivery records `provider`, `account_model`, `units` (segments) and a SHA-256 of the
   number (`to_hash`, for STOP matching) — never the number.
+- **One send path** (`core.ts` `sendSmsText`): deliveries, daily digests, CRM lead messages and
+  marketing tests all go through it — not set up / unverified / paused ⇒ `skipped`; a BYO auth
+  failure pauses the channel and tells the admin.
+- **Digests** on SMS / WhatsApp are one short text per recipient × send time (`digestText`).
+- **CRM lead messages** (`lead-messages.ts`, people's `lead-message-requested`) on SMS and
+  WhatsApp: only leads with a valid mobile number; a marketing purpose appends the STOP line; a
+  lead has no account, so a STOP to the SMS number is kept as a SHA-256 in `sms_opt_outs`
+  (per academy; START lifts it) and every lead SMS skips such a number.
+- Per-academy availability (`channelAvailability`): SMS once the provider is `verified`, WhatsApp
+  once Academorix's number is configured. `CHANNEL_INFO[ch].available` is only the default when
+  no per-academy value is passed (SMS / WhatsApp: false).

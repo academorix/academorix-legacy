@@ -1,14 +1,18 @@
 import type { Id } from "@academorix/domain";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 
 import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
+import { useRealtime } from "./collaboration";
 
 /*
  * Messaging (M10) hooks. Reads sit under "messages"; a write refreshes messages, the
- * notification inbox (new message badges) and the audit log. Threads poll while open so a
- * reply shows up without a refresh (the backend will push over a stream instead).
+ * notification inbox (new message badges) and the audit log. The server pushes a nudge (thread id
+ * only) over `/messages/stream` when something in the caller's inbox changed — `useLiveMessages`
+ * turns it into a refetch. The polling below stays as the fallback for a dropped socket and for
+ * builds with no realtime connection.
  */
 
 export const messagingKeys = {
@@ -118,3 +122,108 @@ export const useReportMessage = () => {
     },
   };
 };
+
+/** What a nudge refreshes: the inbox lists, the threads named, and the notification badges. */
+export function messageNudgeKeys(threadIds: Iterable<string>): (readonly string[])[] {
+  return [
+    ["messages", "inbox"],
+    ...[...new Set(threadIds)].map((id) => ["messages", "thread", id] as const),
+    ["notifications"],
+  ];
+}
+
+export interface MessageNudgeBatcher {
+  /** One thread changed. */
+  add(threadId: string): void;
+  /** Everything on screen may have changed (after a reconnect). */
+  addAll(): void;
+  dispose(): void;
+}
+
+/**
+ * Collects nudges and refreshes once the burst is quiet for `delayMs` (default 300 ms). A burst
+ * never holds a refresh back longer than `maxWaitMs` (2 s) after its first nudge.
+ */
+export function createMessageNudgeBatcher(o: {
+  flush(keys: (readonly string[])[]): void;
+  delayMs?: number;
+  maxWaitMs?: number;
+  setTimer?: (fn: () => void, ms: number) => unknown;
+  clearTimer?: (t: unknown) => void;
+  now?: () => number;
+}): MessageNudgeBatcher {
+  const delay = o.delayMs ?? 300;
+  const maxWait = o.maxWaitMs ?? 2_000;
+  const set = o.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
+  const clear = o.clearTimer ?? ((t) => clearTimeout(t as ReturnType<typeof setTimeout>));
+  const now = o.now ?? Date.now;
+  const threads = new Set<string>();
+  let everything = false;
+  let timer: unknown = null;
+  let burstStart = 0;
+  let disposed = false;
+
+  const flush = () => {
+    timer = null;
+    const keys = everything ? [["messages"], ["notifications"]] : messageNudgeKeys(threads);
+    threads.clear();
+    everything = false;
+    o.flush(keys);
+  };
+  const arm = () => {
+    const t = now();
+    if (timer === null) burstStart = t;
+    else clear(timer);
+    timer = set(flush, Math.max(0, Math.min(delay, burstStart + maxWait - t)));
+  };
+
+  return {
+    add(threadId) {
+      if (disposed) return;
+      threads.add(threadId);
+      arm();
+    },
+    addAll() {
+      if (disposed) return;
+      everything = true;
+      arm();
+    },
+    dispose() {
+      disposed = true;
+      if (timer !== null) clear(timer);
+      timer = null;
+      threads.clear();
+    },
+  };
+}
+
+/**
+ * Keep the inbox and open threads live while `tenantId` is set and a realtime connection exists:
+ * the server's per-caller nudge refetches them. Without a connection (fixture builds, tests) it
+ * does nothing and the polling in `useMessageInbox` / `useMessageThread` carries on.
+ */
+export function useLiveMessages(tenantId: string | null | undefined): void {
+  const realtime = useRealtime();
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (!realtime || !tenantId) return;
+    const batcher = createMessageNudgeBatcher({
+      flush: (keys) => {
+        for (const queryKey of keys) void qc.invalidateQueries({ queryKey });
+      },
+    });
+    let off: () => void = () => undefined;
+    try {
+      off = realtime.messages().subscribe({
+        message: (n) => batcher.add(n.threadId),
+        reconnected: () => batcher.addAll(),
+      });
+    } catch {
+      // no message feed on this build: the polling keeps the inbox fresh
+    }
+    return () => {
+      off();
+      batcher.dispose();
+    };
+  }, [realtime, tenantId, qc]);
+}

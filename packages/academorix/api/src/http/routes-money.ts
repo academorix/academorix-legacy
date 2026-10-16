@@ -483,6 +483,11 @@ export const MONEY_ROUTES: HttpRoutes = {
     endpoint: "POST /commerce/admin/disputes/:id/evidence",
     impl: (c) => (i) => wire(c.enc.commerce.addDisputeEvidence(i.disputeId, w(i))),
   },
+  removeDisputeEvidence: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/disputes/:id/evidence/remove",
+    impl: (c) => (i) => wire(c.enc.commerce.removeDisputeEvidence(i.disputeId, w(i))),
+  },
   submitDisputeEvidence: {
     service: "commerce",
     endpoint: "POST /commerce/admin/disputes/:id/submit",

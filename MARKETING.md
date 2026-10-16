@@ -28,6 +28,29 @@ The working guide for any agent picking up the Academorix launch campaign. Read 
 | Renders (gitignored, on this Mac only) | `apps/reels/out/<lang>/<ratio>/`, listed in `out/INDEX.md` |
 | Trial analytics | `packages/figentra/analytics` (UTM capture, marketing consent), `services/platform/tenancy/activation.ts` (`trial_activated` sent to GA4) |
 
+## Trial emails
+
+The six-email trial sequence (`apps/reels/content/email-trial.md`, signed "The Academorix team") is live in the
+product, sent by the hourly `tenancy-trial-sweep` to the academy's billing managers in their language (EN, or light
+MSA Arabic, right-to-left):
+
+| Trial day | Copy day | Email | Skipped when |
+| --- | --- | --- | --- |
+| 1 | 0 | Set up your academy | a team exists |
+| 2 | 1 | Bring your spreadsheet | 10+ athletes |
+| 4 | 3 | Take your first register | a session exists |
+| 8 | 7 | Invite a coach | a coach is on the staff (an accepted invite) |
+| 10 | — | Product reminder (unchanged) | never |
+| 13 | 12 | Send your first invoice | an invoice was issued |
+| 14 | 14 | Choose your plan (merged into the day-14 reminder; says "in 2 days") | never |
+
+Only self-serve sign-ups get the tips; nothing after a plan is chosen or the trial ends. Each tip goes once (the
+`trial_nurture_sends` record). Tips are the opt-out `tips` notification category; the reminders stay mandatory.
+Links carry `utm_source=email&utm_medium=lifecycle&utm_campaign=trial&utm_content=d<N>-<lang>`; replies go to
+`hello@academorix.com`. Code: `services/platform/tenancy/trial-nurture.ts`,
+`services/platform/notifications/trial.ts`, template `packages/academorix/emails/src/emails/trial-nurture.tsx`. A copy
+change goes in the template (both languages) and in `email-trial.md`.
+
 ## Commands (run in `apps/reels`)
 
 ```sh
@@ -98,7 +121,7 @@ Infisical `/agents` through `tools/scripts/mcp.sh`. ElevenLabs and Meta Ads need
      Decide: the founder's own profile, or rewrite them in the company voice.
    - LinkedIn post 8 is dated Mon 9 Nov, but posts go out Tue/Thu/Sun.
    - Queue posts as **drafts only**, at 9:00 Dubai time.
-5. **Placeholders:** `[Founder name]` in LinkedIn and the emails. Never invent one.
+5. **Placeholders:** `[Founder name]` in LinkedIn. Never invent one. (The emails are signed by the team.)
 6. **Landing page:** add a `/pricing#founding` section to the website, then restore the "Held" block in
    `google-ads.md`. Possibly a console `?lang=ar` parameter for Arabic ads.
 7. **Google Ads:** parked. Account 420-968-5947 has no billing, and its currency and timezone are unverified.

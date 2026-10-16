@@ -32,7 +32,7 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `planLimits`                | POST   | `/internal/tenancy/plan-limits`            | internal | the caller's plan id + status (people / iam enforce the limits)                                      |
 | `planState`                 | POST   | `/internal/tenancy/plan-state`             | internal | whether a tenant is read-only — called by identity's authHandler                                     |
 | `setAcademyPlan`            | POST   | `/internal/tenancy/plan`                   | internal | sales and tests (`status: "trialing"` starts a fresh trial)                                          |
-| `trialSweep`                | POST   | `/internal/tenancy/trial-sweep`            | internal | cron hourly (`jobs.ts`): day-10 / day-14 reminders, `read_only` after day 15                         |
+| `trialSweep`                | POST   | `/internal/tenancy/trial-sweep`            | internal | cron hourly (`jobs.ts`): day-10 / day-14 reminders, nurture tips (days 1, 2, 4, 8, 13), `read_only` after day 15 |
 
 **Creating a node** inserts it `provisioning`, publishes `scope-changed` (`created`), activates
 it, publishes `activated`. A crash between the two steps leaves it `provisioning`; the
@@ -67,6 +67,20 @@ read-only before that). Read-only is enforced centrally: identity's authHandler 
 `failed_precondition` "Choose a plan to keep working" + field error `plan_status`/`read_only`;
 reads are untouched; `choosePlan` is exempt. Nothing is deleted. Migration 6 moved academies on
 the retired Free plan to a fresh 15-day Pro trial counted from the migration.
+
+**Trial nurture** (`trial-nurture.ts`, migration 13): a self-serve trial (one with a
+`trial_activations` row) also gets one getting-started tip from the same sweep on trial days 1,
+2, 4, 8 and 13 (`TRIAL_NURTURE`: create the structure → add athletes → first session → invite a
+coach → first invoice; copy `apps/reels/content/email-trial.md`). Each step is claimed once in
+`trial_nurture_sends` and `trial-nurture` v1 is published in the same transaction, so cron
+re-runs never send twice. A step already done is recorded `skipped` and nothing is sent (no tip is
+pulled forward: the copy is day-anchored). Done is read from tenancy's own tables: a team node
+(`scopes`), >= 10 athletes / >= 1 session / >= 1 issued invoice in `trial_activation_signals`
+(people `athlete-registered`, scheduling `session-changed`, commerce `invoice-changed`, kept for
+the whole trial; activation still counts only the 72 h window), a coach-titled `structure_staff`
+record that isn't a recipient (a pending iam invite doesn't count). Reminder and tip days never
+coincide; the day-14 reminder email is the sequence's "choose your plan" email (notifications).
+No tip once a plan is chosen, after the trial ends, or for a provisioned academy.
 
 **Trial activation** (`activation.ts`, migration 12, launch metric `trial_activated` —
 `docs/runbooks/marketing-analytics.md`): an academy is activated when, within 72 h of creation, it

@@ -49,7 +49,13 @@ announcements.place_offer; `guardian-linked` keeps the `guardian_links` read mod
 `goal-due-soon` → the athlete and guardians; `goal-cheered` → the athlete — all as
 `progress.goal_updated` (a title and a link, never a number or a note). Trial (`trial.ts`):
 `trial-reminder` (tenancy, day 10 and day 14 of the 15-day trial) → `account.trial_reminder`,
-in-app + email, to the academy's billing managers (mandatory; deduped per trial day). Categories
+in-app + email, to the academy's billing managers (mandatory; deduped per trial day; day 14
+renders the trial sequence's "choose your plan" email); `trial-nurture` (tenancy, trial days 1, 2,
+4, 8, 13) → `tips.trial_tip`, email only, same recipients, deduped per (recipient, step). Category
+`tips` is not mandatory: the recipient's matrix (and the email's "Manage notifications" link)
+turns it off. Both render `trial-nurture` in the recipient's language with links tagged
+`utm_source=email&utm_medium=lifecycle&utm_campaign=trial&utm_content=d<day>-<lang>`; Reply-To is
+`hello@academorix.com` (any intent may set `data.replyTo`). Categories
 come from `@academorix/domain` (`NOTIFICATION_CATEGORIES`), so a new one (e.g. Documents & forms)
 needs no change here beyond its producer.
 

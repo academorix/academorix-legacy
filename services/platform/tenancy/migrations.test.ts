@@ -23,6 +23,9 @@ describe("tenancy migrations", () => {
       "tenant_subscriptions",
       "academy_rollups",
       "rollup_concerns",
+      "workflow_runs",
+      "workflow_steps",
+      "workflow_outbox",
     ])
       expect(s.get(t)).toMatchObject({
         enabled: true,
@@ -39,7 +42,10 @@ describe("tenancy migrations", () => {
       .map((t) => t.table)
       .sort();
     // tenant_erasure_steps: erasure bookkeeping (ids, counts, table names) for academies that are gone.
-    expect(global).toEqual(["account_members", "accounts", "tenant_erasure_steps", "tenants"].sort());
+    // workflow_tenants: tenant ids the workflow cron visits (@academorix/workflows), nothing else.
+    expect(global).toEqual(
+      ["account_members", "accounts", "tenant_erasure_steps", "tenants", "workflow_tenants"].sort(),
+    );
   });
 
   it("entities and migrations agree", async () => {

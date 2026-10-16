@@ -141,6 +141,14 @@ called directly in `*/wiring.test.ts`; they are idempotent upserts (`lib/retry.t
 concurrent-insert conflict once) and snapshot topics carry a `revision` so a late redelivery
 never wins. The interim `sync*` internal endpoints stay for the dev seed and tests.
 
+**Durable workflows** (`@academorix/workflows`, ADR 0026). A multi-step process that must survive a
+crash, retry a step, wait (a timer or an outside signal) or undo earlier steps is a workflow, not a
+hand-rolled state column + sweeper: the service copies `workflowMigrationSql()` into a migration, defines
+steps and workflows in `workflows.ts`, declares a one-minute `CronJob` → `engine.tick()` and the four
+console endpoints (`lib/workflows.ts`; Settings → Background processes). Steps emit events through the
+workflow outbox (published after commit). Hosting today: notifications (`whatsapp-delivery`), tenancy
+(`provision-scope-node`), commerce (`registration-billing`).
+
 **Workspace packages are bundled.** `services/tsconfig.json` (and the tsconfigs of `db`, `iam`,
 `audit`, `api`) map `@academorix/*` imports to source, so Encore's bundler compiles them into
 the app instead of leaving Node to load TypeScript at runtime. Third-party deps those packages

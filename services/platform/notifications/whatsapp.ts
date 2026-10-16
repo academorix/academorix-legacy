@@ -10,6 +10,7 @@ import { DeliveryRow, NotificationRow } from "./entities";
 import { inboundKeyword } from "./events";
 import { getOrm } from "./orm";
 import { whatsappCloud, type WhatsAppCredentials } from "./providers/whatsapp";
+import { engine as workflowEngine, receiptRef } from "./workflows";
 import { json, lowerHeaders, readBody, type WebhookResult } from "./webhooks";
 import { isStartKeyword, webhookVerifyToken, whatsappCredentials } from "./whatsapp-send";
 
@@ -31,16 +32,25 @@ async function applyStatus(
   const tenantId = ev.callbackData?.split(":")[0];
   if (!tenantId?.startsWith("ten_")) return;
   const orm = await getOrm();
-  await withTenant(orm, { tenantID: tenantId }, async (em) => {
+  const runId = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     const dl = await em.findOne(DeliveryRow, {
       providerRef: ev.providerMessageId,
       channel: "whatsapp",
     });
-    if (!dl) return;
-    if (ev.status === "sent") return;
+    if (!dl) return null;
+    if (ev.status === "sent") return null;
     const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
     if (ev.status === "failed" && dl.status === "sent" && note && note.category !== "marketing") {
-      // Backlog 13.2: "not on WhatsApp" often arrives here, after the send returned `sent`.
+      // Backlog 13.2: "not on WhatsApp" often arrives here, after the send returned `sent`. The
+      // delivery's receipt wait (workflows.ts) runs the SMS → email fallback as its next step.
+      const r = await workflowEngine.completeStep(
+        tenantId,
+        receiptRef(dl.id),
+        { status: "failed", error: ev.error ?? "undelivered" },
+        { em },
+      );
+      if (r.outcome !== "no_run") return r.runId;
+      // A delivery sent before receipt waits existed: fall back now, as before.
       const out = await fallbackAfterAsyncFailure(
         em,
         tenantId,
@@ -58,7 +68,7 @@ async function applyStatus(
         out.status === "sent" ? null : out.error,
         now,
       );
-      return;
+      return null;
     }
     const changed = applyProviderStatus(
       dl,
@@ -76,7 +86,23 @@ async function applyStatus(
         ev.status === "failed" ? (dl.lastError ?? null) : null,
         now,
       );
+    // Delivered or read ends a transactional delivery's receipt wait (no fallback).
+    if (
+      (ev.status === "delivered" || ev.status === "read") &&
+      note &&
+      note.category !== "marketing"
+    ) {
+      const r = await workflowEngine.completeStep(
+        tenantId,
+        receiptRef(dl.id),
+        { status: "delivered", error: null },
+        { em },
+      );
+      return r.runId;
+    }
+    return null;
   });
+  if (runId) await workflowEngine.kick(tenantId, [runId]);
 }
 
 /**

@@ -16231,6 +16231,22 @@ export namespace commerce {
         refundId: string | null
     }
 
+    export interface RunActionRequest {
+        idempotencyKey: string
+    }
+
+    export interface RunActionRequest {
+        idempotencyKey: string
+    }
+
+    export interface RunsRequest {
+        state?: string
+        workflow?: string
+        attention?: boolean
+        cursor?: string
+        limit?: number
+    }
+
     export interface SavedPaymentMethodWire {
         id: string
         brand: string
@@ -16648,6 +16664,7 @@ export namespace commerce {
             this.advanceReturns = this.advanceReturns.bind(this)
             this.assignCases = this.assignCases.bind(this)
             this.cancelPaymentPlans = this.cancelPaymentPlans.bind(this)
+            this.cancelWorkflow = this.cancelWorkflow.bind(this)
             this.commerceSettings = this.commerceSettings.bind(this)
             this.connectBalance = this.connectBalance.bind(this)
             this.connectPayouts = this.connectPayouts.bind(this)
@@ -16687,6 +16704,7 @@ export namespace commerce {
             this.requestRefund = this.requestRefund.bind(this)
             this.requestReturn = this.requestReturn.bind(this)
             this.resolutionCase = this.resolutionCase.bind(this)
+            this.retryWorkflow = this.retryWorkflow.bind(this)
             this.savedPaymentMethods = this.savedPaymentMethods.bind(this)
             this.searchCommerce = this.searchCommerce.bind(this)
             this.seedCommerce = this.seedCommerce.bind(this)
@@ -16708,6 +16726,8 @@ export namespace commerce {
             this.voidInvoices = this.voidInvoices.bind(this)
             this.voidSessionCredits = this.voidSessionCredits.bind(this)
             this.wallet = this.wallet.bind(this)
+            this.workflowRun = this.workflowRun.bind(this)
+            this.workflowRuns = this.workflowRuns.bind(this)
             this.zatcaPreview = this.zatcaPreview.bind(this)
             this.zatcaSandboxCheck = this.zatcaSandboxCheck.bind(this)
             this.zatcaSubmissions = this.zatcaSubmissions.bind(this)
@@ -17205,6 +17225,17 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/payment-plans/cancel`, JSON.stringify(body), {headers})
             return await resp.json() as BulkResultWire
+        }
+
+        public async cancelWorkflow(id: string, params: RunActionRequest): Promise<lib.WorkflowRunActionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/workflows/runs/${encodeURIComponent(id)}/cancel`, undefined, {headers})
+            return await resp.json() as lib.WorkflowRunActionWire
         }
 
         /**
@@ -18106,6 +18137,17 @@ export namespace commerce {
             return await resp.json() as CaseOutWire
         }
 
+        public async retryWorkflow(id: string, params: RunActionRequest): Promise<lib.WorkflowRunActionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/workflows/runs/${encodeURIComponent(id)}/retry`, undefined, {headers})
+            return await resp.json() as lib.WorkflowRunActionWire
+        }
+
         /**
          * `GET /commerce/payment-methods` — brand, last 4, expiry and the provider ref only.
          */
@@ -18570,6 +18612,27 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/wallet`, undefined, {query})
             return await resp.json() as WalletViewWire
+        }
+
+        public async workflowRun(id: string): Promise<lib.WorkflowRunDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/workflows/runs/${encodeURIComponent(id)}`)
+            return await resp.json() as lib.WorkflowRunDetailWire
+        }
+
+        public async workflowRuns(params: RunsRequest): Promise<lib.WorkflowRunPageWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                attention: params.attention === undefined ? undefined : String(params.attention),
+                cursor:    params.cursor,
+                limit:     params.limit === undefined ? undefined : String(params.limit),
+                state:     params.state,
+                workflow:  params.workflow,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/workflows/runs`, undefined, {query})
+            return await resp.json() as lib.WorkflowRunPageWire
         }
 
         /**
@@ -22206,6 +22269,22 @@ export namespace notifications {
         body: string
     }
 
+    export interface RunActionRequest {
+        idempotencyKey: string
+    }
+
+    export interface RunActionRequest {
+        idempotencyKey: string
+    }
+
+    export interface RunsRequest {
+        state?: string
+        workflow?: string
+        attention?: boolean
+        cursor?: string
+        limit?: number
+    }
+
     export interface SmsCredentialsWire {
         provider: string
         values: { [key: string]: string }
@@ -22296,6 +22375,7 @@ export namespace notifications {
             this.adminDeliveryLog = this.adminDeliveryLog.bind(this)
             this.adminNotificationSettings = this.adminNotificationSettings.bind(this)
             this.announcements = this.announcements.bind(this)
+            this.cancelWorkflow = this.cancelWorkflow.bind(this)
             this.getTemplateOverrides = this.getTemplateOverrides.bind(this)
             this.listTemplates = this.listTemplates.bind(this)
             this.markNotifications = this.markNotifications.bind(this)
@@ -22308,6 +22388,7 @@ export namespace notifications {
             this.registerPushDevice = this.registerPushDevice.bind(this)
             this.resendWebhook = this.resendWebhook.bind(this)
             this.retryDelivery = this.retryDelivery.bind(this)
+            this.retryWorkflow = this.retryWorkflow.bind(this)
             this.revertTemplateOverride = this.revertTemplateOverride.bind(this)
             this.saveTemplateOverride = this.saveTemplateOverride.bind(this)
             this.seedCompetition = this.seedCompetition.bind(this)
@@ -22323,6 +22404,8 @@ export namespace notifications {
             this.verifySmsProviderConfig = this.verifySmsProviderConfig.bind(this)
             this.whatsappWebhook = this.whatsappWebhook.bind(this)
             this.whatsappWebhookVerify = this.whatsappWebhookVerify.bind(this)
+            this.workflowRun = this.workflowRun.bind(this)
+            this.workflowRuns = this.workflowRuns.bind(this)
         }
 
         /**
@@ -22417,6 +22500,17 @@ export namespace notifications {
             return await resp.json() as {
     items: AnnouncementWire[]
 }
+        }
+
+        public async cancelWorkflow(id: string, params: RunActionRequest): Promise<lib.WorkflowRunActionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/workflows/runs/${encodeURIComponent(id)}/cancel`, undefined, {headers})
+            return await resp.json() as lib.WorkflowRunActionWire
         }
 
         /**
@@ -22660,6 +22754,17 @@ export namespace notifications {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/notifications/admin/deliveries/${encodeURIComponent(id)}/retry`, undefined, {headers})
             return await resp.json() as DeliveryLogRowWire
+        }
+
+        public async retryWorkflow(id: string, params: RunActionRequest): Promise<lib.WorkflowRunActionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/workflows/runs/${encodeURIComponent(id)}/retry`, undefined, {headers})
+            return await resp.json() as lib.WorkflowRunActionWire
         }
 
         /**
@@ -22961,6 +23066,27 @@ export namespace notifications {
          */
         public async whatsappWebhookVerify(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/notifications/webhooks/whatsapp`, body, options)
+        }
+
+        public async workflowRun(id: string): Promise<lib.WorkflowRunDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/workflows/runs/${encodeURIComponent(id)}`)
+            return await resp.json() as lib.WorkflowRunDetailWire
+        }
+
+        public async workflowRuns(params: RunsRequest): Promise<lib.WorkflowRunPageWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                attention: params.attention === undefined ? undefined : String(params.attention),
+                cursor:    params.cursor,
+                limit:     params.limit === undefined ? undefined : String(params.limit),
+                state:     params.state,
+                workflow:  params.workflow,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/workflows/runs`, undefined, {query})
+            return await resp.json() as lib.WorkflowRunPageWire
         }
     }
 }
@@ -24548,8 +24674,8 @@ export namespace support {
 
 /**
  * tenancy — accounts, tenants (academies), business entities, each tenant's scope levels and
- * its scope tree (ltree). Creating a node goes provisioning → active; a sweeper reconciles
- * nodes left in provisioning.
+ * its scope tree (ltree). Creating a node goes provisioning → active through the durable
+ * `provision-scope-node` workflow (workflows.ts, @academorix/workflows).
  */
 export namespace tenancy {
     export interface AcademyBillingWire {
@@ -25153,8 +25279,24 @@ export namespace tenancy {
         capacity: number
     }
 
+    export interface RunActionRequest {
+        idempotencyKey: string
+    }
+
+    export interface RunActionRequest {
+        idempotencyKey: string
+    }
+
     export interface RunStatusRequest {
         seedKey?: string
+    }
+
+    export interface RunsRequest {
+        state?: string
+        workflow?: string
+        attention?: boolean
+        cursor?: string
+        limit?: number
     }
 
     export interface SaveBillingRegionRequest {
@@ -25432,6 +25574,7 @@ export namespace tenancy {
             this.branchStaff = this.branchStaff.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
             this.cancelClosing = this.cancelClosing.bind(this)
+            this.cancelWorkflow = this.cancelWorkflow.bind(this)
             this.choosePlan = this.choosePlan.bind(this)
             this.closeAcademy = this.closeAcademy.bind(this)
             this.closureState = this.closureState.bind(this)
@@ -25455,6 +25598,7 @@ export namespace tenancy {
             this.renameAccount = this.renameAccount.bind(this)
             this.renameOrganization = this.renameOrganization.bind(this)
             this.resetDemo = this.resetDemo.bind(this)
+            this.retryWorkflow = this.retryWorkflow.bind(this)
             this.rolloverSeason = this.rolloverSeason.bind(this)
             this.saveBillingRegion = this.saveBillingRegion.bind(this)
             this.saveBranchNotes = this.saveBranchNotes.bind(this)
@@ -25486,6 +25630,8 @@ export namespace tenancy {
             this.upsertRegistrationWindow = this.upsertRegistrationWindow.bind(this)
             this.upsertTeam = this.upsertTeam.bind(this)
             this.verifyCustomDomain = this.verifyCustomDomain.bind(this)
+            this.workflowRun = this.workflowRun.bind(this)
+            this.workflowRuns = this.workflowRuns.bind(this)
             this.workspaceByHost = this.workspaceByHost.bind(this)
             this.workspaceSlugAvailability = this.workspaceSlugAvailability.bind(this)
         }
@@ -25998,6 +26144,17 @@ export namespace tenancy {
             return await resp.json() as ClosureWire
         }
 
+        public async cancelWorkflow(id: string, params: RunActionRequest): Promise<lib.WorkflowRunActionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/workflows/runs/${encodeURIComponent(id)}/cancel`, undefined, {headers})
+            return await resp.json() as lib.WorkflowRunActionWire
+        }
+
         /**
          * `POST /tenancy/plan/choose` — the owner (or whoever holds `settings.billing.manage`) picks
          * Starter, Pro or Business. The academy becomes `active` at once (lifting read-only); Enterprise
@@ -26433,6 +26590,17 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/ops/reset-demo`, JSON.stringify(body), {headers})
             return await resp.json() as DemoRunQueued
+        }
+
+        public async retryWorkflow(id: string, params: RunActionRequest): Promise<lib.WorkflowRunActionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/workflows/runs/${encodeURIComponent(id)}/retry`, undefined, {headers})
+            return await resp.json() as lib.WorkflowRunActionWire
         }
 
         /**
@@ -27149,6 +27317,27 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/domains/${encodeURIComponent(domainId)}/verify`, undefined, {headers})
             return await resp.json() as CustomDomainView
+        }
+
+        public async workflowRun(id: string): Promise<lib.WorkflowRunDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/workflows/runs/${encodeURIComponent(id)}`)
+            return await resp.json() as lib.WorkflowRunDetailWire
+        }
+
+        public async workflowRuns(params: RunsRequest): Promise<lib.WorkflowRunPageWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                attention: params.attention === undefined ? undefined : String(params.attention),
+                cursor:    params.cursor,
+                limit:     params.limit === undefined ? undefined : String(params.limit),
+                state:     params.state,
+                workflow:  params.workflow,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/workflows/runs`, undefined, {query})
+            return await resp.json() as lib.WorkflowRunPageWire
         }
 
         /**
@@ -28351,6 +28540,70 @@ export namespace front_desk {
         }[]
         openInvoices: number
         amountDue: MoneyWire | null
+    }
+}
+
+export namespace lib {
+    export interface WorkflowFactWire {
+        key: string
+        value: string
+    }
+
+    export interface WorkflowNameWire {
+        name: string
+        title: string
+    }
+
+    export interface WorkflowRunActionWire {
+        run: WorkflowRunWire
+    }
+
+    export interface WorkflowRunDetailWire {
+        run: WorkflowRunWire
+        steps: WorkflowStepWire[]
+        upcoming: string[]
+        facts: WorkflowFactWire[]
+        canRetry: boolean
+        canCancel: boolean
+    }
+
+    export interface WorkflowRunPageWire {
+        items: WorkflowRunWire[]
+        nextCursor: string | null
+        workflows: WorkflowNameWire[]
+    }
+
+    export interface WorkflowRunWire {
+        id: string
+        /**
+         * The Encore service that runs it (`notifications`, `tenancy`, `commerce`).
+         */
+        service: string
+
+        workflow: string
+        title: string
+        state: string
+        key: string
+        startedBy: string
+        currentStep: string | null
+        error: string | null
+        attention: boolean
+        createdAt: string
+        updatedAt: string
+        finishedAt: string | null
+    }
+
+    export interface WorkflowStepWire {
+        index: number
+        name: string
+        kind: string
+        state: string
+        attempts: number
+        compensationAttempts: number
+        error: string | null
+        dueAt: string | null
+        startedAt: string | null
+        finishedAt: string | null
     }
 }
 

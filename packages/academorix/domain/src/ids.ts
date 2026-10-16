@@ -287,6 +287,8 @@ export const ID_PREFIX = {
   verificationParty: "vpt",
   /** Notifications: a template override (per-locale text replacement). */
   notificationOverride: "nov",
+  /** Workflows (`@academorix/workflows`, backlog 14.15): one durable workflow run. */
+  workflowRun: "wfr",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

@@ -26,7 +26,8 @@ import { provisionTenant } from "./internal";
 import { applyNewAcademyAccess } from "./org-access";
 import { getOrm } from "./orm";
 import { newTrial, planView, type AcademyPlanWire } from "./plans";
-import { activateNode, publishScope, saveNode } from "./tree";
+import { saveNode } from "./tree";
+import { actorOf, engine as workflowEngine, startProvisioning } from "./workflows";
 
 /*
  * Self-serve sign-up — the academy half (identity's `POST /signup/account` is the account half).
@@ -243,19 +244,18 @@ export async function foundAcademy(
         updatedAt: now,
       });
     await em.flush();
-    return (
+    const node = (
       await saveNode(em, t.tenantId, {
         type: "branch",
         parentId: t.rootScopeId,
         name: "Main branch",
       })
     ).node;
+    // The branch's set-up (announce → activate → announce) is a durable workflow (workflows.ts).
+    const runId = await startProvisioning(em, t.tenantId, node.id, actorOf(a));
+    return { node, runId };
   });
-  await publishScope(t.tenantId, branch, "created");
-  const active =
-    (await withTenant(orm, { tenantID: t.tenantId }, (em) => activateNode(em, branch.id))) ??
-    branch;
-  await publishScope(t.tenantId, active, "activated");
+  await workflowEngine.kick(t.tenantId, [branch.runId]);
 
   await identity.addMembership({
     userId: a.userID,

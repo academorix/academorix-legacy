@@ -32,3 +32,4 @@
 | WhatsApp numbers                   | `whatsapp_contacts.to_hash`, `deliveries.to_hash` | internal | SHA-256 only; window + STOP state; numbers read from people per send |
 | SMS opt-outs (CRM leads)           | `sms_opt_outs.to_hash`         | internal             | SHA-256 only, per academy; a STOP to the academy's SMS number (START lifts it) |
 | Marketing consent read model       | `marketing_consents`           | internal             | user id × channel × value; kept in step by marketing                  |
+| WhatsApp receipt waits (backlog 14.15)  | `workflow_runs` / `workflow_steps` / `workflow_outbox` (RLS), `workflow_tenants` (global, ids only) | internal | ids only (delivery + notification id, the receipt status / Meta error code); actor "Notifications"; console: `workflows.view`; deleted after 30 days (failed: 90) and on erasure |

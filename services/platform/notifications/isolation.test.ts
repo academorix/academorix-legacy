@@ -1,4 +1,4 @@
-import { withGlobal, withTenant } from "@academorix/db";
+import { newPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
@@ -7,6 +7,7 @@ import { makeWorld, type World } from "../../money/commerce/test-world";
 import { idem } from "../../lib/testing";
 import { NotificationRow } from "./entities";
 import { getOrm } from "./orm";
+import { engine as workflowEngine, whatsappDelivery } from "./workflows";
 
 describe("notifications isolation", () => {
   let A: World;
@@ -128,5 +129,51 @@ describe("notifications isolation", () => {
       em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM template_overrides`),
     );
     expect(n[0]!.n).toBe("0");
+  });
+
+  // --- background processes (durable workflow runs, backlog 14.15) -----------------------------
+
+  it("background processes: B can't list, open, retry or cancel A's run; families can't at all", async () => {
+    const { runId } = await workflowEngine.start(whatsappDelivery, {
+      tenantId: A.tenantId,
+      actor: { userId: null, name: "Notifications" },
+      input: { deliveryId: newPublicId("delivery"), notificationId: newPublicId("notification") },
+    });
+    const listA = await notifications.workflowRuns({}, { authData: A.owner });
+    expect(listA.items.map((r) => r.id)).toContain(runId);
+    expect(listA.workflows.map((w) => w.name)).toContain("whatsapp-delivery");
+    const listB = await notifications.workflowRuns({}, { authData: B.owner });
+    expect(listB.items.map((r) => r.id)).not.toContain(runId);
+    await expect(
+      notifications.workflowRun({ id: runId }, { authData: B.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      notifications.retryWorkflow({ id: runId, idempotencyKey: idem() }, { authData: B.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      notifications.cancelWorkflow({ id: runId, idempotencyKey: idem() }, { authData: B.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(notifications.workflowRuns({}, { authData: A.family })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    // A's run is untouched by all of that, and its owner can still cancel it.
+    const detail = await notifications.workflowRun({ id: runId }, { authData: A.owner });
+    expect(detail.run.state).toBe("waiting");
+    expect(detail.canCancel).toBe(true);
+    const cancelled = await notifications.cancelWorkflow(
+      { id: runId, idempotencyKey: idem() },
+      { authData: A.owner },
+    );
+    expect(cancelled.run.state).toBe("cancelled");
+  });
+
+  it("background processes: workflow tables answer zero rows outside withTenant", async () => {
+    const orm = await getOrm();
+    for (const t of ["workflow_runs", "workflow_steps", "workflow_outbox"]) {
+      const n = await withGlobal(orm, (em) =>
+        em.execute<{ n: number }[]>(`SELECT COUNT(*)::int AS n FROM ${t}`),
+      );
+      expect(n[0]!.n, t).toBe(0);
+    }
   });
 });

@@ -100,6 +100,15 @@ unavailable everywhere (`channelAvailability`) and a send fails `not configured:
   `inbound-keyword` (channel `whatsapp`) so marketing appends the opt-out. One WhatsApp message
   is one billable unit (`deliveries.units = 1`). A marketing WhatsApp never falls back to SMS /
   email (a fallback would skip that channel's consent).
+- **Receipt wait and fallback (13.2, durable since 14.15).** A synchronous bounce falls back to SMS →
+  email at once (`withFallback`). A transactional WhatsApp the provider accepted (`sent`) starts the
+  `whatsapp-delivery` workflow in the same transaction (`workflows.ts`, `@academorix/workflows`, ADR
+  0026): it waits up to 10 minutes for Meta's receipt (the status webhook completes the wait).
+  Delivered / read ends it; `failed` (e.g. not on WhatsApp) or no receipt in 10 minutes runs SMS →
+  email on the same delivery row (each failed hop is an attempt line). Runs show in Settings →
+  Background processes (`GET /notifications/workflows/runs`, `…/:id`, `POST …/:id/retry`,
+  `…/:id/cancel`); the `notifications-workflows` cron (1 min) wakes the waits, retries, sweeps and
+  purges finished runs after 30 days.
 - `whatsappStatus` (internal GET `/internal/notifications/whatsapp-status`) tells marketing
   whether the channel can send in this environment (the number id and both secrets set).
 

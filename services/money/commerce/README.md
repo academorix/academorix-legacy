@@ -109,13 +109,17 @@ a ZATCA (SA) entity. The facility-hire cancel path shares `voidExternalOrder` (e
 ## Events
 
 Publishes (outbox, at-least-once): `invoice-changed` v1, `refund-changed` v1, `wallet-credited` v1,
-`audit-recorded` v1. Subscribes: `athlete-registered` (people → membership + first invoice),
+`audit-recorded` v1, and `invoice-issued-for-registration` v1 through the workflow outbox.
+Subscribes: `athlete-registered` (people → the durable `registration-billing` workflow,
+`workflows.ts` / ADR 0026: membership + first invoice → `invoice-issued-for-registration` →
+wait for payment; its own `invoice-changed` paid / voided settles the wait),
 `booking-created` / `booking-cancelled` (facilities → hire order + `attachBookingOrder`, void when
 cancelled unpaid), its own `invoice-changed` (paid → `facilities.confirmBookingPayment`).
 
 ## Crons
 
-`commerce-outbox-relay` (1 min), `commerce-dunning` (05:00 UTC: membership billing, overdue,
+`commerce-outbox-relay` (1 min), `commerce-workflows` (1 min: due workflow steps, lost workers, the
+workflow outbox, retention; runs in Settings → Background processes, `GET /commerce/workflows/runs` …), `commerce-dunning` (05:00 UTC: membership billing, overdue,
 reminders, autopay retries, final notice, suspension; each step once via `dunning_steps`),
 `commerce-credit-expiry` (00:15 UTC: breakage for expired wallet credit).
 

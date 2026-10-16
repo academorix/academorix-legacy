@@ -18,7 +18,11 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `resolveScope`              | POST   | `/internal/tenancy/resolve-scope`          | internal | node path for services that denormalise `scope_path`                                                 |
 | `tenantSummaries`           | POST   | `/internal/tenancy/tenant-summaries`       | internal |                                                                                                      |
 | `provisionTenant`           | POST   | `/internal/tenancy/provision`              | internal | account + tenant + levels + root node                                                                |
-| `reconcileProvisioning`     | POST   | `/internal/tenancy/reconcile-provisioning` | internal | cron every 5 min                                                                                     |
+| `workflowRuns`              | GET    | `/tenancy/workflows/runs`                  | yes      | background processes (`workflows.view`): this service's workflow runs |
+| `workflowRun`               | GET    | `/tenancy/workflows/runs/:id`              | yes      | one run: steps, attempts, errors, facts (`workflows.view`) |
+| `retryWorkflow`             | POST   | `/tenancy/workflows/runs/:id/retry`        | yes      | `workflows.manage`; audited; `Idempotency-Key` |
+| `cancelWorkflow`            | POST   | `/tenancy/workflows/runs/:id/cancel`       | yes      | `workflows.manage`; finished steps undone; audited; `Idempotency-Key` |
+| `tickWorkflows`             | POST   | `/internal/tenancy/workflows/tick`         | internal | cron every 1 min: adopt nodes stuck in provisioning, then due steps, outbox, retention |
 | `seed`                      | POST   | `/dev/seed`                                | none     | demo world; **local / development only** (`lib/seed/policy.ts`; not_found elsewhere)                 |
 | `seedTestAcademy`           | POST   | `/internal/tenancy/seed-test-academy`      | internal | one labelled test academy; staging (explicit operator call), local, development — never production   |
 | `workspaceSlugAvailability` | GET    | `/signup/slug-availability`                | none     | format / reserved / taken + a suggestion; 120 / h per IP                                             |
@@ -47,9 +51,13 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `refreshStaleRollups`       | POST   | `/internal/tenancy/rollups/refresh`        | internal | cron every 10 min (`org-jobs.ts`): dirty or hour-old roll-ups                                        |
 | `backfillOrganizationOwners`| POST   | `/internal/tenancy/organizations/backfill-owners` | internal | cron every 6 h: owner of every academy of a memberless organization becomes its owner          |
 
-**Creating a node** inserts it `provisioning`, publishes `scope-changed` (`created`), activates
-it, publishes `activated`. A crash between the two steps leaves it `provisioning`; the
-reconcile cron activates nodes stuck for more than 2 minutes.
+**Creating a node** inserts it `provisioning` and, in the same transaction, starts the durable
+`provision-scope-node` workflow (`workflows.ts`, `@academorix/workflows`, ADR 0026): announce
+`scope-changed created` → activate → announce `activated`, both events through the workflow outbox
+(published only after their step commits). A crash anywhere resumes from the stored step; activation
+retries 5 times, then the node is withdrawn (archived + `archived`). The workflow tick adopts any node
+left in `provisioning` for 2 minutes without a run (created before runs existed). Runs show in Settings →
+Background processes.
 
 **Moving a node** rewrites every path under it in one statement and publishes `moved` with
 `oldPath`; iam (and every future service with a `scope_path` column) rewrites its copies.

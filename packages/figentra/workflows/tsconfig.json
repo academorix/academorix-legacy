@@ -1,0 +1,12 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  // Workspace imports resolve to source, so the Encore backend bundles them (services/README.md).
+  "compilerOptions": {
+    "types": ["node"],
+    "paths": {
+      "@academorix/db": ["../db/src/index.ts"],
+      "@academorix/domain": ["../../academorix/domain/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}

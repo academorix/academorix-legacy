@@ -43,6 +43,7 @@ import {
 } from "./seasons-store";
 import { publishStaff } from "./structure";
 import { activateNode, publishScope, saveNode } from "./tree";
+import { actorOf, engine as workflowEngine, startProvisioning } from "./workflows";
 
 /*
  * The console's structure screens (BE-2, 2026-09-30): Structure, Seasons, Sports, Regions,
@@ -1105,11 +1106,16 @@ export const upsertBranch = api(
               location: existing?.location ?? null,
             };
             await writeNodeProfile(em, node.id, "branch", profile);
-            return { node, created: saved.created, moved: saved.moved, x, profile };
+            // The created / activated announcements are the set-up workflow's (workflows.ts),
+            // through its outbox: published only once this transaction has committed.
+            const runId = saved.created
+              ? await startProvisioning(em, a.tenantID, node.id, actorOf(a))
+              : null;
+            return { node, created: saved.created, moved: saved.moved, x, profile, runId };
           });
           if (out.moved) await publishScope(a.tenantID, out.node, "moved", out.moved.from);
-          await publishScope(a.tenantID, out.node, out.created ? "created" : "renamed");
-          if (out.created) await publishScope(a.tenantID, out.node, "activated");
+          if (out.runId) await workflowEngine.kick(a.tenantID, [out.runId]);
+          else await publishScope(a.tenantID, out.node, "renamed");
           await recordAudit(a, a.tenantID, {
             action: "branch.saved",
             scopePath: out.node.path,
@@ -1699,7 +1705,8 @@ export const upsertTeam = api(
               });
               const node = (await activateNode(em, saved.node.id)) ?? saved.node;
               teamId = toPublicId("team", fromPublicId("scope", node.id));
-              return { node, teamId, existing: null };
+              const runId = await startProvisioning(em, a.tenantID, node.id, actorOf(a));
+              return { node, teamId, existing: null, runId };
             }
             if (existing.name !== req.name.trim()) {
               const saved = await saveNode(em, a.tenantID, {
@@ -1708,14 +1715,13 @@ export const upsertTeam = api(
                 parentId: x.nodes.find((n) => n.id === existing.scopeId)?.parentId ?? null,
                 name: req.name,
               });
-              return { node: saved.node, teamId: teamId!, existing };
+              return { node: saved.node, teamId: teamId!, existing, runId: null };
             }
-            return { node: null, teamId: teamId!, existing };
+            return { node: null, teamId: teamId!, existing, runId: null };
           });
-          if (prep.node) {
-            await publishScope(a.tenantID, prep.node, prep.existing ? "renamed" : "created");
-            if (!prep.existing) await publishScope(a.tenantID, prep.node, "activated");
-          }
+          // A new team node's created / activated go through the set-up workflow's outbox.
+          if (prep.runId) await workflowEngine.kick(a.tenantID, [prep.runId]);
+          else if (prep.node) await publishScope(a.tenantID, prep.node, "renamed");
           const snap = await tenancy.saveTeam({
             teamId: prep.teamId,
             name: req.name.trim(),

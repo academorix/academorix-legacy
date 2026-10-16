@@ -135,6 +135,14 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     keywords: ["history", "log", "events"],
   },
   {
+    id: "workflows",
+    label: "Background processes", // i18n-ignore: English fallback, catalog key by id
+    level: "tenant",
+    icon: Clock,
+    description: "Message fallbacks, set-up and billing steps: retries, failures, stuck runs.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["workflow", "jobs", "retry", "stuck", "failed", "queue"],
+  },
+  {
     id: "privacy",
     label: "Data & privacy", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",

@@ -7,6 +7,7 @@ import { careWorld, code, type CareWorld } from "../../care/safety/test-world";
 import { MessageRow, ThreadRow } from "./entities";
 import { getOrm } from "./orm";
 import { purgeTenant } from "./api";
+import { close, open, roomOf, type MessagingFrame } from "./realtime";
 
 /* Ported from the retired fixture adapter's messaging tests. */
 
@@ -210,6 +211,55 @@ describe("threads under the safeguarding rules", () => {
     expect(await withTenant(await getOrm(), w.owner, (em) => em.count(MessageRow, {}))).toBe(
       before - 1,
     );
+  });
+});
+
+describe("inbox stream", () => {
+  it("a post nudges every member's open socket (sender's other devices too), thread id only", async () => {
+    const heard = (userId: string) => {
+      const frames: MessagingFrame[] = [];
+      const id = `sock-${userId}`;
+      return {
+        frames,
+        open: () => open(roomOf(w.tenantId, userId), id, (f) => void frames.push(f)),
+        close: () => close(roomOf(w.tenantId, userId), id),
+      };
+    };
+    const guardian = heard(w.guardian.userID);
+    const coach = heard(w.headCoach.userID);
+    const bystander = heard(w.otherGuardian.userID);
+    await Promise.all([guardian.open(), coach.open(), bystander.open()]);
+    try {
+      const t = await messaging.startThread(
+        {
+          idempotencyKey: idem(),
+          subject: "Live nudge",
+          userIds: [w.headCoach.userID],
+          body: "Anyone there?",
+        },
+        { authData: w.guardian },
+      );
+      expect(coach.frames).toEqual([{ t: "message", threadId: t.id }]);
+      expect(guardian.frames).toEqual([{ t: "message", threadId: t.id }]);
+      expect(bystander.frames).toEqual([]);
+
+      await messaging.sendMessage(
+        { idempotencyKey: idem(), threadId: t.id, body: "Yes." },
+        { authData: w.headCoach },
+      );
+      expect(guardian.frames).toHaveLength(2);
+      expect(coach.frames).toHaveLength(2);
+
+      // Reading elsewhere clears the badge on the caller's own devices only.
+      await messaging.markThreadRead({ threadId: t.id }, { authData: w.guardian });
+      expect(guardian.frames).toHaveLength(3);
+      expect(coach.frames).toHaveLength(2);
+      expect(JSON.stringify([...guardian.frames, ...coach.frames])).not.toMatch(/Anyone|Yes\./);
+    } finally {
+      guardian.close();
+      coach.close();
+      bystander.close();
+    }
   });
 });
 

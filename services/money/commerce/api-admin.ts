@@ -1,6 +1,5 @@
 import {
   isIsoDate,
-  canTransitionDispute,
   CASE_CATEGORY_LABELS,
   CASE_SLA_HOURS,
   canTransitionReturn,
@@ -8,7 +7,6 @@ import {
   caseTransitionBlocker,
   checkWalletAdjustment,
   defaultCasePriority,
-  disputeSubmitBlocker,
   dunningState,
   normalizePromoCode,
   parseIsoDate,
@@ -29,7 +27,6 @@ import { applyPayment, applyTransition, invoiceWire, money, PAYABLE } from "./bi
 import {
   CaseRow,
   DiscountRow,
-  DisputeRow,
   InvoiceRow,
   MembershipRow,
   OrderRow,
@@ -79,14 +76,12 @@ import {
   type RefundOutWire,
   type ReturnOutWire,
   presentCases,
-  presentDisputes,
   presentPlans,
   type CaseOutWire,
-  type DisputeOutWire,
   type PlanOutWire,
 } from "./present";
 import { iam, tenancy } from "~encore/clients";
-import { caseWire, disputeWire, planWire, productWire, returnWire } from "./views";
+import { caseWire, planWire, productWire, returnWire } from "./views";
 import type {
   BulkResultWire,
   CaseOutcomeWire,
@@ -751,127 +746,7 @@ export const advanceReturns = api(
     }),
 );
 
-// --- disputes ------------------------------------------------------------------------------------
-
-/** `GET /commerce/admin/disputes` */
-export const adminDisputes = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/disputes" },
-  async (): Promise<{ disputes: DisputeOutWire[] }> =>
-    guard(async () => {
-      const a = me();
-      staff(a, "disputes.manage");
-      return {
-        disputes: await presentDisputes(a, async (em) =>
-          (await em.find(DisputeRow, {}, { orderBy: { openedAt: "desc" } })).map(disputeWire),
-        ),
-      };
-    }),
-);
-
-/** `POST /commerce/admin/disputes/:id/evidence` — name + kind (files via platform files later). */
-export const addDisputeEvidence = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/disputes/:id/evidence" },
-  async (req: Idem & { id: string; kind: string; name: string }): Promise<DisputeOutWire> =>
-    guard(async () => {
-      const a = me();
-      staff(a, "disputes.manage");
-      const done = await writeOp(
-        userActor(a),
-        { op: "addDisputeEvidence", key: req.idempotencyKey, request: req },
-        async (tx) => {
-          const d = await tx.em.findOne(DisputeRow, { id: req.id as never });
-          if (!d) throw APIError.notFound("dispute not found");
-          if (d.status !== "needs_response")
-            throw APIError.failedPrecondition("This dispute isn't awaiting a response");
-          d.evidence = [
-            ...d.evidence,
-            {
-              kind: req.kind,
-              name: req.name.trim(),
-              addedAt: tx.now.toISOString(),
-              addedByUserId: a.userID,
-            },
-          ];
-          await tx.audit({
-            action: "dispute.evidence_added",
-            scopePath: await tenantRoot(tx),
-            target: { type: "dispute", id: d.id, label: d.providerRef },
-            changes: [{ field: "evidenceKind", after: req.kind, class: "public" }],
-          });
-          return disputeWire(d);
-        },
-      );
-      const [out] = await presentDisputes(a, async () => [done]);
-      return out!;
-    }),
-);
-
-/** `POST /commerce/admin/disputes/:id/submit` */
-export const submitDisputeEvidence = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/disputes/:id/submit" },
-  async (req: Idem & { id: string }): Promise<DisputeOutWire> =>
-    guard(async () => {
-      const a = me();
-      staff(a, "disputes.manage");
-      const done = await writeOp(
-        userActor(a),
-        { op: "submitDispute", key: req.idempotencyKey, request: req },
-        async (tx) => {
-          const d = await tx.em.findOne(DisputeRow, { id: req.id as never });
-          if (!d) throw APIError.notFound("dispute not found");
-          const blocker = disputeSubmitBlocker(
-            {
-              status: d.status as never,
-              evidence: d.evidence as never,
-              evidenceDueBy: d.evidenceDueBy.toISOString(),
-            },
-            tx.now,
-          );
-          if (blocker) throw APIError.failedPrecondition(blocker);
-          d.status = "under_review";
-          d.submittedAt = tx.now;
-          await tx.audit({
-            action: "dispute.evidence_submitted",
-            scopePath: await tenantRoot(tx),
-            target: { type: "dispute", id: d.id, label: d.providerRef },
-            changes: [{ field: "evidence", after: d.evidence.length, class: "public" }],
-          });
-          return disputeWire(d);
-        },
-      );
-      const [out] = await presentDisputes(a, async () => [done]);
-      return out!;
-    }),
-);
-
-/** `POST /commerce/admin/disputes/accept` — concede (bulk). */
-export const acceptDisputes = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/disputes/accept" },
-  async (req: Idem & { disputeIds: string[] }): Promise<BulkResultWire> =>
-    guard(async () => {
-      const a = me();
-      staff(a, "disputes.manage");
-      return bulk(req.disputeIds, (id) =>
-        writeOp(
-          userActor(a),
-          { op: "acceptDispute", key: `${req.idempotencyKey}.${id}`, request: { id } },
-          async (tx) => {
-            const d = await tx.em.findOne(DisputeRow, { id: id as never });
-            if (!d) throw APIError.notFound("dispute not found");
-            if (!canTransitionDispute(d.status as never, "accepted"))
-              throw APIError.failedPrecondition("This dispute can't be accepted now");
-            d.status = "accepted";
-            d.closedAt = tx.now;
-            await tx.audit({
-              action: "dispute.accepted",
-              scopePath: await tenantRoot(tx),
-              target: { type: "dispute", id: d.id, label: d.providerRef },
-            });
-          },
-        ).then(() => undefined),
-      );
-    }),
-);
+// Disputes live in api-disputes.ts.
 
 // --- cases ---------------------------------------------------------------------------------------
 

@@ -99,27 +99,32 @@ VITE_APP_ENV=production VITE_API_URL=https://api.academorix.com pnpm build      
 
 ## Desktop Features (Tauri)
 
-### Deep Links
+Scope, rules and the build plan: [ADR-0021](../../docs/adr/0021-desktop-app-scope.md) and
+[spec 059](../../docs/specs/059-desktop-app/requirements.md). The shell is this console in a native
+window plus a short list of things a browser can't do; the manifest declares it as `cap-desktop`
+(`figentra.yaml`, custom pipeline). What is built today is only the bare window: the plugins below are
+declared in `tauri.conf.json` and wired by backlog row 3D.3.
 
-```
-academorix://console.academorix.com/athletes/123
-amx-console://athletes/456
-```
+| Adds over the web console | Row |
+| --- | --- |
+| Single instance, window state, `academorix://` and console https deep links, auto-update | 3D.3 |
+| System-browser sign-in, session token in the OS keychain | 3D.4 |
+| App menu, dock / tray badge of pending approvals, native notifications | 3D.6 |
+| Front-desk kiosk window, HID scanner input, PIN lock | 3D.7 |
+| Native save dialogs and printing | 3D.8 |
+| "Can't reach Academorix" banner over the cached shell | 3D.9 |
 
-### Auto-Update
+Everything else stays in the browser (landing, `/download`, parent and athlete views, camera scanning).
 
-- Endpoint: `https://releases.academorix.app/console/{{target}}/{{arch}}/{{current_version}}`
-- Code signing required for macOS/Windows (🔒 certificate needed)
+### Deep links
 
-### Window State
+`academorix://<console-host>/athletes/123` opens the path in the running app. Only the `academorix`
+scheme and the build's console hosts are accepted.
 
-- Position/size remembered
-- Restored on launch
+### Auto-update
 
-### Single Instance
-
-- Prevents multiple windows
-- Focuses existing on second launch
+Signed updates from the release host chosen in spec 059 (D-10); the endpoint and public key come from
+the build environment. Code signing needs certificates a human sets up (🔒, row 3D.11).
 
 ## Internationalization
 
@@ -181,6 +186,10 @@ Production builds require:
 | `VITE_API_URL` | `https://api.academorix.com` | API origin (staging: `https://staging.api.academorix.com`, later `https://staging.api.academorix.com`) |
 | `VITE_COOKIE_DOMAIN` | `.academorix.com` | Cookie scope |
 | `VITE_LANDING_URL` | `https://academorix.com` | Marketing site |
+| `VITE_SENTRY_DSN` | (public DSN of `academorix-console`) | Error reporting, off when unset (ADR 0017) |
+| `VITE_APP_VERSION` | commit sha | Release name for reports and source maps |
+
+Source maps upload to Sentry only when CI sets `SENTRY_AUTH_TOKEN` and `SENTRY_ORG` (`vite.config.ts`).
 
 ## Testing
 

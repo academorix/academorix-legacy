@@ -8,6 +8,10 @@
 - A Presence Event carries identity, state, room, seq and version only (criterion 3.5);
   `hub.deliver` drops anything `isContentFree` rejects. Never add record fields.
 - Presence is advisory; the hard guarantee is the owner's version guard on write.
+- No database (cache only), so there is no migration and no RLS table. `isolation.test.ts` is the
+  isolation test: the same room and user id in two tenants never share participants, events,
+  sweeps or record changes, and it fails if a `migrations/` directory or ORM code appears.
+  `wiring.test.ts` drives the two subscription handlers (`materializeFanout`, `forwardRecordChanged`).
 - `fanout.ts` holds module singletons (hub, relay) and the two subscriptions; `hub.ts` is
   transport-free and is what the tests drive.
 

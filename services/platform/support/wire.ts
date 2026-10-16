@@ -158,3 +158,33 @@ export interface IntercomAttributes {
   plan: string | null;
   locale: string;
 }
+
+/** One service's erasure report for a closed academy (tenancy `recordErasureStep`). */
+export interface OperatorErasureStepWire {
+  service: string;
+  /** done | kept | blocked */
+  status: string;
+  deleted: number;
+  anonymised: number;
+  keptTables: string[];
+  retainedTables: string[];
+  keptUntil: string | null;
+  reportedAt: string;
+}
+
+/** A closing / erasing / erased academy (docs/policies/tenant-erasure.md). No person's data. */
+export interface OperatorErasureWire {
+  tenantId: string;
+  name: string;
+  /** closing | erasing | erased */
+  status: string;
+  /** owner | operator */
+  source: string | null;
+  closingAt: string | null;
+  eraseAfter: string | null;
+  erasingAt: string | null;
+  erasedAt: string | null;
+  steps: OperatorErasureStepWire[];
+  /** Services that have not reported yet. */
+  waitingFor: string[];
+}

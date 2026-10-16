@@ -5,7 +5,7 @@ import { makeWorld } from "../commerce/test-world";
 import { getOrm as commerceOrm } from "../commerce/orm";
 import { VendorRow } from "./entities";
 import { getOrm } from "./orm";
-import { onWearableCost } from "./subscriptions";
+import { onAttendanceSubmitted, onWearableCost } from "./subscriptions";
 
 describe("finance ← wearables.wearable-cost-incurred", () => {
   it("accrues the Footbar pass-through cost once on the academy ledger, owed to one platform vendor", async () => {
@@ -46,5 +46,38 @@ describe("finance ← wearables.wearable-cost-incurred", () => {
     expect(sum("expense:wearables")).toBe(600);
     expect(sum(`payable:${vendors[0]!.id}`)).toBe(-600);
     expect(new Set(entries.map((e) => e.currency))).toEqual(new Set(["EUR"]));
+  });
+});
+
+describe("finance ← attendance.attendance-submitted", () => {
+  it("keeps one register row per session, moving from submitted to confirmed; another academy's register stays apart", async () => {
+    const tenantId = newPublicId("tenant");
+    const other = newPublicId("tenant");
+    const eventId = newPublicId("event");
+    const msg = (tenant: string, state: "submitted" | "confirmed") => ({
+      version: 1 as const,
+      dedupeKey: `${tenant}:${eventId}:${state}`,
+      tenantId: tenant,
+      eventId,
+      teamId: newPublicId("team"),
+      scopePath: "acad.north.u10",
+      state,
+      counts: { present: 8, late: 1, absent: 1, excused: 0 },
+      absentAthleteIds: [],
+      occurredAt: new Date().toISOString(),
+    });
+    const registers = async (tenant: string) =>
+      withTenant(await getOrm(), { tenantID: tenant }, (em) =>
+        em.execute<{ state: string }[]>("SELECT state FROM registers"),
+      );
+    await onAttendanceSubmitted(msg(tenantId, "submitted"));
+    await onAttendanceSubmitted(msg(tenantId, "submitted")); // redelivery
+    expect(await registers(tenantId)).toEqual([{ state: "submitted" }]);
+    await onAttendanceSubmitted(msg(tenantId, "confirmed"));
+    expect(await registers(tenantId)).toEqual([{ state: "confirmed" }]);
+    expect(await registers(other)).toEqual([]);
+    await onAttendanceSubmitted(msg(other, "submitted"));
+    expect(await registers(tenantId)).toEqual([{ state: "confirmed" }]);
+    expect(await registers(other)).toEqual([{ state: "submitted" }]);
   });
 });

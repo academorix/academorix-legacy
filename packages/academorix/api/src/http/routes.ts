@@ -28,6 +28,7 @@ import { SETTINGS_ROUTES } from "./routes-settings";
 import { STRUCTURE_ROUTES } from "./routes-structure";
 import { STUDIO_ROUTES } from "./routes-studio";
 import { SUPPORT_ROUTES } from "./routes-support";
+import { LIFECYCLE_ROUTES } from "./routes-lifecycle";
 import { MARKETING_ROUTES } from "./routes-marketing";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
@@ -1256,6 +1257,8 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...SETTINGS_ROUTES,
   // Record identity + Activity (spec 056): display ids, QR tokens, comments, reactions.
   ...ACTIVITY_ROUTES,
+  // Data lifecycle: closing an academy, step-up, the operator's erasure view (tenant-erasure policy).
+  ...LIFECYCLE_ROUTES,
 };
 
 const DAY_MS = 86_400_000;

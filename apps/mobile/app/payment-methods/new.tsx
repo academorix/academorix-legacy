@@ -16,9 +16,10 @@ import { useCardPayments } from "@/lib/stripe-provider";
 import { verticalScrollProps } from "@/lib/scroll";
 
 /**
- * Add a card. With a Stripe TEST publishable key configured (`EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`)
- * this is Stripe's SetupIntent PaymentSheet: number and CVC stay inside Stripe's SDK. Without
- * the key, card payments are off and the screen says so — a card is never faked.
+ * Add a card. With a usable Stripe publishable key (a test key, or a live key in a production
+ * build) this is Stripe's SetupIntent PaymentSheet, with Apple Pay / Google Pay when the academy's
+ * account is active: number and CVC stay inside Stripe's SDK. Without a key, card payments are
+ * off and the screen says so — a card is never faked.
  */
 export default function AddCard() {
   return useCardPayments().state === "ready" ? <AddCardWithSheet /> : <CardsNotSetUp />;
@@ -38,14 +39,14 @@ function CardsNotSetUp() {
 }
 
 /**
- * Save a card with Stripe's SetupIntent PaymentSheet (test mode): `createCardSetup` returns the
+ * Save a card with Stripe's SetupIntent PaymentSheet: `createCardSetup` returns the
  * client secret, the sheet confirms it with Stripe directly, and the signed webhook then saves
  * the card on our side, so the list is refreshed a few times afterwards.
  */
 function AddCardWithSheet() {
   const { t } = useI18n();
   const setup = useCreateCardSetup();
-  const { key: publishableKey } = useCardPayments();
+  const { key: publishableKey, live, currency } = useCardPayments();
   const qc = useQueryClient();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -65,6 +66,9 @@ function AddCardWithSheet() {
       const done = await saveCardWithSheet(intent.clientSecret, {
         publishableKey,
         stripeAccountId: intent.stripeAccountId,
+        merchantCountryCode: intent.merchantCountryCode,
+        currency,
+        live,
       });
       if (!done.ok) {
         if (!done.cancelled)
@@ -98,9 +102,15 @@ function AddCardWithSheet() {
           {t("mobile.payments.addCard.subtitle")}
         </Text>
       </View>
-      <Callout tone="info" title={t("mobile.payments.addCard.testModeTitle")} icon={ShieldCheck}>
-        {t("mobile.payments.addCard.testModeBody")}
-      </Callout>
+      {live ? (
+        <Callout tone="info" title={t("mobile.payments.addCard.secureTitle")} icon={ShieldCheck}>
+          {t("mobile.payments.addCard.secureBody")}
+        </Callout>
+      ) : (
+        <Callout tone="info" title={t("mobile.payments.addCard.testModeTitle")} icon={ShieldCheck}>
+          {t("mobile.payments.addCard.testModeBody")}
+        </Callout>
+      )}
       <Button
         size="lg"
         isDisabled={busy}

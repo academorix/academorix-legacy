@@ -20,6 +20,7 @@ import {
   CircleXmark,
   Clock,
   Comment,
+  Comments,
   Display,
   Envelope,
   PaperPlane,
@@ -49,6 +50,7 @@ export const CHANNEL_ICON: Record<MarketingChannel, Icon> = {
   push: Bell,
   in_app: Display,
   sms: Smartphone,
+  whatsapp: Comments,
 };
 
 export function useChannelLabel() {

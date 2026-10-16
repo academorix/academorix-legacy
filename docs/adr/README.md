@@ -24,3 +24,4 @@ Decision, Consequences, Revival trigger.
 | [0017](0017-error-tracking-web.md) | Error tracking in the console and the landing: Sentry, one shared scrub, faults only, source maps from CI | Accepted |
 | [0018](0018-tenant-erasure.md) | Tenant erasure: closing grace period, per-service handlers, erasable append-only tables, step-up | Accepted |
 | [0019](0019-rate-limit-counters-on-a-no-eviction-cache.md) | Rate-limit counters on a no-eviction cache cluster (`strictCluster`), not the shared LRU one | Accepted |
+| [0020](0020-whatsapp-marketing-channel.md) | WhatsApp as a marketing channel (048 Phase 2) and one SMS send path for leads and digests | Accepted |

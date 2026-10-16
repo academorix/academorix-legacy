@@ -71,7 +71,7 @@ Set in staging and prod; **not** in local/development (by design).
 2. developers.facebook.com → My Apps → Create app → type **Business** → add the **WhatsApp** product.
 3. WhatsApp → API Setup: add the real phone number (must not be on the WhatsApp app), verify by SMS/voice, set the
    display name (Meta reviews it). Note the **Phone number ID** and **WhatsApp Business Account ID** (not secret —
-   they go in messaging settings).
+   the Phone number ID goes in `env-config`, step 10).
 4. **Permanent token** (`WhatsAppAccessToken`): Business settings → Users → **System users** → Add (Admin) →
    Assign assets: the app (full control) and the WhatsApp account → **Generate token** with
    `whatsapp_business_messaging` + `whatsapp_business_management`, expiry **Never**. (The temporary token on the API
@@ -80,12 +80,19 @@ Set in staging and prod; **not** in local/development (by design).
 6. `WhatsAppWebhookVerifyToken`: generate yourself (`openssl rand -hex 24`).
 7. WhatsApp → Configuration → Webhook: Callback URL `{API}/notifications/webhooks/whatsapp`, Verify token = the value
    from step 6 → Verify and save → subscribe to **messages** (statuses arrive on it).
-8. Message templates (WhatsApp Manager → Templates): every business-initiated message (reminders, OTP, invoices)
-   needs an approved template in each language (en, ar). OTP must use the **Authentication** category with a
-   copy-code button. Template names must match the ones the notifications service sends — TODO(verify) list them
-   from `services/platform/notifications`.
+8. Message templates (WhatsApp Manager → Templates): every business-initiated message needs an approved template
+   in each language (**en, ar**). The names are fixed by `services/lib/env-config.ts`:
+   - `academy_update` — category **Utility**, body `New message from {{1}}: {{2}}` ({{1}} academy name, {{2}} the
+     notification text; examples e.g. "Al Noor Academy" / "Training moved to 6 pm"). Transactional messages,
+     digests and service replies to leads.
+   - `academy_promotion` — category **Marketing**, body `New message from {{1}}: {{2}}`. Campaigns and marketing
+     lead messages outside the 24-hour window (ADR 0020). The STOP line is part of {{2}}.
+   Do not put promotions in the Utility template. OTP, if ever sent over WhatsApp, must use the **Authentication**
+   category with a copy-code button (not used today).
 9. Payment method on the WhatsApp account (conversation-based billing) — otherwise sends fail after the free tier.
-10. Verify: console → Settings → Messaging → WhatsApp → send a test template to your number.
+10. Set the **Phone number ID** (step 3) in `WHATSAPP_PHONE_NUMBER_ID` in `services/lib/env-config.ts` for staging /
+    production (public; empty = WhatsApp reports unavailable). Verify: console → Marketing → Single send → test
+    send on the WhatsApp channel (goes to your own number).
 
 ### Email — Resend: `ResendApiKey`, `ResendWebhookSecret`
 1. resend.com → Domains → add `academorix.com` (or a subdomain like `mail.academorix.com`) → add the SPF, DKIM

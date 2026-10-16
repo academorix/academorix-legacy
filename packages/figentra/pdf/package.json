@@ -17,7 +17,7 @@
     "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
   },
   "dependencies": {
-    "@react-pdf/renderer": "4.9.0",
+    "@react-pdf/renderer": "catalog:",
     "react": "19.2.3"
   },
   "devDependencies": {

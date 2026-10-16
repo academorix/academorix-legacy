@@ -20,6 +20,8 @@ catalog:
   "size-limit": "14.2.0"
   "@size-limit/file": "14.2.0"
   "cspell": "10.3.6"
+  # @academorix/pdf and services (encore run loads it from services/, where pnpm does not hoist it).
+  "@react-pdf/renderer": "4.9.0"
   # Remotion (apps/reels, marketing video, never deployed): every remotion / @remotion/* package at one version.
   "remotion": "4.0.535"
   "@remotion/bundler": "4.0.535"

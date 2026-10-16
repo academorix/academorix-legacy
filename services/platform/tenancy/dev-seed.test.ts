@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { iam, tenancy } from "~encore/clients";
+import { iam, people, tenancy } from "~encore/clients";
+
+import { authAs } from "../../lib/synthetic-auth";
 
 import { TEST_ACADEMY } from "./dev-seed";
 
@@ -26,6 +28,16 @@ describe("dev seed", () => {
     });
     for (const email of ["farah@elite.academy", "karim@elite.academy", "maya@elite.academy"])
       expect(first.users.map((u) => u.email)).toContain(email);
+
+    // Spec 052: the demo guardians accepted their family invites, so their links are active
+    // and a parent sees their children (no pending_claim left behind).
+    expect(first.world!.familyClaims).toBeGreaterThan(10);
+    expect(first.world!.skipped.filter((x) => x.startsWith("claim "))).toEqual([]);
+    const sara = first.users.find((u) => u.email === "sara@elite.academy")!;
+    const fam = await people.family({
+      authData: authAs({ tenantID: elite.tenantId, userID: sara.userId, name: "Sara" }),
+    });
+    expect(fam.children.length).toBeGreaterThan(0);
 
     const reem = first.users.find((u) => u.email === "reem@elite.academy")!;
     const r = await iam.resolve({ userID: reem.userId, tenantID: elite.tenantId });

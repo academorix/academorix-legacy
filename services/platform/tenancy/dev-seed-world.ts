@@ -59,6 +59,8 @@ export interface DemoWorldResult {
   registers: number;
   /** Front-desk arrivals recorded today. */
   arrivals: number;
+  /** Family invites the demo guardians accepted (spec 052: links stay pending_claim until then). */
+  familyClaims: number;
   skipped: string[];
 }
 
@@ -111,6 +113,7 @@ export async function seedDemoWorld(opts: {
     todaySessions: 0,
     registers: 0,
     arrivals: 0,
+    familyClaims: 0,
     skipped: [],
   };
   const key = (...p: string[]) => `seed-${tenantId}-${p.join("-")}`.slice(0, 128);
@@ -334,6 +337,28 @@ export async function seedDemoWorld(opts: {
       }
     } catch (e) {
       out.skipped.push(`athlete ${x.firstName}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  // 5a. Spec 052: a staff-typed guardian's link stays `pending_claim` until they accept the
+  //     invite. Each demo guardian (verified address) accepts theirs, as `claim` in
+  //     academy/people/testing.ts does, so guardian-linked reaches safety, iam and notifications.
+  for (const seedUserId of new Set(world.guardians.map((g) => g.userId))) {
+    const userID = userIds.get(seedUserId);
+    if (!userID) continue;
+    const u = world.users.find((x) => x.id === seedUserId);
+    const authData = authAs({ tenantID: tenantId, userID, name: u?.firstName ?? "Guardian" });
+    try {
+      const { invites } = await people.myFamilyInvites({ authData });
+      for (const i of invites.filter((x) => x.tenantId === tenantId)) {
+        await people.acceptFamilyInvite(
+          { id: i.inviteId, idempotencyKey: key("claim", i.inviteId) },
+          { authData },
+        );
+        out.familyClaims++;
+      }
+    } catch (e) {
+      out.skipped.push(`claim ${seedUserId}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 

@@ -119,7 +119,7 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 
 | 3D.4 | Auth in the webview: Better Auth session cookie vs bearer token in the OS keychain (`tauri-plugin-stronghold` or keyring); sign-in via system browser + deep-link return for OAuth / SSO / passkeys (WebAuthn support differs per webview: WKWebView, WebView2, WebKitGTK) | P2 | Claude |
 | 3D.5 | CSP and API origins per build (staging / prod) from the build env, not hard-coded; workspace hosts (3.14) | P2 | Claude |
-| 3D.6 | Native shell: app menu + keyboard shortcuts (command palette, new athlete, search), tray / dock badge with pending approvals, native notifications (`tauri-plugin-notification`) for approvals, check-ins, messages | P2 | Claude |
+
 | 3D.7 | Front-desk kiosk mode: fullscreen check-in station window, HID barcode / QR scanner input, auto-lock to a PIN, multi-window (front desk + schedule) | P2 | Claude |
 | 3D.8 | Files and printing: native save dialogs for CSV / PDF exports (`tauri-plugin-dialog`, `-fs` scoped), print receipts, invoices, badges, pickup slips | P2 | Claude |
 | 3D.9 | Offline / connectivity: "can't reach Academorix" banner, retry, read-only cached shell; no PII cached on disk beyond what the web console caches (medical / safeguarding never) | P2 | Claude |

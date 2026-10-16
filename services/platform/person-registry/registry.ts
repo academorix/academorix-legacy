@@ -15,6 +15,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
+import { warn } from "encore.dev/log";
 import { people, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -171,8 +172,13 @@ async function checkedLookup(
   let count = 1;
   try {
     count = await lookupCounter.increment({ caller, window }, 1);
-  } catch {
-    count = 1; // cache unavailable: the durable log below still records every lookup
+  } catch (err) {
+    // Cache unavailable (or the no-eviction cluster refused the write): the durable log below
+    // still records every lookup; the miss is visible in the log, never silent.
+    warn("person lookup limit: cache unavailable, lookup let through", {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    count = 1;
   }
   const limited = count > LOOKUP_LIMIT.max;
   const id = normalizeAcademorixId(input.academorixId ?? "");

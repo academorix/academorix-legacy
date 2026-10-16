@@ -1,6 +1,6 @@
 # Academorix Pilot Agreement — Founding Academy Programme
 
-Version 1.0 · adopted 4 October 2026 · Figentra Technologies FZ-LLC
+Version 1.1 · drafted 16 October 2026 · supersedes version 1.0 (adopted 4 October 2026) · **pending review by a UAE lawyer; not to be signed until the owner confirms the Founding Terms** · Figentra Technologies FZ-LLC
 
 This Pilot Agreement (the **"Agreement"**) is made between:
 
@@ -22,6 +22,8 @@ give structured feedback that shapes the product.
 2.2 Either party may end the pilot early with 14 days' written notice (email is enough).
 2.3 At the end of the pilot the Academy may (a) subscribe on the Founding Academy terms in clause 4, or
 (b) stop, in which case clause 9 (data on exit) applies.
+2.4 The founding offer has its own end date and cap (clauses 4.1 and 4.2); the 90-day pilot period starts on the Start
+Date even if the offer ends sooner.
 
 ## 3. What Academorix provides
 
@@ -35,15 +37,25 @@ released.
 
 ## 4. Founding Academy offer
 
-4.1 The founding offer is limited to the **first 10 academies** that sign this Agreement. Academorix confirms the
-Academy's place in writing.
-4.2 The pilot period is **free of charge**. No platform fees are charged during the pilot.
-4.3 If the Academy subscribes within 30 days after the pilot ends, it receives the **Pro plan at the Founding price
-locked for 24 months** from the subscription date, as published on academorix.com/pricing on the Start Date, less
-the founding discount confirmed in writing at signing.
-4.4 Payment processing fees charged by the payment provider for card payments from families are not platform fees
+4.1 **Cap.** The founding offer is limited to the **first 10 academies** that sign this Agreement. Places are counted
+in the order Academorix countersigns, and Academorix confirms the Academy's place number (1–10) in writing. Once
+10 places are confirmed, no further Founding Academy Agreement is countersigned.
+4.2 **Offer end date.** The founding offer ends on the **Offer End Date** in the Founding Terms, or when the tenth place
+is confirmed, **whichever comes first**. Academorix does not countersign this Agreement as a Founding Academy
+Agreement after that point. An Academy whose Agreement was countersigned before the offer ended keeps its place, its
+pilot period and its Founding price, even if its pilot runs past the Offer End Date.
+4.3 **Pilot is free.** The pilot period is **free of charge**. No platform fees are charged during the pilot.
+4.4 **Founding price.** If the Academy subscribes within 30 days after the pilot ends (the **Subscription Window**),
+it receives the plan named in the Founding Terms at the **Founding price** stated there, locked for the **price lock
+period** stated there, counted from the subscription date. After the price lock period the standard price published
+on academorix.com/pricing at that time applies. If the Academy does not subscribe within the Subscription Window, the
+Founding price lapses and the standard price applies to any later subscription.
+4.5 **Founding Terms control.** The Founding price, the price lock period, the Offer End Date and the Academy's place
+number are those written in the Founding Terms in the signature block. If they differ from anything shown on a website
+or in a sales document, the Founding Terms prevail. Prices exclude VAT, which is added where the law requires it.
+4.6 Payment processing fees charged by the payment provider for card payments from families are not platform fees
 and apply as shown on the pricing page.
-4.5 The founding offer is personal to the Academy and cannot be transferred.
+4.7 The founding offer is personal to the Academy and cannot be transferred.
 
 ## 5. The Academy's commitments
 
@@ -69,11 +81,21 @@ Academy's data.
 
 ## 7. Logo, name and testimonial consent
 
-7.1 The Academy **does / does not** (tick in the signature block) allow Academorix to show the Academy's name and logo
-as a customer on its website and sales materials.
-7.2 Quotes or case studies are published only after the Academy approves the final text in writing.
-7.3 No photograph of a child is used in any Academorix material without the written consent of the child's guardian
-for that specific use.
+Each consent below is separate, optional and **not a condition of the pilot or of the founding offer**. Each is given
+only by ticking the box in the signature block; an unticked box means **no consent**.
+
+7.1 **Logo and name.** If the Academy ticks "Allowed", Academorix may show the Academy's name and logo as a customer on
+its website and sales materials. If the Academy ticks "Not allowed", or ticks nothing, Academorix does not.
+7.2 **Quotes and case studies.** If the Academy ticks "Allowed", Academorix may ask the Academy for a quote or case
+study. Nothing is published until the Academy approves the **final text** and how it is credited (the Academy's name
+only, or a named person and role) in writing (email is enough). If the Academy ticks "Not allowed", or ticks nothing,
+Academorix does not ask for or publish one.
+7.3 **Children.** No photograph, name or other personal data of a child is used in any Academorix material without
+the written consent of the child's guardian for that specific use. Consent under clauses 7.1 and 7.2 never covers
+children's data.
+7.4 **Withdrawing consent.** The Academy may withdraw a consent at any time by email to hello@academorix.com.
+Academorix then stops new use and removes the Academy's name, logo or quote from its website within 14 days. Material
+already printed or distributed before the withdrawal need not be recalled.
 
 ## 8. Confidentiality
 
@@ -108,6 +130,22 @@ United Arab Emirates. The courts of Ras Al Khaimah have exclusive jurisdiction.
 11.4 This Agreement is made in English. An Arabic translation may be provided for convenience; the English text
 prevails.
 
+## Founding Terms
+
+Completed by Academorix before signature and countersigned with this Agreement. Academorix does not fill in the
+Academy's side.
+
+| Term | Value |
+|---|---|
+| Offer End Date (clause 4.2) | |
+| Cap (clause 4.1) | First 10 academies |
+| Plan | |
+| Founding price (per month, excluding VAT) | |
+| Price lock period (clause 4.4) | |
+| Subscription Window (clause 4.4) | 30 days after the pilot ends |
+| Pilot period (clause 2.1) | 90 days from the Start Date |
+| Founding place (1–10), confirmed in writing (clause 4.1) | |
+
 ## Signature block
 
 | | Figentra Technologies FZ-LLC (Academorix) | The Academy |
@@ -119,7 +157,7 @@ prevails.
 | Title | Manager | |
 | Email | hello@academorix.com | |
 | Start Date | | |
-| Founding place (1–10) | | |
 | Logo and name on website (clause 7.1) | | ☐ Allowed ☐ Not allowed |
+| Quotes and case studies, each text approved by the Academy first (clause 7.2) | | ☐ Allowed ☐ Not allowed |
 | Signature | | |
 | Date | | |

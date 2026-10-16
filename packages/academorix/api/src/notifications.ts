@@ -124,6 +124,15 @@ export interface AdminNotificationSettings {
   canEdit: boolean;
 }
 
+export type ChannelTestChannel = "email" | "sms" | "whatsapp" | "push";
+
+export interface ChannelTestResult {
+  channel: ChannelTestChannel;
+  status: "sent" | "skipped" | "failed";
+  /** Why it was not sent; null when sent. */
+  note: string | null;
+}
+
 export interface AudienceOptions {
   scopes: readonly { id: Id<"scope">; name: string; kind: string; path: string }[];
   teams: readonly {
@@ -150,6 +159,8 @@ export interface AnnouncementInput {
   channels: readonly NotificationChannel[];
   title: string;
   body: string;
+  /** Optional translations; the default title/body are the fallback when a locale is absent. */
+  translations?: Partial<Record<"ar" | "ru", { title: string; body: string }>>;
   pinned?: boolean;
   /** Null = now; a future ISO time schedules it. */
   sendAt: Iso | null;
@@ -186,6 +197,62 @@ export interface DeliveryLogPage {
   items: readonly DeliveryLogRow[];
   nextCursor: string | null;
   totals: Record<DeliveryStatus, number>;
+}
+
+/** Template locale (en / ar / ru). These are the only locales an academy may override. */
+export type TemplateLocale = "en" | "ar" | "ru";
+
+/** A row in the template catalogue (admin only). */
+export interface NotificationTemplateRow {
+  /** `category.kind`, e.g. `payments.payment_failed`. */
+  key: string;
+  category: NotificationCategory;
+  name: string;
+  description: string;
+  channels: readonly NotificationChannel[];
+  /** React Email template in `@academorix/emails`, or null for push/in-app only. */
+  emailTemplate: string | null;
+  mandatory: boolean;
+  /** Sent in the last 30 days. */
+  sent30d: number;
+  /** Per-locale override status (one entry per locale: en, ar, ru). */
+  overrides: readonly {
+    locale: TemplateLocale;
+    publishedVersion: number | null;
+    latestVersion: number | null;
+  }[];
+}
+
+/** A saved override version (one per save, append-only). */
+export interface TemplateOverrideVersion {
+  version: number;
+  locale: TemplateLocale;
+  title: string | null;
+  body: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+/** Preview channel (in_app / push / email) with rendered title and body. */
+export interface TemplatePreview {
+  channel: NotificationChannel;
+  title: string;
+  body: string;
+}
+
+export interface TemplateListQuery {
+  q?: string;
+  category?: NotificationCategory;
+  channel?: NotificationChannel;
+  mandatory?: boolean;
+  sort?: "name" | "sent30d";
+  cursor?: string;
+  limit?: number;
+}
+
+export interface TemplateListPage {
+  items: readonly NotificationTemplateRow[];
+  nextCursor: string | null;
 }
 
 export interface NotificationsApi {
@@ -232,4 +299,36 @@ export interface NotificationsApi {
   adminDeliveryLog(query?: DeliveryLogQuery): Promise<DeliveryLogPage>;
   /** Re-queues a `failed` delivery; `failed_precondition` for bounced / delivered / exhausted. */
   retryDelivery(input: Idempotent & { deliveryId: string }): Promise<DeliveryLogRow>;
+
+  // template catalogue (admin only)
+  /** Cursor-paginated template list; client-side sorting/filtering when exhausted. */
+  adminNotificationTemplates(query?: TemplateListQuery): Promise<TemplateListPage>;
+  /** All saved versions for a template+locale (admin reads only). */
+  templateOverrides(key: string): Promise<{ versions: readonly TemplateOverrideVersion[] }>;
+  /** Save a new draft version (does not publish). */
+  saveTemplateOverride(
+    input: Idempotent & {
+      key: string;
+      locale: TemplateLocale;
+      title?: string | null;
+      body: string;
+    },
+  ): Promise<{ overrideId: string; version: number }>;
+  /** Publish a saved version (applies it to deliveries). */
+  publishTemplateOverride(
+    input: Idempotent & { key: string; locale: TemplateLocale; version: number },
+  ): Promise<{ overrideId: string; publishedVersion: number }>;
+  /** Revert to previous version or built-in (unpublish). */
+  revertTemplateOverride(
+    input: Idempotent & { key: string; locale: TemplateLocale },
+  ): Promise<{ overrideId: string; publishedVersion: number | null }>;
+  /** Preview with sample data or a draft (no save). */
+  previewTemplate(input: {
+    key: string;
+    locale: TemplateLocale;
+    title?: string | null;
+    body?: string;
+  }): Promise<{ channels: readonly TemplatePreview[] }>;
+  /** One test message on a channel to the caller's own address / number / devices (13.8). */
+  sendChannelTest(input: Idempotent & { channel: ChannelTestChannel }): Promise<ChannelTestResult>;
 }

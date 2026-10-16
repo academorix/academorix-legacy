@@ -1,6 +1,6 @@
 # Provider fakes and seeded previews — design brief (2026-10-14, post-launch)
 
-Status: proposed. Backlog 14.16. Not for launch week.
+Status: built (REMAINING-TASKS 14.16, [ADR 0028](../adr/0028-provider-fakes-and-recorded-inbox.md)); what is left is the preview CI wiring (see "Order"). Not for launch week.
 
 ## Problem
 
@@ -71,13 +71,13 @@ registries are the one test seam).
 3. Fixtures and recorded webhooks contain fake data only (no real phone numbers, emails or tokens).
 4. The recorded inbox is per tenant (RLS ENABLE + FORCE) like every other tenant table.
 
-## Order
+## Order (built unless marked)
 
 1. Override seam + `fakeSms()` / `fakeWhatsApp()` with assertions; migrate the notification tests.
-2. Fakes for Stripe, Resend, AI, Footbar, calendar, scan (GLM, one brief per provider, after 1 sets the pattern).
+2. Fakes for Stripe, Resend, AI, Footbar, calendar, scan (Sonnet, one task per provider, after 1 sets the pattern).
 3. `fake` provider selection + recorded inbox + test-only endpoints.
 4. Webhook replay fixtures.
-5. Preview seeding + wire Playwright (ci-gates 07–10) to run against the PR preview.
+5. Preview seeding (built: the existing `/ops/seed-demo`, idempotent, + `tools/scripts/seed-env.sh preview --pr <n>`) + wire Playwright (ci-gates 07–10) to run against the PR preview — **open**: needs Encore previews (14.9) and a working runner (13.13 / 13.14); the client is `tests/e2e/support/preview.ts`.
 
 ## Open questions
 

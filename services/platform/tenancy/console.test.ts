@@ -1,6 +1,6 @@
-import { withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { commerce, reports, tenancy } from "~encore/clients";
+import { commerce, iam, identity, reports, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
@@ -269,6 +269,116 @@ describe("regions: level and access", () => {
     const desk = authAs({ tenantID: A.tenantId, grants: [grant("front_desk", A.rootPath)] });
     expect(await code(tenancy.adminRegions({ authData: desk }))).toBe("permission_denied");
     expect(await code(tenancy.adminRegions({ authData: coach }))).toBe("permission_denied");
+  });
+});
+
+describe("billing regions (currency / tax / locale)", () => {
+  const input = (over: Record<string, unknown> = {}) => ({
+    idempotencyKey: idem(),
+    name: "Saudi Arabia",
+    currency: "SAR",
+    locale: "ar-SA",
+    timezone: "Asia/Riyadh",
+    taxBps: 1500,
+    countries: ["SA"],
+    ...over,
+  });
+
+  it("starts from the region derived from the academy; the first save keeps it and pins branches", async () => {
+    const before = await tenancy.adminRegions({ authData: A.owner });
+    const derived = before.billingRegions.find((r) =>
+      r.branches.some((b) => b.scopeId === branchId),
+    )!;
+    expect(derived.saved).toBe(false);
+    const board = await tenancy.saveBillingRegion(input(), { authData: A.owner });
+    expect(board.billingRegions.map((r) => r.region.name)).toEqual(
+      expect.arrayContaining(["Saudi Arabia", derived.region.name]),
+    );
+    expect(board.billingRegions.every((r) => r.saved)).toBe(true);
+    // The branch still bills under the derived region — nothing moved silently.
+    expect(
+      board.billingRegions
+        .find((r) => r.region.id === derived.region.id)!
+        .branches.map((b) => b.scopeId),
+    ).toContain(branchId);
+  });
+
+  it("edits currency, tax and locale, moves a branch in, and shows it on the branch row", async () => {
+    const created = (await tenancy.adminRegions({ authData: A.owner })).billingRegions.find(
+      (r) => r.region.name === "Saudi Arabia",
+    )!;
+    const board = await tenancy.saveBillingRegion(
+      input({ id: created.region.id, taxBps: 1000, locale: "en-SA", branchIds: [branchId] }),
+      { authData: A.owner },
+    );
+    const sa = board.billingRegions.find((r) => r.region.id === created.region.id)!;
+    expect(sa.region).toMatchObject({ currency: "SAR", taxBps: 1000, locale: "en-SA" });
+    expect(sa.branches.map((b) => b.scopeId)).toEqual([branchId]);
+    const structure = await tenancy.adminStructure({ authData: A.owner });
+    expect(structure.regions.find((r) => r.id === created.region.id)?.taxBps).toBe(1000);
+    const row = structure.organizations
+      .flatMap((o) => o.branches)
+      .find((b) => b.branch.scopeId === branchId);
+    expect(row?.region.id).toBe(created.region.id);
+  });
+
+  it("is idempotent, validates, and is for owners and admins only", async () => {
+    const same = input({
+      name: "Kuwait",
+      currency: "KWD",
+      locale: "ar-KW",
+      timezone: "Asia/Kuwait",
+      taxBps: 0,
+      countries: ["KW"],
+    });
+    await tenancy.saveBillingRegion(same, { authData: A.owner });
+    const again = await tenancy.saveBillingRegion(same, { authData: A.owner });
+    expect(again.billingRegions.filter((r) => r.region.name === "Kuwait")).toHaveLength(1);
+    expect(
+      await code(tenancy.saveBillingRegion(input({ currency: "sar" }), { authData: A.owner })),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        tenancy.saveBillingRegion(input({ timezone: "Mars/Base" }), { authData: A.owner }),
+      ),
+    ).toBe("invalid_argument");
+    expect(
+      await code(tenancy.saveBillingRegion(input({ name: "Kuwait" }), { authData: A.owner })),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        tenancy.saveBillingRegion(input({ id: "reg_01m40yqb4ze8rv1jnnem3ga5hj", name: "Z" }), {
+          authData: A.owner,
+        }),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        tenancy.saveBillingRegion(
+          input({ name: "Qatar", branchIds: ["scp_01m40yqb4ze8rv1jnnem3ga5hj"] }),
+          { authData: A.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    const bm = authAs({ tenantID: A.tenantId, grants: [grant("branch_manager", A.rootPath)] });
+    expect(await code(tenancy.saveBillingRegion(input({ name: "Oman" }), { authData: bm }))).toBe(
+      "permission_denied",
+    );
+  });
+
+  it("another academy never sees or edits these regions", async () => {
+    const other = await tenancy.adminRegions({ authData: B.owner });
+    expect(other.billingRegions.map((r) => r.region.name)).not.toContain("Saudi Arabia");
+    const mine = (await tenancy.adminRegions({ authData: A.owner })).billingRegions.find(
+      (r) => r.region.name === "Saudi Arabia",
+    )!;
+    expect(
+      await code(
+        tenancy.saveBillingRegion(input({ id: mine.region.id, name: "Hijack" }), {
+          authData: B.owner,
+        }),
+      ),
+    ).toBe("not_found");
   });
 });
 
@@ -557,5 +667,168 @@ describe("staff edit (S.7)", () => {
     expect(await bad({ name: "  " })).toBe("invalid_argument");
     expect(await bad({}, coach)).toBe("permission_denied");
     expect(await bad({}, B.owner)).toBe("not_found");
+  });
+});
+
+// C1 (region edit) and C3 (branch staff + notes).
+describe("region update", () => {
+  let regionId: string;
+  beforeAll(async () => {
+    const root = (await tenancy.adminRegions({ authData: A.owner })).parents[0]!;
+    regionId = (
+      await tenancy.saveScopeNode(
+        { idempotencyKey: idem(), type: "region", parentId: root.id, name: "Levant" },
+        { authData: A.owner },
+      )
+    ).id;
+  });
+
+  it("renames and edits the commercial profile; the list shows country and currency", async () => {
+    const row = await tenancy.updateRegion(
+      {
+        regionId,
+        idempotencyKey: idem(),
+        name: "Levant North",
+        country: "JO",
+        currency: "JOD",
+        taxBps: 1600,
+        timezone: "Asia/Amman",
+      },
+      { authData: A.owner },
+    );
+    expect(row).toMatchObject({
+      country: "JO",
+      currency: "JOD",
+      taxBps: 1600,
+      timezone: "Asia/Amman",
+    });
+    expect(row.node.name).toBe("Levant North");
+    const listed = (await tenancy.adminRegions({ authData: A.owner })).regions.find(
+      (r) => r.node.id === regionId,
+    );
+    expect(listed).toMatchObject({ country: "JO", currency: "JOD" });
+  });
+
+  it("refuses bad input, an empty change, a non-editor and an unknown region", async () => {
+    const as = { authData: A.owner };
+    const k = () => idem();
+    expect(
+      await code(tenancy.updateRegion({ regionId, idempotencyKey: k(), currency: "jod" }, as)),
+    ).toBe("invalid_argument");
+    expect(
+      await code(tenancy.updateRegion({ regionId, idempotencyKey: k(), taxBps: 12000 }, as)),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        tenancy.updateRegion({ regionId, idempotencyKey: k(), timezone: "Mars/Base" }, as),
+      ),
+    ).toBe("invalid_argument");
+    expect(await code(tenancy.updateRegion({ regionId, idempotencyKey: k() }, as))).toBe(
+      "invalid_argument",
+    );
+    const bm = authAs({ tenantID: A.tenantId, grants: [grant("branch_manager", A.rootPath)] });
+    expect(
+      await code(
+        tenancy.updateRegion({ regionId, idempotencyKey: k(), name: "X" }, { authData: bm }),
+      ),
+    ).toBe("permission_denied");
+    expect(
+      await code(tenancy.updateRegion({ regionId: branchId, idempotencyKey: k(), name: "X" }, as)),
+    ).toBe("not_found");
+  });
+
+  it("tenant B gets not_found for A's region", async () => {
+    expect(
+      await code(
+        tenancy.updateRegion(
+          { regionId, idempotencyKey: idem(), name: "Hijack" },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+  });
+});
+
+describe("branch staff and notes", () => {
+  let userId: string;
+  beforeAll(async () => {
+    userId = newPublicId("user");
+    await identity.addMembership({
+      userId,
+      tenantId: A.tenantId,
+      personas: [],
+      requireVerified: false,
+    });
+    await tenancy.saveStaff(
+      { userId, name: "Mona Manager", title: "Coach", email: "mona@example.test" },
+      { authData: A.owner },
+    );
+    await iam.createGrant(
+      { idempotencyKey: idem(), subjectUserId: userId, role: "branch_manager", scopeId: branchId },
+      { authData: A.owner },
+    );
+  });
+
+  it("lists the people granted at the branch; the owner above it is not listed", async () => {
+    const r = await tenancy.branchStaff({ branchId }, { authData: A.owner });
+    expect(r.staff.map((s) => s.name)).toEqual(["Mona Manager"]);
+    expect(r.staff[0]).toMatchObject({ role: "branch_manager", email: "mona@example.test" });
+  });
+
+  it("saves notes (editors only), re-reads them, and a branch save keeps them", async () => {
+    const saved = await tenancy.saveBranchNotes(
+      { branchId, idempotencyKey: idem(), notes: " Gate code at the desk " },
+      { authData: A.owner },
+    );
+    expect(saved.notes).toBe("Gate code at the desk");
+    expect(saved.notesEditedAt).not.toBeNull();
+    const s = await tenancy.adminStructure({ authData: A.owner });
+    await tenancy.upsertBranch(
+      {
+        idempotencyKey: idem(),
+        scopeId: branchId,
+        organizationScopeId: s.organizations[0]!.organization.scopeId,
+        regionId: s.regions[0]!.id,
+        name: "Downtown",
+        address: "Al Wasl Rd",
+        city: "Dubai",
+        sports: ["football"],
+        capacity: 120,
+        facilities: ["2 pitches"],
+      },
+      { authData: A.owner },
+    );
+    expect((await tenancy.branchStaff({ branchId }, { authData: A.owner })).notes).toBe(
+      "Gate code at the desk",
+    );
+    const bm = authAs({ tenantID: A.tenantId, grants: [grant("branch_manager", A.rootPath)] });
+    expect((await tenancy.branchStaff({ branchId }, { authData: bm })).notes).toBe(
+      "Gate code at the desk",
+    );
+    expect(
+      await code(
+        tenancy.saveBranchNotes({ branchId, idempotencyKey: idem(), notes: "x" }, { authData: bm }),
+      ),
+    ).toBe("permission_denied");
+    expect(
+      await code(
+        tenancy.saveBranchNotes(
+          { branchId, idempotencyKey: idem(), notes: "x".repeat(4001) },
+          { authData: A.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+  });
+
+  it("tenant B gets not_found for A's branch (staff and notes)", async () => {
+    expect(await code(tenancy.branchStaff({ branchId }, { authData: B.owner }))).toBe("not_found");
+    expect(
+      await code(
+        tenancy.saveBranchNotes(
+          { branchId, idempotencyKey: idem(), notes: "x" },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
   });
 });

@@ -8,6 +8,7 @@ import { idempotent } from "../../lib/idempotency";
 import { guardianOrStaff, loadViewer, visibleAthlete, type Viewer } from "./access";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { announceAthletes } from "./core";
 import { DocumentRow, type Athlete, type DocumentEntity } from "./entities";
 import { documentChanged } from "./events";
 import { getOrm } from "./orm";
@@ -24,7 +25,10 @@ import type { DocumentViewWire } from "./wire";
 
 const MAX_REASON = 300;
 
-/** Tells front-desk's approvals inbox whether the record still needs a check. */
+/**
+ * Tells front-desk's approvals inbox whether the record still needs a check, and live tables
+ * that the athlete's page changed (`record-changed`: ids only).
+ */
 async function publishDocumentChanged(
   tenantId: string,
   d: DocumentEntity,
@@ -64,6 +68,7 @@ async function publishDocumentChanged(
       numberMasked: maskDocumentNumber(d.number ?? null),
     },
   });
+  await announceAthletes(tenantId, [athlete]);
 }
 
 async function documentFor(

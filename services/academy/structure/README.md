@@ -24,7 +24,6 @@ pnpm --filter @academorix/backend test  # includes structure.*
 
 ## Events
 
-- `structure-changed` (organization/branch/team created/moved)
 - `season-changed` (season created/status changed)
 - `window-changed` (registration window open/changed/closed)
 - `age-rule-changed` (age rule created/updated)

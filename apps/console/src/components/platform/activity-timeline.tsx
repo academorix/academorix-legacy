@@ -33,9 +33,10 @@ export function ActivityTimeline({
       {entries.map((e) => {
         const body = (
           <>
-            <p className="m-0 text-sm font-medium leading-tight">{e.title}</p>
-            {e.meta ? <p className="type-small m-0 text-muted">{e.meta}</p> : null}
-            {e.detail ? <div className="type-small m-0">{e.detail}</div> : null}
+            {/* Spans, not <p>/<div>: the body may sit inside a <button>, which holds phrasing content only. */}
+            <span className="m-0 block text-sm font-medium leading-tight">{e.title}</span>
+            {e.meta ? <span className="type-small m-0 block text-muted">{e.meta}</span> : null}
+            {e.detail ? <span className="type-small m-0 block">{e.detail}</span> : null}
           </>
         );
         return (

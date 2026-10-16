@@ -2,6 +2,7 @@ import { newIdempotencyKey, type AdminInvoiceRow } from "@academorix/api";
 import { notify } from "@/components/platform";
 import {
   useAdminAthletes,
+  useInvoicePdf,
   useIssueInvoice,
   useRecordInvoicePayment,
   useRemindInvoices,
@@ -12,7 +13,10 @@ import { roleCan } from "@academorix/iam";
 import { useMemo, useState } from "react";
 
 import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
+import { canPrintReceipt, invoiceDoc, receiptDoc } from "@/lib/print-builders";
+import { printDocument } from "@/lib/print-job";
+import { base64ToBlob, saveFile } from "@/lib/save-file";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { useConsoleList, type InvoiceRecord } from "../refine";
@@ -22,6 +26,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { ReasonDialog } from "../reason-dialog";
 import { Bound, fieldErrors, money, useCommerceToasts } from "./kit";
 import { fieldHelp } from "../help/registry";
+import { INVOICE_LABEL } from "../status";
 
 /*
  * Finance › Invoices writes: issue a one-off invoice, record a bank-transfer / cash payment
@@ -248,19 +253,34 @@ function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
     setErrors(e);
     if (Object.keys(e).length) return;
     try {
-      await record.mutateAsync({
+      const updated = await record.mutateAsync({
         idempotencyKey: key,
         invoiceId: invoice.id,
         method,
         amountMinor: amount ?? 0,
         reference: reference.trim(),
       });
+      const received = { amountMinor: amount ?? 0, currency: invoice.amountDue.currency };
       notify.success(t("console.commerce.invoices.record.toast", { number: invoice.number }), {
-        description: `${money({ amountMinor: amount ?? 0, currency: invoice.amountDue.currency })} · ${
+        description: `${money(received)} · ${
           method === "cash"
             ? t("console.commerce.invoices.record.cashLower")
             : t("console.commerce.invoices.record.transferLower")
         }`,
+        // The desk hands the payer a receipt there and then: the toast stays long enough to use.
+        action: {
+          label: t("console.print.action.receipt"),
+          onPress: () =>
+            printDocument(
+              receiptDoc(updated, {
+                received,
+                method,
+                reference,
+                paidOn: new Date().toISOString(),
+              }),
+            ),
+        },
+        timeout: 15_000,
       });
       // Saved: close without the discard prompt.
       layer.forceClose();
@@ -403,4 +423,31 @@ export function useRemind() {
   };
   // `isPending` lets the button that calls it show its spinner.
   return Object.assign(send, { isPending: remind.isPending });
+}
+
+/**
+ * Print an invoice or a receipt, or save the invoice as a PDF (the OS save dialog in the desktop
+ * app). Reading rights are the list's own; the PDF endpoint answers `not_found` to anyone the
+ * server does not allow, which the toast words.
+ */
+export function useInvoiceOutput() {
+  const t = useT();
+  const { locale } = useI18n();
+  const pdf = useInvoicePdf();
+  return {
+    print: (row: AdminInvoiceRow) => printDocument(invoiceDoc(row, INVOICE_LABEL(row.status))),
+    receipt: (row: AdminInvoiceRow) => printDocument(receiptDoc(row)),
+    canReceipt: canPrintReceipt,
+    savePdf: async (row: AdminInvoiceRow) => {
+      try {
+        const f = await pdf.mutateAsync({ invoiceId: row.id, lang: locale === "ar" ? "ar" : "en" });
+        // A cancelled save dialog is the person's answer, not a success to announce.
+        if (await saveFile(f.filename, base64ToBlob(f.content, f.contentType)))
+          notify.success(t("console.print.pdf.saved"), { description: f.filename });
+      } catch (e) {
+        notify.apiError(e, { description: t("console.print.pdf.failed") });
+      }
+    },
+    isSavingPdf: pdf.isPending,
+  };
 }

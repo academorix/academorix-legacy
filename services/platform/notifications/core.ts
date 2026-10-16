@@ -34,6 +34,7 @@ import { deliveryUpdated, type DeliveryUpdatedV1 } from "./events";
 import { ProviderError } from "./providers/sms";
 import { smsProvider } from "./providers/registry";
 import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
+import { overQuota, managedUsed } from "./quota";
 import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 import {
   DeliveryRow,
@@ -723,6 +724,8 @@ async function attemptSms(
     return { status: "skipped", error: "sms is not set up for this academy" };
   const creds = await credentialsFor(em, tenantId, cfg);
   if (!creds) return { status: "skipped", error: "sms provider credentials are missing" };
+  if (cfg.accountModel === "managed" && overQuota(await managedUsed(em, "sms"), "sms"))
+    return { status: "skipped", error: "monthly managed sms limit reached" };
   const to = await phoneOf(tenantId, dl.recipientUserId);
   if (!to)
     return { status: "bounced", error: "no mobile number for the recipient in this academy" };
@@ -761,6 +764,8 @@ async function attemptWhatsApp(
   dl: DeliveryE,
   text: string,
 ): Promise<SendOutcome> {
+  if (overQuota(await managedUsed(em, "whatsapp"), "whatsapp"))
+    return { status: "skipped", error: "monthly managed whatsapp limit reached" };
   const to = await phoneOf(tenantId, dl.recipientUserId);
   if (!to)
     return { status: "bounced", error: "no mobile number for the recipient in this academy" };

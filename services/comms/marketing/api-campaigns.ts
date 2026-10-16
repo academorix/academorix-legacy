@@ -77,7 +77,7 @@ const TEST_LIMIT = { bucket: "campaign-test", max: 20, windowMs: 3_600_000 };
 function checkChannels(channels: readonly string[]): MarketingChannel[] {
   const out = [...new Set(channels)].filter(isMarketingChannel);
   if (out.length === 0 || out.length !== new Set(channels).size)
-    throw APIError.invalidArgument("Pick at least one channel: email, push, in-app or SMS");
+    throw APIError.invalidArgument("Pick at least one channel: email, push, in-app, SMS or WhatsApp");
   if (out.length !== channels.length) throw APIError.invalidArgument("List each channel once");
   return out;
 }
@@ -252,6 +252,19 @@ export const marketingOverview = api(
       } catch {
         // keep "not set up"
       }
+      let whatsapp: { available: boolean; note: string | null } = {
+        available: false,
+        note: "WhatsApp isn't set up yet",
+      };
+      try {
+        const w = await notifications.whatsappStatus();
+        whatsapp = {
+          available: w.available,
+          note: w.available ? null : "WhatsApp isn't set up yet",
+        };
+      } catch {
+        // keep "not set up"
+      }
       return {
         ...out,
         channels: [
@@ -259,6 +272,7 @@ export const marketingOverview = api(
           { channel: "push", available: true, note: null },
           { channel: "in_app", available: true, note: null },
           { channel: "sms", ...sms },
+          { channel: "whatsapp", ...whatsapp },
         ],
       };
     }),

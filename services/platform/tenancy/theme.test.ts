@@ -1,7 +1,9 @@
+import { fromPublicId, withGlobal } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { config, files, tenancy } from "~encore/clients";
+import { config, files, settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { getOrm } from "./orm";
 
 /*
  * Spec 043: the academy theme (GET/PATCH /tenancy/theme) — validated with @academorix/theming,
@@ -208,5 +210,52 @@ describe("academy theme", () => {
     expect(
       (await tenancy.saveTenantTheme({ idempotencyKey: idem(), theme: null }, C.owner)).theme,
     ).toBeNull();
+  });
+});
+
+describe("storage in the Settings Service (spec 049, task 9)", () => {
+  it("is the tenant-scope key branding.theme; a reset clears it", async () => {
+    const D = await academy("thmd");
+    await tenancy.saveTenantTheme({ idempotencyKey: idem(), theme: theme() }, D.owner);
+    const key = await settings.effectiveValue(
+      { key: "branding.theme", scope: "tenant" },
+      { authData: D.owner.authData },
+    );
+    expect(key).toMatchObject({ source: "tenant", overridden: true });
+    expect((key.value as { radius: string }).radius).toBe("lg");
+    // The public summaries (email, sign-in) read the same value.
+    const sums = await tenancy.tenantSummaries({ ids: [D.tenantId] });
+    expect(sums.tenants[0]!.theme).toMatchObject({ radius: "lg", defaultMode: "system" });
+    await tenancy.saveTenantTheme({ idempotencyKey: idem(), theme: null }, D.owner);
+    expect((await tenancy.tenantSummaries({ ids: [D.tenantId] })).tenants[0]!.theme).toBeNull();
+  });
+
+  it("moves a pre-049 tenants.theme column on read and by the sweep, never over a newer save", async () => {
+    const E = await academy("thme");
+    const F = await academy("thmf");
+    const legacy = { version: 1, ...theme({ primary: "oklch(0.5 0.1 250)", radius: "full" }) };
+    const orm = await getOrm();
+    await withGlobal(orm, (em) =>
+      em.execute(`UPDATE tenants SET theme = ?::jsonb WHERE id = ANY(?::uuid[])`, [
+        JSON.stringify(legacy),
+        `{${[E.tenantId, F.tenantId].map((t) => fromPublicId("tenant", t)).join(",")}}`,
+      ]),
+    );
+    // A summary before any move still shows the academy's theme (the column is the fallback).
+    expect((await tenancy.tenantSummaries({ ids: [F.tenantId] })).tenants[0]!.theme?.radius).toBe(
+      "full",
+    );
+    // A member's read moves E's.
+    expect((await tenancy.tenantTheme(E.owner)).theme?.radius).toBe("full");
+    // The sweep moves the rest and leaves the column empty.
+    await tenancy.moveThemes();
+    const left = await withGlobal(orm, (em) =>
+      em.execute<{ n: string }[]>(
+        `SELECT count(*)::text AS n FROM tenants WHERE theme IS NOT NULL AND id = ANY(?::uuid[])`,
+        [`{${[E.tenantId, F.tenantId].map((t) => fromPublicId("tenant", t)).join(",")}}`],
+      ),
+    );
+    expect(left[0]!.n).toBe("0");
+    expect((await tenancy.tenantTheme(F.owner)).theme?.radius).toBe("full");
   });
 });

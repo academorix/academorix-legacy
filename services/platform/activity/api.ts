@@ -10,7 +10,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { randomUUID } from "node:crypto";
-import { files } from "~encore/clients";
+import { files, studio } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
@@ -18,7 +18,13 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { CommentRow, ReactionRow, type AttachmentJson, type Comment } from "./entities";
+import {
+  CommentRow,
+  ReactionRow,
+  type AnchorJson,
+  type AttachmentJson,
+  type Comment,
+} from "./entities";
 import { mentionablePeople, notifyMentions, type MentionablePerson } from "./notify";
 import { getOrm } from "./orm";
 import { ensureRefs, recordOf } from "./records";
@@ -38,8 +44,10 @@ import { ensureRefs, recordOf } from "./records";
  * Readers: members with `console.workspace` granted at the academy root. A record is its type +
  * public id; this service never reads the record itself, so it can't tell which branch a record
  * sits in — a branch-limited grant would otherwise reach another branch's threads (bodies may
- * name a child). Until the owners expose a per-record read check, Activity is root-only. Every write is audited with ids only —
- * a body never enters the audit log or a notification.
+ * name a child). Activity is root-only, except where the owner exposes a per-record read check:
+ * a Coach Studio `board` thread (X.76) is also open to whoever studio says can read that board
+ * (`studio.studioRecordAccess`), so a team's coaches comment on their own boards. Every write is
+ * audited with ids only — a body never enters the audit log or a notification.
  */
 
 export interface CommentWire {
@@ -52,6 +60,8 @@ export interface CommentWire {
   body: string;
   mentions: MentionablePerson[];
   attachments: AttachmentJson[];
+  /** Board comments: where the pin sits (board metres, optionally an element). */
+  anchor: AnchorJson | null;
   reactions: { emoji: string; count: number; mine: boolean }[];
   pinnedAt: string | null;
   pinnedBy: string | null;
@@ -77,8 +87,44 @@ export interface ActivityPageWire {
 }
 
 const rootOf = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? "academy";
+const rootReader = (a: AuthData) => can(a, "console.workspace", rootOf(a));
 const reader = (a: AuthData) => requirePermission(a, "console.workspace", rootOf(a));
 const moderator = (a: AuthData) => can(a, "settings.tenant.edit", rootOf(a));
+
+/** Record types whose owner answers a per-record read check (see the header). */
+const OWNER_CHECKED: ReadonlySet<RecordType> = new Set(["board"]);
+
+/**
+ * May the caller read this record's Activity? Root `console.workspace` readers always; for an
+ * owner-checked type, anyone the owner says can read the record. Everything else is refused
+ * with the same answer as a missing permission (no existence leak across types).
+ */
+async function readerOf(a: AuthData, type: string, entityId: string): Promise<void> {
+  if (rootReader(a)) return;
+  if (isRecordType(type) && OWNER_CHECKED.has(type)) {
+    const r = await studio.studioRecordAccess({ type, id: entityId });
+    if (r.readable) return;
+  }
+  reader(a);
+}
+
+/** Anchors are for top-level board comments: finite metres on the board, an optional element. */
+function cleanAnchor(
+  type: RecordType,
+  anchor: AnchorJson | null | undefined,
+  parentId: string | null | undefined,
+): AnchorJson | null {
+  if (!anchor) return null;
+  if (type !== "board") throw APIError.invalidArgument("only board comments take a pin");
+  if (parentId) throw APIError.invalidArgument("pin the first comment, not a reply");
+  const { x, y } = anchor;
+  if (![x, y].every((v) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= 500))
+    throw APIError.invalidArgument("the pin is off the board");
+  const elementId = anchor.elementId ?? null;
+  if (elementId !== null && !/^[A-Za-z0-9_-]{1,40}$/.test(elementId))
+    throw APIError.invalidArgument("the pinned element id is invalid");
+  return { elementId, x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 };
+}
 
 function entity(entityType: string, entityId: string): RecordType {
   if (!isRecordType(entityType)) throw APIError.invalidArgument("unknown record type");
@@ -111,6 +157,7 @@ async function wires(em: EntityManager, a: AuthData, rows: Comment[]): Promise<C
       body: deleted ? "" : r.body,
       mentions: deleted ? [] : r.mentions,
       attachments: deleted ? [] : r.attachments,
+      anchor: deleted ? null : (r.anchor ?? null),
       reactions: ACTIVITY_REACTIONS.filter((e) => counts.has(e)).map((e) => ({
         emoji: e,
         ...counts.get(e)!,
@@ -148,8 +195,8 @@ export const recordActivity = api(
   }): Promise<ActivityPageWire> =>
     guard(async () => {
       const a = tenantCaller();
-      reader(a);
       const type = entity(req.entityType, req.entityId);
+      await readerOf(a, type, req.entityId);
       const limit = Math.min(Math.max(1, Math.trunc(req.limit ?? 30)), 100);
       const after = req.cursor ? decodeCursor(req.cursor) : null;
       return withTenant(await getOrm(), a, async (em) => {
@@ -197,12 +244,26 @@ export const recordActivity = api(
     }),
 );
 
+/**
+ * Who a comment can mention: the people who can read the thread. Without a record (or for a
+ * root-only type) that is the `console.workspace` holders; on a board it adds the Coach Studio
+ * users studio says can read that board.
+ */
 export const mentionable = api(
   { expose: true, auth: true, method: "GET", path: "/activity/mentionable" },
-  async (): Promise<{ people: MentionablePerson[] }> =>
+  async (req: {
+    entityType?: Query<string, "entityType">;
+    entityId?: Query<string, "entityId">;
+  }): Promise<{ people: MentionablePerson[] }> =>
     guard(async () => {
-      reader(tenantCaller());
-      return { people: await mentionablePeople() };
+      const a = tenantCaller();
+      if (!req.entityType || !req.entityId) {
+        reader(a);
+        return { people: await mentionablePeople() };
+      }
+      const type = entity(req.entityType, req.entityId);
+      await readerOf(a, type, req.entityId);
+      return { people: await mentionablePeople(type, req.entityId) };
     }),
 );
 
@@ -214,13 +275,19 @@ function cleanBody(body: string | undefined): string {
   return b;
 }
 
-async function resolveMentions(body: string, authorId: string): Promise<MentionablePerson[]> {
+async function resolveMentions(
+  body: string,
+  authorId: string,
+  record: { type: string; id: string },
+): Promise<MentionablePerson[]> {
   const ids = mentionedUserIds(body).filter((id) => id !== authorId);
   if (ids.length > ACTIVITY_MAX_MENTIONS)
     throw APIError.invalidArgument(`Mention at most ${ACTIVITY_MAX_MENTIONS} people`);
   if (!ids.length) return [];
   // Only members who can read the activity can be mentioned; anyone else is dropped.
-  const people = new Map((await mentionablePeople()).map((p) => [p.userId, p]));
+  const people = new Map(
+    (await mentionablePeople(record.type, record.id)).map((p) => [p.userId, p]),
+  );
   return ids.map((id) => people.get(id)).filter((p): p is MentionablePerson => !!p);
 }
 
@@ -247,21 +314,28 @@ export const addComment = api(
     parentId?: string | null;
     /** File ids uploaded with purpose `activity_attachment` (≤ 5). */
     attachments?: string[];
+    /** Board comments only: pin it to a point / an element of the board. */
+    anchor?: AnchorJson | null;
   }): Promise<CommentWire> =>
     guard(async () => {
       const a = tenantCaller();
-      reader(a);
       const type = entity(req.entityType, req.entityId);
+      await readerOf(a, type, req.entityId);
       const body = cleanBody(req.body);
+      const anchor = cleanAnchor(type, req.anchor, req.parentId);
       const fileIds = [...new Set(req.attachments ?? [])];
       if (fileIds.length > 5) throw APIError.invalidArgument("Attach at most 5 files");
+      // Attachments are readable for `console.workspace` only (files decides by purpose), so a
+      // coach on an owner-checked thread could not open them: those threads take no files.
+      if (fileIds.length && OWNER_CHECKED.has(type))
+        throw APIError.invalidArgument("Board comments take no attachments");
       for (const f of fileIds) fromPublicId("file", f);
       if (req.parentId) fromPublicId("activityComment", req.parentId);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "addComment", key: req.idempotencyKey },
         async () => {
-          const mentions = await resolveMentions(body, a.userID);
+          const mentions = await resolveMentions(body, a.userID, { type, id: req.entityId });
           const id = newPublicId("activityComment");
           const orm = await getOrm();
           if (req.parentId) {
@@ -301,6 +375,7 @@ export const addComment = api(
                 mime: f.mime,
                 sizeBytes: f.sizeBytes,
               })),
+              anchor,
               pinnedAt: null,
               pinnedBy: null,
               resolvedAt: null,
@@ -320,6 +395,7 @@ export const addComment = api(
             changes: [
               { field: "mentions", after: mentions.length, class: "internal" },
               { field: "attachments", after: attached.length, class: "internal" },
+              { field: "anchored", after: anchor !== null, class: "internal" },
             ],
             idempotencyKey: req.idempotencyKey,
           });
@@ -343,7 +419,12 @@ async function inComment<T>(
   fn: (em: EntityManager, row: Comment) => Promise<T>,
 ): Promise<T> {
   fromPublicId("activityComment", id);
-  return withTenant(await getOrm(), a, async (em) => {
+  const orm = await getOrm();
+  // Read the thread's record first: the read check may ask the record's owner (a board).
+  const record = await withTenant(orm, a, (em) => em.findOne(CommentRow, { id: id as never }));
+  if (!record) throw APIError.notFound("comment not found");
+  await readerOf(a, record.entityType, record.entityId);
+  return withTenant(orm, a, async (em) => {
     const row = await em.findOne(CommentRow, { id: id as never });
     if (!row) throw APIError.notFound("comment not found");
     return fn(em, row);
@@ -359,17 +440,19 @@ export const editComment = api(
   }): Promise<CommentWire> =>
     guard(async () => {
       const a = tenantCaller();
-      reader(a);
       const body = cleanBody(req.body);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "editComment", key: req.idempotencyKey },
         async () => {
-          const mentions = await resolveMentions(body, a.userID);
           const { wire, saved, added } = await inComment(a, req.id, async (em, row) => {
             if (row.authorUserId !== a.userID)
               throw APIError.permissionDenied("Only the author can edit a comment");
             if (row.deletedAt) throw APIError.failedPrecondition("This comment was deleted");
+            const mentions = await resolveMentions(body, a.userID, {
+              type: row.entityType,
+              id: row.entityId,
+            });
             const before = new Set(row.mentions.map((m) => m.userId));
             row.body = body;
             row.mentions = mentions;
@@ -421,7 +504,6 @@ export const setCommentState = api(
   }): Promise<CommentWire> =>
     guard(async () => {
       const a = tenantCaller();
-      reader(a);
       if (!(STATE_ACTIONS as readonly string[]).includes(req.action))
         throw APIError.invalidArgument("unknown action");
       const action = req.action as StateAction;
@@ -489,7 +571,6 @@ export const setReaction = api(
   }): Promise<CommentWire> =>
     guard(async () => {
       const a = tenantCaller();
-      reader(a);
       if (!(ACTIVITY_REACTIONS as readonly string[]).includes(req.emoji))
         throw APIError.invalidArgument("unknown reaction");
       // Setting a reaction on / off is idempotent by nature (one row per user × emoji); two

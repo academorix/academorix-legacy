@@ -43,8 +43,9 @@ correct legal names in English and Arabic on registrations, invoices and consent
 
 **Scope:** `urn:uae:digitalid:profile:general`.
 
-**User types accepted:** SOP2 and SOP3 (Emirates ID verified) for full access. SOP1 users are asked to upgrade
-their UAE PASS account (we show the official message; no partial access).
+**User types accepted:** SOP2 and SOP3 (Emirates ID verified) to register or link. SOP1 users are asked to upgrade
+their UAE PASS account (we show the official message); an SOP1 account can't be linked or registered, and is
+never shown as verified (ADR 0013).
 
 **Attributes requested and why:**
 
@@ -65,7 +66,10 @@ Children never sign in with UAE PASS — only adults.
 **Logout:** signing out of Academorix also redirects to the UAE PASS logout endpoint.
 
 **Redirect URIs (staging / production — final values confirmed during development):**
-- Website: `https://staging.api.academorix.com/…/oauth2/callback/uaepass` · `https://api.academorix.com/…/oauth2/callback/uaepass`
+- Website: `<staging API origin>/auth/callback/uaepass` · `<production API origin>/auth/callback/uaepass` — the exact value is
+  `envConfig().apiBaseUrl + "/auth/callback/uaepass"` for each environment (`services/lib/env-config.ts`); it is the same URI
+  in the authorize and the token call (ADR 0013).
+- Logout return (`redirect_uri` on `/idshub/logout`): `https://staging.console.academorix.com/sign-in` · `https://console.academorix.com/sign-in`.
 - Mobile app: the same back-end callback, which then returns to the app via `academorix://auth/callback` (iOS `LSApplicationQueriesSchemes`: `uaepass`, `uaepassstg`; Android package queries: `ae.uaepass.mainapp`, `ae.uaepass.mainapp.stg`).
 
 **Expected volume:** _estimate_ (e.g. 2,000 users in year 1). **Target go-live:** _date_.
@@ -104,4 +108,4 @@ never linked to a verified local account; new UAE PASS users are not asked to cr
 7. Profile / Settings → Security showing "Verified with UAE PASS" and Unlink.
 8. Sign-out.
 
-Backlog: `docs/BACKLOG.md` section 16 (16.1 onboarding, 16.2 ADR, 16.3–16.5 build, 16.8 assessment).
+Backlog: `REMAINING-TASKS.md` section 16 (16.1 onboarding, 16.2 ADR, 16.3–16.5 build, 16.8 assessment).

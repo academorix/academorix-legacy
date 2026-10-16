@@ -1,11 +1,5 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
-import type {
-  AutonomyPolicy,
-  PickupPolicy,
-  RatioRule,
-  RtpPlan,
-  SafeguardingNote,
-} from "@academorix/domain";
+import type { RtpPlan, SafeguardingNote } from "@academorix/domain";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
@@ -300,21 +294,6 @@ export const CredentialRow = defineEntity({
   },
 });
 
-export const SettingsRow = defineEntity({
-  name: "SettingsRow",
-  tableName: "safety_settings",
-  filters: tenantFilters(),
-  properties: {
-    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
-    ratioRules: p.json<RatioRule[]>(),
-    pickupPolicy: p.json<PickupPolicy>(),
-    autonomy: p.json<AutonomyPolicy[]>(),
-    region: p.text(),
-    version: p.integer(),
-    updatedAt: ts(),
-  },
-});
-
 // --- incidents ----------------------------------------------------------------------------------
 
 export interface SignOff {
@@ -417,7 +396,6 @@ export const ENTITIES = [
   CaseRow,
   CounterRow,
   CredentialRow,
-  SettingsRow,
   IncidentRow,
   BroadcastRow,
   RecipientRow,

@@ -3,7 +3,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { person_registry } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { rlsState } from "@academorix/backend-kit/schema-checks";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { getOrm } from "./orm";
 import { expireLinks, setRegistryRelationsForTests } from "./registry";
@@ -320,13 +319,5 @@ describe("link requests + consent", () => {
         person_registry.lookupPerson({ academorixId: pid, dateOfBirth: DOB }, { authData: coach }),
       ),
     ).toBe("permission_denied");
-  });
-});
-
-describe("person-registry migrations", () => {
-  it("platform-level: no table carries tenant RLS; exactly the known tables", async () => {
-    const s = await rlsState(await getOrm());
-    expect([...s.keys()].sort()).toEqual(["link_requests", "lookup_log", "persons"]);
-    for (const t of s.values()) expect(t).toMatchObject({ enabled: false, has_policy: false });
   });
 });

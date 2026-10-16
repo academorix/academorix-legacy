@@ -15,7 +15,7 @@ One API is described four times, by hand, and the copies drift:
 | React hooks (~610 `use*`, 57 files) | `packages/academorix/api/src/react` | hand: query keys, `staleTime`, idempotency keys, invalidation |
 | Refine data provider | `apps/console/src/components/dashboard/refine/data-provider.ts` | hand, with special cases (schedule routes, scope filter) |
 
-Every new endpoint touches all four. Most lane-review findings on GLM work sit in this glue: a missing
+Every new endpoint touches all four. Most review findings sit in this glue: a missing
 invalidation, a hand-built query key, a forgotten idempotency key, a stale fixture.
 
 ## Decision
@@ -73,7 +73,7 @@ endpoints.json (registry) ─────┼──► generated/hooks/<domain>.t
 
 1. Generator over the registry for **one domain** (athletes), after encore-compose + 14.17 land. Generated hooks keep the **same exported names**;
    the domain's hand-written file re-exports them. Existing screens and tests are the acceptance test.
-2. Move domains one at a time (GLM can do the mechanical moves once step 1 lands; one brief per domain).
+2. Move domains one at a time (Sonnet does the mechanical moves once step 1 lands; one task per domain).
 3. Generate the Refine provider; delete the hand-written one when every console resource is mapped.
 4. Generate the `AcademorixClient` interface + fixture adapter skeleton from the client; delete the duplicates.
 5. Lint: forbid hand-written query keys and `newIdempotencyKey()` outside generated code.

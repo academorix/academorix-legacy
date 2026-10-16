@@ -6,6 +6,7 @@ import { secret } from "encore.dev/config";
 import { error } from "encore.dev/log";
 
 import { safeEqual } from "@academorix/backend-kit/token-crypto";
+import { previewValue } from "../../lib/fakes";
 import { publishDelivery } from "./core";
 import { applyProviderStatus } from "./delivery-status";
 import { DeliveryRow, NotificationRow } from "./entities";
@@ -37,6 +38,10 @@ import { json, lowerHeaders, readBody, type WebhookResult } from "./webhooks";
 const resendWebhookSecret = secret("ResendWebhookSecret");
 
 function readSecret(): string | undefined {
+  // A PR preview verifies with the fixed test secret (lib/fakes/preview.ts), so a replayed event
+  // walks this same code path; anywhere else the real secret only.
+  const fixed = previewValue("resendWebhook");
+  if (fixed) return fixed;
   try {
     return resendWebhookSecret() || undefined;
   } catch {

@@ -31,6 +31,7 @@ export type AuditTargetType =
   | "dispute"
   | "case"
   | "wallet"
+  | "session_credits"
   | "discount"
   | "payment_plan"
   | "payment_method"
@@ -38,6 +39,7 @@ export type AuditTargetType =
   | "registration_window"
   | "age_rule"
   | "branch"
+  | "billing_region"
   | "scope"
   | "team"
   | "staff_invite"
@@ -74,6 +76,7 @@ export type AuditTargetType =
   | "file"
   | "person_link"
   | "expense"
+  | "recurring_expense"
   | "vendor"
   | "pay_profile"
   | "staff"
@@ -102,6 +105,7 @@ export type AuditTargetType =
   | "calendar_feed"
   | "attendance_register"
   | "studio_board"
+  | "formation_template"
   | "drill"
   | "session_plan"
   | "lineup"
@@ -114,6 +118,8 @@ export type AuditTargetType =
   // support access (spec 046)
   | "support_grant"
   | "support_session"
+  // identity verification (backlog 17)
+  | "verification_case"
   // marketing (spec 048)
   | "campaign"
   | "audience"
@@ -123,11 +129,14 @@ export type AuditTargetType =
   | "provider_config"
   // activity + record identity (spec 056)
   | "comment"
-  | "record_qr";
+  | "record_qr"
+  // durable workflows (@academorix/workflows, backlog 14.15)
+  | "workflow_run";
 
 export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   support_grant: "Support access",
   support_session: "Support session",
+  verification_case: "Identity verification",
   athlete: "Athlete",
   message_thread: "Message thread",
   message: "Message",
@@ -149,6 +158,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   dispute: "Dispute",
   case: "Case",
   wallet: "Wallet",
+  session_credits: "Session credits",
   discount: "Discount",
   payment_plan: "Payment plan",
   payment_method: "Payment method",
@@ -156,6 +166,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   registration_window: "Registration window",
   age_rule: "Age rule",
   branch: "Branch",
+  billing_region: "Billing region",
   scope: "Scope",
   team: "Team",
   staff_invite: "Staff invite",
@@ -175,6 +186,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   policy: "Policy",
   emergency: "Emergency broadcast",
   expense: "Expense",
+  recurring_expense: "Recurring expense",
   vendor: "Vendor",
   pay_profile: "Pay profile",
   staff: "Staff member",
@@ -213,6 +225,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   calendar_feed: "Calendar feed",
   attendance_register: "Attendance register",
   studio_board: "Studio board",
+  formation_template: "Formation template",
   drill: "Drill",
   session_plan: "Session plan",
   lineup: "Lineup",
@@ -231,6 +244,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   provider_config: "Messaging provider",
   comment: "Comment",
   record_qr: "Record QR code",
+  workflow_run: "Background process",
 };
 
 /** Which area of the product an action belongs to (the viewer's module filter). */
@@ -424,9 +438,39 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "invoice.payment_failed": a("Payment failed", "billing", "invoice", "transition", "financial"),
   "credit_note.issued": a("Credit note issued", "billing", "invoice", "create", "financial"),
   "wallet.credit_expired": a("Wallet credit expired", "billing", "wallet", "update", "financial"),
+  "session_credits.granted": a(
+    "Session credits granted",
+    "billing",
+    "session_credits",
+    "create",
+    "financial",
+  ),
+  "session_credits.voided": a(
+    "Session credits voided",
+    "billing",
+    "session_credits",
+    "update",
+    "financial",
+  ),
+  "session_credits.expired": a(
+    "Session credits expired",
+    "billing",
+    "session_credits",
+    "update",
+    "financial",
+  ),
   "return.requested": a("Return requested", "billing", "return", "create", "financial"),
   "return.advanced": a("Return status changed", "billing", "return", "transition", "financial"),
   "dispute.opened": a("Dispute opened", "billing", "dispute", "create", "financial"),
+  "dispute.updated": a("Dispute updated", "billing", "dispute", "transition", "financial"),
+  "dispute.closed": a("Dispute closed", "billing", "dispute", "transition", "financial"),
+  "dispute.evidence_removed": a(
+    "Dispute evidence removed",
+    "billing",
+    "dispute",
+    "delete",
+    "financial",
+  ),
   "dispute.evidence_submitted": a(
     "Dispute evidence submitted",
     "billing",
@@ -537,6 +581,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "age_rule.saved": a("Age rule saved", "structure", "age_rule", "update"),
   "branch.saved": a("Branch saved", "structure", "branch", "update"),
+  "region.billing_saved": a("Billing region saved", "structure", "billing_region", "update"),
   "scope.saved": a("Scope node saved", "structure", "scope", "update"),
   "team.created": a("Team created", "structure", "team", "create"),
   "team.updated": a("Team updated", "structure", "team", "update"),
@@ -615,6 +660,31 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
+  // tenant erasure (docs/policies/tenant-erasure.md): closing an academy, cancelling it, and the
+  // erasure starting after the grace period — kept as long as the financial records it explains
+  "tenant.closure_requested": a(
+    "Academy closure requested",
+    "settings",
+    "settings",
+    "transition",
+    "financial",
+  ),
+  "tenant.closure_cancelled": a(
+    "Academy closure cancelled",
+    "settings",
+    "settings",
+    "transition",
+    "financial",
+  ),
+  "tenant.erasure_started": a(
+    "Academy erasure started",
+    "settings",
+    "settings",
+    "transition",
+    "financial",
+  ),
+  // organizations above academies (BL 2.12): an academy moved from one organization to another
+  "academy.moved": a("Academy moved to another organization", "settings", "settings", "transition"),
   // remote config (042): a Platform Operator overrode a feature flag for this academy
   "feature_flag.overridden": a("Feature flag changed", "settings", "settings", "update"),
   // onboarding (045): "start with sample data" and its one-click removal (size + row counts)
@@ -807,6 +877,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "signature_request",
     "transition",
   ),
+  "signature_request.exported": a(
+    "Signed form downloaded (PDF)",
+    "athletes",
+    "signature_request",
+    "export",
+    "access",
+  ),
   // medical (M11) — special category
   "medical_profile.updated": a("Medical profile updated", "medical", "medical_profile", "update"),
   "clearance.recorded": a("Medical clearance recorded", "medical", "clearance", "create"),
@@ -835,6 +912,20 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // Coach Studio
   "studio_board.saved": a("Studio board saved", "development", "studio_board", "update"),
   "studio_board.archived": a("Studio board archived", "development", "studio_board", "delete"),
+  /** One committed operation batch (a gesture, a formation applied, an undo): ids + counts only. */
+  "studio_board.batch_committed": a("Studio board edited", "development", "studio_board", "update"),
+  "formation_template.saved": a(
+    "Formation template saved",
+    "development",
+    "formation_template",
+    "update",
+  ),
+  "formation_template.archived": a(
+    "Formation template archived",
+    "development",
+    "formation_template",
+    "delete",
+  ),
   "drill.saved": a("Drill saved", "development", "drill", "update"),
   "drill.archived": a("Drill archived", "development", "drill", "delete"),
   "session_plan.saved": a("Session plan saved", "development", "session_plan", "update"),
@@ -1007,6 +1098,63 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "view",
     "security",
   ),
+  // identity verification (backlog 17.4): ids, statuses and safe reason codes only — never a
+  // document, selfie, name, date of birth or registration number
+  "verification_case.opened": a("Verification opened", "access", "verification_case", "create"),
+  "verification_case.consented": a(
+    "Verification notice accepted",
+    "access",
+    "verification_case",
+    "create",
+  ),
+  "verification_case.consent_withdrawn": a(
+    "Verification consent withdrawn",
+    "access",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.session_started": a(
+    "Verification check started",
+    "access",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.status_changed": a(
+    "Verification status changed",
+    "access",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.cancelled": a(
+    "Verification cancelled",
+    "access",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.parties_updated": a(
+    "Business key people updated",
+    "access",
+    "verification_case",
+    "update",
+  ),
+  "verification_case.deletion_requested": a(
+    "Verification data deletion requested",
+    "access",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.evidence_deleted": a(
+    "Verification evidence deleted at the provider",
+    "access",
+    "verification_case",
+    "delete",
+  ),
+  "verification_case.purged": a(
+    "Verification records purged (retention)",
+    "access",
+    "verification_case",
+    "delete",
+  ),
   // activity (spec 056 §14): ids only — a comment body never enters the audit log
   "comment.created": a("Comment added", "communication", "comment", "create"),
   "comment.updated": a("Comment edited", "communication", "comment", "update"),
@@ -1018,6 +1166,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // record identity (spec 056 §16): QR tokens for a record
   "record_qr.issued": a("Record QR code issued", "access", "record_qr", "create"),
   "record_qr.revoked": a("Record QR code revoked", "access", "record_qr", "transition"),
+  // durable workflows (backlog 14.15): a person retried or cancelled a background process
+  "workflow_run.retried": a("Background process retried", "settings", "workflow_run", "transition"),
+  "workflow_run.cancelled": a(
+    "Background process cancelled",
+    "settings",
+    "workflow_run",
+    "transition",
+  ),
   // access (reads of sensitive records — the "who viewed" projection)
   "record.viewed": a("Record viewed", "access", "athlete", "view", "access"),
   "record.exported": a("Record exported", "access", "athlete", "export", "access"),

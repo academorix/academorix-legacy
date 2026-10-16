@@ -20,7 +20,8 @@ build: { strategy: build-encore }
 deploy:
   target: deploy-encore-cloud
   encore: { app_id: academorix-xt52 }
-  health: { http: /identity/status }
+  # No /identity/status route exists. The public pre-sign-in bootstrap is the probe (it also reads tenancy, iam, commerce).
+  health: { http: "/config/bootstrap?platform=web&version=1.0.0" }
   rollback: redeploy-previous
 environments:
   staging: { automatic: true, branch: main, region: me-central-1 }

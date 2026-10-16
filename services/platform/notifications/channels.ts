@@ -4,8 +4,18 @@ import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 import { error, info } from "encore.dev/log";
 
+import { fakeProvidersSelected } from "../../lib/fakes";
 import { isDemoWorldAddress } from "../../lib/seed/demo-accounts";
 import { reviewSeedAllowed } from "../../lib/seed/policy";
+import {
+  currentEmailOverride,
+  currentPushOverride,
+  previewEmail,
+  previewPush,
+  type EmailInput,
+  type PushInput,
+  type PushOutcome,
+} from "./providers/transports";
 
 /*
  * Channel adapters. Each returns sent / failed / bounced / skipped — never throws for a provider
@@ -51,23 +61,11 @@ export function fromWithName(name: string): string {
 
 const redact = (s: string) => `…${createHash("sha256").update(s).digest("hex").slice(0, 8)}`;
 
-export async function sendEmail(input: {
-  to: string;
-  subject: string;
-  html: string;
-  text: string;
-  idempotencyKey: string;
-  /** Display name shown before the address (marketing: the academy's from-name). */
-  fromName?: string | null;
-  replyTo?: string | null;
-  /** Extra headers, e.g. `List-Unsubscribe` on marketing mail (spec 048). */
-  headers?: Record<string, string>;
-  /**
-   * Resend tags, echoed back on its webhooks (`email-webhooks.ts`): `tenant` + `delivery` let a
-   * delivered / opened / bounced event find its delivery row. Values: [A-Za-z0-9_-] only.
-   */
-  tags?: Record<string, string>;
-}): Promise<SendOutcome> {
+export async function sendEmail(input: EmailInput): Promise<SendOutcome> {
+  // The test seam (`fakeEmail()`) and a PR preview's `fake` provider answer before any key is read.
+  const override = currentEmailOverride();
+  if (override) return override.send(input);
+  if (fakeProvidersSelected()) return previewEmail.send(input);
   const key = read(resendApiKey);
   if (!key) {
     // Local dev without a key: hand the email to the Mailpit container instead, so it can be
@@ -177,14 +175,12 @@ async function sendToMailpit(input: {
   }
 }
 
-export async function sendPush(input: {
-  tokens: string[];
-  title: string;
-  body: string;
-  data: Record<string, string | number | boolean | null>;
-}): Promise<SendOutcome & { deadTokens: string[] }> {
+export async function sendPush(input: PushInput): Promise<PushOutcome> {
   if (input.tokens.length === 0)
     return { status: "skipped", error: "no registered device", deadTokens: [] };
+  const override = currentPushOverride();
+  if (override) return override.send(input);
+  if (fakeProvidersSelected()) return previewPush.send(input);
   if (isTest())
     return {
       status: "sent",

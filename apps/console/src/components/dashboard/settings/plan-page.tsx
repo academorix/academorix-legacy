@@ -18,7 +18,7 @@ import {
   type BillingInterval,
 } from "@academorix/domain";
 import { roleMayHave } from "@academorix/iam";
-import { Button, Chip, Link } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { useState } from "react";
 import { Label, Radio, RadioGroup } from "react-aria-components";
 import { notify } from "@/components/platform/notify";
@@ -289,11 +289,15 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
             </p>
             <p className="type-small text-muted">{t("console.plan.page.enterprise")}</p>
           </div>
-          <Link href={landingUrl("/demo?plan=enterprise")} rel="noopener" target="_blank">
-            <Button size="sm" variant="secondary">
-              {t("console.plan.page.contactSales")}
-            </Button>
-          </Link>
+          {/* One control: a link styled as a button (a Button inside a Link nests two interactive elements). */}
+          <a
+            className="button button--secondary button--sm"
+            href={landingUrl("/demo?plan=enterprise")}
+            rel="noopener"
+            target="_blank"
+          >
+            {t("console.plan.page.contactSales")}
+          </a>
         </li>
       </ul>
     </SettingsCard>

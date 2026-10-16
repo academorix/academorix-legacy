@@ -3,7 +3,7 @@
 Operational guide for the Academorix staging environment. **Staging has never been deployed yet**
 (Encore Cloud staging, Cloudflare staging Workers and the EAS preview build are all still to do);
 this is the order to do it in. The launch sequencing lives in `docs/LAUNCH-PLAN.md` §3, the open
-items in `docs/PENDING-TASKS.md`.
+items in `REMAINING-TASKS.md`.
 
 ## Domains
 
@@ -13,7 +13,7 @@ Decided by the owner on 2026-10-03.
 | ------- | ------------------------------------ | ---------------------------------------------------------------------------------------------- |
 | Landing | `https://academorix.com` (`www.` redirects to the apex) | `https://staging.academorix.com`                                            |
 | Console | `https://console.academorix.com`     | `https://staging.console.academorix.com`                                                       |
-| API     | `https://api.academorix.com`         | `https://staging.api.academorix.com` once that custom domain exists in Encore; until then `https://staging.api.academorix.com` is the configured value |
+| API     | `https://api.academorix.com`         | `https://staging.api.academorix.com` (custom domain attached in Encore; answers 200 on 2026-10-16) |
 | Studio  | `https://academorix.sanity.studio`   | `https://academorix-staging.sanity.studio` (only when `SANITY_DEPLOY_TOKEN` exists)            |
 
 Retired: `staging-app.academorix.com`, `app.academorix.com`, `api-staging.academorix.com`.
@@ -21,7 +21,7 @@ Kept on purpose: the workspace hosts `<slug>.academorix.app` (a UI hint in `apps
 and a Better Auth trusted origin / CORS entry — `https://academorix.app`, `https://*.academorix.app` in
 `services/encore.app` and `packages/figentra/identity/src/server/index.ts`), plus `cal.academorix.app` (calendar feed
 host, `services/academy/scheduling/feeds.ts`) and `releases.academorix.app` (Tauri updater endpoint). Their future is
-the open item "domain ownership: `.app` vs `.com`" in `docs/PENDING-TASKS.md`.
+the open item "Workspace hosts: decide `.app` vs `.com`" (`REMAINING-TASKS.md` 3.14).
 
 Cloudflare account `Academorix` (`8c6048c0174bc3ae148c88792e7db5a9`, written in each `wrangler.jsonc`):
 
@@ -165,6 +165,28 @@ touch Cloudflare, Encore Cloud, Sanity and EAS for real, so locally they are dry
 6. Landing Worker secrets (`SANITY_API_READ_TOKEN`, `SANITY_REVALIDATE_SECRET`) per Worker, including
    `academorix-web-staging`: `bash tools/scripts/secrets/sync-to-worker.sh staging staging`.
 
+## Production backend rollout and check
+
+Prerequisites: Encore is linked to `figentra/academorix` with push-to-deploy off, and Actions can run
+(`REMAINING-TASKS.md` rows 18.1, 18.2). Roll out staging first and confirm it, then production:
+
+```bash
+gh workflow run backend.yml -R figentra/academorix -f env=prod    # add -f skip-tests=true only for a SHA that already passed
+```
+
+The `production` GitHub environment's required reviewer approves the deploy job; the job follows the Encore
+rollout to the end, so a green job is a green rollout. Then check (read-only, no secret):
+
+```bash
+bash tools/scripts/status-check.sh prod
+curl -fsS 'https://api.academorix.com/config/bootstrap?platform=web&version=1.0.0'   # 200, JSON with "generatedAt"
+```
+
+There is no `/identity/status` route; `/config/bootstrap` is the probe (`services/figentra.yaml`). Before the
+custom domain is attached to the Encore `prod` environment the host answers "Encore application for custom domain
+not found"; attach it under Encore → app → Environments → prod → Domains. Which SHA is serving shows in Encore →
+Deploys.
+
 ## Where things run
 
 | Piece   | Staging                                                                          | Production                                    |
@@ -284,7 +306,10 @@ printf 'X-Seed-Key: %s\n' "$SEED_KEY" | curl -sS -X POST https://api.academorix.
 # → { runId, mode: "review", status: "queued", statusPath }; then GET statusPath with the same X-Seed-Key header
 ```
 
-The run takes a few minutes. Refresh before each store submission (sessions move with the calendar).
+The run takes a few minutes. Refresh before each store submission (sessions move with the calendar), **never while a
+version is in review**: a refresh replaces the academy with new ids and ends the reviewer's signed-in session. The
+sign-in password is the `DemoAccountPassword` secret (identity), never part of the request; it is typed by a human into
+App Store Connect and Play Console and is not in `store.config.json` (`apple.review.demoUsername` holds the email only).
 
 ### Plan: per-tenant sample data ("Start with sample data" / "Remove sample data")
 
@@ -319,6 +344,8 @@ Not built yet; the demo-world generator is shaped for it:
 ## Manual deploy (Actions down)
 
 The full procedure, smoke test and deploy log: `docs/runbooks/ci-fallback.md`.
+
+Monitoring, on-call and rolling a bad deploy back (`bash tools/scripts/rollback.sh staging all --sha <good-sha>`): `docs/runbooks/incident.md`.
 
 Used on 2026-10-14 to put staging on `1166b6a` while GitHub Actions failed at startup (org billing).
 
@@ -376,4 +403,8 @@ DNS 1.1.1.1 / 8.8.8.8 fixed it.
   / `encore db shell` CLI for the linked environment).
 - Worker logs: `wrangler tail --env staging`; Worker rollback: `wrangler rollback --env staging`.
 - Backend rollback: roll the Encore Cloud environment back to the previous rollout from the dashboard.
+- Backups and restore: the databases are on RDS with daily backups and point-in-time recovery (Encore default: 7 days).
+  A restore always creates a **new** instance; the environment is never overwritten. Settings, the staging restore
+  test (`pnpm ops:restore-check`), and the real-recovery plan: `docs/runbooks/database-restore.md`. A database
+  reset (`seed-env.sh --reset`, `POST /ops/reset-demo`) deletes rows; it is not a backup and a restore does not undo it.
 - Mobile: ship a fix over EAS Update on the `preview` channel, or rebuild the previous commit.

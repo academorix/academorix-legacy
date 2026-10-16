@@ -10948,11 +10948,24 @@ export namespace development {
  * who; Studio owns what happens inside. The one link is attaching a plan / lineup to a session.
  */
 export namespace studio {
+    /**
+     * One committed operation batch, as the editor reports it (`summarizeBatch`).
+     */
+    export interface BatchSummaryWire {
+        id: string
+        name: string
+        source: string
+        actorId: string
+        opCount: number
+        byType: { [key: string]: number }
+        elementIds: string[]
+    }
+
     export interface BoardContentWire {
         schemaVersion: number
         mode: string
         surfaceId: string | null
-        formationId: string | null
+        formation: BoardFormationWire | null
         layers: JsonObject[]
         tokens: JsonObject[]
         arrows: JsonObject[]
@@ -10962,6 +10975,24 @@ export namespace studio {
         frames: JsonObject[]
         swim: JsonObject | null
         sequence: JsonObject | null
+    }
+
+    /**
+     * The board's formation object (schema v2, X.79).
+     */
+    export interface BoardFormationWire {
+        templateId: string | null
+        name: string
+        format: string
+        area: string
+        slots: FormationSlotWire[]
+    }
+
+    export interface FormationSlotWire {
+        id: string
+        role: string
+        depth: number
+        lateral: number
     }
 
     /**
@@ -11025,6 +11056,11 @@ export namespace studio {
         sharedWithAthletes: boolean
         drillId?: string | null
         version?: number
+        /**
+         * The operation batches committed since the last save (the editor's `summarizeBatches`):
+         * one `studio_board.batch_committed` audit event each. Ids and counts only.
+         */
+        batches?: BatchSummaryWire[]
     }
 
     export interface SaveDrillRequest {
@@ -11076,6 +11112,22 @@ export namespace studio {
         teamId: string | null
         objectives: string
         blocks: PlanBlockWire[]
+        version?: number
+    }
+
+    export interface SaveTemplateRequest {
+        idempotencyKey: string
+        id?: string
+        /**
+         * own (default) | academy (`studio.academy.edit`). Fixed once created.
+         */
+        source?: string
+
+        format: string
+        name: string
+        area: string
+        phase?: string
+        slots: FormationSlotWire[]
         version?: number
     }
 
@@ -11148,6 +11200,27 @@ export namespace studio {
         coachingPoints: string[]
         tags: string[]
         ageGroups: string[]
+    }
+
+    /**
+     * A saved formation template: the academy's library or a coach's own (X.79).
+     */
+    export interface StudioFormationTemplateWire {
+        id: string
+        /**
+         * own | academy
+         */
+        source: string
+
+        format: string
+        name: string
+        area: string
+        phase: string
+        slots: FormationSlotWire[]
+        ownerUserId: string | null
+        version: number
+        updatedAt: string
+        canEdit: boolean
     }
 
     export interface StudioLineupSummaryWire {
@@ -11263,25 +11336,46 @@ export namespace studio {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.archiveStudioFormationTemplate = this.archiveStudioFormationTemplate.bind(this)
             this.archiveStudioItem = this.archiveStudioItem.bind(this)
             this.attachToSession = this.attachToSession.bind(this)
             this.forkStudioDrill = this.forkStudioDrill.bind(this)
             this.myRole = this.myRole.bind(this)
             this.myRoles = this.myRoles.bind(this)
+            this.recordStudioBoardBatches = this.recordStudioBoardBatches.bind(this)
             this.saveStudioBoard = this.saveStudioBoard.bind(this)
             this.saveStudioDrill = this.saveStudioDrill.bind(this)
+            this.saveStudioFormationTemplate = this.saveStudioFormationTemplate.bind(this)
             this.saveStudioLineup = this.saveStudioLineup.bind(this)
             this.saveStudioPlan = this.saveStudioPlan.bind(this)
             this.sessionStudio = this.sessionStudio.bind(this)
             this.studioBoard = this.studioBoard.bind(this)
             this.studioBoards = this.studioBoards.bind(this)
             this.studioDrills = this.studioDrills.bind(this)
+            this.studioFormationTemplates = this.studioFormationTemplates.bind(this)
             this.studioLineup = this.studioLineup.bind(this)
             this.studioLineups = this.studioLineups.bind(this)
             this.studioPlan = this.studioPlan.bind(this)
             this.studioPlans = this.studioPlans.bind(this)
             this.studioSquad = this.studioSquad.bind(this)
             this.studioTeams = this.studioTeams.bind(this)
+        }
+
+        public async archiveStudioFormationTemplate(id: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    archived: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/studio/formations/${encodeURIComponent(id)}/archive`, undefined, {headers})
+            return await resp.json() as {
+    archived: boolean
+}
         }
 
         /**
@@ -11380,6 +11474,34 @@ export namespace studio {
         }
 
         /**
+         * Live Boards (spec 047): the server persists the document as it merges, so there is no save to
+         * carry the batches. The editor reports them here as they are committed (debounced); each is one
+         * `studio_board.batch_committed` audit event. Editors of the board only.
+         */
+        public async recordStudioBoardBatches(id: string, params: {
+    idempotencyKey: string
+    batches: BatchSummaryWire[]
+}): Promise<{
+    recorded: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                batches: params.batches,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/boards/${encodeURIComponent(id)}/batches`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    recorded: number
+}
+        }
+
+        /**
          * Create (no id) or update (id + version; `aborted` when someone saved first).
          */
         public async saveStudioBoard(params: SaveBoardRequest): Promise<StudioBoardViewWire> {
@@ -11390,6 +11512,7 @@ export namespace studio {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
+                batches:            params.batches,
                 content:            params.content,
                 drillId:            params.drillId,
                 id:                 params.id,
@@ -11437,6 +11560,29 @@ export namespace studio {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/studio/drills`, JSON.stringify(body), {headers})
             return await resp.json() as StudioDrillViewWire
+        }
+
+        public async saveStudioFormationTemplate(params: SaveTemplateRequest): Promise<StudioFormationTemplateWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                area:    params.area,
+                format:  params.format,
+                id:      params.id,
+                name:    params.name,
+                phase:   params.phase,
+                slots:   params.slots,
+                source:  params.source,
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/formations`, JSON.stringify(body), {headers})
+            return await resp.json() as StudioFormationTemplateWire
         }
 
         /**
@@ -11556,6 +11702,23 @@ export namespace studio {
             const resp = await this.baseClient.callTypedAPI("GET", `/studio/drills`, undefined, {query})
             return await resp.json() as {
     drills: StudioDrillViewWire[]
+}
+        }
+
+        public async studioFormationTemplates(params: {
+    format?: string
+}): Promise<{
+    templates: StudioFormationTemplateWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                format: params.format,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/formations`, undefined, {query})
+            return await resp.json() as {
+    templates: StudioFormationTemplateWire[]
 }
         }
 
@@ -19400,6 +19563,15 @@ export namespace activity {
         canModerate: boolean
     }
 
+    /**
+     * Where a board comment is pinned (X.76): a point in board metres, optionally an element.
+     */
+    export interface AnchorJson {
+        elementId: string | null
+        x: number
+        y: number
+    }
+
     export interface AttachmentJson {
         id: string
         name: string
@@ -19423,6 +19595,11 @@ export namespace activity {
 
         mentions: MentionablePerson[]
         attachments: AttachmentJson[]
+        /**
+         * Board comments: where the pin sits (board metres, optionally an element).
+         */
+        anchor: AnchorJson | null
+
         reactions: {
             emoji: string
             count: number
@@ -19491,6 +19668,11 @@ export namespace activity {
      * File ids uploaded with purpose `activity_attachment` (≤ 5).
      */
     attachments?: string[]
+
+    /**
+     * Board comments only: pin it to a point / an element of the board.
+     */
+    anchor?: AnchorJson | null
 }): Promise<CommentWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -19499,6 +19681,7 @@ export namespace activity {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
+                anchor:      params.anchor,
                 attachments: params.attachments,
                 body:        params.body,
                 parentId:    params.parentId,
@@ -19547,11 +19730,25 @@ export namespace activity {
             return await resp.json() as RecordQrWire
         }
 
-        public async mentionable(): Promise<{
+        /**
+         * Who a comment can mention: the people who can read the thread. Without a record (or for a
+         * root-only type) that is the `console.workspace` holders; on a board it adds the Coach Studio
+         * users studio says can read that board.
+         */
+        public async mentionable(params: {
+    entityType?: string
+    entityId?: string
+}): Promise<{
     people: MentionablePerson[]
 }> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                entityId:   params.entityId,
+                entityType: params.entityType,
+            })
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/activity/mentionable`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/activity/mentionable`, undefined, {query})
             return await resp.json() as {
     people: MentionablePerson[]
 }

@@ -102,6 +102,7 @@ export type AuditTargetType =
   | "calendar_feed"
   | "attendance_register"
   | "studio_board"
+  | "formation_template"
   | "drill"
   | "session_plan"
   | "lineup"
@@ -213,6 +214,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   calendar_feed: "Calendar feed",
   attendance_register: "Attendance register",
   studio_board: "Studio board",
+  formation_template: "Formation template",
   drill: "Drill",
   session_plan: "Session plan",
   lineup: "Lineup",
@@ -835,6 +837,25 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // Coach Studio
   "studio_board.saved": a("Studio board saved", "development", "studio_board", "update"),
   "studio_board.archived": a("Studio board archived", "development", "studio_board", "delete"),
+  /** One committed operation batch (a gesture, a formation applied, an undo): ids + counts only. */
+  "studio_board.batch_committed": a(
+    "Studio board edited",
+    "development",
+    "studio_board",
+    "update",
+  ),
+  "formation_template.saved": a(
+    "Formation template saved",
+    "development",
+    "formation_template",
+    "update",
+  ),
+  "formation_template.archived": a(
+    "Formation template archived",
+    "development",
+    "formation_template",
+    "delete",
+  ),
   "drill.saved": a("Drill saved", "development", "drill", "update"),
   "drill.archived": a("Drill archived", "development", "drill", "delete"),
   "session_plan.saved": a("Session plan saved", "development", "session_plan", "update"),

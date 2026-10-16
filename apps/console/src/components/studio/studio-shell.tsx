@@ -59,6 +59,9 @@ export interface CoachStudioShellProps {
   panelLabel: string;
   /** Comments slot; when given, the panel shows two tabs. */
   comments?: ReactNode;
+  /** Controlled panel tab (a comment pin on the canvas opens Comments); omit for uncontrolled. */
+  panelTab?: "props" | "comments";
+  onPanelTabChange?(tab: "props" | "comments"): void;
   /** Floating playback controls bottom-centre in Presentation. */
   presentationBar?: ReactNode;
   /** Status bar data (zoom, selection, collaborators). */
@@ -88,6 +91,8 @@ export function CoachStudioShell({
   panel,
   panelLabel,
   comments,
+  panelTab,
+  onPanelTabChange,
   presentationBar,
   statusBar,
   mode,
@@ -183,7 +188,12 @@ export function CoachStudioShell({
     };
   }, [mode, onModeChange]);
 
-  const [activeTab, setActiveTab] = useState<"props" | "comments">("props");
+  const [ownTab, setOwnTab] = useState<"props" | "comments">("props");
+  const activeTab = panelTab ?? ownTab;
+  const setActiveTab = (k: "props" | "comments") => {
+    setOwnTab(k);
+    onPanelTabChange?.(k);
+  };
 
   return (
     <div

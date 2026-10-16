@@ -2,6 +2,10 @@
 
 - No database here: the document belongs to studio (`board_documents`). Never write studio's
   tables; persist through `studio.saveStudioBoardDocument`, which merges.
+- `isolation.test.ts` is the isolation test (same board id in two tenants = two documents, relay
+  rooms keyed `<tenant>/<boardId>`, no cross-tenant frames, studio's store only ever gets its own
+  tenant's state) and asserts this service stays database-free; `wiring.test.ts` drives the
+  `studio-sync-fanout-log` handler. Document rows are isolated in studio's own `isolation.test.ts`.
 - Load / persist only from inside the stream handler (the Member's AuthData rides along). Do
   not move persistence onto a bare timer: it would run without a request context.
 - The board shape lives in `BOARD_SHAPE` (`@academorix/collaboration`); a board schema change

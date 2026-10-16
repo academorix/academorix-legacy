@@ -11,7 +11,12 @@ import { error } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { people } from "~encore/clients";
 
-import { deliveryUpdated, inboundKeyword } from "../../platform/notifications/events";
+import {
+  deliveryUpdated,
+  inboundKeyword,
+  type DeliveryUpdatedV1,
+  type InboundKeywordV1,
+} from "../../platform/notifications/events";
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -409,104 +414,108 @@ const STATUS_ORDER: Record<string, number> = {
 };
 
 /** Delivery results → sends (5.1); SMS provider facts for metering (8.4 groundwork). */
-export const _deliveries = new Subscription(deliveryUpdated, "marketing-delivery-updated", {
-  handler: async (msg) => {
-    if (!msg.sendId.startsWith("msd_")) return;
-    const orm = await getOrm();
-    await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
-      const id = fromPublicId("marketingSend", msg.sendId);
-      const t = tid(em);
-      const rows = await em.execute<{ status: string }[]>(
-        `SELECT status FROM sends WHERE id = ? AND tenant_id = ?::uuid`,
-        [id, t],
-      );
-      const cur = rows[0];
-      if (!cur) return;
-      const at = msg.occurredAt;
-      if (msg.status === "opened" || msg.status === "clicked") {
-        const col = msg.status === "opened" ? "opened_at" : "clicked_at";
-        await em.execute(
-          `UPDATE sends SET ${col} = COALESCE(${col}, ?::timestamptz), updated_at = now()
-            WHERE id = ? AND tenant_id = ?::uuid`,
-          [at, id, t],
-        );
-        return;
-      }
-      // Status only moves forward (a late "sent" never overwrites "delivered").
-      const next =
-        (STATUS_ORDER[msg.status] ?? 0) > (STATUS_ORDER[cur.status] ?? 0) ? msg.status : cur.status;
+export async function onDeliveryUpdated(msg: DeliveryUpdatedV1): Promise<void> {
+  if (!msg.sendId.startsWith("msd_")) return;
+  const orm = await getOrm();
+  await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
+    const id = fromPublicId("marketingSend", msg.sendId);
+    const t = tid(em);
+    const rows = await em.execute<{ status: string }[]>(
+      `SELECT status FROM sends WHERE id = ? AND tenant_id = ?::uuid`,
+      [id, t],
+    );
+    const cur = rows[0];
+    if (!cur) return;
+    const at = msg.occurredAt;
+    if (msg.status === "opened" || msg.status === "clicked") {
+      const col = msg.status === "opened" ? "opened_at" : "clicked_at";
       await em.execute(
-        `UPDATE sends SET status = ?, reason = COALESCE(?, reason),
+        `UPDATE sends SET ${col} = COALESCE(${col}, ?::timestamptz), updated_at = now()
+            WHERE id = ? AND tenant_id = ?::uuid`,
+        [at, id, t],
+      );
+      return;
+    }
+    // Status only moves forward (a late "sent" never overwrites "delivered").
+    const next =
+      (STATUS_ORDER[msg.status] ?? 0) > (STATUS_ORDER[cur.status] ?? 0) ? msg.status : cur.status;
+    await em.execute(
+      `UPDATE sends SET status = ?, reason = COALESCE(?, reason),
                 provider = COALESCE(?, provider), account_model = COALESCE(?, account_model),
                 units = COALESCE(?, units),
                 sent_at = CASE WHEN ? THEN COALESCE(sent_at, ?::timestamptz) ELSE sent_at END,
                 delivered_at = CASE WHEN ? THEN COALESCE(delivered_at, ?::timestamptz) ELSE delivered_at END,
                 updated_at = now()
           WHERE id = ? AND tenant_id = ?::uuid`,
-        [
-          next,
-          msg.status === "failed" || msg.status === "bounced" || msg.status === "skipped"
-            ? (msg.error ?? msg.status).slice(0, 80)
-            : null,
-          msg.provider,
-          msg.accountModel,
-          msg.units,
-          msg.status === "sent" || msg.status === "delivered",
-          at,
-          msg.status === "delivered",
-          at,
-          id,
-          t,
-        ],
-      );
-    });
-  },
+      [
+        next,
+        msg.status === "failed" || msg.status === "bounced" || msg.status === "skipped"
+          ? (msg.error ?? msg.status).slice(0, 80)
+          : null,
+        msg.provider,
+        msg.accountModel,
+        msg.units,
+        msg.status === "sent" || msg.status === "delivered",
+        at,
+        msg.status === "delivered",
+        at,
+        id,
+        t,
+      ],
+    );
+  });
+}
+
+export const _deliveries = new Subscription(deliveryUpdated, "marketing-delivery-updated", {
+  handler: onDeliveryUpdated,
 });
 
 /**
  * Inbound STOP / إيقاف → an SMS opt-out (`keyword`) within the minute (6.3, 6.4); a Resend spam
  * complaint on a marketing email → an email opt-out (evidence `complaint`).
  */
-export const _keywords = new Subscription(inboundKeyword, "marketing-inbound-keyword", {
-  handler: async (msg) => {
-    const orm = await getOrm();
-    const out = await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
-      const recs = await appendConsent(em, msg.tenantId, null, [
-        {
-          userId: msg.recipientUserId,
-          channel: msg.channel,
-          value: "opt_out",
-          source: "keyword",
-          textVersion: null,
-          evidence: msg.keyword.slice(0, 20),
-        },
-      ]);
-      await em.execute(
-        `UPDATE sends SET unsubscribed_at = COALESCE(unsubscribed_at, now()), updated_at = now()
+export async function onInboundKeyword(msg: InboundKeywordV1): Promise<void> {
+  const orm = await getOrm();
+  const out = await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
+    const recs = await appendConsent(em, msg.tenantId, null, [
+      {
+        userId: msg.recipientUserId,
+        channel: msg.channel,
+        value: "opt_out",
+        source: "keyword",
+        textVersion: null,
+        evidence: msg.keyword.slice(0, 20),
+      },
+    ]);
+    await em.execute(
+      `UPDATE sends SET unsubscribed_at = COALESCE(unsubscribed_at, now()), updated_at = now()
           WHERE tenant_id = ?::uuid
             AND id = (SELECT id FROM sends
                        WHERE tenant_id = ?::uuid AND user_id = ? AND channel = ? AND sent_at IS NOT NULL
                        ORDER BY sent_at DESC LIMIT 1)`,
-        [tid(em), tid(em), fromPublicId("user", msg.recipientUserId), msg.channel],
-      );
-      return { id: recs[0]!.id, root: await rootPathOf(em) };
-    });
-    await recordSystemAudit(
-      msg.tenantId,
-      {
-        action: "marketing_consent.recorded",
-        target: {
-          type: "marketing_consent",
-          id: out.id,
-          label: msg.channel === "email" ? "Email spam complaint" : "SMS opt-out keyword",
-        },
-        changes: [
-          { field: "value", after: "opt_out", class: "public" },
-          { field: "source", after: "keyword", class: "public" },
-        ],
-        dedupeKey: `keyword:${msg.dedupeKey}`,
-      },
-      out.root,
+      [tid(em), tid(em), fromPublicId("user", msg.recipientUserId), msg.channel],
     );
-  },
+    return { id: recs[0]!.id, root: await rootPathOf(em) };
+  });
+  await recordSystemAudit(
+    msg.tenantId,
+    {
+      action: "marketing_consent.recorded",
+      target: {
+        type: "marketing_consent",
+        id: out.id,
+        label: msg.channel === "email" ? "Email spam complaint" : "SMS opt-out keyword",
+      },
+      changes: [
+        { field: "value", after: "opt_out", class: "public" },
+        { field: "source", after: "keyword", class: "public" },
+      ],
+      dedupeKey: `keyword:${msg.dedupeKey}`,
+    },
+    out.root,
+  );
+}
+
+export const _keywords = new Subscription(inboundKeyword, "marketing-inbound-keyword", {
+  handler: onInboundKeyword,
 });

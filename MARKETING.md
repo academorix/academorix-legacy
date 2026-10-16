@@ -26,7 +26,7 @@ The working guide for any agent picking up the Academorix launch campaign. Read 
 | --- | --- |
 | Reels project (Remotion) | `apps/reels/` (`src/compositions`, `content/`, `scripts/`) |
 | All copy (EN + AR) | `apps/reels/content/` (features `f01`–`f12`, teaser, countdown, launch day, LinkedIn, Google Ads, emails, WhatsApp) |
-| Arabic review sheet (679 lines) | `apps/reels/content/review-for-native-speaker.md`. There's no generator script: when you change an Arabic line in a source file, change it here too. |
+| Arabic review sheet (808 lines) | `apps/reels/content/review-for-native-speaker.md`. There's no generator script: when you change an Arabic line in a source file, change it here too. |
 | Screen captures | `apps/reels/public/captures/{en,ar}/` + `manifest.json`; the script is `apps/reels/capture/capture.mjs` (brand-kit mocks; `--live` shoots the real console) |
 | Renders (gitignored, on this Mac only) | `apps/reels/out/<lang>/<ratio>/`, listed in `out/INDEX.md` |
 | Direct outreach (tool, copy, rules) | `tools/outreach/`, `apps/reels/content/outreach/`, `docs/runbooks/outreach.md` |

@@ -509,81 +509,81 @@ Lines: 593.
 | 495 |  | `whatsapp.md` | العربية (line 99) | <span dir="rtl" lang="ar">الحين، وما لهم تاريخ للحين. أول ما يتحدد، نبلغك.</span> | gulf |  |  |
 | 496 |  | `whatsapp.md` | العربية (line 103) | <span dir="rtl" lang="ar">شكراً على رسالتك. إحنا برا الدوام الحين، وبنرد عليك وقت الدوام ([working hours]). وإلى ذاك الوقت،</span> | gulf |  |  |
 | 497 |  | `whatsapp.md` | العربية (line 104) | <span dir="rtl" lang="ar">تقدر تبدأ تجربة مجانية 15 يوم بدون بطاقة: academorix.com/pricing</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
-| 498 |  | `google-ads.md` | YouTube / Demand Gen (line 143) | <span dir="rtl" lang="ar">Video: `launch-film.json` (16:9 for in-stream, 9:16 for Shorts) or any `features/fNN` reel. CTA button: "Start free trial" / «ابدأ التجربة».</span> | gulf |  |  |
-| 499 |  | `google-ads.md` | العربية (خليجي) (line 145) | <span dir="rtl" lang="ar">## العربية (خليجي)</span> | gulf |  |  |
-| 500 |  | `google-ads.md` | العربية (خليجي) (line 147) | <span dir="rtl" lang="ar">Final URL: `https://academorix.com/pricing` · Display path: `academorix.com/تجربة-مجانية/أكاديميات`</span> | gulf |  |  |
-| 501 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 153) | <span dir="rtl" lang="ar">برنامج لإدارة أكاديميتك</span> | gulf |  |  |
-| 502 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 154) | <span dir="rtl" lang="ar">أكاديميتك كلها في نظام واحد</span> | gulf |  |  |
-| 503 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 155) | <span dir="rtl" lang="ar">جرّبه 15 يوم مجاناً</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
-| 504 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 156) | <span dir="rtl" lang="ar">بدون بطاقة، وبدون التزام</span> | gulf |  |  |
-| 505 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 159) | <span dir="rtl" lang="ar">تطبيق للمدرب وتطبيق للعائلة</span> | gulf |  |  |
-| 506 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 160) | <span dir="rtl" lang="ar">كل ولي أمر يقرأ بلغته</span> | gulf |  |  |
-| 507 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 161) | <span dir="rtl" lang="ar">استلام آمن برمز أو QR</span> | gulf |  |  |
-| 508 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 162) | <span dir="rtl" lang="ar">مبني في الإمارات للخليج</span> | gulf |  |  |
-| 509 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 163) | <span dir="rtl" lang="ar">الخطط من 249 درهم شهرياً</span> | gulf |  |  |
-| 510 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 164) | <span dir="rtl" lang="ar">عرض المؤسسين: Pro بـ 249</span> | gulf | «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
-| 511 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 165) | <span dir="rtl" lang="ar">ننقل بياناتك معك</span> | gulf |  |  |
-| 512 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 166) | <span dir="rtl" lang="ar">ما ينحذف شي بعد التجربة</span> | gulf |  |  |
-| 513 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 167) | <span dir="rtl" lang="ar">لأكاديميات الخليج الرياضية</span> | gulf |  |  |
-| 514 |  | `google-ads.md` | Descriptions (4, ≤ 90 characters) (line 173) | <span dir="rtl" lang="ar">لوحة تحكم للإدارة، وتطبيقات للمدرب والعائلة واللاعب. جرّبه 15 يوم مجاناً.</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
-| 515 |  | `google-ads.md` | Descriptions (4, ≤ 90 characters) (line 174) | <span dir="rtl" lang="ar">الفواتير والتذكيرات والاشتراكات والأقساط في مكان واحد. بالعربي والإنجليزي.</span> | gulf |  |  |
-| 516 |  | `google-ads.md` | Descriptions (4, ≤ 90 characters) (line 175) | <span dir="rtl" lang="ar">استلام آمن، وفحص رخص المدربين، وسجل بكل من فتح ملف الطفل.</span> | gulf |  |  |
-| 517 |  | `google-ads.md` | Descriptions (4, ≤ 90 characters) (line 176) | <span dir="rtl" lang="ar">كل مزايا Pro لمدة 15 يوم، بدون بطاقة. بعدها للقراءة بس، وما ينحذف شي.</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
-| 518 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 182) | <span dir="rtl" lang="ar">ابدأ تجربتك المجانية</span> | gulf |  |  |
-| 519 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 183) | <span dir="rtl" lang="ar">الأسعار بالدرهم</span> | gulf |  |  |
-| 520 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 183) | <span dir="rtl" lang="ar">خطط Starter وPro وBusiness</span> | gulf |  |  |
-| 521 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 183) | <span dir="rtl" lang="ar">السنوي: 10 شهور عن 12</span> | gulf |  |  |
-| 522 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 184) | <span dir="rtl" lang="ar">عرض الأكاديميات المؤسسة</span> | gulf |  |  |
-| 523 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 184) | <span dir="rtl" lang="ar">لأول 10 أكاديميات بس</span> | gulf |  |  |
-| 524 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 184) | <span dir="rtl" lang="ar">Pro بـ 249 درهم لمدة 12 شهر</span> | gulf | «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
-| 525 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 185) | <span dir="rtl" lang="ar">تطبيق المدرب</span> | gulf |  |  |
-| 526 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 185) | <span dir="rtl" lang="ar">حصص اليوم قدامك</span> | gulf |  |  |
-| 527 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 186) | <span dir="rtl" lang="ar">تطبيق العائلة</span> | gulf |  |  |
-| 528 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 186) | <span dir="rtl" lang="ar">الحصة الجاية ومين بيستلم</span> | gulf | مين vs منو: chose مين (reads Saudi/neutral); Emirati/Kuwaiti ear may prefer منو. Pick one for the whole campaign. |  |
-| 529 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 187) | <span dir="rtl" lang="ar">بيانات الأطفال</span> | gulf |  |  |
-| 530 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 187) | <span dir="rtl" lang="ar">سجل بكل من فتح الملف</span> | gulf |  |  |
-| 531 |  | `google-ads.md` | Callouts (≤ 25) (line 196) | <span dir="rtl" lang="ar">15 يوم مجاناً</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
-| 532 |  | `google-ads.md` | Callouts (≤ 25) (line 197) | <span dir="rtl" lang="ar">عربي وإنجليزي</span> | gulf |  |  |
-| 533 |  | `google-ads.md` | Callouts (≤ 25) (line 198) | <span dir="rtl" lang="ar">مبني في الإمارات</span> | gulf |  |  |
-| 534 |  | `google-ads.md` | Keywords (line 208) | <span dir="rtl" lang="ar">"برنامج إدارة أكاديمية"</span> | gulf |  |  |
-| 535 |  | `google-ads.md` | Keywords (line 209) | <span dir="rtl" lang="ar">"برنامج إدارة أكاديمية رياضية"</span> | gulf |  |  |
-| 536 |  | `google-ads.md` | Keywords (line 210) | <span dir="rtl" lang="ar">"نظام إدارة أكاديمية رياضية"</span> | gulf |  |  |
-| 537 |  | `google-ads.md` | Keywords (line 211) | <span dir="rtl" lang="ar">"تطبيق أكاديمية رياضية"</span> | gulf |  |  |
-| 538 |  | `google-ads.md` | Keywords (line 212) | <span dir="rtl" lang="ar">"برنامج حضور وغياب للمدربين"</span> | gulf |  |  |
-| 539 |  | `google-ads.md` | Keywords (line 213) | <span dir="rtl" lang="ar">"برنامج رسوم الأكاديمية"</span> | gulf |  |  |
-| 540 |  | `google-ads.md` | Keywords (line 214) | <span dir="rtl" lang="ar">"نظام اشتراكات أكاديمية"</span> | gulf |  |  |
-| 541 |  | `google-ads.md` | Keywords (line 215) | <span dir="rtl" lang="ar">"برنامج أكاديمية كرة قدم"</span> | gulf |  |  |
-| 542 |  | `google-ads.md` | Keywords (line 216) | <span dir="rtl" lang="ar">"برنامج أكاديمية سباحة"</span> | gulf |  |  |
-| 543 |  | `google-ads.md` | Keywords (line 217) | <span dir="rtl" lang="ar">"برنامج إدارة نادي رياضي"</span> | gulf |  |  |
-| 544 |  | `google-ads.md` | Keywords (line 218) | <span dir="rtl" lang="ar">"برنامج إدارة أكاديمية الرياض"</span> | gulf |  |  |
-| 545 |  | `google-ads.md` | Keywords (line 219) | <span dir="rtl" lang="ar">"برنامج إدارة أكاديمية دبي"</span> | gulf |  |  |
-| 546 |  | `google-ads.md` | Keywords (line 220) | <span dir="rtl" lang="ar">"نظام إدارة أكاديمية البحرين"</span> | gulf |  |  |
-| 547 |  | `google-ads.md` | Keywords (line 224) | <span dir="rtl" lang="ar">[برنامج إدارة أكاديمية]</span> | gulf |  |  |
-| 548 |  | `google-ads.md` | Keywords (line 225) | <span dir="rtl" lang="ar">[نظام إدارة أكاديمية رياضية]</span> | gulf |  |  |
-| 549 |  | `google-ads.md` | Keywords (line 229) | <span dir="rtl" lang="ar">قبول مدارس</span> | gulf |  |  |
-| 550 |  | `google-ads.md` | Keywords (line 230) | <span dir="rtl" lang="ar">تسجيل مدرسة</span> | gulf |  |  |
-| 551 |  | `google-ads.md` | Keywords (line 231) | <span dir="rtl" lang="ar">جامعة</span> | gulf |  |  |
-| 552 |  | `google-ads.md` | Keywords (line 232) | <span dir="rtl" lang="ar">وظائف</span> | gulf |  |  |
-| 553 |  | `google-ads.md` | Keywords (line 233) | <span dir="rtl" lang="ar">وظيفة</span> | gulf |  |  |
-| 554 |  | `google-ads.md` | Keywords (line 234) | <span dir="rtl" lang="ar">رواتب</span> | gulf |  |  |
-| 555 |  | `google-ads.md` | Keywords (line 235) | <span dir="rtl" lang="ar">تحميل مجاني</span> | gulf |  |  |
-| 556 |  | `google-ads.md` | Keywords (line 236) | <span dir="rtl" lang="ar">تحميل برنامج</span> | gulf |  |  |
-| 557 |  | `google-ads.md` | Keywords (line 238) | <span dir="rtl" lang="ar">مهكر</span> | gulf |  |  |
-| 558 |  | `google-ads.md` | Keywords (line 239) | <span dir="rtl" lang="ar">دورة</span> | gulf |  |  |
-| 559 |  | `google-ads.md` | Keywords (line 240) | <span dir="rtl" lang="ar">دورات</span> | gulf |  |  |
-| 560 |  | `google-ads.md` | Keywords (line 241) | <span dir="rtl" lang="ar">كورس</span> | gulf |  |  |
-| 561 |  | `google-ads.md` | Keywords (line 242) | <span dir="rtl" lang="ar">شهادة</span> | gulf |  |  |
-| 562 |  | `google-ads.md` | Keywords (line 243) | <span dir="rtl" lang="ar">أكاديمية قريبة مني</span> | gulf |  |  |
-| 563 |  | `google-ads.md` | Keywords (line 244) | <span dir="rtl" lang="ar">التسجيل في أكاديمية</span> | gulf |  |  |
-| 564 |  | `google-ads.md` | Keywords (line 245) | <span dir="rtl" lang="ar">اختبارات قبول</span> | gulf |  |  |
-| 565 |  | `google-ads.md` | Keywords (line 246) | <span dir="rtl" lang="ar">منحة</span> | gulf |  |  |
-| 566 |  | `google-ads.md` | YouTube / Demand Gen (line 255) | <span dir="rtl" lang="ar">15 يوم بكل مزايا Pro، بدون بطاقة</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
-| 567 |  | `google-ads.md` | YouTube / Demand Gen (line 256) | <span dir="rtl" lang="ar">خلّك مع اللاعبين، مو مع الأوراق</span> | gulf | «مو» negation: standard white Khaleeji. |  |
-| 568 |  | `google-ads.md` | YouTube / Demand Gen (line 258) | <span dir="rtl" lang="ar">مبني في الإمارات لأكاديميات الخليج</span> | gulf |  |  |
-| 569 |  | `google-ads.md` | YouTube / Demand Gen (line 265) | <span dir="rtl" lang="ar">الحضور بضغطتين، وفواتير تذكّر الأهل بنفسها، واستلام آمن. 15 يوم مجاناً، بدون بطاقة.</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
-| 570 |  | `google-ads.md` | YouTube / Demand Gen (line 266) | <span dir="rtl" lang="ar">عرض المؤسسين: أول 10 أكاديميات ياخذون Pro بـ 249 درهم شهرياً لمدة 12 شهر.</span> | gulf | «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
-| 571 |  | `google-ads.md` | YouTube / Demand Gen (line 272) | <span dir="rtl" lang="ar">كل مزايا Pro مجاناً 15 يوم. بدون بطاقة. بعدها للقراءة بس، وما ينحذف شي.</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
-| 572 |  | `google-ads.md` | YouTube / Demand Gen (line 273) | <span dir="rtl" lang="ar">العربي والإنجليزي لكل عائلة. مبني في الإمارات لأكاديميات الخليج الرياضية.</span> | gulf |  |  |
+| 498 |  | `google-ads.md` | YouTube / Demand Gen (line 162) | <span dir="rtl" lang="ar">Video: `launch-film.json` (16:9 for in-stream, 9:16 for Shorts) or any `features/fNN` reel. CTA button: "Start free trial" / «ابدأ التجربة».</span> | gulf |  |  |
+| 499 |  | `google-ads.md` | العربية (خليجي) (line 164) | <span dir="rtl" lang="ar">## العربية (خليجي)</span> | gulf |  |  |
+| 500 |  | `google-ads.md` | العربية (خليجي) (line 166) | <span dir="rtl" lang="ar">Final URL: `https://academorix.com/ar/pricing` · Display path: `academorix.com/تجربة-مجانية/أكاديميات`</span> | gulf |  |  |
+| 501 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 172) | <span dir="rtl" lang="ar">برنامج لإدارة أكاديميتك</span> | gulf |  |  |
+| 502 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 173) | <span dir="rtl" lang="ar">أكاديميتك كلها في نظام واحد</span> | gulf |  |  |
+| 503 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 174) | <span dir="rtl" lang="ar">جرّبه 15 يوم مجاناً</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
+| 504 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 175) | <span dir="rtl" lang="ar">بدون بطاقة، وبدون التزام</span> | gulf |  |  |
+| 505 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 178) | <span dir="rtl" lang="ar">تطبيق للمدرب وتطبيق للعائلة</span> | gulf |  |  |
+| 506 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 179) | <span dir="rtl" lang="ar">كل ولي أمر يقرأ بلغته</span> | gulf |  |  |
+| 507 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 180) | <span dir="rtl" lang="ar">استلام آمن برمز أو QR</span> | gulf |  |  |
+| 508 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 181) | <span dir="rtl" lang="ar">مبني في الإمارات للخليج</span> | gulf |  |  |
+| 509 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 182) | <span dir="rtl" lang="ar">الخطط من 249 درهم شهرياً</span> | gulf |  |  |
+| 510 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 186) | <span dir="rtl" lang="ar">عرض المؤسسين: Pro بـ 249</span> | gulf | «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
+| 511 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 183) | <span dir="rtl" lang="ar">ننقل بياناتك معك</span> | gulf |  |  |
+| 512 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 184) | <span dir="rtl" lang="ar">ما ينحذف شي بعد التجربة</span> | gulf |  |  |
+| 513 |  | `google-ads.md` | Headlines (15, ≤ 30 characters) (line 185) | <span dir="rtl" lang="ar">لأكاديميات الخليج الرياضية</span> | gulf |  |  |
+| 514 |  | `google-ads.md` | Descriptions (4, ≤ 90 characters) (line 192) | <span dir="rtl" lang="ar">لوحة تحكم للإدارة، وتطبيقات للمدرب والعائلة واللاعب. جرّبه 15 يوم مجاناً.</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
+| 515 |  | `google-ads.md` | Descriptions (4, ≤ 90 characters) (line 193) | <span dir="rtl" lang="ar">الفواتير والتذكيرات والاشتراكات والأقساط في مكان واحد. بالعربي والإنجليزي.</span> | gulf |  |  |
+| 516 |  | `google-ads.md` | Descriptions (4, ≤ 90 characters) (line 194) | <span dir="rtl" lang="ar">استلام آمن، وفحص رخص المدربين، وسجل بكل من فتح ملف الطفل.</span> | gulf |  |  |
+| 517 |  | `google-ads.md` | Descriptions (4, ≤ 90 characters) (line 195) | <span dir="rtl" lang="ar">كل مزايا Pro لمدة 15 يوم، بدون بطاقة. بعدها للقراءة بس، وما ينحذف شي.</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
+| 518 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 201) | <span dir="rtl" lang="ar">ابدأ تجربتك المجانية</span> | gulf |  |  |
+| 519 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 202) | <span dir="rtl" lang="ar">الأسعار بالدرهم</span> | gulf |  |  |
+| 520 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 202) | <span dir="rtl" lang="ar">خطط Starter وPro وBusiness</span> | gulf |  |  |
+| 521 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 202) | <span dir="rtl" lang="ar">السنوي: 10 شهور عن 12</span> | gulf |  |  |
+| 522 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 207) | <span dir="rtl" lang="ar">عرض الأكاديميات المؤسسة</span> | gulf |  |  |
+| 523 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 207) | <span dir="rtl" lang="ar">لأول 10 أكاديميات بس</span> | gulf |  |  |
+| 524 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 207) | <span dir="rtl" lang="ar">Pro بـ 249 درهم لمدة 12 شهر</span> | gulf | «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
+| 525 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 204) | <span dir="rtl" lang="ar">تطبيق المدرب</span> | gulf |  |  |
+| 526 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 204) | <span dir="rtl" lang="ar">حصص اليوم قدامك</span> | gulf |  |  |
+| 527 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 205) | <span dir="rtl" lang="ar">تطبيق العائلة</span> | gulf |  |  |
+| 528 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 205) | <span dir="rtl" lang="ar">الحصة الجاية ومين بيستلم</span> | gulf | مين vs منو: chose مين (reads Saudi/neutral); Emirati/Kuwaiti ear may prefer منو. Pick one for the whole campaign. |  |
+| 529 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 206) | <span dir="rtl" lang="ar">بيانات الأطفال</span> | gulf |  |  |
+| 530 |  | `google-ads.md` | Sitelinks (text ≤ 25, each description line ≤ 35) (line 206) | <span dir="rtl" lang="ar">سجل بكل من فتح الملف</span> | gulf |  |  |
+| 531 |  | `google-ads.md` | Callouts (≤ 25) (line 216) | <span dir="rtl" lang="ar">15 يوم مجاناً</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
+| 532 |  | `google-ads.md` | Callouts (≤ 25) (line 217) | <span dir="rtl" lang="ar">عربي وإنجليزي</span> | gulf |  |  |
+| 533 |  | `google-ads.md` | Callouts (≤ 25) (line 218) | <span dir="rtl" lang="ar">مبني في الإمارات</span> | gulf |  |  |
+| 534 |  | `google-ads.md` | Keywords (line 228) | <span dir="rtl" lang="ar">"برنامج إدارة أكاديمية"</span> | gulf |  |  |
+| 535 |  | `google-ads.md` | Keywords (line 229) | <span dir="rtl" lang="ar">"برنامج إدارة أكاديمية رياضية"</span> | gulf |  |  |
+| 536 |  | `google-ads.md` | Keywords (line 230) | <span dir="rtl" lang="ar">"نظام إدارة أكاديمية رياضية"</span> | gulf |  |  |
+| 537 |  | `google-ads.md` | Keywords (line 231) | <span dir="rtl" lang="ar">"تطبيق أكاديمية رياضية"</span> | gulf |  |  |
+| 538 |  | `google-ads.md` | Keywords (line 232) | <span dir="rtl" lang="ar">"برنامج حضور وغياب للمدربين"</span> | gulf |  |  |
+| 539 |  | `google-ads.md` | Keywords (line 233) | <span dir="rtl" lang="ar">"برنامج رسوم الأكاديمية"</span> | gulf |  |  |
+| 540 |  | `google-ads.md` | Keywords (line 234) | <span dir="rtl" lang="ar">"نظام اشتراكات أكاديمية"</span> | gulf |  |  |
+| 541 |  | `google-ads.md` | Keywords (line 235) | <span dir="rtl" lang="ar">"برنامج أكاديمية كرة قدم"</span> | gulf |  |  |
+| 542 |  | `google-ads.md` | Keywords (line 236) | <span dir="rtl" lang="ar">"برنامج أكاديمية سباحة"</span> | gulf |  |  |
+| 543 |  | `google-ads.md` | Keywords (line 237) | <span dir="rtl" lang="ar">"برنامج إدارة نادي رياضي"</span> | gulf |  |  |
+| 544 |  | `google-ads.md` | Keywords (line 238) | <span dir="rtl" lang="ar">"برنامج إدارة أكاديمية الرياض"</span> | gulf |  |  |
+| 545 |  | `google-ads.md` | Keywords (line 239) | <span dir="rtl" lang="ar">"برنامج إدارة أكاديمية دبي"</span> | gulf |  |  |
+| 546 |  | `google-ads.md` | Keywords (line 240) | <span dir="rtl" lang="ar">"نظام إدارة أكاديمية البحرين"</span> | gulf |  |  |
+| 547 |  | `google-ads.md` | Keywords (line 244) | <span dir="rtl" lang="ar">[برنامج إدارة أكاديمية]</span> | gulf |  |  |
+| 548 |  | `google-ads.md` | Keywords (line 245) | <span dir="rtl" lang="ar">[نظام إدارة أكاديمية رياضية]</span> | gulf |  |  |
+| 549 |  | `google-ads.md` | Keywords (line 249) | <span dir="rtl" lang="ar">قبول مدارس</span> | gulf |  |  |
+| 550 |  | `google-ads.md` | Keywords (line 250) | <span dir="rtl" lang="ar">تسجيل مدرسة</span> | gulf |  |  |
+| 551 |  | `google-ads.md` | Keywords (line 251) | <span dir="rtl" lang="ar">جامعة</span> | gulf |  |  |
+| 552 |  | `google-ads.md` | Keywords (line 252) | <span dir="rtl" lang="ar">وظائف</span> | gulf |  |  |
+| 553 |  | `google-ads.md` | Keywords (line 253) | <span dir="rtl" lang="ar">وظيفة</span> | gulf |  |  |
+| 554 |  | `google-ads.md` | Keywords (line 254) | <span dir="rtl" lang="ar">رواتب</span> | gulf |  |  |
+| 555 |  | `google-ads.md` | Keywords (line 255) | <span dir="rtl" lang="ar">تحميل مجاني</span> | gulf |  |  |
+| 556 |  | `google-ads.md` | Keywords (line 256) | <span dir="rtl" lang="ar">تحميل برنامج</span> | gulf |  |  |
+| 557 |  | `google-ads.md` | Keywords (line 258) | <span dir="rtl" lang="ar">مهكر</span> | gulf |  |  |
+| 558 |  | `google-ads.md` | Keywords (line 259) | <span dir="rtl" lang="ar">دورة</span> | gulf |  |  |
+| 559 |  | `google-ads.md` | Keywords (line 260) | <span dir="rtl" lang="ar">دورات</span> | gulf |  |  |
+| 560 |  | `google-ads.md` | Keywords (line 261) | <span dir="rtl" lang="ar">كورس</span> | gulf |  |  |
+| 561 |  | `google-ads.md` | Keywords (line 262) | <span dir="rtl" lang="ar">شهادة</span> | gulf |  |  |
+| 562 |  | `google-ads.md` | Keywords (line 263) | <span dir="rtl" lang="ar">أكاديمية قريبة مني</span> | gulf |  |  |
+| 563 |  | `google-ads.md` | Keywords (line 264) | <span dir="rtl" lang="ar">التسجيل في أكاديمية</span> | gulf |  |  |
+| 564 |  | `google-ads.md` | Keywords (line 265) | <span dir="rtl" lang="ar">اختبارات قبول</span> | gulf |  |  |
+| 565 |  | `google-ads.md` | Keywords (line 266) | <span dir="rtl" lang="ar">منحة</span> | gulf |  |  |
+| 566 |  | `google-ads.md` | YouTube / Demand Gen (line 275) | <span dir="rtl" lang="ar">15 يوم بكل مزايا Pro، بدون بطاقة</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
+| 567 |  | `google-ads.md` | YouTube / Demand Gen (line 276) | <span dir="rtl" lang="ar">خلّك مع اللاعبين، مو مع الأوراق</span> | gulf | «مو» negation: standard white Khaleeji. |  |
+| 568 |  | `google-ads.md` | YouTube / Demand Gen (line 278) | <span dir="rtl" lang="ar">مبني في الإمارات لأكاديميات الخليج</span> | gulf |  |  |
+| 569 |  | `google-ads.md` | YouTube / Demand Gen (line 285) | <span dir="rtl" lang="ar">الحضور بضغطتين، وفواتير تذكّر الأهل بنفسها، واستلام آمن. 15 يوم مجاناً، بدون بطاقة.</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
+| 570 |  | `google-ads.md` | YouTube / Demand Gen (line 286) | <span dir="rtl" lang="ar">عرض المؤسسين: أول 10 أكاديميات ياخذون Pro بـ 249 درهم شهرياً لمدة 12 شهر.</span> | gulf | «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
+| 571 |  | `google-ads.md` | YouTube / Demand Gen (line 292) | <span dir="rtl" lang="ar">كل مزايا Pro مجاناً 15 يوم. بدون بطاقة. بعدها للقراءة بس، وما ينحذف شي.</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
+| 572 |  | `google-ads.md` | YouTube / Demand Gen (line 293) | <span dir="rtl" lang="ar">العربي والإنجليزي لكل عائلة. مبني في الإمارات لأكاديميات الخليج الرياضية.</span> | gulf |  |  |
 | 573 |  | `launch.json` | Launch film problem 1 (wave 2 renders) | <span dir="rtl" lang="ar">كل أكاديمية تقوم على أناس يهتمون.</span> | msa | Added for the wave-2 renders; burnt into video, so a change means a re-render. |  |
 | 574 |  | `launch.json` | Launch film problem 2 (wave 2 renders) | <span dir="rtl" lang="ar">جداول. محادثات. أوراق.</span> | msa | Added for the wave-2 renders; burnt into video, so a change means a re-render. |  |
 | 575 |  | `launch.json` | Doors title (wave 2 renders) | <span dir="rtl" lang="ar">نظام واحد للأكاديمية كلها</span> | msa | Added for the wave-2 renders; burnt into video, so a change means a re-render. |  |

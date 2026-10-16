@@ -133,13 +133,19 @@ function installOverlay(kind) {
 /** Records one clip: `script(S)` drives the page through the helpers below. */
 export async function record(
   browser,
-  { id, surface, lang, theme = "light", page: pageKey, html, script, out },
+  { id, surface, lang, theme = "light", page: pageKey, html, url, live, script, out },
 ) {
   const ctx = await browser.newContext({
     ...SURFACES[surface],
     locale: lang === "ar" ? "ar-AE" : "en-GB",
     colorScheme: theme,
+    // A live app: the signed-in session, kept in memory only (never written to disk).
+    ...(live?.storageState && { storageState: live.storageState }),
   });
+  if (live?.localStorage)
+    await ctx.addInitScript((kv) => {
+      for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v);
+    }, live.localStorage);
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -172,9 +178,10 @@ export async function record(
       c.style.transform = `translate(${p.x}px,${p.y}px) scale(${p.scale})`;
       c.style.opacity = p.o;
       const r = document.getElementById("__ring");
-      if (r)
-        ((r.style.opacity = p.ring ? 1 - p.ring : 0),
-          (r.style.transform = `scale(${0.4 + p.ring})`));
+      if (r) {
+        r.style.opacity = p.ring ? 1 - p.ring : 0;
+        r.style.transform = `scale(${0.4 + p.ring})`;
+      }
     }, pos);
   const snap = async () => {
     const path = join(frames, `${String(n++).padStart(5, "0")}.jpg`);
@@ -287,7 +294,13 @@ export async function record(
     pos,
   };
 
-  if (html) {
+  if (url) {
+    await page.goto(url, { waitUntil: "networkidle", timeout: 60000 });
+    if (live?.prepare) await live.prepare(page);
+    await page.evaluate(installOverlay, surface);
+    await page.evaluate(() => document.fonts.ready);
+    await draw();
+  } else if (html) {
     await page.setContent(html);
     await page.evaluate(installOverlay, surface);
     await draw();

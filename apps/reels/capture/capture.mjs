@@ -561,6 +561,164 @@ const ASBUILT = [
   ["mobile-athlete-card-junior", "iphone-family-junior-hidden-numbers.png", ["f05", "f08"]],
 ];
 
+// Live-app clips (`--live`): the real console on vite :3200 against the local backend with the demo
+// world (Elite Sports Academy, fictional people). Sign-in uses ACADEMORIX_DEMO_PASSWORD from the
+// shell (the Keychain item `academorix-local-demo`); the session stays in memory.
+const CONSOLE = process.env.CONSOLE_URL ?? "http://localhost:3200";
+const LOCALE_KEY = "academorix.console.locale";
+
+/** Settle a live page: the right route, no first-run tour, no internal module chips. */
+const settle = (path) => async (page) => {
+  if (!page.url().endsWith(path)) await page.goto(CONSOLE + path, { waitUntil: "networkidle" });
+  await page.waitForTimeout(1200);
+  // Hold the sign-up carousel on its first slide (the trial): the founding offer is not in ads yet.
+  const pause = page.getByRole("button", { name: /^(Pause the slides|إيقاف الشرائح)/ });
+  for (const b of await pause.all()) if (await b.isVisible()) await b.click();
+  const skip = page.getByRole("button", { name: /Skip tour|تخطي الجولة|تخطّي/ });
+  if (await skip.count()) await skip.first().click();
+  // "M11+ · Live" is the product team's module marker, not something an academy reads.
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll("span, div"))
+      if (/^M\d+\+? · /.test(el.textContent.trim()) && el.children.length <= 1)
+        el.closest("[data-slot=chip], .chip, span")?.style.setProperty("display", "none");
+  });
+  await page.waitForTimeout(600);
+};
+
+const LIVE_CLIPS = [
+  {
+    id: "console-live-access-log",
+    path: "/health/access-log",
+    features: ["f08"],
+    async script(S) {
+      await S.hold(700);
+      await S.move("table tbody tr:nth-child(1) td:nth-child(2)", 1000);
+      await S.hold(400);
+      for (const r of [1, 2, 3]) {
+        await S.move(`table tbody tr:nth-child(${r}) td:last-child`, r === 1 ? 900 : 550);
+        await S.hold(500);
+      }
+      await S.hero();
+      await S.move("table tbody tr:nth-child(2) td:nth-child(3)", 900);
+      await S.hold(1400);
+    },
+  },
+  {
+    id: "console-live-credentials",
+    path: "/health/credentials",
+    features: ["f08"],
+    async script(S) {
+      await S.hold(700);
+      await S.move("table tbody tr:nth-child(1) td:nth-child(1)", 1000);
+      await S.hold(400);
+      await S.move("table tbody tr:nth-child(1) td:nth-child(4)", 900);
+      await S.hold(500);
+      await S.move("table tbody tr:nth-child(1) td:nth-child(5)", 600);
+      await S.hold(500);
+      await S.hero();
+      await S.move("table tbody tr:nth-child(2) td:nth-child(2)", 900);
+      await S.hold(1400);
+    },
+  },
+  {
+    id: "console-live-import",
+    path: "/people/athletes/import",
+    features: ["f11"],
+    async script(S) {
+      await S.hold(600);
+      await S.move("textarea", 1000);
+      await S.click();
+      await S.type(
+        "first_name,last_name,date_of_birth,gender,team\nHamad,Al Ketbi,2015-04-12,male,U10 Boys\n",
+        28,
+      );
+      await S.hold(500);
+      await S.hero();
+      const next = S.page.getByRole("button", { name: /^(Next|التالي)$/ }).last();
+      const b = await next.boundingBox();
+      if (b) {
+        await S.move({ x: b.x + b.width / 2, y: b.y + b.height / 2 }, 900);
+        await S.click(() => S.page.waitForTimeout(900));
+      }
+      await S.hold(1600);
+    },
+  },
+  {
+    id: "console-live-onboarding",
+    path: "/onboarding/academy",
+    features: ["f11"],
+    async script(S) {
+      await S.hold(700);
+      await S.move("input", 900);
+      await S.hold(400);
+      for (const re of [/^(51.200|200.51)$/, /^(6.20|20.6)$/]) {
+        const b = await S.page.getByText(re).first().boundingBox();
+        if (!b) throw new Error("onboarding: no size chip");
+        await S.move({ x: b.x + b.width / 2, y: b.y + b.height / 2 }, 900);
+        await S.click(() => S.page.waitForTimeout(300));
+        await S.hold(500);
+      }
+      await S.move(
+        "form button[type=submit], button:has-text('Continue'), button:has-text('متابعة')",
+        900,
+      );
+      await S.hold(500);
+      await S.hero();
+      await S.hold(1400);
+    },
+  },
+  {
+    id: "console-live-sign-up",
+    path: "/sign-up",
+    features: ["f11"],
+    signedOut: true,
+    async script(S) {
+      await S.hold(700);
+      const fields = S.page.locator("form input:not([type=hidden])");
+      const fill = async (i, text) => {
+        await S.move(`form input:not([type=hidden]) >> nth=${i}`, 700);
+        await S.click();
+        await fields.nth(i).focus();
+        await S.type(text, 45);
+      };
+      await fill(0, T(S, "Hamad", "حمد"));
+      await fill(1, T(S, "Al Ketbi", "الكتبي"));
+      await fill(2, "hamad@falcons.example");
+      await S.hold(500);
+      await S.hero();
+      await S.hold(1200);
+    },
+  },
+];
+
+/** Signs the console owner in once; returns the in-memory session. */
+async function consoleSession(browser) {
+  if (!process.env.ACADEMORIX_DEMO_PASSWORD)
+    throw new Error(
+      "--live needs ACADEMORIX_DEMO_PASSWORD in the shell (Keychain academorix-local-demo)",
+    );
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const p = await ctx.newPage();
+  await p.goto(`${CONSOLE}/sign-in`, { waitUntil: "networkidle" });
+  await p.getByRole("button", { name: "Reject all" }).click();
+  await p.getByRole("button", { name: /Reem Aziz/ }).click();
+  const pwd = p.locator("input[type=password]");
+  await pwd.fill(process.env.ACADEMORIX_DEMO_PASSWORD);
+  await pwd.press("Enter");
+  await p.waitForURL(`${CONSOLE}/`, { timeout: 60000 });
+  // Dismiss each page's first-run tour once (the account remembers it).
+  for (const c of LIVE_CLIPS.filter((x) => !x.signedOut)) await settle(c.path)(p);
+  const state = await ctx.storageState();
+  await ctx.close();
+  const consent = state.origins
+    .flatMap((o) => o.localStorage)
+    .filter((x) => x.name === "academorix.console.consent");
+  return {
+    state,
+    signedOut: { cookies: [], origins: [{ origin: CONSOLE, localStorage: consent }] },
+  };
+}
+
 const onlyManifest = process.argv.includes("--manifest-only");
 const want = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const pick = (id) => !want.length || want.some((w) => id.includes(w));
@@ -568,12 +726,57 @@ const manifestPath = join(OUT, "manifest.json");
 const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")) : [];
 const put = (e) => {
   const i = manifest.findIndex((m) => m.file === e.file);
-  i < 0 ? manifest.push(e) : (manifest[i] = e);
+  if (i < 0) manifest.push(e);
+  else manifest[i] = e;
 };
 
 const browser = await chromium.launch();
+const liveMode = process.argv.includes("--live");
 const jobs = [];
-for (const c of CLIPS)
+if (liveMode && !onlyManifest) {
+  const session = await consoleSession(browser);
+  for (const c of LIVE_CLIPS)
+    for (const lang of ["en", "ar"]) {
+      if (!pick(c.id)) continue;
+      const out = join(OUT, lang);
+      mkdirSync(out, { recursive: true });
+      const r = await record(browser, {
+        ...c,
+        lang,
+        theme: "dark",
+        surface: "console",
+        url: CONSOLE + c.path,
+        out,
+        live: {
+          storageState: c.signedOut ? session.signedOut : session.state,
+          localStorage: { [LOCALE_KEY]: lang },
+          prepare: settle(c.path),
+        },
+      });
+      const base = {
+        surface: "console",
+        lang,
+        theme: "dark",
+        w: r.w,
+        h: r.h,
+        features: c.features,
+      };
+      const src = { source: "live-app", note: "Real console, local backend, demo academy." };
+      put({
+        id: c.id,
+        file: `${lang}/${c.id}.mp4`,
+        kind: "video",
+        durationMs: r.durationMs,
+        ...base,
+        ...src,
+      });
+      put({ id: c.id, file: `${lang}/${c.id}.png`, kind: "image", ...base, ...src });
+      process.stdout.write(
+        `${lang}/${c.id}: ${r.durationMs} ms, ${(r.bytes / 1e6).toFixed(1)} MB\n`,
+      );
+    }
+}
+for (const c of liveMode ? [] : CLIPS)
   for (const lang of ["en", "ar"])
     for (const theme of c.themes ?? ["light"]) {
       const id = theme === "light" ? c.id : `${c.id}-dark`;
@@ -602,7 +805,7 @@ const run = async (j) => {
     ...base,
   });
   put({ id: j.id, file: `${j.lang}/${j.id}.png`, kind: "image", ...base });
-  console.log(`${j.lang}/${j.id}: ${r.durationMs} ms, ${(r.bytes / 1e6).toFixed(1)} MB`);
+  process.stdout.write(`${j.lang}/${j.id}: ${r.durationMs} ms, ${(r.bytes / 1e6).toFixed(1)} MB\n`);
 };
 const queue = [...jobs];
 const failed = [];
@@ -618,7 +821,7 @@ await Promise.all(
   }),
 );
 
-if (pick("mobile-athlete-card") && !onlyManifest) {
+if (!liveMode && pick("mobile-athlete-card") && !onlyManifest) {
   mkdirSync(join(OUT, "en"), { recursive: true });
   for (const [id, f, features] of ASBUILT) {
     copyFileSync(join(KIT, "as-built", f), join(OUT, "en", `${id}.png`));
@@ -668,7 +871,9 @@ if (pick("mobile-athlete-card") && !onlyManifest) {
     source: "as-built-app",
     note: "Slow push-in over a real-app screenshot (demo data).",
   });
-  console.log(`en/mobile-athlete-card: ${r.durationMs} ms, ${(r.bytes / 1e6).toFixed(1)} MB`);
+  process.stdout.write(
+    `en/mobile-athlete-card: ${r.durationMs} ms, ${(r.bytes / 1e6).toFixed(1)} MB\n`,
+  );
 }
 await browser.close();
 
@@ -716,5 +921,8 @@ for (const c of CLIPS)
     }
 manifest.sort((a, b) => a.file.localeCompare(b.file));
 writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
-console.log(`manifest: ${manifest.length} entries`);
-if (failed.length) (console.error(`failed: ${failed.join(", ")}`), (process.exitCode = 1));
+process.stdout.write(`manifest: ${manifest.length} entries\n`);
+if (failed.length) {
+  console.error(`failed: ${failed.join(", ")}`);
+  process.exitCode = 1;
+}

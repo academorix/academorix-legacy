@@ -23,9 +23,9 @@ import { staffReadScope, type StaffReadScope } from "../../lib/coach-scope";
 import { allowedOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { saveCalendarSettings } from "./settings";
 import {
   BusyRow,
-  CalendarRow,
   EventRow,
   ResourceRow,
   RosterRow,
@@ -1172,24 +1172,15 @@ export const setScheduleCalendar = api(
         async () => {
           const orm = await getOrm();
           return withTenant(orm, a, async (em) => {
-            const now = new Date();
-            const row = await em.findOne(CalendarRow, { tenantId: a.tenantID as never });
-            if (row) {
-              row.timeZone = req.timeZone;
-              row.season = req.season;
-              row.breaks = req.breaks as never;
-              row.version += 1;
-              row.updatedAt = now;
-            } else
-              em.create(CalendarRow, {
-                tenantId: a.tenantID as never,
+            await saveCalendarSettings(
+              em,
+              {
                 timeZone: req.timeZone,
                 season: req.season,
                 breaks: req.breaks as never,
-                version: 1,
-                updatedAt: now,
-              });
-            await em.flush();
+              },
+              a.userID,
+            );
             const c = await loadCalendar(em, a.tenantID);
             return { timeZone: c.timeZone, season: c.season };
           });

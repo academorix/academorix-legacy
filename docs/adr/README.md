@@ -33,3 +33,4 @@ Decision, Consequences, Revival trigger.
 | [0026](0026-event-versioning.md) | Event versioning: topic name carries the version, dual publish with one `dedupeKey`, consumer cut-over, sunset and removal, checked in lint | Accepted |
 | [0027](0027-system-rows-for-tenantless-workflow-runs.md) | System rows: tenant-less workflow runs under a narrow RLS policy (`app.system_rows`), operator-only, fanned out per tenant | Accepted |
 | [0028](0028-provider-fakes-and-recorded-inbox.md) | Provider fakes in `encore test`, `fake` providers + recorded inbox + signed webhook replay in PR previews only | Accepted |
+| [0029](0029-service-settings-stores-move-to-the-settings-service.md) | Service settings stores move into the Settings Service (spec 049 task 9): one editor per key, move on first read, secrets and pages included | Accepted |

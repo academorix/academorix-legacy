@@ -1,13 +1,9 @@
 import {
   DEFAULT_AUTONOMY_POLICY,
-  DEFAULT_PICKUP_POLICY,
-  DEFAULT_RATIO_RULES,
   ageOn,
   isWithin,
   type AutonomyPolicy,
   type NotificationIntent,
-  type PickupPolicy,
-  type RatioRule,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -30,11 +26,11 @@ import {
   DirectoryRow,
   DslRow,
   GuardianRow,
-  SettingsRow,
   StaffRow,
   type Athlete,
 } from "./entities";
 import { safetyAlert, type SafetyAlertV1 } from "./events";
+import { readSettings, writeSettings, type Settings } from "./settings";
 
 /*
  * Shared helpers for safety's handlers: the read model, relationship checks, sessions (from
@@ -87,49 +83,22 @@ export async function rememberTenant(em: Em, tenantId: string): Promise<void> {
 
 // --- settings ---------------------------------------------------------------------------------
 
-export interface Settings {
-  ratioRules: RatioRule[];
-  pickupPolicy: PickupPolicy;
-  autonomy: AutonomyPolicy[];
-  region: string;
+export type { Settings };
+
+/** The academy's safety policy (a Setting Value set; `tenantId` is the one `em` runs in). */
+export async function loadSettings(em: Em, _tenantId: string): Promise<Settings> {
+  return readSettings(em);
 }
 
-export async function loadSettings(em: Em, tenantId: string): Promise<Settings> {
-  const s = await em.findOne(SettingsRow, { tenantId: tenantId as never });
-  return s
-    ? {
-        ratioRules: s.ratioRules,
-        pickupPolicy: s.pickupPolicy,
-        autonomy: s.autonomy,
-        region: s.region,
-      }
-    : {
-        ratioRules: [...DEFAULT_RATIO_RULES],
-        pickupPolicy: { ...DEFAULT_PICKUP_POLICY },
-        autonomy: [DEFAULT_AUTONOMY_POLICY],
-        region: "default",
-      };
-}
-
-export async function saveSettings(em: Em, tenantId: string, next: Settings): Promise<void> {
-  const s = await em.findOne(SettingsRow, { tenantId: tenantId as never });
-  if (s) {
-    s.ratioRules = next.ratioRules;
-    s.pickupPolicy = next.pickupPolicy;
-    s.autonomy = next.autonomy;
-    s.region = next.region;
-    s.version += 1;
-    s.updatedAt = new Date();
-  } else
-    em.create(SettingsRow, {
-      tenantId: tenantId as never,
-      ratioRules: next.ratioRules,
-      pickupPolicy: next.pickupPolicy,
-      autonomy: next.autonomy,
-      region: next.region,
-      version: 1,
-      updatedAt: new Date(),
-    });
+/** Save `next` as `by` (`usr_…`). */
+export async function saveSettings(
+  em: Em,
+  _tenantId: string,
+  before: Settings,
+  next: Settings,
+  by: string,
+): Promise<void> {
+  await writeSettings(em, before, next, by);
 }
 
 export function regionPolicy(s: Settings): AutonomyPolicy {

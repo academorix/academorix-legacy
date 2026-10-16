@@ -1,7 +1,7 @@
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { newPublicId, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { marketing, notifications, people } from "~encore/clients";
+import { marketing, notifications, people, settings } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
@@ -237,12 +237,33 @@ describe("provider config and credentials (Property 7; 7.1–7.4)", () => {
     expect(v2.credentials.setAt).toBeTruthy();
     expect(JSON.stringify(v2)).not.toContain(TOKEN);
     expect(JSON.stringify(v2)).not.toContain("AC123");
-    const stored = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
-      em.execute<{ ciphertext: string }[]>(`SELECT ciphertext FROM provider_credentials`),
+    // The credential is a `secret` Setting Value: clients see "set", never the value, and the
+    // pre-049 table holds nothing.
+    const entry = await settings.effectiveValue(
+      { key: "notifications.smsCredentials.twilio", scope: "tenant" },
+      { authData: W.owner },
     );
-    expect(stored).toHaveLength(1);
-    expect(stored[0]!.ciphertext).not.toContain(TOKEN);
-    expect(Buffer.from(stored[0]!.ciphertext, "base64").toString("utf8")).not.toContain(TOKEN);
+    expect(entry.value).toBeNull();
+    expect(entry.secret).toMatchObject({ set: true });
+    expect(JSON.stringify(entry)).not.toContain(TOKEN);
+    const legacy = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute<{ n: string }[]>(`SELECT count(*)::text AS n FROM provider_credentials`),
+    );
+    expect(legacy[0]!.n).toBe("0");
+    // Only the declaring module reads the plaintext back.
+    const own = await settings.readTenantSecret({
+      caller: "notifications",
+      tenantId: W.tenantId,
+      key: "notifications.smsCredentials.twilio",
+    });
+    expect(JSON.parse(own.value ?? "{}")).toMatchObject({ authToken: TOKEN });
+    await expect(
+      settings.readTenantSecret({
+        caller: "marketing",
+        tenantId: W.tenantId,
+        key: "notifications.smsCredentials.twilio",
+      }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
   });
 
   it("verifies with a provider call and a test SMS to the admin's own number", async () => {

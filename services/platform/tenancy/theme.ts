@@ -3,7 +3,7 @@ import {
   ACADEMORIX_VETTED_FONTS,
 } from "@academorix/brand/theme-definitions";
 import { planCapabilities } from "@academorix/api";
-import { withTenant } from "@academorix/db";
+import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import {
   defineFonts,
   isBaselineInput,
@@ -15,10 +15,11 @@ import {
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { config, files } from "~encore/clients";
+import { config, files, settings } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
+import { createModuleSettings, tenantUuidOf } from "../../lib/module-settings";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import type { TenantThemeInputWire, TenantThemeWire } from "../../lib/contracts/tenancy";
@@ -28,7 +29,6 @@ import { recordChanged } from "../live/events";
 import { tenantUpdated } from "./events";
 import { getOrm } from "./orm";
 import { planOf } from "./plans";
-import { tenantById } from "./tree";
 
 /*
  * The academy's Tenant Theme Input (spec 043): logo pair, primary + accent colour, radius step,
@@ -43,6 +43,12 @@ import { tenantById } from "./tree";
  * capability flag is on for it (config). Today every plan includes it (owner, 2026-10-04); an
  * academy without it reads `canEdit: false` and a save is `failed_precondition`. A reset to the
  * baseline is always allowed.
+ *
+ * Storage (spec 049, task 9): the theme is the tenant-scope key `branding.theme` of the Settings
+ * Service (./settings.ts; written only here, so the key is `operatorOnly`). `tenants.theme`
+ * is the pre-049 column: its value is copied into the key on first read (and by the hourly
+ * `tenancy-move-themes` sweep for academies nobody opens), then cleared; until the sweep has
+ * found nothing left, summaries fall back to a column that still holds a theme.
  */
 
 const BRANDING = "academyBranding";
@@ -56,6 +62,69 @@ async function brandingEntitled(em: EntityManager): Promise<boolean> {
 }
 
 const FONTS = defineFonts({ baseline: ACADEMORIX_FONT_BASELINE, fonts: ACADEMORIX_VETTED_FONTS });
+
+interface Stored {
+  theme: Record<string, unknown> | null;
+}
+
+const store = createModuleSettings<Stored>({
+  module: "branding",
+  fields: ["theme"],
+  defaults: () => ({ theme: null }),
+  port: {
+    // Encore wants the client called here, not passed around.
+    tenantValuesInternal: (r) => settings.tenantValuesInternal(r),
+    importLegacyOverrides: (r) => settings.importLegacyOverrides(r),
+  },
+  systemActor: "system:branding-move",
+  legacy: {
+    async peek(em) {
+      const [row] = await em.execute<{ theme: Record<string, unknown> | null }[]>(
+        `SELECT theme FROM tenants WHERE id = ?::uuid AND theme IS NOT NULL`,
+        [tenantUuidOf(em)],
+      );
+      return row?.theme ? { values: { theme: row.theme }, updatedBy: null } : null;
+    },
+    async drop(tenantId) {
+      await withGlobal(await getOrm(), (own) =>
+        own.execute(`UPDATE tenants SET theme = NULL WHERE id = ?::uuid`, [
+          fromPublicId("tenant", tenantId),
+        ]),
+      );
+    },
+  },
+});
+
+/** The academy's stored theme (the `em` is bound to the caller's academy). */
+async function themeOf(em: EntityManager): Promise<TenantThemeInput | null> {
+  return storedTheme((await store.read(em)).values.theme);
+}
+
+/**
+ * The themes of several academies, for work with no member behind it (the summaries, the sign-in
+ * profile): the settings value, else a pre-049 column that still holds one.
+ */
+export async function themesOf(
+  rows: readonly { id: string; theme: unknown }[],
+): Promise<Map<string, TenantThemeInputWire | null>> {
+  const out = new Map<string, TenantThemeInputWire | null>();
+  const ids = rows.map((r) => r.id);
+  for (let i = 0; i < ids.length; i += 50) {
+    try {
+      const { tenants } = await settings.tenantValues({
+        tenantIds: ids.slice(i, i + 50),
+        keys: ["branding.theme"],
+      });
+      for (const t of tenants) out.set(t.tenantId, themeWire(t.values["branding.theme"]));
+    } catch (e) {
+      warn("tenancy: academy themes unreadable", {
+        error: e instanceof Error ? e.message : String(e),
+      });
+    }
+  }
+  for (const r of rows) if (!out.get(r.id)) out.set(r.id, themeWire(r.theme));
+  return out;
+}
 
 /** The theme as stored (null = never set, reset, or unreadable). */
 export const storedTheme = (raw: unknown): TenantThemeInput | null => readTenantTheme(raw);
@@ -120,8 +189,8 @@ export const tenantTheme = api(
     guard(async () => {
       const a = tenantCaller();
       const mayEdit = can(a, "settings.tenant.edit", null);
-      const { t, entitled } = await withTenant(await getOrm(), a, async (em) => ({
-        t: await tenantById(em, a.tenantID),
+      const { theme, entitled } = await withTenant(await getOrm(), a, async (em) => ({
+        theme: await themeOf(em),
         entitled: mayEdit
           ? await brandingEntitled(em).catch((e: unknown) => {
               warn("tenancy: branding entitlement unreadable", {
@@ -133,7 +202,7 @@ export const tenantTheme = api(
       }));
       return {
         tenantId: a.tenantID,
-        theme: toWire(storedTheme(t.theme)),
+        theme: toWire(theme),
         canEdit: mayEdit && entitled,
       };
     }),
@@ -186,18 +255,16 @@ export const saveTenantTheme = api(
         { tenant: a.tenantID, op: "saveTenantTheme", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          await attachLogos(
-            input,
-            await withTenant(orm, a, async (em) =>
-              storedTheme((await tenantById(em, a.tenantID)).theme),
-            ),
-            a.tenantID,
-          );
+          await attachLogos(input, await withTenant(orm, a, (em) => themeOf(em)), a.tenantID);
           const before = await withTenant(orm, a, async (em) => {
-            const t = await tenantById(em, a.tenantID);
-            const prev = storedTheme(t.theme);
-            t.theme = input ? { version: 1, ...input } : null;
-            await em.flush();
+            const current = await store.read(em);
+            const prev = storedTheme(current.values.theme);
+            await store.write(
+              em,
+              current,
+              { theme: input ? { version: 1, ...input } : null },
+              a.userID,
+            );
             return prev;
           });
           await recordAudit(a, a.tenantID, {

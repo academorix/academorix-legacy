@@ -81,9 +81,10 @@ Steps and commands: [`mobile-release.md`](mobile-release.md) §2.2. **Left:**
 
 - [ ] **First upload is manual** (Google's rule for a new app): build the `.aab` on EAS cloud (the local NDK is broken),
       upload it at Testing, Internal testing, accept Google-generated Play App Signing. Never done.
-- [ ] Finish App content: App access (type the review login by hand), **Target audience** (the owner decision 13+ versus
-      under-13, §7.1 of `mobile-release.md`), Data safety (messaging, health and fitness now included), Families SDK
-      self-certifications if under-13.
+- [ ] Finish App content: App access (type the review login by hand), **Target audience: 13+ only** (owner decision 2026-10-16, §7.1 of
+      `mobile-release.md`; children do not sign in, minors' data only through guardians), Data safety (messaging, health and
+      fitness now included, and minors' data collected via guardians, see `apps/mobile/store/PLAY-CONSOLE.md` §6). Families SDK
+      self-certifications only if children ever use the app directly.
 - [ ] Read the Play app-signing SHA-256 (Setup, App signing) and the EAS upload SHA-256, set `ANDROID_CERT_SHA256` on the web
       deploy so `assetlinks.json` answers.
 - [ ] Upload the **FCM V1** service-account key (`eas credentials -p android`) once Firebase access is regained.

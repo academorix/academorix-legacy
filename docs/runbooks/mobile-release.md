@@ -199,7 +199,7 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `REMAINING
   is set in production. Open items there: push token as Device ID, DOB category, Sentry rows (stale), PostHog key.
 - **Data safety (Play).** Manual, answers in `store/PLAY-CONSOLE.md` section 6; encrypted in
   transit; deletion URL `https://academorix.com/legal/delete-account` (the page was added on the
-  landing per session notes; `TODO(verify)` live). Target audience includes under-13, so the **Families policy** applies (section 5/5a there; SDK
+  landing per session notes; `TODO(verify)` live). Target audience is **13+** (owner decision 2026-10-16: children do not sign in, minors' data only through guardian accounts; section 7.1), so the Families policy does not apply unless children ever use the app directly (section 5/5a there; SDK
   self-certification checks for PostHog, Sentry, Stripe, FCM, Google Sign-In are all still PENDING).
 - **Age / content rating.** iOS: advisory in config; newer Apple questions answered by hand (Messaging
   No, UGC No, Ads No, parental controls No, age assurance No); expected 4+. Play: IARC questionnaire
@@ -341,7 +341,7 @@ this repository's history at `83a124d7` and the executed session transcripts. Na
 | 1: builds 15 pending | `.ipa` files for 15, 18 and 21 exist on disk, none recorded as uploaded; nothing has ever been **submitted for review**; the 76 GB upload of 2026-10-04 came from `.claude/worktrees` | Submit build 21 or newer after a device test |
 | 2.3 item 2: EAS production has no Stripe key | A production `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` was added 2026-10-11; its mode is unconfirmed (`lib/stripe.ts` refuses live keys) | Confirm the mode |
 | 2.3: environments are the "Starter plan" set | The Expo org `academorix` is on the **Free** plan; build credits ran out 2026-10-04 and reset 2026-11-01; `eas submit` does not use build credits | Buy Starter at minimum; Production for code-signed updates |
-| 2.2 item 2, 3: "target audience includes under-13" | The platform's store-bootstrap decision is **13 and over**; this repository's `PLAY-CONSOLE.md` says under-13 | Owner decision needed (REMAINING-TASKS 8); the Play Families policy applies only to the under-13 answer |
+| 2.2 item 2, 3: "target audience includes under-13" | The platform's store-bootstrap said 13+; this repository's `PLAY-CONSOLE.md` said under-13 | **Decided 2026-10-16 (owner): target audience 13+** (13-15, 16-17, 18+). Academorix serves sports for all ages, but children do not sign in; a minor's data is handled only through parent/guardian accounts. Data safety must reflect collection of minors' data via guardians (data types, purposes, parental consent); the Families policy does not apply unless children ever use the app directly, in which case redo the audience, Families SDK certifications and Data safety first. See `apps/mobile/store/PLAY-CONSOLE.md` and REMAINING-TASKS 7.10 |
 
 ### 7.2 Build history, corrected (iOS, marketing 1.0.0)
 

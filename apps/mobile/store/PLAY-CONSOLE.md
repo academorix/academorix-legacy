@@ -5,8 +5,12 @@ the answers for v1.0, taken from the code on `main` and the modules on in produc
 as `APP-PRIVACY.md`, which is the App Store version — keep the two consistent). Revisit with the
 "When to revisit" table in `APP-PRIVACY.md` when a module turns on.
 
-Target audience decision (owner, 2026-10-04): **include under-13** → Google Play **Families policy**
-applies. Consequences are listed under §5.
+Target audience decision (owner, 2026-10-16, replacing the 2026-10-04 "include under-13"): **13 and over**.
+Academorix serves sports for all ages, but **children do not sign in themselves**: a minor's data is
+handled only through a parent or guardian account (guardian-managed). The app is therefore not directed
+at children and Google Play's **Families policy does not apply**. If children ever use the app directly
+(own login, or a child-facing surface), the target audience, §5, §5a and the Data safety answers must be
+redone under the Families policy first. Data safety must reflect the guardian-managed minors' data (§6).
 
 ## 1. Privacy policy
 
@@ -40,9 +44,12 @@ applies. Consequences are listed under §5.
 
 ## 5. Target audience and content
 
-- Age groups: **6–8, 9–12, 13–15, 16–17, 18 and over** (not "5 and under").
-- Store listing unintentionally appeals to children: n/a (children are a target).
-- Families policy obligations this creates:
+- Age groups: **13–15, 16–17, 18 and over** only. Do **not** select 5 and under, 6–8 or 9–12.
+- Store listing unintentionally appeals to children: **No**. Keep the listing, screenshots and
+  graphics free of child-directed content (no cartoon characters or child-focused imagery).
+- Families policy: **does not apply** while the audience is 13+ and children do not use the app. The
+  list below is not required for 13+; it is kept as the precaution that already holds today, and as the
+  checklist to meet in full if children ever use the app directly:
   - No ads SDK (none) and no AAID / Android ID collection from children. PostHog generates its own
     random id and is opted out until consent; Sentry is in the Android build (`@sentry/react-native`,
     ADR 0008, `lib/error-reporting.ts`): no user, no IP, no screenshots, no view hierarchy, tracing off,
@@ -56,10 +63,11 @@ applies. Consequences are listed under §5.
     an unlinked Apple/Google account is refused, never created).
   - Teacher Approved: not applying.
 
-## 5a. Families policy SDK check
+## 5a. Families policy SDK check (only if children ever use the app directly)
 
-SDKs in the build, their data collection, and Families Self-Certified status. **Verdicts are pending**
-until the manifest is checked and the Self-Certified list is consulted.
+Not required for a 13+ audience (decision at the top of this file). Kept so the work is not lost if the audience
+changes. SDKs in the build, their data collection, and Families Self-Certified status. **Verdicts are
+pending** until the manifest is checked and the Self-Certified list is consulted.
 
 | SDK | Version | Before consent | After consent | Identifiers | Child handling | Self-Certified (PENDING) | Manifest check (PENDING) | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -85,6 +93,24 @@ until the manifest is checked and the Self-Certified list is consulted.
    (no linkage to user or child).
 
 ## 6. Data safety
+
+**Minors' data via guardians (decision 2026-10-16).** The form must say that the app collects data about
+minors, even though no minor signs in: guardians (and academies on their behalf) enter and manage a child's
+name, date of birth, gender, medical card and incident text, pickup people and photos, documents and
+signatures, attendance and progress. So:
+
+- Every row below that holds a child's data (name, child DOB and gender, health info, photos, files and docs,
+  user-generated content) is answered **collected = Yes**, with the purposes stated, even though the person
+  who types it is the guardian. Do not answer "No" because the child is not the account holder.
+- Purposes stay **App functionality** and **Account management** only. No advertising or marketing use of
+  a child's data, no sale, no sharing (so "Data shared" stays **No**).
+- **Parental consent:** the data of a child is collected only with a guardian's recorded consent (the
+  consent record in the app, who and when); a minor cannot create an account. The privacy policy must say the
+  same, and name how a guardian reviews and deletes a child's data (in-app delete account and the web
+  URL below; academy-side erasure).
+- Do not tick "app is designed for children" or "Families" anywhere in the form while the audience is 13+.
+- The answers here, `APP-PRIVACY.md` (App Store) and `https://academorix.com/legal/privacy` must say the same
+  thing. The review is REMAINING-TASKS 7.10 (COPPA / GDPR-K parental consent).
 
 - Collects or shares required user data: **Yes**. Encrypted in transit: **Yes**.
 - Account creation: **username and password** (accounts created by the academy, not in-app); Apple and Google
@@ -112,7 +138,7 @@ until the manifest is checked and the Self-Certified list is consulted.
 | Location, Contacts, Messages, Audio, Calendar (write-only), Web browsing | No | — | — |
 
 **Note (device or other IDs):** Sentry uses an installation id (`Sentry.wrap`). Confirm that it is not linked
-to a user and is acceptable under the Families policy. PENDING.
+to a user. PENDING (the Families-policy angle only matters if children ever use the app directly).
 
 ## 7. Government apps
 

@@ -119,7 +119,7 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 
 | 3D.5 | Code done (run/3D.5). Left for a human: - Row 3.14, owner: decide `.app` vs `.com` for workspace hosts and set up the wildcard DNS and certificate (rows 15.22–15.23). No code change is needed: set `VITE_CONSOLE_APEX` in the staging and production build env. | P2 | Claude |
 
-| 3D.8 | Files and printing: native save dialogs for CSV / PDF exports (`tauri-plugin-dialog`, `-fs` scoped), print receipts, invoices, badges, pickup slips | P2 | Claude |
+| 3D.8 | Code done (run/3D.8). Left for a human: - A human must build the desktop app and smoke-test the Rust code. I could not run `cargo check` here and the Rust has never been compiled. On each OS, run `pnpm --filter @academorix/console tauri:dev`, then save a CSV (also try cancelling) and open the print dialog from Finance › Invoices. - A human must check the print layouts on real hardware before a pilot. Spec decision D-7 defers to the OS p | P2 | Claude |
 | 3D.9 | Offline / connectivity: "can't reach Academorix" banner, retry, read-only cached shell; no PII cached on disk beyond what the web console caches (medical / safeguarding never) | P2 | Claude |
 | 3D.10 | Errors + analytics: Sentry for the Rust side and the webview (no PII, like mobile ADR-0008); PostHog `platform: desktop` after consent | P3 | Claude |
 | 3D.11 | Signing: Apple Developer ID certificate + notarization (`notarytool`), Windows code-signing (EV / Azure Trusted Signing), Linux GPG; updater signing key pair — private key and passwords in Infisical `/ci` (prod), set by a human | P2 | You (certs, keys) + Claude |

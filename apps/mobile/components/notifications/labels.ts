@@ -9,6 +9,7 @@ import {
   FileText,
   Megaphone,
   MessageCircle,
+  Lightbulb,
   ShieldCheck,
   Sparkles,
   TrendingUp,
@@ -27,6 +28,7 @@ export const CATEGORY_ICON: Record<NotificationCategory, LucideIcon> = {
   messages: MessageCircle,
   safeguarding: ShieldCheck,
   account: ClipboardCheck,
+  tips: Lightbulb,
   marketing: Sparkles,
 };
 
@@ -42,6 +44,7 @@ export const CATEGORY_SHORT: Record<NotificationCategory, AcademorixMessageKey> 
   messages: "mobile.notifications.categoryShort.messages",
   safeguarding: "mobile.notifications.categoryShort.safeguarding",
   account: "mobile.notifications.categoryShort.account",
+  tips: "mobile.notifications.categoryShort.tips",
   marketing: "mobile.notifications.categoryShort.marketing",
 };
 

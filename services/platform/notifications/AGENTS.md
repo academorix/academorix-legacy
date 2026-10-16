@@ -2,6 +2,8 @@
 
 - Producers never send: they publish a typed event (or call `emitIntents`) and this service
   decides per channel with the domain's `shouldDeliver`. Mandatory / urgent rules are the domain's.
+- Lifecycle email (Academorix → an academy's billing managers, e.g. trial tips) is category
+  `tips`: never mandatory, so preferences turn it off. Account notices stay `account` (mandatory).
 - Never log an email address, push token or provider key: adapters redact to a hash / code.
 - Email addresses are fetched per send from identity and not stored; SMS numbers from people
   (`contactPhones`), the same way.

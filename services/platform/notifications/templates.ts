@@ -145,9 +145,19 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     key: "account.trial_reminder",
     category: "account",
     name: "Trial ending",
-    description: "Day 10 and day 14 of the 15-day trial: choose a plan to keep working",
+    description:
+      "Day 10 and day 14 of the 15-day trial: choose a plan to keep working (day 14 is the trial sequence's last email)",
     channels: ["in_app", "email"],
     emailTemplate: "trial-reminder",
+  },
+  {
+    key: "tips.trial_tip",
+    category: "tips",
+    name: "Trial tips",
+    description:
+      "One getting-started email on trial days 1, 2, 4, 8 and 13, skipped once the step is done",
+    channels: ["email"],
+    emailTemplate: "trial-nurture",
   },
   {
     key: "marketing.promotion",

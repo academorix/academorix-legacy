@@ -10,6 +10,8 @@ import {
   shouldDeliver,
   toNotification,
   TRIAL_DAYS,
+  TRIAL_NURTURE,
+  TRIAL_REMINDER_DAYS,
   type DeliveryRecord,
   type DeliveryStatus,
   type NotificationIntent,
@@ -17,7 +19,13 @@ import {
 } from "@academorix/domain";
 import { academyEmailPalette } from "@academorix/backend-kit/academy-email-palette";
 import type { EmailPalette } from "@academorix/theming/email";
-import { emailLocale, renderEmail, type EmailLocale, type RenderedEmail } from "@academorix/emails";
+import {
+  emailLocale,
+  renderEmail,
+  type EmailLocale,
+  type RenderedEmail,
+  type TrialEmailStep,
+} from "@academorix/emails";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
@@ -309,6 +317,58 @@ function day(v: unknown, locale: EmailLocale): string {
   }).format(d);
 }
 
+/** Console pages the trial emails send the owner to (the button). */
+const TRIAL_PATHS: Record<TrialEmailStep, string> = {
+  structure: "/structure",
+  athletes: "/people/athletes/import",
+  session: "/schedule",
+  coach: "/people/staff/invite",
+  invoice: "/finance/invoices/new",
+  final: "/settings/billing",
+};
+
+/**
+ * A trial email (nurture tip or the last reminder) with its links UTM-tagged
+ * `utm_source=email&utm_medium=lifecycle&utm_campaign=trial&utm_content=d<day>-<lang>`; `lang` is
+ * the copy's language (Russian readers get the English copy).
+ */
+function trialEmail(
+  step: TrialEmailStep,
+  copyDay: number,
+  data: Record<string, unknown>,
+  academyName: string,
+  first: string,
+  locale: EmailLocale,
+  preferencesUrl: string | null,
+): Promise<RenderedEmail> {
+  const lang = locale === "ar" ? "ar" : "en";
+  const utm = (url: string) => {
+    const u = new URL(url);
+    u.search = new URLSearchParams({
+      utm_source: "email",
+      utm_medium: "lifecycle",
+      utm_campaign: "trial",
+      utm_content: `d${copyDay}-${lang}`,
+    }).toString();
+    return u.toString();
+  };
+  return renderEmail("trial-nurture", {
+    step,
+    locale,
+    recipientFirstName: first,
+    academyName,
+    daysLeft: Number(data.daysLeft ?? 1),
+    endsOn: step === "final" ? day(data.trialEndsAt, locale) : undefined,
+    ctaUrl: utm(`${APP_URL}${TRIAL_PATHS[step]}`),
+    secondaryUrl:
+      step === "athletes" ? utm(`https://academorix.com${lang === "ar" ? "/ar" : ""}/demo`) : null,
+    preferencesUrl,
+  });
+}
+
+const TRIAL_STEPS = new Set<string>(TRIAL_NURTURE.map((s) => s.step));
+const LAST_REMINDER_DAY = TRIAL_REMINDER_DAYS[TRIAL_REMINDER_DAYS.length - 1];
+
 const FAMILY = { en: "your family", ar: "عائلتك", ru: "ваша семья" } as const;
 const CHILD = { en: "your child", ar: "طفلك", ru: "ваш ребёнок" } as const;
 
@@ -471,6 +531,9 @@ export async function emailFor(
         preferencesUrl,
       });
     case "account.trial_reminder":
+      // The last reminder is the nurture sequence's day-14 email ("choose your plan"), merged.
+      if (Number(d.day) === LAST_REMINDER_DAY)
+        return trialEmail("final", 14, d, academy.name, first, locale, null);
       return renderEmail("trial-reminder", {
         locale,
         academyName: academy.name,
@@ -492,6 +555,18 @@ export async function emailFor(
         reviewUrl: `${APP_URL}/settings/security`,
         resetUrl: `${APP_URL}/forgot-password`,
       });
+    case "tips.trial_tip":
+      if (TRIAL_STEPS.has(String(d.step)))
+        return trialEmail(
+          d.step as TrialEmailStep,
+          Number(d.day ?? 0),
+          d,
+          academy.name,
+          first,
+          locale,
+          preferencesUrl,
+        );
+    // falls through: an unknown step gets the generic email
     default:
       return renderEmail("announcement", {
         ...frame,
@@ -627,7 +702,8 @@ async function attemptOn(
       ...mail,
       idempotencyKey: dl.id,
       fromName: n.category === "marketing" ? (str(d.fromName) ?? academy.name) : null,
-      replyTo: n.category === "marketing" ? str(d.replyTo) : null,
+      // Marketing sends and Academorix's trial emails ("reply to this email") set it in `data`.
+      replyTo: str(d.replyTo),
       // RFC 8058 one-click unsubscribe on every marketing email (6.2).
       headers: unsubscribe
         ? {

@@ -4,7 +4,7 @@
  *
  * Owner decision 2026-10-03 (replacing the 2026-09-29 pricing): there is no Free plan. Every
  * new academy starts a 15-day trial with Pro features and no card. Reminders go out on day 10
- * and day 14; after the trial ends the academy is READ-ONLY — every read works, every write is
+ * and day 14, nurture tips on days 1, 2, 4, 8 and 13 (TRIAL_NURTURE); after the trial ends the academy is READ-ONLY — every read works, every write is
  * refused with `failed_precondition` and an upgrade reason — until a plan is chosen. Nothing is
  * ever deleted. Prices are per month in AED; yearly billing charges ten months for twelve.
  *
@@ -45,6 +45,22 @@ export const TRIAL_PLAN: AcademyPlanId = "pro";
 
 /** Trial days on which the owner is reminded (day 1 = the sign-up day). */
 export const TRIAL_REMINDER_DAYS: readonly number[] = [10, 14];
+
+/** Spelled out (not derived from TRIAL_NURTURE): Encore's parser reads it in event payloads. */
+export type TrialNurtureStep = "structure" | "athletes" | "session" | "coach" | "invoice";
+
+/**
+ * The trial nurture emails (copy: apps/reels/content/email-trial.md), one activation step each.
+ * `day` is the copy's day (0 = the sign-up day), sent on trial day `day + 1`, so they never share
+ * a day with a reminder. The copy's day 14 ("choose your plan") is the day-14 reminder's email.
+ */
+export const TRIAL_NURTURE: readonly { step: TrialNurtureStep; day: number }[] = [
+  { step: "structure", day: 0 },
+  { step: "athletes", day: 1 },
+  { step: "session", day: 3 },
+  { step: "coach", day: 7 },
+  { step: "invoice", day: 12 },
+];
 
 /**
  * Where an academy stands with its plan.

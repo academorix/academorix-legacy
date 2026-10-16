@@ -48,6 +48,7 @@ const PLATFORM: EmailTemplateName[] = [
   "factor-changed",
   "password-breached",
   "trial-reminder",
+  "trial-nurture",
 ];
 
 describe("templates", () => {
@@ -199,6 +200,33 @@ describe("dark mode (Outlook recolouring)", () => {
 
   it("the overrides are static CSS (no template value reaches the style sheet)", () => {
     expect(DARK_MODE_CSS).not.toMatch(/[<>]/);
+  });
+});
+
+describe("trial-nurture", () => {
+  const steps = ["structure", "athletes", "session", "coach", "invoice", "final"] as const;
+  const base = preview("trial-nurture");
+
+  it("every step has its own subject in English and Arabic, signed by the team", async () => {
+    const subjects = new Set<string>();
+    for (const step of steps)
+      for (const locale of ["en", "ar"] as const) {
+        const out = await renderEmail("trial-nurture", { ...base, step, daysLeft: 2, locale });
+        subjects.add(out.subject);
+        expect(out.text).toContain(locale === "ar" ? "فريق Academorix" : "The Academorix team");
+        expect(out.html).not.toContain("[Founder name]");
+      }
+    expect(subjects.size).toBe(steps.length * 2);
+  });
+
+  it("tips offer the preferences link; the final reminder explains why it can't be turned off", async () => {
+    const tip = await renderEmail("trial-nurture", base);
+    expect(tip.html).toContain("Manage notifications");
+    expect(tip.html).toContain(String(base.secondaryUrl).replace(/&/g, "&amp;"));
+    const last = await renderEmail("trial-nurture", { ...base, step: "final", daysLeft: 2 });
+    expect(last.subject).toBe("Your trial ends in 2 days. Nothing will be deleted.");
+    expect(last.html).not.toContain("Manage notifications");
+    expect(last.html).toContain("always sent to its billing managers");
   });
 });
 

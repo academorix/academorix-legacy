@@ -116,6 +116,26 @@ declared in `tauri.conf.json` and wired by backlog row 3D.3.
 
 Everything else stays in the browser (landing, `/download`, parent and athlete views, camera scanning).
 
+### Native shell: menu, tray, badge, notifications (3D.6)
+
+Rust (`src-tauri/src/native.rs`) owns the menu, tray icon, dock / taskbar badge and notifications; the
+page gets no plugin permission and talks to it through `src/lib/desktop.ts` (the event `desktop:menu`
+and the commands `desktop_menu_text`, `desktop_set_attention`, `desktop_notify`,
+`desktop_allow_notifications`). In a browser all of it is a no-op.
+
+- **Menu** (File, Edit, Go, View, Window, Help; the macOS app menu first): ⌘/Ctrl+K command center,
+  ⇧⌘/Ctrl+F search (opens the same command center), ⌘/Ctrl+N new athlete, ⌘/Ctrl+, preferences, Sign Out,
+  Keyboard Shortcuts, Help. Labels are translated by the page (`console.desktop.menu.*`, en / ar / ru)
+  once it loads, and "New Athlete" is greyed for a role that cannot open `/people/athletes/new`.
+- **Badge + tray**: approvals the person can decide (`useApprovals`, `counts.decidable`) → dock / launcher
+  badge (macOS, Linux), a dot on the taskbar button (Windows), tray tooltip and title, and the tray's
+  "Approvals" item (opens `/front-desk/approvals`). Cleared on sign-out.
+- **Notifications** (`components/dashboard/desktop-signals.tsx`): a new approval, a new check-in at the
+  front desk, a new unread message. Counts only — never a name — and only while the window is in the
+  background. One switch per kind in Preferences ("Desktop notifications", this computer only); the OS
+  permission is requested when a switch is turned on, never at launch. The plugin cannot route a click
+  on desktop, so a notification does not open a record: use the tray item or the dock badge.
+
 ### Deep links
 
 `academorix://<console-host>/athletes/123` opens the path in the running app. Only the `academorix`

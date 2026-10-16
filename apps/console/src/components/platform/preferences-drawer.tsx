@@ -9,6 +9,12 @@ import { AppearanceDialog } from "@/components/appearance/appearance-editor";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { ViewSegment } from "@/components/dashboard/layout";
 import { EnumCombobox } from "@/components/dashboard/pickers";
+import { allowDesktopNotifications, isDesktop } from "@/lib/desktop";
+import {
+  SIGNAL_KINDS,
+  setNotifyPref,
+  useDesktopNotifyPrefs,
+} from "@/lib/desktop-signals";
 import { SHOW_QA_LOCALES, useDigitsPreference, useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { SupportConfirmDialog } from "@/components/help/confirm-dialog";
@@ -68,6 +74,7 @@ export function PreferencesDrawer({
   const tours = useConsoleTours();
   const track = useTrack();
   const [resetOpen, setResetOpen] = useState(false);
+  const desktopNotify = useDesktopNotifyPrefs();
   const opt = (key: string, fallback: string) => t.dynamic(key, fallback);
   const zoneOptions = useMemo(
     () => [
@@ -217,6 +224,31 @@ export function PreferencesDrawer({
               onChange={(id) => setPreference("timezone", id ?? "academy")}
             />
           </Row>
+          {isDesktop() ? (
+            <Row hint={t("console.desktop.prefs.hint")} label={t("console.desktop.prefs.title")}>
+              <div className="flex flex-col gap-3">
+                {SIGNAL_KINDS.map((kind) => (
+                  <Switch
+                    key={kind}
+                    aria-label={t(`console.desktop.prefs.${kind}`)}
+                    isSelected={desktopNotify[kind]}
+                    onChange={(on) => {
+                      setNotifyPref(kind, on);
+                      // A user action: the one place the OS is asked for permission.
+                      if (on) allowDesktopNotifications();
+                    }}
+                  >
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    <Switch.Content>
+                      <Label>{t(`console.desktop.prefs.${kind}`)}</Label>
+                    </Switch.Content>
+                  </Switch>
+                ))}
+              </div>
+            </Row>
+          ) : null}
           {toursOn ? (
             <>
               <Row hint={t("tours.prefs.autoplay.hint")} label={t("tours.prefs.autoplay")}>

@@ -10,7 +10,7 @@ import { readHandoffRequest, verificationCode } from "@/lib/desktop/pkce";
 import { useI18n } from "@/lib/i18n";
 
 /*
- * /desktop/sign-in (the WEB console, docs/adr/0021): where the desktop app's system-browser
+ * /desktop/sign-in (the WEB console, docs/adr/0023): where the desktop app's system-browser
  * sign-in lands. The member signs in as always; this page then names the account, shows the
  * confirmation code the app shows too, and — only on a press — hands a one-time code back to the
  * app over `academorix://auth/callback`. It never hands off by itself: a link someone else crafted

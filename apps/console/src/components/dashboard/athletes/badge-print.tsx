@@ -8,7 +8,7 @@ import { usePrintDocument } from "@/components/platform/print-document";
 import { useT } from "@/lib/i18n";
 
 /**
- * Print an athlete's badge (docs/adr/0021, backlog 3D.8): name, team line, display id and a QR of
+ * Print an athlete's badge (docs/adr/0023, backlog 3D.8): name, team line, display id and a QR of
  * the display id — what the front-desk kiosk's scanner reads (`/front-desk/kiosk`). The id comes
  * from the record's display id (`useRecordRef`, readable only by roles that may see ids); the QR is
  * drawn here, on the device, and nothing is stored or uploaded.

@@ -1,5 +1,5 @@
 /*
- * PKCE for the desktop app's browser sign-in (docs/adr/0021). Pure: no imports, no storage, so the
+ * PKCE for the desktop app's browser sign-in (docs/adr/0023). Pure: no imports, no storage, so the
  * Node test runner loads it as is. The verifier never leaves the app until the exchange; only its
  * SHA-256 (the challenge) travels through the browser. Mirrors `challengeOf` in
  * services/platform/identity/desktop-handoff.ts — keep the two in step.

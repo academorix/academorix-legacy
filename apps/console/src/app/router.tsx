@@ -226,14 +226,14 @@ const SignIn = named(
     IS_DESKTOP_BUILD ? import("@/components/desktop/desktop-sign-in") : import("@/routes/sign-in"),
   "default",
 );
-// The web page the desktop app's system-browser sign-in lands on (docs/adr/0021).
+// The web page the desktop app's system-browser sign-in lands on (docs/adr/0023).
 const DesktopHandoff = named(() => import("@/components/desktop/desktop-handoff-page"), "default");
 // Where the desktop app lands when the system browser hands its sign-in back (docs/adr/0023).
 const DesktopAuthCallback = named(
   () => import("@/components/desktop/auth-callback-page"),
   "default",
 );
-// The front-desk check-in station (full screen, no shell; docs/adr/0021).
+// The front-desk check-in station (full screen, no shell; docs/adr/0023).
 const Kiosk = named(() => import("@/components/desktop/kiosk-view"), "default");
 const SignUp = named(() => import("@/routes/sign-up"), "default");
 const ForgotPassword = named(() => import("@/routes/forgot-password"), "default");

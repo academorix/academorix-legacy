@@ -106,7 +106,7 @@ export interface TwoFactorEnrollment {
   backupCodes: readonly string[];
 }
 
-/** A one-time code that signs the desktop app in (docs/adr/0021). */
+/** A one-time code that signs the desktop app in (docs/adr/0023). */
 export interface DesktopHandoff {
   /** Give it to the app (`academorix://auth/callback?code=…`) and nothing else; it works once. */
   code: string;

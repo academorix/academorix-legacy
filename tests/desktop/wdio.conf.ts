@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 
 /*
- * WebdriverIO + tauri-driver smoke of the desktop app (backlog 3D.14, docs/adr/0021).
+ * WebdriverIO + tauri-driver smoke of the desktop app (backlog 3D.14, docs/adr/0023).
  *
  *   DESKTOP_APP_PATH   the built executable (apps/console/src-tauri/target/<…>/release/academorix-console[.exe])
  *

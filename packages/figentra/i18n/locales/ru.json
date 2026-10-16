@@ -14599,5 +14599,6 @@
   "console.kiosk.idleLock": "Блокируется сама через 2 минуты без действий.",
   "console.desktop.authCallback.docTitle": "Вход",
   "console.desktop.authCallback.working": "Завершаем вход…",
-  "console.desktop.authCallback.back": "Назад ко входу"
+  "console.desktop.authCallback.back": "Назад ко входу",
+  "console.kiosk.loading": "Запуск станции…"
 }

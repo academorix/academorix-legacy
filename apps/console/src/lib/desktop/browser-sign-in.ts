@@ -3,7 +3,7 @@ import { invoke } from "./runtime";
 import { authCallbackUrl, browserSignInUrl, createPkce, type Pkce } from "./pkce";
 
 /*
- * Desktop sign-in through the system browser (docs/adr/0021, backlog 3D.4). Why not the webview:
+ * Desktop sign-in through the system browser (docs/adr/0023, backlog 3D.4). Why not the webview:
  * passkeys (WebAuthn differs per webview: WKWebView, WebView2, WebKitGTK), Google / Apple, UAE PASS
  * and SSO all need a real https origin with the member's own browser, extensions and password
  * manager. The app opens the console's `/desktop/sign-in` page there; the page hands a one-time code

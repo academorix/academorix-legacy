@@ -13,7 +13,7 @@ import { db } from "./db";
 import { noteSignIn } from "./sign-in-alert";
 
 /*
- * Desktop sign-in handoff (docs/adr/0021, backlog 3D.4): how the Tauri desktop app gets a session
+ * Desktop sign-in handoff (docs/adr/0023, backlog 3D.4): how the Tauri desktop app gets a session
  * after the member signed in with the SYSTEM browser (passkeys, Google / Apple, UAE PASS and SSO
  * all need the real web origin; a webview's `tauri://localhost` is none of them). PKCE-shaped:
  *

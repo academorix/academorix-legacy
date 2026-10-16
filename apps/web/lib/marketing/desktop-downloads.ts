@@ -1,5 +1,5 @@
 /*
- * The desktop app's download list (docs/adr/0021, backlog 3D.13). The desktop release workflow
+ * The desktop app's download list (docs/adr/0023, backlog 3D.13). The desktop release workflow
  * (`.github/workflows/desktop.yml`) publishes `downloads.json` next to the installers on the
  * release host (GitHub Releases); the landing reads it from `NEXT_PUBLIC_DESKTOP_DOWNLOADS_URL`.
  * Nothing is hard-coded: without that URL, or when the file is missing or malformed, the section

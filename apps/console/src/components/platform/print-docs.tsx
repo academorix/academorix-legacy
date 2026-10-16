@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /*
- * The paper side of printing (docs/adr/0021, backlog 3D.8): an invoice or receipt, a badge and a
+ * The paper side of printing (docs/adr/0023, backlog 3D.8): an invoice or receipt, a badge and a
  * pickup slip. Plain markup in the print stylesheet's black on white (`.print-doc`); the text
  * arrives already translated and formatted by the caller. A badge and a slip carry a child's
  * name: the caller prints them on request, and nothing here is stored or sent anywhere.

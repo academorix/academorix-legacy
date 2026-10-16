@@ -14599,5 +14599,6 @@
   "console.kiosk.idleLock": "Locks itself after 2 minutes without use.",
   "console.desktop.authCallback.docTitle": "Signing in",
   "console.desktop.authCallback.working": "Finishing sign-in…",
-  "console.desktop.authCallback.back": "Back to sign-in"
+  "console.desktop.authCallback.back": "Back to sign-in",
+  "console.kiosk.loading": "Starting the station…"
 }

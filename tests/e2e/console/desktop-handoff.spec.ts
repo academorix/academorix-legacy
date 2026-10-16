@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 /*
- * The WEB half of the desktop app's sign-in (docs/adr/0021): /desktop/sign-in. Signed out, a
+ * The WEB half of the desktop app's sign-in (docs/adr/0023): /desktop/sign-in. Signed out, a
  * well-formed link goes to the sign-in page and keeps its way back; a malformed one says so and
  * hands nothing off. (The handoff itself needs a live backend: identity's desktop-handoff tests.)
  */

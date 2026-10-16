@@ -104,7 +104,7 @@ interface ConsoleSession {
     trustDevice?: boolean;
   }): Promise<SignInResult>;
   /**
-   * Desktop app only (docs/adr/0021): the system browser signed the member in and handed back a
+   * Desktop app only (docs/adr/0023): the system browser signed the member in and handed back a
    * one-time `code`; redeem it with the app's PKCE `verifier` for a session of this app's own.
    */
   completeBrowserSignIn(input: { code: string; verifier: string }): Promise<SignInResult>;

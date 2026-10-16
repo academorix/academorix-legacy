@@ -79,7 +79,7 @@ export interface IdentityClient {
   disableTwoFactor(input: { password: string }): Promise<void>;
 
   /**
-   * Desktop app sign-in (docs/adr/0021): the signed-in BROWSER asks for a one-time code bound to
+   * Desktop app sign-in (docs/adr/0023): the signed-in BROWSER asks for a one-time code bound to
    * the `challenge` (base64url SHA-256 of the app's verifier) the desktop app put in the page URL.
    * The code is handed to the app, never shown. Needs the browser's own session (cookie).
    */

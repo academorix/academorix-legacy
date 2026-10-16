@@ -14599,5 +14599,6 @@
   "console.kiosk.idleLock": "تُقفل تلقائيًا بعد دقيقتين دون استخدام.",
   "console.desktop.authCallback.docTitle": "تسجيل الدخول",
   "console.desktop.authCallback.working": "جارٍ إتمام تسجيل الدخول…",
-  "console.desktop.authCallback.back": "العودة إلى تسجيل الدخول"
+  "console.desktop.authCallback.back": "العودة إلى تسجيل الدخول",
+  "console.kiosk.loading": "جارٍ تشغيل المحطة…"
 }

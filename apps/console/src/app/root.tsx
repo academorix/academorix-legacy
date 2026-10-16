@@ -65,7 +65,7 @@ function ConfigErrorScreen({ reason }: { reason: string }) {
   );
 }
 
-/** The desktop shell's glue (docs/adr/0021): a separate chunk that only the desktop build ever loads. */
+/** The desktop shell's glue (docs/adr/0023): a separate chunk that only the desktop build ever loads. */
 const DesktopBridge = IS_DESKTOP_BUILD
   ? lazy(() => import("@/components/desktop/desktop-bridge"))
   : null;

@@ -17,7 +17,7 @@ import { useI18n } from "@/lib/i18n";
 import { CONFIG_ERROR } from "@/lib/config";
 
 /*
- * /sign-in in the desktop app (docs/adr/0021, backlog 3D.4): one button that signs in through the
+ * /sign-in in the desktop app (docs/adr/0023, backlog 3D.4): one button that signs in through the
  * system browser, and — while it waits — the confirmation code the browser page also shows. The
  * rest of the sign-in (password, passkey, two-step, workspace choice) happens on the web page.
  */

@@ -206,11 +206,15 @@ function main(argv, env) {
       .filter((n) => INSTALLERS.some(([re]) => re.test(n)))
       .map((name) => ({
         name,
-        sha256: createHash("sha256").update(readFileSync(resolve(dir, name))).digest("hex"),
+        sha256: createHash("sha256")
+          .update(readFileSync(resolve(dir, name)))
+          .digest("hex"),
         bytes: statSync(resolve(dir, name)).size,
       }));
     const signatures = new Set(names.filter((n) => n.endsWith(".asc")).map((n) => n.slice(0, -4)));
-    process.stdout.write(`${JSON.stringify(buildDownloads({ version, tag, entries, signatures }), null, 2)}\n`);
+    process.stdout.write(
+      `${JSON.stringify(buildDownloads({ version, tag, entries, signatures }), null, 2)}\n`,
+    );
     return;
   }
   throw new Error(

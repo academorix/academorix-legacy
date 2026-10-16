@@ -21,7 +21,13 @@ test("every installer is listed with its checksum, size and a release-host link"
     ],
   });
   assert.equal(d.version, "1.4.2");
-  assert.deepEqual(d.files.map((f) => f.os).sort(), ["linux", "linux", "macos", "windows", "windows"]);
+  assert.deepEqual(d.files.map((f) => f.os).sort(), [
+    "linux",
+    "linux",
+    "macos",
+    "windows",
+    "windows",
+  ]);
   const dmg = d.files.find((f) => f.url.endsWith(".dmg"));
   assert.equal(dmg.sha256, sha("a"));
   assert.equal(dmg.bytes, 100);
@@ -56,13 +62,20 @@ test("a detached signature is linked only for the files that have one", () => {
     ],
     signatures: new Set(["a_amd64.deb"]),
   });
-  assert.ok(d.files.find((f) => f.url.endsWith("a_amd64.deb")).signature.endsWith("a_amd64.deb.asc"));
+  assert.ok(
+    d.files.find((f) => f.url.endsWith("a_amd64.deb")).signature.endsWith("a_amd64.deb.asc"),
+  );
   assert.equal(d.files.find((f) => f.url.endsWith("b_amd64.AppImage")).signature, undefined);
 });
 
 test("a release with no installer is an error, never an empty list", () => {
   assert.throws(
-    () => buildDownloads({ version: "1.0.0", tag: "t", entries: [{ name: "latest.json", sha256: sha("a"), bytes: 1 }] }),
+    () =>
+      buildDownloads({
+        version: "1.0.0",
+        tag: "t",
+        entries: [{ name: "latest.json", sha256: sha("a"), bytes: 1 }],
+      }),
     /no installers/,
   );
 });
@@ -72,7 +85,7 @@ test("the workflow publishes downloads.json before it promotes the release", () 
     new URL("../../../.github/workflows/desktop-release.yml", import.meta.url),
     "utf8",
   );
-  const build = yml.indexOf("desktop-release.mjs\" downloads");
+  const build = yml.indexOf('desktop-release.mjs" downloads');
   const promote = yml.indexOf("Promote to the latest release");
   assert.ok(build > 0 && promote > build);
 });

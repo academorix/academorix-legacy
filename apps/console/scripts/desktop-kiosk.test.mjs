@@ -43,7 +43,8 @@ test("too short is ignored, named keys never join a code, controls are stripped"
 
 test("the PIN field takes 4 to 8 digits (the shell holds the hash and counts tries)", () => {
   for (const ok of ["4821", "12345678"]) assert.match(ok, PIN_PATTERN);
-  for (const bad of ["123", "123456789", "12a4", "", " 1234"]) assert.doesNotMatch(bad, PIN_PATTERN);
+  for (const bad of ["123", "123456789", "12a4", "", " 1234"])
+    assert.doesNotMatch(bad, PIN_PATTERN);
 });
 
 const session = (over) => ({

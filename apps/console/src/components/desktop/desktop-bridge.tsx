@@ -4,7 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { notify } from "@/components/platform/notify";
 import { backend } from "@/lib/api";
-import { BACKOFF_FIRST_MS, DOWN_AFTER_MS, nextBackoff, reachable } from "@/lib/desktop/connectivity";
+import {
+  BACKOFF_FIRST_MS,
+  DOWN_AFTER_MS,
+  nextBackoff,
+  reachable,
+} from "@/lib/desktop/connectivity";
 import { invoke, windowLabel } from "@/lib/desktop/runtime";
 import { FILE_SAVED_EVENT, FILE_SAVE_FAILED_EVENT } from "@/lib/desktop/save-file";
 import { useI18n } from "@/lib/i18n";
@@ -106,7 +111,8 @@ function ConnectionBanner() {
     const ok = await reachable(origin);
     setChecking(false);
     if (ok) {
-      const wasDown = failingSince.current !== null && Date.now() - failingSince.current >= DOWN_AFTER_MS;
+      const wasDown =
+        failingSince.current !== null && Date.now() - failingSince.current >= DOWN_AFTER_MS;
       failingSince.current = null;
       wait.current = BACKOFF_FIRST_MS;
       setDown(false);

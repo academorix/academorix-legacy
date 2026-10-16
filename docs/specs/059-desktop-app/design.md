@@ -203,8 +203,8 @@ differs from the plan above:
 - **Station (R4).** The window loads `/front-desk/kiosk` (not `?station=1`): its own full-page route, no
   console chrome; Rust refuses any other navigation there (`kiosk_allows`, tested). The PIN is verified in
   Rust (`kiosk.rs`): the page sends digits and gets `{ ok, retryAfter }`; the hash and the counter sit in the
-  keychain, so a relaunch does not reset the wait. PBKDF2-HMAC-SHA256 (150 000 rounds) instead of Argon2id: the
-  `pbkdf2` / `sha2` crates are already in the tree through Tauri, and the keypad lockout is the real limit.
+  keychain, so a relaunch does not reset the wait. PBKDF2-HMAC-SHA256 (150 000 rounds) instead of Argon2id: a slow
+  salted hash is enough for a counter-top deterrent, because the keypad lockout is the real limit.
 - **Files and print (R5).** `saveFile` writes through one Rust command that takes the bytes the member
   is exporting and writes only to the path the native dialog returned, instead of an `fs` plugin scope;
   nothing in the console holds a filesystem permission at all.

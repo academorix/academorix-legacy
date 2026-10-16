@@ -1,6 +1,6 @@
 import { Button, Card, Spinner } from "@heroui/react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { safeNext, useConsoleSession } from "@/lib/console-session";
@@ -47,9 +47,12 @@ export default function DesktopAuthCallback() {
               <p className="type-small text-danger" role="alert">
                 {failure}
               </p>
-              <Link to="/sign-in">
-                <Button variant="secondary">{t("console.desktop.authCallback.back")}</Button>
-              </Link>
+              <Button
+                variant="secondary"
+                onPress={() => void navigate("/sign-in", { replace: true })}
+              >
+                {t("console.desktop.authCallback.back")}
+              </Button>
             </>
           ) : (
             <div className="flex items-center gap-3" role="status">

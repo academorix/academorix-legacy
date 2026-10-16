@@ -2,7 +2,15 @@ import type { ReceptionSession } from "@academorix/api";
 import { useDeskCheckIn, useReceptionBoard, useResolveRecord } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { Button, Input, Label, TextField } from "@heroui/react";
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { useNavigate } from "react-router";
 
 import { useDeskCan } from "@/components/dashboard/front-desk/kit";
@@ -42,7 +50,10 @@ export default function KioskView() {
   const board = useReceptionBoard(undefined, allowed.can);
   const resolve = useResolveRecord();
   const checkIn = useDeskCheckIn();
-  const sessions = (board.data?.sessions ?? []) as readonly ReceptionSession[];
+  const sessions = useMemo(
+    () => (board.data?.sessions ?? []) as readonly ReceptionSession[],
+    [board.data],
+  );
 
   // null until the shell has answered: the station starts locked when a PIN is set.
   const [pin, setPin] = useState<PinStatus | null>(null);
@@ -134,7 +145,9 @@ export default function KioskView() {
 
   // The scanner: bursts of keys ending in Enter, anywhere on the page except a text field.
   const handleRef = useRef(handleCode);
-  handleRef.current = handleCode;
+  useEffect(() => {
+    handleRef.current = handleCode;
+  }, [handleCode]);
   useEffect(() => {
     const reader = createScanReader();
     const onKey = (e: KeyboardEvent) => {
@@ -293,7 +306,8 @@ function SetPin({ onSet }: { onSet: () => void }) {
             setValue("");
             onSet();
           },
-          (err: unknown) => notify.danger(t("console.kiosk.failed"), { description: errorSentence(err) }),
+          (err: unknown) =>
+            notify.danger(t("console.kiosk.failed"), { description: errorSentence(err) }),
         );
       }}
     >

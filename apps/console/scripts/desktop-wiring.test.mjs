@@ -12,7 +12,9 @@ import { test } from "node:test";
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const here = new URL(".", import.meta.url).pathname;
 
-const declared = [...read("../src-tauri/build.rs").matchAll(/^\s+"([a-z_]+)",$/gm)].map((m) => m[1]);
+const declared = [...read("../src-tauri/build.rs").matchAll(/^\s+"([a-z_]+)",$/gm)].map(
+  (m) => m[1],
+);
 const lib = read("../src-tauri/src/lib.rs");
 const granted = (file) =>
   new Set(JSON.parse(read(`../src-tauri/capabilities/${file}`)).permissions);

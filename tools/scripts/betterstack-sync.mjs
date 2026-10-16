@@ -62,7 +62,12 @@ export function desiredMonitors(config, onlyEnv) {
 // --- comparison -------------------------------------------------------------------------------
 
 const norm = (v) => {
-  if (Array.isArray(v)) return JSON.stringify([...v].map(String).sort());
+  if (Array.isArray(v))
+    return JSON.stringify(
+      [...v]
+        .map((item) => (item && typeof item === "object" ? JSON.stringify(item) : String(item)))
+        .sort(),
+    );
   if (v === null || v === undefined) return "";
   if (typeof v === "string") return v.toLowerCase();
   return String(v);

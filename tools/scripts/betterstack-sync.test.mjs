@@ -81,6 +81,23 @@ test("changedFields ignores case, array order and ids typed differently", () => 
   });
 });
 
+test("changedFields sees a changed navigation link, not just a changed count", () => {
+  const link = (text) => [{ text, href: "https://academorix.com" }];
+  assert.deepEqual(
+    changedFields(
+      { navigation_links: link("Academorix") },
+      { navigation_links: link("Academorix") },
+    ),
+    {},
+  );
+  assert.deepEqual(
+    changedFields({ navigation_links: link("Academorix") }, { navigation_links: link("Home") }),
+    {
+      navigation_links: link("Academorix"),
+    },
+  );
+});
+
 test("a field the API does not echo is only sent with --force", () => {
   assert.deepEqual(changedFields({ push: true }, {}), {});
   assert.deepEqual(changedFields({ push: true }, {}, { force: true }), { push: true });

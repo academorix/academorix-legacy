@@ -57,7 +57,7 @@ endpoint reads the tenancy, iam and commerce services, so a 200 with `generatedA
 dependencies answer. It is rate limited per IP (120 per minute); two regions every 30 s stay far below that.
 All monitors also alert 14 days before the TLS certificate and 30 days before the domain expires.
 
-The status page: public page for the `prod` monitors (Website, Console (web app), API), 90-day history, subscribers
+The status page's Better Stack subdomain (`academorix` in the config) must be unique across Better Stack; if the create call answers that it is taken, change `statusPage.subdomain` in the config (the public address stays `status.academorix.com`). The status page: public page for the `prod` monitors (Website, Console (web app), API), 90-day history, subscribers
 allowed, automatic incident updates, published. The script does not set the logo or brand colours: add them in Better
 Stack → Status pages → Branding.
 

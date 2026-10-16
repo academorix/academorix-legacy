@@ -268,6 +268,16 @@ export const useZatcaPreview = (q: { invoiceId?: Id<"invoice">; orderId?: OrderI
 // --- console writes -----------------------------------------------------------------------------
 // Console invoices (Finance › Invoices)
 export const useIssueInvoice = () => useCommerceWrite("issueInvoice");
+/**
+ * An invoice as a PDF: a one-shot request (built on the server per download), so a mutation, not
+ * a cached query. Resolves to `{ filename, contentType, content }` with `content` base64.
+ */
+export const useInvoicePdf = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (input: { invoiceId: Id<"invoice">; lang?: "en" | "ar" }) => api.invoicePdf(input),
+  });
+};
 export const useRecordInvoicePayment = () => useCommerceWrite("recordInvoicePayment");
 export const useVoidInvoices = () => useCommerceWrite("voidInvoices");
 export const useRemindInvoices = () => useCommerceWrite("remindInvoices");
@@ -279,6 +289,7 @@ export const useIssueRefund = () => useCommerceWrite("issueRefund");
 export const useDecideRefunds = () => useCommerceWrite("decideRefunds");
 export const useAdvanceReturns = () => useCommerceWrite("advanceReturns");
 export const useAddDisputeEvidence = () => useCommerceWrite("addDisputeEvidence");
+export const useRemoveDisputeEvidence = () => useCommerceWrite("removeDisputeEvidence");
 export const useSubmitDisputeEvidence = () => useCommerceWrite("submitDisputeEvidence");
 export const useAcceptDisputes = () => useCommerceWrite("acceptDisputes");
 export const useCreateCase = () => useCommerceWrite("createCase");

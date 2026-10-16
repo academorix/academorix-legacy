@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Pure server helpers shared by two or more Encore services (no Encore import): retries, token crypto, Stripe signatures, schema checks, dev-only guards, the academy email palette.",
+  "description": "Pure server helpers shared by two or more Encore services (no Encore import): retries, token crypto, Stripe signatures, schema checks, dev-only guards, the academy email palette, event versioning (validator + dual publish).",
   "sideEffects": false,
   "main": "./src/index.ts",
   "types": "./src/index.ts",

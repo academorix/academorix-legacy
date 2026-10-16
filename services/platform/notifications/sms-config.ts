@@ -1,11 +1,16 @@
 import { isSmsProvider, type AccountModel, type SmsProviderId } from "@academorix/domain";
-import { fromPublicId, toPublicId } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
+import { settings } from "~encore/clients";
 
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
+import { fakeProvidersSelected } from "../../lib/fakes";
+import { previewSmsCredentials } from "./providers/preview-sms";
+import { getOrm } from "./orm";
 import type { SmsCredentials } from "./providers/sms";
+import { smsCredentialKey } from "./settings-definitions";
 
 /*
  * SMS provider configuration per academy and the credentials each send uses.
@@ -13,8 +18,8 @@ import type { SmsCredentials } from "./providers/sms";
  * Application secrets — names only; a human sets each value per environment with
  * `encore secret set --type <local|dev|prod> <Name>`; never in a file, test, log or chat:
  *
- *   ProviderCredentialKey   keyring `<kid>:<base64 32 bytes>[,…]` that encrypts BYO credentials
- *                           (INTEGRATION(049): folded into SettingsEnvelopeKey when 049 lands)
+ *   ProviderCredentialKey   keyring `<kid>:<base64 32 bytes>[,…]` that sealed BYO credentials before
+ *                           the Settings Service held them; read only to move those rows
  *   UnifonicAppSid          Academorix's managed Unifonic account (the "managed" model)
  *   UnifonicWebhookSecret   the shared secret on the managed account's delivery-report callback
  *   TwilioAccountSid        Academorix's managed Twilio account
@@ -41,7 +46,7 @@ function read(s: () => string): string | undefined {
 
 const devKeyAllowed = () => {
   const env = appMeta().environment;
-  return env.cloud === "local" || env.type === "test";
+  return env.cloud === "local" || env.type === "test" || fakeProvidersSelected(env);
 };
 
 let ring: Keyring | null = null;
@@ -56,6 +61,8 @@ function keyring(): Keyring {
 
 /** Academorix's own provider account for the managed model, or null when not configured here. */
 export function managedCredentials(provider: SmsProviderId): SmsCredentials | null {
+  // A PR preview always uses the fixed test account (docs/plans/provider-fakes.md): nothing real.
+  if (fakeProvidersSelected()) return previewSmsCredentials(provider);
   if (provider === "unifonic") {
     const appSid = read(unifonicAppSid);
     return appSid ? { appSid, webhookSecret: read(unifonicWebhookSecret) ?? "" } : null;
@@ -132,70 +139,107 @@ export async function setSmsStatus(
   );
 }
 
-// --- BYO credentials — INTEGRATION(049) ----------------------------------------------------------
+// --- BYO credentials: `secret` keys of the Settings Service (spec 049, task 9) ----------------------
 //
-// The settings service will own these as `secret`-sensitivity keys
-// (`notifications.providers.sms.credentials`): `writeSecret` / `readSecret` (internal, caller
-// allow-list) / `{ set, setAt, setBy }`. Until it lands, the same three operations run here
-// over `provider_credentials`, under the names 049's design uses, so the merge swaps the bodies.
+// One `notifications.smsCredentials.<provider>` secret per provider (settings-definitions.ts):
+// the JSON of the provider's credential fields, write-only, sealed under the academy's data key
+// by the Settings Service. Plaintext stays in memory inside send / verify / webhook paths and is
+// never returned, logged or put in an event. A credential saved before the move sits in
+// `provider_credentials` (AES-256-GCM under ProviderCredentialKey); it is moved on first use:
+// opened here, written to the Settings Service without overwriting a newer value, then deleted.
 
 const aad = (tenantId: string, provider: string) => `${tenantId}:sms:${provider}`;
+const CALLER = "notifications";
 
-/** INTEGRATION(049): settings.writeSecret("notifications.providers.sms.credentials", …). */
-export async function writeSecret(
+async function moveLegacyCredential(
   em: EntityManager,
   tenantId: string,
   provider: SmsProviderId,
-  values: SmsCredentials,
-  by: string | null,
 ): Promise<void> {
-  const sealed = keyring().seal(JSON.stringify(values), aad(tenantId, provider));
-  await em.execute(
-    `INSERT INTO provider_credentials (tenant_id, provider, key_id, ciphertext, set_at, set_by)
-     VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, now(), ?)
-     ON CONFLICT (tenant_id, provider) DO UPDATE
-       SET key_id = EXCLUDED.key_id, ciphertext = EXCLUDED.ciphertext,
-           set_at = EXCLUDED.set_at, set_by = EXCLUDED.set_by`,
-    [provider, sealed.keyId, sealed.blob, by ? fromPublicId("user", by) : null],
+  const tenantUuid = fromPublicId("tenant", tenantId);
+  const [row] = await em.execute<{ key_id: string; ciphertext: string; set_by: string | null }[]>(
+    `SELECT key_id, ciphertext, set_by::text AS set_by FROM provider_credentials
+      WHERE tenant_id = ?::uuid AND provider = ?`,
+    [tenantUuid, provider],
+  );
+  if (!row) return;
+  const plaintext = keyring().open(
+    { keyId: row.key_id, blob: row.ciphertext },
+    aad(tenantId, provider),
+  );
+  await settings.writeTenantSecret({
+    caller: CALLER,
+    tenantId,
+    key: smsCredentialKey(provider),
+    value: plaintext,
+    actor: row.set_by ? toPublicId("user", row.set_by) : "system:notifications-move",
+    overwrite: false,
+  });
+  // Its own committed step: the secret is already stored in settings, so a rollback of the
+  // caller's transaction must not bring the row back.
+  await withTenant(await getOrm(), { tenantID: tenantId }, (own) =>
+    own.execute(`DELETE FROM provider_credentials WHERE tenant_id = ?::uuid AND provider = ?`, [
+      tenantUuid,
+      provider,
+    ]),
   );
 }
 
+/** Store the academy's BYO credentials for `provider` (replacing any earlier ones), as `by`. */
+export async function writeSecret(
+  tenantId: string,
+  provider: SmsProviderId,
+  values: SmsCredentials,
+  by: string,
+): Promise<void> {
+  await settings.writeTenantSecret({
+    caller: CALLER,
+    tenantId,
+    key: smsCredentialKey(provider),
+    value: JSON.stringify(values),
+    actor: by,
+    overwrite: true,
+  });
+}
+
 /**
- * INTEGRATION(049): settings.readSecret(…). Plaintext stays in memory inside send / verify /
- * webhook paths and is never returned, logged or put in an event.
+ * The academy's BYO credentials (null = none stored). Plaintext stays in memory inside send /
+ * verify / webhook paths and is never returned, logged or put in an event.
  */
 export async function readSecret(
   em: EntityManager,
   tenantId: string,
   provider: SmsProviderId,
 ): Promise<SmsCredentials | null> {
-  const rows = await em.execute<{ key_id: string; ciphertext: string }[]>(
-    `SELECT key_id, ciphertext FROM provider_credentials WHERE provider = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
-    [provider],
-  );
-  const r = rows[0];
-  if (!r) return null;
-  return JSON.parse(
-    keyring().open({ keyId: r.key_id, blob: r.ciphertext }, aad(tenantId, provider)),
-  ) as SmsCredentials;
+  await moveLegacyCredential(em, tenantId, provider);
+  const { value } = await settings.readTenantSecret({
+    caller: CALLER,
+    tenantId,
+    key: smsCredentialKey(provider),
+  });
+  return value ? (JSON.parse(value) as SmsCredentials) : null;
 }
 
-/** INTEGRATION(049): the client-facing `{ set, setAt, setBy }` of a secret key. */
+/**
+ * The client-facing `{ set, setAt, setBy }` of the secret, for the signed-in member's own
+ * academy (their AuthData travels with the call).
+ */
 export async function secretStatus(
   em: EntityManager,
+  tenantId: string,
   provider: SmsProviderId,
 ): Promise<{ set: boolean; setAt: Date | null; setBy: string | null }> {
-  const rows = await em.execute<{ set_at: Date; set_by: string | null }[]>(
-    `SELECT set_at, set_by::text AS set_by FROM provider_credentials
-      WHERE provider = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
-    [provider],
-  );
-  const r = rows[0];
-  return r
+  await moveLegacyCredential(em, tenantId, provider);
+  const entry = await settings.effectiveValue({
+    key: smsCredentialKey(provider),
+    scope: "tenant",
+  });
+  const s = entry.secret;
+  return s?.set
     ? {
         set: true,
-        setAt: new Date(r.set_at),
-        setBy: r.set_by ? toPublicId("user", r.set_by) : null,
+        setAt: s.setAt ? new Date(s.setAt) : null,
+        setBy: s.setBy?.startsWith("usr_") ? s.setBy : null,
       }
     : { set: false, setAt: null, setBy: null };
 }

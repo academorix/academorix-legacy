@@ -26,4 +26,6 @@ suggestions), `wearable-cost-incurred` (money posts the pass-through fee). Inter
 | client id, redirect URI, tier | code config | `footbar` in `../../lib/env-config.ts`, per environment (no process env on Encore Cloud): staging = the "Academorix Staging" app on the free Discovery plan; production client id is empty (feature reports not configured) until the production app is registered; local / test = sandbox |
 
 Tests need none: local / test use a development keyring and a scripted fetch
-(`setFootbarFetchForTests`) over `packages/academorix/footbar/src/__recorded__`.
+(`fakeFootbarProvider()` in `fake-footbar.ts`, over `setFootbarFetchForTests`) over
+`packages/academorix/footbar/src/__recorded__` (`recorded-footbar.ts`). A PR preview answers with the
+same recordings and fixed public test values (`docs/plans/provider-fakes.md`, ADR 0028).

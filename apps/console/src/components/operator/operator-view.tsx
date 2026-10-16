@@ -1,13 +1,16 @@
-import type { OperatorGrant, OperatorTenant } from "@academorix/api";
+import type { OperatorErasure, OperatorGrant, OperatorTenant } from "@academorix/api";
 import {
   useEnterSupportGrant,
+  useOperatorCancelAcademyClosure,
+  useOperatorCloseAcademy,
+  useOperatorErasures,
   useOperatorGrants,
   useOperatorTenants,
   useSupportSession,
 } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
 import { CircleInfo, ShieldExclamation, ShieldKeyhole } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
+import { Button, Label, TextArea, TextField } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
@@ -86,6 +89,7 @@ function OperatorConsole() {
       />
       <GrantsPanel />
       <TenantsPanel />
+      <ErasuresPanel />
     </div>
   );
 }
@@ -93,6 +97,7 @@ function OperatorConsole() {
 function TenantsPanel() {
   const { t, format } = useI18n();
   const q = useOperatorTenants();
+  const [closing, setClosing] = useState<{ tenant: OperatorTenant; cancel: boolean } | null>(null);
   const n = (v: number | null) => (v === null ? "—" : format.number(v));
 
   const columns = useMemo(
@@ -141,6 +146,31 @@ function TenantsPanel() {
           </span>
         ),
       },
+      {
+        id: "closure",
+        header: <span className="sr-only">{t("support.operator.closure.column")}</span>,
+        align: "end" as const,
+        cell: (a: OperatorTenant) =>
+          a.status === "active" || a.status === "setup" || a.status === "closing" ? (
+            <Button
+              aria-label={`${t(
+                a.status === "closing"
+                  ? "support.operator.closure.cancel"
+                  : "support.operator.closure.close",
+              )} — ${a.name}`}
+              className="min-h-11 sm:min-h-9"
+              size="sm"
+              variant={a.status === "closing" ? "secondary" : "danger-soft"}
+              onPress={() => setClosing({ tenant: a, cancel: a.status === "closing" })}
+            >
+              {t(
+                a.status === "closing"
+                  ? "support.operator.closure.cancel"
+                  : "support.operator.closure.close",
+              )}
+            </Button>
+          ) : null,
+      },
     ],
     [t, n],
   );
@@ -164,6 +194,155 @@ function TenantsPanel() {
           minWidth={720}
           rows={q.data}
           getRowId={(a) => a.id}
+        />
+      )}
+      <ClosureDialog target={closing} onClose={() => setClosing(null)} />
+    </Panel>
+  );
+}
+
+/** Close an academy (or cancel its closure) with a written reason, recorded in its audit log. */
+function ClosureDialog({
+  target,
+  onClose,
+}: {
+  target: { tenant: OperatorTenant; cancel: boolean } | null;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  const close = useOperatorCloseAcademy();
+  const cancel = useOperatorCancelAcademyClosure();
+  const [reason, setReason] = useState("");
+  const verb = target?.cancel ? "cancel" : "close";
+  return (
+    <SupportConfirmDialog
+      body={
+        target ? (
+          <div className="space-y-3">
+            <p>{t(`support.operator.closure.${verb}Body`, { name: target.tenant.name })}</p>
+            <TextField isRequired value={reason} onChange={setReason}>
+              <Label>{t("support.operator.closure.reason")}</Label>
+              <TextArea maxLength={500} rows={3} />
+            </TextField>
+          </div>
+        ) : null
+      }
+      confirmLabel={t(`support.operator.closure.${verb}`)}
+      isOpen={target !== null}
+      title={t(`support.operator.closure.${verb}Title`)}
+      tone={target?.cancel ? "accent" : "danger"}
+      onConfirm={async () => {
+        if (!target) return;
+        const input = { tenantId: target.tenant.id, reason: reason.trim() };
+        await (target.cancel ? cancel.mutateAsync(input) : close.mutateAsync(input));
+        notify.success(t(`support.operator.closure.${verb}Done`, { name: target.tenant.name }));
+        setReason("");
+      }}
+      onOpenChange={(o) => {
+        if (!o) {
+          setReason("");
+          onClose();
+        }
+      }}
+    />
+  );
+}
+
+/** Academies that are closing, erasing or erased, and what each service reported. */
+function ErasuresPanel() {
+  const { t, format } = useI18n();
+  const q = useOperatorErasures();
+  const date = (iso: string | null) => (iso ? format.date(iso, "medium") : "—");
+
+  const columns = useMemo(
+    () => [
+      {
+        id: "name",
+        header: t("support.operator.column.name"),
+        cell: (a: OperatorErasure) => (
+          <span className="block font-semibold" dir="auto">
+            {a.name}
+          </span>
+        ),
+      },
+      {
+        id: "status",
+        header: t("support.operator.column.status"),
+        cell: (a: OperatorErasure) => (
+          <ToneChip
+            label={t.dynamic(`support.operator.erasure.status.${a.status}`, a.status)}
+            tone={a.status === "erased" ? "default" : a.status === "erasing" ? "warning" : "danger"}
+          />
+        ),
+      },
+      {
+        id: "source",
+        header: t("support.operator.erasure.source"),
+        cell: (a: OperatorErasure) => (
+          <span className="text-sm">
+            {a.source ? t.dynamic(`support.operator.erasure.by.${a.source}`, a.source) : "—"}
+          </span>
+        ),
+      },
+      {
+        id: "dates",
+        header: t("support.operator.erasure.dates"),
+        cell: (a: OperatorErasure) => (
+          <span className="type-small whitespace-nowrap text-muted">
+            {t("support.operator.erasure.datesValue", {
+              closing: date(a.closingAt),
+              erase: date(a.eraseAfter),
+            })}
+          </span>
+        ),
+      },
+      {
+        id: "progress",
+        header: t("support.operator.erasure.progress"),
+        cell: (a: OperatorErasure) => {
+          const blocked = a.steps.filter((s) => s.status === "blocked").map((s) => s.service);
+          const kept = a.steps.filter((s) => s.status === "kept").length;
+          return (
+            <span className="type-small block max-w-72 text-muted">
+              {a.status === "closing"
+                ? t("support.operator.erasure.grace")
+                : t("support.operator.erasure.progressValue", {
+                    reported: format.number(a.steps.length),
+                    waiting: format.number(a.waitingFor.length),
+                    kept: format.number(kept),
+                  })}
+              {blocked.length ? (
+                <span className="block text-danger">
+                  {t("support.operator.erasure.blocked", { services: blocked.join(", ") })}
+                </span>
+              ) : null}
+            </span>
+          );
+        },
+      },
+    ],
+    [t, format],
+  );
+
+  return (
+    <Panel bodyClassName="px-0 pb-0" title={t("support.operator.erasure.title")}>
+      {q.isError ? (
+        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      ) : !q.data ? (
+        <div className="px-4 pb-4">
+          <RowsSkeleton label={t("support.operator.erasure.title")} rows={3} />
+        </div>
+      ) : q.data.length === 0 ? (
+        <div className="px-4 pb-4">
+          <EmptyNote title={t("support.operator.erasure.none")} />
+        </div>
+      ) : (
+        <SummaryTable
+          caption={t("support.operator.erasure.title")}
+          columns={columns}
+          minWidth={880}
+          rows={q.data}
+          getRowId={(a) => a.tenantId}
         />
       )}
     </Panel>

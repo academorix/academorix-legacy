@@ -3,7 +3,13 @@ import { emailLocale, renderEmail } from "@academorix/emails";
 import { fromPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 
-import { awardIssued, type AwardIssuedV1 } from "../../coaching/development/events";
+import { fixtureChanged, type FixtureChangedV1 } from "../../academy/competition/events";
+import {
+  awardIssued,
+  cardUpdated,
+  type AwardIssuedV1,
+  type CardUpdatedV1,
+} from "../../coaching/development/events";
 import { fileQuarantined, type FileQuarantinedV1 } from "../files/events";
 import { reportDigestRequested, type ReportDigestRequestedV1 } from "../../insights/reports/events";
 import {
@@ -21,6 +27,12 @@ import { guardiansOf } from "./subscriptions";
  *   wearables.wearable-connection-changed  progress.wearable_reconnect → whoever connected it
  *                                          (needs_reconnect / revoked; `connected` is silent)
  *   development.award-issued               progress.award_issued → the athlete's guardians
+ *   development.card-updated               progress.assessment_published → the athlete's guardians
+ *                                          (a saved assessment that changed the card; no values)
+ *   competition.fixture-changed            schedule.fixture_result → the guardians competition
+ *                                          resolved from the squad (`result` kind only; moves and
+ *                                          cancellations already reach families through the match
+ *                                          event's `session-changed`)
  *   reports.report-digest-requested        the `report-digest` e-mail to the recipient
  *                                          (permissions were re-checked by reports at send)
  *   files.file-quarantined                 account.file_quarantined → the uploader and the
@@ -90,6 +102,51 @@ export async function onAward(m: AwardIssuedV1): Promise<void> {
     );
 }
 
+export async function onCardUpdated(m: CardUpdatedV1): Promise<void> {
+  if (m.version !== 1 || (m.changed.length === 0 && !m.evolvedTo)) return;
+  const guardians = (await guardiansOf(m.tenantId, [m.athleteId])).get(m.athleteId) ?? [];
+  for (const userId of guardians)
+    await deliverIntent(
+      m.tenantId,
+      notificationIntent("progress", "assessment_published", {
+        recipientUserId: userId,
+        athleteId: m.athleteId,
+        createdAt: m.occurredAt,
+        dedupeKey: `assessment_published:${m.assessmentId}`,
+        title: m.evolvedTo ? `New assessment — moved up to ${m.evolvedTo}` : "New assessment",
+        body: "A coach updated the player card. See the new ratings on the player page.",
+        data: { assessmentId: m.assessmentId, athleteId: m.athleteId },
+      }),
+    );
+}
+
+const OUTCOME_WORD: Record<string, string> = { win: "Won", loss: "Lost", draw: "Drew" };
+
+export async function onFixtureChanged(m: FixtureChangedV1): Promise<void> {
+  if (m.version !== 1 || m.kind !== "result" || !m.result) return;
+  const { ours, theirs, outcome } = m.result;
+  const verb = OUTCOME_WORD[outcome] ?? "Result";
+  for (const userId of new Set(m.recipientUserIds ?? []))
+    await deliverIntent(
+      m.tenantId,
+      notificationIntent("schedule", "fixture_result", {
+        recipientUserId: userId,
+        createdAt: m.occurredAt,
+        dedupeKey: `fixture_result:${m.dedupeKey}`,
+        title: `Full time: ${m.title}`,
+        body: `${verb} ${ours}–${theirs}.`,
+        data: {
+          fixtureId: m.fixtureId,
+          ...(m.eventId ? { eventId: m.eventId } : {}),
+          title: m.title,
+          ours,
+          theirs,
+          outcome,
+        },
+      }),
+    );
+}
+
 export async function onReportDigest(m: ReportDigestRequestedV1): Promise<SendOutcome | null> {
   if (m.version !== 1) return null;
   const orm = await getOrm();
@@ -153,6 +210,12 @@ export const _wearableConnections = new Subscription(
   },
 );
 export const _awards = new Subscription(awardIssued, "notifications-awards", { handler: onAward });
+export const _assessments = new Subscription(cardUpdated, "notifications-assessments", {
+  handler: onCardUpdated,
+});
+export const _fixtureResults = new Subscription(fixtureChanged, "notifications-fixture-results", {
+  handler: onFixtureChanged,
+});
 export const _fileQuarantined = new Subscription(
   fileQuarantined,
   "notifications-file-quarantined",

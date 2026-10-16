@@ -59,6 +59,13 @@ import type {
 
 import type { AdminInvoiceRow } from "./client";
 
+/** An invoice as a file: `content` is the base64 of the PDF (the console saves it, the app shares it). */
+export interface InvoiceFile {
+  filename: string;
+  contentType: "application/pdf";
+  content: string;
+}
+
 /*
  * Commerce — the API surface (`academorix/revenue` + `platform/payments` later): wallet
  * and saved cards, orders, refunds, returns, disputes, resolution cases, discounts,
@@ -262,6 +269,11 @@ export interface PaymentResult {
      * confirms with it. Null: the platform account. Optional for older backends.
      */
     stripeAccountId?: string | null;
+    /**
+     * ISO country of that account, for Apple Pay / Google Pay in the sheet; null on the platform
+     * account (the wallets are then not offered). Optional for older backends.
+     */
+    merchantCountryCode?: string | null;
   } | null;
 }
 
@@ -277,6 +289,8 @@ export interface CardSetupIntent {
   customerRef: string;
   /** The Stripe account the SetupIntent (and the saved card) lives ON; null: the platform. */
   stripeAccountId?: string | null;
+  /** ISO country of that account (Apple Pay / Google Pay in the sheet). Optional for older backends. */
+  merchantCountryCode?: string | null;
 }
 
 /** The academy's Stripe Connect account (onboarding skeleton; test mode until approved). */
@@ -305,16 +319,18 @@ export interface ConnectPayout {
 /** Academorix Pay merchant wallet (D6): the academy's Stripe balance derived from the ledger. */
 export interface MerchantBalance {
   currency: string;
-  /** Net: collected − Academorix's fee − Stripe's fee − refunds − payouts. */
+  /** Net: collected − Academorix's fee − Stripe's fee − refunds − payouts − chargebacks. */
   balanceMinor: number;
   /** Gross card payments. */
   collectedMinor: number;
   /** Academorix Pay's fee (1.5 %), net of fees given back with refunds. */
   feesMinor: number;
-  /** Stripe's processing fees — the academy is the seller and pays them. */
+  /** Stripe's processing fees (and dispute fees) — the academy is the seller and pays them. */
   stripeFeesMinor: number;
   refundedMinor: number;
   paidOutMinor: number;
+  /** Card money Stripe holds back for chargebacks (withdrawn − reinstated). Optional for older backends. */
+  disputedMinor?: number;
 }
 
 /** Finance › Invoices: a one-off charge (tax is added by the branch's regime). */
@@ -606,6 +622,12 @@ export interface CommerceApi {
   createCardSetup(input: Idempotent): Promise<CardSetupIntent>;
 
   // console: invoices (Finance › Invoices)
+  /**
+   * An invoice as a PDF (English or Arabic, RTL): for its payer, a guardian of its athlete and
+   * `finance.manage` staff of its scope. Built per request, never stored; the console saves it
+   * through the OS save dialog, the app shares it.
+   */
+  invoicePdf(input: { invoiceId: Id<"invoice">; lang?: "en" | "ar" }): Promise<InvoiceFile>;
   /** A one-off invoice; posted to the ledger. Needs `finance.manage`. */
   issueInvoice(input: Idempotent & IssueInvoiceInput): Promise<AdminInvoiceRow>;
   /** Void unpaid invoices (a reversing posting each); paid ones need a refund instead. */
@@ -687,9 +709,21 @@ export interface CommerceApi {
 
   // console: disputes
   adminDisputes(): Promise<readonly DisputeView[]>;
+  /** A file (`fileId`, uploaded with purpose `dispute_evidence`) or a written statement (`text`). */
   addDisputeEvidence(
-    input: Idempotent & { disputeId: DisputeId; kind: EvidenceKind; name: string },
+    input: Idempotent & {
+      disputeId: DisputeId;
+      kind: EvidenceKind;
+      name: string;
+      fileId?: Id<"file"> | null;
+      text?: string | null;
+    },
   ): Promise<DisputeView>;
+  /** Take a piece of evidence out before submitting. */
+  removeDisputeEvidence(
+    input: Idempotent & { disputeId: DisputeId; evidenceId: string },
+  ): Promise<DisputeView>;
+  /** Send the evidence to the card network through Stripe (final). */
   submitDisputeEvidence(input: Idempotent & { disputeId: DisputeId }): Promise<DisputeView>;
   acceptDisputes(
     input: Idempotent & { disputeIds: readonly DisputeId[] },

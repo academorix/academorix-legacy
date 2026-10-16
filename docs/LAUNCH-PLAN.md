@@ -86,7 +86,7 @@ contract tests green · console + mobile pilot screens make no fixture calls · 
 | A4  | Resend: verify the sending domain (SPF/DKIM); decide sender (`@academorix.com` recommended)                                                                                  | Day 1 12:00 |
 | A5  | Stripe: account + **Connect** application; confirm UAE (and KSA) support; test keys                                                                                          | Day 1 12:00 |
 | A6  | Apple Developer Program (paid, org enrolment can take days) + Google Play Console — **iOS TestFlight is blocked without it**; Android internal testing is the Day 2 fallback | start Day 1 |
-| A7  | Better Stack status page + DNS for `status.academorix.com`                                                                                                                   | Day 2 12:00 |
+| A7  | Better Stack status page + DNS for `status.academorix.com` (`docs/runbooks/incident.md` §1: account, on-call policy, `betterstack-sync.mjs --apply`, the CNAME)           | Day 2 12:00 |
 | A8  | Legal: lawyer review, or accept launching the pilot on the "Pending legal review" drafts with a signed pilot agreement per academy                                           | Day 2 16:00 |
 | A9  | Revoke the 2 old Sanity tokens; run the pending Sanity import (landing polish + legal)                                                                                       | Day 1       |
 | A10 | AI: none needed for launch (AI stays "coming soon")                                                                                                                          | —           |

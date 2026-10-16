@@ -7,8 +7,8 @@
 #   manual run   → test → deploy staging    (or deploy only: skip-tests input, for a redeploy of a
 #                                            commit that already passed)
 #
-# Production is not rolled out from here (no production environment yet); release.yml will call
-# the same API with env prod.
+# Production: run manually with `env: prod`; the deploy job then uses the `production` GitHub environment
+# (required reviewer) and calls the same Encore API against the `prod` environment.
 #
 # Secrets by NAME only — ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET: an Encore OAuth client
 # (Encore → Settings → OAuth Clients) in the Infisical vault /ci, env staging, via GitHub OIDC.

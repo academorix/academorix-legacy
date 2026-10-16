@@ -8,17 +8,19 @@ const GLOBAL = ["known_tenants", "website_leads"];
 describe("marketing migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {
     const s = await rlsState(await getOrm());
-    for (const t of [
+    const tenantOwned = [
       "marketing_settings",
       "audiences",
       "templates",
+      "template_versions",
       "campaigns",
       "consent_records",
       "sends",
       "automations",
       "automation_enrolments",
       "campaign_conversions",
-    ])
+    ];
+    for (const t of tenantOwned)
       expect(s.get(t), t).toMatchObject({
         enabled: true,
         forced: true,

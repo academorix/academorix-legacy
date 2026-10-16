@@ -11,7 +11,9 @@ Uploads / downloads for the care services through a **private Encore object-stor
 | `attachFiles` / `grantReaders` / `fileInfo` | POST   | `/internal/files/*`       | owner services (messaging, documents)                                                                         |
 
 **Virus scan** (`scan.ts`, ADR `docs/adr/0004-malware-scanning-guardduty.md`): a completed upload is
-`scanning` and queued in `scan_queue`; it is not downloadable or attachable until a verdict.
+`scanning` and queued in `scan_queue`; it is not downloadable (no signed URL, uploader included) until a `clean` verdict, and an `infected` /
+`unscannable` file is neither downloadable nor attachable. A `scanning` file may be attached to its record
+(clients keep composing while the scan runs); its bytes stay sealed until the verdict.
 
 - `local` provider (`encore run` / `encore test`): reads the object; the EICAR test string ⇒ `infected`, else `clean`.
 - `guardduty` provider (staging / production): `care-files` is Encore-managed, so the object is copied

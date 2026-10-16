@@ -111,6 +111,30 @@ describe("files", () => {
     ).toBeTruthy();
   });
 
+  it("a scanning file attaches to its record but its bytes stay sealed until a verdict", async () => {
+    const g = { authData: w.guardian };
+    const r = await uploaded();
+    await files.completeUpload({ idempotencyKey: idem(), fileId: r.file.id }, g);
+    const ownerId = newPublicId("activityComment");
+    // The record can carry the file while it is checked (clients keep composing)...
+    const attached = await files.attachFiles({ fileIds: [r.file.id], ownerId, readers: [] }, g);
+    expect(attached.files[0]?.status).toBe("scanning");
+    // ...but nobody, the uploader included, gets a URL before a provider says clean.
+    expect(await code(files.downloadUrl({ fileId: r.file.id }, g))).toBe("failed_precondition");
+    await onFileUploaded({
+      version: 1,
+      dedupeKey: "attach-scanning",
+      tenantId: w.tenantId,
+      fileId: r.file.id,
+      purpose: "document",
+      ownerId,
+      mime: "application/pdf",
+      sizeBytes: r.file.sizeBytes,
+      occurredAt: new Date().toISOString(),
+    });
+    expect((await files.downloadUrl({ fileId: r.file.id }, g)).url).toMatch(/^https?:\/\//);
+  });
+
   it("a size mismatch is refused and nothing is attachable before completion", async () => {
     const r = await files.requestUpload(
       {

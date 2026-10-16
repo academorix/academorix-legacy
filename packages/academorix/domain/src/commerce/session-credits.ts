@@ -115,7 +115,8 @@ export function lotState(
  * Whether a register mark is paid for with a credit: present and late attendances are, absent
  * and excused are not.
  */
-export const markUsesCredit = (status: string): boolean => status === "present" || status === "late";
+export const markUsesCredit = (status: string): boolean =>
+  status === "present" || status === "late";
 
 /** A membership in these states covers the athlete's sessions, so a credit is left alone. */
 export const MEMBERSHIP_COVERS_STATUSES: readonly string[] = ["active", "past_due", "trialing"];

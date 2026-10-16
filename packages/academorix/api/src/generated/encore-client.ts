@@ -3705,19 +3705,23 @@ export namespace people {
         teamId: string
         teamName: string
         startsAt: string
+        /**
+         * Date of birth / gender are null for a booking made from a lead that doesn't hold them.
+         */
         child: {
             firstName: string
             lastName: string
-            dateOfBirth: string
-            gender: string
-            age: number
+            dateOfBirth: string | null
+            gender: string | null
+            age: number | null
         }
+
         /**
          * Null unless the caller runs the board (`leads.manage`): a coach never sees contact details.
          */
         guardian: {
             name: string
-            email: string
+            email: string | null
             phone: string | null
         } | null
 
@@ -3726,6 +3730,11 @@ export namespace people {
         decision: string | null
         note: string | null
         registrationId: string | null
+        /**
+         * The lead this booking belongs to (shown in Enrollment › Leads too).
+         */
+        leadId: string | null
+
         invitedAt: string
         can: {
             attend: boolean
@@ -3762,6 +3771,15 @@ export namespace people {
         invited: number
         attended: number
         past: boolean
+        /**
+         * The trial event was cancelled in scheduling.
+         */
+        cancelled: boolean
+
+        /**
+         * `scheduling` (the trial event) | `board` (scheduled from Teams › Trials).
+         */
+        origin: string
     }
 
     export interface UpdateAthleteRequest {
@@ -4271,7 +4289,9 @@ export namespace people {
 
         /**
          * `convertTrialCandidate` — an offered candidate → a registration request (front desk channel,
-         * preferred team = the trial's team). Once: a second call returns the same registration.
+         * preferred team = the trial's team). Once: a second call returns the same registration. The
+         * registration links itself to the booking's lead by the guardian's email, so the lead follows
+         * the registration to Won when it is accepted.
          */
         public async convertTrialCandidate(candidateId: string, params: trials.ConvertTrialCandidateRequest): Promise<TrialCandidateViewWire> {
             // Convert our params into the objects we need for the request
@@ -4339,7 +4359,8 @@ export namespace people {
         }
 
         /**
-         * `createTrialSlot` — a future trial session for a team (`leads.manage` at the team).
+         * `createTrialSlot` — a future trial session for a team (`leads.manage` at the team). The row
+         * is the same `trial_sessions` row Leads books onto, so the session shows on both screens.
          */
         public async createTrialSlot(params: trials.CreateTrialSlotRequest): Promise<TrialSlotViewWire> {
             // Convert our params into the objects we need for the request
@@ -4636,7 +4657,9 @@ export namespace people {
         }
 
         /**
-         * `inviteTrialCandidate` — a child onto a future session with room (`leads.manage`).
+         * `inviteTrialCandidate` — a child onto a future session with room (`leads.manage`). The booking
+         * is linked to the open lead holding the guardian's email, or to a new lead (walk-in), which
+         * moves to Trial booked — exactly as booking from Enrollment › Leads does.
          */
         public async inviteTrialCandidate(params: trials.InviteTrialCandidateRequest): Promise<TrialCandidateViewWire> {
             // Convert our params into the objects we need for the request
@@ -5367,7 +5390,7 @@ export namespace people {
         }
 
         /**
-         * `trialBoard` — sessions from 30 days ago on with their candidates (a coach: his teams).
+         * `trialBoard` — sessions from 30 days ago on with their bookings (a coach: his teams).
          */
         public async trialBoard(): Promise<TrialBoardWire> {
             // Now make the actual call to the API
@@ -15366,6 +15389,22 @@ export namespace commerce {
         reason: string
     }
 
+    export interface GrantSessionCreditsRequest {
+        athleteId: string
+        /**
+         * Whole credits, 1–500.
+         */
+        units: number
+
+        /**
+         * Days the credits stay usable from today; null = they never lapse.
+         */
+        validityDays: number | null
+
+        reason: string
+        idempotencyKey: string
+    }
+
     export interface Idem {
         idempotencyKey: string
     }
@@ -15884,6 +15923,11 @@ export namespace commerce {
         returnWindowDays: number | null
         variants: string[]
         sessions: number | null
+        /**
+         * Session packs: days the credits stay valid from purchase (null = the default, 90).
+         */
+        validityDays: number | null
+
         active: boolean
     }
 
@@ -16023,6 +16067,95 @@ export namespace commerce {
         errors: string[]
     }
 
+    export interface SessionCreditEntryWire {
+        id: string
+        /**
+         * grant | debit | reversal | expiry | void
+         */
+        kind: string
+
+        /**
+         * Signed: a grant is positive, a debit negative.
+         */
+        units: number
+
+        at: string
+        /**
+         * The session a debit / reversal belongs to.
+         */
+        sessionId: string | null
+
+        reason: string
+    }
+
+    export interface SessionCreditLotWire {
+        id: string
+        athlete: {
+            id: string
+            name: string
+        }
+        /**
+         * pack | manual
+         */
+        source: string
+
+        reason: string
+        /**
+         * The paid invoice of a pack.
+         */
+        invoiceId: string | null
+
+        unitsGranted: number
+        remaining: number
+        /**
+         * Sessions attended against this lot (debits net of reversals).
+         */
+        used: number
+
+        grantedAt: string
+        /**
+         * The last day the credits can be used; null = never lapses.
+         */
+        expiresOn: string | null
+
+        /**
+         * active | used | expired | void
+         */
+        state: string
+
+        /**
+         * The latest movements, newest first.
+         */
+        recent: SessionCreditEntryWire[]
+
+        can: {
+            void: boolean
+        }
+    }
+
+    export interface SessionCreditsBoardWire {
+        lots: SessionCreditLotWire[]
+        summary: {
+            /**
+             * Athletes holding usable credits.
+             */
+            athletes: number
+
+            /**
+             * Credits usable today across the listed lots.
+             */
+            usable: number
+
+            /**
+             * Usable credits that lapse within 14 days.
+             */
+            expiringSoon: number
+        }
+        can: {
+            grant: boolean
+        }
+    }
+
     export interface TaxRegime {
         country: string
         name: string
@@ -16097,12 +16230,22 @@ export namespace commerce {
         returnWindowDays: number | null
         variants: string[]
         sessions: number | null
+        /**
+         * A session pack's validity in days from purchase; null / omitted = 90.
+         */
+        validityDays?: number | null
+
         active: boolean
         idempotencyKey: string
     }
 
     export interface VoidRequest {
         invoiceIds: string[]
+        reason: string
+        idempotencyKey: string
+    }
+
+    export interface VoidSessionCreditsRequest {
         reason: string
         idempotencyKey: string
     }
@@ -16335,6 +16478,7 @@ export namespace commerce {
             this.familyInvoice = this.familyInvoice.bind(this)
             this.familyInvoices = this.familyInvoices.bind(this)
             this.freezeMembership = this.freezeMembership.bind(this)
+            this.grantSessionCredits = this.grantSessionCredits.bind(this)
             this.invoice = this.invoice.bind(this)
             this.invoicePdf = this.invoicePdf.bind(this)
             this.invoicingSettings = this.invoicingSettings.bind(this)
@@ -16363,6 +16507,7 @@ export namespace commerce {
             this.savedPaymentMethods = this.savedPaymentMethods.bind(this)
             this.searchCommerce = this.searchCommerce.bind(this)
             this.seedCommerce = this.seedCommerce.bind(this)
+            this.sessionCredits = this.sessionCredits.bind(this)
             this.setAutopay = this.setAutopay.bind(this)
             this.setDefaultPaymentMethod = this.setDefaultPaymentMethod.bind(this)
             this.setDiscountsActive = this.setDiscountsActive.bind(this)
@@ -16378,6 +16523,7 @@ export namespace commerce {
             this.upsertPlan = this.upsertPlan.bind(this)
             this.upsertProduct = this.upsertProduct.bind(this)
             this.voidInvoices = this.voidInvoices.bind(this)
+            this.voidSessionCredits = this.voidSessionCredits.bind(this)
             this.wallet = this.wallet.bind(this)
             this.zatcaPreview = this.zatcaPreview.bind(this)
             this.zatcaSandboxCheck = this.zatcaSandboxCheck.bind(this)
@@ -17125,6 +17271,28 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/session-credits` — grant credits to an athlete (finance.manage).
+         */
+        public async grantSessionCredits(params: GrantSessionCreditsRequest): Promise<SessionCreditLotWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:    params.athleteId,
+                reason:       params.reason,
+                units:        params.units,
+                validityDays: params.validityDays,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/session-credits`, JSON.stringify(body), {headers})
+            return await resp.json() as SessionCreditLotWire
+        }
+
+        /**
          * `GET /commerce/invoices/:id`
          */
         public async invoice(id: string): Promise<InvoiceWire> {
@@ -17797,6 +17965,22 @@ export namespace commerce {
         }
 
         /**
+         * `GET /commerce/admin/session-credits` — Finance › Session credits (orders / finance staff).
+         */
+        public async sessionCredits(params: {
+    athleteId?: string
+}): Promise<SessionCreditsBoardWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                athleteId: params.athleteId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/session-credits`, undefined, {query})
+            return await resp.json() as SessionCreditsBoardWire
+        }
+
+        /**
          * `PUT /commerce/payment-methods/:id/autopay` — charge this card automatically when invoices are issued / retried.
          */
         public async setAutopay(id: string, params: {
@@ -18139,6 +18323,7 @@ export namespace commerce {
                 priceMinor:       params.priceMinor,
                 returnWindowDays: params.returnWindowDays,
                 sessions:         params.sessions,
+                validityDays:     params.validityDays,
                 variants:         params.variants,
             }
 
@@ -18167,6 +18352,25 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/invoices/void`, JSON.stringify(body), {headers})
             return await resp.json() as BulkResultWire
+        }
+
+        /**
+         * `PUT /commerce/admin/session-credits/:lotId/void` — write off what is left (finance.manage).
+         */
+        public async voidSessionCredits(lotId: string, params: VoidSessionCreditsRequest): Promise<SessionCreditLotWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/commerce/admin/session-credits/${encodeURIComponent(lotId)}/void`, JSON.stringify(body), {headers})
+            return await resp.json() as SessionCreditLotWire
         }
 
         /**
@@ -24402,6 +24606,19 @@ export namespace tenancy {
             currencies: string[]
         }[]
         unassigned: RegionBranchWire[]
+        /**
+         * The commercial regions branches bill under (currency, tax, locale, time zone) — not scope
+         * nodes. `saved` is false for the one derived from the academy's country until it is edited.
+         */
+        billingRegions: {
+            region: RegionWire
+            saved: boolean
+            branches: {
+                scopeId: string
+                name: string
+            }[]
+        }[]
+
         canManage: boolean
     }
 
@@ -24438,6 +24655,26 @@ export namespace tenancy {
 
     export interface RunStatusRequest {
         seedKey?: string
+    }
+
+    export interface SaveBillingRegionRequest {
+        /**
+         * `reg_…` of the commercial region to edit; omitted creates one.
+         */
+        id?: string
+
+        name: string
+        currency: string
+        locale: string
+        timezone: string
+        taxBps: number
+        countries: string[]
+        /**
+         * Branches (scope ids) that bill under this region from now on; others keep theirs.
+         */
+        branchIds?: string[]
+
+        idempotencyKey: string
     }
 
     export interface SaveScopeNodeRequest {
@@ -24716,6 +24953,7 @@ export namespace tenancy {
             this.renameOrganization = this.renameOrganization.bind(this)
             this.resetDemo = this.resetDemo.bind(this)
             this.rolloverSeason = this.rolloverSeason.bind(this)
+            this.saveBillingRegion = this.saveBillingRegion.bind(this)
             this.saveScopeNode = this.saveScopeNode.bind(this)
             this.saveScopeSettings = this.saveScopeSettings.bind(this)
             this.saveTenantTheme = this.saveTenantTheme.bind(this)
@@ -25711,6 +25949,35 @@ export namespace tenancy {
     created: TeamWire[]
     skipped: RolloverItemWire[]
 }
+        }
+
+        /**
+         * `POST /tenancy/billing-regions` — create or edit a commercial region (currency, tax, locale,
+         * time zone, countries) and optionally move branches under it (`structure.edit`). The first
+         * save materialises the region derived from the academy's country so branches that point at it
+         * keep pointing at it. Returns the refreshed Regions board.
+         */
+        public async saveBillingRegion(params: SaveBillingRegionRequest): Promise<RegionsBoardWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                branchIds: params.branchIds,
+                countries: params.countries,
+                currency:  params.currency,
+                id:        params.id,
+                locale:    params.locale,
+                name:      params.name,
+                taxBps:    params.taxBps,
+                timezone:  params.timezone,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/billing-regions`, JSON.stringify(body), {headers})
+            return await resp.json() as RegionsBoardWire
         }
 
         /**

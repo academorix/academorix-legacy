@@ -14,6 +14,7 @@ import {
 } from "@academorix/api/react";
 import { formatMoney, sport, type Id } from "@academorix/domain";
 import { CircleCheck, CircleExclamation, CircleInfo, Clock } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
@@ -22,7 +23,7 @@ import { useI18n, useT } from "@/lib/i18n";
 
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
-import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
+import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate, formatShortDate, formatTimeRange } from "../format";
 import { useUrlView, ViewSegment } from "../layout";
@@ -30,6 +31,7 @@ import { ReasonDialog } from "../reason-dialog";
 import { ToneChip, type ChipTone } from "../tone-chip";
 import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { fieldHelp } from "../help/registry";
+import { AvailabilityEditor } from "./availability-editor";
 
 /*
  * /schedule/private-sessions — 1:1 and small-group (≤ 4) sessions with a coach: Bookings (list)
@@ -281,7 +283,7 @@ export function PrivateSessionsView() {
       )}
       {view === "availability" ? (
         board ? (
-          <Availability coaches={board.coaches} />
+          <Availability canEdit={board.can.book} coaches={board.coaches} />
         ) : q.isPending ? (
           <RowsSkeleton label={t("console.enrollment.privateSessions.loadingAvailability")} />
         ) : null
@@ -398,9 +400,17 @@ function CancelDialog({
   );
 }
 
-function Availability({ coaches }: { coaches: readonly PrivateCoachView[] }) {
+function Availability({
+  coaches,
+  canEdit,
+}: {
+  coaches: readonly PrivateCoachView[];
+  canEdit: boolean;
+}) {
   const t = useT();
   const weekdays = useWeekdays();
+  const [editing, setEditing] = useState<string | null>(null);
+  const editingCoach = coaches.find((c) => c.staffId === editing) ?? null;
   if (!coaches.length)
     return (
       <EmptyNote
@@ -409,42 +419,62 @@ function Availability({ coaches }: { coaches: readonly PrivateCoachView[] }) {
       />
     );
   return (
-    <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-      {coaches.map((c) => (
-        <li key={c.staffId} className="min-w-0">
-          <Panel
-            description={`${c.sports.map((s) => sport(s).name).join(", ") || t("console.enrollment.privateSessions.allSports")} · ${t("console.enrollment.privateSessions.perHour", { price: formatMoney(c.hourlyRate) })}`}
-            title={c.name}
-          >
-            <ul className="divide-y divide-separator">
-              {weekdays.map((d, i) => {
-                const windows = c.availability.filter((w) => w.weekday === i + 1);
-                return (
-                  <li key={d} className="flex items-center justify-between gap-3 py-2 text-sm">
-                    <span className="w-10 font-medium">{d}</span>
-                    <span className="min-w-0 flex-1 text-end tabular-nums">
-                      {windows.length ? (
-                        windows.map((w) => `${w.from}–${w.to}`).join(", ")
-                      ) : (
-                        <span className="text-muted">—</span>
-                      )}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="type-small mt-2 text-muted">
-              {c.bookedMinutesThisWeek
-                ? t("console.enrollment.privateSessions.hoursBooked", {
-                    count: c.bookedMinutesThisWeek / 60,
-                  })
-                : t("console.enrollment.privateSessions.nothingBooked")}
-              {c.availability[0] ? ` · ${c.availability[0].branchName}` : ""}
-            </p>
-          </Panel>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {coaches.map((c) => (
+          <li key={c.staffId} className="min-w-0">
+            <Panel
+              description={`${c.sports.map((s) => sport(s).name).join(", ") || t("console.enrollment.privateSessions.allSports")} · ${t("console.enrollment.privateSessions.perHour", { price: formatMoney(c.hourlyRate) })}`}
+              title={c.name}
+            >
+              <ul className="divide-y divide-separator">
+                {weekdays.map((d, i) => {
+                  const windows = c.availability.filter((w) => w.weekday === i + 1);
+                  return (
+                    <li key={d} className="flex items-center justify-between gap-3 py-2 text-sm">
+                      <span className="w-10 font-medium">{d}</span>
+                      <span className="min-w-0 flex-1 text-end tabular-nums">
+                        {windows.length ? (
+                          windows.map((w) => `${w.from}–${w.to}`).join(", ")
+                        ) : (
+                          <span className="text-muted">—</span>
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="type-small mt-2 text-muted">
+                {c.bookedMinutesThisWeek
+                  ? t("console.enrollment.privateSessions.hoursBooked", {
+                      count: c.bookedMinutesThisWeek / 60,
+                    })
+                  : t("console.enrollment.privateSessions.nothingBooked")}
+                {c.availability[0] ? ` · ${c.availability[0].branchName}` : ""}
+              </p>
+              {canEdit ? (
+                <Button
+                  className="mt-3 min-h-11 sm:min-h-9"
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => setEditing(c.staffId)}
+                >
+                  {t("console.enrollment.privateSessions.editAvailabilityAction", { name: c.name })}
+                </Button>
+              ) : null}
+            </Panel>
+          </li>
+        ))}
+      </ul>
+      <OverlaySheet
+        ariaLabel={t("console.enrollment.privateSessions.availability")}
+        isOpen={editingCoach !== null}
+        size="md"
+        onOpenChange={(o) => !o && setEditing(null)}
+      >
+        {editingCoach ? <AvailabilityEditor coach={editingCoach} /> : null}
+      </OverlaySheet>
+    </>
   );
 }
 

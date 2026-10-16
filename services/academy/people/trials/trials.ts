@@ -97,9 +97,10 @@ async function sessionOr404(
 ): Promise<{ s: TrialSessionEntity; t: TeamRef }> {
   const uuid = fromPublicId("event", id);
   if (lock)
-    await em.execute(`SELECT 1 FROM trial_sessions WHERE tenant_id = ${TENANT} AND id = ? FOR UPDATE`, [
-      uuid,
-    ]);
+    await em.execute(
+      `SELECT 1 FROM trial_sessions WHERE tenant_id = ${TENANT} AND id = ? FOR UPDATE`,
+      [uuid],
+    );
   const s = await em.findOne(TrialSessionRow, { id: id as never }, { filters: { scope: false } });
   const t = s?.teamId
     ? await em.findOne(TeamRefRow, { id: s.teamId as never }, { filters: { scope: false } })
@@ -260,14 +261,23 @@ export const trialBoard = api(
         const bookings = sessions.length
           ? await em.find(
               TrialBookingRow,
-              { eventId: { $in: [...sessionById.keys()] as never[] }, status: { $ne: "cancelled" } },
+              {
+                eventId: { $in: [...sessionById.keys()] as never[] },
+                status: { $ne: "cancelled" },
+              },
               { orderBy: { bookedAt: "asc" } },
             )
           : [];
-        const leadIds = [...new Set(bookings.flatMap((b) => (b.leadId ? [b.leadId as string] : [])))];
+        const leadIds = [
+          ...new Set(bookings.flatMap((b) => (b.leadId ? [b.leadId as string] : []))),
+        ];
         const leads = new Map(
           (leadIds.length
-            ? await em.find(LeadRow, { id: { $in: leadIds as never[] } }, { filters: { scope: false } })
+            ? await em.find(
+                LeadRow,
+                { id: { $in: leadIds as never[] } },
+                { filters: { scope: false } },
+              )
             : []
           ).map((l) => [l.id as string, l]),
         );
@@ -463,7 +473,10 @@ export const inviteTrialCandidate = api(
                   email,
                   phone: req.guardian.phone?.trim() || null,
                 },
-                child: { firstName: req.child.firstName.trim(), dateOfBirth: req.child.dateOfBirth },
+                child: {
+                  firstName: req.child.firstName.trim(),
+                  dateOfBirth: req.child.dateOfBirth,
+                },
                 sportKey: t.sportKey,
                 branchScopeId: t.branchScopeId as never,
                 ownerUserId: a.userID as never,
@@ -478,7 +491,14 @@ export const inviteTrialCandidate = api(
                 updatedAt: now,
                 stageChangedAt: now,
               });
-              logActivity(em, a.tenantID, lead.id, "system", `Lead added from Teams › Trials by ${a.displayName}`, by);
+              logActivity(
+                em,
+                a.tenantID,
+                lead.id,
+                "system",
+                `Lead added from Teams › Trials by ${a.displayName}`,
+                by,
+              );
               leadCreated = true;
             }
             // Siblings invited by the same guardian keep their own bookings; inviting the SAME
@@ -606,7 +626,12 @@ export const recordTrialAttendance = api(
             scopePath: t.scopePath,
             target: auditTarget(b, t),
             changes: [
-              { field: "status", before: before.status, after: candidateStatus(b), class: "public" },
+              {
+                field: "status",
+                before: before.status,
+                after: candidateStatus(b),
+                class: "public",
+              },
               {
                 field: "decision",
                 before: before.decision,

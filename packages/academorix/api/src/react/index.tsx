@@ -464,6 +464,7 @@ export * from "./trials";
 export * from "./private-sessions";
 export * from "./registers";
 export * from "./memberships";
+export * from "./session-credits";
 export * from "./signup";
 export * from "./access";
 export * from "./config";

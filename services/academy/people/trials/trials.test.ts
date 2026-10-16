@@ -107,7 +107,11 @@ describe("trials board", () => {
     const c = board.candidates.find((x) => x.id === candidateId)!;
     expect(c.leadId).toMatch(/^led_/);
     const detail = await people.getLead({ id: c.leadId! }, { authData: A.frontDesk });
-    expect(detail.lead).toMatchObject({ stage: "trial_booked", source: "walk_in", trialBookingId: candidateId });
+    expect(detail.lead).toMatchObject({
+      stage: "trial_booked",
+      source: "walk_in",
+      trialBookingId: candidateId,
+    });
     expect(detail.lead.trial).toMatchObject({ id: candidateId, eventId: slotId, status: "booked" });
     expect(detail.lead.consent.marketing).toBe(false);
     // Leads' session picker lists the board's session with its booking counted.
@@ -162,7 +166,12 @@ describe("trials board", () => {
       {
         idempotencyKey: idem(),
         source: "phone",
-        contact: { firstName: "Mona", lastName: "Hadi", email: `mona.${letters()}@example.com`, phone: null },
+        contact: {
+          firstName: "Mona",
+          lastName: "Hadi",
+          email: `mona.${letters()}@example.com`,
+          phone: null,
+        },
         child: { firstName: "Rami", dateOfBirth: "2016-02-01" },
         marketingConsent: false,
       },
@@ -274,7 +283,9 @@ describe("trials board", () => {
       { authData: A.coach },
     );
     expect(offered).toMatchObject({ decision: "offer", note: "Composed on the ball" });
-    expect((await people.getLead({ id: offered.leadId! }, { authData: A.owner })).lead.stage).toBe("offer");
+    expect((await people.getLead({ id: offered.leadId! }, { authData: A.owner })).lead.stage).toBe(
+      "offer",
+    );
     await expect(
       people.convertTrialCandidate({ idempotencyKey: idem(), candidateId }, { authData: A.coach }),
     ).rejects.toMatchObject({ code: "permission_denied" });

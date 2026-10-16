@@ -414,7 +414,9 @@ export function TrialCandidateRoute() {
                         date: formatShortDate(c.child.dateOfBirth),
                       })
                     ) : (
-                      <span className="text-muted">{t("console.enrollment.trials.dobUnknown")}</span>
+                      <span className="text-muted">
+                        {t("console.enrollment.trials.dobUnknown")}
+                      </span>
                     ),
                 },
                 { label: t("console.enrollment.trials.source"), value: c.source ?? "—" },
@@ -423,7 +425,10 @@ export function TrialCandidateRoute() {
                       {
                         label: t("console.enrollment.trials.lead"),
                         value: (
-                          <Link className="font-medium text-link" to={`/enrollment/leads/${c.leadId}`}>
+                          <Link
+                            className="font-medium text-link"
+                            to={`/enrollment/leads/${c.leadId}`}
+                          >
                             {t("console.enrollment.trials.openLead")}
                           </Link>
                         ),

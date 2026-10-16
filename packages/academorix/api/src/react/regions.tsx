@@ -15,3 +15,5 @@ export const useSaveRegion = () => usePageWrite("saveRegion", ["regions", "tenan
 export const useMoveBranchToRegion = () =>
   usePageWrite("moveBranchToRegion", ["regions", "tenancy", "data"]);
 export const useArchiveRegion = () => usePageWrite("archiveRegion", ["regions", "tenancy"]);
+export const useSaveBillingRegion = () =>
+  usePageWrite("saveBillingRegion", ["regions", "tenancy", "data", "commerce"]);

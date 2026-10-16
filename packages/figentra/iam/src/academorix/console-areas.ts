@@ -266,6 +266,18 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     anyOf: ["wallet.adjust", "finance.manage"],
   },
   {
+    id: "session-credits",
+    what: "session credits",
+    paths: ["/commerce/session-credits"],
+    anyOf: ["finance.manage", "orders.manage"],
+  },
+  {
+    id: "session-credits-admin",
+    what: "granting session credits",
+    paths: ["/commerce/session-credits/grant"],
+    anyOf: ["finance.manage"],
+  },
+  {
     id: "discounts",
     what: "discounts",
     paths: ["/commerce/discounts"],

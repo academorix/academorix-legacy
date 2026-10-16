@@ -1,13 +1,14 @@
-import type { RegionBranch, RegionRow, RegionsBoard } from "@academorix/api";
+import type { BillingRegionRow, RegionBranch, RegionRow, RegionsBoard } from "@academorix/api";
 import {
   useAdminRegions,
   useArchiveRegion,
   useMoveBranchToRegion,
+  useSaveBillingRegion,
   useSaveRegion,
   useSetScopeLevels,
   useTenancy,
 } from "@academorix/api/react";
-import { ACADEMORIX_SCOPE_TYPES, type Id } from "@academorix/domain";
+import { ACADEMORIX_SCOPE_TYPES, validateBillingRegion, type Id } from "@academorix/domain";
 import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -25,7 +26,15 @@ import {
   useResource,
   type ResourceColumn,
 } from "../crud";
-import { DrawerSection, ResourceDrawer, RouteDrawer, RouteOverlayForm } from "../drawer";
+import {
+  DrawerSection,
+  OverlayForm,
+  OverlaySheet,
+  ResourceDrawer,
+  RouteDrawer,
+  RouteOverlayForm,
+  useOverlayLayer,
+} from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { useOpenPageHelp } from "../help/page-help";
 import { fieldHelp } from "../help/registry";
@@ -247,7 +256,228 @@ export function RegionsView() {
           ) : null}
         </>
       )}
+      {data ? <BillingRegions board={data} /> : null}
     </div>
+  );
+}
+
+/**
+ * The commercial regions branches bill under — currency, tax, locale, time zone. Not scope
+ * nodes: the list above is where branches sit, this is what they bill in. Owners and admins edit.
+ */
+function BillingRegions({ board }: { board: RegionsBoard }) {
+  const t = useT();
+  const [editing, setEditing] = useState<BillingRegionRow | "new" | null>(null);
+  return (
+    <>
+      <Panel
+        description={t("console.regions.billing.description")}
+        title={t("console.regions.billing.title")}
+      >
+        <ul className="divide-y divide-separator">
+          {board.billingRegions.map((r) => (
+            <li
+              key={r.region.id}
+              className="flex flex-wrap items-center justify-between gap-3 py-3"
+            >
+              <span className="min-w-0">
+                <span className="block font-medium">
+                  {r.region.name}
+                  {!r.saved ? (
+                    <span className="type-small ms-2 text-muted">
+                      {t("console.regions.billing.derived")}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="type-small block text-muted">
+                  {t("console.regions.regions.vatLine", {
+                    currency: r.region.currency,
+                    rate: formatBps(r.region.taxBps),
+                    timezone: r.region.timezone,
+                  })}
+                  {` · ${r.region.locale} · ${r.region.countries.join(", ")}`}
+                </span>
+                <span className="type-small block text-muted">
+                  {r.branches.length
+                    ? r.branches.map((b) => b.name).join(", ")
+                    : t("console.regions.regions.noBranchesYet")}
+                </span>
+              </span>
+              {board.canManage ? (
+                <Button
+                  aria-label={t("console.regions.billing.editNamed", { name: r.region.name })}
+                  className="min-h-11 sm:min-h-9"
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => setEditing(r)}
+                >
+                  {t("console.regions.billing.edit")}
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        {board.canManage ? (
+          <Button
+            className="mt-3 min-h-11 sm:min-h-9"
+            size="sm"
+            variant="secondary"
+            onPress={() => setEditing("new")}
+          >
+            {t("console.regions.billing.new")}
+          </Button>
+        ) : null}
+      </Panel>
+      <OverlaySheet
+        ariaLabel={t("console.regions.billing.title")}
+        isOpen={editing !== null}
+        size="md"
+        onOpenChange={(o) => !o && setEditing(null)}
+      >
+        {editing ? (
+          <BillingRegionEditor board={board} row={editing === "new" ? null : editing} />
+        ) : null}
+      </OverlaySheet>
+    </>
+  );
+}
+
+/** Percent text ("5", "7.5") → basis points; null when it isn't 0–100 with ≤ 2 decimals. */
+const parsePercent = (text: string): number | null =>
+  /^\d{1,3}(\.\d{1,2})?$/.test(text.trim()) && Number(text) <= 100
+    ? Math.round(Number(text) * 100)
+    : null;
+
+function BillingRegionEditor({
+  board,
+  row,
+}: {
+  board: RegionsBoard;
+  row: BillingRegionRow | null;
+}) {
+  const t = useT();
+  const layer = useOverlayLayer();
+  const save = useSaveBillingRegion();
+  const r = row?.region;
+  const allBranches = board.billingRegions.flatMap((b) => b.branches);
+  const [name, setName] = useState(r?.name ?? "");
+  const [currency, setCurrency] = useState(
+    r?.currency ?? board.billingRegions[0]?.region.currency ?? "",
+  );
+  const [locale, setLocale] = useState(r?.locale ?? board.billingRegions[0]?.region.locale ?? "");
+  const [timezone, setTimezone] = useState(
+    r?.timezone ?? board.billingRegions[0]?.region.timezone ?? "",
+  );
+  const [tax, setTax] = useState(r ? String(r.taxBps / 100) : "");
+  const [countries, setCountries] = useState(r?.countries.join(", ") ?? "");
+  const [branchIds, setBranchIds] = useState<string[]>(row?.branches.map((b) => b.scopeId) ?? []);
+  const taxBps = parsePercent(tax);
+  const countryList = countries
+    .split(/[\s,]+/)
+    .map((c) => c.trim().toUpperCase())
+    .filter(Boolean);
+  const draft = {
+    name,
+    currency: currency.trim().toUpperCase(),
+    locale: locale.trim(),
+    timezone: timezone.trim(),
+    taxBps: taxBps ?? -1,
+    countries: countryList,
+  };
+  const problem =
+    taxBps === null
+      ? t("console.regions.billing.taxProblem")
+      : validateBillingRegion(
+          draft,
+          board.billingRegions.map((b) => b.region),
+          r?.id,
+        );
+  const isDirty =
+    !row ||
+    JSON.stringify([draft, branchIds]) !==
+      JSON.stringify([
+        {
+          name: r!.name,
+          currency: r!.currency,
+          locale: r!.locale,
+          timezone: r!.timezone,
+          taxBps: r!.taxBps,
+          countries: [...r!.countries],
+        },
+        row.branches.map((b) => b.scopeId),
+      ]);
+  const submit = async () => {
+    if (problem) return;
+    try {
+      await save.mutateAsync({
+        ...(r ? { id: r.id } : {}),
+        ...draft,
+        branchIds: branchIds as Id<"scope">[],
+      });
+      notify.success(t("console.regions.billing.saved"), { description: draft.name.trim() });
+      layer.forceClose();
+    } catch (e) {
+      notify.danger(t("console.regions.billing.saveFailed"), { description: errorMessage(e) });
+    }
+  };
+  return (
+    <ResourceDrawer
+      primary={{
+        label: t("console.regions.billing.save"),
+        isDisabled: Boolean(problem),
+        isPending: save.isPending,
+        onPress: () => void submit(),
+      }}
+      subtitle={t("console.regions.billing.editorHint")}
+      title={r ? r.name : t("console.regions.billing.new")}
+    >
+      <OverlayForm
+        className="space-y-4"
+        id="billing-region-form"
+        isDirty={isDirty}
+        onSubmit={() => void submit()}
+      >
+        <TextField isRequired value={name} onChange={setName}>
+          <Label>{t("console.regions.billing.field.name")}</Label>
+          <Input />
+        </TextField>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <TextField isRequired value={currency} onChange={setCurrency}>
+            <Label>{t("console.regions.billing.field.currency")}</Label>
+            <Input maxLength={3} />
+          </TextField>
+          <TextField isInvalid={taxBps === null} isRequired value={tax} onChange={setTax}>
+            <Label>{t("console.regions.billing.field.tax")}</Label>
+            <Input inputMode="decimal" />
+          </TextField>
+          <TextField isRequired value={locale} onChange={setLocale}>
+            <Label>{t("console.regions.billing.field.locale")}</Label>
+            <Input />
+          </TextField>
+          <TextField isRequired value={timezone} onChange={setTimezone}>
+            <Label>{t("console.regions.billing.field.timezone")}</Label>
+            <Input />
+          </TextField>
+        </div>
+        <TextField isRequired value={countries} onChange={setCountries}>
+          <Label>{t("console.regions.billing.field.countries")}</Label>
+          <Input />
+        </TextField>
+        <EnumCombobox
+          label={t("console.regions.billing.field.branches")}
+          multiple
+          options={allBranches.map((b) => ({ id: b.scopeId, label: b.name }))}
+          value={branchIds}
+          onChange={setBranchIds}
+        />
+        <p className="type-small text-muted">{t("console.regions.billing.branchesHint")}</p>
+        {problem ? (
+          <p className="type-small text-danger" role="alert">
+            {problem}
+          </p>
+        ) : null}
+      </OverlayForm>
+    </ResourceDrawer>
   );
 }
 

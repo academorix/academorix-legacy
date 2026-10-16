@@ -123,6 +123,7 @@ node itself).
 
 | Method                  | Verb | Path                                  | Notes                                                        |
 | ----------------------- | ---- | ------------------------------------- | ------------------------------------------------------------ |
+| `saveBillingRegion`     | POST | `/tenancy/billing-regions`            | create / edit a commercial region (currency, tax, locale, time zone, countries) and move branches under it; `structure.edit` |
 | `tenantContext`         | GET  | `/tenancy/tenant-context`             | tenant, regions, branches, seasons, active season; any member |
 | `archiveStructure`      | POST | `/tenancy/archive/:resource`          | `teams` / `branches`; structure.edit on the node; refused while athletes are enrolled / teams are active |
 | `invoicingMap`          | POST | `/internal/tenancy/invoicing-map`     | internal (commerce): entities with masked tax numbers + each node's invoicing entity |

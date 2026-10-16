@@ -901,12 +901,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "studio_board.saved": a("Studio board saved", "development", "studio_board", "update"),
   "studio_board.archived": a("Studio board archived", "development", "studio_board", "delete"),
   /** One committed operation batch (a gesture, a formation applied, an undo): ids + counts only. */
-  "studio_board.batch_committed": a(
-    "Studio board edited",
-    "development",
-    "studio_board",
-    "update",
-  ),
+  "studio_board.batch_committed": a("Studio board edited", "development", "studio_board", "update"),
   "formation_template.saved": a(
     "Formation template saved",
     "development",

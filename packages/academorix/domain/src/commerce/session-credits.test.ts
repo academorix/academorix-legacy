@@ -13,7 +13,12 @@ import {
   type CreditLot,
 } from "./session-credits";
 
-const lot = (id: string, remaining: number, expiresOn: string | null, grantedAt = "2026-09-01T08:00:00.000Z"): CreditLot => ({
+const lot = (
+  id: string,
+  remaining: number,
+  expiresOn: string | null,
+  grantedAt = "2026-09-01T08:00:00.000Z",
+): CreditLot => ({
   id,
   remaining,
   expiresOn,
@@ -69,7 +74,12 @@ describe("session credits", () => {
   });
 
   it("the expiry run writes off exactly what is left on lapsed lots", () => {
-    const lots = [lot("a", 3, "2026-09-30"), lot("b", 0, "2026-09-01"), lot("c", 2, "2026-10-01"), lot("d", 7, null)];
+    const lots = [
+      lot("a", 3, "2026-09-30"),
+      lot("b", 0, "2026-09-01"),
+      lot("c", 2, "2026-10-01"),
+      lot("d", 7, null),
+    ];
     expect(lotsToExpire(lots, "2026-10-01")).toEqual([{ lotId: "a", units: 3 }]);
     expect(lotsToExpire(lots, "2026-10-02")).toEqual([
       { lotId: "a", units: 3 },

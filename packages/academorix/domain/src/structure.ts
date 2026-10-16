@@ -264,15 +264,17 @@ export function validateBillingRegion(
     return `${draft.locale} is not a valid locale`;
   }
   try {
-    new Intl.DateTimeFormat("en", { timeZone: draft.timezone });
+    Intl.DateTimeFormat("en", { timeZone: draft.timezone }).resolvedOptions();
   } catch {
     return `${draft.timezone || "That time zone"} is not a known time zone`;
   }
   if (!Number.isInteger(draft.taxBps) || draft.taxBps < 0 || draft.taxBps > 10_000)
     return "Tax is 0–100% (whole basis points)";
   if (draft.countries.length === 0) return "Choose at least one country";
-  for (const c of draft.countries) if (!/^[A-Z]{2}$/.test(c)) return `${c} is not an ISO country code`;
-  if (new Set(draft.countries).size !== draft.countries.length) return "Each country is listed once";
+  for (const c of draft.countries)
+    if (!/^[A-Z]{2}$/.test(c)) return `${c} is not an ISO country code`;
+  if (new Set(draft.countries).size !== draft.countries.length)
+    return "Each country is listed once";
   return null;
 }
 

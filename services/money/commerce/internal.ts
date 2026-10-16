@@ -330,7 +330,12 @@ export async function billMemberships(tenantId: string, day: string): Promise<nu
                 after: row.priceMinor,
                 class: "public",
               },
-              { field: "pendingPlanId", before: pendingPlan?.id ?? null, after: null, class: "internal" },
+              {
+                field: "pendingPlanId",
+                before: pendingPlan?.id ?? null,
+                after: null,
+                class: "internal",
+              },
             ],
             reason: outcome.skipped ?? `Applied at renewal: ${row.planName}`,
             dedupeKey: `membership.renewal-plan:${row.id}:${billOn}`,

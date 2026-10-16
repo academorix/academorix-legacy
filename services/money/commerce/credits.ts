@@ -36,13 +36,8 @@ import { invoiceChanged, type InvoiceChangedV1 } from "./events";
 import { forEachTenant } from "./internal";
 import { loadNames } from "./names";
 import { systemActor, tenantRoot, userActor, writeOp, type Tx } from "./op";
-import { getOrm } from "./orm";
 import { holds, me, readScoped, staff, today } from "./shared";
-import type {
-  SessionCreditEntryWire,
-  SessionCreditLotWire,
-  SessionCreditsBoardWire,
-} from "./wire";
+import type { SessionCreditEntryWire, SessionCreditLotWire, SessionCreditsBoardWire } from "./wire";
 
 /*
  * Session credits (REMAINING-TASKS 2.32): sessions a family prepaid or staff granted, debited one
@@ -134,16 +129,14 @@ function lotView(
     grantedAt: x.lot.grantedAt.toISOString(),
     expiresOn: d.expiresOn,
     state,
-    recent: x.entries.slice(0, 8).map(
-      (e): SessionCreditEntryWire => ({
-        id: e.id,
-        kind: e.kind,
-        units: e.units,
-        at: e.createdAt.toISOString(),
-        sessionId: (e.sessionRef as string | null) ?? null,
-        reason: e.reason,
-      }),
-    ),
+    recent: x.entries.slice(0, 8).map((e): SessionCreditEntryWire => ({
+      id: e.id,
+      kind: e.kind,
+      units: e.units,
+      at: e.createdAt.toISOString(),
+      sessionId: (e.sessionRef as string | null) ?? null,
+      reason: e.reason,
+    })),
     can: { void: manage && x.remaining > 0 },
   };
 }
@@ -189,7 +182,7 @@ export const sessionCredits = api(
 
 // --- staff writes ------------------------------------------------------------------------------
 
-interface GrantRequest extends Idem {
+interface GrantSessionCreditsRequest extends Idem {
   athleteId: string;
   /** Whole credits, 1–500. */
   units: number;
@@ -201,7 +194,7 @@ interface GrantRequest extends Idem {
 /** `POST /commerce/admin/session-credits` — grant credits to an athlete (finance.manage). */
 export const grantSessionCredits = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/session-credits" },
-  async (req: GrantRequest): Promise<SessionCreditLotWire> =>
+  async (req: GrantSessionCreditsRequest): Promise<SessionCreditLotWire> =>
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
@@ -221,7 +214,9 @@ export const grantSessionCredits = api(
           { orderBy: { createdAt: "desc" } },
         ),
       );
-      const athlete = membership ? null : (await loadNames([req.athleteId], [])).athlete(req.athleteId);
+      const athlete = membership
+        ? null
+        : (await loadNames([req.athleteId], [])).athlete(req.athleteId);
       const where = membership
         ? { scopeId: membership.scopeId as string, scopePath: membership.scopePath }
         : athlete
@@ -270,7 +265,7 @@ export const grantSessionCredits = api(
     }),
 );
 
-interface VoidRequest extends Idem {
+interface VoidSessionCreditsRequest extends Idem {
   lotId: string;
   reason: string;
 }
@@ -278,7 +273,7 @@ interface VoidRequest extends Idem {
 /** `PUT /commerce/admin/session-credits/:lotId/void` — write off what is left (finance.manage). */
 export const voidSessionCredits = api(
   { expose: true, auth: true, method: "PUT", path: "/commerce/admin/session-credits/:lotId/void" },
-  async (req: VoidRequest): Promise<SessionCreditLotWire> =>
+  async (req: VoidSessionCreditsRequest): Promise<SessionCreditLotWire> =>
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
@@ -361,7 +356,10 @@ interface NewLot {
   productId: string | null;
 }
 
-function createLot(tx: Pick<Tx, "em" | "tenantID" | "now" | "actor">, n: NewLot): SessionCreditLotE {
+function createLot(
+  tx: Pick<Tx, "em" | "tenantID" | "now" | "actor">,
+  n: NewLot,
+): SessionCreditLotE {
   const lot = tx.em.create(SessionCreditLotRow, {
     id: newPublicId("sessionCreditLot"),
     tenantId: tx.tenantID as never,
@@ -402,7 +400,9 @@ export async function onPackInvoicePaid(msg: InvoiceChangedV1): Promise<void> {
     { op: "packCredits", key: `pack:${msg.invoiceId}`, request: { invoice: msg.invoiceId } },
     async (tx) => {
       const inv = await tx.em.findOne(InvoiceRow, { id: msg.invoiceId as never });
-      const order = inv?.orderId ? await tx.em.findOne(OrderRow, { id: inv.orderId as never }) : null;
+      const order = inv?.orderId
+        ? await tx.em.findOne(OrderRow, { id: inv.orderId as never })
+        : null;
       if (!inv || !order) return { granted: 0 };
       let granted = 0;
       for (const l of order.lines) {
@@ -610,4 +610,3 @@ export const _sessionCreditExpiry = new CronJob("commerce-session-credit-expiry"
   schedule: "30 0 * * *",
   endpoint: sessionCreditExpiryDaily,
 });
-

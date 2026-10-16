@@ -1424,7 +1424,9 @@ export const saveBillingRegion = api(
                 after: n,
                 class: "public" as const,
               })),
-            reason: branchIds.length ? `${branchIds.length} branch(es) now bill under it` : undefined,
+            reason: branchIds.length
+              ? `${branchIds.length} branch(es) now bill under it`
+              : undefined,
             idempotencyKey: req.idempotencyKey,
           });
           return regionsBoard(a);

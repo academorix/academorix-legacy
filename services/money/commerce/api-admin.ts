@@ -170,7 +170,10 @@ export const upsertProduct = api(
         throw APIError.invalidArgument("Price must be whole minor units");
       if (!/^[A-Z]{3}$/.test(req.currency))
         throw APIError.invalidArgument("Currency is an ISO 4217 code");
-      if (req.kind === "session_pack" && (!Number.isInteger(req.sessions) || (req.sessions ?? 0) < 1))
+      if (
+        req.kind === "session_pack" &&
+        (!Number.isInteger(req.sessions) || (req.sessions ?? 0) < 1)
+      )
         throw APIError.invalidArgument("A session pack needs its number of sessions");
       const badValidity = validityProblem(req.validityDays ?? null);
       if (badValidity) throw APIError.invalidArgument(badValidity);

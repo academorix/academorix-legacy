@@ -17,7 +17,8 @@ import { makeWorld, type World } from "./test-world";
  * and void with a reason, and another academy sees none of it.
  */
 
-const iso = (offsetDays = 0) => new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
+const iso = (offsetDays = 0) =>
+  new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
 
 let A: World;
 let B: World;
@@ -169,7 +170,8 @@ describe("a paid session pack", () => {
 
 describe("attendance debits a credit", () => {
   const event = newPublicId("event");
-  const remaining = async () => (await board(A, dropIn)).lots.find((l) => l.id === lotId)!.remaining;
+  const remaining = async () =>
+    (await board(A, dropIn)).lots.find((l) => l.id === lotId)!.remaining;
 
   it("debits one for a present mark; the same register again changes nothing", async () => {
     const m = attendance(A, dropIn, "present", event, "a");
@@ -180,7 +182,10 @@ describe("attendance debits a credit", () => {
     expect(await remaining()).toBe(2);
     const lot = (await board(A, dropIn)).lots[0]!;
     expect(lot.used).toBe(1);
-    expect(lot.recent.find((e) => e.kind === "debit")).toMatchObject({ units: -1, sessionId: event });
+    expect(lot.recent.find((e) => e.kind === "debit")).toMatchObject({
+      units: -1,
+      sessionId: event,
+    });
   });
 
   it("puts it back when the mark turns absent, and takes it again if he did come", async () => {
@@ -207,7 +212,13 @@ describe("attendance debits a credit", () => {
 
   it("leaves the credits of an athlete whose membership covers him alone", async () => {
     const g = await commerce.grantSessionCredits(
-      { idempotencyKey: idem(), athleteId: A.athleteId, units: 2, validityDays: null, reason: "Make-up" },
+      {
+        idempotencyKey: idem(),
+        athleteId: A.athleteId,
+        units: 2,
+        validityDays: null,
+        reason: "Make-up",
+      },
       { authData: A.finance },
     );
     await onAttendanceSubmitted(attendance(A, A.athleteId, "present", newPublicId("event"), "m"));
@@ -245,7 +256,9 @@ describe("staff: grant, void, expire", () => {
     await expect(grant({ reason: "  " })).rejects.toMatchObject({ code: "invalid_argument" });
     await expect(grant({}, A.frontDesk)).rejects.toMatchObject({ code: "permission_denied" });
     await expect(grant({}, A.family)).rejects.toMatchObject({ code: "permission_denied" });
-    await expect(board(A, undefined, A.family)).rejects.toMatchObject({ code: "permission_denied" });
+    await expect(board(A, undefined, A.family)).rejects.toMatchObject({
+      code: "permission_denied",
+    });
     // The front desk may read (orders.manage) but not write.
     const read = await board(A, undefined, A.frontDesk);
     expect(read.can.grant).toBe(false);
@@ -254,11 +267,20 @@ describe("staff: grant, void, expire", () => {
 
   it("voids what is left with a reason, once", async () => {
     const g = await commerce.grantSessionCredits(
-      { idempotencyKey: idem(), athleteId: A.athleteId, units: 3, validityDays: null, reason: "Typo" },
+      {
+        idempotencyKey: idem(),
+        athleteId: A.athleteId,
+        units: 3,
+        validityDays: null,
+        reason: "Typo",
+      },
       { authData: A.finance },
     );
     await expect(
-      commerce.voidSessionCredits({ lotId: g.id, idempotencyKey: idem(), reason: " " }, { authData: A.finance }),
+      commerce.voidSessionCredits(
+        { lotId: g.id, idempotencyKey: idem(), reason: " " },
+        { authData: A.finance },
+      ),
     ).rejects.toMatchObject({ code: "invalid_argument" });
     const v = await commerce.voidSessionCredits(
       { lotId: g.id, idempotencyKey: idem(), reason: "Granted by mistake" },
@@ -266,17 +288,32 @@ describe("staff: grant, void, expire", () => {
     );
     expect(v).toMatchObject({ remaining: 0, state: "void" });
     await expect(
-      commerce.voidSessionCredits({ lotId: g.id, idempotencyKey: idem(), reason: "again" }, { authData: A.finance }),
+      commerce.voidSessionCredits(
+        { lotId: g.id, idempotencyKey: idem(), reason: "again" },
+        { authData: A.finance },
+      ),
     ).rejects.toMatchObject({ code: "failed_precondition" });
   });
 
   it("the daily run writes off a lapsed lot once and never touches a live one", async () => {
     const short = await commerce.grantSessionCredits(
-      { idempotencyKey: idem(), athleteId: A.athleteId, units: 2, validityDays: 1, reason: "Short" },
+      {
+        idempotencyKey: idem(),
+        athleteId: A.athleteId,
+        units: 2,
+        validityDays: 1,
+        reason: "Short",
+      },
       { authData: A.finance },
     );
     const live = await commerce.grantSessionCredits(
-      { idempotencyKey: idem(), athleteId: A.athleteId, units: 2, validityDays: 60, reason: "Long" },
+      {
+        idempotencyKey: idem(),
+        athleteId: A.athleteId,
+        units: 2,
+        validityDays: 60,
+        reason: "Long",
+      },
       { authData: A.finance },
     );
     const tomorrow = iso(1); // the short lot's last day was today
@@ -284,7 +321,9 @@ describe("staff: grant, void, expire", () => {
     await commerce.runSessionCreditExpiry({ day: tomorrow }); // a replay
     const lots = (await board(A, A.athleteId)).lots;
     expect(lots.find((l) => l.id === short.id)).toMatchObject({ remaining: 0, state: "expired" });
-    expect(lots.find((l) => l.id === short.id)!.recent.filter((e) => e.kind === "expiry")).toHaveLength(1);
+    expect(
+      lots.find((l) => l.id === short.id)!.recent.filter((e) => e.kind === "expiry"),
+    ).toHaveLength(1);
     expect(lots.find((l) => l.id === live.id)).toMatchObject({ remaining: 2, state: "active" });
   });
 });
@@ -294,19 +333,27 @@ describe("isolation", () => {
     expect((await board(B)).lots).toHaveLength(0);
     expect((await board(B, dropIn)).lots).toHaveLength(0);
     await expect(
-      commerce.voidSessionCredits({ lotId, idempotencyKey: idem(), reason: "nope" }, { authData: B.owner }),
+      commerce.voidSessionCredits(
+        { lotId, idempotencyKey: idem(), reason: "nope" },
+        { authData: B.owner },
+      ),
     ).rejects.toMatchObject({ code: "not_found" });
   });
 
   it("RLS fail-closed: without a tenant the credit tables read zero rows", async () => {
     const orm = await getOrm();
     for (const t of ["session_credit_lots", "session_credit_entries"]) {
-      const rows = await orm.em.fork().getConnection().execute(`SELECT count(*)::int AS n FROM ${t}`);
+      const rows = await orm.em
+        .fork()
+        .getConnection()
+        .execute(`SELECT count(*)::int AS n FROM ${t}`);
       expect({ t, n: rows[0]?.n }).toEqual({ t, n: 0 });
     }
     // The unit ledger is append-only, even inside the academy's own tenant.
     await expect(
-      withTenant(orm, A.owner, (em) => em.execute(`UPDATE session_credit_entries SET units = units`)),
+      withTenant(orm, A.owner, (em) =>
+        em.execute(`UPDATE session_credit_entries SET units = units`),
+      ),
     ).rejects.toThrow(/append-only/);
   });
 });

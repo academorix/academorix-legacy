@@ -199,7 +199,8 @@ export function renewalOutcome(
   pending: RenewalPlan | null,
 ): RenewalOutcome {
   if (s.cancelAtPeriodEnd) return { action: "cancel" };
-  if (!s.pendingPlanId) return { action: "renew", switchTo: null, dropPending: false, skipped: null };
+  if (!s.pendingPlanId)
+    return { action: "renew", switchTo: null, dropPending: false, skipped: null };
   if (!pending || !pending.active)
     return {
       action: "renew",

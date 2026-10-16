@@ -13,6 +13,11 @@ export const AUTH_SECRET_NAMES = [
   "GoogleClientSecret",
   "AppleClientSecret",
   "MicrosoftClientSecret",
+  // UAE PASS (backlog 16.3, ADR 0012): client id + secret, the Emirates ID keyring and hash key.
+  "UaePassClientId",
+  "UaePassClientSecret",
+  "UaePassIdnEncryptionKey",
+  "UaePassIdnHashKey",
 ] as const;
 export type AuthSecretName = (typeof AUTH_SECRET_NAMES)[number];
 
@@ -25,6 +30,7 @@ export type AuthServerPlugin =
   | "magicLink" // single-use, 15 minutes, sent via Resend
   | "phoneNumber" // Twilio Verify code (WhatsApp, SMS fallback); on only with the Twilio secrets
   | "apiKey" // tenant-bound API keys for integrations
+  | "genericOAuth" // UAE PASS (OIDC-style OAuth 2.0); on only with the UaePass secrets
   | "sso"; // SAML / OIDC for large academy groups (later)
 
 export interface SocialProviderSketch {
@@ -102,7 +108,16 @@ export const ACADEMORIX_AUTH_SERVER = defineAuthServerConfig({
     additionalFields: ["activeTenantId"],
   },
   userAdditionalFields: ["personId"],
-  plugins: ["bearer", "jwt", "passkey", "twoFactor", "magicLink", "phoneNumber", "apiKey"],
+  plugins: [
+    "bearer",
+    "jwt",
+    "passkey",
+    "twoFactor",
+    "magicLink",
+    "phoneNumber",
+    "apiKey",
+    "genericOAuth",
+  ],
   socialProviders: {
     google: { clientIdEnv: "GOOGLE_CLIENT_ID", clientSecret: "GoogleClientSecret" },
     apple: { clientIdEnv: "APPLE_CLIENT_ID", clientSecret: "AppleClientSecret" },

@@ -29,6 +29,7 @@ the backend `identity` service.
 | `magicLink`                        | Single use, 15 minutes, sent with Resend.                                                  |
 | `phoneNumber`                      | Phone sign-in and verification; Twilio Verify sends the code (WhatsApp, SMS fallback). |
 | `apiKey`                           | API keys bound to a tenant, for integrations.                                              |
+| `genericOAuth`                     | UAE PASS sign-in and link (ADR 0012); on only where both `UaePass*` client secrets are set. |
 | `sso` (later)                      | SAML / OIDC for large academy groups.                                                      |
 
 ## Secrets (names only)
@@ -42,6 +43,10 @@ for each environment. No value ever goes in a file, test, fixture, log or chat.
 | `GoogleClientSecret`    | Google OAuth client secret.                 |
 | `AppleClientSecret`     | Sign in with Apple client secret (JWT key). |
 | `MicrosoftClientSecret` | Microsoft Entra OAuth client secret.        |
+| `UaePassClientId`       | UAE PASS client id (from the UAE PASS onboarding team, per environment). |
+| `UaePassClientSecret`   | UAE PASS client secret (Basic auth on the back-channel token call). |
+| `UaePassIdnEncryptionKey` | Keyring `<kid>:<base64 32 bytes>[,…]` sealing Emirates ID numbers (AES-256-GCM). |
+| `UaePassIdnHashKey`     | HMAC key for the one-Emirates-ID-one-account check; never rotated without re-hashing. |
 
 Magic-link email also needs `ResendApiKey`, which is owned by the notifications / email service.
 

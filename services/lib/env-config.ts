@@ -78,6 +78,12 @@ export interface EnvConfig {
     readonly phoneNumberId: string;
     /** The approved utility template used outside the 24-hour window: {{1}} academy, {{2}} text. */
     readonly templateName: string;
+    /**
+     * The approved MARKETING-category template for promotional sends outside the window
+     * (campaigns, marketing lead messages): {{1}} academy, {{2}} text. Meta bills and polices
+     * promotions separately, so they never go out through the utility template.
+     */
+    readonly marketingTemplateName: string;
     /** Languages that template is approved in (the first is the fallback). */
     readonly templateLanguages: readonly string[];
   };
@@ -86,6 +92,12 @@ export interface EnvConfig {
    * workspaces live under the console's host, custom domains land on the same edge).
    */
   readonly customDomainTarget: string;
+  /**
+   * Cloudflare zone id for custom hostnames (Cloudflare for SaaS, spec 049).
+   * Empty string = Cloudflare for SaaS not configured; custom domains stay in not_configured state.
+   * Owner fills in per environment.
+   */
+  readonly cloudflareZoneId: string;
 }
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -161,7 +173,12 @@ const STRIPE_PUBLISHABLE_KEY = {
  */
 const WHATSAPP_PHONE_NUMBER_ID = { staging: "", production: "" } as const;
 /** The utility template (submit it in WhatsApp Manager; text in services/platform/notifications/README.md). */
-const WHATSAPP_TEMPLATE = { name: "academy_update", languages: ["en", "ar"] } as const;
+const WHATSAPP_TEMPLATE = {
+  name: "academy_update",
+  /** Marketing category (submit in WhatsApp Manager; text in services/platform/notifications/README.md). */
+  marketingName: "academy_promotion",
+  languages: ["en", "ar"],
+} as const;
 
 /** Residency decision pending: the registry stays off everywhere (tests enable it themselves). */
 const PERSON_REGISTRY_ENABLED = false;
@@ -172,6 +189,13 @@ const CUSTOM_DOMAIN_TARGET = {
   staging: "domains.staging.console.academorix.com",
   production: "domains.console.academorix.com",
 } as const;
+
+/**
+ * Cloudflare zone id (public) that holds the academy custom hostnames (Cloudflare for SaaS,
+ * spec 049), per environment. "" = not configured: verified domains stay `not_configured`.
+ * Pair: secret `CloudflareCustomHostnameToken`. The owner fills both per environment.
+ */
+const CLOUDFLARE_ZONE_ID = { staging: "", production: "" } as const;
 
 const ORIGINS = {
   local: { consoleUrl: "http://localhost:3200", siteUrl: "http://localhost:3000" },
@@ -257,9 +281,11 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
         ? ""
         : WHATSAPP_PHONE_NUMBER_ID[name === "production" ? "production" : "staging"],
       templateName: WHATSAPP_TEMPLATE.name,
+      marketingTemplateName: WHATSAPP_TEMPLATE.marketingName,
       templateLanguages: WHATSAPP_TEMPLATE.languages,
     },
     customDomainTarget: CUSTOM_DOMAIN_TARGET[name === "test" ? "local" : name],
+    cloudflareZoneId: name === "staging" || name === "production" ? CLOUDFLARE_ZONE_ID[name] : "",
   };
 }
 

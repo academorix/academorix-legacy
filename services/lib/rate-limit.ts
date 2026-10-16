@@ -9,8 +9,15 @@ import type { IntKeyspace } from "encore.dev/storage/cache";
 /*
  * Fixed-window rate limits for public (no sign-in) endpoints, over a service's own IntKeyspace
  * (declared in that service's cache.ts, key pattern `…/:bucket/:key/:window`). The raw IP or
- * email is never stored: only a salted SHA-256 of it. Best effort: when the cache is down the
- * request goes through.
+ * email is never stored: only a salted SHA-256 of it.
+ *
+ * Where the counters live (ADR 0019): every rate-limit keyspace is declared on `strictCluster`
+ * (lib/cache-cluster.ts, `noeviction`), never on the shared `allkeys-lru` `cluster`. LRU
+ * eviction under memory pressure silently dropped a live counter and reset the count (a flaky
+ * `tenancy/signup.test.ts`); a no-eviction cluster refuses a new key instead, which surfaces as
+ * a cache error. The limiter still fails open on a cache error (an outage must not lock everyone
+ * out of sign-up) but logs it, so a skipped hit is visible rather than silent.
+ * `cache-cluster.test.ts` pins the placement.
  */
 
 export interface RateLimitKey {
@@ -207,7 +214,11 @@ export async function spent(
 ): Promise<boolean> {
   try {
     return ((await counter.get(rateLimitKey(rule, value, now))) ?? 0) >= rule.max;
-  } catch {
+  } catch (err) {
+    warn("rate limit: cache unavailable, counter read as not spent", {
+      bucket: rule.bucket,
+      error: err instanceof Error ? err.message : String(err),
+    });
     return false;
   }
 }

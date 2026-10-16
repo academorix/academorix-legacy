@@ -5,7 +5,7 @@ import {
   expireInMinutes,
 } from "encore.dev/storage/cache";
 
-import { cluster } from "../../lib/cache-cluster";
+import { cluster, strictCluster } from "../../lib/cache-cluster";
 import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
 import type { RateLimitKey } from "../../lib/rate-limit";
 
@@ -16,7 +16,7 @@ export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRe
 });
 
 /** Fixed-window counters for model calls (per user per minute, per tenant per hour). */
-export const callCounter = new IntKeyspace<RateLimitKey>(cluster, {
+export const callCounter = new IntKeyspace<RateLimitKey>(strictCluster, {
   keyPattern: "ai/rl/:bucket/:key/:window",
   defaultExpiry: expireInMinutes(70),
 });

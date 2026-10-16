@@ -162,7 +162,7 @@ describe("subscription billing", () => {
       outcome: "applied",
     });
     expect((await tenancy.academyPlan({ authData: A.owner })).status).toBe("read_only");
-    expect(await tenancy.planState({ tenantId: A.tenantId })).toEqual({ readOnly: true });
+    expect(await tenancy.planState({ tenantId: A.tenantId })).toMatchObject({ readOnly: true });
 
     // An older event delivered late never overwrites the newer state.
     expect(await event("customer.subscription.updated", sub("active"), clock - 100)).toMatchObject({

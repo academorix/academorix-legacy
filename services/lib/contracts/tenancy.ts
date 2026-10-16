@@ -112,6 +112,88 @@ export interface AccountAcademyWire {
   brandColor: string;
 }
 
+// --- organizations above academies (BL 2.12) -----------------------------------------------
+
+export type OrgRoleWire = "owner" | "admin" | "viewer";
+
+/** An academy in the switcher. `member`: the caller can open it (`identity.switchTenant`). */
+export interface OrganizationAcademyWire extends AccountAcademyWire {
+  member: boolean;
+}
+
+/**
+ * One organization in the switcher (`GET /me/organizations`). `role` is null when the caller
+ * reaches the organization only through an academy membership (a coach, a guardian): they see
+ * just their own academies and none of the organization actions.
+ */
+export interface OrganizationWire {
+  id: string;
+  name: string;
+  role: OrgRoleWire | null;
+  academies: OrganizationAcademyWire[];
+  /** The server's answer — the console never recomputes it. */
+  canCreateAcademy: boolean;
+  canManageMembers: boolean;
+  canRename: boolean;
+  canMoveAcademies: boolean;
+}
+
+/** A member of an organization (`GET /organizations/:id/members`). */
+export interface OrganizationMemberWire {
+  userId: string;
+  name: string;
+  email: string;
+  role: OrgRoleWire;
+  /** Chosen academies (`ten_…`); null = every academy of the organization. */
+  academyIds: string[] | null;
+  /** The account's address is not verified yet: its academy access is inert until it is. */
+  pending: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** An academy the organization role could not be applied to (e.g. its plan's staff logins are full). */
+export interface OrganizationSkipWire {
+  tenantId: string;
+  reason: string;
+}
+
+export interface OrganizationMemberChangeWire {
+  member: OrganizationMemberWire | null;
+  skipped: OrganizationSkipWire[];
+}
+
+/** One academy's figures in the organization home. Money: integer minor units of `currency`. */
+export interface AcademyRollupWire {
+  tenantId: string;
+  name: string;
+  slug: string;
+  status: string;
+  currency: string;
+  activeAthletes: number;
+  overdueInvoices: number;
+  overdueMinor: number;
+  collected30dMinor: number;
+  /** Safeguarding concerns raised in 30 days (count only); null when the reader may not see it. */
+  safeguardingConcerns30d: number | null;
+  /** When the figures were computed; null = not yet (the first refresh is pending). */
+  refreshedAt: string | null;
+}
+
+/** `GET /organizations/:id/home` — the roll-up. RLS stays per academy. */
+export interface OrganizationHomeWire {
+  organization: { id: string; name: string; role: OrgRoleWire };
+  academies: AcademyRollupWire[];
+  totals: {
+    academies: number;
+    activeAthletes: number;
+    overdueInvoices: number;
+    safeguardingConcerns30d: number | null;
+    /** Never summed across currencies. */
+    money: { currency: string; overdueMinor: number; collected30dMinor: number }[];
+  };
+}
+
 // --- academy theme (spec 043) --------------------------------------------------------------
 
 /** The Tenant Theme Input on the wire (@academorix/theming TenantThemeInput, unions widened). */

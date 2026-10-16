@@ -77,7 +77,7 @@ export interface Signature {
   documentHash: string;
   /** Salted hash of the device hint (never the raw user agent). */
   deviceHash: string | null;
-  /** The rendered, signed copy (PDF) once storage exists; null until then. */
+  /** Always null: the signed PDF is rebuilt on demand from this record (`signedFormPdf`), never stored. */
   file: StoredFile | null;
 }
 

@@ -21,8 +21,12 @@ deliberately absent: tenancy, IAM and audit are ours.
 | `mySecurity`         | GET    | `/identity/me/security`             | yes      | spec 044 (L.37): the caller's passkeys, two-step (TOTP), backup codes left, and the active academy's requirement (`none` / `recommended` / `required` + `graceEndsAt`, `enrolmentDue`) from settings `security.factor.requireFor` / `.graceDays`; stamps `memberships.factor_grace_started_at` the first time the policy covers the member, clears it when it stops |
 | `nativePasskeyOptions` | POST | `/identity/me/passkeys/native/options` | yes (bearer session token) | the app's passkey creation options (Better Auth `generatePasskeyRegistrationOptions` run server-side); the challenge cookie comes back as an opaque `challenge` (docs/adr/0005) |
 | `nativePasskeyVerify` | POST  | `/identity/me/passkeys/native/verify` | yes (bearer session token) | stores the platform-created passkey; the WebAuthn origin must be one of `envConfig().passkeyNativeOrigins` (iOS `https://<rp id>`, Android `android:apk-key-hash:…` once `ANDROID_SIGNING_CERT_SHA256` is set), else `failed_precondition`; `Idempotency-Key` |
+| `desktopHandoff` | POST | `/identity/desktop/handoff` | yes (cookie session only) | the system browser's signed-in session swaps a PKCE challenge for a one-time code (60 s, 256 bits, stored hashed in `verification`); not for a JWT, API key or support session; 10 / min / user (ADR 0022) |
+| `desktopExchange` | POST | `/identity/desktop/exchange` | none | code + PKCE verifier → a new bearer session token for the desktop app; single use, a wrong verifier burns the code; 30 / min / network; one `unauthenticated` for every failure |
 | `passwordPolicy`     | POST   | `/identity/password/policy`        | none     | spec 044: the effective password rule (`minLength`, `maxLength`, `breachCheck`) — the platform's, or a reset token's account's strictest academy rule; sensitive                                                                                                  |
 | `breachRecheck`      | POST   | `/internal/identity/breach-recheck` | internal | hourly cron `identity-breach-recheck` (`jobs.ts`): re-asks the range API for passwords accepted while it was down; emails `password_breached`                                                                                                 |
+| `uaePassStatus`      | GET    | `/identity/uae-pass`                | none     | backlog 16.3 (ADR 0013): `{ enabled, providerId: "uaepass", staging }` — whether the sign-in screen may offer UAE PASS (both `UaePass*` client secrets set) |
+| `myUaePass`          | GET    | `/identity/me/uae-pass`             | yes      | the caller's own UAE PASS-verified attributes (EN / AR names, nationality, gender, verified email / mobile, user type, `idVerified`) or `null`; the Emirates ID only as `•••• 1234` |
 | `devSignIn`          | POST   | `/dev/sign-in`                      | none     | **local only** (`devSignInAllowed`: local cloud + development / test): a session for a seeded email, for `smoke:http`; `not_found` elsewhere                                                                                         |
 | `ensureDemoAccount`  | POST   | `/internal/identity/demo/accounts`  | internal | demo-world sign-in accounts only (`DEMO_ACCOUNTS`), where the seed policy allows demo data (never production): creates the verified account and sets its email + password credential — a local password from `/dev/seed`, or the secret `DemoAccountPassword` (staging). Nothing is mailed; the password is never logged or returned |
 
@@ -35,7 +39,19 @@ inside a granted path.
 Secrets (names only): `BetterAuthSecret` (required outside local/test), `GoogleClientSecret`,
 `AppleClientSecret`, `MicrosoftClientSecret` (optional; a provider is enabled only when its
 secret and its `*_CLIENT_ID` are set), `TwilioAccountSid`, `TwilioAuthToken`,
-`TwilioVerifyServiceSid` (phone sign-in is off unless all three are set).
+`TwilioVerifyServiceSid` (phone sign-in is off unless all three are set), `UaePassClientId`,
+`UaePassClientSecret` (UAE PASS is off unless both are set), `UaePassIdnEncryptionKey`,
+`UaePassIdnHashKey` (seal and hash the Emirates ID; required outside local/test once UAE PASS is on).
+
+**UAE PASS** (backlog 16.3, ADR 0013; `uae-pass*.ts`): a Better Auth generic-OAuth provider
+(`uaepass`) — `POST /auth/sign-in/social`, `POST /auth/link-social`, `GET /auth/callback/uaepass`
+(the one registered redirect URI, `<apiBaseUrl>/auth/callback/uaepass`), `POST /auth/unlink-account`,
+and `POST /auth/sign-out`, which answers the UAE PASS logout URL for a linked user. Back-channel
+token call with HTTP Basic; staging IdP everywhere but production. The `validateUserInfo` gate:
+any user type may sign in to an existing link (SOP1 = login only); linking needs the signed-in
+user's request and SOP2 / SOP3, never an implicit same-email merge; sign-up only with
+`requestSignUp` and SOP2 / SOP3; one Emirates ID per account. Verified attributes go to
+`uae_pass_identities` after the link is written; no UAE PASS token is kept.
 
 **Sign-up emails** (`mailer.ts`): Better Auth's verification (24 h, `autoSignInAfterVerification`)
 and magic-link (15 min) emails go through notifications' internal `sendTransactionalEmail` (Resend,

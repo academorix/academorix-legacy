@@ -22,4 +22,4 @@ tokens are sealed at rest.
 | `CalendarTokenEncryptionKey`                                | secret     | token keyring `<kid>:<base64 32 bytes>[,…]`                               |
 | Client ids, API origin, console origin | code config | `calendar` / `apiBaseUrl` / `consoleUrl` in `../../lib/env-config.ts`, per environment (no process env on Encore Cloud). Empty client id = provider off. Callbacks are `<apiBaseUrl>/integrations/calendar/<provider>/callback` and `/notify`; a connect with `returnTo: "console"` returns to `<consoleUrl>/settings/calendar`. `returnTo` is a name from an allow-list (`app` · `console`), never a URL |
 
-Tests use recorded payloads (`test-recordings.ts`) via `setCalendarFetchForTests`; they need no secrets.
+Tests use recorded payloads (`recorded-providers.ts`) via `fakeCalendar()` (`fake-calendar.ts`, `setCalendarFetchForTests` under it); they need no secrets. A PR preview answers with the same recordings (`docs/plans/provider-fakes.md`).

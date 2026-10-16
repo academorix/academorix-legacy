@@ -157,7 +157,9 @@ export const seedDevelopment: DemoAreaSeed = async (ctx) => {
 
   // --- development: player-card settings (numbers hidden on cards of under-8s) ---------------------
   await block("card settings", async () => {
-    if (devRows("dev_settings") > 0) return null;
+    // The setting lives in the Settings Service (no table to count): ask the endpoint.
+    if ((await development.playerCardSettings(reem)).settings.hideNumbersUnderAge !== null)
+      return null;
     await development.savePlayerCardSettings(
       { idempotencyKey: ctx.key("dev", "card-settings"), settings: { hideNumbersUnderAge: 8 } },
       reem,
@@ -799,7 +801,6 @@ export const seedDevelopment: DemoAreaSeed = async (ctx) => {
       const placed = applyFormation(emptyBoardContent("field", "football-7"), "7-231");
       const content = {
         ...placed,
-        formationId: "7-231",
         tokens: placed.tokens.map((t, i) => ({ ...t, athleteId: squad[i]?.athleteId ?? null })),
         notes: [],
       };

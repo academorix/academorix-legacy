@@ -39,3 +39,11 @@ test("the locale layout metadata is the generic brand card, from the locale alon
   assert.match(layout, /return siteMetadata\(locale\)/);
   assert.match(layout, /generateMetadata\(\{ params \}: Pick<Props, "params">\)/);
 });
+
+test("site metadata carries the Smart App Banner for the shipped App Store app (11.6)", () => {
+  const seo = readFileSync(join(APP, "..", "lib", "marketing", "seo.ts"), "utf8");
+  const eas = JSON.parse(readFileSync(join(APP, "..", "..", "mobile", "eas.json"), "utf8"));
+  const id = eas.submit.production.ios.ascAppId;
+  assert.match(seo, new RegExp(`APP_STORE_ID = "${id}"`));
+  assert.match(seo, /itunes: \{ appId: APP_STORE_ID \}/);
+});

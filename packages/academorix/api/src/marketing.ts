@@ -217,8 +217,30 @@ export interface MarketingTemplateView {
   /** Channels this template was written for (empty = any). */
   channels: readonly MarketingChannel[];
   content: MarketingContent;
+  version: number;
   updatedAt: Iso;
   updatedByName: string;
+}
+
+export interface MarketingTemplateVersion {
+  version: number;
+  name: string;
+  channels: readonly MarketingChannel[];
+  content: MarketingContent;
+  updatedAt: Iso;
+  updatedByName: string;
+}
+
+export interface MarketingTemplatePreview {
+  templateId: Id<"marketingTemplate">;
+  channel: MarketingChannel;
+  /** Defaults to English. */
+  locale?: MarketingLocale;
+}
+
+export interface MarketingTemplatePreviewResult {
+  html: string;
+  text: string;
 }
 
 export interface MarketingTemplateInput extends Idempotent {
@@ -486,6 +508,15 @@ export interface MarketingApi {
   }>;
   createMarketingTemplate(input: MarketingTemplateInput): Promise<MarketingTemplateView>;
   updateMarketingTemplate(input: MarketingTemplatePatch): Promise<MarketingTemplateView>;
+  templateVersions(templateId: Id<"marketingTemplate">): Promise<{
+    items: readonly MarketingTemplateVersion[];
+  }>;
+  restoreTemplateVersion(input: {
+    templateId: Id<"marketingTemplate">;
+    version: number;
+    idempotencyKey: string;
+  }): Promise<MarketingTemplateView>;
+  previewMarketingTemplate(input: MarketingTemplatePreview): Promise<MarketingTemplatePreviewResult>;
   // automations
   automations(): Promise<{ items: readonly AutomationView[] }>;
   createAutomation(input: AutomationInput): Promise<AutomationView>;

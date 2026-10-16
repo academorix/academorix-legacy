@@ -4,6 +4,13 @@ import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 
+import {
+  assertFakesAllowed,
+  fakeProvidersSelected,
+  onRestore,
+  previewValue,
+} from "../../lib/fakes";
+
 /*
  * Stripe, without the SDK: PaymentIntents and refunds over the REST API, and webhook signature
  * verification (Stripe-Signature `t=…,v1=…`, HMAC-SHA256 over `${t}.${rawBody}`, 5-minute
@@ -124,6 +131,34 @@ export interface PaymentProvider {
   retrieveAccount(ref: string): Promise<ConnectAccountState>;
   /** Recent payouts of the connected account to its bank. */
   listPayouts(accountRef: string, limit: number): Promise<ConnectPayout[]>;
+  // --- disputes (on the account the charge was made on) ---
+  /**
+   * Upload one evidence file to Stripe Files (`purpose=dispute_evidence`) on `accountRef`. The
+   * bytes pass through memory only; never logged or stored here.
+   */
+  uploadDisputeFile(p: {
+    accountRef: string | null;
+    name: string;
+    mime: string;
+    bytes: Uint8Array;
+    idempotencyKey: string;
+  }): Promise<{ id: string }>;
+  /**
+   * Send the dispute's evidence (`evidence[…]`: text fields and `file_…` ids) and submit it to
+   * the card network (final: Stripe accepts one submission).
+   */
+  submitDisputeEvidence(p: {
+    disputeRef: string;
+    accountRef: string | null;
+    evidence: Record<string, string>;
+    idempotencyKey: string;
+  }): Promise<{ status: string }>;
+  /** Accept (concede) the dispute: Stripe closes it as lost. */
+  closeDispute(p: {
+    disputeRef: string;
+    accountRef: string | null;
+    idempotencyKey: string;
+  }): Promise<{ status: string }>;
 }
 
 export interface ChargeAccount {
@@ -210,6 +245,15 @@ export const fakeProvider: PaymentProvider = {
   },
   async listPayouts() {
     return [];
+  },
+  async uploadDisputeFile(p) {
+    return { id: fakeId("file", p.idempotencyKey) };
+  },
+  async submitDisputeEvidence() {
+    return { status: "under_review" };
+  },
+  async closeDispute() {
+    return { status: "lost" };
   },
 };
 
@@ -396,6 +440,43 @@ export function stripeProvider(key: string): PaymentProvider {
         createdAt: new Date(x.created * 1000).toISOString(),
       }));
     },
+    async uploadDisputeFile(p) {
+      // Stripe Files is its own host and takes multipart/form-data.
+      const body = new FormData();
+      body.append("purpose", "dispute_evidence");
+      body.append("file", new Blob([p.bytes], { type: p.mime }), p.name);
+      const r = await fetch("https://files.stripe.com/v1/files", {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${key}`,
+          "idempotency-key": p.idempotencyKey,
+          ...(p.accountRef ? { "stripe-account": p.accountRef } : {}),
+        },
+        body,
+      });
+      const json = (await r.json()) as { id?: string; error?: { code?: string } };
+      if (!r.ok || !json.id)
+        throw APIError.unavailable(`card provider: ${json.error?.code ?? r.status}`);
+      return { id: json.id };
+    },
+    async submitDisputeEvidence(p) {
+      const d = await call<{ status: string }>(
+        `disputes/${encodeURIComponent(p.disputeRef)}`,
+        form({ evidence: p.evidence, submit: true }),
+        p.idempotencyKey,
+        p.accountRef,
+      );
+      return { status: d.status };
+    },
+    async closeDispute(p) {
+      const d = await call<{ status: string }>(
+        `disputes/${encodeURIComponent(p.disputeRef)}/close`,
+        "",
+        p.idempotencyKey,
+        p.accountRef,
+      );
+      return { status: d.status };
+    },
     async processingFee(p) {
       const pi = await get<{
         latest_charge?: {
@@ -431,8 +512,29 @@ export function stripeProvider(key: string): PaymentProvider {
 
 export { isProduction };
 
-/** The configured provider. Never a live key outside production. */
+let override: PaymentProvider | null = null;
+
+/**
+ * The one test seam (docs/plans/provider-fakes.md): swap the card provider for a fake. Refuses
+ * outside `encore test` and PR previews. Undone by `restorePaymentProvider` / `restoreAllFakes`.
+ */
+export function overridePaymentProvider(impl: PaymentProvider) {
+  assertFakesAllowed("overridePaymentProvider");
+  override = impl;
+  onRestore(restorePaymentProvider);
+}
+
+export const restorePaymentProvider = () => {
+  override = null;
+};
+
+/**
+ * The configured provider. Never a live key outside production. An override (tests) wins; a PR
+ * preview always answers the deterministic `fake` provider, whatever secrets it holds.
+ */
 export function paymentProvider(): PaymentProvider {
+  if (override) return override;
+  if (fakeProvidersSelected()) return fakeProvider;
   const key = read(stripeSecretKey);
   if (!key) {
     if (isLocal()) return fakeProvider;
@@ -447,10 +549,11 @@ export function paymentProvider(): PaymentProvider {
 }
 
 /** The webhook signing secret, or undefined (then every webhook is refused). */
-export const webhookSecret = () => read(stripeWebhookSecret);
+export const webhookSecret = () => previewValue("stripeWebhook") ?? read(stripeWebhookSecret);
 
 /** The Connect webhook endpoint's signing secret, or undefined (then its webhooks are refused). */
-export const connectWebhookSecret = () => read(stripeConnectWebhookSecret);
+export const connectWebhookSecret = () =>
+  previewValue("stripeConnectWebhook") ?? read(stripeConnectWebhookSecret);
 
 export {
   SIGNATURE_TOLERANCE_SECONDS,

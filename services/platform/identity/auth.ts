@@ -157,6 +157,18 @@ export async function authDataFor(id: Identified, scopeHeader: string | null): P
     iam.resolve({ userID, tenantID }),
     tenancy.planState({ tenantId: tenantID }),
   ]);
+  // An academy past its closing grace period is being erased (docs/policies/tenant-erasure.md):
+  // nobody enters it any more, whatever memberships still exist while services erase.
+  if (plan.closed)
+    return {
+      ...base,
+      tenantID: null,
+      activeScopePath: null,
+      grants: [],
+      grantedPaths: [],
+      permissions: [],
+      grantsVersion: 0,
+    };
   // BL 3.1: past the academy's grace period without a second factor, the member keeps the
   // session but no academy access until they enrol (factor-enforcement.ts).
   if (
@@ -176,6 +188,7 @@ export async function authDataFor(id: Identified, scopeHeader: string | null): P
       permissions: [],
       grantsVersion: r.version,
       tenantReadOnly: plan.readOnly,
+      ...(plan.closing ? { tenantClosing: true } : {}),
       factorEnrolmentDue: true,
     };
   const activeScopePath =
@@ -195,8 +208,10 @@ export async function authDataFor(id: Identified, scopeHeader: string | null): P
     grantedPaths: r.grantedPaths,
     permissions: [...permissions],
     grantsVersion: r.version,
-    // A trial that ended without a plan: writes are refused centrally (lib/read-only.ts).
+    // A trial that ended without a plan, or a closing academy: writes are refused centrally
+    // (lib/read-only.ts), each with its own wording.
     tenantReadOnly: plan.readOnly,
+    ...(plan.closing ? { tenantClosing: true } : {}),
   };
 }
 

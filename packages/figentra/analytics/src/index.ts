@@ -48,6 +48,7 @@ export {
   REDACTED,
   sanitizeProps,
   scrubLabel,
+  scrubUtm,
 } from "./core/redact";
 export { MASKED_REPLAY_CONFIG, REPLAY_BLOCKED_ROUTES, replayAllowedOn } from "./core/replay";
 export {

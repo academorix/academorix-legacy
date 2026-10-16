@@ -15,7 +15,12 @@ export type PropSpec =
   /** A short UI label or code (a CTA id, a sport key). Scrubbed of emails, phones, digit runs. */
   | { type: "label"; isOptional?: boolean }
   /** A route path. Ids and numbers become `:id`; the query string and hash are dropped. */
-  | { type: "path"; isOptional?: boolean };
+  | { type: "path"; isOptional?: boolean }
+  /**
+   * A campaign code (`utm_*` value: "launch-2026-11", "f03-ar"). Lower-cased; only
+   * `[a-z0-9._-]` and no run of 7+ digits (a phone number) pass — anything else is redacted.
+   */
+  | { type: "utm"; isOptional?: boolean };
 
 export type EventSpec = Readonly<Record<string, PropSpec>>;
 export type Catalog = Readonly<Record<string, EventSpec>>;
@@ -50,6 +55,7 @@ export const p = {
   id: () => make({ type: "id" as const }),
   label: () => make({ type: "label" as const }),
   path: () => make({ type: "path" as const }),
+  utm: () => make({ type: "utm" as const }),
 };
 
 /**

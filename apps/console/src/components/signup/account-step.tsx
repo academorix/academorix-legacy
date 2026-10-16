@@ -1,12 +1,14 @@
+import { useTrack } from "@academorix/analytics/react";
 import { isApiError } from "@academorix/api";
 import { effectivePasswordPolicy, firstPasswordProblem } from "@academorix/identity";
 import { useRegisterAccount } from "@academorix/api/react";
 import { Envelope, Key } from "@gravity-ui/icons";
 import { Button, Card, FieldError, Input, Label, TextField } from "@heroui/react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link as RouterLink } from "react-router";
 
 import { authErrors } from "@/components/auth/field-errors";
+import { signupProps } from "@/lib/analytics";
 import { PolicyChecklist } from "@/components/auth/policy-checklist";
 import { PasswordField } from "@/components/password-field";
 import { useConsoleSession } from "@/lib/console-session";
@@ -50,6 +52,14 @@ export function AccountStep({
   const [submitted, setSubmitted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [serverField, setServerField] = useState<Partial<Record<Field, string>>>({});
+  // `signup_started` once, on the form's first input (an autofocus alone is not a start).
+  const track = useTrack();
+  const started = useRef(false);
+  const onFirstInput = () => {
+    if (started.current) return;
+    started.current = true;
+    track("signup_started", signupProps(locale));
+  };
 
   const passwordProblem = firstPasswordProblem(POLICY, password);
   const errors: Partial<Record<Field, string>> = {
@@ -123,7 +133,12 @@ export function AccountStep({
         <p className="type-small text-muted">{t("console.signup.subtitle")}</p>
       </div>
 
-      <form noValidate className="space-y-4" onSubmit={(e) => void submit(e)}>
+      <form
+        noValidate
+        className="space-y-4"
+        onInput={onFirstInput}
+        onSubmit={(e) => void submit(e)}
+      >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField
             fullWidth

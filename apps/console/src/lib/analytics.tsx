@@ -7,28 +7,66 @@ import {
 } from "@academorix/analytics";
 import {
   AnalyticsProvider,
+  ATTRIBUTION_KEYS,
   ConsentBanner,
   type ConsentBannerCopy,
+  createAttributionStore,
+  ga4Adapter,
+  linkedinInsightAdapter,
   localStorageConsent,
+  metaPixelAdapter,
   posthogWebAdapter,
+  tiktokPixelAdapter,
   useTrackPage,
 } from "@academorix/analytics/web";
 import { useMemo, type ReactNode } from "react";
 import { useLocation } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
+import { landingUrl } from "@/lib/landing";
 import { SUPPORT_SESSION_AT_LOAD } from "@/lib/support-session";
 
 /*
- * Console analytics. The PostHog key is read from the env NAME `VITE_POSTHOG_KEY` (set per
- * environment by a human; never in a file). Without it, events go to the local debug adapter
- * only. Nothing reaches PostHog before the consent banner is answered.
+ * Console analytics. Provider ids are read from env NAMES (set per environment by a human;
+ * never in a file): `VITE_POSTHOG_KEY` (+ `VITE_POSTHOG_HOST`), and for the launch campaign
+ * `VITE_GA_ID` (the landing's GA4 property, so `trial_started` can be a key event),
+ * `VITE_META_PIXEL_ID`, `VITE_TIKTOK_PIXEL_ID`, `VITE_LINKEDIN_PARTNER_ID` (+
+ * `VITE_LINKEDIN_TRIAL_CONVERSION_ID`). Without any, events go to the local debug adapter
+ * only. Nothing reaches a provider before the consent banner is answered.
  */
-const key = import.meta.env.VITE_POSTHOG_KEY as string | undefined;
-const host = import.meta.env.VITE_POSTHOG_HOST as string | undefined;
+const env = import.meta.env as Record<string, string | undefined>;
+const key = env.VITE_POSTHOG_KEY;
+const host = env.VITE_POSTHOG_HOST;
+
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).host;
+  } catch {
+    return null;
+  }
+};
 
 const adapters: AnalyticsAdapter[] = [];
 if (key) adapters.push(posthogWebAdapter({ apiKey: key, ...(host ? { apiHost: host } : {}) }));
+if (env.VITE_GA_ID)
+  adapters.push(
+    ga4Adapter({
+      measurementId: env.VITE_GA_ID,
+      linkerDomains: [hostOf(landingUrl("/")), window.location.host].filter((h) => h !== null),
+    }),
+  );
+if (env.VITE_META_PIXEL_ID) adapters.push(metaPixelAdapter({ pixelId: env.VITE_META_PIXEL_ID }));
+if (env.VITE_TIKTOK_PIXEL_ID)
+  adapters.push(tiktokPixelAdapter({ pixelId: env.VITE_TIKTOK_PIXEL_ID }));
+if (env.VITE_LINKEDIN_PARTNER_ID)
+  adapters.push(
+    linkedinInsightAdapter({
+      partnerId: env.VITE_LINKEDIN_PARTNER_ID,
+      ...(env.VITE_LINKEDIN_TRIAL_CONVERSION_ID
+        ? { conversionId: env.VITE_LINKEDIN_TRIAL_CONVERSION_ID }
+        : {}),
+    }),
+  );
 if (!key || import.meta.env.DEV) adapters.push(debugAdapter({ silent: !import.meta.env.DEV }));
 
 export const analytics = createAnalytics({
@@ -40,6 +78,31 @@ export const analytics = createAnalytics({
     if (import.meta.env.DEV) console.warn(`[analytics] "${name}" is not in the catalog`);
   },
 });
+
+/**
+ * First-touch campaign params that arrived on /sign-up (decorated by the landing), plus the
+ * pricing card's `plan`. Functional storage; forgotten when analytics is rejected or withdrawn.
+ */
+export const attribution = createAttributionStore({
+  storage: localStorageConsent("academorix.console.attribution"),
+  keys: [...ATTRIBUTION_KEYS, "plan"],
+});
+analytics.consent.subscribe((s) => {
+  if (s.status === "set" && !s.choices.analytics) attribution.clear();
+});
+
+/** The plans a pricing card can start a trial for; anything else is the plain trial. */
+const TRIAL_PLANS = ["starter", "pro", "business"] as const;
+
+/** `signup_started` / `trial_started` props: the plan asked for, locale and first-touch utm. */
+export function signupProps(locale: string) {
+  const { plan } = attribution.get();
+  return {
+    plan: TRIAL_PLANS.find((p) => p === plan) ?? ("none" as const),
+    locale,
+    ...attribution.utm(),
+  };
+}
 
 // An Impersonation Session (spec 046, 8.3): replay off and every event tagged from the very
 // first event of the tab; the Impersonation Banner keeps it in step with the server's marker.

@@ -14,10 +14,15 @@ export interface Ga4Options {
   win?: Window & GtagWindow;
   /** Inject gtag.js (default true). Off in tests. */
   loadScript?: boolean;
+  /**
+   * Cross-domain measurement (landing ↔ console): gtag's linker adds `_gl` to links between
+   * these hosts so one visitor stays one GA4 user. Active only once gtag loads (after consent).
+   */
+  linkerDomains?: readonly string[];
 }
 
 /**
- * GA4 for the landing only (never the console or the app). Consent Mode v2: everything is
+ * GA4 for the landing and the console sign-up (never the mobile app). Consent Mode v2: everything is
  * `denied` until analytics is allowed, and gtag.js itself is only fetched after that. No ad
  * signals, no Google signals; page_view is sent by us (catalogued, paths normalised).
  */
@@ -25,6 +30,7 @@ export function ga4Adapter({
   measurementId,
   win,
   loadScript = true,
+  linkerDomains,
 }: Ga4Options): AnalyticsAdapter {
   let ready = false;
   const w = () =>
@@ -53,6 +59,7 @@ export function ga4Adapter({
       send_page_view: false,
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
+      ...(linkerDomains?.length ? { linker: { domains: [...linkerDomains] } } : {}),
     });
     if (loadScript && typeof document !== "undefined") {
       const s = document.createElement("script");

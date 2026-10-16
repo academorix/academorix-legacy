@@ -10,9 +10,13 @@ import {
 import {
   AnalyticsProvider,
   ConsentBanner,
+  createAttributionStore,
   ga4Adapter,
+  linkedinInsightAdapter,
   localStorageConsent,
+  metaPixelAdapter,
   posthogWebAdapter,
+  tiktokPixelAdapter,
   useAnalytics,
   useTrackPage,
 } from "@academorix/analytics/web";
@@ -22,19 +26,38 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { useSiteCopy } from "@/components/site/site-copy";
 import { localePath } from "@/lib/i18n/locale";
+import { CONSOLE_ORIGIN, SITE_URL } from "@/lib/marketing/site";
 
 /*
- * Landing analytics: GA4 (+ Search Console) is the landing's provider; PostHog only if its
- * key is set. Keys come from env NAMES — `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_POSTHOG_KEY` —
- * set per environment by a human. With neither, events go to the local debug adapter.
- * Nothing is loaded or sent before the consent banner is answered; no replay on the landing.
+ * Landing analytics: GA4 (+ Search Console) is the landing's provider; PostHog and the ad
+ * tags (Meta, TikTok, LinkedIn) only if their ids are set. Keys come from env NAMES —
+ * `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_META_PIXEL_ID`,
+ * `NEXT_PUBLIC_TIKTOK_PIXEL_ID`, `NEXT_PUBLIC_LINKEDIN_PARTNER_ID` — set per environment by a
+ * human. With none, events go to the local debug adapter. Nothing is loaded or sent before the
+ * consent banner is answered; no replay on the landing.
  */
+function host(url: string | undefined) {
+  try {
+    return url ? new URL(url).host : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function buildAnalytics() {
+  // Literal `process.env.NEXT_PUBLIC_*` reads: Next inlines only that exact form.
   const gaId = process.env.NEXT_PUBLIC_GA_ID;
   const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+  const metaId = process.env.NEXT_PUBLIC_META_PIXEL_ID;
+  const tiktokId = process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID;
+  const linkedinId = process.env.NEXT_PUBLIC_LINKEDIN_PARTNER_ID;
   const adapters: AnalyticsAdapter[] = [];
-  if (gaId) adapters.push(ga4Adapter({ measurementId: gaId }));
+  const linkerDomains = [host(SITE_URL), host(CONSOLE_ORIGIN)].filter((h) => h !== undefined);
+  if (gaId) adapters.push(ga4Adapter({ measurementId: gaId, linkerDomains }));
   if (posthogKey) adapters.push(posthogWebAdapter({ apiKey: posthogKey }));
+  if (metaId) adapters.push(metaPixelAdapter({ pixelId: metaId }));
+  if (tiktokId) adapters.push(tiktokPixelAdapter({ pixelId: tiktokId }));
+  if (linkedinId) adapters.push(linkedinInsightAdapter({ partnerId: linkedinId }));
   if (adapters.length === 0 || process.env.NODE_ENV !== "production")
     adapters.push(debugAdapter({ silent: process.env.NODE_ENV === "production" }));
   return createAnalytics({
@@ -76,6 +99,45 @@ function CtaClicks() {
   return null;
 }
 
+/** First-touch campaign params (functional storage; see `createAttributionStore`). */
+const attribution = createAttributionStore({
+  storage: localStorageConsent("academorix.landing.attribution"),
+});
+
+/**
+ * Launch-campaign attribution: capture `utm_*` + ad click ids on arrival (first touch), forget
+ * them when analytics is rejected or withdrawn, and carry them onto every link into the
+ * console's sign-up — decorated at click time (one delegated listener, like CtaClicks), so
+ * server-rendered links need no change. Middle-click / new-tab opens are decorated too.
+ */
+function CampaignAttribution() {
+  const analytics = useAnalytics();
+  useEffect(() => {
+    attribution.capture(window.location.search);
+    if (!CONSOLE_ORIGIN) return;
+    const signUp = `${CONSOLE_ORIGIN}/sign-up`;
+    const decorate = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href]");
+      if (a && a.href.startsWith(signUp)) a.href = attribution.decorate(a.href);
+    };
+    const opts = { capture: true };
+    document.addEventListener("click", decorate, opts);
+    document.addEventListener("auxclick", decorate, opts);
+    return () => {
+      document.removeEventListener("click", decorate, opts);
+      document.removeEventListener("auxclick", decorate, opts);
+    };
+  }, []);
+  useEffect(
+    () =>
+      analytics?.consent.subscribe((s) => {
+        if (s.status === "set" && !s.choices.analytics) attribution.clear();
+      }),
+    [analytics],
+  );
+  return null;
+}
+
 export function LandingAnalytics({ children }: { children: ReactNode }) {
   const [analytics] = useState(buildAnalytics);
   const { locale, settings } = useSiteCopy();
@@ -84,6 +146,7 @@ export function LandingAnalytics({ children }: { children: ReactNode }) {
     <AnalyticsProvider analytics={analytics}>
       <PageViews />
       <CtaClicks />
+      <CampaignAttribution />
       {children}
       <ConsentBanner
         copy={copy}

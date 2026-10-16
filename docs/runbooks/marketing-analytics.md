@@ -1,0 +1,92 @@
+# Marketing analytics — launch campaign (public launch 2 Nov 2026)
+
+How a trial is tied back to the post or ad that produced it. Code: `@academorix/analytics`
+(`web/attribution.ts`, `adapters/ad-pixels.ts`), `apps/web/lib/analytics.tsx`,
+`apps/console/src/lib/analytics.tsx`, `apps/console/src/routes/sign-up.tsx`.
+
+## The flow
+
+1. A visitor lands on `academorix.com` from a link carrying `utm_*` (and the platform's click id:
+   `gclid`, `fbclid`, `ttclid`, `li_fat_id`). The landing keeps the **first touch** in localStorage
+   for 90 days (functional storage: campaign codes and opaque click ids only; never sent by itself;
+   cleared when the visitor rejects or withdraws analytics).
+2. Every link to `console.academorix.com/sign-up` is decorated at click time with the stored params
+   (params already on the link, such as `?plan=pro`, win). With GA4 consented, gtag's linker also adds
+   `_gl` so the landing and console share one GA4 user.
+3. The console stores the params (plus `plan`) as its own first touch on `/sign-up`, and sends:
+
+| Event | Fires | Props |
+| --- | --- | --- |
+| `signup_started` | first input in the account form (`account-step.tsx`) | `plan`, `locale`, `utm_*` |
+| `trial_started` | the academy was created (sign-up step 3 success, `sign-up.tsx`) | `plan`, `trial_days`, `locale`, `utm_*` |
+| `trial_activated` | server-side, see below | `plan`, `hours_to_activate`, `utm_*` |
+
+No email, name or phone is ever a prop (the catalog refuses such keys). `utm_*` values are scrubbed:
+only `[a-z0-9._-]`, no run of 7+ digits; anything else arrives as `[redacted]`.
+
+4. Ad tags (after analytics consent only, no replay, no props): Meta `StartTrial`, TikTok
+   `StartTrial`, LinkedIn the event-specific conversion `VITE_LINKEDIN_TRIAL_CONVERSION_ID`. Each
+   platform's own tag reads its click id from the console URL the landing decorated.
+
+### `trial_activated` — why server-side
+
+"Academy + ≥ 10 athletes + ≥ 1 session within 3 days" is only honest where the data lives: a
+browser check would miss owners who never revisit the dashboard (or decline analytics there) and
+double-count across devices. It is catalogued now so its shape is fixed; the emitter is a follow-up in
+the academy backend (a job at academy creation + 72 h that counts athletes and sessions and sends the
+event through a server-side sink, carrying the first-touch `utm_*` saved with the academy). Until that
+ships, no surface sends it.
+
+## UTM convention
+
+| Param | Value | Examples |
+| --- | --- | --- |
+| `utm_source` | the channel | `instagram`, `tiktok`, `linkedin`, `facebook`, `google`, `x`, `youtube` |
+| `utm_medium` | the format | `reel`, `story`, `carousel`, `post`, `cpc` |
+| `utm_campaign` | the campaign | `launch-2026-11` |
+| `utm_content` | the creative: `fNN-<lang>` | `f03-ar`, `f12-en` |
+| `utm_term` | optional (paid search keyword, lower-case, `-` for spaces) | `football-academy-software` |
+
+Lower-case, `-` instead of spaces, no personal data. Example:
+`https://academorix.com/?utm_source=instagram&utm_medium=reel&utm_campaign=launch-2026-11&utm_content=f03-ar`
+
+## GA4: `trial_started` as a key event, then Google Ads
+
+The console sends `trial_started` to the same GA4 property as the landing (`VITE_GA_ID` =
+`NEXT_PUBLIC_GA_ID`).
+
+1. GA4 → Admin → Data display → Events: wait for `trial_started` to appear (up to 24 h after the first
+   one; DebugView shows it at once), then toggle **Mark as key event**. Do the same for
+   `signup_started` if you want it as a secondary signal.
+2. GA4 → Admin → Data streams → the web stream → Configure tag settings → **Configure your domains**:
+   add `academorix.com` and `console.academorix.com` (the code also sets the linker; this keeps the
+   console from appearing as a referral).
+3. GA4 → Admin → Product links → **Google Ads links**: link the Ads account.
+4. Google Ads → Goals → Conversions → **New conversion action → Import → Google Analytics 4 → Web**,
+   pick `trial_started`, category "Sign-up", count "One". Set it as a primary goal for the launch
+   campaigns.
+
+Note: GA4 runs with Consent Mode v2, and the code grants `analytics_storage` only (`ad_storage`,
+`ad_user_data` stay denied), so Ads reports modelled conversions for consented visitors. Granting ad
+storage needs a separate "marketing" consent choice — a product decision, not a config change.
+
+## Env names a human sets per environment
+
+Public build ids, not secrets — set in Infisical `/ci` per environment (staging, prod);
+`tools/scripts/deploy-frontends.sh --ensure-keys` creates any missing one as `__unset__` (= off).
+Unset = that tag is off.
+
+| App | Name | What |
+| --- | --- | --- |
+| landing | `NEXT_PUBLIC_GA_ID` | GA4 measurement id `G-…` (existing) |
+| landing | `NEXT_PUBLIC_META_PIXEL_ID` | Meta pixel id |
+| landing | `NEXT_PUBLIC_TIKTOK_PIXEL_ID` | TikTok pixel id |
+| landing | `NEXT_PUBLIC_LINKEDIN_PARTNER_ID` | LinkedIn Insight Tag partner id |
+| console | `VITE_GA_ID` | the same GA4 measurement id as the landing |
+| console | `VITE_META_PIXEL_ID` | the same Meta pixel id |
+| console | `VITE_TIKTOK_PIXEL_ID` | the same TikTok pixel id |
+| console | `VITE_LINKEDIN_PARTNER_ID` | the same LinkedIn partner id |
+| console | `VITE_LINKEDIN_TRIAL_CONVERSION_ID` | the event-specific conversion created in Campaign Manager ("Start trial", method: Insight Tag event) |
+
+Platform setup: Meta Events Manager and TikTok Events Manager show `StartTrial` once the first trial
+arrives; mark it as the optimisation event for the launch ad sets.

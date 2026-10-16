@@ -14,14 +14,24 @@
 //! deadlocks on Windows.
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder, Window, WindowEvent};
+use tauri::{
+  AppHandle, Manager, State, Url, WebviewUrl, WebviewWindowBuilder, Window, WindowEvent,
+};
 
-use crate::shell;
+use crate::{links, shell};
 
 pub const KIOSK_WINDOW: &str = "kiosk";
 pub const SCHEDULE_WINDOW: &str = "schedule";
 const KIOSK_PATH: &str = "front-desk/kiosk";
 const SCHEDULE_PATH: &str = "schedule/calendar";
+/// The only pages the station's webview may load: itself, and the sign-in screens an ended
+/// session lands on. Every other navigation of that window is refused.
+const KIOSK_PAGES: [&str; 4] = [
+  "/front-desk/kiosk",
+  "/sign-in",
+  "/signed-out",
+  "/session-expired",
+];
 
 /// Whether the check-in station is showing its lock screen.
 #[derive(Default)]
@@ -39,27 +49,45 @@ impl Kiosk {
   }
 }
 
+fn allow_kiosk_navigation(url: &Url) -> bool {
+  matches!(url.scheme(), "tauri" | "http" | "https")
+    && links::is_app_origin(url)
+    && KIOSK_PAGES.iter().any(|&page| {
+      let path = url.path();
+      path == page || path.strip_prefix(page).is_some_and(|rest| rest.starts_with('/'))
+    })
+}
+
 /// Opens the window `label` on the console route `path`, or brings the open one forward.
+/// `station` makes it the check-in station: fullscreen, undecorated, and locked to its own pages.
 fn open_window(
   app: &AppHandle,
   label: &str,
   path: &str,
   title: &str,
-  fullscreen: bool,
+  station: bool,
 ) -> Result<(), String> {
   if let Some(window) = app.get_webview_window(label) {
     let _ = window.unminimize();
     let _ = window.show();
     return window.set_focus().map_err(|e| e.to_string());
   }
-  // Same navigation guard as the main window: a console link is routed in-app, never loaded.
+  // The schedule gets the main window's guard (a console link is routed in-app, never loaded);
+  // the station refuses everything but its own pages.
   let nav_handle = app.clone();
   WebviewWindowBuilder::new(app, label, WebviewUrl::App(path.into()))
     .title(title)
     .inner_size(1280.0, 800.0)
     .min_inner_size(1024.0, 600.0)
-    .fullscreen(fullscreen)
-    .on_navigation(move |url| shell::allow_navigation(&nav_handle, url))
+    .fullscreen(station)
+    .decorations(!station)
+    .on_navigation(move |url| {
+      if station {
+        allow_kiosk_navigation(url)
+      } else {
+        shell::allow_navigation(&nav_handle, url)
+      }
+    })
     .build()
     .map(|_| ())
     .map_err(|e| e.to_string())
@@ -108,5 +136,32 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
     }
     WindowEvent::Destroyed => window.state::<Kiosk>().set_locked(false),
     _ => {}
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  fn allowed(url: &str) -> bool {
+    allow_kiosk_navigation(&Url::parse(url).expect("a valid test url"))
+  }
+
+  #[test]
+  fn the_station_may_load_its_own_page_and_the_sign_in_screens() {
+    assert!(allowed("tauri://localhost/front-desk/kiosk"));
+    assert!(allowed("http://tauri.localhost/front-desk/kiosk?x=1"));
+    assert!(allowed("http://localhost:3200/signed-out"));
+    assert!(allowed("http://localhost:3200/sign-in"));
+  }
+
+  #[test]
+  fn everything_else_is_refused() {
+    assert!(!allowed("tauri://localhost/front-desk"));
+    assert!(!allowed("tauri://localhost/front-desk/kiosks"));
+    assert!(!allowed("tauri://localhost/people/athletes/ath_1"));
+    assert!(!allowed("https://evil.example/front-desk/kiosk"));
+    assert!(!allowed("about:blank"));
+    assert!(!allowed("data:text/html,<p>x</p>"));
   }
 }

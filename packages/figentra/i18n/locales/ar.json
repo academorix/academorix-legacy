@@ -14366,7 +14366,7 @@
   "console.kiosk.lock.weak": "اختر رقمًا سريًا ليس رقمًا مكررًا ولا تسلسلًا مثل 1234.",
   "console.kiosk.lock.mismatch": "الرقمان السريان غير متطابقين. ابدأ من جديد.",
   "console.kiosk.lock.wrong": "رقم سري خاطئ. تبقّت {left} محاولات قبل تسجيل خروجك.",
-  "console.kiosk.lock.cooldown": "محاولات خاطئة كثيرة. حاول مجددًا بعد {seconds} ثانية.",
+  "console.kiosk.lock.cooldown": "محاولات خاطئة كثيرة. حاول مجددًا بعد {time}.",
   "console.kiosk.lock.signedOut": "محاولات خاطئة كثيرة. سيتم تسجيل خروجك.",
   "console.kiosk.lock.forgot": "نسيت الرقم السري؟ سجّل الخروج",
   "console.kiosk.lock.cancel": "إلغاء",
@@ -14389,7 +14389,6 @@
   "console.kiosk.scan.ready": "الماسح جاهز",
   "console.kiosk.scan.working": "جارٍ التحقق…",
   "console.kiosk.result.dismiss": "إخفاء",
-  "console.kiosk.result.athleteFallback": "لاعب",
   "console.kiosk.result.checkedIn": "تم تسجيل حضور {name}",
   "console.kiosk.result.checkedInDetail": "{title} · {time}",
   "console.kiosk.result.already": "تم تسجيل حضور {name} مسبقًا",
@@ -14425,5 +14424,6 @@
   "console.kiosk.sessions.empty": "لا توجد حصص اليوم",
   "console.kiosk.sessions.counts": "{here} حاضر · {expected} متوقَّع",
   "console.kiosk.reception.open": "محطة تسجيل الحضور",
-  "console.kiosk.reception.openSchedule": "نافذة الجدول"
+  "console.kiosk.reception.openSchedule": "نافذة الجدول",
+  "console.kiosk.noStorage": "لا يحتفظ هذا المتصفح برقم سري على هذا الجهاز، لذلك لا تستطيع المحطة قفل نفسها. اسمح ببيانات الموقع أو استخدم تطبيق سطح المكتب."
 }

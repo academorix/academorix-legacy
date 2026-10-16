@@ -93,7 +93,9 @@ export function pickupSessions(sessions: readonly ReceptionSession[]): Reception
       (s) =>
         !s.cancelled &&
         s.canCheckIn &&
-        s.arrivals.some((r) => r.state !== "expected" && r.state !== "not_coming" && r.state !== "picked_up"),
+        s.arrivals.some(
+          (r) => r.state !== "expected" && r.state !== "not_coming" && r.state !== "picked_up",
+        ),
     )
     .toSorted(byTime);
 }

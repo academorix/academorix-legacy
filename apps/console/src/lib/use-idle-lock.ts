@@ -19,7 +19,8 @@ export function useIdleLock(minutes: number, enabled: boolean, onIdle: () => voi
     const touch = () => {
       lastActivity = Date.now();
     };
-    for (const type of ACTIVITY) window.addEventListener(type, touch, { capture: true, passive: true });
+    for (const type of ACTIVITY)
+      window.addEventListener(type, touch, { capture: true, passive: true });
     const timer = window.setInterval(() => {
       if (Date.now() - lastActivity >= minutes * 60_000) latest.current();
     }, CHECK_EVERY_MS);

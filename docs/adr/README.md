@@ -26,3 +26,4 @@ Decision, Consequences, Revival trigger.
 | [0019](0019-rate-limit-counters-on-a-no-eviction-cache.md) | Rate-limit counters on a no-eviction cache cluster (`strictCluster`), not the shared LRU one | Accepted |
 | [0020](0020-whatsapp-marketing-channel.md) | WhatsApp as a marketing channel (048 Phase 2) and one SMS send path for leads and digests | Accepted |
 | [0021](0021-desktop-app-scope.md)      | The desktop app (Tauri 2): what it adds over the web console, what stays web-only (spec 059) | Proposed |
+| [0023](0023-kiosk-pin-lock-in-the-webview.md) | The check-in station's PIN lock lives in the webview, hashed, per member and academy (refines 0021, spec 059 R4) | Accepted |

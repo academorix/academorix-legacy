@@ -28,11 +28,17 @@ export async function setKioskLocked(locked: boolean): Promise<void> {
   await invokeDesktop("set_kiosk_locked", { locked });
 }
 
-/** Closes the station (desktop) or leaves it (browser). Call it only once unlocked. */
-export async function exitKiosk(navigate: (path: string) => void): Promise<void> {
+/**
+ * Closes the station (desktop) or leaves it for `to` (browser). Call it only once unlocked.
+ * `to` is an in-app path; the desktop window just closes.
+ */
+export async function exitKiosk(
+  navigate: (path: string) => void,
+  to = "/front-desk",
+): Promise<void> {
   if (await invokeDesktop("exit_kiosk")) return;
   if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
-  navigate("/front-desk");
+  navigate(to);
 }
 
 /** Browser fullscreen (the desktop window is already fullscreen). False when there is nothing to toggle. */

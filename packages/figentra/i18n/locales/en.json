@@ -14366,7 +14366,7 @@
   "console.kiosk.lock.weak": "Choose a PIN that isn't one repeated digit or a run like 1234.",
   "console.kiosk.lock.mismatch": "The two PINs don't match. Start again.",
   "console.kiosk.lock.wrong": "Wrong PIN. {left} tries left before you are signed out.",
-  "console.kiosk.lock.cooldown": "Too many wrong tries. Try again in {seconds} s.",
+  "console.kiosk.lock.cooldown": "Too many wrong tries. Try again in {time}.",
   "console.kiosk.lock.signedOut": "Too many wrong tries. Signing you out.",
   "console.kiosk.lock.forgot": "Forgot the PIN? Sign out",
   "console.kiosk.lock.cancel": "Cancel",
@@ -14389,7 +14389,6 @@
   "console.kiosk.scan.ready": "Scanner ready",
   "console.kiosk.scan.working": "Checking…",
   "console.kiosk.result.dismiss": "Dismiss",
-  "console.kiosk.result.athleteFallback": "Athlete",
   "console.kiosk.result.checkedIn": "{name} is checked in",
   "console.kiosk.result.checkedInDetail": "{title} · {time}",
   "console.kiosk.result.already": "{name} is already checked in",
@@ -14425,5 +14424,6 @@
   "console.kiosk.sessions.empty": "No sessions today",
   "console.kiosk.sessions.counts": "{here} here · {expected} expected",
   "console.kiosk.reception.open": "Check-in station",
-  "console.kiosk.reception.openSchedule": "Schedule window"
+  "console.kiosk.reception.openSchedule": "Schedule window",
+  "console.kiosk.noStorage": "This browser won't keep a PIN on this device, so the station can't lock itself. Allow site data, or use the desktop app."
 }

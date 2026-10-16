@@ -121,6 +121,28 @@ Everything else stays in the browser (landing, `/download`, parent and athlete v
 `academorix://<console-host>/athletes/123` opens the path in the running app. Only the `academorix`
 scheme and the build's console hosts are accepted.
 
+### Front-desk check-in station
+
+`/front-desk/kiosk` (the reception page's "Check-in station" button; its own fullscreen window in the
+desktop app, a full page with a Fullscreen button in a browser). Spec 059 R4, ADR-0023.
+
+- **Locked by a PIN.** The first time on a device the member chooses 4–8 digits (never a repeat or a
+  run); after that the station opens locked and locks again after 1–15 idle minutes (default 2) or on
+  "Lock now". Five wrong tries lock it for 5 minutes, the tenth signs the member out; "Forgot the PIN"
+  signs out, which clears it. The PIN is a salted PBKDF2 hash in this webview's storage, per member and
+  academy, never sent anywhere. It keeps a passer-by out; it is not protection against someone who can
+  read the disk.
+- **HID scanner.** A USB / Bluetooth scanner in keyboard mode (end each code with Enter or Tab, no
+  prefix): a fast burst of keys is a scan. An athlete's id, display id (`ATH-000123`) or record QR checks
+  them in to the session that is arriving or live; a pickup code (six digits or the family app's QR) opens
+  the desk's pickup check with the code filled in — a scan never releases a child. Anything else says
+  "Code not recognised" and changes nothing. A name search covers the athlete without a card.
+- **Nothing family-facing leaks.** The screen shows counts and the last outcome (cleared after 10 s),
+  never a roster; replay and the consent card are off on this route; the page behind the lock screen is
+  not rendered.
+- **Schedule beside it.** "Schedule window" opens the schedule in its own window (desktop) or a named
+  tab (browser); reception has the same two buttons.
+
 ### Auto-update
 
 Signed updates from the release host chosen in spec 059 (D-10); the endpoint and public key come from

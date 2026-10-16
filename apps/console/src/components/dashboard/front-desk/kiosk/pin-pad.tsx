@@ -39,8 +39,13 @@ export function PinPad({
     let lastAt = 0;
     let swallowing = false;
     const onKey = (e: KeyboardEvent) => {
-      const { value: v, onChange: change, onSubmit: submit, disabled: off, maxLength: max } =
-        latest.current;
+      const {
+        value: v,
+        onChange: change,
+        onSubmit: submit,
+        disabled: off,
+        maxLength: max,
+      } = latest.current;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const gap = e.timeStamp - lastAt;
       lastAt = e.timeStamp;

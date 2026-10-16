@@ -22,7 +22,7 @@ export interface ScanBufferOptions {
   maxLength?: number;
 }
 
-export const SCAN_MAX_GAP_MS = 60;
+export const SCAN_MAX_GAP_MS = 50;
 export const SCAN_MIN_LENGTH = 4;
 export const SCAN_MAX_LENGTH = 256;
 

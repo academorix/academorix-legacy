@@ -1,12 +1,6 @@
 import { useState } from "react";
 
-import {
-  PIN_MAX_LENGTH,
-  PIN_MIN_LENGTH,
-  isPinShape,
-  isWeakPin,
-  type IdleMinutes,
-} from "@/lib/kiosk-lock";
+import { PIN_MAX_LENGTH, PIN_MIN_LENGTH, isPinShape, isWeakPin } from "@/lib/kiosk-lock";
 import { useT } from "@/lib/i18n";
 
 import { PinPad } from "./pin-pad";
@@ -16,19 +10,12 @@ import { PinPad } from "./pin-pad";
  * start with the reason. `onChosen` gets the PIN once both entries match; it may be async (the
  * hash is derived there) and a rejection is shown as "couldn't be saved".
  */
-export function PinSetup({
-  idleMinutes,
-  onChosen,
-}: {
-  idleMinutes?: IdleMinutes;
-  onChosen: (pin: string) => Promise<void> | void;
-}) {
+export function PinSetup({ onChosen }: { onChosen: (pin: string) => Promise<void> | void }) {
   const t = useT();
   const [first, setFirst] = useState<string | null>(null);
   const [entry, setEntry] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  void idleMinutes;
 
   const submit = async () => {
     if (first === null) {

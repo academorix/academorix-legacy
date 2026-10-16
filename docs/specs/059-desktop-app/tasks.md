@@ -10,7 +10,7 @@ These map one-to-one onto `REMAINING-TASKS.md` rows 3D.3 to 3D.15 (3D.1 decision
 | 3D.4 | `tokenStore` (keyring commands), bearer client, system-browser sign-in + `academorix://auth/callback`; identity trusted origins | R3 | one-time code exchange (ADR-0009); identity test |
 | 3D.5 | `scripts/desktop-config.mjs`: CSP, hosts, updater endpoint, identifier per channel from env | R9.1–2 | `buildCsp` test; hosts feed 3.14 workspace hosts |
 | 3D.6 | App menu with i18n labels, shortcuts, badge, notifications, `useDesktopSignals`, `notificationText` | R6 | no child names; toggle = existing notification preference |
-| 3D.7 | `kiosk` window, `?station=1` layout, idle lock, PIN commands, scan-burst detector | R4 | D-5, D-6; Rust navigation allow-list test |
+| 3D.7 | `kiosk` + `schedule` windows (`kiosk.rs`), `/front-desk/kiosk` under `KioskGate`, idle lock, PIN lock in the webview (ADR-0023), scan-burst detector, scan routing | R4 | D-5, D-6; Rust navigation allow-list test (`cargo test`, CI) |
 | 3D.8 | `files.saveAs`, print routes and `@page` layouts, scoped fs | R5 | D-7; web fallback unchanged |
 | 3D.9 | `useReachability`, banner, back-off retry; no persister | R7 | shared with web |
 | 3D.10 | Sentry (webview + Rust), PostHog `platform: desktop` | R8 | DSN from build env |

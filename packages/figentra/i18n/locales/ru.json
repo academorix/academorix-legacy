@@ -14366,7 +14366,7 @@
   "console.kiosk.lock.weak": "Выберите PIN-код, который не состоит из одной повторяющейся цифры и не является рядом вроде 1234.",
   "console.kiosk.lock.mismatch": "PIN-коды не совпадают. Начните заново.",
   "console.kiosk.lock.wrong": "Неверный PIN-код. Осталось попыток до выхода из системы: {left}.",
-  "console.kiosk.lock.cooldown": "Слишком много неверных попыток. Повторите через {seconds} с.",
+  "console.kiosk.lock.cooldown": "Слишком много неверных попыток. Повторите через {time}.",
   "console.kiosk.lock.signedOut": "Слишком много неверных попыток. Выполняется выход из системы.",
   "console.kiosk.lock.forgot": "Забыли PIN-код? Выйти из системы",
   "console.kiosk.lock.cancel": "Отмена",
@@ -14389,7 +14389,6 @@
   "console.kiosk.scan.ready": "Сканер готов",
   "console.kiosk.scan.working": "Проверка…",
   "console.kiosk.result.dismiss": "Скрыть",
-  "console.kiosk.result.athleteFallback": "Спортсмен",
   "console.kiosk.result.checkedIn": "{name}: регистрация выполнена",
   "console.kiosk.result.checkedInDetail": "{title} · {time}",
   "console.kiosk.result.already": "{name} уже зарегистрирован(а)",
@@ -14425,5 +14424,6 @@
   "console.kiosk.sessions.empty": "Сегодня занятий нет",
   "console.kiosk.sessions.counts": "На месте: {here} · ожидается: {expected}",
   "console.kiosk.reception.open": "Станция регистрации",
-  "console.kiosk.reception.openSchedule": "Окно расписания"
+  "console.kiosk.reception.openSchedule": "Окно расписания",
+  "console.kiosk.noStorage": "Этот браузер не сохраняет PIN-код на устройстве, поэтому станция не может блокироваться. Разрешите данные сайта или используйте приложение для компьютера."
 }

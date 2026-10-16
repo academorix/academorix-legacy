@@ -6,9 +6,9 @@
  * on the device, per signed-in member and academy, as a salted PBKDF2 hash (never the PIN) with
  * the idle timeout and the failure count. Nothing about it reaches the server.
  *
- * A wrong PIN slows down (30 s after the 5th miss, doubling up to 15 minutes) and the 10th ends
- * the session: the lock is cleared and the member must sign in again. "Forgot PIN" is the same
- * path — signing out clears it, and the next sign-in sets a new one.
+ * Five wrong tries lock the station for 5 minutes (spec 059 R4.2), and so does each further miss
+ * until the tenth, which ends the session: the lock is cleared and the member must sign in again.
+ * "Forgot PIN" is the same path — signing out clears it, and the next sign-in sets a new one.
  */
 
 /** The slice of `Storage` the lock uses (so a test can hand in a map). */
@@ -25,9 +25,9 @@ export type IdleMinutes = (typeof IDLE_CHOICES)[number];
 export const DEFAULT_IDLE_MINUTES: IdleMinutes = 2;
 /** Misses before the member is signed out. */
 export const MAX_FAILURES = 10;
+/** Misses allowed before attempts are refused for a while. */
 const FREE_FAILURES = 4;
-const BASE_COOLDOWN_MS = 30_000;
-const MAX_COOLDOWN_MS = 15 * 60_000;
+export const COOLDOWN_MS = 5 * 60_000;
 export const PBKDF2_ITERATIONS = 120_000;
 
 export interface PinRecord {
@@ -59,13 +59,12 @@ export function isWeakPin(pin: string): boolean {
   if (/^(\d)\1+$/.test(pin)) return true;
   const d = [...pin].map(Number);
   const step = d[1]! - d[0]!;
-  return Math.abs(step) === 1 && d.every((n, i) => i === 0 || n - d[i - 1]! === step);
+  return Math.abs(step) === 1 && d.every((n, i) => i === 0 || n - (d[i - 1] ?? 0) === step);
 }
 
 /** How long to refuse attempts after the `failures`-th miss in a row. */
 export function cooldownMs(failures: number): number {
-  if (failures <= FREE_FAILURES) return 0;
-  return Math.min(BASE_COOLDOWN_MS * 2 ** (failures - FREE_FAILURES - 1), MAX_COOLDOWN_MS);
+  return failures > FREE_FAILURES ? COOLDOWN_MS : 0;
 }
 
 const toB64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
@@ -176,7 +175,8 @@ export async function verifyPin(
 ): Promise<VerifyResult> {
   const record = readPin(storage, key);
   if (!record) return { ok: false, reason: "none" };
-  if (record.lockedUntil > now) return { ok: false, reason: "cooldown", retryAt: record.lockedUntil };
+  if (record.lockedUntil > now)
+    return { ok: false, reason: "cooldown", retryAt: record.lockedUntil };
 
   const hash = await derive(pin, fromB64(record.salt), record.iterations);
   if (sameHash(hash, record.hash)) {

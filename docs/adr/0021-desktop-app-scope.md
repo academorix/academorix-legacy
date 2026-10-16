@@ -41,7 +41,7 @@ browser first and is never made desktop-only.
    place for that), and no PII cached beyond what the web console already caches. Medical and
    safeguarding data are never stored on the device.
 4. The only secret stored on the device is the session token, in the OS keychain (3D.4); never in
-   `localStorage` or a file. Updater signing keys and certificates live in Infisical `/ci`, set by a human.
+   `localStorage` or a file (one exception: the check-in station's lock verifier, ADR-0023). Updater signing keys and certificates live in Infisical `/ci`, set by a human.
 5. Errors and analytics follow ADR-0008: no personal data; PostHog `platform: desktop` after consent.
 
 ## Pipeline

@@ -20,3 +20,4 @@
 | Messages and attachments | `messaging.ts` | Bodies are safeguarding evidence; the rules set retention, never a copy |
 | Signatures and document hashes | `documents.ts` | Signatures are immutable; device hints are stored hashed |
 | Payments and amounts | `commerce/*`, `finance.ts` | Financial data, not personal by itself; bank details are masked |
+| Identity verification (KYC + KYB) | `identity-verification/` | Contract only (ADR 0012): no field for a document number, image, selfie or biometric; restricted reasons stripped by `safeReasons`; registry numbers and party names are restricted business data |

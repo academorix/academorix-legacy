@@ -1,17 +1,14 @@
-import { scanA11y } from "../support/a11y";
+import { expectNoBlockingViolations } from "../support/a11y";
 import { expect, test } from "../support/console-test";
 
 /*
  * Spec 051 task 1.16: axe (WCAG 2.2 AA) on the console's top-level routes in light + dark and
- * LTR + RTL. A route fails on any critical violation; serious and below are attached to the
- * test (axe-*.json + the a11y annotation) and listed in test-results/a11y until they are
- * burnt down. Set A11Y_FAIL_ON_VIOLATION=1 to fail on serious as well.
+ * LTR + RTL. A route fails on any critical or serious violation (backlog 3.9); moderate and
+ * minor ones are attached to the test (axe-*.json + the a11y annotation).
  *
  * Needs `encore run` + the dev seed (see playwright.config.ts). Run:
  *   pnpm --filter @academorix/e2e exec playwright test console/platform-a11y.spec.ts --project=console
  */
-const FAIL_ON_SERIOUS = process.env.A11Y_FAIL_ON_VIOLATION === "1";
-
 const routes: { path: string; heading: string | RegExp }[] = [
   { path: "/", heading: "Overview" },
   { path: "/people/athletes", heading: "Athletes" },
@@ -67,11 +64,7 @@ for (const v of variants) {
           ).toBeVisible();
         await page.waitForLoadState("networkidle");
         const label = `${r.path === "/" ? "overview" : r.path}-${v.mode}-${v.dir}`;
-        const { violations } = await scanA11y(page, testInfo, label);
-        const blocking = violations.filter(
-          (x) => x.impact === "critical" || (FAIL_ON_SERIOUS && x.impact === "serious"),
-        );
-        expect(blocking, `${label}: ${blocking.map((x) => x.id).join(", ")}`).toEqual([]);
+        await expectNoBlockingViolations(page, testInfo, label);
       });
     }
   });

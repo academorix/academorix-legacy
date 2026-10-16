@@ -1,3 +1,4 @@
+import { Outlet } from "react-router";
 import { formatBps } from "@/components/dashboard/format";
 import type { InvoicingEntityView, ZatcaProfile } from "@academorix/api";
 import { notify, SummaryTable } from "@/components/platform";
@@ -16,6 +17,7 @@ import { useMemo, useState } from "react";
 
 import { useLabel, useT } from "@/lib/i18n";
 
+import { BusinessEntitiesCard } from "../settings/entities";
 import type { FieldValue } from "../crud/types";
 import {
   ContextualSaveBar,
@@ -708,6 +710,7 @@ export function InvoicingSettingsPage() {
       {!s.can.edit ? (
         <ReadOnlyNote>{t("console.commerce.settings.invoicing.readOnly")}</ReadOnlyNote>
       ) : null}
+      <BusinessEntitiesCard />
       <SettingsCard
         flush
         helper={t("console.commerce.settings.invoicing.entities.helper")}
@@ -821,6 +824,7 @@ export function InvoicingSettingsPage() {
           title={t("console.commerce.settings.invoicing.zatca.title")}
         />
       )}
+      <Outlet />
     </SettingsPage>
   );
 }

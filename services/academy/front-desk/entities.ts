@@ -147,18 +147,6 @@ export const InvoiceRefRow = defineEntity({
   },
 });
 
-/** Per-academy desk settings: the walk-in POS payer commerce bills when no family pays. */
-export const SettingsRow = defineEntity({
-  name: "SettingsRow",
-  tableName: "desk_settings",
-  filters: tenantFilters(),
-  properties: {
-    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
-    walkInPayerUserId: publicIdRef("user"),
-    updatedAt: ts(),
-  },
-});
-
 /** A cashier session (till): float in, count out; four-eyes over the variance threshold. */
 export const CashierSessionRow = defineEntity({
   name: "CashierSessionRow",
@@ -218,7 +206,6 @@ export const ENTITIES = [
   PassRow,
   ApprovalRow,
   InvoiceRefRow,
-  SettingsRow,
   CashierSessionRow,
   TillMovementRow,
 ];

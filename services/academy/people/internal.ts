@@ -13,7 +13,7 @@ import {
   TeamRefRow,
   TrialSessionRow,
 } from "./entities";
-import { publishAthleteUpdated } from "./core";
+import { announceAthletes, publishAthleteUpdated } from "./core";
 import { getOrm } from "./orm";
 
 /*
@@ -510,20 +510,23 @@ export const linkAthleteLogin = api(
       fromPublicId("athlete", req.athleteId);
       fromPublicId("user", req.userId);
       const orm = await getOrm();
-      const changed = await withTenant(orm, a, async (em) => {
+      const { changed, scopePath } = await withTenant(orm, a, async (em) => {
         const athlete = await em.findOne(AthleteRow, { id: req.athleteId });
         if (!athlete) throw APIError.notFound("athlete not found");
         requirePermission(a, "athletes.edit", athlete.scopePath);
-        if (athlete.userId === req.userId) return false;
+        if (athlete.userId === req.userId) return { changed: false, scopePath: athlete.scopePath };
         if (athlete.userId) throw APIError.alreadyExists("this athlete already has a login");
         const other = await em.findOne(AthleteRow, { userId: req.userId });
         if (other) throw APIError.alreadyExists("that login belongs to another athlete");
         athlete.userId = req.userId;
         athlete.updatedAt = new Date();
         await em.flush();
-        return true;
+        return { changed: true, scopePath: athlete.scopePath };
       });
-      if (changed) await publishAthleteUpdated(a.tenantID, req.athleteId);
+      if (changed) {
+        await publishAthleteUpdated(a.tenantID, req.athleteId);
+        await announceAthletes(a.tenantID, [{ id: req.athleteId, scopePath }]);
+      }
       return { linked: changed };
     }),
 );

@@ -126,6 +126,21 @@ export const MARKETING_ROUTES: HttpRoutes = {
     endpoint: "PATCH /marketing/templates/:templateId",
     impl: (c) => (i) => wire(c.enc.marketing.updateMarketingTemplate(i.templateId, w(i))),
   },
+  templateVersions: {
+    service: "marketing",
+    endpoint: "GET /marketing/templates/:templateId/versions",
+    impl: (c) => (templateId) => wire(c.enc.marketing.templateVersions(templateId)),
+  },
+  restoreTemplateVersion: {
+    service: "marketing",
+    endpoint: "POST /marketing/templates/:templateId/restore",
+    impl: (c) => (i) => wire(c.enc.marketing.restoreTemplateVersion(i.templateId, w(i))),
+  },
+  previewMarketingTemplate: {
+    service: "marketing",
+    endpoint: "POST /marketing/templates/:templateId/preview",
+    impl: (c) => (i) => wire(c.enc.marketing.previewTemplate(i.templateId, w(i))),
+  },
   marketingReport: {
     service: "marketing",
     endpoint: "GET /marketing/reports",

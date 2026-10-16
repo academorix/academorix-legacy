@@ -1,0 +1,207 @@
+import { newPublicId } from "@academorix/db";
+import { emptyBoardContent } from "@academorix/domain";
+import { beforeAll, describe, expect, it } from "vitest";
+import { activity, studio } from "~encore/clients";
+
+import { idem } from "../../lib/testing";
+import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+
+/*
+ * Board comments (X.76): a Coach Studio board is an Activity record. Its thread is open to the
+ * academy's root readers and to whoever studio says can read the board (the team's coaches),
+ * never to a family or to another academy; top-level board comments carry a pin (a point on the
+ * board, optionally an element), nothing else does.
+ */
+
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+let w: OpsWorld;
+let other: OpsWorld;
+let boardId: string;
+let u12Board: string;
+
+beforeAll(async () => {
+  w = await opsWorld("actboard");
+  other = await opsWorld("actboardb");
+  const save = (teamId: string, title: string) =>
+    studio.saveStudioBoard(
+      {
+        idempotencyKey: idem(),
+        title,
+        sportKey: "football",
+        teamId,
+        content: emptyBoardContent("field", "football-11") as never,
+        sharedWithAthletes: false,
+      },
+      { authData: w.owner },
+    );
+  boardId = (await save(w.u10.id, "U10 press")).id;
+  u12Board = (await save(w.u12.id, "U12 shape")).id;
+});
+
+describe("board threads", () => {
+  it("the team's coach reads and comments on their board without workspace access", async () => {
+    const c = await activity.addComment(
+      {
+        entityType: "board",
+        entityId: boardId,
+        idempotencyKey: idem(),
+        body: "Left back tucks in here",
+        anchor: { elementId: "p3", x: 20.123, y: 14 },
+      },
+      { authData: w.headCoach },
+    );
+    expect(c.anchor).toEqual({ elementId: "p3", x: 20.12, y: 14 });
+    const page = await activity.recordActivity(
+      { entityType: "board", entityId: boardId },
+      { authData: w.headCoach },
+    );
+    expect(page.displayId).toMatch(/^BRD-\d{6}$/);
+    expect(page.comments.map((x) => x.id)).toContain(c.id);
+
+    const reply = await activity.addComment(
+      {
+        entityType: "board",
+        entityId: boardId,
+        idempotencyKey: idem(),
+        body: "Agreed",
+        parentId: c.id,
+      },
+      { authData: w.coach },
+    );
+    expect(reply.anchor).toBeNull();
+    const resolved = await activity.setCommentState(
+      { id: c.id, idempotencyKey: idem(), action: "resolve" },
+      { authData: w.coach },
+    );
+    expect(resolved.resolvedAt).not.toBeNull();
+  });
+
+  it("a coach of another team, a family and another academy are refused", async () => {
+    expect(
+      await code(
+        activity.recordActivity({ entityType: "board", entityId: u12Board }, { authData: w.headCoach }),
+      ),
+    ).toBe("permission_denied");
+    expect(
+      await code(
+        activity.recordActivity({ entityType: "board", entityId: boardId }, { authData: w.guardian }),
+      ),
+    ).toBe("permission_denied");
+    expect(
+      await code(
+        activity.recordActivity(
+          { entityType: "board", entityId: boardId },
+          { authData: other.owner },
+        ),
+      ),
+    ).toBe("permission_denied");
+    const c = await activity.addComment(
+      { entityType: "board", entityId: boardId, idempotencyKey: idem(), body: "Owner note" },
+      { authData: w.owner },
+    );
+    // Through the comment id too: the read check follows the comment's record.
+    expect(
+      await code(
+        activity.setReaction(
+          { id: c.id, idempotencyKey: idem(), emoji: "👍", on: true },
+          { authData: other.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        activity.editComment(
+          { id: c.id, idempotencyKey: idem(), body: "Changed" },
+          { authData: w.guardian },
+        ),
+      ),
+    ).toBe("permission_denied");
+  });
+
+  it("pins are for top-level board comments, on the board", async () => {
+    const athleteId = w.u10.athletes[0]!;
+    expect(
+      await code(
+        activity.addComment(
+          {
+            entityType: "athlete",
+            entityId: athleteId,
+            idempotencyKey: idem(),
+            body: "Pinned?",
+            anchor: { elementId: null, x: 1, y: 1 },
+          },
+          { authData: w.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        activity.addComment(
+          {
+            entityType: "board",
+            entityId: boardId,
+            idempotencyKey: idem(),
+            body: "Way off",
+            anchor: { elementId: null, x: 9999, y: 1 },
+          },
+          { authData: w.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        activity.addComment(
+          {
+            entityType: "board",
+            entityId: boardId,
+            idempotencyKey: idem(),
+            body: "Bad element",
+            anchor: { elementId: "<script>", x: 1, y: 1 },
+          },
+          { authData: w.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+  });
+
+  it("board comments take no attachments (files are workspace-only)", async () => {
+    expect(
+      await code(
+        activity.addComment(
+          {
+            entityType: "board",
+            entityId: boardId,
+            idempotencyKey: idem(),
+            body: "With a file",
+            attachments: [newPublicId("file")],
+          },
+          { authData: w.headCoach },
+        ),
+      ),
+    ).toBe("invalid_argument");
+  });
+
+  it("mentionable people on a board need read access to the board", async () => {
+    expect(
+      await code(
+        activity.mentionable(
+          { entityType: "board", entityId: u12Board },
+          { authData: w.headCoach },
+        ),
+      ),
+    ).toBe("permission_denied");
+    const r = await activity.mentionable(
+      { entityType: "board", entityId: boardId },
+      { authData: w.headCoach },
+    );
+    expect(Array.isArray(r.people)).toBe(true);
+  });
+});

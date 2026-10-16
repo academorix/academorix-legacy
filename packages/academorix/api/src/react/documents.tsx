@@ -101,6 +101,19 @@ export const useSignatureRequest = (id: Id<"signatureRequest"> | null | undefine
   });
 };
 
+/**
+ * The signed form as a PDF: a one-shot request (the file is built on the server per download and
+ * audited there), so it is a mutation, not a cached query. Resolves to `{ filename, contentType,
+ * content }` with `content` base64; the caller saves or shares it.
+ */
+export const useSignedFormPdf = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (input: { requestId: Id<"signatureRequest">; lang?: "en" | "ar" }) =>
+      api.signedFormPdf(input),
+  });
+};
+
 export const useRejectDocument = () => useDocumentsWrite("rejectDocument");
 export const useAttachDocumentFile = () => useDocumentsWrite("attachDocumentFile");
 export const useRunExpiryReminders = () => useDocumentsWrite("runExpiryReminders");

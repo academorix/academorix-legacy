@@ -98,11 +98,20 @@ export const useDayPasses = (date?: IsoDate) => {
     queryFn: () => api.dayPasses(date ? { date } : undefined),
   });
 };
-export const useApprovals = (kind?: ApprovalKind) => {
+/**
+ * The approvals inbox. `enabled: false` keeps it idle (the caller can't see the inbox);
+ * `refetchInterval` is the fallback for a build without the live feed (the desktop app's badge).
+ */
+export const useApprovals = (
+  kind?: ApprovalKind,
+  opts: { enabled?: boolean; refetchInterval?: number } = {},
+) => {
   const api = useApi();
   return useQuery({
     queryKey: frontDeskKeys.approvals(kind),
     queryFn: () => api.approvals(kind ? { kind } : undefined),
+    enabled: opts.enabled ?? true,
+    ...(opts.refetchInterval ? { refetchInterval: opts.refetchInterval } : {}),
   });
 };
 

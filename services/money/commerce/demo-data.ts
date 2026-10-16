@@ -178,6 +178,7 @@ export const seedDemoCardPayment = api(
               id: newPublicId("dispute"),
               tenantId: req.tenantId as never,
               providerRef,
+              accountRef: pi.accountRef ?? null,
               orderId: (inv.orderId ?? null) as never,
               invoiceId: inv.id as never,
               payerUserId: inv.payerUserId as never,

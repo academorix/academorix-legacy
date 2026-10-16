@@ -16,8 +16,9 @@ import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { recordChanged } from "../../platform/live/events";
 import { idempotencyStore } from "./cache";
-import { PassRow, SettingsRow, VenueRow, type Pass, type Venue } from "./entities";
+import { PassRow, VenueRow, type Pass, type Venue } from "./entities";
 import { getOrm } from "./orm";
+import { readWalkInPayer, rememberWalkInPayer } from "./settings";
 import { deskDay, requireDeskOrVisitors } from "./shared";
 import type { DayPassSaleWire, DayPassVenueViewWire, DayPassViewWire } from "./wire";
 
@@ -199,20 +200,10 @@ export const dayPasses = api(
  * customer": no identity lookup, no dunning). An id stored here before commerce knew about it
  * is adopted, so earlier sales keep the same payer.
  */
-async function walkInPayer(em: EntityManager, tenantId: string): Promise<string> {
-  const s = await em.findOne(SettingsRow, { tenantId: tenantId as never });
-  const { userId } = await commerce.walkInPayer({ proposedUserId: s?.walkInPayerUserId ?? null });
-  if (!s)
-    em.create(SettingsRow, {
-      tenantId: tenantId as never,
-      walkInPayerUserId: userId as never,
-      updatedAt: new Date(),
-    });
-  else if (s.walkInPayerUserId !== userId) {
-    s.walkInPayerUserId = userId as never;
-    s.updatedAt = new Date();
-  }
-  await em.flush();
+async function walkInPayer(em: EntityManager, by: string): Promise<string> {
+  const { userId: remembered, snapshot } = await readWalkInPayer(em);
+  const { userId } = await commerce.walkInPayer({ proposedUserId: remembered });
+  if (userId !== remembered) await rememberWalkInPayer(em, snapshot, userId, by);
   return userId;
 }
 
@@ -255,7 +246,7 @@ export const sellDayPass = api(
               today: day.today,
             });
             if (why) throw APIError.failedPrecondition(why);
-            const payer = req.payerUserId ?? (await walkInPayer(em, a.tenantID));
+            const payer = req.payerUserId ?? (await walkInPayer(em, a.userID));
             // Commerce owns the money: one order, submitted at once (its tax, ledger and audit).
             const order = await commerce.createOrderEndpoint({
               idempotencyKey: `${req.idempotencyKey}:order`,

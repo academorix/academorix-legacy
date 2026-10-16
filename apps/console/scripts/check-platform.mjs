@@ -7,6 +7,9 @@
  *   toast   `toast` imported from @heroui/react outside platform/notify → use notify
  *   hex     a hex colour literal in a .tsx file → use theme tokens
  *   fetch   a direct `fetch(` in a screen → use @academorix/api/react hooks
+ *   nested  a button / link / checkbox inside another button or link (WCAG 4.1.2, axe
+ *           `nested-interactive`) → one control per element; a link styled as a button is
+ *           `<a className="button button--secondary">`, not `<Link><Button/></Link>`
  *
  * The only exceptions are the allowed paths listed below. Any offender outside those
  * paths fails `pnpm --filter @academorix/console lint`.
@@ -16,6 +19,8 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { nestedInteractive } from "./nested-interactive.mjs";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
 const src = join(here, "src");
@@ -35,6 +40,8 @@ const allowed = {
     "src/components/dashboard/development/performance-view.tsx",
     "src/components/dashboard/notifications/settings-page.tsx",
     "src/components/onboarding/personal-journey.tsx",
+    // Paper documents (receipt, invoice): figures laid out for print, never on screen (3D.8).
+    "src/components/platform/print/print-documents.tsx",
   ],
   // toast: notification provider layer
   toast: [
@@ -62,6 +69,8 @@ const allowed = {
     // why: low-level API client infrastructure
     "src/lib/",
   ],
+  // nested: no exceptions — fix the markup
+  nested: [],
 };
 
 const rules = {
@@ -74,6 +83,7 @@ const rules = {
       s.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, ""),
     ),
   fetch: (s) => /(?<![\w.])fetch\(/.test(s),
+  nested: (s) => nestedInteractive(s).length > 0,
 };
 
 const files = [];
@@ -91,7 +101,7 @@ for (const file of files) {
   const rel = relative(here, file).split(sep).join("/");
   const text = readFileSync(file, "utf8");
   for (const [rule, test] of Object.entries(rules)) {
-    if (rule === "hex" && !rel.endsWith(".tsx")) continue;
+    if ((rule === "hex" || rule === "nested") && !rel.endsWith(".tsx")) continue;
     if (allowed[rule].some((a) => rel.startsWith(a))) continue;
     if (test(text)) (found[rule] ??= []).push(rel);
   }
@@ -106,7 +116,7 @@ for (const rule of Object.keys(found)) {
 if (offenders.length) {
   console.error(
     `check-platform: ${offenders.length} offender(s) (spec 051 design.md D15):\n  ${offenders.join("\n  ")}\n` +
-      "  table → ResourceTable · toast → notify (@/components/platform) · hex → theme tokens · fetch → @academorix/api/react",
+      "  table → ResourceTable · toast → notify (@/components/platform) · hex → theme tokens · fetch → @academorix/api/react · nested → one control per element",
   );
   process.exit(1);
 }

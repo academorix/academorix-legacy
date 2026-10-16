@@ -61,6 +61,8 @@ export const ID_PREFIX = {
   sessionPlan: "spl",
   /** Coach Studio: a match-day lineup + bench. */
   lineup: "lnp",
+  /** Coach Studio: a saved formation template (the academy's or a coach's own). */
+  formationTemplate: "frm",
   /** Facilities: a booking of a space — an internal hold or an external hire. */
   facilityBooking: "fbk",
   /** Facilities: a blackout date range or maintenance window on a space. */
@@ -136,6 +138,10 @@ export const ID_PREFIX = {
   ledgerTxn: "ltx",
   /** Commerce: a lot of wallet credit (with its expiry). */
   creditGrant: "wcg",
+  /** Commerce: a lot of session credits (a pack, or a manual grant) with its expiry. */
+  sessionCreditLot: "scl",
+  /** Commerce: one movement of session credits (grant / debit / reversal / expiry / void). */
+  sessionCreditEntry: "sce",
   /** Commerce: a discount / promo code. */
   discount: "dsc",
   /** Commerce: an instalment plan. */
@@ -197,10 +203,6 @@ export const ID_PREFIX = {
   offer: "ofr",
   /** Enrollment & CRM: a child booked onto a trial session. */
   trialBooking: "tbk",
-  /** Teams › Trials: a trial session for one team (capacity, venue, time). */
-  trialSlot: "tsl",
-  /** Teams › Trials: a child invited to a trial session (invite → attend → outcome → convert). */
-  trialCandidate: "tcd",
   /** Schedule › Private sessions: a 1:1 / small-group booking with a coach. */
   privateBooking: "pvb",
   /** Assistant: one saved request / "notify me" (interest capture before the engine exists). */
@@ -270,6 +272,23 @@ export const ID_PREFIX = {
   customDomain: "cdo",
   /** Marketing: a signup or payment attributed to a campaign send. */
   marketingConversion: "mcv",
+  // --- identity verification (BL 17.3, ADR 0014) ---
+  /** Verification: one KYC (person) or KYB (business) case. */
+  verificationCase: "vcs",
+  /** Verification: one provider session within a case. */
+  verificationAttempt: "vat",
+  /** Verification: one append-only consent (or legal-basis) record for a case. */
+  verificationConsent: "vcr",
+  /** Verification: one platform reviewer decision on a case. */
+  verificationReview: "vrv",
+  /** Verification: one pointer to evidence held by the vendor (never the evidence). */
+  verificationEvidence: "vev",
+  /** Verification: a key person (officer / UBO / representative) linked to a KYB case. */
+  verificationParty: "vpt",
+  /** Notifications: a template override (per-locale text replacement). */
+  notificationOverride: "nov",
+  /** Workflows (`@academorix/workflows`, backlog 14.15): one durable workflow run. */
+  workflowRun: "wfr",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

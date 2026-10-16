@@ -131,7 +131,7 @@ const GOOGLE_CALENDAR_CLIENT_ID = {
   production: "",
 } as const;
 /** GA4 measurement id (public `G-…`), per environment. Pair: secret `GA4MeasurementApiSecret`. */
-const GA4_MEASUREMENT_ID = { staging: "", production: "" } as const;
+const GA4_MEASUREMENT_ID = { staging: "", production: "G-62Q8EMTK0K" } as const; // "Academorix Dashboard" stream (console.academorix.com); staging stays off
 /** Microsoft Calendar client id (public). Pair: secret `MicrosoftCalendarClientSecret`. */
 const MICROSOFT_CALENDAR_CLIENT_ID = "";
 

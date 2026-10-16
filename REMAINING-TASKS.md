@@ -73,7 +73,7 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | 2.9 | 042: operator UI for `/internal/config/*`; move override tables into settings; drop `tenancy.tenants.flags` | P2 | Claude |
 | 2.10 | Event-wiring gaps (structure/scheduling/commerce/medical/wearables subscribers — TK:1150-1272) | P2 | Claude |
 | 2.11 | Commerce subscribes to facilities booking events | P2 | Claude |
-| 2.12 | Organizations & academies (Stripe-style): `account_members`, `/me/organizations`, create academy, roll-up | P2 | Claude |
+| 2.12 | Code done (run/2.12). Left for a human: - **You (owner decision):** bill per academy (today's behaviour) or per organization with per-academy limits (the plan recommends per organization). Until you decide, every academy created inside an organization starts its own 15-day Pro trial, so an owner can stack trials. Record the decision in ADR 0011's "Open" section. - **Claude (separate console row, not part of this backend row):** client m | P2 | Claude |
 | 2.13 | M8 Staff & HR module (not built; finance + front desk wait on it) | P2 | Claude |
 | 2.15 | Messaging realtime (`api.streamOut`), documents signed PDFs, medical consent window enforcement | P2 | Claude |
 | 2.17 | Calendar OAuth live (Google/Microsoft ids + secrets + scope verification); commit migration 3 | P2 | You + Claude |

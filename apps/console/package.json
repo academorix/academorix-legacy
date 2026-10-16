@@ -20,8 +20,8 @@
     "check:pickers": "node scripts/check-pickers.mjs",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
-    "tauri:build": "pnpm build:prod && tauri build",
-    "tauri:build:staging": "pnpm build:staging && tauri build",
+    "tauri:build": "node scripts/desktop-build.mjs production",
+    "tauri:build:staging": "node scripts/desktop-build.mjs staging",
     "check:platform": "node scripts/check-platform.mjs",
     "size": "node ../../ci/scripts/console-bundle-budget.mjs"
   },

@@ -6,56 +6,37 @@
  * `switchTenant`), never from the host: someone on `elite.console.academorix.com` who isn't
  * a member of Elite simply can't pick it.
  *
- * The apex (TASKLIST 3.6, recommended option): workspaces live under the console's own host —
- * `<slug>.console.academorix.com` (staging: `<slug>.staging.console.academorix.com`), one
- * wildcard certificate, no cookie sharing with the marketing site. `VITE_CONSOLE_APEX`
- * overrides it per build (e.g. `academorix.app` if the owner picks the separate domain).
+ * The apex (see `console-hosts.ts`): workspaces live under the console's own host. It comes from
+ * the build env (`VITE_CONSOLE_APEX`, else the per-environment default); the desktop build sets
+ * it from the same value, so a deep link `https://<slug>.<apex>/…` and the web console agree.
+ * In the desktop webview the page host is `tauri.localhost`, so there the hint comes from a
+ * deep link (`workspaceFromConsoleUrl`), not from `window.location`.
  */
 
-const DEFAULT_APEX: Record<string, string> = {
-  production: "console.academorix.com",
-  staging: "staging.console.academorix.com",
-  development: "console.academorix.com",
-};
+import {
+  isWorkspaceSlug,
+  resolveConsoleApex,
+  workspaceFromHost,
+  workspaceFromUrl,
+} from "./console-hosts";
 
 const ENV = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
 
 /** The apex the console is served from; any single label in front of it is a workspace. */
-export const CONSOLE_APEX: string = (
-  (ENV.VITE_CONSOLE_APEX as string | undefined) ||
-  DEFAULT_APEX[(ENV.VITE_APP_ENV as string | undefined) ?? "development"] ||
-  DEFAULT_APEX.development!
-).toLowerCase();
+export const CONSOLE_APEX: string = resolveConsoleApex(
+  ENV.VITE_APP_ENV as string | undefined,
+  ENV.VITE_CONSOLE_APEX as string | undefined,
+);
 
 /** The workspace address for a slug (`elite.console.academorix.com`). */
 export const workspaceHost = (slug: string) => `${slug}.${CONSOLE_APEX}`;
 
-/** Hosts that are the console itself, not a workspace. */
-const RESERVED = new Set([
-  "www",
-  "app",
-  "console",
-  "staging",
-  "api",
-  "admin",
-  "auth",
-  "static",
-  "assets",
-]);
-
-const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
-
-export function isWorkspaceSlug(s: string): boolean {
-  return SLUG.test(s) && !RESERVED.has(s);
-}
+export { isWorkspaceSlug };
 
 /** The workspace slug hinted by `host` / `search`, or null. */
 export function workspaceFromLocation(host: string, search: string): string | null {
-  const h = host.toLowerCase().replace(/:\d+$/, "");
-  if (h.endsWith(`.${CONSOLE_APEX}`)) {
-    const label = h.slice(0, -(CONSOLE_APEX.length + 1));
-    if (!label.includes(".") && isWorkspaceSlug(label)) return label;
-  }
+  const fromHost = workspaceFromHost(host, CONSOLE_APEX);
+  if (fromHost) return fromHost;
   const q = new URLSearchParams(search).get("workspace")?.trim().toLowerCase();
   return q && isWorkspaceSlug(q) ? q : null;
 }
@@ -152,3 +133,6 @@ export async function resolveHostWorkspace(
     return null;
   }
 }
+
+/** The workspace of a console link (`https://<slug>.<apex>/…`), e.g. a desktop deep link. */
+export const workspaceFromConsoleUrl = (url: string) => workspaceFromUrl(url, CONSOLE_APEX);

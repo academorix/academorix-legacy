@@ -150,8 +150,10 @@ token, can print, and can run unattended in a public place (kiosk).
 
 1. Two channels, **staging** and **production**. API origin, console hosts, updater endpoint and
    Sentry DSN come from the build environment; none is a constant in `tauri.conf.json` or Rust.
-2. The CSP is generated from those values at build time. `connect-src` lists the API origin and the
-   Sentry ingest, nothing else; no `unsafe-eval`.
+2. The CSP is generated from those values at build time. `connect-src` lists the API origin (and its
+   `wss:` twin), the Sentry ingest and PostHog host when the build uses them, the fixed map provider and
+   any origins in `DESKTOP_CONNECT_ORIGINS` (e.g. the object-storage origin of signed upload URLs);
+   nothing else; no `unsafe-eval`, no `*`, no `http:`.
 3. Capabilities are per window and least-privilege: `main` gets the plugins in R2/R5/R6; `kiosk` gets
    `core:window` basics and the event bridge only. No window gets `shell`, `http` or `fs` wildcard.
 4. Installers are signed (Apple Developer ID + notarisation, Windows code signing, updater signature)

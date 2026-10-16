@@ -8,6 +8,7 @@ import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { TenantRow, type Tenant } from "./entities";
+import { eraseDue } from "./erasure-rules";
 import { tenantErasureRequested } from "./events";
 import { getOrm } from "./orm";
 
@@ -189,5 +190,42 @@ export const operatorRequestErasure = api(
           idempotencyKey: null,
         });
       return closure;
+    }),
+);
+
+/**
+ * Every 6 hours (jobs.ts): publish `due` for each closing academy whose grace is over, then mark
+ * it `erasing`. Publish first: a crash between the two re-publishes on the next run, and the
+ * dedupe key lets subscribers ignore the repeat (at-least-once).
+ */
+export const closureSweep = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/closure-sweep" },
+  async (): Promise<{ due: number }> =>
+    guard(async () => {
+      const orm = await getOrm();
+      const now = new Date();
+      const closing = await withGlobal(orm, (em) => em.find(TenantRow, { status: "closing" }));
+      let due = 0;
+      for (const t of closing) {
+        if (!eraseDue(t.status, t.eraseAfter ?? null, now)) continue;
+        await tenantErasureRequested.publish({
+          version: 1,
+          dedupeKey: `erasure:${t.id}:${(t.closingAt ?? now).toISOString()}:due`,
+          tenantId: t.id as string,
+          kind: "due",
+          source: t.closureSource ?? "owner",
+          eraseAfter: t.eraseAfter?.toISOString() ?? null,
+          occurredAt: now.toISOString(),
+        });
+        await withGlobal(orm, async (em) => {
+          const row = await em.findOne(TenantRow, { id: t.id as never });
+          if (row?.status === "closing") {
+            row.status = "erasing";
+            await em.flush();
+          }
+        });
+        due += 1;
+      }
+      return { due };
     }),
 );

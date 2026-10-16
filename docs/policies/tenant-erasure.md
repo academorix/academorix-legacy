@@ -1,6 +1,6 @@
 # Tenant erasure policy
 
-Status: owner-approved 2026-10-15 (BACKLOG 2.6). Implementation: slice 1 shipped (`services/platform/tenancy/erasure.ts`); per-service handlers follow.
+Status: owner-approved 2026-10-15 (BACKLOG 2.6). Implementation: slice 1 shipped (`services/platform/tenancy/erasure.ts`) plus the `due` sweep; per-service handlers follow.
 
 An academy (tenant) is the isolation boundary. Closing it removes its data in a defined order, with a grace period, an audit trail and statutory carve-outs.
 
@@ -13,7 +13,7 @@ An academy (tenant) is the isolation boundary. Closing it removes its data in a 
 
 ## Lifecycle
 
-1. **`closing` (30-day grace).** Read-only (the same refusal as an ended trial), cancellable by the owner (`POST /tenancy/close/cancel`), data export stays available. Event `tenancy.tenant-erasure-requested` v1 `requested`; `cancelled` if reversed.
+1. **`closing` (30-day grace).** Read-only (the same refusal as an ended trial), cancellable by the owner (`POST /tenancy/close/cancel`), data export stays available. Event `tenancy.tenant-erasure-requested` v1 `requested`; `cancelled` if reversed. A 6-hourly sweep (`tenancy-closure-sweep`) publishes `due` once `erase_after` has passed and marks the academy `erasing`; per-service handlers act only on `due`.
 2. **Erasure** (after `erase_after`, a later slice). Each service handles the event for its own data:
 
 | Data | Action |
@@ -31,4 +31,4 @@ Periods are set in the console (Settings → Data & privacy). Platform defaults 
 
 ## Remaining slices
 
-Fresh-2FA step-up for the owner path; console UI (Settings → Data & privacy); per-service erasure handlers and a `due` trigger after the grace period; retention settings.
+Fresh-2FA step-up for the owner path; console UI (Settings → Data & privacy); per-service erasure handlers (acting on `due`); retention settings.

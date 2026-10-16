@@ -1,20 +1,28 @@
-import type { AdminSeasonList, AdminStaffRow, AdminTeamRow } from "@academorix/api";
+import type {
+  AdminSeasonList,
+  AdminStaffRow,
+  AdminTeamRow,
+  RosterEligibility,
+} from "@academorix/api";
 import {
+  useAdminRosters,
   useAdminSeasons,
   useAdminStaff,
   useAdminTeams,
   useSaveTeam,
+  useScheduleBoard,
   useTenantContext,
 } from "@academorix/api/react";
 import { sport, type Id, type SportKey, type TeamLevel } from "@academorix/domain";
 import { Pencil } from "@gravity-ui/icons";
-import { Button, Tabs } from "@heroui/react";
-import { useState } from "react";
-import { useParams, useSearchParams, useNavigate, Navigate } from "react-router";
+import { Button } from "@heroui/react";
+import { useMemo, useState } from "react";
+import { Link, useParams, useSearchParams, useNavigate, Navigate } from "react-router";
 
 import { ActivityPanel } from "@/components/platform/records/activity-panel";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 import { HistoryTab } from "../audit";
 import { coachesOf, teamDraft, withCoach } from "../bulk/coach-assignment";
@@ -170,32 +178,47 @@ function TeamDrawerContent({
       </div>
 
       <div className="shrink-0 border-b border-separator px-5 py-3">
-        <div className="flex gap-4">
+        <div className="flex gap-4" role="tablist" aria-label={t("console.teams.detail.tabs")}>
           <button
+            role="tab"
+            aria-selected={selectedTab === "overview"}
+            type="button"
             className={`${selectedTab === "overview" ? "border-(--mark) text-(--mark)" : "border-transparent text-muted"} border-b-2 px-1 pb-2 pt-1 text-sm font-medium transition-colors hover:text-foreground`}
             onClick={() => setSelectedTab("overview")}
           >
             {t("console.teams.detail.tab.overview")}
           </button>
           <button
+            role="tab"
+            aria-selected={selectedTab === "roster"}
+            type="button"
             className={`${selectedTab === "roster" ? "border-(--mark) text-(--mark)" : "border-transparent text-muted"} border-b-2 px-1 pb-2 pt-1 text-sm font-medium transition-colors hover:text-foreground`}
             onClick={() => setSelectedTab("roster")}
           >
             {t("console.teams.detail.tab.roster")}
           </button>
           <button
+            role="tab"
+            aria-selected={selectedTab === "coaches"}
+            type="button"
             className={`${selectedTab === "coaches" ? "border-(--mark) text-(--mark)" : "border-transparent text-muted"} border-b-2 px-1 pb-2 pt-1 text-sm font-medium transition-colors hover:text-foreground`}
             onClick={() => setSelectedTab("coaches")}
           >
             {t("console.teams.detail.tab.coaches")}
           </button>
           <button
+            role="tab"
+            aria-selected={selectedTab === "schedule"}
+            type="button"
             className={`${selectedTab === "schedule" ? "border-(--mark) text-(--mark)" : "border-transparent text-muted"} border-b-2 px-1 pb-2 pt-1 text-sm font-medium transition-colors hover:text-foreground`}
             onClick={() => setSelectedTab("schedule")}
           >
             {t("console.teams.detail.tab.schedule")}
           </button>
           <button
+            role="tab"
+            aria-selected={selectedTab === "activity"}
+            type="button"
             className={`${selectedTab === "activity" ? "border-(--mark) text-(--mark)" : "border-transparent text-muted"} border-b-2 px-1 pb-2 pt-1 text-sm font-medium transition-colors hover:text-foreground`}
             onClick={() => setSelectedTab("activity")}
           >
@@ -281,27 +304,128 @@ function TeamDrawerContent({
           />
         )}
 
-        {selectedTab === "roster" && (
-          <div>
-            <p className="text-muted">{t("console.teams.detail.rosterNote")}</p>
-          </div>
-        )}
+        {selectedTab === "roster" && <TeamRosterTab row={row} />}
 
-        {selectedTab === "coaches" && (
-          <div>
-            <p className="text-muted">{t("console.teams.detail.coachesNote")}</p>
-          </div>
-        )}
+        {selectedTab === "coaches" && <TeamCoachesTab row={row} staff={staff} />}
 
-        {selectedTab === "schedule" && (
-          <div>
-            <p className="text-muted">{t("console.teams.detail.scheduleNote")}</p>
-          </div>
-        )}
+        {selectedTab === "schedule" && <TeamScheduleTab row={row} overlay={overlay} />}
 
         {selectedTab === "activity" && <ActivityPanel id={row.team.id} type="team" />}
       </div>
     </>
+  );
+}
+
+const ELIGIBILITY_LABEL: Record<RosterEligibility, AcademorixMessageKey> = {
+  cleared: "console.athletes.rosters.eligibility.cleared",
+  clearance_expired: "console.athletes.rosters.eligibility.expired",
+  clearance_unknown: "console.athletes.rosters.eligibility.unknown",
+};
+
+/** The team's enrolled players for its season (`GET /rosters`); eligibility is the clearance status only. */
+function TeamRosterTab({ row }: { row: AdminTeamRow }) {
+  const t = useT();
+  const board = useAdminRosters(row.team.seasonId ?? null);
+  if (board.isError) return <p className="type-small text-muted">{t("console.teams.detail.loadError")}</p>;
+  if (board.isPending) return <p className="type-small text-muted">{t("console.teams.detail.loading")}</p>;
+  const team = board.data.teams.find((x) => x.teamId === row.team.id);
+  const players = team?.players ?? [];
+  return (
+    <div className="space-y-3">
+      {players.length === 0 ? (
+        <p className="type-small text-muted">{t("console.teams.detail.roster.empty")}</p>
+      ) : (
+        <ul className="divide-y divide-separator rounded-md bg-surface-secondary">
+          {players.map((p) => (
+            <li key={p.enrollmentId} className="flex items-center justify-between gap-3 px-3 py-2">
+              <div className="min-w-0">
+                <p className="truncate font-medium">
+                  {p.jerseyNumber !== null ? `#${p.jerseyNumber} · ` : ""}
+                  {p.name}
+                </p>
+                {p.position ? <p className="type-small text-muted">{p.position}</p> : null}
+              </div>
+              <span className="type-small shrink-0 text-muted">
+                {t(ELIGIBILITY_LABEL[p.eligibility])}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link className="type-small text-accent underline" to="/teams/rosters">
+        {t("console.teams.detail.roster.manage")}
+      </Link>
+    </div>
+  );
+}
+
+/** The team's coaches, from the staff directory the drawer already loaded. */
+function TeamCoachesTab({
+  row,
+  staff,
+}: {
+  row: AdminTeamRow;
+  staff: readonly AdminStaffRow[];
+}) {
+  const t = useT();
+  const coaches = coachesOf(row.team.id, staff).flatMap((c) => {
+    const s = staff.find((z) => z.staff.id === c.staffId);
+    return s ? [{ ...c, name: s.staff.displayName }] : [];
+  });
+  if (coaches.length === 0)
+    return <p className="type-small text-muted">{t("console.teams.detail.coaches.empty")}</p>;
+  return (
+    <ul className="divide-y divide-separator rounded-md bg-surface-secondary">
+      {coaches.map((c) => (
+        <li key={c.staffId} className="flex items-center justify-between gap-3 px-3 py-2">
+          <span className="truncate font-medium">{c.name}</span>
+          <span className="type-small shrink-0 text-muted">
+            {c.role === "head_coach"
+              ? t("console.onb.staff.role.head_coach")
+              : t("console.staff.role.assistant")}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const SCHEDULE_WINDOW_DAYS = 28;
+
+/** The team's sessions over the next four weeks (`GET /schedule/board` filtered to the team). */
+function TeamScheduleTab({
+  row,
+  overlay,
+}: {
+  row: AdminTeamRow;
+  overlay:
+    | readonly { sportKey: SportKey; enabled: boolean; terminology?: { [key: string]: string } }[]
+    | undefined;
+}) {
+  const t = useT();
+  const query = useMemo(() => {
+    const from = new Date();
+    from.setMinutes(0, 0, 0);
+    const to = new Date(from.getTime() + SCHEDULE_WINDOW_DAYS * 86_400_000);
+    return { from: from.toISOString(), to: to.toISOString(), teamId: row.team.id };
+  }, [row.team.id]);
+  const board = useScheduleBoard(query);
+  if (board.isError) return <p className="type-small text-muted">{t("console.teams.detail.loadError")}</p>;
+  if (board.isPending) return <p className="type-small text-muted">{t("console.teams.detail.loading")}</p>;
+  const sessions = board.data.sessions.filter((s) => s.status !== "cancelled");
+  if (sessions.length === 0)
+    return <p className="type-small text-muted">{t("console.teams.detail.schedule.empty")}</p>;
+  return (
+    <ul className="space-y-2">
+      {sessions.map((s) => (
+        <li key={s.eventId} className="rounded-md bg-surface-secondary p-3">
+          <p className="font-semibold">{eventKindLabel(s.kind, s.sportKey, overlay, t)}</p>
+          <p className="type-small text-muted">
+            {formatShortDate(s.start)} · {formatTimeRange(s.start, s.end)} · {s.venue}
+          </p>
+        </li>
+      ))}
+    </ul>
   );
 }
 

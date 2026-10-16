@@ -1,6 +1,5 @@
 import { ACADEMORIX_PERMISSIONS, consoleRolesWith } from "@academorix/iam";
-import { assertLtreePath, withTenant } from "@academorix/db";
-import { raw } from "@mikro-orm/core";
+import { assertLtreePath, fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
@@ -68,21 +67,23 @@ export const pathHolders = api(
       const path = assertLtreePath(req.scopePath);
       const now = new Date();
       const rows = await withTenant(await getOrm(), a, (em) =>
-        em.find(
-          GrantRow,
-          {
-            revokedAt: null,
-            role: { $ne: null },
-            $and: [{ [raw((al) => `${al}.scope_path <@ ?::ltree`, [path])]: [] }],
-          },
-          { filters: { scope: false } },
+        em.execute<
+          { subject_user_id: string; role: string; starts_at: Date | null; expires_at: Date | null }[]
+        >(
+          `SELECT subject_user_id::text AS subject_user_id, role, starts_at, expires_at
+             FROM grants
+            WHERE tenant_id = ?::uuid AND revoked_at IS NULL AND role IS NOT NULL
+              AND scope_path <@ ?::ltree
+            ORDER BY created_at`,
+          [fromPublicId("tenant", a.tenantID), path],
         ),
       );
       const best = new Map<string, string>();
       for (const g of rows) {
-        if (g.startsAt && g.startsAt > now) continue;
-        if (g.expiresAt && g.expiresAt <= now) continue;
-        if (g.role && !best.has(g.subjectUserId)) best.set(g.subjectUserId, g.role);
+        if (g.starts_at && new Date(g.starts_at) > now) continue;
+        if (g.expires_at && new Date(g.expires_at) <= now) continue;
+        const userId = toPublicId("user", g.subject_user_id);
+        if (!best.has(userId)) best.set(userId, g.role);
       }
       return { holders: [...best].map(([userId, role]) => ({ userId, role })) };
     }),

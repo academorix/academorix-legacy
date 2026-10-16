@@ -38,7 +38,9 @@
     "ops:status": "bash tools/scripts/status-check.sh",
     "ops:rollback": "bash tools/scripts/rollback.sh",
     "ops:monitoring": "node tools/scripts/betterstack-sync.mjs",
-    "ops:monitoring:test": "node --test tools/scripts/betterstack-sync.test.mjs"
+    "ops:monitoring:test": "node --test tools/scripts/betterstack-sync.test.mjs",
+    "ops:restore-check": "node tools/scripts/restore-check/compare.mjs",
+    "ops:restore-check:test": "node --test tools/scripts/restore-check/compare.test.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",

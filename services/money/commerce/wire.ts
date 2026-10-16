@@ -234,6 +234,11 @@ export interface PaymentResultWire {
      * Stripe SDK must be initialised with it to confirm. Null: the platform account.
      */
     stripeAccountId: string | null;
+    /**
+     * ISO country of that account, for Apple Pay / Google Pay in the payment sheet; null on the
+     * platform account (the wallets are then not offered).
+     */
+    merchantCountryCode: string | null;
   } | null;
 }
 
@@ -266,9 +271,24 @@ export interface DisputeWire {
   status: string;
   openedAt: string;
   evidenceDueBy: string;
-  evidence: { kind: string; name: string; addedAt: string; addedByUserId: string }[];
+  evidence: DisputeEvidenceWire[];
   submittedAt: string | null;
   closedAt: string | null;
+}
+
+/** A piece of dispute evidence: a file (`fileId`, read via `GET /files/:id/download`) or a statement. */
+export interface DisputeEvidenceWire {
+  /** Stable id (`removeDisputeEvidence`); items recorded before ids existed: `legacy-<index>`. */
+  id: string;
+  kind: string;
+  name: string;
+  addedAt: string;
+  addedByUserId: string;
+  fileId: string | null;
+  mime: string | null;
+  sizeBytes: number | null;
+  /** A written statement (staff-only). */
+  text: string | null;
 }
 
 export interface CaseNoteWire {
@@ -352,6 +372,8 @@ export interface ProductWire {
   returnWindowDays: number | null;
   variants: string[];
   sessions: number | null;
+  /** Session packs: days the credits stay valid from purchase (null = the default, 90). */
+  validityDays: number | null;
   active: boolean;
 }
 
@@ -535,4 +557,55 @@ export interface CardSetupWire {
   customerRef: string;
   /** The Stripe account the SetupIntent (and the saved card) lives ON; null: the platform. */
   stripeAccountId: string | null;
+  /** ISO country of that account (Apple Pay / Google Pay in the sheet); null: the platform. */
+  merchantCountryCode: string | null;
+}
+
+// --- session credits ----------------------------------------------------------------------------
+
+export interface SessionCreditEntryWire {
+  id: string;
+  /** grant | debit | reversal | expiry | void */
+  kind: string;
+  /** Signed: a grant is positive, a debit negative. */
+  units: number;
+  at: string;
+  /** The session a debit / reversal belongs to. */
+  sessionId: string | null;
+  reason: string;
+}
+
+export interface SessionCreditLotWire {
+  id: string;
+  athlete: { id: string; name: string };
+  /** pack | manual */
+  source: string;
+  reason: string;
+  /** The paid invoice of a pack. */
+  invoiceId: string | null;
+  unitsGranted: number;
+  remaining: number;
+  /** Sessions attended against this lot (debits net of reversals). */
+  used: number;
+  grantedAt: string;
+  /** The last day the credits can be used; null = never lapses. */
+  expiresOn: string | null;
+  /** active | used | expired | void */
+  state: string;
+  /** The latest movements, newest first. */
+  recent: SessionCreditEntryWire[];
+  can: { void: boolean };
+}
+
+export interface SessionCreditsBoardWire {
+  lots: SessionCreditLotWire[];
+  summary: {
+    /** Athletes holding usable credits. */
+    athletes: number;
+    /** Credits usable today across the listed lots. */
+    usable: number;
+    /** Usable credits that lapse within 14 days. */
+    expiringSoon: number;
+  };
+  can: { grant: boolean };
 }

@@ -1,10 +1,12 @@
+import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { newPublicId, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { marketing, notifications, people } from "~encore/clients";
+import { marketing, notifications, people, settings } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
 import { dispatchDue, sendDigests } from "./core";
+import { onLeadMessage } from "./lead-messages";
 import { DeliveryRow, NotificationRow } from "./entities";
 import { getOrm } from "./orm";
 import { setProviderFetchForTests, type WebhookRequest } from "./providers/sms";
@@ -235,12 +237,33 @@ describe("provider config and credentials (Property 7; 7.1–7.4)", () => {
     expect(v2.credentials.setAt).toBeTruthy();
     expect(JSON.stringify(v2)).not.toContain(TOKEN);
     expect(JSON.stringify(v2)).not.toContain("AC123");
-    const stored = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
-      em.execute<{ ciphertext: string }[]>(`SELECT ciphertext FROM provider_credentials`),
+    // The credential is a `secret` Setting Value: clients see "set", never the value, and the
+    // pre-049 table holds nothing.
+    const entry = await settings.effectiveValue(
+      { key: "notifications.smsCredentials.twilio", scope: "tenant" },
+      { authData: W.owner },
     );
-    expect(stored).toHaveLength(1);
-    expect(stored[0]!.ciphertext).not.toContain(TOKEN);
-    expect(Buffer.from(stored[0]!.ciphertext, "base64").toString("utf8")).not.toContain(TOKEN);
+    expect(entry.value).toBeNull();
+    expect(entry.secret).toMatchObject({ set: true });
+    expect(JSON.stringify(entry)).not.toContain(TOKEN);
+    const legacy = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute<{ n: string }[]>(`SELECT count(*)::text AS n FROM provider_credentials`),
+    );
+    expect(legacy[0]!.n).toBe("0");
+    // Only the declaring module reads the plaintext back.
+    const own = await settings.readTenantSecret({
+      caller: "notifications",
+      tenantId: W.tenantId,
+      key: "notifications.smsCredentials.twilio",
+    });
+    expect(JSON.parse(own.value ?? "{}")).toMatchObject({ authToken: TOKEN });
+    await expect(
+      settings.readTenantSecret({
+        caller: "marketing",
+        tenantId: W.tenantId,
+        key: "notifications.smsCredentials.twilio",
+      }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
   });
 
   it("verifies with a provider call and a test SMS to the admin's own number", async () => {
@@ -598,6 +621,184 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
     );
     expect(v.channels.find((c) => c.channel === "sms")?.value).toBe("opt_out");
     expect(v.history[0]).toMatchObject({ source: "keyword", value: "opt_out" });
+  });
+
+  const leadMsg = (over: {
+    purpose?: "service" | "marketing";
+    channel?: "sms" | "whatsapp";
+    phone: string | null;
+    body?: string;
+  }) => ({
+    version: 1 as const,
+    dedupeKey: `lead.message:${newPublicId("event")}`,
+    tenantId: W.tenantId,
+    purpose: over.purpose ?? ("service" as const),
+    channel: over.channel ?? ("sms" as const),
+    body: over.body ?? "See you Saturday.",
+    recipients: [{ leadId: "led_sms", name: "Huda Saleh", email: null, phone: over.phone }],
+    sentByUserId: newPublicId("user"),
+    occurredAt: new Date().toISOString(),
+  });
+
+  it("sends a CRM lead SMS through the verified provider; a marketing one ends with the STOP line (2.7)", async () => {
+    fake();
+    answer = twilioOk;
+    expect(await onLeadMessage(leadMsg({ phone: "+971 50 000 0042" }))).toEqual({
+      sent: 1,
+      skipped: 0,
+      failed: 0,
+    });
+    const first = new URLSearchParams(calls.filter((c) => c.method === "POST")[0]!.body);
+    expect(first.get("To")).toBe("+971500000042");
+    expect(first.get("Body")).toBe("See you Saturday.");
+    expect(await onLeadMessage(leadMsg({ phone: null }))).toEqual({
+      sent: 0,
+      skipped: 1,
+      failed: 0,
+    });
+    expect(await onLeadMessage(leadMsg({ phone: "not a number" }))).toEqual({
+      sent: 0,
+      skipped: 1,
+      failed: 0,
+    });
+    await onLeadMessage(leadMsg({ phone: "+971500000043", purpose: "marketing" }));
+    const promo = new URLSearchParams(calls.filter((c) => c.method === "POST")[1]!.body);
+    expect(promo.get("Body")).toBe("See you Saturday.\nReply STOP to opt out");
+  });
+
+  it("a lead's STOP to the academy's SMS number is kept as a hash and later lead SMS skip it; START lifts it (2.7)", async () => {
+    fake();
+    answer = twilioOk;
+    const stop = (text: string) => {
+      const body = new URLSearchParams({
+        MessageSid: `SMlead${++sid}`,
+        SmsStatus: "received",
+        From: "+971500000099",
+        Body: text,
+      });
+      return handleSmsWebhook("twilio", W.tenantId, {
+        url: WEBHOOK_URL,
+        headers: { "x-twilio-signature": twilioSignature(TOKEN, WEBHOOK_URL, body) },
+        rawBody: body.toString(),
+      });
+    };
+    expect((await stop("STOP")).status).toBe(200);
+    const stored = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute<{ to_hash: string }[]>(`SELECT to_hash FROM sms_opt_outs WHERE to_hash = ?`, [
+        sha256Hex("+971500000099"),
+      ]),
+    );
+    expect(stored).toHaveLength(1);
+    // Only the hash is kept, never the number.
+    expect(JSON.stringify(stored)).not.toContain("971500000099");
+    calls = [];
+    expect(await onLeadMessage(leadMsg({ phone: "+971500000099" }))).toEqual({
+      sent: 0,
+      skipped: 1,
+      failed: 0,
+    });
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(0);
+    expect((await stop("START")).status).toBe(200);
+    expect(await onLeadMessage(leadMsg({ phone: "+971500000099" }))).toEqual({
+      sent: 1,
+      skipped: 0,
+      failed: 0,
+    });
+  });
+
+  it("WhatsApp is a campaign channel: opt-in required, the marketing template outside the window, one unit (2.7)", async () => {
+    setWhatsAppForTests(WA);
+    fake();
+    answer = (c) =>
+      c.url.includes("graph.facebook.com")
+        ? new Response(JSON.stringify({ messages: [{ id: `wamid.mkt${++sid}` }] }), { status: 200 })
+        : twilioOk(c);
+    const s = await marketing.marketingSettings({ authData: W.owner });
+    await marketing.recordMarketingConsent(
+      {
+        idempotencyKey: idem(),
+        userId: guardian,
+        channels: ["whatsapp"],
+        value: "opt_in",
+        source: "console_staff",
+        textVersion: s.consentTextVersion,
+      },
+      { authData: W.owner },
+    );
+    const out = await notifications.deliverMarketing(
+      {
+        intents: [
+          {
+            dedupeKey: `t:${idem()}`,
+            recipientUserId: guardian,
+            channel: "whatsapp",
+            title: "Open day",
+            body: "Open day Saturday\nReply STOP to opt out",
+            sendAt: NOON,
+            data: { campaignId: "mca_w", sendId: "msd_w" },
+          },
+          {
+            dedupeKey: `t:${idem()}`,
+            recipientUserId: guardian2,
+            channel: "whatsapp",
+            title: "Open day",
+            body: "Open day",
+            sendAt: NOON,
+            data: { campaignId: "mca_w" },
+          },
+        ],
+      },
+      { authData: W.owner },
+    );
+    expect(out.results[0]).toMatchObject({ action: "send" });
+    expect(out.results[1]).toMatchObject({ action: "skip", reason: "no_consent" });
+    const wa = calls.filter((c) => c.url.includes("graph.facebook.com"));
+    expect(wa).toHaveLength(1);
+    const sent = JSON.parse(wa[0]!.body) as { type: string; template: { name: string } };
+    expect(sent.type).toBe("template");
+    expect(sent.template.name).toBe("academy_promotion");
+    const row = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute<{ provider: string; units: number; status: string }[]>(
+        `SELECT provider, units, status FROM deliveries WHERE channel = 'whatsapp' AND provider_ref LIKE 'wamid.mkt%'`,
+      ),
+    );
+    expect(row).toEqual([{ provider: "whatsapp_cloud", units: 1, status: "sent" }]);
+    // The transactional template stays the utility one.
+    const id = await seedWhatsApp();
+    await dispatchDue(W.tenantId, { deliveryId: id });
+    const utility = JSON.parse(
+      calls.filter((c) => c.url.includes("graph.facebook.com")).at(-1)!.body,
+    ) as { template: { name: string } };
+    expect(utility.template.name).toBe("academy_update");
+  });
+
+  it("a WhatsApp STOP from a guardian appends a WhatsApp opt-out in marketing (2.7)", async () => {
+    setWhatsAppForTests(WA);
+    fake();
+    answer = twilioOk;
+    const rawBody = JSON.stringify({
+      entry: [
+        {
+          changes: [
+            {
+              value: {
+                messages: [{ from: "971501112222", type: "text", text: { body: "STOP" } }],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const r = await handleWhatsAppWebhook({
+      headers: { "x-hub-signature-256": `sha256=${whatsappSignature(WA.appSecret, rawBody)}` },
+      rawBody,
+    });
+    expect(r.status).toBe(200);
+    const v = await until(
+      () => marketing.personMarketingConsent({ userId: guardian }, { authData: W.owner }),
+      (x) => x.channels.find((c) => c.channel === "whatsapp")?.value === "opt_out",
+    );
+    expect(v.channels.find((c) => c.channel === "whatsapp")?.value).toBe("opt_out");
   });
 
   it("a BYO authentication failure pauses SMS (7.7)", async () => {

@@ -1,0 +1,32 @@
+{
+  "name": "@academorix/workflows",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Durable workflows for Encore services: createStep / defineWorkflow, a Postgres engine (claim with SKIP LOCKED, retries with backoff, timers, compensation, sweeper) and a transactional outbox \u2014 runs live in each service's own database.",
+  "sideEffects": false,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "oxlint -c ../../../.oxlintrc.json .",
+    "format": "oxfmt -c ../../../.oxfmtrc.json .",
+    "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.0",
+    "typescript": "~6.0.3",
+    "vitest": "^3.2.4"
+  },
+  "dependencies": {
+    "@academorix/db": "workspace:^",
+    "@academorix/domain": "workspace:^",
+    "@mikro-orm/core": "6.6.16",
+    "@mikro-orm/postgresql": "6.6.16"
+  }
+}

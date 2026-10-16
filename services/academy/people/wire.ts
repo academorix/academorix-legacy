@@ -747,6 +747,10 @@ export interface TrialSlotViewWire {
   invited: number;
   attended: number;
   past: boolean;
+  /** The trial event was cancelled in scheduling. */
+  cancelled: boolean;
+  /** `scheduling` (the trial event) | `board` (scheduled from Teams › Trials). */
+  origin: string;
 }
 
 export interface TrialCandidateViewWire {
@@ -755,14 +759,23 @@ export interface TrialCandidateViewWire {
   teamId: string;
   teamName: string;
   startsAt: string;
-  child: { firstName: string; lastName: string; dateOfBirth: string; gender: string; age: number };
+  /** Date of birth / gender are null for a booking made from a lead that doesn't hold them. */
+  child: {
+    firstName: string;
+    lastName: string;
+    dateOfBirth: string | null;
+    gender: string | null;
+    age: number | null;
+  };
   /** Null unless the caller runs the board (`leads.manage`): a coach never sees contact details. */
-  guardian: { name: string; email: string; phone: string | null } | null;
+  guardian: { name: string; email: string | null; phone: string | null } | null;
   source: string | null;
   status: string;
   decision: string | null;
   note: string | null;
   registrationId: string | null;
+  /** The lead this booking belongs to (shown in Enrollment › Leads too). */
+  leadId: string | null;
   invitedAt: string;
   can: { attend: boolean; decide: boolean; convert: boolean };
 }

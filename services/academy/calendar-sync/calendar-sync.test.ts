@@ -16,7 +16,7 @@ import {
   INVALID_GRANT,
   recordedProviders,
   type Recorded,
-} from "./test-recordings";
+} from "./recorded-providers";
 import {
   acceptGoogleNotification,
   acceptMicrosoftNotification,

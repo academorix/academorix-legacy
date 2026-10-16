@@ -5,6 +5,7 @@ import { Button, Card, Description, Input, Label, TextField } from "@heroui/reac
 import { useMemo, useState } from "react";
 
 import { useI18n, useT } from "@/lib/i18n";
+import { saveFile } from "@/lib/save-file";
 import { SummaryTable } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
 
@@ -13,8 +14,8 @@ import { useChannelLabel, useErrorText, useFormatNumber } from "./shared";
 
 /*
  * /marketing/reports — campaigns aggregated by month × channel (5.3, Phase 1 basic): sent,
- * delivered, failed, opened, clicked, unsubscribed, and SMS units (segments — 8.5 basic;
- * Phase 2 meters them into credits). CSV export of the same range.
+ * delivered, failed, opened, clicked, unsubscribed, and billable units (SMS segments, WhatsApp
+ * messages — 8.5 basic; credits and top-ups are a later piece). CSV export of the same range.
  */
 
 const MEASURES = [
@@ -55,12 +56,7 @@ export function MarketingReportsView() {
   const exportCsv = async () => {
     try {
       const file = await csv.mutateAsync(query);
-      const url = URL.createObjectURL(new Blob([file.csv], { type: "text/csv;charset=utf-8" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = file.filename;
-      a.click();
-      URL.revokeObjectURL(url);
+      await saveFile(file.filename, new Blob([file.csv], { type: "text/csv;charset=utf-8" }));
     } catch (e) {
       notify.danger(t("marketing.report.exportFailed"), { description: errorText(e) });
     }
@@ -129,7 +125,7 @@ export function MarketingReportsView() {
                 id: "units",
                 header: t("marketing.report.measure.units"),
                 align: "end" as const,
-                cell: (r) => (r.channel === "sms" ? n(r.units) : "—"),
+                cell: (r) => (r.channel === "sms" || r.channel === "whatsapp" ? n(r.units) : "—"),
               },
             ]}
             getRowId={(r) => `${r.month}-${r.channel}`}

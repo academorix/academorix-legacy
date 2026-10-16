@@ -41,6 +41,7 @@ describe("configFor", () => {
       microsoft: "",
     });
     expect(c.personRegistryEnabled).toBe(false);
+    expect(c.cloudflareZoneId).toBe("");
   });
 
   it("production: Footbar not configured until the app is registered", () => {
@@ -65,6 +66,7 @@ describe("configFor", () => {
       expect(c.footbar.clientId).toBe("academorix-local");
       expect(c.footbar.redirectUri).toBe("http://127.0.0.1:4000/integrations/footbar/callback");
       expect(c.calendar.google).toBe("academorix-local-google");
+      expect(c.cloudflareZoneId).toBe("");
     }
   });
 });

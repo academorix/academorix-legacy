@@ -227,6 +227,11 @@ export const MONEY_ROUTES: HttpRoutes = {
     endpoint: "POST /commerce/admin/invoices",
     impl: (c) => (i) => wire(c.enc.commerce.issueOneOffInvoice(w(i))),
   },
+  invoicePdf: {
+    service: "commerce",
+    endpoint: "GET /commerce/invoices/:id/pdf",
+    impl: (c) => (i) => wire(c.enc.commerce.invoicePdf(i.invoiceId, { lang: i.lang })),
+  },
   voidInvoices: {
     service: "commerce",
     endpoint: "POST /commerce/admin/invoices/void",
@@ -482,6 +487,11 @@ export const MONEY_ROUTES: HttpRoutes = {
     service: "commerce",
     endpoint: "POST /commerce/admin/disputes/:id/evidence",
     impl: (c) => (i) => wire(c.enc.commerce.addDisputeEvidence(i.disputeId, w(i))),
+  },
+  removeDisputeEvidence: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/disputes/:id/evidence/remove",
+    impl: (c) => (i) => wire(c.enc.commerce.removeDisputeEvidence(i.disputeId, w(i))),
   },
   submitDisputeEvidence: {
     service: "commerce",

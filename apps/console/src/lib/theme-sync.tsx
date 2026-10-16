@@ -1,5 +1,5 @@
 import { useTrack } from "@academorix/analytics/react";
-import { useMyAppearance, useSaveMyAppearance, useTenantTheme } from "@academorix/api/react";
+import { useMemberAppearance, useMemberTheme, useSaveMyAppearance } from "@academorix/api/react";
 import { readAppearance, readTenantTheme, type AppearancePreference } from "@academorix/theming";
 import { useEffect } from "react";
 
@@ -9,27 +9,25 @@ import { useTheme } from "./theme";
  * Feeds the server's inputs into the theme runtime (spec 043): the active academy's theme and
  * the member's saved appearance, and saves appearance changes back (idempotent PATCH) with the
  * `appearance_changed` event. Mounted once, signed in, inside the API providers.
- *
- * INTEGRATION(042): `useTenantTheme` / `useMyAppearance` become reads of `useMyConfig()`.
  */
 export function ThemeSync() {
   const { feed } = useTheme();
-  const tenant = useTenantTheme();
-  const mine = useMyAppearance();
+  const tenant = useMemberTheme();
+  const mine = useMemberAppearance();
   const save = useSaveMyAppearance();
   const track = useTrack();
   const { mutate } = save;
 
   useEffect(() => {
-    if (!tenant.data) return;
-    feed({ tenantId: tenant.data.tenantId, tenantInput: readTenantTheme(tenant.data.theme) });
-  }, [tenant.data, feed]);
+    if (!tenant) return;
+    feed({ tenantId: tenant.tenantId, tenantInput: readTenantTheme(tenant.theme) });
+  }, [tenant, feed]);
 
   useEffect(() => {
-    if (!mine.isSuccess) return;
-    feed({ serverAppearance: readAppearance(mine.data.appearance) });
+    if (!mine) return;
+    feed({ serverAppearance: readAppearance(mine.appearance) });
     // Only once the server answered may a local change be saved over it.
-  }, [mine.isSuccess, mine.data, feed]);
+  }, [mine, feed]);
 
   useEffect(() => {
     feed({

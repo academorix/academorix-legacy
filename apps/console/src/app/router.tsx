@@ -11,7 +11,15 @@ import {
 
 import { canonicalPath, LEGACY_ROUTE_PATHS } from "@/lib/legacy-routes";
 
-import { AppRoot, ConsoleGate, OnboardingGate, PageSkeleton, RouteError, RoutePage } from "./root";
+import {
+  AppRoot,
+  ConsoleGate,
+  KioskGate,
+  OnboardingGate,
+  PageSkeleton,
+  RouteError,
+  RoutePage,
+} from "./root";
 
 /*
  * The console's routes (React Router 7, data mode). Every page is lazy — one chunk per
@@ -67,9 +75,9 @@ const TeamCreate = named(
   () => import("@/components/dashboard/teams/team-create-flow"),
   "TeamCreateRoute",
 );
-const TeamEdit = named(
-  () => import("@/components/dashboard/teams/team-create-flow"),
-  "TeamEditRoute",
+const TeamDrawer = named(
+  () => import("@/components/dashboard/teams/team-drawer"),
+  "TeamDrawerRoute",
 );
 // Console pages that left "planned" (regions, rosters, trials, private sessions, registers,
 // memberships) — one chunk per page.
@@ -77,6 +85,10 @@ const regionsPage = () => import("@/components/dashboard/regions/regions-view");
 const Regions = named(regionsPage, "RegionsView");
 const RegionCreate = named(regionsPage, "RegionCreateRoute");
 const RegionDetail = named(regionsPage, "RegionRoute");
+const RegionEdit = named(
+  () => import("@/components/dashboard/regions/region-edit-drawer"),
+  "RegionEditRoute",
+);
 const rostersPage = () => import("@/components/dashboard/rosters/rosters-view");
 const Rosters = named(rostersPage, "RostersView");
 const RosterAdd = named(rostersPage, "RosterAddRoute");
@@ -180,8 +192,8 @@ const Offers = named(() => import("@/components/dashboard/enrollment/offers-view
 
 const structure = () => import("@/routes/structure");
 const BranchCreate = named(structure, "BranchCreateRoute");
-const BranchDetail = named(structure, "BranchDetailRoute");
 const BranchEdit = named(structure, "BranchEditRoute");
+const BranchPage = named(() => import("@/components/dashboard/branch/branch-page"), "BranchPage");
 
 const seasons = () => import("@/routes/seasons");
 const SeasonCreate = named(seasons, "SeasonCreateRoute");
@@ -207,6 +219,10 @@ const SpecSettings = named(settings, "SpecSettingsPage");
 const FrameworkSettings = named(settings, "FrameworkSettingsPage");
 const SpecRow = named(settings, "SpecRowDrawer");
 const AuditSettings = named(() => import("@/components/dashboard/audit"), "AuditLogSettingsPage");
+const WorkflowSettings = named(
+  () => import("@/components/dashboard/workflows"),
+  "WorkflowRunsSettingsPage",
+);
 const footbar = () => import("@/components/dashboard/footbar");
 const FootbarSettings = named(footbar, "FootbarSettingsPage");
 const TeamLoad = named(footbar, "TeamLoadView");
@@ -217,6 +233,7 @@ const ImportAthletes = named(athletes, "ImportAthletesRoute");
 const AthleteProfile = named(athletes, "AthleteProfileRoute");
 const AthleteTransfer = named(athletes, "TransferRoute");
 const SignIn = named(() => import("@/routes/sign-in"), "default");
+const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
 const SignUp = named(() => import("@/routes/sign-up"), "default");
 const ForgotPassword = named(() => import("@/routes/forgot-password"), "default");
 const PersonalJourney = named(
@@ -254,6 +271,9 @@ const casesPage = () => import("@/components/dashboard/commerce/cases-view");
 const Cases = named(casesPage, "CasesView");
 const CaseCreate = named(casesPage, "CaseCreateRoute");
 const CaseDetail = named(casesPage, "CaseDetailRoute");
+const sessionCreditsPage = () => import("@/components/dashboard/commerce/session-credits-view");
+const SessionCredits = named(sessionCreditsPage, "SessionCreditsView");
+const SessionCreditsGrant = named(sessionCreditsPage, "SessionCreditsGrantRoute");
 const walletsPage = () => import("@/components/dashboard/commerce/wallets-view");
 const Wallets = named(walletsPage, "WalletsView");
 const WalletAdjust = named(walletsPage, "WalletAdjustRoute");
@@ -330,6 +350,10 @@ const StudioLineup = named(
 const Reception = named(
   () => import("@/components/dashboard/front-desk/reception-view"),
   "ReceptionView",
+);
+const Kiosk = named(
+  () => import("@/components/dashboard/front-desk/kiosk/kiosk-view"),
+  "KioskView",
 );
 const visitorsPage = () => import("@/components/dashboard/front-desk/visitors-view");
 const Visitors = named(visitorsPage, "VisitorsView");
@@ -447,6 +471,11 @@ export const routes: RouteObject[] = [
     errorElement: <RouteError />,
     children: [
       { path: "sign-in", element: fullPage("console.signup.signIn", <SignIn />) },
+      // The browser half of a desktop-app sign-in (backlog 3D.4): hands a one-time code back.
+      {
+        path: "desktop/authorize",
+        element: fullPage("auth.desktopAuthorize.docTitle", <DesktopAuthorize />),
+      },
       // Self-serve sign-up (public, like sign-in): account → verify → academy → the console.
       { path: "sign-up", element: fullPage("console.signup.title", <SignUp />) },
       // Password reset (public): request a link, then set a new password from the emailed
@@ -475,6 +504,13 @@ export const routes: RouteObject[] = [
           { path: "onboarding/academy", element: fullPage(undefined, <AcademyJourney />) },
         ],
       },
+      // The front-desk check-in station (backlog 3D.7): signed in, gated like the console, no shell.
+      {
+        element: <KioskGate />,
+        children: [
+          { path: "front-desk/kiosk", element: fullPage("console.kiosk.title", <Kiosk />) },
+        ],
+      },
       {
         element: <ConsoleGate />,
         children: [
@@ -482,14 +518,12 @@ export const routes: RouteObject[] = [
           {
             path: "academy/organizations",
             element: page("settings.item.structure", <Structure />),
-            children: [
-              { path: "branches/new", element: <BranchCreate /> },
-              {
-                path: "branches/:id",
-                element: <BranchDetail />,
-                children: [{ path: "edit", element: <BranchEdit /> }],
-              },
-            ],
+            children: [{ path: "branches/new", element: <BranchCreate /> }],
+          },
+          {
+            path: "academy/organizations/branches/:id",
+            element: page("settings.item.structure", <BranchPage />),
+            children: [{ path: "edit", element: <BranchEdit /> }],
           },
           {
             path: "academy/seasons",
@@ -519,9 +553,8 @@ export const routes: RouteObject[] = [
                 path: "organization",
                 element: <OrganizationSettings />,
                 children: [
-                  { path: "entities/new", element: <EntityCreate /> },
-                  { path: "entities/:entityId", element: <EntityEdit /> },
                   { path: "academies/new", element: <AcademyCreate /> },
+                  { path: "entities/*", element: <Navigate to="/settings/invoicing" replace /> },
                 ],
               },
               {
@@ -545,8 +578,17 @@ export const routes: RouteObject[] = [
               { path: "notifications", element: <NotificationSettings /> },
               { path: "calendar", element: <CalendarSync /> },
               { path: "integrations/footbar", element: <FootbarSettings /> },
-              { path: "invoicing", element: <InvoicingSettings /> },
+              {
+                path: "invoicing",
+                element: <InvoicingSettings />,
+                children: [
+                  { path: "entities/new", element: <EntityCreate /> },
+                  { path: "entities/:entityId", element: <EntityEdit /> },
+                ],
+              },
               { path: "audit", element: <AuditSettings /> },
+              // Background processes: durable workflow runs (backlog 14.15).
+              { path: "workflows", element: <WorkflowSettings /> },
               // Settings framework pages (spec 049): rendered from the generated Form Metadata.
               { path: "security", element: <FrameworkSettings page="security" /> },
               { path: "appearance", element: <FrameworkSettings page="appearance" /> },
@@ -686,10 +728,15 @@ export const routes: RouteObject[] = [
           {
             path: "teams",
             element: page("scope.team.other", <Teams />),
-            children: [
-              { path: "new", element: <TeamCreate /> },
-              { path: ":teamId/edit", element: <TeamEdit /> },
-            ],
+            children: [{ path: "new", element: <TeamCreate /> }],
+          },
+          {
+            path: "teams/:teamId",
+            element: <TeamDrawer />,
+          },
+          {
+            path: "teams/:teamId/edit",
+            element: <Navigate replace to="../?mode=edit" />,
           },
           {
             path: "teams/rosters",
@@ -733,6 +780,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: "new", element: <RegionCreate /> },
               { path: ":regionId", element: <RegionDetail /> },
+              { path: ":regionId/edit", element: <RegionEdit /> },
             ],
           },
           {
@@ -814,6 +862,11 @@ export const routes: RouteObject[] = [
               { path: "new", element: <CaseCreate /> },
               { path: ":id", element: <CaseDetail /> },
             ],
+          },
+          {
+            path: "commerce/session-credits",
+            element: page("nav.item.session-credits", <SessionCredits />),
+            children: [{ path: "grant", element: <SessionCreditsGrant /> }],
           },
           {
             path: "commerce/wallets",

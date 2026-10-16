@@ -1,6 +1,16 @@
 import { notify } from "@/components/platform/notify";
-import { isApiError, type AdminNotificationSettings } from "@academorix/api";
-import { useAdminNotificationSettings, useUpdateNotificationDefaults } from "@academorix/api/react";
+import {
+  isApiError,
+  type AdminNotificationSettings,
+  type ChannelTestChannel,
+  type NotificationTemplate,
+  type NotificationTemplateRow,
+} from "@academorix/api";
+import {
+  useAdminNotificationSettings,
+  useSendChannelTest,
+  useUpdateNotificationDefaults,
+} from "@academorix/api/react";
 import {
   parseClock,
   type DeliveryMode,
@@ -8,7 +18,7 @@ import {
   type NotificationChannel,
 } from "@academorix/domain";
 import { Envelope, Lock } from "@gravity-ui/icons";
-import { Checkbox, Chip, Input, Label, Switch, TextField } from "@heroui/react";
+import { Button, Checkbox, Chip, Input, Label, Switch, TextField } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
@@ -18,6 +28,8 @@ import { ContextualSaveBar, SettingsCard, SettingsPage } from "../settings/kit";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { useNotificationLabels } from "./labels";
 import { EnumCombobox } from "../pickers";
+import { TemplatesTable } from "./templates-table";
+import { TemplateDrawer } from "./template-drawer";
 
 /*
  * /settings/notifications — the academy's defaults (category × channel, instant vs digest,
@@ -80,6 +92,8 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
   const save = useUpdateNotificationDefaults();
   const initial = useMemo(() => toDraft(settings), [settings]);
   const [draft, setDraft] = useState<Draft>(initial);
+  const [templateKey, setTemplateKey] = useState<string | null>(null);
+  const [selectedTemplate, setSelectedTemplate] = useState<NotificationTemplateRow | null>(null);
   useEffect(() => setDraft(initial), [initial]);
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
   const channels = settings.channels.filter((c) => c.available);
@@ -298,42 +312,25 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
         helper={t("console.ops.notifications.settings.templatesHint")}
         title={t("console.ops.notifications.settings.templates")}
       >
-        <ul>
-          {settings.templates.map((tpl) => (
-            <li
-              key={tpl.key}
-              className="flex items-center gap-3 border-t border-separator px-4 py-3 first:border-t-0 sm:px-5"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 font-medium">
-                  {tpl.name}
-                  {tpl.mandatory ? (
-                    <Lock
-                      aria-label={t("console.ops.notifications.settings.alwaysSent")}
-                      className="size-3.5 text-muted"
-                    />
-                  ) : null}
-                </span>
-                <span className="type-small block text-muted">
-                  {tpl.description} · {tpl.channels.map(labels.channel).join(", ")}
-                </span>
-              </span>
-              {tpl.emailTemplate ? (
-                <Chip size="sm" variant="soft">
-                  <Envelope aria-hidden className="size-3" />
-                  <Chip.Label>{tpl.emailTemplate}</Chip.Label>
-                </Chip>
-              ) : null}
-              <span
-                className="type-data w-16 text-end text-sm tabular-nums text-muted"
-                title={t("console.ops.notifications.settings.sent30d")}
-              >
-                {tpl.sent30d}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <TemplatesTable
+          onOpen={(key, template) => {
+            setTemplateKey(key);
+            setSelectedTemplate(template);
+          }}
+        />
+        <TemplateDrawer
+          isOpen={!!templateKey}
+          template={selectedTemplate}
+          onOpenChange={(open) => {
+            if (!open) {
+              setTemplateKey(null);
+              setSelectedTemplate(null);
+            }
+          }}
+        />
       </SettingsCard>
+
+      {readOnly ? null : <ChannelTests channels={channels.map((c) => c.channel)} />}
 
       {readOnly ? null : (
         <ContextualSaveBar
@@ -344,5 +341,59 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
         />
       )}
     </>
+  );
+}
+
+const TESTABLE: readonly ChannelTestChannel[] = ["email", "sms", "whatsapp", "push"];
+
+/** One test message per channel, to the signed-in admin only (backlog 13.8). */
+function ChannelTests({ channels }: { channels: readonly NotificationChannel[] }) {
+  const t = useT();
+  const labels = useNotificationLabels();
+  const send = useSendChannelTest();
+  const [busy, setBusy] = useState<ChannelTestChannel | null>(null);
+  const testable = TESTABLE.filter((c) => channels.includes(c));
+  if (testable.length === 0) return null;
+
+  const run = async (channel: ChannelTestChannel) => {
+    setBusy(channel);
+    try {
+      const r = await send.mutateAsync({ channel });
+      const name = labels.channel(channel);
+      if (r.status === "sent")
+        notify.success(t("console.ops.notifications.settings.testSent", { channel: name }));
+      else
+        notify.danger(t("console.ops.notifications.settings.testNotSent", { channel: name }), {
+          description: r.note ?? undefined,
+        });
+    } catch (e) {
+      notify.danger(t("console.ops.notifications.settings.testFailed"), {
+        description: isApiError(e) ? e.message : t("console.ops.notifications.settings.tryAgain"),
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <SettingsCard
+      helper={t("console.ops.notifications.settings.testHint")}
+      title={t("console.ops.notifications.settings.testTitle")}
+    >
+      <div className="flex flex-wrap gap-2">
+        {testable.map((c) => (
+          <Button
+            key={c}
+            isPending={busy === c}
+            isDisabled={busy !== null}
+            size="sm"
+            variant="secondary"
+            onPress={() => void run(c)}
+          >
+            {t("console.ops.notifications.settings.testSend", { channel: labels.channel(c) })}
+          </Button>
+        ))}
+      </div>
+    </SettingsCard>
   );
 }

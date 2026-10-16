@@ -77,25 +77,6 @@ export const StaffLinkRow = defineEntity({
   },
 });
 
-/** A user's console preferences for calendar sync (today: the free/busy overlay switch). */
-export const CalendarPrefRow = defineEntity({
-  name: "CalendarPrefRow",
-  tableName: "calendar_prefs",
-  filters: tenantFilters(),
-  properties: {
-    tenantId: publicIdRef("tenant").fieldName("tenant_id").primary(),
-    userId: publicIdPk("user").fieldName("user_id"),
-    overlayEnabled: p.boolean().fieldName("overlay_enabled"),
-    updatedAt: ts(),
-  },
-});
-
-export const ENTITIES = [
-  CalendarConnectionRow,
-  BusyItemRow,
-  PushedEventRow,
-  StaffLinkRow,
-  CalendarPrefRow,
-];
+export const ENTITIES = [CalendarConnectionRow, BusyItemRow, PushedEventRow, StaffLinkRow];
 
 export type CalendarConnection = InferEntity<typeof CalendarConnectionRow>;

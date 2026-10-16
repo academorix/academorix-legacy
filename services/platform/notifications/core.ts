@@ -10,8 +10,10 @@ import {
   shouldDeliver,
   toNotification,
   TRIAL_DAYS,
+  validateBlocks,
   type DeliveryRecord,
   type DeliveryStatus,
+  type EmailBlock,
   type NotificationIntent,
   type Preference,
 } from "@academorix/domain";
@@ -32,6 +34,8 @@ import { emailSuppressed } from "./suppressions";
 import { deliveryUpdated, type DeliveryUpdatedV1 } from "./events";
 import { ProviderError } from "./providers/sms";
 import { smsProvider } from "./providers/registry";
+import { recordOutboxQuietly } from "./test-outbox";
+import { fakeProvidersSelected } from "../../lib/fakes";
 import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
 import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 import {
@@ -42,6 +46,7 @@ import {
   type NotificationE,
 } from "./entities";
 import { getOrm } from "./orm";
+import { storedDefaults } from "./settings";
 
 /*
  * The pipeline: intent → shouldDeliver(recipient's preferences) → one inbox row (deduped on
@@ -82,10 +87,7 @@ export function defaultsFrom(stored: Partial<AcademyDefaults> | null): AcademyDe
 }
 
 export async function loadDefaults(em: EntityManager): Promise<AcademyDefaults> {
-  const rows = await em.execute<{ settings: Partial<AcademyDefaults> }[]>(
-    `SELECT settings FROM academy_defaults WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
-  );
-  return defaultsFrom(rows[0]?.settings ?? null);
+  return defaultsFrom(await storedDefaults(em));
 }
 
 /** A user's effective preference: their own row over the academy's defaults. */
@@ -163,6 +165,25 @@ export async function deliverIntent(
     });
     const inApp = plan.decisions.find((d) => d.channel === "in_app");
     const n = toNotification(intent, newPublicId("notification"));
+
+    // The academy's published override for this kind, in the recipient's language. The
+    // recipient's locale is looked up (two service calls) only when the academy has one.
+    const kindKey = `${intent.category}.${intent.kind}`;
+    if (await hasPublishedOverride(em, kindKey)) {
+      const locale = await recipientLocale(
+        tenantId,
+        intent.recipientUserId,
+        await academyOf(tenantId),
+      );
+      const overridden = await applyOverride(em, kindKey, locale, {
+        title: n.title,
+        body: n.body,
+        data: n.data as Record<string, unknown>,
+      });
+      n.title = overridden.title;
+      n.body = overridden.body;
+    }
+
     const inserted = await em.execute<{ id: string }[]>(
       `INSERT INTO notifications (id, tenant_id, recipient_user_id, category, kind, title, body, athlete_id, data, deep_link,
                                   actions, mandatory, in_inbox, dedupe_key, created_at)
@@ -254,6 +275,102 @@ export async function academyOf(tenantId: string): Promise<AcademyInfo> {
     };
   } catch {
     return { name: "Your academy", logoUrl: null, defaultLocale: null };
+  }
+}
+
+/**
+ * A recipient's locale for this academy (same resolution as emailRecipient, without the email address):
+ * people contactLanguages → identity contacts locale → academy default → "en".
+ */
+export async function recipientLocale(
+  tenantId: string,
+  userId: string,
+  academy: AcademyInfo,
+): Promise<string> {
+  const as = { authData: system(tenantId) };
+  try {
+    const guardian = await people
+      .contactLanguages({ userIds: [userId] }, as)
+      .then((r) => r.languages[0]?.language ?? null)
+      .catch(() => null);
+    if (guardian) return guardian;
+    const c = (await identity.contacts({ userIds: [userId] }, as)).contacts[0];
+    if (c?.locale) return c.locale;
+  } catch {
+    // Fall through
+  }
+  return academy.defaultLocale ?? "en";
+}
+
+/** Whether the academy published an override of this kind in any language. */
+async function hasPublishedOverride(em: EntityManager, kindKey: string): Promise<boolean> {
+  const rows = await em.execute<{ found: boolean }[]>(
+    `SELECT EXISTS (
+       SELECT 1 FROM template_overrides
+        WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+          AND template_key = ? AND published_version IS NOT NULL
+     ) AS found`,
+    [kindKey],
+  );
+  return rows[0]?.found === true;
+}
+
+/**
+ * Apply a published override (if any) to a notification's title and body.
+ * Called inside deliverIntent after toNotification().
+ */
+export async function applyOverride(
+  em: EntityManager,
+  kindKey: string,
+  locale: string,
+  notification: { title: string; body: string; data: Record<string, unknown> },
+): Promise<{ title: string; body: string }> {
+  const rows = await em.execute<
+    {
+      title: string | null;
+      body: string;
+    }[]
+  >(
+    `SELECT v.title, v.body
+       FROM template_override_versions v
+       JOIN template_overrides o ON o.id = v.override_id
+      WHERE o.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND o.template_key = ? AND o.locale = ?
+        AND o.published_version = v.version
+      LIMIT 1`,
+    [kindKey, locale],
+  );
+  if (rows.length === 0) return notification;
+
+  const override = rows[0]!;
+  const data = notification.data as Record<string, string | number | boolean | null>;
+  const title = override.title
+    ? override.title.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (_, name: string) => {
+        const v = data[name];
+        return v !== null && v !== undefined ? String(v) : "";
+      })
+    : notification.title;
+  const body = override.body.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (_, name: string) => {
+    const v = data[name];
+    return v !== null && v !== undefined ? String(v) : "";
+  });
+
+  return { title, body };
+}
+
+/**
+ * The structured blocks a marketing send carries, or null. Marketing validated them when the
+ * campaign was saved; they are checked again here because `data` is a loose record, and a
+ * list that fails falls back to the plain-text body.
+ */
+function emailBlocksOf(v: unknown): EmailBlock[] | null {
+  if (typeof v !== "string" || !v) return null;
+  try {
+    const blocks: unknown = JSON.parse(v);
+    if (!Array.isArray(blocks) || blocks.length === 0) return null;
+    return validateBlocks(blocks as EmailBlock[]).length === 0 ? (blocks as EmailBlock[]) : null;
+  } catch {
+    return null;
   }
 }
 
@@ -456,6 +573,7 @@ export async function emailFor(
         ...frame,
         subject: n.title,
         body: n.body,
+        blocks: emailBlocksOf(d.blocks),
         cta: str(d.url)
           ? {
               label:
@@ -640,12 +758,19 @@ async function attemptOn(
     });
   }
   if (channel === "sms") return attemptSms(em, tenantId, dl, n.body, dl.id);
-  if (channel === "whatsapp") return attemptWhatsApp(em, tenantId, dl, n.body);
+  if (channel === "whatsapp")
+    return attemptWhatsApp(
+      em,
+      tenantId,
+      dl,
+      n.body,
+      n.category === "marketing" ? "marketing" : "utility",
+    );
   return { status: "sent", providerRef: n.id };
 }
 
 /** A recipient's mobile number in this academy (people), used to send and never stored. */
-async function phoneOf(tenantId: string, userId: string): Promise<string | null> {
+export async function phoneOf(tenantId: string, userId: string): Promise<string | null> {
   try {
     const r = await people.contactPhones({ userIds: [userId] }, { authData: system(tenantId) });
     return r.phones[0]?.phone ?? null;
@@ -658,11 +783,103 @@ async function phoneOf(tenantId: string, userId: string): Promise<string | null>
 export const smsCallbackUrl = (provider: string, tenantId: string) =>
   `${envConfig().apiBaseUrl}/notifications/webhooks/sms/${provider}/${tenantId}`;
 
+/** What one SMS attempt did, with the provider facts the delivery log / campaign results keep. */
+export interface SmsAttempt {
+  outcome: SendOutcome;
+  provider: string | null;
+  accountModel: string | null;
+  toHash: string | null;
+  units: number | null;
+}
+
 /**
- * SMS through the academy's provider (the SMS port). Not configured / not verified / paused ⇒
- * skipped. A BYO authentication failure pauses the channel and tells the admin who set it up
- * (7.7); nothing more is sent on SMS until it is verified again.
+ * One SMS through the academy's provider (the SMS port), inside withTenant. Not configured / not
+ * verified / paused ⇒ skipped. A BYO authentication failure pauses the channel and tells the
+ * admin who set it up (7.7); nothing more is sent on SMS until it is verified again. Shared by
+ * deliveries, digests and CRM lead messages (`to` is E.164, read by the caller and never stored; null = the person has no number).
  */
+export async function sendSmsText(
+  em: EntityManager,
+  tenantId: string,
+  input: {
+    to: string | null;
+    body: string;
+    idempotencyKey: string;
+    /** CRM leads have no consent ledger: a number that replied STOP is skipped (sms_opt_outs). */
+    honourOptOut?: boolean;
+  },
+): Promise<SmsAttempt> {
+  const none = (outcome: SendOutcome): SmsAttempt => ({
+    outcome,
+    provider: null,
+    accountModel: null,
+    toHash: null,
+    units: null,
+  });
+  const cfg = await loadSmsConfig(em);
+  if (!cfg || cfg.status !== "verified")
+    return none({ status: "skipped", error: "sms is not set up for this academy" });
+  const creds = await credentialsFor(em, tenantId, cfg);
+  if (!creds) return none({ status: "skipped", error: "sms provider credentials are missing" });
+  if (!input.to)
+    return none({ status: "bounced", error: "no mobile number for the recipient in this academy" });
+  if (input.honourOptOut) {
+    const out = await em.execute<{ to_hash: string }[]>(
+      `SELECT to_hash FROM sms_opt_outs
+        WHERE to_hash = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+      [sha256Hex(input.to)],
+    );
+    if (out.length) return none({ status: "skipped", error: "recipient replied STOP on SMS" });
+  }
+  const facts = {
+    provider: cfg.provider as string,
+    accountModel: cfg.accountModel as string,
+    toHash: sha256Hex(input.to),
+  };
+  try {
+    const r = await smsProvider(cfg.provider).send(
+      {
+        to: input.to,
+        from: cfg.sender,
+        body: input.body,
+        idempotencyKey: input.idempotencyKey,
+        statusCallbackUrl: smsCallbackUrl(cfg.provider, tenantId),
+      },
+      creds,
+    );
+    // A PR preview's inbox shows what the person would have read (test-outbox.ts).
+    if (fakeProvidersSelected())
+      await recordOutboxQuietly({
+        tenantId,
+        channel: "sms",
+        provider: cfg.provider,
+        to: input.to,
+        body: input.body,
+        metadata: {
+          providerRef: r.providerMessageId,
+          idempotencyKey: input.idempotencyKey,
+          units: r.units,
+        },
+      });
+    return {
+      outcome: { status: "sent", providerRef: r.providerMessageId },
+      ...facts,
+      units: r.units,
+    };
+  } catch (e) {
+    const fail = (outcome: SendOutcome): SmsAttempt => ({ outcome, ...facts, units: null });
+    if (!(e instanceof ProviderError))
+      return fail({ status: "failed", error: `${cfg.provider}:error` });
+    if (e.code === "AUTH" && cfg.accountModel === "byo") {
+      await setSmsStatus(em, "paused", e.providerCode);
+      await notifyProviderPaused(tenantId, cfg.updatedBy, cfg.provider);
+    }
+    if (e.code === "RECIPIENT_INVALID") return fail({ status: "bounced", error: e.providerCode });
+    return fail({ status: "failed", error: e.providerCode });
+  }
+}
+
+/** SMS for one delivery: the recipient's number from people, facts recorded on the row. */
 async function attemptSms(
   em: EntityManager,
   tenantId: string,
@@ -670,40 +887,15 @@ async function attemptSms(
   body: string,
   idempotencyKey: string,
 ): Promise<SendOutcome> {
-  const cfg = await loadSmsConfig(em);
-  if (!cfg || cfg.status !== "verified")
-    return { status: "skipped", error: "sms is not set up for this academy" };
-  const creds = await credentialsFor(em, tenantId, cfg);
-  if (!creds) return { status: "skipped", error: "sms provider credentials are missing" };
   const to = await phoneOf(tenantId, dl.recipientUserId);
-  if (!to)
-    return { status: "bounced", error: "no mobile number for the recipient in this academy" };
-  const provider = smsProvider(cfg.provider);
-  dl.provider = cfg.provider;
-  dl.accountModel = cfg.accountModel;
-  dl.toHash = sha256Hex(to);
-  try {
-    const r = await provider.send(
-      {
-        to,
-        from: cfg.sender,
-        body,
-        idempotencyKey,
-        statusCallbackUrl: smsCallbackUrl(cfg.provider, tenantId),
-      },
-      creds,
-    );
+  const r = await sendSmsText(em, tenantId, { to, body, idempotencyKey });
+  if (r.provider) {
+    dl.provider = r.provider;
+    dl.accountModel = r.accountModel;
+    dl.toHash = r.toHash;
     dl.units = r.units;
-    return { status: "sent", providerRef: r.providerMessageId };
-  } catch (e) {
-    if (!(e instanceof ProviderError)) return { status: "failed", error: `${cfg.provider}:error` };
-    if (e.code === "AUTH" && cfg.accountModel === "byo") {
-      await setSmsStatus(em, "paused", e.providerCode);
-      await notifyProviderPaused(tenantId, cfg.updatedBy, cfg.provider);
-    }
-    if (e.code === "RECIPIENT_INVALID") return { status: "bounced", error: e.providerCode };
-    return { status: "failed", error: e.providerCode };
   }
+  return r.outcome;
 }
 
 /** WhatsApp through Academorix's WhatsApp number (whatsapp.ts); facts recorded like SMS. */
@@ -712,6 +904,7 @@ async function attemptWhatsApp(
   tenantId: string,
   dl: DeliveryE,
   text: string,
+  purpose: "utility" | "marketing" = "utility",
 ): Promise<SendOutcome> {
   const to = await phoneOf(tenantId, dl.recipientUserId);
   if (!to)
@@ -723,10 +916,13 @@ async function attemptWhatsApp(
     academyName: academy.name,
     locale: academy.defaultLocale,
     callbackData: callbackDataFor(tenantId, dl.id),
+    purpose,
   });
   dl.provider = "whatsapp_cloud";
   dl.accountModel = "managed";
   dl.toHash = r.toHash;
+  // One message = one unit (Meta bills per conversation / template message, not per segment).
+  if (r.outcome.status === "sent") dl.units = 1;
   return r.outcome;
 }
 
@@ -830,6 +1026,28 @@ export function applyOutcome(dl: DeliveryE, out: SendOutcome, now: Date) {
 }
 
 /**
+ * What happens after a transactional WhatsApp send the provider accepted: workflows.ts registers
+ * the receipt wait (backlog 14.15) here at load, so this module never imports the workflow
+ * definitions that build on it (no import cycle).
+ */
+export interface WhatsAppSentHook {
+  /** Start the wait inside the delivery's transaction; returns the run id. */
+  start(
+    em: EntityManager,
+    tenantId: string,
+    input: { deliveryId: string; notificationId: string },
+  ): Promise<string>;
+  /** Drive the started runs once that transaction has committed. */
+  kick(tenantId: string, runIds: string[]): Promise<void>;
+}
+
+let whatsappSent: WhatsAppSentHook | null = null;
+
+export function onWhatsAppSent(hook: WhatsAppSentHook): void {
+  whatsappSent = hook;
+}
+
+/**
  * Send what is due for a tenant: queued instant / deferred deliveries whose time has come, and
  * failed ones whose retry is due (failed → queued → attempt). Digest rows are left to the digest cron.
  */
@@ -839,7 +1057,8 @@ export async function dispatchDue(
 ): Promise<number> {
   const now = opts.now ?? new Date();
   const orm = await getOrm();
-  return withTenant(orm, { tenantID: tenantId }, async (em) => {
+  const waits: string[] = [];
+  const sent = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     const where: Record<string, unknown> = opts.deliveryId
       ? { id: opts.deliveryId }
       : {
@@ -866,6 +1085,18 @@ export async function dispatchDue(
         out = { status: "failed", error: e instanceof Error ? e.message.slice(0, 120) : "error" };
       }
       applyOutcome(dl, out, now);
+      // Backlog 13.2 / 14.15: a transactional WhatsApp the provider accepted waits for its receipt
+      // (workflows.ts) — no receipt in 10 minutes, or a failed one, falls back to SMS → email.
+      // Started in this transaction, so the wait exists exactly when the `sent` commits.
+      if (
+        whatsappSent &&
+        dl.channel === "whatsapp" &&
+        out.status === "sent" &&
+        note.category !== "marketing"
+      )
+        waits.push(
+          await whatsappSent.start(em, tenantId, { deliveryId: dl.id, notificationId: note.id }),
+        );
       await publishDelivery(
         tenantId,
         dl,
@@ -879,6 +1110,8 @@ export async function dispatchDue(
     await em.flush();
     return n;
   });
+  if (waits.length && whatsappSent) await whatsappSent.kick(tenantId, waits);
+  return sent;
 }
 
 /** A digest as one short text (SMS / WhatsApp): counts per section, titles, the inbox link. */

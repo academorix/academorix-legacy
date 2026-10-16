@@ -1,8 +1,11 @@
 /**
  * Medical card: allergies, conditions, medication and emergency contacts. A
- * coach sees it only while on duty for a session the athlete is in, and only
- * inside the session window; every read is access-logged. Guardians always
- * see their own child's card; medical staff with a medical grant always may.
+ * coach sees it only while on duty for a session the athlete is in, only
+ * inside the session window, and only while the family's "medical sharing"
+ * consent for that athlete is granted (opt-in: no decision means not granted;
+ * withdrawing it closes the card at once); every read is access-logged.
+ * Guardians always see their own child's card; medical staff with a medical
+ * grant always may.
  */
 import type { Id, Iso } from "../ids";
 import type { Role } from "../people";
@@ -92,6 +95,10 @@ export function medicalWindow(s: Pick<DutySession, "startsAt" | "endsAt">): {
   };
 }
 
+/** Why an on-duty coach inside the window still can't open the card. */
+export const MEDICAL_CONSENT_REASON =
+  "The family hasn't allowed medical sharing with the on-duty coach. Ask them to turn it on under Consents";
+
 export function medicalAccess(input: {
   viewerUserId: string;
   viewerRoles: readonly Role[];
@@ -99,6 +106,11 @@ export function medicalAccess(input: {
   athleteId: string;
   now: Date;
   sessions: readonly DutySession[];
+  /**
+   * The family's `medical_sharing` consent for THIS athlete (latest decision wins). It gates the
+   * on-duty coach only: guardians and medical staff never need it.
+   */
+  sharingConsent: boolean;
 }): MedicalAccessDecision {
   if (input.isGuardian)
     return {
@@ -124,6 +136,16 @@ export function medicalAccess(input: {
     .map((s) => ({ s, w: medicalWindow(s) }))
     .sort((a, b) => a.w.opensAt.localeCompare(b.w.opensAt));
   const open = mine.find(({ w }) => w.opensAt <= nowIso && nowIso <= w.closesAt);
+  if (open && !input.sharingConsent)
+    return {
+      allowed: false,
+      basis: "none",
+      reason: MEDICAL_CONSENT_REASON,
+      eventId: open.s.eventId,
+      // The window is open right now; reporting it would read as "opens at 15:30" on a card that is
+      // closed for another reason. The reason alone is what the coach needs.
+      window: null,
+    };
   if (open)
     return {
       allowed: true,

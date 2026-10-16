@@ -1,6 +1,6 @@
 """Regenerate font-data.ts and logo-data.ts from the Academorix brand kit.
 
-Usage: python3 gen-assets.py <kit-dir> <out>/font-data.ts   (needs: pip install fonttools brotli)
+Usage: python3 gen-assets.py <kit-dir> services/lib/pdf-brand/font-data.ts   (needs: pip install fonttools brotli)
 <kit-dir> is the brand-kits/academorix checkout (a separate repo). Logos are written next to <out>.
 """
 import base64, re, sys, io

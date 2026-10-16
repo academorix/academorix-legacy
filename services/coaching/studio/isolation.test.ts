@@ -4,7 +4,14 @@ import { studio } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
-import { BoardDocumentRow, BoardRow, DrillRow, LineupRow, PlanRow } from "./entities";
+import {
+  BoardDocumentRow,
+  BoardRow,
+  DrillRow,
+  FormationTemplateRow,
+  LineupRow,
+  PlanRow,
+} from "./entities";
 import { getOrm } from "./orm";
 
 /*
@@ -100,6 +107,73 @@ describe("studio isolation", () => {
     ).toBe("not_found");
   });
 
+  it("formation templates: B can't list, edit or archive A's", async () => {
+    const slots = [{ id: "gk", role: "GK", depth: 0.02, lateral: 0.5 }];
+    const t = await studio.saveStudioFormationTemplate(
+      {
+        idempotencyKey: idem(),
+        source: "academy",
+        format: "football-11",
+        name: "A's shape",
+        area: "full",
+        slots,
+      },
+      { authData: w.owner },
+    );
+    expect(
+      (await studio.studioFormationTemplates({}, { authData: B.owner })).templates.map((x) => x.id),
+    ).not.toContain(t.id);
+    expect(
+      await code(
+        studio.saveStudioFormationTemplate(
+          {
+            idempotencyKey: idem(),
+            id: t.id,
+            version: 1,
+            format: "football-11",
+            name: "Hijack",
+            area: "full",
+            slots,
+          },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        studio.archiveStudioFormationTemplate(
+          { idempotencyKey: idem(), id: t.id },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+  });
+
+  it("batch audit: B can't record batches on A's board", async () => {
+    expect(
+      await code(
+        studio.recordStudioBoardBatches(
+          {
+            idempotencyKey: idem(),
+            id: boardA,
+            batches: [
+              {
+                id: "x1",
+                name: "move",
+                source: "user",
+                actorId: "",
+                opCount: 1,
+                byType: { translate: 1 },
+                elementIds: [],
+              },
+            ],
+          },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+  });
+
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const conn = (await getOrm()).em.fork().getConnection();
     for (const t of [
@@ -109,6 +183,7 @@ describe("studio isolation", () => {
       "lineups",
       "athlete_medical_status",
       "board_documents",
+      "formation_templates",
     ])
       expect((await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n, t).toBe(0);
   });
@@ -120,5 +195,6 @@ describe("studio isolation", () => {
     await expect(em.find(PlanRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(em.find(LineupRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(em.find(BoardDocumentRow, {})).rejects.toThrow(/filter 'tenant'/);
+    await expect(em.find(FormationTemplateRow, {})).rejects.toThrow(/filter 'tenant'/);
   });
 });

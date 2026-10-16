@@ -7,7 +7,9 @@
  *   personal data; `resolveRecordQr` turns a scanned token back into the record.
  * - Activity: comments with one level of replies, mentions (`@[Name](usr_…)` in the body),
  *   attachments (files uploaded with purpose `activity_attachment`), reactions from
- *   `ACTIVITY_REACTIONS`, edit / delete / resolve / pin. Readers hold `console.workspace`.
+ *   `ACTIVITY_REACTIONS`, edit / delete / resolve / pin. Readers hold `console.workspace`; a
+ *   Coach Studio `board` thread is also open to whoever can read that board, and its top-level
+ *   comments may carry an `anchor` (a pin on the board, X.76).
  */
 import type { ActivityReaction, Iso, RecordType } from "@academorix/domain";
 
@@ -44,6 +46,13 @@ export interface ActivityAttachment {
   sizeBytes: number;
 }
 
+/** Where a board comment is pinned (X.76): board metres, optionally the element it is about. */
+export interface ActivityAnchor {
+  elementId: string | null;
+  x: number;
+  y: number;
+}
+
 export interface ActivityComment {
   id: string;
   entityType: RecordType;
@@ -54,6 +63,8 @@ export interface ActivityComment {
   body: string;
   mentions: readonly ActivityPerson[];
   attachments: readonly ActivityAttachment[];
+  /** Board comments only: the pin; null elsewhere and on replies. */
+  anchor: ActivityAnchor | null;
   reactions: readonly { emoji: ActivityReaction; count: number; mine: boolean }[];
   pinnedAt: Iso | null;
   pinnedBy: string | null;
@@ -105,6 +116,8 @@ export interface ActivityApi {
       parentId?: string | null;
       /** File ids uploaded with purpose `activity_attachment`. */
       attachments?: readonly string[];
+      /** Board comments only (top level): pin it to a point / an element of the board. */
+      anchor?: ActivityAnchor | null;
     },
   ): Promise<ActivityComment>;
   editActivityComment(input: Idempotent & { id: string; body: string }): Promise<ActivityComment>;
@@ -114,6 +127,12 @@ export interface ActivityApi {
   setActivityReaction(
     input: Idempotent & { id: string; emoji: ActivityReaction; on: boolean },
   ): Promise<ActivityComment>;
-  /** Who a comment can mention (members who can read Activity), by name. */
-  activityMentionable(): Promise<readonly ActivityPerson[]>;
+  /**
+   * Who a comment can mention (members who can read the thread), by name. With a record, the
+   * people who can read that record's Activity (on a board: its coaches too).
+   */
+  activityMentionable(record?: {
+    entityType: RecordType;
+    entityId: string;
+  }): Promise<readonly ActivityPerson[]>;
 }

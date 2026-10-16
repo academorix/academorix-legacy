@@ -1,6 +1,7 @@
 import { Kbd, Modal } from "@heroui/react";
 import type { ReactNode } from "react";
 
+import { isDesktop } from "@/lib/desktop";
 import { useT } from "@/lib/i18n";
 
 /** The console's keyboard shortcuts (spec 051 D7), every key drawn with HeroUI `Kbd`. */
@@ -41,6 +42,23 @@ export function ShortcutsSheet({
       text: t("console.shortcuts.close"),
     },
   ];
+  // The desktop app's native menu adds these (a browser keeps ⌘N and ⇧⌘F for itself).
+  if (isDesktop()) {
+    const shifted = (key: string) => (
+      <Kbd>
+        <Kbd.Abbr keyValue="shift" />
+        <Kbd.Abbr keyValue="command" />
+        <Kbd.Content>{key}</Kbd.Content>
+      </Kbd>
+    );
+    rows.splice(
+      1,
+      0,
+      { id: "search", keys: shifted("F"), text: t("console.shortcuts.search") },
+      { id: "newAthlete", keys: mod("N"), text: t("console.shortcuts.newAthlete") },
+      { id: "preferences", keys: mod(","), text: t("console.shortcuts.preferences") },
+    );
+  }
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
       <Modal.Container size="sm">

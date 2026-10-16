@@ -1,7 +1,8 @@
 /*
  * Recorded Google Calendar / Microsoft Graph payloads (shape as documented; values synthetic,
  * tokens obviously fake). The events carry titles on purpose: the tests prove they never reach a
- * table or the busy feed. Tests only; never imported by a handler.
+ * table or the busy feed. Answered by `fakeCalendar()` in `encore test` and by `calendarFetch` in a
+ * PR preview (docs/plans/provider-fakes.md); the one place a handler path imports it is config.ts.
  */
 
 // Relative to today so every block falls inside the sync window (now − 1 day … now + 60 days).

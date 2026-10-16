@@ -18,13 +18,12 @@ import {
   deliverIntent,
   emailRecipient,
   rememberTenant,
-  smsCallbackUrl,
+  sendSmsText,
 } from "./core";
 import { PushDeviceRow } from "./entities";
 import { getOrm } from "./orm";
-import { smsProvider } from "./providers/registry";
-import { ProviderError } from "./providers/sms";
-import { credentialsFor, loadSmsConfig } from "./sms-config";
+import { loadSmsConfig } from "./sms-config";
+import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 
 /*
  * Internal endpoints marketing calls in its own flow (spec 048). The tenant is always the
@@ -232,39 +231,58 @@ async function testOne(
     );
     return { channel, status: "sent", note: null };
   }
-  // sms
+  // sms / whatsapp: the caller's own number, from people, never from the request.
+  const phone = (
+    await people.contactPhones(
+      { userIds: [userId] },
+      { authData: authAs({ tenantID: tenantId, name: "Notifications" }) },
+    )
+  ).phones[0]?.phone;
+  if (channel === "whatsapp")
+    return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+      if (!whatsappAvailable())
+        return { channel, status: "skipped" as const, note: "WhatsApp isn't set up yet" };
+      if (!phone)
+        return { channel, status: "skipped" as const, note: "No mobile number on your profile" };
+      const r = await sendWhatsApp(em, {
+        to: phone,
+        text: `[Test] ${m.body}`,
+        academyName: academy.name,
+        locale: m.locale,
+        callbackData: callbackDataFor(tenantId, null),
+        purpose: "marketing",
+      });
+      return r.outcome.status === "sent"
+        ? { channel, status: "sent" as const, note: null }
+        : r.outcome.status === "skipped"
+          ? { channel, status: "skipped" as const, note: "WhatsApp isn't available for this number" }
+          : { channel, status: "failed" as const, note: r.outcome.error.slice(0, 60) };
+    });
   return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const cfg = await loadSmsConfig(em);
     if (!cfg || cfg.status !== "verified")
       return { channel, status: "skipped" as const, note: "SMS isn't set up yet" };
-    const creds = await credentialsFor(em, tenantId, cfg);
-    if (!creds) return { channel, status: "skipped" as const, note: "SMS isn't set up yet" };
-    const phone = (
-      await people.contactPhones(
-        { userIds: [userId] },
-        { authData: authAs({ tenantID: tenantId, name: "Notifications" }) },
-      )
-    ).phones[0]?.phone;
     if (!phone)
       return { channel, status: "skipped" as const, note: "No mobile number on your profile" };
-    try {
-      await smsProvider(cfg.provider).send(
-        {
-          to: phone,
-          from: cfg.sender,
-          body: `[Test] ${m.body}`,
-          idempotencyKey: `mkt-test:${newPublicId("event")}`,
-          statusCallbackUrl: smsCallbackUrl(cfg.provider, tenantId),
-        },
-        creds,
-      );
-      return { channel, status: "sent" as const, note: null };
-    } catch (e) {
-      return {
-        channel,
-        status: "failed" as const,
-        note: e instanceof ProviderError ? e.providerCode : "SMS not sent",
-      };
-    }
+    const r = await sendSmsText(em, tenantId, {
+      to: phone,
+      body: `[Test] ${m.body}`,
+      idempotencyKey: `mkt-test:${newPublicId("event")}`,
+    });
+    const out = r.outcome;
+    if (out.status === "sent") return { channel, status: "sent" as const, note: null };
+    return out.status === "skipped"
+      ? { channel, status: "skipped" as const, note: "SMS isn't set up yet" }
+      : { channel, status: "failed" as const, note: out.error.slice(0, 60) };
   });
 }
+
+/** `GET` — whether WhatsApp can send in this environment (marketing's channel list). */
+export const whatsappStatus = api(
+  { expose: false, auth: true, method: "GET", path: "/internal/notifications/whatsapp-status" },
+  async (): Promise<{ available: boolean }> =>
+    guard(async () => {
+      tenantCaller();
+      return { available: whatsappAvailable() };
+    }),
+);

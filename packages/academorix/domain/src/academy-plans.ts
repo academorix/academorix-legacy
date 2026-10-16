@@ -97,6 +97,19 @@ export const READ_ONLY_REASON = "Choose a plan to keep working";
  */
 export const PLAN_STATUS_FIELD = "plan_status";
 
+/**
+ * Reason attached to every write refused while the academy is closing (the 30-day grace period
+ * of docs/policies/tenant-erasure.md): reads and data exports keep working, writes do not.
+ */
+export const ACADEMY_CLOSING_REASON =
+  "This academy is closing, so it is read-only. The owner can cancel the closure in Settings → Data & privacy.";
+
+/**
+ * A closing refusal is `failed_precondition` whose details carry one field error with this
+ * `field` (message `closing`) — distinct from PLAN_STATUS_FIELD, so no "Choose a plan" prompt.
+ */
+export const TENANT_STATUS_FIELD = "tenant_status";
+
 // ── Catalogue ───────────────────────────────────────────────────────────────────────────────
 
 export interface AcademyPlanLimits {

@@ -114,11 +114,27 @@ ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/e2e e2e:platform   # buil
 ```
 
 `platform.spec.ts` (shell, preferences, ⌘K, shortcuts, table page size), `platform-a11y.spec.ts` (axe on ten
-top-level routes × light/dark × LTR/RTL; fails on any critical violation, `A11Y_FAIL_ON_VIOLATION=1` also on serious)
+top-level routes × light/dark × LTR/RTL; fails on any critical or serious violation)
 and `platform-rail.spec.ts` (rail row names + hover tooltips, EN and AR). Local-only auth origins `:4200` / `:4201`
 are trusted by the dev backend (`services/platform/identity/better-auth.ts`, `services/encore.app`) so the preview build can
 sign in. `E2E_CONSOLE_DEV=1` serves `vite dev` on :4201 instead (slow under load). Known gap pinned with
 `test.fail()`: a keyboard-focused rail item shows no tooltip.
+
+### Accessibility gates (WCAG 2.2 AA, backlog 3.9)
+
+axe runs with every WCAG 2.0 / 2.1 / 2.2 A + AA rule (`WCAG_22_AA_TAGS` in `tests/e2e/support/a11y.ts`) and nothing
+is report-only any more — there is no environment switch to turn the gate off:
+
+| Where | Scans | Fails on |
+| --- | --- | --- |
+| `tests/e2e/a11y/console.spec.ts` (`a11y`, `a11y-rtl`; `cap-a11y-strict` in the figentra verify phase) | `/sign-in`, `/sign-up`, `/forgot-password`, LTR + RTL | any violation |
+| `console/a11y.spec.ts`, `console/platform-a11y.spec.ts` (needs `encore run` + the seed) | signed-in console pages, light/dark × LTR/RTL | critical or serious |
+| `landing/a11y.spec.ts` | key landing pages | critical or serious |
+
+Moderate and minor findings are still attached to each test (`axe-*.json`, the `a11y` annotation, `test-results/a11y/`).
+Markup the scans can't see is gated at lint time: `apps/console/scripts/check-platform.mjs` rule `nested` fails a button,
+link, checkbox or input inside another button or link (axe `nested-interactive`; unit-tested by
+`scripts/nested-interactive.test.mjs`).
 
 ## What a pass means
 

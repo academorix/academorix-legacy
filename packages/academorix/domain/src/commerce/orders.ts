@@ -82,6 +82,8 @@ export interface Product {
   variants: readonly string[];
   /** Session packs: sessions included. */
   sessions: number | null;
+  /** Session packs: days the credits stay valid from purchase; null = the default (90). */
+  validityDays?: number | null;
   active: boolean;
 }
 

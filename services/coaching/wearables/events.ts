@@ -95,7 +95,11 @@ export const wearableCostIncurred = new Topic<WearableCostIncurredV1>("wearable-
 
 // --- internal queues (this service only) -----------------------------------------------------------
 
-/** A webhook delivery accepted by the intake (already deduped). The body is only a hint. */
+/**
+ * A webhook delivery accepted by the intake (already deduped). The body is only a hint.
+ *
+ * @internal-queue — private to this service: no `version`, no other subscriber.
+ */
 export interface FootbarWebhookReceived {
   idempotencyKey: string;
   kind: "session" | "deauthorized" | "user_update";
@@ -112,7 +116,11 @@ export const footbarWebhookReceived = new Topic<FootbarWebhookReceived>(
   },
 );
 
-/** Run (or retry) one confirmed EPTS request. */
+/**
+ * Run (or retry) one confirmed EPTS request.
+ *
+ * @internal-queue — private to this service: no `version`, no other subscriber.
+ */
 export interface EptsJob {
   tenantId: string;
   eptsRequestId: string;

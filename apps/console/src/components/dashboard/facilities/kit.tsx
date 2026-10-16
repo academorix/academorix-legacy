@@ -7,6 +7,7 @@ import {
   utcToLocal,
   zonedWallToUtc,
   type FacilityBookingStatus,
+  type FacilityKind,
   type FacilityQuote,
   type PersonLinkStatus,
 } from "@academorix/domain";
@@ -16,6 +17,7 @@ import {
   CircleInfo,
   CircleXmark,
   Clock,
+  MapPin,
   Wrench,
 } from "@gravity-ui/icons";
 
@@ -118,3 +120,13 @@ export const wallToIso = (wall: string, timeZone: string) =>
 export const isoToWall = (iso: string, timeZone: string) => utcToLocal(iso, timeZone);
 
 export const percentOf = (x: number) => `${Math.round(x * 100)}%`;
+
+/** Gravity icons for each facility kind. All use MapPin since they're location-based resources. */
+export const FACILITY_ICON: Record<FacilityKind, typeof Clock> = {
+  venue: MapPin,
+  hall: MapPin,
+  court: MapPin,
+  pitch: MapPin,
+  pool: MapPin,
+  lane: MapPin,
+};

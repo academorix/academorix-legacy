@@ -1,0 +1,197 @@
+/*
+ * The check-in station's PIN lock (backlog 3D.7).
+ *
+ * A screen lock for a shared front-desk machine, not a second account: the person is already
+ * signed in, the PIN only keeps a passer-by out of the station while it is unattended. It lives
+ * on the device, per signed-in member and academy, as a salted PBKDF2 hash (never the PIN) with
+ * the idle timeout and the failure count. Nothing about it reaches the server.
+ *
+ * A wrong PIN slows down (30 s after the 5th miss, doubling up to 15 minutes) and the 10th ends
+ * the session: the lock is cleared and the member must sign in again. "Forgot PIN" is the same
+ * path — signing out clears it, and the next sign-in sets a new one.
+ */
+
+/** The slice of `Storage` the lock uses (so a test can hand in a map). */
+export interface LockStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export const PIN_MIN_LENGTH = 4;
+export const PIN_MAX_LENGTH = 8;
+export const IDLE_CHOICES = [1, 2, 5, 10, 15] as const;
+export type IdleMinutes = (typeof IDLE_CHOICES)[number];
+export const DEFAULT_IDLE_MINUTES: IdleMinutes = 2;
+/** Misses before the member is signed out. */
+export const MAX_FAILURES = 10;
+const FREE_FAILURES = 4;
+const BASE_COOLDOWN_MS = 30_000;
+const MAX_COOLDOWN_MS = 15 * 60_000;
+export const PBKDF2_ITERATIONS = 120_000;
+
+export interface PinRecord {
+  v: 1;
+  /** base64 */
+  salt: string;
+  /** base64 */
+  hash: string;
+  iterations: number;
+  /** Digits, so the keypad can submit on the last one. */
+  length: number;
+  idleMinutes: IdleMinutes;
+  failures: number;
+  /** Epoch ms until which no attempt is checked; 0 when none. */
+  lockedUntil: number;
+}
+
+export const pinStorageKey = (userId: string, tenantId: string) =>
+  `academorix.kiosk.lock.v1:${userId}:${tenantId}`;
+
+export const isIdleMinutes = (n: unknown): n is IdleMinutes =>
+  (IDLE_CHOICES as readonly unknown[]).includes(n);
+
+export const isPinShape = (pin: string): boolean =>
+  new RegExp(`^\\d{${PIN_MIN_LENGTH},${PIN_MAX_LENGTH}}$`).test(pin);
+
+/** A PIN anyone would try first: one digit repeated (1111) or a run (1234, 4321). */
+export function isWeakPin(pin: string): boolean {
+  if (/^(\d)\1+$/.test(pin)) return true;
+  const d = [...pin].map(Number);
+  const step = d[1]! - d[0]!;
+  return Math.abs(step) === 1 && d.every((n, i) => i === 0 || n - d[i - 1]! === step);
+}
+
+/** How long to refuse attempts after the `failures`-th miss in a row. */
+export function cooldownMs(failures: number): number {
+  if (failures <= FREE_FAILURES) return 0;
+  return Math.min(BASE_COOLDOWN_MS * 2 ** (failures - FREE_FAILURES - 1), MAX_COOLDOWN_MS);
+}
+
+const toB64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+async function derive(pin: string, salt: Uint8Array, iterations: number): Promise<string> {
+  const subtle = globalThis.crypto.subtle;
+  const key = await subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, [
+    "deriveBits",
+  ]);
+  const bits = await subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt: salt as BufferSource, iterations },
+    key,
+    256,
+  );
+  return toB64(new Uint8Array(bits));
+}
+
+/** Constant-time string compare (the hashes are the same length). */
+function sameHash(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+function parse(raw: string | null): PinRecord | null {
+  if (!raw) return null;
+  try {
+    const r = JSON.parse(raw) as Partial<PinRecord>;
+    if (
+      r.v !== 1 ||
+      typeof r.salt !== "string" ||
+      typeof r.hash !== "string" ||
+      typeof r.iterations !== "number" ||
+      typeof r.length !== "number" ||
+      !isIdleMinutes(r.idleMinutes) ||
+      typeof r.failures !== "number" ||
+      typeof r.lockedUntil !== "number"
+    )
+      return null;
+    return r as PinRecord;
+  } catch {
+    return null;
+  }
+}
+
+const write = (storage: LockStorage, key: string, record: PinRecord) =>
+  storage.setItem(key, JSON.stringify(record));
+
+/** The stored lock, or null when this device has none (or it is unreadable). */
+export const readPin = (storage: LockStorage, key: string): PinRecord | null =>
+  parse(storage.getItem(key));
+
+export const clearPin = (storage: LockStorage, key: string) => storage.removeItem(key);
+
+/** Sets (or replaces) the PIN. The caller has checked the shape; a weak PIN is refused here too. */
+export async function savePin(
+  storage: LockStorage,
+  key: string,
+  pin: string,
+  idleMinutes: IdleMinutes,
+  iterations = PBKDF2_ITERATIONS,
+): Promise<PinRecord> {
+  if (!isPinShape(pin) || isWeakPin(pin)) throw new Error("weak_pin");
+  const salt = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  const record: PinRecord = {
+    v: 1,
+    salt: toB64(salt),
+    hash: await derive(pin, salt, iterations),
+    iterations,
+    length: pin.length,
+    idleMinutes,
+    failures: 0,
+    lockedUntil: 0,
+  };
+  write(storage, key, record);
+  return record;
+}
+
+/** Changes the idle timeout, keeping the PIN. */
+export function saveIdleMinutes(
+  storage: LockStorage,
+  key: string,
+  idleMinutes: IdleMinutes,
+): PinRecord | null {
+  const record = readPin(storage, key);
+  if (!record) return null;
+  const next = { ...record, idleMinutes };
+  write(storage, key, next);
+  return next;
+}
+
+export type VerifyResult =
+  | { ok: true }
+  /** Wrong PIN. `signOut` once the last miss was used; `retryAt` while attempts are slowed. */
+  | { ok: false; reason: "wrong"; failures: number; retryAt: number | null; signOut: boolean }
+  /** Still cooling down from earlier misses: the PIN was not checked. */
+  | { ok: false; reason: "cooldown"; retryAt: number }
+  /** No PIN on this device. */
+  | { ok: false; reason: "none" };
+
+export async function verifyPin(
+  storage: LockStorage,
+  key: string,
+  pin: string,
+  now: number,
+): Promise<VerifyResult> {
+  const record = readPin(storage, key);
+  if (!record) return { ok: false, reason: "none" };
+  if (record.lockedUntil > now) return { ok: false, reason: "cooldown", retryAt: record.lockedUntil };
+
+  const hash = await derive(pin, fromB64(record.salt), record.iterations);
+  if (sameHash(hash, record.hash)) {
+    if (record.failures !== 0 || record.lockedUntil !== 0)
+      write(storage, key, { ...record, failures: 0, lockedUntil: 0 });
+    return { ok: true };
+  }
+
+  const failures = record.failures + 1;
+  if (failures >= MAX_FAILURES) {
+    clearPin(storage, key);
+    return { ok: false, reason: "wrong", failures, retryAt: null, signOut: true };
+  }
+  const wait = cooldownMs(failures);
+  const lockedUntil = wait ? now + wait : 0;
+  write(storage, key, { ...record, failures, lockedUntil });
+  return { ok: false, reason: "wrong", failures, retryAt: lockedUntil || null, signOut: false };
+}

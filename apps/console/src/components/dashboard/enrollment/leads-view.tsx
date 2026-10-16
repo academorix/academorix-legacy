@@ -562,11 +562,11 @@ function MessageLeads({
   const t = useT();
   const send = useMessageLeads();
   const [purpose, setPurpose] = useState<ContactPurpose>("marketing");
-  const [channel, setChannel] = useState<"email" | "whatsapp">("email");
+  const [channel, setChannel] = useState<"email" | "whatsapp" | "sms">("email");
   const [body, setBody] = useState("");
   const [shown, setShown] = useState(false);
   const open = leads.filter((l) => l.stage !== "won" && l.stage !== "lost");
-  const audience = marketingAudience(open, purpose, channel);
+  const audience = marketingAudience(open, purpose, channel === "sms" ? "phone" : channel);
   const id = "message-leads-form";
   return (
     <OverlaySheet
@@ -637,10 +637,11 @@ function MessageLeads({
                 options: [
                   { id: "email", label: t("console.enrollment.board.channelEmail") },
                   { id: "whatsapp", label: t("console.enrollment.board.channelWhatsapp") },
+                  { id: "sms", label: t("console.enrollment.board.channelSms") },
                 ],
               }}
               value={channel}
-              onChange={(v) => setChannel(v === "whatsapp" ? "whatsapp" : "email")}
+              onChange={(v) => setChannel(v === "whatsapp" || v === "sms" ? v : "email")}
             />
             <Bound
               error={shown && !body.trim() ? t("console.enrollment.board.writeMessage") : undefined}

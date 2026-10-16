@@ -7,7 +7,9 @@ import {
   copyFor,
   effectiveConsent,
   isAdult,
+  isMarketingChannel,
   isStopKeyword,
+  MARKETING_CHANNELS,
   MARKETING_DEFAULTS,
   needsApproval,
   nextAllowedSendAt,
@@ -243,6 +245,12 @@ describe("recipients and keywords (Property 2, 3)", () => {
       expect(isStopKeyword(k), k).toBe(true);
     for (const k of ["please stop the noise", "go", "توقفوا عن"])
       expect(isStopKeyword(k), k).toBe(false);
+  });
+
+  it("WhatsApp is a campaign channel after SMS, and an unknown channel is not (2.7)", () => {
+    expect(MARKETING_CHANNELS).toEqual(["email", "push", "in_app", "sms", "whatsapp"]);
+    expect(isMarketingChannel("whatsapp")).toBe(true);
+    expect(isMarketingChannel("telegram")).toBe(false);
   });
 
   it("buckets audience sizes for analytics", () => {

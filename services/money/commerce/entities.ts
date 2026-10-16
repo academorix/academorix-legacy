@@ -298,11 +298,22 @@ export const ReturnRow = defineEntity({
   },
 });
 
+/** One piece of dispute evidence (domain `DisputeEvidence`): a file or a written statement. */
 export interface EvidenceJson {
+  /** Absent on items recorded before files existed (they answer to `legacy-<index>`). */
+  id?: string;
   kind: string;
   name: string;
   addedAt: string;
   addedByUserId: string;
+  /** platform/files id (`fil_…`, purpose `dispute_evidence`, owned by the dispute). */
+  fileId?: string | null;
+  mime?: string | null;
+  sizeBytes?: number | null;
+  /** A written statement; staff-only, may name the family. */
+  text?: string | null;
+  /** Stripe File id once uploaded with the submission. */
+  providerFileRef?: string | null;
 }
 
 export const DisputeRow = defineEntity({
@@ -313,6 +324,8 @@ export const DisputeRow = defineEntity({
     id: publicIdPk("dispute"),
     ...tenantColumns(),
     providerRef: p.text(),
+    /** The Stripe account the disputed charge lives on (`acct_…`); null = platform account. */
+    accountRef: p.text().nullable(),
     orderId: publicIdRef("order").nullable(),
     invoiceId: publicIdRef("invoice").nullable(),
     payerUserId: publicIdRef("user"),

@@ -80,6 +80,8 @@ export const LEDGER_KIND_KEY: Record<LedgerTxnKind, AcademorixMessageKey> = {
   processing_fee: "mobile.labels.ledger.processingFee",
   payout: "mobile.labels.ledger.payout",
   payout_reversed: "mobile.labels.ledger.payoutReversed",
+  dispute_withdrawal: "mobile.labels.ledger.disputeWithdrawal",
+  dispute_reinstated: "mobile.labels.ledger.disputeReinstated",
 };
 
 export const REFUND_STATUS: Record<RefundStatus, Labelled> = {

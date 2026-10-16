@@ -124,7 +124,9 @@ id. A wrong prefix is rejected before SQL runs; internal UUIDs never leave the A
 typed request / response wire types (`lib/contracts`, `*/wire.ts`), checked against the client
 contract by `lib/contracts.test.ts`. Cross-tenant misses are `not_found`. Lists are cursor-
 paginated (limit ≤ 100). Writes take an `Idempotency-Key` header, deduped for 24h per tenant
-in the cache (best effort; money keeps its own durable table).
+in the cache (best effort; money keeps its own durable table). Rate-limit counters are not
+best effort in that sense: they live on the no-eviction `strictCluster` (`lib/cache-cluster.ts`,
+ADR 0019), never on the shared LRU `cluster`.
 
 **Money** will be a double-entry ledger in integer minor units — no mutable balance column.
 
@@ -133,7 +135,7 @@ in the cache (best effort; money keeps its own durable table).
 `~encore/clients` or publish typed, versioned events. The one allowed cross-service import is
 a `Topic` from another service's `events.ts`.
 
-**Events.** `audit-recorded` v1 (audit), `scope-changed` + structure `team-changed` / `season-changed` / `age-rule-changed` / `window-changed` / `staff-changed` v1 (tenancy — a team IS a scope node, `tenancy/structure.ts`), `grant-changed` v1 (iam), `invoice-issued-for-registration` v1 (commerce), `session-changed` / `trial-session-changed` / `roster-changed` v1 (scheduling), `athlete-updated` / `lead-changed` v1 (people), `athlete-registered` / `enrollment-changed` / `guardian-linked` / `offer-changed` / `lead-message-requested` v1 (people), `card-updated` / `award-issued` v1 (development), `fixture-changed` v1 (competition), `report-digest-requested` v1 (reports), `safety-alert` v1 (safety), `medical-status-changed` / `medical-accessed` v1 (medical), `file-uploaded` v1 (files), `flag-override-changed` v1 (config), `studio-record-changed` v1 (studio → presence), `record-changed` v1 (tenancy / people / scheduling → live; ids only), `presence-fanout` / `studio-sync-fanout` (internal fan-out hops, `lib/realtime/relay.ts`). Each service publishes
+**Events.** `audit-recorded` v1 (audit), `scope-changed` + structure `team-changed` / `season-changed` / `age-rule-changed` / `window-changed` / `staff-changed` v1 (tenancy — a team IS a scope node, `tenancy/structure.ts`), `grant-changed` v1 (iam), `invoice-issued-for-registration` v1 (commerce), `session-changed` / `trial-session-changed` / `roster-changed` v1 (scheduling), `athlete-updated` / `lead-changed` v1 (people), `athlete-registered` / `enrollment-changed` / `guardian-linked` / `offer-changed` / `lead-message-requested` v1 (people), `card-updated` / `award-issued` v1 (development), `fixture-changed` v1 (competition), `report-digest-requested` v1 (reports), `safety-alert` v1 (safety), `verification-changed` v1 (verification; ids, statuses, safe reasons — no subscriber until 17.6), `medical-status-changed` / `medical-accessed` v1 (medical), `file-uploaded` v1 (files), `flag-override-changed` v1 (config), `studio-record-changed` v1 (studio → presence), `record-changed` v1 (tenancy / people / scheduling → live; ids only), `presence-fanout` / `studio-sync-fanout` (internal fan-out hops, `lib/realtime/relay.ts`). Each service publishes
 audit events from its own `audit-publish.ts`. Who subscribes to what: the events table in `docs/standards/backend-events.md`. Handlers are exported and
 called directly in `*/wiring.test.ts`; they are idempotent upserts (`lib/retry.ts` retries a
 concurrent-insert conflict once) and snapshot topics carry a `revision` so a late redelivery
@@ -160,6 +162,10 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 | `CalendarTokenEncryptionKey`    | calendar-sync | outside local / test | calendar token keyring                                                                                                            |
 | `SettingsEnvelopeKey`           | settings      | outside local / test | keyring `<kid>:<base64 32 bytes>[,…]` that seals each academy's data key for `secret` settings (spec 049)                         |
 | `IntercomIdentitySecret`                  | support       | optional (chat)      | Intercom Messenger API secret: signs `intercom_user_jwt` (HS256, 1 h; spec 046); unset = no Messenger                            |
+| `DiditApiKey` | verification | before KYC goes live | Didit API key: creates verification sessions (backlog 17.4) |
+| `DiditWebhookSecret` | verification | before KYC goes live | verifies Didit's signed webhook; unset = every webhook answers 401 |
+| `DiditKycWorkflowId` | verification | before KYC goes live | the Didit workflow id that runs the KYC checks |
+| `DiditKybWorkflowId` | verification | before KYB goes live | the Didit workflow id that runs the business (KYB) registry + key-people checks |
 | `PickupCodePepper`              | safety        | outside local / test | HMAC key for one-time pickup code hashes (codes are never stored)                                                                 |
 | `ResendApiKey`                  | notifications | for real email       | all email, incl. sign-up verification + magic links (identity → notifications); unset ⇒ skipped, links go to the local dev outbox |
 

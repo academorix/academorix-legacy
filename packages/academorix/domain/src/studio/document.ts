@@ -59,10 +59,55 @@ export interface StudioConflict {
 
 export interface StudioDocument {
   history: BoardHistory;
+  /** Batches committed since the last audit drain (oldest first). */
   committed: readonly OperationBatch[];
   proposals: readonly OperationBatch[];
+  /** Element id → the batch that last touched it, since the last remote sync. */
   edited: Readonly<Record<string, string>>;
+  /**
+   * The batch a gesture is still adding to (a drag, a text edit), or null. Its ops share one
+   * undo step until `sealBatch`.
+   */
+  open?: string | null;
 }
+
+/** The fixed operation names a batch carries (an audit label, never free text). */
+export const BATCH_NAMES = [
+  "add",
+  "remove",
+  "move",
+  "edit",
+  "duplicate",
+  "paste",
+  "arrange",
+  "layer",
+  "keyframe",
+  "step",
+  "formation.apply",
+  "formation.mirror",
+  "formation.snap",
+  "formation.detach",
+  "formation.capture",
+  "squad.place",
+  "squad.replace",
+  "squad.remove",
+  "surface",
+  "sets",
+  "sequence",
+  "restore",
+  "undo",
+  "redo",
+  "ai.proposal",
+] as const;
+export type BatchName = (typeof BATCH_NAMES)[number];
+
+export const isBatchName = (v: unknown): v is BatchName =>
+  typeof v === "string" && (BATCH_NAMES as readonly string[]).includes(v);
+
+/** Most batch summaries one save (or one live flush) reports; older ones fold into the first. */
+export const MAX_BATCH_SUMMARIES = 50;
+/** Most element ids one summary lists. */
+export const MAX_SUMMARY_ELEMENT_IDS = 200;
 
 // ================================================================================
 // Document creation and queries
@@ -74,6 +119,7 @@ export function createStudioDocument(content: BoardContent): StudioDocument {
     committed: [],
     proposals: [],
     edited: {},
+    open: null,
   };
 }
 
@@ -112,7 +158,7 @@ export function commitBatch(doc: StudioDocument, batch: OperationBatch): StudioD
   if (batch.ops.length === 0) return doc;
 
   // Apply every op with coalesceKey, then seal so the whole batch is ONE undo step
-  let h = doc.history;
+  let h = seal(doc.history);
   for (const op of batch.ops) {
     h = execute(h, op, { coalesceKey: "batch:" + batch.id });
   }
@@ -131,23 +177,70 @@ export function commitBatch(doc: StudioDocument, batch: OperationBatch): StudioD
     history: h,
     committed: [...doc.committed, batch],
     edited: newEdited,
+    open: null,
   };
 }
 
-export function undoBatch(doc: StudioDocument): StudioDocument {
-  return {
-    ...doc,
-    history: undo(doc.history),
-    // Keep edited, committed, proposals as they are
-  };
+/**
+ * Adds ops to a gesture's batch: the first call opens it (like `commitBatch`, without sealing),
+ * later calls with the same batch id append to the same committed batch and the same undo step.
+ * A different id seals the open batch first. Call `sealBatch` when the gesture ends.
+ */
+export function extendBatch(doc: StudioDocument, batch: OperationBatch): StudioDocument {
+  if (batch.ops.length === 0) return doc;
+  const reopening = doc.open === batch.id && doc.committed.at(-1)?.id === batch.id;
+  let h = reopening ? doc.history : seal(doc.history);
+  for (const op of batch.ops) h = execute(h, op, { coalesceKey: "batch:" + batch.id });
+  const edited: Record<string, string> = { ...doc.edited };
+  for (const op of batch.ops) for (const id of opElementIds(op)) edited[id] = batch.id;
+  const committed = reopening
+    ? [
+        ...doc.committed.slice(0, -1),
+        { ...doc.committed.at(-1)!, ops: [...doc.committed.at(-1)!.ops, ...batch.ops] },
+      ]
+    : [...doc.committed, batch];
+  return { ...doc, history: h, committed, edited, open: batch.id };
 }
 
-export function redoBatch(doc: StudioDocument): StudioDocument {
-  return {
-    ...doc,
-    history: redo(doc.history),
-    // Keep edited, committed, proposals as they are
-  };
+/** Ends the open gesture batch: the next edit is its own undo step. */
+export function sealBatch(doc: StudioDocument): StudioDocument {
+  if (!doc.open && doc.history.past.at(-1)?.coalesceKey == null) return doc;
+  return { ...doc, history: seal(doc.history), open: null };
+}
+
+/** The meta of a batch an undo / redo records (`name` is set by the call). */
+export type BatchMeta = Omit<OperationBatch, "ops" | "name">;
+
+function recordStep(
+  doc: StudioDocument,
+  history: BoardHistory,
+  ops: readonly BoardCommand[],
+  name: "undo" | "redo",
+  meta: BatchMeta | undefined,
+): StudioDocument {
+  if (!meta || history === doc.history) return { ...doc, history, open: null };
+  const batch: OperationBatch = { ...meta, name, ops };
+  const edited: Record<string, string> = { ...doc.edited };
+  for (const op of ops) for (const id of opElementIds(op)) edited[id] = batch.id;
+  return { ...doc, history, committed: [...doc.committed, batch], edited, open: null };
+}
+
+/**
+ * Undoes the last step. With `meta` the undo is itself recorded as a batch (named "undo", its
+ * ops the inverse commands), so the audit trail shows it like any other edit.
+ */
+export function undoBatch(doc: StudioDocument, meta?: BatchMeta): StudioDocument {
+  const sealed = seal(doc.history);
+  const step = sealed.past.at(-1);
+  const history = undo(sealed);
+  return recordStep(doc, history, step ? step.backward : [], "undo", meta);
+}
+
+/** Redoes the next step; with `meta` the redo is recorded as a batch named "redo". */
+export function redoBatch(doc: StudioDocument, meta?: BatchMeta): StudioDocument {
+  const step = doc.history.future[0];
+  const history = redo(seal(doc.history));
+  return recordStep(doc, history, step ? step.forward : [], "redo", meta);
 }
 
 // ================================================================================
@@ -173,22 +266,68 @@ export function summarizeBatch(batch: OperationBatch): BatchSummary {
     actorId: batch.actor.userId,
     opCount: batch.ops.length,
     byType,
-    elementIds: [...elementIdSet].sort(),
+    elementIds: [...elementIdSet].sort().slice(0, MAX_SUMMARY_ELEMENT_IDS),
   };
+}
+
+/**
+ * Summaries for a drained list of batches, at most `MAX_BATCH_SUMMARIES`: when there are more,
+ * the oldest fold into one summary (counts added, ids merged) so nothing goes unreported.
+ */
+export function summarizeBatches(batches: readonly OperationBatch[]): BatchSummary[] {
+  // One summary per batch id (a gesture re-opened after a seal shares its id): merge them.
+  const byId = new Map<string, OperationBatch>();
+  for (const b of batches) {
+    if (b.ops.length === 0) continue;
+    const prev = byId.get(b.id);
+    byId.set(b.id, prev ? { ...prev, ops: [...prev.ops, ...b.ops] } : b);
+  }
+  const all = [...byId.values()].map(summarizeBatch);
+  if (all.length <= MAX_BATCH_SUMMARIES) return all;
+  const fold = all.slice(0, all.length - MAX_BATCH_SUMMARIES + 1);
+  const byType: Record<string, number> = {};
+  const ids = new Set<string>();
+  for (const s of fold) {
+    for (const [k, v] of Object.entries(s.byType)) byType[k] = (byType[k] ?? 0) + v;
+    for (const id of s.elementIds) ids.add(id);
+  }
+  const first = fold[0]!;
+  const folded: BatchSummary = {
+    id: first.id,
+    name: first.name,
+    source: fold.some((s) => s.source === "ai") ? "ai" : "user",
+    actorId: first.actorId,
+    opCount: fold.reduce((n, s) => n + s.opCount, 0),
+    byType,
+    elementIds: [...ids].sort().slice(0, MAX_SUMMARY_ELEMENT_IDS),
+  };
+  return [folded, ...all.slice(all.length - MAX_BATCH_SUMMARIES + 1)];
 }
 
 // ================================================================================
 // Audit drain
 // ================================================================================
 
+/**
+ * Takes the committed batches for the audit trail. An open gesture batch stays (it is still
+ * growing); it is reported by the next drain once sealed.
+ */
 export function drainCommitted(doc: StudioDocument): {
   doc: StudioDocument;
   batches: OperationBatch[];
 } {
+  const open = doc.open ? doc.committed.at(-1) : undefined;
+  const keep = open && open.id === doc.open ? [open] : [];
   return {
-    doc: { ...doc, committed: [] },
-    batches: [...doc.committed],
+    doc: { ...doc, committed: keep },
+    batches: doc.committed.slice(0, doc.committed.length - keep.length),
   };
+}
+
+/** Forgets batches the server has recorded (after a save or a live flush succeeded). */
+export function dropCommitted(doc: StudioDocument, ids: ReadonlySet<string>): StudioDocument {
+  const committed = doc.committed.filter((b) => !ids.has(b.id) || b.id === doc.open);
+  return committed.length === doc.committed.length ? doc : { ...doc, committed };
 }
 
 // ================================================================================

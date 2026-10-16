@@ -53,7 +53,7 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | # | Task | P | Owner | Source |
 |---|---|---|---|---|
 | 1.1 | Backups + PITR configured; one restore tested on staging | P0 | You + Claude | LP:102, PT:26 |
-| 1.2 | Monitoring: Better Stack uptime + `status.academorix.com`, alerts, on-call, incident runbook, one-command rollback | P0 | You + Claude | LP:103, PT:57 |
+| 1.2 | Code done (run/1.2). Left for a human: - You: create the Better Stack account, invite the second on-call person, and create an Uptime API token. Pass it as `BETTERSTACK_API_TOKEN` for one command only. (incident.md §1.1) - You: in Better Stack, build the "Academorix on-call" weekly rotation and add phone numbers. Create the escalation policy named exactly `Academorix production`, and send each person a test alert. (§1.2) - You: make su | P0 | You + Claude | LP:103, PT:57 |
 | 1.3 | Code done (run/1.3). Left for a human: - You (sentry.io): create or confirm the org and the `academorix-console` and `academorix-web` projects, plus the existing mobile one. Turn on "Prevent storing of IP addresses" and data scrubbing. Create an organization token with scopes `project:releases` and `org:read`. - You: put `VITE_SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG` and `SENTRY_AUTH_TOKEN` in Infisical `/ci`. Running `bash  | P1 | You (account) + Claude | PT:58 |
 | 1.4 | Staging smoke + e2e journeys green (register→pay, RSVP→attendance, pickup, refund, transfer, payroll, booking, announcement; EN + AR; desktop + phone) | P0 | Claude | LP:96-97 |
 | 1.9 | Legal decision A8 recorded; terms/privacy/cookies/DPA reviewed by a UAE lawyer (or pilot on "Pending legal review" drafts + signed pilot agreement) | P0 | You + 3rd | LP:105, PT:95 |

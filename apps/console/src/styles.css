@@ -20,6 +20,23 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
+ * Dark-mode field borders (WCAG 1.4.11, row 3.7). The shared theme keeps fields borderless and
+ * filled, and in dark mode the filled field barely separates from the page, so inputs, selects,
+ * textareas, checkboxes and radios read as blank space. The console draws a 1px edge in the
+ * muted tone (>= 3:1 against both the page and the field fill; the theme's `border` token is
+ * only ~1.7:1 and is not used), brighter on hover and in the accent on focus. Console-only: the
+ * light mode, the landing and the app stay as the shared theme defines them.
+ * scripts/dark-field-borders.test.mjs gates these contrasts against the dark palette.
+ */
+.dark,
+[data-theme="dark"] {
+  --field-border-width: 1px;
+  --field-border: var(--muted);
+  --field-border-hover: var(--foreground);
+  --field-border-focus: var(--accent);
+}
+
+/*
  * Fonts are self-hosted through @fontsource (imported in src/main.tsx) under their family
  * names; point the brand's font variables at them. Everything else (colours, radius,
  * motion, elevation) comes from the brand tokens unchanged.

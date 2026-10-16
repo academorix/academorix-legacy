@@ -102,7 +102,7 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | 3.10 | Full click-through QA at desktop + 375 px | P1 | Claude |
 | 3.11 | `adminHouseholds` API (Families page is N+1) | P2 | Claude |
 | 3.12 | Set `VITE_POSTHOG_KEY` | P2 | You |
-| 3.13 | Tauri desktop app — expanded into §3D below | P2 | — |
+| 3.13 | Code done (run/3.13). Left for a human: - 3D.1 decisions, owner: confirm target OSes, direct download vs stores, one app vs per-tenant builds. The code assumes macOS universal, Windows x64, Linux, direct download and one app. - 3D.11 signing material, owner: set the Apple Developer ID certificate and notarytool key, Windows signing, the GPG key and the Tauri updater key pair in Infisical `/ci`. Set the repository variables `ACADEMORIX_U | P2 | — |
 | 3.14 | Workspace hosts: decide `.app` vs `.com`; wildcard DNS (see 15.22-15.23) | P2 | You |
 | 3.15 | Dynamic branding: verify end to end on staging (change an academy's colour, then check the console, the app and emails) (was TASKLIST 3.7) | P2 | Claude |
 | 3.16 | Console Arabic beyond the shell: most page content is still English (only shell / nav / settings chrome is in the catalog). English sentences that start with a number jumble inside an RTL paragraph ("13 athletes at drop-out risk" reads "athletes at drop-out risk 13"). The fix is translation, not layout; the console formatters (`format.ts`, `schedule/time.ts`) are English-locked and should follow the UI locale (was TASKS "RTL rules") | P1 | Claude |

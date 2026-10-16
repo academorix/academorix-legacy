@@ -16,8 +16,22 @@ on:
         description: '"What to Test" notes for TestFlight testers.'
 
 jobs:
+  # Spec 050 task 11.4: stop before building unless the latest Mobile E2E run succeeded.
+  # Unvalidated (needs `workflow:validate` + a dry run by a human); it checks the latest run
+  # of e2e.yml, not strictly this commit.
+  require_e2e:
+    name: Require a green Mobile E2E run
+    steps:
+      - uses: eas/checkout
+      - name: Latest e2e run must be SUCCESS
+        run: |
+          status=$(npx -y eas-cli@latest workflow:runs --workflow e2e.yml --limit 1 --json --non-interactive | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s)[0]?.status??"NONE"))')
+          echo "latest e2e run: $status"
+          test "$status" = "SUCCESS"
+
   build_ios:
     name: Build iOS (production)
+    needs: [require_e2e]
     type: build
     params:
       platform: ios
@@ -25,6 +39,7 @@ jobs:
 
   build_android:
     name: Build Android (production)
+    needs: [require_e2e]
     type: build
     params:
       platform: android

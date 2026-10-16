@@ -1,5 +1,5 @@
 import { isStopKeyword, stopConfirmation } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
+import { toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 
@@ -7,6 +7,7 @@ import { safeEqual, sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { academyOf, fallbackAfterAsyncFailure, knownTenants, publishDelivery } from "./core";
 import { applyProviderStatus } from "./delivery-status";
 import { DeliveryRow, NotificationRow } from "./entities";
+import { inboundKeyword } from "./events";
 import { getOrm } from "./orm";
 import { whatsappCloud, type WhatsAppCredentials } from "./providers/whatsapp";
 import { json, lowerHeaders, readBody, type WebhookResult } from "./webhooks";
@@ -105,6 +106,26 @@ async function applyInbound(
       ),
     );
     if (hit.length === 0 || !stop) continue;
+    // Marketing keeps its own ledger: the latest WhatsApp delivery to this number says whose it is.
+    const who = await withTenant(orm, { tenantID: tenantId }, (em) =>
+      em.execute<{ recipient_user_id: string }[]>(
+        `SELECT recipient_user_id::text AS recipient_user_id FROM deliveries
+          WHERE channel = 'whatsapp' AND to_hash = ?
+            AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+          ORDER BY created_at DESC LIMIT 1`,
+        [hash],
+      ),
+    );
+    if (who[0])
+      await inboundKeyword.publish({
+        version: 1,
+        dedupeKey: `whatsapp:${hash.slice(0, 16)}:${now.toISOString().slice(0, 16)}`,
+        tenantId,
+        recipientUserId: toPublicId("user", who[0].recipient_user_id),
+        channel: "whatsapp",
+        keyword: ev.text.trim().toLowerCase().slice(0, 20),
+        occurredAt: now.toISOString(),
+      });
     const locale = /[؀-ۿ]/.test(ev.text) ? "ar" : /[а-яё]/i.test(ev.text) ? "ru" : "en";
     try {
       // The person just wrote: the window is open, a session text is allowed.

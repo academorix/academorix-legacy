@@ -114,6 +114,7 @@ export type LeadActivityKind =
   | "call"
   | "email"
   | "whatsapp"
+  | "sms"
   | "meeting"
   | "stage"
   | "trial"

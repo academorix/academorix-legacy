@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
-import { commerce } from "~encore/clients";
+import { commerce, files } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { signStripePayload } from "./stripe";
@@ -101,34 +101,276 @@ describe("disputes", () => {
       commerce.submitDisputeEvidence({ idempotencyKey: idem(), id: d.id }, { authData: W.finance }),
     ).rejects.toMatchObject({ code: "failed_precondition" });
 
+    // A bare label (how evidence was recorded before uploads) is refused: a file or a statement.
+    await expect(
+      commerce.addDisputeEvidence(
+        { idempotencyKey: idem(), id: d.id, kind: "receipt", name: "receipt.pdf" },
+        { authData: W.finance },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+
     const key = idem();
-    const withEvidence = await commerce.addDisputeEvidence(
-      { idempotencyKey: key, id: d.id, kind: "receipt", name: "receipt.pdf" },
-      { authData: W.finance },
-    );
+    const statement = {
+      idempotencyKey: key,
+      id: d.id,
+      kind: "attendance_record",
+      name: "Attendance in September",
+      text: "The athlete attended all four booked sessions (2, 9, 16 and 23 September).",
+    };
+    const withEvidence = await commerce.addDisputeEvidence(statement, { authData: W.finance });
     expect(withEvidence.evidence).toHaveLength(1);
+    expect(withEvidence.evidence[0]).toMatchObject({
+      kind: "attendance_record",
+      fileId: null,
+      text: statement.text,
+    });
     expect(withEvidence.submitBlocker).toBeNull();
     // Same key → same answer, no second piece of evidence.
-    const again = await commerce.addDisputeEvidence(
-      { idempotencyKey: key, id: d.id, kind: "receipt", name: "receipt.pdf" },
+    const again = await commerce.addDisputeEvidence(statement, { authData: W.finance });
+    expect(again.evidence).toHaveLength(1);
+
+    // A second statement, then taken out again before submitting.
+    const extra = await commerce.addDisputeEvidence(
+      { idempotencyKey: idem(), id: d.id, kind: "other", name: "Draft note", text: "Draft" },
       { authData: W.finance },
     );
-    expect(again.evidence).toHaveLength(1);
+    expect(extra.evidence).toHaveLength(2);
+    const removed = await commerce.removeDisputeEvidence(
+      { idempotencyKey: idem(), id: d.id, evidenceId: extra.evidence[1]!.id },
+      { authData: W.finance },
+    );
+    expect(removed.evidence.map((e) => e.name)).toEqual(["Attendance in September"]);
+    await expect(
+      commerce.removeDisputeEvidence(
+        { idempotencyKey: idem(), id: d.id, evidenceId: "no-such-item" },
+        { authData: W.finance },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+
+    // A file nobody uploaded is not found (only the caller's own uploads attach).
+    await expect(
+      commerce.addDisputeEvidence(
+        {
+          idempotencyKey: idem(),
+          id: d.id,
+          kind: "receipt",
+          name: "Receipt",
+          fileId: "fil_01m40y81fre6casxn8g4bff7dd",
+        },
+        { authData: W.finance },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
 
     const sent = await commerce.submitDisputeEvidence(
       { idempotencyKey: idem(), id: d.id },
       { authData: W.finance },
     );
     expect(sent.status).toBe("under_review");
+    expect(sent.submittedAt).not.toBeNull();
     expect(sent.deadline.urgency).toBe("closed");
+    // Evidence is frozen once submitted.
+    await expect(
+      commerce.removeDisputeEvidence(
+        { idempotencyKey: idem(), id: d.id, evidenceId: sent.evidence[0]!.id },
+        { authData: W.finance },
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
 
-    // A second dispute can be conceded in bulk; one that is already under review cannot.
+    // A dispute under review cannot be conceded.
     const res = await commerce.acceptDisputes(
       { idempotencyKey: idem(), disputeIds: [d.id] },
       { authData: W.finance },
     );
     expect(res.ok).toEqual([]);
     expect(res.failed).toHaveLength(1);
+
+    // The bank decides: Stripe reports the win; a late `under_review` never reopens it.
+    expect(
+      await webhook("charge.dispute.closed", {
+        id: ref,
+        object: "dispute",
+        status: "won",
+        payment_intent: paid.paymentIntent!.providerRef,
+      }),
+    ).toEqual({ status: 200, outcome: "applied" });
+    await webhook("charge.dispute.updated", {
+      id: ref,
+      object: "dispute",
+      status: "under_review",
+      payment_intent: paid.paymentIntent!.providerRef,
+    });
+    const won = (await commerce.adminDisputes({ authData: W.finance })).disputes.find(
+      (x) => x.id === d.id,
+    )!;
+    expect(won.status).toBe("won");
+    expect(won.closedAt).not.toBeNull();
+  });
+
+  it("mirrors chargeback withdrawals and reinstatements into the merchant wallet once", async () => {
+    const o = await order();
+    const paid = await commerce.payWithSplit(
+      { idempotencyKey: idem(), orderId: o.id, walletMinor: 0, paymentMethodId: null },
+      { authData: W.family },
+    );
+    const pi = paid.paymentIntent!.providerRef;
+    const ref = `dp_test_${randomBytes(6).toString("hex")}`;
+    await webhook("charge.dispute.created", {
+      id: ref,
+      object: "dispute",
+      amount: 21_000,
+      currency: "aed",
+      reason: "general",
+      payment_intent: pi,
+    });
+    const before = (await commerce.connectBalance({ authData: W.owner })).balances.find(
+      (b) => b.currency === "AED",
+    );
+    const withdrawn = {
+      id: ref,
+      object: "dispute",
+      payment_intent: pi,
+      balance_transactions: [
+        { id: `txn_${randomBytes(6).toString("hex")}`, amount: -21_000, fee: 5_500, currency: "aed" },
+      ],
+    };
+    expect(await webhook("charge.dispute.funds_withdrawn", withdrawn)).toEqual({
+      status: 200,
+      outcome: "applied",
+    });
+    // A second delivery of the same balance transaction (new event id) posts nothing.
+    expect(await webhook("charge.dispute.funds_withdrawn", withdrawn)).toEqual({
+      status: 200,
+      outcome: "ignored",
+    });
+    const mid = (await commerce.connectBalance({ authData: W.owner })).balances.find(
+      (b) => b.currency === "AED",
+    )!;
+    expect(mid.balanceMinor - (before?.balanceMinor ?? 0)).toBe(-26_500);
+    expect(mid.disputedMinor - (before?.disputedMinor ?? 0)).toBe(21_000);
+    expect(mid.stripeFeesMinor - (before?.stripeFeesMinor ?? 0)).toBe(5_500);
+
+    await webhook("charge.dispute.funds_reinstated", {
+      ...withdrawn,
+      balance_transactions: [
+        { id: `txn_${randomBytes(6).toString("hex")}`, amount: 21_000, fee: 0, currency: "aed" },
+      ],
+    });
+    const after = (await commerce.connectBalance({ authData: W.owner })).balances.find(
+      (b) => b.currency === "AED",
+    )!;
+    expect(after.disputedMinor).toBe(before?.disputedMinor ?? 0);
+    expect(after.balanceMinor - (before?.balanceMinor ?? 0)).toBe(-5_500);
+  });
+
+  it("concedes an open dispute (Stripe closes it as lost; it stays accepted here)", async () => {
+    const o = await order();
+    const paid = await commerce.payWithSplit(
+      { idempotencyKey: idem(), orderId: o.id, walletMinor: 0, paymentMethodId: null },
+      { authData: W.family },
+    );
+    const ref = `dp_test_${randomBytes(6).toString("hex")}`;
+    await webhook("charge.dispute.created", {
+      id: ref,
+      object: "dispute",
+      amount: 21_000,
+      currency: "aed",
+      reason: "duplicate",
+      payment_intent: paid.paymentIntent!.providerRef,
+    });
+    const d = (await commerce.adminDisputes({ authData: W.finance })).disputes.find(
+      (x) => x.providerRef === ref,
+    )!;
+    const res = await commerce.acceptDisputes(
+      { idempotencyKey: idem(), disputeIds: [d.id] },
+      { authData: W.finance },
+    );
+    expect(res.ok).toEqual([d.id]);
+    await webhook("charge.dispute.closed", {
+      id: ref,
+      object: "dispute",
+      status: "lost",
+      payment_intent: paid.paymentIntent!.providerRef,
+    });
+    const closed = (await commerce.adminDisputes({ authData: W.finance })).disputes.find(
+      (x) => x.id === d.id,
+    )!;
+    expect(closed.status).toBe("accepted");
+  });
+
+  it("takes an uploaded, virus-checked file as evidence and sends it with the submission", async () => {
+    const o = await order();
+    const paid = await commerce.payWithSplit(
+      { idempotencyKey: idem(), orderId: o.id, walletMinor: 0, paymentMethodId: null },
+      { authData: W.family },
+    );
+    const ref = `dp_test_${randomBytes(6).toString("hex")}`;
+    await webhook("charge.dispute.created", {
+      id: ref,
+      object: "dispute",
+      amount: 21_000,
+      currency: "aed",
+      reason: "product_not_received",
+      payment_intent: paid.paymentIntent!.providerRef,
+    });
+    const d = (await commerce.adminDisputes({ authData: W.finance })).disputes.find(
+      (x) => x.providerRef === ref,
+    )!;
+
+    // Upload through platform/files exactly as the console does: signed PUT, complete, scan.
+    const bytes = Buffer.from("%PDF-1.4 dispute evidence");
+    const up = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "dispute_evidence",
+        name: "receipt.pdf",
+        mime: "application/pdf",
+        sizeBytes: bytes.length,
+      },
+      { authData: W.finance },
+    );
+    const put = await fetch(up.uploadUrl, {
+      method: "PUT",
+      body: bytes,
+      headers: { "content-type": "application/pdf" },
+    });
+    expect(put.ok).toBe(true);
+    await files.completeUpload(
+      { idempotencyKey: idem(), fileId: up.file.id },
+      { authData: W.finance },
+    );
+
+    const withFile = await commerce.addDisputeEvidence(
+      { idempotencyKey: idem(), id: d.id, kind: "receipt", name: "Receipt", fileId: up.file.id },
+      { authData: W.finance },
+    );
+    expect(withFile.evidence[0]).toMatchObject({
+      fileId: up.file.id,
+      mime: "application/pdf",
+      sizeBytes: bytes.length,
+      text: null,
+    });
+    // The same file twice is refused.
+    await expect(
+      commerce.addDisputeEvidence(
+        { idempotencyKey: idem(), id: d.id, kind: "other", name: "Again", fileId: up.file.id },
+        { authData: W.finance },
+      ),
+    ).rejects.toMatchObject({ code: "already_exists" });
+
+    // The scan runs on the file-uploaded subscription; wait for its verdict.
+    for (let i = 0; i < 50; i++) {
+      const { files: info } = await files.fileInfo(
+        { fileIds: [up.file.id] },
+        { authData: W.finance },
+      );
+      if (info[0]?.status === "clean") break;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    const sent = await commerce.submitDisputeEvidence(
+      { idempotencyKey: idem(), id: d.id },
+      { authData: W.finance },
+    );
+    expect(sent.status).toBe("under_review");
   });
 
   it("is staff-only", async () => {

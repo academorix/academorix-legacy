@@ -9,6 +9,8 @@
 - No product literal in the core: event names that belong to Academorix live in `ACADEMORIX_EVENTS`,
   and new shared behaviour takes a `define*()` factory.
 - Never import from `services/` or `apps/`.
+- Ad tags (`adapters/ad-pixels.ts`) get a page view and `trial_started` only — never props, never
+  advanced matching / hashed contact data. A new conversion is a catalog event first.
 - Replay stays masked and off on medical and safeguarding routes (`REPLAY_BLOCKED_ROUTES`).
 
 ## PII
@@ -19,3 +21,5 @@
 | Emails, phone numbers, dates in free text | never sent | Scrubbed by `scrubLabel` and `sanitizeProps` |
 | Analytics consent choice | browser storage on web (`storage.ts`); the `privacy.analytics` setting for a signed-in member | Consent is the record of who chose and when |
 | Product events | PostHog or GA4, only after consent; debug adapter locally | Catalogued props only, no personal data |
+| Campaign codes (`utm_*`) and ad click ids (`gclid`, `fbclid`, `ttclid`, `li_fat_id`), first touch | browser localStorage (`web/attribution.ts`), 90 days, per origin; cleared on reject / withdraw | Functional storage. `utm_*` ride on `signup_started` / `trial_started` as `p.utm()` (scrubbed); click ids only travel in the sign-up link's URL, never in an event |
+| Ad-platform signals (Meta pixel, TikTok pixel, LinkedIn Insight Tag) | the platforms, only after analytics consent | A page view and the `trial_started` conversion, with no event property; no email, name or phone, no advanced matching |

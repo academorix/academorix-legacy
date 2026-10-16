@@ -338,7 +338,7 @@ Tick Force Rebuild only to re-test the build pipeline.
 (`prod` asks you to type the commit). It sets the public URLs, injects the Cloudflare token and the
 optional public keys from Infisical `/ci`, refuses a dirty tree, and stops the landing when Google Fonts is
 unreachable (fix the machine's DNS — 1.1.1.1 / 8.8.8.8 — rather than building around it). `--ensure-keys` creates the missing optional keys (`VITE_GOOGLE_CLIENT_ID`,
-`VITE_POSTHOG_*`, `VITE_SENTRY_DSN`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_GA_ID`) in Infisical with the placeholder `__unset__` (the CLI rejects empty values; the script treats it as not set)
+`VITE_POSTHOG_*`, `VITE_SENTRY_DSN`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_GA_ID`, and the launch-campaign tags in `docs/runbooks/marketing-analytics.md`) in Infisical with the placeholder `__unset__` (the CLI rejects empty values; the script treats it as not set)
 for a human to fill. The manual equivalent for the console:
 
 **Console (from a clean checkout of the deployed commit — a worktree at `origin/main`, never a

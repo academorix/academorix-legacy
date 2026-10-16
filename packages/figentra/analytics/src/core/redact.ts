@@ -38,6 +38,16 @@ export function scrubLabel(value: string): string {
   return v;
 }
 
+/**
+ * A campaign code, or REDACTED. Codes are `[a-z0-9._-]` only (so no email, space or free text)
+ * and never hold 7+ digits in a row once separators are removed (a phone number).
+ */
+export function scrubUtm(value: string): string {
+  const v = value.trim().toLowerCase().slice(0, MAX_LABEL);
+  if (!/^[a-z0-9._-]+$/.test(v) || /\d{7,}/.test(v.replace(/[._-]/g, ""))) return REDACTED;
+  return v;
+}
+
 /** `/players/ath_12?tab=medical#x` → `/players/:id`. Emails and long numbers become `:id` too. */
 export function normalizePath(value: string): string {
   const path = value.split(/[?#]/)[0] ?? "";
@@ -80,6 +90,8 @@ function clean(spec: PropSpec, value: unknown): unknown {
       return typeof value === "string" ? scrubLabel(value) : undefined;
     case "path":
       return typeof value === "string" ? normalizePath(value) : undefined;
+    case "utm":
+      return typeof value === "string" ? scrubUtm(value) : undefined;
   }
 }
 

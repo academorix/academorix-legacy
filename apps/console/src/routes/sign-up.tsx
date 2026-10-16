@@ -1,5 +1,6 @@
+import { useTrack } from "@academorix/analytics/react";
 import { useStartJourney } from "@academorix/api/react";
-import { isAcademyPlanId, isSelfServePlan } from "@academorix/domain";
+import { isAcademyPlanId, isSelfServePlan, TRIAL_DAYS } from "@academorix/domain";
 import { ArrowLeft, CircleCheck, Rocket } from "@gravity-ui/icons";
 import { Button, Card, Link, Spinner } from "@heroui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -10,6 +11,7 @@ import { AcademyStep } from "@/components/signup/academy-step";
 import { SignupProgress, SignupShell, type SignupStepId } from "@/components/signup/signup-shell";
 import { readPending, writePending, type PendingSignup } from "@/components/signup/pending";
 import { VerifyStep } from "@/components/signup/verify-step";
+import { attribution, signupProps } from "@/lib/analytics";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
@@ -44,6 +46,10 @@ export default function SignUpPage() {
   const planParam = params.get("plan");
   const verified = params.get("verified") === "1";
   const navigate = useNavigate();
+  const track = useTrack();
+  const { locale } = useI18n();
+  // Launch campaign: first-touch utm / click ids / plan from the landing's decorated link.
+  useEffect(() => void attribution.capture(window.location.search), []);
   // A staff invitee (`?invite=` from the invite page or their verification link): after the
   // account is verified they go back to the invite, never on to creating an academy.
   const inviteParam = params.get("invite");
@@ -116,6 +122,8 @@ export default function SignUpPage() {
       ) : step === "academy" ? (
         <AcademyStep
           onCreated={(name) => {
+            // The trial starts with the academy: the conversion the ad tags and GA4 count.
+            track("trial_started", { ...signupProps(locale), trial_days: TRIAL_DAYS });
             remember(null);
             setCreated(name);
             setStep("done");

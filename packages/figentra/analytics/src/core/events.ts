@@ -269,11 +269,46 @@ export const ACADEMORIX_EVENTS = defineEvents({
     channel: p.enum(["email", "push", "in_app", "sms"]),
     value: p.enum(["opt_in", "opt_out"]),
   },
+  // --- acquisition (launch campaign): first-touch campaign codes, never a person ------------
+  /** The console sign-up form got its first input (account step). */
+  signup_started: { plan: trialPlan(), locale: p.label(), ...utmProps() },
+  /**
+   * An academy was created (sign-up step 3 succeeded) — the trial started. The ad-pixel
+   * adapters map this to each platform's trial conversion.
+   */
+  trial_started: {
+    plan: trialPlan(),
+    trial_days: p.number(),
+    locale: p.label(),
+    ...utmProps(),
+  },
+  /**
+   * The trial is in real use: ≥ 10 athletes and ≥ 1 session within 3 days of creation. Only
+   * the server can see this honestly (any device, no consent-gated page visit needed), so it
+   * is emitted server-side — see docs/runbooks/marketing-analytics.md. No browser sends it.
+   */
+  trial_activated: { plan: trialPlan(), hours_to_activate: p.number(), ...utmProps() },
   // --- collaboration (spec 047 criterion 6.3: enums only, no ids, no names) ----------------
   presence_room_joined: presenceProps(),
   presence_softlock_shown: presenceProps(),
   presence_conflict: presenceProps(),
 });
+
+/** The plan the visitor came for (`?plan=` from a pricing card); `none` = the plain trial. */
+function trialPlan() {
+  return p.enum(["starter", "pro", "business", "none"]);
+}
+
+/** First-touch campaign codes (`web/attribution.ts`); all optional. */
+function utmProps() {
+  return {
+    utm_source: p.utm().optional(),
+    utm_medium: p.utm().optional(),
+    utm_campaign: p.utm().optional(),
+    utm_content: p.utm().optional(),
+    utm_term: p.utm().optional(),
+  };
+}
 
 function presenceProps() {
   return {

@@ -355,7 +355,7 @@ first; core changes (workflows, extension API) only agreed with Encore upstream.
 | 14.17 | **`defineEndpoint()` + endpoint registry on encore-compose** (`docs/plans/define-app.md`, revised): endpoint options (method, path, auth) and metadata (resource, invalidates, idempotent, permission, sensitive, audit, MCP tool) in the package; compose emits literal `api()` wrappers and `services/endpoints.json`, read by hooks, Refine, permission catalog, MCP tools and ⌘K. Superseded: `app.ts` / `service.def.ts` / `figentra encore gen` / `container.ts` | P2 | Claude + CI agent |
 | 14.18 | Consolidate the ~15 hand-rolled service outboxes (e.g. `GoalOutbox`) into the workflow engine's outbox, service by service | P2 | Claude (pattern) |
 | 14.19 | System workflow runs (no tenant): `tenant_id NULL`, operator-only, migration-template bypass clause, per-tenant child runs | P1 (with 14.15) | Claude |
-| 14.20 | Event versioning policy: v1 → v2 dual publish, consumer cut-over, removal; compose validates `version` and the predecessor | P2 | Claude |
+
 | 14.21 | ADRs on acceptance: workflows engine, provider fakes, hooks generator, `defineEndpoint` + registry (compose has its own) | P2 | Claude |
 | 14.22 | Ask the CI agent to add to encore-compose: `defineEndpoint` options + `endpoints.json`, presets in `kind-encore-app`, `workflows: true`, event `version` validation (`docs/plans/define-app.md` → "Manifest additions") | P1 | You (hand-off) |
 

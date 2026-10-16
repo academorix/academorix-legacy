@@ -148,6 +148,7 @@ const SECTION_GROUPS: { name: string; title: string; of: string[] }[] = [
       "pricingComparison",
       "pricingAddOns",
       "pricingEnterprise",
+      "pricingFounding",
     ],
   },
 ];

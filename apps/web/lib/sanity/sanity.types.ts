@@ -220,6 +220,52 @@ export type AboutStory = {
   quote?: string;
 };
 
+export type PricingFounding = {
+  _type: "pricingFounding";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  points: Array<string>;
+  terms: Array<string>;
+  cta: LinkRef;
+  pictogram?:
+    | "symbol"
+    | "programme-aquatic"
+    | "programme-academic"
+    | "programme-elite"
+    | "programme-team"
+    | "programme-individual"
+    | "programme-combat"
+    | "programme-youth"
+    | "programme-community"
+    | "session"
+    | "attendance"
+    | "athlete"
+    | "coach"
+    | "guardian"
+    | "invoice"
+    | "schedule"
+    | "venue"
+    | "report"
+    | "message"
+    | "payment"
+    | "next"
+    | "sport-football"
+    | "sport-swimming"
+    | "sport-basketball"
+    | "sport-martial-arts"
+    | "sport-tennis"
+    | "sport-gymnastics"
+    | "sport-athletics"
+    | "sport-other"
+    | "class"
+    | "exam";
+};
+
 export type PricingEnterprise = {
   _type: "pricingEnterprise";
   eyebrow?: string;
@@ -538,7 +584,7 @@ export type SolutionIntegrations = {
       | "tag"
       | "pulse"
       | "heart";
-    status: "live" | "planned";
+    status: "live";
     _type: "integration";
     _key: string;
   }>;
@@ -907,32 +953,6 @@ export type AiTeaser = {
     _key: string;
   }>;
   link: LinkRef;
-};
-
-export type AiWaitlist = {
-  _type: "aiWaitlist";
-  eyebrow?: string;
-  title: string;
-  titleMark?: string;
-  lede?: string;
-  anchor?: string;
-  tone?: "default" | "muted" | "night";
-  body: string;
-  points: Array<string>;
-  roles: Array<{
-    id: string;
-    label: string;
-    _type: "waitlistRole";
-    _key: string;
-  }>;
-  assistants: Array<{
-    id: string;
-    label: string;
-    _type: "waitlistAssistant";
-    _key: string;
-  }>;
-  consentLabel: string;
-  submitLabel: string;
 };
 
 export type AiEngine = {
@@ -1832,22 +1852,6 @@ export type Table = {
     } & TableRow
   >;
   note?: string;
-};
-
-export type ComingSoon = {
-  _type: "comingSoon";
-  eyebrow?: string;
-  title: string;
-  titleMark?: string;
-  lede?: string;
-  anchor?: string;
-  tone?: "default" | "muted" | "night";
-  body: string;
-  links?: Array<
-    {
-      _key: string;
-    } & LinkRef
-  >;
 };
 
 export type LinkGrid = {
@@ -2809,17 +2813,6 @@ export type SiteSettings = {
         consent: string;
       };
     };
-    waitlist: {
-      role: string;
-      assistants: string;
-      successTitle: string;
-      successBody: string;
-      errors: {
-        role: string;
-        assistants: string;
-        consent: string;
-      };
-    };
     beta: {
       role: string;
       roles: Array<{
@@ -2861,7 +2854,6 @@ export type SiteSettings = {
   };
   labels: {
     common: {
-      comingSoon: string;
       example: string;
       demoData: string;
       estimate: string;
@@ -3371,9 +3363,6 @@ export type Legal = {
       } & LinkGrid)
     | ({
         _key: string;
-      } & ComingSoon)
-    | ({
-        _key: string;
       } & Table)
     | ({
         _key: string;
@@ -3494,9 +3483,6 @@ export type Legal = {
       } & AiEngine)
     | ({
         _key: string;
-      } & AiWaitlist)
-    | ({
-        _key: string;
       } & AiTeaser)
     | ({
         _key: string;
@@ -3536,6 +3522,9 @@ export type Legal = {
       } & PricingEnterprise)
     | ({
         _key: string;
+      } & PricingFounding)
+    | ({
+        _key: string;
       } & AboutStory)
     | ({
         _key: string;
@@ -3559,7 +3548,7 @@ export type Resource = {
   title: string;
   slug: Slug;
   summary: string;
-  status: "live" | "comingSoon";
+  status: "live";
   seo: Seo;
   translationPending?: boolean;
   sections: Array<
@@ -3598,9 +3587,6 @@ export type Resource = {
       } & LinkGrid)
     | ({
         _key: string;
-      } & ComingSoon)
-    | ({
-        _key: string;
       } & Table)
     | ({
         _key: string;
@@ -3721,9 +3707,6 @@ export type Resource = {
       } & AiEngine)
     | ({
         _key: string;
-      } & AiWaitlist)
-    | ({
-        _key: string;
       } & AiTeaser)
     | ({
         _key: string;
@@ -3761,6 +3744,9 @@ export type Resource = {
     | ({
         _key: string;
       } & PricingEnterprise)
+    | ({
+        _key: string;
+      } & PricingFounding)
     | ({
         _key: string;
       } & AboutStory)
@@ -3857,9 +3843,6 @@ export type Solution = {
       } & LinkGrid)
     | ({
         _key: string;
-      } & ComingSoon)
-    | ({
-        _key: string;
       } & Table)
     | ({
         _key: string;
@@ -3980,9 +3963,6 @@ export type Solution = {
       } & AiEngine)
     | ({
         _key: string;
-      } & AiWaitlist)
-    | ({
-        _key: string;
       } & AiTeaser)
     | ({
         _key: string;
@@ -4020,6 +4000,9 @@ export type Solution = {
     | ({
         _key: string;
       } & PricingEnterprise)
+    | ({
+        _key: string;
+      } & PricingFounding)
     | ({
         _key: string;
       } & AboutStory)
@@ -4119,9 +4102,6 @@ export type Sport = {
       } & LinkGrid)
     | ({
         _key: string;
-      } & ComingSoon)
-    | ({
-        _key: string;
       } & Table)
     | ({
         _key: string;
@@ -4242,9 +4222,6 @@ export type Sport = {
       } & AiEngine)
     | ({
         _key: string;
-      } & AiWaitlist)
-    | ({
-        _key: string;
       } & AiTeaser)
     | ({
         _key: string;
@@ -4282,6 +4259,9 @@ export type Sport = {
     | ({
         _key: string;
       } & PricingEnterprise)
+    | ({
+        _key: string;
+      } & PricingFounding)
     | ({
         _key: string;
       } & AboutStory)
@@ -4345,9 +4325,6 @@ export type Page = {
       } & LinkGrid)
     | ({
         _key: string;
-      } & ComingSoon)
-    | ({
-        _key: string;
       } & Table)
     | ({
         _key: string;
@@ -4468,9 +4445,6 @@ export type Page = {
       } & AiEngine)
     | ({
         _key: string;
-      } & AiWaitlist)
-    | ({
-        _key: string;
       } & AiTeaser)
     | ({
         _key: string;
@@ -4508,6 +4482,9 @@ export type Page = {
     | ({
         _key: string;
       } & PricingEnterprise)
+    | ({
+        _key: string;
+      } & PricingFounding)
     | ({
         _key: string;
       } & AboutStory)
@@ -4657,6 +4634,7 @@ export type AllSanitySchemaTypes =
   | AboutCompany
   | AboutBeliefs
   | AboutStory
+  | PricingFounding
   | PricingEnterprise
   | PricingAddOns
   | PricingComparison
@@ -4670,7 +4648,6 @@ export type AllSanitySchemaTypes =
   | SolutionHero
   | SolutionIndex
   | AiTeaser
-  | AiWaitlist
   | AiEngine
   | Disclosure
   | DpaRequest
@@ -4711,7 +4688,6 @@ export type AllSanitySchemaTypes =
   | Comparison
   | Stats
   | Table
-  | ComingSoon
   | LinkGrid
   | Prose
   | Cta
@@ -4811,9 +4787,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AiTeaser)
           | ({
               _key: string;
-            } & AiWaitlist)
-          | ({
-              _key: string;
             } & AnchorNav)
           | ({
               _key: string;
@@ -4833,9 +4806,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & CertRoadmap)
-          | ({
-              _key: string;
-            } & ComingSoon)
           | ({
               _key: string;
             } & Comparison)
@@ -4917,6 +4887,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingFounding)
           | ({
               _key: string;
             } & PricingPlans)
@@ -5036,9 +5009,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AiTeaser)
           | ({
               _key: string;
-            } & AiWaitlist)
-          | ({
-              _key: string;
             } & AnchorNav)
           | ({
               _key: string;
@@ -5058,9 +5028,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & CertRoadmap)
-          | ({
-              _key: string;
-            } & ComingSoon)
           | ({
               _key: string;
             } & Comparison)
@@ -5142,6 +5109,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingFounding)
           | ({
               _key: string;
             } & PricingPlans)
@@ -5235,7 +5205,7 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
         title: string;
         slug: string;
         summary: string;
-        status: "comingSoon" | "live";
+        status: "live";
         seo: Seo;
         translationPending?: boolean;
         sections: Array<
@@ -5262,9 +5232,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AiTeaser)
           | ({
               _key: string;
-            } & AiWaitlist)
-          | ({
-              _key: string;
             } & AnchorNav)
           | ({
               _key: string;
@@ -5284,9 +5251,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & CertRoadmap)
-          | ({
-              _key: string;
-            } & ComingSoon)
           | ({
               _key: string;
             } & Comparison)
@@ -5368,6 +5332,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingFounding)
           | ({
               _key: string;
             } & PricingPlans)
@@ -5520,9 +5487,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AiTeaser)
           | ({
               _key: string;
-            } & AiWaitlist)
-          | ({
-              _key: string;
             } & AnchorNav)
           | ({
               _key: string;
@@ -5542,9 +5506,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & CertRoadmap)
-          | ({
-              _key: string;
-            } & ComingSoon)
           | ({
               _key: string;
             } & Comparison)
@@ -5626,6 +5587,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingFounding)
           | ({
               _key: string;
             } & PricingPlans)
@@ -5781,9 +5745,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AiTeaser)
           | ({
               _key: string;
-            } & AiWaitlist)
-          | ({
-              _key: string;
             } & AnchorNav)
           | ({
               _key: string;
@@ -5803,9 +5764,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & CertRoadmap)
-          | ({
-              _key: string;
-            } & ComingSoon)
           | ({
               _key: string;
             } & Comparison)
@@ -5887,6 +5845,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingFounding)
           | ({
               _key: string;
             } & PricingPlans)
@@ -6017,9 +5978,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiTeaser)
           | ({
               _key: string;
-            } & AiWaitlist)
-          | ({
-              _key: string;
             } & AnchorNav)
           | ({
               _key: string;
@@ -6039,9 +5997,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & CertRoadmap)
-          | ({
-              _key: string;
-            } & ComingSoon)
           | ({
               _key: string;
             } & Comparison)
@@ -6123,6 +6078,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingFounding)
           | ({
               _key: string;
             } & PricingPlans)
@@ -6242,9 +6200,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiTeaser)
           | ({
               _key: string;
-            } & AiWaitlist)
-          | ({
-              _key: string;
             } & AnchorNav)
           | ({
               _key: string;
@@ -6264,9 +6219,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & CertRoadmap)
-          | ({
-              _key: string;
-            } & ComingSoon)
           | ({
               _key: string;
             } & Comparison)
@@ -6348,6 +6300,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingFounding)
           | ({
               _key: string;
             } & PricingPlans)
@@ -6441,7 +6396,7 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
         title: string;
         slug: string;
         summary: string;
-        status: "comingSoon" | "live";
+        status: "live";
         seo: Seo;
         translationPending?: boolean;
         sections: Array<
@@ -6468,9 +6423,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiTeaser)
           | ({
               _key: string;
-            } & AiWaitlist)
-          | ({
-              _key: string;
             } & AnchorNav)
           | ({
               _key: string;
@@ -6490,9 +6442,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & CertRoadmap)
-          | ({
-              _key: string;
-            } & ComingSoon)
           | ({
               _key: string;
             } & Comparison)
@@ -6574,6 +6523,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingFounding)
           | ({
               _key: string;
             } & PricingPlans)
@@ -6726,9 +6678,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiTeaser)
           | ({
               _key: string;
-            } & AiWaitlist)
-          | ({
-              _key: string;
             } & AnchorNav)
           | ({
               _key: string;
@@ -6748,9 +6697,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & CertRoadmap)
-          | ({
-              _key: string;
-            } & ComingSoon)
           | ({
               _key: string;
             } & Comparison)
@@ -6832,6 +6778,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingFounding)
           | ({
               _key: string;
             } & PricingPlans)
@@ -6987,9 +6936,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiTeaser)
           | ({
               _key: string;
-            } & AiWaitlist)
-          | ({
-              _key: string;
             } & AnchorNav)
           | ({
               _key: string;
@@ -7009,9 +6955,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & CertRoadmap)
-          | ({
-              _key: string;
-            } & ComingSoon)
           | ({
               _key: string;
             } & Comparison)
@@ -7093,6 +7036,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingFounding)
           | ({
               _key: string;
             } & PricingPlans)
@@ -7472,17 +7418,6 @@ export type SITE_SETTINGS_QUERY_RESULT = {
         consent: string;
       };
     };
-    waitlist: {
-      role: string;
-      assistants: string;
-      successTitle: string;
-      successBody: string;
-      errors: {
-        role: string;
-        assistants: string;
-        consent: string;
-      };
-    };
     beta: {
       role: string;
       roles: Array<{
@@ -7524,7 +7459,6 @@ export type SITE_SETTINGS_QUERY_RESULT = {
   };
   labels: {
     common: {
-      comingSoon: string;
       example: string;
       demoData: string;
       estimate: string;

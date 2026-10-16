@@ -156,9 +156,17 @@ export interface PricingEnterpriseSection extends SectionBase {
   pictogram?: PictogramName;
 }
 
+/** The Founding Academy offer (`#founding`): the Enterprise band's shape plus its conditions. */
+export interface PricingFoundingSection extends Omit<PricingEnterpriseSection, "_type"> {
+  _type: "pricingFounding";
+  /** The conditions in plain words: the cap, VAT, the price after the offer ends. */
+  terms: string[];
+}
+
 export type PricingSection =
   | PricingPlansSection
   | PricingEstimatorSection
   | PricingComparisonSection
   | PricingAddOnsSection
-  | PricingEnterpriseSection;
+  | PricingEnterpriseSection
+  | PricingFoundingSection;

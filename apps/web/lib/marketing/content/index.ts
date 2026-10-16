@@ -107,7 +107,10 @@ function isStale(doc: AnyDoc): boolean {
         s.plans.every((p) => p.includedAthletes == null && p.yearly == null)) ||
       // Pricing before the 2026-10-03 decision (no Free plan; a 15-day trial instead): the
       // snapshot's plans and trial band stand in until the new pricing is imported.
-      (s._type === "pricingPlans" && s.plans.some((p) => p.id === "free")),
+      (s._type === "pricingPlans" && s.plans.some((p) => p.id === "free")) ||
+      // Pricing before the Founding Academy section (2026-10-16): ads link to `#founding`, so the
+      // snapshot stands in until the section is imported.
+      (s._type === "pricingPlans" && !doc.sections.some((x) => x._type === "pricingFounding")),
   );
 }
 

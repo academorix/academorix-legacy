@@ -170,6 +170,22 @@ export const STRINGS: Record<string, string> = {
 
   // AI feature
   "AI assistants": "مساعد الذكاء الاصطناعي",
+
+  // Founding Academy offer (#founding)
+  "Founding Academy offer": "عرض الأكاديميات المؤسِّسة",
+  "The first 10 academies get Pro for AED 249 a month":
+    "أول 10 أكاديميات تحصل على الخطة الاحترافية بـ 249 درهمًا شهريًا",
+  "Pro is normally AED 449 a month. Our first 10 academies get it for AED 249 a month, locked for 12 months, with a done-with-you import session.":
+    "سعر الخطة الاحترافية (Pro) عادةً 449 درهمًا شهريًا. وتحصل عليها أول 10 أكاديميات بـ 249 درهمًا شهريًا، بسعر ثابت لمدة 12 شهرًا، مع جلسة استيراد بيانات نُنجزها معك.",
+  "Every Pro feature": "كل مزايا الخطة الاحترافية",
+  "Price locked for 12 months": "سعر ثابت لمدة 12 شهرًا",
+  "Done-with-you data import": "استيراد بياناتك معك خطوة بخطوة",
+  "Open to the first 10 academies only. We confirm your place in writing.":
+    "العرض لأول 10 أكاديميات فقط، ونؤكّد مكانك كتابيًا.",
+  "AED 249 a month, excluding VAT. VAT is not currently charged.":
+    "249 درهمًا شهريًا، غير شاملة ضريبة القيمة المضافة. ولا تُفرض ضريبة القيمة المضافة حاليًا.",
+  "After 12 months, the normal Pro price applies: AED 449 a month today.":
+    "بعد 12 شهرًا يُطبَّق السعر المعتاد للخطة الاحترافية: 449 درهمًا شهريًا حاليًا.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */
@@ -178,4 +194,5 @@ export const MARKS: Record<string, string> = {
   "Estimate your monthly price": "سعرك الشهري",
   "Everything in each plan": "كل خطة",
   "Running schools, federations or several brands?": "عدة علامات تجارية",
+  "The first 10 academies get Pro for AED 249 a month": "249 درهمًا شهريًا",
 };

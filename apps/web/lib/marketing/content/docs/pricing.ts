@@ -77,6 +77,14 @@ const TRIAL_ATHLETES = count(TRIAL_LIMITS.athletes ?? 0, "athlete", "athletes");
 const TRIAL_BRANCHES = count(TRIAL_LIMITS.branches ?? 0, "branch", "branches");
 const TRIAL_STAFF = count(TRIAL_LIMITS.staffLogins ?? 0, "staff login", "staff logins");
 
+/**
+ * The Founding Academy offer (owner, 2026-10-04; the pitch deck's wording): the first 10
+ * academies get Pro at AED 249 a month, locked for 12 months, then the normal Pro price. AED only.
+ * Ads link to `/pricing#founding`.
+ */
+const FOUNDING_AED = 249;
+const PRO_AED = academyPlanMonthlyPrice("pro").amountMinor / 100;
+
 /** The VAT line every price display carries: Figentra is not VAT-registered. */
 export const VAT_NOTE =
   "VAT is not currently charged: Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees where applicable.";
@@ -234,6 +242,23 @@ export const PRICING_PAGES: PageDoc[] = [
           body: `Try every ${TRIAL_PLAN_NAME} feature free for ${TRIAL_DAYS} days. No card needed.`,
           cta: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
         },
+      },
+      {
+        _type: "pricingFounding",
+        _key: "founding",
+        anchor: "founding",
+        eyebrow: "Founding Academy offer",
+        title: `The first 10 academies get Pro for AED ${FOUNDING_AED} a month`,
+        titleMark: `AED ${FOUNDING_AED} a month`,
+        body: `Pro is normally AED ${PRO_AED} a month. Our first 10 academies get it for AED ${FOUNDING_AED} a month, locked for 12 months, with a done-with-you import session.`,
+        points: ["Every Pro feature", "Price locked for 12 months", "Done-with-you data import"],
+        terms: [
+          "Open to the first 10 academies only. We confirm your place in writing.",
+          `AED ${FOUNDING_AED} a month, excluding VAT. VAT is not currently charged.`,
+          `After 12 months, the normal Pro price applies: AED ${PRO_AED} a month today.`,
+        ],
+        cta: { label: "Start free trial", href: `${START_TRIAL_HREF}?plan=pro` },
+        pictogram: "programme-elite",
       },
       {
         _type: "pricingEstimator",

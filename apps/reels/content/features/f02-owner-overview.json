@@ -1,0 +1,130 @@
+{
+  "id": "f02",
+  "slug": "owner-overview",
+  "order": 2,
+  "feature": "Owner overview",
+  "visuals": {
+    "clips": [
+      "console-owner-overview",
+      "console-structure-tree",
+      "console-schedule-month",
+      "console-schedule-drag-conflict",
+      "console-fees-overdue"
+    ],
+    "pictogram": "core/report",
+    "illustration": "empty-schedule"
+  },
+  "en": {
+    "hook": "Which days fill. Who owes what. One screen.",
+    "beats": [
+      "Every branch, division and squad in one tree.",
+      "Today's sessions and who turned up.",
+      "Overdue fees and safety flags, family by family."
+    ],
+    "cta": "Start your 15-day free trial at academorix.com/pricing",
+    "voiceover": "Sunday night, and you want to know how the week looks. Open the owner overview. Every branch, division and squad in one tree. The month's schedule, today's sessions and who turned up. Overdue fees, family by family. And safety flags, like a lapsed coach credential or a session under ratio. Move a session and you're warned about clashes. One screen, the whole academy. Start your 15-day free trial.",
+    "onScreen": [
+      "Sunday night. How's the week?",
+      "Branches, divisions, squads",
+      "Today's sessions · attendance",
+      "Overdue fees by family",
+      "Safety flags",
+      "15-day free trial · no card"
+    ],
+    "caption": "The question every owner asks on Sunday night: how does the week look?\n\nThe owner overview answers it on one screen. Every branch and squad, the month's schedule, today's attendance, overdue fees by family, and safety flags like a lapsed coach credential.\n\nShown here with our demo academy and sample data.\n\n15 days of every Pro feature, no card.\nLink in bio.",
+    "hashtags": [
+      "#Academorix",
+      "#SportsAcademy",
+      "#AcademyOwners",
+      "#AcademyOperations",
+      "#YouthSport",
+      "#UAE",
+      "#Dubai",
+      "#Riyadh",
+      "#Bahrain",
+      "#أكاديموريكس",
+      "#AcademyManagement",
+      "#SportsBusiness"
+    ],
+    "linkedin": "What does an academy owner actually need to see on a Sunday night?\n\nThe honest answer is short. Which days are full. Who is behind on fees. Whether any session is running without the right staff.\n\nSo that's what the Academorix owner overview shows, on one screen, across every branch:\n- your structure: branches, divisions and squads in one tree\n- the schedule by month, with today's sessions and attendance\n- overdue fees, family by family\n- safety flags: lapsed staff credentials and sessions under ratio\n\nMove a session and the console warns you about a clash before families are affected.\n\nNo digging through three spreadsheets and a chat thread to answer a simple question.\n\nYou can try it on your own academy: 15 days of every Pro feature, no card. academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "Which days fill?",
+        "body": "And who owes what? The owner overview answers both on one screen."
+      },
+      {
+        "title": "Your whole structure",
+        "body": "Every branch, division and squad in one tree."
+      },
+      {
+        "title": "Today, at a glance",
+        "body": "The month's schedule, today's sessions and who actually turned up."
+      },
+      {
+        "title": "Fees and safety flags",
+        "body": "Overdue fees by family. Lapsed coach credentials and under-ratio sessions flagged."
+      },
+      {
+        "title": "See your own week",
+        "body": "15 days of every Pro feature, no card. academorix.com/pricing"
+      }
+    ]
+  },
+  "ar": {
+    "dialect": "gulf",
+    "hook": "أي يوم زحمة، وأي عائلة عليها رسوم؟ من شاشة وحدة.",
+    "beats": [
+      "الفروع والأقسام والفرق كلها قدامك.",
+      "حصص اليوم ومين حضر.",
+      "الرسوم المتأخرة وتنبيهات السلامة."
+    ],
+    "cta": "ابدأ تجربتك المجانية 15 يوم على academorix.com/pricing",
+    "voiceover": "ليلة الأحد، وتبي تعرف أسبوعك كيف بيكون. افتح شاشة المالك. كل الفروع والأقسام والفرق قدامك. جدول الشهر، وحصص اليوم، ومين حضر. الرسوم المتأخرة، عائلة عائلة. وتنبيهات السلامة، مثل مدرب رخصته منتهية أو حصة ناقصة مدربين. وإذا غيّرت موعد حصة، ينبهك لو فيه تعارض. شاشة وحدة، والأكاديمية كلها. جرّبه 15 يوم مجاناً.",
+    "onScreen": [
+      "ليلة الأحد. أسبوعك كيف؟",
+      "الفروع والأقسام والفرق",
+      "حصص اليوم والحضور",
+      "الرسوم المتأخرة",
+      "تنبيهات السلامة",
+      "15 يوم مجاناً · بدون بطاقة"
+    ],
+    "caption": "السؤال اللي يسأله كل مالك أكاديمية ليلة الأحد: الأسبوع كيف بيكون؟\n\nشاشة المالك تجاوبك على طول: كل الفروع والفرق، جدول الشهر، حضور اليوم، الرسوم المتأخرة لكل عائلة، وتنبيه إذا رخصة مدرب انتهت.\n\nاللي تشوفونه أكاديمية تجريبية وبيانات نموذجية.\n\n15 يوم مجاناً بكل مزايا Pro، بدون بطاقة.\nالرابط في البايو.",
+    "hashtags": [
+      "#أكاديموريكس",
+      "#Academorix",
+      "#أكاديمية_رياضية",
+      "#إدارة_الأكاديميات",
+      "#أكاديميات_رياضية",
+      "#الإمارات",
+      "#السعودية",
+      "#البحرين",
+      "#دبي",
+      "#الرياض",
+      "#إدارة_أكاديمية",
+      "#ريادة_أعمال"
+    ],
+    "linkedin": "وش يحتاج مالك الأكاديمية يشوف فعلاً ليلة الأحد؟\n\nالجواب الصريح قصير: أي أيام مليانة، مين متأخر في الرسوم، وهل فيه حصة شغالة بدون العدد الكافي من المدربين.\n\nوهذا بالضبط اللي تعرضه شاشة المالك في Academorix، على شاشة وحدة ولكل الفروع:\n- الهيكل: الفروع والأقسام والفرق في شجرة وحدة\n- الجدول الشهري، مع حصص اليوم والحضور\n- الرسوم المتأخرة، عائلة عائلة\n- تنبيهات السلامة: رخص طاقم منتهية وحصص ناقصة\n\nوإذا حرّكت حصة، لوحة التحكم تنبهك لأي تعارض قبل لا يتأثر أحد من الأهالي.\n\nما يحتاج تدوّر في ثلاث ملفات إكسل ومحادثة واتساب عشان تجاوب على سؤال بسيط.\n\nجرّبها على أكاديميتك: 15 يوم بكل مزايا Pro، بدون بطاقة. academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "أي يوم زحمة؟",
+        "body": "ومين عليه رسوم؟ شاشة المالك تجاوبك على الاثنين من مكان واحد."
+      },
+      {
+        "title": "هيكل أكاديميتك كامل",
+        "body": "كل الفروع والأقسام والفرق في شجرة وحدة."
+      },
+      {
+        "title": "يومك بنظرة وحدة",
+        "body": "جدول الشهر، وحصص اليوم، ومين حضر فعلاً."
+      },
+      {
+        "title": "الرسوم والسلامة",
+        "body": "الرسوم المتأخرة لكل عائلة، وتنبيه للرخص المنتهية والحصص الناقصة."
+      },
+      {
+        "title": "شوف أسبوعك أنت",
+        "body": "15 يوم بكل مزايا Pro، بدون بطاقة. academorix.com/pricing"
+      }
+    ]
+  }
+}

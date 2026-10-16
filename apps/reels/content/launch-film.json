@@ -1,0 +1,201 @@
+{
+  "id": "launch-film",
+  "duration": "60s",
+  "formats": ["16:9 (1920×1080)", "9:16 (1080×1920)"],
+  "notes": [
+    "Demo academy only (Elite Sports Academy, fictional people). No real child's face, name or voice without written guardian consent. Hands, backs, wide shots and screens are fine.",
+    "Motion: the 12° volt speed bar is the only transition device; the marks never animate; nothing loops.",
+    "9:16 safe areas: nothing in the top 14% or bottom 20%.",
+    "AR voiceover is light MSA; diacritics are full here for the narrator/TTS and can be dropped in on-screen text.",
+    "Academorix stays Latin in Arabic text; narrator says it as a-ka-DEM-o-rix (Arabic: أكاديموريكس)."
+  ],
+  "shots": [
+    {
+      "n": 1,
+      "start": "00:00",
+      "end": "00:05",
+      "picture": "Dusk at an academy gate. A parent's hand, car keys, a coach's whistle. No faces of children.",
+      "vertical": "9:16: crop on the hand and whistle; keep top 14% and bottom 20% clear.",
+      "features": [],
+      "en": {
+        "voiceover": "Every academy runs on people who care.",
+        "onScreen": "Every academy runs on people who care."
+      },
+      "ar": {
+        "dialect": "msa",
+        "voiceover": "كلُّ أكاديميةٍ تقومُ على أناسٍ يهتمّون.",
+        "onScreen": "كل أكاديمية تقوم على أناس يهتمون."
+      }
+    },
+    {
+      "n": 2,
+      "start": "00:05",
+      "end": "00:11",
+      "picture": "Quick cuts: a spreadsheet with three versions, a WhatsApp thread about fees, a paper register on a clipboard.",
+      "vertical": "9:16: stack the three as vertical cards.",
+      "features": ["f01"],
+      "en": {
+        "voiceover": "And on spreadsheets, chat threads and paper registers that were never built for them.",
+        "onScreen": "Spreadsheet. Chat. Paper."
+      },
+      "ar": {
+        "dialect": "msa",
+        "voiceover": "وعلى جداولَ ومحادثاتٍ وأوراقِ حضور، لم تُصنع لها يومًا.",
+        "onScreen": "جداول. محادثات. أوراق."
+      }
+    },
+    {
+      "n": 3,
+      "start": "00:11",
+      "end": "00:17",
+      "picture": "Volt speed bar sweeps at 12° from the reading-start edge; the screen swaps to the owner overview (console-owner-overview).",
+      "vertical": "9:16: sweep crosses the phone frame; console shown scaled inside a device frame.",
+      "features": ["f01"],
+      "en": {
+        "voiceover": "Academorix brings the whole academy into one system.",
+        "onScreen": "One system for the whole academy"
+      },
+      "ar": {
+        "dialect": "msa",
+        "voiceover": "Academorix يجمعُ الأكاديميةَ كلَّها في نظامٍ واحد.",
+        "onScreen": "نظام واحد للأكاديمية كلها"
+      }
+    },
+    {
+      "n": 4,
+      "start": "00:17",
+      "end": "00:23",
+      "picture": "Owner overview: structure tree, month schedule, overdue fees by family (console-owner-overview, console-fees-overdue). Sample data.",
+      "vertical": "9:16: zoom to the overdue-fees card.",
+      "features": ["f02"],
+      "en": {
+        "voiceover": "The owner sees which days fill, and who owes what.",
+        "onScreen": "Which days fill. Who owes what."
+      },
+      "ar": {
+        "dialect": "msa",
+        "voiceover": "يرى المالكُ أيَّ الأيامِ تمتلئ، ومن عليه رسوم.",
+        "onScreen": "أي الأيام تمتلئ، ومن عليه رسوم"
+      }
+    },
+    {
+      "n": 5,
+      "start": "00:23",
+      "end": "00:29",
+      "picture": "Coach app on a phone held courtside: Today → register, two taps (mobile-coach-register). Over-the-shoulder; players out of focus, no faces.",
+      "vertical": "9:16: full-screen phone, thumb taps.",
+      "features": ["f03"],
+      "en": {
+        "voiceover": "Coaches take the register in two taps, and stay with their players.",
+        "onScreen": "Register in two taps"
+      },
+      "ar": {
+        "dialect": "msa",
+        "voiceover": "ويسجّلُ المدرّبُ الحضورَ بلمستين، ويبقى مع لاعبيه.",
+        "onScreen": "الحضور بلمستين"
+      }
+    },
+    {
+      "n": 6,
+      "start": "00:29",
+      "end": "00:35",
+      "picture": "Family app: next session, Going, who's collecting (mobile-family-home, mobile-family-safe-pickup).",
+      "vertical": "9:16: phone full-screen.",
+      "features": ["f04", "f08"],
+      "en": {
+        "voiceover": "Families see the next session, and who's collecting.",
+        "onScreen": "Next session. Who's collecting."
+      },
+      "ar": {
+        "dialect": "msa",
+        "voiceover": "وترى العائلةُ الحصّةَ القادمة، ومن سيستلمُ طفلَها.",
+        "onScreen": "الحصة القادمة، ومن سيستلم"
+      }
+    },
+    {
+      "n": 7,
+      "start": "00:35",
+      "end": "00:40",
+      "picture": "Athlete app: own card and goals (mobile-athlete-card). Demo athlete, fictional.",
+      "vertical": "9:16: card fills the frame.",
+      "features": ["f05"],
+      "en": {
+        "voiceover": "Athletes from thirteen follow their own goals.",
+        "onScreen": "Athletes 13+: their card, their goals"
+      },
+      "ar": {
+        "dialect": "msa",
+        "voiceover": "ويتابعُ الرياضيُّ من سنِّ الثالثةَ عشرةَ أهدافَه بنفسه.",
+        "onScreen": "من 13 سنة: بطاقتهم وأهدافهم"
+      }
+    },
+    {
+      "n": 8,
+      "start": "00:40",
+      "end": "00:45",
+      "picture": "Invoice email arriving, then marked paid at the desk (email-fee-invoice-en / -ar, console-invoice-desk-payment).",
+      "vertical": "9:16: email on phone, then desk tablet.",
+      "features": ["f07"],
+      "en": {
+        "voiceover": "Invoices and reminders go out on their own.",
+        "onScreen": "Fees without the chasing"
+      },
+      "ar": {
+        "dialect": "msa",
+        "voiceover": "وتصلُ الفواتيرُ والتذكيراتُ من تلقاءِ نفسها.",
+        "onScreen": "رسوم بلا ملاحقة"
+      }
+    },
+    {
+      "n": 9,
+      "start": "00:45",
+      "end": "00:50",
+      "picture": "Safe pickup code screen, then the access log (mobile-family-safe-pickup, console-access-log).",
+      "vertical": "9:16: code screen centred.",
+      "features": ["f08"],
+      "en": {
+        "voiceover": "Children's data is protected, and every view is logged.",
+        "onScreen": "Built for children's data"
+      },
+      "ar": {
+        "dialect": "msa",
+        "voiceover": "بياناتُ الأطفالِ محميّة، وكلُّ اطّلاعٍ عليها مُسجَّل.",
+        "onScreen": "مصمَّم لبيانات الأطفال"
+      }
+    },
+    {
+      "n": 10,
+      "start": "00:50",
+      "end": "00:54",
+      "picture": "The same schedule-change email in English, then Arabic; the app flips direction (email-schedule-change-en, email-schedule-change-ar, mobile-language-switch).",
+      "vertical": "9:16: side-swipe between the two.",
+      "features": ["f10"],
+      "en": {
+        "voiceover": "In Arabic and English.",
+        "onScreen": "English · العربية"
+      },
+      "ar": {
+        "dialect": "msa",
+        "voiceover": "بالعربيةِ والإنجليزية.",
+        "onScreen": "العربية · English"
+      }
+    },
+    {
+      "n": 11,
+      "start": "00:54",
+      "end": "01:00",
+      "picture": "End card on night: full logo (logo does not animate; sweep reveals it), URL, trial line. Endorsement 'by figentra_' only if the lockup is at least 180 px wide.",
+      "vertical": "9:16: end card 9:16 from the brand kit motion folder.",
+      "features": ["f12"],
+      "en": {
+        "voiceover": "Academorix. Built in the UAE for GCC academies. Start your fifteen-day free trial.",
+        "onScreen": "15-day free trial · no card · academorix.com/pricing"
+      },
+      "ar": {
+        "dialect": "msa",
+        "voiceover": "Academorix. صُنعَ في الإماراتِ لأكاديمياتِ الخليج. ابدأْ تجربتَكَ المجانيةَ لخمسةَ عشرَ يومًا.",
+        "onScreen": "تجربة مجانية 15 يومًا · دون بطاقة · academorix.com/pricing"
+      }
+    }
+  ]
+}

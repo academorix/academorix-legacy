@@ -1,0 +1,129 @@
+{
+  "id": "f09",
+  "slug": "every-sport",
+  "order": 9,
+  "feature": "Every sport",
+  "visuals": {
+    "clips": [
+      "console-sports-programmes",
+      "console-player-card-switch",
+      "mobile-swim-squad",
+      "console-schedule-month"
+    ],
+    "pictogram": "programme/team",
+    "illustration": "pennant-win"
+  },
+  "en": {
+    "hook": "Football at four. Swimming at five. Tennis at six. One academy.",
+    "beats": [
+      "Terminology, levels and cards come from the sport.",
+      "Team, aquatic, individual, combat and more programme types.",
+      "Add a sport, keep the academy."
+    ],
+    "cta": "Start your 15-day free trial at academorix.com/pricing",
+    "voiceover": "Football at four, swimming at five, tennis at six. Your academy isn't one sport, so your system shouldn't be either. In Academorix, the words, the levels, the squads and the player cards come from the sport itself. Team, aquatic, individual, combat, academic and more programme types are built in. Add a sport and keep the same academy, the same families, the same fees. Start your 15-day free trial.",
+    "onScreen": [
+      "Football 16:00",
+      "Swimming 17:00",
+      "Tennis 18:00",
+      "Levels and cards per sport",
+      "Add a sport, keep the academy",
+      "15-day free trial · no card"
+    ],
+    "caption": "Your academy isn't one sport. Your system shouldn't be either.\n\nAcademorix takes its terminology, levels, squads and player cards from each sport, so a swim squad and a football team each feel right. Football, swimming and tennis already run side by side in our demo academy.\n\nAdd a sport, keep the academy.\n\n15 days of every Pro feature, no card.\nLink in bio.",
+    "hashtags": [
+      "#Academorix",
+      "#SportsAcademy",
+      "#AcademyOwners",
+      "#AcademyOperations",
+      "#YouthSport",
+      "#UAE",
+      "#Dubai",
+      "#Riyadh",
+      "#Bahrain",
+      "#أكاديموريكس",
+      "#MultiSport",
+      "#Programmes"
+    ],
+    "linkedin": "Plenty of academies start with one sport. Few stay there.\n\nFootball came first, then a swim programme in the summer, then tennis because a coach was available. And the tools usually stayed built for the first sport.\n\nAcademorix is sport-agnostic by design. The terminology, levels, squads and player-card fields come from each sport, not from a separate version of the product:\n- football, swimming and tennis already run side by side in our demo academy\n- programme types: team, aquatic, individual, combat, academic, youth, elite and community\n- levels, squads and card fields set per sport\n\nAdd a sport, and you keep the same academy, families, schedule and fees.\n\nIf you run a sport we haven't listed, ask us before you sign up and we'll tell you honestly how it fits.\n\n15 days of every Pro feature, no card: academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "Every sport. One academy.",
+        "body": "Football at four, swimming at five, tennis at six. One system for all of it."
+      },
+      {
+        "title": "Words that fit",
+        "body": "Terminology, levels and player cards come from each sport, not a one-size template."
+      },
+      {
+        "title": "Programme types built in",
+        "body": "Team, aquatic, individual, combat, academic, youth, elite and community."
+      },
+      {
+        "title": "Add a sport",
+        "body": "Keep the same academy, families, schedule and fees."
+      },
+      {
+        "title": "Bring every programme",
+        "body": "15 days of every Pro feature, no card. academorix.com/pricing"
+      }
+    ]
+  },
+  "ar": {
+    "dialect": "gulf",
+    "hook": "كورة الساعة 4، سباحة الساعة 5، تنس الساعة 6. وأكاديمية وحدة.",
+    "beats": [
+      "المسميات والمستويات والبطاقات حسب كل رياضة.",
+      "جماعي، مائي، فردي، قتالي، وغيرها.",
+      "زيد رياضة، وخلّ أكاديميتك مثل ما هي."
+    ],
+    "cta": "ابدأ تجربتك المجانية 15 يوم على academorix.com/pricing",
+    "voiceover": "كورة الساعة أربع، سباحة الساعة خمس، تنس الساعة ست. أكاديميتك مو رياضة وحدة، ونظامك بعد. في Academorix المسميات والمستويات والفرق وبطاقات اللاعبين كلها تجي من الرياضة نفسها. البرامج الجماعية والمائية والفردية والقتالية وغيرها، جاهزة. زيد رياضة، وخلّ نفس الأكاديمية، ونفس العائلات، ونفس الرسوم. جرّبه 15 يوم مجاناً.",
+    "onScreen": [
+      "كورة 16:00",
+      "سباحة 17:00",
+      "تنس 18:00",
+      "مستويات وبطاقات لكل رياضة",
+      "زيد رياضة، وخلّ الأكاديمية",
+      "15 يوم مجاناً · بدون بطاقة"
+    ],
+    "caption": "أكاديميتك مو رياضة وحدة، ونظامك المفروض بعد ما يكون.\n\nفي Academorix المسميات والمستويات والفرق وبطاقات اللاعبين تجي من كل رياضة، ففريق السباحة يحس إنه سباحة، وفريق الكورة يحس إنه كورة. والكورة والسباحة والتنس شغالين مع بعض في الأكاديمية التجريبية.\n\nزيد رياضة، وخلّ الأكاديمية مثل ما هي.\n\n15 يوم بكل مزايا Pro، بدون بطاقة.\nالرابط في البايو.",
+    "hashtags": [
+      "#أكاديموريكس",
+      "#Academorix",
+      "#أكاديمية_رياضية",
+      "#إدارة_الأكاديميات",
+      "#أكاديميات_رياضية",
+      "#الإمارات",
+      "#السعودية",
+      "#البحرين",
+      "#دبي",
+      "#الرياض",
+      "#رياضات_متعددة",
+      "#برامج_رياضية"
+    ],
+    "linkedin": "كثير من الأكاديميات تبدأ برياضة وحدة، وقليل منها يوقف عندها.\n\nالكورة أول، بعدين برنامج سباحة في الصيف، بعدين تنس لأن فيه مدرب متوفر. والأدوات غالباً تبقى مصممة للرياضة الأولى.\n\nAcademorix محايد للرياضة من الأساس. المسميات والمستويات والفرق وحقول بطاقة اللاعب تجي من كل رياضة، مو من نسخة ثانية من النظام:\n- الكورة والسباحة والتنس شغالين مع بعض في الأكاديمية التجريبية\n- أنواع البرامج: جماعي، مائي، فردي، قتالي، أكاديمي، ناشئين، نخبة، ومجتمعي\n- المستويات والفرق وحقول البطاقة لكل رياضة\n\nتزيد رياضة، وتبقى نفس الأكاديمية ونفس العائلات ونفس الجدول ونفس الرسوم.\n\nإذا رياضتك مو في القائمة، اسألنا قبل لا تسجل، وبنقول لك بصراحة كيف تمشي معنا.\n\n15 يوم بكل مزايا Pro، بدون بطاقة: academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "كل الرياضات، أكاديمية وحدة",
+        "body": "كورة الساعة 4، سباحة الساعة 5، تنس الساعة 6. نظام واحد لها كلها."
+      },
+      {
+        "title": "مسميات تناسبك",
+        "body": "المسميات والمستويات وبطاقات اللاعبين تجي من كل رياضة، مو قالب واحد للكل."
+      },
+      {
+        "title": "أنواع البرامج جاهزة",
+        "body": "جماعي، مائي، فردي، قتالي، أكاديمي، ناشئين، نخبة، ومجتمعي."
+      },
+      {
+        "title": "زيد رياضة",
+        "body": "وخلّ نفس الأكاديمية، ونفس العائلات، ونفس الجدول والرسوم."
+      },
+      {
+        "title": "جيب كل برامجك",
+        "body": "15 يوم بكل مزايا Pro، بدون بطاقة. academorix.com/pricing"
+      }
+    ]
+  }
+}

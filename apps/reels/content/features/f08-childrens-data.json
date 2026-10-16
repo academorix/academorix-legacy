@@ -1,0 +1,129 @@
+{
+  "id": "f08",
+  "slug": "childrens-data",
+  "order": 8,
+  "feature": "Children's data",
+  "visuals": {
+    "clips": [
+      "mobile-family-safe-pickup",
+      "console-access-log",
+      "console-staff-credentials",
+      "console-owner-overview-safety-flags"
+    ],
+    "pictogram": "ui-additions/lock",
+    "illustration": "attendance"
+  },
+  "en": {
+    "hook": "\"Who looked at Adam's record?\" Now you can answer.",
+    "beats": [
+      "Pickup by named people only, with a one-time code or QR.",
+      "Lapsed coach checks block the session.",
+      "Every look at a child's record is logged."
+    ],
+    "cta": "Start your 15-day free trial at academorix.com/pricing",
+    "voiceover": "At the gate: who's collecting Adam? In the office: who looked at his record? Academorix answers both. Pickup is for named people only, with a one-time code or QR. A coach whose checks have lapsed can't run a session. Every look at a child's record is logged. Your data stays in the region, each academy kept apart. Start your 15-day free trial.",
+    "onScreen": [
+      "Who's collecting Adam?",
+      "Named people · code or QR",
+      "Lapsed checks block sessions",
+      "Every record view logged",
+      "Data in the region",
+      "15-day free trial · no card"
+    ],
+    "caption": "Two questions every academy should be able to answer: who's collecting this child, and who looked at their record?\n\nAcademorix answers both. Safe pickup for named people with a one-time code or QR. Coaches with lapsed checks can't run a session. Every view of a child's record is logged. Data stays in the region, each academy kept apart at the database level.\n\n(Adam is from our demo academy. Fictional.)\n\n15 days free, no card. Link in bio.",
+    "hashtags": [
+      "#Academorix",
+      "#SportsAcademy",
+      "#AcademyOwners",
+      "#AcademyOperations",
+      "#YouthSport",
+      "#UAE",
+      "#Dubai",
+      "#Riyadh",
+      "#Bahrain",
+      "#أكاديموريكس",
+      "#ChildSafety",
+      "#Safeguarding"
+    ],
+    "linkedin": "Two questions that most academies can't answer today:\n\n\"Who is collecting this child?\" Usually answered at the gate, from memory.\n\"Who looked at this child's record?\" Usually, nobody can say.\n\nWe built Academorix so both have an answer.\n\n- Safe pickup: only people the family has named, with a one-time code or QR\n- Staff credentials with expiry dates, and a lapsed coach check blocks the session\n- A log of who viewed a child's record\n- Data held in our own database in the region, every academy isolated at the database level\n\nI want to be precise about what we don't claim. Our formal privacy assessment and independent security testing are in progress, not finished, and our pilots run under a signed pilot agreement. We'll say more when that work is done, not before.\n\nSafety should be part of the product, not a policy PDF.\n\n15 days of every Pro feature, no card: academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "Built for children's data",
+        "body": "Safety is part of the product, not a policy PDF."
+      },
+      {
+        "title": "Safe pickup",
+        "body": "Only people the family has named, with a one-time code or QR."
+      },
+      {
+        "title": "Checked coaches only",
+        "body": "Staff credentials carry expiry dates. A lapsed check blocks the session."
+      },
+      {
+        "title": "Every view logged",
+        "body": "See who looked at a child's record. Data stays in the region, each academy kept apart."
+      },
+      {
+        "title": "See it for yourself",
+        "body": "15 days of every Pro feature, no card. academorix.com/pricing"
+      }
+    ]
+  },
+  "ar": {
+    "dialect": "gulf",
+    "hook": "مين بيستلم الولد؟ ومين فتح ملفه؟ الجواب عندك.",
+    "beats": [
+      "الاستلام للأشخاص المحددين بس، برمز أو QR.",
+      "المدرب اللي فحوصاته منتهية ما يقدر يدرّب.",
+      "كل مرة ينفتح ملف طفل، تنسجل."
+    ],
+    "cta": "ابدأ تجربتك المجانية 15 يوم على academorix.com/pricing",
+    "voiceover": "عند البوابة أحد يسأل: مين بيستلم آدم؟ وفي المكتب أحد يسأل: مين فتح ملفه؟ Academorix يجاوب على الثنين. الاستلام للأشخاص اللي حددتهم العائلة بس، برمز لمرة وحدة أو QR. والمدرب اللي فحوصاته منتهية ما يقدر يمسك حصة. وكل مرة ينفتح ملف طفل، تنسجل. والبيانات تبقى في المنطقة، وكل أكاديمية معزولة. جرّبه 15 يوم مجاناً.",
+    "onScreen": [
+      "مين بيستلم آدم؟",
+      "أشخاص محددين · رمز أو QR",
+      "فحص منتهي = ما فيه حصة",
+      "كل فتح للملف مسجّل",
+      "البيانات في المنطقة",
+      "15 يوم مجاناً · بدون بطاقة"
+    ],
+    "caption": "سؤالين لازم كل أكاديمية تعرف تجاوب عليهم: مين بيستلم هالطفل؟ ومين فتح ملفه؟\n\nAcademorix يجاوب على الثنين. استلام آمن للأشخاص المحددين برمز لمرة وحدة أو QR. المدرب اللي فحوصاته منتهية ما يقدر يمسك حصة. وكل فتح لملف طفل ينسجل. والبيانات في المنطقة، وكل أكاديمية معزولة.\n\n(آدم من الأكاديمية التجريبية، شخصية وهمية.)\n\n15 يوم مجاناً، بدون بطاقة. الرابط في البايو.",
+    "hashtags": [
+      "#أكاديموريكس",
+      "#Academorix",
+      "#أكاديمية_رياضية",
+      "#إدارة_الأكاديميات",
+      "#أكاديميات_رياضية",
+      "#الإمارات",
+      "#السعودية",
+      "#البحرين",
+      "#دبي",
+      "#الرياض",
+      "#سلامة_الأطفال",
+      "#حماية_الطفل"
+    ],
+    "linkedin": "فيه سؤالين أغلب الأكاديميات ما تقدر تجاوب عليهم اليوم:\n\n«مين بيستلم هالطفل؟» وغالباً الجواب عند البوابة، من الذاكرة.\n«مين فتح ملف هالطفل؟» وغالباً، ما أحد يعرف.\n\nبنينا Academorix عشان يكون للسؤالين جواب.\n\n- استلام آمن: بس الأشخاص اللي حددتهم العائلة، برمز لمرة وحدة أو QR\n- رخص الطاقم بتواريخ انتهائها، والفحص المنتهي يوقف الحصة\n- سجل بكل من فتح ملف الطفل\n- البيانات في قاعدة بياناتنا داخل المنطقة، وكل أكاديمية معزولة على مستوى قاعدة البيانات\n\nوأبي أكون دقيق في اللي ما ندّعيه: تقييم الخصوصية الرسمي واختبار الأمان المستقل شغالين، وما خلصوا للحين، والأكاديميات التجريبية تشتغل باتفاقية تجريبية موقّعة. بنتكلم عنها لما تخلص، مو قبل.\n\nالسلامة لازم تكون جزء من المنتج، مو ملف سياسات.\n\n15 يوم بكل مزايا Pro، بدون بطاقة: academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "مصمم لبيانات الأطفال",
+        "body": "السلامة جزء من المنتج، مو ملف سياسات."
+      },
+      {
+        "title": "استلام آمن",
+        "body": "بس الأشخاص اللي حددتهم العائلة، برمز لمرة وحدة أو QR."
+      },
+      {
+        "title": "مدربين مفحوصين بس",
+        "body": "رخص الطاقم لها تاريخ انتهاء، والفحص المنتهي يوقف الحصة."
+      },
+      {
+        "title": "كل فتح للملف مسجّل",
+        "body": "تعرف مين فتح ملف الطفل. والبيانات في المنطقة، وكل أكاديمية معزولة."
+      },
+      {
+        "title": "شوفها بنفسك",
+        "body": "15 يوم بكل مزايا Pro، بدون بطاقة. academorix.com/pricing"
+      }
+    ]
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "id": "f10",
+  "slug": "languages",
+  "order": 10,
+  "feature": "Arabic and English",
+  "visuals": {
+    "clips": [
+      "email-schedule-change-en",
+      "email-schedule-change-ar",
+      "mobile-language-switch",
+      "landing-ar"
+    ],
+    "pictogram": "ui-additions/language",
+    "illustration": "onboarding"
+  },
+  "en": {
+    "hook": "Arabic or English. Every family reads it their way.",
+    "beats": [
+      "Every family email and notification in Arabic and English.",
+      "The apps switch language and direction.",
+      "Latin digits by default; Arabic-Indic if you prefer."
+    ],
+    "cta": "Start your 15-day free trial at academorix.com/pricing",
+    "voiceover": "A session moves. One parent reads the update in English, another in Arabic, and both get it right first time. In Academorix, the website, every family email and every notification come in Arabic and English. The apps switch language and direction with one setting. Digits stay Latin by default, or Arabic-Indic if your academy prefers. Russian is on the way. Start your 15-day free trial.",
+    "onScreen": [
+      "Session moved",
+      "English · العربية",
+      "Emails and notifications, both languages",
+      "Apps switch direction",
+      "Russian: coming",
+      "15-day free trial · no card"
+    ],
+    "caption": "Every family reads it in their language.\n\nIn Academorix, the website, every family email and every notification come in Arabic and English, and the apps switch language and direction. Russian is on the way.\n\nBuilt in the UAE for GCC families.\n\n15 days of every Pro feature, no card.\nLink in bio.",
+    "hashtags": [
+      "#Academorix",
+      "#SportsAcademy",
+      "#AcademyOwners",
+      "#AcademyOperations",
+      "#YouthSport",
+      "#UAE",
+      "#Dubai",
+      "#Riyadh",
+      "#Bahrain",
+      "#أكاديموريكس",
+      "#Bilingual",
+      "#ArabicFirst"
+    ],
+    "linkedin": "In most GCC academies, the families don't share one language. Neither should the software.\n\nArabic was part of Academorix from the start, not a translation added at the end:\n- the website, every family email and every notification in Arabic and English\n- the coach, family and athlete apps switch language and direction\n- Latin digits by default, Arabic-Indic digits if your academy prefers\n\nTwo honest notes. The staff console has its shell and settings in Arabic today, and we're translating the remaining pages screen by screen. Russian is coming too, apps and family emails first. We'll give dates when the product team does.\n\nWhen a session moves at short notice, every parent should understand the message the first time they read it. That's the standard we hold ourselves to.\n\n15 days of every Pro feature, no card: academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "Every family, their language",
+        "body": "Arabic and English for families, from the website to every notification."
+      },
+      {
+        "title": "Emails in both",
+        "body": "Every family email and notification comes in Arabic and English."
+      },
+      {
+        "title": "Apps that switch",
+        "body": "Coach, family and athlete apps switch language and direction."
+      },
+      {
+        "title": "Digits your way",
+        "body": "Latin digits by default, Arabic-Indic if your academy prefers. Russian is on the way."
+      },
+      {
+        "title": "Try it in Arabic",
+        "body": "15 days of every Pro feature, no card. academorix.com/pricing"
+      }
+    ]
+  },
+  "ar": {
+    "dialect": "gulf",
+    "hook": "عربي أو إنجليزي؟ كل ولي أمر يقرأ بلغته.",
+    "beats": [
+      "كل إيميل وتنبيه للعائلات بالعربي والإنجليزي.",
+      "التطبيقات تقلب اللغة والاتجاه.",
+      "أرقام لاتينية، أو هندية إذا تفضّل."
+    ],
+    "cta": "ابدأ تجربتك المجانية 15 يوم على academorix.com/pricing",
+    "voiceover": "حصة تغيّر موعدها. ولي أمر يقرأ التنبيه بالإنجليزي، وثاني يقرأه بالعربي، والثنين يفهمونه من أول مرة. في Academorix الموقع، وكل إيميل، وكل تنبيه للعائلات، بالعربي والإنجليزي. والتطبيقات تقلب اللغة والاتجاه من إعداد واحد. والأرقام لاتينية، أو هندية إذا تبي. والروسي جاي في الطريق. جرّبه 15 يوم مجاناً.",
+    "onScreen": [
+      "الحصة تغيّر موعدها",
+      "العربي · English",
+      "الإيميل والتنبيه باللغتين",
+      "التطبيق يقلب الاتجاه",
+      "الروسي: قريباً",
+      "15 يوم مجاناً · بدون بطاقة"
+    ],
+    "caption": "كل ولي أمر يقرأ بلغته.\n\nفي Academorix الموقع، وكل إيميل وتنبيه للعائلات، بالعربي والإنجليزي، والتطبيقات تقلب اللغة والاتجاه. والروسي جاي في الطريق.\n\nمبني في الإمارات لعائلات الخليج.\n\n15 يوم بكل مزايا Pro، بدون بطاقة.\nالرابط في البايو.",
+    "hashtags": [
+      "#أكاديموريكس",
+      "#Academorix",
+      "#أكاديمية_رياضية",
+      "#إدارة_الأكاديميات",
+      "#أكاديميات_رياضية",
+      "#الإمارات",
+      "#السعودية",
+      "#البحرين",
+      "#دبي",
+      "#الرياض",
+      "#اللغة_العربية",
+      "#ثنائي_اللغة"
+    ],
+    "linkedin": "في أغلب أكاديميات الخليج، العائلات ما تتكلم لغة وحدة. والنظام المفروض بعد.\n\nالعربي كان جزء من Academorix من البداية، مو ترجمة انضافت في الأخير:\n- الموقع وكل إيميل وتنبيه للعائلات بالعربي والإنجليزي\n- تطبيقات المدرب والعائلة واللاعب تقلب اللغة والاتجاه\n- أرقام لاتينية افتراضياً، وأرقام هندية إذا الأكاديمية تفضّلها\n\nملاحظتين بصراحة: لوحة تحكم الطاقم واجهتها وإعداداتها بالعربي اليوم، والباقي نترجمه صفحة صفحة. والروسي جاي بعد، التطبيقات وإيميلات العائلات أول. والتواريخ نعطيها لما يعطيها فريق المنتج.\n\nلما حصة تتغير فجأة، كل ولي أمر لازم يفهم الرسالة من أول قراية. وهذا المعيار اللي نمشي عليه.\n\n15 يوم بكل مزايا Pro، بدون بطاقة: academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "كل ولي أمر بلغته",
+        "body": "العربي والإنجليزي للعائلات، من الموقع لين آخر تنبيه."
+      },
+      {
+        "title": "الإيميل باللغتين",
+        "body": "كل إيميل وتنبيه للعائلات يوصل بالعربي والإنجليزي."
+      },
+      {
+        "title": "تطبيقات تقلب الاتجاه",
+        "body": "تطبيق المدرب والعائلة واللاعب يقلب اللغة والاتجاه."
+      },
+      {
+        "title": "الأرقام على كيفك",
+        "body": "لاتينية افتراضياً، أو هندية إذا تفضّل. والروسي جاي في الطريق."
+      },
+      {
+        "title": "جرّبه بالعربي",
+        "body": "15 يوم بكل مزايا Pro، بدون بطاقة. academorix.com/pricing"
+      }
+    ]
+  }
+}

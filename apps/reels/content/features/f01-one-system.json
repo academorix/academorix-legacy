@@ -1,0 +1,128 @@
+{
+  "id": "f01",
+  "slug": "one-system",
+  "order": 1,
+  "feature": "One system, five doors",
+  "visuals": {
+    "clips": [
+      "console-owner-overview",
+      "mobile-coach-today",
+      "mobile-family-home",
+      "mobile-athlete-home",
+      "console-audit-trail"
+    ],
+    "pictogram": "core/athlete",
+    "illustration": "onboarding"
+  },
+  "en": {
+    "hook": "One record. Five doors. The whole academy.",
+    "beats": [
+      "The office works in one console.",
+      "Coaches, families and athletes each get an app.",
+      "Every change lands in one audit trail."
+    ],
+    "cta": "Start your 15-day free trial at academorix.com/pricing",
+    "voiceover": "Right now your academy lives in a spreadsheet, a WhatsApp group and a pile of paper registers. Academorix puts it in one place. The owner and the office work in the console. Coaches, families and athletes each get their own app. Same record underneath, shown to each person the way they need it. And every change is written to one audit trail. Start your 15-day free trial.",
+    "onScreen": [
+      "Spreadsheet. WhatsApp. Paper.",
+      "Now: one system",
+      "Console for the office",
+      "Apps for coaches, families, athletes",
+      "One audit trail",
+      "15-day free trial · no card"
+    ],
+    "caption": "Your academy is one place. Your tools should be too.\n\nAcademorix gives the owner and the office one console, and gives coaches, families and athletes 13+ their own app. Same record underneath, each person sees what they need.\n\nEvery change goes into one audit trail, so you always know who did what.\n\nTry every Pro feature free for 15 days. No card.\nLink in bio.",
+    "hashtags": [
+      "#Academorix",
+      "#SportsAcademy",
+      "#AcademyOwners",
+      "#AcademyOperations",
+      "#YouthSport",
+      "#UAE",
+      "#Dubai",
+      "#Riyadh",
+      "#Bahrain",
+      "#أكاديموريكس",
+      "#AcademyManagement"
+    ],
+    "linkedin": "Most academies I meet run on three things: a spreadsheet for the roster, a WhatsApp group for fees, and paper for attendance.\n\nNone of that is anyone's fault. Those tools were built for offices, not for training floors and poolsides.\n\nAcademorix is one system for the whole academy, with five doors into it:\n- the console, for the owner, admin, front desk and finance\n- an app for coaches\n- an app for families\n- an app for athletes aged 13 and over\n\nBehind every door sits the same record. A coach sees the register, a parent sees the next session, the owner sees the whole picture. The server decides who sees what, and every change is written to one audit trail.\n\nWe built it in the UAE for GCC academies, with Arabic and English from day one.\n\nIf you run an academy, try every Pro feature free for 15 days, no card needed: academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "One record. Five doors.",
+        "body": "Your whole academy in one system, from the owner's desk to the athlete's phone."
+      },
+      {
+        "title": "The console",
+        "body": "For the owner, admin, front desk and finance. Branches, squads, schedule and fees in one place."
+      },
+      {
+        "title": "Three apps",
+        "body": "One for coaches, one for families, one for athletes aged 13 and over."
+      },
+      {
+        "title": "One audit trail",
+        "body": "Every change is recorded once, so you always know who did what, and when."
+      },
+      {
+        "title": "Try it free for 15 days",
+        "body": "Every Pro feature, no card. Start at academorix.com/pricing."
+      }
+    ]
+  },
+  "ar": {
+    "dialect": "gulf",
+    "hook": "إكسل، قروب واتساب، وأوراق حضور؟ خلّها كلها في نظام واحد.",
+    "beats": [
+      "الإدارة تشتغل من لوحة تحكم وحدة.",
+      "المدرب وولي الأمر واللاعب، كل واحد له تطبيقه.",
+      "وأي تعديل ينحفظ في سجل واحد."
+    ],
+    "cta": "ابدأ تجربتك المجانية 15 يوم على academorix.com/pricing",
+    "voiceover": "الحين أكاديميتك موزّعة: ملف إكسل، وقروب واتساب، وأوراق حضور. مع Academorix كل شي يصير في مكان واحد. المالك والإدارة يشتغلون من لوحة التحكم، والمدرب له تطبيق، وولي الأمر له تطبيق، واللاعب له تطبيقه. نفس البيانات، وكل واحد يشوف اللي يخصّه. وأي تعديل ينحفظ في سجل واحد. جرّبه 15 يوم مجاناً، وبدون بطاقة.",
+    "onScreen": [
+      "إكسل. واتساب. ورق.",
+      "الحين: نظام واحد",
+      "لوحة تحكم للإدارة",
+      "تطبيقات للمدرب والأهل واللاعب",
+      "سجل واحد لكل تعديل",
+      "15 يوم مجاناً · بدون بطاقة"
+    ],
+    "caption": "أكاديميتك مكان واحد، ليش أدواتك متفرقة؟\n\nAcademorix يعطي المالك والإدارة لوحة تحكم وحدة، ويعطي المدرب وولي الأمر واللاعب (من 13 سنة) كل واحد تطبيقه. نفس البيانات، وكل واحد يشوف اللي يهمه.\n\nوأي تعديل ينحفظ في سجل واحد، فتعرف دايماً مين سوّا إيش.\n\nجرّب كل مزايا Pro مجاناً 15 يوم، بدون بطاقة.\nالرابط في البايو.",
+    "hashtags": [
+      "#أكاديموريكس",
+      "#Academorix",
+      "#أكاديمية_رياضية",
+      "#إدارة_الأكاديميات",
+      "#أكاديميات_رياضية",
+      "#الإمارات",
+      "#السعودية",
+      "#البحرين",
+      "#دبي",
+      "#الرياض",
+      "#إدارة_أكاديمية"
+    ],
+    "linkedin": "أغلب الأكاديميات اللي نقابلها تمشي على ثلاث أشياء: ملف إكسل للاعبين، وقروب واتساب للرسوم، وورق للحضور.\n\nوهذا مو تقصير من أحد. هذي الأدوات انصنعت للمكاتب، مو للملاعب والمسابح.\n\nAcademorix نظام واحد للأكاديمية كلها، وله خمسة أبواب:\n- لوحة التحكم للمالك والإدارة والاستقبال والمالية\n- تطبيق للمدربين\n- تطبيق للعائلات\n- تطبيق للاعبين من عمر 13 سنة\n\nورا كل باب نفس السجل. المدرب يشوف كشف الحضور، وولي الأمر يشوف الحصة الجاية، والمالك يشوف الصورة كاملة. والنظام هو اللي يحدد مين يشوف إيش، وكل تعديل ينحفظ في سجل تدقيق واحد.\n\nبنيناه في الإمارات لأكاديميات الخليج، بالعربي والإنجليزي من أول يوم.\n\nإذا عندك أكاديمية، جرّب كل مزايا Pro مجاناً 15 يوم وبدون بطاقة: academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "سجل واحد، خمسة أبواب",
+        "body": "أكاديميتك كلها في نظام واحد، من مكتب المالك لين جوال اللاعب."
+      },
+      {
+        "title": "لوحة التحكم",
+        "body": "للمالك والإدارة والاستقبال والمالية. الفروع والفرق والجدول والرسوم في مكان واحد."
+      },
+      {
+        "title": "ثلاث تطبيقات",
+        "body": "تطبيق للمدرب، وتطبيق للعائلة، وتطبيق للاعب من عمر 13 سنة."
+      },
+      {
+        "title": "سجل تدقيق واحد",
+        "body": "كل تعديل ينحفظ مرة وحدة، فتعرف دايماً مين سوّا إيش، ومتى."
+      },
+      {
+        "title": "جرّبه مجاناً 15 يوم",
+        "body": "كل مزايا Pro، بدون بطاقة. ابدأ من academorix.com/pricing"
+      }
+    ]
+  }
+}

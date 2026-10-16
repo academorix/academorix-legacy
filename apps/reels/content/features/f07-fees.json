@@ -1,0 +1,130 @@
+{
+  "id": "f07",
+  "slug": "fees",
+  "order": 7,
+  "feature": "Fees",
+  "visuals": {
+    "clips": [
+      "console-invoice-desk-payment",
+      "console-membership-instalments",
+      "console-fees-overdue",
+      "email-fee-invoice-en",
+      "mobile-family-invoice"
+    ],
+    "pictogram": "core/invoice",
+    "illustration": "payment"
+  },
+  "en": {
+    "hook": "Fees without the chasing.",
+    "beats": [
+      "Invoices go out; reminders follow by email and in the app.",
+      "Memberships and instalments, set up once.",
+      "Cash or transfer, marked paid at the desk."
+    ],
+    "cta": "Start your 15-day free trial at academorix.com/pricing",
+    "voiceover": "Who paid, who promised, who went quiet. If your fees live in a WhatsApp thread, you're the one chasing. With Academorix the invoice goes out, and reminders follow by email and in the app. Set up memberships and instalments once. Cash or transfer at the desk? Mark it paid in seconds. Refunds and credit keep a full audit trail. Fees without the chasing. Start your 15-day free trial.",
+    "onScreen": [
+      "Who paid? Who promised?",
+      "Invoice sent",
+      "Reminders: email + app",
+      "Memberships · instalments",
+      "Cash or transfer, marked paid",
+      "15-day free trial · no card"
+    ],
+    "caption": "Who paid, who promised, who went quiet?\n\nAcademorix sends the invoice and the reminders, by email and in the family app. Memberships and instalments run on their own. Cash or transfer at the desk is marked paid in seconds, and refunds and credit keep an audit trail.\n\nStop chasing fees in a chat thread.\n\n15 days of every Pro feature, no card.\nLink in bio.",
+    "hashtags": [
+      "#Academorix",
+      "#SportsAcademy",
+      "#AcademyOwners",
+      "#AcademyOperations",
+      "#YouthSport",
+      "#UAE",
+      "#Dubai",
+      "#Riyadh",
+      "#Bahrain",
+      "#أكاديموريكس",
+      "#SmallBusinessUAE",
+      "#AcademyFinance"
+    ],
+    "linkedin": "The most awkward conversation in any academy is the one about money.\n\nA coach shouldn't have to ask a parent at pickup. An owner shouldn't scroll back through a chat to work out who promised to pay on Thursday.\n\nFees in Academorix work like this:\n- invoices go to families by email and in the app\n- reminders follow on their own, so nobody has to ask\n- recurring memberships and instalments are set up once\n- cash, transfer or card terminal payments taken at the desk are marked paid in seconds\n- refunds and wallet credit carry an audit trail\n\nEverything lands in one ledger, and the owner overview shows overdue fees family by family.\n\nPrices are in AED and exclude VAT, and the invoices your families receive carry your own VAT settings.\n\nTry it on your next billing cycle: 15 days of every Pro feature, no card. academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "Fees without the chasing",
+        "body": "Who paid, who promised, who went quiet? You shouldn't need a chat thread to know."
+      },
+      {
+        "title": "Invoices that remind themselves",
+        "body": "Families get the invoice by email and in the app. Reminders follow on their own."
+      },
+      {
+        "title": "Set up once",
+        "body": "Recurring memberships and instalments run without anyone re-sending a message."
+      },
+      {
+        "title": "Paid at the desk",
+        "body": "Cash or transfer is marked paid in seconds. Refunds and credit keep an audit trail."
+      },
+      {
+        "title": "Try it this billing cycle",
+        "body": "15 days of every Pro feature, no card. academorix.com/pricing"
+      }
+    ]
+  },
+  "ar": {
+    "dialect": "gulf",
+    "hook": "خلاص، لا تلاحق أحد على الرسوم.",
+    "beats": [
+      "الفاتورة تطلع، والتذكير يوصل بالإيميل وفي التطبيق.",
+      "الاشتراكات والأقساط تضبطها مرة وحدة.",
+      "الكاش أو التحويل، تسجله مدفوع من الاستقبال."
+    ],
+    "cta": "ابدأ تجربتك المجانية 15 يوم على academorix.com/pricing",
+    "voiceover": "مين دفع، ومين وعد، ومين اختفى. إذا رسومك في قروب واتساب، فأنت اللي تلاحق. مع Academorix الفاتورة تطلع، والتذكير يوصل بالإيميل وفي التطبيق. الاشتراكات والأقساط تضبطها مرة وحدة. دفع كاش أو تحويل؟ تسجله مدفوع في ثواني. والاسترجاع والرصيد كله مسجّل. جرّبه 15 يوم مجاناً.",
+    "onScreen": [
+      "مين دفع؟ مين وعد؟",
+      "الفاتورة انرسلت",
+      "تذكير بالإيميل والتطبيق",
+      "اشتراكات · أقساط",
+      "كاش أو تحويل: مدفوع",
+      "15 يوم مجاناً · بدون بطاقة"
+    ],
+    "caption": "مين دفع، ومين وعد، ومين اختفى؟\n\nAcademorix يرسل الفاتورة والتذكير، بالإيميل وفي تطبيق العائلة. الاشتراكات والأقساط تمشي لحالها. والكاش أو التحويل من الاستقبال تسجله مدفوع في ثواني، والاسترجاع والرصيد كله مسجّل.\n\nخلاص، لا تلاحق الرسوم في الواتساب.\n\n15 يوم بكل مزايا Pro، بدون بطاقة.\nالرابط في البايو.",
+    "hashtags": [
+      "#أكاديموريكس",
+      "#Academorix",
+      "#أكاديمية_رياضية",
+      "#إدارة_الأكاديميات",
+      "#أكاديميات_رياضية",
+      "#الإمارات",
+      "#السعودية",
+      "#البحرين",
+      "#دبي",
+      "#الرياض",
+      "#مشاريع_صغيرة",
+      "#رسوم_الأكاديمية"
+    ],
+    "linkedin": "أصعب سالفة في أي أكاديمية هي سالفة الفلوس.\n\nالمدرب ما المفروض يسأل ولي الأمر وقت الاستلام. والمالك ما المفروض يرجع في المحادثة عشان يعرف مين وعد يدفع يوم الخميس.\n\nالرسوم في Academorix تمشي كذا:\n- الفواتير توصل العائلات بالإيميل وفي التطبيق\n- التذكيرات تطلع لحالها، فما أحد يحتاج يسأل\n- الاشتراكات المتكررة والأقساط تنضبط مرة وحدة\n- الدفع كاش أو تحويل أو بجهاز الشبكة في الاستقبال ينسجل مدفوع في ثواني\n- الاسترجاع ورصيد المحفظة كلها لها سجل تدقيق\n\nكل شي في دفتر واحد، وشاشة المالك تعرض الرسوم المتأخرة عائلة عائلة.\n\nالأسعار بالدرهم وما تشمل ضريبة القيمة المضافة، والفواتير اللي توصل عائلاتك تطلع بإعدادات الضريبة الخاصة فيك.\n\nجرّبه في دورة الرسوم الجاية: 15 يوم بكل مزايا Pro، بدون بطاقة. academorix.com/pricing",
+    "carousel": [
+      {
+        "title": "لا تلاحق أحد على الرسوم",
+        "body": "مين دفع، ومين وعد، ومين اختفى؟ ما تحتاج قروب واتساب عشان تعرف."
+      },
+      {
+        "title": "فواتير تذكّر بنفسها",
+        "body": "الفاتورة توصل العائلة بالإيميل وفي التطبيق، والتذكير يطلع لحاله."
+      },
+      {
+        "title": "تضبطها مرة وحدة",
+        "body": "الاشتراكات المتكررة والأقساط تمشي بدون ما أحد يعيد الرسالة."
+      },
+      {
+        "title": "مدفوع من الاستقبال",
+        "body": "الكاش أو التحويل تسجله مدفوع في ثواني، والاسترجاع والرصيد مسجّلين."
+      },
+      {
+        "title": "جرّبه هالدورة",
+        "body": "15 يوم بكل مزايا Pro، بدون بطاقة. academorix.com/pricing"
+      }
+    ]
+  }
+}

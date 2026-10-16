@@ -1,0 +1,124 @@
+{
+  "id": "f12",
+  "slug": "trial",
+  "order": 12,
+  "feature": "Trial + Founding offer",
+  "visuals": {
+    "clips": ["landing-pricing", "landing-signup", "console-owner-overview"],
+    "pictogram": "core/payment",
+    "illustration": "onboarding"
+  },
+  "en": {
+    "hook": "15 days of every Pro feature. No card.",
+    "beats": [
+      "Every Pro feature for 15 days, no card.",
+      "Read-only after, nothing deleted.",
+      "First 10 academies: Pro at AED 249/month for 12 months."
+    ],
+    "cta": "Start your 15-day free trial at academorix.com/pricing",
+    "voiceover": "Here's the offer, plainly. Fifteen days of every Pro feature, no card. When the trial ends, your academy turns read-only until you choose a plan. Nothing is deleted. And for our first ten Founding Academies: Pro at two hundred and forty-nine dirhams a month, locked for twelve months, with an import session done with you. Ten places, then it's gone. Start your 15-day free trial.",
+    "onScreen": [
+      "15 days · every Pro feature",
+      "No card",
+      "Read-only after · nothing deleted",
+      "Founding Academy: first 10",
+      "Pro at AED 249/month for 12 months",
+      "academorix.com/pricing"
+    ],
+    "caption": "15 days of every Pro feature. No card.\n\nWhen the trial ends, your academy goes read-only until you choose a plan. Nothing is deleted.\n\nFounding Academy offer: the first 10 academies get Pro at AED 249/month for 12 months (usually AED 449), plus an import session done with you.\n\nPrices exclude VAT.\nLink in bio.",
+    "hashtags": [
+      "#Academorix",
+      "#SportsAcademy",
+      "#AcademyOwners",
+      "#AcademyOperations",
+      "#YouthSport",
+      "#UAE",
+      "#Dubai",
+      "#Riyadh",
+      "#Bahrain",
+      "#أكاديموريكس",
+      "#FreeTrial",
+      "#FoundingAcademy"
+    ],
+    "linkedin": "The offer, without small print.\n\nEvery academy that signs up gets 15 days of every Pro feature. No card. When the trial ends, the academy goes read-only until you choose a plan: every record is kept, nothing is deleted.\n\nPlans, monthly in AED, excluding VAT:\n- Starter 249\n- Pro 449\n- Business 799\nPay yearly and you pay 10 months for 12.\n\nFor our first 10 Founding Academies: Pro at AED 249 a month, locked for 12 months, with an import session done with you, a named onboarding contact and a monthly founders' call. After 12 months, the standard Pro price applies.\n\nTen places. When they're gone, they're gone. If you'd like to see it first, start the trial today and decide inside the 15 days.\n\nacademorix.com/pricing",
+    "carousel": [
+      {
+        "title": "15 days. Every Pro feature.",
+        "body": "No card. Start whenever you're ready."
+      },
+      {
+        "title": "Nothing is deleted",
+        "body": "When the trial ends, your academy goes read-only until you choose a plan."
+      },
+      {
+        "title": "Simple monthly plans",
+        "body": "Starter AED 249, Pro AED 449, Business AED 799. Excl. VAT. Yearly: pay 10 months for 12."
+      },
+      {
+        "title": "Founding Academy offer",
+        "body": "First 10 academies: Pro at AED 249/month for 12 months, plus an import session with you."
+      },
+      {
+        "title": "Claim your place",
+        "body": "Start your 15-day free trial at academorix.com/pricing"
+      }
+    ]
+  },
+  "ar": {
+    "dialect": "gulf",
+    "hook": "15 يوم مجاناً، كل مزايا Pro، وبدون بطاقة.",
+    "beats": [
+      "كل مزايا Pro لمدة 15 يوم، بدون بطاقة.",
+      "بعدها للقراءة بس، وما ينحذف شي.",
+      "أول 10 أكاديميات: Pro بـ 249 درهم شهرياً لمدة 12 شهر."
+    ],
+    "cta": "ابدأ تجربتك المجانية 15 يوم على academorix.com/pricing",
+    "voiceover": "العرض بكل وضوح. 15 يوم بكل مزايا Pro، بدون بطاقة. ولما تخلص التجربة، الحساب يصير للقراءة بس لين تختار خطة. وما ينحذف شي. ولأول 10 أكاديميات مؤسِّسة: Pro بـ 249 درهم في الشهر، ثابت لمدة 12 شهر، ونقل بياناتك معك. عشر أماكن بس. جرّبه 15 يوم مجاناً.",
+    "onScreen": [
+      "15 يوم · كل مزايا Pro",
+      "بدون بطاقة",
+      "بعدها للقراءة بس · ما ينحذف شي",
+      "عرض الأكاديميات المؤسِّسة: أول 10",
+      "Pro بـ 249 درهم شهرياً لـ 12 شهر",
+      "academorix.com/pricing"
+    ],
+    "caption": "15 يوم بكل مزايا Pro، وبدون بطاقة.\n\nلما تخلص التجربة، الحساب يصير للقراءة بس لين تختار خطة. وما ينحذف شي.\n\nعرض الأكاديميات المؤسِّسة: أول 10 أكاديميات ياخذون Pro بـ 249 درهم شهرياً لمدة 12 شهر (بدل 449)، مع جلسة ننقل فيها بياناتك معك.\n\nالأسعار ما تشمل الضريبة.\nالرابط في البايو.",
+    "hashtags": [
+      "#أكاديموريكس",
+      "#Academorix",
+      "#أكاديمية_رياضية",
+      "#إدارة_الأكاديميات",
+      "#أكاديميات_رياضية",
+      "#الإمارات",
+      "#السعودية",
+      "#البحرين",
+      "#دبي",
+      "#الرياض",
+      "#تجربة_مجانية",
+      "#عرض_خاص"
+    ],
+    "linkedin": "العرض، بدون خط صغير.\n\nكل أكاديمية تسجل تاخذ 15 يوم بكل مزايا Pro، بدون بطاقة. ولما تخلص التجربة، الحساب يصير للقراءة بس لين تختار خطة: كل البيانات محفوظة، وما ينحذف شي.\n\nالخطط شهرياً بالدرهم، بدون ضريبة القيمة المضافة:\n- Starter بـ 249\n- Pro بـ 449\n- Business بـ 799\nوإذا دفعت سنوي، تدفع 10 شهور عن 12.\n\nولأول 10 أكاديميات مؤسِّسة: Pro بـ 249 درهم شهرياً، ثابت لمدة 12 شهر، مع جلسة ننقل فيها بياناتك معك، وشخص مسؤول عن تأسيسك، واجتماع شهري للمؤسسين. وبعد 12 شهر، يرجع سعر Pro العادي.\n\nعشر أماكن بس. وإذا خلصت، خلصت. وإذا تبي تشوف بنفسك أول، ابدأ التجربة اليوم وقرّر خلال الـ 15 يوم.\n\nacademorix.com/pricing",
+    "carousel": [
+      {
+        "title": "15 يوم بكل مزايا Pro",
+        "body": "بدون بطاقة. ابدأ وقت ما تكون جاهز."
+      },
+      {
+        "title": "ما ينحذف شي",
+        "body": "لما تخلص التجربة، الحساب يصير للقراءة بس لين تختار خطة."
+      },
+      {
+        "title": "خطط شهرية واضحة",
+        "body": "Starter بـ 249، Pro بـ 449، Business بـ 799 درهم. بدون الضريبة. السنوي: 10 شهور عن 12."
+      },
+      {
+        "title": "عرض الأكاديميات المؤسِّسة",
+        "body": "أول 10 أكاديميات: Pro بـ 249 درهم شهرياً لمدة 12 شهر، مع نقل بياناتك معك."
+      },
+      {
+        "title": "احجز مكانك",
+        "body": "ابدأ تجربتك المجانية 15 يوم على academorix.com/pricing"
+      }
+    ]
+  }
+}

@@ -151,6 +151,25 @@ and the commands `desktop_menu_text`, `desktop_set_attention`, `desktop_notify`,
   permission is requested when a switch is turned on, never at launch. The plugin cannot route a click
   on desktop, so a notification does not open a record: use the tray item or the dock badge.
 
+### Files and printing (3D.8)
+
+Rust (`src-tauri/src/files.rs`) owns the save and print dialogs; the page reaches them through
+`src/lib/desktop.ts` and holds no plugin permission. In a browser everything below falls back to a
+download / `window.print()`.
+
+- **Exports** (every CSV, the signed-form and invoice PDFs, payroll files, backup codes, data exports,
+  board PNG / SVG, record QR) go through `saveFile` (`src/lib/save-file.ts`): the OS save dialog, the
+  file written to the one path the person picks, nothing written on cancel.
+- **Printing** (`src/lib/print-job.ts`, `components/platform/print/`): `printDocument(doc)` prints a
+  payment receipt (80 mm), an invoice (A4), a visitor badge (86 × 54 mm) or a pickup slip (A5), plus a
+  Coach Studio board. Entry points: Finance › Invoices (row and drawer: Print invoice, Print receipt, Save
+  PDF; a "Print receipt" action on the toast right after recording a payment), Front desk › Visitors
+  (Print badge, also on the sign-in toast), reception pickup sheet (Print pickup slip once released).
+  Documents are worded in the console's language (Arabic prints right to left) and never carry a pickup
+  code, photo or medical detail. Reports keep their own print rule and call the same `printPage()`.
+- Thermal receipt printers are used through their OS driver; raw ESC/POS is out of scope (spec 059 D-7).
+  Paper sizes are the print dialog's defaults — check a real 80 mm roll printer before a pilot rollout.
+
 ### Deep links
 
 `academorix://<console-host>/athletes/123` opens the path in the running app. Only the `academorix`

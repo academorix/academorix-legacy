@@ -355,6 +355,36 @@ body {
 }
 
 /*
+ * Printed documents (backlog 3D.8): receipts, invoices, visitor badges, pickup slips, boards.
+ * `PrintHost` renders the document into `.print-root` (never visible on screen) and sets
+ * `<html data-print-job>` while it prints; only then is the rest of the page left off the
+ * paper. Reports print through their own rule (`PrintStyles`) and leave the attribute unset.
+ * Paper is black on white in every theme.
+ */
+.print-root {
+  display: none;
+}
+.print-doc {
+  color: #141612;
+  background: #fff;
+  font-family: var(--font-sans);
+  font-size: 11pt;
+  line-height: 1.4;
+}
+@media print {
+  html[data-print-job] body > *:not(.print-root) {
+    display: none !important;
+  }
+  html[data-print-job] .print-root {
+    display: block;
+  }
+  html[data-print-job],
+  html[data-print-job] body {
+    background: #fff !important;
+  }
+}
+
+/*
  * Density (spec 051 D14): one preference, `<html data-density>` (PreferencesProvider), read by
  * tables, forms, drawers and the nav through these tokens. Comfortable is the default and
  * matches the console's spacing before 051.

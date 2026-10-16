@@ -32,6 +32,7 @@ import { useNavigate, useSearchParams } from "react-router";
 
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useI18n, useT } from "@/lib/i18n";
+import { base64ToBlob, saveFile } from "@/lib/save-file";
 
 import { Bound, Facts, NoAccess, NotePrompt } from "../commerce/kit";
 import {
@@ -528,17 +529,9 @@ function SignaturesTab({ canSend }: { canSend: boolean }) {
   );
 }
 
-/** Saves a base64 file the server built (the signed PDF) through a temporary link. */
+/** Saves a base64 file the server built (the signed PDF): the OS save dialog on the desktop. */
 function saveBase64File(f: { filename: string; contentType: string; content: string }) {
-  const bytes = Uint8Array.from(atob(f.content), (c) => c.charCodeAt(0));
-  const url = URL.createObjectURL(new Blob([bytes], { type: f.contentType }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = f.filename;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  return saveFile(f.filename, base64ToBlob(f.content, f.contentType));
 }
 
 function SignatureDetail({ id }: { id: Id<"signatureRequest"> }) {
@@ -550,8 +543,9 @@ function SignatureDetail({ id }: { id: Id<"signatureRequest"> }) {
   const download = async () => {
     try {
       const f = await pdf.mutateAsync({ requestId: id, lang: locale === "ar" ? "ar" : "en" });
-      saveBase64File(f);
-      notify.success(t("console.care.care.documents.pdfDownloaded"), { description: f.filename });
+      // A cancelled save dialog is the person's answer, not a success to announce.
+      if (await saveBase64File(f))
+        notify.success(t("console.care.care.documents.pdfDownloaded"), { description: f.filename });
     } catch (e) {
       notify.apiError(e, { description: t("console.care.care.documents.pdfFailed") });
     }

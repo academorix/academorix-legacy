@@ -1,4 +1,5 @@
 mod auth;
+mod files;
 mod kiosk;
 mod links;
 mod native;
@@ -56,7 +57,9 @@ pub fn run() {
     .plugin(tauri_plugin_opener::init())
     .plugin(tauri_plugin_websocket::init())
     // Native notifications (driven from Rust: `native::desktop_notify`).
-    .plugin(tauri_plugin_notification::init());
+    .plugin(tauri_plugin_notification::init())
+    // The save dialog for exports (driven from Rust: `files::desktop_save_file`).
+    .plugin(tauri_plugin_dialog::init());
 
   if let Some(key) = pubkey {
     builder = builder.plugin(tauri_plugin_updater::Builder::new().pubkey(key).build());
@@ -83,7 +86,9 @@ pub fn run() {
       kiosk::open_kiosk,
       kiosk::open_schedule_window,
       kiosk::set_kiosk_locked,
-      kiosk::exit_kiosk
+      kiosk::exit_kiosk,
+      files::desktop_save_file,
+      files::desktop_print
     ])
     .setup(move |app| {
       let handle = app.handle().clone();

@@ -28,6 +28,10 @@ tauri-plugin-notification = "2"
 # the webview send the bearer `Authorization` header on realtime streams (backlog 3D.4).
 tauri-plugin-opener = "2"
 tauri-plugin-websocket = "2"
+# The native save dialog for exports (src/files.rs); driven from Rust only, no page permission.
+# `tauri-plugin-fs` is deliberately not used: the one write is to the path the dialog returned.
+tauri-plugin-dialog = "2"
+percent-encoding = "2"
 log = "0.4"
 url = "2"
 serde = { version = "1", features = ["derive"] }

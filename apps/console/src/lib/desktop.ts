@@ -11,10 +11,21 @@
  *   desktop_allow_notifications  the person switched a notification kind on (OS permission)
  *   desktop_set_attention  pending approvals -> dock badge, tray tooltip + title, tray item
  *   desktop_notify         a native notification (title + body, never a child's name)
+ *
+ * Files and printing (backlog 3D.8, src-tauri/src/files.rs):
+ *
+ *   desktop_save_file      the OS save dialog; the bytes are the raw body, the suggested name is
+ *                          the percent-encoded `x-filename` header. true = written, false = cancelled
+ *   desktop_print          the OS print dialog for the page (the document is already mounted)
  */
 import { invokeDesktop, isDesktopShell } from "./desktop-shell";
 
-type Invoke = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
+type InvokeArgs = Record<string, unknown> | ArrayBuffer | Uint8Array;
+type Invoke = (
+  cmd: string,
+  args?: InvokeArgs,
+  options?: { headers?: Record<string, string> },
+) => Promise<unknown>;
 type Listen = (event: string, handler: (e: { payload: unknown }) => void) => Promise<() => void>;
 interface TauriGlobal {
   core?: { invoke?: Invoke };
@@ -204,4 +215,38 @@ export const canToggleFullscreen = (): boolean =>
 export async function toggleFullscreen(): Promise<void> {
   if (document.fullscreenElement) await document.exitFullscreen();
   else await document.documentElement.requestFullscreen();
+}
+
+/** The request header `desktop_save_file` reads the suggested name from (contract with files.rs). */
+export const SAVE_NAME_HEADER = "x-filename";
+
+/**
+ * Save bytes through the OS save dialog. Resolves `true` when a file was written, `false` when the
+ * person cancelled, and `null` outside the desktop app (the caller falls back to a download).
+ * Rejects when the native side failed (no permission to write there, disk full …).
+ */
+export async function saveFileNative(filename: string, bytes: Uint8Array): Promise<boolean | null> {
+  const call = tauri()?.core?.invoke;
+  if (!call) return null;
+  const saved = await call("desktop_save_file", bytes, {
+    headers: { [SAVE_NAME_HEADER]: encodeURIComponent(filename) },
+  });
+  return saved === true;
+}
+
+/**
+ * The print dialog for what the page shows now. In the desktop app the native shell opens it
+ * (WKWebView ignores `window.print()` in an embedded webview); in a browser it is `window.print()`.
+ */
+export async function printPage(): Promise<void> {
+  const call = tauri()?.core?.invoke;
+  if (call) {
+    try {
+      await call("desktop_print", {});
+      return;
+    } catch {
+      // The native dialog is unavailable: the webview's own is the fallback.
+    }
+  }
+  (globalThis as { print?: () => void }).print?.();
 }

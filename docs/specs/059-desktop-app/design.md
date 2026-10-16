@@ -84,17 +84,35 @@ and decides the session (`planCheckIn`, `pickupSessions`). It uses `useResolveRe
 
 ### Files and print (R5)
 
-`files.saveAs({ suggestedName, bytes | text, filters })` → `plugin-dialog.save` then
-`plugin-fs.writeFile` to that exact path. The fs capability is `fs:allow-write-file` with scope
-`$DOWNLOAD/**`, `$DOCUMENT/**`, `$DESKTOP/**` only, and the dialog lets the user pick inside it; other
-paths are denied by scope, not by convention. The existing export helpers (`crud/csv.ts`, report kit)
-call `files.saveAs`, which falls back to the Blob + `<a download>` on the web.
+Built (3D.8). Rust owns both dialogs (`src-tauri/src/files.rs`); the webview is granted no plugin
+permission (`capabilities/default.json` stays event-only), the same rule as the menu and tray.
 
-`print.printCurrent()` opens the webview's native print dialog (`window.print()` where the webview
-supports it, else Tauri's webview `print` command; 3D.8 picks per OS after testing). Each
-printable (receipt, invoice, badge, pickup slip) is a console route with `print:` styles and a
-`@page` size (80 mm receipt, A4 invoice, 86 × 54 mm badge), opened in a hidden webview or the
-current one, so the web and desktop output are the same markup.
+- **Save.** `saveFile(name, blob)` (`src/lib/save-file.ts`) is the one place the console writes an
+  export (CSV, PDF, PNG, SVG, JSON, text). In the desktop app it calls `desktop_save_file`: the bytes
+  are the raw request body (no JSON number array), the suggested name travels percent-encoded in the
+  `x-filename` header, Rust opens `tauri-plugin-dialog`'s save dialog (filtered by extension) and writes the
+  bytes to **the one path the dialog returns**. That path is the whole file-system scope: the page never
+  names a path, so no scope list (`$DOWNLOAD/**` …) can be widened or bypassed, and `tauri-plugin-fs` is
+  not registered at all (this replaces the design's `plugin-fs` + scoped `fs:allow-write-file`).
+  Cancelling writes nothing and announces nothing; a native failure falls back to a normal download so an
+  export is never lost. In a browser it is the Blob + `<a download>` as before.
+- **Print.** `printDocument(doc)` (`src/lib/print-job.ts`) queues plain data; the shell's `PrintHost`
+  renders it into a hidden `.print-root` (the page's own markup, so web and desktop print the same),
+  waits for fonts and images, sets `<html data-print-job>` (the stylesheet hides everything else only
+  then, so the reports kit's own `PrintStyles` is untouched) and opens the dialog through `printPage()`:
+  `desktop_print` in the app (macOS uses the webview's native print; Windows / Linux call
+  `window.print()` in the webview), `window.print()` in a browser. The document is dropped on
+  `afterprint` (browser) or after five minutes (desktop, whose native dialog reports nothing).
+- **Documents** (`components/platform/print/print-documents.tsx`, worded by the console's catalog —
+  en / ar RTL / ru): payment receipt (80 mm), invoice (A4), visitor badge (86 × 54 mm card), pickup slip
+  (A5) and the Coach Studio board (A4 landscape, replacing the old hidden-iframe print). Reached from
+  Finance › Invoices (row + drawer actions, and a toast action right after recording a payment),
+  Front desk › Visitors (row action + toast action after sign-in) and the reception pickup sheet
+  (released pickups only). Invoice PDFs come from the existing `GET /commerce/invoices/:id/pdf`
+  (`useInvoicePdf`) and are saved through the same dialog.
+- **Paper content.** A pickup code, a pickup photo and any medical detail are never copied into a
+  document (`lib/print-builders.ts` builds from named fields only; tested). Thermal printers are
+  reached through the OS driver (D-7); the CSS `@page` size is only the dialog's default.
 
 ### Menu, notifications, badge (R6)
 

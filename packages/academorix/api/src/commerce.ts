@@ -59,6 +59,13 @@ import type {
 
 import type { AdminInvoiceRow } from "./client";
 
+/** An invoice as a file: `content` is the base64 of the PDF (the console saves it, the app shares it). */
+export interface InvoiceFile {
+  filename: string;
+  contentType: "application/pdf";
+  content: string;
+}
+
 /*
  * Commerce — the API surface (`academorix/revenue` + `platform/payments` later): wallet
  * and saved cards, orders, refunds, returns, disputes, resolution cases, discounts,
@@ -615,6 +622,12 @@ export interface CommerceApi {
   createCardSetup(input: Idempotent): Promise<CardSetupIntent>;
 
   // console: invoices (Finance › Invoices)
+  /**
+   * An invoice as a PDF (English or Arabic, RTL): for its payer, a guardian of its athlete and
+   * `finance.manage` staff of its scope. Built per request, never stored; the console saves it
+   * through the OS save dialog, the app shares it.
+   */
+  invoicePdf(input: { invoiceId: Id<"invoice">; lang?: "en" | "ar" }): Promise<InvoiceFile>;
   /** A one-off invoice; posted to the ledger. Needs `finance.manage`. */
   issueInvoice(input: Idempotent & IssueInvoiceInput): Promise<AdminInvoiceRow>;
   /** Void unpaid invoices (a reversing posting each); paid ones need a refund instead. */

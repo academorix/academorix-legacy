@@ -20,6 +20,7 @@ import {
   CreditCard,
   Display,
   PersonPlus,
+  Printer,
   ShieldExclamation,
   Ticket,
 } from "@gravity-ui/icons";
@@ -36,6 +37,8 @@ import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { ArrivalPill, timeOf, useDeskCan } from "./kit";
 import { openKiosk, openScheduleWindow } from "@/lib/desktop";
 import { useT } from "@/lib/i18n";
+import { pickupSlipDoc } from "@/lib/print-builders";
+import { printDocument } from "@/lib/print-job";
 
 /*
  * /front-desk — Reception. Today's board: every session's arrivals on guardian safety's
@@ -513,6 +516,15 @@ function PickupBody({ target }: { target: PickupTarget }) {
   useEffect(() => setDirty(dirty), [dirty, setDirty]);
   useEffect(() => () => setDirty(false), [setDirty]);
 
+  // A released pickup has a slip for the desk's file; a blocked one has none.
+  const slip = result
+    ? pickupSlipDoc(
+        result,
+        session.title,
+        result.collector ? result.collector.relationship.replace(/_/g, " ") : null,
+      )
+    : null;
+
   const submit = async () => {
     try {
       const presented =
@@ -575,6 +587,12 @@ function PickupBody({ target }: { target: PickupTarget }) {
             <p>
               {result.collector.name} ({result.collector.relationship.replace(/_/g, " ")})
             </p>
+          ) : null}
+          {slip ? (
+            <Button size="sm" variant="secondary" onPress={() => printDocument(slip)}>
+              <Printer aria-hidden className="size-4" />
+              {t("console.print.action.pickup")}
+            </Button>
           ) : null}
         </div>
       ) : (

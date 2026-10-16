@@ -110,7 +110,8 @@ token, can print, and can run unattended in a public place (kiosk).
 ### R5 — Files and printing (3D.8)
 
 1. Exports (CSV, PDF) use the OS save dialog instead of an invisible browser download. The write is
-   scoped to the chosen path; the app holds no standing filesystem permission.
+   scoped to the chosen path; the app holds no standing filesystem permission (built: 3D.8,
+   `desktop_save_file`).
 2. Print: receipts, invoices, badges and pickup slips print to the OS printer from a dedicated
    print layout (`print:` styles already used by the reports kit), with a native print dialog. Thermal
    receipt printers are reached through the OS driver; no raw ESC/POS in this spec.
@@ -118,6 +119,8 @@ token, can print, and can run unattended in a public place (kiosk).
    export (who, what, count) is unchanged.
 4. The browser behaviour stays as is: the same buttons work on the web with `window.print()` and
    `<a download>`.
+5. Receipts, invoices, badges and pickup slips never carry a pickup code, a pickup photo or medical
+   detail; a slip exists only for a released pickup. A cancelled save dialog writes nothing.
 
 ### R6 — Menu, notifications and badge (3D.6)
 

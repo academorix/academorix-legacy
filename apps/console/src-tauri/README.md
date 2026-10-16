@@ -1,6 +1,6 @@
 # Academorix Console — desktop shell (Tauri 2)
 
-`src/lib.rs` wires the plugins; `src/shell.rs` owns links and the updater, `src/native.rs` the menu, tray, badge and notifications (see the console README, "Native shell"); the SPA in `../src` is unchanged and runs the same in a browser.
+`src/lib.rs` wires the plugins; `src/shell.rs` owns links and the updater, `src/native.rs` the menu, tray, badge and notifications (see the console README, "Native shell"), `src/files.rs` the save and print dialogs (README, "Files and printing"); the SPA in `../src` is unchanged and runs the same in a browser.
 
 ## Plugins
 
@@ -11,6 +11,7 @@
 | `deep-link` | `academorix://…` opens in the app (scheme registered by the installer; development runs and AppImages register it at start). |
 | `updater` | Checks GitHub Releases (`…/releases/latest/download/latest.json`) 20 s after launch and every 6 h; the page offers "Restart to update". **Registered only when the build has `ACADEMORIX_UPDATER_PUBKEY`** (see below). |
 | `notification` | Native OS notifications, driven from Rust only (`native::desktop_notify`, `desktop_allow_notifications`); the page holds no permission for it. |
+| `dialog` | The OS save dialog for exports, driven from Rust only (`files::desktop_save_file`); the page holds no permission for it. `tauri-plugin-fs` is **not** used: the single write goes to the path the dialog returned. |
 | `log` | stdout + a rotating file in the OS log dir (5 files × 2 MB). Debug level in dev, info in release. Link logs name the scheme only, never a path. |
 
 ## Links
@@ -54,6 +55,20 @@ Fullscreen button.
 
 Scanner setup (front desk, once per scanner): a USB or Bluetooth HID scanner in keyboard mode, set to
 end each code with Enter (or Tab) and with no prefix or suffix characters.
+
+## Files and printing (3D.8)
+
+`src/files.rs`, page side `../src/lib/desktop.ts` (`saveFileNative`, `printPage`) and
+`../src/lib/save-file.ts`:
+
+- `desktop_save_file` — raw request body = the file's bytes, header `x-filename` = the suggested name
+  (percent-encoded). Opens the save dialog (extension filter), writes to the chosen path only, answers
+  `true` (written) / `false` (cancelled). The name is reduced to a base name; files over 64 MB are refused.
+- `desktop_print` — the OS print dialog for the main window (macOS: the webview's native print;
+  Windows / Linux: `window.print()` in the webview). The document is mounted by the page first.
+
+No capability is added: the webview calls both through app commands, so a webview (or a script in it)
+can never choose a path or reach the dialog / fs plugin directly.
 
 ## Capabilities (least privilege)
 

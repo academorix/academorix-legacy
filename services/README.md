@@ -124,7 +124,9 @@ id. A wrong prefix is rejected before SQL runs; internal UUIDs never leave the A
 typed request / response wire types (`lib/contracts`, `*/wire.ts`), checked against the client
 contract by `lib/contracts.test.ts`. Cross-tenant misses are `not_found`. Lists are cursor-
 paginated (limit ≤ 100). Writes take an `Idempotency-Key` header, deduped for 24h per tenant
-in the cache (best effort; money keeps its own durable table).
+in the cache (best effort; money keeps its own durable table). Rate-limit counters are not
+best effort in that sense: they live on the no-eviction `strictCluster` (`lib/cache-cluster.ts`,
+ADR 0019), never on the shared LRU `cluster`.
 
 **Money** will be a double-entry ledger in integer minor units — no mutable balance column.
 

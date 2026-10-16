@@ -168,7 +168,7 @@ Google verification before going beyond 100 test users).
 | `BedrockApiKey` | AWS → Bedrock → API keys (scoped to the region and models used) | — | alternative AI provider |
 | `ExpoAccessToken` | expo.dev → Account → Access tokens (robot user preferred) | — | server-side push via Expo |
 | `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` | AWS IAM user with only the file-scanning permissions | — | staging + prod only; prefer short-lived credentials later |
-| `SentryDsn` | sentry.io → project → Client keys (DSN) | — | not really secret, set in staging + prod |
+| `SentryDsn` | sentry.io → project → Client keys (DSN) | — | not really secret, set in staging + prod. Client DSNs (console, landing, mobile) are build config, see `docs/runbooks/error-tracking.md` |
 | `CloudflareCustomHostnameToken` | Cloudflare → My Profile → API Tokens → custom token: Zone → **SSL and Certificates: Edit** + **Custom Hostnames: Edit** on the `academorix.com` zone only | — | **not set anywhere yet**; arrives with the settings lane (academy custom domains) |
 
 ## Gaps to close (from `encore secret list`, 2026-10-14)

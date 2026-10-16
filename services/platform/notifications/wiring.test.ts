@@ -6,7 +6,14 @@ import { makeWorld, type World } from "../../money/commerce/test-world";
 import { preferenceOf } from "./core";
 import { getOrm } from "./orm";
 import { onAbsences, onGuardianLinks, onOffers, onRefunds, onWallet } from "./subscriptions";
-import { onAward, onFileQuarantined, onReportDigest, onWearableConnection } from "./wiring";
+import {
+  onAward,
+  onCardUpdated,
+  onFileQuarantined,
+  onFixtureChanged,
+  onReportDigest,
+  onWearableConnection,
+} from "./wiring";
 
 let W: World;
 beforeAll(async () => {
@@ -65,6 +72,75 @@ describe("notifications ← wearables / development / reports", () => {
     const mine = (await progress()).filter((n) => n.kind === "award_issued");
     expect(mine).toHaveLength(1);
     expect(mine[0]!.deepLink?.mobile).toBe(`/players/${W.athleteId}`);
+  });
+
+  it("a saved assessment tells the guardians once; an update that changed nothing is silent", async () => {
+    const assessmentId = newPublicId("event");
+    const msg = {
+      version: 1 as const,
+      dedupeKey: `card:${assessmentId}`,
+      tenantId: W.tenantId,
+      enrollmentId: newPublicId("enrollment"),
+      athleteId: W.athleteId,
+      teamId: newPublicId("team"),
+      sportKey: "football",
+      seasonId: null,
+      values: { pace: 70 },
+      changed: ["pace"],
+      evolvedTo: "silver",
+      assessmentId,
+      occurredAt: new Date().toISOString(),
+    };
+    await onCardUpdated(msg);
+    await onCardUpdated(msg); // redelivery
+    await onCardUpdated({
+      ...msg,
+      assessmentId: newPublicId("event"),
+      changed: [],
+      evolvedTo: null,
+    });
+    const mine = (await progress()).filter((n) => n.kind === "assessment_published");
+    expect(mine).toHaveLength(1);
+    expect(mine[0]!.title).toBe("New assessment — moved up to silver");
+    expect(mine[0]!.deepLink?.mobile).toBe(`/players/${W.athleteId}`);
+    expect(JSON.stringify(mine[0])).not.toContain("pace");
+  });
+
+  it("a match result reaches the resolved guardians once and opens the match event; other kinds are silent", async () => {
+    const fixtureId = newPublicId("event");
+    const eventId = newPublicId("event");
+    const msg = {
+      version: 1 as const,
+      dedupeKey: `result:${fixtureId}:2`,
+      tenantId: W.tenantId,
+      kind: "result" as const,
+      fixtureId,
+      competitionId: newPublicId("event"),
+      competitionName: "Dubai Junior League U10",
+      teamId: newPublicId("team"),
+      scopePath: "t",
+      eventId,
+      title: "vs Al Wasl Juniors · Dubai Junior League U10",
+      opponent: "Al Wasl Juniors",
+      homeAway: "home" as const,
+      startsAt: new Date().toISOString(),
+      endsAt: new Date().toISOString(),
+      venue: "Pitch 1",
+      status: "completed" as const,
+      result: { ours: 3, theirs: 1, outcome: "win" },
+      recipientUserIds: [W.family.userID, W.family.userID],
+      occurredAt: new Date().toISOString(),
+    };
+    await onFixtureChanged(msg);
+    await onFixtureChanged(msg); // redelivery
+    await onFixtureChanged({ ...msg, dedupeKey: "moved", kind: "moved", result: null });
+    await onFixtureChanged({ ...msg, dedupeKey: "no-one", recipientUserIds: undefined });
+    const mine = (
+      await notifications.notifications({ category: "schedule" }, { authData: W.family })
+    ).items.filter((n) => n.kind === "fixture_result");
+    expect(mine).toHaveLength(1);
+    expect(mine[0]!.body).toBe("Won 3–1.");
+    expect(mine[0]!.deepLink?.mobile).toBe(`/events/${eventId}`);
   });
 
   it("a quarantined upload tells each recipient once (account, mandatory), without the file name", async () => {

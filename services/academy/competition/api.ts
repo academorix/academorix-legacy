@@ -365,7 +365,7 @@ export const createCompetition = api(
               });
             }
             await em.flush();
-            for (const p of pending) await publishFixture(a, b, p.f, p.kind, ctx.teamRows);
+            for (const p of pending) await publishFixture(a, b, p.f, p.kind, ctx.teamRows, em);
             return detail(ctx, b);
           });
           await recordAudit(a, a.tenantID, {
@@ -600,7 +600,7 @@ export const enterFixtureResult = api(
             advanceKnockout(em, a, b, f.round, pending);
             b.c.updatedAt = new Date();
             await em.flush();
-            for (const p of pending) await publishFixture(a, b, p.f, p.kind, ctx.teamRows);
+            for (const p of pending) await publishFixture(a, b, p.f, p.kind, ctx.teamRows, em);
             return {
               fixture: await fixtureDetail(ctx, b, f),
               label: `${b.c.name} · ${f.roundLabel}`,
@@ -671,7 +671,7 @@ export const rescheduleFixture = api(
             if (f.status === "postponed") f.status = "scheduled";
             f.version += 1;
             await em.flush();
-            await publishFixture(a, b, f, "moved", ctx.teamRows);
+            await publishFixture(a, b, f, "moved", ctx.teamRows, em);
             return {
               fixture: await fixtureDetail(ctx, b, f),
               label: `${b.c.name} · ${f.roundLabel}`,

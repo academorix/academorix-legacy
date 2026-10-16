@@ -93,8 +93,7 @@ Arabic emails are light MSA (`dialect: msa`), because they carry step-by-step in
 > their own. If they pay at the desk by cash or transfer, mark it paid in seconds. Every refund and credit keeps an
 > audit trail.
 >
-> Online card payments in the app switch on when our Stripe Connect approval completes. Until then, families pay
-> the way they do today.
+> Online card payments in the app aren't switched on yet. Until they are, families pay the way they do today.
 >
 > **[Create an invoice]**
 >
@@ -206,8 +205,7 @@ Arabic emails are light MSA (`dialect: msa`), because they carry step-by-step in
 > أرسل فاتورة حقيقية واحدة لعائلة واحدة. ستصلهم بالبريد وفي تطبيق العائلة، وتتبعها التذكيرات تلقائيًا. وإن دفعوا
 > عند الاستقبال نقدًا أو بالتحويل، سجّلها مدفوعة في ثوانٍ. وكل استرجاع أو رصيد يبقى في سجل التدقيق.
 >
-> الدفع بالبطاقة داخل التطبيق يُفعَّل عند اكتمال اعتماد Stripe Connect. وحتى ذلك الحين، تدفع العائلات كما تدفع
-> اليوم.
+> الدفع بالبطاقة داخل التطبيق لم يُفعَّل بعد. وحتى يُفعَّل، تدفع العائلات كما تدفع اليوم.
 >
 > **[أنشئ فاتورة]**
 >

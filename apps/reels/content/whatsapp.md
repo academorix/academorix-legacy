@@ -51,7 +51,7 @@ Never ask for card details or passwords in a chat.
 
 **/later**
 
-> Good question. Online card payments in the app switch on when our Stripe Connect approval completes; until then
+> Good question. Online card payments in the app aren't switched on yet; until they are,
 > families pay by cash, transfer or card terminal at your desk and you mark invoices paid. Academy branding and
 > Russian are being built now, with no date yet. We'll tell you as soon as we have one.
 
@@ -94,7 +94,7 @@ Never ask for card details or passwords in a chat.
 
 **/laterar**
 
-> سؤال في محله. الدفع بالبطاقة داخل التطبيق يشتغل لما تكتمل موافقة Stripe Connect. ولين ذاك الوقت، الأهالي يدفعون
+> سؤال في محله. الدفع بالبطاقة داخل التطبيق مو مفعّل للحين. ولين يتفعّل، الأهالي يدفعون
 > كاش أو تحويل أو بالشبكة عندك في الاستقبال، وأنت تسجل الفاتورة مدفوعة. وهوية الأكاديمية والروسي نشتغل عليهم
 > الحين، وما لهم تاريخ للحين. أول ما يتحدد، نبلغك.
 

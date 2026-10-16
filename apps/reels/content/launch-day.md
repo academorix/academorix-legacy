@@ -40,7 +40,7 @@ Hashtags: #Academorix #أكاديموريكس #SportsAcademy #AcademyOwners #Aca
 > and athletes aged 13 and over. Registers in two taps. Invoices that remind families on their own. Safe pickup
 > for named people only. Arabic and English for every family.
 >
-> We're also honest about what's next. Online card payments switch on when our Stripe Connect approval completes.
+> We're also honest about what's next. Online card payments in the app aren't switched on yet.
 > Academy branding and more Arabic in the staff console are being built now. We'll date them when we're sure.
 >
 > Every academy gets 15 days of every Pro feature, no card. The first 10 Founding Academies get Pro at AED 249 a
@@ -148,7 +148,7 @@ Posted on the English account too: see the Arabic section, 21:00.
 > فبنينا نظام واحد له خمسة أبواب: لوحة تحكم للمالك والإدارة، وتطبيقات للمدرب والعائلة واللاعب من عمر 13. الحضور
 > بضغطتين. فواتير تذكّر الأهل بنفسها. استلام آمن للأشخاص المحددين بس. والعربي والإنجليزي لكل عائلة.
 >
-> ونكون صريحين في اللي جاي: الدفع بالبطاقة أونلاين يشتغل لما تكتمل موافقة Stripe Connect. وهوية الأكاديمية
+> ونكون صريحين في اللي جاي: الدفع بالبطاقة أونلاين مو مفعّل للحين. وهوية الأكاديمية
 > وترجمة باقي لوحة التحكم للعربي نشتغل عليها الحين، وبنعطي تواريخها لما نتأكد.
 >
 > كل أكاديمية تاخذ 15 يوم بكل مزايا Pro، بدون بطاقة. وأول 10 أكاديميات مؤسِّسة ياخذون Pro بـ 249 درهم شهرياً

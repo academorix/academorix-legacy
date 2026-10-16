@@ -73,8 +73,8 @@ in light Gulf. Screens are always the demo academy.
 > instalments are set up once. Cash, transfer or card-terminal payments taken at the desk are marked paid in seconds.
 > Refunds and wallet credit keep an audit trail.
 >
-> One thing we're not switching on until it's ready: online card payments in the app. They go live when our Stripe
-> Connect approval completes. Until then, everything else works, and your families pay the way they already do.
+> One thing we're not switching on until it's ready: online card payments in the app. They aren't live yet, and
+> we'll date them when we're sure. Until then, everything else works, and your families pay the way they already do.
 >
 > Prices are in AED and exclude VAT; invoices to your families carry your own VAT settings.
 >
@@ -89,11 +89,10 @@ in light Gulf. Screens are always the demo academy.
 >
 > We built Academorix so both have an answer. Pickup is for people the family has named, with a one-time code or QR.
 > Staff credentials carry expiry dates, and a coach whose check has lapsed can't run a session. Every view of a
-> child's record is logged. Data sits in our own database in the region, and every academy is isolated at the
-> database level.
+> child's record is logged. Data is hosted in the EU, and every academy is isolated at the database level.
 >
 > And because this is children's data, I want to be exact about what we don't claim yet. Our formal privacy
-> assessment and independent security testing are in progress, not finished. Our pilot academies run under a signed
+> assessment and independent security testing are planned, not done. Our pilot academies run under a signed
 > pilot agreement. When that work is done, we'll publish it. Not before.
 >
 > 15 days of every Pro feature, no card: academorix.com/pricing
@@ -124,7 +123,7 @@ in light Gulf. Screens are always the demo academy.
 > app, the athlete app, fees without the chasing, safe pickup, every sport, Arabic and English, and onboarding in one
 > session.
 >
-> I've also tried to be straight about what isn't ready: online card payments wait for Stripe Connect approval,
+> I've also tried to be straight about what isn't ready: online card payments aren't switched on yet,
 > academy branding is being built now, the staff console is going Arabic screen by screen, and Russian comes later.
 >
 > Two offers, both simple. Every academy gets 15 days of every Pro feature, no card. And the first 10 Founding
@@ -140,7 +139,7 @@ in light Gulf. Screens are always the demo academy.
 > خلال الـ 12 يوم اللي فاتت شاركتكم وش يسوي: شاشة المالك، والحضور بضغطتين، وتطبيق العائلة، وتطبيق اللاعب، والرسوم
 > بدون ملاحقة، والاستلام الآمن، وكل الرياضات، والعربي والإنجليزي، والبداية في جلسة وحدة.
 >
-> وحاولت أكون صريح في اللي مو جاهز: الدفع بالبطاقة أونلاين ينتظر موافقة Stripe Connect، وهوية الأكاديمية نشتغل
+> وحاولت أكون صريح في اللي مو جاهز: الدفع بالبطاقة أونلاين مو مفعّل للحين، وهوية الأكاديمية نشتغل
 > عليها الحين، ولوحة التحكم تتعرّب صفحة صفحة، والروسي بعدين.
 >
 > عرضين، والاثنين واضحين: كل أكاديمية تاخذ 15 يوم بكل مزايا Pro، بدون بطاقة. وأول 10 أكاديميات مؤسِّسة ياخذون
@@ -162,7 +161,7 @@ in light Gulf. Screens are always the demo academy.
 >
 > Coming, not dated:
 >
-> - online card payments (when our Stripe Connect approval completes)
+> - online card payments in the app
 > - your academy's brand across the console, the family app and emails
 > - the rest of the staff console in Arabic
 > - Russian, apps and family emails first

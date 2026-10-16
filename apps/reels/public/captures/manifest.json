@@ -314,6 +314,31 @@
     "note": "Mock: the dashboard's decision list rewritten as staff credential flags; the brand kit has no credentials screen."
   },
   {
+    "id": "console-schedule-dark",
+    "file": "ar/console-schedule-dark.mp4",
+    "kind": "video",
+    "durationMs": 8117,
+    "surface": "console",
+    "lang": "ar",
+    "theme": "dark",
+    "w": 2880,
+    "h": 1800,
+    "features": ["f01", "f03", "f11"],
+    "source": "brand-kit-mock"
+  },
+  {
+    "id": "console-schedule-dark",
+    "file": "ar/console-schedule-dark.png",
+    "kind": "image",
+    "surface": "console",
+    "lang": "ar",
+    "theme": "dark",
+    "w": 2880,
+    "h": 1800,
+    "features": ["f01", "f03", "f11"],
+    "source": "brand-kit-mock"
+  },
+  {
     "id": "console-schedule",
     "file": "ar/console-schedule.mp4",
     "kind": "video",
@@ -828,6 +853,31 @@
     "features": ["f08"],
     "source": "brand-kit-mock",
     "note": "Mock: the dashboard's decision list rewritten as staff credential flags; the brand kit has no credentials screen."
+  },
+  {
+    "id": "console-schedule-dark",
+    "file": "en/console-schedule-dark.mp4",
+    "kind": "video",
+    "durationMs": 8117,
+    "surface": "console",
+    "lang": "en",
+    "theme": "dark",
+    "w": 2880,
+    "h": 1800,
+    "features": ["f01", "f03", "f11"],
+    "source": "brand-kit-mock"
+  },
+  {
+    "id": "console-schedule-dark",
+    "file": "en/console-schedule-dark.png",
+    "kind": "image",
+    "surface": "console",
+    "lang": "en",
+    "theme": "dark",
+    "w": 2880,
+    "h": 1800,
+    "features": ["f01", "f03", "f11"],
+    "source": "brand-kit-mock"
   },
   {
     "id": "console-schedule",

@@ -24,7 +24,7 @@ The working guide for any agent picking up the Academorix launch campaign. Read 
 | Reels project (Remotion) | `apps/reels/` (`src/compositions`, `content/`, `scripts/`) |
 | All copy (EN + AR) | `apps/reels/content/` (features `f01`–`f12`, teaser, countdown, launch day, LinkedIn, Google Ads, emails, WhatsApp) |
 | Arabic review sheet (593 lines) | `apps/reels/content/review-for-native-speaker.md`. There's no generator script: when you change an Arabic line in a source file, change it here too. |
-| Screen captures | `apps/reels/public/captures/{en,ar}/` + `manifest.json`; the script is `apps/reels/capture/capture.mjs` (brand-kit mocks only) |
+| Screen captures | `apps/reels/public/captures/{en,ar}/` + `manifest.json`; the script is `apps/reels/capture/capture.mjs` (brand-kit mocks; `--live` shoots the real console) |
 | Renders (gitignored, on this Mac only) | `apps/reels/out/<lang>/<ratio>/`, listed in `out/INDEX.md` |
 | Trial analytics | `packages/figentra/analytics` (UTM capture, marketing consent), `services/platform/tenancy/activation.ts` (`trial_activated` sent to GA4) |
 
@@ -55,6 +55,7 @@ To re-render one feature, delete its files and run `missing`:
 - Google Ads sitelink URLs checked on the live site.
 - The founding offer is held out of the ads.
 - f08 re-rendered with the corrected copy.
+- Demo-seed guardian links fixed; live console screens in f08 and f11 (re-rendered).
 
 **MCP tools:** Buffer, Google Ads and Google Analytics are approved in Claude Code (`.claude/settings.local.json`)
 and configured for OpenCode (`.opencode/opencode.jsonc`, kept out of git via `.git/info/exclude`). Keys come from
@@ -64,30 +65,23 @@ Infisical `/agents` through `tools/scripts/mcp.sh`. ElevenLabs and Meta Ads need
 ## Open items, in priority order
 
 1. **Arabic native-speaker review.** It blocks the first teaser post on 20 Oct.
-2. **Real app screens for f05, f08, f10, f11** (they show illustrations now). This is in progress and blocked by a
-   **demo-seed bug**:
-   - All 43 demo guardian links stay `pending_claim`. Spec 052 needs the guardian to accept an invite, and
-     `services/platform/tenancy/dev-seed-world.ts` step 5 never does.
-   - Result: no `guardian-linked` events reach safety, iam or notifications. Families see no children, and the
-     seed's care, records and development steps fail with "athlete not found". Staging uses the same seed, so it's
-     affected too.
-   - **Fix:** after step 5's loop, for each demo guardian (`world.guardians` → `userIds`), use
-     `authAs({ tenantID, userID, name })` to call `people.myFamilyInvites({ authData })`, then
-     `people.acceptFamilyInvite({ id, idempotencyKey: key("claim", id) }, { authData })` for invites in this
-     tenant. This mirrors `claim` in `services/academy/people/testing.ts`.
-   - Then re-run the seed and confirm `coverage` reaches 244/244.
-   - **Capture plan after the fix:** the real apps (no fixture mode exists) against local Encore.
-     - Console: Playwright on vite :3200. Access log `/health/access-log`, credentials `/health/credentials`, import
-       `/people/athletes/import`, sign-up `/sign-up`, onboarding `/onboarding/academy`. For Arabic, set localStorage
-       `academorix.console.locale=ar`.
-     - Mobile: the iOS simulator. A debug build exists in DerivedData
-       (`Academorix-eayhrawkrbkrhrceekdqmbfmdgqe/.../Academorix.app`); run `pnpm mobile` (Metro), and use Maestro
-       subflows in `apps/mobile/.maestro/subflows/`.
-     - Screens to shoot as athlete `zain@student.elite.academy`: home, goals, progress card. As guardian
-       `sara@elite.academy`: safety pickup, one-time code + QR, `safety/access/[athleteId]`. Language: Settings →
-       Language.
-     - Add the clips to `capture/capture.mjs` and the manifest with `source: live-app`, set `visuals.clips` and
-       `visuals.slides` in `content/features/f05|f08|f10|f11.json`, then re-render those features.
+2. **Real app screens: console done, mobile still open.**
+   - **Done (2026-10-16):** the demo seed now accepts each demo guardian's family invite (step 5a in
+     `dev-seed-world.ts`, commit `dc84433a`; `dev-seed.test.ts` proves Sara sees her children). Local coverage went
+     from 202 to **227/244**. The other 17 empty tables have no demo seeder at all (commerce debit notes and ZATCA
+     credentials/submissions, finance staff file tables, front-desk cashier/till, identity API keys, notifications
+     suppressions/WhatsApp contacts, tenancy custom domains, sample records, subscriptions, trial activations): new
+     seed work, not this bug.
+   - **Console captures are live** (`node capture/capture.mjs --live`, `source: live-app`, EN + AR, dark):
+     `console-live-access-log`, `console-live-credentials` (f08 beats 2-3, slides 3-4), `console-live-sign-up`,
+     `console-live-import`, `console-live-onboarding` (f11 beats 1-2, slides 1-3). The sign-up carousel is paused on
+     the trial slide, because the founding offer isn't cleared for ads. f11 beat 3 uses the schedule mock shot in dark (`console-schedule-dark`) so it matches. f08 and f11 are re-rendered.
+   - **Still open: the mobile clips** (f05 athlete home, goals and progress card; f08 safe pickup, one-time code + QR;
+     f10 language switch). The simulator, dev client and Metro (`pnpm exec expo start --port 8082 --dev-client`) are
+     ready. Sign-in goes through `apps/mobile/.maestro/subflows/sign-in-live.yaml` (NAME `Zain.*` / `Sara.*`,
+     DEMO_PASSWORD from the shell), and the clips are recorded with `xcrun simctl io <device> recordVideo`. The
+     first attempt stopped at the sign-in list, and the session ran out of server time before a retry. f05 and f10
+     keep their current visuals until then.
 3. **Sound:** every video has a silent track. The ElevenLabs free plan blocks the Arabic voices (402). Upgrade the
    plan or book a voice actor, then run `pnpm voice` (`--music bed.mp3` for a licensed music bed) and re-render. A
    music-only mode doesn't exist yet.
@@ -110,9 +104,8 @@ Infisical `/agents` through `tools/scripts/mcp.sh`. ElevenLabs and Meta Ads need
 - **Demo password:** kept in the macOS Keychain, item `academorix-local-demo`. Read it with
   `security find-generic-password -s academorix-local-demo -w` and pass it as `ACADEMORIX_DEMO_PASSWORD`. Never
   write it to a file or print it.
-- **Hoisting workaround:** `services/node_modules/@react-pdf/renderer` is a symlink. `@figentra/pdf`'s dependency
-  isn't hoisted, so `encore run` fails to load it. The proper fix is to add `@react-pdf/renderer` to
-  `services/package.json` dependencies.
+- **Hoisting:** fixed. `@react-pdf/renderer` is a `services/package.json` dependency through the catalog (commit
+  `e3e20c02`), so the symlink is gone.
 - **Local backend:** `encore run --port 4000` from `services/`, plus `node scripts/seed-dev.mjs [--reset]`.
 - **Doc to correct:** `~/.config/opencode/mcp.json` has a HeroUI token in plain text, and OpenCode doesn't read
   that file. Move the token to Infisical and delete the file.

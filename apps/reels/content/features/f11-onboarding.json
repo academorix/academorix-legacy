@@ -4,10 +4,15 @@
   "order": 11,
   "feature": "Onboarding",
   "visuals": {
-    "clips": ["-", "-", "console-schedule"],
+    "clips": ["console-live-sign-up", "console-live-import", "console-schedule-dark"],
     "pictogram": "core/next",
     "illustration": "onboarding",
-    "slides": ["-", "-", "-", "console-schedule"]
+    "slides": [
+      "console-live-onboarding",
+      "console-live-sign-up",
+      "console-live-import",
+      "console-schedule-dark"
+    ]
   },
   "en": {
     "hook": "Bring your spreadsheet. Leave with a running academy.",

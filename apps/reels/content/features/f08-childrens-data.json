@@ -4,10 +4,10 @@
   "order": 8,
   "feature": "Children's data",
   "visuals": {
-    "clips": ["-", "console-safety", "-"],
+    "clips": ["-", "console-live-credentials", "console-live-access-log"],
     "pictogram": "ui-additions/lock",
     "illustration": "attendance",
-    "slides": ["-", "-", "console-safety", "-"]
+    "slides": ["-", "-", "console-live-credentials", "console-live-access-log"]
   },
   "en": {
     "hook": "\"Who looked at Adam's record?\" Now you can answer.",

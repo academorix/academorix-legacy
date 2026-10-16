@@ -241,7 +241,9 @@ const CLIPS = [
     id: "console-schedule",
     surface: "console",
     page: "schedule",
-    features: ["f01", "f03"],
+    features: ["f01", "f03", "f11"],
+    // Dark matches f11's live console beats.
+    themes: ["light", "dark"],
     async script(S) {
       const panel = (o) =>
         S.page.evaluate((o) => {

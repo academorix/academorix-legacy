@@ -12649,13 +12649,17 @@ export namespace marketing {
         idempotencyKey: string
     }
 
-    export interface TemplatePreviewRequestWire {
-        channel: string
-    }
-
     export interface TemplatePreviewResultWire {
         html: string
         text: string
+    }
+
+    export interface TemplatePreviewWire {
+        channel: string
+        /**
+         * `en` (default), `ar` or `ru`.
+         */
+        locale?: string
     }
 
     export interface TemplateVersionViewWire {
@@ -13070,9 +13074,10 @@ export namespace marketing {
         }
 
         /**
-         * `POST /marketing/templates/:templateId/preview` — render exact HTML for email channel.
+         * `POST /marketing/templates/:templateId/preview` — the exact email (HTML + text) a recipient
+         * would get, with example values for the personalisation fields and this academy's name.
          */
-        public async previewTemplate(templateId: string, params: TemplatePreviewRequestWire): Promise<TemplatePreviewResultWire> {
+        public async previewTemplate(templateId: string, params: TemplatePreviewWire): Promise<TemplatePreviewResultWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/templates/${encodeURIComponent(templateId)}/preview`, JSON.stringify(params))
             return await resp.json() as TemplatePreviewResultWire

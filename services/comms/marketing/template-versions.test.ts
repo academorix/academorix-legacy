@@ -226,9 +226,25 @@ describe("template versions", () => {
       { authData: world.owner },
     );
 
-    expect(preview.html).toContain("Sample");
-    expect(preview.text).toContain("Sample");
+    // The personalisation fields show example values, never a real person's.
+    expect(preview.html).toContain("Huda");
+    expect(preview.text).toContain("Huda");
     expect(preview.html).toContain("Unsubscribe");
+  });
+
+  it("preview is email-only", async () => {
+    const created = await marketing.createMarketingTemplate(
+      {
+        name: "Push too",
+        channels: ["email", "push"],
+        content: { default: { en: { subject: "Hello", title: "Hi", body: "Hello" } } },
+        idempotencyKey: idem(),
+      },
+      { authData: world.owner },
+    );
+    await expect(
+      marketing.previewTemplate({ templateId: created.id, channel: "push" }, { authData: world.owner }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
   });
 
   it("isolates versions by tenant", async () => {

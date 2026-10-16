@@ -234,6 +234,8 @@ export interface MarketingTemplateVersion {
 export interface MarketingTemplatePreview {
   templateId: Id<"marketingTemplate">;
   channel: MarketingChannel;
+  /** Defaults to English. */
+  locale?: MarketingLocale;
 }
 
 export interface MarketingTemplatePreviewResult {

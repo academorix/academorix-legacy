@@ -11,6 +11,10 @@
   child's name, date of birth or any medical / safeguarding detail as a field.
 - No address, number, IP address or message body per recipient is stored here; results are
   counts and statuses.
+- Templates are versioned: every change to a template's name, channels or content appends a
+  `template_versions` row (append-only trigger) and `templates.version` points at the current
+  one; a restore appends a new version, it never rewinds. Archive / unarchive is not a version.
+  The preview renders the real email with example values only (never a person's data).
 - Settings are `marketing.*` keys (`settings-definitions.ts`), stored by the Settings Service and
   read / written through `settings.ts`; credentials are never
   marketing's (notifications owns the SMS port and its encrypted credentials).
@@ -23,6 +27,7 @@
 | Recipient ids per send, status, reason  | `sends`                 | internal | user ids only; names resolved from identity per read, never stored            |
 | Unsubscribe token                       | `sends.unsubscribe_hash` | internal | SHA-256 only; the token itself lives only in the email                        |
 | Campaign / template content             | `campaigns`, `templates` | public  | the academy's own words; allow-listed placeholders, no child data            |
+| Template version history                | `template_versions`     | public   | append-only copies of the academy's own template words; the saver's user id   |
 | Audience filters                        | `audiences`, `campaigns.audience` | internal | ids and enums; a single send lists ≤ 10 user ids                    |
 | Automation content + enrolments (user id, state, due time) | `automations`, `automation_enrolments` | internal | user ids only; content is the academy's own words (allow-listed placeholders) |
 | Recipient first name, language, team    | —                       | pii      | read from people at send time to personalise, never stored                    |

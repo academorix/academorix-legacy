@@ -221,6 +221,28 @@ describe("marketing isolation", () => {
     ).toBe("not_found");
   });
 
+  it("template versions: A's history, restore and preview are not found for B", async () => {
+    expect(
+      (await marketing.templateVersions({ templateId }, { authData: A.owner })).items.length,
+    ).toBeGreaterThan(0);
+    expect(await code(marketing.templateVersions({ templateId }, { authData: B.owner }))).toBe(
+      "not_found",
+    );
+    expect(
+      await code(
+        marketing.restoreTemplateVersion(
+          { idempotencyKey: idem(), templateId, version: 1 },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        marketing.previewTemplate({ templateId, channel: "email" }, { authData: B.owner }),
+      ),
+    ).toBe("not_found");
+  });
+
   it("automations: A's automation is invisible and not found for B", async () => {
     expect((await marketing.automations({ authData: A.owner })).items.map((x) => x.id)).toContain(
       automationId,
@@ -360,8 +382,6 @@ describe("marketing isolation, application layer alone (RLS disabled)", () => {
         const line = `${f}: ${sql.replace(/\s+/g, " ").slice(0, 100)}`;
         // The value is bound from AuthData / the job's tenant, never read back from the session.
         if (/current_setting/.test(sql)) offenders.push(line);
-        // template_versions is isolated via template_id FK, not direct tenant_id
-        else if (hit === "template_versions") continue;
         else if (
           /^\s*INSERT\b/i.test(sql) ? !/\btenant_id\b/.test(sql) : !/tenant_id\s*=\s*\?/.test(sql)
         )

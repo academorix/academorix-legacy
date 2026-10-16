@@ -1,55 +1,45 @@
--- Template versions: append-only history with current pointer
--- Design: template_versions carries the history; templates.version points to the current one
+-- marketing template versions (spec 048): an append-only history of every saved template, with
+-- `templates.version` pointing at the current one. A restore appends a new version (it never
+-- rewinds history).
+-- Tenant isolation: tenant_id on every row, RLS ENABLE + FORCE and a policy on app.tenant_id
+-- (template: @academorix/db tenantTableSql).
+-- PII: none beyond the template copy (allow-listed placeholders, never a child's name) and the id
+-- of the member who saved the version.
 
--- Add version column to templates (current version pointer)
-ALTER TABLE templates ADD COLUMN version integer NOT NULL DEFAULT 1;
+ALTER TABLE templates ADD COLUMN version int NOT NULL DEFAULT 1;  -- the current version number
 
--- Create template_versions table (append-only history)
 CREATE TABLE template_versions (
-  template_id uuid NOT NULL REFERENCES templates(id) ON DELETE CASCADE,
-  version integer NOT NULL,
-  name text NOT NULL,
-  channels text[] NOT NULL,
-  content jsonb NOT NULL,
-  updated_by uuid NOT NULL,
-  updated_at timestamptz NOT NULL,
+  template_id uuid NOT NULL REFERENCES templates (id),  -- mtp_… (templates are archived, never deleted)
+  tenant_id   uuid NOT NULL,
+  version     int NOT NULL,                              -- 1, 2, 3 … per template
+  name        text NOT NULL,
+  channels    text[] NOT NULL,
+  content     jsonb NOT NULL,                            -- MarketingContent as saved in this version
+  updated_by  uuid NOT NULL,                             -- who saved (or restored) this version
+  updated_at  timestamptz NOT NULL,
   PRIMARY KEY (template_id, version)
 );
+CREATE INDEX template_versions_tenant_idx ON template_versions (tenant_id);
 
--- RLS on template_versions (same tenant isolation as templates)
+-- Version 1 for every template that exists today.
+INSERT INTO template_versions (template_id, tenant_id, version, name, channels, content, updated_by, updated_at)
+SELECT id, tenant_id, 1, name, channels, content, updated_by, updated_at FROM templates;
+
+-- The history is append-only: the trigger refuses UPDATE and DELETE.
+CREATE FUNCTION template_versions_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'template_versions is append-only';
+END;
+$$;
+CREATE TRIGGER template_versions_no_update BEFORE UPDATE OR DELETE ON template_versions
+  FOR EACH ROW EXECUTE FUNCTION template_versions_append_only();
+
+-- template_versions: RLS (tenantTableSql)
 ALTER TABLE template_versions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE template_versions FORCE ROW LEVEL SECURITY;
-
-CREATE POLICY tenant_isolation ON template_versions
-  USING (template_id IN (SELECT id FROM templates WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid));
-
+CREATE POLICY template_versions_tenant_isolation ON template_versions
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 CREATE POLICY template_versions_migration_bypass ON template_versions
-  USING (current_setting('app.bypass_rls', true) = 'on');
-
--- Append-only trigger: prevent UPDATE and DELETE on template_versions
-CREATE OR REPLACE FUNCTION enforce_append_only_template_versions()
-RETURNS TRIGGER AS $$
-BEGIN
-  IF TG_OP = 'UPDATE' THEN
-    RAISE EXCEPTION 'template_versions is append-only (UPDATE prohibited)';
-  ELSIF TG_OP = 'DELETE' THEN
-    RAISE EXCEPTION 'template_versions is append-only (DELETE prohibited)';
-  END IF;
-  RETURN NULL;
-END;
-$$ LANGUAGE plpgsql;
-
-CREATE TRIGGER template_versions_append_only
-  BEFORE UPDATE OR DELETE ON template_versions
-  FOR EACH ROW EXECUTE FUNCTION enforce_append_only_template_versions();
-
--- Backfill existing templates to version 1
-INSERT INTO template_versions (template_id, version, name, channels, content, updated_by, updated_at)
-SELECT id, 1, name, channels, content, updated_by, updated_at
-FROM templates;
-
--- Drop DEFAULT from templates.version after backfill (entity expects no default)
-ALTER TABLE templates ALTER COLUMN version DROP DEFAULT;
-
--- Index for efficient version lookups
-CREATE INDEX idx_template_versions_template ON template_versions(template_id);
+  USING (current_setting('app.bypass_rls', true) = 'on')
+  WITH CHECK (current_setting('app.bypass_rls', true) = 'on');

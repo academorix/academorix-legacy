@@ -32,6 +32,7 @@ export * from "./development";
 export * from "./competition";
 export * from "./reports";
 export * from "./documents";
+export * from "./identity-verification";
 export * from "./messaging";
 export * from "./medical";
 export * from "./academy-plans";

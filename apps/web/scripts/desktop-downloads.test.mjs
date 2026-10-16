@@ -78,7 +78,10 @@ test("a detached signature link must also be on the release host", () => {
     },
     [ORIGIN],
   );
-  assert.equal(ok?.files[0]?.signature, "https://github.com/org/repo/releases/download/t/a.deb.asc");
+  assert.equal(
+    ok?.files[0]?.signature,
+    "https://github.com/org/repo/releases/download/t/a.deb.asc",
+  );
   assert.equal(
     parseDesktopDownloads(
       { version: "1.0.0", files: [file({ signature: "https://evil.example.test/a.asc" })] },

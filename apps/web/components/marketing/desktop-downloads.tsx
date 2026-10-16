@@ -29,7 +29,11 @@ export async function DesktopDownloads() {
             </a>
             <code className="break-all text-xs text-muted">SHA-256 {f.sha256}</code>
             {f.signature ? (
-              <a className="text-xs text-link underline underline-offset-4" href={f.signature} rel="noopener">
+              <a
+                className="text-xs text-link underline underline-offset-4"
+                href={f.signature}
+                rel="noopener"
+              >
                 GPG signature
               </a>
             ) : null}

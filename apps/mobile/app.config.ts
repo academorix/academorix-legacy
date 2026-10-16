@@ -41,11 +41,27 @@ const sentryPlugin: NonNullable<ExpoConfig["plugins"]> = process.env.SENTRY_AUTH
   ? [["@sentry/react-native/expo", { url: "https://sentry.io/" }]]
   : [];
 
+/**
+ * Apple Pay in Stripe's payment sheet (lib/stripe.ts, docs/adr/0012). The merchant id
+ * (`merchant.…`, created in the Apple Developer account and registered with Stripe) is public and
+ * set per EAS environment as `EXPO_PUBLIC_APPLE_PAY_MERCHANT_ID`; the JS reads the same value.
+ * Without it the plugin adds no Apple Pay entitlement (so builds whose provisioning profile lacks
+ * the capability still sign) and the sheet offers Google Pay and cards only.
+ */
+const withApplePay = (plugins: NonNullable<ExpoConfig["plugins"]>) => {
+  const merchantIdentifier = process.env.EXPO_PUBLIC_APPLE_PAY_MERCHANT_ID;
+  return plugins.map((p) =>
+    Array.isArray(p) && p[0] === "@stripe/stripe-react-native" && merchantIdentifier
+      ? ([p[0], { ...(p[1] as object), merchantIdentifier }] as [string, object])
+      : p,
+  );
+};
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const app = config as ExpoConfig;
   const base: ExpoConfig = {
     ...app,
-    plugins: [...(app.plugins ?? []), ...sentryPlugin, ...googleSignIn()],
+    plugins: [...withApplePay(app.plugins ?? []), ...sentryPlugin, ...googleSignIn()],
     ios: {
       ...app.ios,
       googleServicesFile: firebaseFile(

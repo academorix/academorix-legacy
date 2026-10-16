@@ -279,6 +279,7 @@ export const useIssueRefund = () => useCommerceWrite("issueRefund");
 export const useDecideRefunds = () => useCommerceWrite("decideRefunds");
 export const useAdvanceReturns = () => useCommerceWrite("advanceReturns");
 export const useAddDisputeEvidence = () => useCommerceWrite("addDisputeEvidence");
+export const useRemoveDisputeEvidence = () => useCommerceWrite("removeDisputeEvidence");
 export const useSubmitDisputeEvidence = () => useCommerceWrite("submitDisputeEvidence");
 export const useAcceptDisputes = () => useCommerceWrite("acceptDisputes");
 export const useCreateCase = () => useCommerceWrite("createCase");

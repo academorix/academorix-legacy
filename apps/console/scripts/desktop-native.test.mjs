@@ -93,7 +93,10 @@ test("every id the page labels or handles exists in native.rs", () => {
 
 test("the page grants the webview no plugin permission (Rust owns the native pieces)", () => {
   const caps = JSON.parse(read("../src-tauri/capabilities/default.json"));
-  assert.deepEqual(caps.permissions, ["core:event:allow-listen", "core:event:allow-unlisten"]);
+  // Only the event bridge plus our own app commands (`allow-<command>`, listed in build.rs): no
+  // `dialog:`, `notification:`, `updater:`, `opener:` … plugin permission reaches a page.
+  for (const p of caps.permissions)
+    assert.match(p, /^(core:event:allow-(listen|unlisten)|allow-[a-z-]+)$/, p);
   assert.match(read("../src-tauri/Cargo.toml"), /tauri-plugin-notification/);
   assert.match(read("../src-tauri/Cargo.toml"), /"tray-icon"/);
 });

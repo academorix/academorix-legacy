@@ -1,17 +1,14 @@
 #!/usr/bin/env node
-/* Backlog 3D.7: the check-in station's scanner reader, PIN lock and arrival lookup. */
+/* Backlog 3D.7: the check-in station's scanner reader and arrival lookup. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  createPinRecord,
+  PIN_PATTERN,
   createScanReader,
   firstName,
-  isPinRecord,
   locateArrival,
-  lockoutMs,
   normalizeScan,
-  verifyPin,
 } from "../src/lib/desktop/kiosk-model.ts";
 
 /** Type `text` as a scanner does (every `gap` ms) and press Enter; returns what the reader answered. */
@@ -44,31 +41,9 @@ test("too short is ignored, named keys never join a code, controls are stripped"
   assert.equal(normalizeScan("x".repeat(200)).length, 64);
 });
 
-test("PIN: only 4 to 8 digits, stored as a salted hash, verified without the digits", async () => {
-  await assert.rejects(() => createPinRecord("12"));
-  await assert.rejects(() => createPinRecord("12ab"));
-  const rec = await createPinRecord("4821");
-  assert.ok(isPinRecord(rec));
-  assert.ok(!JSON.stringify(rec).includes("4821"));
-  assert.equal(await verifyPin("4821", rec), true);
-  assert.equal(await verifyPin("4822", rec), false);
-  assert.equal(await verifyPin("abcd", rec), false);
-  const other = await createPinRecord("4821");
-  assert.notEqual(other.hash, rec.hash); // fresh salt per record
-});
-
-test("a stored value that isn't a PIN record is refused", () => {
-  assert.equal(isPinRecord(null), false);
-  assert.equal(isPinRecord({ salt: "x", hash: "y", iterations: 1 }), false);
-  assert.equal(isPinRecord("1234"), false);
-});
-
-test("lockout: five free tries, then 30 s doubling up to five minutes", () => {
-  assert.equal(lockoutMs(0), 0);
-  assert.equal(lockoutMs(4), 0);
-  assert.equal(lockoutMs(5), 30_000);
-  assert.equal(lockoutMs(6), 60_000);
-  assert.equal(lockoutMs(20), 300_000);
+test("the PIN field takes 4 to 8 digits (the shell holds the hash and counts tries)", () => {
+  for (const ok of ["4821", "12345678"]) assert.match(ok, PIN_PATTERN);
+  for (const bad of ["123", "123456789", "12a4", "", " 1234"]) assert.doesNotMatch(bad, PIN_PATTERN);
 });
 
 const session = (over) => ({

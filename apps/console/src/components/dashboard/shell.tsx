@@ -33,7 +33,6 @@ import {
   OPEN_HELP_EVENT,
   OPEN_PALETTE_EVENT,
   OPEN_PREFERENCES_EVENT,
-  OPEN_SHORTCUTS_EVENT,
   PreferencesDrawer,
   resolveSidebarOpen,
   StoryProvider,
@@ -604,12 +603,6 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
       }),
     [navigate, signOut],
   );
-
-  useEffect(() => {
-    const open = () => setShortcutsOpen(true);
-    window.addEventListener(OPEN_SHORTCUTS_EVENT, open);
-    return () => window.removeEventListener(OPEN_SHORTCUTS_EVENT, open);
-  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

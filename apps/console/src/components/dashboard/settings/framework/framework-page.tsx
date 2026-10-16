@@ -196,14 +196,7 @@ function FrameworkGroups({
       })}
     </div>
   );
-  if (bare)
-    return (
-      <>
-        {groups.map((g) => (
-          <div key={g.id}>{fields(g)}</div>
-        ))}
-      </>
-    );
+  if (bare) return <>{groups.map((g) => <div key={g.id}>{fields(g)}</div>)}</>;
   return (
     <>
       {groups.map((g) => (

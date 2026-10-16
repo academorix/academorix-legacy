@@ -1,4 +1,4 @@
--- Tenant erasure (docs/policies/tenant-erasure.md, ADR 0011). Safety's own history (pickup events, timeline marks, consents, access log) goes with the academy; safeguarding cases are sealed (below).
+-- Tenant erasure (docs/policies/tenant-erasure.md, ADR 0013). Safety's own history (pickup events, timeline marks, consents, access log) goes with the academy; safeguarding cases are sealed (below).
 -- The append-only trigger functions are replaced (same names, so the existing triggers keep
 -- calling them): UPDATE / DELETE / TRUNCATE are still refused, except a DELETE of a row of the
 -- academy being erased, inside the transaction services/lib/tenant-erasure.ts opened with

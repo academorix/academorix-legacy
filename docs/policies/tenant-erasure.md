@@ -2,7 +2,7 @@
 
 Status: owner-approved 2026-10-15 (REMAINING-TASKS 2.6). Implemented: `services/platform/tenancy`
 (`erasure.ts`, `erasure-run.ts`), `services/lib/tenant-erasure.ts` and one `tenant-erasure.ts`
-handler in every service with a database. Decision record: [ADR 0011](../adr/0011-tenant-erasure.md).
+handler in every service with a database. Decision record: [ADR 0013](../adr/0013-tenant-erasure.md).
 
 An academy (tenant) is the isolation boundary. Closing it removes its data in a defined order,
 after a grace period, with an audit trail and statutory carve-outs. This policy covers closing a

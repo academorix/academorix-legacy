@@ -1,4 +1,4 @@
--- Tenant erasure (docs/policies/tenant-erasure.md, ADR 0011). The ledger is KEPT for the statutory period (anonymised: account names pseudonymised, memo and actor cleared — the only columns an erasure may rewrite) and deleted when that period ends.
+-- Tenant erasure (docs/policies/tenant-erasure.md, ADR 0013). The ledger is KEPT for the statutory period (anonymised: account names pseudonymised, memo and actor cleared — the only columns an erasure may rewrite) and deleted when that period ends.
 -- The append-only trigger functions are replaced (same names, so the existing triggers keep
 -- calling them): UPDATE / DELETE / TRUNCATE are still refused, except a DELETE of a row of the
 -- academy being erased, inside the transaction services/lib/tenant-erasure.ts opened with

@@ -21,6 +21,8 @@ describe("tenancy migrations", () => {
       "tenant_plans",
       "custom_domains",
       "tenant_subscriptions",
+      "academy_rollups",
+      "rollup_concerns",
     ])
       expect(s.get(t)).toMatchObject({
         enabled: true,
@@ -37,7 +39,7 @@ describe("tenancy migrations", () => {
       .map((t) => t.table)
       .sort();
     // tenant_erasure_steps: erasure bookkeeping (ids, counts, table names) for academies that are gone.
-    expect(global).toEqual(["accounts", "tenant_erasure_steps", "tenants"].sort());
+    expect(global).toEqual(["account_members", "accounts", "tenant_erasure_steps", "tenants"].sort());
   });
 
   it("entities and migrations agree", async () => {

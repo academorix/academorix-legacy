@@ -427,6 +427,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "return.requested": a("Return requested", "billing", "return", "create", "financial"),
   "return.advanced": a("Return status changed", "billing", "return", "transition", "financial"),
   "dispute.opened": a("Dispute opened", "billing", "dispute", "create", "financial"),
+  "dispute.updated": a("Dispute updated", "billing", "dispute", "transition", "financial"),
+  "dispute.closed": a("Dispute closed", "billing", "dispute", "transition", "financial"),
+  "dispute.evidence_removed": a(
+    "Dispute evidence removed",
+    "billing",
+    "dispute",
+    "delete",
+    "financial",
+  ),
   "dispute.evidence_submitted": a(
     "Dispute evidence submitted",
     "billing",
@@ -638,6 +647,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "financial",
   ),
+  // organizations above academies (BL 2.12): an academy moved from one organization to another
+  "academy.moved": a("Academy moved to another organization", "settings", "settings", "transition"),
   // remote config (042): a Platform Operator overrode a feature flag for this academy
   "feature_flag.overridden": a("Feature flag changed", "settings", "settings", "update"),
   // onboarding (045): "start with sample data" and its one-click removal (size + row counts)

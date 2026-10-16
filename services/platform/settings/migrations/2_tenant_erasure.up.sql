@@ -1,4 +1,4 @@
--- Tenant erasure (docs/policies/tenant-erasure.md, ADR 0011). The academy's settings history goes with it.
+-- Tenant erasure (docs/policies/tenant-erasure.md, ADR 0013). The academy's settings history goes with it.
 -- The append-only trigger functions are replaced (same names, so the existing triggers keep
 -- calling them): UPDATE / DELETE / TRUNCATE are still refused, except a DELETE of a row of the
 -- academy being erased, inside the transaction services/lib/tenant-erasure.ts opened with

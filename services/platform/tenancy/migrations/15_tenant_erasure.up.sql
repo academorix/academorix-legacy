@@ -1,6 +1,6 @@
 -- Tenant erasure, after the closing grace period (docs/policies/tenant-erasure.md).
 --
--- tenants gains the erasure phase: `closing` (12_tenant_closing) → `erasing` (the grace period
+-- tenants gains the erasure phase: `closing` (14_tenant_closing) → `erasing` (the grace period
 -- ended; every service is erasing its rows) → `erased` (every service reported). The row stays
 -- as a tombstone with the academy's name and slug anonymised; accounts and Figentra ID persons
 -- are untouched.

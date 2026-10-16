@@ -9,7 +9,7 @@ import type {
 import { tenantOwnedTables } from "./seed/tenant-data";
 
 /*
- * Per-service tenant erasure (docs/policies/tenant-erasure.md, ADR 0011). Every service with a
+ * Per-service tenant erasure (docs/policies/tenant-erasure.md, ADR 0013). Every service with a
  * database subscribes to `tenancy.tenant-erasure-requested` in its own `tenant-erasure.ts` and
  * hands this module its plan. On `due` (the academy's 30-day grace period is over):
  *

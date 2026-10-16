@@ -1,4 +1,4 @@
-# 0011 — Tenant erasure: a closing grace period, per-service handlers, erasable append-only tables
+# 0013 — Tenant erasure: a closing grace period, per-service handlers, erasable append-only tables
 
 - Status: Accepted
 - Date: 2026-10-16

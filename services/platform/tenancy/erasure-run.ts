@@ -26,7 +26,7 @@ import { getOrm } from "./orm";
 import { RETENTION_DEFAULTS } from "./settings";
 
 /*
- * Tenant erasure after the closing grace period (docs/policies/tenant-erasure.md, ADR 0011).
+ * Tenant erasure after the closing grace period (docs/policies/tenant-erasure.md, ADR 0013).
  *
  * The hourly `tenancy-erasure-sweep`:
  *   1. starts erasure for every academy whose `erase_after` passed: snapshots its retention

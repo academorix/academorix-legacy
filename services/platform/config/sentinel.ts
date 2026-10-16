@@ -22,6 +22,7 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "FootbarClientSecret",
   "FootbarTokenEncryptionKey",
   "FootbarWebhookPathToken",
+  "GA4MeasurementApiSecret",
   "GoogleCalendarClientSecret",
   "GoogleClientSecret",
   "IntercomIdentitySecret",

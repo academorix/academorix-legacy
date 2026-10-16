@@ -1,5 +1,6 @@
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
+import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
 
 /*
  * Application secrets — names only. A human sets each value per environment:
@@ -10,6 +11,17 @@ const betterAuthSecret = secret("BetterAuthSecret");
 const googleClientSecret = secret("GoogleClientSecret");
 const appleClientSecret = secret("AppleClientSecret");
 const microsoftClientSecret = secret("MicrosoftClientSecret");
+/*
+ * UAE PASS (backlog 16.3, ADR 0013). Client id + secret come from the UAE PASS onboarding team
+ * per environment (staging credentials for local / staging, production ones for production).
+ * The Emirates ID number (`idn`) is sealed with `UaePassIdnEncryptionKey` (keyring
+ * `<kid>:<base64 32 bytes>[,…]`, first key encrypts) and deduplicated by an HMAC keyed with
+ * `UaePassIdnHashKey` (any long random string; never rotated without re-hashing every row).
+ */
+const uaePassClientId = secret("UaePassClientId");
+const uaePassClientSecret = secret("UaePassClientSecret");
+const uaePassIdnEncryptionKey = secret("UaePassIdnEncryptionKey");
+const uaePassIdnHashKeySecret = secret("UaePassIdnHashKey");
 /** Better Auth Infrastructure (dashboard) project key. Empty = the dashboard plugin is off. */
 const betterAuthApiKey = secret("BetterAuthApiKey");
 /**
@@ -83,4 +95,32 @@ export function twilioVerify():
   const authToken = read(twilioAuthToken);
   const serviceSid = read(twilioVerifyServiceSid);
   return accountSid && authToken && serviceSid ? { accountSid, authToken, serviceSid } : undefined;
+}
+
+/** UAE PASS credentials (backlog 16.3); a human sets both per environment. Unset = provider off. */
+export function uaePassCredentials(): { clientId?: string; clientSecret?: string } {
+  return { clientId: read(uaePassClientId), clientSecret: read(uaePassClientSecret) };
+}
+
+let idnRing: Keyring | null = null;
+/**
+ * The keyring sealing Emirates ID numbers. Local / test fall back to the obviously non-secret
+ * development key; anywhere else an unset `UaePassIdnEncryptionKey` refuses to seal (the sign-in
+ * is then refused rather than storing the number in the clear).
+ */
+export function uaePassIdnKeyring(): Keyring {
+  idnRing ??= keyringFrom({
+    value: read(uaePassIdnEncryptionKey),
+    allowDevKey: isLocal(),
+    name: "UaePassIdnEncryptionKey",
+  });
+  return idnRing;
+}
+
+/** The HMAC key for the Emirates ID duplicate check; a fixed development value locally only. */
+export function uaePassIdnHashKey(): string {
+  const v = read(uaePassIdnHashKeySecret);
+  if (v) return v;
+  if (isLocal()) return "academorix-local-dev-idn-hash-key-not-a-secret";
+  throw new Error("UaePassIdnHashKey is not set for this environment");
 }

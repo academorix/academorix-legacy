@@ -26,6 +26,11 @@ export interface RegionBranch {
 
 export interface RegionRow {
   node: ScopeNode;
+  /** The region's commercial profile: ISO-3166 country, ISO-4217 currency, default tax, IANA zone. */
+  country: string;
+  currency: string;
+  taxBps: number;
+  timezone: string;
   /** The parent's name ("Elite Sports Academy" / "Elite Sport"). */
   parentName: string;
   branchCount: number;
@@ -46,8 +51,21 @@ export interface RegionsBoard {
   regions: readonly RegionRow[];
   /** Branches not under any region. */
   unassigned: readonly RegionBranch[];
+  /**
+   * The commercial regions branches bill under (currency, tax, locale, time zone) — a separate
+   * thing from the scope-level regions above. `saved` is false for the one derived from the
+   * academy's country until someone edits it.
+   */
+  billingRegions: readonly BillingRegionRow[];
   /** `structure.edit` (owners / admins). */
   canManage: boolean;
+}
+
+export interface BillingRegionRow {
+  region: Region;
+  saved: boolean;
+  /** The branches that bill under it. */
+  branches: readonly { scopeId: Id<"scope">; name: string }[];
 }
 
 export interface RegionsApi {
@@ -60,6 +78,37 @@ export interface RegionsApi {
   /** Move a branch under a region, or back out of it (`regionId: null` → the region's parent). */
   moveBranchToRegion(
     input: Idempotent & { branchId: Id<"scope">; regionId: Id<"scope"> | null },
+  ): Promise<RegionsBoard>;
+  /**
+   * `PATCH /tenancy/regions/:regionId` — rename and edit the commercial profile (`structure.edit`).
+   * `failed_precondition` when the currency changes once the region has invoices.
+   */
+  updateRegion(
+    input: Idempotent & {
+      regionId: Id<"scope">;
+      name?: string;
+      country?: string;
+      currency?: string;
+      taxBps?: number;
+      timezone?: string;
+    },
+  ): Promise<RegionRow>;
+  /**
+   * Create (no `id`) or edit a commercial region — currency (ISO 4217), tax (basis points),
+   * locale, time zone, countries — and move branches under it (`branchIds`; others keep theirs).
+   * The commercial `Region` stays on each branch; this edits what it says. Owners and admins.
+   */
+  saveBillingRegion(
+    input: Idempotent & {
+      id?: Id<"region">;
+      name: string;
+      currency: string;
+      locale: string;
+      timezone: string;
+      taxBps: number;
+      countries: readonly string[];
+      branchIds?: readonly Id<"scope">[];
+    },
   ): Promise<RegionsBoard>;
   /** `failed_precondition` while it still holds active branches. History is kept. */
   archiveRegion(input: Idempotent & { regionId: Id<"scope"> }): Promise<ScopeNode>;

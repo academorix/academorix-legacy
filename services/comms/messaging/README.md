@@ -25,6 +25,7 @@ Threads under the safeguarding rules, ported from the retired fixture adapter.
   2 years otherwise; purges are audited (`message.purged`).
 - Attachments are file ids from the files service (`fileIds`), attached with the thread's members as readers.
 - Message bodies never enter the audit chain.
+- **Real-time stream**: see the section below (`/messaging/stream`, `stream.ts`, `hub.ts`, `fanout.ts`).
 
 ## Real-time stream
 
@@ -32,6 +33,18 @@ Threads under the safeguarding rules, ported from the retired fixture adapter.
 and `read` frames (ids only) to every member of a thread, on every instance, after a send or a
 read mark. The client sends nothing; the stream handler reads tenant and user from AuthData.
 
+<<<<<<< HEAD
+=======
+A frame is published after the write commits, to every thread member (the sender's other devices
+too) on `sendMessage`, `startThread`, `sendBroadcast`, `replyPrivately` (`message`) and
+`markThreadRead` (`read`), and to the caller alone on `hideMessage` (`read`: "refetch this thread"
+on the caller's other devices). It says "refetch": what the caller may read is the REST API's answer (guardian
+copy, oversight), so no body, name or count ever travels on the socket. A failed notice never
+fails the write. A connection ends after 30 min so a revoked membership stops within that
+window; the client reconnects and refetches (`useMessageStream` in `@academorix/api/react`,
+polling stays as the fallback).
+
+>>>>>>> run/integration
 **Frames.** `hello` on connect, then `message` / `read` for each committed write where the caller
 is a thread member, and `ping` every 25 s. A `message` frame carries
 `{ t: "message", threadId, messageId, at }`; a `read` frame carries `{ t: "read", threadId, at }`.

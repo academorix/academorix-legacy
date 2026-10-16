@@ -8,7 +8,7 @@ import { handleCalendarCallback } from "./api";
 import { setCalendarFetchForTests } from "./config";
 import { CalendarConnectionRow } from "./entities";
 import { getOrm } from "./orm";
-import { recordedProviders } from "./test-recordings";
+import { recordedProviders } from "./recorded-providers";
 
 const code = async (p: Promise<unknown>) => {
   try {

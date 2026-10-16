@@ -41,6 +41,7 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 | `myMemberships` / `freezeMembership`                                                | GET / PUT          | `/commerce/memberships[/:id/freeze]`                     | payer; freeze policy                                                                                      |
 | `membershipPlans`                                                                   | GET                | `/commerce/plans`                                        | any member                                                                                                |
 | `adminProducts` / `upsertProduct`                                                   | GET / POST         | `/commerce/admin/products`                               | orders.manage / discounts.manage                                                                          |
+| `sessionCredits` / `grantSessionCredits` / `voidSessionCredits`                     | GET / POST / PUT   | `/commerce/admin/session-credits[/:lotId/void]`          | orders.manage (read) / finance.manage (write)                                                             |
 | `upsertPlan`                                                                        | POST               | `/commerce/admin/plans`                                  | discounts.manage                                                                                          |
 | `quoteOrder` / `createOrderEndpoint`                                                | POST               | `/commerce/admin/orders[/quote]`                         | orders.manage at the scope                                                                                |
 | `adminOrders` / `adminOrder`                                                        | GET                | `/commerce/admin/orders[/:id]`                           | orders.manage; withScope                                                                                  |
@@ -50,7 +51,7 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 | `adminInvoices`                                                                     | GET                | `/commerce/admin/invoices`                               | finance.manage; withScope                                                                                 |
 | `adminRefunds` / `issueRefund` / `decideRefunds`                                    | GET / POST         | `/commerce/admin/refunds[/decide]`                       | refunds.request / invoices.refund                                                                         |
 | `adminReturns` / `advanceReturns`                                                   | GET / POST         | `/commerce/admin/returns[/advance]`                      | returns.manage                                                                                            |
-| `adminDisputes` / `addDisputeEvidence` / `submitDisputeEvidence` / `acceptDisputes` | GET / POST         | `/commerce/admin/disputes…`                              | disputes.manage                                                                                           |
+| `adminDisputes` / `addDisputeEvidence` / `removeDisputeEvidence` / `submitDisputeEvidence` / `acceptDisputes` | GET / POST         | `/commerce/admin/disputes…` (`api-disputes.ts`)          | disputes.manage                                                                                           |
 | `adminCases` / `createCase` / `updateCase`                                          | GET / POST / PATCH | `/commerce/admin/cases[/:id]`                            | cases.manage (credit outcome needs wallet.adjust)                                                         |
 | `adminWallet` / `adjustWallet`                                                      | GET / POST         | `/commerce/admin/wallets/…`                              | finance.manage / wallet.adjust                                                                            |
 | `adminLedgerSummary`                                                                | GET                | `/commerce/admin/ledger/summary`                         | finance.manage                                                                                            |
@@ -108,13 +109,17 @@ a ZATCA (SA) entity. The facility-hire cancel path shares `voidExternalOrder` (e
 ## Events
 
 Publishes (outbox, at-least-once): `invoice-changed` v1, `refund-changed` v1, `wallet-credited` v1,
-`audit-recorded` v1. Subscribes: `athlete-registered` (people → membership + first invoice),
+`audit-recorded` v1, and `invoice-issued-for-registration` v1 through the workflow outbox.
+Subscribes: `athlete-registered` (people → the durable `registration-billing` workflow,
+`workflows.ts` / ADR 0030: membership + first invoice → `invoice-issued-for-registration` →
+wait for payment; its own `invoice-changed` paid / voided settles the wait),
 `booking-created` / `booking-cancelled` (facilities → hire order + `attachBookingOrder`, void when
 cancelled unpaid), its own `invoice-changed` (paid → `facilities.confirmBookingPayment`).
 
 ## Crons
 
-`commerce-outbox-relay` (1 min), `commerce-dunning` (05:00 UTC: membership billing, overdue,
+`commerce-outbox-relay` (1 min), `commerce-workflows` (1 min: due workflow steps, lost workers, the
+workflow outbox, retention; runs in Settings → Background processes, `GET /commerce/workflows/runs` …), `commerce-dunning` (05:00 UTC: membership billing, overdue,
 reminders, autopay retries, final notice, suspension; each step once via `dunning_steps`),
 `commerce-credit-expiry` (00:15 UTC: breakage for expired wallet credit).
 
@@ -123,7 +128,8 @@ reminders, autopay retries, final notice, suspension; each step once via `dunnin
 REST without the SDK (`stripe.ts`). `StripeSecretKey`: outside production only a test key is
 accepted (a live key is refused); with no key in local / test a fake provider answers
 (`pi_fake_…`). Card parts settle only from the verified webhook (`payment_intent.succeeded`);
-`payment_intent.payment_failed` notifies; `charge.dispute.created|closed` opens / closes disputes.
+`payment_intent.payment_failed` notifies; `charge.dispute.created|updated|closed` open, update
+(an answer from the academy's Stripe Dashboard, a new deadline) and close disputes.
 `refund.created|updated|failed` and `charge.refunded` (its listed refunds) reach the ledger once per
 `re_…`: a refund made in the Stripe dashboard is recorded as a processed `provider` refund (credit
 note + posting, `requested_by_user_id` null); a failed / cancelled one is reversed and marked
@@ -146,7 +152,21 @@ posts as `platform_fee` and Stripe's processing fee (from the balance transactio
 `platform_fee` reversal, proportional on partials; re-booked if the refund fails), and
 `payout.paid` / `payout.failed` post `payout` / `payout_reversed`. The merchant wallet is the
 ledger's `cash` account (`GET /commerce/admin/connect/balance`: gross, Stripe fee, Academorix fee,
-refunds, payouts, net); payouts are listed from Stripe.
+refunds, payouts, chargebacks, net); payouts are listed from Stripe.
+
+Disputes (ADR 0012, `api-disputes.ts`): a dispute keeps the account its charge was made on
+(`disputes.account_ref`, from the verified Connect event). Staff add evidence as a FILE (uploaded to
+platform/files with purpose `dispute_evidence`, attached to the dispute) or a written STATEMENT,
+and can remove it until they submit. `disputeEvidencePlan` (domain) maps each kind onto Stripe's
+`evidence` fields (one file per field, a second one to `uncategorized_file`; PDF / JPEG / PNG;
+4.5 MB of files in total; 20,000 characters per text field). Submitting asks platform/files for
+each clean file's bytes (`/internal/files/provider-handoff`, held in memory only), uploads them to
+Stripe Files (`purpose=dispute_evidence`) on the dispute's account and updates the dispute with
+`submit=true` (final). Accepting closes the dispute at Stripe (it stays `accepted` here when
+Stripe reports `lost`). `charge.dispute.funds_withdrawn|funds_reinstated` post each balance
+transaction once as `dispute_withdrawal` / `dispute_reinstated` (Dr / Cr `dispute_losses`, the
+dispute fee to `processing_fees`, the net to `cash`), so the merchant wallet keeps matching
+Stripe's balance.
 
 ## Cross-service
 
@@ -177,3 +197,17 @@ clears standard (B2B) and reports simplified (B2C) documents with exponential ba
 → 6 h, 12 attempts); 400 = rejected, shown in the console. Environments: production → Fatoora
 `core`, other cloud environments → ZATCA's developer-portal sandbox, local / test → the offline
 fake. `zatca.test.ts` covers it all offline.
+
+## Session credits and renewals (REMAINING-TASKS 2.32)
+
+- **Session credits** (`credits.ts`, migration `12_session_credits`): units, not money. A paid session-pack
+  invoice (`invoice-changed` paid) grants one lot per pack line (`products.sessions` × quantity, valid
+  `products.validity_days`, default 90). `attendance-submitted` debits one credit per present / late mark from
+  the lot that expires first; a mark that later turns absent / excused puts it back; an athlete whose membership
+  is active keeps his credits. A daily cron (`commerce-session-credit-expiry`) writes off what is left on lapsed
+  lots. Staff (`finance.manage`) grant (with a reason) and void. Nothing stores a balance: remaining = SUM of the
+  lot's append-only entries (unique key per movement; a deferred trigger refuses a negative lot).
+- **Scheduled plan change at renewal**: `billMemberships` (`internal.ts`) applies a membership's `pending_plan_id`
+  (domain `renewalOutcome`) when it bills the next period — the new plan's name / price / cadence bill from that
+  period; an archived or other-currency plan is dropped with the reason audited; "cancel at period end" ends the
+  membership instead of invoicing it.

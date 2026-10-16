@@ -1,6 +1,7 @@
 # messaging — agent notes
 
 - Rules live in `@academorix/domain` (`messaging/threads.ts`, `safety/messaging.ts`).
+- The inbox stream carries thread ids only: never put a body, name, count or attachment on a frame, and never take the room from the client (it is `<tenant>:<user>` from AuthData).
 - Never add a staff delete; never copy a message body into audit or events (notifications get a short preview only).
 - The real-time stream (`stream.ts`) delivers `message` and `read` frames (ids only) to thread
   members after a send or a read mark. Tenant and user come only from AuthData — the client

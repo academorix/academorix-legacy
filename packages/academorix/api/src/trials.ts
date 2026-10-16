@@ -1,8 +1,21 @@
-import type { Gender, Id, Iso, IsoDate, RegistrationId, SportKey } from "@academorix/domain";
+import type {
+  Gender,
+  Id,
+  Iso,
+  IsoDate,
+  LeadId,
+  RegistrationId,
+  SportKey,
+  TrialBookingId,
+} from "@academorix/domain";
 
 /*
  * Trials (Teams › Trials) — trial sessions per team and the candidates invited to them:
  * invite → attend (or no-show) → outcome (offer / waitlist / decline) → convert.
+ *
+ * One model with Enrollment › Leads: a session here is the `TrialSession` Leads books onto and a
+ * candidate is a `TrialBooking` linked to a lead (an invitation finds or creates the lead, and
+ * attendance / the offer move it), so both screens show the same bookings.
  *
  * Converting never creates an athlete directly: it files a registration request through the
  * existing enrollment flow (`submitPublicRegistration`-shaped, preferred team = the trial's
@@ -20,8 +33,10 @@ interface Idempotent {
   idempotencyKey: string;
 }
 
-export type TrialSlotId = `tsl_${string}`;
-export type TrialCandidateId = `tcd_${string}`;
+/** A trial session (the scheduling event id Leads books onto too). */
+export type TrialSlotId = Id<"event">;
+/** A trial booking (the same record a lead links to). */
+export type TrialCandidateId = TrialBookingId;
 
 export type TrialCandidateStatus = "invited" | "attended" | "no_show" | "cancelled";
 export type TrialDecision = "offer" | "waitlist" | "decline";
@@ -40,6 +55,10 @@ export interface TrialSlotView {
   attended: number;
   /** In the past (attendance can be recorded). */
   past: boolean;
+  /** The trial event was cancelled in scheduling: no new invitations or attendance. */
+  cancelled: boolean;
+  /** `scheduling` — a trial event synced from the calendar; `board` — scheduled from here. */
+  origin: "scheduling" | "board";
 }
 
 export interface TrialCandidateView {
@@ -48,15 +67,27 @@ export interface TrialCandidateView {
   teamId: Id<"team">;
   teamName: string;
   startsAt: Iso;
-  child: { firstName: string; lastName: string; dateOfBirth: IsoDate; gender: Gender; age: number };
+  /**
+   * Date of birth / gender / age are null for a booking made from a lead that doesn't hold them
+   * (such a booking can be marked and decided here, converted through the lead).
+   */
+  child: {
+    firstName: string;
+    lastName: string;
+    dateOfBirth: IsoDate | null;
+    gender: Gender | null;
+    age: number | null;
+  };
   /** Null for a coach — contact details stay with the front desk. */
-  guardian: { name: string; email: string; phone: string | null } | null;
+  guardian: { name: string; email: string | null; phone: string | null } | null;
   source: string | null;
   status: TrialCandidateStatus;
   decision: TrialDecision | null;
   note: string | null;
   /** Set once converted: the registration request in Enrollment › Registrations. */
   registrationId: RegistrationId | null;
+  /** The lead behind the booking (Enrollment › Leads shows the same booking). */
+  leadId: LeadId | null;
   invitedAt: Iso;
   can: { attend: boolean; decide: boolean; convert: boolean };
 }
@@ -89,7 +120,11 @@ export interface TrialsApi {
       capacity: number;
     },
   ): Promise<TrialSlotView>;
-  /** Invites a child to a session; the guardian gets the invitation (workspace only). */
+  /**
+   * Invites a child to a session (workspace only), linking the booking to the open lead holding
+   * the guardian's email — or to a new walk-in lead — which moves to Trial booked. The same
+   * child invited again is a rebooking (the earlier booking is cancelled); siblings keep theirs.
+   */
   inviteTrialCandidate(
     input: Idempotent & {
       slotId: TrialSlotId;

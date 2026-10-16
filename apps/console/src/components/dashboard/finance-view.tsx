@@ -1,6 +1,14 @@
 import type { AdminInvoiceRow } from "@academorix/api";
 import { formatMoney, type InvoiceStatus } from "@academorix/domain";
-import { Bell, CircleXmark, CreditCard, Xmark } from "@gravity-ui/icons";
+import {
+  ArrowDownToLine,
+  Bell,
+  CircleXmark,
+  CreditCard,
+  FileText,
+  Printer,
+  Xmark,
+} from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useMemo, useState } from "react";
@@ -28,6 +36,7 @@ import {
   RecordPaymentSheet,
   VoidInvoicesDialog,
   useInvoiceCan,
+  useInvoiceOutput,
   useRemind,
 } from "./commerce/invoice-actions";
 
@@ -135,34 +144,52 @@ function InvoiceDetail({
   const can = useInvoiceCan();
   const open = OPEN.has(row.status);
   const remind = useRemind();
+  const output = useInvoiceOutput();
   return (
     <ResourceDetail
       isOpen
       actions={
-        open ? (
-          <>
-            {can.record ? (
-              <Button size="sm" variant="secondary" onPress={() => onRecord(row)}>
-                {t("console.finance.invoices.recordPayment")}
-              </Button>
-            ) : null}
-            {can.manage ? (
-              <Button
-                isPending={remind.isPending}
-                size="sm"
-                variant="secondary"
-                onPress={() => void remind([row])}
-              >
-                {t("console.finance.invoices.sendReminder")}
-              </Button>
-            ) : null}
-            {can.manage ? (
-              <Button size="sm" variant="danger-soft" onPress={() => onVoid(row)}>
-                {t("console.finance.invoices.void")}
-              </Button>
-            ) : null}
-          </>
-        ) : undefined
+        <>
+          <Button size="sm" variant="secondary" onPress={() => output.print(row)}>
+            <Printer aria-hidden className="size-4" />
+            {t("console.print.action.invoice")}
+          </Button>
+          {output.canReceipt(row) ? (
+            <Button size="sm" variant="secondary" onPress={() => output.receipt(row)}>
+              <FileText aria-hidden className="size-4" />
+              {t("console.print.action.receipt")}
+            </Button>
+          ) : null}
+          <Button
+            isPending={output.isSavingPdf}
+            size="sm"
+            variant="secondary"
+            onPress={() => void output.savePdf(row)}
+          >
+            <ArrowDownToLine aria-hidden className="size-4" />
+            {t("console.print.action.pdf")}
+          </Button>
+          {open && can.record ? (
+            <Button size="sm" variant="secondary" onPress={() => onRecord(row)}>
+              {t("console.finance.invoices.recordPayment")}
+            </Button>
+          ) : null}
+          {open && can.manage ? (
+            <Button
+              isPending={remind.isPending}
+              size="sm"
+              variant="secondary"
+              onPress={() => void remind([row])}
+            >
+              {t("console.finance.invoices.sendReminder")}
+            </Button>
+          ) : null}
+          {open && can.manage ? (
+            <Button size="sm" variant="danger-soft" onPress={() => onVoid(row)}>
+              {t("console.finance.invoices.void")}
+            </Button>
+          ) : null}
+        </>
       }
       sections={[
         {
@@ -259,11 +286,34 @@ function invoiceActions(
     record: (r: AdminInvoiceRow) => void;
     remind: (r: AdminInvoiceRow) => void;
     void: (r: AdminInvoiceRow) => void;
+    print: (r: AdminInvoiceRow) => void;
+    receipt: (r: AdminInvoiceRow) => void;
+    pdf: (r: AdminInvoiceRow) => void;
+    hasReceipt: (r: AdminInvoiceRow) => boolean;
   },
 ): RowAction<AdminInvoiceRow>[] {
   const open = (r: AdminInvoiceRow) => OPEN.has(r.status);
   return [
     { id: "view", label: t("console.finance.invoices.view"), onAction: h.view },
+    {
+      id: "print",
+      label: t("console.print.action.invoice"),
+      icon: <Printer aria-hidden className="size-4" />,
+      onAction: h.print,
+    },
+    {
+      id: "receipt",
+      label: t("console.print.action.receipt"),
+      icon: <FileText aria-hidden className="size-4" />,
+      isAvailable: h.hasReceipt,
+      onAction: h.receipt,
+    },
+    {
+      id: "pdf",
+      label: t("console.print.action.pdf"),
+      icon: <ArrowDownToLine aria-hidden className="size-4" />,
+      onAction: h.pdf,
+    },
     ...(can.record
       ? [
           {
@@ -324,6 +374,7 @@ export function FinanceView() {
   const navigate = useNavigate();
   const can = useInvoiceCan();
   const remind = useRemind();
+  const output = useInvoiceOutput();
   // `?open=<invoice id>` opens an invoice's drawer (record links, ⌘K, QR codes).
   const [paying, setPaying] = useState<AdminInvoiceRow | null>(null);
   const [voiding, setVoiding] = useState<readonly AdminInvoiceRow[]>([]);
@@ -480,6 +531,10 @@ export function FinanceView() {
           record: setPaying,
           remind: (r) => void remind([r]),
           void: (r) => setVoiding([r]),
+          print: output.print,
+          receipt: output.receipt,
+          pdf: (r) => void output.savePdf(r),
+          hasReceipt: output.canReceipt,
         })}
         searchPlaceholder={t("console.finance.invoices.search")}
         onView={(r) => setOpenId(r.id)}

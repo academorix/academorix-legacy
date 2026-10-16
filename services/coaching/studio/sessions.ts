@@ -13,7 +13,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
-import { medicalStatusChanged } from "../../care/medical/events";
+import { medicalStatusChanged, type MedicalStatusChangedV1 } from "../../care/medical/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { BoardRow, DrillRow, LineupRow, MedicalRow, PlanRow } from "./entities";
@@ -27,6 +27,7 @@ import {
   canReadTeam,
   lineupSummary,
   planSummary,
+  storedContent,
   teamRef,
   teams,
   type TeamInfo,
@@ -265,7 +266,7 @@ export const myRoles = api(
         for (const athleteId of who) {
           for (const b of boards) {
             if (!b.athleteIds.includes(athleteId)) continue;
-            const c = b.content as unknown as BoardContent;
+            const c = storedContent(b);
             const r = myRoleOf(c, athleteId);
             const lane = c.swim?.lanes.find((l) => l.athleteIds.includes(athleteId as never));
             const t = all.get(b.teamId!);
@@ -324,7 +325,7 @@ export const myRole = api(
         if (b) {
           if (!b.sharedWithAthletes || !b.teamId || !b.athleteIds.includes(athleteId))
             throw APIError.notFound("board not found");
-          const c = b.content as unknown as BoardContent;
+          const c = storedContent(b);
           const t = all.get(b.teamId);
           return {
             athleteId,
@@ -386,30 +387,36 @@ export const myRole = api(
 
 // --- medical status read model ------------------------------------------------------------------
 
+/**
+ * `medical.status-changed` → coach-safe availability. Out-of-order redelivery never overwrites a
+ * newer state (updated_at wins). Exported for tests: `encore test` doesn't deliver Pub/Sub.
+ */
+export async function onMedicalStatus(m: MedicalStatusChangedV1): Promise<void> {
+  const orm = await getOrm();
+  await withTenant(orm, { tenantID: m.tenantId }, async (em) => {
+    const r = await em.findOne(MedicalRow, { athleteId: m.athleteId as never });
+    const at = new Date(m.occurredAt);
+    if (r) {
+      if (r.updatedAt > at) return;
+      Object.assign(r, {
+        status: m.status,
+        statusNote: m.statusNote,
+        clearance: m.clearance,
+        updatedAt: at,
+      });
+    } else
+      em.create(MedicalRow, {
+        athleteId: m.athleteId as never,
+        tenantId: m.tenantId as never,
+        status: m.status,
+        statusNote: m.statusNote,
+        clearance: m.clearance,
+        updatedAt: at,
+      });
+    await em.flush();
+  });
+}
+
 export const _medical = new Subscription(medicalStatusChanged, "studio-medical-status", {
-  handler: async (m) => {
-    const orm = await getOrm();
-    await withTenant(orm, { tenantID: m.tenantId }, async (em) => {
-      const r = await em.findOne(MedicalRow, { athleteId: m.athleteId as never });
-      const at = new Date(m.occurredAt);
-      if (r) {
-        if (r.updatedAt > at) return;
-        Object.assign(r, {
-          status: m.status,
-          statusNote: m.statusNote,
-          clearance: m.clearance,
-          updatedAt: at,
-        });
-      } else
-        em.create(MedicalRow, {
-          athleteId: m.athleteId as never,
-          tenantId: m.tenantId as never,
-          status: m.status,
-          statusNote: m.statusNote,
-          clearance: m.clearance,
-          updatedAt: at,
-        });
-      await em.flush();
-    });
-  },
+  handler: onMedicalStatus,
 });

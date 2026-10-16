@@ -1,6 +1,5 @@
 import {
   ageOn,
-  GOAL_LIMIT_DEFAULT,
   cardNumbersHidden,
   cardPortrait,
   SPECIAL_CARD_LABEL,
@@ -18,14 +17,9 @@ import { announce, recordChange } from "../../lib/realtime/changes";
 import { rootOf } from "./api-pathways";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import {
-  CardPhotoRow,
-  DevSettingsRow,
-  SpecialCardRow,
-  type DevAthlete,
-  type SpecialCardRec,
-} from "./entities";
+import { CardPhotoRow, SpecialCardRow, type DevAthlete, type SpecialCardRec } from "./entities";
 import { devSettings } from "./goals";
+import { saveDevSettings } from "./settings";
 import {
   activeEnrollments,
   athleteOr404,
@@ -172,27 +166,21 @@ export const savePlayerCardSettings = api(
         { tenant: a.tenantID, op: "savePlayerCardSettings", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const before = await withTenant(orm, a, async (em) => {
-            const row = await em.findOne(DevSettingsRow, {});
-            const prev = row?.hideNumbersUnderAge ?? null;
-            if (row) {
-              row.hideNumbersUnderAge = next;
-              row.updatedAt = new Date();
-            } else
-              em.create(DevSettingsRow, {
-                tenantId: a.tenantID as never,
-                goalLimit: GOAL_LIMIT_DEFAULT,
-                hideNumbersUnderAge: next,
-                updatedAt: new Date(),
-              });
-            await em.flush();
-            return prev;
-          });
+          const { before } = await withTenant(orm, a, async (em) =>
+            saveDevSettings(em, { hideNumbersUnderAge: next }, a.userID),
+          );
           await recordAudit(a, a.tenantID, {
             action: "card_settings.updated",
             scopePath: rootOf(a),
             target: { type: "settings", id: "player_card", label: "Player card" },
-            changes: [{ field: "hideNumbersUnderAge", before, after: next, class: "internal" }],
+            changes: [
+              {
+                field: "hideNumbersUnderAge",
+                before: before.hideNumbersUnderAge,
+                after: next,
+                class: "internal",
+              },
+            ],
             idempotencyKey: req.idempotencyKey,
           });
           return settingsView(a, { hideNumbersUnderAge: next });

@@ -3,7 +3,7 @@
  *
  * Better Auth authenticates (users, sessions, credentials, passkeys, 2FA, OAuth, magic link,
  * JWT/JWKS). It never decides the tenant: the active tenant is session state set only by
- * identity's `switchTenant` after a membership check (STATUS.md §2, AGENTS.md rule 10).
+ * identity's `switchTenant` after a membership check (AGENTS.md rule 10).
  */
 
 /** How the current request is authenticated (mirrors the backend's `AuthData.method`). */

@@ -146,6 +146,17 @@ describe("documents isolation", () => {
     ).rejects.toMatchObject({ code: "not_found" });
   });
 
+  it("get: B reading A's signed PDF is not_found; A's own guardian gets the file", async () => {
+    await expect(
+      documents.signedFormPdf({ id: requestA }, { authData: B.W.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      documents.signedFormPdf({ id: requestA }, { authData: B.guardian }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const own = await documents.signedFormPdf({ id: requestA }, { authData: A.guardian });
+    expect(Buffer.from(own.content, "base64").subarray(0, 5).toString("latin1")).toBe("%PDF-");
+  });
+
   it("update: B rejecting A's document is not_found", async () => {
     await expect(
       documents.rejectDocument(

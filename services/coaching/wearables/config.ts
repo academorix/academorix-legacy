@@ -2,6 +2,13 @@ import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 
 import { envConfig, type EnvConfig } from "../../lib/env-config";
+import {
+  assertFakesAllowed,
+  fakeProvidersSelected,
+  onRestore,
+  previewValue,
+} from "../../lib/fakes";
+import { fakeFootbar } from "./recorded-footbar";
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
 
 /*
@@ -46,12 +53,16 @@ export function isTest(): boolean {
 export type FootbarConfig = EnvConfig["footbar"];
 
 export function footbarConfig(): FootbarConfig {
-  return envConfig().footbar;
+  const cfg = envConfig().footbar;
+  // A PR preview talks to the recorded Footbar (below), so it needs no real OAuth app.
+  return fakeProvidersSelected()
+    ? { ...cfg, clientId: cfg.clientId || "preview-footbar-client", sandbox: true, tier: "starter" }
+    : cfg;
 }
 
 /** The client secret for the code exchange / refresh; required outside local / test. */
 export function footbarClientSecret(): string {
-  const v = read(clientSecret);
+  const v = previewValue("footbarClientSecret") ?? read(clientSecret);
   if (v) return v;
   if (isLocal()) return "local-sandbox-client-secret";
   throw new Error("FootbarClientSecret is not set for this environment");
@@ -59,14 +70,14 @@ export function footbarClientSecret(): string {
 
 /** The webhook path token, or null when not configured (the endpoint then answers 404). */
 export function footbarWebhookToken(): string | null {
-  return read(webhookPathToken) ?? null;
+  return previewValue("footbarWebhookToken") ?? read(webhookPathToken) ?? null;
 }
 
 let ring: Keyring | null = null;
 export function tokenKeyring(): Keyring {
   ring ??= keyringFrom({
     value: read(tokenKey),
-    allowDevKey: isLocal(),
+    allowDevKey: isLocal() || fakeProvidersSelected(),
     name: "FootbarTokenEncryptionKey",
   });
   return ring;
@@ -76,11 +87,21 @@ export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
 let fetchOverride: FetchLike | null = null;
 
-/** Tests only: route every Footbar call to a recorded-fixture fetch (zero network). */
+/**
+ * The test seam (docs/plans/provider-fakes.md): route every Footbar call to a recorded-fixture
+ * fetch (zero network). Refuses outside `encore test` and PR previews; `null` restores.
+ */
 export function setFootbarFetchForTests(f: FetchLike | null): void {
-  if (!isTest()) throw new Error("setFootbarFetchForTests is for tests only");
+  assertFakesAllowed("setFootbarFetchForTests");
   fetchOverride = f;
+  if (f) onRestore(() => (fetchOverride = null));
 }
 
-export const footbarFetch: FetchLike = (input, init) =>
-  fetchOverride ? fetchOverride(input, init) : fetch(input, init);
+/** The recorded Footbar a PR preview answers with (one per process; fake ids and tokens). */
+let previewFetch: FetchLike | null = null;
+
+export const footbarFetch: FetchLike = (input, init) => {
+  if (fetchOverride) return fetchOverride(input, init);
+  if (fakeProvidersSelected()) return (previewFetch ??= fakeFootbar().fetch)(input, init);
+  return fetch(input, init);
+};

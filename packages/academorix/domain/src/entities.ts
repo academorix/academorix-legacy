@@ -2,7 +2,7 @@ import type { Id } from "./ids";
 
 /*
  * The commercial account above tenants, and the legal entities that invoice
- * (borrowed from Shopify's Organization model — TASKLIST.md).
+ * (borrowed from Shopify's Organization model).
  *
  *   Account         the customer of Academorix: owns one or more academies (tenants) and
  *                   the business entities they bill through.

@@ -18,7 +18,11 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `resolveScope`              | POST   | `/internal/tenancy/resolve-scope`          | internal | node path for services that denormalise `scope_path`                                                 |
 | `tenantSummaries`           | POST   | `/internal/tenancy/tenant-summaries`       | internal |                                                                                                      |
 | `provisionTenant`           | POST   | `/internal/tenancy/provision`              | internal | account + tenant + levels + root node                                                                |
-| `reconcileProvisioning`     | POST   | `/internal/tenancy/reconcile-provisioning` | internal | cron every 5 min                                                                                     |
+| `workflowRuns`              | GET    | `/tenancy/workflows/runs`                  | yes      | background processes (`workflows.view`): this service's workflow runs |
+| `workflowRun`               | GET    | `/tenancy/workflows/runs/:id`              | yes      | one run: steps, attempts, errors, facts (`workflows.view`) |
+| `retryWorkflow`             | POST   | `/tenancy/workflows/runs/:id/retry`        | yes      | `workflows.manage`; audited; `Idempotency-Key` |
+| `cancelWorkflow`            | POST   | `/tenancy/workflows/runs/:id/cancel`       | yes      | `workflows.manage`; finished steps undone; audited; `Idempotency-Key` |
+| `tickWorkflows`             | POST   | `/internal/tenancy/workflows/tick`         | internal | cron every 1 min: adopt nodes stuck in provisioning, then due steps, outbox, retention |
 | `seed`                      | POST   | `/dev/seed`                                | none     | demo world; **local / development only** (`lib/seed/policy.ts`; not_found elsewhere)                 |
 | `seedTestAcademy`           | POST   | `/internal/tenancy/seed-test-academy`      | internal | one labelled test academy; staging (explicit operator call), local, development — never production   |
 | `workspaceSlugAvailability` | GET    | `/signup/slug-availability`                | none     | format / reserved / taken + a suggestion; 120 / h per IP                                             |
@@ -33,10 +37,27 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `planState`                 | POST   | `/internal/tenancy/plan-state`             | internal | whether a tenant is read-only — called by identity's authHandler                                     |
 | `setAcademyPlan`            | POST   | `/internal/tenancy/plan`                   | internal | sales and tests (`status: "trialing"` starts a fresh trial)                                          |
 | `trialSweep`                | POST   | `/internal/tenancy/trial-sweep`            | internal | cron hourly (`jobs.ts`): day-10 / day-14 reminders, `read_only` after day 15                         |
+| `myOrganizations`           | GET    | `/me/organizations`                        | yes      | the switcher: organizations + academies in reach (`member` = can open); no active academy needed     |
+| `createOrganization`        | POST   | `/organizations`                           | yes      | an empty organization the caller owns; verified account; 5 / day per user; `Idempotency-Key`          |
+| `renameOrganization`        | PATCH  | `/organizations/:id`                       | yes      | organization owner / admin; audited in each academy; `Idempotency-Key`                               |
+| `createOrganizationAcademy` | POST   | `/organizations/:id/academies`             | yes      | owner / admin; the sign-up flow inside the organization; 10 / day per user; `Idempotency-Key`        |
+| `createStandaloneAcademy`   | POST   | `/academies`                               | yes      | a new organization + academy (= `/signup/academy`, same limits and idempotency namespace)             |
+| `moveAcademyToOrganization` | POST   | `/organizations/:id/academies/move`        | yes      | owner of both organizations; own entities move along; `academy.moved`; `Idempotency-Key`             |
+| `organizationMembersList`   | GET    | `/organizations/:id/members`               | yes      | owner / admin; name + email from identity                                                            |
+| `addOrganizationMember`     | POST   | `/organizations/:id/members`               | yes      | owner (admin: viewers); by email; access applied per academy, `skipped` when a plan is full          |
+| `updateOrganizationMember`  | PATCH  | `/organizations/:id/members/:userId`       | yes      | role / reach; never leaves the organization ownerless                                                |
+| `removeOrganizationMember`  | DELETE | `/organizations/:id/members/:userId`       | yes      | remove, or leave with your own id; the organization's grants are revoked everywhere                  |
+| `organizationHome`          | GET    | `/organizations/:id/home`                  | yes      | the roll-up across academies in reach; safeguarding count for owner / admin only                     |
+| `refreshStaleRollups`       | POST   | `/internal/tenancy/rollups/refresh`        | internal | cron every 10 min (`org-jobs.ts`): dirty or hour-old roll-ups                                        |
+| `backfillOrganizationOwners`| POST   | `/internal/tenancy/organizations/backfill-owners` | internal | cron every 6 h: owner of every academy of a memberless organization becomes its owner          |
 
-**Creating a node** inserts it `provisioning`, publishes `scope-changed` (`created`), activates
-it, publishes `activated`. A crash between the two steps leaves it `provisioning`; the
-reconcile cron activates nodes stuck for more than 2 minutes.
+**Creating a node** inserts it `provisioning` and, in the same transaction, starts the durable
+`provision-scope-node` workflow (`workflows.ts`, `@academorix/workflows`, ADR 0030): announce
+`scope-changed created` → activate → announce `activated`, both events through the workflow outbox
+(published only after their step commits). A crash anywhere resumes from the stored step; activation
+retries 5 times, then the node is withdrawn (archived + `archived`). The workflow tick adopts any node
+left in `provisioning` for 2 minutes without a run (created before runs existed). Runs show in Settings →
+Background processes.
 
 **Moving a node** rewrites every path under it in one statement and publishes `moved` with
 `oldPath`; iam (and every future service with a `scope_path` column) rewrites its copies.
@@ -49,6 +70,29 @@ academy — `provisionTenant` (country, language, currency from the country, spo
 membership (identity) and owner grant (iam's `grantFounder`, only while the academy has no grants),
 the session switched into it (identity's `switchTenant`), and `academy.created` + `plan.changed`
 audit events. Steps 2+ run with AuthData the server builds for the new tenant.
+
+**Organizations** (BL 2.12, `organizations.ts`, `org-access.ts`, `rollups.ts`, `org-jobs.ts`;
+ADR 0011): an organization is an `accounts` row; `account_members` (migration 12 + 13) says who
+belongs to it — owner / admin / viewer, with a reach (`academy_ids`, null = every academy). Rules are
+`@academorix/domain` `organizations.ts`. A role is layered on per-academy grants: in each academy in
+reach the member gets the academy membership and one iam grant of the same role on the root, tagged
+`origin_account_id` (`iam.syncOrganizationGrant`, AuthData bound to that academy); out of reach, or
+removed, exactly those grants are revoked. The home reads `academy_rollups` (RLS, one row per
+academy) under each academy's own tenant context: events mark rows dirty (`invoice-changed`,
+`athlete-registered`, `enrollment-changed`, `safety-alert` `concern_raised` → `rollup_concerns`), the
+cron recomputes them from `reports.academyRollupFigures`. Moving an academy moves its own business
+entities (policy `business_entities_own_academy`, migration 13) and refuses while one is shared.
+
+**Closing and erasing an academy** (`erasure.ts`, `erasure-run.ts`, migrations 14–15; policy
+`docs/policies/tenant-erasure.md`, ADR 0013): `GET /tenancy/closure`, `POST /tenancy/close` (owner,
+fresh authenticator code via identity `stepUpFresh` + the typed academy name) and
+`POST /tenancy/close/cancel`; operators go through support (`/internal/tenancy/erasure/request|cancel`,
+reason required). `closing` is read-only for 30 days (`lib/read-only.ts`), then the hourly
+`tenancy-erasure-sweep` snapshots the retention settings (never below the floors), sets `erasing`
+and publishes `tenancy.tenant-erasure-requested` v1 `due`; every service erases its own rows
+(`lib/tenant-erasure.ts`), reports through `recordErasureStep`, and tenancy marks the academy
+`erased` (an anonymised tombstone) once all have; kept financial / safeguarding / audit rows are
+purged when the date each service reported arrives (`purge`).
 
 **Plans** (`plans.ts`, `tenant_plans`, RLS ENABLE + FORCE): one row per academy; no row = an academy
 we provisioned (no limits). Limits come from `@academorix/domain` `ACADEMY_PLANS` and are enforced
@@ -87,6 +131,7 @@ node itself).
 
 | Method                  | Verb | Path                                  | Notes                                                        |
 | ----------------------- | ---- | ------------------------------------- | ------------------------------------------------------------ |
+| `saveBillingRegion`     | POST | `/tenancy/billing-regions`            | create / edit a commercial region (currency, tax, locale, time zone, countries) and move branches under it; `structure.edit` |
 | `tenantContext`         | GET  | `/tenancy/tenant-context`             | tenant, regions, branches, seasons, active season; any member |
 | `archiveStructure`      | POST | `/tenancy/archive/:resource`          | `teams` / `branches`; structure.edit on the node; refused while athletes are enrolled / teams are active |
 | `invoicingMap`          | POST | `/internal/tenancy/invoicing-map`     | internal (commerce): entities with masked tax numbers + each node's invoicing entity |

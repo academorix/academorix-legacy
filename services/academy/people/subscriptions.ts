@@ -11,8 +11,10 @@ import { emailVerified, type EmailVerifiedV1 } from "../../platform/identity/eve
 import { cardUpdated, type CardUpdatedV1 } from "../../coaching/development/events";
 import { medicalStatusChanged, type MedicalStatusChangedV1 } from "../../care/medical/events";
 import { trialSessionChanged, type TrialSessionChangedV1 } from "../scheduling/events";
-import { scopeChanged } from "../../platform/tenancy/events";
-import { afterGuardianLinked, rememberRoot } from "./core";
+import { scopeChanged, type ScopeChangedV1 } from "../../platform/tenancy/events";
+import { afterGuardianLinked, announceAthletes, rememberRoot } from "./core";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../../platform/live/events";
 import {
   AthleteRow,
   EnrollmentRow,
@@ -35,34 +37,34 @@ const SCOPED_TABLES = [
   "registrations",
   "waitlist_entries",
   "offers",
-  "trial_slots",
-  "trial_candidates",
 ] as const;
 
 /**
  * `scope-changed`: a move rewrites every scope_path under the old path (and the team read
  * model's branch paths); the root node is remembered for rows with no team.
  */
-export const _scopeChanges = new Subscription(scopeChanged, "people-follow-scopes", {
-  handler: async (msg) => {
-    if (!msg.path.includes(".") && msg.kind !== "archived")
-      await rememberRoot(msg.tenantId, msg.scopeId, msg.path);
-    if (msg.kind !== "moved" || !msg.oldPath) return;
-    const orm = await getOrm();
-    await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
-      for (const t of SCOPED_TABLES)
-        await em.execute(
-          `UPDATE ${t} SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
-            WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND scope_path <@ ?::ltree`,
-          [msg.path, msg.oldPath, msg.oldPath],
-        );
+export async function onScopeChanged(msg: ScopeChangedV1): Promise<void> {
+  if (!msg.path.includes(".") && msg.kind !== "archived")
+    await rememberRoot(msg.tenantId, msg.scopeId, msg.path);
+  if (msg.kind !== "moved" || !msg.oldPath) return;
+  const orm = await getOrm();
+  await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
+    for (const t of SCOPED_TABLES)
       await em.execute(
-        `UPDATE team_refs SET branch_path = (?::ltree || subpath(branch_path::ltree, nlevel(?::ltree)))::text
-          WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND branch_path::ltree <@ ?::ltree`,
+        `UPDATE ${t} SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
+          WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND scope_path <@ ?::ltree`,
         [msg.path, msg.oldPath, msg.oldPath],
       );
-    });
-  },
+    await em.execute(
+      `UPDATE team_refs SET branch_path = (?::ltree || subpath(branch_path::ltree, nlevel(?::ltree)))::text
+        WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND branch_path::ltree <@ ?::ltree`,
+      [msg.path, msg.oldPath, msg.oldPath],
+    );
+  });
+}
+
+export const _scopeChanges = new Subscription(scopeChanged, "people-follow-scopes", {
+  handler: onScopeChanged,
 });
 
 /**
@@ -127,31 +129,38 @@ export async function onTrialSessionChanged(msg: TrialSessionChangedV1): Promise
  */
 export async function onCardUpdated(msg: CardUpdatedV1): Promise<void> {
   if (msg.version !== 1) return;
-  await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
+  const e = await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
     const e = await em.findOne(
       EnrollmentRow,
       { id: msg.enrollmentId as never },
       { filters: { scope: false } },
     );
-    if (!e) return;
+    if (!e) return null;
     e.attributes = { ...msg.values };
     e.updatedAt = new Date();
     await em.flush();
+    return e;
   });
+  if (e)
+    await announce(
+      recordChanged.publish(recordChange(msg.tenantId, e.scopePath, "enrollment", e.id, "update")),
+    );
 }
 
 /** `medical.medical-status-changed` → the athlete's clearance for eligibility. */
 export async function onMedicalStatus(msg: MedicalStatusChangedV1): Promise<void> {
-  await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
+  const x = await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
     const x = await em.findOne(
       AthleteRow,
       { id: msg.athleteId as never },
       { filters: { scope: false } },
     );
-    if (!x) return;
+    if (!x) return null;
     x.medicalClearance = msg.clearance;
     await em.flush();
+    return x;
   });
+  if (x) await announceAthletes(msg.tenantId, [x]);
 }
 
 export const _trialSessions = new Subscription(trialSessionChanged, "people-trial-sessions", {

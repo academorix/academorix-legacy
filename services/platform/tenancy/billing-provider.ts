@@ -5,6 +5,13 @@ import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 
+import {
+  assertFakesAllowed,
+  fakeProvidersSelected,
+  onRestore,
+  previewValue,
+} from "../../lib/fakes";
+
 /*
  * Academorix's own subscription billing on the PLATFORM Stripe account (Stripe Billing over the
  * REST API, no SDK). Secrets — names only, a human sets each value per environment:
@@ -85,6 +92,15 @@ export interface BillingProvider {
     idempotencyKey: string;
   }): Promise<ProviderSubscription>;
   listInvoices(customerRef: string, limit: number): Promise<ProviderInvoice[]>;
+  /**
+   * Stop (or resume) renewal at the end of the paid period — closing an academy
+   * (docs/policies/tenant-erasure.md) stops it; cancelling the closure resumes it.
+   */
+  setCancelAtPeriodEnd(p: {
+    subscriptionRef: string;
+    cancel: boolean;
+    idempotencyKey: string;
+  }): Promise<ProviderSubscription>;
   /** Stripe's hosted customer portal: card update, invoices, cancellation. */
   portal(p: { customerRef: string; returnUrl: string }): Promise<string>;
 }
@@ -137,6 +153,16 @@ export const fakeBillingProvider: BillingProvider = {
   },
   async listInvoices() {
     return [];
+  },
+  async setCancelAtPeriodEnd(p) {
+    return {
+      id: p.subscriptionRef,
+      status: "active",
+      itemId: fakeId("si", p.subscriptionRef),
+      currentPeriodEnd: new Date(Date.now() + 30 * DAY_MS),
+      cancelAtPeriodEnd: p.cancel,
+      trialEnd: null,
+    };
   },
   async portal(p) {
     return p.returnUrl;
@@ -305,6 +331,16 @@ function stripeBilling(key: string): BillingProvider {
         pdfUrl: i.invoice_pdf ?? null,
       }));
     },
+    async setCancelAtPeriodEnd(p) {
+      return subscriptionOf(
+        await req<StripeSub>(
+          "POST",
+          `subscriptions/${encodeURIComponent(p.subscriptionRef)}`,
+          { cancel_at_period_end: p.cancel ? "true" : "false" },
+          p.idempotencyKey,
+        ),
+      );
+    },
     async portal(p) {
       const s = await req<{ url: string }>("POST", "billing_portal/sessions", {
         customer: p.customerRef,
@@ -315,12 +351,31 @@ function stripeBilling(key: string): BillingProvider {
   };
 }
 
+let override: BillingProvider | null = null;
+
+/**
+ * The one test seam (docs/plans/provider-fakes.md): swap the billing provider for a fake.
+ * Refuses outside `encore test` and PR previews.
+ */
+export function overrideBillingProvider(impl: BillingProvider) {
+  assertFakesAllowed("overrideBillingProvider");
+  override = impl;
+  onRestore(restoreBillingProvider);
+}
+
+export const restoreBillingProvider = () => {
+  override = null;
+};
+
 /**
  * The configured billing provider, or null when this environment has none (no key outside
  * local / test). A live key is refused outside production.
  */
 export function billingProvider(): BillingProvider | null {
+  if (override) return override;
   const env = appMeta().environment;
+  // A PR preview always answers the deterministic `fake` provider, whatever secrets it holds.
+  if (fakeProvidersSelected(env)) return fakeBillingProvider;
   const key = read(stripeSecretKey);
   if (!key) return env.cloud === "local" || env.type === "test" ? fakeBillingProvider : null;
   const live = key.startsWith("sk_live_") || key.startsWith("rk_live_");
@@ -332,4 +387,5 @@ export function billingProvider(): BillingProvider | null {
 }
 
 /** The billing webhook's signing secret, or undefined (then every delivery is refused). */
-export const billingWebhookSecret = () => read(billingWebhookSecretValue);
+export const billingWebhookSecret = () =>
+  previewValue("stripeBillingWebhook") ?? read(billingWebhookSecretValue);

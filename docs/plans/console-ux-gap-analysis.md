@@ -1,7 +1,7 @@
 # Console canonical UX plan — gap analysis (2026-10-14)
 
 Source: owner plan "Academrix Console — Canonical UX, IA & Frontend Implementation Plan" (107 sections) plus the
-owner's header/preferences/layout notes. Checked against `main`, the `batch/2026-10-14` branch and the GLM lane
+owner's header/preferences/layout notes. Checked against `main`, the `batch/2026-10-14` branch and the lane
 worktrees. **In flight** = committed in a lane or the batch, not yet on main. Counts come from grep (approximate).
 
 ## Summary by area
@@ -30,7 +30,7 @@ worktrees. **In flight** = committed in a lane or the batch, not yet on main. Co
 | Platform services (§78–80) | realtime hub + change feed | journeys (tours + onboarding runs), live publishers (backend lane) | **OCR / document processing**, generic journey engine |
 | Package structure (§86–87) | figentra/academorix families | — | `packages/domains/*`, ui/tables/drawers/dashboards packages (post-launch structure work, ADR 0010) |
 
-## New GLM briefs (2026-10-14)
+## New briefs (2026-10-14)
 
 Lane `console-kit-adoption` (branch `feat/console-kit-adoption`, based on the batch):
 01 sortable by default · 02 export as page action · 03 action shortcuts + `Kbd` · 04 sidebar search opens ⌘K ·
@@ -40,7 +40,7 @@ tables · 11 KPI groups on the log pages · 12–13 `EmptyNote` → `EmptyState`
 Coach-studio 24: context panel Layers / Board / Inspector.
 Dashboard Studio briefs (console-kit 21–26, 38, 40) now reference `/Users/akouta/dev/stackra/frontend/platform/src/dashboard`.
 
-## Not for GLM (Claude / Sonnet, needs backend or a decision)
+## Needs Opus or Sonnet (backend or a decision)
 
 1. Global entity search endpoint + ⌘K results (051 2.4).
 2. Invoice PDF en/ar (finance + documents rendering).

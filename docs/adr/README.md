@@ -31,3 +31,4 @@ Decision, Consequences, Revival trigger.
 | [0024](0024-kiosk-pin-lock-in-the-webview.md) | The check-in station's PIN lock lives in the webview, hashed, per member and academy (refines 0021, spec 059 R4) | Accepted |
 | [0025](0025-desktop-connectivity-telemetry-and-release.md) | Desktop app: connectivity banner, Rust-side telemetry with no personal data, installer list, smoke test | Accepted |
 | [0026](0026-event-versioning.md) | Event versioning: topic name carries the version, dual publish with one `dedupeKey`, consumer cut-over, sunset and removal, checked in lint | Accepted |
+| [0027](0027-system-rows-for-tenantless-workflow-runs.md) | System rows: tenant-less workflow runs under a narrow RLS policy (`app.system_rows`), operator-only, fanned out per tenant | Accepted |

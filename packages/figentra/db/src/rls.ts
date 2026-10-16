@@ -10,6 +10,13 @@
  *   - The policy reads `current_setting('app.tenant_id', true)`; unset ⇒ NULL ⇒ zero rows.
  *   - Backfills: a second, permissive policy keyed on `app.bypass_rls = 'on'`, which only a
  *     migration sets (`SET LOCAL app.bypass_rls = 'on'`). Application code never sets it.
+ *   - System rows (opt-in, `systemRows: true`): rows with `tenant_id NULL` that belong to no
+ *     academy — a platform workflow run, a cron's own bookkeeping. A third permissive policy
+ *     admits exactly those rows, and only while `app.system_rows = 'on'`, which `withSystem`
+ *     (context.ts) sets transaction-locally. It is never the migration bypass: a system
+ *     session sees no tenant's row (no `app.tenant_id`), and a tenant session sees no system
+ *     row (`NULL = x` is never true). Tenant data reached from a system run goes through one
+ *     `withTenant` per tenant (`fanOutPerTenant`). ADR 0027.
  */
 
 const IDENT = /^[a-z_][a-z0-9_]*$/;
@@ -25,12 +32,27 @@ export interface TenantTableOptions {
   ltreeColumns?: readonly string[];
   /** Skip the migration bypass policy (append-only tables like the audit log). */
   noBypass?: boolean;
+  /**
+   * The table also holds system rows (`tenant_id NULL`, no academy): adds the
+   * `<table>_system_rows` policy that admits them inside `withSystem` only. The table's
+   * `tenant_id` column must then be nullable. Off by default — a tenant-owned table keeps
+   * `tenant_id NOT NULL`.
+   */
+  systemRows?: boolean;
 }
 
 export const TENANT_SETTING = "app.tenant_id";
 
+/** The transaction-local setting `withSystem` turns on; nothing else sets it. */
+export const SYSTEM_SETTING = "app.system_rows";
+
 export function tenantPolicyExpression(): string {
   return `tenant_id = NULLIF(current_setting('${TENANT_SETTING}', true), '')::uuid`;
+}
+
+/** System rows only, and only inside `withSystem`. */
+export function systemRowsPolicyExpression(): string {
+  return `tenant_id IS NULL AND current_setting('${SYSTEM_SETTING}', true) = 'on'`;
 }
 
 export function tenantTableSql(opts: TenantTableOptions): string {
@@ -51,6 +73,12 @@ export function tenantTableSql(opts: TenantTableOptions): string {
       `CREATE POLICY ${t}_migration_bypass ON ${t}`,
       `  USING (current_setting('app.bypass_rls', true) = 'on')`,
       `  WITH CHECK (current_setting('app.bypass_rls', true) = 'on');`,
+    );
+  if (opts.systemRows)
+    lines.push(
+      `CREATE POLICY ${t}_system_rows ON ${t}`,
+      `  USING (${systemRowsPolicyExpression()})`,
+      `  WITH CHECK (${systemRowsPolicyExpression()});`,
     );
   return lines.join("\n");
 }
@@ -104,7 +132,10 @@ export function erasableAppendOnlySql(table: string, opts: ErasableAppendOnlyOpt
   ];
   if (opts.anonymisable?.length) {
     const kept = `(to_jsonb(NEW) - ARRAY[${opts.anonymisable.map((c) => `'${ident(c)}'`).join(", ")}]::text[]) = (to_jsonb(OLD) - ARRAY[${opts.anonymisable.map((c) => `'${ident(c)}'`).join(", ")}]::text[])`;
-    lines.push(`  ELSIF TG_OP = 'UPDATE' THEN`, `    IF ${erasing} AND ${kept} THEN RETURN NEW; END IF;`);
+    lines.push(
+      `  ELSIF TG_OP = 'UPDATE' THEN`,
+      `    IF ${erasing} AND ${kept} THEN RETURN NEW; END IF;`,
+    );
   }
   lines.push(`  END IF;`, `  RAISE EXCEPTION '${t} is append-only';`, `END $$;`);
   return lines.join("\n");
@@ -117,6 +148,8 @@ SELECT c.relname AS table,
        c.relforcerowsecurity AS forced,
        EXISTS (SELECT 1 FROM pg_policies p WHERE p.tablename = c.relname
                AND p.qual LIKE '%app.tenant_id%') AS has_policy,
+       EXISTS (SELECT 1 FROM pg_policies p WHERE p.tablename = c.relname
+               AND p.qual LIKE '%app.system_rows%') AS has_system_policy,
        EXISTS (SELECT 1 FROM information_schema.columns col
                WHERE col.table_name = c.relname AND col.column_name = 'tenant_id') AS has_tenant_id
 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace

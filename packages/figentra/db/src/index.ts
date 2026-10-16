@@ -34,10 +34,14 @@ export {
   withTenant,
   withScope,
   withGlobal,
+  withSystem,
+  fanOutPerTenant,
   effectivePaths,
   NoTenantError,
   type TenantContext,
   type ScopeContext,
+  type FanOutResult,
+  type FanOutOptions,
 } from "./context";
 export {
   tenantTableSql,
@@ -46,7 +50,9 @@ export {
   ERASING_TENANT_SETTING,
   type ErasableAppendOnlyOptions,
   tenantPolicyExpression,
+  systemRowsPolicyExpression,
   TENANT_SETTING,
+  SYSTEM_SETTING,
   RLS_STATE_SQL,
   type TenantTableOptions,
 } from "./rls";

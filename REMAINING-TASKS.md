@@ -127,6 +127,8 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 | 3D.13 | Distribution: `/download` page on the landing (exists — add desktop links + checksums), store listings if 3D.1 says so | P3 | Claude + You |
 | 3D.14 | Tests: `tauri-driver` / WebdriverIO smoke (launch, sign in, deep link, update check) on each OS in CI; a11y + RTL in each webview | P2 | Claude |
 | 3D.15 | Docs: `apps/console/src-tauri/README.md` (dev, build, sign, release, rollback), PII table row for anything stored on the device | P3 | Claude |
+| 3D.16 | Silent printing for the front desk (decision 2026-10-16: stay on Tauri, no Electron): a `print` Rust command (`tauri-plugin` style, permission-gated) that prints a rendered PDF/HTML to a named printer without the system dialog — receipt (80 mm roll), badge (86 × 54 mm), pickup slip (A5), invoice (A4); printer list + default per kiosk in desktop settings; falls back to the webview print dialog on the web; serial / USB (cash drawer, scale) only if they reach the roadmap | P2 | Claude |
+| 3D.17 | Shortcut system: one global `useShortcuts()` in the shell bound from the command-center registry (`Mod+K`, `Mod+N`, `/`, `?` …; ignores inputs; binds by `event.code` so Arabic layouts work); the Tauri menu accelerators generated from the same registry (`CmdOrCtrl`, Windows `Alt` mnemonics); platform-correct `Kbd` glyphs in the shortcuts sheet; a `ContextMenu` platform primitive (HeroUI `Menu` at the pointer, long-press on touch) used by resource-table rows (same actions as the `•••` menu), People 360 headers and file lists | P2 | Claude |
 
 ## 4. Mobile & EAS
 

@@ -262,7 +262,8 @@ export function FeatureCarousel({
             flex: 1,
             marginInline: -safe.inline,
             marginTop: 40,
-            overflow: "hidden",
+            // Crop at the footer rule only: the tilted device rises a little above the band's top edge.
+            clipPath: "inset(-200px 0 0 0)",
           }}
         >
           {last ? (
@@ -290,7 +291,7 @@ export function FeatureCarousel({
               style={{
                 position: "absolute",
                 top: 8,
-                insetInlineEnd: m.device === "phone" ? safe.inline + 40 : -220,
+                insetInlineEnd: m.device === "phone" ? safe.inline + 40 : -110,
               }}
             >
               <DeviceFrame
@@ -343,15 +344,17 @@ export function FeaturePost({ feature, lang, media = [] }: FeatureProps) {
   const format = FORMATS["1x1"];
   const { safe, width } = format;
   const m = media.find((x) => x?.device === "phone") ?? media.find((x) => x) ?? null;
+  const phone = m?.device === "phone";
   return (
     <Stage lang={lang}>
       <Pattern kind="slash-field" opacity={0.9} />
       <AbsoluteFill style={{ padding: safe.inline, justifyContent: "space-between" }}>
         <KineticHeadline
           text={f[lang].hook}
-          width={(width - safe.inline * 2) * (m ? 0.5 : 0.9)}
-          maxSize={124}
-          maxChars={m ? 10 : 14}
+          width={(width - safe.inline * 2) * (phone ? 0.5 : 0.9)}
+          maxSize={m && !phone ? 108 : 124}
+          maxChars={phone ? 10 : m ? 16 : 14}
+          maxLines={m && !phone ? 4 : 5}
           start={LANDED}
           accentLast
         />
@@ -360,12 +363,20 @@ export function FeaturePost({ feature, lang, media = [] }: FeatureProps) {
           <PostFooter lang={lang} />
         </div>
       </AbsoluteFill>
+      {/* A phone stands beside the headline; a laptop is wider than half the square, so it sits under the
+          headline in the corner opposite the footer and bleeds off the edge. */}
       {m ? (
-        <div style={{ position: "absolute", insetInlineEnd: safe.inline, top: safe.inline * 1.4 }}>
+        <div
+          style={
+            phone
+              ? { position: "absolute", insetInlineEnd: safe.inline, top: safe.inline * 1.4 }
+              : { position: "absolute", insetInlineEnd: -150, bottom: safe.inline }
+          }
+        >
           <DeviceFrame
             device={m.device}
             media={m}
-            scale={m.device === "phone" ? 0.98 : 0.36}
+            scale={phone ? 0.98 : 0.44}
             start={LANDED}
             durationInFrames={1}
             tilt={8}

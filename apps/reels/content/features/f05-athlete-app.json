@@ -6,7 +6,7 @@
   "visuals": {
     "clips": ["-", "-", "-"],
     "pictogram": "core/athlete",
-    "illustration": "pennant-win",
+    "illustration": "empty-schedule",
     "slides": ["-", "-", "-", "-"]
   },
   "en": {

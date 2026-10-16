@@ -165,6 +165,20 @@ describe("intents → inbox + delivery log", () => {
     await notifications.runDeliveries();
     expect((await deliveries(u.userID)).find((x) => x.id === push.id)?.status).toBe("sent");
   });
+
+  it("unregisterPushDevice revokes only the caller's own device and is idempotent", async () => {
+    const u = authAs({ tenantID: W.tenantId, grants: [grant("guardian", W.rootPath)] });
+    const other = authAs({ tenantID: W.tenantId, grants: [grant("guardian", W.rootPath)] });
+    const token = "ExponentPushToken[unregisterdevice01]";
+    await notifications.registerPushDevice(
+      { idempotencyKey: idem(), platform: "ios", token },
+      { authData: u },
+    );
+    expect((await notifications.unregisterPushDevice({ token }, { authData: other })).devices).toBe(0);
+    expect((await notifications.unregisterPushDevice({ token }, { authData: u })).devices).toBe(0);
+    expect((await notifications.unregisterPushDevice({ token }, { authData: u })).devices).toBe(0);
+    expect((await notifications.notificationPreferences({ authData: u })).pushDevices).toBe(0);
+  });
 });
 
 describe("events → intents", () => {

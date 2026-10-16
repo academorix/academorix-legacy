@@ -47,6 +47,7 @@ async function render(id) {
       codec: "h264",
       audioCodec: "aac",
       crf: 18,
+      enforceAudioTrack: true, // silent track when there is no voice: platforms expect an audio stream
       outputLocation: file,
     });
   }

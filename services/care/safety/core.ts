@@ -356,6 +356,19 @@ export function localTime(iso: string, timeZone: string | null | undefined): str
   }
 }
 
+/**
+ * The calendar date (`YYYY-MM-DD`) of an instant in a time zone, e.g. the academy's local "today".
+ * Falls back to UTC when the zone is missing or unknown.
+ */
+export function localDate(at: string | Date, timeZone: string | null | undefined): string {
+  const d = typeof at === "string" ? new Date(at) : at;
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: timeZone || "UTC" }).format(d);
+  } catch {
+    return d.toISOString().slice(0, 10);
+  }
+}
+
 // --- notifications + events ----------------------------------------------------------------------
 
 /** Hand intents to notifications (best effort: a delivery outage never undoes a safety write). */

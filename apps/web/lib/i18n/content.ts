@@ -8,7 +8,8 @@ import { localePath, type Locale } from "./locale";
  */
 export function localizeHrefs<T>(value: T, locale: Locale): T {
   const walk = (v: unknown, key?: string): unknown => {
-    if (typeof v === "string") return key === "href" ? localePath(resolveHref(v), locale) : v;
+    if (typeof v === "string")
+      return key === "href" ? localePath(resolveHref(v, locale), locale) : v;
     if (Array.isArray(v)) return v.map((item) => walk(item));
     if (v && typeof v === "object") {
       const out: Record<string, unknown> = {};

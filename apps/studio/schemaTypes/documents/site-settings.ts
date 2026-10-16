@@ -96,6 +96,10 @@ export const siteSettings = defineType({
         str("email", { required: true }),
         str("phone", { description: "International format, e.g. +971 4 000 0000." }),
         text("address", { rows: 3 }),
+        str("whatsapp", {
+          description:
+            "WhatsApp number, international format, e.g. +971 50 000 0000. Empty: no chat button (unless the build sets NEXT_PUBLIC_WHATSAPP_NUMBER).",
+        }),
       ],
       { title: "Contact details", required: true, group: "general" },
     ),
@@ -150,6 +154,8 @@ export const siteSettings = defineType({
         "menuFooterLine",
         "explorePlatform",
         "newBadge",
+        "whatsappLabel",
+        "whatsappMessage",
       ]),
       {
         title: "Chrome labels",

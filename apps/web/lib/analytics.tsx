@@ -27,6 +27,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { WhatsAppButton } from "@/components/marketing/whatsapp-button";
 import { useSiteCopy } from "@/components/site/site-copy";
 import { localePath } from "@/lib/i18n/locale";
 import { CONSOLE_ORIGIN, SITE_URL } from "@/lib/marketing/site";
@@ -157,6 +158,7 @@ export function LandingAnalytics({ children }: { children: ReactNode }) {
       <CtaClicks />
       <CampaignAttribution />
       {children}
+      <WhatsAppButton />
       <ConsentBanner
         copy={copy}
         offerReplay={false}

@@ -36,6 +36,11 @@ export interface ContactDetails {
   email: string;
   phone?: string;
   address?: string;
+  /**
+   * WhatsApp number in international format (`+971 50 000 0000`). The floating chat button
+   * renders only when this or `NEXT_PUBLIC_WHATSAPP_NUMBER` is set.
+   */
+  whatsapp?: string;
 }
 
 export interface SeoDefaults {
@@ -73,6 +78,10 @@ export interface ChromeCopy {
   explorePlatform: string;
   /** Badge text that renders in the "new" tone (other badges render as "soon"). */
   newBadge: string;
+  /** Accessible name of the floating WhatsApp chat button. */
+  whatsappLabel: string;
+  /** The message the WhatsApp chat opens with. */
+  whatsappMessage: string;
 }
 
 /**
@@ -424,6 +433,25 @@ export interface UiLabels {
     cellTitle: string;
     /** `{day}`. */
     cellEmpty: string;
+  };
+  /** The Studio's ROI calculator section copy (required there; not rendered by the site). */
+  roi: {
+    yourAcademy: string;
+    activeAthletes: string;
+    averageFee: string;
+    adminHours: string;
+    latePayments: string;
+    estimatedMonthly: string;
+    estimateSubtitle: string;
+    adminHoursBack: string;
+    /** `{hours}`. */
+    hoursValue: string;
+    lateRecovered: string;
+    /** `{amount}`. */
+    lateNow: string;
+    assumptions: string;
+    /** `{adminPct}`, `{hourly}`, `{recoveredPct}`, `{weeks}`. */
+    assumptionsBody: string;
   };
   timeline: { play: string; pause: string };
   sports: {

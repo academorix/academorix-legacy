@@ -17,7 +17,7 @@
   "files": 13,
   "finance": 37,
   "frontdesk": 30,
-  "iam": 19,
+  "iam": 20,
   "identity": 42,
   "live": 1,
   "marketing": 37,
@@ -36,7 +36,7 @@
   "studio-sync": 1,
   "studio": 26,
   "support": 21,
-  "tenancy": 92,
+  "tenancy": 95,
   "wearables": 19
  },
  "endpoints": [
@@ -71210,7 +71210,7 @@
      "holders"
     ]
    },
-   "source": "services/platform/iam/holders.ts:23"
+   "source": "services/platform/iam/holders.ts:24"
   },
   {
    "service": "iam",
@@ -71250,6 +71250,60 @@
     ]
    },
    "source": "services/platform/iam/invites.ts:331"
+  },
+  {
+   "service": "iam",
+   "endpoint": "pathHolders",
+   "kind": "typed",
+   "methods": [
+    "POST"
+   ],
+   "path": "/internal/iam/path-holders",
+   "auth": true,
+   "expose": false,
+   "raw": false,
+   "tags": [],
+   "pathParams": [],
+   "idempotencyKey": false,
+   "fields": [
+    {
+     "name": "scopePath",
+     "wireName": "scopePath",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "holders": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "userId": {
+         "type": "string"
+        },
+        "role": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "userId",
+        "role"
+       ],
+       "name": "PermissionHolderWire"
+      }
+     }
+    },
+    "required": [
+     "holders"
+    ]
+   },
+   "source": "services/platform/iam/holders.ts:63"
   },
   {
    "service": "iam",
@@ -159074,7 +159128,7 @@
      "staffId"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:1764"
+   "source": "services/platform/tenancy/console.ts:2039"
   },
   {
    "service": "tenancy",
@@ -161899,6 +161953,184 @@
   },
   {
    "service": "tenancy",
+   "endpoint": "saveBranchNotes",
+   "kind": "typed",
+   "methods": [
+    "PUT"
+   ],
+   "path": "/tenancy/branches/:branchId/notes",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [],
+   "pathParams": [
+    "branchId"
+   ],
+   "idempotencyKey": true,
+   "fields": [
+    {
+     "name": "idempotencyKey",
+     "wireName": "Idempotency-Key",
+     "in": "header",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "branchId",
+     "wireName": "branchId",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "notes",
+     "wireName": "notes",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "notes": {
+      "type": "string"
+     },
+     "notesEditedBy": {
+      "type": "string",
+      "nullable": true
+     },
+     "notesEditedAt": {
+      "type": "string",
+      "nullable": true
+     }
+    },
+    "required": [
+     "notes",
+     "notesEditedBy",
+     "notesEditedAt"
+    ],
+    "name": "BranchNotesWire"
+   },
+   "source": "services/platform/tenancy/console.ts:1785"
+  },
+  {
+   "service": "tenancy",
+   "endpoint": "branchStaff",
+   "kind": "typed",
+   "methods": [
+    "GET"
+   ],
+   "path": "/tenancy/branches/:branchId/staff",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [],
+   "pathParams": [
+    "branchId"
+   ],
+   "idempotencyKey": false,
+   "fields": [
+    {
+     "name": "branchId",
+     "wireName": "branchId",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "staff": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "staffId": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "role": {
+         "type": "string"
+        },
+        "email": {
+         "type": "string"
+        },
+        "teams": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "name": {
+            "type": "string"
+           },
+           "sportKey": {
+            "type": "string"
+           },
+           "ageGroup": {
+            "type": "string"
+           },
+           "level": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "id",
+           "name",
+           "sportKey",
+           "ageGroup",
+           "level"
+          ]
+         }
+        }
+       },
+       "required": [
+        "staffId",
+        "name",
+        "role",
+        "email",
+        "teams"
+       ]
+      }
+     },
+     "notes": {
+      "type": "string"
+     },
+     "notesEditedBy": {
+      "type": "string",
+      "nullable": true
+     },
+     "notesEditedAt": {
+      "type": "string",
+      "nullable": true
+     }
+    },
+    "required": [
+     "staff",
+     "notes",
+     "notesEditedBy",
+     "notesEditedAt"
+    ],
+    "name": "BranchStaffWire"
+   },
+   "source": "services/platform/tenancy/console.ts:1745"
+  },
+  {
+   "service": "tenancy",
    "endpoint": "upsertBranch",
    "kind": "typed",
    "methods": [
@@ -162078,7 +162310,7 @@
     ],
     "name": "BranchWire"
    },
-   "source": "services/platform/tenancy/console.ts:1008"
+   "source": "services/platform/tenancy/console.ts:1015"
   },
   {
    "service": "tenancy",
@@ -162757,7 +162989,7 @@
      "teams"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:1670"
+   "source": "services/platform/tenancy/console.ts:1945"
   },
   {
    "service": "tenancy",
@@ -163059,7 +163291,223 @@
     ],
     "name": "ScopeNodeWire"
    },
-   "source": "services/platform/tenancy/console.ts:1266"
+   "source": "services/platform/tenancy/console.ts:1426"
+  },
+  {
+   "service": "tenancy",
+   "endpoint": "updateRegion",
+   "kind": "typed",
+   "methods": [
+    "PATCH"
+   ],
+   "path": "/tenancy/regions/:regionId",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [],
+   "pathParams": [
+    "regionId"
+   ],
+   "idempotencyKey": true,
+   "fields": [
+    {
+     "name": "idempotencyKey",
+     "wireName": "Idempotency-Key",
+     "in": "header",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "regionId",
+     "wireName": "regionId",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "name",
+     "wireName": "name",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "country",
+     "wireName": "country",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "currency",
+     "wireName": "currency",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "taxBps",
+     "wireName": "taxBps",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "number"
+     }
+    },
+    {
+     "name": "timezone",
+     "wireName": "timezone",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "node": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "tenantId": {
+        "type": "string"
+       },
+       "type": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "path": {
+        "type": "string"
+       },
+       "parentId": {
+        "type": "string",
+        "nullable": true
+       },
+       "status": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "type",
+       "name",
+       "path",
+       "parentId"
+      ],
+      "name": "ScopeNodeWire"
+     },
+     "country": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "taxBps": {
+      "type": "number"
+     },
+     "timezone": {
+      "type": "string"
+     },
+     "parentName": {
+      "type": "string"
+     },
+     "branchCount": {
+      "type": "number"
+     },
+     "branches": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "scopeId": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "city": {
+         "type": "string",
+         "nullable": true
+        },
+        "billing": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "currency": {
+           "type": "string"
+          },
+          "taxBps": {
+           "type": "number"
+          },
+          "timezone": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "id",
+          "name",
+          "currency",
+          "taxBps",
+          "timezone"
+         ],
+         "nullable": true
+        },
+        "teamCount": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "scopeId",
+        "name",
+        "city",
+        "billing",
+        "teamCount"
+       ],
+       "name": "RegionBranchWire"
+      }
+     },
+     "currencies": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "node",
+     "country",
+     "currency",
+     "taxBps",
+     "timezone",
+     "parentName",
+     "branchCount",
+     "branches",
+     "currencies"
+    ],
+    "name": "RegionRowWire"
+   },
+   "source": "services/platform/tenancy/console.ts:1323"
   },
   {
    "service": "tenancy",
@@ -163179,6 +163627,18 @@
          ],
          "name": "ScopeNodeWire"
         },
+        "country": {
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "taxBps": {
+         "type": "number"
+        },
+        "timezone": {
+         "type": "string"
+        },
         "parentName": {
          "type": "string"
         },
@@ -163251,11 +163711,16 @@
        },
        "required": [
         "node",
+        "country",
+        "currency",
+        "taxBps",
+        "timezone",
         "parentName",
         "branchCount",
         "branches",
         "currencies"
-       ]
+       ],
+       "name": "RegionRowWire"
       }
      },
      "unassigned": {
@@ -163330,7 +163795,7 @@
     ],
     "name": "RegionsBoardWire"
    },
-   "source": "services/platform/tenancy/console.ts:1224"
+   "source": "services/platform/tenancy/console.ts:1276"
   },
   {
    "service": "tenancy",
@@ -163421,6 +163886,18 @@
          ],
          "name": "ScopeNodeWire"
         },
+        "country": {
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "taxBps": {
+         "type": "number"
+        },
+        "timezone": {
+         "type": "string"
+        },
         "parentName": {
          "type": "string"
         },
@@ -163493,11 +163970,16 @@
        },
        "required": [
         "node",
+        "country",
+        "currency",
+        "taxBps",
+        "timezone",
         "parentName",
         "branchCount",
         "branches",
         "currencies"
-       ]
+       ],
+       "name": "RegionRowWire"
       }
      },
      "unassigned": {
@@ -163572,7 +164054,7 @@
     ],
     "name": "RegionsBoardWire"
    },
-   "source": "services/platform/tenancy/console.ts:1213"
+   "source": "services/platform/tenancy/console.ts:1265"
   },
   {
    "service": "tenancy",
@@ -164868,7 +165350,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:631"
+   "source": "services/platform/tenancy/console.ts:638"
   },
   {
    "service": "tenancy",
@@ -165078,7 +165560,7 @@
     ],
     "name": "SeasonWire"
    },
-   "source": "services/platform/tenancy/console.ts:781"
+   "source": "services/platform/tenancy/console.ts:788"
   },
   {
    "service": "tenancy",
@@ -165472,7 +165954,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:591"
+   "source": "services/platform/tenancy/console.ts:598"
   },
   {
    "service": "tenancy",
@@ -165590,7 +166072,7 @@
     ],
     "name": "SeasonWire"
    },
-   "source": "services/platform/tenancy/console.ts:716"
+   "source": "services/platform/tenancy/console.ts:723"
   },
   {
    "service": "tenancy",
@@ -165690,7 +166172,7 @@
     ],
     "name": "TenantSport"
    },
-   "source": "services/platform/tenancy/console.ts:901"
+   "source": "services/platform/tenancy/console.ts:908"
   },
   {
    "service": "tenancy",
@@ -165793,7 +166275,7 @@
     ],
     "name": "TenantSport"
    },
-   "source": "services/platform/tenancy/console.ts:948"
+   "source": "services/platform/tenancy/console.ts:955"
   },
   {
    "service": "tenancy",
@@ -165961,7 +166443,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:851"
+   "source": "services/platform/tenancy/console.ts:858"
   },
   {
    "service": "tenancy",
@@ -166025,7 +166507,7 @@
      "photoFileId"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:1556"
+   "source": "services/platform/tenancy/console.ts:1831"
   },
   {
    "service": "tenancy",
@@ -166122,7 +166604,7 @@
     ],
     "name": "StaffWire"
    },
-   "source": "services/platform/tenancy/console.ts:1613"
+   "source": "services/platform/tenancy/console.ts:1888"
   },
   {
    "service": "tenancy",
@@ -166243,7 +166725,7 @@
      "staff"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:1507"
+   "source": "services/platform/tenancy/console.ts:1667"
   },
   {
    "service": "tenancy",
@@ -166587,7 +167069,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:461"
+   "source": "services/platform/tenancy/console.ts:468"
   },
   {
    "service": "tenancy",
@@ -166740,7 +167222,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:1719"
+   "source": "services/platform/tenancy/console.ts:1994"
   },
   {
    "service": "tenancy",
@@ -166851,7 +167333,7 @@
      "teams"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:1325"
+   "source": "services/platform/tenancy/console.ts:1485"
   },
   {
    "service": "tenancy",
@@ -167048,7 +167530,7 @@
     ],
     "name": "TeamWire"
    },
-   "source": "services/platform/tenancy/console.ts:1360"
+   "source": "services/platform/tenancy/console.ts:1520"
   },
   {
    "service": "tenancy",

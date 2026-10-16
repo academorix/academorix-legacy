@@ -26,6 +26,11 @@ export interface RegionBranch {
 
 export interface RegionRow {
   node: ScopeNode;
+  /** The region's commercial profile: ISO-3166 country, ISO-4217 currency, default tax, IANA zone. */
+  country: string;
+  currency: string;
+  taxBps: number;
+  timezone: string;
   /** The parent's name ("Elite Sports Academy" / "Elite Sport"). */
   parentName: string;
   branchCount: number;
@@ -61,6 +66,20 @@ export interface RegionsApi {
   moveBranchToRegion(
     input: Idempotent & { branchId: Id<"scope">; regionId: Id<"scope"> | null },
   ): Promise<RegionsBoard>;
+  /**
+   * `PATCH /tenancy/regions/:regionId` — rename and edit the commercial profile (`structure.edit`).
+   * `failed_precondition` when the currency changes once the region has invoices.
+   */
+  updateRegion(
+    input: Idempotent & {
+      regionId: Id<"scope">;
+      name?: string;
+      country?: string;
+      currency?: string;
+      taxBps?: number;
+      timezone?: string;
+    },
+  ): Promise<RegionRow>;
   /** `failed_precondition` while it still holds active branches. History is kept. */
   archiveRegion(input: Idempotent & { regionId: Id<"scope"> }): Promise<ScopeNode>;
 }

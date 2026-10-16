@@ -12,7 +12,12 @@ export async function reachable(apiOrigin: string, timeoutMs = 6_000): Promise<b
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
-    await fetch(apiOrigin, { method: "HEAD", mode: "no-cors", cache: "no-store", signal: ctl.signal });
+    await fetch(apiOrigin, {
+      method: "HEAD",
+      mode: "no-cors",
+      cache: "no-store",
+      signal: ctl.signal,
+    });
     return true;
   } catch {
     return false;

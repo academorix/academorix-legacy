@@ -152,63 +152,83 @@ function InvoiceDetail({
             {receipt ? t("console.print.receipt") : t("console.print.invoice")}
           </Button>
           {open ? (
-          <>
-            {can.record ? (
-              <Button size="sm" variant="secondary" onPress={() => onRecord(row)}>
-                {t("console.finance.invoices.recordPayment")}
-              </Button>
-            ) : null}
-            {can.manage ? (
-              <Button
-                isPending={remind.isPending}
-                size="sm"
-                variant="secondary"
-                onPress={() => void remind([row])}
-              >
-                {t("console.finance.invoices.sendReminder")}
-              </Button>
-            ) : null}
-            {can.manage ? (
-              <Button size="sm" variant="danger-soft" onPress={() => onVoid(row)}>
-                {t("console.finance.invoices.void")}
-              </Button>
-            ) : null}
-          </>
+            <>
+              {can.record ? (
+                <Button size="sm" variant="secondary" onPress={() => onRecord(row)}>
+                  {t("console.finance.invoices.recordPayment")}
+                </Button>
+              ) : null}
+              {can.manage ? (
+                <Button
+                  isPending={remind.isPending}
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => void remind([row])}
+                >
+                  {t("console.finance.invoices.sendReminder")}
+                </Button>
+              ) : null}
+              {can.manage ? (
+                <Button size="sm" variant="danger-soft" onPress={() => onVoid(row)}>
+                  {t("console.finance.invoices.void")}
+                </Button>
+              ) : null}
+            </>
           ) : null}
           {doc.render(
-        <InvoicePrint
-          academy={tenant?.name ?? ""}
-          columns={{
-            item: t("console.finance.invoices.detail.item"),
-            qty: t("console.finance.invoices.detail.qty"),
-            amount: t("console.finance.invoices.detail.amount"),
-          }}
-          facts={[
-            { label: t("console.finance.invoices.detail.athlete"), value: row.athleteName },
-            { label: t("console.finance.invoices.detail.payer"), value: row.payerName },
-            { label: t("console.finance.invoices.detail.issued"), value: formatDate(row.issuedOn) },
-            { label: t("console.finance.invoices.detail.due"), value: formatDate(row.dueOn) },
-            ...(row.paidOn
-              ? [{ label: t("console.finance.invoices.detail.paidOn"), value: formatDate(row.paidOn) }]
-              : []),
-            { label: t("console.finance.invoices.detail.status"), value: INVOICE_LABEL(row.status) },
-          ]}
-          lines={row.lines.map((l) => ({
-            description: l.description,
-            quantity: l.quantity,
-            total: money(l.total),
-          }))}
-          number={row.number}
-          title={receipt ? t("console.print.receipt") : t("console.print.invoice")}
-          totals={[
-            ...(row.discount.amountMinor
-              ? [{ label: t("console.finance.invoices.detail.discount"), value: `−${money(row.discount)}` }]
-              : []),
-            { label: t("console.finance.invoices.detail.tax"), value: money(row.tax) },
-            { label: t("console.finance.invoices.detail.total"), value: money(row.total), strong: true },
-          ]}
-        />,
-      )}
+            <InvoicePrint
+              academy={tenant?.name ?? ""}
+              columns={{
+                item: t("console.finance.invoices.detail.item"),
+                qty: t("console.finance.invoices.detail.qty"),
+                amount: t("console.finance.invoices.detail.amount"),
+              }}
+              facts={[
+                { label: t("console.finance.invoices.detail.athlete"), value: row.athleteName },
+                { label: t("console.finance.invoices.detail.payer"), value: row.payerName },
+                {
+                  label: t("console.finance.invoices.detail.issued"),
+                  value: formatDate(row.issuedOn),
+                },
+                { label: t("console.finance.invoices.detail.due"), value: formatDate(row.dueOn) },
+                ...(row.paidOn
+                  ? [
+                      {
+                        label: t("console.finance.invoices.detail.paidOn"),
+                        value: formatDate(row.paidOn),
+                      },
+                    ]
+                  : []),
+                {
+                  label: t("console.finance.invoices.detail.status"),
+                  value: INVOICE_LABEL(row.status),
+                },
+              ]}
+              lines={row.lines.map((l) => ({
+                description: l.description,
+                quantity: l.quantity,
+                total: money(l.total),
+              }))}
+              number={row.number}
+              title={receipt ? t("console.print.receipt") : t("console.print.invoice")}
+              totals={[
+                ...(row.discount.amountMinor
+                  ? [
+                      {
+                        label: t("console.finance.invoices.detail.discount"),
+                        value: `−${money(row.discount)}`,
+                      },
+                    ]
+                  : []),
+                { label: t("console.finance.invoices.detail.tax"), value: money(row.tax) },
+                {
+                  label: t("console.finance.invoices.detail.total"),
+                  value: money(row.total),
+                  strong: true,
+                },
+              ]}
+            />,
+          )}
         </>
       }
       sections={[

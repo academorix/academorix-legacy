@@ -1,4 +1,5 @@
 import { createHttpClient, createRealtime } from "@academorix/api/http";
+import type { TokenStore } from "@academorix/identity";
 import { jwtBearerAuth } from "@academorix/identity/native";
 import { createNativeIdentityClient } from "@academorix/identity/native/live";
 import { createWebIdentityClient } from "@academorix/identity/web";
@@ -59,6 +60,19 @@ function createDesktopLive(
 ) {
   const session = keychainTokenStore();
   const auth = jwtBearerAuth({ authBaseURL: `${baseURL}/auth`, session });
+  // A sign-in or sign-out through the identity client changes who the cached JWT names: drop it.
+  // (A rotated token, written by `auth` itself, must not: it would cancel its own mint.)
+  const identityStore: TokenStore = {
+    get: () => session.get(),
+    set: async (t) => {
+      auth.invalidate();
+      await session.set(t);
+    },
+    clear: async () => {
+      auth.invalidate();
+      await session.clear();
+    },
+  };
   return {
     baseURL,
     api: createHttpClient({
@@ -72,7 +86,7 @@ function createDesktopLive(
     identity: createNativeIdentityClient({
       baseURL: `${baseURL}/auth`,
       apiBaseURL: baseURL,
-      storage: session,
+      storage: identityStore,
     }),
     realtime: createRealtime({ baseURL, auth }),
   };

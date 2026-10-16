@@ -52,7 +52,10 @@ export function createScanReader(maxGapMs = SCAN_MAX_GAP_MS): ScanReader {
 /** A scanned or typed code: control characters removed, trimmed, bounded. */
 export function normalizeScan(raw: string): string {
   // eslint-disable-next-line no-control-regex
-  return raw.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, SCAN_MAX_LENGTH);
+  return raw
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .trim()
+    .slice(0, SCAN_MAX_LENGTH);
 }
 
 // --- the lock PIN -----------------------------------------------------------------------------
@@ -131,3 +134,57 @@ export function lockoutMs(failures: number): number {
 
 /** Idle time before the kiosk locks itself, per setting. */
 export const KIOSK_IDLE_LOCK_MS = 2 * 60_000;
+
+// --- finding today's session for a scanned athlete -------------------------------------------
+
+export interface KioskSessionLike {
+  eventId: string;
+  cancelled?: boolean;
+  canCheckIn: boolean;
+  startsAt: string;
+  arrivals: readonly {
+    athleteId: string;
+    name: string;
+    state: string;
+    hasMedicalAlert: boolean;
+  }[];
+}
+
+export type Located =
+  | { kind: "check_in"; eventId: string; athleteId: string; name: string; medical: boolean }
+  | { kind: "already"; name: string }
+  | { kind: "none" };
+
+const NOT_YET = new Set(["expected", "arrived"]);
+const IN = new Set(["checked_in", "in_session", "done", "picked_up"]);
+
+/**
+ * What a scan of `athleteId` should do against today's board: check them in to the earliest
+ * session they still have to be checked in to; say "already" when they are in; else nothing today.
+ * Sessions the caller can't check in to, and cancelled ones, don't count.
+ */
+export function locateArrival(sessions: readonly KioskSessionLike[], athleteId: string): Located {
+  const mine = [...sessions]
+    .filter((s) => !s.cancelled && s.canCheckIn)
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+    .flatMap((s) => {
+      const row = s.arrivals.find((a) => a.athleteId === athleteId);
+      return row ? [{ s, row }] : [];
+    });
+  const open = mine.find((m) => NOT_YET.has(m.row.state));
+  if (open)
+    return {
+      kind: "check_in",
+      eventId: open.s.eventId,
+      athleteId,
+      name: open.row.name,
+      medical: open.row.hasMedicalAlert,
+    };
+  const inside = mine.find((m) => IN.has(m.row.state));
+  return inside ? { kind: "already", name: inside.row.name } : { kind: "none" };
+}
+
+/** The first name only: the station's screen faces the queue. */
+export function firstName(full: string): string {
+  return full.trim().split(/\s+/)[0] ?? "";
+}

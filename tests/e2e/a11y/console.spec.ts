@@ -7,7 +7,8 @@ import { expect, test } from "@playwright/test";
  * (apps/console/figentra.yaml `checks.config.a11y.routes` mirrors this list). Signed-in pages are
  * scanned, report-only, by console/a11y.spec.ts against the real backend.
  */
-const routes = ["/sign-in", "/sign-up", "/forgot-password"];
+// /desktop/sign-in without its parameters is the "invalid link" state of the desktop app's browser sign-in.
+const routes = ["/sign-in", "/sign-up", "/forgot-password", "/desktop/sign-in"];
 
 for (const route of routes) {
   test(`axe: ${route}`, async ({ page }, testInfo) => {

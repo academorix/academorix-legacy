@@ -27,10 +27,17 @@ test("staging is its own app: name and identifier differ", () => {
 
 test("a build without an API origin, or a bad channel / version, is refused", () => {
   assert.throws(() => buildDesktopConfig({ appEnv: "production" }), /VITE_API_URL/);
-  assert.throws(() => buildDesktopConfig({ appEnv: "development", apiUrl: "http://localhost:4000" }), /staging or production/);
-  assert.throws(() => buildDesktopConfig({ appEnv: "production", apiUrl: "http://api.example.test" }), /https/);
   assert.throws(
-    () => buildDesktopConfig({ appEnv: "staging", apiUrl: "https://s.example.test", version: "v1" }),
+    () => buildDesktopConfig({ appEnv: "development", apiUrl: "http://localhost:4000" }),
+    /staging or production/,
+  );
+  assert.throws(
+    () => buildDesktopConfig({ appEnv: "production", apiUrl: "http://api.example.test" }),
+    /https/,
+  );
+  assert.throws(
+    () =>
+      buildDesktopConfig({ appEnv: "staging", apiUrl: "https://s.example.test", version: "v1" }),
     /semver/,
   );
 });
@@ -50,7 +57,8 @@ test("the sentry ingest host (never its key) and a custom PostHog host join conn
 
 test("the version is the console release when given", () => {
   assert.equal(
-    buildDesktopConfig({ appEnv: "production", apiUrl: "https://a.example.test", version: "1.4.2" }).version,
+    buildDesktopConfig({ appEnv: "production", apiUrl: "https://a.example.test", version: "1.4.2" })
+      .version,
     "1.4.2",
   );
 });
@@ -59,4 +67,14 @@ test("origin helpers", () => {
   assert.equal(originOf("https://a.test/x?y"), "https://a.test");
   assert.equal(originOf("javascript:alert(1)"), null);
   assert.equal(socketOrigin("http://localhost:4000"), "ws://localhost:4000");
+});
+
+test("a Windows signing command is passed through, and only when given", () => {
+  const base = { appEnv: "production", apiUrl: "https://a.example.test" };
+  assert.equal(buildDesktopConfig(base).bundle.windows, undefined);
+  assert.equal(
+    buildDesktopConfig({ ...base, windowsSignCommand: " sign-tool %1 " }).bundle.windows
+      .signCommand,
+    "sign-tool %1",
+  );
 });

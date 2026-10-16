@@ -30,19 +30,19 @@ export function RetentionRows() {
   return (
     <>
       <SettingsRows>
-      <SettingsRow
-        description={t("console.settings.privacy.messagesBody")}
-        label={t("console.settings.privacy.messages")}
-        value={t("console.settings.privacy.messagesValue", {
-          minor: DEFAULT_RETENTION.minorThreadYears,
-          adult: DEFAULT_RETENTION.adultThreadYears,
-        })}
-      />
-      <SettingsRow
-        description={t("console.settings.privacy.visitorsBody")}
-        label={t("console.settings.privacy.visitors")}
-        value={t("console.settings.privacy.days", { count: VISITOR_RETENTION_DAYS })}
-      />
+        <SettingsRow
+          description={t("console.settings.privacy.messagesBody")}
+          label={t("console.settings.privacy.messages")}
+          value={t("console.settings.privacy.messagesValue", {
+            minor: DEFAULT_RETENTION.minorThreadYears,
+            adult: DEFAULT_RETENTION.adultThreadYears,
+          })}
+        />
+        <SettingsRow
+          description={t("console.settings.privacy.visitorsBody")}
+          label={t("console.settings.privacy.visitors")}
+          value={t("console.settings.privacy.days", { count: VISITOR_RETENTION_DAYS })}
+        />
       </SettingsRows>
       <div className="border-t border-separator px-4 pt-3 sm:px-5">
         <p className="text-sm font-semibold">{t("console.settings.privacy.afterClosure")}</p>

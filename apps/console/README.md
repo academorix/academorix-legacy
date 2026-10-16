@@ -28,12 +28,14 @@ wrangler deploy
 
 ### Desktop (Tauri)
 
-```bash
-# Development
-pnpm tauri:dev
+The same console in a native shell (system-browser sign-in, OS keychain, check-in station, native save / print, signed updates).
+Everything about it — dev, per-build config, signing, release, rollback — is in `src-tauri/README.md`; the decisions are in
+`docs/adr/0021-desktop-app-tauri.md`.
 
-# Production build
-pnpm tauri:build
+```bash
+export VITE_CONSOLE_URL=https://staging.console.academorix.com   # the web console, for browser sign-in
+pnpm tauri:dev          # development
+pnpm tauri:build        # a production-channel build (needs VITE_API_URL, VITE_CONSOLE_URL)
 ```
 
 ## Architecture

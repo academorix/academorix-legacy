@@ -46,20 +46,27 @@ export function desktopOs(): "macos" | "windows" | "linux" {
 }
 
 /** Run one of our Rust commands. Rejects with the command's own message string. */
-export async function invoke<T = void>(command: string, args?: Record<string, unknown>): Promise<T> {
+export async function invoke<T = void>(
+  command: string,
+  args?: Record<string, unknown>,
+): Promise<T> {
   if (!IS_DESKTOP_BUILD) throw new Error("Not running in the desktop app.");
   const { invoke: tauriInvoke } = await import("@tauri-apps/api/core");
   return tauriInvoke<T>(command, args);
 }
 
 /** Subscribe to an event the Rust side emits. Resolves to the unsubscribe function. */
-export async function listen<T>(
-  event: string,
-  handler: (payload: T) => void,
-): Promise<() => void> {
+export async function listen<T>(event: string, handler: (payload: T) => void): Promise<() => void> {
   if (!IS_DESKTOP_BUILD) return () => {};
   const { listen: tauriListen } = await import("@tauri-apps/api/event");
   return tauriListen<T>(event, (e) => handler(e.payload));
+}
+
+/** The label of this webview's window (`main`, `kiosk`), as set in `src-tauri`. */
+export async function windowLabel(): Promise<string> {
+  if (!IS_DESKTOP_BUILD) return "main";
+  const { getCurrentWebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  return getCurrentWebviewWindow().label;
 }
 
 /** The desktop capabilities the shell reports to analytics and support (no personal data). */

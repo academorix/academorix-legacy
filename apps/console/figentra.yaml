@@ -21,6 +21,15 @@ capabilities:
       production: [console.academorix.com]
       staging: [staging.console.academorix.com]
   cap-a11y-strict: true
+  # The desktop app (Tauri 2, docs/adr/0021): its own pipeline (policy.yaml pipelines.custom_replaces_allowed_for).
+  cap-desktop:
+    shell: src-tauri
+    pipeline: custom
+    workflow: .github/workflows/desktop.yml
+    channels: [staging, production]
+    targets: [macos-universal, windows-x64, linux-x64]
+    release_host: github-releases
+    updater: tauri-updater
 
 runtime: { language: typescript, versions: { node: "24" }, package_manager: pnpm }
 
@@ -34,7 +43,7 @@ checks:
         "dist/assets/*.{js,css}": "3455 kB" # total tripwire
         "dist/assets/index-*.js": "691 kB" # largest chunk (the index chunk)
     # cap-a11y-strict runs the `a11y` and `a11y-rtl` Playwright projects of tests/e2e (tests/e2e/a11y/).
-    a11y: { package: "@academorix/e2e", routes: ["/sign-in", "/sign-up", "/forgot-password"] }
+    a11y: { package: "@academorix/e2e", routes: ["/sign-in", "/sign-up", "/forgot-password", "/desktop/sign-in"] }
 
 build:
   strategy: build-wrangler

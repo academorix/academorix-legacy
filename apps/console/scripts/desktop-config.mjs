@@ -10,6 +10,8 @@
  *   VITE_SENTRY_DSN   optional: its ingest origin joins connect-src
  *   VITE_POSTHOG_HOST optional: defaults to PostHog's regional ingest hosts
  *   APP_VERSION       the console release the app is built from (semver); default: tauri.conf's
+ *   WINDOWS_SIGN_COMMAND  optional: the Windows code-signing command (`%1` = the file), e.g. Azure
+ *                     Trusted Signing's CLI; its credentials come from the environment, never here
  *
  *   node scripts/desktop-config.mjs            print the JSON merge config
  *   node scripts/desktop-config.mjs --write    write src-tauri/tauri.generated.conf.json (git-ignored)
@@ -45,7 +47,7 @@ export function socketOrigin(origin) {
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
 /**
- * @param {{ appEnv?: string, apiUrl?: string, sentryDsn?: string, posthogHost?: string, version?: string }} input
+ * @param {{ appEnv?: string, apiUrl?: string, sentryDsn?: string, posthogHost?: string, version?: string, windowsSignCommand?: string }} input
  * @returns the JSON merged over tauri.conf.json
  */
 export function buildDesktopConfig(input = {}) {
@@ -55,9 +57,11 @@ export function buildDesktopConfig(input = {}) {
     : ["production", "prod"].includes(appEnv)
       ? "production"
       : null;
-  if (!channel) throw new Error(`VITE_APP_ENV=${appEnv}: a desktop build is staging or production.`);
+  if (!channel)
+    throw new Error(`VITE_APP_ENV=${appEnv}: a desktop build is staging or production.`);
   const api = originOf(input.apiUrl);
-  if (!api) throw new Error(`VITE_API_URL is required for a ${channel} desktop build (an http(s) origin).`);
+  if (!api)
+    throw new Error(`VITE_API_URL is required for a ${channel} desktop build (an http(s) origin).`);
   if (channel === "production" && !api.startsWith("https://"))
     throw new Error("A production desktop build talks to an https API.");
   if (input.version && !SEMVER.test(input.version))
@@ -85,7 +89,12 @@ export function buildDesktopConfig(input = {}) {
     ...CHANNELS[channel],
     ...(input.version ? { version: input.version } : {}),
     app: { security: { csp } },
-    bundle: { createUpdaterArtifacts: true },
+    bundle: {
+      createUpdaterArtifacts: true,
+      ...(input.windowsSignCommand?.trim()
+        ? { windows: { signCommand: input.windowsSignCommand.trim() } }
+        : {}),
+    },
   };
 }
 
@@ -98,6 +107,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       sentryDsn: env.VITE_SENTRY_DSN,
       posthogHost: env.VITE_POSTHOG_HOST,
       version: env.APP_VERSION,
+      windowsSignCommand: env.WINDOWS_SIGN_COMMAND,
     });
     const json = `${JSON.stringify(config, null, 2)}\n`;
     if (process.argv.includes("--write"))

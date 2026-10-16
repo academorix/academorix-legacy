@@ -73,6 +73,13 @@ function apiPolicy(env: Record<string, string>) {
     throw new Error(`VITE_APP_ENV=${appEnv} needs VITE_API_URL (the API origin).`);
 }
 
+/** staging / production (the builds that must name their backend). */
+function apiStrict(env: Record<string, string>) {
+  return ["production", "prod", "staging", "stage"].includes(
+    (env.VITE_APP_ENV ?? "").trim().toLowerCase(),
+  );
+}
+
 /**
  * Source-map upload to Sentry (backlog 1.3). On only when CI provides `SENTRY_AUTH_TOKEN` (an
  * Infisical `/ci` secret, never in a file) and `SENTRY_ORG`; local and preview builds without them
@@ -116,6 +123,11 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
   apiPolicy(env);
   const desktop = (env.VITE_TARGET ?? "").trim().toLowerCase() === "desktop";
+  // The desktop app signs in through the web console in the system browser: it needs its origin.
+  if (desktop && apiStrict(env) && !(env.VITE_CONSOLE_URL ?? "").trim())
+    throw new Error(
+      "A staging / production desktop build needs VITE_CONSOLE_URL (the web console's origin).",
+    );
   return {
     // The Tauri build (docs/adr/0021): a literal, so the web bundle drops every desktop branch.
     define: { __DESKTOP__: JSON.stringify(desktop) },

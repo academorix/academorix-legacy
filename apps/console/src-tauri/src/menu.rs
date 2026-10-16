@@ -2,6 +2,7 @@
 //! `menu` with the item id to the main window, and the console maps the id to what it means
 //! (command palette, new athlete, search, preferences…). Same code path as the web shortcuts.
 
+#[allow(unused_imports)]
 use tauri::{
   menu::{Menu, MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder},
   tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},

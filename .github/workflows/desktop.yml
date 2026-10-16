@@ -1,0 +1,261 @@
+# desktop — the Tauri desktop app (apps/console/src-tauri), docs/adr/0021, backlog 3D.12.
+#
+#   workflow_dispatch  channel = staging | production, run by hand (a macOS + Windows + Linux build is
+#                      expensive, and a release is a decision). Production waits behind the
+#                      `desktop-production` environment (required reviewers).
+#   Version            the console's own version (apps/console/package.json, bumped by changesets),
+#                      so a desktop build always names the console release it wraps.
+#   Release host       GitHub Releases (R2 / S3 are not allowed). One rolling release per channel,
+#                      tag `desktop-<channel>`: installers, `latest.json` (the updater manifest the
+#                      app polls) and `downloads.json` (what the landing's /download shows, with
+#                      SHA-256 of every file).
+#   Rollback           re-run this workflow on the previous commit (the version of that commit
+#                      replaces the rolling release's `latest.json`); see apps/console/src-tauri/README.md.
+#
+# Secrets are referenced by NAME only. Their values come from the Infisical vault (/ci, env prod)
+# via GitHub OIDC (.github/actions/vault-secrets); a human sets each one:
+#   TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD   updater signing key pair
+#   APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY    Developer ID Application (.p12, base64)
+#   APPLE_API_ISSUER, APPLE_API_KEY, APPLE_API_KEY_P8                        notarytool (App Store Connect API key)
+#   AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET                   Windows signing (Azure Trusted Signing)
+#   GPG_PRIVATE_KEY, GPG_PASSPHRASE                                         Linux detached signatures
+# Public values are repository variables: DESKTOP_API_URL_<CHANNEL>, DESKTOP_CONSOLE_URL_<CHANNEL>,
+# DESKTOP_UPDATER_PUBKEY (the public half), DESKTOP_SENTRY_DSN, WINDOWS_SIGN_COMMAND.
+# Nothing is stored as a GitHub secret. Every signing step is skipped (with a warning) while its
+# secret is absent; the whole build is skipped while the updater key is absent.
+name: desktop
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Release channel
+        type: choice
+        options: [staging, production]
+        default: staging
+
+concurrency:
+  group: desktop-${{ inputs.channel }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+      ready: ${{ steps.v.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          CHANNEL: ${{ inputs.channel }}
+          PUBKEY: ${{ vars.DESKTOP_UPDATER_PUBKEY }}
+          API_URL: ${{ inputs.channel == 'production' && vars.DESKTOP_API_URL_PRODUCTION || vars.DESKTOP_API_URL_STAGING }}
+          CONSOLE_URL: ${{ inputs.channel == 'production' && vars.DESKTOP_CONSOLE_URL_PRODUCTION || vars.DESKTOP_CONSOLE_URL_STAGING }}
+        run: |
+          version=$(node -p "require('./apps/console/package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=desktop-$CHANNEL" >> "$GITHUB_OUTPUT"
+          if [ -z "$PUBKEY" ] || [ -z "$API_URL" ] || [ -z "$CONSOLE_URL" ]; then
+            echo "::warning::DESKTOP_UPDATER_PUBKEY / DESKTOP_API_URL_* / DESKTOP_CONSOLE_URL_* are not set — the desktop build is skipped."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.ready == 'true'
+    environment: ${{ inputs.channel == 'production' && 'desktop-production' || 'desktop-staging' }}
+    permissions:
+      contents: write
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
+            args: --target universal-apple-darwin
+          - os: windows-latest
+            rust_targets: ""
+            args: --target x86_64-pc-windows-msvc
+            app_path: apps/console/src-tauri/target/x86_64-pc-windows-msvc/release/academorix-console.exe
+          - os: ubuntu-22.04
+            rust_targets: ""
+            args: ""
+            app_path: apps/console/src-tauri/target/release/academorix-console
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/vault-secrets
+        with:
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+          env-slug: prod
+      - id: guard
+        shell: bash
+        run: |
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::TAURI_SIGNING_PRIVATE_KEY is not in the vault — the desktop build is skipped."; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.guard.outputs.ok == 'true'
+        uses: ./.github/actions/setup
+      - if: steps.guard.outputs.ok == 'true'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_targets }}
+      - if: steps.guard.outputs.ok == 'true'
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/console/src-tauri
+      - if: steps.guard.outputs.ok == 'true' && startsWith(matrix.os, 'ubuntu')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libsecret-1-dev
+      # macOS: a missing certificate builds an unsigned, un-notarised app (a warning, never a fake pass).
+      - if: steps.guard.outputs.ok == 'true' && startsWith(matrix.os, 'macos')
+        shell: bash
+        run: |
+          if [ -z "${APPLE_CERTIFICATE:-}" ] || [ -z "${APPLE_API_KEY_P8:-}" ]; then
+            echo "::warning::Apple Developer ID certificate / notarytool key not in the vault — building WITHOUT signing or notarisation."
+            echo "AMX_UNSIGNED=1" >> "$GITHUB_ENV"
+          else
+            echo "$APPLE_API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+            echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+          fi
+      - if: steps.guard.outputs.ok == 'true'
+        name: Per-build Tauri config (CSP, channel identity, version) from the environment
+        shell: bash
+        working-directory: apps/console
+        env:
+          VITE_APP_ENV: ${{ inputs.channel }}
+          VITE_API_URL: ${{ inputs.channel == 'production' && vars.DESKTOP_API_URL_PRODUCTION || vars.DESKTOP_API_URL_STAGING }}
+          VITE_SENTRY_DSN: ${{ vars.DESKTOP_SENTRY_DSN }}
+          APP_VERSION: ${{ needs.plan.outputs.version }}
+          WINDOWS_SIGN_COMMAND: ${{ vars.WINDOWS_SIGN_COMMAND }}
+        run: node scripts/desktop-config.mjs --write
+      - if: steps.guard.outputs.ok == 'true'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # The webview's build (public configuration, none of it secret).
+          VITE_APP_ENV: ${{ inputs.channel }}
+          VITE_API_URL: ${{ inputs.channel == 'production' && vars.DESKTOP_API_URL_PRODUCTION || vars.DESKTOP_API_URL_STAGING }}
+          VITE_CONSOLE_URL: ${{ inputs.channel == 'production' && vars.DESKTOP_CONSOLE_URL_PRODUCTION || vars.DESKTOP_CONSOLE_URL_STAGING }}
+          VITE_SENTRY_DSN: ${{ vars.DESKTOP_SENTRY_DSN }}
+          VITE_APP_VERSION: desktop-${{ needs.plan.outputs.version }}
+          # Compiled into the Rust side (src-tauri/src/telemetry.rs, commands.rs).
+          ACADEMORIX_APP_ENV: ${{ inputs.channel }}
+          ACADEMORIX_DESKTOP_SENTRY_DSN: ${{ vars.DESKTOP_SENTRY_DSN }}
+          ACADEMORIX_UPDATER_PUBKEY: ${{ vars.DESKTOP_UPDATER_PUBKEY }}
+          ACADEMORIX_UPDATE_ENDPOINT: https://github.com/${{ github.repository }}/releases/download/desktop-${{ inputs.channel }}/latest.json
+          # Signing (names only; values from the vault).
+          TAURI_SIGNING_PRIVATE_KEY: ${{ env.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_CERTIFICATE: ${{ env.AMX_UNSIGNED == '1' && '' || env.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ env.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ env.AMX_UNSIGNED == '1' && '' || env.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_ISSUER: ${{ env.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ env.APPLE_API_KEY }}
+          AZURE_TENANT_ID: ${{ env.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ env.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ env.AZURE_CLIENT_SECRET }}
+        with:
+          projectPath: apps/console
+          tauriScript: pnpm tauri
+          args: --config src-tauri/tauri.generated.conf.json ${{ matrix.args }}
+          tagName: ${{ needs.plan.outputs.tag }}
+          releaseName: Academorix Console desktop (${{ inputs.channel }})
+          releaseBody: Rolling ${{ inputs.channel }} build of the Academorix desktop app. Installers, SHA-256 sums in downloads.json, and the updater manifest latest.json.
+          releaseDraft: false
+          prerelease: ${{ inputs.channel != 'production' }}
+          includeUpdaterJson: true
+
+      # Smoke of the built app in its real webview (WebView2 / WebKitGTK). macOS has no WKWebView
+      # driver: that leg is covered by the unit tests and the manual checklist in the README.
+      - if: steps.guard.outputs.ok == 'true' && !startsWith(matrix.os, 'macos')
+        name: Smoke (tauri-driver + WebdriverIO)
+        shell: bash
+        env:
+          DESKTOP_APP_PATH: ${{ matrix.app_path }}
+        run: |
+          cargo install tauri-driver --locked
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            sudo apt-get install -y webkit2gtk-driver xvfb
+            xvfb-run -a pnpm --filter @academorix/desktop-e2e e2e
+          else
+            cargo install --git https://github.com/chippers/msedgedriver-tool
+            msedgedriver-tool.exe
+            export PATH="$PWD:$PATH"
+            pnpm --filter @academorix/desktop-e2e e2e
+          fi
+
+  downloads:
+    # The landing's /download list: every installer with its SHA-256, plus Linux detached signatures.
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/vault-secrets
+        with:
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+          env-slug: prod
+      - name: downloads.json
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          mkdir assets && cd assets
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.dmg' --pattern '*.msi' --pattern '*.exe' --pattern '*.AppImage' --pattern '*.deb' || true
+          # Linux: a detached GPG signature next to each file, when the key is in the vault.
+          if [ -n "${GPG_PRIVATE_KEY:-}" ]; then
+            echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+            for f in *.AppImage *.deb; do
+              [ -f "$f" ] && gpg --batch --yes --pinentry-mode loopback --passphrase "${GPG_PASSPHRASE:-}" --armor --detach-sign "$f"
+            done
+          else
+            echo "::warning::GPG_PRIVATE_KEY is not in the vault — Linux files carry no detached signature."
+          fi
+          node - <<'NODE'
+          const { readdirSync, statSync, readFileSync, writeFileSync } = require("node:fs");
+          const { createHash } = require("node:crypto");
+          const base = `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/${process.env.TAG}`;
+          const kinds = [
+            [/\.dmg$/, "macos", "Apple silicon + Intel (.dmg)"],
+            [/\.msi$/, "windows", "x64 (.msi)"],
+            [/-setup\.exe$/, "windows", "x64 (.exe)"],
+            [/\.AppImage$/, "linux", "x64 (.AppImage)"],
+            [/\.deb$/, "linux", "x64 (.deb)"],
+          ];
+          const files = [];
+          for (const name of readdirSync(".").sort()) {
+            const k = kinds.find(([re]) => re.test(name));
+            if (!k) continue;
+            files.push({
+              os: k[1],
+              kind: k[2],
+              url: `${base}/${encodeURIComponent(name)}`,
+              sha256: createHash("sha256").update(readFileSync(name)).digest("hex"),
+              bytes: statSync(name).size,
+            });
+          }
+          if (!files.length) throw new Error("no installers found on the release");
+          writeFileSync("downloads.json", JSON.stringify({ version: process.env.VERSION, files }, null, 2));
+          NODE
+          gh release upload "$TAG" downloads.json *.asc --repo "$GITHUB_REPOSITORY" --clobber

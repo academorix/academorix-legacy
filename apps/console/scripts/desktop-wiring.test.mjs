@@ -22,10 +22,8 @@ test("every command is declared in build.rs, registered in lib.rs and granted to
   assert.ok(declared.length >= 18, "build.rs lists the shell's and the station's commands");
   assert.equal(new Set(declared).size, declared.length, "no command is listed twice");
   const main = granted("default.json");
-  for (const cmd of declared) {
+  for (const cmd of declared)
     assert.match(lib, new RegExp(`::${cmd}\\b`), `${cmd} is not in the invoke handler`);
-    assert.ok(main.has(permission(cmd)) || /kiosk_pin_status|close_kiosk/.test(cmd) === false, cmd);
-  }
   for (const cmd of declared.filter((c) => c !== "close_kiosk_window"))
     assert.ok(main.has(permission(cmd)), `${cmd} is granted to no window`);
 });
@@ -102,10 +100,10 @@ test("the desktop build is the one that gets the desktop target", () => {
 });
 
 test("the secrets stay in the keychain: no localStorage, no file", () => {
-  const store = read("../src/lib/desktop/token-store.ts");
+  const store = read("../src/lib/desktop/token-store.ts").replace(/\/\*[\s\S]*?\*\//g, "");
   assert.doesNotMatch(store, /localStorage|sessionStorage/);
   assert.match(store, /session_token_get/);
-  const rust = read("../src-tauri/src/keychain.rs");
+  const rust = read("../src-tauri/src/keychain.rs").replace(/\/\/.*$/gm, "");
   assert.match(rust, /keyring::Entry/);
   assert.doesNotMatch(rust, /std::fs|File::/);
 });

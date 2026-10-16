@@ -17,3 +17,4 @@ Decision, Consequences, Revival trigger.
 | [0010](0010-package-and-service-structure.md) | Package and service structure: one domain vocabulary, `domain-<group>` packages, `backend-kit`, script-driven moves | Accepted |
 | [0011](0011-uae-pass-in-identity.md) | UAE PASS sign-in and verified identity in `platform/identity` (SOP policy, linking, `idn` handling) | Proposed |
 | [0012](0012-identity-verification-service.md) | Identity verification (KYC + KYB): `services/platform/verification`, provider-neutral adapters, normalized statuses, policy versioning | Proposed |
+| [0013](0013-desktop-app-scope.md)      | The desktop app (Tauri 2): what it adds over the web console, what stays web-only | Proposed |

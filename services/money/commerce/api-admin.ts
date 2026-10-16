@@ -15,6 +15,7 @@ import {
   scheduleInstalments,
   usableCredit,
   validateDiscount,
+  validityProblem,
   walletAccount,
   type CreditSource,
   type OrderKind,
@@ -151,6 +152,8 @@ interface UpsertProductRequest extends Idem {
   returnWindowDays: number | null;
   variants: string[];
   sessions: number | null;
+  /** A session pack's validity in days from purchase; null / omitted = 90. */
+  validityDays?: number | null;
   active: boolean;
 }
 
@@ -167,6 +170,13 @@ export const upsertProduct = api(
         throw APIError.invalidArgument("Price must be whole minor units");
       if (!/^[A-Z]{3}$/.test(req.currency))
         throw APIError.invalidArgument("Currency is an ISO 4217 code");
+      if (
+        req.kind === "session_pack" &&
+        (!Number.isInteger(req.sessions) || (req.sessions ?? 0) < 1)
+      )
+        throw APIError.invalidArgument("A session pack needs its number of sessions");
+      const badValidity = validityProblem(req.validityDays ?? null);
+      if (badValidity) throw APIError.invalidArgument(badValidity);
       return writeOp(
         userActor(a),
         { op: "upsertProduct", key: req.idempotencyKey, request: req },
@@ -180,6 +190,7 @@ export const upsertProduct = api(
             returnWindowDays: req.kind === "kit" ? req.returnWindowDays : null,
             variants: req.variants,
             sessions: req.sessions,
+            validityDays: req.kind === "session_pack" ? (req.validityDays ?? null) : null,
             active: req.active,
           };
           let p = req.id ? await tx.em.findOne(ProductRow, { id: req.id as never }) : null;

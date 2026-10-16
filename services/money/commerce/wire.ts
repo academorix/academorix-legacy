@@ -372,6 +372,8 @@ export interface ProductWire {
   returnWindowDays: number | null;
   variants: string[];
   sessions: number | null;
+  /** Session packs: days the credits stay valid from purchase (null = the default, 90). */
+  validityDays: number | null;
   active: boolean;
 }
 
@@ -557,4 +559,53 @@ export interface CardSetupWire {
   stripeAccountId: string | null;
   /** ISO country of that account (Apple Pay / Google Pay in the sheet); null: the platform. */
   merchantCountryCode: string | null;
+}
+
+// --- session credits ----------------------------------------------------------------------------
+
+export interface SessionCreditEntryWire {
+  id: string;
+  /** grant | debit | reversal | expiry | void */
+  kind: string;
+  /** Signed: a grant is positive, a debit negative. */
+  units: number;
+  at: string;
+  /** The session a debit / reversal belongs to. */
+  sessionId: string | null;
+  reason: string;
+}
+
+export interface SessionCreditLotWire {
+  id: string;
+  athlete: { id: string; name: string };
+  /** pack | manual */
+  source: string;
+  reason: string;
+  /** The paid invoice of a pack. */
+  invoiceId: string | null;
+  unitsGranted: number;
+  remaining: number;
+  /** Sessions attended against this lot (debits net of reversals). */
+  used: number;
+  grantedAt: string;
+  /** The last day the credits can be used; null = never lapses. */
+  expiresOn: string | null;
+  /** active | used | expired | void */
+  state: string;
+  /** The latest movements, newest first. */
+  recent: SessionCreditEntryWire[];
+  can: { void: boolean };
+}
+
+export interface SessionCreditsBoardWire {
+  lots: SessionCreditLotWire[];
+  summary: {
+    /** Athletes holding usable credits. */
+    athletes: number;
+    /** Credits usable today across the listed lots. */
+    usable: number;
+    /** Usable credits that lapse within 14 days. */
+    expiringSoon: number;
+  };
+  can: { grant: boolean };
 }

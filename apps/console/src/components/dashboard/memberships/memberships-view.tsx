@@ -75,50 +75,38 @@ function useMembershipActions() {
     notify.success(done, { description: `${r.athlete.name} · ${r.plan.name}` });
     return r;
   };
-  /** Row menus list every action; one the row's state doesn't allow explains why. */
-  const why = (text: string) => void notify.info(text);
+  /** A row's menu lists only what its state allows (`isAvailable` reads the server's `can`). */
   const actions: RowAction<MembershipRow>[] = [
     {
       id: "pause",
       label: t("console.finance.memberships.action.pause"),
-      onAction: (r) =>
-        r.can.pause
-          ? setPending({ kind: "pause", row: r })
-          : why(
-              t("console.finance.memberships.why.cantPause", {
-                status: MEMBERSHIP_LABEL(r.membership.status).toLowerCase(),
-              }),
-            ),
+      isAvailable: (r) => r.can.pause,
+      onAction: (r) => setPending({ kind: "pause", row: r }),
     },
     {
       id: "resume",
       label: t("console.finance.memberships.action.resume"),
+      isAvailable: (r) => r.can.resume,
       onAction: (r) =>
-        r.can.resume
-          ? run(r, { kind: "resume" }, t("console.finance.memberships.toast.resumed")).catch(
-              (e: unknown) =>
-                notify.danger(t("console.finance.memberships.toast.resumeFailed"), {
-                  description: errorMessage(e),
-                }),
-            )
-          : why(t("console.finance.memberships.why.cantResume")),
+        run(r, { kind: "resume" }, t("console.finance.memberships.toast.resumed")).catch(
+          (e: unknown) =>
+            notify.danger(t("console.finance.memberships.toast.resumeFailed"), {
+              description: errorMessage(e),
+            }),
+        ),
     },
     {
       id: "plan",
       label: t("console.finance.memberships.action.changePlan"),
-      onAction: (r) =>
-        r.can.changePlan
-          ? setPending({ kind: "plan", row: r })
-          : why(t("console.finance.memberships.why.cantChangePlan")),
+      isAvailable: (r) => r.can.changePlan,
+      onAction: (r) => setPending({ kind: "plan", row: r }),
     },
     {
       id: "cancel",
       label: t("console.finance.memberships.action.cancel"),
       tone: "danger",
-      onAction: (r) =>
-        r.can.cancel
-          ? setPending({ kind: "cancel", row: r })
-          : why(t("console.finance.memberships.why.alreadyCancelled")),
+      isAvailable: (r) => r.can.cancel,
+      onAction: (r) => setPending({ kind: "cancel", row: r }),
     },
   ];
   return { actions, pending, setPending, run };

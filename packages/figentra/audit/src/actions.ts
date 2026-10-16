@@ -31,6 +31,7 @@ export type AuditTargetType =
   | "dispute"
   | "case"
   | "wallet"
+  | "session_credits"
   | "discount"
   | "payment_plan"
   | "payment_method"
@@ -38,6 +39,7 @@ export type AuditTargetType =
   | "registration_window"
   | "age_rule"
   | "branch"
+  | "billing_region"
   | "scope"
   | "team"
   | "staff_invite"
@@ -154,6 +156,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   dispute: "Dispute",
   case: "Case",
   wallet: "Wallet",
+  session_credits: "Session credits",
   discount: "Discount",
   payment_plan: "Payment plan",
   payment_method: "Payment method",
@@ -161,6 +164,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   registration_window: "Registration window",
   age_rule: "Age rule",
   branch: "Branch",
+  billing_region: "Billing region",
   scope: "Scope",
   team: "Team",
   staff_invite: "Staff invite",
@@ -431,6 +435,27 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "invoice.payment_failed": a("Payment failed", "billing", "invoice", "transition", "financial"),
   "credit_note.issued": a("Credit note issued", "billing", "invoice", "create", "financial"),
   "wallet.credit_expired": a("Wallet credit expired", "billing", "wallet", "update", "financial"),
+  "session_credits.granted": a(
+    "Session credits granted",
+    "billing",
+    "session_credits",
+    "create",
+    "financial",
+  ),
+  "session_credits.voided": a(
+    "Session credits voided",
+    "billing",
+    "session_credits",
+    "update",
+    "financial",
+  ),
+  "session_credits.expired": a(
+    "Session credits expired",
+    "billing",
+    "session_credits",
+    "update",
+    "financial",
+  ),
   "return.requested": a("Return requested", "billing", "return", "create", "financial"),
   "return.advanced": a("Return status changed", "billing", "return", "transition", "financial"),
   "dispute.opened": a("Dispute opened", "billing", "dispute", "create", "financial"),
@@ -553,6 +578,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "age_rule.saved": a("Age rule saved", "structure", "age_rule", "update"),
   "branch.saved": a("Branch saved", "structure", "branch", "update"),
+  "region.billing_saved": a("Billing region saved", "structure", "billing_region", "update"),
   "scope.saved": a("Scope node saved", "structure", "scope", "update"),
   "team.created": a("Team created", "structure", "team", "create"),
   "team.updated": a("Team updated", "structure", "team", "update"),
@@ -884,12 +910,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "studio_board.saved": a("Studio board saved", "development", "studio_board", "update"),
   "studio_board.archived": a("Studio board archived", "development", "studio_board", "delete"),
   /** One committed operation batch (a gesture, a formation applied, an undo): ids + counts only. */
-  "studio_board.batch_committed": a(
-    "Studio board edited",
-    "development",
-    "studio_board",
-    "update",
-  ),
+  "studio_board.batch_committed": a("Studio board edited", "development", "studio_board", "update"),
   "formation_template.saved": a(
     "Formation template saved",
     "development",

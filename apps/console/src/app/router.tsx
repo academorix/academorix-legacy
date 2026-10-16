@@ -267,6 +267,9 @@ const casesPage = () => import("@/components/dashboard/commerce/cases-view");
 const Cases = named(casesPage, "CasesView");
 const CaseCreate = named(casesPage, "CaseCreateRoute");
 const CaseDetail = named(casesPage, "CaseDetailRoute");
+const sessionCreditsPage = () => import("@/components/dashboard/commerce/session-credits-view");
+const SessionCredits = named(sessionCreditsPage, "SessionCreditsView");
+const SessionCreditsGrant = named(sessionCreditsPage, "SessionCreditsGrantRoute");
 const walletsPage = () => import("@/components/dashboard/commerce/wallets-view");
 const Wallets = named(walletsPage, "WalletsView");
 const WalletAdjust = named(walletsPage, "WalletAdjustRoute");
@@ -853,6 +856,11 @@ export const routes: RouteObject[] = [
               { path: "new", element: <CaseCreate /> },
               { path: ":id", element: <CaseDetail /> },
             ],
+          },
+          {
+            path: "commerce/session-credits",
+            element: page("nav.item.session-credits", <SessionCredits />),
+            children: [{ path: "grant", element: <SessionCreditsGrant /> }],
           },
           {
             path: "commerce/wallets",

@@ -101,6 +101,7 @@ export function productWire(p: Product): ProductWire {
     returnWindowDays: p.returnWindowDays ?? null,
     variants: [...p.variants],
     sessions: p.sessions ?? null,
+    validityDays: p.validityDays ?? null,
     active: p.active,
   };
 }

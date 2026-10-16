@@ -35,8 +35,6 @@ const SCOPED_TABLES = [
   "registrations",
   "waitlist_entries",
   "offers",
-  "trial_slots",
-  "trial_candidates",
 ] as const;
 
 /**

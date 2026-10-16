@@ -758,6 +758,15 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["credit", "make-up", "ledger", "adjustment"],
       },
       {
+        id: "session-credits",
+        label: "Session credits", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/commerce/session-credits`,
+        pictogram: "payment",
+        module: "M6",
+        status: "live",
+        keywords: ["session pack", "credits", "prepaid", "sessions left", "expiry"],
+      },
+      {
         id: "discounts",
         label: "Discounts & promo codes", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/commerce/discounts`,

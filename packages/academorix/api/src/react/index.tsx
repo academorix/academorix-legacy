@@ -182,6 +182,7 @@ export const useSaveAttendance = () =>
     "team",
     "athlete",
     "events",
+    "registers",
   ]);
 export const useMarkAttendance = () =>
   useWrite("markAttendance", () => [
@@ -191,6 +192,7 @@ export const useMarkAttendance = () =>
     "team",
     "athlete",
     "events",
+    "registers",
   ]);
 export const useUpdateAttributes = () =>
   useWrite("updateAttributes", () => ["athlete", "team", "admin"]);
@@ -462,6 +464,7 @@ export * from "./trials";
 export * from "./private-sessions";
 export * from "./registers";
 export * from "./memberships";
+export * from "./session-credits";
 export * from "./signup";
 export * from "./access";
 export * from "./config";

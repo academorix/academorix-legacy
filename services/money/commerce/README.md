@@ -41,6 +41,7 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 | `myMemberships` / `freezeMembership`                                                | GET / PUT          | `/commerce/memberships[/:id/freeze]`                     | payer; freeze policy                                                                                      |
 | `membershipPlans`                                                                   | GET                | `/commerce/plans`                                        | any member                                                                                                |
 | `adminProducts` / `upsertProduct`                                                   | GET / POST         | `/commerce/admin/products`                               | orders.manage / discounts.manage                                                                          |
+| `sessionCredits` / `grantSessionCredits` / `voidSessionCredits`                     | GET / POST / PUT   | `/commerce/admin/session-credits[/:lotId/void]`          | orders.manage (read) / finance.manage (write)                                                             |
 | `upsertPlan`                                                                        | POST               | `/commerce/admin/plans`                                  | discounts.manage                                                                                          |
 | `quoteOrder` / `createOrderEndpoint`                                                | POST               | `/commerce/admin/orders[/quote]`                         | orders.manage at the scope                                                                                |
 | `adminOrders` / `adminOrder`                                                        | GET                | `/commerce/admin/orders[/:id]`                           | orders.manage; withScope                                                                                  |
@@ -192,3 +193,17 @@ clears standard (B2B) and reports simplified (B2C) documents with exponential ba
 → 6 h, 12 attempts); 400 = rejected, shown in the console. Environments: production → Fatoora
 `core`, other cloud environments → ZATCA's developer-portal sandbox, local / test → the offline
 fake. `zatca.test.ts` covers it all offline.
+
+## Session credits and renewals (REMAINING-TASKS 2.32)
+
+- **Session credits** (`credits.ts`, migration `12_session_credits`): units, not money. A paid session-pack
+  invoice (`invoice-changed` paid) grants one lot per pack line (`products.sessions` × quantity, valid
+  `products.validity_days`, default 90). `attendance-submitted` debits one credit per present / late mark from
+  the lot that expires first; a mark that later turns absent / excused puts it back; an athlete whose membership
+  is active keeps his credits. A daily cron (`commerce-session-credit-expiry`) writes off what is left on lapsed
+  lots. Staff (`finance.manage`) grant (with a reason) and void. Nothing stores a balance: remaining = SUM of the
+  lot's append-only entries (unique key per movement; a deferred trigger refuses a negative lot).
+- **Scheduled plan change at renewal**: `billMemberships` (`internal.ts`) applies a membership's `pending_plan_id`
+  (domain `renewalOutcome`) when it bills the next period — the new plan's name / price / cadence bill from that
+  period; an archived or other-currency plan is dropped with the reason audited; "cancel at period end" ends the
+  membership instead of invoicing it.

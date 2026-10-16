@@ -138,6 +138,10 @@ export const ID_PREFIX = {
   ledgerTxn: "ltx",
   /** Commerce: a lot of wallet credit (with its expiry). */
   creditGrant: "wcg",
+  /** Commerce: a lot of session credits (a pack, or a manual grant) with its expiry. */
+  sessionCreditLot: "scl",
+  /** Commerce: one movement of session credits (grant / debit / reversal / expiry / void). */
+  sessionCreditEntry: "sce",
   /** Commerce: a discount / promo code. */
   discount: "dsc",
   /** Commerce: an instalment plan. */
@@ -199,10 +203,6 @@ export const ID_PREFIX = {
   offer: "ofr",
   /** Enrollment & CRM: a child booked onto a trial session. */
   trialBooking: "tbk",
-  /** Teams › Trials: a trial session for one team (capacity, venue, time). */
-  trialSlot: "tsl",
-  /** Teams › Trials: a child invited to a trial session (invite → attend → outcome → convert). */
-  trialCandidate: "tcd",
   /** Schedule › Private sessions: a 1:1 / small-group booking with a coach. */
   privateBooking: "pvb",
   /** Assistant: one saved request / "notify me" (interest capture before the engine exists). */

@@ -11,10 +11,13 @@ The working guide for any agent picking up the Academorix launch campaign. Read 
   trial emails use light Modern Standard Arabic. Digits are always Latin.
 - **Offer:** a 15-day free trial of every Pro feature, no card. When the trial ends, the account goes read-only and
   nothing is deleted. Plans: Starter AED 249, Pro AED 449, Business AED 799 a month, excluding VAT.
-- **Founding Academy offer** (the first 10 academies get Pro at AED 249 a month for 12 months): this is **on hold
-  for ads** because the website doesn't show it yet (see Open items).
+- **Founding Academy offer** (the first 10 academies get Pro at AED 249 a month for 12 months, excluding VAT, then
+  the normal Pro price): on the website at `/pricing#founding` (EN/AR/RU) once branch `mkt/founding-linkedin` is
+  deployed, and back in `google-ads.md`. Enable the founding ad lines only after checking the anchor live.
 - **Channels:** Instagram and TikTok (`academorix`), LinkedIn (the **Figentra company page**), Google Ads, then X
   and YouTube Shorts.
+- **LinkedIn voice (decided 2026-10-16):** the posts go on the company page, so they speak as the company ("we"),
+  never as one person, and carry no founder name. Emails are signed "The Academorix team / فريق Academorix".
 - **Branch and PR:** `mkt/launch-campaign`, draft PR **#242**, worktree `.claude/worktrees/mkt-launch`.
 
 ## Where things are
@@ -53,8 +56,10 @@ To re-render one feature, delete its files and run `missing`:
   - card payments are "not switched on yet", with no false "Stripe approval" reason;
   - the privacy assessment and pen test are "planned, not done".
 - Google Ads sitelink URLs checked on the live site.
-- The founding offer is held out of the ads.
 - f08 re-rendered with the corrected copy.
+- LinkedIn posts rewritten in the company voice; post 8 moved to Tue 10 Nov; no `[Founder name]` left anywhere.
+- `/pricing#founding` section on the landing (EN/AR/RU, Sanity `pricingFounding` + local fallback, test).
+- Founding ad lines restored; console `?lang=ar` added and used in the Arabic ad URLs.
 
 **MCP tools:** Buffer, Google Ads and Google Analytics are approved in Claude Code (`.claude/settings.local.json`)
 and configured for OpenCode (`.opencode/opencode.jsonc`, kept out of git via `.git/info/exclude`). Keys come from
@@ -94,13 +99,16 @@ Infisical `/agents` through `tools/scripts/mcp.sh`. ElevenLabs and Meta Ads need
 4. **Buffer:**
    - Free plan limits: 3 channels (all used), 10 scheduled posts. That's enough for the 8 LinkedIn posts, not for
      Instagram or TikTok.
-   - The LinkedIn posts are written in the founder's first-person voice, but the channel is the company page.
-     Decide: the founder's own profile, or rewrite them in the company voice.
-   - LinkedIn post 8 is dated Mon 9 Nov, but posts go out Tue/Thu/Sun.
-   - Queue posts as **drafts only**, at 9:00 Dubai time.
-5. **Placeholders:** `[Founder name]` in LinkedIn and the emails. Never invent one.
-6. **Landing page:** add a `/pricing#founding` section to the website, then restore the "Held" block in
-   `google-ads.md`. Possibly a console `?lang=ar` parameter for Arabic ads.
+   - Queue the 8 LinkedIn posts (company voice, dates fixed: Tue/Thu/Sun) as **drafts only**, at 9:00 Dubai time.
+5. ~~**Placeholders**~~ **Done:** LinkedIn speaks as the company; emails are signed by the team.
+6. **Landing page:** ~~section and ad lines~~ done (`mkt/founding-linkedin`). What remains:
+   - deploy the web app, then check `/pricing#founding` and `/ar/pricing#founding` live before enabling the
+     founding ad lines;
+   - import the content: run the studio seed so Sanity has the `pricingFounding` section. Until then a dataset
+     pricing page without it counts as stale and the local snapshot serves `/pricing` (by design);
+   - deploy the console so `?lang=ar` works on `console.academorix.com`;
+   - owner check: the pitch deck says "the first 10 academies **live by day 90**"; the site says only "first 10"
+     and "we confirm your place in writing". Add the day-90 condition if it still holds.
 7. **Google Ads:** parked. Account 420-968-5947 has no billing, and its currency and timezone are unverified.
 8. **Before merging PR #242:** CI (backend and Encore tests weren't run in marketing sessions), review the two
    `wip:` commits, and confirm the `12_trial_activation` migration on staging.

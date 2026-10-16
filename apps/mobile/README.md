@@ -53,7 +53,8 @@ Force one on or off without a code change: `EXPO_PUBLIC_MODULES_ON=studio`,
 | `EXPO_PUBLIC_API_URL`                     | Encore API origin (development default: `http://localhost:4000`)                     | an EAS environment variable (required)      |
 | `EXPO_PUBLIC_API_SERVICES`                | optional: which mapped services go over http                                         |                                             |
 | `EXPO_PUBLIC_MODULES_ON` / `_MODULES_OFF` | optional: module keys to force on / off                                              |                                             |
-| `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`      | Stripe **test** publishable key (`pk_test_…`, a public value; live keys are refused) | an EAS environment variable, set by a human |
+| `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`      | Stripe publishable key (a public value): `pk_test_…` in any build, `pk_live_…` only in a production build | an EAS environment variable, set by a human |
+| `EXPO_PUBLIC_APPLE_PAY_MERCHANT_ID`       | optional: Apple Pay merchant id (`merchant.…`); turns on Apple Pay in the sheet and the native entitlement | an EAS environment variable, set by a human |
 | `EXPO_PUBLIC_POSTHOG_KEY`                 | product analytics (only after consent)                                               | set by a human                              |
 
 Build-time values live in **EAS environment variables** (`development`, `preview`, `production`),
@@ -109,13 +110,17 @@ eas build --profile preview --platform ios     # install from the build page / Q
 `staging` EAS Workflow on every push to `main` — see
 [`docs/MOBILE-RELEASE.md`](../../docs/MOBILE-RELEASE.md).
 
-## Card payments (Stripe test mode)
+## Card payments (Stripe PaymentSheet, Apple Pay, Google Pay)
 
-`lib/stripe.ts` decides the state from the build:
+`lib/card-payments.ts` (pure, unit-tested) decides the state; `lib/stripe.ts` drives the sheet. A
+test key works in every build, a live key only when `EXPO_PUBLIC_APP_ENV=production` (ADR 0012).
+Apple Pay and Google Pay appear inside the sheet when the charge is on the academy's connected
+account (the server returns `merchantCountryCode`) — Apple Pay only with
+`EXPO_PUBLIC_APPLE_PAY_MERCHANT_ID` set; Google Pay uses its test environment unless the key is live.
 
 | State        | When                                                            | Behaviour                                                                                                                                                                                                                                                                                                                                                 |
 | ------------ | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ready`      | `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_…`                  | **Pay** (`app/pay-split.tsx`, also `app/pay/[invoiceId].tsx`): Face ID, then `payWithSplit`; the card part with no saved card opens Stripe's PaymentSheet with the returned `paymentIntent.clientSecret`, and the signed webhook settles the invoice. **Add a card**: `createCardSetup`, then the SetupIntent PaymentSheet, then the card list refreshes. |
+| `ready`      | a usable key (Payment Config or `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`) and the academy takes cards | **Pay** (`app/pay-split.tsx`, also `app/pay/[invoiceId].tsx`): Face ID, then `payWithSplit`; the card part with no saved card opens Stripe's PaymentSheet with the returned `paymentIntent.clientSecret`, and the signed webhook settles the invoice. **Add a card**: `createCardSetup`, then the SetupIntent PaymentSheet, then the card list refreshes. |
 | `not_set_up` | no usable key                                                   | "Card payments aren't set up" note; wallet credit still works; nothing fakes a card.                                                                                                                                                                                                                                                                      |
 
 Until Stripe Connect is approved, the pilot's main payment path is the academy recording a bank

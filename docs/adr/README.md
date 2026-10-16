@@ -15,3 +15,8 @@ Decision, Consequences, Revival trigger.
 | [0008](0008-sentry-mobile-errors.md)   | Sentry for errors and crashes in the mobile app (no personal data, DSN as public config)       | Accepted |
 | [0009](0009-native-social-sign-in-and-app-auth-links.md) | Native social sign-in (Apple, Google), native passkey sign-in and app magic links | Proposed |
 | [0010](0010-package-and-service-structure.md) | Package and service structure: one domain vocabulary, `domain-<group>` packages, `backend-kit`, script-driven moves | Accepted |
+| [0011](0011-organizations-above-academies.md) | Organizations above academies: members layered on per-academy grants, an event-fed roll-up | Accepted |
+| [0012](0012-disputes-answered-through-stripe-and-wallet-pay.md) | Disputes answered through Stripe with file evidence, chargeback funds in the ledger, Apple Pay / Google Pay and live keys in the app (amends 0006 §5–6) | Proposed |
+| [0013](0013-uae-pass-in-identity.md)   | UAE PASS in identity: a Better Auth generic-OAuth provider, verified attributes per user, sealed Emirates ID | Accepted |
+| [0014](0014-identity-verification-service.md) | Identity verification (KYC + KYB): `services/platform/verification`, provider-neutral adapters, normalized statuses, policy versioning | Accepted |
+| [0015](0015-coach-studio-operations-formation-comments.md) | Coach Studio: operation batches in the audit log, the formation as an object (board schema v2), board comments on Activity | Accepted |

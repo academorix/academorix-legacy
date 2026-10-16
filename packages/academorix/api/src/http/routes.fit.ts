@@ -95,6 +95,8 @@ export const ROUTE_FITS = {
   acceptDisputes: fits<Fits<Out<"acceptDisputes">, Wire<"commerce", "acceptDisputes">>>(true),
   addDisputeEvidence:
     fits<Fits<Out<"addDisputeEvidence">, Wire<"commerce", "addDisputeEvidence">>>(true),
+  removeDisputeEvidence:
+    fits<Fits<Out<"removeDisputeEvidence">, Wire<"commerce", "removeDisputeEvidence">>>(true),
   addDocument: fits<Fits<Out<"addDocument">, Wire<"people", "addDocument">>>(true),
   addPaymentMethod: fits<Fits<Out<"addPaymentMethod">, Wire<"commerce", "addPaymentMethod">>>(true),
   adminWallet: fits<Fits<Out<"adminWallet">, Wire<"commerce", "adminWallet">>>(true),
@@ -258,6 +260,8 @@ export const ROUTE_SERVES = {
   replyToCase: fits<Serves<Wire<"commerce", "replyToCase">, Out<"replyToCase">>>(true),
   addDisputeEvidence:
     fits<Serves<Wire<"commerce", "addDisputeEvidence">, Out<"addDisputeEvidence">>>(true),
+  removeDisputeEvidence:
+    fits<Serves<Wire<"commerce", "removeDisputeEvidence">, Out<"removeDisputeEvidence">>>(true),
   submitDisputeEvidence:
     fits<Serves<Wire<"commerce", "submitDisputeEvidence">, Out<"submitDisputeEvidence">>>(true),
   createPaymentPlan:

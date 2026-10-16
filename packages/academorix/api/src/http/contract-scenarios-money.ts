@@ -33,8 +33,9 @@ export const MONEY_OPS_SCENARIOS: readonly Scenario[] = [
         out.addDisputeEvidence = await api.addDisputeEvidence({
           idempotencyKey: newIdempotencyKey(),
           disputeId: open.id,
-          kind: "receipt",
-          name: "receipt.pdf",
+          kind: "attendance_record",
+          name: "Attendance summary",
+          text: "Attended every booked session in the disputed period (contract scenario).",
         });
       if (payer) {
         const made = await api.createCase({

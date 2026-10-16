@@ -189,6 +189,72 @@ export const whatsappCloud = {
   },
 };
 
+export interface RemoteTemplate {
+  name: string;
+  language: string;
+  /** Meta's review state: APPROVED | PENDING | REJECTED | PAUSED | DISABLED | … */
+  status: string;
+  category: string;
+  rejectedReason: string | null;
+}
+
+interface TemplatePage {
+  data?: {
+    name?: string;
+    language?: string;
+    status?: string;
+    category?: string;
+    rejected_reason?: string;
+  }[];
+}
+
+/** Meta's `message_templates` page → our rows (exported for tests). */
+export function parseTemplates(json: TemplatePage): RemoteTemplate[] {
+  const out: RemoteTemplate[] = [];
+  for (const t of json.data ?? [])
+    if (t.name && t.language && t.status)
+      out.push({
+        name: t.name,
+        language: t.language.slice(0, 2),
+        status: t.status,
+        category: t.category ?? "UTILITY",
+        rejectedReason:
+          t.rejected_reason && t.rejected_reason !== "NONE" ? t.rejected_reason : null,
+      });
+  return out;
+}
+
+/** Every template of a WhatsApp Business Account, with Meta's approval status. @throws ProviderError */
+export async function listTemplates(
+  businessAccountId: string,
+  creds: Pick<WhatsAppCredentials, "accessToken">,
+): Promise<RemoteTemplate[]> {
+  const out: RemoteTemplate[] = [];
+  let url: string | null =
+    `https://graph.facebook.com/${GRAPH_VERSION}/${encodeURIComponent(businessAccountId)}/message_templates?limit=100&fields=name,language,status,category,rejected_reason`;
+  // shortcut: capped at 10 pages (1000 templates); a business account has far fewer.
+  for (let page = 0; url && page < 10; page++) {
+    let r: Response;
+    try {
+      r = await providerFetch(url, { headers: { authorization: `Bearer ${creds.accessToken}` } });
+    } catch {
+      throw new ProviderError("UNKNOWN", "whatsapp:network");
+    }
+    const json = (await r.json().catch(() => ({}))) as TemplatePage & {
+      paging?: { next?: string };
+      error?: { code?: number };
+    };
+    if (!r.ok)
+      throw new ProviderError(
+        r.status === 401 ? "AUTH" : "UNKNOWN",
+        `whatsapp:${json.error?.code ?? r.status}`,
+      );
+    out.push(...parseTemplates(json));
+    url = json.paging?.next ?? null;
+  }
+  return out;
+}
+
 export type WhatsAppProvider = typeof whatsappCloud;
 
 /** Hex HMAC-SHA256 of the raw body (exported for tests). */

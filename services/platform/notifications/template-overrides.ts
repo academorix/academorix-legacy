@@ -58,6 +58,7 @@ const TEMPLATE_VARIABLES: Record<string, readonly string[]> = {
   "schedule.session_created": ["eventId", "startsAt", "title"],
   "schedule.session_changed": ["eventId", "startsAt", "previousStartsAt", "venue", "title"],
   "schedule.session_cancelled": ["eventId", "startsAt", "title", "reason"],
+  "schedule.fixture_result": ["fixtureId", "eventId", "title", "ours", "theirs", "outcome"],
   "rsvp.rsvp_reminder": ["eventId", "startsAt", "title", "respondBy"],
   "attendance.marked_absent": ["eventId", "title"],
   "attendance.marked_late": ["eventId", "title"],
@@ -145,6 +146,14 @@ const SAMPLE_DATA: Record<string, Record<string, string | number | boolean>> = {
     startsAt: "2026-10-15T16:00:00Z",
     title: "U10 Training",
     reason: "Weather",
+  },
+  "schedule.fixture_result": {
+    fixtureId: "fix_sample",
+    eventId: "evt_sample",
+    title: "vs Al Wasl Juniors · Dubai Junior League U10",
+    ours: 3,
+    theirs: 1,
+    outcome: "win",
   },
   "rsvp.rsvp_reminder": {
     eventId: "evt_sample",
@@ -423,19 +432,21 @@ export const listTemplates = api(
           inner.set(r.locale, { published: r.published_version, latest: r.latest_version });
         }
 
-        const catalog = NOTIFICATION_TEMPLATES.filter((t) => !NON_OVERRIDABLE.has(t.key)).map((t) => ({
-          ...t,
-          key: t.key,
-          category: t.category,
-          name: t.name,
-          description: t.description,
-          channels: [...t.channels],
-          emailTemplate: t.emailTemplate,
-          mandatory:
-            t.key === "payments.payment_failed" ||
-            (CATEGORY_INFO[t.category as NotificationCategory]?.mandatory ?? false),
-          sent30d: sent.get(t.key) ?? 0,
-        }));
+        const catalog = NOTIFICATION_TEMPLATES.filter((t) => !NON_OVERRIDABLE.has(t.key)).map(
+          (t) => ({
+            ...t,
+            key: t.key,
+            category: t.category,
+            name: t.name,
+            description: t.description,
+            channels: [...t.channels],
+            emailTemplate: t.emailTemplate,
+            mandatory:
+              t.key === "payments.payment_failed" ||
+              (CATEGORY_INFO[t.category as NotificationCategory]?.mandatory ?? false),
+            sent30d: sent.get(t.key) ?? 0,
+          }),
+        );
 
         let filtered = catalog.filter((t) => {
           if (q && !t.name.toLowerCase().includes(q) && !t.description.toLowerCase().includes(q))

@@ -135,6 +135,16 @@ export interface NotificationPayloads {
       title: string;
     };
     session_cancelled: { eventId: string; startsAt: Iso; title: string; reason?: string };
+    /** Competition: a match involving the child's team was given a result (no scorers, no names). */
+    fixture_result: {
+      fixtureId: string;
+      /** Scheduling's match event, once competition has linked it (the deep link needs it). */
+      eventId?: string;
+      title: string;
+      ours: number;
+      theirs: number;
+      outcome: string;
+    };
   };
   rsvp: {
     rsvp_reminder: { eventId: string; startsAt: Iso; title: string; respondBy?: Iso };
@@ -706,6 +716,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: `/events/${s(d.eventId)}`,
     console: `/schedule/events/${s(d.eventId)}`,
   }),
+  "schedule.fixture_result": (d) =>
+    typeof d.eventId === "string" && d.eventId
+      ? { mobile: `/events/${s(d.eventId)}`, console: `/schedule/events/${s(d.eventId)}` }
+      : null,
   "rsvp.rsvp_reminder": (d) => ({
     mobile: `/events/${s(d.eventId)}`,
     console: `/schedule/events/${s(d.eventId)}`,

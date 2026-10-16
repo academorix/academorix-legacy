@@ -462,4 +462,19 @@ describe("WhatsApp Cloud API port (S.70)", () => {
     expect(await onLeadMessage(msg)).toEqual({ sent: 1, skipped: 1, failed: 0 });
     expect(calls[0]!.body).toMatchObject({ type: "template", to: "971500000042" });
   });
+
+  it("skips CRM lead SMS when the academy has no verified provider", async () => {
+    const msg = {
+      version: 1 as const,
+      dedupeKey: `lead.message:${newPublicId("event")}`,
+      tenantId: W.tenantId,
+      purpose: "service" as const,
+      channel: "sms" as const,
+      body: "See you Saturday.",
+      recipients: [{ leadId: "led_3", name: "Huda", email: null, phone: "+971500000042" }],
+      sentByUserId: newPublicId("user"),
+      occurredAt: new Date().toISOString(),
+    };
+    expect(await onLeadMessage(msg)).toEqual({ sent: 0, skipped: 1, failed: 0 });
+  });
 });

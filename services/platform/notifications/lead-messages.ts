@@ -9,9 +9,11 @@ import { identity } from "~encore/clients";
 import { authAs } from "../../lib/synthetic-auth";
 import { leadMessageRequested, type LeadMessageRequestedV1 } from "../../academy/people/events";
 import { sendEmail, type SendOutcome } from "./channels";
-import { academyOf } from "./core";
+import { academyOf, smsCallbackUrl } from "./core";
 import { getOrm } from "./orm";
 import { isE164 } from "./providers/sms";
+import { smsProvider } from "./providers/registry";
+import { credentialsFor, loadSmsConfig } from "./sms-config";
 import { callbackDataFor, sendWhatsApp } from "./whatsapp-send";
 
 /*
@@ -19,7 +21,7 @@ import { callbackDataFor, sendWhatsApp } from "./whatsapp-send";
  * academy frame). Consent is decided where the message is written: `messageLeads` publishes
  * only the leads `contactBlocker` lets through for the purpose (marketing needs a recorded
  * opt-in; a closed lead gets no service mail), so every recipient here may be emailed.
- * WhatsApp goes through Academorix's WhatsApp number (whatsapp.ts: the approved template, or a
+ * SMS goes through the academy's verified provider (sms-config.ts; not set up = skipped). WhatsApp goes through Academorix's WhatsApp number (whatsapp.ts: the approved template, or a
  * session text when the lead wrote within 24 h; a STOP from the number skips it); a lead
  * without a valid mobile number is skipped. Leads have no account: no inbox row,
  * no preferences; the lead's activity log in people is the record. Redelivery-safe: one Resend
@@ -56,6 +58,38 @@ export async function onLeadMessage(m: LeadMessageRequestedV1): Promise<LeadMess
         if (outcome.status === "sent") result.sent++;
         else if (outcome.status === "skipped") result.skipped++;
         else result.failed++;
+      }
+    });
+    info("lead message handled", { tenant: m.tenantId, purpose: m.purpose, ...result });
+    return result;
+  }
+  if (m.channel === "sms") {
+    const orm = await getOrm();
+    await withTenant(orm, { tenantID: m.tenantId }, async (em) => {
+      const cfg = await loadSmsConfig(em);
+      const creds = cfg?.status === "verified" ? await credentialsFor(em, m.tenantId, cfg) : null;
+      for (const r of m.recipients) {
+        const to = r.phone?.replace(/[\s()-]/g, "") ?? "";
+        // Not set up / unverified / no credentials: skipped, like every other SMS path.
+        if (!cfg || !creds || !isE164(to)) {
+          result.skipped++;
+          continue;
+        }
+        try {
+          await smsProvider(cfg.provider).send(
+            {
+              to,
+              from: cfg.sender,
+              body: m.body,
+              idempotencyKey: createHash("sha256").update(`${m.dedupeKey}:${r.leadId}`).digest("hex"),
+              statusCallbackUrl: smsCallbackUrl(cfg.provider, m.tenantId),
+            },
+            creds,
+          );
+          result.sent++;
+        } catch {
+          result.failed++;
+        }
       }
     });
     info("lead message handled", { tenant: m.tenantId, purpose: m.purpose, ...result });

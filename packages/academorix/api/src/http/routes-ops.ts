@@ -136,6 +136,17 @@ export const OPS_ROUTES: HttpRoutes = {
     impl: (c) => (i) =>
       wire(c.enc.notifications.retryDelivery(i.deliveryId, { idempotencyKey: i.idempotencyKey })),
   },
+  sendChannelTest: {
+    service: "notifications",
+    endpoint: "POST /notifications/admin/test-send",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.notifications.sendChannelTest({
+          idempotencyKey: i.idempotencyKey,
+          channel: i.channel,
+        }),
+      ),
+  },
   announcements: {
     service: "notifications",
     endpoint: "GET /notifications/announcements",

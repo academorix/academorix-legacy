@@ -124,6 +124,15 @@ export interface AdminNotificationSettings {
   canEdit: boolean;
 }
 
+export type ChannelTestChannel = "email" | "sms" | "whatsapp" | "push";
+
+export interface ChannelTestResult {
+  channel: ChannelTestChannel;
+  status: "sent" | "skipped" | "failed";
+  /** Why it was not sent; null when sent. */
+  note: string | null;
+}
+
 export interface AudienceOptions {
   scopes: readonly { id: Id<"scope">; name: string; kind: string; path: string }[];
   teams: readonly {
@@ -230,4 +239,6 @@ export interface NotificationsApi {
   adminDeliveryLog(query?: DeliveryLogQuery): Promise<DeliveryLogPage>;
   /** Re-queues a `failed` delivery; `failed_precondition` for bounced / delivered / exhausted. */
   retryDelivery(input: Idempotent & { deliveryId: string }): Promise<DeliveryLogRow>;
+  /** One test message on a channel to the caller's own address / number / devices (13.8). */
+  sendChannelTest(input: Idempotent & { channel: ChannelTestChannel }): Promise<ChannelTestResult>;
 }

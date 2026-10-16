@@ -21413,6 +21413,22 @@ export namespace notifications {
         idempotencyKey: string
     }
 
+    export type TestSendChannel = "email" | "sms" | "whatsapp" | "push"
+
+    export interface TestSendResultWire {
+        channel: TestSendChannel
+        status: "sent" | "skipped" | "failed"
+        /**
+         * Why it was not sent; null when sent. Never carries a number, address or token.
+         */
+        note: string | null
+    }
+
+    export interface TestSendWire {
+        idempotencyKey: string
+        channel: string
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -21434,6 +21450,7 @@ export namespace notifications {
             this.seedCompetition = this.seedCompetition.bind(this)
             this.seedOps = this.seedOps.bind(this)
             this.sendAnnouncement = this.sendAnnouncement.bind(this)
+            this.sendChannelTest = this.sendChannelTest.bind(this)
             this.setSmsProviderCredentials = this.setSmsProviderCredentials.bind(this)
             this.smsProviderConfig = this.smsProviderConfig.bind(this)
             this.smsWebhook = this.smsWebhook.bind(this)
@@ -21743,6 +21760,25 @@ export namespace notifications {
     deliveries: number
     sendAt: string
 }
+        }
+
+        /**
+         * `POST /notifications/admin/test-send` — one test message on `channel` to the caller.
+         */
+        public async sendChannelTest(params: TestSendWire): Promise<TestSendResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                channel: params.channel,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/admin/test-send`, JSON.stringify(body), {headers})
+            return await resp.json() as TestSendResultWire
         }
 
         /**

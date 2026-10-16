@@ -49,6 +49,11 @@ export interface AuthData {
    */
   tenantReadOnly?: boolean;
   /**
+   * The active tenant is closing (docs/policies/tenant-erasure.md: the 30-day grace period). It
+   * is also `tenantReadOnly`; this only picks the refusal's wording. Absent = false.
+   */
+  tenantClosing?: boolean;
+  /**
    * The academy requires a second factor for the member's role, the grace period is over and
    * they have none (BL 3.1): grants, paths and permissions are empty until they enrol. Set only
    * by the authHandler (identity/factor-enforcement.ts); absent = false.

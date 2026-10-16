@@ -18,6 +18,8 @@ import { api, APIError } from "encore.dev/api";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../live/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -305,6 +307,17 @@ export const upsertRegistrationWindow = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(
+                a.tenantID,
+                x.root.path,
+                "registration_window",
+                saved.w.id,
+                saved.existing ? "update" : "create",
+              ),
+            ),
+          );
           return {
             ...saved.w,
             state: registrationState(saved.w, new Date()),
@@ -384,6 +397,17 @@ export const upsertAgeRule = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(
+                a.tenantID,
+                x.root.path,
+                "age_rule",
+                saved.r.id,
+                saved.existing ? "update" : "create",
+              ),
+            ),
+          );
           return saved.r;
         },
       );

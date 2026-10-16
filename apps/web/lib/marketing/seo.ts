@@ -35,6 +35,8 @@ export function languageAlternates(path: string): Record<string, string> {
   return out;
 }
 
+const APP_STORE_ID = "6818081943";
+
 /** Site-wide defaults for one locale's root layout; each page's own SEO overrides them. */
 export async function siteMetadata(locale: Locale): Promise<Metadata> {
   const settings = await getSiteSettings(locale);
@@ -47,6 +49,9 @@ export async function siteMetadata(locale: Locale): Promise<Metadata> {
     icons: siteIcons,
     manifest: manifestPath(locale),
     applicationName: SITE_NAME,
+    // Smart App Banner (backlog 11.6): iOS Safari offers to open/install the app; the numeric
+    // App Store Connect Apple ID is public (apps/mobile/eas.json submit.production.ios.ascAppId).
+    itunes: { appId: APP_STORE_ID },
   };
 }
 

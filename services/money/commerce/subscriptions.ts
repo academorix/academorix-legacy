@@ -1,6 +1,5 @@
 import { withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
-import { warn } from "encore.dev/log";
 import { facilities, tenancy } from "~encore/clients";
 
 import {
@@ -11,21 +10,22 @@ import {
 } from "../../academy/facilities/events";
 import { authAs } from "../../lib/synthetic-auth";
 import { athleteRegistered, type AthleteRegisteredV1 } from "../../academy/people/events";
-import { InvoiceRow, OrderRow, PlanRow } from "./entities";
-import { invoiceChanged, invoiceIssuedForRegistration, type InvoiceChangedV1 } from "./events";
+import { InvoiceRow, OrderRow } from "./entities";
+import { invoiceChanged, type InvoiceChangedV1 } from "./events";
 import { voidExternalOrder } from "./external-orders";
-import { startMembershipCore } from "./internal";
 import { resolveIssuer } from "./issuer";
-import { invoicePayments } from "./ledger";
 import { systemActor, tenantRoot, writeOp } from "./op";
 import { createOrder } from "./orders";
 import { getOrm } from "./orm";
+import { engine as workflowEngine, registrationBilling, runsAwaitingInvoice } from "./workflows";
 import { loadSettings } from "./settings";
 
 /*
  * commerce follows:
- *   people.athlete-registered    → the membership on the chosen plan + its first invoice
- *                                  (deduped on the event's dedupeKey);
+ *   people.athlete-registered    → the `registration-billing` workflow (workflows.ts): the
+ *                                  membership on the chosen plan + its first invoice, its
+ *                                  announcement, the wait for payment (deduped on the dedupeKey);
+ *   commerce.invoice-changed     → paid / voided settles that run's payment wait;
  *   facilities.booking-created   → a member hire awaiting payment becomes an order + invoice
  *                                  (VAT by the tenant's entity), then facilities.attachBookingOrder;
  *   commerce.invoice-changed paid → facilities.confirmBookingPayment for a hire's order;
@@ -35,58 +35,27 @@ import { loadSettings } from "./settings";
 
 const system = (tenantID: string) => authAs({ tenantID, name: "Commerce" });
 
+/**
+ * `people.athlete-registered` with a plan → the `registration-billing` workflow (workflows.ts):
+ * membership + first invoice, `invoice-issued-for-registration` through the outbox, then the wait
+ * for payment. Keyed by the event's dedupeKey, so a redelivery returns the same run.
+ */
 export async function onAthleteRegistered(msg: AthleteRegisteredV1): Promise<void> {
   if (!msg.membership) return;
-  const actor = systemActor(msg.tenantId, "Registration");
-  const orm = await getOrm();
-  const plan = await withTenant(orm, { tenantID: msg.tenantId }, (em) =>
-    em.findOne(PlanRow, { id: msg.membership!.planId as never }),
-  );
-  if (!plan) {
-    warn("athlete-registered names a plan commerce doesn't have; no membership started", {
-      plan: msg.membership.planId,
-    });
-    return;
-  }
-  const issuer = await resolveIssuer(actor, { path: msg.scopePath }, plan.currency);
-  const m = await startMembershipCore(actor, {
-    athleteId: msg.athleteId,
-    payerUserId: msg.membership.payerUserId,
-    scopeId: issuer.scopeId,
-    planId: plan.id,
-    planName: plan.name,
-    priceMinor: plan.priceMinor,
-    cadence: plan.cadence as "monthly",
-    startsOn: msg.enrollment?.startedOn ?? msg.occurredAt.slice(0, 10),
-    sourceKey: msg.dedupeKey,
-  });
-  // Report the first invoice back to people (offer / registration pay link).
-  const first = await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
-    const inv = await em.findOne(
-      InvoiceRow,
-      { membershipId: m.id as never },
-      { orderBy: { createdAt: "asc" }, filters: { scope: false } },
-    );
-    if (!inv) return null;
-    const paid = (await invoicePayments(em, inv.id)).total;
-    return { inv, due: Math.max(0, inv.totalMinor - paid) };
-  });
-  if (!first) return;
-  await invoiceIssuedForRegistration.publish({
-    version: 1,
-    dedupeKey: `registration-invoice:${msg.dedupeKey}`,
+  await workflowEngine.start(registrationBilling, {
     tenantId: msg.tenantId,
-    athleteId: msg.athleteId,
-    source: msg.source,
-    sourceId: msg.sourceId,
-    membershipId: m.id,
-    invoiceId: first.inv.id,
-    number: first.inv.number,
-    status: first.inv.status,
-    amountDue: { amountMinor: first.due, currency: first.inv.currency },
-    dueOn: String(first.inv.dueOn).slice(0, 10),
-    payPath: `/pay/${first.inv.id}`,
-    occurredAt: new Date().toISOString(),
+    actor: { userId: msg.actorUserId, name: "Registration" },
+    input: {
+      dedupeKey: msg.dedupeKey,
+      athleteId: msg.athleteId,
+      scopePath: msg.scopePath,
+      planId: msg.membership.planId,
+      payerUserId: msg.membership.payerUserId,
+      startsOn: msg.enrollment?.startedOn ?? msg.occurredAt.slice(0, 10),
+      source: msg.source,
+      sourceId: msg.sourceId,
+    },
+    key: `registration:${msg.dedupeKey}`,
   });
 }
 
@@ -160,6 +129,29 @@ export async function onHirePaid(msg: InvoiceChangedV1): Promise<void> {
 export const _hirePaid = new Subscription(invoiceChanged, "commerce-confirm-booking", {
   handler: onHirePaid,
 });
+
+/**
+ * `invoice-changed` → the registration-billing run waiting on that invoice: `paid` completes its
+ * `await-payment` step, `voided` fails it. `payment_failed` changes nothing (the family can pay
+ * again; dunning reminds them).
+ */
+export async function onRegistrationInvoice(msg: InvoiceChangedV1): Promise<void> {
+  if (msg.kind !== "paid" && msg.kind !== "voided") return;
+  for (const runId of await runsAwaitingInvoice(msg.tenantId, msg.invoiceId)) {
+    const ref = { workflow: registrationBilling.name, runId, step: "await-payment" };
+    if (msg.kind === "paid")
+      await workflowEngine.completeStep(msg.tenantId, ref, { paidAt: msg.occurredAt });
+    else await workflowEngine.failStep(msg.tenantId, ref, `invoice ${msg.number} was voided`);
+  }
+}
+
+export const _registrationInvoice = new Subscription(
+  invoiceChanged,
+  "commerce-registration-payment",
+  {
+    handler: onRegistrationInvoice,
+  },
+);
 
 export async function onBookingCancelled(msg: BookingCancelledV1): Promise<void> {
   const actor = systemActor(msg.tenantId, "Facility booking");

@@ -2,6 +2,8 @@ import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 
 import { envConfig } from "../../lib/env-config";
+import { assertFakesAllowed, fakeProvidersSelected, onRestore } from "../../lib/fakes";
+import { recordedProviders } from "./recorded-providers";
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
 
 /*
@@ -40,10 +42,8 @@ function read(s: () => string): string | undefined {
 
 export function isLocal(): boolean {
   const env = appMeta().environment;
-  return env.cloud === "local" || env.type === "test";
+  return env.cloud === "local" || env.type === "test" || fakeProvidersSelected(env);
 }
-
-const isTest = () => appMeta().environment.type === "test";
 
 export interface ProviderConfig {
   clientId: string;
@@ -56,7 +56,8 @@ export function providerConfig(p: Provider): ProviderConfig {
   const cfg = envConfig();
   const base = cfg.apiBaseUrl;
   return {
-    clientId: cfg.calendar[p],
+    // A PR preview talks to the recorded providers (below), so it needs no real OAuth app.
+    clientId: cfg.calendar[p] || (fakeProvidersSelected() ? `preview-${p}-client` : ""),
     clientSecret: () => {
       const v = read(p === "google" ? googleSecret : microsoftSecret);
       if (v) return v;
@@ -99,11 +100,21 @@ export function tokenKeyring(): Keyring {
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 let fetchOverride: FetchLike | null = null;
 
-/** Tests only: route every provider call to recorded payloads. */
+/**
+ * The test seam (docs/plans/provider-fakes.md): route every provider call to recorded payloads
+ * (zero network). Refuses outside `encore test` and PR previews; `null` restores.
+ */
 export function setCalendarFetchForTests(f: FetchLike | null): void {
-  if (!isTest()) throw new Error("setCalendarFetchForTests is for tests only");
+  assertFakesAllowed("setCalendarFetchForTests");
   fetchOverride = f;
+  if (f) onRestore(() => (fetchOverride = null));
 }
 
-export const calendarFetch: FetchLike = (input, init) =>
-  fetchOverride ? fetchOverride(input, init) : fetch(input, init);
+/** The recorded Google / Microsoft a PR preview answers with (one per process; synthetic events). */
+let previewFetch: FetchLike | null = null;
+
+export const calendarFetch: FetchLike = (input, init) => {
+  if (fetchOverride) return fetchOverride(input, init);
+  if (fakeProvidersSelected()) return (previewFetch ??= recordedProviders().fetch)(input, init);
+  return fetch(input, init);
+};

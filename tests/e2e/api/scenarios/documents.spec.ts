@@ -497,6 +497,35 @@ test.describe("documents: signature requests", () => {
     const replay = must(await sign(body, sk), "2xx", "signDocument", "guardian", "sign replay");
     expect(obj(obj(replay.json).signature).signedAt, "same key, same signature").toBe(sig.signedAt);
 
+    // The signed copy: a PDF for the signer and staff, a refusal before signing.
+    const pdf = must(
+      await g.get(`/documents/signature-requests/${id}/pdf`),
+      "2xx",
+      "signedFormPdf",
+      "guardian",
+      "signer downloads the signed PDF",
+    );
+    expect(obj(pdf.json).contentType).toBe("application/pdf");
+    expect(
+      Buffer.from(str(obj(pdf.json).content), "base64")
+        .subarray(0, 5)
+        .toString("latin1"),
+    ).toBe("%PDF-");
+    must(
+      await g.get(`/documents/signature-requests/${id}/pdf?lang=fr`),
+      "4xx",
+      "signedFormPdf",
+      "guardian",
+      "unknown language",
+    );
+    must(
+      await owner.get(`/documents/signature-requests/${id}/pdf?lang=ar`),
+      "2xx",
+      "signedFormPdf",
+      "owner",
+      "staff download the Arabic copy",
+    );
+
     // Immutable: signed cannot be signed, declined, cancelled or re-sent while valid.
     must(await sign(body), 412, "signDocument", "guardian", "sign twice");
     must(

@@ -161,13 +161,14 @@ export async function buildSnapshot(
   };
 }
 
-export async function publishScope(
+export function scopeMessage(
   tenantId: string,
   n: Pick<Scope, "id" | "type" | "path">,
   kind: ScopeChangedV1["kind"],
   oldPath: string | null = null,
-): Promise<void> {
-  await scopeChanged.publish({
+  at = new Date(),
+): ScopeChangedV1 {
+  return {
     version: 1,
     tenantId,
     scopeId: n.id,
@@ -175,12 +176,26 @@ export async function publishScope(
     type: n.type,
     path: n.path,
     oldPath,
-    occurredAt: new Date().toISOString(),
-  });
+    occurredAt: at.toISOString(),
+  };
+}
+
+/** Publish `scope-changed` v1 and the live-table nudge for it (also the workflow outbox's relay). */
+export async function publishScopeMessage(m: ScopeChangedV1): Promise<void> {
+  await scopeChanged.publish(m);
   // Live tables (ids only): the structure, regions and teams screens refetch.
-  const op = kind === "created" ? "create" : kind === "archived" ? "archive" : "update";
-  const resource = n.type === "team" ? "team" : "scope";
-  await announce(recordChanged.publish(recordChange(tenantId, n.path, resource, n.id, op)));
+  const op = m.kind === "created" ? "create" : m.kind === "archived" ? "archive" : "update";
+  const resource = m.type === "team" ? "team" : "scope";
+  await announce(recordChanged.publish(recordChange(m.tenantId, m.path, resource, m.scopeId, op)));
+}
+
+export async function publishScope(
+  tenantId: string,
+  n: Pick<Scope, "id" | "type" | "path">,
+  kind: ScopeChangedV1["kind"],
+  oldPath: string | null = null,
+): Promise<void> {
+  await publishScopeMessage(scopeMessage(tenantId, n, kind, oldPath));
 }
 
 function uniqueLabel(nodes: readonly Scope[], parentPath: string, name: string, selfId?: string) {

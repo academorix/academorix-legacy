@@ -53,3 +53,20 @@ await announce(recordChanged.publish(recordChange(a.tenantID, row.scopePath, "in
 for team nodes), `createSeason` / `updateSeasonStatus` (`season`), `upsertTeam` (`team`);
 people — `afterCreate`, `updateAthlete`, `afterStatus` (`athlete`; archive → `archive`);
 scheduling — `publishSessionChanges` (`event`; created → `create`, moved / cancelled → `update`).
+
+**Publishers by service** (every write path an app table lists announces; ids only).
+
+| Service | Resource (`op`) | Written by |
+| --- | --- | --- |
+| tenancy | `scope` / `team` (create, update, archive) | `publishScope` (every node write); `saveBranchNotes` (`scope`); `upsertTeam` (`team`) |
+| tenancy | `season`, `registration_window`, `age_rule` | `createSeason`, `updateSeasonStatus`, `upsertRegistrationWindow`, `upsertAgeRule` |
+| tenancy | `sport`, `staff`, `region`, `tenant` | `setSportEnabled` / `setSportTerminology` (sport key), `updateStaff` / `setStaffPhoto`, `saveBillingRegion`, `saveTenantTheme` |
+| people | `athlete` (create, update, archive) | create / update / status (single, bulk, archive), guardian links (add, remove, suspend, reactivate), consents, preferences, family invites (accept, decline, resend, revoke, change email, paper), documents, login link, medical-clearance mirror |
+| people | `enrollment`, `transfer` | `publishEnrollment` (started / ended), roster entry edits, development-card mirror; `publishTransferChanged` (requested → `create`, decisions → `update`) |
+| scheduling | `event` (create, update) | `publishSessionChanges` (create, move, cancel, series edits, fixtures), RSVP answered, plan / lineup attached |
+| scheduling | `team`, `private_booking`, `private_coach` | roster sync, private-session book / cancel, coach availability + rate |
+| attendance | `attendance` (update) | `saveAttendance`, `markAthlete`, `lockAttendance` |
+
+Idempotent replays and refused writes publish nothing. The client map is `LIVE_RESOURCE_KEYS`
+(`packages/academorix/api/src/react/live.tsx`); each service's `live-publish.test.ts` spies on
+the topic and checks the notice carries ids and a scope path, never a name or value.

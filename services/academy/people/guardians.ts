@@ -21,6 +21,7 @@ import { idempotencyStore } from "./cache";
 import {
   actorOf,
   afterGuardianLinked,
+  announceAthletes,
   consentsFrom,
   linkGuardian,
   publishAthleteUpdated,
@@ -191,6 +192,7 @@ export const upsertGuardianLink = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announceAthletes(a.tenantID, [athlete]);
           return viewOf(a.tenantID, athlete.id, g.userId);
         },
       );
@@ -255,6 +257,7 @@ export const removeGuardianLink = api(
             changes: [{ field: "userId", before: req.userId, class: "internal" }],
             idempotencyKey: req.idempotencyKey,
           });
+          await announceAthletes(a.tenantID, [athlete]);
           return { removed: true };
         },
       );
@@ -328,6 +331,7 @@ export const setConsents = api(
             idempotencyKey: req.idempotencyKey,
           });
           await publishAthleteUpdated(a.tenantID, athlete.id);
+          await announceAthletes(a.tenantID, [athlete]);
           return viewOf(a.tenantID, athlete.id, target);
         },
       );
@@ -393,6 +397,7 @@ export const setGuardianPreferences = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announceAthletes(a.tenantID, [athlete]);
           return viewOf(a.tenantID, athlete.id, target);
         },
       );

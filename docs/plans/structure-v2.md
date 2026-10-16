@@ -65,7 +65,7 @@ Pilot `backend-kit` (leaf, no React/Encore types): tsdown build + `academorix-so
 ## Delegation
 - Wave A: Sonnet (ADR + standards + check rules), Haiku (inventory script). One PR.
 - Wave B: Sonnet runs the script on the branch; Claude reviews; merge after launch.
-- Waves C/D: lane briefs for GLM once compose is released.
+- Waves C/D: Sonnet, once compose is released.
 
 ## Rules (all waves)
 Secrets by name only; stage explicit paths; never stage `.agents/`, `.mcp.json`, `apps/web/next-env.d.ts`,

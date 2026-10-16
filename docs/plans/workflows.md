@@ -1,6 +1,9 @@
 # Durable workflows — design brief (2026-10-14, post-launch)
 
-Status: proposed. Backlog 14.15 — **P1, first post-launch track** (13.2 messaging fallback is its first
+Status: **built (v1)** — `packages/figentra/workflows`, decision [ADR 0030](../adr/0030-durable-workflows.md).
+v1 ships the sequential builder (`.step`, `.sleep`, `.when`, `.returns`), async steps, retries, timers,
+compensation, the sweeper, the outbox, the console view and adopters 1–3 below; parallel branches, hooks,
+sub-workflows and scheduled workflows are not built yet (no adopter needs them). Backlog 14.15 — **P1, first post-launch track** (13.2 messaging fallback is its first
 workflow; no interim hand-rolled fallback). Not for launch week. Reference studied: Medusa v2 `workflows-sdk` +
 `orchestration` + `workflow-engine-{inmemory,redis}` + `locking-postgres` (archive at
 `~/Downloads/2026/archive/medusa-develop/packages/`).
@@ -146,6 +149,30 @@ Scheduled and platform workflows (cron sweeps, retention purges) have no tenant.
 template already decides (tenancy rule), never by switching RLS off. A system run that touches tenant data fans
 out one child run per tenant (each in its own `withTenant`).
 
+Decided in [ADR 0027](../adr/0027-system-rows-for-tenantless-workflow-runs.md) (REMAINING-TASKS 14.19); the
+primitives are in `@academorix/db` and `services/lib/system-access.ts`:
+
+- **Tables**: `workflow_runs`, `workflow_steps` and `workflow_outbox` keep `tenant_id` but nullable, and their
+  migration ends with `tenantTableSql({ table, systemRows: true })`. That adds a third permissive policy,
+  `<table>_system_rows`: `tenant_id IS NULL AND current_setting('app.system_rows', true) = 'on'` (USING and
+  WITH CHECK). It is not the migration bypass (`app.bypass_rls` stays migration-only).
+- **Context**: `withSystem(orm, em => …)` sets `app.system_rows = 'on'` transaction-locally, no tenant, and points
+  the ORM tenant filter at `tenant_id IS NULL`. Inside it only system rows exist; outside it they don't (a tenant
+  session's `tenant_id = x` is never true for NULL). Neither side can write a row into the other.
+- **Who opens it**: platform code with no request (the service's `CronJob` / `workflow-tick` handler, the engine)
+  calls `withSystem`; an operator endpoint (list system runs, a run's timeline, retry a step, cancel) calls
+  `withSystemForOperator(orm, auth, …)` — Operator Flag outside a support session + a second factor, everyone
+  else `not_found`. The `workflows.view` permission per academy never reaches system runs.
+- **Starting one**: `run()` with no `currentAuth()` (a cron) or an explicit `system: true` from platform code
+  stores `tenant_id NULL` and actor `system:<workflow>`; idempotent start works the same (`ON CONFLICT DO NOTHING`
+  on the caller's `runId`, inside `withSystem`).
+- **Child runs**: a step of a system run that touches tenant data calls `fanOutPerTenant(orm, tenantIds, …)`; each
+  tenant gets its own `withTenant` transaction in which the engine inserts the child run (`tenant_id` = that
+  tenant, `parent_run_id` = the system run, `runId` = `<parentRunId>:<tenantId>` so a resumed fan-out never
+  duplicates a child). One tenant's failure fails that child only; the parent step completes when every child is
+  terminal and records the per-tenant outcome. The tenant list comes from the service's own records or the
+  tenancy registry, never from a request.
+
 ## Primitives before and after compose
 
 Until encore-compose ships, a service hand-declares the workflow tick topic (`events.ts`) and cron (`jobs.ts`)
@@ -191,7 +218,7 @@ with literal values. After, `encore.workflows: true` in its `figentra.yaml` gene
 1. Claude: package skeleton, step/builder types, Postgres engine (claim, commit, outbox, retries, compensation),
    tick + cron + sweeper, test helpers, crash and isolation tests.
 2. Claude: adopter 1 (messaging fallback) as the reference workflow.
-3. GLM (one brief each, after 2): console runs view; migrate adopters 2–3 following the reference.
+3. Sonnet (one task each, after 2): console runs view; migrate adopters 2–3 following the reference.
 4. Later (14.14): offer the engine upstream to Encore as a first-class primitive.
 
 ## Open questions

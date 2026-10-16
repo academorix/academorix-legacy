@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Picker rule (TASKS.md "Console conventions"): every dropdown is a ComboBox from
+ * Picker rule (docs/standards/console-conventions.md "Console conventions"): every dropdown is a ComboBox from
  * `src/components/dashboard/pickers/` (EnumCombobox / EntityCombobox / ScopeCombobox), and
  * view switches are ViewSegment. This fails on a raw `<select>`, a HeroUI `Select`, or a
  * HeroUI Pro `NativeSelect` anywhere else in the console (and in @academorix/forms' web
@@ -54,7 +54,7 @@ if (problems.length) {
     `check-pickers: ${problems.length} raw picker(s) outside components/dashboard/pickers/:\n`,
   );
   for (const p of problems) console.error(`  ${p}`);
-  console.error("\nSee TASKS.md → Console conventions → Pickers.");
+  console.error("\nSee docs/standards/console-conventions.md → Console conventions → Pickers.");
   process.exit(1);
 }
 console.log(`check-pickers: ok (${files.length} files)`);

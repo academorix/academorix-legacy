@@ -79,14 +79,22 @@ function useConsentCopy(): ConsentBannerCopy {
   );
 }
 
+/** The front-desk check-in station: fullscreen, shared, never asks a question over the scan area. */
+const isStation = (pathname: string) => /^\/front-desk\/kiosk(\/|$)/.test(pathname);
+
+function ConsentCard() {
+  const copy = useConsentCopy();
+  const { pathname } = useLocation();
+  return isStation(pathname) ? null : <ConsentBanner copy={copy} />;
+}
+
 /** Inside the router: page views (+ the replay gate per route) and the consent card. */
 export function ConsoleAnalytics({ children }: { children: ReactNode }) {
-  const copy = useConsentCopy();
   return (
     <AnalyticsProvider analytics={analytics}>
       <PageViews />
       {children}
-      <ConsentBanner copy={copy} />
+      <ConsentCard />
     </AnalyticsProvider>
   );
 }

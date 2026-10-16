@@ -5,7 +5,6 @@ import {
   checkInTotal,
   computeGoalProgress,
   GOAL_AWARD_TEMPLATE_NAME,
-  GOAL_LIMIT_DEFAULT,
   goalMetric,
   goalTargetSummary,
   hideGoalNumbers,
@@ -30,7 +29,6 @@ import {
   CardRow,
   DevAthleteRow,
   DevMarkRow,
-  DevSettingsRow,
   GoalCheckInRow,
   GoalCheerRow,
   GoalRow,
@@ -40,6 +38,7 @@ import {
   type DevTeam,
   type GoalRec,
 } from "./entities";
+import { devSettings, type DevSettings } from "./settings";
 import {
   goalAchieved,
   goalStatusChanged,
@@ -78,18 +77,7 @@ export const SYSTEM_NAME = "Academorix";
 
 // --- settings -------------------------------------------------------------------------------------
 
-export interface DevSettings {
-  goalLimit: number;
-  hideNumbersUnderAge: number | null;
-}
-
-export async function devSettings(em: Em): Promise<DevSettings> {
-  const s = await em.findOne(DevSettingsRow, {});
-  return {
-    goalLimit: s?.goalLimit ?? GOAL_LIMIT_DEFAULT,
-    hideNumbersUnderAge: s?.hideNumbersUnderAge ?? null,
-  };
-}
+export { devSettings, type DevSettings };
 
 // --- who may do what ---------------------------------------------------------------------------------
 

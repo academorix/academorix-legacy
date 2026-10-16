@@ -29,6 +29,7 @@ export const ROOM_TYPES = [
   "session",
   "register",
   "invoice",
+  "thread",
 ] as const;
 export type RoomType = (typeof ROOM_TYPES)[number];
 

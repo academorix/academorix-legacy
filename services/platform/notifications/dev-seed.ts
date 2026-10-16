@@ -10,6 +10,7 @@ import { authAs, grant } from "../../lib/synthetic-auth";
 import { knownTenants } from "./core";
 import { AnnouncementRow } from "./entities";
 import { getOrm } from "./orm";
+import { ensureSeedMarker, seedPreviewSmsConfig } from "./test-outbox";
 
 /*
  * `POST /dev/seed-ops` — open, local / development only (not_found elsewhere, staging included);
@@ -140,6 +141,8 @@ async function seedOpsFor(tenants: readonly string[]): Promise<{ seeded: number 
   let seeded = 0;
   for (const t of tenants) {
     try {
+      await ensureSeedMarker(t);
+      await seedPreviewSmsConfig(t);
       if (await seedTenant(t)) seeded++;
     } catch (e) {
       warn("seed-ops: academy skipped", {

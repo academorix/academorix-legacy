@@ -1,10 +1,12 @@
 import { Topic } from "encore.dev/pubsub";
 
-/*
+/**
  * `presence-fanout` — the cross-instance hop for Presence Events (spec 047, 3.2). Internal to
  * presence: its own subscription writes each message into the shared-cache room log every
  * instance tails (`lib/realtime/relay.ts`). Payload = a Presence Event without record content
  * (3.5): ids, display name, state, version.
+ *
+ * @internal-queue — private to this service: no `version`, no other subscriber.
  */
 export interface PresenceFanoutV1 {
   room: string;

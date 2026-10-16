@@ -130,7 +130,10 @@ export function useChannelAvailability() {
     const out = {} as Record<MarketingChannel, { available: boolean; note: string | null }>;
     for (const c of MARKETING_CHANNELS) {
       const o = overview.data?.channels.find((x) => x.channel === c);
-      out[c] = { available: o?.available ?? c !== "sms", note: o?.note ?? null };
+      out[c] = {
+        available: o?.available ?? (c !== "sms" && c !== "whatsapp"),
+        note: o?.note ?? null,
+      };
     }
     const smsOk = sms.data?.status === "verified";
     out.sms = smsOk
@@ -142,6 +145,8 @@ export function useChannelAvailability() {
               ? t("marketing.wizard.smsPaused")
               : t("marketing.wizard.smsUnverified"),
         };
+    // WhatsApp is Academorix's own number: the server says whether this environment has it.
+    if (!out.whatsapp.available) out.whatsapp.note = t("marketing.wizard.whatsappUnavailable");
     return out;
   }, [overview.data, sms.data, t]);
 }

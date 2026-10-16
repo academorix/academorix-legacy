@@ -1,9 +1,11 @@
 # 0001 — Delegation: bounded work goes to opencode (GLM-5 on Bedrock), design and review stay on Claude
 
-- Status: Accepted
+- Status: Superseded (2026-10-15)
 - Date: 2026-10-04
 - Deciders: the owner
 - Refines: `AGENTS.md` (agent guide). Mirrors the figentra-os decision ADR-0023; both repositories work the same way.
+
+> 2026-10-15: Claude models only; OpenCode/GLM delegation removed. The runner, agent twins, briefs and `docs/delegation.md` are gone; Opus coordinates and handles risky work, Sonnet does features, fixes and mechanical edits, Haiku does trivial docs. The text below is kept as history.
 
 ## Context
 

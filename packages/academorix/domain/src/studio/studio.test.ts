@@ -251,7 +251,8 @@ describe("board schema", () => {
       arrows: [{ id: "a1", type: "shot", points: [10, 10, 50, 18] }],
     };
     const b = parseBoardContent(v0);
-    expect(b.schemaVersion).toBe(1);
+    expect(b.schemaVersion).toBe(2);
+    expect(b.formation).toBeNull();
     expect(b.tokens[0]!.layerId).toBe("players");
     expect(b.arrows[0]!.appearsAt).toBe(0);
   });
@@ -476,7 +477,8 @@ describe("formations on boards + my role", () => {
     b = applyFormation(b, "433");
     const rayan = b.tokens.find((t) => t.athleteId === "ath_rayan")!;
     expect(rayan.role).toBe("ST");
-    expect(b.formationId).toBe("433");
+    expect(b.formation?.templateId).toBe("433");
+    expect(b.formation?.slots).toHaveLength(11);
     expect(b.tokens.filter((t) => t.kind === "player")).toHaveLength(11);
     expect(safeParseBoardContent(b).ok).toBe(true);
   });

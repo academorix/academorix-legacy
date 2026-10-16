@@ -77,3 +77,9 @@ infrastructure/.generated/
 # Platform gate outputs (figentra ci verify: licenses, sbom), written into each member
 licenses.json
 sbom.cdx.json
+
+# Terraform
+.terraform/
+*.tfplan
+*.tfstate
+*.tfstate.*

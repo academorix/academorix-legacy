@@ -12702,6 +12702,7 @@
   "setting.tours.autoplay.description": "قصص تعريفية قصيرة أول مرة تفتح فيها كل جزء من التطبيق.",
   "setting.tours.seen": "الجولات التي شاهدتها",
   "setting.tables.layouts": "تخطيطات الجداول",
+  "setting.tables.sharedViews": "عروض الجداول المشتركة",
   "story.console.overview.s1.title": "أكاديميتك في لمحة",
   "story.console.overview.s1.body": "حصص اليوم والحضور والمدفوعات المستحقة والتنبيهات في صفحة واحدة.",
   "story.console.overview.s2.title": "مؤشرات تفتح تفاصيلها",

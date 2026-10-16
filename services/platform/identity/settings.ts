@@ -1,7 +1,9 @@
 import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
 import {
+  EMPTY_SHARED_TABLE_VIEWS,
   EMPTY_TABLE_LAYOUTS,
   EMPTY_TOURS,
+  validateSharedTableViews,
   validateTableLayouts,
   validateToursValue,
 } from "@academorix/domain";
@@ -365,6 +367,21 @@ export default defineSettings("identity", {
     group: "tables",
     order: 3,
     ui: { customPage: "tables" },
+    surfaces: ["console"],
+  },
+  // Spec 051 6.3: views the academy shares with every member, and the default one per table.
+  // Every member reads it; only settings.tenant.edit holders write it.
+  "tables.sharedViews": {
+    type: "json",
+    default: EMPTY_SHARED_TABLE_VIEWS,
+    scopes: ["tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: validateSharedTableViews,
+    sensitivity: "public",
+    i18n: { label: "setting.tables.sharedViews" },
+    page: "appearance",
+    group: "tables",
+    order: 4,
     surfaces: ["console"],
   },
 });

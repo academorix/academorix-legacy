@@ -42,7 +42,7 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | # | Task | P | Owner |
 |---|---|---|---|
 | 0.2 | Its second test also failed (`a second run is idempotent`: one table grew). Re-check once 0.1 runs in GitHub CI; fix the non-idempotent seed step | P0 | Claude |
-| 0.3 | After 0.1: roll out prod; confirm `api.academorix.com` answers (today: "Encore application for custom domain not found") | P0 | You (trigger) / Claude (verify) |
+| 0.3 | Code done (run/0.3). Left for a human: - Relink Encore to `figentra/academorix` (row 18.1) and fix GitHub Actions billing (row 18.2), if not already done. A rollout of a new `main` SHA needs both. - Check the `production` GitHub environment has a required reviewer. Then run `gh workflow run backend.yml -R figentra/academorix -f env=prod`, approve the gate, and confirm the rollout is green in Encore. Say "prod rolled out" and Claude re- | P0 | You (trigger) / Claude (verify) |
 | 0.7 | Merge PR #18 (ignore `.claude/worktrees`) | P1 | You |
 | 0.9 | **Films' Remotion project is gone** (scratchpad cleared by the reboot): locate any copies of the rendered MP4s; otherwise rebuild the project | P1 | You (search) / Claude |
 | 0.10 | TestFlight staging build (terminal tab 9) — confirm it uploaded; add testers to "Academorix Internal" | P1 | You |

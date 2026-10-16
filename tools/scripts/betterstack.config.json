@@ -1,0 +1,99 @@
+{
+  "_comment": "Monitoring as code for backlog 1.2. Applied by tools/scripts/betterstack-sync.mjs (dry run by default). Names and public URLs only: no token, no phone number, no email. People, phone numbers and the on-call rota are set in Better Stack by a human (docs/runbooks/incident.md section 1).",
+  "apiBase": "https://incidents.betterstack.com",
+  "namePrefix": "Academorix",
+  "environments": {
+    "prod": {
+      "defaults": {
+        "check_frequency": 30,
+        "request_timeout": 15,
+        "confirmation_period": 60,
+        "recovery_period": 180,
+        "regions": ["eu", "as"],
+        "email": true,
+        "sms": true,
+        "call": true,
+        "push": true,
+        "critical_alert": true,
+        "verify_ssl": true,
+        "follow_redirects": true,
+        "ssl_expiration": 14,
+        "domain_expiration": 30,
+        "http_method": "get"
+      },
+      "escalationPolicy": "Academorix production"
+    },
+    "staging": {
+      "defaults": {
+        "check_frequency": 180,
+        "request_timeout": 30,
+        "confirmation_period": 300,
+        "recovery_period": 300,
+        "regions": ["eu", "as"],
+        "email": true,
+        "sms": false,
+        "call": false,
+        "push": true,
+        "verify_ssl": true,
+        "follow_redirects": true,
+        "ssl_expiration": 7,
+        "domain_expiration": 30,
+        "http_method": "get"
+      },
+      "escalationPolicy": null
+    }
+  },
+  "monitors": [
+    {
+      "key": "landing",
+      "label": "Landing",
+      "monitor_type": "status",
+      "urls": {
+        "prod": "https://academorix.com/",
+        "staging": "https://staging.academorix.com/"
+      }
+    },
+    {
+      "key": "console",
+      "label": "Console",
+      "monitor_type": "status",
+      "urls": {
+        "prod": "https://console.academorix.com/",
+        "staging": "https://staging.console.academorix.com/"
+      }
+    },
+    {
+      "key": "api",
+      "label": "API",
+      "monitor_type": "keyword",
+      "required_keyword": "generatedAt",
+      "urls": {
+        "prod": "https://api.academorix.com/config/bootstrap?platform=web&version=1.0.0",
+        "staging": "https://staging.api.academorix.com/config/bootstrap?platform=web&version=1.0.0"
+      }
+    }
+  ],
+  "statusPage": {
+    "environment": "prod",
+    "subdomain": "academorix",
+    "customDomain": "status.academorix.com",
+    "attributes": {
+      "company_name": "Academorix",
+      "company_url": "https://academorix.com",
+      "timezone": "Abu Dhabi",
+      "history": 90,
+      "design": "v2",
+      "theme": "system",
+      "subscribable": true,
+      "automatic_reports": true,
+      "hide_from_search_engines": false,
+      "published": true,
+      "navigation_links": [{ "text": "Academorix", "href": "https://academorix.com" }]
+    },
+    "resources": [
+      { "monitor": "landing", "public_name": "Website", "widget_type": "history" },
+      { "monitor": "console", "public_name": "Console (web app)", "widget_type": "history" },
+      { "monitor": "api", "public_name": "API", "widget_type": "history" }
+    ]
+  }
+}

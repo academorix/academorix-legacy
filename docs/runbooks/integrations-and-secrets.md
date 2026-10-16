@@ -95,6 +95,14 @@ Set in staging and prod; **not** in local/development (by design).
    delivery_delayed → copy the **signing secret** → `ResendWebhookSecret` (set in staging and prod only).
 4. Verify: sign-up / password-reset email to yourself; the delivery log in the console updates from the webhook.
 
+### Better Stack (uptime, status page, on-call) — `BETTERSTACK_API_TOKEN` (an operator's shell variable, not an Encore secret)
+Used only by `tools/scripts/betterstack-sync.mjs`, run by a human; no service reads it. Full set-up, on-call policy and
+DNS: `docs/runbooks/incident.md` section 1.
+1. Better Stack → Settings → API tokens → create an **Uptime API token**.
+2. Keep it in your password manager or Infisical and pass it as an environment variable for the one command; never write
+   it to a file or paste it in chat.
+3. Verify: `node tools/scripts/betterstack-sync.mjs` (dry run) lists the monitors it would create.
+
 ## Payments — Stripe: `StripeSecretKey`, `StripeWebhookSecret`, `StripeConnectWebhookSecret`, `StripeBillingWebhookSecret`
 Staging uses **test mode** keys, prod **live mode** keys — never mix.
 1. dashboard.stripe.com → Developers → API keys → **Secret key** (prefer a **restricted key** with only the

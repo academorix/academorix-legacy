@@ -13424,6 +13424,20 @@ export namespace messaging {
         detail: string
     }
 
+    export interface MessageSearchResponse {
+        items: MessageSearchResult[]
+        nextCursor: string | null
+    }
+
+    export interface MessageSearchResult {
+        messageId: string
+        threadId: string
+        subject: string
+        senderName: string
+        snippet: string
+        sentAt: string
+    }
+
     export interface MessageWire {
         id: string
         threadId: string
@@ -13435,6 +13449,7 @@ export namespace messaging {
         mine: boolean
         body: string
         attachments: AttachmentJson[]
+        mentions: string[]
         sentAt: string
         receipts: {
             userId: string
@@ -13446,6 +13461,17 @@ export namespace messaging {
         canReport: boolean
         reportedByMe: boolean
         reportCount: number
+    }
+
+    export interface MessagingFrame {
+        /**
+         * `hello` on connect, `message` or `read` per thread event, `ping` as a keep-alive.
+         */
+        t: "hello" | "message" | "read" | "ping"
+
+        threadId?: string
+        messageId?: string
+        at?: string
     }
 
     export interface ThreadDetailWire {
@@ -13519,9 +13545,11 @@ export namespace messaging {
             this.previewThread = this.previewThread.bind(this)
             this.replyPrivately = this.replyPrivately.bind(this)
             this.reportMessage = this.reportMessage.bind(this)
+            this.searchMessages = this.searchMessages.bind(this)
             this.sendBroadcast = this.sendBroadcast.bind(this)
             this.sendMessage = this.sendMessage.bind(this)
             this.startThread = this.startThread.bind(this)
+            this.stream = this.stream.bind(this)
         }
 
         /**
@@ -13667,6 +13695,37 @@ export namespace messaging {
 }
         }
 
+        /**
+         * Full-text search across messages in threads the caller belongs to.
+         */
+        public async searchMessages(params: {
+    /**
+     * Search query (2–80 chars).
+     */
+    q: string
+
+    /**
+     * Max results (default 20, max 50).
+     */
+    limit?: number
+
+    /**
+     * Opaque cursor from a previous page.
+     */
+    cursor?: string
+}): Promise<MessageSearchResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor: params.cursor,
+                limit:  params.limit === undefined ? undefined : String(params.limit),
+                q:      params.q,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messages/search`, undefined, {query})
+            return await resp.json() as MessageSearchResponse
+        }
+
         public async sendBroadcast(params: {
     idempotencyKey: string
     subject: string
@@ -13696,6 +13755,10 @@ export namespace messaging {
     idempotencyKey: string
     body: string
     fileIds?: string[]
+    /**
+     * Public user ids to mention (thread members only, max 20, validated).
+     */
+    mentions?: string[]
 }): Promise<MessageWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -13704,8 +13767,9 @@ export namespace messaging {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                body:    params.body,
-                fileIds: params.fileIds,
+                body:     params.body,
+                fileIds:  params.fileIds,
+                mentions: params.mentions,
             }
 
             // Now make the actual call to the API
@@ -13723,6 +13787,11 @@ export namespace messaging {
      * Files already uploaded to the files service.
      */
     fileIds?: string[]
+
+    /**
+     * Public user ids to mention (thread members only, max 20, validated).
+     */
+    mentions?: string[]
 }): Promise<ThreadDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -13734,6 +13803,7 @@ export namespace messaging {
                 athleteId: params.athleteId,
                 body:      params.body,
                 fileIds:   params.fileIds,
+                mentions:  params.mentions,
                 subject:   params.subject,
                 userIds:   params.userIds,
             }
@@ -13741,6 +13811,16 @@ export namespace messaging {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/messages/threads`, JSON.stringify(body), {headers})
             return await resp.json() as ThreadDetailWire
+        }
+
+        /**
+         * The messaging stream: `hello`, then a `message` or `read` frame (ids only) for each
+         * committed write in the caller's tenant where the caller is a thread member, and `ping`
+         * every 25 s. Auth is the session (cookie on the console's same-site WebSocket, bearer on
+         * mobile); the tenant and user are AuthData's — the client sends nothing.
+         */
+        public async stream(): Promise<StreamIn<MessagingFrame>> {
+            return await this.baseClient.createStreamIn(`/messaging/stream`)
         }
     }
 }
@@ -21260,6 +21340,10 @@ export namespace notifications {
         channels: string[]
         title: string
         body: string
+        translations?: { [key: string]: {
+            title: string
+            body: string
+        } }
         pinned?: boolean
         sendAt: string | null
         idempotencyKey: string
@@ -21386,6 +21470,15 @@ export namespace notifications {
         data: { [key: string]: string | number | boolean | null }
     }
 
+    export interface OverrideVersionWire {
+        version: number
+        locale: string
+        title: string | null
+        body: string
+        createdBy: string
+        createdAt: string
+    }
+
     export interface PreferencePatchWire {
         timezone?: string
         quietHours?: {
@@ -21438,6 +21531,12 @@ export namespace notifications {
         pushDevices: number
     }
 
+    export interface PreviewChannelWire {
+        channel: string
+        title: string
+        body: string
+    }
+
     export interface SmsCredentialsWire {
         provider: string
         values: { [key: string]: string }
@@ -21486,6 +21585,22 @@ export namespace notifications {
         idempotencyKey: string
     }
 
+    export interface TemplateRowWire {
+        key: string
+        category: string
+        name: string
+        description: string
+        channels: string[]
+        emailTemplate: string | null
+        mandatory: boolean
+        sent30d: number
+        overrides: {
+            locale: string
+            publishedVersion: number | null
+            latestVersion: number | null
+        }[]
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -21496,14 +21611,20 @@ export namespace notifications {
             this.adminDeliveryLog = this.adminDeliveryLog.bind(this)
             this.adminNotificationSettings = this.adminNotificationSettings.bind(this)
             this.announcements = this.announcements.bind(this)
+            this.getTemplateOverrides = this.getTemplateOverrides.bind(this)
+            this.listTemplates = this.listTemplates.bind(this)
             this.markNotifications = this.markNotifications.bind(this)
             this.notificationCounts = this.notificationCounts.bind(this)
             this.notificationPreferences = this.notificationPreferences.bind(this)
             this.notifications = this.notifications.bind(this)
             this.previewAudience = this.previewAudience.bind(this)
+            this.previewTemplateOverride = this.previewTemplateOverride.bind(this)
+            this.publishTemplateOverride = this.publishTemplateOverride.bind(this)
             this.registerPushDevice = this.registerPushDevice.bind(this)
             this.resendWebhook = this.resendWebhook.bind(this)
             this.retryDelivery = this.retryDelivery.bind(this)
+            this.revertTemplateOverride = this.revertTemplateOverride.bind(this)
+            this.saveTemplateOverride = this.saveTemplateOverride.bind(this)
             this.seedCompetition = this.seedCompetition.bind(this)
             this.seedOps = this.seedOps.bind(this)
             this.sendAnnouncement = this.sendAnnouncement.bind(this)
@@ -21613,6 +21734,54 @@ export namespace notifications {
         }
 
         /**
+         * GET /notifications/admin/templates/:key/overrides — all versions per locale.
+         */
+        public async getTemplateOverrides(key: string): Promise<{
+    versions: OverrideVersionWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/admin/templates/${encodeURIComponent(key)}/overrides`)
+            return await resp.json() as {
+    versions: OverrideVersionWire[]
+}
+        }
+
+        /**
+         * GET /notifications/admin/templates — list templates with search, filter, and paging.
+         * Paging is cursor-based over (sortKey, name) for stability.
+         */
+        public async listTemplates(params: {
+    q?: string
+    category?: string
+    channel?: string
+    mandatory?: string
+    sort?: string
+    cursor?: string
+    limit?: number
+}): Promise<{
+    items: TemplateRowWire[]
+    nextCursor: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                category:  params.category,
+                channel:   params.channel,
+                cursor:    params.cursor,
+                limit:     params.limit === undefined ? undefined : String(params.limit),
+                mandatory: params.mandatory,
+                q:         params.q,
+                sort:      params.sort,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/admin/templates`, undefined, {query})
+            return await resp.json() as {
+    items: TemplateRowWire[]
+    nextCursor: string | null
+}
+        }
+
+        /**
          * `POST /notifications/mark` — read / unread / archive / unarchive (ids or "all"). Own rows only.
          */
         public async markNotifications(params: {
@@ -21710,6 +21879,53 @@ export namespace notifications {
         }
 
         /**
+         * POST /notifications/admin/templates/:key/preview — preview with sample or draft data.
+         */
+        public async previewTemplateOverride(key: string, params: {
+    locale: "en" | "ar" | "ru"
+    title?: string | null
+    body?: string
+}): Promise<{
+    channels: PreviewChannelWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/admin/templates/${encodeURIComponent(key)}/preview`, JSON.stringify(params))
+            return await resp.json() as {
+    channels: PreviewChannelWire[]
+}
+        }
+
+        /**
+         * PUT /notifications/admin/templates/:key/overrides/publish — publish a version.
+         */
+        public async publishTemplateOverride(key: string, params: {
+    idempotencyKey: string
+    locale: "en" | "ar" | "ru"
+    version: number
+}): Promise<{
+    overrideId: string
+    publishedVersion: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                locale:  params.locale,
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/notifications/admin/templates/${encodeURIComponent(key)}/overrides/publish`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    overrideId: string
+    publishedVersion: number
+}
+        }
+
+        /**
          * `POST /notifications/push-devices` — register an Expo push token for the caller.
          */
         public async registerPushDevice(params: {
@@ -21760,6 +21976,66 @@ export namespace notifications {
             return await resp.json() as DeliveryLogRowWire
         }
 
+        /**
+         * PUT /notifications/admin/templates/:key/overrides/revert — revert to previous or built-in.
+         */
+        public async revertTemplateOverride(key: string, params: {
+    idempotencyKey: string
+    locale: "en" | "ar" | "ru"
+}): Promise<{
+    overrideId: string
+    publishedVersion: number | null
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                locale: params.locale,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/notifications/admin/templates/${encodeURIComponent(key)}/overrides/revert`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    overrideId: string
+    publishedVersion: number | null
+}
+        }
+
+        /**
+         * PUT /notifications/admin/templates/:key/overrides — save a new version (does not publish).
+         */
+        public async saveTemplateOverride(key: string, params: {
+    idempotencyKey: string
+    locale: "en" | "ar" | "ru"
+    title?: string | null
+    body: string
+}): Promise<{
+    overrideId: string
+    version: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body:   params.body,
+                locale: params.locale,
+                title:  params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/notifications/admin/templates/${encodeURIComponent(key)}/overrides`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    overrideId: string
+    version: number
+}
+        }
+
         public async seedCompetition(params: {
     tenantIds?: string[]
 }): Promise<{
@@ -21799,12 +22075,13 @@ export namespace notifications {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                audience: params.audience,
-                body:     params.body,
-                channels: params.channels,
-                pinned:   params.pinned,
-                sendAt:   params.sendAt,
-                title:    params.title,
+                audience:     params.audience,
+                body:         params.body,
+                channels:     params.channels,
+                pinned:       params.pinned,
+                sendAt:       params.sendAt,
+                title:        params.title,
+                translations: params.translations,
             }
 
             // Now make the actual call to the API
@@ -26525,6 +26802,28 @@ export namespace src {
     }
 
     /**
+     * A closed block schema for email templates. Spelled out (not `typeof …[number]`): Encore's
+     * schema parser reads wire types.
+     */
+    export type EmailBlock = {
+        t: "heading"
+        text: string
+    } | {
+        t: "text"
+        text: string
+    } | {
+        t: "button"
+        label: string
+        url: string
+    } | {
+        t: "image"
+        url: string
+        alt: string
+    } | {
+        t: "divider"
+    }
+
+    /**
      * ISO-8601 timestamp (UTC).
      */
     export type Iso = string
@@ -26579,6 +26878,10 @@ export namespace src {
         subject?: string | null
         title?: string | null
         body: string
+        /**
+         * Structured blocks (email channel only).
+         */
+        blocks?: EmailBlock[]
     }
 
     /**

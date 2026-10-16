@@ -215,7 +215,7 @@ export const useVerifySmsProvider = () => useMarketingWrite("verifySmsProvider")
 /** The exact email for a saved template: a one-shot read (POST only because of the body). */
 export const usePreviewMarketingTemplate = () => {
   const api = useApi();
-  return useMutation({ mutationFn: (input: MarketingTemplatePreview) => api.previewTemplate(input) });
+  return useMutation({ mutationFn: (input: MarketingTemplatePreview) => api.previewMarketingTemplate(input) });
 };
 
 /** CSV export (5.3): a one-shot read, not cached. */

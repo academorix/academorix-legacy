@@ -120,6 +120,7 @@ export const OPS_ROUTES: HttpRoutes = {
           channels: [...i.channels],
           title: i.title,
           body: i.body,
+          ...(i.translations ? { translations: w(i.translations) as never } : {}),
           pinned: i.pinned,
           sendAt: i.sendAt,
         }),
@@ -140,6 +141,75 @@ export const OPS_ROUTES: HttpRoutes = {
     service: "notifications",
     endpoint: "GET /notifications/announcements",
     impl: (c) => async () => wire((await c.enc.notifications.announcements()).items),
+  },
+  adminNotificationTemplates: {
+    service: "notifications",
+    endpoint: "GET /notifications/admin/templates",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.notifications.listTemplates({
+          ...(q?.q ? { q: q.q } : {}),
+          ...(q?.category ? { category: q.category } : {}),
+          ...(q?.channel ? { channel: q.channel } : {}),
+          ...(q?.mandatory !== undefined ? { mandatory: String(q.mandatory) } : {}),
+          ...(q?.sort ? { sort: q.sort } : {}),
+          ...(q?.cursor ? { cursor: q.cursor } : {}),
+          ...(q?.limit ? { limit: q.limit } : {}),
+        }),
+      ),
+  },
+  templateOverrides: {
+    service: "notifications",
+    endpoint: "GET /notifications/admin/templates/:key/overrides",
+    impl: (c) => (key) => wire(c.enc.notifications.getTemplateOverrides(key)),
+  },
+  saveTemplateOverride: {
+    service: "notifications",
+    endpoint: "PUT /notifications/admin/templates/:key/overrides",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.notifications.saveTemplateOverride(i.key, {
+          idempotencyKey: i.idempotencyKey,
+          locale: i.locale,
+          title: i.title ?? null,
+          body: i.body,
+        }),
+      ),
+  },
+  publishTemplateOverride: {
+    service: "notifications",
+    endpoint: "PUT /notifications/admin/templates/:key/overrides/publish",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.notifications.publishTemplateOverride(i.key, {
+          idempotencyKey: i.idempotencyKey,
+          locale: i.locale,
+          version: i.version,
+        }),
+      ),
+  },
+  revertTemplateOverride: {
+    service: "notifications",
+    endpoint: "PUT /notifications/admin/templates/:key/overrides/revert",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.notifications.revertTemplateOverride(i.key, {
+          idempotencyKey: i.idempotencyKey,
+          locale: i.locale,
+        }),
+      ),
+  },
+  previewTemplate: {
+    service: "notifications",
+    endpoint: "POST /notifications/admin/templates/:key/preview",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.notifications.previewTemplateOverride(i.key, {
+          locale: i.locale,
+          title: i.title ?? null,
+          body: i.body,
+        }),
+      ),
   },
 
   // --- safety core (services/care/safety): pickup, incidents, ratios, policies, consents, emergency ---

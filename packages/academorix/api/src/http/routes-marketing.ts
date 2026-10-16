@@ -136,7 +136,7 @@ export const MARKETING_ROUTES: HttpRoutes = {
     endpoint: "POST /marketing/templates/:templateId/restore",
     impl: (c) => (i) => wire(c.enc.marketing.restoreTemplateVersion(i.templateId, w(i))),
   },
-  previewTemplate: {
+  previewMarketingTemplate: {
     service: "marketing",
     endpoint: "POST /marketing/templates/:templateId/preview",
     impl: (c) => (i) => wire(c.enc.marketing.previewTemplate(i.templateId, w(i))),

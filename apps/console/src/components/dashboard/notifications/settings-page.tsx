@@ -1,5 +1,10 @@
 import { notify } from "@/components/platform/notify";
-import { isApiError, type AdminNotificationSettings } from "@academorix/api";
+import {
+  isApiError,
+  type AdminNotificationSettings,
+  type NotificationTemplate,
+  type NotificationTemplateRow,
+} from "@academorix/api";
 import { useAdminNotificationSettings, useUpdateNotificationDefaults } from "@academorix/api/react";
 import {
   parseClock,
@@ -18,6 +23,8 @@ import { ContextualSaveBar, SettingsCard, SettingsPage } from "../settings/kit";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { useNotificationLabels } from "./labels";
 import { EnumCombobox } from "../pickers";
+import { TemplatesTable } from "./templates-table";
+import { TemplateDrawer } from "./template-drawer";
 
 /*
  * /settings/notifications — the academy's defaults (category × channel, instant vs digest,
@@ -80,6 +87,8 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
   const save = useUpdateNotificationDefaults();
   const initial = useMemo(() => toDraft(settings), [settings]);
   const [draft, setDraft] = useState<Draft>(initial);
+  const [templateKey, setTemplateKey] = useState<string | null>(null);
+  const [selectedTemplate, setSelectedTemplate] = useState<NotificationTemplateRow | null>(null);
   useEffect(() => setDraft(initial), [initial]);
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
   const channels = settings.channels.filter((c) => c.available);
@@ -298,41 +307,22 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
         helper={t("console.ops.notifications.settings.templatesHint")}
         title={t("console.ops.notifications.settings.templates")}
       >
-        <ul>
-          {settings.templates.map((tpl) => (
-            <li
-              key={tpl.key}
-              className="flex items-center gap-3 border-t border-separator px-4 py-3 first:border-t-0 sm:px-5"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 font-medium">
-                  {tpl.name}
-                  {tpl.mandatory ? (
-                    <Lock
-                      aria-label={t("console.ops.notifications.settings.alwaysSent")}
-                      className="size-3.5 text-muted"
-                    />
-                  ) : null}
-                </span>
-                <span className="type-small block text-muted">
-                  {tpl.description} · {tpl.channels.map(labels.channel).join(", ")}
-                </span>
-              </span>
-              {tpl.emailTemplate ? (
-                <Chip size="sm" variant="soft">
-                  <Envelope aria-hidden className="size-3" />
-                  <Chip.Label>{tpl.emailTemplate}</Chip.Label>
-                </Chip>
-              ) : null}
-              <span
-                className="type-data w-16 text-end text-sm tabular-nums text-muted"
-                title={t("console.ops.notifications.settings.sent30d")}
-              >
-                {tpl.sent30d}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <TemplatesTable
+          onOpen={(key, template) => {
+            setTemplateKey(key);
+            setSelectedTemplate(template);
+          }}
+        />
+        <TemplateDrawer
+          isOpen={!!templateKey}
+          template={selectedTemplate}
+          onOpenChange={(open) => {
+            if (!open) {
+              setTemplateKey(null);
+              setSelectedTemplate(null);
+            }
+          }}
+        />
       </SettingsCard>
 
       {readOnly ? null : (

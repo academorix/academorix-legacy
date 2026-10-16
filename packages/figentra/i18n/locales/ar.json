@@ -116,6 +116,7 @@
   "nav.item.templates": "إعدادات الإشعارات",
   "nav.item.delivery-log": "سجل التسليم",
   "console.shell.consoleNavigation": "التنقل في لوحة التحكم",
+  "console.shell.skipToContent": "تخطَّ إلى المحتوى الرئيسي",
   "console.shell.consoleSections": "أقسام لوحة التحكم",
   "console.shell.filterSections": "تصفية الأقسام",
   "console.shell.noSectionsMatch": "لا توجد أقسام تطابق «{filter}».",

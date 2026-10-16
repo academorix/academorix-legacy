@@ -116,6 +116,7 @@
   "nav.item.templates": "Настройки уведомлений",
   "nav.item.delivery-log": "Журнал доставки",
   "console.shell.consoleNavigation": "Навигация консоли",
+  "console.shell.skipToContent": "Перейти к основному содержимому",
   "console.shell.consoleSections": "Разделы консоли",
   "console.shell.filterSections": "Фильтр разделов",
   "console.shell.noSectionsMatch": "Нет разделов по запросу «{filter}».",

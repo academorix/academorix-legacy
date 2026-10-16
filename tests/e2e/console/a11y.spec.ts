@@ -1,16 +1,15 @@
-import { scanA11y } from "../support/a11y";
+import { expectNoBlockingViolations } from "../support/a11y";
 import { pinClock } from "../support/clock";
 import { expect, test } from "../support/console-test";
 
 /*
  * axe-core WCAG 2.2 AA scan of key console pages. Violations are attached to each test and
- * written to test-results/a11y/*.json. Critical and serious ones fail the test (backlog 3.9);
- * moderate / minor stay report-only. Set A11Y_REPORT_ONLY=1 to run without failing.
+ * written to test-results/a11y/*.json. Critical and serious ones fail the test (backlog 3.9, no
+ * report-only switch); moderate / minor stay in the attachment.
  *
  * Part of mission: Zero critical accessibility violations.
  * Run: pnpm e2e:console
  */
-const REPORT_ONLY = process.env.A11Y_REPORT_ONLY === "1";
 
 const pages: { path: string; heading: string | RegExp; persona?: "owner" | "frontDesk" }[] = [
   { path: "/", heading: "Overview" },
@@ -42,10 +41,7 @@ test.describe("accessibility scan", () => {
           page.getByRole("heading", { name: p.heading, level: 1 }).first(),
         ).toBeVisible();
         await page.waitForLoadState("networkidle");
-        const summary = await scanA11y(page, testInfo, p.path === "/" ? "overview" : p.path);
-        if (!REPORT_ONLY) {
-          expect(summary.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual([]);
-        }
+        await expectNoBlockingViolations(page, testInfo, p.path === "/" ? "overview" : p.path);
       });
     });
   }

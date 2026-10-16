@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "kiosk",
+  "description": "The front-desk check-in station: its session, a way to close itself and nothing else (no files, no printing, no external links, no notifications).",
+  "windows": ["kiosk"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-session-token-get",
+    "allow-session-token-set",
+    "allow-session-token-clear",
+    "allow-close-kiosk-window"
+  ]
+}

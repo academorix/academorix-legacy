@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { notify } from "@/components/platform/notify";
 import { useI18n } from "@/lib/i18n";
+import { saveFile } from "@/lib/desktop/save-file";
 
 import { EntityCombobox } from "../pickers";
 import { FrameworkFields } from "./framework/framework-page";
@@ -52,16 +53,9 @@ export function RetentionRows() {
   );
 }
 
-/** Save a JSON document as a file in the browser (no server URL; nothing is uploaded). */
+/** Save a JSON document as a file (no server URL; nothing is uploaded). */
 function download(name: string, data: unknown) {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
-  );
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(url);
+  void saveFile(name, JSON.stringify(data, null, 2), "application/json");
 }
 
 export function DataExportBody() {

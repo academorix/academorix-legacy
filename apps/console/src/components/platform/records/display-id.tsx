@@ -11,6 +11,7 @@ import { AlertDialog, Button, Description, Dropdown, Label, Modal, Skeleton } fr
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 
+import { saveDataUrl } from "@/lib/desktop/save-file";
 import { useI18n } from "@/lib/i18n";
 
 import { notify } from "../notify";
@@ -178,13 +179,13 @@ function QrImage({ token, displayId }: { token: RecordQrToken; displayId: string
         })}
       </figcaption>
       {src ? (
-        <a
+        <button
           className="type-small font-medium text-accent underline-offset-2 hover:underline"
-          download={`${displayId}-qr.png`}
-          href={src}
+          type="button"
+          onClick={() => void saveDataUrl(`${displayId}-qr.png`, src)}
         >
           {t("console.records.qr.download")}
-        </a>
+        </button>
       ) : null}
     </figure>
   );

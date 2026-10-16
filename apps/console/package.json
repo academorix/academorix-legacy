@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "type": "module",
   "private": true,
-  "description": "Academorix academy console — Vite + React Router 7 + Refine SPA (web, PWA, Tauri shell later).",
+  "description": "Academorix academy console — Vite + React Router 7 + Refine SPA (web, PWA, Tauri desktop app).",
   "scripts": {
     "dev": "vite --port 3200 --strictPort",
     "build": "vite build && node ../../ci/scripts/console-no-fixtures.mjs",
@@ -20,10 +20,13 @@
     "check:pickers": "node scripts/check-pickers.mjs",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
-    "tauri:build": "pnpm build:prod && tauri build",
-    "tauri:build:staging": "pnpm build:staging && tauri build",
+    "tauri:build": "VITE_APP_ENV=${VITE_APP_ENV:-production} node scripts/desktop-config.mjs --write && tauri build --config src-tauri/tauri.generated.conf.json",
+    "tauri:build:staging": "VITE_APP_ENV=staging node scripts/desktop-config.mjs --write && VITE_APP_ENV=staging tauri build --config src-tauri/tauri.generated.conf.json",
     "check:platform": "node scripts/check-platform.mjs",
-    "size": "node ../../ci/scripts/console-bundle-budget.mjs"
+    "size": "node ../../ci/scripts/console-bundle-budget.mjs",
+    "dev:desktop": "VITE_TARGET=desktop vite --port 3200 --strictPort",
+    "build:desktop": "VITE_TARGET=desktop vite build && node ../../ci/scripts/console-no-fixtures.mjs",
+    "desktop:config": "node scripts/desktop-config.mjs"
   },
   "dependencies": {
     "@academorix/analytics": "workspace:^",

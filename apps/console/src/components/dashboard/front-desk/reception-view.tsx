@@ -1,4 +1,8 @@
-import { formatWeekday } from "../format";
+import { formatDateTime, formatWeekday } from "../format";
+import { PickupSlipPrint } from "@/components/platform/print-docs";
+import { usePrintDocument } from "@/components/platform/print-document";
+import { useConsoleSession } from "@/lib/console-session";
+import { useTenant } from "@academorix/tenancy";
 import { notify } from "@/components/platform/notify";
 import type {
   ArrivalRow,
@@ -14,7 +18,14 @@ import {
 } from "@academorix/api/react";
 import type { Id, SessionPhase } from "@academorix/domain";
 import { formatMoney } from "@academorix/domain";
-import { CircleCheck, CreditCard, PersonPlus, ShieldExclamation, Ticket } from "@gravity-ui/icons";
+import {
+  CircleCheck,
+  CreditCard,
+  PersonPlus,
+  Printer,
+  ShieldExclamation,
+  Ticket,
+} from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
@@ -467,6 +478,9 @@ function PickupSheet({
 function PickupBody({ target }: { target: { session: ReceptionSession; row: ArrivalRow | null } }) {
   const t = useT();
   const verify = useDeskVerifyPickup();
+  const doc = usePrintDocument();
+  const { tenant } = useTenant();
+  const { me } = useConsoleSession();
   const { session, row } = target;
   const [method, setMethod] = useState<Method>(row ? "person" : "code");
   const [code, setCode] = useState("");
@@ -545,6 +559,38 @@ function PickupBody({ target }: { target: { session: ReceptionSession; row: Arri
             <p>
               {result.collector.name} ({result.collector.relationship.replace(/_/g, " ")})
             </p>
+          ) : null}
+          {result.outcome === "released" ? (
+            <>
+              <Button size="sm" variant="secondary" onPress={doc.print}>
+                <Printer aria-hidden className="size-4" />
+                {t("console.print.pickupSlip")}
+              </Button>
+              {doc.render(
+                <PickupSlipPrint
+                  academy={tenant?.name ?? ""}
+                  facts={[
+                    {
+                      label: t("console.rest.reception.athlete"),
+                      value: (result.athleteName ?? row?.name ?? "").split(" ")[0] ?? "",
+                    },
+                    ...(result.collector
+                      ? [
+                          {
+                            label: t("console.print.collector"),
+                            value: `${result.collector.name} (${result.collector.relationship.replace(/_/g, " ")})`,
+                          },
+                        ]
+                      : []),
+                    { label: t("console.print.session"), value: session.title },
+                    { label: t("console.print.time"), value: formatDateTime(new Date().toISOString()) },
+                    ...(me ? [{ label: t("console.print.releasedBy"), value: me.user.firstName }] : []),
+                  ]}
+                  footer={t("console.print.slipFooter")}
+                  title={t("console.print.pickupSlip")}
+                />,
+              )}
+            </>
           ) : null}
         </div>
       ) : (

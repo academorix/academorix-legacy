@@ -30,6 +30,7 @@ import {
   LanguageMenu,
   OPEN_PALETTE_EVENT,
   OPEN_PREFERENCES_EVENT,
+  OPEN_SHORTCUTS_EVENT,
   PreferencesDrawer,
   resolveSidebarOpen,
   StoryProvider,
@@ -579,6 +580,12 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     const open = () => setPaletteOpen(true);
     window.addEventListener(OPEN_PALETTE_EVENT, open);
     return () => window.removeEventListener(OPEN_PALETTE_EVENT, open);
+  }, []);
+
+  useEffect(() => {
+    const open = () => setShortcutsOpen(true);
+    window.addEventListener(OPEN_SHORTCUTS_EVENT, open);
+    return () => window.removeEventListener(OPEN_SHORTCUTS_EVENT, open);
   }, []);
 
   useEffect(() => {

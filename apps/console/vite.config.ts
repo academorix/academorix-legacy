@@ -115,11 +115,17 @@ function sentryUpload(env: Record<string, string>) {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
   apiPolicy(env);
+  const desktop = (env.VITE_TARGET ?? "").trim().toLowerCase() === "desktop";
   return {
+    // The Tauri build (docs/adr/0021): a literal, so the web bundle drops every desktop branch.
+    define: { __DESKTOP__: JSON.stringify(desktop) },
     plugins: [
       react(),
       tailwindcss(),
       VitePWA({
+        // A webview on a custom scheme has no service worker; the desktop app updates through
+        // the Tauri updater and always reads live data (no cached API responses either way).
+        disable: desktop,
         registerType: "autoUpdate",
         injectRegister: "auto",
         manifest: {

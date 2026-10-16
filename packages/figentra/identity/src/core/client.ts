@@ -1,5 +1,6 @@
 import type { PasswordPolicy } from "./password-policy";
 import type {
+  DesktopHandoff,
   IdentitySession,
   LookupResult,
   PasskeySummary,
@@ -76,6 +77,18 @@ export interface IdentityClient {
   /** Ten new backup codes; the old ones stop working. The password re-proves identity. */
   regenerateBackupCodes(input: { password: string }): Promise<readonly string[]>;
   disableTwoFactor(input: { password: string }): Promise<void>;
+
+  /**
+   * Desktop app sign-in (docs/adr/0021): the signed-in BROWSER asks for a one-time code bound to
+   * the `challenge` (base64url SHA-256 of the app's verifier) the desktop app put in the page URL.
+   * The code is handed to the app, never shown. Needs the browser's own session (cookie).
+   */
+  issueDesktopHandoff(input: { challenge: string }): Promise<DesktopHandoff>;
+  /**
+   * Desktop app sign-in: the APP redeems the code with its PKCE `verifier` for a session of its
+   * own. Bearer clients keep the token in their store and answer the new session.
+   */
+  completeDesktopHandoff(input: { code: string; verifier: string }): Promise<IdentitySession>;
 
   /**
    * The password rule a new password must meet (spec 044, 5.2): the Platform Minimum, or — with

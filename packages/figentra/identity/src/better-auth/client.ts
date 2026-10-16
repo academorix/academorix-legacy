@@ -7,6 +7,7 @@ import { IdentityError, type IdentityErrorCode } from "../core/errors";
 import { normalizeEmail } from "../core/policy";
 import type {
   AuthMethod,
+  DesktopHandoff,
   IdentitySession,
   LookupResult,
   PasskeySummary,
@@ -352,6 +353,23 @@ export function fromBetterAuthClient(
 
     async disableTwoFactor({ password }) {
       await unwrap(ba.twoFactor.disable({ password }));
+    },
+
+    issueDesktopHandoff: ({ challenge }) =>
+      api<DesktopHandoff>("/identity/desktop/handoff", { challenge }),
+
+    async completeDesktopHandoff({ code, verifier }) {
+      // Only a bearer client (the desktop app) has somewhere to keep the token.
+      if (!opts.bearer)
+        throw new IdentityError("method_unavailable", "This client signs in with a cookie.");
+      const r = await api<{ token: string }>("/identity/desktop/handoff/exchange", {
+        code,
+        verifier,
+      });
+      await opts.bearer.set(r.token);
+      const session = await currentSession();
+      if (!session) throw new IdentityError("unauthenticated", "Sign-in didn't create a session.");
+      return session;
     },
 
     async passwordPolicy(input) {

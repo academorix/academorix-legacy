@@ -10,3 +10,5 @@ export const OPEN_HELP_EVENT = "academorix:open-help";
 export const OPEN_PREFERENCES_EVENT = "academorix:open-preferences";
 /** Ask the shell to open the command center (⌘K). */
 export const OPEN_PALETTE_EVENT = "academorix:open-palette";
+/** Ask the shell to open the keyboard-shortcuts sheet (the desktop menu's "Keyboard shortcuts"). */
+export const OPEN_SHORTCUTS_EVENT = "academorix:open-shortcuts";

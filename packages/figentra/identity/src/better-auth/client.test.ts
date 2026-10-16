@@ -223,4 +223,58 @@ describe("Better Auth adapter", () => {
       }),
     ).rejects.toSatisfy((e) => isIdentityError(e, "invalid_credentials"));
   });
+
+  it("desktop handoff: the browser asks for a code (cookie), the app redeems it for its own token", async () => {
+    const calls: { url: string; credentials?: string; body: unknown }[] = [];
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({
+        url,
+        ...(init?.credentials ? { credentials: init.credentials } : {}),
+        body: JSON.parse(String(init?.body ?? "{}")),
+      });
+      return new Response(
+        JSON.stringify(
+          url.endsWith("/exchange")
+            ? { token: "desktop-tok" }
+            : { code: "one-time", expiresInSeconds: 120 },
+        ),
+      );
+    });
+    // Browser: cookie session, may issue but has nowhere to keep a token.
+    const web = fromBetterAuthClient(fake({}), {
+      apiBaseURL: "https://api.test",
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    expect(await web.issueDesktopHandoff({ challenge: "c".repeat(43) })).toEqual({
+      code: "one-time",
+      expiresInSeconds: 120,
+    });
+    expect(calls[0]).toMatchObject({
+      url: "https://api.test/identity/desktop/handoff",
+      credentials: "include",
+      body: { challenge: "c".repeat(43) },
+    });
+    await expect(
+      web.completeDesktopHandoff({ code: "one-time", verifier: "v".repeat(43) }),
+    ).rejects.toSatisfy((e) => isIdentityError(e, "method_unavailable"));
+
+    // App: bearer client; the token lands in its store and the session answers with it.
+    const bearer = memoryTokenStore();
+    const app = fromBetterAuthClient(fake({}), {
+      apiBaseURL: "https://api.test",
+      bearer,
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    const session = await app.completeDesktopHandoff({
+      code: "one-time",
+      verifier: "v".repeat(43),
+    });
+    expect(await bearer.get()).toBe("desktop-tok");
+    expect(session).toMatchObject({ method: "bearer", token: "desktop-tok" });
+    expect(calls.at(-1)).toMatchObject({
+      url: "https://api.test/identity/desktop/handoff/exchange",
+      credentials: "omit",
+      body: { code: "one-time", verifier: "v".repeat(43) },
+    });
+  });
 });

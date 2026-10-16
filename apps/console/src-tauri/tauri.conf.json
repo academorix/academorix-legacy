@@ -6,13 +6,14 @@
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:3200",
-    "beforeBuildCommand": "pnpm build",
-    "beforeDevCommand": "pnpm dev"
+    "beforeBuildCommand": "pnpm build:desktop",
+    "beforeDevCommand": "pnpm dev:desktop"
   },
   "app": {
-    "withGlobalTauri": true,
+    "withGlobalTauri": false,
     "windows": [
       {
+        "label": "main",
         "title": "Academorix Console",
         "width": 1280,
         "height": 800,
@@ -24,7 +25,8 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src 'self' https://api.academorix.com https://staging.api.academorix.com; img-src 'self' data: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'",
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'",
+      "devCsp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost http://localhost:3200 ws://localhost:3200 http://localhost:4000 ws://localhost:4000; worker-src 'self' blob:",
       "dangerousDisableAssetCspModification": false
     }
   },
@@ -42,35 +44,22 @@
     "shortDescription": "Academorix Academy Management Console",
     "longDescription": "Desktop application for managing academy operations, athletes, teams, scheduling, and finances.",
     "macOS": {
-      "minimumSystemVersion": "10.13",
-      "entitlements": null,
-      "exceptionDomain": "",
-      "frameworks": [],
-      "providerShortName": null,
-      "signingIdentity": null
+      "minimumSystemVersion": "11.0",
+      "hardenedRuntime": true,
+      "entitlements": "entitlements.plist"
     },
     "windows": {
-      "certificateThumbprint": null,
-      "digestAlgorithm": "sha256",
-      "timestampUrl": ""
+      "digestAlgorithm": "sha256"
+    },
+    "linux": {
+      "deb": { "depends": ["libsecret-1-0"] }
     }
   },
   "plugins": {
-    "updater": {
-      "active": true,
-      "endpoints": [
-        "https://releases.academorix.app/console/{{target}}/{{arch}}/{{current_version}}"
-      ],
-      "pubkey": ""
-    },
     "deep-link": {
-      "schemes": ["academorix", "amx-console"],
       "desktop": {
-        "protocols": ["academorix"]
+        "schemes": ["academorix"]
       }
-    },
-    "window-state": {
-      "enabled": true
     }
   }
 }

@@ -1,7 +1,26 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "least-privilege permissions for the main window",
+  "description": "The main window: the signed-in console. Native work goes through our own commands only.",
   "windows": ["main"],
-  "permissions": ["core:default", "deep-link:default", "window-state:default"]
+  "permissions": [
+    "core:default",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "deep-link:default",
+    "window-state:default",
+    "allow-app-version",
+    "allow-session-token-get",
+    "allow-session-token-set",
+    "allow-session-token-clear",
+    "allow-open-external",
+    "allow-save-file",
+    "allow-print-page",
+    "allow-set-pending-badge",
+    "allow-notify-pending",
+    "allow-open-kiosk-window",
+    "allow-take-pending-deep-links",
+    "allow-check-for-update",
+    "allow-install-update"
+  ]
 }

@@ -250,3 +250,74 @@ describe("removeOwnedFiles", () => {
     expect(left).toBe(0);
   });
 });
+
+describe("providerHandoff (dispute evidence → Stripe, ADR 0011)", () => {
+  async function evidence(bytes = Buffer.from("%PDF-1.4 dispute evidence")) {
+    const o = { authData: w.owner };
+    const r = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "dispute_evidence",
+        name: "receipt.pdf",
+        mime: "application/pdf",
+        sizeBytes: bytes.length,
+      },
+      o,
+    );
+    const row = await withTenant(await getOrm(), w.owner, (em) =>
+      em.findOneOrFail(FileRow, { id: r.file.id as never }),
+    );
+    await careFiles.upload(row.objectKey, bytes, { contentType: "application/pdf" });
+    const done = await files.completeUpload({ idempotencyKey: idem(), fileId: r.file.id }, o);
+    return { id: r.file.id, sizeBytes: done.sizeBytes, bytes };
+  }
+  const scanned = (id: string, sizeBytes: number) =>
+    onFileUploaded({
+      version: 1,
+      dedupeKey: `x-${id}`,
+      tenantId: w.tenantId,
+      fileId: id,
+      purpose: "dispute_evidence",
+      ownerId: null,
+      mime: "application/pdf",
+      sizeBytes,
+      occurredAt: new Date().toISOString(),
+    });
+
+  it("hands the bytes of a clean, attached file to a caller with disputes.manage only", async () => {
+    const o = { authData: w.owner };
+    const ownerId = newPublicId("dispute");
+    const f = await evidence();
+    await files.attachFiles({ fileIds: [f.id], ownerId, readers: [] }, o);
+    const req = { fileId: f.id, ownerId, purpose: "dispute_evidence" };
+    // Still being checked: refused with a message a person can act on.
+    expect(await code(files.providerHandoff(req, o))).toBe("failed_precondition");
+    await scanned(f.id, f.sizeBytes);
+    const got = await files.providerHandoff(req, o);
+    expect(Buffer.from(got.contentBase64, "base64").equals(f.bytes)).toBe(true);
+    expect(got.file).toMatchObject({ name: "receipt.pdf", mime: "application/pdf", url: null });
+    // Not the owning record, another purpose, a family, another academy: not found.
+    expect(
+      await code(files.providerHandoff({ ...req, ownerId: newPublicId("dispute") }, o)),
+    ).toBe("not_found");
+    expect(await code(files.providerHandoff({ ...req, purpose: "document" }, o))).toBe(
+      "not_found",
+    );
+    expect(await code(files.providerHandoff(req, { authData: w.guardian }))).toBe("not_found");
+    expect(await code(files.providerHandoff(req, { authData: B.owner }))).toBe("not_found");
+  });
+
+  it("never hands off a file that is not attached to a record", async () => {
+    const o = { authData: w.owner };
+    const f = await evidence();
+    await scanned(f.id, f.sizeBytes);
+    expect(
+      await code(
+        files.providerHandoff(
+          { fileId: f.id, ownerId: newPublicId("dispute"), purpose: "dispute_evidence" },
+          o,
+        ),
+      ),
+    ).toBe("not_found");
+  });
+});

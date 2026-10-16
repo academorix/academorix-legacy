@@ -25,6 +25,11 @@
   `pdf/logo-data.ts` (OFL in `pdf/OFL.md`); do not hand-edit them. Remaining: e-mail attachment
   (needs attachment support in notifications) and the ZATCA QR block.
 - Names are never stored here: `names.ts` asks people / identity per request, outside writeOp.
+- Disputes (ADR 0011, `api-disputes.ts`): evidence goes to Stripe ON the dispute's own account
+  (`disputes.account_ref`, set from the verified Connect event — never from a request). File bytes
+  come from platform/files' `providerHandoff` (clean files owned by the dispute only) and pass
+  through memory straight to Stripe Files; never log, store or audit them, nor the statement text
+  (audit kinds, counts and ids only).
 
 ## PII
 
@@ -34,6 +39,8 @@
 | Stripe client secret of an intent                | `payment_intents.client_secret`               | secret-ish                 | handed to the payer's device once; not logged                |
 | Payer / athlete ids on invoices, orders, refunds | most tables                                   | internal                   | public ids at the API                                        |
 | Case notes, return / refund notes                | `cases.notes`, `returns.note`, `refunds.note` | internal / may contain PII | internal case notes never reach the family                   |
+| Dispute evidence: written statements, file refs (`fil_…`, name, type, size), Stripe File ids | `disputes.evidence` | internal / may contain PII | `disputes.manage` staff only; sent to Stripe (the card network) when the academy submits; statement text never logged or audited; files stay in the private bucket (read via signed URL) |
+| Disputed charge's account (`acct_…`)            | `disputes.account_ref`                        | internal                   | where evidence / accept go                                   |
 | Business entity VAT / CR numbers (via tenancy)   | `invoices.zatca`                              | public on the invoice      | masked in settings views                                     |
 | Stripe event ids                                 | `stripe_events`                               | none                       | ids + type only; no payload stored                           |
 | Stripe Customer ref per payer × Stripe account (`cus_…`) | `stripe_customers`                     | internal                   | ids only; created by `createCardSetup` on the academy's account |

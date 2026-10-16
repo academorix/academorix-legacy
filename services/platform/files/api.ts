@@ -335,6 +335,55 @@ export const removeOwnedFiles = api(
     }),
 );
 
+/**
+ * Which owner service may hand a file's bytes to an outside processor, and the permission its
+ * caller must hold. Only dispute evidence today: commerce forwards it to Stripe Files when the
+ * academy submits its response to a chargeback (ADR 0011). Nothing else leaves the bucket.
+ */
+const HANDOFF: Record<string, Parameters<typeof can>[1]> = {
+  dispute_evidence: "disputes.manage",
+};
+/** Stripe's combined dispute-evidence limit; nothing larger is ever handed off. */
+const HANDOFF_MAX_BYTES = 4_718_592;
+
+/**
+ * The bytes of one CLEAN file the owner attached (`ownerId`), for the owner to forward to a
+ * processor in the same request (base64; held in memory only, never stored or logged by either
+ * side). Bounded to the purposes in `HANDOFF`, to the owning record, and to callers holding the
+ * purpose's permission; anything else answers `not_found`.
+ */
+export const providerHandoff = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/files/provider-handoff" },
+  async (req: {
+    fileId: string;
+    ownerId: string;
+    purpose: string;
+  }): Promise<{ file: StoredFileWire; contentBase64: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("file", req.fileId);
+      const perm = HANDOFF[req.purpose];
+      if (!perm || !can(a, perm, null)) throw APIError.notFound("file not found");
+      const f = await withTenant(await getOrm(), a, (em) =>
+        em.findOne(FileRow, { id: req.fileId as never }),
+      );
+      if (!f || f.purpose !== req.purpose || f.ownerId !== req.ownerId)
+        throw APIError.notFound("file not found");
+      if (f.status !== "clean")
+        throw APIError.failedPrecondition(
+          f.status === "infected"
+            ? `"${f.name}" failed the virus scan`
+            : f.status === "unscannable"
+              ? `"${f.name}" couldn't be checked for viruses`
+              : `"${f.name}" is still being checked for viruses: try again in a minute`,
+        );
+      if (f.sizeBytes > HANDOFF_MAX_BYTES)
+        throw APIError.failedPrecondition(`"${f.name}" is too large to send`);
+      const bytes = await careFiles.download(f.objectKey);
+      return { file: fileWire(f), contentBase64: Buffer.from(bytes).toString("base64") };
+    }),
+);
+
 /** Metadata for files (never a URL). */
 export const fileInfo = api(
   { expose: false, auth: true, method: "POST", path: "/internal/files/info" },

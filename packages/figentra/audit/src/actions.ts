@@ -427,6 +427,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "return.requested": a("Return requested", "billing", "return", "create", "financial"),
   "return.advanced": a("Return status changed", "billing", "return", "transition", "financial"),
   "dispute.opened": a("Dispute opened", "billing", "dispute", "create", "financial"),
+  "dispute.updated": a("Dispute updated", "billing", "dispute", "transition", "financial"),
+  "dispute.closed": a("Dispute closed", "billing", "dispute", "transition", "financial"),
+  "dispute.evidence_removed": a(
+    "Dispute evidence removed",
+    "billing",
+    "dispute",
+    "delete",
+    "financial",
+  ),
   "dispute.evidence_submitted": a(
     "Dispute evidence submitted",
     "billing",

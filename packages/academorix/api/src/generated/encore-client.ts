@@ -14739,6 +14739,26 @@ export namespace reports {
  * payments, ZATCA invoice data, Stripe PaymentIntents + the signed webhook.
  */
 export namespace commerce {
+    export interface AddEvidenceRequest {
+        kind: string
+        /**
+         * What it is ("Receipt INV-0042", "WhatsApp thread with the parent").
+         */
+        name: string
+
+        /**
+         * An uploaded file (`fil_…`, purpose `dispute_evidence`, uploaded by the caller).
+         */
+        fileId?: string | null
+
+        /**
+         * Or a written statement (≤ 20,000 characters).
+         */
+        text?: string | null
+
+        idempotencyKey: string
+    }
+
     export interface AddMethodRequest {
         idempotencyKey: string
         provider: "stripe"
@@ -14849,6 +14869,11 @@ export namespace commerce {
          * The Stripe account the SetupIntent (and the saved card) lives ON; null: the platform.
          */
         stripeAccountId: string | null
+
+        /**
+         * ISO country of that account (Apple Pay / Google Pay in the sheet); null: the platform.
+         */
+        merchantCountryCode: string | null
     }
 
     export interface CaseOutWire {
@@ -15042,6 +15067,28 @@ export namespace commerce {
         createdAt: string
     }
 
+    /**
+     * A piece of dispute evidence: a file (`fileId`, read via `GET /files/:id/download`) or a statement.
+     */
+    export interface DisputeEvidenceWire {
+        /**
+         * Stable id (`removeDisputeEvidence`); items recorded before ids existed: `legacy-<index>`.
+         */
+        id: string
+
+        kind: string
+        name: string
+        addedAt: string
+        addedByUserId: string
+        fileId: string | null
+        mime: string | null
+        sizeBytes: number | null
+        /**
+         * A written statement (staff-only).
+         */
+        text: string | null
+    }
+
     export interface DisputeOutWire {
         orderNumber: string | null
         invoiceNumber: string | null
@@ -15063,12 +15110,7 @@ export namespace commerce {
         status: string
         openedAt: string
         evidenceDueBy: string
-        evidence: {
-            kind: string
-            name: string
-            addedAt: string
-            addedByUserId: string
-        }[]
+        evidence: DisputeEvidenceWire[]
         submittedAt: string | null
         closedAt: string | null
     }
@@ -15420,7 +15462,7 @@ export namespace commerce {
         currency: string
         /**
          * The academy's Stripe balance as the ledger knows it (`cash`, net): collected − Academorix's
-         * fee − Stripe's fee − refunds − payouts.
+         * fee − Stripe's fee − refunds − payouts − chargebacks.
          */
         balanceMinor: number
 
@@ -15448,6 +15490,11 @@ export namespace commerce {
          * Paid out to the academy's bank (net of failed payouts).
          */
         paidOutMinor: number
+
+        /**
+         * Withdrawn by Stripe for chargebacks, net of what won disputes reinstated (fees excluded).
+         */
+        disputedMinor: number
     }
 
     export interface MethodChange {
@@ -16142,6 +16189,7 @@ export namespace commerce {
             this.quoteOrder = this.quoteOrder.bind(this)
             this.recordInvoicePayment = this.recordInvoicePayment.bind(this)
             this.remindInvoices = this.remindInvoices.bind(this)
+            this.removeDisputeEvidence = this.removeDisputeEvidence.bind(this)
             this.removePaymentMethod = this.removePaymentMethod.bind(this)
             this.replyToCase = this.replyToCase.bind(this)
             this.requestRefund = this.requestRefund.bind(this)
@@ -16172,7 +16220,7 @@ export namespace commerce {
         }
 
         /**
-         * `POST /commerce/admin/disputes/accept` — concede (bulk).
+         * `POST /commerce/admin/disputes/accept` — concede (bulk): Stripe closes each as lost.
          */
         public async acceptDisputes(params: {
     idempotencyKey: string
@@ -16194,13 +16242,10 @@ export namespace commerce {
         }
 
         /**
-         * `POST /commerce/admin/disputes/:id/evidence` — name + kind (files via platform files later).
+         * `POST /commerce/admin/disputes/:id/evidence` — add a file or a written statement. A file is
+         * attached to the dispute in platform/files (so `disputes.manage` staff can read it back).
          */
-        public async addDisputeEvidence(id: string, params: {
-    idempotencyKey: string
-    kind: string
-    name: string
-}): Promise<DisputeOutWire> {
+        public async addDisputeEvidence(id: string, params: AddEvidenceRequest): Promise<DisputeOutWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -16208,8 +16253,10 @@ export namespace commerce {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                kind: params.kind,
-                name: params.name,
+                fileId: params.fileId,
+                kind:   params.kind,
+                name:   params.name,
+                text:   params.text,
             }
 
             // Now make the actual call to the API
@@ -17148,6 +17195,12 @@ export namespace commerce {
          * Stripe SDK must be initialised with it to confirm. Null: the platform account.
          */
         stripeAccountId: string | null
+
+        /**
+         * ISO country of that account, for Apple Pay / Google Pay in the payment sheet; null on the
+         * platform account (the wallets are then not offered).
+         */
+        merchantCountryCode: string | null
     } | null
 
     order: OrderRowOutWire | null
@@ -17185,6 +17238,12 @@ export namespace commerce {
          * Stripe SDK must be initialised with it to confirm. Null: the platform account.
          */
         stripeAccountId: string | null
+
+        /**
+         * ISO country of that account, for Apple Pay / Google Pay in the payment sheet; null on the
+         * platform account (the wallets are then not offered).
+         */
+        merchantCountryCode: string | null
     } | null
 
     order: OrderRowOutWire | null
@@ -17409,6 +17468,28 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/invoices/remind`, JSON.stringify(body), {headers})
             return await resp.json() as BulkResultWire
+        }
+
+        /**
+         * `POST /commerce/admin/disputes/:id/evidence/remove` — take a piece of evidence out before submitting.
+         */
+        public async removeDisputeEvidence(id: string, params: {
+    idempotencyKey: string
+    evidenceId: string
+}): Promise<DisputeOutWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                evidenceId: params.evidenceId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/disputes/${encodeURIComponent(id)}/evidence/remove`, JSON.stringify(body), {headers})
+            return await resp.json() as DisputeOutWire
         }
 
         /**
@@ -17652,8 +17733,9 @@ export namespace commerce {
          * `POST /webhooks/stripe/connect` — PUBLIC (Stripe → us): events on connected accounts, signed
          * with `StripeConnectWebhookSecret` — `account.updated`, `payout.*`, and with direct charges the
          * academy's `payment_intent.*`, `setup_intent.succeeded`, `refund.*` / `charge.refunded` and
-         * `charge.dispute.*`. Same verification, dedupe and handling as the platform endpoint; the tenant
-         * is the owner of `event.account`.
+         * `charge.dispute.*` (`created`, `updated`, `closed`, `funds_withdrawn`, `funds_reinstated`).
+         * Same verification, dedupe and handling as the platform endpoint; the tenant is the owner of
+         * `event.account`.
          */
         public async stripeConnectWebhook(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/webhooks/stripe/connect`, body, options)
@@ -17667,7 +17749,9 @@ export namespace commerce {
         }
 
         /**
-         * `POST /commerce/admin/disputes/:id/submit`
+         * `POST /commerce/admin/disputes/:id/submit` — send the evidence to the card network through
+         * Stripe (final). Files are uploaded to Stripe Files on the dispute's account first; a file
+         * still being virus-checked (or one that failed) stops the submission with a clear message.
          */
         public async submitDisputeEvidence(id: string, params: {
     idempotencyKey: string

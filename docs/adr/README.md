@@ -17,3 +17,4 @@ Decision, Consequences, Revival trigger.
 | [0010](0010-package-and-service-structure.md) | Package and service structure: one domain vocabulary, `domain-<group>` packages, `backend-kit`, script-driven moves | Accepted |
 | [0011](0011-organizations-above-academies.md) | Organizations above academies: members layered on per-academy grants, an event-fed roll-up | Accepted |
 | [0012](0012-disputes-answered-through-stripe-and-wallet-pay.md) | Disputes answered through Stripe with file evidence, chargeback funds in the ledger, Apple Pay / Google Pay and live keys in the app (amends 0006 §5–6) | Proposed |
+| [0013](0013-uae-pass-in-identity.md)   | UAE PASS in identity: a Better Auth generic-OAuth provider, verified attributes per user, sealed Emirates ID | Accepted |

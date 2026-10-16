@@ -29,6 +29,7 @@
     "@academorix/emails": "workspace:^",
     "@academorix/footbar": "workspace:^",
     "@academorix/iam": "workspace:^",
+    "@academorix/pdf": "workspace:^",
     "@academorix/identity": "workspace:^",
     "@academorix/settings": "workspace:^",
     "@academorix/theming": "workspace:^",
@@ -55,6 +56,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^20.19.0",
     "@types/pg": "^8.15.0",
+    "@types/react": "19.3.0",
     "typescript": "~6.0.3",
     "vitest": "^3.2.7"
   }

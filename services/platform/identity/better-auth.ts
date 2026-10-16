@@ -3,7 +3,8 @@ import { passkey } from "@better-auth/passkey";
 import { ACADEMORIX_AUTH_SERVER } from "@academorix/identity/server";
 import { toPublicId, uuidv7 } from "@academorix/db";
 import { betterAuth } from "better-auth";
-import { bearer, jwt, magicLink, twoFactor } from "better-auth/plugins";
+import { getSessionFromCtx } from "better-auth/api";
+import { bearer, genericOAuth, jwt, magicLink, phoneNumber, twoFactor } from "better-auth/plugins";
 import { info } from "encore.dev/log";
 import pg from "pg";
 
@@ -13,7 +14,9 @@ import { signupAttempts } from "./cache";
 import { db } from "./db";
 import { activatePendingMemberships } from "./membership-store";
 import { consolePage, pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
-import { authSecret, dashApiKey, isLocal, socialSecrets } from "./secrets";
+import { authSecret, dashApiKey, isLocal, socialSecrets, twilioVerify } from "./secrets";
+import { uaePassAccountHooks, uaePassProvider, validateUaePassUserInfo } from "./uae-pass-hooks";
+import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { noteSignIn } from "./sign-in-alert";
@@ -147,6 +150,8 @@ function create() {
   const dashKey = dashApiKey();
   const plan = ACADEMORIX_AUTH_SERVER;
   const baseURL = envConfig().apiBaseUrl;
+  // UAE PASS (backlog 16.3, ADR 0013): on only where both UaePass secrets are set.
+  const uaePass = uaePassProvider(plan.basePath);
   return betterAuth({
     appName: "Academorix",
     baseURL,
@@ -201,6 +206,9 @@ function create() {
       },
       // New-sign-in security alert (identity/sign-in-alert.ts): hashed device label only.
       // Account deletion: refuse sign-in for users who requested deletion.
+      // UAE PASS links (uae-pass-hooks.ts): no provider token is kept; the verified attributes
+      // are saved after the link is written and deleted on unlink. No-ops for other providers.
+      account: uaePassAccountHooks,
       session: {
         create: {
           // The second factor this sign-in completed, from the endpoint creating the session
@@ -235,6 +243,9 @@ function create() {
         personId: { type: "string", required: false, input: false },
         locale: { type: "string", required: false, input: false },
       },
+      // UAE PASS policy (ADR 0013): link only when the signed-in user asks, SOP2 / SOP3 to link
+      // or sign up, one Emirates ID per account. Allows everything for every other provider.
+      validateUserInfo: validateUaePassUserInfo,
     },
     socialProviders: socialProviders(),
     // Counted in the shared cache, per client address (auth-rate-limit.ts): Better Auth's
@@ -289,6 +300,34 @@ function create() {
           });
         },
       }),
+      // Phone sign-in / verification for families on mobile (backlog 13.3). Twilio Verify issues,
+      // rate-limits and checks the code (WhatsApp copy-code, SMS fallback), so Better Auth's own
+      // code is unused. Off without the Verify secrets. No sign-up on verify: an account exists
+      // first, and a signed-in user attaches a number with `updatePhoneNumber`. Staff keep
+      // password/passkey + TOTP: a phone sign-in records no second factor (second-factor.ts).
+      ...(twilioVerify()
+        ? [
+            phoneNumber({
+              phoneNumberValidator: isE164,
+              // Unknown number and no session: nothing to sign in or attach to, so don't pay for
+              // a code (verify would 500) and still answer "sent", leaking nothing about accounts.
+              sendOTP: async ({ phoneNumber: to }, ctx) => {
+                if (ctx) {
+                  const known = await ctx.context.adapter.findOne({
+                    model: "user",
+                    where: [{ field: "phoneNumber", value: to }],
+                  });
+                  if (!known && !(await getSessionFromCtx(ctx))) return;
+                }
+                await startPhoneCode(to);
+              },
+              verifyOTP: async ({ phoneNumber: to, code }) => checkPhoneCode(to, code),
+            }),
+          ]
+        : []),
+      // UAE PASS sign-in (backlog 16.3): generic OAuth, mounted at /auth/sign-in/social
+      // (provider "uaepass"), /auth/callback/uaepass and /auth/link-social.
+      ...(uaePass ? [genericOAuth({ config: [uaePass] })] : []),
       // Better Auth dashboard (users, sessions, activity at dash.better-auth.com) — only where
       // the BetterAuthApiKey secret is set; it shares auth data with Better Auth Infrastructure.
       ...(dashKey ? [dash({ apiKey: dashKey })] : []),

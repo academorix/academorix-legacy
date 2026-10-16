@@ -395,6 +395,88 @@ describe("disputes and cases", () => {
     ).toMatch(/evidence/);
   });
 
+  it("maps evidence onto Stripe's fields and explains what blocks a submission", async () => {
+    const { disputeEvidencePlan, evidenceInputBlocker, disputeStatusFromStripe } = await import(
+      "./disputes"
+    );
+    const base = { addedAt: "2026-09-15T10:00:00Z", addedByUserId: "usr_a" };
+    const file = (id: string, kind: "receipt" | "other" | "attendance_record", extra = {}) => ({
+      ...base,
+      id,
+      kind,
+      name: `${id}.pdf`,
+      fileId: `fil_${id}`,
+      mime: "application/pdf",
+      sizeBytes: 1_000,
+      ...extra,
+    });
+    const plan = disputeEvidencePlan([
+      file("a", "receipt"),
+      file("b", "receipt"),
+      { ...base, id: "c", kind: "attendance_record", name: "Attendance", text: "Attended 4/4" },
+      { ...base, id: "d", kind: "other", name: "Note", text: "First" },
+      { ...base, id: "e", kind: "receipt", name: "Note 2", text: "Second" },
+    ]);
+    expect(plan).toEqual({
+      ok: true,
+      text: { access_activity_log: "Attended 4/4", uncategorized_text: "First\n\nSecond" },
+      files: [
+        { field: "receipt", evidenceId: "a", fileId: "fil_a" },
+        { field: "uncategorized_file", evidenceId: "b", fileId: "fil_b" },
+      ],
+    });
+    // A third receipt has nowhere to go.
+    const full = disputeEvidencePlan([file("a", "receipt"), file("b", "receipt"), file("c", "receipt")]);
+    expect(full.ok ? null : full.blocker).toMatch(/one file per kind/);
+    // Over 4.5 MB together.
+    const big = disputeEvidencePlan([file("a", "receipt", { sizeBytes: 4_000_000 }), file("b", "attendance_record", { sizeBytes: 1_000_000 })]);
+    expect(big.ok ? null : big.blocker).toMatch(/4\.5 MB/);
+    // A type the network refuses.
+    const gif = disputeEvidencePlan([file("a", "receipt", { mime: "image/gif" })]);
+    expect(gif.ok ? null : gif.blocker).toMatch(/PDF, JPEG or PNG/);
+    // A label with no content (recorded before uploads existed) can't be sent.
+    const legacy = disputeEvidencePlan([{ ...base, kind: "receipt", name: "receipt.pdf" }]);
+    expect(legacy.ok ? null : legacy.blocker).toMatch(/file or written statement/);
+    expect(
+      disputeSubmitBlocker(
+        {
+          status: "needs_response",
+          evidence: [{ ...base, kind: "receipt", name: "receipt.pdf" }],
+          evidenceDueBy: "2026-09-20T00:00:00Z",
+        },
+        now,
+      ),
+    ).toMatch(/file or written statement/);
+
+    expect(evidenceInputBlocker({ name: "Receipt", fileId: "fil_a" })).toBeNull();
+    expect(evidenceInputBlocker({ name: "Receipt", text: "We delivered" })).toBeNull();
+    expect(evidenceInputBlocker({ name: "Receipt" })).toMatch(/either/);
+    expect(evidenceInputBlocker({ name: "Receipt", fileId: "fil_a", text: "x" })).toMatch(/either/);
+    expect(evidenceInputBlocker({ name: "R", fileId: "fil_a" })).toMatch(/Name/);
+    expect(evidenceInputBlocker({ name: "Long", text: "x".repeat(20_001) })).toMatch(/at most/);
+
+    expect(disputeStatusFromStripe("warning_needs_response")).toBe("needs_response");
+    expect(disputeStatusFromStripe("under_review")).toBe("under_review");
+    expect(disputeStatusFromStripe("warning_closed")).toBe("won");
+    expect(disputeStatusFromStripe("lost")).toBe("lost");
+    expect(disputeStatusFromStripe("charge_refunded")).toBeNull();
+  });
+
+  it("dispute withdrawals and reinstatements balance and move the Stripe balance", async () => {
+    const { disputeFundsEntries } = await import("./ledger");
+    const withdrawn = disputeFundsEntries(-10_000, 1_500, "AED");
+    const back = disputeFundsEntries(10_000, 0, "AED");
+    assertBalanced(withdrawn.filter((e) => e.amountMinor !== 0));
+    assertBalanced(back.filter((e) => e.amountMinor !== 0));
+    expect(withdrawn).toContainEqual({ account: "cash", amountMinor: -11_500, currency: "AED" });
+    expect(withdrawn).toContainEqual({ account: "dispute_losses", amountMinor: 10_000, currency: "AED" });
+    expect(withdrawn).toContainEqual({ account: "processing_fees", amountMinor: 1_500, currency: "AED" });
+    const losses = [...withdrawn, ...back]
+      .filter((e) => e.account === "dispute_losses")
+      .reduce((s, e) => s + e.amountMinor, 0);
+    expect(losses).toBe(0);
+  });
+
   it("tracks SLA and needs an outcome to resolve", () => {
     const c = { status: "open" as const, slaDueAt: "2026-09-15T20:00:00Z", resolvedAt: null };
     expect(caseSla(c, now).state).toBe("at_risk");
@@ -735,13 +817,38 @@ describe("ZATCA", () => {
 });
 
 describe("Academorix Pay ledger (D6)", () => {
-  it("the application fee is 1% rounded half up, never above the payment", async () => {
+  it("the application fee is the plan's bps rounded half up, never above the payment", async () => {
     const { academorixPayFee } = await import("./ledger");
-    expect(academorixPayFee(10_000)).toBe(100);
-    expect(academorixPayFee(150)).toBe(2); // 1.5 → 2
-    expect(academorixPayFee(149)).toBe(1);
-    expect(academorixPayFee(0)).toBe(0);
+    expect(academorixPayFee(10_000, 150)).toBe(150);
+    expect(academorixPayFee(18_900, 150)).toBe(284); // 283.5 → 284
+    expect(academorixPayFee(18_900, 100)).toBe(189);
+    expect(academorixPayFee(18_900, 75)).toBe(142); // 141.75 → 142
+    expect(academorixPayFee(100, 150)).toBe(2); // 1.5 → 2
+    expect(academorixPayFee(99, 150)).toBe(1); // 1.485 → 1
+    expect(academorixPayFee(0, 150)).toBe(0);
     expect(academorixPayFee(1, 20_000)).toBe(1);
+  });
+
+  it("the fee rate follows the plan: trial = Pro, read-only / unknown / none = Starter", async () => {
+    const { payFeeBpsFor } = await import("../academy-plans");
+    expect(payFeeBpsFor("starter", "active")).toBe(150);
+    expect(payFeeBpsFor("pro", "active")).toBe(100);
+    expect(payFeeBpsFor("business", "active")).toBe(75);
+    expect(payFeeBpsFor("enterprise", "active")).toBe(75); // "custom" on the pages → Business's
+    expect(payFeeBpsFor("pro", "trialing")).toBe(100);
+    expect(payFeeBpsFor("starter", "trialing")).toBe(100);
+    expect(payFeeBpsFor("business", "read_only")).toBe(150);
+    expect(payFeeBpsFor("mystery", "active")).toBe(150);
+    expect(payFeeBpsFor(null, null)).toBe(150);
+  });
+
+  it("a refund gives back all of the application fee when full, a proportional part when partial", async () => {
+    const { refundedApplicationFee } = await import("./ledger");
+    expect(refundedApplicationFee(284, 18_900, 18_900)).toBe(284);
+    expect(refundedApplicationFee(284, 18_900, 9_450)).toBe(142);
+    expect(refundedApplicationFee(284, 18_900, 100)).toBe(1); // 1.50… → 1 (down)
+    expect(refundedApplicationFee(0, 18_900, 18_900)).toBe(0);
+    expect(() => refundedApplicationFee(1.5, 100, 100)).toThrow();
   });
 
   it("fee and payout transactions balance and move only the Stripe balance (cash)", async () => {

@@ -50,7 +50,7 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 | `adminInvoices`                                                                     | GET                | `/commerce/admin/invoices`                               | finance.manage; withScope                                                                                 |
 | `adminRefunds` / `issueRefund` / `decideRefunds`                                    | GET / POST         | `/commerce/admin/refunds[/decide]`                       | refunds.request / invoices.refund                                                                         |
 | `adminReturns` / `advanceReturns`                                                   | GET / POST         | `/commerce/admin/returns[/advance]`                      | returns.manage                                                                                            |
-| `adminDisputes` / `addDisputeEvidence` / `submitDisputeEvidence` / `acceptDisputes` | GET / POST         | `/commerce/admin/disputes…`                              | disputes.manage                                                                                           |
+| `adminDisputes` / `addDisputeEvidence` / `removeDisputeEvidence` / `submitDisputeEvidence` / `acceptDisputes` | GET / POST         | `/commerce/admin/disputes…` (`api-disputes.ts`)          | disputes.manage                                                                                           |
 | `adminCases` / `createCase` / `updateCase`                                          | GET / POST / PATCH | `/commerce/admin/cases[/:id]`                            | cases.manage (credit outcome needs wallet.adjust)                                                         |
 | `adminWallet` / `adjustWallet`                                                      | GET / POST         | `/commerce/admin/wallets/…`                              | finance.manage / wallet.adjust                                                                            |
 | `adminLedgerSummary`                                                                | GET                | `/commerce/admin/ledger/summary`                         | finance.manage                                                                                            |
@@ -123,22 +123,45 @@ reminders, autopay retries, final notice, suspension; each step once via `dunnin
 REST without the SDK (`stripe.ts`). `StripeSecretKey`: outside production only a test key is
 accepted (a live key is refused); with no key in local / test a fake provider answers
 (`pi_fake_…`). Card parts settle only from the verified webhook (`payment_intent.succeeded`);
-`payment_intent.payment_failed` notifies; `charge.dispute.created|closed` opens / closes disputes.
+`payment_intent.payment_failed` notifies; `charge.dispute.created|updated|closed` open, update
+(an answer from the academy's Stripe Dashboard, a new deadline) and close disputes.
 `refund.created|updated|failed` and `charge.refunded` (its listed refunds) reach the ledger once per
 `re_…`: a refund made in the Stripe dashboard is recorded as a processed `provider` refund (credit
 note + posting, `requested_by_user_id` null); a failed / cancelled one is reversed and marked
 `failed`; our own refunds (metadata `refund_id`) are never posted twice.
-The tenant comes from the intent's own metadata or the `provider_refs` map.
-Saving a card: `createCardSetup` makes the payer's Stripe Customer (`stripe_customers`) and a
-SetupIntent; the device's sheet confirms it and `setup_intent.succeeded` stores brand / last 4 /
-expiry + `pm_…`. Saved-card PaymentIntents carry the Customer. Academorix Pay (ADR 0006, D6): one
-Express account per academy (`connect_accounts`), hosted onboarding links, status refreshed from
-Stripe or the Connect webhook (`StripeConnectWebhookSecret`, a separate endpoint). Once the account
-has `charges_enabled`, card payments are destination charges on it with Academorix's
-`application_fee_amount` (`ACADEMORIX_PAY_FEE_BPS`, stored on `payment_intents`); the fee posts as
-`platform_fee` when the payment succeeds, refunds use `reverse_transfer`, and `payout.paid` /
-`payout.failed` post `payout` / `payout_reversed`. The merchant wallet is the ledger's `cash`
-account (`GET /commerce/admin/connect/balance`); payouts are listed from Stripe.
+The tenant comes from the intent's own metadata or the `provider_refs` map — except for an event on
+a connected account (`event.account`), which only ever belongs to the academy owning that account.
+Academorix Pay (ADR 0006, D6, direct charges since 2026-10-15): one connected account per academy
+(`connect_accounts`; `controller`: fees.payer `account`, losses.payments `stripe`,
+requirement_collection `stripe`, stripe_dashboard `full`), hosted onboarding links, status
+refreshed from Stripe or the Connect webhook (`StripeConnectWebhookSecret`, a separate endpoint).
+Once the account has `charges_enabled`, every card payment is a DIRECT charge on it (`Stripe-Account`
+header) with Academorix's `application_fee_amount` (the academy's plan rate `payFeeBps` — Starter 150, Pro 100, Business 75, Enterprise 75, trial = Pro, read-only / unknown = Starter; read from `tenancy.planLimits` — stored on
+`payment_intents.account_ref` / `application_fee_minor`); before that the platform account is used
+outside production only. Customers and saved cards are per payer × account (`stripe_customers`,
+`payment_methods.account_ref`): `createCardSetup` makes the Customer and a SetupIntent on the
+academy's account, the device's sheet confirms it (SDK pointed at `stripeAccountId`) and
+`setup_intent.succeeded` stores brand / last 4 / expiry + `pm_…`. When the payment succeeds the fee
+posts as `platform_fee` and Stripe's processing fee (from the balance transaction) as
+`processing_fee`; refunds are made on the connected account with `refund_application_fee` (a
+`platform_fee` reversal, proportional on partials; re-booked if the refund fails), and
+`payout.paid` / `payout.failed` post `payout` / `payout_reversed`. The merchant wallet is the
+ledger's `cash` account (`GET /commerce/admin/connect/balance`: gross, Stripe fee, Academorix fee,
+refunds, payouts, chargebacks, net); payouts are listed from Stripe.
+
+Disputes (ADR 0012, `api-disputes.ts`): a dispute keeps the account its charge was made on
+(`disputes.account_ref`, from the verified Connect event). Staff add evidence as a FILE (uploaded to
+platform/files with purpose `dispute_evidence`, attached to the dispute) or a written STATEMENT,
+and can remove it until they submit. `disputeEvidencePlan` (domain) maps each kind onto Stripe's
+`evidence` fields (one file per field, a second one to `uncategorized_file`; PDF / JPEG / PNG;
+4.5 MB of files in total; 20,000 characters per text field). Submitting asks platform/files for
+each clean file's bytes (`/internal/files/provider-handoff`, held in memory only), uploads them to
+Stripe Files (`purpose=dispute_evidence`) on the dispute's account and updates the dispute with
+`submit=true` (final). Accepting closes the dispute at Stripe (it stays `accepted` here when
+Stripe reports `lost`). `charge.dispute.funds_withdrawn|funds_reinstated` post each balance
+transaction once as `dispute_withdrawal` / `dispute_reinstated` (Dr / Cr `dispute_losses`, the
+dispute fee to `processing_fees`, the net to `cash`), so the merchant wallet keeps matching
+Stripe's balance.
 
 ## Cross-service
 

@@ -70,8 +70,6 @@ secrets.json
 # Screenshot directories
 .screens/
 
-# Agent briefs
-.agents/briefs/
 
 # figentra collect output (derived, platform-owned)
 infrastructure/.generated/

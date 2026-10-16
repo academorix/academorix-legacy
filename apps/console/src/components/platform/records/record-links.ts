@@ -14,6 +14,7 @@ const HREF: Record<RecordType, (id: string) => string> = {
   order: (id) => `/commerce/orders/${id}`,
   staff: (id) => `/people/staff?open=${id}`,
   season: (id) => `/academy/seasons/${id}`,
+  board: (id) => `/studio/boards/${id}`,
 };
 
 export const recordHref = (type: RecordType, publicId: string) =>

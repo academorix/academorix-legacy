@@ -47,4 +47,4 @@ Never branch on a sport's name. Terminology (Match / Meet / Grading), capabiliti
 the player-card attribute set come from `sport(key)` in `@academorix/domain`; unknown sports fall
 back to `generic`.
 
-See `docs/TASKS.md` for the build plan and progress.
+See `REMAINING-TASKS.md` for open work.

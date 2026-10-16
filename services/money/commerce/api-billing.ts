@@ -29,12 +29,14 @@ import {
   type Plan,
 } from "./entities";
 import { resolveIssuer } from "./issuer";
+import { renderInvoicePdf, type InvoiceLang, type InvoicePdfData } from "./pdf/invoice-pdf";
 import { invoicePayments, post } from "./ledger";
 import { loadNames, type Names } from "./names";
 import { userActor, writeOp } from "./op";
 import { loadSettings } from "./settings";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
 import { paymentProvider } from "./stripe";
+import { chargeAccountRef, chargeCountry } from "./api-connect";
 import { customerRefOf } from "./stripe-customers";
 import { methodWire, membershipWire } from "./api-family";
 import { walkInPayerOf, WALK_IN_LABEL } from "./walk-in";
@@ -43,6 +45,7 @@ import type {
   BulkResultWire,
   CardSetupWire,
   FamilyBillingWire,
+  InvoiceFileWire,
   InvoiceWire,
   MembershipBoardRowWire,
   MembershipContractWire,
@@ -549,6 +552,76 @@ export const familyInvoice = api(
     }),
 );
 
+/**
+ * `GET /commerce/invoices/:id/pdf?lang=en|ar` — the invoice as a PDF (brand-kit layout; Arabic is
+ * RTL). Readable by its payer, a guardian of its athlete, and finance staff of its scope; anyone
+ * else gets not_found. Built in memory per request, never stored.
+ */
+export const invoicePdf = api(
+  { expose: true, auth: true, method: "GET", path: "/commerce/invoices/:id/pdf" },
+  async (req: { id: string; lang?: Query<"lang"> }): Promise<InvoiceFileWire> =>
+    guard(async () => {
+      const a = me();
+      fromPublicId("invoice", req.id);
+      if (req.lang && req.lang !== "en" && req.lang !== "ar")
+        throw APIError.invalidArgument("lang is en or ar");
+      const lang: InvoiceLang = req.lang === "ar" ? "ar" : "en";
+      const got = await read(a, async (em) => {
+        const inv = await em.findOne(
+          InvoiceRow,
+          { id: req.id as never },
+          { filters: { scope: false } },
+        );
+        return inv && { inv, wire: await invoiceWire(em, inv) };
+      });
+      if (!got) throw APIError.notFound("invoice not found");
+      const { inv, wire } = got;
+      if (inv.payerUserId !== a.userID && !holds(a, "finance.manage", inv.scopePath)) {
+        const kids = await myChildIds();
+        if (!inv.athleteId || !kids.includes(inv.athleteId))
+          throw APIError.notFound("invoice not found");
+      }
+      const [issuer, names] = await Promise.all([
+        resolveIssuer(userActor(a), inv.scopeId, inv.currency),
+        loadNames([inv.athleteId], [inv.payerUserId]),
+      ]);
+      const data: InvoicePdfData = {
+        number: inv.number,
+        status: inv.status,
+        issuedOn: inv.issuedOn,
+        dueOn: inv.dueOn,
+        currency: inv.currency,
+        lines: wire.lines.map((l) => ({
+          description: l.description,
+          quantity: l.quantity,
+          unitMinor: l.unit.amountMinor,
+          totalMinor: l.total.amountMinor,
+        })),
+        subtotalMinor: inv.subtotalMinor,
+        discountMinor: inv.discountMinor,
+        taxMinor: inv.taxMinor,
+        totalMinor: inv.totalMinor,
+        amountDueMinor: wire.amountDue.amountMinor,
+        rateBps: inv.rateBps,
+        notes: inv.notes ?? null,
+        payerName: names.payer(inv.payerUserId).name,
+        athleteName: inv.athleteId ? names.athleteName(inv.athleteId) : null,
+        issuer: issuer.entity && {
+          legalName: issuer.entity.legalName,
+          address: issuer.entity.address,
+          vatNumber: issuer.entity.vatNumber,
+          crNumber: issuer.entity.crNumber,
+        },
+      };
+      const bytes = await renderInvoicePdf(data, lang);
+      return {
+        filename: `${inv.number}-${lang}.pdf`,
+        contentType: "application/pdf",
+        content: Buffer.from(bytes).toString("base64"),
+      };
+    }),
+);
+
 // --- Finance › Invoices --------------------------------------------------------------------------
 
 async function adminRows(
@@ -923,23 +996,27 @@ export const createCardSetup = api(
         { op: "createCardSetup", key: req.idempotencyKey, request: req },
         async (tx) => {
           const provider = paymentProvider();
+          // Direct charges: the card is saved on the account it will be charged on.
+          const accountRef = await chargeAccountRef(tx.em);
           const metadata = { tenant_id: tx.tenantID, user_id: a.userID };
-          let customerRef = await customerRefOf(tx.em, a.userID);
+          let customerRef = await customerRefOf(tx.em, a.userID, accountRef);
           if (!customerRef) {
             customerRef = (
               await provider.createCustomer({
+                accountRef,
                 metadata,
-                idempotencyKey: `${tx.tenantID}:customer:${a.userID}`,
+                idempotencyKey: `${tx.tenantID}:customer:${a.userID}:${accountRef ?? "platform"}`,
               })
             ).id;
             await tx.em.execute(
-              `INSERT INTO stripe_customers (tenant_id, user_id, customer_ref, created_at)
-               VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, now())
-               ON CONFLICT (tenant_id, user_id) DO NOTHING`,
-              [fromPublicId("user", a.userID), customerRef],
+              `INSERT INTO stripe_customers (tenant_id, user_id, account_ref, customer_ref, created_at)
+               VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, now())
+               ON CONFLICT (tenant_id, user_id, account_ref) DO NOTHING`,
+              [fromPublicId("user", a.userID), accountRef ?? "", customerRef],
             );
           }
           const si = await provider.createSetupIntent({
+            accountRef,
             customerRef,
             metadata,
             idempotencyKey: `${tx.tenantID}:${tx.key}`,
@@ -954,6 +1031,8 @@ export const createCardSetup = api(
             setupIntentRef: si.id,
             clientSecret: si.clientSecret,
             customerRef,
+            stripeAccountId: accountRef,
+            merchantCountryCode: accountRef ? await chargeCountry(tx.em) : null,
           };
         },
       );

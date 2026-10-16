@@ -1,6 +1,6 @@
 ## What and why
 
-<!-- One paragraph. Link the spec task (docs/specs/<NNN>/tasks.md) or brief (docs/briefs/…). -->
+<!-- One paragraph. Link the spec task (docs/specs/<NNN>/tasks.md). -->
 
 ## Verify
 

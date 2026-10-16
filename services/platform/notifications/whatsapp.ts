@@ -5,6 +5,7 @@ import { error, warn } from "encore.dev/log";
 
 import { safeEqual, sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { academyOf, fallbackAfterAsyncFailure, knownTenants, publishDelivery } from "./core";
+import { applyProviderStatus } from "./delivery-status";
 import { DeliveryRow, NotificationRow } from "./entities";
 import { getOrm } from "./orm";
 import { whatsappCloud, type WhatsAppCredentials } from "./providers/whatsapp";
@@ -35,17 +36,9 @@ async function applyStatus(
       channel: "whatsapp",
     });
     if (!dl) return;
+    if (ev.status === "sent") return;
     const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
-    const at = now.toISOString();
-    if ((ev.status === "delivered" || ev.status === "read") && dl.status === "sent") {
-      dl.status = "delivered";
-      dl.attempts = [...dl.attempts, { at, status: "delivered" }];
-    } else if (
-      ev.status === "failed" &&
-      dl.status === "sent" &&
-      note &&
-      note.category !== "marketing"
-    ) {
+    if (ev.status === "failed" && dl.status === "sent" && note && note.category !== "marketing") {
       // Backlog 13.2: "not on WhatsApp" often arrives here, after the send returned `sent`.
       const out = await fallbackAfterAsyncFailure(
         em,
@@ -65,16 +58,15 @@ async function applyStatus(
         now,
       );
       return;
-    } else if (ev.status === "failed" && dl.status !== "failed") {
-      // Meta already retried the network: an undelivered WhatsApp message is final.
-      dl.status = "failed";
-      dl.lastError = ev.error ?? "whatsapp:undelivered";
-      dl.nextRetryAt = null;
-      dl.attempts = [...dl.attempts, { at, status: "failed", error: dl.lastError }];
-    } else if (ev.status === "sent") return;
-    dl.updatedAt = now;
+    }
+    const changed = applyProviderStatus(
+      dl,
+      ev.status as "delivered" | "read" | "failed",
+      ev.error ?? "whatsapp:undelivered",
+      now,
+    );
     await em.flush();
-    if (note)
+    if (changed && note)
       await publishDelivery(
         tenantId,
         dl,

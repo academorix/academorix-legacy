@@ -298,11 +298,22 @@ export const ReturnRow = defineEntity({
   },
 });
 
+/** One piece of dispute evidence (domain `DisputeEvidence`): a file or a written statement. */
 export interface EvidenceJson {
+  /** Absent on items recorded before files existed (they answer to `legacy-<index>`). */
+  id?: string;
   kind: string;
   name: string;
   addedAt: string;
   addedByUserId: string;
+  /** platform/files id (`fil_…`, purpose `dispute_evidence`, owned by the dispute). */
+  fileId?: string | null;
+  mime?: string | null;
+  sizeBytes?: number | null;
+  /** A written statement; staff-only, may name the family. */
+  text?: string | null;
+  /** Stripe File id once uploaded with the submission. */
+  providerFileRef?: string | null;
 }
 
 export const DisputeRow = defineEntity({
@@ -313,6 +324,8 @@ export const DisputeRow = defineEntity({
     id: publicIdPk("dispute"),
     ...tenantColumns(),
     providerRef: p.text(),
+    /** The Stripe account the disputed charge lives on (`acct_…`); null = platform account. */
+    accountRef: p.text().nullable(),
     orderId: publicIdRef("order").nullable(),
     invoiceId: publicIdRef("invoice").nullable(),
     payerUserId: publicIdRef("user"),
@@ -427,6 +440,8 @@ export const PaymentMethodRow = defineEntity({
     userId: publicIdRef("user"),
     provider: p.text(),
     providerRef: p.text(),
+    /** The Stripe account the card is saved on (`acct_…`); null = the platform account. */
+    accountRef: p.text().nullable(),
     brand: p.text(),
     last4: p.text().nullable(),
     expMonth: p.integer().nullable(),
@@ -453,9 +468,9 @@ export const PaymentIntentRow = defineEntity({
     currency: p.text(),
     status: p.text(),
     paymentMethodId: publicIdRef("paymentMethod").nullable(),
-    /** Academorix Pay: the connected account the charge landed on (`acct_…`); null = platform. */
-    destinationRef: p.text().nullable(),
-    /** Academorix's application fee on a destination charge (0 on the platform account). */
+    /** Academorix Pay: the connected account the direct charge was made ON (`acct_…`); null = platform. */
+    accountRef: p.text().nullable(),
+    /** Academorix's `application_fee_amount` on a direct charge (0 on the platform account). */
     applicationFeeMinor: minor().default(0),
     createdAt: ts(),
     updatedAt: ts(),

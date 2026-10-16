@@ -28,7 +28,7 @@ Hashtags: #Academorix #أكاديموريكس #SportsAcademy #AcademyOwners #Aca
 3. "15 days of every Pro feature. No card." (paper)
 4. Link sticker: "Start free trial" → `academorix.com/pricing`
 
-### 09:00 — LinkedIn founder post ([Founder name])
+### 09:00 — LinkedIn story post (Figentra company page)
 
 > Today we open Academorix to every academy in the GCC.
 >
@@ -138,7 +138,7 @@ Posted on the English account too: see the Arabic section, 21:00.
 3. «15 يوم بكل مزايا Pro. بدون بطاقة.»
 4. ملصق الرابط: «ابدأ التجربة» ← `academorix.com/pricing`
 
-### 09:00 — لينكدإن: منشور المؤسس ([Founder name])
+### 09:00 — لينكدإن: منشور القصة (صفحة شركة Figentra)
 
 > اليوم نفتح Academorix لكل أكاديميات الخليج.
 >

@@ -8,7 +8,7 @@ How to review: tick ✓ to keep, or write the corrected line in the Fix column. 
 Rules to hold every line to: Latin digits (15, not ١٥), product names in Latin (Academorix, Pro), written natively —
 not translated English — and for voiceover, written for the ear.
 
-Lines: 593.
+Lines: 595.
 
 | # | ✓ | File | Field | Arabic | Dialect | Note | Fix |
 | ---: | --- | --- | --- | --- | --- | --- | --- |
@@ -353,17 +353,17 @@ Lines: 593.
 | 339 |  | `launch-day.md` | 08:30 — ستوري (line 137) | <span dir="rtl" lang="ar">«نظام واحد للأكاديمية كلها.»</span> | gulf |  |  |
 | 340 |  | `launch-day.md` | 08:30 — ستوري (line 138) | <span dir="rtl" lang="ar">«15 يوم بكل مزايا Pro. بدون بطاقة.»</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. |  |
 | 341 |  | `launch-day.md` | 08:30 — ستوري (line 139) | <span dir="rtl" lang="ar">ملصق الرابط: «ابدأ التجربة» ← `academorix.com/pricing`</span> | gulf |  |  |
-| 342 |  | `launch-day.md` | 09:00 — لينكدإن: منشور المؤسس ([Founder name]) (line 141) | <span dir="rtl" lang="ar">### 09:00 — لينكدإن: منشور المؤسس ([Founder name])</span> | gulf |  |  |
-| 343 |  | `launch-day.md` | 09:00 — لينكدإن: منشور المؤسس ([Founder name]) (line 143) | <span dir="rtl" lang="ar">اليوم نفتح Academorix لكل أكاديميات الخليج.</span> | gulf | Product name stays Latin. TTS: say a-ka-DEM-o-rix; if the voice misreads Latin, feed it أكاديموريكس for audio only. |  |
-| 344 |  | `launch-day.md` | 09:00 — لينكدإن: منشور المؤسس ([Founder name]) (line 145) | <span dir="rtl" lang="ar">بدينا بسؤال واحد: ليش أكاديمية تهتم بلاعبينها لهالدرجة، لسا تمشي على إكسل وقروب واتساب وأوراق حضور؟ والجواب</span> | gulf | قروب (group) as Gulf loanword; alternative مجموعة if too casual. |  |
-| 345 |  | `launch-day.md` | 09:00 — لينكدإن: منشور المؤسس ([Founder name]) (line 146) | <span dir="rtl" lang="ar">كان بسيط: الأدوات انصنعت للمكاتب، مو للناس اللي يدربون ويستلمون عيالهم ويدفعون.</span> | gulf | «مو» negation: standard white Khaleeji. |  |
-| 346 |  | `launch-day.md` | 09:00 — لينكدإن: منشور المؤسس ([Founder name]) (line 148) | <span dir="rtl" lang="ar">فبنينا نظام واحد له خمسة أبواب: لوحة تحكم للمالك والإدارة، وتطبيقات للمدرب والعائلة واللاعب من عمر 13. الحضور</span> | gulf |  |  |
-| 347 |  | `launch-day.md` | 09:00 — لينكدإن: منشور المؤسس ([Founder name]) (line 149) | <span dir="rtl" lang="ar">بضغطتين. فواتير تذكّر الأهل بنفسها. استلام آمن للأشخاص المحددين بس. والعربي والإنجليزي لكل عائلة.</span> | gulf |  |  |
-| 348 |  | `launch-day.md` | 09:00 — لينكدإن: منشور المؤسس ([Founder name]) (line 151) | <span dir="rtl" lang="ar">ونكون صريحين في اللي جاي: الدفع بالبطاقة أونلاين مو مفعّل للحين. وهوية الأكاديمية</span> | gulf |  |  |
-| 349 |  | `launch-day.md` | 09:00 — لينكدإن: منشور المؤسس ([Founder name]) (line 152) | <span dir="rtl" lang="ar">وترجمة باقي لوحة التحكم للعربي نشتغل عليها الحين، وبنعطي تواريخها لما نتأكد.</span> | gulf |  |  |
-| 350 |  | `launch-day.md` | 09:00 — لينكدإن: منشور المؤسس ([Founder name]) (line 154) | <span dir="rtl" lang="ar">كل أكاديمية تاخذ 15 يوم بكل مزايا Pro، بدون بطاقة. وأول 10 أكاديميات مؤسِّسة ياخذون Pro بـ 249 درهم شهرياً</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. · Diacritic on مؤسِّسة to avoid misreading as مؤسَّسة (established). · «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
-| 351 |  | `launch-day.md` | 09:00 — لينكدإن: منشور المؤسس ([Founder name]) (line 155) | <span dir="rtl" lang="ar">لمدة 12 شهر، مع جلسة ننقل فيها بياناتهم معهم.</span> | gulf |  |  |
-| 352 |  | `launch-day.md` | 09:00 — لينكدإن: منشور المؤسس ([Founder name]) (line 157) | <span dir="rtl" lang="ar">وشكراً للأكاديميات التجريبية اللي شغّلت أسبوعها عليه قبل الكل.</span> | gulf |  |  |
+| 342 |  | `launch-day.md` | 09:00 — لينكدإن: منشور القصة (صفحة شركة Figentra) (line 141) | <span dir="rtl" lang="ar">### 09:00 — لينكدإن: منشور القصة (صفحة شركة Figentra)</span> | gulf |  |  |
+| 343 |  | `launch-day.md` | 09:00 — لينكدإن: منشور القصة (صفحة شركة Figentra) (line 143) | <span dir="rtl" lang="ar">اليوم نفتح Academorix لكل أكاديميات الخليج.</span> | gulf | Product name stays Latin. TTS: say a-ka-DEM-o-rix; if the voice misreads Latin, feed it أكاديموريكس for audio only. |  |
+| 344 |  | `launch-day.md` | 09:00 — لينكدإن: منشور القصة (صفحة شركة Figentra) (line 145) | <span dir="rtl" lang="ar">بدينا بسؤال واحد: ليش أكاديمية تهتم بلاعبينها لهالدرجة، لسا تمشي على إكسل وقروب واتساب وأوراق حضور؟ والجواب</span> | gulf | قروب (group) as Gulf loanword; alternative مجموعة if too casual. |  |
+| 345 |  | `launch-day.md` | 09:00 — لينكدإن: منشور القصة (صفحة شركة Figentra) (line 146) | <span dir="rtl" lang="ar">كان بسيط: الأدوات انصنعت للمكاتب، مو للناس اللي يدربون ويستلمون عيالهم ويدفعون.</span> | gulf | «مو» negation: standard white Khaleeji. |  |
+| 346 |  | `launch-day.md` | 09:00 — لينكدإن: منشور القصة (صفحة شركة Figentra) (line 148) | <span dir="rtl" lang="ar">فبنينا نظام واحد له خمسة أبواب: لوحة تحكم للمالك والإدارة، وتطبيقات للمدرب والعائلة واللاعب من عمر 13. الحضور</span> | gulf |  |  |
+| 347 |  | `launch-day.md` | 09:00 — لينكدإن: منشور القصة (صفحة شركة Figentra) (line 149) | <span dir="rtl" lang="ar">بضغطتين. فواتير تذكّر الأهل بنفسها. استلام آمن للأشخاص المحددين بس. والعربي والإنجليزي لكل عائلة.</span> | gulf |  |  |
+| 348 |  | `launch-day.md` | 09:00 — لينكدإن: منشور القصة (صفحة شركة Figentra) (line 151) | <span dir="rtl" lang="ar">ونكون صريحين في اللي جاي: الدفع بالبطاقة أونلاين مو مفعّل للحين. وهوية الأكاديمية</span> | gulf |  |  |
+| 349 |  | `launch-day.md` | 09:00 — لينكدإن: منشور القصة (صفحة شركة Figentra) (line 152) | <span dir="rtl" lang="ar">وترجمة باقي لوحة التحكم للعربي نشتغل عليها الحين، وبنعطي تواريخها لما نتأكد.</span> | gulf |  |  |
+| 350 |  | `launch-day.md` | 09:00 — لينكدإن: منشور القصة (صفحة شركة Figentra) (line 154) | <span dir="rtl" lang="ar">كل أكاديمية تاخذ 15 يوم بكل مزايا Pro، بدون بطاقة. وأول 10 أكاديميات مؤسِّسة ياخذون Pro بـ 249 درهم شهرياً</span> | gulf | Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). Kept colloquial in Gulf copy. · Diacritic on مؤسِّسة to avoid misreading as مؤسَّسة (established). · «Pro بـ 249» mixes Latin and Arabic: check bidi rendering on the final artwork. |  |
+| 351 |  | `launch-day.md` | 09:00 — لينكدإن: منشور القصة (صفحة شركة Figentra) (line 155) | <span dir="rtl" lang="ar">لمدة 12 شهر، مع جلسة ننقل فيها بياناتهم معهم.</span> | gulf |  |  |
+| 352 |  | `launch-day.md` | 09:00 — لينكدإن: منشور القصة (صفحة شركة Figentra) (line 157) | <span dir="rtl" lang="ar">وشكراً للأكاديميات التجريبية اللي شغّلت أسبوعها عليه قبل الكل.</span> | gulf |  |  |
 | 353 |  | `launch-day.md` | 09:00 — لينكدإن: منشور الشركة (line 161) | <span dir="rtl" lang="ar">### 09:00 — لينكدإن: منشور الشركة</span> | gulf |  |  |
 | 354 |  | `launch-day.md` | 09:00 — لينكدإن: منشور الشركة (line 163) | <span dir="rtl" lang="ar">Academorix انطلق.</span> | gulf | Product name stays Latin. TTS: say a-ka-DEM-o-rix; if the voice misreads Latin, feed it أكاديموريكس for audio only. |  |
 | 355 |  | `launch-day.md` | 09:00 — لينكدإن: منشور الشركة (line 165) | <span dir="rtl" lang="ar">نظام التشغيل للأكاديميات الرياضية، مبني في الإمارات لأكاديميات الخليج:</span> | gulf |  |  |
@@ -605,3 +605,5 @@ Lines: 593.
 | 591 |  | `google-ads.md` | AR sitelink desc 1 (new) | <span dir="rtl" lang="ar">كورة وسباحة وتنس</span> | gulf | كورة: confirm it's not too casual for ads. |  |
 | 592 |  | `google-ads.md` | AR sitelink desc 2 (new) | <span dir="rtl" lang="ar">فنون قتالية وكرة سلة</span> | gulf |  |  |
 | 593 |  | `google-ads.md` | AR callout (changed) | <span dir="rtl" lang="ar">بياناتك في أوروبا</span> | gulf | Was «البيانات في المنطقة»: hosting is the EU (Ireland), not the Gulf. |  |
+| 594 |  | `apps/web/lib/marketing/content/ar/site.ts` | WhatsApp chat button: prefilled message (landing) | <span dir="rtl" lang="ar">هلا Academorix، حاب أعرف أكثر عن التجربة المجانية 15 يوم.</span> | gulf | Sent by the visitor, so it is written in their voice. Number agreement: «15 يوم» is spoken Gulf (MSA: 15 يومًا). · «حاب» is masculine; a female visitor would say «حابة». Kept masculine as the generic form; confirm. |  |
+| 595 |  | `apps/web/lib/marketing/content/ar/site.ts` | WhatsApp chat button: accessible name (landing, screen readers) | <span dir="rtl" lang="ar">تواصل معنا على واتساب</span> | gulf |  |  |

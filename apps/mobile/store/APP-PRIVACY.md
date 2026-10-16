@@ -39,7 +39,7 @@ life.
 | **Contact Info → Other User Contact Info** | No | — | — | — | — |
 | **Health & Fitness → Health** | Yes | Yes | No | App Functionality | Incident and injury reports (`app/safety/report-incident.tsx`, module `incidents` on) and each athlete's medical **status** (available / injured / cleared; module `medical` on). Full medical profiles (allergies, conditions, medication, clearances) are **on** for pilot academies (`medicalRecords: pilot true`). |
 | **Health & Fitness → Fitness** | Yes | Yes | No | App Functionality | Footbar wearable session data (distance, sprints, speeds), only after a guardian's consent (`wearables: pilot true`). |
-| **Financial Info → Payment Info** | No (v1.0) | — | — | — | Card payment uses Stripe PaymentSheet, but `apps/mobile/lib/stripe.ts` refuses any live key, so no card can be entered in a production build. Change to **Yes / Linked / App Functionality** the day live card payments ship (the card number stays inside Stripe's SDK, but Apple counts third-party SDK collection as yours). |
+| **Financial Info → Payment Info** | Yes, once a live key is set | Yes | No | App Functionality | Card payment (and Apple Pay / Google Pay) uses Stripe PaymentSheet. Since ADR 0012 a **production** build accepts a live publishable key (`apps/mobile/lib/card-payments.ts`); other builds still refuse one. Declare **Yes / Linked / App Functionality** in App Store Connect before the first production build with a live key ships (the card number stays inside Stripe's SDK, but Apple counts third-party SDK collection as yours). While production has no live key, no card can be entered. |
 | **Financial Info → Credit Info / Other Financial Info** | No | — | — | — | — |
 | **Location → Precise / Coarse** | No | — | — | — | No `expo-location`, no geofence on mobile. The "location" field on an incident report is free text typed by the coach. |
 | **Sensitive Info** | No | — | — | — | Apple's category is racial/ethnic data, sexual orientation, pregnancy, disability, religion, union membership, political opinion, genetic or biometric data. Face ID is handled by iOS (`expo-local-authentication`); the app never receives biometric data. ⚠ See uncertainty 3. |
@@ -87,7 +87,7 @@ life.
 | Change | Rows |
 | --- | --- |
 | `messages` on | User Content → Emails or Text Messages: Yes, Linked, App Functionality. Also update the age rating (Messaging and chat). |
-| Live Stripe key accepted by `lib/stripe.ts` | Financial Info → Payment Info: Yes, Linked, App Functionality. |
+| A live Stripe publishable key set for the production build (accepted since ADR 0012) | Financial Info → Payment Info: Yes, Linked, App Functionality. |
 | `medicalRecords` on | Health: already Yes; add "allergies, conditions, medication" to the privacy policy if not already listed. |
 | `wearables` (Footbar) on | Health & Fitness → Fitness: Yes, Linked, App Functionality. |
 | `marketing` on | Add the Developer's Advertising or Marketing purpose to the contact rows. |

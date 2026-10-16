@@ -1,18 +1,32 @@
-# desktop-release — builds the Tauri console app on macOS (universal), Windows and Linux and
-# publishes the installers + the updater manifest (latest.json) to GitHub Releases (R2/S3 not allowed).
+# desktop-release — builds the Tauri console app (apps/console/src-tauri) on macOS (universal),
+# Windows and Linux with tauri-action, and publishes the installers, their updater signatures and the
+# updater manifest (latest.json) to GitHub Releases. R2 / S3 are not allowed; GitHub Releases is the
+# release host (spec 059 D-10, ADR-0021).
 #
-#   production: push a tag `desktop-v<version>` (or dispatch with channel=production) →
-#               release `desktop-v<version>`; the app's updater reads releases/latest/download/latest.json.
-#   staging:    dispatch with channel=staging → rolling prerelease `desktop-staging`;
-#               built with tauri.staging.conf.json (updater endpoint) and VITE_APP_ENV=staging.
+#   production  push a tag `desktop-v<console version>` (or dispatch channel=production from main)
+#               → release `desktop-v<version>`. Created as a PRE-release, promoted to the latest
+#               release only after every OS uploaded a signed bundle (publish job), so the app's
+#               updater (releases/latest/download/latest.json) never sees a half-built release.
+#   staging     dispatch channel=staging (any branch)
+#               → ONE rolling pre-release `desktop-staging`, recreated every run. Built with
+#               src-tauri/tauri.staging.conf.json: its own app id (installs next to production),
+#               the staging API, and the updater endpoint of that rolling release.
 #
-# Version = the console release: apps/console/package.json, copied into tauri.conf.json and Cargo.toml
-# at build time (nothing is committed). Staging builds append `-staging.<run number>`.
+# Version = the console release: apps/console/package.json (changesets). Production uses it as is;
+# staging appends `-<run number>` (numeric: the Windows MSI rejects other identifiers). The tag must
+# match it (scripts/desktop-release.mjs, unit-tested). A published production version is immutable:
+# re-running for a released version fails — bump the console version.
 #
-# Secrets by NAME only, from the Infisical vault /ci via OIDC (3D.11 — a human sets the values):
-#   TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD  (updater signing; the matching public
-#   key goes in tauri.conf.json plugins.updater.pubkey), APPLE_* / WINDOWS_* (OS code signing, later).
-# While TAURI_SIGNING_PRIVATE_KEY is absent every build step is skipped.
+# Secrets by NAME only, from the Infisical vault /ci via OIDC (.github/actions/vault-secrets); a
+# human sets the values (backlog 3D.11), nothing is stored as a GitHub secret:
+#   TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD   updater signing key (`tauri signer`)
+#   APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY,
+#   APPLE_ID, APPLE_PASSWORD, APPLE_TEAM_ID                          macOS Developer ID + notarisation
+# They reach the Tauri CLI through the environment; absent OS-signing names just mean unsigned
+# installers, which is why the updater signature (always required here) is the guard.
+# Repository variable (public, not a secret): ACADEMORIX_UPDATER_PUBKEY, the updater PUBLIC key,
+# compiled into the app (src-tauri/src/lib.rs). While the key or the variable is missing every build
+# step is skipped, like the other vault-guarded jobs.
 name: desktop-release
 
 on:
@@ -26,15 +40,94 @@ on:
         options: [staging, production]
         default: staging
 
+# One release run per channel; never cancel a half-done release.
 concurrency:
-  group: desktop-release-${{ github.ref }}-${{ inputs.channel || 'production' }}
+  group: desktop-release-${{ inputs.channel || 'production' }}
   cancel-in-progress: false
 
 permissions:
   contents: read
 
+env:
+  CHANNEL: ${{ inputs.channel || 'production' }}
+
 jobs:
+  # Decide the version, check the signing material is wired, create the release the matrix uploads to.
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ (inputs.channel || 'production') == 'production' && 'desktop-production' || 'desktop-staging' }}
+    permissions:
+      contents: write # create the release
+      id-token: write # vault OIDC
+    outputs:
+      ok: ${{ steps.guard.outputs.ok }}
+      channel: ${{ steps.ver.outputs.channel }}
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # production: prove the commit is on main
+      - uses: ./.github/actions/vault-secrets
+        with:
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+          env-slug: ${{ (inputs.channel || 'production') == 'production' && 'prod' || 'staging' }}
+      - id: guard
+        shell: bash
+        env:
+          UPDATER_PUBKEY: ${{ vars.ACADEMORIX_UPDATER_PUBKEY }}
+        run: |
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ] && [ -n "${UPDATER_PUBKEY:-}" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::TAURI_SIGNING_PRIVATE_KEY (vault /ci) or the ACADEMORIX_UPDATER_PUBKEY variable is not set — desktop release skipped."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.guard.outputs.ok == 'true' && env.CHANNEL == 'production'
+        name: Production releases come from main
+        shell: bash
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "::error::a production desktop release must be built from a commit on main"; exit 1; }
+      - if: steps.guard.outputs.ok == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - if: steps.guard.outputs.ok == 'true'
+        name: Resolve version, tag and channel
+        id: ver
+        shell: bash
+        run: node apps/console/scripts/desktop-release.mjs resolve
+      - if: steps.guard.outputs.ok == 'true'
+        name: Create the release (pre-release until promoted)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          notes="Desktop installers for the Academorix console $VERSION ($CHANNEL). The app updates itself from this release; installers are for first installs."
+          if [ "$CHANNEL" = "staging" ]; then
+            # Rolling release: start clean so latest.json only ever describes this build.
+            gh release delete "$TAG" --cleanup-tag --yes 2>/dev/null || true
+            gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Academorix Console $VERSION (staging)" --notes "$notes"
+          elif gh release view "$TAG" --json isPrerelease --jq .isPrerelease 2>/dev/null | grep -q true; then
+            echo "Re-using the unpublished release $TAG (an earlier run did not finish)."
+          elif gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::$TAG is already published. A released version is immutable — bump the console version."
+            exit 1
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Academorix Console $VERSION" --notes "$notes"
+          fi
+
   build:
+    needs: prepare
+    if: needs.prepare.outputs.ok == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -45,6 +138,7 @@ jobs:
           - os: windows-latest
             args: ""
             rust-targets: ""
+          # 22.04 on purpose: the AppImage / deb link against the build host's glibc.
           - os: ubuntu-22.04
             args: ""
             rust-targets: ""
@@ -52,10 +146,11 @@ jobs:
     timeout-minutes: 90
     environment: ${{ (inputs.channel || 'production') == 'production' && 'desktop-production' || 'desktop-staging' }}
     permissions:
-      contents: write # create / update the GitHub Release
+      contents: write # upload release assets
       id-token: write # vault OIDC
     env:
-      CHANNEL: ${{ inputs.channel || 'production' }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      TAG: ${{ needs.prepare.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/vault-secrets
@@ -63,65 +158,69 @@ jobs:
           identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
           project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
           env-slug: ${{ (inputs.channel || 'production') == 'production' && 'prod' || 'staging' }}
-      - id: guard
+      - uses: ./.github/actions/setup
+      - name: Stamp the console version into tauri.conf.json (this runner's checkout only)
         shell: bash
-        run: |
-          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
-          else echo "::warning::TAURI_SIGNING_PRIVATE_KEY not in the vault — desktop build skipped."; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
-      - if: steps.guard.outputs.ok == 'true'
-        uses: ./.github/actions/setup
-      - if: steps.guard.outputs.ok == 'true'
-        name: Resolve version + tag
-        id: ver
-        shell: bash
-        run: |
-          base=$(node -p "require('./apps/console/package.json').version")
-          if [ "$CHANNEL" = "production" ]; then
-            if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-              v="${GITHUB_REF_NAME#desktop-v}"
-              [ "$v" = "$base" ] || { echo "::error::tag $GITHUB_REF_NAME does not match console version $base"; exit 1; }
-            fi
-            echo "version=$base" >> "$GITHUB_OUTPUT"
-            echo "tag=desktop-v$base" >> "$GITHUB_OUTPUT"
-          else
-            echo "version=$base-staging.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
-            echo "tag=desktop-staging" >> "$GITHUB_OUTPUT"
-          fi
-      - if: steps.guard.outputs.ok == 'true'
-        name: Stamp version into tauri.conf.json and Cargo.toml
-        shell: bash
-        env:
-          VERSION: ${{ steps.ver.outputs.version }}
-        run: |
-          node -e "const f='apps/console/src-tauri/tauri.conf.json',j=require('./'+f);j.version=process.env.VERSION;require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
-          sed -i.bak "1,/^version = .*/s//version = \"$VERSION\"/" apps/console/src-tauri/Cargo.toml
-          rm apps/console/src-tauri/Cargo.toml.bak
-      - if: steps.guard.outputs.ok == 'true' && matrix.os == 'ubuntu-22.04'
+        run: node apps/console/scripts/desktop-release.mjs stamp "$VERSION"
+      - if: matrix.os == 'ubuntu-22.04'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-      - if: steps.guard.outputs.ok == 'true'
-        uses: dtolnay/rust-toolchain@stable
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils
+      - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.rust-targets }}
-      - if: steps.guard.outputs.ok == 'true'
-        uses: swatinem/rust-cache@v2
+      - uses: swatinem/rust-cache@v2
         with:
           workspaces: apps/console/src-tauri
-      - if: steps.guard.outputs.ok == 'true'
-        uses: tauri-apps/tauri-action@v0
+      - id: tauri
+        uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          # The webview's build (vite.config.ts refuses a staging / production build without an API).
           VITE_APP_ENV: ${{ env.CHANNEL }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ env.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          VITE_API_URL: ${{ env.CHANNEL == 'production' && 'https://api.academorix.com' || 'https://staging.api.academorix.com' }}
+          VITE_APP_VERSION: ${{ env.VERSION }}
+          # Compiled into the app by src-tauri/src/lib.rs (option_env!): the updater verifies with it.
+          ACADEMORIX_UPDATER_PUBKEY: ${{ vars.ACADEMORIX_UPDATER_PUBKEY }}
+          # TAURI_SIGNING_PRIVATE_KEY(_PASSWORD) and the APPLE_* names arrive from the vault step above.
         with:
           projectPath: apps/console
           tauriScript: pnpm tauri
-          tagName: ${{ steps.ver.outputs.tag }}
-          releaseName: Academorix Console ${{ steps.ver.outputs.version }}
-          releaseBody: Desktop installers for the Academorix console.
+          tagName: ${{ env.TAG }}
+          releaseName: Academorix Console ${{ env.VERSION }}
           releaseDraft: false
-          prerelease: ${{ env.CHANNEL == 'staging' }}
+          prerelease: true
           uploadUpdaterJson: true
-          args: ${{ matrix.args }} ${{ env.CHANNEL == 'staging' && '--config src-tauri/tauri.staging.conf.json' || '' }}
+          updaterJsonPreferNsis: true
+          uploadUpdaterSignatures: true
+          uploadWorkflowArtifacts: true
+          workflowArtifactNamePattern: "console-[platform]-[arch]-[bundle]"
+          args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json ${{ env.CHANNEL == 'staging' && '--config src-tauri/tauri.staging.conf.json' || '' }}
+
+  # Every OS uploaded → check the manifest → (production) make it the latest release.
+  publish:
+    needs: [prepare, build]
+    if: needs.prepare.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ (inputs.channel || 'production') == 'production' && 'desktop-production' || 'desktop-staging' }}
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: latest.json carries every platform, signed, from this release
+        shell: bash
+        run: |
+          gh release download "$TAG" --pattern latest.json --dir "$RUNNER_TEMP" --clobber
+          node apps/console/scripts/desktop-release.mjs verify "$RUNNER_TEMP/latest.json" "$VERSION" "$TAG"
+      - if: env.CHANNEL == 'production'
+        name: Promote to the latest release (the updater's endpoint)
+        shell: bash
+        run: gh release edit "$TAG" --prerelease=false --latest

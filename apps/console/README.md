@@ -8,7 +8,7 @@ The academy management console — a Vite 7 + React Router 7 + Refine 5 SPA wrap
 # Start development server
 pnpm dev
 
-# Or with Tauri desktop app
+# Or with Tauri desktop app (plugins, deep links, updater: src-tauri/README.md)
 pnpm tauri:dev
 ```
 
@@ -99,27 +99,36 @@ VITE_APP_ENV=production VITE_API_URL=https://api.academorix.com pnpm build      
 
 ## Desktop Features (Tauri)
 
-### Deep Links
+Scope, rules and the build plan: [ADR-0021](../../docs/adr/0021-desktop-app-scope.md) and
+[spec 059](../../docs/specs/059-desktop-app/requirements.md). The shell is this console in a native
+window plus a short list of things a browser can't do; the manifest declares it as `cap-desktop`
+(`figentra.yaml`, custom pipeline). The plugins below are wired in
+`src-tauri/src/lib.rs` (backlog row 3D.3); releases are built by `desktop-release.yml` (row 3D.12).
 
-```
-academorix://console.academorix.com/athletes/123
-amx-console://athletes/456
-```
+| Adds over the web console | Row |
+| --- | --- |
+| Single instance, window state, `academorix://` and console https deep links, auto-update | 3D.3 |
+| System-browser sign-in, session token in the OS keychain | 3D.4 |
+| App menu, dock / tray badge of pending approvals, native notifications | 3D.6 |
+| Front-desk kiosk window, HID scanner input, PIN lock | 3D.7 |
+| Native save dialogs and printing | 3D.8 |
+| "Can't reach Academorix" banner over the cached shell | 3D.9 |
 
-### Auto-Update
+Everything else stays in the browser (landing, `/download`, parent and athlete views, camera scanning).
 
-- Endpoint: `https://releases.academorix.app/console/{{target}}/{{arch}}/{{current_version}}`
-- Code signing required for macOS/Windows (🔒 certificate needed)
+### Deep links
 
-### Window State
+`academorix://<console-host>/athletes/123` opens the path in the running app. Only the `academorix`
+scheme and the build's console hosts are accepted.
 
-- Position/size remembered
-- Restored on launch
+### Auto-update
 
-### Single Instance
-
-- Prevents multiple windows
-- Focuses existing on second launch
+Signed updates from GitHub Releases (spec 059 D-10): `.github/workflows/desktop-release.yml` builds
+macOS (universal), Windows and Linux, publishes `latest.json` and the installers, with a `staging` and a
+`production` channel; the desktop version is this package's version. Release steps and rollback:
+[src-tauri/README.md](./src-tauri/README.md#release-backlog-3d12-adr-0022). The updater public key is
+the repository variable `ACADEMORIX_UPDATER_PUBKEY`; the private key and code-signing certificates
+are Infisical `/ci` values a human sets up (🔒, row 3D.11).
 
 ## Internationalization
 
@@ -148,11 +157,16 @@ amx-console://athletes/456
 - ✅ ARIA landmarks
 - ✅ Color contrast
 - ⚠️ Screen reader testing (needs verification)
-- ⚠️ Automated audits in CI
+- ✅ Automated audits in CI — blocking axe scans (WCAG 2.0/2.1/2.2 A + AA) of the public routes (LTR + RTL), the signed-in pages and the landing; see `docs/TESTING.md`, "Accessibility gates"
+- ✅ One control per element — `pnpm lint` (`scripts/check-platform.mjs`, rule `nested`) rejects a button, link, checkbox or input inside another button or link
+- ✅ Skip link to the main content (first Tab stop in the shell)
 
 ### Testing
 
 ```bash
+# the axe gates (public routes; the signed-in ones need `encore run` + the seed)
+pnpm --filter @academorix/e2e exec playwright test --project=a11y --project=a11y-rtl
+
 # Lighthouse audit
 npx lighthouse http://localhost:3200 --only-categories=accessibility
 
@@ -181,6 +195,10 @@ Production builds require:
 | `VITE_API_URL` | `https://api.academorix.com` | API origin (staging: `https://staging.api.academorix.com`, later `https://staging.api.academorix.com`) |
 | `VITE_COOKIE_DOMAIN` | `.academorix.com` | Cookie scope |
 | `VITE_LANDING_URL` | `https://academorix.com` | Marketing site |
+| `VITE_SENTRY_DSN` | (public DSN of `academorix-console`) | Error reporting, off when unset (ADR 0017) |
+| `VITE_APP_VERSION` | commit sha | Release name for reports and source maps |
+
+Source maps upload to Sentry only when CI sets `SENTRY_AUTH_TOKEN` and `SENTRY_ORG` (`vite.config.ts`).
 
 ## Testing
 
@@ -197,10 +215,9 @@ pnpm build:prod
 
 ## CI/CD
 
-GitHub Actions workflows:
-
-1. **`console-size.yml`** — Bundle size budget (< 1.5MB gzip)
-2. **`console-a11y.yml`** — Accessibility audit (axe-core)
+The pipeline is declared in `figentra.yaml` (see `ci/README.md`): the bundle size budget (`size`) and the
+accessibility gate (`cap-a11y-strict`, the `a11y` / `a11y-rtl` Playwright projects, axe over WCAG 2.2 A + AA) are
+blocking checks.
 
 ## Security
 

@@ -13,8 +13,8 @@ import { useChannelLabel, useErrorText, useFormatNumber } from "./shared";
 
 /*
  * /marketing/reports — campaigns aggregated by month × channel (5.3, Phase 1 basic): sent,
- * delivered, failed, opened, clicked, unsubscribed, and SMS units (segments — 8.5 basic;
- * Phase 2 meters them into credits). CSV export of the same range.
+ * delivered, failed, opened, clicked, unsubscribed, and billable units (SMS segments, WhatsApp
+ * messages — 8.5 basic; credits and top-ups are a later piece). CSV export of the same range.
  */
 
 const MEASURES = [
@@ -129,7 +129,7 @@ export function MarketingReportsView() {
                 id: "units",
                 header: t("marketing.report.measure.units"),
                 align: "end" as const,
-                cell: (r) => (r.channel === "sms" ? n(r.units) : "—"),
+                cell: (r) => (r.channel === "sms" || r.channel === "whatsapp" ? n(r.units) : "—"),
               },
             ]}
             getRowId={(r) => `${r.month}-${r.channel}`}

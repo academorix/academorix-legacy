@@ -14,6 +14,7 @@ import {
   scopeChanged,
   staffChanged,
   teamChanged,
+  type ScopeChangedV1,
   type StaffChangedV1,
   type TeamChangedV1,
 } from "../../platform/tenancy/events";
@@ -67,18 +68,21 @@ export const _enrollments = new Subscription(enrollmentChanged, "reports-enrollm
   handler: async (m) => inTenant(m.tenantId, (em) => applyEnrollmentChanged(em, m)),
 });
 
+/** A scope move rewrites the denormalised scope_path of the team read model. */
+export async function onScopeChanged(m: ScopeChangedV1): Promise<void> {
+  if (m.kind !== "moved" || !m.oldPath) return;
+  await inTenant(m.tenantId, async (em) => {
+    const tenantUuid = fromPublicId("tenant", m.tenantId);
+    await em.execute(
+      `UPDATE rpt_teams SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
+        WHERE tenant_id = ?::uuid AND scope_path <@ ?::ltree`,
+      [m.path, m.oldPath, tenantUuid, m.oldPath],
+    );
+  });
+}
+
 export const _scopeMoves = new Subscription(scopeChanged, "reports-follow-scopes", {
-  handler: async (m) => {
-    if (m.kind !== "moved" || !m.oldPath) return;
-    await inTenant(m.tenantId, async (em) => {
-      const tenantUuid = fromPublicId("tenant", m.tenantId);
-      await em.execute(
-        `UPDATE rpt_teams SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
-          WHERE tenant_id = ?::uuid AND scope_path <@ ?::ltree`,
-        [m.path, tenantUuid, m.oldPath],
-      );
-    });
-  },
+  handler: onScopeChanged,
 });
 
 // --- structure (tenancy) — replaces the interim `reports.syncTeam` / `syncPerson` feeds ---------

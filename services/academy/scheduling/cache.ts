@@ -5,7 +5,7 @@ import {
   expireInMinutes,
 } from "encore.dev/storage/cache";
 
-import { cluster } from "../../lib/cache-cluster";
+import { cluster, strictCluster } from "../../lib/cache-cluster";
 
 import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
 import type { RateLimitKey } from "../../lib/rate-limit";
@@ -16,7 +16,7 @@ export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRe
 });
 
 /** `GET /feeds/:feedId/:file` fetches per feed and misses per address (hashed keys), feeds.ts. */
-export const feedCounters = new IntKeyspace<RateLimitKey>(cluster, {
+export const feedCounters = new IntKeyspace<RateLimitKey>(strictCluster, {
   keyPattern: "scheduling/feed/:bucket/:key/:window",
   defaultExpiry: expireInMinutes(5),
 });

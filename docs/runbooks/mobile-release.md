@@ -156,7 +156,7 @@ Known doc drift to fix while automating (do not trust these without checking):
    refuses live keys), `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_POSTHOG_KEY` (optional), file vars
    above, `GOOGLE_IOS_URL_SCHEME` (public; without it the iOS Google button is hidden). Table in
    `docs/MOBILE-RELEASE.md`. Check names: `eas env:list --environment production`.
-3. **Sentry (ADR 0008).** DSN is config, not a secret. For source-map upload add `SENTRY_AUTH_TOKEN`
+3. **Sentry (ADR 0008; all three clients: `docs/runbooks/error-tracking.md`).** DSN is config, not a secret. For source-map upload add `SENTRY_AUTH_TOKEN`
    (EAS secret, sensitive), `SENTRY_ORG`, `SENTRY_PROJECT` to the EAS environments; `app.config.ts`
    adds the plugin only when the token exists. `TODO(verify)` whether these three are set.
 4. **GitHub link.** expo.dev, project, GitHub, Expo GitHub app, repo `figentra/academorix` (canonical

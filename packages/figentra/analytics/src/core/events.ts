@@ -1,7 +1,7 @@
 import { defineEvents, p } from "./catalog";
 
-/** Marketing channels in canonical order (spec 048: email, push, in_app, sms). */
-const MARKETING_CHANNEL_ORDER = ["email", "push", "in_app", "sms"] as const;
+/** Marketing channels in canonical order (spec 048: email, push, in_app, sms, whatsapp). */
+const MARKETING_CHANNEL_ORDER = ["email", "push", "in_app", "sms", "whatsapp"] as const;
 
 /**
  * Every non-empty channel set as one enum value ("email,push"), so a campaign's channel list
@@ -12,17 +12,33 @@ export const MARKETING_CHANNEL_SETS = [
   "push",
   "in_app",
   "sms",
+  "whatsapp",
   "email,push",
   "email,in_app",
   "email,sms",
+  "email,whatsapp",
   "push,in_app",
   "push,sms",
+  "push,whatsapp",
   "in_app,sms",
+  "in_app,whatsapp",
+  "sms,whatsapp",
   "email,push,in_app",
   "email,push,sms",
+  "email,push,whatsapp",
   "email,in_app,sms",
+  "email,in_app,whatsapp",
+  "email,sms,whatsapp",
   "push,in_app,sms",
+  "push,in_app,whatsapp",
+  "push,sms,whatsapp",
+  "in_app,sms,whatsapp",
   "email,push,in_app,sms",
+  "email,push,in_app,whatsapp",
+  "email,push,sms,whatsapp",
+  "email,in_app,sms,whatsapp",
+  "push,in_app,sms,whatsapp",
+  "email,push,in_app,sms,whatsapp",
 ] as const;
 export type MarketingChannelSet = (typeof MARKETING_CHANNEL_SETS)[number];
 
@@ -266,7 +282,7 @@ export const ACADEMORIX_EVENTS = defineEvents({
   },
   /** A guardian changed their own marketing consent in the app. */
   marketing_consent_changed: {
-    channel: p.enum(["email", "push", "in_app", "sms"]),
+    channel: p.enum(["email", "push", "in_app", "sms", "whatsapp"]),
     value: p.enum(["opt_in", "opt_out"]),
   },
   // --- collaboration (spec 047 criterion 6.3: enums only, no ids, no names) ----------------

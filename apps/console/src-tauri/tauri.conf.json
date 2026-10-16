@@ -13,6 +13,8 @@
     "withGlobalTauri": true,
     "windows": [
       {
+        "label": "main",
+        "create": false,
         "title": "Academorix Console",
         "width": 1280,
         "height": 800,
@@ -57,20 +59,13 @@
   },
   "plugins": {
     "updater": {
-      "active": true,
-      "endpoints": [
-        "https://releases.academorix.app/console/{{target}}/{{arch}}/{{current_version}}"
-      ],
+      "endpoints": ["https://github.com/figentra/academorix/releases/latest/download/latest.json"],
       "pubkey": ""
     },
     "deep-link": {
-      "schemes": ["academorix", "amx-console"],
       "desktop": {
-        "protocols": ["academorix"]
+        "schemes": ["academorix"]
       }
-    },
-    "window-state": {
-      "enabled": true
     }
   }
 }

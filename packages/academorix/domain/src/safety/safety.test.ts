@@ -29,6 +29,7 @@ import {
   isClearedToPlay,
   isOverdue,
   issuePickupCode,
+  MEDICAL_CONSENT_REASON,
   medicalAccess,
   mediaBlurList,
   pickupBlockedIntents,
@@ -507,6 +508,7 @@ describe("medical card access", () => {
     isGuardian: false,
     athleteId: "ath_adam",
     sessions,
+    sharingConsent: true,
   };
   it("opens only for the on-duty coach inside the session window", () => {
     expect(
@@ -525,6 +527,49 @@ describe("medical card access", () => {
       medicalAccess({ ...base, viewerUserId: "usr_sara", isGuardian: true, now: new Date(iso(3)) })
         .basis,
     ).toBe("guardian");
+  });
+  it("stays closed for the on-duty coach without the family's medical-sharing consent", () => {
+    const now = new Date(iso(16, 10));
+    const none = medicalAccess({ ...base, viewerUserId: "usr_omar", now, sharingConsent: false });
+    expect(none).toMatchObject({
+      allowed: false,
+      basis: "none",
+      reason: MEDICAL_CONSENT_REASON,
+      eventId: "evt_1",
+    });
+    // The window is open, so no "opens at" is reported; the reason is the whole message.
+    expect(none.window).toBeNull();
+    // Withdrawing is the same as never granting: the next read is closed.
+    expect(
+      medicalAccess({ ...base, viewerUserId: "usr_omar", now, sharingConsent: true }).allowed,
+    ).toBe(true);
+    // Outside the window the window reason wins; consent changes nothing there.
+    const early = medicalAccess({
+      ...base,
+      viewerUserId: "usr_omar",
+      now: new Date(iso(14)),
+      sharingConsent: false,
+    });
+    expect(early.reason).not.toBe(MEDICAL_CONSENT_REASON);
+    // Guardians and medical staff never need the consent.
+    expect(
+      medicalAccess({
+        ...base,
+        viewerUserId: "usr_sara",
+        isGuardian: true,
+        now,
+        sharingConsent: false,
+      }).basis,
+    ).toBe("guardian");
+    expect(
+      medicalAccess({
+        ...base,
+        viewerUserId: "usr_med",
+        viewerRoles: ["medical" as const],
+        now,
+        sharingConsent: false,
+      }).basis,
+    ).toBe("medical_staff");
   });
   it("validates the card", () => {
     expect(validateMedicalCard({ allergies: [], conditions: [], emergencyContacts: [] })).toMatch(

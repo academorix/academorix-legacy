@@ -19,6 +19,15 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Dark mode: the filled field sits ~1.5:1 on the page, so give it a visible boundary (WCAG 1.4.11).
+   Console-only; the shared theme stays borderless for the landing and the app. */
+.dark,
+[data-theme="dark"] {
+  --field-border: var(--border);
+  --field-border-hover: var(--muted);
+  --field-border-width: 1px;
+}
+
 /*
  * Fonts are self-hosted through @fontsource (imported in src/main.tsx) under their family
  * names; point the brand's font variables at them. Everything else (colours, radius,

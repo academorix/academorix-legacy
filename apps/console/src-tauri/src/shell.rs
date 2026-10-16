@@ -1,0 +1,155 @@
+//! Desktop shell state shared by the plugins and the webview: links waiting for the SPA, and
+//! the staged update.
+//!
+//! The webview never touches the updater or deep-link plugins directly (their JS permissions
+//! are not granted). Rust owns them and talks to the SPA through two events and two commands:
+//!
+//! * `desktop:navigate` (payload: an in-app path) — a deep link / console link to open.
+//! * `desktop:update-ready` (payload: the version) — an update is downloaded-ready to install.
+//! * `desktop_ready` — the SPA is listening; returns what arrived before it was (cold start).
+//! * `install_update` — the user chose "Restart to update".
+use std::sync::{Mutex, MutexGuard};
+use std::time::Duration;
+
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager, State, Url};
+use tauri_plugin_updater::{Update, UpdaterExt};
+
+use crate::links;
+
+pub const MAIN_WINDOW: &str = "main";
+const EVENT_NAVIGATE: &str = "desktop:navigate";
+const EVENT_UPDATE: &str = "desktop:update-ready";
+const FIRST_CHECK_DELAY: Duration = Duration::from_secs(20);
+const CHECK_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
+
+#[derive(Default)]
+struct Inner {
+  /// The SPA called `desktop_ready`: events reach it now.
+  ready: bool,
+  /// Paths that arrived before the SPA was listening (cold-start deep link).
+  pending: Vec<String>,
+  update: Option<Update>,
+}
+
+#[derive(Default)]
+pub struct Shell(Mutex<Inner>);
+
+impl Shell {
+  fn lock(&self) -> MutexGuard<'_, Inner> {
+    self.0.lock().unwrap_or_else(|e| e.into_inner())
+  }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReadyState {
+  navigate: Vec<String>,
+  update: Option<String>,
+}
+
+/// Bring the console window to the front (restore from minimised / hidden).
+pub fn focus_main(app: &AppHandle) {
+  if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+    let _ = window.unminimize();
+    let _ = window.show();
+    let _ = window.set_focus();
+  }
+}
+
+/// Open an in-app path in the console window: now if the SPA is listening, else when it is.
+pub fn open_path(app: &AppHandle, path: String) {
+  focus_main(app);
+  let shell = app.state::<Shell>();
+  let mut inner = shell.lock();
+  if inner.ready {
+    drop(inner);
+    let _ = app.emit_to(MAIN_WINDOW, EVENT_NAVIGATE, path);
+  } else if inner.pending.last() != Some(&path) {
+    inner.pending.push(path);
+  }
+}
+
+/// Route links the OS handed us. Foreign links are dropped; the log records the scheme only
+/// (a path can carry a person's id).
+pub fn open_urls(app: &AppHandle, urls: &[Url]) {
+  for url in urls {
+    match links::in_app_path(url) {
+      Some(path) => open_path(app, path),
+      None => log::warn!("ignored link with scheme {}", url.scheme()),
+    }
+  }
+}
+
+/// Webview navigation guard: the app's own origins pass; a console link is shown in the SPA
+/// instead of replacing it with the remote site (which would have no IPC); the rest is left alone.
+pub fn allow_navigation(app: &AppHandle, url: &Url) -> bool {
+  if links::is_app_origin(url) {
+    return true;
+  }
+  if let Some(path) = links::in_app_path(url) {
+    open_path(app, path);
+    return false;
+  }
+  true
+}
+
+#[tauri::command]
+pub fn desktop_ready(shell: State<'_, Shell>) -> ReadyState {
+  let mut inner = shell.lock();
+  inner.ready = true;
+  ReadyState {
+    navigate: std::mem::take(&mut inner.pending),
+    update: inner.update.as_ref().map(|u| u.version.clone()),
+  }
+}
+
+#[tauri::command]
+pub async fn install_update(app: AppHandle, shell: State<'_, Shell>) -> Result<(), String> {
+  let update = shell.lock().update.take().ok_or_else(|| "no_update".to_string())?;
+  if let Err(e) = update.download_and_install(|_, _| {}, || {}).await {
+    log::warn!("update install failed: {e}");
+    // Keep it staged so the user can try again.
+    shell.lock().update = Some(update);
+    return Err("update_failed".to_string());
+  }
+  app.restart()
+}
+
+async fn check_once(app: &AppHandle) {
+  let updater = match app.updater() {
+    Ok(u) => u,
+    Err(e) => return log::warn!("updater unavailable: {e}"),
+  };
+  match updater.check().await {
+    Ok(Some(update)) => {
+      let version = update.version.clone();
+      log::info!("update {version} available");
+      let ready = {
+        let shell = app.state::<Shell>();
+        let mut inner = shell.lock();
+        inner.update = Some(update);
+        inner.ready
+      };
+      if ready {
+        let _ = app.emit_to(MAIN_WINDOW, EVENT_UPDATE, version);
+      }
+    }
+    Ok(None) => log::info!("no update available"),
+    Err(e) => log::warn!("update check failed: {e}"),
+  }
+}
+
+/// Check for an update shortly after launch and every few hours; stops once one is staged.
+pub fn spawn_update_checks(app: AppHandle) {
+  std::thread::spawn(move || {
+    std::thread::sleep(FIRST_CHECK_DELAY);
+    loop {
+      tauri::async_runtime::block_on(check_once(&app));
+      if app.state::<Shell>().lock().update.is_some() {
+        break;
+      }
+      std::thread::sleep(CHECK_EVERY);
+    }
+  });
+}

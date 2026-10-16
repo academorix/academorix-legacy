@@ -12,18 +12,26 @@ import {
   toBase64,
   writeJson,
 } from "@academorix/collaboration";
-import type { BoardContent } from "@academorix/domain";
+import { migrateBoardContent, type BoardContent } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
+import { iam } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { BoardDocumentRow, BoardRow, LineupRow, PlanRow, type Board } from "./entities";
 import { getOrm } from "./orm";
 import { publishRecordChanged } from "./record-changed";
-import { boardAthletes, canEditItem, canReadItem, isStaff, validContent } from "./shared";
+import {
+  boardAthletes,
+  canEditItem,
+  canReadItem,
+  isStaff,
+  storedContent,
+  validContent,
+} from "./shared";
 
 /*
  * Collaboration hooks for spec 047 — internal only (`expose: false`); the caller's AuthData
@@ -160,14 +168,15 @@ function repairMerged(c: BoardContent): BoardContent {
 
 /** The board's stored Yjs state, or one seeded from its `content` when it has none yet. */
 function stateOf(b: Board, d: { ydocState: Uint8Array; boardVersion: number } | null): Uint8Array {
-  if (!d || !d.ydocState.length) return Y.encodeStateAsUpdate(docFromJson(BOARD_SHAPE, b.content));
+  if (!d || !d.ydocState.length)
+    return Y.encodeStateAsUpdate(docFromJson(BOARD_SHAPE, storedContent(b)));
   const stored = new Uint8Array(d.ydocState);
   if (d.boardVersion === b.version) return stored;
   // Saved outside a live session since (single-editor mode, flag off): fold that save into the
   // document as one more change, so the next live session starts from it and loses nothing.
   const doc = new Y.Doc();
   Y.applyUpdate(doc, stored);
-  writeJson(doc, BOARD_SHAPE, readJson(doc, BOARD_SHAPE), b.content);
+  writeJson(doc, BOARD_SHAPE, readJson(doc, BOARD_SHAPE), storedContent(b));
   return Y.encodeStateAsUpdate(doc);
 }
 
@@ -229,7 +238,10 @@ export const saveStudioBoardDocument = api(
         if (isEmptyDoc(doc)) throw APIError.invalidArgument("not a board document");
         let content: ReturnType<typeof validContent> | null = null;
         try {
-          content = validContent(repairMerged(readJson<BoardContent>(doc, BOARD_SHAPE)));
+          // A document written before a schema bump reads back in the old shape: migrate first.
+          content = validContent(
+            repairMerged(migrateBoardContent(readJson(doc, BOARD_SHAPE)) as BoardContent),
+          );
         } catch (e) {
           // Keep the merged state (no edit is lost) but leave the readable projection as it
           // was; the next persist after the editors fix the board re-projects it.
@@ -238,7 +250,7 @@ export const saveStudioBoardDocument = api(
             error: String(e),
           });
         }
-        const changed = content !== null && !jsonEqual(content, b.content);
+        const changed = content !== null && !jsonEqual(content, storedContent(b));
         const now = new Date();
         if (changed && content)
           Object.assign(b, {
@@ -270,5 +282,42 @@ export const saveStudioBoardDocument = api(
       });
       if (out.changed) await publishRecordChanged(a, "board", out.id, out.version);
       return { version: out.version, sizeBytes: out.sizeBytes, changed: out.changed };
+    }),
+);
+
+/** Most users one `studioRecordReaders` call checks (a mention picker's candidate list). */
+const MAX_READER_CHECKS = 300;
+
+/**
+ * Which of `userIds` may read a Studio record (Activity mentions on a board, X.76). Each user's
+ * grants come from iam (cached by grants version) and go through the same read check as the
+ * caller's own; the caller must be able to read the record first. Unknown / cross-tenant = [].
+ */
+export const studioRecordReaders = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/studio/record-readers" },
+  async (req: { type: string; id: string; userIds: string[] }): Promise<{ userIds: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!isStaff(a) || req.type !== "board") return { userIds: [] };
+      const orm = await getOrm();
+      const b = await withTenant(orm, a, (em) =>
+        em.findOne(BoardRow, { id: req.id as never, archivedAt: null }).catch(() => null),
+      );
+      if (!b || !access(a, b, !!b.drillId).readable) return { userIds: [] };
+      const out: string[] = [];
+      for (const userId of [...new Set(req.userIds)].slice(0, MAX_READER_CHECKS)) {
+        const r = await iam.resolve({ userID: userId, tenantID: a.tenantID });
+        const who = {
+          ...a,
+          userID: userId,
+          grants: r.grants,
+          grantedPaths: r.grantedPaths,
+          permissions: [],
+          activeScopePath: null,
+          actingFor: undefined,
+        };
+        if (isStaff(who) && access(who, b, !!b.drillId).readable) out.push(userId);
+      }
+      return { userIds: out };
     }),
 );

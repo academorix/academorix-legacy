@@ -29,6 +29,13 @@ import type {
 import type { DocumentView } from "./client";
 import type { FileInput } from "./files";
 
+/** A signed form as a file: `content` is the base64 of the PDF (the console saves it, the app shares it). */
+export interface SignedFormFile {
+  filename: string;
+  contentType: "application/pdf";
+  content: string;
+}
+
 interface Idempotent {
   idempotencyKey: string;
 }
@@ -143,6 +150,15 @@ export interface DocumentsApi {
     templateId?: Id<"documentTemplate">;
   }): Promise<readonly SignatureRequestView[]>;
   signatureRequest(id: Id<"signatureRequest">): Promise<SignableDocument>;
+  /**
+   * The signed copy as a PDF (English or Arabic), for the guardians the request was addressed to
+   * and `documents.signatures.send` staff; only a signed request has one. Rebuilt from the
+   * immutable signature, never stored; each download is audited.
+   */
+  signedFormPdf(input: {
+    requestId: Id<"signatureRequest">;
+    lang?: "en" | "ar";
+  }): Promise<SignedFormFile>;
   signDocument(
     input: Idempotent & {
       requestId: Id<"signatureRequest">;

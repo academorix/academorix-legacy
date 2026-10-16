@@ -8712,6 +8712,7 @@
   "console.commerce.wallets.tabs": "عروض المحافظ",
   "console.commerce.wallets.tab.balances": "الأرصدة",
   "console.commerce.wallets.tab.activity": "النشاط",
+  "console.commerce.wallets.tab.merchant": "التاجر",
   "console.commerce.wallets.balancesLabel": "أرصدة المحافظ",
   "console.commerce.wallets.balancesEmpty": "لا توجد محافظ بها رصيد",
   "console.commerce.wallets.filter.credit": "الرصيد",

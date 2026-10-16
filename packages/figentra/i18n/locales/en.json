@@ -8712,6 +8712,7 @@
   "console.commerce.wallets.tabs": "Wallet views",
   "console.commerce.wallets.tab.balances": "Balances",
   "console.commerce.wallets.tab.activity": "Activity",
+  "console.commerce.wallets.tab.merchant": "Merchant",
   "console.commerce.wallets.balancesLabel": "Wallet balances",
   "console.commerce.wallets.balancesEmpty": "No wallets with credit",
   "console.commerce.wallets.filter.credit": "Credit",

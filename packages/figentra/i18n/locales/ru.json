@@ -8712,6 +8712,7 @@
   "console.commerce.wallets.tabs": "Разделы кошельков",
   "console.commerce.wallets.tab.balances": "Балансы",
   "console.commerce.wallets.tab.activity": "Операции",
+  "console.commerce.wallets.tab.merchant": "Продавец",
   "console.commerce.wallets.balancesLabel": "Балансы кошельков",
   "console.commerce.wallets.balancesEmpty": "Кошельков с кредитом нет",
   "console.commerce.wallets.filter.credit": "Кредит",

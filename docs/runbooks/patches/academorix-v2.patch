@@ -1,0 +1,309 @@
+diff --git a/.github/actions/setup/action.yml b/.github/actions/setup/action.yml
+index 18871ad..c7f0447 100644
+--- a/.github/actions/setup/action.yml
++++ b/.github/actions/setup/action.yml
+@@ -1,5 +1,12 @@
+ name: Setup workspace
+ description: pnpm (version from package.json#packageManager) + Node 24 + pnpm store cache + frozen install + Turbo local cache.
++inputs:
++  secrets-file:
++    description: >-
++      The vault-secrets action's `file` output. The install step alone reads HEROUI_AUTH_TOKEN and
++      UNIWIND_AUTH_TOKEN from it into its own env (constitution S6). Empty = install without the licences.
++    required: false
++    default: ""
+ runs:
+   using: composite
+   steps:
+@@ -13,7 +20,16 @@ runs:
+       # No side-effects cache: HeroUI Pro / Uniwind Pro download their real build in an install
+       # script only when the licence token is set. A cached store from a token-less run would
+       # replay the stub's result and skip the download ("Can't resolve '@heroui-pro/react/css'").
+-      run: pnpm install --frozen-lockfile --config.side-effects-cache=false
++      env:
++        VAULT_FILE: ${{ inputs.secrets-file }}
++      run: |
++        if [ -n "$VAULT_FILE" ]; then
++          set -a
++          # shellcheck source=/dev/null
++          . <(grep -E '^(HEROUI|UNIWIND)_AUTH_TOKEN=' "$VAULT_FILE" || true)
++          set +a
++        fi
++        pnpm install --frozen-lockfile --config.side-effects-cache=false
+     # Local Turbo cache fallback. With TURBO_TOKEN + TURBO_TEAM set the remote cache is used too.
+     - uses: actions/cache@v4
+       with:
+diff --git a/.github/actions/vault-secrets/action.yml b/.github/actions/vault-secrets/action.yml
+index ecd1066..ff43965 100644
+--- a/.github/actions/vault-secrets/action.yml
++++ b/.github/actions/vault-secrets/action.yml
+@@ -1,10 +1,12 @@
+ name: Vault secrets (OIDC)
+ description: >
+-  Exports CI secrets from the Infisical vault folder /ci as environment variables, using
++  Fetches CI secrets from the Infisical vault folder /ci into a 0600 dotenv file under $RUNNER_TEMP, using
+   GitHub OIDC (no long-lived token stored in GitHub). Values are set by a human in the vault;
+   workflows only ever reference secret NAMES. Needs `permissions: id-token: write`.
+-  When the vault is not wired yet (vars.INFISICAL_IDENTITY_ID unset) this is a no-op, and the
+-  calling job's presence guard skips anything that needs a secret.
++  Nothing is exported to $GITHUB_ENV (constitution S6): the one step that needs a value sources just
++  that key from the `file` output (the setup action's `secrets-file` input does it for the install).
++  When the vault is not wired yet (vars.INFISICAL_IDENTITY_ID unset) this is a no-op, `file` is
++  empty, and the calling job's presence guard skips anything that needs a secret.
+ inputs:
+   identity-id:
+     description: Infisical machine identity id (a repository *variable*, not a secret)
+@@ -17,6 +19,10 @@ inputs:
+   env-slug:
+     description: Vault environment — staging | prod
+     required: true
++outputs:
++  file:
++    description: Path of the dotenv file (KEY='value' lines); empty when the vault is not wired.
++    value: ${{ steps.file.outputs.path }}
+ runs:
+   using: composite
+   steps:
+@@ -30,20 +36,23 @@ runs:
+         project-slug: ${{ inputs.project-slug }}
+         env-slug: ${{ inputs.env-slug }}
+         secret-path: /ci
+-        export-type: env
++        export-type: file
++        # The action writes to $GITHUB_WORKSPACE + this path: <work>/<repo>/<repo>/../../_temp is $RUNNER_TEMP,
++        # outside the checkout and emptied by the runner after the job. The next step proves it.
++        file-output-path: /../../_temp/vault-ci.env
+     - if: inputs.identity-id != ''
++      id: file
+       shell: bash
+       run: |
+-        # Infisical secrets-action exports to env for this step only.
+-        # We need to re-export to GITHUB_ENV for subsequent steps.
+-        if [ -n "$HEROUI_AUTH_TOKEN" ]; then
+-          echo "HEROUI_AUTH_TOKEN=$HEROUI_AUTH_TOKEN" >> $GITHUB_ENV
+-          echo "::notice::Exported HEROUI_AUTH_TOKEN"
+-        fi
+-        if [ -n "$UNIWIND_AUTH_TOKEN" ]; then
+-          echo "UNIWIND_AUTH_TOKEN=$UNIWIND_AUTH_TOKEN" >> $GITHUB_ENV
+-          echo "::notice::Exported UNIWIND_AUTH_TOKEN"
+-        fi
++        set -euo pipefail
++        test -f "$RUNNER_TEMP/vault-ci.env" || { echo "::error::no vault file under RUNNER_TEMP"; exit 1; }
++        chmod 600 "$RUNNER_TEMP/vault-ci.env"
++        # File export does not mask values (env export did): mask each one before any step sources it.
++        while IFS= read -r line || [ -n "$line" ]; do # the action writes no final newline
++          v="${line#*=\'}"; v="${v%\'}"
++          if [ -n "$v" ]; then echo "::add-mask::$v"; fi
++        done < "$RUNNER_TEMP/vault-ci.env"
++        echo "path=$RUNNER_TEMP/vault-ci.env" >> "$GITHUB_OUTPUT"
+     - if: inputs.identity-id == ''
+       shell: bash
+       run: echo "::notice::Vault not wired (vars.INFISICAL_IDENTITY_ID unset) — secret-dependent steps will be skipped."
+diff --git a/.github/workflows/api-e2e.yml b/.github/workflows/api-e2e.yml
+index d293e88..3b35c2a 100644
+--- a/.github/workflows/api-e2e.yml
++++ b/.github/workflows/api-e2e.yml
+@@ -47,12 +47,15 @@ jobs:
+       API_URL: http://localhost:4000
+     steps:
+       - uses: actions/checkout@v4
+-      - uses: ./.github/actions/vault-secrets
++      - id: vault
++        uses: ./.github/actions/vault-secrets
+         with:
+           identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+           project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+           env-slug: staging
+       - uses: ./.github/actions/setup
++        with:
++          secrets-file: ${{ steps.vault.outputs.file }} # the licence token, for the install step only
+       - name: Install Encore CLI
+         run: |
+           curl -fsSL https://encore.dev/install.sh | bash
+diff --git a/.github/workflows/backend.yml b/.github/workflows/backend.yml
+index e072966..567465d 100644
+--- a/.github/workflows/backend.yml
++++ b/.github/workflows/backend.yml
+@@ -99,14 +99,21 @@ jobs:
+       id-token: write # OIDC → vault
+     steps:
+       - uses: actions/checkout@v4
+-      - uses: ./.github/actions/vault-secrets
++      - id: vault
++        uses: ./.github/actions/vault-secrets
+         with:
+           identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+           project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+           # The Encore OAuth client is app-wide (one client deploys every env); it lives in /ci staging.
+           env-slug: staging
+       - id: guard
++        env:
++          VAULT_FILE: ${{ steps.vault.outputs.file }}
+         run: |
++          set -a
++          # shellcheck source=/dev/null
++          . <(grep -E '^ENCORE_CLIENT_(ID|SECRET)=' "${VAULT_FILE:-/dev/null}" || true)
++          set +a
+           if [ -n "${ENCORE_CLIENT_ID:-}" ] && [ -n "${ENCORE_CLIENT_SECRET:-}" ]; then
+             echo "ok=true" >> "$GITHUB_OUTPUT"
+           else
+@@ -117,8 +124,14 @@ jobs:
+         name: Roll out ${{ github.sha }} to Encore ${{ env.ENCORE_ENV }}
+         env:
+           SHA: ${{ github.sha }}
++          VAULT_FILE: ${{ steps.vault.outputs.file }}
+         run: |
+           set -euo pipefail
++          # The OAuth client lives in this step's env only (constitution S6).
++          set -a
++          # shellcheck source=/dev/null
++          . <(grep -E '^ENCORE_CLIENT_(ID|SECRET)=' "$VAULT_FILE")
++          set +a
+           api=https://api.encore.dev
+           token=$(curl -fsS -X POST "$api/api/oauth/token" \
+             --data-urlencode "client_id=$ENCORE_CLIENT_ID" \
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index b9d5719..16a05a8 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -6,9 +6,12 @@
+ #   (build and deploy phases, previews, staging and the production promotion follow in the platform's
+ #   gate once its build/deploy workflows are published)
+ #
+-# `@v1` is the moving major tag of figentra/enterprise-ci-cd (published 2026-10-13); the CLI comes from
+-# npm.figentra.com with NPM_FIGENTRA_TOKEN read from Infisical /ci via OIDC (vars.INFISICAL_*).
+-# Secrets: none static. `secrets: inherit` passes only OIDC; the gate reads one value (the registry read token).
++# `@v2` is the moving major tag of figentra/enterprise-ci-cd (v1 is the previous major; the move is
++# enterprise-ci-cd docs/runbooks/upgrade-v1-to-v2.md); the CLI comes from npm.figentra.com with
++# NPM_FIGENTRA_TOKEN read from Infisical /ci via OIDC (vars.INFISICAL_*).
++# Secrets: none static and none passed — no `secrets: inherit` (ADR-0018 S4); the gate reads what it needs
++# from the vault over OIDC. The gate job grants what gate.yml's jobs request (deploy.yml attests and seals:
++# contents + packages write; vault-oidc: id-token write); a caller must grant at least that.
+ # backend.yml and api-e2e.yml stay as they are until the platform's Wave 3 (build-encore, deploy-encore-cloud).
+ name: ci
+ 
+@@ -20,7 +23,6 @@ on:
+ 
+ permissions:
+   contents: read
+-  id-token: write
+ 
+ concurrency:
+   group: ci-${{ github.ref }}
+@@ -28,9 +30,12 @@ concurrency:
+ 
+ jobs:
+   gate:
+-    uses: figentra/enterprise-ci-cd/.github/workflows/gate.yml@v1
++    uses: figentra/enterprise-ci-cd/.github/workflows/gate.yml@v2
++    permissions:
++      contents: write
++      packages: write
++      id-token: write
+     with:
+-      platform_ref: "1" # @figentra/cli major range on npm.figentra.com (pnpm dlx)
++      platform_ref: "2" # @figentra/cli major range on npm.figentra.com (pnpm dlx)
+       install_secrets: HEROUI_AUTH_TOKEN # @heroui-pro/react fetches its licensed build at install (ADR-0005 §9)
+       verify_timeout_minutes: 90 # the full encore test suite (backend.yml allows the same)
+-    secrets: inherit
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index 55d74c4..26c46e0 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -9,8 +9,9 @@
+ #   figentra.yaml (ci.yml → gate.yml; production = promote.yml behind required reviewers). The BACKEND
+ #   stays a manual promotion in Encore Cloud until the platform's Wave 3 (docs/staging.md).
+ #
+-# Secrets are referenced by NAME only: EXPO_TOKEN, TURBO_TOKEN. Their values come from the Infisical
+-# vault (/ci, env prod) via GitHub OIDC (.github/actions/vault-secrets); a human sets each one.
++# Secrets are referenced by NAME only: EXPO_TOKEN (and the install's licence tokens). Their values come
++# from the Infisical vault (/ci, env prod) via GitHub OIDC (.github/actions/vault-secrets) into a file
++# that only the steps needing a value read (constitution S6); a human sets each one.
+ # Nothing is stored as a GitHub secret. The EAS jobs are skipped while EXPO_TOKEN is absent.
+ name: release
+ 
+@@ -68,31 +69,49 @@ jobs:
+       id-token: write
+     steps:
+       - uses: actions/checkout@v4
+-      - uses: ./.github/actions/vault-secrets
++      - id: vault
++        uses: ./.github/actions/vault-secrets
+         with:
+           identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+           project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+           env-slug: prod
+       - id: guard
++        env:
++          VAULT_FILE: ${{ steps.vault.outputs.file }}
+         run: |
+-          if [ -n "${EXPO_TOKEN:-}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
++          if grep -qE "^EXPO_TOKEN='.+'" "${VAULT_FILE:-/dev/null}"; then echo "ok=true" >> "$GITHUB_OUTPUT"
+           else echo "::warning::EXPO_TOKEN not in the vault — EAS Build/Submit skipped."; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+       - if: steps.guard.outputs.ok == 'true'
+         uses: ./.github/actions/setup
++        with:
++          secrets-file: ${{ steps.vault.outputs.file }}
+       - if: steps.guard.outputs.ok == 'true'
+         uses: expo/expo-github-action@v8
+         with:
+-          eas-version: latest
+-          token: ${{ env.EXPO_TOKEN }} # exported by the vault step
++          eas-version: latest # no `token:` — EXPO_TOKEN reaches only the two eas steps below
+       - if: steps.guard.outputs.ok == 'true'
+         name: expo-doctor
+         run: pnpm --filter @academorix/mobile doctor
+       - if: steps.guard.outputs.ok == 'true'
+         name: EAS Build (production, iOS + Android)
+         working-directory: apps/mobile
+-        run: eas build --profile production --platform all --non-interactive --wait
++        env:
++          VAULT_FILE: ${{ steps.vault.outputs.file }}
++        run: |
++          set -a
++          # shellcheck source=/dev/null
++          . <(grep -E '^EXPO_TOKEN=' "$VAULT_FILE")
++          set +a
++          eas build --profile production --platform all --non-interactive --wait
+       - if: steps.guard.outputs.ok == 'true'
+         name: EAS Submit (TestFlight / Play internal)
+         working-directory: apps/mobile
+         # Store credentials (ASC API key, Play service account) live in EAS, uploaded by a human.
+-        run: eas submit --profile production --platform all --latest --non-interactive
++        env:
++          VAULT_FILE: ${{ steps.vault.outputs.file }}
++        run: |
++          set -a
++          # shellcheck source=/dev/null
++          . <(grep -E '^EXPO_TOKEN=' "$VAULT_FILE")
++          set +a
++          eas submit --profile production --platform all --latest --non-interactive
+diff --git a/figentra.yaml b/figentra.yaml
+index 5fa1d5d..8328bd2 100644
+--- a/figentra.yaml
++++ b/figentra.yaml
+@@ -7,8 +7,8 @@
+ version: "2.1"
+ 
+ platform:
+-  ref: v1 # tag of figentra/enterprise-ci-cd reusable workflows
+-  cli: "^1.0.0" # @figentra/cli range
++  ref: v2 # tag of figentra/enterprise-ci-cd reusable workflows (v1 = previous major)
++  cli: "^2.0.0" # @figentra/cli range
+ 
+ products:
+   academorix:
+@@ -28,6 +28,13 @@ environments:
+   staging: { branch: main, default_enabled: true }
+   production: { branch: main, default_enabled: true, promotion: manual }
+ 
++# Slack channels for pipeline events (platform v2, plan N-5): names only, never a token or webhook URL.
++# The bot (SLACK_BOT_TOKEN, Infisical /ci) must be invited to each channel. A member may override a key.
++notifications:
++  deploys: "#deploys-academorix" # pipeline, deploy, promotion, rollback (one parent message per release)
++  alerts: "#alerts-academorix" # drift, incidents
++  security: "#security" # signature / attestation refusals (security.alert)
++
+ env_map:
+   encore: { staging: staging, production: production }
+ 

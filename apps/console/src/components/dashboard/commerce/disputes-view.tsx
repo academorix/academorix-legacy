@@ -1,14 +1,24 @@
 import { ResourceKpis } from "@/components/platform";
+import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
-import type { DisputeView } from "@academorix/api";
+import type { DisputeView, FileRef } from "@academorix/api";
 import {
   useAcceptDisputes,
   useAddDisputeEvidence,
   useAdminDisputes,
+  useFileDownloadUrl,
+  useRemoveDisputeEvidence,
   useSubmitDisputeEvidence,
 } from "@academorix/api/react";
-import { type DisputeId, type DisputeStatus, type EvidenceKind } from "@academorix/domain";
-import { CircleCheck, CircleDashed, Plus } from "@gravity-ui/icons";
+import {
+  DISPUTE_EVIDENCE_LIMITS,
+  type DisputeEvidence,
+  type DisputeId,
+  type DisputeStatus,
+  type EvidenceKind,
+} from "@academorix/domain";
+import { CircleCheck, CircleDashed, Plus, TrashBin } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
@@ -50,11 +60,14 @@ import {
 /*
  * /disputes — card chargebacks, soonest evidence deadline first, with urgency pills.
  * /disputes/:id — the detail drawer: the evidence checklist for the dispute's reason
- * (`recommendedEvidence`), add evidence (a name + kind; file upload arrives with object
- * storage), submit (the server's `submitBlocker` explains why not), accept.
+ * (`recommendedEvidence`), add evidence (a file uploaded to the private bucket with purpose
+ * `dispute_evidence`, or a written statement), remove it before submitting, submit (Stripe sends
+ * it to the card network; the server's `submitBlocker` explains why not), accept.
  */
 
 const EVIDENCE_KINDS = Object.keys(EVIDENCE_LABEL) as EvidenceKind[];
+/** What Stripe accepts as dispute evidence files (the bucket takes more). */
+const EVIDENCE_MIME = DISPUTE_EVIDENCE_LIMITS.mimes;
 const STATUSES = Object.keys(DISPUTE_STATUS) as DisputeStatus[];
 const URGENCY_RANK = { overdue: 0, urgent: 1, soon: 2, ok: 3, closed: 4 } as const;
 
@@ -290,10 +303,15 @@ function DisputeDetail({ id }: { id: string | undefined }) {
   const q = useAdminDisputes();
   const manage = useCommerceCan("disputes.manage");
   const add = useAddDisputeEvidence();
+  const remove = useRemoveDisputeEvidence();
   const submit = useSubmitDisputeEvidence();
   const accept = useAcceptDisputes();
   const [kind, setKind] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [form, setForm] = useState<"file" | "statement">("file");
+  const [file, setFile] = useState<FileRef | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [text, setText] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmAccept, setConfirmAccept] = useState(false);
 
@@ -331,19 +349,32 @@ function DisputeDetail({ id }: { id: string | undefined }) {
     const e: Record<string, string> = {};
     if (!kind) e.kind = t("console.commerce.disputes.error.kind");
     if (name.trim().length < 3) e.name = t("console.commerce.disputes.error.name");
+    if (form === "file" && !file) e.file = t("console.commerce.disputes.error.file");
+    if (form === "statement" && !text.trim()) e.text = t("console.commerce.disputes.error.text");
     setErrors(e);
-    if (Object.keys(e).length) return;
+    if (Object.keys(e).length || uploading) return;
     try {
       await add.mutateAsync({
         disputeId: d.id as DisputeId,
         kind: kind as EvidenceKind,
         name: name.trim(),
+        ...(form === "file" ? { fileId: file!.id } : { text: text.trim() }),
       });
       notify.success(t("console.commerce.disputes.toast.added"));
       setName("");
       setKind(null);
+      setFile(null);
+      setText("");
     } catch (err) {
       setErrors(fieldErrors(err));
+      notify.apiError(err);
+    }
+  };
+  const removeEvidence = async (e: DisputeEvidence) => {
+    try {
+      await remove.mutateAsync({ disputeId: d.id as DisputeId, evidenceId: e.id });
+      notify.success(t("console.commerce.disputes.toast.removed"));
+    } catch (err) {
       notify.apiError(err);
     }
   };
@@ -454,17 +485,14 @@ function DisputeDetail({ id }: { id: string | undefined }) {
           >
             {d.evidence.length ? (
               <ul className="divide-y divide-separator rounded-md border border-separator">
-                {d.evidence.map((e, i) => (
-                  <li
-                    key={`${e.name}-${i}`}
-                    className="flex flex-wrap items-center gap-x-3 px-3 py-2 text-sm"
-                  >
-                    <span className="font-medium">{e.name}</span>
-                    <span className="text-muted">{L.evidence(e.kind)}</span>
-                    <span className="type-small ms-auto text-muted">
-                      {formatDateTime(e.addedAt)}
-                    </span>
-                  </li>
+                {d.evidence.map((e) => (
+                  <EvidenceRow
+                    key={e.id}
+                    evidence={e}
+                    kindLabel={L.evidence(e.kind)}
+                    removing={remove.isPending}
+                    onRemove={manage.can && open ? () => void removeEvidence(e) : undefined}
+                  />
                 ))}
               </ul>
             ) : (
@@ -477,7 +505,7 @@ function DisputeDetail({ id }: { id: string | undefined }) {
               <RouteOverlayForm
                 className="space-y-2"
                 id={`dispute-evidence-${d.id}`}
-                isDirty={kind !== null || name.trim() !== ""}
+                isDirty={kind !== null || name.trim() !== "" || file !== null || text.trim() !== ""}
                 onSubmit={() => void addEvidence()}
               >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -514,9 +542,55 @@ function DisputeDetail({ id }: { id: string | undefined }) {
                     onChange={(v) => setName(typeof v === "string" ? v : "")}
                   />
                 </div>
+                <Bound
+                  field={{
+                    name: "form",
+                    label: t("console.commerce.disputes.field.form"),
+                    kind: "select",
+                    required: true,
+                    options: [
+                      { id: "file", label: t("console.commerce.disputes.form.file") },
+                      { id: "statement", label: t("console.commerce.disputes.form.statement") },
+                    ],
+                  }}
+                  value={form}
+                  onChange={(v) => setForm(v === "statement" ? "statement" : "file")}
+                />
+                {form === "file" ? (
+                  <div className="space-y-1.5" data-field="file">
+                    <FileDropzone
+                      accept={EVIDENCE_MIME}
+                      description={t("console.commerce.disputes.field.fileHelp")}
+                      isRequired
+                      label={t("console.commerce.disputes.field.file")}
+                      purpose="dispute_evidence"
+                      value={file}
+                      onBusyChange={setUploading}
+                      onChange={setFile}
+                    />
+                    {errors.file ? (
+                      <p className="type-small text-danger" role="alert">
+                        {errors.file}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : (
+                  <Bound
+                    error={errors.text}
+                    field={{
+                      name: "text",
+                      label: t("console.commerce.disputes.field.text"),
+                      kind: "textarea",
+                      required: true,
+                      description: t("console.commerce.disputes.field.textHelp"),
+                    }}
+                    value={text}
+                    onChange={(v) => setText(typeof v === "string" ? v : "")}
+                  />
+                )}
                 <PermButton
                   allowed={manage}
-                  isPending={add.isPending}
+                  isPending={add.isPending || uploading}
                   size="sm"
                   onPress={() => void addEvidence()}
                 >
@@ -544,5 +618,69 @@ function DisputeDetail({ id }: { id: string | undefined }) {
         onOpenChange={setConfirmAccept}
       />
     </>
+  );
+}
+
+/** One evidence row: a file opens through a freshly signed URL; a statement shows its text. */
+function EvidenceRow({
+  evidence: e,
+  kindLabel,
+  removing,
+  onRemove,
+}: {
+  evidence: DisputeEvidence;
+  kindLabel: string;
+  removing: boolean;
+  onRemove?: () => void;
+}) {
+  const t = useT();
+  const signed = useFileDownloadUrl(e.fileId);
+  return (
+    <li className="space-y-1 px-3 py-2 text-sm">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="font-medium">
+          <bdi>{e.name}</bdi>
+        </span>
+        <span className="text-muted">{kindLabel}</span>
+        <span className="type-small text-muted">
+          {e.fileId
+            ? t("console.commerce.disputes.formLabel.file")
+            : e.text
+              ? t("console.commerce.disputes.formLabel.statement")
+              : t("console.commerce.disputes.formLabel.label")}
+        </span>
+        <span className="type-small ms-auto text-muted">{formatDateTime(e.addedAt)}</span>
+        {e.fileId && signed.data?.url ? (
+          <a
+            aria-label={t("console.commerce.disputes.downloadLabel", { name: e.name })}
+            className="type-small text-accent underline"
+            href={signed.data.url}
+            rel="noreferrer"
+            target="_blank"
+          >
+            {t("console.commerce.disputes.download")}
+          </a>
+        ) : e.fileId && signed.isError ? (
+          <span className="type-small text-muted">{t("console.commerce.disputes.fileChecking")}</span>
+        ) : null}
+        {onRemove ? (
+          <Button
+            aria-label={t("console.commerce.disputes.removeLabel", { name: e.name })}
+            isDisabled={removing}
+            size="sm"
+            variant="ghost"
+            onPress={onRemove}
+          >
+            <TrashBin aria-hidden className="size-4" />
+            {t("console.commerce.disputes.remove")}
+          </Button>
+        ) : null}
+      </div>
+      {e.text ? (
+        <p className="type-small whitespace-pre-wrap text-muted">
+          <bdi>{e.text}</bdi>
+        </p>
+      ) : null}
+    </li>
   );
 }

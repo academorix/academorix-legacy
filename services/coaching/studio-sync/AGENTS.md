@@ -5,7 +5,10 @@
 - Load / persist only from inside the stream handler (the Member's AuthData rides along). Do
   not move persistence onto a bare timer: it would run without a request context.
 - The board shape lives in `BOARD_SHAPE` (`@academorix/collaboration`); a board schema change
-  that adds a collection must add it there too, or its edits are not shared.
+  that adds a collection must add it there too, or its edits are not shared. Since schema v2 the
+  formation object is the `formation` field (whole value); `formationId` stays listed so a v1
+  document still reads back and migrates (`migrateBoardContent`) — remove it only once no stored
+  document can be v1.
 - Ids of new elements must be unique per client in live mode (the console tags them) so two
   concurrent adds never collide on one key.
 - Keep limits in `@academorix/collaboration` (`rules.ts`) so client and server agree.

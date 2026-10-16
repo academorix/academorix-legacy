@@ -12,6 +12,54 @@ export const AccountRow = defineEntity({
   },
 });
 
+/** A user's role in an account (organization). Global registry; user ids are identity's. */
+export const AccountMemberRow = defineEntity({
+  name: "AccountMemberRow",
+  tableName: "account_members",
+  properties: {
+    accountId: publicIdPk("account"),
+    userId: p.text().primary(),
+    role: p.text(), // owner | admin | viewer (@academorix/domain ORG_ROLES)
+    /** Academies (`ten_…`) an admin / viewer reaches; null = every academy (always, for owners). */
+    academyIds: p.array().columnType("text[]").nullable(),
+    /** Who added the member (`usr_…`); null for the founder and the backfill. */
+    addedBy: p.text().nullable(),
+    createdAt: p.datetime().columnType("timestamptz"),
+    updatedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/** The organization home's read model: one academy's headline figures. Tenant-owned (RLS). */
+export const AcademyRollupRow = defineEntity({
+  name: "AcademyRollupRow",
+  tableName: "academy_rollups",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    currency: p.text(),
+    activeAthletes: p.integer().default(0),
+    overdueInvoices: p.integer().default(0),
+    overdueMinor: p.bigint("number").default(0),
+    collected30dMinor: p.bigint("number").fieldName("collected_30d_minor").default(0),
+    safeguardingConcerns30d: p.integer().fieldName("safeguarding_concerns_30d").default(0),
+    dirty: p.boolean().default(true),
+    refreshedAt: p.datetime().columnType("timestamptz").nullable(),
+    updatedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/** safety `concern_raised` alerts (ids + time only) for the roll-up's 30-day count. Tenant-owned. */
+export const RollupConcernRow = defineEntity({
+  name: "RollupConcernRow",
+  tableName: "rollup_concerns",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    alertKey: p.text().primary(),
+    occurredAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
 /** One academy — the isolation boundary. Global registry: its own id IS the tenant id. */
 export const TenantRow = defineEntity({
   name: "TenantRow",
@@ -118,3 +166,5 @@ export const ScopeRow = defineEntity({
 export type Tenant = InferEntity<typeof TenantRow>;
 export type Scope = InferEntity<typeof ScopeRow>;
 export type BusinessEntity = InferEntity<typeof BusinessEntityRow>;
+export type AccountMember = InferEntity<typeof AccountMemberRow>;
+export type AcademyRollupRecord = InferEntity<typeof AcademyRollupRow>;

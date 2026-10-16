@@ -102,6 +102,7 @@ export type AuditTargetType =
   | "calendar_feed"
   | "attendance_register"
   | "studio_board"
+  | "formation_template"
   | "drill"
   | "session_plan"
   | "lineup"
@@ -213,6 +214,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   calendar_feed: "Calendar feed",
   attendance_register: "Attendance register",
   studio_board: "Studio board",
+  formation_template: "Formation template",
   drill: "Drill",
   session_plan: "Session plan",
   lineup: "Lineup",
@@ -427,6 +429,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "return.requested": a("Return requested", "billing", "return", "create", "financial"),
   "return.advanced": a("Return status changed", "billing", "return", "transition", "financial"),
   "dispute.opened": a("Dispute opened", "billing", "dispute", "create", "financial"),
+  "dispute.updated": a("Dispute updated", "billing", "dispute", "transition", "financial"),
+  "dispute.closed": a("Dispute closed", "billing", "dispute", "transition", "financial"),
+  "dispute.evidence_removed": a(
+    "Dispute evidence removed",
+    "billing",
+    "dispute",
+    "delete",
+    "financial",
+  ),
   "dispute.evidence_submitted": a(
     "Dispute evidence submitted",
     "billing",
@@ -615,6 +626,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
+  // organizations above academies (BL 2.12): an academy moved from one organization to another
+  "academy.moved": a("Academy moved to another organization", "settings", "settings", "transition"),
   // remote config (042): a Platform Operator overrode a feature flag for this academy
   "feature_flag.overridden": a("Feature flag changed", "settings", "settings", "update"),
   // onboarding (045): "start with sample data" and its one-click removal (size + row counts)
@@ -835,6 +848,25 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // Coach Studio
   "studio_board.saved": a("Studio board saved", "development", "studio_board", "update"),
   "studio_board.archived": a("Studio board archived", "development", "studio_board", "delete"),
+  /** One committed operation batch (a gesture, a formation applied, an undo): ids + counts only. */
+  "studio_board.batch_committed": a(
+    "Studio board edited",
+    "development",
+    "studio_board",
+    "update",
+  ),
+  "formation_template.saved": a(
+    "Formation template saved",
+    "development",
+    "formation_template",
+    "update",
+  ),
+  "formation_template.archived": a(
+    "Formation template archived",
+    "development",
+    "formation_template",
+    "delete",
+  ),
   "drill.saved": a("Drill saved", "development", "drill", "update"),
   "drill.archived": a("Drill archived", "development", "drill", "delete"),
   "session_plan.saved": a("Session plan saved", "development", "session_plan", "update"),

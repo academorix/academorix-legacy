@@ -1,13 +1,15 @@
-import type { ConsentStorage } from "../core/consent";
+import { allows, type ConsentState, type ConsentStorage, type ConsentStore } from "../core/consent";
 
 /*
  * First-touch campaign attribution (launch campaign): the `utm_*` codes and ad click ids of
  * the visit that first brought someone in, kept so a trial can be tied to the post or ad.
  *
- * Storage class: FUNCTIONAL. The record holds campaign codes and opaque click ids only (no
- * person, no free text), lives in this origin's localStorage for 90 days, and is never sent
- * anywhere by itself — it only rides on catalogued events (consent-gated) and on links into
- * the console. Apps clear it when the person rejects or withdraws analytics.
+ * Two records, two rules (`bindAttributionConsent`):
+ *   `utm_*`    FUNCTIONAL storage: campaign codes only (no person, no free text), this origin's
+ *              localStorage for 90 days, never sent by itself — it rides on catalogued events
+ *              (consent-gated) and on links into the console. Cleared when analytics is refused.
+ *   click ids  MARKETING (`gclid`, `fbclid`, `ttclid`, `li_fat_id` identify one ad click): kept and
+ *              forwarded to the console only while marketing is allowed; cleared otherwise.
  */
 
 export const UTM_KEYS = [
@@ -19,7 +21,6 @@ export const UTM_KEYS = [
 ] as const;
 /** Ad click ids, carried across domains so each platform's own tag can read them. */
 export const CLICK_ID_KEYS = ["gclid", "fbclid", "ttclid", "li_fat_id"] as const;
-export const ATTRIBUTION_KEYS = [...UTM_KEYS, ...CLICK_ID_KEYS] as const;
 
 export type UtmProps = Partial<Record<(typeof UTM_KEYS)[number], string>>;
 export type Attribution = Readonly<Record<string, string>>;
@@ -38,7 +39,7 @@ export interface AttributionStore {
 export interface AttributionOptions {
   /** Where the record lives (`localStorageConsent("academorix.attribution")` on web). */
   storage: ConsentStorage;
-  /** Params to keep (default `ATTRIBUTION_KEYS`; the console adds `plan`). */
+  /** Params to keep (default `UTM_KEYS`; click ids go in their own store, the console adds `plan`). */
   keys?: readonly string[];
   ttlDays?: number;
   now?: () => number;
@@ -48,7 +49,7 @@ const MAX_VALUE = 200;
 
 export function createAttributionStore({
   storage,
-  keys = ATTRIBUTION_KEYS,
+  keys = UTM_KEYS,
   ttlDays = 90,
   now = Date.now,
 }: AttributionOptions): AttributionStore {
@@ -110,4 +111,26 @@ export function createAttributionStore({
     },
   };
   return store;
+}
+
+/**
+ * Ties the two attribution records to consent: captures the `utm_*` first touch now and forgets
+ * it when analytics is refused; keeps click ids from `arrivalSearch` (the page load's own query)
+ * only while marketing is allowed, and forgets them as soon as it is not. Returns the
+ * unsubscribe.
+ */
+export function bindAttributionConsent(
+  consent: ConsentStore,
+  { utm, clickIds }: { utm: AttributionStore; clickIds?: AttributionStore },
+  arrivalSearch: string,
+): () => void {
+  utm.capture(arrivalSearch);
+  const apply = (s: ConsentState) => {
+    if (s.status === "set" && !s.choices.analytics) utm.clear();
+    if (!clickIds) return;
+    if (allows(s, "marketing")) clickIds.capture(arrivalSearch);
+    else clickIds.clear();
+  };
+  apply(consent.get());
+  return consent.subscribe(apply);
 }

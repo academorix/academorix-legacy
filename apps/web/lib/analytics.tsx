@@ -9,6 +9,8 @@ import {
 } from "@academorix/analytics";
 import {
   AnalyticsProvider,
+  bindAttributionConsent,
+  CLICK_ID_KEYS,
   ConsentBanner,
   createAttributionStore,
   ga4Adapter,
@@ -19,6 +21,7 @@ import {
   tiktokPixelAdapter,
   useAnalytics,
   useTrackPage,
+  UTM_KEYS,
 } from "@academorix/analytics/web";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -34,7 +37,7 @@ import { CONSOLE_ORIGIN, SITE_URL } from "@/lib/marketing/site";
  * `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_META_PIXEL_ID`,
  * `NEXT_PUBLIC_TIKTOK_PIXEL_ID`, `NEXT_PUBLIC_LINKEDIN_PARTNER_ID` — set per environment by a
  * human. With none, events go to the local debug adapter. Nothing is loaded or sent before the
- * consent banner is answered; no replay on the landing.
+ * consent banner is answered; the ad tags need the marketing choice; no replay on the landing.
  */
 function host(url: string | undefined) {
   try {
@@ -99,42 +102,48 @@ function CtaClicks() {
   return null;
 }
 
-/** First-touch campaign params (functional storage; see `createAttributionStore`). */
+/** First-touch campaign codes (functional storage; see `createAttributionStore`). */
 const attribution = createAttributionStore({
   storage: localStorageConsent("academorix.landing.attribution"),
+  keys: UTM_KEYS,
+});
+/** First-touch ad click ids: kept only while marketing is allowed (`bindAttributionConsent`). */
+const clickIds = createAttributionStore({
+  storage: localStorageConsent("academorix.landing.click-ids"),
+  keys: CLICK_ID_KEYS,
 });
 
 /**
- * Launch-campaign attribution: capture `utm_*` + ad click ids on arrival (first touch), forget
- * them when analytics is rejected or withdrawn, and carry them onto every link into the
- * console's sign-up — decorated at click time (one delegated listener, like CtaClicks), so
- * server-rendered links need no change. Middle-click / new-tab opens are decorated too.
+ * Launch-campaign attribution: capture `utm_*` on arrival (first touch, forgotten when analytics
+ * is refused) and ad click ids only with marketing consent (forgotten when it is not), and carry
+ * them onto every link into the console's sign-up — decorated at click time (one delegated
+ * listener, like CtaClicks), so server-rendered links need no change. Middle-click / new-tab
+ * opens are decorated too.
  */
 function CampaignAttribution() {
   const analytics = useAnalytics();
   useEffect(() => {
-    attribution.capture(window.location.search);
-    if (!CONSOLE_ORIGIN) return;
+    if (!analytics) return;
+    const unbind = bindAttributionConsent(
+      analytics.consent,
+      { utm: attribution, clickIds },
+      window.location.search,
+    );
+    if (!CONSOLE_ORIGIN) return unbind;
     const signUp = `${CONSOLE_ORIGIN}/sign-up`;
     const decorate = (e: MouseEvent) => {
       const a = (e.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href]");
-      if (a && a.href.startsWith(signUp)) a.href = attribution.decorate(a.href);
+      if (a && a.href.startsWith(signUp)) a.href = clickIds.decorate(attribution.decorate(a.href));
     };
     const opts = { capture: true };
     document.addEventListener("click", decorate, opts);
     document.addEventListener("auxclick", decorate, opts);
     return () => {
+      unbind();
       document.removeEventListener("click", decorate, opts);
       document.removeEventListener("auxclick", decorate, opts);
     };
-  }, []);
-  useEffect(
-    () =>
-      analytics?.consent.subscribe((s) => {
-        if (s.status === "set" && !s.choices.analytics) attribution.clear();
-      }),
-    [analytics],
-  );
+  }, [analytics]);
   return null;
 }
 

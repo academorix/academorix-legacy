@@ -3,14 +3,16 @@ import type { AnalyticsAdapter, TrackedEvent } from "../core/tracker";
 
 /*
  * Ad-platform tags (launch campaign): the Meta pixel, the TikTok pixel and the LinkedIn Insight
- * Tag. Same rules as GA4: the platform's script is not fetched and nothing is queued until the
- * person allows analytics; no replay. They receive only two signals — a page view and the
+ * Tag. Category `marketing`: the platform's script is not fetched and nothing is queued until the
+ * person allows marketing — analytics consent alone never loads them; no replay. They receive only two signals — a page view and the
  * trial conversion (`trial_started`) — and never an event property: the platform's own tag
  * reads its click id (fbclid / ttclid / li_fat_id) from the URL, which attribution.ts carries
  * from the landing to the console. Ids come from env NAMES read by each app.
  *
- * Withdrawing consent stops all sends at once; a script already loaded stays in memory until
- * the next page load (Meta is also told `consent revoke`).
+ * Withdrawing marketing stops our sends at once, removes the script tags we injected, and tells
+ * the platforms that have a consent API (Meta `consent revoke`, TikTok `revokeConsent`) so their
+ * own automatic tracking stops too; a re-grant tells them `grant` again. LinkedIn has no consent
+ * API: its already-loaded code stays in memory until the next page load, and we send it nothing.
  */
 
 type Fn = ((...args: unknown[]) => void) & Record<string, unknown>;
@@ -28,34 +30,42 @@ function pixel(
   { win, loadScript = true }: PixelOptions,
   boot: (w: PixelWindow, load: (src: string) => void) => void,
   send: (w: PixelWindow, e: TrackedEvent) => void,
-  revoke?: (w: PixelWindow) => void,
+  consent?: { grant: (w: PixelWindow) => void; revoke: (w: PixelWindow) => void },
 ): AnalyticsAdapter {
   const w = () =>
     win ?? (typeof window === "undefined" ? undefined : (window as unknown as PixelWindow));
+  const scripts: HTMLScriptElement[] = [];
   const load = (src: string) => {
     if (!loadScript || typeof document === "undefined") return;
     const s = document.createElement("script");
     s.async = true;
     s.src = src;
     document.head.appendChild(s);
+    scripts.push(s);
   };
   let booted = false;
   let allowed = false;
+  // What the platform was last told; a revoke only ever follows a grant.
+  let told = false;
   return {
     id,
-    category: "analytics",
+    category: "marketing",
     track(e) {
       const g = w();
       if (allowed && booted && g) send(g, e);
     },
     setConsent(c: ConsentChoices) {
+      allowed = c.marketing;
       const g = w();
-      allowed = c.analytics;
-      if (!g) return;
-      if (allowed && !booted) {
+      if (!g || allowed === told) return;
+      told = allowed;
+      if (!allowed) {
+        consent?.revoke(g);
+        for (const s of scripts.splice(0)) s.remove();
+      } else if (!booted) {
         booted = true;
         boot(g, load);
-      } else if (!allowed && booted) revoke?.(g);
+      } else consent?.grant(g);
     },
   };
 }
@@ -91,7 +101,7 @@ export function metaPixelAdapter({
       if (e.name === "page_view") fbq(w)("track", "PageView");
       else if (e.name === "trial_started") fbq(w)("track", "StartTrial");
     },
-    (w) => fbq(w)("consent", "revoke"),
+    { grant: (w) => fbq(w)("consent", "grant"), revoke: (w) => fbq(w)("consent", "revoke") },
   );
 }
 
@@ -146,6 +156,10 @@ export function tiktokPixelAdapter({
     (w, e) => {
       if (e.name === "page_view") (ttq(w).page as Fn)();
       else if (e.name === "trial_started") (ttq(w).track as Fn)("StartTrial");
+    },
+    {
+      grant: (w) => (ttq(w).grantConsent as Fn)(),
+      revoke: (w) => (ttq(w).revokeConsent as Fn)(),
     },
   );
 }

@@ -63,7 +63,7 @@ export const ACADEMORIX_EVENTS = defineEvents({
   form_submit_failed: { form_id: p.label(), error_code: p.label() },
 
   // --- consent --------------------------------------------------------------------------
-  consent_updated: { analytics: p.boolean(), replay: p.boolean() },
+  consent_updated: { analytics: p.boolean(), replay: p.boolean(), marketing: p.boolean() },
 
   // --- remote config (spec 042): platform, version, outcome, cache age — no person or academy
   config_loaded: {

@@ -8,12 +8,19 @@ How a trial is tied back to the post or ad that produced it. Code: `@academorix/
 
 1. A visitor lands on `academorix.com` from a link carrying `utm_*` (and the platform's click id:
    `gclid`, `fbclid`, `ttclid`, `li_fat_id`). The landing keeps the **first touch** in localStorage
-   for 90 days (functional storage: campaign codes and opaque click ids only; never sent by itself;
-   cleared when the visitor rejects or withdraws analytics).
+   for 90 days, in two records (`bindAttributionConsent`):
+   - `utm_*` — functional storage, campaign codes only; never sent by itself; cleared when the
+     visitor rejects or withdraws analytics.
+   - click ids — they identify one ad click, so they are **marketing**: kept only once the visitor
+     allows marketing (taken from the arrival URL at that moment) and cleared as soon as marketing
+     is refused or withdrawn.
 2. Every link to `console.academorix.com/sign-up` is decorated at click time with the stored params
-   (params already on the link, such as `?plan=pro`, win). With GA4 consented, gtag's linker also adds
-   `_gl` so the landing and console share one GA4 user.
-3. The console stores the params (plus `plan`) as its own first touch on `/sign-up`, and sends:
+   (params already on the link, such as `?plan=pro`, win) — click ids only while marketing is
+   allowed. With GA4 consented, gtag's linker also adds `_gl` so the landing and console share one
+   GA4 user.
+3. The console stores the `utm_*` codes (plus `plan`) as its own first touch on `/sign-up` — never
+   the click ids: each ad tag reads its own from the URL, and only loads with marketing consent —
+   and sends:
 
 | Event | Fires | Props |
 | --- | --- | --- |
@@ -24,9 +31,34 @@ How a trial is tied back to the post or ad that produced it. Code: `@academorix/
 No email, name or phone is ever a prop (the catalog refuses such keys). `utm_*` values are scrubbed:
 only `[a-z0-9._-]`, no run of 7+ digits; anything else arrives as `[redacted]`.
 
-4. Ad tags (after analytics consent only, no replay, no props): Meta `StartTrial`, TikTok
-   `StartTrial`, LinkedIn the event-specific conversion `VITE_LINKEDIN_TRIAL_CONVERSION_ID`. Each
-   platform's own tag reads its click id from the console URL the landing decorated.
+4. Ad tags (after **marketing** consent only — analytics alone never loads them; no replay, no
+   props): Meta `StartTrial`, TikTok `StartTrial`, LinkedIn the event-specific conversion
+   `VITE_LINKEDIN_TRIAL_CONVERSION_ID`. Each platform's own tag reads its click id from the console
+   URL the landing decorated. Withdrawing marketing stops our sends, removes the injected script
+   tags and calls Meta `consent revoke` / TikTok `revokeConsent` (a re-grant calls `grant`);
+   LinkedIn has no consent API, so its loaded code stays in memory until the next page load and we
+   send it nothing.
+
+## Consent categories
+
+The banner (landing and console) has "Accept all", "Reject all" and "Customise" (separate
+switches). Categories are stored per origin (`academorix.landing.consent`,
+`academorix.console.consent`):
+
+| Category | Default | Opens |
+| --- | --- | --- |
+| necessary | always on | the site working, remembering the choice |
+| analytics | denied | PostHog, GA4 events, GA4 `analytics_storage`, `utm_*` first touch |
+| replay | denied (needs analytics; console only) | masked PostHog replay |
+| marketing | denied (independent of analytics) | Meta / TikTok / LinkedIn tags, GA4 `ad_storage` + `ad_user_data` + `ad_personalization`, ad click ids |
+
+Stored record shape is versioned (`CONSENT_SCHEMA`, now 2). A v1 record (from before marketing)
+keeps its analytics / replay answers and reads marketing as **denied** — an earlier "Accept all"
+never becomes a marketing yes; those visitors get marketing only by choosing it ("Cookie settings").
+Bumping the policy version instead re-asks everyone.
+
+Reopening: the landing footer's "Cookie settings" link; the console's account menu → "Cookie
+settings".
 
 ### `trial_activated` — why server-side
 
@@ -66,9 +98,11 @@ The console sends `trial_started` to the same GA4 property as the landing (`VITE
    pick `trial_started`, category "Sign-up", count "One". Set it as a primary goal for the launch
    campaigns.
 
-Note: GA4 runs with Consent Mode v2, and the code grants `analytics_storage` only (`ad_storage`,
-`ad_user_data` stay denied), so Ads reports modelled conversions for consented visitors. Granting ad
-storage needs a separate "marketing" consent choice — a product decision, not a config change.
+Note: GA4 runs with Consent Mode v2: all four signals start `denied`; `analytics_storage` follows
+the analytics choice and `ad_storage`, `ad_user_data`, `ad_personalization` follow the marketing
+choice, updated on every change. gtag.js itself loads only with analytics, so a visitor with
+marketing but not analytics sends Google nothing; Ads reports modelled conversions for visitors
+who did not allow marketing. Google signals stay off.
 
 ## Env names a human sets per environment
 

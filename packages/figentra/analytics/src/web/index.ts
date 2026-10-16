@@ -19,7 +19,7 @@ export {
   tiktokPixelAdapter,
 } from "../adapters/ad-pixels";
 export {
-  ATTRIBUTION_KEYS,
+  bindAttributionConsent,
   CLICK_ID_KEYS,
   createAttributionStore,
   UTM_KEYS,

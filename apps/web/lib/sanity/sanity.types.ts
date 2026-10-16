@@ -2715,6 +2715,8 @@ export type SiteSettings = {
     analyticsDescription: string;
     replay: string;
     replayDescription: string;
+    marketing: string;
+    marketingDescription: string;
     save: string;
     acceptAll: string;
     rejectAll: string;
@@ -7376,6 +7378,8 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     analyticsDescription: string;
     replay: string;
     replayDescription: string;
+    marketing: string;
+    marketingDescription: string;
     save: string;
     acceptAll: string;
     rejectAll: string;

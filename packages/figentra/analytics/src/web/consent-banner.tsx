@@ -33,6 +33,9 @@ export interface ConsentBannerCopy {
   analyticsDescription: string;
   replay: string;
   replayDescription: string;
+  /** The ad-measurement category (Meta, TikTok, LinkedIn, Google Ads). */
+  marketing: string;
+  marketingDescription: string;
   save: string;
   acceptAll: string;
   rejectAll: string;
@@ -47,7 +50,7 @@ export interface ConsentBannerCopy {
 export const DEFAULT_CONSENT_COPY: ConsentBannerCopy = {
   regionLabel: "Cookie and analytics categories",
   title: "Your privacy, your call",
-  body: "We use essential storage to run the site. With your permission, we also measure how pages are used so we can improve them — never children's details.",
+  body: "We use essential storage to run the site. With your permission, we also measure how pages are used and how our ads perform — never children's details.",
   preferencesTitle: "Privacy preferences",
   preferencesBody: "Choose what we may use. You can change this at any time.",
   necessary: "Necessary",
@@ -58,9 +61,12 @@ export const DEFAULT_CONSENT_COPY: ConsentBannerCopy = {
   replay: "Session replay",
   replayDescription:
     "Masked recordings of screens to fix confusing flows. Never on medical or safeguarding screens.",
+  marketing: "Marketing",
+  marketingDescription:
+    "Lets us measure our ads and show you relevant ads on Meta, TikTok, LinkedIn and Google.",
   save: "Save choices",
   acceptAll: "Accept all",
-  rejectAll: "Necessary only",
+  rejectAll: "Reject all",
   choose: "Customise",
   back: "Back",
   close: "Close",
@@ -80,7 +86,7 @@ export interface ConsentBannerProps {
 /**
  * The PDPL / GDPR consent card (web). A compact, non-modal dialog at the bottom-start corner
  * (a bottom sheet with side insets on phones), so it never covers the bottom-end controls.
- * "Accept all" and "Necessary only" have equal size; "Customise" opens per-category switches in
+ * "Accept all" and "Reject all" have equal size; "Customise" opens per-category switches in
  * place. Shown until a choice is made, and again when the person opens the settings
  * (`useConsent().openSettings`, e.g. a "Privacy choices" link) — then straight into the
  * preferences, with a close button.
@@ -97,6 +103,7 @@ export function ConsentBanner({
   const [choosing, setChoosing] = useState(false);
   const [analytics, setAnalytics] = useState(consent.state.choices.analytics);
   const [replay, setReplay] = useState(consent.state.choices.replay);
+  const [marketing, setMarketing] = useState(consent.state.choices.marketing);
   // Only render after mount: the stored choice lives in localStorage (no SSR flash).
   const mounted = useSyncExternalStore(subscribeNothing, onClient, onServer);
   // Enter transition: rendered hidden, shown on the next frame (instant under reduced motion).
@@ -117,6 +124,7 @@ export function ConsentBanner({
     setSeenState(consent.state);
     setAnalytics(consent.state.choices.analytics);
     setReplay(consent.state.choices.replay);
+    setMarketing(consent.state.choices.marketing);
   }
   const [seenOpen, setSeenOpen] = useState(settingsOpen);
   if (seenOpen !== settingsOpen) {
@@ -198,6 +206,7 @@ export function ConsentBanner({
           copy={copy}
           decided={decided}
           headingRef={prefsHeadingRef}
+          marketing={marketing}
           offerReplay={offerReplay}
           replay={replay}
           titleId={prefsTitleId}
@@ -207,8 +216,9 @@ export function ConsentBanner({
             if (!on) setReplay(false);
           }}
           onBack={leavePreferences}
+          onMarketing={setMarketing}
           onReplay={setReplay}
-          onSave={() => consent.save(analytics, offerReplay && replay)}
+          onSave={() => consent.save(analytics, offerReplay && replay, marketing)}
         />
       ) : (
         <div className="flex flex-col gap-4">
@@ -253,15 +263,18 @@ const subscribeNothing = () => () => undefined;
 const onClient = () => true;
 const onServer = () => false;
 
-function Preferences({
+/** The per-category view (exported for tests; apps use `<ConsentBanner>`). */
+export function Preferences({
   copy,
   titleId,
   headingRef,
   analytics,
   replay,
+  marketing,
   offerReplay,
   onAnalytics,
   onReplay,
+  onMarketing,
   onSave,
   onAcceptAll,
   onBack,
@@ -274,9 +287,11 @@ function Preferences({
   decided: boolean;
   analytics: boolean;
   replay: boolean;
+  marketing: boolean;
   offerReplay: boolean;
   onAnalytics: (on: boolean) => void;
   onReplay: (on: boolean) => void;
+  onMarketing: (on: boolean) => void;
   onSave: () => void;
   onAcceptAll: () => void;
   onBack: () => void;
@@ -343,6 +358,14 @@ function Preferences({
             />
           </li>
         ) : null}
+        <li>
+          <CategorySwitch
+            description={copy.marketingDescription}
+            isSelected={marketing}
+            label={copy.marketing}
+            onChange={onMarketing}
+          />
+        </li>
       </ul>
       <div className="grid grid-cols-2 gap-2">
         <Button className="h-11 w-full" variant="secondary" onPress={onAcceptAll}>

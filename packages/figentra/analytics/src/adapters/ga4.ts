@@ -23,8 +23,10 @@ export interface Ga4Options {
 
 /**
  * GA4 for the landing and the console sign-up (never the mobile app). Consent Mode v2: everything is
- * `denied` until analytics is allowed, and gtag.js itself is only fetched after that. No ad
- * signals, no Google signals; page_view is sent by us (catalogued, paths normalised).
+ * `denied` by default and gtag.js is only fetched once analytics is allowed. Then
+ * `analytics_storage` follows analytics, and `ad_storage`, `ad_user_data` and `ad_personalization`
+ * follow marketing (Google Ads conversion signals), updated on every change. No Google signals;
+ * page_view is sent by us (catalogued, paths normalised).
  */
 export function ga4Adapter({
   measurementId,
@@ -58,7 +60,6 @@ export function ga4Adapter({
     g.gtag("config", measurementId, {
       send_page_view: false,
       allow_google_signals: false,
-      allow_ad_personalization_signals: false,
       ...(linkerDomains?.length ? { linker: { domains: [...linkerDomains] } } : {}),
     });
     if (loadScript && typeof document !== "undefined") {
@@ -82,7 +83,18 @@ export function ga4Adapter({
     setConsent(c: ConsentChoices) {
       allowed = c.analytics;
       if (c.analytics) boot();
-      w()?.gtag?.("consent", "update", { analytics_storage: c.analytics ? "granted" : "denied" });
+      w()?.gtag?.("consent", "update", consentMode(c));
     },
+  };
+}
+
+/** GA4 Consent Mode v2 from the person's choices: analytics → analytics_storage, marketing → ad_*. */
+function consentMode(c: ConsentChoices) {
+  const v = (on: boolean) => (on ? "granted" : "denied");
+  return {
+    analytics_storage: v(c.analytics),
+    ad_storage: v(c.marketing),
+    ad_user_data: v(c.marketing),
+    ad_personalization: v(c.marketing),
   };
 }

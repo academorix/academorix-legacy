@@ -15,4 +15,4 @@ rest are questions this spec leaves open. Each has a recommendation; record the 
 | D-7 | Printer support | (a) OS print dialog only · (b) raw ESC/POS to thermal printers | **(a)**. Thermal printers install an OS driver; raw printing is a separate hardware spec. | 3D.8 | |
 | D-8 | Native notification kinds | approvals · check-ins · messages (R6.2) | Ship all three, each off-able. Message previews are never shown (generic text only). | 3D.6 | |
 | D-9 | `amx-console://` scheme | (a) drop, keep `academorix://` · (b) keep both | **(a)**: one scheme; nothing in the repo issues `amx-console` links. | 3D.3 | |
-| D-10 | Release host | (a) GitHub Releases · (b) Encore object storage (`services/platform/files` style bucket) | **(a)**: public assets, free, signed manifest. The `releases.academorix.app` URL in `tauri.conf.json` is replaced by the generated endpoint. | 3D.12 | |
+| D-10 | Release host | (a) GitHub Releases · (b) Encore object storage (`services/platform/files` style bucket) | **(a)**: public assets, free, signed manifest. The `releases.academorix.app` URL in `tauri.conf.json` is replaced by the GitHub Releases endpoint (built, ADR-0022). | 3D.12 | |

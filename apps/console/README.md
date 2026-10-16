@@ -102,8 +102,8 @@ VITE_APP_ENV=production VITE_API_URL=https://api.academorix.com pnpm build      
 Scope, rules and the build plan: [ADR-0021](../../docs/adr/0021-desktop-app-scope.md) and
 [spec 059](../../docs/specs/059-desktop-app/requirements.md). The shell is this console in a native
 window plus a short list of things a browser can't do; the manifest declares it as `cap-desktop`
-(`figentra.yaml`, custom pipeline). What is built today is only the bare window: the plugins below are
-declared in `tauri.conf.json` and wired by backlog row 3D.3.
+(`figentra.yaml`, custom pipeline). The plugins below are wired in
+`src-tauri/src/lib.rs` (backlog row 3D.3); releases are built by `desktop-release.yml` (row 3D.12).
 
 | Adds over the web console | Row |
 | --- | --- |
@@ -123,8 +123,12 @@ scheme and the build's console hosts are accepted.
 
 ### Auto-update
 
-Signed updates from the release host chosen in spec 059 (D-10); the endpoint and public key come from
-the build environment. Code signing needs certificates a human sets up (🔒, row 3D.11).
+Signed updates from GitHub Releases (spec 059 D-10): `.github/workflows/desktop-release.yml` builds
+macOS (universal), Windows and Linux, publishes `latest.json` and the installers, with a `staging` and a
+`production` channel; the desktop version is this package's version. Release steps and rollback:
+[src-tauri/README.md](./src-tauri/README.md#release-backlog-3d12-adr-0022). The updater public key is
+the repository variable `ACADEMORIX_UPDATER_PUBKEY`; the private key and code-signing certificates
+are Infisical `/ci` values a human sets up (🔒, row 3D.11).
 
 ## Internationalization
 

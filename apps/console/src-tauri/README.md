@@ -41,10 +41,39 @@ to `generate_handler!` in `src/lib.rs`.
 ## Updater signing (human step — backlog 3D.11)
 
 1. `pnpm tauri signer generate -w <key file>` once. The **private key and its password** go to
-   Infisical `/ci` (prod); never into the repo.
-2. The **public key** (not secret) is the build variable `ACADEMORIX_UPDATER_PUBKEY` for the release
-   job. Without it the app is built with no updater (local builds, CI smoke).
-3. The release pipeline (3D.12) publishes `latest.json` and signed bundles to GitHub Releases.
+   Infisical `/ci` (names `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, for both
+   `staging` and `prod`); never into the repo.
+2. The **public key** (not secret) is the repository variable `ACADEMORIX_UPDATER_PUBKEY`; the release
+   workflow compiles it in. Without it the app is built with no updater (local builds, CI smoke).
+3. macOS notarisation (`APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`,
+   `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`) and Windows signing are further 3D.11 values in the
+   same vault folder; the Tauri CLI reads them from the environment.
+
+## Release (backlog 3D.12, [ADR-0022](../../../docs/adr/0022-desktop-release-pipeline.md))
+
+`.github/workflows/desktop-release.yml` builds macOS (universal), Windows and Linux with `tauri-action`
+and publishes to **GitHub Releases** (the release host; R2 / S3 are not allowed). The version is the
+console's `apps/console/package.json` (changesets); `tauri.conf.json` points at it, CI stamps the
+resolved value. The rules (`scripts/desktop-release.mjs`) are unit-tested.
+
+| | production | staging |
+| --- | --- | --- |
+| Trigger | push tag `desktop-v<console version>` (commit on `main`), or dispatch `production` | dispatch `staging` (any branch) |
+| Version | `x.y.z` | `x.y.z-<run number>` (numeric: the Windows MSI rejects other identifiers) |
+| Release | `desktop-v<version>`, a pre-release until all OSes uploaded and `latest.json` verified, then **latest** | one rolling pre-release `desktop-staging`, recreated each run |
+| App id / name | `app.academorix.console` | `…console.staging` (installs next to production) |
+| API | `https://api.academorix.com` | `https://staging.api.academorix.com` |
+| Updater endpoint | `releases/latest/download/latest.json` | `releases/download/desktop-staging/latest.json` (`tauri.staging.conf.json`) |
+
+Release: bump the console version through changesets, merge to `main`, then
+`git tag desktop-v<version> && git push origin desktop-v<version>` (or Run workflow → production).
+The environment `desktop-production` should have required reviewers. A published version is immutable;
+re-running one fails, bump the version. `tauri.release.conf.json` (updater artifacts) is passed by the
+workflow only, so local `tauri build` needs no signing key.
+
+**Rollback:** the updater only offers a *higher* version, so fix forward. To stop offering a bad
+production release meanwhile: `gh release edit desktop-v<x> --prerelease` (`latest` falls back to the
+previous release), then ship a fixed higher version.
 
 ## On the device
 

@@ -221,6 +221,7 @@ const ImportAthletes = named(athletes, "ImportAthletesRoute");
 const AthleteProfile = named(athletes, "AthleteProfileRoute");
 const AthleteTransfer = named(athletes, "TransferRoute");
 const SignIn = named(() => import("@/routes/sign-in"), "default");
+const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
 const SignUp = named(() => import("@/routes/sign-up"), "default");
 const ForgotPassword = named(() => import("@/routes/forgot-password"), "default");
 const PersonalJourney = named(
@@ -451,6 +452,11 @@ export const routes: RouteObject[] = [
     errorElement: <RouteError />,
     children: [
       { path: "sign-in", element: fullPage("console.signup.signIn", <SignIn />) },
+      // The browser half of a desktop-app sign-in (backlog 3D.4): hands a one-time code back.
+      {
+        path: "desktop/authorize",
+        element: fullPage("auth.desktopAuthorize.docTitle", <DesktopAuthorize />),
+      },
       // Self-serve sign-up (public, like sign-in): account → verify → academy → the console.
       { path: "sign-up", element: fullPage("console.signup.title", <SignUp />) },
       // Password reset (public): request a link, then set a new password from the emailed

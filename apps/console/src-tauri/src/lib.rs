@@ -1,3 +1,4 @@
+mod auth;
 mod links;
 mod native;
 mod shell;
@@ -48,6 +49,10 @@ pub fn run() {
     // Position, size, maximised / fullscreen per window label, restored on the next launch.
     .plugin(tauri_plugin_window_state::Builder::default().build())
     .plugin(tauri_plugin_deep_link::init())
+    // System-browser sign-in (`auth::auth_open_browser`) and realtime streams that send the bearer
+    // `Authorization` header (`apps/console/src/lib/desktop-socket.ts`).
+    .plugin(tauri_plugin_opener::init())
+    .plugin(tauri_plugin_websocket::init())
     // Native notifications (driven from Rust: `native::desktop_notify`).
     .plugin(tauri_plugin_notification::init());
 
@@ -57,11 +62,16 @@ pub fn run() {
 
   builder
     .manage(Shell::default())
+    .manage(auth::SessionCache::default())
     // Every menu and tray click (the tray's menu events reach the app-level handler too).
     .on_menu_event(|app, event| native::on_menu_event(app, event.id().as_ref()))
     .invoke_handler(tauri::generate_handler![
       shell::desktop_ready,
       shell::install_update,
+      auth::auth_get_token,
+      auth::auth_set_token,
+      auth::auth_clear_token,
+      auth::auth_open_browser,
       native::desktop_menu_text,
       native::desktop_set_attention,
       native::desktop_notify,

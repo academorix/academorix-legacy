@@ -14534,5 +14534,18 @@
   "console.branch.notes.placeholder": "Add notes about this branch…",
   "console.branch.notes.save": "Save",
   "console.branch.notes.saved": "Notes saved",
-  "console.branch.notes.lastEdited": "Last edited by {name} · {time}"
+  "console.branch.notes.lastEdited": "Last edited by {name} · {time}",
+  "auth.desktop.signIn": "Continue in your browser",
+  "auth.desktop.hint": "Sign in with your password, a passkey or your company's single sign-on in your default browser, then come back to this window.",
+  "auth.desktop.waiting": "Waiting for your browser. Finish signing in there, then return to this window.",
+  "auth.desktop.cancel": "Cancel",
+  "auth.desktop.error": "The browser sign-in didn't finish. Try again.",
+  "auth.desktopAuthorize.docTitle": "Open the desktop app · Academorix Console",
+  "auth.desktopAuthorize.title": "Continue in the desktop app",
+  "auth.desktopAuthorize.body": "You're signed in. Open Academorix Console on this computer to finish. Only do this if you started the sign-in yourself.",
+  "auth.desktopAuthorize.open": "Open Academorix Console",
+  "auth.desktopAuthorize.opened": "If nothing happened, press the button. You can close this tab once the app is open.",
+  "auth.desktopAuthorize.invalid": "This link isn't valid. Start the sign-in again from the desktop app.",
+  "auth.desktopAuthorize.failed": "We couldn't connect this browser to the app. Start again from the desktop app.",
+  "auth.desktopAuthorize.checking": "Checking your sign-in…"
 }

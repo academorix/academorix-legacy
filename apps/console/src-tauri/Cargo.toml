@@ -24,8 +24,24 @@ tauri-plugin-updater = "2"
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 # Native notifications, driven from Rust only (src/native.rs); no page permission.
 tauri-plugin-notification = "2"
+# The system-browser sign-in opens the page with the opener (src/auth.rs); the WebSocket plugin lets
+# the webview send the bearer `Authorization` header on realtime streams (backlog 3D.4).
+tauri-plugin-opener = "2"
+tauri-plugin-websocket = "2"
 log = "0.4"
+url = "2"
 serde = { version = "1", features = ["derive"] }
+
+# The OS keychain (backlog 3D.4). `keyring` 3 stores nothing unless a platform store is enabled
+# (it falls back to an in-memory mock), so each OS names its own.
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3", features = ["apple-native"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+keyring = { version = "3", features = ["windows-native"] }
+
+[target.'cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))'.dependencies]
+keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
 
 [profile.release]
 panic = "abort"

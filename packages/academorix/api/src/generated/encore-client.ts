@@ -20910,6 +20910,35 @@ export namespace identity {
         accounts: DemoAccountWire[]
     }
 
+    export interface DesktopExchangeRequest {
+        code: string
+        /**
+         * The PKCE code verifier the challenge was made from.
+         */
+        verifier: string
+    }
+
+    export interface DesktopExchangeResponse {
+        /**
+         * The desktop's own Better Auth session token: the app keeps it in the OS keychain.
+         */
+        token: string
+    }
+
+    export interface DesktopHandoffRequest {
+        /**
+         * base64url(SHA-256(code_verifier)); the desktop app keeps the verifier in memory.
+         */
+        challenge: string
+    }
+
+    export interface DesktopHandoffResponse {
+        /**
+         * One-time, 60 seconds; goes back to the desktop app in `academorix://auth/callback?code=…`.
+         */
+        code: string
+    }
+
     export interface DevSignInRequest {
         email: string
     }
@@ -21356,6 +21385,8 @@ export namespace identity {
             this.betterAuth = this.betterAuth.bind(this)
             this.createApiKey = this.createApiKey.bind(this)
             this.demoAccounts = this.demoAccounts.bind(this)
+            this.desktopExchange = this.desktopExchange.bind(this)
+            this.desktopHandoff = this.desktopHandoff.bind(this)
             this.devSignIn = this.devSignIn.bind(this)
             this.forgotPassword = this.forgotPassword.bind(this)
             this.listApiKeys = this.listApiKeys.bind(this)
@@ -21420,6 +21451,18 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/dev/demo-accounts`)
             return await resp.json() as DemoAccountsResponse
+        }
+
+        public async desktopExchange(params: DesktopExchangeRequest): Promise<DesktopExchangeResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/desktop/exchange`, JSON.stringify(params))
+            return await resp.json() as DesktopExchangeResponse
+        }
+
+        public async desktopHandoff(params: DesktopHandoffRequest): Promise<DesktopHandoffResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/desktop/handoff`, JSON.stringify(params))
+            return await resp.json() as DesktopHandoffResponse
         }
 
         public async devSignIn(params: DevSignInRequest): Promise<DevSignInResult> {

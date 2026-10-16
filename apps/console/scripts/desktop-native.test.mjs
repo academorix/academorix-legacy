@@ -91,9 +91,17 @@ test("every id the page labels or handles exists in native.rs", () => {
   assert.match(rust, /desktop:menu/);
 });
 
-test("the page grants the webview no plugin permission (Rust owns the native pieces)", () => {
+test("the page grants the webview only events, the realtime socket and the sign-in commands (Rust owns the native pieces)", () => {
   const caps = JSON.parse(read("../src-tauri/capabilities/default.json"));
-  assert.deepEqual(caps.permissions, ["core:event:allow-listen", "core:event:allow-unlisten"]);
+  assert.deepEqual(caps.permissions, [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "websocket:default",
+    "allow-auth-get-token",
+    "allow-auth-set-token",
+    "allow-auth-clear-token",
+    "allow-auth-open-browser",
+  ]);
   assert.match(read("../src-tauri/Cargo.toml"), /tauri-plugin-notification/);
   assert.match(read("../src-tauri/Cargo.toml"), /"tray-icon"/);
 });
@@ -136,7 +144,9 @@ test("badge, menu text and notifications go to the Rust commands", () => {
   );
   assert.deepEqual(calls.map((c) => c.args.count).slice(0, 3), [4, 0, 0]);
   assert.deepEqual(calls[0].args, { count: 4, tooltip: "T", approvalsLabel: "A" });
-  assert.deepEqual(calls[3].args, { entries: [{ id: "new-athlete", label: "New", enabled: false }] });
+  assert.deepEqual(calls[3].args, {
+    entries: [{ id: "new-athlete", label: "New", enabled: false }],
+  });
   assert.deepEqual(calls[4].args, { title: "Approvals", body: "Waiting for your decision: 2" });
 });
 
@@ -195,9 +205,13 @@ test("notification choices: known kinds only, on by default, kept per device", (
 test("notification copy carries counts only — no name placeholders", () => {
   const en = JSON.parse(read("../../../packages/figentra/i18n/locales/en.json"));
   for (const [key, value] of Object.entries(en)) {
-    if (!key.startsWith("console.desktop.notify.") && !key.startsWith("console.desktop.tray.")) continue;
+    if (!key.startsWith("console.desktop.notify.") && !key.startsWith("console.desktop.tray."))
+      continue;
     const params = [...String(value).matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
-    assert.ok(params.every((p) => p === "n"), `${key} takes ${params}`);
+    assert.ok(
+      params.every((p) => p === "n"),
+      `${key} takes ${params}`,
+    );
   }
 });
 

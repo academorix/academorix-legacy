@@ -14534,5 +14534,18 @@
   "console.branch.notes.placeholder": "Добавьте заметки об этом филиале…",
   "console.branch.notes.save": "Сохранить",
   "console.branch.notes.saved": "Заметки сохранены",
-  "console.branch.notes.lastEdited": "Последнее редактирование: {name} · {time}"
+  "console.branch.notes.lastEdited": "Последнее редактирование: {name} · {time}",
+  "auth.desktop.signIn": "Продолжить в браузере",
+  "auth.desktop.hint": "Войдите с паролем, ключом доступа или единым входом вашей организации в браузере по умолчанию, затем вернитесь в это окно.",
+  "auth.desktop.waiting": "Ожидаем браузер. Завершите вход там и вернитесь в это окно.",
+  "auth.desktop.cancel": "Отмена",
+  "auth.desktop.error": "Вход через браузер не завершён. Попробуйте ещё раз.",
+  "auth.desktopAuthorize.docTitle": "Открыть приложение · Консоль Academorix",
+  "auth.desktopAuthorize.title": "Продолжить в приложении",
+  "auth.desktopAuthorize.body": "Вы вошли. Откройте Консоль Academorix на этом компьютере, чтобы завершить. Делайте это, только если вход начали вы сами.",
+  "auth.desktopAuthorize.open": "Открыть Консоль Academorix",
+  "auth.desktopAuthorize.opened": "Если ничего не произошло, нажмите кнопку. После открытия приложения эту вкладку можно закрыть.",
+  "auth.desktopAuthorize.invalid": "Эта ссылка недействительна. Начните вход заново из приложения.",
+  "auth.desktopAuthorize.failed": "Не удалось связать браузер с приложением. Начните заново из приложения.",
+  "auth.desktopAuthorize.checking": "Проверяем ваш вход…"
 }

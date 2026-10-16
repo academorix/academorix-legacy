@@ -14534,5 +14534,18 @@
   "console.branch.notes.placeholder": "أضف ملاحظات حول هذا الفرع…",
   "console.branch.notes.save": "حفظ",
   "console.branch.notes.saved": "تم حفظ الملاحظات",
-  "console.branch.notes.lastEdited": "آخر تعديل بواسطة {name} · {time}"
+  "console.branch.notes.lastEdited": "آخر تعديل بواسطة {name} · {time}",
+  "auth.desktop.signIn": "المتابعة في المتصفح",
+  "auth.desktop.hint": "سجّل الدخول بكلمة المرور أو مفتاح المرور أو الدخول الموحّد لمؤسستك في متصفحك الافتراضي، ثم عد إلى هذه النافذة.",
+  "auth.desktop.waiting": "في انتظار المتصفح. أكمل تسجيل الدخول هناك ثم عد إلى هذه النافذة.",
+  "auth.desktop.cancel": "إلغاء",
+  "auth.desktop.error": "لم يكتمل تسجيل الدخول عبر المتصفح. حاول مرة أخرى.",
+  "auth.desktopAuthorize.docTitle": "فتح تطبيق سطح المكتب · وحدة تحكم أكاديمورِكس",
+  "auth.desktopAuthorize.title": "المتابعة في تطبيق سطح المكتب",
+  "auth.desktopAuthorize.body": "تم تسجيل دخولك. افتح وحدة تحكم أكاديمورِكس على هذا الحاسوب لإكمال العملية. افعل ذلك فقط إذا بدأت تسجيل الدخول بنفسك.",
+  "auth.desktopAuthorize.open": "فتح وحدة تحكم أكاديمورِكس",
+  "auth.desktopAuthorize.opened": "إذا لم يحدث شيء فاضغط الزر. يمكنك إغلاق هذا التبويب بعد فتح التطبيق.",
+  "auth.desktopAuthorize.invalid": "هذا الرابط غير صالح. ابدأ تسجيل الدخول من جديد من تطبيق سطح المكتب.",
+  "auth.desktopAuthorize.failed": "تعذّر ربط هذا المتصفح بالتطبيق. ابدأ من جديد من تطبيق سطح المكتب.",
+  "auth.desktopAuthorize.checking": "جارٍ التحقق من تسجيل دخولك…"
 }

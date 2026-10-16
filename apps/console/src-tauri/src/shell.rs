@@ -70,10 +70,14 @@ pub fn open_path(app: &AppHandle, path: String) {
   }
 }
 
-/// Route links the OS handed us. Foreign links are dropped; the log records the scheme only
+/// Route links the OS handed us. The sign-in callback (`academorix://auth/callback`) goes to the
+/// webview as an event, not a route. Foreign links are dropped; the log records the scheme only
 /// (a path can carry a person's id).
 pub fn open_urls(app: &AppHandle, urls: &[Url]) {
   for url in urls {
+    if crate::auth::handle_url(app, url) {
+      continue;
+    }
     match links::in_app_path(url) {
       Some(path) => open_path(app, path),
       None => log::warn!("ignored link with scheme {}", url.scheme()),

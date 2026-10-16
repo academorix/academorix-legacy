@@ -27,3 +27,4 @@ Decision, Consequences, Revival trigger.
 | [0020](0020-whatsapp-marketing-channel.md) | WhatsApp as a marketing channel (048 Phase 2) and one SMS send path for leads and digests | Accepted |
 | [0021](0021-desktop-app-scope.md)      | The desktop app (Tauri 2): what it adds over the web console, what stays web-only (spec 059) | Proposed |
 | [0022](0022-desktop-release-pipeline.md) | Desktop release pipeline: GitHub Releases, staging / production channels, version = console version | Accepted |
+| [0023](0023-desktop-sign-in.md) | Desktop sign-in: OS-keychain bearer token, system-browser handoff with a PKCE-bound one-time code | Accepted |

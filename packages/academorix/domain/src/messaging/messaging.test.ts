@@ -6,6 +6,7 @@ import {
   checkCanHide,
   checkCanPost,
   isRetained,
+  mentionIntents,
   messageIntents,
   messageRetainUntil,
   planDirectThread,
@@ -196,5 +197,104 @@ describe("notifications", () => {
     });
     expect(s).toContain("This made my son uncomfortable");
     expect(s).toContain('"Don\'t tell your parents"');
+  });
+});
+
+describe("mentions", () => {
+  const thread = {
+    id: "thr_1" as const,
+    subject: "Private chat",
+    athleteIds: [] as const,
+    members: [
+      {
+        userId: "usr_coach",
+        kind: "staff" as const,
+        name: "Coach",
+        addedBy: "creator" as const,
+        minor: false,
+      },
+      {
+        userId: "usr_sara",
+        kind: "guardian" as const,
+        name: "Sara",
+        addedBy: "creator" as const,
+        minor: false,
+      },
+    ],
+  };
+  const message: Pick<Message, "id" | "senderUserId" | "body" | "attachments" | "sentAt"> = {
+    id: "msg_1",
+    senderUserId: "usr_coach",
+    body: "@Sara can you bring the kit?",
+    attachments: [],
+    sentAt: "2026-09-28T19:30:00.000Z",
+  };
+
+  it("mention intent title has no thread subject (may name a child)", () => {
+    const [intent] = mentionIntents({
+      thread,
+      message,
+      senderName: "Coach",
+      mentionedUserIds: ["usr_sara"],
+    });
+    expect(intent).toMatchObject({
+      category: "messages",
+      kind: "mention",
+      recipientUserId: "usr_sara",
+      title: "Coach mentioned you",
+    });
+  });
+
+  it("preview is at most 90 characters", () => {
+    const longBody = "x".repeat(100);
+    const [intent] = mentionIntents({
+      thread,
+      message: { ...message, body: longBody },
+      senderName: "Coach",
+      mentionedUserIds: ["usr_sara"],
+    });
+    expect(intent!.body.length).toBeLessThanOrEqual(90);
+  });
+
+  it("mention replaces message intent (no duplicate)", () => {
+    const msgIntents = messageIntents({
+      thread,
+      message,
+      senderName: "Coach",
+      mentionedUserIds: ["usr_sara"],
+    });
+    const mIntents = mentionIntents({
+      thread,
+      message,
+      senderName: "Coach",
+      mentionedUserIds: ["usr_sara"],
+    });
+    expect(msgIntents).toHaveLength(0);
+    expect(mIntents).toHaveLength(1);
+    expect(mIntents[0]).toMatchObject({
+      category: "messages",
+      kind: "mention",
+      recipientUserId: "usr_sara",
+    });
+  });
+
+  it("non-member id is ignored", () => {
+    const intents = mentionIntents({
+      thread,
+      message,
+      senderName: "Coach",
+      mentionedUserIds: ["usr_other"],
+    });
+    expect(intents).toHaveLength(0);
+  });
+
+  it("sender is not mentioned", () => {
+    const intents = mentionIntents({
+      thread,
+      message,
+      senderName: "Coach",
+      mentionedUserIds: ["usr_coach"],
+    });
+    expect(intents).toHaveLength(0);
   });
 });

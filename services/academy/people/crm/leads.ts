@@ -53,6 +53,7 @@ import {
   setStage,
   teamsByIds,
 } from "./shared";
+import { bookedOn, bookLead, recordLeadAttendance } from "./trial-link";
 
 /*
  * Leads — the acquisition pipeline before an athlete exists: the kanban board with source
@@ -464,7 +465,7 @@ export const logLeadActivity = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "leads.manage", null);
-      if (!["note", "call", "email", "whatsapp", "meeting"].includes(req.kind))
+      if (!["note", "call", "email", "whatsapp", "sms", "meeting"].includes(req.kind))
         throw APIError.invalidArgument("unknown activity kind");
       const body = req.body.trim();
       if (!body)
@@ -508,7 +509,7 @@ interface MessageLeadsRequest {
   leadIds: string[];
   /** service | marketing */
   purpose: string;
-  /** email | whatsapp */
+  /** email | whatsapp | sms */
   channel: string;
   body: string;
 }
@@ -525,8 +526,8 @@ export const messageLeads = api(
       requirePermission(a, "leads.message", null);
       if (req.purpose !== "service" && req.purpose !== "marketing")
         throw APIError.invalidArgument("purpose is service or marketing");
-      if (req.channel !== "email" && req.channel !== "whatsapp")
-        throw APIError.invalidArgument("channel is email or whatsapp");
+      if (req.channel !== "email" && req.channel !== "whatsapp" && req.channel !== "sms")
+        throw APIError.invalidArgument("channel is email, whatsapp or sms");
       const body = req.body.trim();
       if (!body)
         throw APIError.invalidArgument("write a message").withDetails({
@@ -561,7 +562,7 @@ export const messageLeads = api(
               const why = contactBlocker(
                 leadDomain(l),
                 req.purpose as ContactPurpose,
-                req.channel as "email",
+                req.channel === "email" ? "email" : "phone",
               );
               if (why) {
                 skipped.push({ leadId: l.id, name: leadName(l), reason: why });
@@ -587,7 +588,7 @@ export const messageLeads = api(
               dedupeKey: `lead.message:${a.tenantID}:${req.idempotencyKey}`,
               tenantId: a.tenantID,
               purpose: req.purpose as "service" | "marketing",
-              channel: req.channel as "email" | "whatsapp",
+              channel: req.channel as "email" | "whatsapp" | "sms",
               body,
               recipients,
               sentByUserId: a.userID,
@@ -615,18 +616,6 @@ export const messageLeads = api(
 );
 
 // --- trials -----------------------------------------------------------------------------------
-
-async function bookedOn(em: EntityManager, eventIds: readonly string[]) {
-  const rows = eventIds.length
-    ? await em.find(TrialBookingRow, {
-        eventId: { $in: [...eventIds] as never[] },
-        status: { $ne: "cancelled" },
-      })
-    : [];
-  const n = new Map<string, number>();
-  for (const b of rows) n.set(b.eventId, (n.get(b.eventId) ?? 0) + 1);
-  return n;
-}
 
 /** Trial sessions from a week ago on (scheduling owns them; this is people's read model). */
 export const trialSessions = api(
@@ -699,8 +688,6 @@ export const bookTrial = api(
             const prev = l.trialBookingId
               ? await em.findOne(TrialBookingRow, { id: l.trialBookingId as never })
               : null;
-            if (prev && prev.status === "booked") prev.status = "cancelled";
-            const by = actorOf(a);
             const b = em.create(TrialBookingRow, {
               id: newPublicId("trialBooking"),
               tenantId: a.tenantID as never,
@@ -713,19 +700,13 @@ export const bookTrial = api(
               note: null,
               bookedAt: new Date(),
               bookedByUserId: a.userID as never,
+              child: null,
+              guardian: null,
+              source: null,
+              decision: null,
+              updatedAt: new Date(),
             });
-            l.trialBookingId = b.id as never;
-            logActivity(
-              em,
-              a.tenantID,
-              l.id,
-              "trial",
-              `Trial booked: ${s.title}${prev ? " (rebooked)" : ""}`,
-              by,
-            );
-            if (["new", "contacted", "trial_done"].includes(l.stage))
-              setStage(em, l, "trial_booked", by);
-            l.updatedAt = new Date();
+            bookLead(em, a.tenantID, l, b, s.title, actorOf(a), prev);
             await em.flush();
             return { l, b, view: await oneView(em, l, a) };
           });
@@ -796,19 +777,8 @@ export const recordTrial = api(
             b.status = req.attended ? "attended" : "no_show";
             b.outcome = req.attended ? (req.outcome ?? null) : null;
             b.note = req.note?.trim() || null;
-            const by = actorOf(a);
-            logActivity(
-              em,
-              a.tenantID,
-              l.id,
-              "trial",
-              req.attended
-                ? `Attended the trial${b.note ? ` — ${b.note}` : ""}`
-                : "Didn't attend the trial",
-              by,
-            );
-            if (req.attended && l.stage === "trial_booked") setStage(em, l, "trial_done", by);
-            l.updatedAt = new Date();
+            b.updatedAt = new Date();
+            recordLeadAttendance(em, a.tenantID, l, !!req.attended, b.note ?? null, actorOf(a));
             await em.flush();
             return { l, b, view: await oneView(em, l, a) };
           });

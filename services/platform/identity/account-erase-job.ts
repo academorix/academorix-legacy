@@ -14,7 +14,8 @@ export const ERASE_AFTER_DAYS = 30;
  * For each user whose deletion was requested more than 30 days ago and who is not erased yet,
  * in ONE transaction:
  * - name → "Deleted user", email → deleted+<usr_…>@invalid.academorix.com, image cleared;
- * - accounts (passwords, OAuth), passkeys, 2FA and any session deleted;
+ * - accounts (passwords, OAuth), UAE PASS verified attributes (incl. the sealed Emirates ID),
+ *   passkeys, 2FA and any session deleted;
  * - `erased_at` stamped, so the account is never erased or announced again;
  * - `account-erased` published before the commit: a failed publish rolls the erasure back and
  *   the next run retries (at-least-once, like the topic).
@@ -55,6 +56,8 @@ export const eraseDeletedAccounts = api(
           continue;
         }
         await tx.exec`DELETE FROM "account" WHERE "userId" = ${id}`;
+        // UAE PASS verified attributes, incl. the sealed Emirates ID (ADR 0013).
+        await tx.exec`DELETE FROM uae_pass_identities WHERE user_id = ${id}`;
         await tx.exec`DELETE FROM "passkey" WHERE "userId" = ${id}`;
         await tx.exec`DELETE FROM "twoFactor" WHERE "userId" = ${id}`;
         await tx.exec`DELETE FROM "session" WHERE "userId" = ${id}`;

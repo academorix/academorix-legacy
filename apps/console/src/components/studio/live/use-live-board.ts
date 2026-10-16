@@ -7,7 +7,7 @@ import {
   type DocSessionState,
 } from "@academorix/collaboration";
 import { useLiveDoc } from "@academorix/api/react";
-import type { BoardContent } from "@academorix/domain";
+import { migrateBoardContent, type BoardContent } from "@academorix/domain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { participantColour } from "@/components/dashboard/presence/presence-avatars";
@@ -25,6 +25,9 @@ import type { RemotePeer } from "../board-canvas";
  *                   apply as inverses, so undo only reverts this Coach's own steps)
  *   offline         edits keep landing in the local document; the reconnect handshake sends
  *                   them (4.6) — no outbox, no Conflict Warning
+ *   conflicts       the editor runs each remote state through `receiveRemote` (StudioDocument):
+ *                   an element this Coach edited that a peer deleted opens "Deleted while you
+ *                   were editing" (put it back / leave it deleted); remote wins until then
  *
  * Remote cursors and selections come from the session's awareness, in the peer's colour.
  */
@@ -78,7 +81,12 @@ export function useLiveBoard({
     const pull = () => {
       if (isEmptyDoc(session.doc)) return;
       if (canEdit) flush();
-      const next = readJson<BoardContent>(session.doc, BOARD_SHAPE);
+      // A document written before a board schema bump reads back in the old shape: migrate it,
+      // and (as an editor) write the upgrade back once so every peer converges on the new shape.
+      const raw = readJson<Record<string, unknown>>(session.doc, BOARD_SHAPE);
+      const next = migrateBoardContent(raw) as BoardContent;
+      if (canEdit && (next as unknown) !== raw)
+        writeJson(session.doc, BOARD_SHAPE, raw, next, "local");
       lastSynced.current = next;
       replacePresent(next);
     };

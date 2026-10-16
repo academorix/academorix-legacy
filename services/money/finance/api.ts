@@ -52,6 +52,7 @@ import {
   expenseView,
   loadDirectory,
   loadSettings,
+  saveSettings,
   payable,
   profilesByStaff,
   profileView,
@@ -136,12 +137,9 @@ export const updateFinanceSettings = api(
         a,
         { op: "updateFinanceSettings", key: req.idempotencyKey, request: req },
         async (tx) => {
-          const next = { ...(await loadSettings(tx.em)), ...p };
-          await tx.em.execute(
-            `INSERT INTO finance_settings (tenant_id, settings, updated_at) VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?::jsonb, now())
-           ON CONFLICT (tenant_id) DO UPDATE SET settings = EXCLUDED.settings, updated_at = now()`,
-            [JSON.stringify(next)],
-          );
+          const before = await loadSettings(tx.em);
+          const next = { ...before, ...p };
+          await saveSettings(tx.em, before, next, a.userID);
           await tx.audit({
             action: "settings.updated",
             scopePath: rootOf(a),

@@ -1,4 +1,9 @@
-import { PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
+import {
+  ACADEMY_CLOSING_REASON,
+  PLAN_STATUS_FIELD,
+  READ_ONLY_REASON,
+  TENANT_STATUS_FIELD,
+} from "@academorix/domain";
 import { APIError, middleware } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 
@@ -14,7 +19,10 @@ import { getAuthData } from "~encore/auth";
  *   - A write is any exposed, authenticated call whose method is not GET / HEAD / OPTIONS.
  *     Internal service-to-service calls are not checked here: they run inside a request that
  *     already passed (or was refused at) the edge, or inside system jobs.
- *   - Endpoints tagged READ_ONLY_EXEMPT stay open: choosing a plan (the way out).
+ *   - Endpoints tagged READ_ONLY_EXEMPT stay open: choosing a plan (the way out), cancelling an
+ *     academy's closure and the data exports a closing academy must still allow.
+ *   - A closing academy (docs/policies/tenant-erasure.md: the 30-day grace period) is read-only
+ *     too, with its own refusal (`closingError`, field `tenant_status`), never "Choose a plan".
  *   - Public endpoints (auth: false: sign-up, webhooks) are untouched; identity (account-level:
  *     sessions, switching academies, profile) does not mount the guard.
  */
@@ -28,6 +36,13 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 export function readOnlyError(): APIError {
   return APIError.failedPrecondition(READ_ONLY_REASON).withDetails({
     fields: [{ field: PLAN_STATUS_FIELD, message: "read_only" }],
+  });
+}
+
+/** The refusal every write gets while the academy is closing (its 30-day grace period). */
+export function closingError(): APIError {
+  return APIError.failedPrecondition(ACADEMY_CLOSING_REASON).withDetails({
+    fields: [{ field: TENANT_STATUS_FIELD, message: "closing" }],
   });
 }
 
@@ -71,7 +86,7 @@ export const readOnlyGuard = middleware(
           readOnly: a?.tenantReadOnly === true,
         })
       )
-        throw readOnlyError();
+        throw a?.tenantClosing === true ? closingError() : readOnlyError();
     }
     return next(req);
   },

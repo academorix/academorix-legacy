@@ -30,8 +30,8 @@
 | `registrations.child`, `guardian`                                          | PII (a child)               | reviewers; the requesting guardian                                                   |
 | `waitlist_entries.child`, `offers.child`, `guardian_name`                  | PII                         | `waitlist.manage` staff; the family                                                  |
 | `trial_bookings.child_name`                                                | PII                         | `leads.manage` staff                                                                 |
-| `trial_candidates.child` (name, date of birth, gender)                     | PII (a child)               | `leads.manage` staff; the team's coaches (Teams › Trials)                            |
-| `trial_candidates.guardian` (name, email, phone)                           | PII                         | `leads.manage` staff only — a coach gets `guardian: null`                            |
+| `trial_bookings.child` (name, date of birth, gender; board bookings only) | PII (a child) | `leads.manage` staff; the team's coaches (Teams › Trials) |
+| `trial_bookings.guardian` (name, email, phone; board bookings only) | PII | `leads.manage` staff only — a coach gets `guardian: null` |
 
 Retention and erasure of children's records follow the academy's policy (not built yet): archive
 keeps history; hard deletion needs the DPO decision.

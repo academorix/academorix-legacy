@@ -3,6 +3,8 @@ import { createAnthropic } from "@ai-sdk/anthropic";
 import { generateText, streamText, type LanguageModel } from "ai";
 import { APIError } from "encore.dev/api";
 
+import { assertFakesAllowed, onRestore } from "../../lib/fakes";
+
 import {
   BEDROCK_REGION,
   MODEL_ID,
@@ -50,7 +52,7 @@ function model(p: AiProvider, apiKey: string): LanguageModel {
 
 /** The fake: `[test model] <prompt>` — deterministic, token counts = word counts. */
 export const FAKE_PREFIX = "[test model] ";
-function fakeEngine(): TextEngine {
+export function fakeEngine(): TextEngine {
   const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
   const answer = (r: EngineRequest) => `${FAKE_PREFIX}${r.prompt}`;
   return {
@@ -75,7 +77,24 @@ function fakeEngine(): TextEngine {
   };
 }
 
+let override: TextEngine | null = null;
+
+/**
+ * The one test seam (docs/plans/provider-fakes.md): swap the text engine (`fakeAi()`). Refuses
+ * outside `encore test` and PR previews.
+ */
+export function overrideEngine(impl: TextEngine) {
+  assertFakesAllowed("overrideEngine");
+  override = impl;
+  onRestore(restoreEngine);
+}
+
+export const restoreEngine = () => {
+  override = null;
+};
+
 export function engineFor(p: AiProvider): TextEngine {
+  if (override) return override;
   if (isTestEnv()) return fakeEngine();
   const apiKey = providerKey(p);
   if (!apiKey)

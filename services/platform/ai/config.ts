@@ -1,6 +1,8 @@
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 
+import { fakeProvidersSelected } from "../../lib/fakes";
+
 /*
  * Provider configuration. Application secrets — names only; a human sets each value per
  * environment (`encore secret set --type <local|dev|prod> <Name>`), never in a file, test,
@@ -54,8 +56,11 @@ export function providerKey(p: AiProvider): string | undefined {
   return p === "bedrock" ? read(bedrockApiKey) : read(anthropicApiKey);
 }
 
-/** `encore test`: the deterministic fake engine answers; no provider is ever called. */
-export const isTestEnv = () => appMeta().environment.type === "test";
+/**
+ * `encore test` and PR previews: the deterministic fake engine answers; no provider is ever
+ * called and no key is needed.
+ */
+export const isTestEnv = () => appMeta().environment.type === "test" || fakeProvidersSelected();
 
 /** Whether a provider can be called here (the test environment always can — the fake). */
 export const providerConfigured = (p: AiProvider) => isTestEnv() || !!providerKey(p);

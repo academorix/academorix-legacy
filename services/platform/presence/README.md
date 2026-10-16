@@ -12,11 +12,13 @@ No database — presence is ephemeral.
 `editing`), `heartbeat` (every 10 s). Out: `hello`, `snapshot` (at the join's seq; first five
 plus `total` over 50 participants), `joined` / `left` / `state`, `record_changed` (version +
 display name), `degraded` (`partial`), `error` (`not_found` | `rate_limited` | `unavailable`).
-No record content ever travels (checked by `isContentFree` before sending).
+No record content ever travels (checked by `isContentFree` before sending). In a thread Room,
+`editing` means the participant is typing a message (no text is sent).
 
 **Admission.** The tenant is AuthData's; a Room key is `<tenant>/<room>`, so two tenants never
 share a Room. Read permission is the owner's: `board` / `plan` / `lineup` → studio's internal
-`studioRecordAccess`. Every other record type answers `not_found` until its owner adds an
+`studioRecordAccess`; `thread` → messaging's `threadAccess` (member only; DSL oversight is not
+readable). Every other record type answers `not_found` until its owner adds an
 access check (and a version guard).
 
 **State.** `presence/p/:tenant/:room/:user` (participant, 30 s TTL, refreshed by heartbeats),

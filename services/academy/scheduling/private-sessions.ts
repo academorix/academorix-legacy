@@ -28,6 +28,7 @@ import {
 } from "./entities";
 import { callerLinks, loadCalendar } from "./model";
 import { getOrm } from "./orm";
+import { announceChange } from "./publish";
 
 /*
  * Private sessions (Schedule › Private sessions, OPS 2026-10-03): 1:1 and small-group (≤ 4)
@@ -491,6 +492,7 @@ export const createPrivateBooking = api(
             idempotencyKey: req.idempotencyKey,
             dedupeKey: `private-session.created:${b.id}`,
           });
+          await announceChange(a.tenantID, b.scopePath, "private_booking", b.id, "create");
           const [view] = await bookingViews(a, [b], made.coaches, true);
           return view!;
         },
@@ -550,6 +552,7 @@ export const cancelPrivateBooking = api(
               idempotencyKey: req.idempotencyKey,
               dedupeKey: `private-session.cancelled:${out.b.id}`,
             });
+            await announceChange(a.tenantID, out.b.scopePath, "private_booking", out.b.id);
           }
           const [view] = await bookingViews(a, [out.b], out.coaches, true);
           return view!;
@@ -634,6 +637,7 @@ export const savePrivateCoach = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announceChange(a.tenantID, out.coach.branchPath, "private_coach", req.staffId);
           return coachView(out.coach, out.row, out.upcoming, req.hourlyRate.currency);
         },
       );

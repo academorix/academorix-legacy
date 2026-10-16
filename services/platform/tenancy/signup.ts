@@ -19,6 +19,7 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hit, hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { authAs, grant } from "../../lib/synthetic-auth";
+import { saveTrialAttribution, type SignupAttributionWire } from "./activation";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
 import { TenantPlanRow, TenantRow } from "./entities";
@@ -40,6 +41,8 @@ import { activateNode, publishScope, saveNode } from "./tree";
  *        only possible while the academy has no grants);
  *     4. the session enters the new academy (identity.switchTenant, membership-checked);
  *     5. audit: academy.created, plan.changed.
+ *   With step 2 it records the trial's activation row (window start, analytics consent and the
+ *   consented first-touch utm codes — tenancy/activation.ts).
  *   The call is deduped by its Idempotency-Key per user (a replay returns the first result).
  *   Ordering keeps a partial failure safe: until step 3 the academy has no member, so nobody
  *   can reach it; such an orphan keeps its slug until an operator removes it (open item).
@@ -102,6 +105,11 @@ interface CreateAcademyRequest {
   country: string;
   language: string;
   slug: string;
+  /**
+   * The founder's analytics consent and first-touch campaign codes, for the server-side
+   * `trial_activated` (tenancy/activation.ts). Without it: no consent, nothing sent to analytics.
+   */
+  attribution?: SignupAttributionWire;
 }
 
 export interface CreatedAcademyWire {
@@ -188,6 +196,7 @@ async function founderFlow(a: AuthData, req: CreateAcademyRequest): Promise<Crea
         updatedAt: now,
       });
     await em.flush();
+    await saveTrialAttribution(em, t.tenantId, now, req.attribution);
     return (
       await saveNode(em, t.tenantId, {
         type: "branch",

@@ -1,5 +1,7 @@
+import type { SignupAttribution } from "@academorix/api";
 import {
   ACADEMORIX_EVENTS,
+  allows,
   createAnalytics,
   createConsentStore,
   debugAdapter,
@@ -104,6 +106,27 @@ export function signupProps(locale: string) {
     plan: TRIAL_PLANS.find((p) => p === plan) ?? ("none" as const),
     locale,
     ...attribution.utm(),
+  };
+}
+
+/**
+ * Sent with `POST /signup/academy` so the server can emit `trial_activated` (runbook
+ * marketing-analytics.md): the analytics consent, and only with it the GA4 client id (`_ga`
+ * cookie) and the first-touch plan + utm codes.
+ */
+export function signupAttribution(): SignupAttribution {
+  if (!allows(analytics.consent.get(), "analytics")) return { analyticsConsent: false };
+  const utm = attribution.utm();
+  const ga = /(?:^|;\s*)_ga=GA\d+\.\d+\.(\d+\.\d+)/.exec(document.cookie)?.[1] ?? null;
+  return {
+    analyticsConsent: true,
+    gaClientId: ga,
+    plan: attribution.get().plan ?? null,
+    utmSource: utm.utm_source ?? null,
+    utmMedium: utm.utm_medium ?? null,
+    utmCampaign: utm.utm_campaign ?? null,
+    utmContent: utm.utm_content ?? null,
+    utmTerm: utm.utm_term ?? null,
   };
 }
 

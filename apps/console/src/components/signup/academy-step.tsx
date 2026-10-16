@@ -29,6 +29,7 @@ import { clsx } from "clsx";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
+import { signupAttribution } from "@/lib/analytics";
 import { useI18n } from "@/lib/i18n";
 import { isNetworkFailure } from "@/lib/network-error";
 
@@ -119,7 +120,11 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
     const sig = JSON.stringify(input);
     if (attempt.current?.sig !== sig) attempt.current = { sig, key: newIdempotencyKey() };
     try {
-      const r = await create.mutateAsync({ ...input, idempotencyKey: attempt.current.key });
+      const r = await create.mutateAsync({
+        ...input,
+        idempotencyKey: attempt.current.key,
+        attribution: signupAttribution(),
+      });
       onCreated(r.name);
     } catch (err) {
       if (isApiError(err) && err.details.some((d) => d.field === "slug")) {

@@ -41,7 +41,7 @@ reconcile cron activates nodes stuck for more than 2 minutes.
 **Moving a node** rewrites every path under it in one statement and publishes `moved` with
 `oldPath`; iam (and every future service with a `scope_path` column) rewrites its copies.
 
-Events: `scope-changed` v1, `trial-reminder` v1 (`events.ts`). Publishes `audit-recorded` v1 for every write.
+Events: `scope-changed` v1, `trial-reminder` v1, `trial-activated` v1 (`events.ts`). Subscribes to people `athlete-registered` and scheduling `session-changed` (trial activation, below). Publishes `audit-recorded` v1 for every write.
 
 **Self-serve sign-up** (`signup.ts`): a verified account (identity's `accountStatus`) founds an
 academy — `provisionTenant` (country, language, currency from the country, sports; levels academy
@@ -67,6 +67,22 @@ read-only before that). Read-only is enforced centrally: identity's authHandler 
 `failed_precondition` "Choose a plan to keep working" + field error `plan_status`/`read_only`;
 reads are untouched; `choosePlan` is exempt. Nothing is deleted. Migration 6 moved academies on
 the retired Free plan to a fresh 15-day Pro trial counted from the migration.
+
+**Trial activation** (`activation.ts`, migration 12, launch metric `trial_activated` —
+`docs/runbooks/marketing-analytics.md`): an academy is activated when, within 72 h of creation, it
+has ≥ 10 athletes and ≥ 1 scheduled session (`TRIAL_ACTIVATION` in `@academorix/domain`).
+`POST /signup/academy` writes one `trial_activations` row (window start; the founder's analytics
+consent from the console's `attribution` field, and — only with consent — the GA4 client id, the
+pricing-card plan and the first-touch `utm_*`, scrubbed like `p.utm()`). Subscriptions
+`tenancy-trial-activation-athletes` (`athlete-registered`) and `tenancy-trial-activation-sessions`
+(`session-changed`, `created`, not cancelled) keep the distinct ids inside the window in
+`trial_activation_signals`; the message that crosses the threshold sets `activated_at` +
+`hours_to_activate` under a row lock and publishes `trial-activated` v1 in the same transaction
+(exactly one per academy; dedupeKey `trial-activated:<tenantId>`). `tenancy-trial-activated-ga4`
+sends `trial_activated` (`plan`, `hours_to_activate`, `utm_*`, catalog-sanitized) over the GA4
+Measurement Protocol only with consent, once (`analytics_sent_at`); `ga4MeasurementId`
+(`lib/env-config.ts`) or the secret `GA4MeasurementApiSecret` unset → a warning, nothing sent.
+Academies without a row (sales, demo, seed) never activate.
 
 ## Console structure (BE-2, 2026-09-30) — `console.ts`
 
@@ -109,7 +125,7 @@ The run: `seedDemoTenancy` (`dev-seed.ts`), the per-service seeds (`development.
 (`demo-world-platform|operations|money|development|care.ts`, through `~encore/clients`), then every
 service's `demoCoverage` (rows per tenant-owned table; `../../lib/seed/tenant-data.ts`). Each service's
 `demo-data.ts` holds its private `demoCoverage` (and any demo writer it needs), `demo-purge.ts` its `purgeAll`.
-Secrets declared here: `SeedKey` (`secrets.ts`). Runbook: `docs/staging.md`; accounts:
+Secrets declared here: `SeedKey`, `GA4MeasurementApiSecret` (`secrets.ts`). Runbook: `docs/staging.md`; accounts:
 `docs/DEMO-ACCOUNTS.md`.
 
 **Subscription billing** (ADR 0006, `billing.ts`, `billing-provider.ts`, `tenant_subscriptions`,

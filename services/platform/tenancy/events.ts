@@ -193,6 +193,28 @@ export const trialReminder = new Topic<TrialReminderV1>("trial-reminder", {
   deliveryGuarantee: "at-least-once",
 });
 
+/**
+ * `tenancy.trial-activated` v1 — a self-serve academy reached activation (>= 10 athletes and
+ * >= 1 scheduled session within 72 h of creation; @academorix/domain TRIAL_ACTIVATION). Published
+ * once per academy by tenancy/activation.ts; tenancy's own GA4 sender subscribes. No PII.
+ */
+export interface TrialActivatedV1 {
+  version: 1;
+  /** `trial-activated:<tenantId>` — one per academy, ever. */
+  dedupeKey: string;
+  tenantId: string;
+  /** The plan the founder came for (pricing card); `none` = the plain trial. */
+  plan: "starter" | "pro" | "business" | "none";
+  trialStartedAt: string;
+  activatedAt: string;
+  hoursToActivate: number;
+  occurredAt: string;
+}
+
+export const trialActivated = new Topic<TrialActivatedV1>("trial-activated", {
+  deliveryGuarantee: "at-least-once",
+});
+
 // --- demo world (staging ops) ---------------------------------------------------------------------
 //
 // `POST /ops/seed-demo` / `POST /ops/reset-demo` (tenancy/demo-ops.ts) only queue a run: the

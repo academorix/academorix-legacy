@@ -101,6 +101,24 @@ export interface CreateAcademyInput {
   country: SignupCountry;
   language: SignupLanguage;
   slug: string;
+  /**
+   * The founder's analytics consent and first-touch campaign codes, kept with the academy for
+   * the server-side `trial_activated`. utm / client id are sent only with consent.
+   */
+  attribution?: SignupAttribution;
+}
+
+export interface SignupAttribution {
+  analyticsConsent: boolean;
+  /** GA4 client id from the `_ga` cookie (`<random>.<seconds>`). */
+  gaClientId?: string | null;
+  /** The pricing card's `?plan=`. */
+  plan?: string | null;
+  utmSource?: string | null;
+  utmMedium?: string | null;
+  utmCampaign?: string | null;
+  utmContent?: string | null;
+  utmTerm?: string | null;
 }
 
 export interface AcademyPlanView {

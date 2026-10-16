@@ -1199,6 +1199,9 @@ importers:
 
   services:
     dependencies:
+      '@academorix/analytics':
+        specifier: workspace:^
+        version: link:../packages/figentra/analytics
       '@academorix/api':
         specifier: workspace:^
         version: link:../packages/academorix/api

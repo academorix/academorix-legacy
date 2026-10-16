@@ -86,6 +86,12 @@ export interface EnvConfig {
    * workspaces live under the console's host, custom domains land on the same edge).
    */
   readonly customDomainTarget: string;
+  /**
+   * The GA4 measurement id (`G-…`, public — the same property as the landing's
+   * `NEXT_PUBLIC_GA_ID`) that server-side `trial_activated` goes to over the Measurement
+   * Protocol (tenancy/activation.ts). Pair: secret `GA4MeasurementApiSecret`. "" = off.
+   */
+  readonly ga4MeasurementId: string;
 }
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -124,6 +130,8 @@ const GOOGLE_CALENDAR_CLIENT_ID = {
   staging: "689451457252-tasgisch92t67e1ltmrvh9vgkngpepi4.apps.googleusercontent.com",
   production: "",
 } as const;
+/** GA4 measurement id (public `G-…`), per environment. Pair: secret `GA4MeasurementApiSecret`. */
+const GA4_MEASUREMENT_ID = { staging: "", production: "" } as const;
 /** Microsoft Calendar client id (public). Pair: secret `MicrosoftCalendarClientSecret`. */
 const MICROSOFT_CALENDAR_CLIENT_ID = "";
 
@@ -260,6 +268,9 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
       templateLanguages: WHATSAPP_TEMPLATE.languages,
     },
     customDomainTarget: CUSTOM_DOMAIN_TARGET[name === "test" ? "local" : name],
+    ga4MeasurementId: sandbox
+      ? ""
+      : GA4_MEASUREMENT_ID[name === "production" ? "production" : "staging"],
   };
 }
 

@@ -34,6 +34,12 @@ export const MOST_POPULAR_PLAN: AcademyPlanId = "pro";
 /** Length of the free trial every new academy starts with. The one place this number lives. */
 export const TRIAL_DAYS = 15;
 
+/**
+ * An activated trial (launch-campaign metric `trial_activated`): within `windowHours` of the
+ * academy's creation it has at least `athletes` athletes and `sessions` scheduled sessions.
+ */
+export const TRIAL_ACTIVATION = { windowHours: 72, athletes: 10, sessions: 1 } as const;
+
 /** The plan whose features and limits a trial runs on. */
 export const TRIAL_PLAN: AcademyPlanId = "pro";
 

@@ -284,6 +284,7 @@ export const HTTP_ROUTES: HttpRoutes = {
           country: input.country,
           language: input.language,
           slug: input.slug,
+          ...(input.attribution ? { attribution: input.attribution } : {}),
         }),
       ),
   },

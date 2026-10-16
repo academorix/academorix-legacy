@@ -1,0 +1,124 @@
+{
+  "id": "launch-day",
+  "date": "2026-11-02",
+  "notes": [
+    "The story sets and the Arabic 21:00 post from launch-day.md, as render data. launch-day.md stays the run of show and the source of every line; change a line there first, then here.",
+    "`sticker` is added by hand in the app when posting (link, poll, countdown); it is never drawn into the video."
+  ],
+  "stories": {
+    "live": {
+      "time": "08:30",
+      "en": [
+        { "onScreen": "We're live.", "note": "night, speed bar" },
+        { "onScreen": "One system for the whole academy.", "note": "night" },
+        {
+          "onScreen": "15 days of every Pro feature. No card.",
+          "note": "paper",
+          "sticker": "link: Start free trial → academorix.com/pricing"
+        }
+      ],
+      "ar": [
+        { "onScreen": "انطلقنا.", "note": "night, speed bar" },
+        { "onScreen": "نظام واحد للأكاديمية كلها.", "note": "night" },
+        {
+          "onScreen": "15 يوم بكل مزايا Pro. بدون بطاقة.",
+          "note": "paper",
+          "sticker": "link: ابدأ التجربة → academorix.com/pricing"
+        }
+      ]
+    },
+    "poll": {
+      "time": "13:00",
+      "en": [
+        {
+          "onScreen": "What eats most of your week?",
+          "note": "night",
+          "sticker": "poll: Chasing fees / Attendance on paper"
+        },
+        {
+          "onScreen": "Both live in one system now.",
+          "note": "night",
+          "sticker": "link → academorix.com/pricing"
+        }
+      ],
+      "ar": [
+        {
+          "onScreen": "وش ياكل أكثر وقتك في الأسبوع؟",
+          "note": "night",
+          "sticker": "poll: ملاحقة الرسوم / الحضور على الورق"
+        },
+        {
+          "onScreen": "الثنتين صارت في نظام واحد.",
+          "note": "night",
+          "sticker": "link → academorix.com/pricing"
+        }
+      ]
+    },
+    "founding": {
+      "time": "19:00",
+      "en": [
+        { "onScreen": "Founding Academy offer.", "note": "night" },
+        {
+          "onScreen": "The first 10 academies: Pro at AED 249/month for 12 months.",
+          "note": "night; volt on the number only"
+        },
+        {
+          "onScreen": "Plus an import session done with you, a named onboarding contact and a monthly founders' call.",
+          "note": "paper"
+        },
+        {
+          "onScreen": "Ten places. Then it's gone.",
+          "note": "night",
+          "sticker": "link → academorix.com/pricing"
+        }
+      ],
+      "ar": [
+        { "onScreen": "عرض الأكاديميات المؤسِّسة.", "note": "night" },
+        {
+          "onScreen": "أول 10 أكاديميات: Pro بـ 249 درهم شهرياً لمدة 12 شهر.",
+          "note": "night; volt on the number only"
+        },
+        {
+          "onScreen": "ومعها جلسة ننقل فيها بياناتك معك، وشخص مسؤول عن تأسيسك، واجتماع شهري للمؤسسين.",
+          "note": "paper"
+        },
+        {
+          "onScreen": "عشر أماكن بس.",
+          "note": "night",
+          "sticker": "link → academorix.com/pricing"
+        }
+      ]
+    },
+    "thanks": {
+      "time": "22:00",
+      "en": [
+        { "onScreen": "Thank you.", "note": "night" },
+        {
+          "onScreen": "To the pilot academies, the coaches and the families who tested it first.",
+          "note": "night"
+        },
+        {
+          "onScreen": "Day one is done. The trial is open: 15 days, every Pro feature, no card.",
+          "note": "paper",
+          "sticker": "link → academorix.com/pricing"
+        }
+      ],
+      "ar": [
+        { "onScreen": "شكراً.", "note": "night" },
+        {
+          "onScreen": "للأكاديميات التجريبية، والمدربين، والأهالي اللي جرّبوه أول.",
+          "note": "night"
+        },
+        {
+          "onScreen": "أول يوم خلص. والتجربة مفتوحة: 15 يوم، كل مزايا Pro، بدون بطاقة.",
+          "note": "paper",
+          "sticker": "link → academorix.com/pricing"
+        }
+      ]
+    }
+  },
+  "post": {
+    "time": "21:00",
+    "ar": { "onScreen": ["أكاديميتك كلها، في نظام واحد.", "انطلقنا."] }
+  }
+}

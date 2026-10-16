@@ -1,7 +1,7 @@
 /**
  * Figentra file contract:
  * Purpose: load and validate the content (features, launch film) at bundle time, and resolve per-render media at
- *          metadata time: capture clips (manifest → kit fallback screens), the voice track and its word timings.
+ *          metadata time: capture clips (manifest, per language; never a stand-in screen), the voice track and its word timings.
  *          Invalid content fails the bundle with the zod error; missing media never fails a render.
  * Scope: apps/reels content.
  * Owner: docs-governance
@@ -10,13 +10,20 @@
 import { staticFile } from "remotion";
 import type { DeviceKind, ScreenMedia } from "../components/DeviceFrame";
 import type { Lang } from "../brand/theme";
+import countdownJson from "../../content/countdown.json";
+import launchDayJson from "../../content/launch-day.json";
 import launchJson from "../../content/launch.json";
+import teaserJson from "../../content/teaser.json";
 import {
   type Capture,
   capturesManifestSchema,
+  countdownSchema,
   type Feature,
   featureSchema,
+  launchDaySchema,
   launchSchema,
+  type StoryFrame,
+  teaserSchema,
   type WordTiming,
   wordTimingsSchema,
 } from "./schema";
@@ -48,55 +55,7 @@ export const LAUNCH_CONTENT = launchSchema.parse(launchJson);
 /** `f01-one-system` — the key used in composition ids, render paths and the CLI. */
 export const featureKey = (f: Pick<Feature, "id" | "slug">): string => `${f.id}-${f.slug}`;
 
-export type BeatMedia = ScreenMedia & { device: DeviceKind; fallback: boolean };
-
-type Fallback = { key: string; file: string; w: number; h: number; device: DeviceKind };
-const PHONE: [number, number] = [780, 1688];
-const IPHONE: [number, number] = [1206, 2622];
-const web = (lang: Lang, key: string, [w, h]: [number, number], device: DeviceKind): Fallback => ({
-  key,
-  file: `captures-fallback/web-ui/${lang}/${key}.png`,
-  w,
-  h,
-  device,
-});
-/** The kit's web-ui (EN + AR, dark) and as-built (EN iPhone) screens, used while a capture is missing. */
-const FALLBACKS: Record<Lang, Fallback[]> = {
-  en: [
-    web("en", "m-home", PHONE, "phone"),
-    web("en", "dashboard", [1440, 1033], "laptop"),
-    web("en", "m-schedule", PHONE, "phone"),
-    web("en", "schedule", [1440, 900], "laptop"),
-    web("en", "m-check-in", PHONE, "phone"),
-    web("en", "athletes", [1440, 947], "laptop"),
-    web("en", "m-payments", PHONE, "phone"),
-    web("en", "payments", [1440, 900], "laptop"),
-    ...[
-      "iphone-coach-today-ai-brief",
-      "iphone-family-home-ai",
-      "iphone-coach-profile-ai-summary",
-      "iphone-family-assistant-sheet",
-      "iphone-card-tier-gold",
-      "iphone-special-card-player-of-match",
-    ].map((key) => ({
-      key,
-      file: `captures-fallback/as-built/${key}.png`,
-      w: IPHONE[0],
-      h: IPHONE[1],
-      device: "phone" as const,
-    })),
-  ],
-  ar: [
-    web("ar", "m-home", PHONE, "phone"),
-    web("ar", "dashboard", [1440, 1126], "laptop"),
-    web("ar", "m-schedule", PHONE, "phone"),
-    web("ar", "schedule", [1440, 900], "laptop"),
-    web("ar", "m-check-in", PHONE, "phone"),
-    web("ar", "athletes", [1440, 1036], "laptop"),
-    web("ar", "m-payments", PHONE, "phone"),
-    web("ar", "payments", [1440, 943], "laptop"),
-  ],
-};
+export type BeatMedia = ScreenMedia & { device: DeviceKind };
 
 /** GET a JSON file from public/ — `undefined` when it does not exist (404) or is not JSON. */
 async function fetchJson(path: string, signal?: AbortSignal): Promise<unknown> {
@@ -128,36 +87,36 @@ async function loadCaptures(signal?: AbortSignal): Promise<Capture[]> {
 }
 
 /**
- * Resolves `count` screens for a feature in one language: each clip id from the manifest (file present under
- * captures/<lang>/), else a kit screen with that key (e.g. `m-check-in`), else the next kit screen in rotation.
+ * Resolves `count` screens for a feature in one language, one per clip id: the manifest capture in that language
+ * (video before still), or `null` — "no screen" — when the id is `-`, absent, or not captured in that language. `null`
+ * renders as a callout, never as an unrelated screen. `ar:<id>` / `en:<id>` pins the capture's language.
  */
 export async function resolveMedia(
   clips: string[],
   lang: Lang,
   count: number,
-  seed: number,
   signal?: AbortSignal,
-): Promise<BeatMedia[]> {
+): Promise<(BeatMedia | null)[]> {
   const captures = await loadCaptures(signal);
-  const pool = FALLBACKS[lang];
-  const out: BeatMedia[] = [];
+  const out: (BeatMedia | null)[] = [];
   for (let i = 0; i < count; i++) {
-    const id = clips[i];
-    const cap = id ? captures.find((c) => c.id === id) : undefined;
-    if (cap && (await exists(`captures/${lang}/${cap.file}`, signal))) {
-      out.push({
-        src: `captures/${lang}/${cap.file}`,
-        kind: cap.kind,
-        w: cap.w,
-        h: cap.h,
-        device: cap.surface === "console" ? "laptop" : "phone",
-        fallback: false,
-      });
-      continue;
-    }
-    const named = id ? pool.find((f) => f.key === id) : undefined;
-    const fb = named ?? pool[(seed + i) % pool.length]!;
-    out.push({ src: fb.file, kind: "image", w: fb.w, h: fb.h, device: fb.device, fallback: true });
+    const [pin, id] = (clips[i] ?? "-").includes(":")
+      ? (clips[i]!.split(":") as [Lang, string])
+      : [lang, clips[i] ?? "-"];
+    const cap = captures
+      .filter((c) => c.id === id && c.lang === pin)
+      .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "video" ? -1 : 1))[0];
+    out.push(
+      cap && (await exists(`captures/${cap.file}`, signal))
+        ? {
+            src: `captures/${cap.file}`,
+            kind: cap.kind,
+            w: cap.w,
+            h: cap.h,
+            device: cap.surface === "console" ? "laptop" : "phone",
+          }
+        : null,
+    );
   }
   return out;
 }
@@ -177,3 +136,45 @@ export async function resolveVoice(
   const durationMs = words.length ? words[words.length - 1]!.endMs : 0;
   return { src, words, durationMs };
 }
+
+const TEASER = teaserSchema.parse(teaserJson);
+const COUNTDOWN = countdownSchema.parse(countdownJson);
+const LAUNCH_DAY = launchDaySchema.parse(launchDayJson);
+
+/** Text-only story sets: `teaser` (20 Oct), `countdown` (1 Nov), and the launch-day sets (2 Nov) by name. */
+export const STORY_SETS: Record<
+  string,
+  { date: string; time?: string } & Record<Lang, StoryFrame[]>
+> = {
+  teaser: { date: TEASER.date, en: TEASER.en.stories, ar: TEASER.ar.stories },
+  countdown: { date: COUNTDOWN.date, en: COUNTDOWN.en.stories, ar: COUNTDOWN.ar.stories },
+  ...Object.fromEntries(
+    Object.entries(LAUNCH_DAY.stories).map(([k, v]) => [k, { date: LAUNCH_DAY.date, ...v }]),
+  ),
+};
+
+/** Text posts: `teaser` 4:5, `countdown` 1:1, `launch` 4:5 (Arabic only, launch-day 21:00). */
+export const TEXT_POSTS: Record<
+  string,
+  { format: "4x5" | "1x1"; date: string } & Partial<Record<Lang, string[]>>
+> = {
+  teaser: {
+    format: "4x5",
+    date: TEASER.date,
+    en: TEASER.en.post.onScreen,
+    ar: TEASER.ar.post.onScreen,
+  },
+  countdown: {
+    format: "1x1",
+    date: COUNTDOWN.date,
+    en: COUNTDOWN.en.post.onScreen,
+    ar: COUNTDOWN.ar.post.onScreen,
+  },
+  launch: { format: "4x5", date: LAUNCH_DAY.date, ar: LAUNCH_DAY.post.ar.onScreen },
+};
+
+/** The 10 s teaser reel's lines (teaser.json `reel.onScreen`). */
+export const TEASER_REEL: Record<Lang, string[]> = {
+  en: TEASER.en.reel.onScreen,
+  ar: TEASER.ar.reel.onScreen,
+};

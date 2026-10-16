@@ -4,14 +4,10 @@
   "order": 3,
   "feature": "Coach app",
   "visuals": {
-    "clips": [
-      "mobile-coach-today",
-      "mobile-coach-register",
-      "mobile-coach-registers-status",
-      "mobile-coach-player-card"
-    ],
+    "clips": ["mobile-coach-today", "mobile-coach-register", "-"],
     "pictogram": "core/coach",
-    "illustration": "attendance"
+    "illustration": "attendance",
+    "slides": ["mobile-coach-today", "mobile-coach-today", "mobile-coach-register", "-"]
   },
   "en": {
     "hook": "Whistle in one hand. Register in the other.",

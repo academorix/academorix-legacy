@@ -11,6 +11,7 @@
  *   node scripts/render.mjs one <Comp> <key> <lang>     e.g. one FeatureReel f01-one-system en · one LaunchFilm 16x9 ar
  *                                                       (all slides for FeatureCarousel; key may be omitted: one Teaser en)
  *   node scripts/render.mjs frames <compositionId> <frame,frame,…>   review stills → out/_frames/
+ *   node scripts/render.mjs qa <id-regex>              first, middle and last frame of every match → out/_frames/
  */
 import { mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -21,8 +22,9 @@ import { matcher, outputPath } from "./paths.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const [mode, ...args] = process.argv.slice(2);
-const usage = "usage: render.mjs all | one <Comp> [<key>] <lang> | frames <id> <f,f,…>";
-if (!["all", "one", "frames"].includes(mode ?? "")) {
+const usage =
+  "usage: render.mjs all | one <Comp> [<key>] <lang> | frames <id> <f,f,…> | qa <id-regex>";
+if (!["all", "one", "frames", "qa"].includes(mode ?? "")) {
   console.error(usage);
   process.exit(2);
 }
@@ -54,7 +56,20 @@ async function render(id) {
   console.warn(`✓ ${id} → ${file.slice(root.length + 1)}`);
 }
 
-if (mode === "frames") {
+if (mode === "qa") {
+  const re = new RegExp(args[0] ?? ".");
+  mkdirSync(join(root, "out/_frames"), { recursive: true });
+  for (const { id } of comps.filter((c) => re.test(c.id))) {
+    const composition = await selectComposition({ serveUrl, id });
+    const n = composition.durationInFrames;
+    const picks = n === 1 ? [0] : [Math.min(20, n - 1), Math.floor(n / 2), n - 6];
+    for (const frame of picks) {
+      const output = join(root, "out/_frames", `${id}@${frame}.png`);
+      await renderStill({ serveUrl, composition, frame, output, imageFormat: "png" });
+    }
+    console.warn(`✓ ${id} @ ${picks.join(",")}`);
+  }
+} else if (mode === "frames") {
   const [id, list = "0"] = args;
   const composition = await selectComposition({ serveUrl, id });
   mkdirSync(join(root, "out/_frames"), { recursive: true });

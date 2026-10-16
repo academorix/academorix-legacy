@@ -4,15 +4,10 @@
   "order": 7,
   "feature": "Fees",
   "visuals": {
-    "clips": [
-      "console-invoice-desk-payment",
-      "console-membership-instalments",
-      "console-fees-overdue",
-      "email-fee-invoice-en",
-      "mobile-family-invoice"
-    ],
+    "clips": ["console-fees", "-", "console-fees"],
     "pictogram": "core/invoice",
-    "illustration": "payment"
+    "illustration": "payment",
+    "slides": ["console-fees", "-", "-", "console-fees"]
   },
   "en": {
     "hook": "Fees without the chasing.",

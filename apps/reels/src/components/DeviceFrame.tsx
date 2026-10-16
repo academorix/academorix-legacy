@@ -37,7 +37,15 @@ function Screen({
     display: "block",
   };
   if (media.kind === "video") {
-    return <Video src={staticFile(media.src)} muted loop style={style} objectFit="cover" />;
+    return (
+      <Video
+        src={staticFile(media.src)}
+        muted
+        loop
+        style={{ ...style, objectFit: undefined }}
+        objectFit="cover"
+      />
+    );
   }
   // A still taller than the screen scrolls slowly from the top: the screen feels used, not printed.
   const overflow =

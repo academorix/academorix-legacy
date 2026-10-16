@@ -4,14 +4,10 @@
   "order": 5,
   "feature": "Athlete app (13+)",
   "visuals": {
-    "clips": [
-      "mobile-athlete-home",
-      "mobile-athlete-card",
-      "mobile-athlete-goals",
-      "mobile-athlete-schedule"
-    ],
+    "clips": ["-", "-", "-"],
     "pictogram": "core/athlete",
-    "illustration": "pennant-win"
+    "illustration": "pennant-win",
+    "slides": ["-", "-", "-", "-"]
   },
   "en": {
     "hook": "Your card. Your goals. Your week.",

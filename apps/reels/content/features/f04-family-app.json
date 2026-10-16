@@ -4,15 +4,10 @@
   "order": 4,
   "feature": "Family app",
   "visuals": {
-    "clips": [
-      "mobile-family-home",
-      "mobile-family-schedule-rsvp",
-      "mobile-family-safe-pickup",
-      "mobile-family-progress",
-      "email-fee-invoice-en"
-    ],
+    "clips": ["mobile-family-home", "-", "mobile-athlete-card-junior"],
     "pictogram": "core/guardian",
-    "illustration": "pennant-win"
+    "illustration": "pennant-win",
+    "slides": ["mobile-family-home", "mobile-family-rsvp-pickup", "-", "-"]
   },
   "en": {
     "hook": "Two children. Two sports. One calm app.",

@@ -20,7 +20,7 @@ import { type BeatMedia, FEATURES, LAUNCH_CONTENT, resolveMedia } from "../conte
 import { STRINGS } from "../content/strings";
 import { BeatScene } from "./scenes";
 
-export type LaunchProps = { lang: Lang; format: FormatId; heroMedia?: BeatMedia[] };
+export type LaunchProps = { lang: Lang; format: FormatId; heroMedia?: (BeatMedia | null)[] };
 
 /** LaunchFilm timeline (frames @30, 60 s). */
 const T = {
@@ -38,18 +38,7 @@ export const launchMetadata: CalculateMetadataFunction<LaunchProps> = async ({
   props,
   abortSignal,
 }) => {
-  const heroMedia: BeatMedia[] = [];
-  for (const [i, id] of LAUNCH_CONTENT.heroes.entries()) {
-    const f = FEATURES.find((x) => x.id === id);
-    const [m] = await resolveMedia(
-      f ? [f.visuals.clips[i % 3] ?? ""] : [],
-      props.lang,
-      1,
-      i * 2 + 1,
-      abortSignal,
-    );
-    if (m) heroMedia.push(m);
-  }
+  const heroMedia = await resolveMedia(LAUNCH_CONTENT.heroClips, props.lang, 4, abortSignal);
   return { props: { ...props, heroMedia } };
 };
 
@@ -95,8 +84,7 @@ export function LaunchFilm({ lang, format: formatId, heroMedia = [] }: LaunchPro
       {[0, 1, 2, 3].map((i) => {
         const id = LAUNCH_CONTENT.heroes[i]!;
         const f = FEATURES.find((x) => x.id === id);
-        const m = heroMedia[i];
-        if (!f || !m) return null;
+        if (!f) return null;
         return (
           <Sequence
             key={i}
@@ -105,9 +93,10 @@ export function LaunchFilm({ lang, format: formatId, heroMedia = [] }: LaunchPro
             premountFor={FPS}
           >
             <BeatScene
-              media={m}
-              text={f[lang].beats[i % 3]!}
+              media={heroMedia[i] ?? null}
+              text={c.heroLines[i]!}
               pictogram={f.visuals.pictogram}
+              illustration={f.visuals.illustration}
               format={format}
               durationInFrames={T.heroLen}
               pattern={i % 2 ? "lanes" : "tick-rows"}

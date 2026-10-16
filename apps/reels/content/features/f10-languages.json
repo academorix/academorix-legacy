@@ -4,14 +4,10 @@
   "order": 10,
   "feature": "Arabic and English",
   "visuals": {
-    "clips": [
-      "email-schedule-change-en",
-      "email-schedule-change-ar",
-      "mobile-language-switch",
-      "landing-ar"
-    ],
+    "clips": ["-", "ar:mobile-family-home", "-"],
     "pictogram": "ui-additions/language",
-    "illustration": "onboarding"
+    "illustration": "onboarding",
+    "slides": ["ar:mobile-family-home", "-", "ar:mobile-coach-today", "-"]
   },
   "en": {
     "hook": "Arabic or English. Every family reads it their way.",

@@ -4,14 +4,10 @@
   "order": 9,
   "feature": "Every sport",
   "visuals": {
-    "clips": [
-      "console-sports-programmes",
-      "console-player-card-switch",
-      "mobile-swim-squad",
-      "console-schedule-month"
-    ],
+    "clips": ["mobile-athlete-card-junior", "console-sports", "console-schedule"],
     "pictogram": "programme/team",
-    "illustration": "pennant-win"
+    "illustration": "pennant-win",
+    "slides": ["console-schedule", "mobile-athlete-card-junior", "console-sports", "-"]
   },
   "en": {
     "hook": "Football at four. Swimming at five. Tennis at six. One academy.",

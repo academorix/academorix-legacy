@@ -1,34 +1,50 @@
 {
-  "draft": true,
-  "heroes": ["f01", "f03", "f01", "f03"],
+  "heroes": ["f02", "f03", "f04", "f07"],
+  "heroClips": ["console-overview", "mobile-coach-register", "mobile-family-home", "console-fees"],
   "en": {
-    "problem": [
-      "Spreadsheets for enrolment.",
-      "Group chats for schedules.",
-      "Payment links for fees."
-    ],
-    "doorsTitle": "One system. Five ways in.",
+    "problem": ["Every academy runs on people who care.", "Spreadsheet. Chat. Paper."],
+    "doorsTitle": "One system for the whole academy",
     "doors": [
-      { "title": "Owners", "body": "Every branch, every number", "pictogram": "core/report" },
-      { "title": "Front desk", "body": "Enrol, collect, check in", "pictogram": "core/invoice" },
-      { "title": "Coaches", "body": "The day in their pocket", "pictogram": "core/coach" },
-      { "title": "Families", "body": "Pay, book, follow progress", "pictogram": "core/guardian" },
-      { "title": "Athletes", "body": "Their card, their goals", "pictogram": "core/athlete" }
+      { "title": "Owners", "body": "Every branch on one screen", "pictogram": "core/report" },
+      { "title": "Front desk", "body": "Enrol, invoice, mark paid", "pictogram": "core/invoice" },
+      { "title": "Coaches", "body": "The register in two taps", "pictogram": "core/coach" },
+      {
+        "title": "Families",
+        "body": "Next session, pickup, invoices",
+        "pictogram": "core/guardian"
+      },
+      { "title": "Athletes 13+", "body": "Their card, their goals", "pictogram": "core/athlete" }
     ],
-    "close": "The operating system for academies.",
-    "cta": "Launching Monday 2 November"
+    "heroLines": [
+      "Which days fill. Who owes what.",
+      "Register in two taps",
+      "Next session. Who's collecting.",
+      "Fees without the chasing"
+    ],
+    "close": "The operating system for sports academies.",
+    "cta": "Academorix is live"
   },
   "ar": {
-    "problem": ["جداول للتسجيل.", "محادثات للمواعيد.", "روابط دفع للرسوم."],
-    "doorsTitle": "نظام واحد. خمسة أبواب.",
+    "problem": ["كل أكاديمية تقوم على أناس يهتمون.", "جداول. محادثات. أوراق."],
+    "doorsTitle": "نظام واحد للأكاديمية كلها",
     "doors": [
-      { "title": "المالكون", "body": "كل فرع، وكل رقم", "pictogram": "core/report" },
-      { "title": "الاستقبال", "body": "تسجيل وتحصيل وحضور", "pictogram": "core/invoice" },
-      { "title": "المدرّبون", "body": "اليوم كله في الجيب", "pictogram": "core/coach" },
-      { "title": "العائلات", "body": "دفع وحجز ومتابعة", "pictogram": "core/guardian" },
-      { "title": "الرياضيون", "body": "بطاقتهم وأهدافهم", "pictogram": "core/athlete" }
+      { "title": "المالك", "body": "كل الفروع في شاشة وحدة", "pictogram": "core/report" },
+      { "title": "الاستقبال", "body": "تسجيل وفواتير وتحصيل", "pictogram": "core/invoice" },
+      { "title": "المدرب", "body": "الحضور بضغطتين", "pictogram": "core/coach" },
+      {
+        "title": "العائلة",
+        "body": "الحصة الجاية والاستلام والفواتير",
+        "pictogram": "core/guardian"
+      },
+      { "title": "اللاعب من 13", "body": "بطاقته وأهدافه", "pictogram": "core/athlete" }
     ],
-    "close": "نظام التشغيل للأكاديميات.",
-    "cta": "الإطلاق الاثنين 2 نوفمبر"
+    "heroLines": [
+      "أي الأيام تمتلئ، ومن عليه رسوم",
+      "الحضور بلمستين",
+      "الحصة القادمة، ومن سيستلم",
+      "رسوم بلا ملاحقة"
+    ],
+    "close": "نظام التشغيل للأكاديميات الرياضية.",
+    "cta": "Academorix انطلق"
   }
 }

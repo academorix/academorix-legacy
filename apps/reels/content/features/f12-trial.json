@@ -4,9 +4,10 @@
   "order": 12,
   "feature": "Trial + Founding offer",
   "visuals": {
-    "clips": ["landing-pricing", "landing-signup", "console-owner-overview"],
+    "clips": ["-", "-", "-"],
     "pictogram": "core/payment",
-    "illustration": "onboarding"
+    "illustration": "onboarding",
+    "slides": ["-", "-", "-", "-"]
   },
   "en": {
     "hook": "15 days of every Pro feature. No card.",

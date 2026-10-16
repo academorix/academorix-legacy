@@ -4,15 +4,10 @@
   "order": 11,
   "feature": "Onboarding",
   "visuals": {
-    "clips": [
-      "landing-signup",
-      "console-athletes-import",
-      "console-structure-tree",
-      "console-schedule-month",
-      "console-invoice-first"
-    ],
+    "clips": ["-", "-", "console-schedule"],
     "pictogram": "core/next",
-    "illustration": "onboarding"
+    "illustration": "onboarding",
+    "slides": ["-", "-", "-", "console-schedule"]
   },
   "en": {
     "hook": "Bring your spreadsheet. Leave with a running academy.",

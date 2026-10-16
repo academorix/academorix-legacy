@@ -4,8 +4,9 @@
   "order": 6,
   "feature": "Your brand (coming soon, not live at launch)",
   "visuals": {
-    "clips": ["pitch-brand-presets"],
-    "pictogram": "ui-additions/sliders"
+    "clips": ["-", "-", "-"],
+    "pictogram": "ui-additions/sliders",
+    "slides": ["-", "-", "-", "-"]
   },
   "en": {
     "hook": "Your academy. Your brand. Coming next.",

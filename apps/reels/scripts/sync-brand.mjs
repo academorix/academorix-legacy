@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Figentra file contract:
- * Purpose: copy the brand kit's binary assets (fonts, patterns, pictograms, illustrations, outlined logos, fallback
- *          screens) into public/ and generate src/brand/fonts.generated.ts from the kit's fonts.css. Never edits the kit.
+ * Purpose: copy the brand kit's binary assets (fonts, patterns, pictograms, illustrations, outlined logos) into
+ *          public/ and generate src/brand/fonts.generated.ts from the kit's fonts.css. Never edits the kit.
  * Scope: apps/reels.
  * Owner: docs-governance
  * Secrets: forbidden
@@ -58,7 +58,6 @@ const counts = {
     trimEndorsement,
   ),
   pictograms: 0,
-  fallback: 0,
 };
 copyFileSync(join(kit, "fonts/LICENSE.md"), join(pub, "brand/fonts/LICENSE.md"));
 for (const dir of ["core", "programme", "sport", "ui", "ui-additions", "filled"]) {
@@ -68,17 +67,6 @@ for (const dir of ["core", "programme", "sport", "ui", "ui-additions", "filled"]
     svg,
   );
 }
-for (const lang of ["en", "ar"]) {
-  counts.fallback += copyDir(
-    join(kit, "web-ui", lang, "dark"),
-    join(pub, "captures-fallback/web-ui", lang),
-    (n) => n.endsWith(".png"),
-  );
-}
-counts.fallback += copyDir(join(kit, "as-built"), join(pub, "captures-fallback/as-built"), (n) =>
-  /^iphone-.*\.png$/.test(n),
-);
-
 // fonts.css → a typed list of faces for @remotion/fonts loadFont() (unicode-range kept, so subsets stay lazy-free).
 const css = readFileSync(join(kit, "fonts/fonts.css"), "utf8");
 const faces = [...css.matchAll(/@font-face\s*{([^}]*)}/g)].map(([, body]) => {

@@ -56,8 +56,13 @@ export const featureSchema = z.object({
   /** Placeholder copy awaiting the copy agent. */
   draft: z.boolean().optional(),
   visuals: z.object({
-    /** Capture ids from public/captures/manifest.json, in beat order; missing ones fall back to the kit's screens. */
+    /**
+     * Capture ids from public/captures/manifest.json, in beat order. `ar:<id>` pins a language; `-` means no screen
+     * (the beat is a callout over the feature's illustration). A capture missing in a language renders as `-`.
+     */
     clips: z.array(z.string()),
+    /** Carousel slides 1–4, same syntax as `clips`; defaults to `clips`. */
+    slides: z.array(z.string()).optional(),
     pictogram: pictogramName.optional(),
     /** Spot illustration stem under public/brand/illustrations, e.g. `attendance` (the dark file is used). */
     illustration: z
@@ -75,8 +80,9 @@ export type FeatureLang = z.infer<typeof featureLangSchema>;
 /** public/captures/manifest.json — written by the capture agent. */
 export const captureSchema = z.object({
   id: z.string().min(1),
-  /** Path relative to public/captures/<lang>/. */
+  /** Path relative to public/captures/ (e.g. `en/console-fees.mp4`). */
   file: z.string().min(1),
+  lang: z.enum(["en", "ar"]),
   kind: z.enum(["video", "image"]),
   surface: z.enum(["console", "mobile"]),
   w: z.number().int().positive(),
@@ -103,6 +109,8 @@ const launchLangSchema = z.object({
   doorsTitle: line,
   /** The five ways in (who opens Academorix), each with a pictogram. */
   doors: z.array(z.object({ title: line, body: line, pictogram: pictogramName })).length(5),
+  /** One on-screen line per hero feature. */
+  heroLines: z.array(line).length(4),
   /** Closing line before the CTA. */
   close: line,
   cta: line,
@@ -112,8 +120,51 @@ const launchLangSchema = z.object({
 export const launchSchema = z.object({
   draft: z.boolean().optional(),
   heroes: z.array(z.string().regex(/^f\d{2}$/)).length(4),
+  /** One capture id per hero (same syntax as feature `clips`). */
+  heroClips: z.array(z.string()).length(4),
   en: launchLangSchema,
   ar: launchLangSchema,
 });
 export type Launch = z.infer<typeof launchSchema>;
 export type LaunchLang = z.infer<typeof launchLangSchema>;
+
+/** One text-only story frame (teaser.json, countdown.json, launch-day.json). `note` carries the ground ("paper"). */
+export const storyFrameSchema = z.object({
+  onScreen: line,
+  note: z.string().optional(),
+  /** Added by hand in the app when posting (link, poll, countdown); never drawn. */
+  sticker: z.string().optional(),
+});
+export type StoryFrame = z.infer<typeof storyFrameSchema>;
+const frames = z.array(storyFrameSchema).min(1);
+const postLines = z.object({ onScreen: z.array(line).min(1).max(2) });
+
+/** content/teaser.json — the pieces rendered from it (the schedule and captions are read by people, not here). */
+export const teaserSchema = z.object({
+  date: z.string(),
+  en: z.object({
+    post: postLines,
+    stories: frames,
+    reel: postLines.extend({ onScreen: z.array(line).min(2) }),
+  }),
+  ar: z.object({
+    post: postLines,
+    stories: frames,
+    reel: postLines.extend({ onScreen: z.array(line).min(2) }),
+  }),
+});
+/** content/countdown.json */
+export const countdownSchema = z.object({
+  date: z.string(),
+  en: z.object({ post: postLines, stories: frames }),
+  ar: z.object({ post: postLines, stories: frames }),
+});
+/** content/launch-day.json */
+export const launchDaySchema = z.object({
+  date: z.string(),
+  stories: z.record(
+    z.string().regex(/^[a-z]+$/),
+    z.object({ time: z.string(), en: frames, ar: frames }),
+  ),
+  post: z.object({ time: z.string(), ar: postLines }),
+});

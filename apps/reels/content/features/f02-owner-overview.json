@@ -4,15 +4,10 @@
   "order": 2,
   "feature": "Owner overview",
   "visuals": {
-    "clips": [
-      "console-owner-overview",
-      "console-structure-tree",
-      "console-schedule-month",
-      "console-schedule-drag-conflict",
-      "console-fees-overdue"
-    ],
+    "clips": ["-", "console-overview", "console-safety"],
     "pictogram": "core/report",
-    "illustration": "empty-schedule"
+    "illustration": "empty-schedule",
+    "slides": ["console-overview", "-", "console-schedule", "console-safety"]
   },
   "en": {
     "hook": "Which days fill. Who owes what. One screen.",

@@ -4,15 +4,10 @@
   "order": 1,
   "feature": "One system, five doors",
   "visuals": {
-    "clips": [
-      "console-owner-overview",
-      "mobile-coach-today",
-      "mobile-family-home",
-      "mobile-athlete-home",
-      "console-audit-trail"
-    ],
+    "clips": ["console-overview", "mobile-coach-today", "-"],
     "pictogram": "core/athlete",
-    "illustration": "onboarding"
+    "illustration": "onboarding",
+    "slides": ["console-overview", "console-schedule", "mobile-coach-today", "-"]
   },
   "en": {
     "hook": "One record. Five doors. The whole academy.",

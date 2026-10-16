@@ -11,7 +11,7 @@ import type { Lang } from "../brand/theme";
 /** Launch facts. Prices are AED per month, whole dirhams (display only; billing owns the real amounts). */
 export const LAUNCH = {
   date: "2026-11-02",
-  url: "academorix.com",
+  url: "academorix.com/pricing",
   trialDays: 15,
   plans: [
     { key: "starter", price: 249 },
@@ -29,6 +29,7 @@ type Strings = {
   launchDate: string;
   launchDateShort: string;
   comingSoon: string;
+  sampleData: string;
   daysToGo: (n: number) => string;
   dayLabel: (n: number) => string;
   perMonth: string;
@@ -46,7 +47,8 @@ export const STRINGS: Record<Lang, Strings> = {
     trialTerms: "15 days free, no card",
     launchDate: "Monday 2 November",
     launchDateShort: "2 Nov",
-    comingSoon: "Academy operations, one system.",
+    comingSoon: "Your academy, in one place.", // teaser.json post
+    sampleData: "Demo academy · sample data",
     daysToGo: (n) => (n === 1 ? "Tomorrow" : `${n} days to go`),
     dayLabel: (n) => (n === 1 ? "day" : "days"),
     perMonth: "/ month",
@@ -58,10 +60,11 @@ export const STRINGS: Record<Lang, Strings> = {
   },
   ar: {
     trialCta: "ابدأ تجربة Pro المجانية",
-    trialTerms: "15 يومًا مجانًا، بلا بطاقة",
+    trialTerms: "15 يوم مجاناً، بدون بطاقة",
     launchDate: "الاثنين 2 نوفمبر",
     launchDateShort: "2 نوفمبر",
-    comingSoon: "إدارة الأكاديمية، في نظام واحد.",
+    comingSoon: "أكاديميتك كلها، في مكان واحد.", // teaser.json post
+    sampleData: "أكاديمية تجريبية · بيانات تجريبية",
     daysToGo: (n) => (n === 1 ? "غدًا" : `باقي ${n} أيام`),
     dayLabel: (n) => (n === 1 ? "يوم" : "أيام"),
     perMonth: "/ شهريًا",

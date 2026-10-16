@@ -11,7 +11,8 @@ import { FORMATS } from "./brand/formats";
 import { loadBrandFonts } from "./brand/fonts";
 import { FPS } from "./brand/motion";
 import { LANGS } from "./brand/theme";
-import { FEATURES, featureKey } from "./content/load";
+import { FEATURES, featureKey, STORY_SETS, TEXT_POSTS } from "./content/load";
+import { StoryFrame, TeaserReel, TextPost } from "./compositions/Stories";
 import {
   FeatureCarousel,
   featureMetadata,
@@ -155,6 +156,52 @@ export function RemotionRoot() {
               height={f916.height}
               durationInFrames={6 * FPS}
               defaultProps={{ lang, days }}
+            />
+          )),
+        )}
+      </Folder>
+      <Folder name="Story">
+        {Object.entries(STORY_SETS).flatMap(([set, s]) =>
+          LANGS.flatMap((lang) =>
+            s[lang].map((_, i) => (
+              <Composition
+                key={`${set}-${i + 1}-${lang}`}
+                id={`Story-${set}-${i + 1}-${lang}`}
+                component={StoryFrame}
+                fps={FPS}
+                width={f916.width}
+                height={f916.height}
+                durationInFrames={5 * FPS}
+                defaultProps={{ set, n: i + 1, lang }}
+              />
+            )),
+          ),
+        )}
+      </Folder>
+      <Folder name="TeaserReel">
+        {LANGS.map((lang) => (
+          <Composition
+            key={lang}
+            id={`TeaserReel-${lang}`}
+            component={TeaserReel}
+            fps={FPS}
+            width={f916.width}
+            height={f916.height}
+            durationInFrames={10 * FPS}
+            defaultProps={{ lang }}
+          />
+        ))}
+      </Folder>
+      <Folder name="TextPost">
+        {Object.entries(TEXT_POSTS).flatMap(([post, p]) =>
+          LANGS.filter((lang) => p[lang]).map((lang) => (
+            <Still
+              key={`${post}-${lang}`}
+              id={`TextPost-${post}-${lang}`}
+              component={TextPost}
+              width={FORMATS[p.format].width}
+              height={FORMATS[p.format].height}
+              defaultProps={{ post, lang }}
             />
           )),
         )}

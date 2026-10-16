@@ -799,7 +799,6 @@ export const seedDevelopment: DemoAreaSeed = async (ctx) => {
       const placed = applyFormation(emptyBoardContent("field", "football-7"), "7-231");
       const content = {
         ...placed,
-        formationId: "7-231",
         tokens: placed.tokens.map((t, i) => ({ ...t, athleteId: squad[i]?.athleteId ?? null })),
         notes: [],
       };

@@ -8,6 +8,9 @@
 - SMS goes only through `providers/` (the port). Never log a number, a body or a credential; a
   provider error is its code (`ProviderError.providerCode`). WhatsApp the same, through
   `providers/whatsapp.ts` only.
+- Promotional WhatsApp goes through the marketing-category template only
+  (`whatsapp.marketingTemplateName`), never the utility one; a marketing WhatsApp never falls
+  back to another channel. Every SMS goes through `sendSmsText` in `core.ts`.
 - Public webhooks verify a signature before reading anything (Svix for Resend, X-Hub-Signature-256
   for Meta, per-provider for SMS); a missing secret answers 503 and logs an error.
 
@@ -27,4 +30,5 @@
 | BYO provider credentials           | `provider_credentials`         | secret               | AES-256-GCM ciphertext (ProviderCredentialKey); write-only, never returned or logged |
 | Suppressed email addresses         | `email_suppressions.to_hash`   | internal             | SHA-256 only (Resend hard bounce / complaint), per academy           |
 | WhatsApp numbers                   | `whatsapp_contacts.to_hash`, `deliveries.to_hash` | internal | SHA-256 only; window + STOP state; numbers read from people per send |
+| SMS opt-outs (CRM leads)           | `sms_opt_outs.to_hash`         | internal             | SHA-256 only, per academy; a STOP to the academy's SMS number (START lifts it) |
 | Marketing consent read model       | `marketing_consents`           | internal             | user id × channel × value; kept in step by marketing                  |

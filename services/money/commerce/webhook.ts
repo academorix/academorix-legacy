@@ -3,7 +3,13 @@ import type { IncomingMessage } from "node:http";
 import { api } from "encore.dev/api";
 import { error } from "encore.dev/log";
 
-import { payoutEntries, platformFeeEntries, processingFeeEntries } from "@academorix/domain";
+import {
+  disputeFundsEntries,
+  disputeStatusFromStripe,
+  payoutEntries,
+  platformFeeEntries,
+  processingFeeEntries,
+} from "@academorix/domain";
 
 import { applyPayment, invoiceEvent } from "./billing";
 import { post } from "./ledger";
@@ -50,6 +56,8 @@ interface StripeObject {
   /** Charge (`charge.refunded`): its refunds, when Stripe lists them on the event. */
   refunds?: { data?: StripeObject[] } | null;
   evidence_details?: { due_by?: number | null } | null;
+  /** Dispute: the balance transactions of money Stripe withdrew / reinstated on the account. */
+  balance_transactions?: { id: string; amount: number; fee: number; currency: string }[] | null;
   last_payment_error?: { code?: string | null; decline_code?: string | null } | null;
 }
 
@@ -284,6 +292,8 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
             id: newPublicId("dispute"),
             tenantId: tenant as never,
             providerRef: obj.id,
+            // The dispute lives where its charge was made: evidence and "accept" go there.
+            accountRef: event.account ?? null,
             orderId: (inv.orderId ?? null) as never,
             invoiceId: inv.id as never,
             payerUserId: inv.payerUserId as never,
@@ -404,12 +414,55 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
               out = "applied";
           return out;
         }
+        case "charge.dispute.updated":
         case "charge.dispute.closed": {
+          // Answered in the academy's Stripe Dashboard, a new deadline, or the bank's decision.
           const d = await em.findOne(DisputeRow, { providerRef: obj.id });
-          if (!d) return "ignored";
-          d.status = obj.status === "won" ? "won" : obj.status === "lost" ? "lost" : d.status;
-          d.closedAt = tx.now;
+          if (!d || (d.accountRef ?? undefined) !== event.account) return "ignored";
+          const before = d.status;
+          const next = disputeStatusFromStripe(obj.status);
+          // Accepted / won / lost are final here (accepting closes it as `lost` at Stripe; it
+          // stays `accepted`); a late or out-of-order event never reopens one.
+          const final = before === "accepted" || before === "won" || before === "lost";
+          if (next && !final) d.status = next;
+          if (obj.evidence_details?.due_by && d.status === "needs_response")
+            d.evidenceDueBy = new Date(obj.evidence_details.due_by * 1000);
+          if (d.status === "under_review" && !d.submittedAt) d.submittedAt = tx.now;
+          if (event.type === "charge.dispute.closed" || d.status === "won" || d.status === "lost")
+            d.closedAt ??= tx.now;
+          if (d.status !== before)
+            await tx.audit({
+              action: d.closedAt ? "dispute.closed" : "dispute.updated",
+              scopePath: await tenantRoot(tx),
+              target: { type: "dispute", id: d.id, label: d.providerRef },
+              changes: [{ field: "status", before, after: d.status, class: "public" }],
+              dedupeKey: `dispute.status:${event.id}`,
+            });
           return "applied";
+        }
+        case "charge.dispute.funds_withdrawn":
+        case "charge.dispute.funds_reinstated": {
+          // Stripe took the disputed amount (+ its dispute fee) from the academy's balance, or
+          // gave it back on a win: mirror each balance transaction once, so the merchant wallet
+          // (`cash`) keeps matching Stripe's balance.
+          const d = await em.findOne(DisputeRow, { providerRef: obj.id });
+          if (!d || (d.accountRef ?? undefined) !== event.account) return "ignored";
+          let out: "applied" | "ignored" = "ignored";
+          for (const bt of obj.balance_transactions ?? []) {
+            if (!bt?.id || !Number.isSafeInteger(bt.amount) || !Number.isSafeInteger(bt.fee))
+              continue;
+            const currency = (bt.currency ?? d.currency).toUpperCase();
+            const posted = await post(em, {
+              kind: bt.amount < 0 ? "dispute_withdrawal" : "dispute_reinstated",
+              memo: `${bt.amount < 0 ? "Chargeback withdrawn" : "Chargeback returned"} · ${d.providerRef}`,
+              entries: disputeFundsEntries(bt.amount, bt.fee, currency),
+              ref: { invoiceId: d.invoiceId ?? null, orderId: d.orderId ?? null },
+              key: `dispute_funds:${bt.id}`,
+              at: tx.now,
+            });
+            if (posted.created) out = "applied";
+          }
+          return out;
         }
         default:
           return "ignored";
@@ -468,8 +521,9 @@ export const stripeWebhook = api.raw(
  * `POST /webhooks/stripe/connect` — PUBLIC (Stripe → us): events on connected accounts, signed
  * with `StripeConnectWebhookSecret` — `account.updated`, `payout.*`, and with direct charges the
  * academy's `payment_intent.*`, `setup_intent.succeeded`, `refund.*` / `charge.refunded` and
- * `charge.dispute.*`. Same verification, dedupe and handling as the platform endpoint; the tenant
- * is the owner of `event.account`.
+ * `charge.dispute.*` (`created`, `updated`, `closed`, `funds_withdrawn`, `funds_reinstated`).
+ * Same verification, dedupe and handling as the platform endpoint; the tenant is the owner of
+ * `event.account`.
  */
 export const stripeConnectWebhook = api.raw(
   { expose: true, auth: false, method: "POST", path: "/webhooks/stripe/connect" },

@@ -464,7 +464,7 @@ export const _deliveries = new Subscription(deliveryUpdated, "marketing-delivery
 });
 
 /**
- * Inbound STOP / إيقاف → an SMS opt-out (`keyword`) within the minute (6.3, 6.4); a Resend spam
+ * Inbound STOP / إيقاف → an SMS or WhatsApp opt-out (`keyword`) within the minute (6.3, 6.4); a Resend spam
  * complaint on a marketing email → an email opt-out (evidence `complaint`).
  */
 export const _keywords = new Subscription(inboundKeyword, "marketing-inbound-keyword", {
@@ -498,7 +498,12 @@ export const _keywords = new Subscription(inboundKeyword, "marketing-inbound-key
         target: {
           type: "marketing_consent",
           id: out.id,
-          label: msg.channel === "email" ? "Email spam complaint" : "SMS opt-out keyword",
+          label:
+            msg.channel === "email"
+              ? "Email spam complaint"
+              : msg.channel === "whatsapp"
+                ? "WhatsApp opt-out keyword"
+                : "SMS opt-out keyword",
         },
         changes: [
           { field: "value", after: "opt_out", class: "public" },

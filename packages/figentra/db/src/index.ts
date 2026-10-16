@@ -42,6 +42,9 @@ export {
 export {
   tenantTableSql,
   appendOnlySql,
+  erasableAppendOnlySql,
+  ERASING_TENANT_SETTING,
+  type ErasableAppendOnlyOptions,
   tenantPolicyExpression,
   TENANT_SETTING,
   RLS_STATE_SQL,

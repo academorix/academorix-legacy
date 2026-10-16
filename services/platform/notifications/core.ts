@@ -640,7 +640,14 @@ async function attemptOn(
     });
   }
   if (channel === "sms") return attemptSms(em, tenantId, dl, n.body, dl.id);
-  if (channel === "whatsapp") return attemptWhatsApp(em, tenantId, dl, n.body);
+  if (channel === "whatsapp")
+    return attemptWhatsApp(
+      em,
+      tenantId,
+      dl,
+      n.body,
+      n.category === "marketing" ? "marketing" : "utility",
+    );
   return { status: "sent", providerRef: n.id };
 }
 
@@ -658,11 +665,89 @@ async function phoneOf(tenantId: string, userId: string): Promise<string | null>
 export const smsCallbackUrl = (provider: string, tenantId: string) =>
   `${envConfig().apiBaseUrl}/notifications/webhooks/sms/${provider}/${tenantId}`;
 
+/** What one SMS attempt did, with the provider facts the delivery log / campaign results keep. */
+export interface SmsAttempt {
+  outcome: SendOutcome;
+  provider: string | null;
+  accountModel: string | null;
+  toHash: string | null;
+  units: number | null;
+}
+
 /**
- * SMS through the academy's provider (the SMS port). Not configured / not verified / paused ⇒
- * skipped. A BYO authentication failure pauses the channel and tells the admin who set it up
- * (7.7); nothing more is sent on SMS until it is verified again.
+ * One SMS through the academy's provider (the SMS port), inside withTenant. Not configured / not
+ * verified / paused ⇒ skipped. A BYO authentication failure pauses the channel and tells the
+ * admin who set it up (7.7); nothing more is sent on SMS until it is verified again. Shared by
+ * deliveries, digests and CRM lead messages (`to` is E.164, read by the caller and never stored; null = the person has no number).
  */
+export async function sendSmsText(
+  em: EntityManager,
+  tenantId: string,
+  input: {
+    to: string | null;
+    body: string;
+    idempotencyKey: string;
+    /** CRM leads have no consent ledger: a number that replied STOP is skipped (sms_opt_outs). */
+    honourOptOut?: boolean;
+  },
+): Promise<SmsAttempt> {
+  const none = (outcome: SendOutcome): SmsAttempt => ({
+    outcome,
+    provider: null,
+    accountModel: null,
+    toHash: null,
+    units: null,
+  });
+  const cfg = await loadSmsConfig(em);
+  if (!cfg || cfg.status !== "verified")
+    return none({ status: "skipped", error: "sms is not set up for this academy" });
+  const creds = await credentialsFor(em, tenantId, cfg);
+  if (!creds) return none({ status: "skipped", error: "sms provider credentials are missing" });
+  if (!input.to)
+    return none({ status: "bounced", error: "no mobile number for the recipient in this academy" });
+  if (input.honourOptOut) {
+    const out = await em.execute<{ to_hash: string }[]>(
+      `SELECT to_hash FROM sms_opt_outs
+        WHERE to_hash = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+      [sha256Hex(input.to)],
+    );
+    if (out.length) return none({ status: "skipped", error: "recipient replied STOP on SMS" });
+  }
+  const facts = {
+    provider: cfg.provider as string,
+    accountModel: cfg.accountModel as string,
+    toHash: sha256Hex(input.to),
+  };
+  try {
+    const r = await smsProvider(cfg.provider).send(
+      {
+        to: input.to,
+        from: cfg.sender,
+        body: input.body,
+        idempotencyKey: input.idempotencyKey,
+        statusCallbackUrl: smsCallbackUrl(cfg.provider, tenantId),
+      },
+      creds,
+    );
+    return {
+      outcome: { status: "sent", providerRef: r.providerMessageId },
+      ...facts,
+      units: r.units,
+    };
+  } catch (e) {
+    const fail = (outcome: SendOutcome): SmsAttempt => ({ outcome, ...facts, units: null });
+    if (!(e instanceof ProviderError))
+      return fail({ status: "failed", error: `${cfg.provider}:error` });
+    if (e.code === "AUTH" && cfg.accountModel === "byo") {
+      await setSmsStatus(em, "paused", e.providerCode);
+      await notifyProviderPaused(tenantId, cfg.updatedBy, cfg.provider);
+    }
+    if (e.code === "RECIPIENT_INVALID") return fail({ status: "bounced", error: e.providerCode });
+    return fail({ status: "failed", error: e.providerCode });
+  }
+}
+
+/** SMS for one delivery: the recipient's number from people, facts recorded on the row. */
 async function attemptSms(
   em: EntityManager,
   tenantId: string,
@@ -670,40 +755,15 @@ async function attemptSms(
   body: string,
   idempotencyKey: string,
 ): Promise<SendOutcome> {
-  const cfg = await loadSmsConfig(em);
-  if (!cfg || cfg.status !== "verified")
-    return { status: "skipped", error: "sms is not set up for this academy" };
-  const creds = await credentialsFor(em, tenantId, cfg);
-  if (!creds) return { status: "skipped", error: "sms provider credentials are missing" };
   const to = await phoneOf(tenantId, dl.recipientUserId);
-  if (!to)
-    return { status: "bounced", error: "no mobile number for the recipient in this academy" };
-  const provider = smsProvider(cfg.provider);
-  dl.provider = cfg.provider;
-  dl.accountModel = cfg.accountModel;
-  dl.toHash = sha256Hex(to);
-  try {
-    const r = await provider.send(
-      {
-        to,
-        from: cfg.sender,
-        body,
-        idempotencyKey,
-        statusCallbackUrl: smsCallbackUrl(cfg.provider, tenantId),
-      },
-      creds,
-    );
+  const r = await sendSmsText(em, tenantId, { to, body, idempotencyKey });
+  if (r.provider) {
+    dl.provider = r.provider;
+    dl.accountModel = r.accountModel;
+    dl.toHash = r.toHash;
     dl.units = r.units;
-    return { status: "sent", providerRef: r.providerMessageId };
-  } catch (e) {
-    if (!(e instanceof ProviderError)) return { status: "failed", error: `${cfg.provider}:error` };
-    if (e.code === "AUTH" && cfg.accountModel === "byo") {
-      await setSmsStatus(em, "paused", e.providerCode);
-      await notifyProviderPaused(tenantId, cfg.updatedBy, cfg.provider);
-    }
-    if (e.code === "RECIPIENT_INVALID") return { status: "bounced", error: e.providerCode };
-    return { status: "failed", error: e.providerCode };
   }
+  return r.outcome;
 }
 
 /** WhatsApp through Academorix's WhatsApp number (whatsapp.ts); facts recorded like SMS. */
@@ -712,6 +772,7 @@ async function attemptWhatsApp(
   tenantId: string,
   dl: DeliveryE,
   text: string,
+  purpose: "utility" | "marketing" = "utility",
 ): Promise<SendOutcome> {
   const to = await phoneOf(tenantId, dl.recipientUserId);
   if (!to)
@@ -723,10 +784,13 @@ async function attemptWhatsApp(
     academyName: academy.name,
     locale: academy.defaultLocale,
     callbackData: callbackDataFor(tenantId, dl.id),
+    purpose,
   });
   dl.provider = "whatsapp_cloud";
   dl.accountModel = "managed";
   dl.toHash = r.toHash;
+  // One message = one unit (Meta bills per conversation / template message, not per segment).
+  if (r.outcome.status === "sent") dl.units = 1;
   return r.outcome;
 }
 

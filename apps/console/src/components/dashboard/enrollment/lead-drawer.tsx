@@ -55,7 +55,7 @@ import { fieldHelp } from "../help/registry";
  * the activity log. Its one volt action logs an activity. /enrollment/leads/new adds a lead.
  */
 
-const ACTIVITY_KINDS = ["call", "whatsapp", "email", "meeting", "note"] as const;
+const ACTIVITY_KINDS = ["call", "whatsapp", "sms", "email", "meeting", "note"] as const;
 
 export function LeadDetailRoute() {
   const { id } = useParams();
@@ -94,6 +94,7 @@ function LeadDetail({ id }: { id: LeadId }) {
   const kindLabels: Record<string, string> = {
     call: t("console.enrollment.leads.activityKind.call"),
     whatsapp: t("console.enrollment.leads.activityKind.whatsapp"),
+    sms: t("console.enrollment.leads.activityKind.sms"),
     email: t("console.enrollment.leads.activityKind.email"),
     meeting: t("console.enrollment.leads.activityKind.meeting"),
     note: t("console.enrollment.leads.activityKind.note"),

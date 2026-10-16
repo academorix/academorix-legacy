@@ -2656,6 +2656,7 @@ export type SiteSettings = {
     email: string;
     phone?: string;
     address?: string;
+    whatsapp?: string;
   };
   social?: Array<{
     platform: "instagram" | "linkedin" | "x" | "youtube" | "tiktok" | "facebook" | "whatsapp";
@@ -2685,6 +2686,8 @@ export type SiteSettings = {
     menuFooterLine: string;
     explorePlatform: string;
     newBadge: string;
+    whatsappLabel: string;
+    whatsappMessage: string;
   };
   preferences: {
     languageLabel: string;
@@ -7261,6 +7264,7 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     email: string;
     phone?: string;
     address?: string;
+    whatsapp?: string;
   };
   social?: Array<{
     platform: "facebook" | "instagram" | "linkedin" | "tiktok" | "whatsapp" | "x" | "youtube";
@@ -7290,6 +7294,8 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     menuFooterLine: string;
     explorePlatform: string;
     newBadge: string;
+    whatsappLabel: string;
+    whatsappMessage: string;
   };
   preferences: {
     languageLabel: string;

@@ -226,7 +226,13 @@ export async function onSessions(m: SessionChangedV1): Promise<void> {
               dedupeKey: key,
               title: `New session: ${m.title}`,
               body: `${m.startsAt.slice(0, 16).replace("T", " ")}`,
-              data: { eventId: m.eventId, startsAt: m.startsAt, title: m.title },
+              data: {
+                eventId: m.eventId,
+                startsAt: m.startsAt,
+                endsAt: m.endsAt,
+                title: m.title,
+                ...(m.venue ? { venue: m.venue } : {}),
+              },
             })
           : m.kind === "moved"
             ? notificationIntent("schedule", "session_changed", {
@@ -237,7 +243,9 @@ export async function onSessions(m: SessionChangedV1): Promise<void> {
                 data: {
                   eventId: m.eventId,
                   startsAt: m.startsAt,
+                  endsAt: m.endsAt,
                   title: m.title,
+                  ...(m.venue ? { venue: m.venue } : {}),
                   ...(m.previousStartsAt ? { previousStartsAt: m.previousStartsAt } : {}),
                 },
               })
@@ -250,7 +258,9 @@ export async function onSessions(m: SessionChangedV1): Promise<void> {
                   data: {
                     eventId: m.eventId,
                     startsAt: m.startsAt,
+                    endsAt: m.endsAt,
                     title: m.title,
+                    ...(m.venue ? { venue: m.venue } : {}),
                     ...(m.reason ? { reason: m.reason } : {}),
                   },
                 })

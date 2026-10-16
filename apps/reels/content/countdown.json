@@ -1,0 +1,99 @@
+{
+  "id": "countdown",
+  "date": "2026-11-01",
+  "notes": [
+    "Demo academy only (Elite Sports Academy, fictional people). No real child's face, name or voice without written guardian consent. Hands, backs, wide shots and screens are fine.",
+    "Story set posts through the day; the post goes out at 18:00 GST."
+  ],
+  "en": {
+    "stories": [
+      {
+        "frame": 1,
+        "onScreen": "Tomorrow.",
+        "note": "night, speed bar"
+      },
+      {
+        "frame": 2,
+        "onScreen": "12 days. 12 features.",
+        "note": "grid of the 12 teaser covers"
+      },
+      {
+        "frame": 3,
+        "onScreen": "15 days of every Pro feature. No card.",
+        "note": "paper"
+      },
+      {
+        "frame": 4,
+        "onScreen": "Founding Academy: 10 places. Pro at AED 249/month for 12 months.",
+        "note": "night; volt on the number only"
+      },
+      {
+        "frame": 5,
+        "onScreen": "Tap to get a reminder.",
+        "note": "countdown sticker, 2 Nov 08:00 GST"
+      }
+    ],
+    "post": {
+      "format": "1080×1080, night",
+      "onScreen": ["Tomorrow.", "2 Nov · 08:00 GST"],
+      "caption": "Tomorrow, Academorix opens to every academy in the GCC.\n\nOne console for the office. Apps for coaches, families and athletes. Arabic and English.\n\n15 days of every Pro feature, no card. And for the first 10 Founding Academies: Pro at AED 249/month for 12 months.\n\nLink in bio.",
+      "hashtags": [
+        "#Academorix",
+        "#أكاديموريكس",
+        "#SportsAcademy",
+        "#AcademyOwners",
+        "#AcademyOperations",
+        "#UAE",
+        "#Riyadh",
+        "#Bahrain",
+        "#LaunchDay"
+      ]
+    }
+  },
+  "ar": {
+    "dialect": "gulf",
+    "stories": [
+      {
+        "frame": 1,
+        "onScreen": "بكرة.",
+        "note": "night, speed bar RTL"
+      },
+      {
+        "frame": 2,
+        "onScreen": "12 يوم. 12 ميزة.",
+        "note": "grid of the 12 teaser covers"
+      },
+      {
+        "frame": 3,
+        "onScreen": "15 يوم بكل مزايا Pro. بدون بطاقة.",
+        "note": "paper"
+      },
+      {
+        "frame": 4,
+        "onScreen": "الأكاديميات المؤسِّسة: 10 أماكن بس. Pro بـ 249 درهم شهرياً لـ 12 شهر.",
+        "note": "night; volt on the number only"
+      },
+      {
+        "frame": 5,
+        "onScreen": "اضغط عشان نذكّرك.",
+        "note": "countdown sticker, 2 Nov 08:00 GST"
+      }
+    ],
+    "post": {
+      "format": "1080×1080, night",
+      "onScreen": ["بكرة.", "2 نوفمبر · 8 الصبح"],
+      "caption": "بكرة، Academorix يفتح لكل أكاديميات الخليج.\n\nلوحة تحكم وحدة للإدارة. وتطبيقات للمدرب والعائلة واللاعب. بالعربي والإنجليزي.\n\n15 يوم بكل مزايا Pro، بدون بطاقة. ولأول 10 أكاديميات مؤسِّسة: Pro بـ 249 درهم شهرياً لمدة 12 شهر.\n\nالرابط في البايو.",
+      "hashtags": [
+        "#أكاديموريكس",
+        "#Academorix",
+        "#أكاديمية_رياضية",
+        "#إدارة_الأكاديميات",
+        "#الإمارات",
+        "#السعودية",
+        "#البحرين",
+        "#دبي",
+        "#الرياض"
+      ]
+    }
+  }
+}

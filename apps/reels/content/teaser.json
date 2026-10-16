@@ -1,0 +1,164 @@
+{
+  "id": "teaser",
+  "date": "2026-10-20",
+  "reveal": "2026-11-02",
+  "notes": [
+    "Demo academy only (Elite Sports Academy, fictional people). No real child's face, name or voice without written guardian consent. Hands, backs, wide shots and screens are fine.",
+    "Opens the teaser period: one feature a day, 20 Oct to 31 Oct; 1 Nov is the countdown (countdown.json).",
+    "The 20 Oct LinkedIn founder post is in linkedin.md."
+  ],
+  "schedule": [
+    {
+      "date": "2026-10-20",
+      "feature": "f01"
+    },
+    {
+      "date": "2026-10-21",
+      "feature": "f03"
+    },
+    {
+      "date": "2026-10-22",
+      "feature": "f02"
+    },
+    {
+      "date": "2026-10-23",
+      "feature": "f04"
+    },
+    {
+      "date": "2026-10-24",
+      "feature": "f05"
+    },
+    {
+      "date": "2026-10-25",
+      "feature": "f07"
+    },
+    {
+      "date": "2026-10-26",
+      "feature": "f09"
+    },
+    {
+      "date": "2026-10-27",
+      "feature": "f08"
+    },
+    {
+      "date": "2026-10-28",
+      "feature": "f10"
+    },
+    {
+      "date": "2026-10-29",
+      "feature": "f11"
+    },
+    {
+      "date": "2026-10-30",
+      "feature": "f06"
+    },
+    {
+      "date": "2026-10-31",
+      "feature": "f12"
+    }
+  ],
+  "scheduleNote": "Dates match the LinkedIn calendar (22 Oct owner overview, 25 Oct fees, 27 Oct children's data, 29 Oct onboarding). f06 (your brand, coming soon) runs late so the week's live features land first.",
+  "en": {
+    "post": {
+      "format": "1080×1350 portrait, night ground",
+      "visual": "Speed bar sweeps across a blank night card; the date lands in Barlow Condensed italic.",
+      "onScreen": ["Your academy, in one place.", "2 Nov"],
+      "caption": "Spreadsheets, chat threads, paper registers.\n\nSomething better for academies arrives on 2 November. Built in the UAE for GCC academies.\n\nOne feature a day until then. Follow along.",
+      "hashtags": [
+        "#Academorix",
+        "#أكاديموريكس",
+        "#SportsAcademy",
+        "#AcademyOwners",
+        "#AcademyOperations",
+        "#UAE",
+        "#Riyadh",
+        "#Bahrain",
+        "#ComingSoon"
+      ]
+    },
+    "stories": [
+      {
+        "frame": 1,
+        "onScreen": "Your academy runs on...",
+        "note": "night"
+      },
+      {
+        "frame": 2,
+        "onScreen": "a spreadsheet, a chat thread and paper?",
+        "note": "three stacked cards"
+      },
+      {
+        "frame": 3,
+        "onScreen": "Not for much longer.",
+        "note": "speed bar sweep"
+      },
+      {
+        "frame": 4,
+        "onScreen": "2 Nov",
+        "note": "countdown sticker to 2 Nov 08:00 GST"
+      },
+      {
+        "frame": 5,
+        "onScreen": "One feature a day until then.",
+        "note": "link sticker: academorix.com/pricing"
+      }
+    ],
+    "reel": {
+      "duration": "10s",
+      "voiceover": "Spreadsheets. Chat threads. Paper registers. Your academy deserves one system. Second of November.",
+      "onScreen": ["Spreadsheets.", "Chat threads.", "Paper registers.", "One system.", "2 Nov"]
+    }
+  },
+  "ar": {
+    "dialect": "gulf",
+    "post": {
+      "format": "1080×1350 portrait, night ground",
+      "visual": "Speed bar sweeps from the right (RTL) across a blank night card; the date lands in Changa.",
+      "onScreen": ["أكاديميتك كلها، في مكان واحد.", "2 نوفمبر"],
+      "caption": "إكسل، وقروب واتساب، وأوراق حضور.\n\nفيه شي أحسن للأكاديميات جاي يوم 2 نوفمبر. مبني في الإمارات لأكاديميات الخليج.\n\nكل يوم ميزة لين ذاك اليوم. تابعونا.",
+      "hashtags": [
+        "#أكاديموريكس",
+        "#Academorix",
+        "#أكاديمية_رياضية",
+        "#إدارة_الأكاديميات",
+        "#الإمارات",
+        "#السعودية",
+        "#البحرين",
+        "#قريبا",
+        "#دبي"
+      ]
+    },
+    "stories": [
+      {
+        "frame": 1,
+        "onScreen": "أكاديميتك ماشية على...",
+        "note": "night"
+      },
+      {
+        "frame": 2,
+        "onScreen": "إكسل، وقروب واتساب، وورق؟",
+        "note": "three stacked cards"
+      },
+      {
+        "frame": 3,
+        "onScreen": "مو لفترة طويلة.",
+        "note": "speed bar sweep, RTL"
+      },
+      {
+        "frame": 4,
+        "onScreen": "2 نوفمبر",
+        "note": "countdown sticker to 2 Nov 08:00 GST"
+      },
+      {
+        "frame": 5,
+        "onScreen": "كل يوم ميزة لين الإطلاق.",
+        "note": "link sticker: academorix.com/pricing"
+      }
+    ],
+    "reel": {
+      "duration": "10s",
+      "voiceover": "إكسل. قروب واتساب. أوراق حضور. أكاديميتك تستاهل نظام واحد. يوم 2 نوفمبر.",
+      "onScreen": ["إكسل.", "واتساب.", "أوراق.", "نظام واحد.", "2 نوفمبر"]
+    }
+  }
+}

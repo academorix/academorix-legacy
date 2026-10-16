@@ -5,6 +5,8 @@ import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
+import { fakeProvidersSelected } from "../../lib/fakes";
+import { previewSmsCredentials } from "./providers/preview-sms";
 import type { SmsCredentials } from "./providers/sms";
 
 /*
@@ -41,7 +43,7 @@ function read(s: () => string): string | undefined {
 
 const devKeyAllowed = () => {
   const env = appMeta().environment;
-  return env.cloud === "local" || env.type === "test";
+  return env.cloud === "local" || env.type === "test" || fakeProvidersSelected(env);
 };
 
 let ring: Keyring | null = null;
@@ -56,6 +58,8 @@ function keyring(): Keyring {
 
 /** Academorix's own provider account for the managed model, or null when not configured here. */
 export function managedCredentials(provider: SmsProviderId): SmsCredentials | null {
+  // A PR preview always uses the fixed test account (docs/plans/provider-fakes.md): nothing real.
+  if (fakeProvidersSelected()) return previewSmsCredentials(provider);
   if (provider === "unifonic") {
     const appSid = read(unifonicAppSid);
     return appSid ? { appSid, webhookSecret: read(unifonicWebhookSecret) ?? "" } : null;

@@ -32,3 +32,4 @@ Decision, Consequences, Revival trigger.
 | [0025](0025-desktop-connectivity-telemetry-and-release.md) | Desktop app: connectivity banner, Rust-side telemetry with no personal data, installer list, smoke test | Accepted |
 | [0026](0026-event-versioning.md) | Event versioning: topic name carries the version, dual publish with one `dedupeKey`, consumer cut-over, sunset and removal, checked in lint | Accepted |
 | [0027](0027-system-rows-for-tenantless-workflow-runs.md) | System rows: tenant-less workflow runs under a narrow RLS policy (`app.system_rows`), operator-only, fanned out per tenant | Accepted |
+| [0028](0028-provider-fakes-and-recorded-inbox.md) | Provider fakes in `encore test`, `fake` providers + recorded inbox + signed webhook replay in PR previews only | Accepted |

@@ -5,10 +5,13 @@ import { error } from "encore.dev/log";
 import { envConfig } from "../../lib/env-config";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import type { SendOutcome } from "./channels";
+import { fakeProvidersSelected, PREVIEW_VALUES, previewValue } from "../../lib/fakes";
 import { ProviderError } from "./providers/sms";
+import { tenantOf } from "./providers/transports";
+import { recordOutboxQuietly } from "./test-outbox";
 import {
   WINDOW_CLOSED,
-  whatsappCloud,
+  whatsappProvider,
   type WhatsAppCredentials,
   type WhatsAppMessage,
 } from "./providers/whatsapp";
@@ -39,7 +42,7 @@ const appSecret = secret("WhatsAppAppSecret");
 const verifyToken = secret("WhatsAppWebhookVerifyToken");
 
 /** The webhook handshake token (undefined when not set). */
-export const webhookVerifyToken = () => read(verifyToken);
+export const webhookVerifyToken = () => previewValue("whatsappVerifyToken") ?? read(verifyToken);
 
 function read(s: () => string): string | undefined {
   try {
@@ -60,6 +63,13 @@ export function setWhatsAppForTests(c: WhatsAppCredentials | null | undefined) {
 
 export function whatsappCredentials(): WhatsAppCredentials | null {
   if (testCreds !== undefined) return testCreds;
+  // A PR preview always uses the fixed test account (docs/plans/provider-fakes.md): nothing real.
+  if (fakeProvidersSelected())
+    return {
+      accessToken: PREVIEW_VALUES.whatsappAccessToken,
+      appSecret: PREVIEW_VALUES.whatsappAppSecret,
+      phoneNumberId: PREVIEW_VALUES.whatsappPhoneNumberId,
+    };
   const phoneNumberId = envConfig().whatsapp.phoneNumberId;
   const token = read(accessToken);
   const app = read(appSecret);
@@ -151,7 +161,7 @@ export async function sendWhatsApp(
     contact?.last_inbound_at != null &&
     now.getTime() - new Date(contact.last_inbound_at).getTime() < SESSION_WINDOW_MS;
   const send = (message: WhatsAppMessage) =>
-    whatsappCloud.send({ to: input.to, message, callbackData: input.callbackData }, creds);
+    whatsappProvider().send({ to: input.to, message, callbackData: input.callbackData }, creds);
   try {
     let r: { providerMessageId: string };
     try {
@@ -168,6 +178,21 @@ export async function sendWhatsApp(
        ON CONFLICT (tenant_id, to_hash) DO UPDATE SET last_outbound_at = EXCLUDED.last_outbound_at`,
       [toHash, now.toISOString()],
     );
+    // A PR preview's inbox shows what the person would have read (test-outbox.ts).
+    if (fakeProvidersSelected())
+      await recordOutboxQuietly({
+        tenantId: tenantOf(input.callbackData),
+        channel: "whatsapp",
+        provider: "whatsapp_cloud",
+        to: input.to,
+        body: input.text,
+        metadata: {
+          providerRef: r.providerMessageId,
+          callbackData: input.callbackData,
+          purpose: input.purpose ?? "utility",
+          inWindow,
+        },
+      });
     return { outcome: { status: "sent", providerRef: r.providerMessageId }, toHash };
   } catch (e) {
     if (!(e instanceof ProviderError))

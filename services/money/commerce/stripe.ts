@@ -4,6 +4,13 @@ import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 
+import {
+  assertFakesAllowed,
+  fakeProvidersSelected,
+  onRestore,
+  previewValue,
+} from "../../lib/fakes";
+
 /*
  * Stripe, without the SDK: PaymentIntents and refunds over the REST API, and webhook signature
  * verification (Stripe-Signature `t=…,v1=…`, HMAC-SHA256 over `${t}.${rawBody}`, 5-minute
@@ -505,8 +512,29 @@ export function stripeProvider(key: string): PaymentProvider {
 
 export { isProduction };
 
-/** The configured provider. Never a live key outside production. */
+let override: PaymentProvider | null = null;
+
+/**
+ * The one test seam (docs/plans/provider-fakes.md): swap the card provider for a fake. Refuses
+ * outside `encore test` and PR previews. Undone by `restorePaymentProvider` / `restoreAllFakes`.
+ */
+export function overridePaymentProvider(impl: PaymentProvider) {
+  assertFakesAllowed("overridePaymentProvider");
+  override = impl;
+  onRestore(restorePaymentProvider);
+}
+
+export const restorePaymentProvider = () => {
+  override = null;
+};
+
+/**
+ * The configured provider. Never a live key outside production. An override (tests) wins; a PR
+ * preview always answers the deterministic `fake` provider, whatever secrets it holds.
+ */
 export function paymentProvider(): PaymentProvider {
+  if (override) return override;
+  if (fakeProvidersSelected()) return fakeProvider;
   const key = read(stripeSecretKey);
   if (!key) {
     if (isLocal()) return fakeProvider;
@@ -521,10 +549,11 @@ export function paymentProvider(): PaymentProvider {
 }
 
 /** The webhook signing secret, or undefined (then every webhook is refused). */
-export const webhookSecret = () => read(stripeWebhookSecret);
+export const webhookSecret = () => previewValue("stripeWebhook") ?? read(stripeWebhookSecret);
 
 /** The Connect webhook endpoint's signing secret, or undefined (then its webhooks are refused). */
-export const connectWebhookSecret = () => read(stripeConnectWebhookSecret);
+export const connectWebhookSecret = () =>
+  previewValue("stripeConnectWebhook") ?? read(stripeConnectWebhookSecret);
 
 export {
   SIGNATURE_TOLERANCE_SECONDS,

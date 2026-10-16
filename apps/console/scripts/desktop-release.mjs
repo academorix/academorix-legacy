@@ -6,6 +6,7 @@
  *   resolve   channel + git ref + `package.json` version  →  version, tag, prerelease, updater URL
  *   stamp     writes the resolved version into src-tauri/tauri.conf.json (a CI-only edit)
  *   verify    checks the published `latest.json` before a release is promoted
+ *   downloads builds `downloads.json` (every installer with its SHA-256) for the landing's /download
  *
  * The desktop version IS the console version (`apps/console/package.json`, bumped by changesets):
  *
@@ -18,7 +19,8 @@
  * No secret passes through here. The updater signing key and the OS signing certificates are
  * Infisical `/ci` secrets read by the workflow by name.
  */
-import { readFileSync, writeFileSync, appendFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { appendFileSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -125,6 +127,40 @@ export function verifyManifest(manifest, { version, tag }) {
   return problems;
 }
 
+/** The installers the landing lists (backlog 3D.13), by file name: which OS and what to call it. */
+const INSTALLERS = [
+  [/\.dmg$/, "macos", "Apple silicon + Intel (.dmg)"],
+  [/\.msi$/, "windows", "x64 (.msi)"],
+  [/-setup\.exe$/, "windows", "x64 (.exe)"],
+  [/\.AppImage$/, "linux", "x64 (.AppImage)"],
+  [/\.deb$/, "linux", "x64 (.deb)"],
+];
+
+/**
+ * The download list the landing reads: every installer on the release with its SHA-256. `entries`
+ * are `{ name, sha256, bytes }` for the files found on the release; `signatures` is the set of file
+ * names that also have a detached `<name>.asc` (Linux files, when the GPG key exists). Files that are
+ * not installers (`latest.json`, updater bundles, signatures) are not listed.
+ */
+export function buildDownloads({ version, tag, entries, signatures = new Set() }) {
+  const base = `https://github.com/${RELEASE_REPO}/releases/download/${encodeURIComponent(tag)}`;
+  const files = [];
+  for (const e of [...entries].sort((a, b) => a.name.localeCompare(b.name))) {
+    const kind = INSTALLERS.find(([re]) => re.test(e.name));
+    if (!kind) continue;
+    files.push({
+      os: kind[1],
+      kind: kind[2],
+      url: `${base}/${encodeURIComponent(e.name)}`,
+      sha256: e.sha256,
+      bytes: e.bytes,
+      ...(signatures.has(e.name) ? { signature: `${base}/${encodeURIComponent(e.name)}.asc` } : {}),
+    });
+  }
+  if (!files.length) throw new Error("no installers found on the release");
+  return { version, files };
+}
+
 // ── CLI ───────────────────────────────────────────────────────────────────────────────────────
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -161,7 +197,25 @@ function main(argv, env) {
     console.log(`latest.json ok: ${version}, ${REQUIRED_PLATFORMS.join(", ")}`);
     return;
   }
-  throw new Error("usage: desktop-release.mjs resolve | stamp <version> | verify <file> <version> <tag>");
+  if (command === "downloads") {
+    const [, dir, version, tag] = argv;
+    if (!dir || !version || !tag)
+      throw new Error("usage: desktop-release.mjs downloads <dir> <version> <tag>");
+    const names = readdirSync(dir);
+    const entries = names
+      .filter((n) => INSTALLERS.some(([re]) => re.test(n)))
+      .map((name) => ({
+        name,
+        sha256: createHash("sha256").update(readFileSync(resolve(dir, name))).digest("hex"),
+        bytes: statSync(resolve(dir, name)).size,
+      }));
+    const signatures = new Set(names.filter((n) => n.endsWith(".asc")).map((n) => n.slice(0, -4)));
+    process.stdout.write(`${JSON.stringify(buildDownloads({ version, tag, entries, signatures }), null, 2)}\n`);
+    return;
+  }
+  throw new Error(
+    "usage: desktop-release.mjs resolve | stamp <version> | verify <file> <version> <tag> | downloads <dir> <version> <tag>",
+  );
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

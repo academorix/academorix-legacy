@@ -62,3 +62,32 @@ test("a bad version, checksum, os, size or an empty list is refused", () => {
   assert.equal(parseDesktopDownloads({ version: "1.0.0", files: [] }, [ORIGIN]), null);
   assert.equal(parseDesktopDownloads(null, [ORIGIN]), null);
 });
+
+test("a detached signature link must also be on the release host", () => {
+  const ok = parseDesktopDownloads(
+    {
+      version: "1.0.0",
+      files: [
+        file({
+          os: "linux",
+          kind: "x64 (.deb)",
+          url: "https://github.com/org/repo/releases/download/t/a.deb",
+          signature: "https://github.com/org/repo/releases/download/t/a.deb.asc",
+        }),
+      ],
+    },
+    [ORIGIN],
+  );
+  assert.equal(ok?.files[0]?.signature, "https://github.com/org/repo/releases/download/t/a.deb.asc");
+  assert.equal(
+    parseDesktopDownloads(
+      { version: "1.0.0", files: [file({ signature: "https://evil.example.test/a.asc" })] },
+      [ORIGIN],
+    ),
+    null,
+  );
+  assert.equal(
+    parseDesktopDownloads({ version: "1.0.0", files: [file({ signature: 3 })] }, [ORIGIN]),
+    null,
+  );
+});

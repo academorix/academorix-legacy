@@ -1,11 +1,16 @@
 /*
  * The desktop app's download list (docs/adr/0023, backlog 3D.13). The desktop release workflow
- * (`.github/workflows/desktop.yml`) publishes `downloads.json` next to the installers on the
- * release host (GitHub Releases); the landing reads it from `NEXT_PUBLIC_DESKTOP_DOWNLOADS_URL`.
- * Nothing is hard-coded: without that URL, or when the file is missing or malformed, the section
- * simply isn't shown. Only https links on the release host's own origin are accepted, so a
- * tampered manifest can't point a download button elsewhere.
+ * (`.github/workflows/desktop-release.yml`) publishes `downloads.json` next to the installers on
+ * the release host (GitHub Releases) before it promotes a production release, so the landing reads
+ * the latest one from `releases/latest/download/downloads.json` (`NEXT_PUBLIC_DESKTOP_DOWNLOADS_URL`
+ * points a build somewhere else, e.g. the staging release). When the file is missing or malformed
+ * the section simply isn't shown. Only https links on the release host's own origin are accepted,
+ * so a tampered manifest can't point a download button elsewhere.
  */
+
+/** The production channel's list: the release host and repository of ADR 0022. */
+export const DEFAULT_DESKTOP_DOWNLOADS_URL =
+  "https://github.com/figentra/academorix/releases/latest/download/downloads.json";
 
 export interface DesktopFile {
   os: "macos" | "windows" | "linux";
@@ -15,6 +20,8 @@ export interface DesktopFile {
   /** Lowercase hex SHA-256 of the file. */
   sha256: string;
   bytes: number;
+  /** Detached GPG signature (`<file>.asc`) when the release has one (Linux files). */
+  signature?: string;
 }
 
 export interface DesktopDownloads {
@@ -50,12 +57,24 @@ export function parseDesktopDownloads(
       return null;
     }
     if (u.protocol !== "https:" || !origins.includes(u.origin)) return null;
+    let signature: string | undefined;
+    if (x.signature !== undefined) {
+      if (typeof x.signature !== "string") return null;
+      try {
+        const sig = new URL(x.signature);
+        if (sig.protocol !== "https:" || !origins.includes(sig.origin)) return null;
+        signature = sig.toString();
+      } catch {
+        return null;
+      }
+    }
     files.push({
       os: x.os as DesktopFile["os"],
       kind: x.kind,
       url: u.toString(),
       sha256: x.sha256,
       bytes: x.bytes,
+      ...(signature ? { signature } : {}),
     });
   }
   return files.length ? { version: r.version, files } : null;
@@ -63,8 +82,8 @@ export function parseDesktopDownloads(
 
 /** The manifest from the build environment's URL (revalidated hourly), or null. */
 export async function getDesktopDownloads(): Promise<DesktopDownloads | null> {
-  const url = process.env.NEXT_PUBLIC_DESKTOP_DOWNLOADS_URL;
-  if (!url || !/^https:\/\/\S+$/.test(url)) return null;
+  const url = process.env.NEXT_PUBLIC_DESKTOP_DOWNLOADS_URL || DEFAULT_DESKTOP_DOWNLOADS_URL;
+  if (!/^https:\/\/\S+$/.test(url)) return null;
   try {
     const res = await fetch(url, { next: { revalidate: 3600 } });
     if (!res.ok) return null;

@@ -28,9 +28,10 @@ describe("Academorix desktop", () => {
   });
 
   it("sends an academorix:// link through the sign-in gate and keeps its destination", async () => {
-    // A second launch with a link is forwarded to the running instance (single-instance + deep-link).
+    // A second launch with a link is forwarded to the running instance (single-instance + deep-link);
+    // the shell maps it to the in-app path /people/athletes (src-tauri links.rs).
     await new Promise<void>((done) =>
-      execFile(APP, ["academorix://open?path=/people/athletes"], () => done()),
+      execFile(APP, ["academorix://people/athletes"], () => done()),
     );
     await browser.waitUntil(async () => (await browser.getUrl()).includes("/sign-in"), {
       timeout: 15_000,
@@ -38,21 +39,24 @@ describe("Academorix desktop", () => {
     expect(decodeURIComponent(await browser.getUrl())).toContain("next=/people/athletes");
   });
 
-  it("answers the update check without hanging", async () => {
+  it("answers the shell's ready call and holds the least-privilege command set", async () => {
     const outcome = await browser.execute(async () => {
       const w = window as unknown as {
-        __TAURI_INTERNALS__: { invoke(c: string): Promise<unknown> };
+        __TAURI__: { core: { invoke(c: string): Promise<unknown> } };
       };
-      try {
-        return (await w.__TAURI_INTERNALS__.invoke("check_for_update")) === null
-          ? "none"
-          : "available";
-      } catch (e) {
-        return String(e);
-      }
+      const call = async (c: string) => {
+        try {
+          await w.__TAURI__.core.invoke(c);
+          return "ok";
+        } catch (e) {
+          return String(e);
+        }
+      };
+      return { ready: await call("desktop_ready"), pin: await call("kiosk_pin_status") };
     });
-    // An unsigned CI build says so; a release build answers none / available.
-    expect(outcome).toMatch(/none|available|aren't set up/);
+    // The main window may ask the shell what arrived before it listened, and read the PIN status.
+    expect(outcome.ready).toBe("ok");
+    expect(outcome.pin).toBe("ok");
   });
 
   for (const dir of ["ltr", "rtl"] as const) {

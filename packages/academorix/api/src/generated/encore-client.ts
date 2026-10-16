@@ -2032,6 +2032,7 @@ export namespace frontdesk {
     eventId: string
     athleteIds: string[]
     stage: string
+    observedAt?: string
 }): Promise<front_desk.ReceptionSessionWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -2042,6 +2043,7 @@ export namespace frontdesk {
             const body: Record<string, any> = {
                 athleteIds: params.athleteIds,
                 eventId:    params.eventId,
+                observedAt: params.observedAt,
                 stage:      params.stage,
             }
 
@@ -8470,6 +8472,7 @@ export namespace safety {
     idempotencyKey: string
     athleteIds: string[]
     stage: string
+    at?: string
 }): Promise<SessionSafetyWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -8478,6 +8481,7 @@ export namespace safety {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
+                at:         params.at,
                 athleteIds: params.athleteIds,
                 stage:      params.stage,
             }

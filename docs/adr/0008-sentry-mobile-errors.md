@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-10-11
 - Deciders: the owner ("apply all recommendations", 2026-10-11); TASKLIST L.29 / M.10
-- Refines: `apps/mobile/AGENTS.md` PII table (no new personal data), `docs/OWNER-ACTIONS.md` (Sentry
+- Refines: `apps/mobile/AGENTS.md` PII table (no new personal data), `REMAINING-TASKS.md` 18.x (Sentry
   projects + DSNs already provisioned)
 
 ## Context

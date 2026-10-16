@@ -25,7 +25,7 @@ export const PROVIDER_SECRET: Record<AiProvider, string> = {
 };
 
 /**
- * Bedrock region: eu-west-1 (Ireland), where the backend runs (Encore Cloud EU; OWNER-ACTIONS.md
+ * Bedrock region: eu-west-1 (Ireland), where the backend runs (Encore Cloud EU; REMAINING-TASKS.md 18.9
  * §9, decision 13). Claude models there are served through the EU geo cross-region inference
  * profile only (no In-Region option), so the Bedrock model id is the `eu.` profile id: requests
  * stay inside the EU's Bedrock regions.

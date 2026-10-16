@@ -63,7 +63,7 @@ export const localProvider: ScanProvider = {
   scan: async (key) => localVerdict(await careFiles.download(key)),
 };
 
-/** Scan-staging buckets (non-secret; created by the owner, docs/OWNER-ACTIONS.md §5). */
+/** Scan-staging buckets (non-secret; created by the owner, REMAINING-TASKS.md 18.5). */
 const SCAN_BUCKET: Record<EnvName, string> = {
   local: "",
   test: "",

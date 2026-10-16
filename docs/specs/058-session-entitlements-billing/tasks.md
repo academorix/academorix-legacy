@@ -103,7 +103,7 @@ otherwise.
 | E.30 | Basic reports + finance overview tiles: subscriptions sold / active / expired, packs sold, credits reserved / consumed / expired, extras by status, PAYG revenue, deferred / unused-credit liability, collections, refunds, unpaid; CSV export (`finance.manage`) | M | C `service-builder` + `console-builder` | E.17 | figures reconcile with the ledger and the unit ledger in a seeded test world; the CSV is downloaded in e2e | — |
 | E.31 | Offline reconciliation: conflicting marks from two devices and late marks for a reconciled session become exceptions; a reconnect replays once | S | C `service-builder` | E.13, E.14 | tests: two devices disagree → one exception, no double consumption; a replay after reconnect → no change | AC-09 (conflicts) |
 | E.32 | AC suite and release gate: `docs/specs/058-session-entitlements-billing/ac-map.md` lists each AC-01…AC-15 with its test file and name; the e2e flow books, attends, corrects and refunds on staging | S | C `test-engineer` | E.9–E.31 | every AC links a green test in CI; QA signs off on staging | AC-01 … AC-15 |
-| E.33 | Docs: commerce / scheduling / attendance / people READMEs and AGENTS (endpoints, events, PII tables), the `docs/TASKS.md` wiring table, `services/inventory.json` regenerated | S | G → C review | E.9–E.31 | the docs-governance check reports no drift | — |
+| E.33 | Docs: commerce / scheduling / attendance / people READMEs and AGENTS (endpoints, events, PII tables), the `docs/standards/backend-events.md` wiring table, `services/inventory.json` regenerated | S | G → C review | E.9–E.31 | the docs-governance check reports no drift | — |
 
 ---
 

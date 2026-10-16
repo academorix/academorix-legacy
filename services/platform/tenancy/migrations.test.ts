@@ -36,7 +36,7 @@ describe("tenancy migrations", () => {
       .filter((t) => !t.enabled)
       .map((t) => t.table)
       .sort();
-    expect(global).toEqual(["accounts", "tenants"].sort());
+    expect(global).toEqual(["account_members", "accounts", "tenants"].sort());
   });
 
   it("entities and migrations agree", async () => {

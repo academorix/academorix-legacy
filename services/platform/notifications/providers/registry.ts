@@ -1,6 +1,7 @@
 import type { SmsProviderId } from "@academorix/domain";
-import { appMeta } from "encore.dev";
 
+import { assertFakesAllowed, fakeProvidersSelected, onRestore } from "../../../lib/fakes";
+import { previewSms } from "./preview-sms";
 import type { SmsProvider } from "./sms";
 import { twilio } from "./twilio";
 import { unifonic } from "./unifonic";
@@ -10,15 +11,19 @@ export const SMS_REGISTRY: Readonly<Record<SmsProviderId, SmsProvider>> = { unif
 
 const overrides = new Map<SmsProviderId, SmsProvider>();
 
-/** The one test seam (provider-fakes brief): swap a provider for a fake. Refuses outside `test`. */
+/**
+ * The one test seam (docs/plans/provider-fakes.md): swap a provider for a fake. Refuses outside
+ * `encore test` and PR previews. Undone by `restoreSmsProviders` / `restoreAllFakes`.
+ */
 export function overrideSmsProvider(id: SmsProviderId, impl: SmsProvider) {
-  if (appMeta().environment.type !== "test")
-    throw new Error("overrideSmsProvider is for tests only");
+  assertFakesAllowed("overrideSmsProvider");
   overrides.set(id, impl);
+  onRestore(restoreSmsProviders);
 }
 
-/** Restore every override (call in `afterEach`; `fakeSms().restore` does the same). */
+/** Restore every override (`fakeSms().restore` and `restoreAllFakes` do the same). */
 export const restoreSmsProviders = () => overrides.clear();
 
+/** An override, else (PR preview) the `fake` provider, else the real adapter. */
 export const smsProvider = (id: SmsProviderId): SmsProvider =>
-  overrides.get(id) ?? SMS_REGISTRY[id];
+  overrides.get(id) ?? (fakeProvidersSelected() ? previewSms(SMS_REGISTRY[id]) : SMS_REGISTRY[id]);

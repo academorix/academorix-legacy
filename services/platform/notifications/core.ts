@@ -34,6 +34,8 @@ import { emailSuppressed } from "./suppressions";
 import { deliveryUpdated, type DeliveryUpdatedV1 } from "./events";
 import { ProviderError } from "./providers/sms";
 import { smsProvider } from "./providers/registry";
+import { recordOutboxQuietly } from "./test-outbox";
+import { fakeProvidersSelected } from "../../lib/fakes";
 import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
 import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 import {
@@ -847,6 +849,20 @@ export async function sendSmsText(
       },
       creds,
     );
+    // A PR preview's inbox shows what the person would have read (test-outbox.ts).
+    if (fakeProvidersSelected())
+      await recordOutboxQuietly({
+        tenantId,
+        channel: "sms",
+        provider: cfg.provider,
+        to: input.to,
+        body: input.body,
+        metadata: {
+          providerRef: r.providerMessageId,
+          idempotencyKey: input.idempotencyKey,
+          units: r.units,
+        },
+      });
     return {
       outcome: { status: "sent", providerRef: r.providerMessageId },
       ...facts,

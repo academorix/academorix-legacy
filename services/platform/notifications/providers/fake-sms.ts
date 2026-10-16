@@ -1,68 +1,67 @@
 import type { SmsProviderId } from "@academorix/domain";
 
+import { FakeRecorder } from "../../../lib/fakes";
 import { overrideSmsProvider, restoreSmsProviders, SMS_REGISTRY } from "./registry";
-import { ProviderError, type ProviderErrorCode, type SmsProvider, type SmsSendInput } from "./sms";
+import {
+  ProviderError,
+  type ProviderErrorCode,
+  type SmsProvider,
+  type SmsSendInput,
+  type SmsSendResult,
+} from "./sms";
 
 /*
  * Laravel-style SMS fake for `encore test`: records every send (typed with the real port's input)
  * and asserts on them. Wraps the real adapter so credential fields, sender checks and webhook
  * parsing behave as in production; only `send` and `verifyCredentials` are replaced.
- * Usage: `const sms = fakeSms("twilio"); … sms.assertSent({ to, contains }); afterEach(sms.restore)`.
+ * Usage: `const sms = fakeSms("twilio"); … sms.assertSent({ to, contains }); afterEach(restoreAllFakes)`.
  */
 
 export interface SmsMatch {
   to?: string;
+  from?: string;
   contains?: string;
 }
 
+const matches = (r: SmsSendInput, m: SmsMatch) =>
+  (m.to === undefined || r.to === m.to) &&
+  (m.from === undefined || r.from === m.from) &&
+  (m.contains === undefined || r.body.includes(m.contains));
+
 export function fakeSms(id: SmsProviderId = "twilio") {
   const real = SMS_REGISTRY[id];
-  const records: SmsSendInput[] = [];
-  const failures: { match: SmsMatch | null; code: ProviderErrorCode }[] = [];
-  const matches = (r: SmsSendInput, m: SmsMatch) =>
-    (m.to === undefined || r.to === m.to) &&
-    (m.contains === undefined || r.body.includes(m.contains));
-  const find = (m: SmsMatch) => records.filter((r) => matches(r, m));
+  const rec = new FakeRecorder<SmsSendInput, SmsMatch, ProviderError>(
+    "SMS",
+    matches,
+    (code) => new ProviderError(code as ProviderErrorCode, `fake:${code}`),
+  );
+  let responder: ((input: SmsSendInput, n: number) => SmsSendResult) | null = null;
 
   const fake: SmsProvider = {
-    id,
-    credentialFields: real.credentialFields,
-    validateSender: (f) => real.validateSender(f),
-    verifyWebhook: (req, c) => real.verifyWebhook(req, c),
-    parseWebhook: (req) => real.parseWebhook(req),
-    repliesToKeyword: (t) => real.repliesToKeyword(t),
+    ...real,
     async verifyCredentials() {},
     async send(input) {
-      const i = failures.findIndex((f) => f.match === null || matches(input, f.match));
-      if (i >= 0) {
-        const [f] = failures.splice(i, 1);
-        throw new ProviderError(f!.code, `fake:${f!.code}`);
-      }
-      records.push(input);
-      return { providerMessageId: `fake_${records.length}`, units: 1 };
+      const n = rec.record(input);
+      return responder ? responder(input, n) : { providerMessageId: `fake_${n}`, units: 1 };
     },
   };
   overrideSmsProvider(id, fake);
 
   return {
-    sent: (): readonly SmsSendInput[] => records,
-    /** The next send (or the next one matching `match`) throws a ProviderError. */
-    failNext(code: ProviderErrorCode = "UNKNOWN", match: SmsMatch | null = null) {
-      failures.push({ match, code });
+    sent: (): readonly SmsSendInput[] => rec.sent(),
+    /** The next send (or the next one matching `match`) throws a ProviderError with `code`. */
+    failNext: (code: ProviderErrorCode = "UNKNOWN", match: SmsMatch | null = null) =>
+      rec.failNext(code, match),
+    /** Every send matching `match` throws until the fake is restored. */
+    failWhen: (match: SmsMatch, code: ProviderErrorCode = "UNKNOWN") => rec.failWhen(match, code),
+    /** Answer sends with `fn` (ids, billable units) instead of `fake_<n>` / 1 unit. */
+    respondWith(fn: (input: SmsSendInput, n: number) => SmsSendResult) {
+      responder = fn;
     },
-    assertSent(m: SmsMatch) {
-      if (!find(m).length)
-        throw new Error(`expected an SMS matching ${JSON.stringify(m)}, none sent`);
-    },
-    assertNotSent(m: SmsMatch) {
-      if (find(m).length) throw new Error(`unexpected SMS matching ${JSON.stringify(m)}`);
-    },
-    assertSentCount(n: number) {
-      if (records.length !== n) throw new Error(`expected ${n} SMS, ${records.length} sent`);
-    },
-    assertNothingSent() {
-      if (records.length) throw new Error(`expected no SMS, ${records.length} sent`);
-    },
+    assertSent: (m: SmsMatch) => rec.assertSent(m),
+    assertNotSent: (m: SmsMatch) => rec.assertNotSent(m),
+    assertSentCount: (n: number, m?: SmsMatch) => rec.assertSentCount(n, m),
+    assertNothingSent: () => rec.assertNothingSent(),
     restore: restoreSmsProviders,
   };
 }

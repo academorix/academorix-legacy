@@ -143,3 +143,28 @@ authentication failure pauses it and tells the admin who set it up.
 - Per-academy availability (`channelAvailability`): SMS once the provider is `verified`, WhatsApp
   once Academorix's number is configured. `CHANNEL_INFO[ch].available` is only the default when
   no per-academy value is passed (SMS / WhatsApp: false).
+
+## Provider fakes, recorded inbox and webhook replay (ADR 0028)
+
+`encore test`: `fakeSms()`, `fakeEmail()`, `fakePush()` (`providers/fake-*.ts`) and
+`overrideWhatsAppProvider()` swap the provider at its registry; each records typed sends and offers
+`assertSent` / `assertNotSent` / `assertSentCount` / `assertNothingSent` / `sent()` / `failNext` /
+`failWhen`. Call `afterEach(restoreAllFakes)` (`services/lib/fakes`) once per test file. The same
+fakes exist for Stripe (`money/commerce/fake-stripe.ts`), subscription billing
+(`platform/tenancy/fake-billing.ts`), AI (`platform/ai/fake-ai.ts`), file scanning
+(`platform/files/fake-scan.ts`), Footbar (`coaching/wearables/fake-footbar.ts`) and calendar sync
+(`academy/calendar-sync/fake-calendar.ts`).
+
+PR preview (Encore ephemeral environment): every registry answers its `fake` provider (no secret,
+nothing real is sent) and email / SMS / WhatsApp / push are stored in `test_outbox`. All guarded by
+`X-Seed-Key` (the preview's `SeedKey`), `not_found` outside `encore test` / previews:
+
+| Endpoint | Method | Path | Purpose |
+| --- | --- | --- | --- |
+| `testInbox` | GET | `/ops/test/inbox?channel=&to=&tenantId=&limit=` | the recorded messages, newest first |
+| `clearTestInbox` | POST | `/ops/test/inbox/clear` | forget them (one academy or all) |
+| `testReplayFixtures` | GET | `/ops/test/replay` | the replayable provider callbacks and their parameters |
+| `testReplay` | POST | `/ops/test/replay` | post one recorded callback (signed with the preview's test secret) to its real webhook route |
+
+Playwright reads them through `tests/e2e/support/preview.ts` (`PREVIEW_API_URL`, `PREVIEW_SEED_KEY`).
+The seeded demo academy is the existing `POST /ops/seed-demo` (`bash tools/scripts/seed-env.sh preview --pr <n>`).

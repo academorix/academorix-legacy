@@ -9,7 +9,7 @@ import { applyProviderStatus } from "./delivery-status";
 import { DeliveryRow, NotificationRow } from "./entities";
 import { inboundKeyword } from "./events";
 import { getOrm } from "./orm";
-import { whatsappCloud, type WhatsAppCredentials } from "./providers/whatsapp";
+import { whatsappCloud, whatsappProvider, type WhatsAppCredentials } from "./providers/whatsapp";
 import { json, lowerHeaders, readBody, type WebhookResult } from "./webhooks";
 import { isStartKeyword, webhookVerifyToken, whatsappCredentials } from "./whatsapp-send";
 
@@ -129,7 +129,7 @@ async function applyInbound(
     const locale = /[؀-ۿ]/.test(ev.text) ? "ar" : /[а-яё]/i.test(ev.text) ? "ru" : "en";
     try {
       // The person just wrote: the window is open, a session text is allowed.
-      await whatsappCloud.send(
+      await whatsappProvider().send(
         {
           to: ev.from,
           message: {

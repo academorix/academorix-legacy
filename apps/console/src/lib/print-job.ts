@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
 
 /*
- * Printed documents (backlog 3D.8): payment receipts, invoices, visitor badges, pickup slips and
- * Coach Studio boards. A screen calls `printDocument(doc)` with plain data; `PrintHost`
+ * Printed documents (backlog 3D.8): payment receipts, invoices, visitor badges, athlete badges,
+ * pickup slips and Coach Studio boards. A screen calls `printDocument(doc)` with plain data; `PrintHost`
  * (components/platform/print) mounts the document in the page's print root, waits until it has
  * laid out, and opens the print dialog — the OS one in the desktop app, the browser's elsewhere
  * ("Save as PDF" is in both). The data carries no labels: the host words the document in the
@@ -75,6 +75,20 @@ export interface BadgeDoc {
 }
 
 /**
+ * An athlete's badge: name, a short line (team), the display id and a QR of the display id: what the
+ * front-desk check-in station's scanner reads. The QR is drawn on the device (`qrDataUrl`), nothing is
+ * stored or uploaded; no pickup code, photo or medical detail goes on it.
+ */
+export interface AthleteBadgeDoc {
+  kind: "athleteBadge";
+  name: string;
+  /** A short line under the name (the team); empty when there is none. */
+  detail: string;
+  displayId: string;
+  qrDataUrl: string;
+}
+
+/**
  * The desk's record of a released pickup. No pickup code, photo or medical detail ever goes on
  * paper: the slip says who collected whom, when, and who checked.
  */
@@ -95,7 +109,13 @@ export interface BoardDoc {
   lines: readonly string[];
 }
 
-export type PrintDoc = ReceiptDoc | InvoiceDoc | BadgeDoc | PickupSlipDoc | BoardDoc;
+export type PrintDoc =
+  | ReceiptDoc
+  | InvoiceDoc
+  | BadgeDoc
+  | AthleteBadgeDoc
+  | PickupSlipDoc
+  | BoardDoc;
 export type PrintKind = PrintDoc["kind"];
 
 /**
@@ -107,6 +127,7 @@ export const PAGE: Record<PrintKind, { size: string; margin: string }> = {
   receipt: { size: "80mm 200mm", margin: "4mm" },
   invoice: { size: "A4", margin: "14mm" },
   badge: { size: "86mm 54mm", margin: "2mm" },
+  athleteBadge: { size: "86mm 54mm", margin: "2mm" },
   pickup: { size: "A5", margin: "12mm" },
   board: { size: "A4 landscape", margin: "12mm" },
 };
@@ -132,6 +153,8 @@ export function printTitle(doc: PrintDoc): string {
       return `invoice-${slug(doc.number) || "invoice"}`;
     case "badge":
       return `visitor-badge-${slug(doc.badge) || "visitor"}`;
+    case "athleteBadge":
+      return `badge-${slug(doc.displayId) || "athlete"}`;
     case "pickup":
       return "pickup-slip";
     case "board":

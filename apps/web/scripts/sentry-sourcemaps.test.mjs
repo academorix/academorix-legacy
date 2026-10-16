@@ -38,7 +38,10 @@ test("mapFiles finds source maps at any depth and nothing else", () => {
     writeFileSync(join(dir, "a.js"), "");
     writeFileSync(join(dir, "a.js.map"), "");
     writeFileSync(join(dir, "chunks", "b.js.map"), "");
-    assert.deepEqual(mapFiles(dir).sort(), [join(dir, "a.js.map"), join(dir, "chunks", "b.js.map")]);
+    assert.deepEqual(mapFiles(dir).sort(), [
+      join(dir, "a.js.map"),
+      join(dir, "chunks", "b.js.map"),
+    ]);
     assert.deepEqual(mapFiles(join(dir, "missing")), []);
   } finally {
     rmSync(dir, { recursive: true, force: true });

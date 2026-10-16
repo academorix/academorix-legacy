@@ -102,11 +102,12 @@ test("a job is queued, replaced by the next one, and cleared by id", () => {
 });
 
 test("every document kind has paper, and the rule is a CSS @page", () => {
-  for (const kind of ["receipt", "invoice", "badge", "pickup", "board"]) {
+  for (const kind of ["receipt", "invoice", "badge", "athleteBadge", "pickup", "board"]) {
     assert.ok(PAGE[kind], kind);
     assert.match(pageRule(kind), /^@page \{ size: [^;]+; margin: [^;]+; \}$/);
   }
   assert.match(pageRule("badge"), /86mm 54mm/);
+  assert.match(pageRule("athleteBadge"), /86mm 54mm/);
   assert.match(pageRule("board"), /landscape/);
   assert.match(pageRule("receipt"), /size: 80mm /);
   assert.match(pageRule("invoice"), /size: A4;/);
@@ -121,6 +122,9 @@ test("the window title (the suggested PDF name) is file-safe and says what it is
     "U12-4-3-3-plan",
   );
   assert.equal(printTitle({ kind: "board", dataUrl: "", title: "///", lines: [] }), "board");
+  const athleteBadge = { kind: "athleteBadge", name: "A", detail: "", qrDataUrl: "data:," };
+  assert.equal(printTitle({ ...athleteBadge, displayId: "ATH-000123" }), "badge-ATH-000123");
+  assert.equal(printTitle({ ...athleteBadge, displayId: "///" }), "badge-athlete");
 });
 
 test("a receipt acknowledges what was received; from the list that is everything so far", () => {

@@ -14,7 +14,7 @@
     "format:check": "oxfmt -c ../../.oxfmtrc.json --check .",
     "build:cf": "opennextjs-cloudflare build && node scripts/sentry-sourcemaps.mjs",
     "preview:cf": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "test": "node --test scripts/content-boundary.test.mjs scripts/og-coverage.test.mjs scripts/arabic-shape.test.mjs scripts/og-assets.test.mjs scripts/route-urls.test.mjs scripts/join-route.test.mjs scripts/sentry-sourcemaps.test.mjs && node --experimental-transform-types --no-warnings=ExperimentalWarning --test scripts/locale-parity.test.mjs scripts/forms-rate-limit.test.mjs"
+    "test": "node --test scripts/content-boundary.test.mjs scripts/og-coverage.test.mjs scripts/arabic-shape.test.mjs scripts/og-assets.test.mjs scripts/route-urls.test.mjs scripts/join-route.test.mjs scripts/sentry-sourcemaps.test.mjs && node --experimental-transform-types --no-warnings=ExperimentalWarning --test scripts/locale-parity.test.mjs scripts/forms-rate-limit.test.mjs scripts/desktop-downloads.test.mjs"
   },
   "dependencies": {
     "@academorix/analytics": "workspace:^",

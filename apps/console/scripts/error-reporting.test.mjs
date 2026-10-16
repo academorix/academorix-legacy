@@ -16,7 +16,10 @@ test("init sends no personal data and runs every event through the shared scrub"
   assert.match(reporting, /tracesSampleRate:\s*0/);
   assert.match(reporting, /beforeSend:\s*scrubErrorEvent/);
   assert.match(reporting, /beforeBreadcrumb:\s*scrubBreadcrumb/);
-  assert.doesNotMatch(reporting, /replayIntegration|replaysSessionSampleRate|browserTracingIntegration/);
+  assert.doesNotMatch(
+    reporting,
+    /replayIntegration|replaysSessionSampleRate|browserTracingIntegration/,
+  );
   assert.doesNotMatch(reporting, /setUser\(/);
 });
 

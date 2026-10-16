@@ -4,13 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
-import {
-  MENU_IDS,
-  notifyDesktop,
-  setAttention,
-  setMenuText,
-  type MenuText,
-} from "@/lib/desktop";
+import { MENU_IDS, notifyDesktop, setAttention, setMenuText, type MenuText } from "@/lib/desktop";
 import {
   arrivedCount,
   createSignalTracker,
@@ -101,7 +95,11 @@ export function DesktopSignals() {
   // The badge is cleared when the page goes away (sign-out unmounts the shell).
   useEffect(
     () => () =>
-      setAttention({ count: 0, tooltip: "", approvalsLabel: t("console.desktop.tray.approvalsNone") }),
+      setAttention({
+        count: 0,
+        tooltip: "",
+        approvalsLabel: t("console.desktop.tray.approvalsNone"),
+      }),
     [],
   );
 

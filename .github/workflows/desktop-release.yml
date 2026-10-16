@@ -138,10 +138,12 @@ jobs:
           - os: windows-latest
             args: ""
             rust-targets: ""
+            app-path: apps/console/src-tauri/target/release/academorix-console.exe
           # 22.04 on purpose: the AppImage / deb link against the build host's glibc.
           - os: ubuntu-22.04
             args: ""
             rust-targets: ""
+            app-path: apps/console/src-tauri/target/release/academorix-console
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     environment: ${{ (inputs.channel || 'production') == 'production' && 'desktop-production' || 'desktop-staging' }}
@@ -165,7 +167,7 @@ jobs:
       - if: matrix.os == 'ubuntu-22.04'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils libdbus-1-dev libsecret-1-dev pkg-config
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.rust-targets }}
@@ -180,6 +182,11 @@ jobs:
           VITE_APP_ENV: ${{ env.CHANNEL }}
           VITE_API_URL: ${{ env.CHANNEL == 'production' && 'https://api.academorix.com' || 'https://staging.api.academorix.com' }}
           VITE_APP_VERSION: ${{ env.VERSION }}
+          # Error reports with no personal data (ADR 0025): the webview's DSN and the Rust side's are
+          # one public value, a repository variable; without it neither side reports.
+          VITE_SENTRY_DSN: ${{ vars.DESKTOP_SENTRY_DSN }}
+          ACADEMORIX_DESKTOP_SENTRY_DSN: ${{ vars.DESKTOP_SENTRY_DSN }}
+          ACADEMORIX_APP_ENV: ${{ env.CHANNEL }}
           # Compiled into the app by src-tauri/src/lib.rs (option_env!): the updater verifies with it.
           ACADEMORIX_UPDATER_PUBKEY: ${{ vars.ACADEMORIX_UPDATER_PUBKEY }}
           # TAURI_SIGNING_PRIVATE_KEY(_PASSWORD) and the APPLE_* names arrive from the vault step above.
@@ -197,6 +204,27 @@ jobs:
           workflowArtifactNamePattern: "console-[platform]-[arch]-[bundle]"
           args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json ${{ env.CHANNEL == 'staging' && '--config src-tauri/tauri.staging.conf.json' || '' }}
 
+      # Smoke of the built app in its real webview (WebView2 / WebKitGTK), backlog 3D.14: launch, the
+      # sign-in screen, a deep link through the sign-in gate, the shell's ready call, axe in LTR and
+      # RTL. macOS has no WKWebView driver: that leg is the unit tests plus the manual checklist in
+      # apps/console/src-tauri/README.md. A failure keeps the release a pre-release (publish needs this job).
+      - if: matrix.os != 'macos-latest'
+        name: Smoke (tauri-driver + WebdriverIO)
+        shell: bash
+        env:
+          DESKTOP_APP_PATH: ${{ matrix.app-path }}
+        run: |
+          cargo install tauri-driver --locked
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            sudo apt-get install -y webkit2gtk-driver xvfb
+            xvfb-run -a pnpm --filter @academorix/desktop-e2e e2e
+          else
+            cargo install --git https://github.com/chippers/msedgedriver-tool
+            msedgedriver-tool.exe
+            export PATH="$PWD:$PATH"
+            pnpm --filter @academorix/desktop-e2e e2e
+          fi
+
   # Every OS uploaded → check the manifest → (production) make it the latest release.
   publish:
     needs: [prepare, build]
@@ -206,6 +234,7 @@ jobs:
     environment: ${{ (inputs.channel || 'production') == 'production' && 'desktop-production' || 'desktop-staging' }}
     permissions:
       contents: write
+      id-token: write # vault OIDC (the Linux signing key)
     env:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.prepare.outputs.version }}
@@ -220,6 +249,32 @@ jobs:
         run: |
           gh release download "$TAG" --pattern latest.json --dir "$RUNNER_TEMP" --clobber
           node apps/console/scripts/desktop-release.mjs verify "$RUNNER_TEMP/latest.json" "$VERSION" "$TAG"
+      # The landing's /download list (backlog 3D.13): every installer with its SHA-256, plus a detached
+      # GPG signature for the Linux files when the key is in the vault. Uploaded BEFORE promotion, so
+      # `releases/latest/download/downloads.json` exists the moment the release becomes the latest.
+      - uses: ./.github/actions/vault-secrets
+        with:
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+          env-slug: ${{ (inputs.channel || 'production') == 'production' && 'prod' || 'staging' }}
+      - name: downloads.json (SHA-256 of every installer)
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/assets"
+          gh release download "$TAG" --dir "$RUNNER_TEMP/assets" \
+            --pattern '*.dmg' --pattern '*.msi' --pattern '*-setup.exe' --pattern '*.AppImage' --pattern '*.deb'
+          cd "$RUNNER_TEMP/assets"
+          if [ -n "${GPG_PRIVATE_KEY:-}" ]; then
+            echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+            for f in *.AppImage *.deb; do
+              [ -f "$f" ] && gpg --batch --yes --pinentry-mode loopback --passphrase "${GPG_PASSPHRASE:-}" --armor --detach-sign "$f"
+            done
+          else
+            echo "::warning::GPG_PRIVATE_KEY is not in the vault — Linux files carry no detached signature."
+          fi
+          node "$GITHUB_WORKSPACE/apps/console/scripts/desktop-release.mjs" downloads . "$VERSION" "$TAG" > downloads.json
+          shopt -s nullglob
+          gh release upload "$TAG" downloads.json *.asc --clobber
       - if: env.CHANNEL == 'production'
         name: Promote to the latest release (the updater's endpoint)
         shell: bash

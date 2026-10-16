@@ -811,12 +811,20 @@ function BoardEditor({
         break;
       case "bring-front":
         if ("id" in target) {
-          exec({ type: "replace", content: bringToFront(content, [target.id]) }, undefined, "arrange");
+          exec(
+            { type: "replace", content: bringToFront(content, [target.id]) },
+            undefined,
+            "arrange",
+          );
         }
         break;
       case "send-back":
         if ("id" in target) {
-          exec({ type: "replace", content: sendToBack(content, [target.id]) }, undefined, "arrange");
+          exec(
+            { type: "replace", content: sendToBack(content, [target.id]) },
+            undefined,
+            "arrange",
+          );
         }
         break;
       case "delete":
@@ -988,7 +996,8 @@ function BoardEditor({
     if (choice === "restore" && !readOnly) {
       const m = meta();
       setDoc((d) => resolveRemoteDelete(d, conflict0, "restore", { ...m, name: "restore" }));
-    } else setDoc((d) => resolveRemoteDelete(d, conflict0, "accept", { ...meta(), name: "restore" }));
+    } else
+      setDoc((d) => resolveRemoteDelete(d, conflict0, "accept", { ...meta(), name: "restore" }));
     setConflicts((cur) => cur.slice(1));
   };
 
@@ -1257,19 +1266,19 @@ function BoardEditor({
       if (k === "k" && !readOnly && content.mode === "field") {
         exec(
           {
-          type: "replace",
-          content: {
-            ...content,
-            frames: [
-              ...content.frames,
-              {
-                id: nextElementId(content, live.idPrefix("f")),
-                durationMs: 1500,
-                positions: {},
-                label: null,
-              },
-            ],
-          },
+            type: "replace",
+            content: {
+              ...content,
+              frames: [
+                ...content.frames,
+                {
+                  id: nextElementId(content, live.idPrefix("f")),
+                  durationMs: 1500,
+                  positions: {},
+                  label: null,
+                },
+              ],
+            },
           },
           undefined,
           "keyframe",
@@ -1330,7 +1339,11 @@ function BoardEditor({
       positions,
       radius: tokenRadius(s.field.w) * 1.6,
     });
-    exec({ type: "replace", content: r.content }, undefined, r.replaced ? "squad.replace" : "squad.place");
+    exec(
+      { type: "replace", content: r.content },
+      undefined,
+      r.replaced ? "squad.replace" : "squad.place",
+    );
     setSelection([r.tokenId]);
 
     // Announce to assistive tech
@@ -1564,21 +1577,11 @@ function BoardEditor({
         {collabNotices}
         {conflictDialog}
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            isDisabled={!canUndo(history)}
-            size="sm"
-            variant="ghost"
-            onPress={undoStep}
-          >
+          <Button isDisabled={!canUndo(history)} size="sm" variant="ghost" onPress={undoStep}>
             <ArrowUturnCcwLeft aria-hidden className="size-4 rtl:-scale-x-100" />{" "}
             {tr("console.studio.board.undo")}
           </Button>
-          <Button
-            isDisabled={!canRedo(history)}
-            size="sm"
-            variant="ghost"
-            onPress={redoStep}
-          >
+          <Button isDisabled={!canRedo(history)} size="sm" variant="ghost" onPress={redoStep}>
             <ArrowUturnCwRight aria-hidden className="size-4 rtl:-scale-x-100" />{" "}
             {tr("console.studio.board.redo")}
           </Button>

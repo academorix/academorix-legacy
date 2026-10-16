@@ -79,6 +79,14 @@ its **own** capability file naming just what it uses; remote origins get none. `
 covers `kiosk` and `schedule`: event listen / unlisten only. Add a new app command
 to `generate_handler!` in `src/lib.rs`.
 
+`src/telemetry.rs` starts Sentry for the Rust side only when `ACADEMORIX_DESKTOP_SENTRY_DSN` was baked in at
+build time (release workflow, repository variable `DESKTOP_SENTRY_DSN`; backlog 3D.10, ADR-0025): no user,
+IP, server name, request or breadcrumb; account names in paths are cut out.
+
+Linux builds need `libdbus-1-dev` (the keychain talks to the Secret Service over D-Bus) and run on a
+desktop with a Secret Service provider (GNOME Keyring, KWallet); without one the keychain commands fail
+and the session is kept for the run only, so the `deb` depends on `libdbus-1-3`.
+
 ## Updater signing (human step — backlog 3D.11)
 
 1. `pnpm tauri signer generate -w <key file>` once. The **private key and its password** go to
@@ -116,9 +124,31 @@ workflow only, so local `tauri build` needs no signing key.
 production release meanwhile: `gh release edit desktop-v<x> --prerelease` (`latest` falls back to the
 previous release), then ship a fixed higher version.
 
+## Manual checklist per release (macOS has no WKWebView driver, so this leg is by hand)
+
+1. Fresh install opens the sign-in screen; "Sign in with your browser" opens the system browser; once
+   signed in there, "Open the desktop app" returns to the app signed in.
+2. Quit and relaunch: still signed in. Sign out, relaunch: the sign-in screen (the keychain entry is gone).
+3. Reception → Open check-in station: a full-screen window; scan a printed badge → "<first name> is checked
+   in"; set a PIN, press Lock, five wrong PINs → wait; the right PIN unlocks; Leave station closes it.
+4. Export a CSV and an invoice: the native "Save as" appears; print an invoice, a badge, a pickup slip: the
+   print dialog shows only that document.
+5. Disconnect the network: the banner appears after about 10 s, Retry works, reconnecting refreshes the screen.
+6. Menu shortcuts (⌘/Ctrl+K, ⌘/Ctrl+N), tray click restores the window, the approvals badge matches the inbox.
+7. A newer build on the channel: "Restart to update" installs and relaunches.
+8. Arabic: the layout mirrors in the app.
+
+`tests/desktop` (`@academorix/desktop-e2e`) runs the automatable part (launch, sign-in screen, deep link
+through the sign-in gate, the shell's ready call, axe in LTR and RTL) through `tauri-driver` + WebdriverIO
+on the Windows and Linux legs of `desktop-release.yml`; run it locally with
+`DESKTOP_APP_PATH=<built executable> pnpm --filter @academorix/desktop-e2e e2e`
+(`cargo install tauri-driver --locked`; Linux also needs `webkit2gtk-driver`).
+
 ## On the device
 
 Window geometry (`window-state`, per window label) and log files (scheme-only link logs, update
-status). The check-in station's lock verifier (a salted PIN hash, the idle timeout and a miss counter)
-sits in the webview's storage for that member and academy; no session, no personal data. See the PII
-table in the root `AGENTS.md`.
+status), plus one entry in the OS keychain under the app identifier: the session token (`session-token`).
+The check-in station's lock verifier (a salted PIN hash, the idle timeout and a miss counter) sits in the
+webview's storage for that member and academy; no personal data. Nothing else is written: no API
+response, no name, no copy of an exported file. See the PII table in the root `AGENTS.md`,
+[ADR-0023](../../../docs/adr/0023-desktop-sign-in.md) and [ADR-0025](../../../docs/adr/0025-desktop-connectivity-telemetry-and-release.md).

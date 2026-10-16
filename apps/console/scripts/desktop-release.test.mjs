@@ -24,7 +24,10 @@ test("production: the version is the console version and the tag is desktop-v<ve
   assert.equal(r.version, "1.4.2");
   assert.equal(r.tag, "desktop-v1.4.2");
   assert.equal(r.prerelease, false);
-  assert.equal(r.endpoint, `https://github.com/${RELEASE_REPO}/releases/latest/download/latest.json`);
+  assert.equal(
+    r.endpoint,
+    `https://github.com/${RELEASE_REPO}/releases/latest/download/latest.json`,
+  );
 });
 
 test("production: a pushed tag must match the console version", () => {
@@ -125,7 +128,10 @@ test("verifyManifest holds a release back until every platform is signed and fro
     verifyManifest(
       {
         ...good,
-        platforms: { ...good.platforms, "darwin-aarch64": { signature: "s", url: "https://cdn.example/x" } },
+        platforms: {
+          ...good.platforms,
+          "darwin-aarch64": { signature: "s", url: "https://cdn.example/x" },
+        },
       },
       { version: "1.4.2", tag },
     ).join(),

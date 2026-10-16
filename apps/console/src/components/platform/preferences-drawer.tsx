@@ -10,11 +10,7 @@ import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { ViewSegment } from "@/components/dashboard/layout";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { allowDesktopNotifications, isDesktop } from "@/lib/desktop";
-import {
-  SIGNAL_KINDS,
-  setNotifyPref,
-  useDesktopNotifyPrefs,
-} from "@/lib/desktop-signals";
+import { SIGNAL_KINDS, setNotifyPref, useDesktopNotifyPrefs } from "@/lib/desktop-signals";
 import { SHOW_QA_LOCALES, useDigitsPreference, useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { SupportConfirmDialog } from "@/components/help/confirm-dialog";

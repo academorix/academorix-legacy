@@ -235,9 +235,7 @@ function ClosureDialog({
         if (!target) return;
         const input = { tenantId: target.tenant.id, reason: reason.trim() };
         await (target.cancel ? cancel.mutateAsync(input) : close.mutateAsync(input));
-        notify.success(
-          t(`support.operator.closure.${verb}Done`, { name: target.tenant.name }),
-        );
+        notify.success(t(`support.operator.closure.${verb}Done`, { name: target.tenant.name }));
         setReason("");
       }}
       onOpenChange={(o) => {

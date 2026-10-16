@@ -42,7 +42,9 @@ export function initErrorReporting(): void {
   Sentry.init({
     dsn: DSN,
     environment: APP_ENV,
-    ...(process.env.NEXT_PUBLIC_APP_VERSION ? { release: process.env.NEXT_PUBLIC_APP_VERSION } : {}),
+    ...(process.env.NEXT_PUBLIC_APP_VERSION
+      ? { release: process.env.NEXT_PUBLIC_APP_VERSION }
+      : {}),
     sendDefaultPii: false,
     tracesSampleRate: 0,
     ignoreErrors: IGNORED_ERRORS,

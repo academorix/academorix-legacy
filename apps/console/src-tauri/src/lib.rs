@@ -4,6 +4,7 @@ mod kiosk;
 mod links;
 mod native;
 mod shell;
+mod telemetry;
 
 use tauri::{Manager, WebviewWindowBuilder};
 use tauri_plugin_deep_link::DeepLinkExt;
@@ -27,6 +28,9 @@ fn updater_pubkey() -> Option<&'static str> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   let pubkey = updater_pubkey();
+  // Rust-side error reports, with no personal data (ADR 0025); held for the whole run so a panic
+  // is flushed on exit. Nothing starts in a build without a DSN.
+  let _sentry = telemetry::init(&format!("console-desktop@{}", env!("CARGO_PKG_VERSION")));
 
   let mut builder = tauri::Builder::default()
     // Must be first: a second launch is handed to the running instance (and, with the

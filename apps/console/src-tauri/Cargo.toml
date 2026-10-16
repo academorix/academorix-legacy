@@ -34,6 +34,14 @@ tauri-plugin-dialog = "2"
 percent-encoding = "2"
 log = "0.4"
 url = "2"
+# Rust-side error reports with no personal data (src/telemetry.rs, backlog 3D.10).
+sentry = { version = "0.34", default-features = false, features = [
+  "backtrace",
+  "contexts",
+  "panic",
+  "reqwest",
+  "rustls",
+] }
 serde = { version = "1", features = ["derive"] }
 
 # The OS keychain (backlog 3D.4). `keyring` 3 stores nothing unless a platform store is enabled

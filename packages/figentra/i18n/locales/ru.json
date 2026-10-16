@@ -14755,5 +14755,12 @@
   "console.regions.billing.taxProblem": "Налог от 0 до 100%, не более двух знаков после запятой",
   "console.regions.billing.save": "Сохранить",
   "console.regions.billing.saved": "Платёжный регион сохранён",
-  "console.regions.billing.saveFailed": "Не удалось сохранить платёжный регион"
+  "console.regions.billing.saveFailed": "Не удалось сохранить платёжный регион",
+  "console.print.badge": "Распечатать бейдж",
+  "console.print.badgeQr": "QR-код {id}",
+  "console.print.badgeFailed": "Не удалось подготовить бейдж. Попробуйте ещё раз.",
+  "console.desktop.offline.banner": "Нет связи с Academorix. Уже загруженное можно читать; изменения не сохранятся, пока связь не вернётся.",
+  "console.desktop.offline.retry": "Повторить",
+  "console.desktop.offline.checking": "Проверяем…",
+  "console.desktop.offline.back": "Связь восстановлена."
 }

@@ -661,7 +661,9 @@ function EvidenceRow({
             {t("console.commerce.disputes.download")}
           </a>
         ) : e.fileId && signed.isError ? (
-          <span className="type-small text-muted">{t("console.commerce.disputes.fileChecking")}</span>
+          <span className="type-small text-muted">
+            {t("console.commerce.disputes.fileChecking")}
+          </span>
         ) : null}
         {onRemove ? (
           <Button

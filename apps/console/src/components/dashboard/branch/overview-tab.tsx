@@ -253,9 +253,7 @@ export function OverviewTab({ branch }: { branch: BranchRecord }) {
               (intervals: readonly { open: string; close: string }[], dayIndex: number) => {
                 return (
                   <div key={dayIndex} className="flex justify-between">
-                    <span className="text-muted">
-                      {t(HOUR_DAY_KEYS[dayIndex as DayOfWeek]!)}
-                    </span>
+                    <span className="text-muted">{t(HOUR_DAY_KEYS[dayIndex as DayOfWeek]!)}</span>
                     <span>
                       {intervals.length === 0 ? (
                         <span className="text-muted">{t("console.branch.hours.closed")}</span>

@@ -1,5 +1,5 @@
 import { Spinner } from "@heroui/react";
-import { Suspense, useEffect, useMemo, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, type ReactNode } from "react";
 import { RouterProvider as AriaRouterProvider } from "react-aria-components";
 import {
   isRouteErrorResponse,
@@ -31,6 +31,7 @@ import { CONFIG_ERROR } from "@/lib/config";
 import { reportError } from "@/lib/error-reporting";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
+import { IS_DESKTOP_BUILD } from "@/lib/desktop/runtime";
 import { ConsoleTenancy } from "@/lib/tenancy";
 import { ThemeSync } from "@/lib/theme-sync";
 
@@ -64,6 +65,11 @@ function ConfigErrorScreen({ reason }: { reason: string }) {
   );
 }
 
+/** The "can't reach Academorix" banner (docs/adr/0025): a separate chunk that only the desktop build ever loads. */
+const ConnectionBanner = IS_DESKTOP_BUILD
+  ? lazy(() => import("@/components/desktop/connection-banner"))
+  : null;
+
 /** Root route: react-aria links navigate through React Router; the console session. */
 export function AppRoot() {
   return CONFIG_ERROR ? <ConfigErrorScreen reason={CONFIG_ERROR} /> : <ConfiguredRoot />;
@@ -77,6 +83,11 @@ function ConfiguredRoot() {
         {/* Remote config (spec 042): update / maintenance / offline before anything else. */}
         <ConfigGate>
           <ConsoleSessionProvider>
+            {ConnectionBanner ? (
+              <Suspense fallback={null}>
+                <ConnectionBanner />
+              </Suspense>
+            ) : null}
             <Outlet />
           </ConsoleSessionProvider>
         </ConfigGate>

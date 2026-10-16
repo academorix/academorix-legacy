@@ -14755,5 +14755,12 @@
   "console.regions.billing.taxProblem": "Tax is 0–100%, up to two decimals",
   "console.regions.billing.save": "Save",
   "console.regions.billing.saved": "Billing region saved",
-  "console.regions.billing.saveFailed": "Couldn't save the billing region"
+  "console.regions.billing.saveFailed": "Couldn't save the billing region",
+  "console.print.badge": "Print badge",
+  "console.print.badgeQr": "QR code of {id}",
+  "console.print.badgeFailed": "Couldn't prepare the badge. Try again.",
+  "console.desktop.offline.banner": "Can't reach Academorix. You can read what is already loaded; changes will fail until the connection is back.",
+  "console.desktop.offline.retry": "Retry",
+  "console.desktop.offline.checking": "Checking…",
+  "console.desktop.offline.back": "Back online."
 }

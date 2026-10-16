@@ -326,8 +326,10 @@ const ELIGIBILITY_LABEL: Record<RosterEligibility, AcademorixMessageKey> = {
 function TeamRosterTab({ row }: { row: AdminTeamRow }) {
   const t = useT();
   const board = useAdminRosters(row.team.seasonId ?? null);
-  if (board.isError) return <p className="type-small text-muted">{t("console.teams.detail.loadError")}</p>;
-  if (board.isPending) return <p className="type-small text-muted">{t("console.teams.detail.loading")}</p>;
+  if (board.isError)
+    return <p className="type-small text-muted">{t("console.teams.detail.loadError")}</p>;
+  if (board.isPending)
+    return <p className="type-small text-muted">{t("console.teams.detail.loading")}</p>;
   const team = board.data.teams.find((x) => x.teamId === row.team.id);
   const players = team?.players ?? [];
   return (
@@ -360,13 +362,7 @@ function TeamRosterTab({ row }: { row: AdminTeamRow }) {
 }
 
 /** The team's coaches, from the staff directory the drawer already loaded. */
-function TeamCoachesTab({
-  row,
-  staff,
-}: {
-  row: AdminTeamRow;
-  staff: readonly AdminStaffRow[];
-}) {
+function TeamCoachesTab({ row, staff }: { row: AdminTeamRow; staff: readonly AdminStaffRow[] }) {
   const t = useT();
   const coaches = coachesOf(row.team.id, staff).flatMap((c) => {
     const s = staff.find((z) => z.staff.id === c.staffId);
@@ -410,8 +406,10 @@ function TeamScheduleTab({
     return { from: from.toISOString(), to: to.toISOString(), teamId: row.team.id };
   }, [row.team.id]);
   const board = useScheduleBoard(query);
-  if (board.isError) return <p className="type-small text-muted">{t("console.teams.detail.loadError")}</p>;
-  if (board.isPending) return <p className="type-small text-muted">{t("console.teams.detail.loading")}</p>;
+  if (board.isError)
+    return <p className="type-small text-muted">{t("console.teams.detail.loadError")}</p>;
+  if (board.isPending)
+    return <p className="type-small text-muted">{t("console.teams.detail.loading")}</p>;
   const sessions = board.data.sessions.filter((s) => s.status !== "cancelled");
   if (sessions.length === 0)
     return <p className="type-small text-muted">{t("console.teams.detail.schedule.empty")}</p>;

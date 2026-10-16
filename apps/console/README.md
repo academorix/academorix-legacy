@@ -106,8 +106,10 @@ VITE_APP_ENV=production VITE_API_URL=https://api.academorix.com pnpm build      
 
 ## Desktop Features (Tauri)
 
-Scope, rules and the build plan: [ADR-0021](../../docs/adr/0021-desktop-app-scope.md) and
-[spec 059](../../docs/specs/059-desktop-app/requirements.md). The shell is this console in a native
+Scope, rules and the build plan: [ADR-0021](../../docs/adr/0021-desktop-app-scope.md),
+[ADR-0023](../../docs/adr/0023-desktop-sign-in.md) (sign-in),
+[ADR-0024](../../docs/adr/0024-kiosk-pin-lock-in-the-webview.md) (station lock),
+[ADR-0025](../../docs/adr/0025-desktop-connectivity-telemetry-and-release.md) (offline, telemetry, installers) and [spec 059](../../docs/specs/059-desktop-app/requirements.md). The shell is this console in a native
 window plus a short list of things a browser can't do; the manifest declares it as `cap-desktop`
 (`figentra.yaml`, custom pipeline). The plugins below are wired in
 `src-tauri/src/lib.rs` (backlog row 3D.3); releases are built by `desktop-release.yml` (row 3D.12).
@@ -169,6 +171,20 @@ download / `window.print()`.
   code, photo or medical detail. Reports keep their own print rule and call the same `printPage()`.
 - Thermal receipt printers are used through their OS driver; raw ESC/POS is out of scope (spec 059 D-7).
   Paper sizes are the print dialog's defaults — check a real 80 mm roll printer before a pilot rollout.
+
+### Offline, errors and analytics (3D.9, 3D.10, ADR 0025)
+
+`VITE_TARGET=desktop` (set by `tauri.conf.json`'s before-build / before-dev commands: `pnpm build:desktop`,
+`pnpm dev:desktop`) is a build-time literal (`src/lib/desktop/runtime.ts`), so the web bundle drops what is
+behind it and the desktop build drops the PWA service worker (the Tauri updater replaces it).
+
+After 10 s without an answer from the API a "Can't reach Academorix" banner appears
+(`components/desktop/connection-banner.tsx`) over the screens already loaded, in the main window and the
+check-in station alike; retry 5 s → 60 s, or the Retry button. The probe (`lib/desktop/connectivity.ts`)
+asks the API origin with a credential-less `no-cors` HEAD: any HTTP answer means reachable. Nothing is
+queued or persisted; on reconnecting everything on screen is refetched. Errors go to the console's Sentry;
+the Rust side reports only when the build has `ACADEMORIX_DESKTOP_SENTRY_DSN`, with no user, IP, server
+name, request or breadcrumb (`src-tauri/src/telemetry.rs`).
 
 ### Deep links
 

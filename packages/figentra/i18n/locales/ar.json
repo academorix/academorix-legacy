@@ -14755,5 +14755,12 @@
   "console.regions.billing.taxProblem": "الضريبة من 0 إلى 100%، بخانتين عشريتين كحد أقصى",
   "console.regions.billing.save": "حفظ",
   "console.regions.billing.saved": "حُفظت منطقة الفوترة",
-  "console.regions.billing.saveFailed": "تعذّر حفظ منطقة الفوترة"
+  "console.regions.billing.saveFailed": "تعذّر حفظ منطقة الفوترة",
+  "console.print.badge": "طباعة البطاقة",
+  "console.print.badgeQr": "رمز QR للمعرّف {id}",
+  "console.print.badgeFailed": "تعذّر تجهيز البطاقة. حاول مرة أخرى.",
+  "console.desktop.offline.banner": "لا يمكن الوصول إلى أكاديموركس. يمكنك قراءة ما حُمّل مسبقًا، وستفشل التغييرات إلى أن يعود الاتصال.",
+  "console.desktop.offline.retry": "إعادة المحاولة",
+  "console.desktop.offline.checking": "جارٍ التحقق…",
+  "console.desktop.offline.back": "عاد الاتصال."
 }

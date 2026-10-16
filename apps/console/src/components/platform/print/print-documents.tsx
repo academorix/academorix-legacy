@@ -5,6 +5,7 @@ import { formatDate, formatDateTime } from "@/components/dashboard/format";
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
 import type {
+  AthleteBadgeDoc,
   BadgeDoc,
   BoardDoc,
   InvoiceDoc,
@@ -254,6 +255,32 @@ function Badge({ doc }: { doc: BadgeDoc }) {
   );
 }
 
+// --- athlete badge --------------------------------------------------------------------------------
+
+function AthleteBadge({ doc }: { doc: AthleteBadgeDoc }) {
+  const t = useT();
+  const academy = useAcademyName();
+  return (
+    <article className="flex h-[49mm] items-stretch justify-between gap-[3mm] overflow-hidden border border-black p-[2mm]">
+      <div className="flex min-w-0 flex-1 flex-col justify-between">
+        <p className="text-[8pt] font-semibold tracking-wide text-neutral-600 uppercase">
+          {academy ?? "Academorix"}
+        </p>
+        <div>
+          <p className="text-[15pt] leading-tight font-bold break-words">{doc.name}</p>
+          {doc.detail ? <p className="text-[8pt] text-neutral-700">{doc.detail}</p> : null}
+        </div>
+        <p className="bidi-ltr text-[11pt] leading-none font-bold tabular-nums">{doc.displayId}</p>
+      </div>
+      <img
+        alt={t("console.print.badgeQr", { id: doc.displayId })}
+        className="block aspect-square h-full shrink-0 object-contain"
+        src={doc.qrDataUrl}
+      />
+    </article>
+  );
+}
+
 function Line({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="min-w-0">
@@ -335,6 +362,8 @@ function Document({ doc }: { doc: PrintDoc }) {
       return <Invoice doc={doc} />;
     case "badge":
       return <Badge doc={doc} />;
+    case "athleteBadge":
+      return <AthleteBadge doc={doc} />;
     case "pickup":
       return <PickupSlip doc={doc} />;
     case "board":

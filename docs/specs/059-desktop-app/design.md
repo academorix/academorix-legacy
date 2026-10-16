@@ -208,3 +208,21 @@ console's `checks`: `typecheck`, `lint`, `test` still gate the web code the shel
 `apps/console/src-tauri/{Cargo.toml,src/lib.rs,src/main.rs,tauri.conf.json,capabilities/*}`,
 `apps/console/src/lib/desktop/*` (new), `apps/console/scripts/check-platform.mjs` (new rule),
 `apps/console/figentra.yaml` (done), `apps/console/README.md` (done), identity trusted origins (3D.4).
+
+## As built: connectivity, telemetry, installers (3D.9, 3D.10, 3D.13–3D.15)
+
+Sign-in is [ADR-0023](../../adr/0023-desktop-sign-in.md), the station's lock
+[ADR-0024](../../adr/0024-kiosk-pin-lock-in-the-webview.md); the rest is
+[ADR-0025](../../adr/0025-desktop-connectivity-telemetry-and-release.md). Where the build differs from the
+plan above:
+
+- **Connectivity (R7).** A probe of the API origin (HEAD, no-cors) after 10 s of failure, back-off 5 s →
+  60 s, instead of observing React Query's cache; the banner (`components/desktop/connection-banner.tsx`)
+  shows in both windows and writes nothing. It exists only in the desktop build (`VITE_TARGET=desktop`, the
+  build-time literal in `lib/desktop/runtime.ts`).
+- **Errors (R8).** Rust Sentry only when the build has a DSN, scrubbed in `before_send`; no breadcrumbs.
+- **Downloads (3D.13).** `desktop-release.yml` publishes `downloads.json` (SHA-256 per installer, GPG
+  signature link for Linux files) before it promotes a production release; the landing's `/download` reads
+  `releases/latest/download/downloads.json`.
+- **Tests (3D.14).** `tests/desktop` (`@academorix/desktop-e2e`), run by the release workflow on the Windows
+  and Linux legs.

@@ -13,7 +13,7 @@ Decided by the owner on 2026-10-03.
 | ------- | ------------------------------------ | ---------------------------------------------------------------------------------------------- |
 | Landing | `https://academorix.com` (`www.` redirects to the apex) | `https://staging.academorix.com`                                            |
 | Console | `https://console.academorix.com`     | `https://staging.console.academorix.com`                                                       |
-| API     | `https://api.academorix.com`         | `https://staging.api.academorix.com` once that custom domain exists in Encore; until then `https://staging.api.academorix.com` is the configured value |
+| API     | `https://api.academorix.com`         | `https://staging.api.academorix.com` (custom domain attached in Encore; answers 200 on 2026-10-16) |
 | Studio  | `https://academorix.sanity.studio`   | `https://academorix-staging.sanity.studio` (only when `SANITY_DEPLOY_TOKEN` exists)            |
 
 Retired: `staging-app.academorix.com`, `app.academorix.com`, `api-staging.academorix.com`.
@@ -164,6 +164,28 @@ touch Cloudflare, Encore Cloud, Sanity and EAS for real, so locally they are dry
    relying on PR preview versions, which upload to those Workers.
 6. Landing Worker secrets (`SANITY_API_READ_TOKEN`, `SANITY_REVALIDATE_SECRET`) per Worker, including
    `academorix-web-staging`: `bash tools/scripts/secrets/sync-to-worker.sh staging staging`.
+
+## Production backend rollout and check
+
+Prerequisites: Encore is linked to `figentra/academorix` with push-to-deploy off, and Actions can run
+(`REMAINING-TASKS.md` rows 18.1, 18.2). Roll out staging first and confirm it, then production:
+
+```bash
+gh workflow run backend.yml -R figentra/academorix -f env=prod    # add -f skip-tests=true only for a SHA that already passed
+```
+
+The `production` GitHub environment's required reviewer approves the deploy job; the job follows the Encore
+rollout to the end, so a green job is a green rollout. Then check (read-only, no secret):
+
+```bash
+bash tools/scripts/status-check.sh prod
+curl -fsS 'https://api.academorix.com/config/bootstrap?platform=web&version=1.0.0'   # 200, JSON with "generatedAt"
+```
+
+There is no `/identity/status` route; `/config/bootstrap` is the probe (`services/figentra.yaml`). Before the
+custom domain is attached to the Encore `prod` environment the host answers "Encore application for custom domain
+not found"; attach it under Encore → app → Environments → prod → Domains. Which SHA is serving shows in Encore →
+Deploys.
 
 ## Where things run
 

@@ -29,11 +29,27 @@ Read `README.md` and `REMAINING-TASKS.md` first. Product spec: `/Users/akouta/Pr
     `@academorix/tenancy` (`TenantProvider`, `useTenant`, `useActiveScope`, `useScopeLabel`,
     `useCan`); never hard-code an academy name, a level word ("Branch") or a scope id.
 
+## Layout
+
+```text
+apps/            mobile (Expo), console (Vite SPA), web (Next.js on Workers), studio (Sanity), pitch (static deck)
+packages/        figentra/* (generic, product-free) and academorix/* (product packages)
+services/        the Encore app, grouped by domain (platform, academy, coaching, care, money, comms, insights)
+terraform/       academorix infrastructure roots (ADR 0011): stacks/academorix/<env>, bootstrap/academorix.tfvars
+docs/adr/        decisions; docs/runbooks/ operations (store-bootstrap, mobile-release, cloudflare, platform-v2-upgrade, patches/)
+figentra.yaml    root manifest for the platform pipeline; policy.yaml is documentation only (the platform's policy applies)
+```
+
+`terraform/` consumes the platform's modules from `figentra/enterprise-ci-cd` at a pinned commit SHA. Never `plan` or `apply`
+from a laptop (the platform's `terraform.yml` does, through OIDC roles). No value in any `.tf`, `.tfvars` or runbook; a
+module-source bump changes every `ref=` and `.github/workflows/terraform.yml` together (`terraform/README.md`).
+
 ## Verify
 
 ```bash
 pnpm verify                                   # all workspaces
 pnpm --filter @academorix/mobile typecheck    # the app
+terraform fmt -recursive -check terraform     # static only; see terraform/README.md
 ```
 
 ## PII
@@ -74,3 +90,4 @@ pnpm --filter @academorix/mobile typecheck    # the app
 | **Marketing** (spec 048): consent ledger (user, channel, value, source, text version, actor), campaign sends (user id × channel × status), SMS number hashes | `services/comms/marketing` (`consent_records` append-only, `sends`), `services/platform/notifications` (`marketing_consents`, `deliveries.to_hash`) | guardians and adult athletes (18+) only, never a minor; a promotional send needs an opt-in in both layers; staff with `marketing.view` and the person themself see consent; no address, number, IP or per-recipient body stored; previews and personalisation never carry a child's name |
 | SMS provider credentials (BYO Unifonic / Twilio) | `services/platform/notifications` `provider_credentials` (AES-256-GCM, `ProviderCredentialKey`; INTEGRATION(049) → settings secrets) | write-only: never returned to a client, logged or audited; console shows "set on <date> by <name>"; managed-account credentials are Encore `secret()`s set by a human |
 | **Presence + Live Boards** (spec 047): participant display name / user id / viewing-editing state; a Live Board's Yjs document, cursors and selections | cache (`presence/p/…` 30 s TTL; relay logs 60 s); `studio.board_documents` (RLS ENABLE + FORCE) | shown only to Members admitted to the same record (owner's read check, tenant from AuthData); no record content in a Presence Event; cursors never persisted; see `services/platform/presence/AGENTS.md`, `services/coaching/studio-sync/AGENTS.md` |
+| **Infrastructure inputs** (`terraform/`): TestFlight tester and Play release-manager emails (`store.testflight_testers`, `store.play_release_managers`) | GitHub environment variable `TF_VAR_store` on `production` only; **never** a file in this repository | release-operations and the product owner; no credential is ever a Terraform input (tokens come from Infisical `/ci`, AWS from the OIDC role); Terraform state is encrypted with the environment's own KMS key |

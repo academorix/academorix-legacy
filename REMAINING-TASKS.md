@@ -19,7 +19,7 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | 3. Console | 26 | — | 3.5, 3.7, 3.9, 3.10, 3.11, 3.13, 3.15, 3.16, 3D.2, 3D.3, 3D.4, 3D.5, 3D.6, 3D.7, 3D.8, 3D.9, 3D.10, 3D.12, 3D.14, 3D.15 | 3.8, 3.12, 3.14, 3D.1, 3D.11, 3D.13 |
 | 4. Mobile & EAS | 18 | — | 4.10, 4.11, 4.13, 4.14, 4.15, 4.21, 4.22 | 4.4, 4.6, 4.7, 4.8, 4.9, 4.12, 4.16, 4.17, 4.18, 4.19, 4.20 |
 | 5. Landing, Sanity, SEO | 10 | — | 5.5, 5.10, 5.13, 5.14 | 5.1, 5.2, 5.3, 5.7, 5.11, 5.12 |
-| 6. Infra & CI | 9 | — | 6.4, 6.5, 6.6, 6.7, 6.10 | 6.1, 6.2, 6.8, 6.9 |
+| 6. Infra & CI | 16 | — | 6.4, 6.5, 6.6, 6.7, 6.10 | 6.1, 6.2, 6.8, 6.9, 6.11, 6.12, 6.13, 6.14, 6.15, 6.16, 6.17 |
 | 7. Security & compliance | 9 | — | 7.7, 7.9 | 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.8 |
 | 8. Owner decisions (blocking work) | 20 | — | — | 8.1–8.20 (decisions) |
 | 9. Sales & marketing | 12 | — | 9.1, 9.2, 9.3, 9.4, 9.10, 9.12 | 9.5, 9.6, 9.7, 9.8, 9.9, 9.11 |
@@ -33,7 +33,7 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | 17. Identity verification — KYC + KYB (owner request 2026-10-15) | 7 | — | 17.3, 17.4, 17.5, 17.6 | 17.1, 17.2, 17.7 |
 | 18. Needs you — owner actions (from the retired owner-actions runbook, 2026-10-11) | 14 | — | — | 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8, 18.9, 18.10, 18.11, 18.12, 18.13, 18.14 |
 | 19. Release checklist (every store release) | 12 | — | — | 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8, 19.9, 19.10, 19.11, 19.12 |
-| **Total** | **309** | | | |
+| **Total** | **316** | | | |
 
 ---
 
@@ -184,6 +184,13 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 | 6.8 | Local Docker down since reboot (needed for `encore run`/tests) | P1 | You |
 | 6.9 | `LHCI_GITHUB_APP_TOKEN` is missing in Infisical `/ci` (Lighthouse works without it) (was TASKLIST 1.10) | P3 | You |
 | 6.10 | Dependency and tooling debt: `pnpm audit` high / critical (tar via uniwind-pro, adm-zip via the sanity CLI), expo-doctor duplicate `react`, and 4 `turbo boundaries` relative-path escapes (studio seed to web, mobile script to brand); lint and format are clean (re-measured 2026-10-15) (was TASKS) | P2 | Claude |
+| 6.11 | **Apply `docs/runbooks/patches/academorix-v2.patch`** (platform v2: `gate.yml@v2`, no `secrets: inherit`, job-level permissions, `vault-secrets` to file export) on a branch, never on `main`: `git apply --check` first, then `git switch -c chore/platform-v2 && git apply`. Steps and human prerequisites: `docs/runbooks/platform-v2-upgrade.md`. Fix the `stripe-access-token` finding in `services/money/commerce/stripe.test.ts` first or the first v2 gate fails | P1 | You |
+| 6.12 | **Apply `docs/runbooks/patches/academorix-mobile.patch`** (`.easignore`, eas-cli pin, `apps/mobile/figentra.yaml`, delete the duplicate mobile pipeline, push-token fix) **after 6.11**: the two patches conflict in `.github/workflows/release.yml`, so use `git apply --3way` and keep v2's `vault-secrets` edits while deleting the `mobile-build` job. Then `docs/runbooks/store-bootstrap.md` section 5 | P1 | You |
+| 6.13 | **Re-apply the platform's `terraform/bootstrap` for the academorix AWS account with `github_repo = "academorix"`** (`terraform/bootstrap/academorix.tfvars`), from the platform checkout, through break-glass (`docs/runbooks/terraform-bootstrap.md`). The OIDC subject becomes `repo:figentra/academorix:environment:<env>` (ADR 0011); do it **before the first plan or apply** of any root here. Paste the new `terraform_products_entry` into 6.15's `TERRAFORM_PRODUCTS` | P1 | You |
+| 6.14 | Create the GitHub environments on `figentra/academorix`: `development`, `staging`, `production`, `terraform-reviewer` (1 required reviewer) and `terraform-two-person` (2 required reviewers), prevent self-review. Required reviewers on a private repository need a paid GitHub plan (the org is on Free): until then approval is **not enforced**, decide the plan before the first production apply | P1 | You |
+| 6.15 | Set the repository variables `TERRAFORM_PRODUCTS` (the bootstrap output, 6.13), `INFISICAL_IDENTITY_ID`, `INFISICAL_PROJECT_ID`, `INFISICAL_TERRAFORM_IDENTITY_ID` (optionally `TERRAFORM_COST_LIMITS_USD`) and, per GitHub environment, `TERRAFORM_CONFIG` (the root's non-secret `config` object as JSON) and, on `production`, `TF_VAR_store` (`docs/runbooks/store-bootstrap.md` section 4). Names and ids only, never a credential | P1 | You |
+| 6.16 | Generate and commit `terraform/stacks/academorix/export.json` with `figentra export --terraform academorix` from this repository (not the platform's test fixture); until it exists the platform's real plan jobs skip with a notice | P1 | You + Claude |
+| 6.17 | Add the second code owner to `.github/CODEOWNERS`, then require code-owner review and dismiss stale approvals on `main`. After platform task DEC-4 lands, re-check `.github/workflows/terraform.yml` (input names, the platform checkout for its scripts) and drop `secrets: inherit`, which platform v2's `secrets-workflow-allowlist` refuses | P2 | You |
 
 ## 7. Security & compliance
 

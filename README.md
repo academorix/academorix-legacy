@@ -7,6 +7,7 @@ then a landing page, an academy console, and an Encore.ts backend.
 apps/mobile          Expo 57 · Expo Router native tabs · HeroUI Native (+Pro) · Uniwind Pro · TanStack Query
 packages/academorix/domain      @academorix/domain — types, Sport Registry, state machines, money (no runtime deps)
 packages/academorix/api         @academorix/api — AcademorixClient interface, fixture adapter, /react hooks
+terraform/           AWS, Cloudflare, Sentry and store roots (stacks/academorix/<env>); platform modules at a pinned ref — ADR 0011
 ```
 
 ## Run
@@ -46,5 +47,14 @@ you seeded with (`ACADEMORIX_DEMO_PASSWORD`), or none (magic link / `POST /dev/s
 Never branch on a sport's name. Terminology (Match / Meet / Grading), capabilities, scoring and
 the player-card attribute set come from `sport(key)` in `@academorix/domain`; unknown sports fall
 back to `generic`.
+
+## Infrastructure
+
+Terraform roots live in `terraform/` and consume the platform's modules (`figentra/enterprise-ci-cd`) at a pinned commit; the
+pipeline that plans and applies them is the platform's, called from `.github/workflows/terraform.yml`. Start at
+[`terraform/README.md`](terraform/README.md) and [ADR 0011](docs/adr/0011-infra-roots-in-repo.md). Runbooks:
+[`store-bootstrap`](docs/runbooks/store-bootstrap.md) (Apple, Google, Expo enrolment), [`mobile-release`](docs/runbooks/mobile-release.md)
+(record and per-release procedure), [`cloudflare`](docs/runbooks/cloudflare.md), [`platform-v2-upgrade`](docs/runbooks/platform-v2-upgrade.md)
+(with the two stored patches in `docs/runbooks/patches/`).
 
 See `REMAINING-TASKS.md` for open work.

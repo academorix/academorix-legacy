@@ -9,6 +9,7 @@ import { workspaceHost } from "@/lib/workspace-host";
 
 import type { SettingsScope } from "./scope";
 import { ApiKeysRows } from "./api-keys-card";
+import { IntegrationsDirectory } from "./integrations-directory";
 import { BillingRequest, InvoiceRows, SubscriptionRows } from "./billing-cards";
 import { MerchantWalletRows, PayoutRows, StripeConnectRows } from "./connect-card";
 import { CustomDomainsBody } from "./domains-card";
@@ -277,36 +278,8 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
         {
           id: "apps",
           title: t("console.settings.specs.integrations.appsTitle"),
-          rows: () => [
-            {
-              id: "stripe",
-              label: "Stripe", // i18n-ignore: product name
-              description: t("console.settings.specs.integrations.stripeUnlocks"),
-              value: () => t("console.settings.specs.integrations.stripeValue"),
-              to: "/settings/payments",
-            },
-            {
-              id: "sms",
-              label: "Unifonic / Twilio", // i18n-ignore: product names
-              description: t("console.settings.specs.integrations.smsUnlocks"),
-              value: () => t("console.settings.specs.integrations.smsValue"),
-              to: "/marketing/settings",
-            },
-            {
-              id: "calendar",
-              label: t("console.settings.specs.integrations.calendarLabel"),
-              description: t("console.settings.specs.integrations.calendarUnlocks"),
-              value: () => t("console.settings.specs.integrations.calendarValue"),
-              to: "/settings/calendar",
-            },
-            {
-              id: "footbar",
-              label: "Footbar", // i18n-ignore: product name
-              description: t("console.settings.specs.integrations.footbarUnlocks"),
-              value: () => t("console.settings.specs.integrations.footbarValue"),
-              to: "/settings/integrations/footbar",
-            },
-          ],
+          flush: true,
+          render: () => <IntegrationsDirectory />,
         },
         {
           id: "api",

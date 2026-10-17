@@ -8,12 +8,21 @@ type Props = TextProps & { className?: string };
 
 const TABULAR = { fontVariant: ["tabular-nums" as const] };
 
+/**
+ * Dynamic Type caps (spec 050, task 9.5): body text may grow to 2× at the largest
+ * accessibility size; data numerals stop at 1.4× so tables, KPIs and registers keep their
+ * columns. A caller can still pass its own `maxFontSizeMultiplier`.
+ */
+export const BODY_MAX_FONT_SCALE = 2;
+export const DATA_MAX_FONT_SCALE = 1.4;
+
 /** h2/h3: Barlow 600, upright — card and section headings. */
 export function Heading({ className = "", ...props }: Props) {
   return (
     <Text
       accessibilityRole="header"
       className={`font-heading-semibold text-foreground ${className}`}
+      maxFontSizeMultiplier={BODY_MAX_FONT_SCALE}
       {...props}
     />
   );
@@ -32,13 +41,20 @@ export function Title({ className = "", style, ...props }: Props) {
       accessibilityRole="header"
       className={`font-heading-bold text-[28px] uppercase leading-[30px] text-foreground ${className}`}
       style={[arabicTextStyle(script, 40), style]}
+      maxFontSizeMultiplier={BODY_MAX_FONT_SCALE}
       {...props}
     />
   );
 }
 
 export function Body({ className = "", ...props }: Props) {
-  return <Text className={`font-body text-foreground ${className}`} {...props} />;
+  return (
+    <Text
+      className={`font-body text-foreground ${className}`}
+      maxFontSizeMultiplier={BODY_MAX_FONT_SCALE}
+      {...props}
+    />
+  );
 }
 
 /** The 12px label — the only uppercase UI text (table heads, chip labels, eyebrows). Arabic has no case and
@@ -49,6 +65,7 @@ export function Eyebrow({ className = "", style, ...props }: Props) {
     <Text
       className={`font-body-semibold text-xs uppercase tracking-wider text-muted ${className}`}
       style={[arabicTextStyle(script), style]}
+      maxFontSizeMultiplier={BODY_MAX_FONT_SCALE}
       {...props}
     />
   );
@@ -60,6 +77,7 @@ export function DataNum({ className = "", style, ...props }: Props) {
     <Text
       className={`font-body-semibold text-foreground ${className}`}
       style={[TABULAR, style]}
+      maxFontSizeMultiplier={DATA_MAX_FONT_SCALE}
       {...props}
     />
   );
@@ -71,6 +89,7 @@ export function DisplayNum({ className = "", style, ...props }: Props) {
     <Text
       className={`font-display text-foreground ${className}`}
       style={[TABULAR, { includeFontPadding: false }, style]}
+      maxFontSizeMultiplier={DATA_MAX_FONT_SCALE}
       {...props}
     />
   );

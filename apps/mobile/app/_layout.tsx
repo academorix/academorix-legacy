@@ -44,6 +44,7 @@ import { SessionProvider, useSession } from "@/lib/session";
 import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT } from "@/lib/i18n";
 import { AppTenancy } from "@/lib/tenancy";
 import { ThemeRuntime } from "@/lib/theme-runtime";
+import { BODY_MAX_FONT_SCALE } from "@/components/ui/typography";
 import { APP_FONTS } from "@/lib/typography";
 import { MutationQueueProvider } from "@/lib/queue-runtime";
 
@@ -57,7 +58,8 @@ applyStoredAppearance();
 applyStoredDirection();
 
 const heroConfig: HeroUINativeConfigRaw = {
-  textProps: { maxFontSizeMultiplier: 1.4 },
+  // HeroUI body text follows components/ui/typography.tsx: up to 2× at accessibility sizes.
+  textProps: { maxFontSizeMultiplier: BODY_MAX_FONT_SCALE },
   devInfo: { stylingPrinciples: false },
 };
 

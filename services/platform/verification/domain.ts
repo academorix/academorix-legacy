@@ -168,4 +168,9 @@ export interface IndividualVerificationProvider {
     rawBody: string,
     now?: Date,
   ): VerifiedProviderEvent | null;
+  /**
+   * Deletes the provider-held evidence of one session (retention). `not_found` counts as done:
+   * the provider no longer holds it. Throws on any other failure so the sweep retries.
+   */
+  deleteEvidence(providerRef: string): Promise<"deleted" | "not_found">;
 }

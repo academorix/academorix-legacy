@@ -172,8 +172,9 @@ function Editor({ view }: { view: PreferencesView }) {
       <View className="gap-3">
         <Eyebrow className="px-1">{t("mobile.notifications.prefs.whatYouGet")}</Eyebrow>
         {/* Marketing is governed by consent (below), not the matrix (spec 048). */}
+        {/* shortcut: staff tasks hidden for everyone until the staff persona's Me screen (spec 054 6.6) shows them. */}
         {view.categories
-          .filter((cat) => cat.category !== "marketing")
+          .filter((cat) => cat.category !== "marketing" && cat.category !== "staff")
           .map((cat) => {
             const paused = !!childPref?.paused && !cat.mandatory;
             return (

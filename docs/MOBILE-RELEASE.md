@@ -248,6 +248,29 @@ a queued submission does not mean Apple accepted it. Check TestFlight processing
 - Preview, TestFlight and dev builds all use bundle id `app.academorix.mobile`, so one phone holds
   one of them at a time. A personal-team local dev build (`ACADEMORIX_SIGNING=personal`) uses `app.academorix.mobile.dev`.
 
+## App Review: staff mode (spec 054)
+
+Staff mode lives in the same app (OD-1). Before submitting a build with it:
+
+- **Demo accounts (OD-11, Requirement 13.1).** One staging staff account per workspace profile:
+  branch manager, front desk, finance, medical. A human creates them and types the credentials and
+  the steps to reach each task into App Store Connect > App Review Information only. Never in the
+  repo, a ticket or chat.
+- **Camera (13.2).** The usage string names scanning pickup and check-in codes at the academy desk
+  (`expo-camera` and `expo-image-picker` in `app.json`). Change both together.
+- **Payments (13.3).** The desk records money taken outside the app (cash, the academy's card
+  terminal) for real-world coaching services. No digital content is sold in the app, so no
+  in-app purchase applies; say this in the review notes if asked.
+- **iPad orientations (13.4).** `ios.infoPlist."UISupportedInterfaceOrientations~ipad"` lists all
+  four so the desk board works in landscape; phones stay portrait (`orientation`).
+- **Account deletion (B9).** An academy owner is refused with "Transfer ownership in the
+  console first" and a link to the console's Users settings; every other staff account deletes
+  like any member.
+- **Privacy nutrition label (13.5).** Add for staff mode: _Contact Info_ (staff name, email, phone)
+  and _Other User Content_ (children's names and attendance shown on the desk board for the day).
+  Both are "Linked to the user", used for "App Functionality" only, not for tracking. Clearance status words
+  are health data: confirm _Health_ is declared before submitting.
+
 ## Troubleshooting
 
 - **The app opens on "This app isn't configured".** The build had no `EXPO_PUBLIC_API_URL`. Check

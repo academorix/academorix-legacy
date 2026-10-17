@@ -157,6 +157,20 @@ const smokeProjects: Project[] = [
     retries: 1,
     use: { ...devices["Desktop Chrome"], baseURL: process.env.SMOKE_CONSOLE_URL },
   },
+  {
+    // The launch journeys again at phone width (row 1.4).
+    name: "smoke-phone",
+    testDir: "./smoke",
+    testMatch: /journeys\.spec\.ts/,
+    dependencies: ["smoke-setup"],
+    retries: 1,
+    use: {
+      ...devices["Desktop Chrome"],
+      baseURL: process.env.SMOKE_CONSOLE_URL,
+      viewport: { width: 375, height: 812 },
+      hasTouch: true,
+    },
+  },
 ];
 
 export default defineConfig({

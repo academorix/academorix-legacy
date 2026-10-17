@@ -78,6 +78,10 @@ or CI secrets (names only, never commit values): `SMOKE_WEB_URL`, `SMOKE_CONSOLE
 - Staging with writes (dedicated smoke tenant only): `SMOKE_ALLOW_WRITES=1 pnpm --filter @academorix/e2e smoke:staging`
   also runs the `@mutating` spec (sign-up, invoice; Stripe test payment and SMS/email sends are `fixme`).
 - Prod: `pnpm --filter @academorix/e2e smoke:prod` (never runs `@mutating`).
+- Both run `smoke/journeys.spec.ts` (row 1.4): the screens of the eight launch journeys
+  (register→pay, RSVP→attendance, pickup, refund, transfer, payroll, booking, announcement) in
+  English and Arabic, at desktop (`smoke`) and phone width (`smoke-phone`). Read-only; the
+  write-through flows run locally (`test:journeys`, `e2e:console`) against the seed.
 
 ## Go / no-go (Sun 18)
 

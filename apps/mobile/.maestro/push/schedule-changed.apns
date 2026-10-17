@@ -1,0 +1,11 @@
+{
+  "Simulator Target Bundle": "app.academorix.mobile.dev",
+  "aps": {
+    "alert": {
+      "title": "Schedule update",
+      "body": "A session time changed. Open the app to see it."
+    },
+    "sound": "default"
+  },
+  "body": { "url": "/notifications" }
+}

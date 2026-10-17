@@ -35,7 +35,7 @@ import { push } from "./push";
 
 const PERSONA_KEY = "academorix.persona";
 
-type Status = "loading" | "signedOut" | "signedIn";
+export type Status = "loading" | "signedOut" | "signedIn";
 
 interface SessionValue {
   status: Status;

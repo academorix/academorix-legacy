@@ -31,6 +31,7 @@ EMAIL_LINA=… -e EMAIL_ZAIN=…`, values from Infisical `/ci`, never in a file)
 | `athlete-progress-goals.yaml` (J4) | Zain (or Maya) | Progress card not empty → Goals → propose sheet → Me |
 | `session-isolation.yaml` (J5) | Sara → Zain → Sara | no data of the previous person after sign-out on a warm app (**expected red** until spec 050 tasks 14.1–14.3) |
 | `locale-arabic-rtl.yaml` (J6) | Zain | Settings → العربية → restart → mirrored Arabic tabs → back to English |
+| `push-tap.yaml` | any signed-in | a simulator push of `../push/schedule-changed.apns` (names no child; custom data under `body`, where expo-notifications reads it) with the app closed → tap → the linked screen opens; commands in the flow's header |
 
 Shared steps live in `../subflows/`: `launch-live.yaml` (clean launch + Metro), `sign-in-live.yaml`
 (pick a seeded account from the sign-in screen's list, type the password), `sign-out.yaml`.

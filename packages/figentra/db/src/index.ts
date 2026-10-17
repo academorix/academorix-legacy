@@ -34,6 +34,7 @@ export {
   withTenant,
   withScope,
   withGlobal,
+  withSystem,
   effectivePaths,
   NoTenantError,
   type TenantContext,
@@ -44,6 +45,7 @@ export {
   appendOnlySql,
   tenantPolicyExpression,
   TENANT_SETTING,
+  SYSTEM_SETTING,
   RLS_STATE_SQL,
   type TenantTableOptions,
 } from "./rls";

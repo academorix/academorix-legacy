@@ -1,6 +1,6 @@
 # Durable workflows — design brief (2026-10-14, post-launch)
 
-Status: proposed. Backlog 14.15 — **P1, first post-launch track** (13.2 messaging fallback is its first
+Status: library slice built (`packages/figentra/workflows`, linear builder + timers + async steps + compensation + outbox + system runs); adopters, console view, `.when`/`.parallel`/hooks/sub-workflows next. Backlog 14.15 — **P1, first post-launch track** (13.2 messaging fallback is its first
 workflow; no interim hand-rolled fallback). Not for launch week. Reference studied: Medusa v2 `workflows-sdk` +
 `orchestration` + `workflow-engine-{inmemory,redis}` + `locking-postgres` (archive at
 `~/Downloads/2026/archive/medusa-develop/packages/`).

@@ -23,7 +23,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { error, warn } from "encore.dev/log";
-import { identity, people, tenancy } from "~encore/clients";
+import { commerce, identity, people, tenancy } from "~encore/clients";
 
 import { envConfig } from "../../lib/env-config";
 import { authAs } from "../../lib/synthetic-auth";
@@ -365,6 +365,36 @@ export function sessionIcs(
   };
 }
 
+/**
+ * Which invoice PDF to attach to an e-mail, or null: only `payments.invoice_issued` with an
+ * invoice id. Arabic for an Arabic reader, English otherwise (the PDF has no Russian layout).
+ */
+export function invoicePdfRequest(
+  n: Pick<NotificationE, "category" | "kind" | "data">,
+  locale: EmailLocale,
+): { invoiceId: string; lang: "en" | "ar" } | null {
+  if (n.category !== "payments" || n.kind !== "invoice_issued") return null;
+  const invoiceId = str((n.data as Record<string, unknown>).invoiceId);
+  return invoiceId ? { invoiceId, lang: locale === "ar" ? "ar" : "en" } : null;
+}
+
+/** The invoice PDF from commerce as a Resend attachment; best-effort — the e-mail still goes. */
+async function invoicePdfAttachment(
+  tenantId: string,
+  n: Pick<NotificationE, "category" | "kind" | "data">,
+  locale: EmailLocale,
+): Promise<{ filename: string; content: string; content_type: string } | null> {
+  const req = invoicePdfRequest(n, locale);
+  if (!req) return null;
+  try {
+    const f = await commerce.invoicePdfAttachment(req, { authData: system(tenantId) });
+    return { filename: f.filename, content: f.content, content_type: f.contentType };
+  } catch (err) {
+    warn("invoice PDF attachment skipped", { invoiceId: req.invoiceId, err: String(err) });
+    return null;
+  }
+}
+
 export async function emailFor(
   n: Pick<NotificationE, "category" | "kind" | "title" | "body" | "data" | "deepLink">,
   academy: { name: string; logoUrl: string | null; palette?: EmailPalette | null },
@@ -674,7 +704,9 @@ async function attemptOn(
       to: c.email,
       ...mail,
       idempotencyKey: dl.id,
-      attachments: [sessionIcs(n, now)].flatMap((a) => (a ? [a] : [])),
+      attachments: [sessionIcs(n, now), await invoicePdfAttachment(tenantId, n, c.locale)].flatMap(
+        (a) => (a ? [a] : []),
+      ),
       fromName: n.category === "marketing" ? (str(d.fromName) ?? academy.name) : null,
       replyTo: n.category === "marketing" ? str(d.replyTo) : null,
       // RFC 8058 one-click unsubscribe on every marketing email (6.2).

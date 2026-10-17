@@ -2,7 +2,7 @@ import { newPublicId } from "@academorix/db";
 import { formatMoney } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { emailFor, sessionIcs } from "./core";
+import { emailFor, invoicePdfRequest, sessionIcs } from "./core";
 import { onLeadMessage } from "./lead-messages";
 import { NOTIFICATION_TEMPLATES } from "./templates";
 
@@ -192,5 +192,20 @@ describe("session .ics attachment (backlog 11.14)", () => {
         at,
       ),
     ).toBeNull();
+  });
+});
+
+describe("invoice PDF attachment (backlog 12.2)", () => {
+  const issued = { category: "payments", kind: "invoice_issued", data: { invoiceId: "inv_1" } };
+
+  it("asks for the Arabic PDF for an Arabic reader and English otherwise", () => {
+    expect(invoicePdfRequest(issued, "ar")).toEqual({ invoiceId: "inv_1", lang: "ar" });
+    expect(invoicePdfRequest(issued, "en")).toEqual({ invoiceId: "inv_1", lang: "en" });
+    expect(invoicePdfRequest(issued, "ru")).toEqual({ invoiceId: "inv_1", lang: "en" });
+  });
+
+  it("attaches nothing to other kinds or without an invoice id", () => {
+    expect(invoicePdfRequest({ ...issued, kind: "payment_due" }, "en")).toBeNull();
+    expect(invoicePdfRequest({ ...issued, data: {} }, "en")).toBeNull();
   });
 });

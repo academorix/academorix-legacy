@@ -14,3 +14,4 @@ export * from "./tax";
 export * from "./notifications";
 export * from "./memberships";
 export * from "./opening-balances";
+export * from "./plan-recommendations";

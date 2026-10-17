@@ -39,6 +39,11 @@ describe("dev seed", () => {
     });
     expect(fam.children.length).toBeGreaterThan(0);
 
+    // An athlete login holds the athlete role, so Zain can open his own profile.
+    const zain = first.users.find((u) => u.email === "zain@student.elite.academy")!;
+    const z = await iam.resolve({ userID: zain.userId, tenantID: elite.tenantId });
+    expect(z.grants.map((g) => g.role)).toContain("athlete");
+
     const reem = first.users.find((u) => u.email === "reem@elite.academy")!;
     const r = await iam.resolve({ userID: reem.userId, tenantID: elite.tenantId });
     expect(r.grants.map((g) => g.role)).toContain("owner");

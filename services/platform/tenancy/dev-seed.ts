@@ -268,6 +268,9 @@ export async function seedDemoTenancy(
           await give(userId, consoleRole, path);
         }
         if (personas.includes("family")) await give(userId, "parent_guardian", root.path);
+        // An athlete login reads only itself (`athletes.view` when "self"); without the grant
+        // the athlete app's home and progress answer not_found.
+        if (personas.includes("athlete")) await give(userId, "athlete", root.path);
         // The demo DSL rota: a separate, restricted `dsl` grant (owner never implies it).
         if (DEMO_DSL_USER_IDS.includes(u.id)) await give(userId, "dsl", root.path);
         if (staff)

@@ -144,9 +144,12 @@ Infisical `/agents` through `tools/scripts/mcp.sh`. ElevenLabs and Meta Ads need
      DEMO_PASSWORD from the shell), and the clips are recorded with `xcrun simctl io <device> recordVideo`. The
      first attempt stopped at the sign-in list, and the session ran out of server time before a retry. f05 and f10
      keep their current visuals until then.
-3. **Sound:** every video has a silent track. The ElevenLabs free plan blocks the Arabic voices (402). Upgrade the
-   plan or book a voice actor, then run `pnpm voice` (`--music bed.mp3` for a licensed music bed) and re-render. A
-   music-only mode doesn't exist yet.
+3. **Sound:**
+   - **Done:** the 24 feature reels are voiced by Amazon Polly (`3f4b9a7d`: Zayd for Arabic, generative Matthew for
+     English). The bed is Pixabay "Advertising - Electro Theme" by StudioKolomna, 18 dB under the voice. The bed file
+     is `apps/reels/public/music/bed.mp3` (gitignored) and is free under the Pixabay Content License.
+   - **Still silent:** the other videos (launch film, teaser, countdown, stories).
+   - **Owner check:** the Arabic voice still needs the native review.
 4. **Buffer:**
    - Free plan limits: 3 channels (all used), 10 scheduled posts. That's enough for the 8 LinkedIn posts, not for
      Instagram or TikTok.

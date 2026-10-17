@@ -23404,6 +23404,43 @@ export namespace support {
         expiresAt: string
     }
 
+    /**
+     * Customer academies only (demo academies excluded). Money in minor units of `currency`.
+     */
+    export interface OperatorRevenueSummaryWire {
+        currency: string
+        /**
+         * Base plan price only (extra athletes and Enterprise contracts are not in it).
+         */
+        mrrMinor: number
+
+        arrMinor: number
+        customers: number
+        trialing: number
+        trialsEndingSoon: number
+        paying: number
+        readOnly: number
+        pastDue: number
+        cancelling: number
+    }
+
+    /**
+     * One academy's plan + Stripe Billing state for the ops console (ADR-0015). No person, no Stripe id.
+     */
+    export interface OperatorSubscriptionWire {
+        tenantId: string
+        name: string
+        slug: string
+        plan: string | null
+        planStatus: string | null
+        trialEndsAt: string | null
+        interval: string | null
+        billingStatus: string | null
+        currentPeriodEnd: string | null
+        cancelAtPeriodEnd: boolean
+        lastPaymentFailedAt: string | null
+    }
+
     export interface OperatorTenantWire {
         id: string
         name: string
@@ -23548,6 +23585,7 @@ export namespace support {
             this.intercomIdentity = this.intercomIdentity.bind(this)
             this.listGrants = this.listGrants.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
+            this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
             this.operatorTenants = this.operatorTenants.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
             this.supportSession = this.supportSession.bind(this)
@@ -23689,6 +23727,22 @@ export namespace support {
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/grants`)
             return await resp.json() as {
     grants: OperatorGrantWire[]
+}
+        }
+
+        /**
+         * * The ops console's Subscriptions module (ADR-0015): every customer academy's plan and Stripe
+         * * Billing state, plus the revenue tiles. Same gate as the academy list; demo academies excluded.
+         */
+        public async operatorSubscriptions(): Promise<{
+    subscriptions: OperatorSubscriptionWire[]
+    summary: OperatorRevenueSummaryWire
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/subscriptions`)
+            return await resp.json() as {
+    subscriptions: OperatorSubscriptionWire[]
+    summary: OperatorRevenueSummaryWire
 }
         }
 

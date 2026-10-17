@@ -19,7 +19,14 @@ import { notifyGrantor } from "./notify";
 import { getOrm } from "./orm";
 import { effectiveStatus, requireOperatorFlag } from "./policy";
 import { anyGrantPrivileged, fromAcademy, fromAccount, withPrivileged } from "./store";
-import type { EnteredSessionWire, OperatorGrantWire, OperatorTenantWire } from "./wire";
+import { revenueSummary } from "./ops-metrics";
+import type {
+  EnteredSessionWire,
+  OperatorGrantWire,
+  OperatorRevenueSummaryWire,
+  OperatorSubscriptionWire,
+  OperatorTenantWire,
+} from "./wire";
 
 /*
  * The Operator Console's API (spec 046, Requirements 3 and 5). Every route requires the Operator
@@ -59,6 +66,29 @@ export const operatorTenants = api(
           usage: { branches: t.branches, athletes: t.athletes, staffLogins: t.staffLogins },
         })),
       };
+    }),
+);
+
+/*
+ * The ops console's Subscriptions module (ADR-0015): every customer academy's plan and Stripe
+ * Billing state, plus the revenue tiles. Same gate as the academy list; demo academies excluded.
+ */
+export const operatorSubscriptions = api(
+  { expose: true, auth: true, method: "GET", path: "/support/operator/subscriptions" },
+  async (): Promise<{
+    subscriptions: OperatorSubscriptionWire[];
+    summary: OperatorRevenueSummaryWire;
+  }> =>
+    guard(async () => {
+      const a = caller();
+      requireOperatorFlag(a);
+      const { subscriptions } = await tenancy.opsSubscriptions({ limit: 500 });
+      const customers = subscriptions.filter((s) => !s.isDemo).map(({ isDemo: _demo, ...s }) => s);
+      info("support: operator listed subscriptions", {
+        operator: a.userID,
+        count: customers.length,
+      });
+      return { subscriptions: customers, summary: revenueSummary(customers, new Date()) };
     }),
 );
 

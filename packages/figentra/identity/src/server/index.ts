@@ -87,6 +87,9 @@ export const ACADEMORIX_AUTH_SERVER = defineAuthServerConfig({
     "https://*.console.academorix.com",
     "https://*.staging.console.academorix.com",
     "https://*.academorix.app",
+    // The ops console (ADR-0015): its Worker forwards the browser's Origin on sign-in.
+    "https://ops.academorix.com",
+    "https://staging.ops.academorix.com",
   ],
   secret: "BetterAuthSecret",
   // Platform Minimum (spec 044, owner decision 2026-10-04): 8–128 + common list + breach check.

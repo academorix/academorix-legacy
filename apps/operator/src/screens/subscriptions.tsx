@@ -1,0 +1,126 @@
+import type { OperatorSubscription } from "@academorix/api";
+import { useOperatorSubscriptions } from "@academorix/api/react";
+import { ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
+import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { KPI } from "@heroui-pro/react/kpi";
+import { Chip } from "@heroui/react";
+
+import { useI18n } from "@/lib/i18n";
+import { Empty, LoadError, Loading, PageHeader } from "@/ui";
+
+import { planStatusLabel } from "./tenants";
+
+/*
+ * Subscriptions & revenue (ADR-0015 module 2): MRR / ARR from the plan catalogue (base price
+ * only) and each customer academy's plan and Stripe Billing state. Read-only in this slice.
+ */
+export function SubscriptionsScreen() {
+  const { t, format } = useI18n();
+  const q = useOperatorSubscriptions();
+
+  if (q.isPending) return <Loading />;
+  if (q.isError) return <LoadError onRetry={() => void q.refetch()} />;
+  const { summary, subscriptions } = q.data;
+  const money = (amountMinor: number) => format.money({ amountMinor, currency: summary.currency });
+  const date = (iso: string | null) => (iso ? format.date(iso) : "—");
+
+  const tiles: { id: string; label: string; value: string; hint?: string }[] = [
+    { id: "mrr", label: t("ops.subs.mrr"), value: money(summary.mrrMinor) },
+    { id: "arr", label: t("ops.subs.arr"), value: money(summary.arrMinor) },
+    { id: "paying", label: t("ops.subs.paying"), value: format.number(summary.paying) },
+    {
+      id: "trialing",
+      label: t("ops.subs.trialing"),
+      value: format.number(summary.trialing),
+      hint: t("ops.subs.trialsEndingSoon", { count: summary.trialsEndingSoon }),
+    },
+    { id: "pastDue", label: t("ops.subs.pastDue"), value: format.number(summary.pastDue) },
+    { id: "cancelling", label: t("ops.subs.cancelling"), value: format.number(summary.cancelling) },
+    { id: "readOnly", label: t("ops.subs.readOnly"), value: format.number(summary.readOnly) },
+  ];
+
+  const columns: DataGridColumn<OperatorSubscription>[] = [
+    { id: "name", header: t("ops.subs.col.academy"), isRowHeader: true, cell: (s) => s.name },
+    {
+      id: "plan",
+      header: t("ops.subs.col.plan"),
+      cell: (s) => (isAcademyPlanId(s.plan) ? ACADEMY_PLANS[s.plan].name : "—"),
+    },
+    {
+      id: "planStatus",
+      header: t("ops.subs.col.planStatus"),
+      cell: (s) => planStatusLabel(t, s.planStatus),
+    },
+    {
+      id: "interval",
+      header: t("ops.subs.col.interval"),
+      cell: (s) =>
+        s.interval === "month"
+          ? t("ops.subs.interval.month")
+          : s.interval === "year"
+            ? t("ops.subs.interval.year")
+            : "—",
+    },
+    // Stripe's own status code, shown as is (support reads it against the Stripe dashboard).
+    {
+      id: "billing",
+      header: t("ops.subs.col.billing"),
+      cell: (s) => <code dir="ltr">{s.billingStatus ?? "—"}</code>,
+    },
+    { id: "trialEnds", header: t("ops.subs.col.trialEnds"), cell: (s) => date(s.trialEndsAt) },
+    { id: "renews", header: t("ops.subs.col.renews"), cell: (s) => date(s.currentPeriodEnd) },
+    {
+      id: "flags",
+      header: t("ops.subs.col.flags"),
+      cell: (s) => (
+        <div className="flex flex-wrap gap-1">
+          {s.cancelAtPeriodEnd ? (
+            <Chip color="warning" size="sm" variant="soft">
+              <Chip.Label>{t("ops.subs.flag.cancelling")}</Chip.Label>
+            </Chip>
+          ) : null}
+          {s.lastPaymentFailedAt ? (
+            <Chip color="danger" size="sm" variant="soft">
+              <Chip.Label>{t("ops.subs.flag.paymentFailed")}</Chip.Label>
+            </Chip>
+          ) : null}
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title={t("ops.subs.title")} />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
+        {tiles.map((x) => (
+          <KPI key={x.id} className="min-w-0 bg-surface">
+            <KPI.Header>
+              <KPI.Title className="truncate">{x.label}</KPI.Title>
+            </KPI.Header>
+            <KPI.Content className="grid-cols-1">
+              <div className="flex min-w-0 flex-col gap-1">
+                <span className="truncate text-2xl leading-tight tabular-nums">{x.value}</span>
+                {x.hint ? <span className="text-xs text-muted">{x.hint}</span> : null}
+              </div>
+            </KPI.Content>
+          </KPI>
+        ))}
+      </div>
+      <p className="text-xs text-muted">{t("ops.subs.note")}</p>
+      {subscriptions.length === 0 ? (
+        <Empty>{t("ops.subs.empty")}</Empty>
+      ) : (
+        <DataGrid<OperatorSubscription>
+          aria-label={t("ops.subs.title")}
+          columns={columns}
+          contentClassName="min-w-[960px]"
+          data={[...subscriptions]}
+          getRowId={(s) => s.tenantId}
+          scrollContainerClassName="overflow-auto"
+          variant="secondary"
+        />
+      )}
+    </div>
+  );
+}

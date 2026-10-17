@@ -4,7 +4,7 @@ import { studio } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
-import { BoardDocumentRow, BoardRow, DrillRow, LineupRow, PlanRow } from "./entities";
+import { BoardDocumentRow, BoardRow, DrillRow, LineupRow, MapEventRow, PlanRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
@@ -109,6 +109,7 @@ describe("studio isolation", () => {
       "lineups",
       "athlete_medical_status",
       "board_documents",
+      "map_events",
     ])
       expect((await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n, t).toBe(0);
   });
@@ -120,5 +121,6 @@ describe("studio isolation", () => {
     await expect(em.find(PlanRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(em.find(LineupRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(em.find(BoardDocumentRow, {})).rejects.toThrow(/filter 'tenant'/);
+    await expect(em.find(MapEventRow, {})).rejects.toThrow(/filter 'tenant'/);
   });
 });

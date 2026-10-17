@@ -135,8 +135,43 @@ export const BoardDocumentRow = defineEntity({
   },
 });
 
-export const ENTITIES = [BoardRow, DrillRow, PlanRow, LineupRow, MedicalRow, BoardDocumentRow];
+/** One tagged shot / event on an event map (row 12.24). Undo voids it; nothing is deleted. */
+export const MapEventRow = defineEntity({
+  name: "MapEventRow",
+  tableName: "map_events",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("mapEvent"),
+    ...tenantColumns(),
+    teamId: p.text(),
+    scopePath: p.text(),
+    sportKey: p.text(),
+    sessionId: p.text(),
+    athleteId: publicIdRef("athlete"),
+    kind: p.text(),
+    /** Court-normalised `{x, y}` (0..1) on the sport's event-map surface. */
+    fromPoint: p.json<{ x: number; y: number }>(),
+    target: p.text().nullable(),
+    result: p.text(),
+    tMs: p.integer(),
+    period: p.integer().nullable(),
+    taggedBy: publicIdRef("user"),
+    createdAt: ts(),
+    voidedAt: ts().nullable(),
+  },
+});
+
+export const ENTITIES = [
+  BoardRow,
+  DrillRow,
+  PlanRow,
+  LineupRow,
+  MedicalRow,
+  BoardDocumentRow,
+  MapEventRow,
+];
 export type Board = InferEntity<typeof BoardRow>;
 export type DrillEntity = InferEntity<typeof DrillRow>;
 export type Plan = InferEntity<typeof PlanRow>;
 export type LineupEntity = InferEntity<typeof LineupRow>;
+export type MapEventEntity = InferEntity<typeof MapEventRow>;

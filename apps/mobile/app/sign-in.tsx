@@ -208,6 +208,17 @@ export default function SignIn() {
               <Button.Label className="font-body-semibold">{t("mobile.auth.passkey")}</Button.Label>
             </Button>
           ) : null}
+          <Button
+            testID="signIn.phone"
+            size="lg"
+            variant="secondary"
+            isDisabled={!!pending}
+            onPress={() => router.push("/phone-sign-in")}
+          >
+            <Button.Label className="font-body-semibold">
+              {t("mobile.auth.phone.button")}
+            </Button.Label>
+          </Button>
           <OrRule />
           <SocialButtons disabled={!!pending} onToken={social} onError={(e) => fail(e, "social")} />
         </View>

@@ -5,6 +5,7 @@ import {
   defaultPreference,
   formatMoney,
   NOTIFICATION_CATEGORIES,
+  buildIcs,
   nextRetryAt,
   recordDelivery,
   shouldDeliver,
@@ -33,6 +34,7 @@ import { deliveryUpdated, type DeliveryUpdatedV1 } from "./events";
 import { ProviderError } from "./providers/sms";
 import { smsProvider } from "./providers/registry";
 import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
+import { overQuota, managedUsed } from "./quota";
 import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 import {
   DeliveryRow,
@@ -317,6 +319,52 @@ const CHILD = { en: "your child", ar: "طفلك", ru: "ваш ребёнок" } 
  * one — rendered in the recipient's language. Safeguarding incidents never carry the child's
  * name or any detail (the template has no field for them).
  */
+/**
+ * The `.ics` of a session notification (created / moved / cancelled), or null for any other kind
+ * or when the event carries no valid times. Same UID as the member's feed, so a calendar app
+ * updates the one entry instead of adding a second. Title and venue only: no child's name.
+ */
+export function sessionIcs(
+  n: Pick<NotificationE, "category" | "kind" | "data" | "createdAt">,
+  now: Date,
+): { filename: string; content: string; content_type: string } | null {
+  if (n.category !== "schedule") return null;
+  const cancelled = n.kind === "session_cancelled";
+  if (!cancelled && n.kind !== "session_created" && n.kind !== "session_changed") return null;
+  const d = n.data as Record<string, unknown>;
+  const id = str(d.eventId);
+  const start = str(d.startsAt);
+  const end = str(d.endsAt);
+  if (!id || !start || !end || Number.isNaN(Date.parse(start)) || Number.isNaN(Date.parse(end)))
+    return null;
+  const at = new Date(n.createdAt).toISOString();
+  const method = cancelled ? "CANCEL" : "PUBLISH";
+  const ics = buildIcs({
+    name: "Academorix",
+    timeZone: "UTC",
+    now,
+    method,
+    events: [
+      {
+        uid: `${id}@academorix.app`,
+        start,
+        end,
+        summary: str(d.title) ?? "Session",
+        location: str(d.venue),
+        status: cancelled ? "CANCELLED" : "CONFIRMED",
+        // Grows with each notification of the same event, so the newest copy wins.
+        sequence: Math.floor(Date.parse(at) / 1000),
+        updatedAt: at,
+      },
+    ],
+  });
+  return {
+    filename: "session.ics",
+    content: Buffer.from(ics).toString("base64"),
+    content_type: `text/calendar; charset=utf-8; method=${method}`,
+  };
+}
+
 export async function emailFor(
   n: Pick<NotificationE, "category" | "kind" | "title" | "body" | "data" | "deepLink">,
   academy: { name: string; logoUrl: string | null; palette?: EmailPalette | null },
@@ -626,6 +674,7 @@ async function attemptOn(
       to: c.email,
       ...mail,
       idempotencyKey: dl.id,
+      attachments: [sessionIcs(n, now)].flatMap((a) => (a ? [a] : [])),
       fromName: n.category === "marketing" ? (str(d.fromName) ?? academy.name) : null,
       replyTo: n.category === "marketing" ? str(d.replyTo) : null,
       // RFC 8058 one-click unsubscribe on every marketing email (6.2).
@@ -675,6 +724,8 @@ async function attemptSms(
     return { status: "skipped", error: "sms is not set up for this academy" };
   const creds = await credentialsFor(em, tenantId, cfg);
   if (!creds) return { status: "skipped", error: "sms provider credentials are missing" };
+  if (cfg.accountModel === "managed" && overQuota(await managedUsed(em, "sms"), "sms"))
+    return { status: "skipped", error: "monthly managed sms limit reached" };
   const to = await phoneOf(tenantId, dl.recipientUserId);
   if (!to)
     return { status: "bounced", error: "no mobile number for the recipient in this academy" };
@@ -713,6 +764,8 @@ async function attemptWhatsApp(
   dl: DeliveryE,
   text: string,
 ): Promise<SendOutcome> {
+  if (overQuota(await managedUsed(em, "whatsapp"), "whatsapp"))
+    return { status: "skipped", error: "monthly managed whatsapp limit reached" };
   const to = await phoneOf(tenantId, dl.recipientUserId);
   if (!to)
     return { status: "bounced", error: "no mobile number for the recipient in this academy" };

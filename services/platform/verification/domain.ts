@@ -1,0 +1,171 @@
+/*
+ * Provider-neutral verification domain (backlog 17.3/17.4): Academorix-owned statuses and reason
+ * codes, the versioned policy engine and the provider capability interfaces. Provider status
+ * names never leave an adapter.
+ */
+
+// Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
+export type CaseStatus =
+  | "not_started"
+  | "session_created"
+  | "in_progress"
+  | "submitted"
+  | "needs_review"
+  | "verified"
+  | "rejected"
+  | "expired"
+  | "cancelled"
+  | "provider_error";
+export const CASE_STATUSES: readonly CaseStatus[] = [
+  "not_started",
+  "session_created",
+  "in_progress",
+  "submitted",
+  "needs_review",
+  "verified",
+  "rejected",
+  "expired",
+  "cancelled",
+  "provider_error",
+];
+
+/** Safe, user-showable reasons. Anti-fraud detail is never carried (restricted, reviewer-only). */
+// Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
+export type Reason =
+  | "document_expired"
+  | "unsupported_document"
+  | "document_unreadable"
+  | "face_match_failed"
+  | "liveness_failed"
+  | "possible_duplicate"
+  | "data_mismatch"
+  | "provider_unavailable"
+  | "manual_review_required"
+  | "abandoned";
+export const REASONS: readonly Reason[] = [
+  "document_expired",
+  "unsupported_document",
+  "document_unreadable",
+  "face_match_failed",
+  "liveness_failed",
+  "possible_duplicate",
+  "data_mismatch",
+  "provider_unavailable",
+  "manual_review_required",
+  "abandoned",
+];
+
+// Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
+export type Purpose = "staff_onboarding" | "guardian_step_up" | "tenant_admin";
+export const PURPOSES: readonly Purpose[] = [
+  "staff_onboarding",
+  "guardian_step_up",
+  "tenant_admin",
+];
+
+export const isPurpose = (v: unknown): v is Purpose => PURPOSES.includes(v as Purpose);
+
+const TERMINAL: readonly CaseStatus[] = ["verified", "rejected", "expired", "cancelled"];
+const RANK: Record<CaseStatus, number> = {
+  not_started: 0,
+  session_created: 1,
+  in_progress: 2,
+  submitted: 3,
+  needs_review: 4,
+  verified: 5,
+  rejected: 5,
+  expired: 5,
+  cancelled: 5,
+  provider_error: -1,
+};
+
+/**
+ * Webhooks arrive out of order and are retried: a terminal case never changes, and a case
+ * never moves backwards (`provider_error` is a note on the attempt, not a case transition).
+ */
+export function canTransition(from: CaseStatus, to: CaseStatus): boolean {
+  if (TERMINAL.includes(from) || to === "provider_error") return false;
+  return RANK[to] >= RANK[from] && to !== from;
+}
+
+export const isTerminal = (s: CaseStatus): boolean => TERMINAL.includes(s);
+
+/** Attempts allowed per case before a reviewer must open a resubmission (retry limit). */
+export const MAX_ATTEMPTS = 3;
+
+/** Bump when the rules below change; stored on every case. */
+export const POLICY_VERSION = "2026-10-v1";
+
+export interface PolicyInput {
+  purpose: Purpose;
+  /** Role keys the subject holds (or will hold) in the academy. */
+  roles: readonly string[];
+  /** Under 18: never asked for a document or selfie directly (guardian-led flow only). */
+  subjectIsMinor: boolean;
+  country: string | null;
+}
+
+export type PolicyDecision =
+  | { allowed: true; version: string }
+  | { allowed: false; version: string; code: "minor_subject" | "not_required" | "country" };
+
+/**
+ * Launch countries and per-role requirements are open decisions (17.1): `null` = any country.
+ * shortcut: staff/admin roles are matched by key, not by a configurable per-tenant rule;
+ * move to tenant settings when 17.6 needs per-academy requirements.
+ */
+export const LAUNCH_COUNTRIES: readonly string[] | null = null;
+
+const STAFF_ROLES = ["coach", "staff", "medical", "dsl"];
+const ADMIN_ROLES = ["owner", "admin"];
+
+export function evaluatePolicy(i: PolicyInput): PolicyDecision {
+  const v = POLICY_VERSION;
+  if (i.subjectIsMinor) return { allowed: false, version: v, code: "minor_subject" };
+  if (LAUNCH_COUNTRIES && i.country && !LAUNCH_COUNTRIES.includes(i.country))
+    return { allowed: false, version: v, code: "country" };
+  const needed =
+    i.purpose === "guardian_step_up" || // asked for explicitly by a policy-driven step-up
+    (i.purpose === "staff_onboarding" && i.roles.some((r) => STAFF_ROLES.includes(r))) ||
+    (i.purpose === "tenant_admin" && i.roles.some((r) => ADMIN_ROLES.includes(r)));
+  return needed
+    ? { allowed: true, version: v }
+    : { allowed: false, version: v, code: "not_required" };
+}
+
+/* ---- Provider interface (capabilities are explicit: KYC and KYB are not interchangeable) ---- */
+
+export interface CreateIndividualSessionInput {
+  /** Echoed back by the provider on every webhook; carries our ids only, never personal data. */
+  correlation: string;
+  locale: string;
+  /** Where the provider sends the person afterwards. */
+  returnUrl: string | null;
+}
+
+export interface ProviderSession {
+  sessionId: string;
+  /** Short-lived launch URL the client opens. */
+  launchUrl: string;
+}
+
+export interface VerifiedProviderEvent {
+  /** Idempotency key of this delivery (stable across the provider's retries). */
+  eventKey: string;
+  sessionId: string;
+  correlation: string | null;
+  status: CaseStatus;
+  reason: Reason | null;
+  occurredAt: Date;
+}
+
+export interface IndividualVerificationProvider {
+  readonly key: string;
+  createSession(input: CreateIndividualSessionInput): Promise<ProviderSession>;
+  /** Verifies the signature over the exact raw body and replay window; null = not authentic. */
+  verifyWebhook(
+    headers: Record<string, string>,
+    rawBody: string,
+    now?: Date,
+  ): VerifiedProviderEvent | null;
+}

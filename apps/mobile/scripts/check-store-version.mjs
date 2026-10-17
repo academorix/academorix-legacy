@@ -1,0 +1,25 @@
+#!/usr/bin/env node
+/** Fail when app.json `version` and store.config.json `apple.version` differ, or runtimeVersion policy is not `appVersion`. */
+import { readFileSync } from "fs";
+import { join } from "path";
+import { fileURLToPath } from "url";
+
+const root = join(fileURLToPath(new URL(".", import.meta.url)), "..");
+const read = (f) => JSON.parse(readFileSync(join(root, f), "utf8"));
+const expo = read("app.json").expo;
+const store = read("store.config.json");
+
+const errors = [];
+if (expo.version !== store.apple?.version)
+  errors.push(
+    `app.json version ${expo.version} != store.config.json apple.version ${store.apple?.version}`,
+  );
+// appVersion policy: an OTA update reaches every build with the same version (runbooks/mobile-release.md section 1).
+if (expo.runtimeVersion?.policy !== "appVersion")
+  errors.push(`runtimeVersion.policy must be "appVersion", got ${JSON.stringify(expo.runtimeVersion)}`);
+
+if (errors.length) {
+  console.error(errors.join("\n"));
+  process.exit(1);
+}
+console.log(`store version ok (${expo.version}, runtimeVersion appVersion)`);

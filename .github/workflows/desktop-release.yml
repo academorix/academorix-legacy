@@ -1,0 +1,127 @@
+# desktop-release — builds the Tauri console app on macOS (universal), Windows and Linux and
+# publishes the installers + the updater manifest (latest.json) to GitHub Releases (R2/S3 not allowed).
+#
+#   production: push a tag `desktop-v<version>` (or dispatch with channel=production) →
+#               release `desktop-v<version>`; the app's updater reads releases/latest/download/latest.json.
+#   staging:    dispatch with channel=staging → rolling prerelease `desktop-staging`;
+#               built with tauri.staging.conf.json (updater endpoint) and VITE_APP_ENV=staging.
+#
+# Version = the console release: apps/console/package.json, copied into tauri.conf.json and Cargo.toml
+# at build time (nothing is committed). Staging builds append `-staging.<run number>`.
+#
+# Secrets by NAME only, from the Infisical vault /ci via OIDC (3D.11 — a human sets the values):
+#   TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD  (updater signing; the matching public
+#   key goes in tauri.conf.json plugins.updater.pubkey), APPLE_* / WINDOWS_* (OS code signing, later).
+# While TAURI_SIGNING_PRIVATE_KEY is absent every build step is skipped.
+name: desktop-release
+
+on:
+  push:
+    tags: ["desktop-v*"]
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Release channel
+        type: choice
+        options: [staging, production]
+        default: staging
+
+concurrency:
+  group: desktop-release-${{ github.ref }}-${{ inputs.channel || 'production' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            args: --target universal-apple-darwin
+            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
+          - os: windows-latest
+            args: ""
+            rust-targets: ""
+          - os: ubuntu-22.04
+            args: ""
+            rust-targets: ""
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    environment: ${{ (inputs.channel || 'production') == 'production' && 'desktop-production' || 'desktop-staging' }}
+    permissions:
+      contents: write # create / update the GitHub Release
+      id-token: write # vault OIDC
+    env:
+      CHANNEL: ${{ inputs.channel || 'production' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/vault-secrets
+        with:
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+          env-slug: ${{ (inputs.channel || 'production') == 'production' && 'prod' || 'staging' }}
+      - id: guard
+        shell: bash
+        run: |
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::TAURI_SIGNING_PRIVATE_KEY not in the vault — desktop build skipped."; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.guard.outputs.ok == 'true'
+        uses: ./.github/actions/setup
+      - if: steps.guard.outputs.ok == 'true'
+        name: Resolve version + tag
+        id: ver
+        shell: bash
+        run: |
+          base=$(node -p "require('./apps/console/package.json').version")
+          if [ "$CHANNEL" = "production" ]; then
+            if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+              v="${GITHUB_REF_NAME#desktop-v}"
+              [ "$v" = "$base" ] || { echo "::error::tag $GITHUB_REF_NAME does not match console version $base"; exit 1; }
+            fi
+            echo "version=$base" >> "$GITHUB_OUTPUT"
+            echo "tag=desktop-v$base" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=$base-staging.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+            echo "tag=desktop-staging" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.guard.outputs.ok == 'true'
+        name: Stamp version into tauri.conf.json and Cargo.toml
+        shell: bash
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          node -e "const f='apps/console/src-tauri/tauri.conf.json',j=require('./'+f);j.version=process.env.VERSION;require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
+          sed -i.bak "1,/^version = .*/s//version = \"$VERSION\"/" apps/console/src-tauri/Cargo.toml
+          rm apps/console/src-tauri/Cargo.toml.bak
+      - if: steps.guard.outputs.ok == 'true' && matrix.os == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - if: steps.guard.outputs.ok == 'true'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust-targets }}
+      - if: steps.guard.outputs.ok == 'true'
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/console/src-tauri
+      - if: steps.guard.outputs.ok == 'true'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VITE_APP_ENV: ${{ env.CHANNEL }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ env.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: apps/console
+          tauriScript: pnpm tauri
+          tagName: ${{ steps.ver.outputs.tag }}
+          releaseName: Academorix Console ${{ steps.ver.outputs.version }}
+          releaseBody: Desktop installers for the Academorix console.
+          releaseDraft: false
+          prerelease: ${{ env.CHANNEL == 'staging' }}
+          uploadUpdaterJson: true
+          args: ${{ matrix.args }} ${{ env.CHANNEL == 'staging' && '--config src-tauri/tauri.staging.conf.json' || '' }}

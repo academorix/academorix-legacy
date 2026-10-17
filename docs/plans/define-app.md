@@ -120,7 +120,7 @@ figentra.yaml (app + services) + defineEndpoint()  ──►  figentra encore co
 1. `defineEndpoint()` + registry emission for one service; generated `api.ts` byte-identical to today's endpoints.
 2. Hooks generator and Refine provider read the registry (14.1–14.5).
 3. Permission catalog, MCP tools and ⌘K read it.
-4. Move services one group at a time with structure Wave C (GLM briefs), `compose --check` as the gate.
+4. Move services one group at a time with structure Wave C (Sonnet), `compose --check` as the gate.
 
 ## What changed from the first draft (superseded)
 

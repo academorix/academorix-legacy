@@ -2,6 +2,7 @@ import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../lib/secrets";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
@@ -63,7 +64,7 @@ export const localProvider: ScanProvider = {
   scan: async (key) => localVerdict(await careFiles.download(key)),
 };
 
-/** Scan-staging buckets (non-secret; created by the owner, docs/OWNER-ACTIONS.md §5). */
+/** Scan-staging buckets (non-secret; created by the owner, REMAINING-TASKS.md 18.5). */
 const SCAN_BUCKET: Record<EnvName, string> = {
   local: "",
   test: "",
@@ -75,19 +76,11 @@ const SCAN_REGION = "eu-west-1";
 const scanKeyId = secret("ScanAwsAccessKeyId");
 const scanKeySecret = secret("ScanAwsSecretAccessKey");
 
-const read = (s: () => string) => {
-  try {
-    return s() || "";
-  } catch {
-    return "";
-  }
-};
-
 /** The scan-staging target, or null until the bucket and both secrets exist here. */
 export function scanTarget(env: EnvName = envConfig().name): S3Target | null {
   const bucket = SCAN_BUCKET[env];
-  const accessKeyId = read(scanKeyId);
-  const secretAccessKey = read(scanKeySecret);
+  const accessKeyId = readAppSecret(scanKeyId) ?? "";
+  const secretAccessKey = readAppSecret(scanKeySecret) ?? "";
   if (!bucket || !accessKeyId || !secretAccessKey) return null;
   return { bucket, region: SCAN_REGION, accessKeyId, secretAccessKey };
 }

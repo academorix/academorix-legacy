@@ -9,8 +9,9 @@ export interface PdfColumn {
 }
 
 interface TableTheme {
-  fontFamily: string;
-  headerFontFamily?: string;
+  /** A stack: later families fill the glyphs earlier ones lack (e.g. Latin + Arabic subsets). */
+  fontFamily: string | string[];
+  headerFontFamily?: string | string[];
   muted: string;
   border: string;
   separator: string;

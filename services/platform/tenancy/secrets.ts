@@ -1,4 +1,5 @@
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../lib/secrets";
 
 /*
  * Application secrets — names only. A human sets each value per environment (Infisical
@@ -15,10 +16,6 @@ const seedKeySecret = secret("SeedKey");
 
 /** The key, or undefined when unset or too short to be a real key (then nothing matches). */
 export function seedKey(): string | undefined {
-  try {
-    const v = seedKeySecret();
-    return v && v.length >= 24 ? v : undefined;
-  } catch {
-    return undefined;
-  }
+  const v = readAppSecret(seedKeySecret);
+  return v && v.length >= 24 ? v : undefined;
 }

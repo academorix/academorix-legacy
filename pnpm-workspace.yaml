@@ -35,7 +35,7 @@ ignoredBuiltDependencies:
   - uniwind-pro
 
 # Security overrides for `pnpm audit` findings in transitive build tooling (owner-approved 2026-09-29).
-# Not overridden, recorded in STATUS.md: decode-uri-component (query-string 7 needs the CJS 0.2
+# Not overridden: decode-uri-component (query-string 7 needs the CJS 0.2
 # line; no patched CJS release) and vitest 3 (dev-only; fixed in 4.1.11, a major upgrade).
 overrides:
   tar@<7.5.21: ^7.5.21
@@ -50,6 +50,8 @@ overrides:
   shell-quote@>=1.8.4 <1.11.0: ^1.11.0 # critical, react-native > react-devtools-core
   figlet@<1.11.3: ^1.11.3 # high, heroui-pro + uniwind-pro CLIs
   source-map-js@>=1.0.0 <1.2.2: ^1.2.2 # high, postcss under expo/metro
+  glob@>=10.2.0 <10.5.0: ^10.5.0 # high, command injection in the glob CLI (opennext > node-minify)
+  sharp@<0.35.5: ^0.35.5 # high, librsvg (wrangler > miniflare; dev-only)
 
 # Advisories with no patched release (npm "patched: <0.0.0"), reached only through apps/mobile >
 # expo > @expo/cli (the local dev server / CLI, never shipped in the app bundle). Ignored per GHSA

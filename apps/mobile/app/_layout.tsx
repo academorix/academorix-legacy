@@ -132,12 +132,15 @@ function RootStack() {
         <Stack.Screen name="index" options={{ headerShown: false }} />
         {/* A public share link (universal link): the snapshot only, signed in or not. */}
         <Stack.Screen name="s/[token]" options={{ title: t("mobile.share.page.title") }} />
+        {/* A family invite (universal link): public preview; accepting needs the invited account. */}
+        <Stack.Screen name="join/[token]" options={{ title: t("mobile.join.title") }} />
         {/* Operator-signed support deep link (spec 046, 3.8): signed in or not. */}
         <Stack.Screen name="support/enter" options={{ headerShown: false, animation: "fade" }} />
         {/* Welcome carousel: first run before sign-in, and replayed from Settings → Tours. */}
         <Stack.Screen name="welcome" options={{ headerShown: false, animation: "fade" }} />
         {/* The emailed sign-in link (universal link); signed in, it just goes home. */}
         <Stack.Screen name="magic-link" options={{ headerShown: false, animation: "fade" }} />
+        <Stack.Screen name="phone-sign-in" options={{ headerShown: false }} />
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" options={{ headerShown: false, animation: "fade" }} />
           <Stack.Screen

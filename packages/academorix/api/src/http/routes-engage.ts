@@ -327,6 +327,7 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           eventId: i.eventId,
           athleteIds: [...i.athleteIds],
           stage: i.stage,
+          observedAt: i.observedAt,
         }),
       ),
   },

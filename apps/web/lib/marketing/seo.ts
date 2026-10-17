@@ -13,7 +13,9 @@ import type {
   SiteSettingsDoc,
 } from "./content";
 import { getPage, getSiteSettings, pathOf } from "./content";
-import { SITE_NAME, SITE_URL, absoluteUrl } from "./site";
+import { mobileAppLd } from "./ld";
+import { defineShareMeta } from "./share-meta";
+import { INDEXABLE, SITE_NAME, SITE_URL, STORE_URLS, absoluteUrl } from "./site";
 import { BRAND_GROUND, manifestPath, siteIcons } from "./web-app";
 
 /** A Sanity share image as Open Graph image metadata (1200×630, hotspot-aware). */
@@ -35,6 +37,8 @@ export function languageAlternates(path: string): Record<string, string> {
   return out;
 }
 
+const APP_STORE_ID = "6818081943";
+
 /** Site-wide defaults for one locale's root layout; each page's own SEO overrides them. */
 export async function siteMetadata(locale: Locale): Promise<Metadata> {
   const settings = await getSiteSettings(locale);
@@ -47,6 +51,10 @@ export async function siteMetadata(locale: Locale): Promise<Metadata> {
     icons: siteIcons,
     manifest: manifestPath(locale),
     applicationName: SITE_NAME,
+    // Smart App Banner (backlog 11.6): iOS Safari offers to open/install the app; the numeric
+    // App Store Connect Apple ID is public (apps/mobile/eas.json submit.production.ios.ascAppId).
+    itunes: { appId: APP_STORE_ID },
+    ...(INDEXABLE ? {} : { robots: { index: false, follow: false } }),
   };
 }
 
@@ -75,31 +83,23 @@ export function pathMetadata(
   opts?: { absoluteTitle?: boolean; locale?: Locale; type?: "website" | "article" },
 ): Metadata {
   const locale = opts?.locale ?? "en";
-  const url = absoluteUrl(localePath(base, locale));
   const title = stegaClean(seo.title);
-  const description = stegaClean(seo.description);
-  const image = shareImage(seo.ogImage);
   return {
     title: opts?.absoluteTitle ? { absolute: title } : title,
-    description,
-    alternates: { canonical: url, languages: languageAlternates(base) },
-    openGraph: {
+    ...defineShareMeta({
+      path: base,
+      locale,
       title,
-      description,
-      url,
-      siteName: SITE_NAME,
-      type: opts?.type ?? "website",
-      locale: LOCALE_META[locale].ogLocale,
-      alternateLocale: LOCALES.filter((l) => l !== locale).map((l) => LOCALE_META[l].ogLocale),
-      ...(image ? { images: [image] } : {}),
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      ...(image ? { images: [image.url] } : {}),
-    },
-    robots: seo.noIndex ? { index: false, follow: true } : undefined,
+      description: stegaClean(seo.description),
+      image: shareImage(seo.ogImage),
+      type: opts?.type,
+      alternates: true,
+    }),
+    robots: !INDEXABLE
+      ? { index: false, follow: false }
+      : seo.noIndex
+        ? { index: false, follow: true }
+        : undefined,
   };
 }
 
@@ -188,4 +188,16 @@ export async function softwareLd(settings: SiteSettingsDoc, locale: Locale) {
     description: stegaClean(settings.seoDefaults.softwareDescription),
     offers: await pricingOffers(locale),
   };
+}
+
+/** Home page: the web SoftwareApplication plus the MobileApplication (store listings once set). */
+export async function homeLd(settings: SiteSettingsDoc, locale: Locale) {
+  return [
+    await softwareLd(settings, locale),
+    mobileAppLd({
+      name: SITE_NAME,
+      description: stegaClean(settings.seoDefaults.softwareDescription),
+      stores: [STORE_URLS.appStore, STORE_URLS.googlePlay],
+    }),
+  ];
 }

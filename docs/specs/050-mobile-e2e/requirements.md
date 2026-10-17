@@ -100,7 +100,7 @@ assumed free during authoring — flows are written, not run, by this spec's fir
 | `apps/mobile/components/tab-stack.tsx`, `components/ui/typography.tsx`                                                                                                                       | Latin heading font, tracking                         |
 | `apps/mobile/components/commerce/shortcuts.tsx`, `components/front-desk/front-desk-entry.tsx`, `app/safety/index.tsx`, `components/player-card/enrollment-card.tsx`, `app/invoices/[id].tsx` | unguarded entries, Pay button                        |
 | `apps/mobile/.maestro/**`, `docs/TESTING.md`                                                                                                                                                 | current flows, prerequisites, persona accounts       |
-| `docs/BACKLOG.md` §4, `docs/MOBILE-UI-AUDIT.md`, `docs/MOBILE-RELEASE.md`                                                                                                                    | open mobile items, list virtualisation, EAS profiles |
+| `REMAINING-TASKS.md` section 4, `docs/MOBILE-UI-AUDIT.md`, `docs/MOBILE-RELEASE.md`                                                                                                                    | open mobile items, list virtualisation, EAS profiles |
 | `services/platform/tenancy/dev-seed-world.ts`                                                                                                                                                         | seed fallbacks                                       |
 
 ## Introduction

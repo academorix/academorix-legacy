@@ -126,15 +126,29 @@ export const CHANNEL_INFO: Record<NotificationChannel, ChannelInfo> = {
 /** Per-category kinds and their payloads. Add kinds additively. */
 export interface NotificationPayloads {
   schedule: {
-    session_created: { eventId: string; startsAt: Iso; title: string };
+    session_created: {
+      eventId: string;
+      startsAt: Iso;
+      endsAt?: Iso;
+      venue?: string;
+      title: string;
+    };
     session_changed: {
       eventId: string;
       startsAt: Iso;
+      endsAt?: Iso;
       previousStartsAt?: Iso;
       venue?: string;
       title: string;
     };
-    session_cancelled: { eventId: string; startsAt: Iso; title: string; reason?: string };
+    session_cancelled: {
+      eventId: string;
+      startsAt: Iso;
+      endsAt?: Iso;
+      venue?: string;
+      title: string;
+      reason?: string;
+    };
   };
   rsvp: {
     rsvp_reminder: { eventId: string; startsAt: Iso; title: string; respondBy?: Iso };

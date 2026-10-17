@@ -69,15 +69,7 @@ export const STRINGS: Record<string, string> = {
   "An audit trail of who changed what": "Журнал аудита: кто и что изменил",
   "Console staff list showing each person's role, branch scope and permissions":
     "Список сотрудников в панели управления с ролью, филиалом и правами каждого",
-  "Benefits in numbers": "Польза в цифрах",
-  "What a term could look like": "Каким может быть учебный период",
   "6h": "6 ч",
-  "admin saved per week on invoicing and reminders": "экономии на счетах и напоминаниях в неделю",
-  "fewer invoices over 14 days late": "меньше счетов с просрочкой больше 14 дней",
-  "of places filled across branches": "мест заполнено по всем филиалам",
-  "console for every branch": "панель управления для всех филиалов",
-  "Illustrative example figures for a typical academy, not measured results from customers.":
-    "Условные примерные показатели для типичной академии, а не измеренные результаты клиентов.",
   "Owner questions": "Вопросы владельцев",
   "Before you switch": "Перед переходом",
   "Can I bring our existing families and invoices across?":
@@ -153,13 +145,7 @@ export const STRINGS: Record<string, string> = {
   "Shared with everyone coaching that group": "Доступно всем, кто тренирует эту группу",
   "Session plan for a 60-minute U12 session split into four timed blocks":
     "План 60-минутного занятия U12, разделённого на четыре блока по времени",
-  "A coach's week, in examples": "Неделя тренера в примерах",
   "30s": "30 с",
-  "to take a register for 16 athletes": "чтобы отметить посещаемость 16 спортсменов",
-  "registers retyped after the session": "журналов, переписанных после занятия",
-  "more assessments recorded per term": "больше оценок за учебный период",
-  "15 min": "15 мин",
-  "to plan a session from the curriculum": "чтобы составить план занятия по учебной программе",
   "Coach questions": "Вопросы тренеров",
   "Asked on the touchline": "Спрашивают у бровки",
   "What happens if I have no signal?": "Что будет, если нет сигнала?",
@@ -256,13 +242,6 @@ export const STRINGS: Record<string, string> = {
     "Ваши дети, их составы и предстоящая неделя уже ждут вас. Ответьте на ближайшее занятие.",
   "Academorix is chosen by academies. If yours doesn't use it yet, share this page with them.":
     "Academorix выбирают академии. Если ваша ещё не пользуется им, поделитесь с ней этой страницей.",
-  "A family's term, in examples": "Учебный период семьи в примерах",
-  "account for every child and every academy": "учётная запись для всех детей и всех академий",
-  "1 tap": "1 касание",
-  "to reply for a session": "чтобы ответить на занятие",
-  "group chats needed for schedule changes": "групповых чатов для изменений в расписании",
-  "AED 0": "AED 0",
-  "for families to use the app": "для семей за пользование приложением",
   "Family questions": "Вопросы семей",
   "What families ask": "О чём спрашивают семьи",
   "Does the app cost anything?": "Приложение платное?",
@@ -342,11 +321,6 @@ export const STRINGS: Record<string, string> = {
   "No public leaderboards for children": "Никаких публичных рейтингов детей",
   "Athlete app streak screen: nine sessions in a row, five weeks of attendance and three badges":
     "Экран серии в приложении для спортсменов: девять занятий подряд, пять недель посещений и три значка",
-  "A season, in examples": "Сезон в примерах",
-  "assessments on your card each season": "оценок в твоей карточке за сезон",
-  "points on your overall rating": "баллов к общему рейтингу",
-  "sessions in your longest streak": "занятий в самой длинной серии",
-  "goals completed": "целей выполнено",
   "Athlete questions": "Вопросы спортсменов",
   "Asked in the changing room": "Спрашивают в раздевалке",
   "How do I get an account?": "Как получить учётную запись?",
@@ -421,12 +395,6 @@ export const STRINGS: Record<string, string> = {
   "See where families drop off": "Видно, на каком этапе отсеиваются семьи",
   "Console trials funnel from requests to attended, offered and enrolled":
     "Воронка просмотров в панели управления: от заявок к посещению, предложению и зачислению",
-  "A multi-branch academy, in examples": "Академия с несколькими филиалами в примерах",
-  "branches run from one console": "филиала в одной панели управления",
-  "of trial requests enrolled and paid": "заявок на просмотр закончились зачислением и оплатой",
-  "average attendance across branches": "средняя посещаемость по филиалам",
-  "1 day": "1 день",
-  "to open a new branch in the system": "чтобы открыть новый филиал в системе",
   "Buying Academorix": "Как купить Academorix",
   "How academies sign up": "Как академии подключаются",
   "One subscription, all branches": "Одна подписка на все филиалы",
@@ -534,11 +502,6 @@ export const STRINGS: Record<string, string> = {
   "Access ends when the season does": "Доступ заканчивается вместе с сезоном",
   "Team manager app screen listing what the volunteer can and can't see, with a verified safeguarding check":
     "Экран приложения менеджера команды: что волонтёр видит и чего не видит, с подтверждённой проверкой по защите детей",
-  "A club season, in examples": "Сезон клуба в примерах",
-  "of members renewed in the first month": "участников продлили членство в первый месяц",
-  "earlier squad selection each week": "раньше выбирается состав каждую неделю",
-  "spreadsheets shared with volunteers": "таблиц, переданных волонтёрам",
-  "teams run by volunteer managers": "команд под руководством менеджеров-волонтёров",
   "How clubs sign up": "Как клубы подключаются",
   "Priced for the club": "Цены для клуба",
   "One subscription for the club, based on active members. Volunteers and families don't add seats.":
@@ -634,11 +597,6 @@ export const STRINGS: Record<string, string> = {
     "Контактное лицо школы получает уведомление об изменении",
   "Console cover screen suggesting two qualified coaches for an absent coach's session":
     "Экран замен в панели управления: два квалифицированных тренера на занятие отсутствующего коллеги",
-  "A term in schools, in examples": "Учебный период в школах в примерах",
-  "schools served from one console": "школ обслуживаются из одной панели управления",
-  "sessions booked on closure days": "занятий назначено на дни закрытия",
-  "invoice per school per term": "счёт на школу за период",
-  "of coaches on site with valid checks": "тренеров на территории с действующими проверками",
   "Procurement notes": "Заметки о закупках",
   "What schools usually ask for": "Что обычно просят школы",
   "Termly or annual terms": "Условия на период или на год",
@@ -745,12 +703,6 @@ export const STRINGS: Record<string, string> = {
   "Families see what's next": "Семьи видят, что дальше",
   "Family app level screen: three of four level-3 skills signed off and a level track":
     "Экран уровня в приложении для семей: отмечены три из четырёх навыков уровня 3 и шкала уровней",
-  "A swim term, in examples": "Учебный период в бассейне в примерах",
-  "lanes planned per pool slot": "дорожек планируется на каждый слот бассейна",
-  "teacher ratio kept on every lane": "соотношение тренеров и детей на каждой дорожке",
-  "PBs recorded in a season": "личных рекордов за сезон",
-  "fewer 'when will they move up?' messages":
-    "меньше сообщений «когда они перейдут на следующий уровень?»",
   "How swim schools sign up": "Как подключаются школы плавания",
   "Pools you hire": "Арендованные бассейны",
   "Set up venues you own or hire by the hour. Pool time you don't use isn't scheduled.":
@@ -851,11 +803,6 @@ export const STRINGS: Record<string, string> = {
     "Доход каждого вида спорта по-прежнему учитывается отдельно",
   "Family app bill for three children in three sports with a sibling discount and one total":
     "Счёт в приложении для семей: трое детей в трёх видах спорта, скидка для братьев и сестёр и одна итоговая сумма",
-  "A multi-sport term, in examples": "Учебный период в многопрофильном центре в примерах",
-  "sports run from one console": "видов спорта в одной панели управления",
-  "double-booked venues": "двойных бронирований площадок",
-  "bill per family": "счёт на семью",
-  "of families in more than one sport": "семей занимаются более чем одним видом спорта",
   "How centres sign up": "Как подключаются центры",
   "One subscription for the centre": "Одна подписка на центр",
   "All sports under one plan. Adding a sport doesn't add a contract.":
@@ -950,12 +897,7 @@ export const STRINGS: Record<string, string> = {
   "QR passes and NFC wristbands": "QR-пропуска и NFC-браслеты",
   "Family app pass screen: a 10-class pass with four classes left and a QR code for the door":
     "Экран пропуска в приложении для семей: абонемент на 10 занятий, осталось четыре, и QR-код для входа",
-  "A month of classes, in examples": "Месяц занятий в примерах",
-  "of class places used": "мест на занятиях занято",
-  "of cancelled places refilled from the waitlist": "отменённых мест заполнено из листа ожидания",
   "3s": "3 с",
-  "to check a pass at the door": "на проверку пропуска на входе",
-  "punch cards": "карточек с отметками",
   "Monthly, cancel any time": "Помесячно, отмена в любой момент",
   "A monthly subscription based on active members, with no long contract.":
     "Ежемесячная подписка в зависимости от числа активных участников, без долгосрочного договора.",

@@ -2,7 +2,7 @@ import { newPublicId } from "@academorix/db";
 import { formatMoney } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { emailFor } from "./core";
+import { emailFor, sessionIcs } from "./core";
 import { onLeadMessage } from "./lead-messages";
 import { NOTIFICATION_TEMPLATES } from "./templates";
 
@@ -153,5 +153,44 @@ describe("CRM lead messages", () => {
 
   it("emails each lead with an address (skipped without ResendApiKey), never one without", async () => {
     expect(await onLeadMessage(msg())).toEqual({ sent: 0, skipped: 2, failed: 0 });
+  });
+});
+
+describe("session .ics attachment (backlog 11.14)", () => {
+  const data = {
+    eventId: "evt_1",
+    startsAt: "2026-10-12T13:00:00.000Z",
+    endsAt: "2026-10-12T14:00:00.000Z",
+    title: "U10 Training",
+    venue: "Pitch 2",
+  };
+  const at = new Date("2026-10-10T08:00:00Z");
+
+  it("attaches a PUBLISH ics for a moved session and CANCEL for a cancelled one", () => {
+    const moved = sessionIcs(
+      { category: "schedule", kind: "session_changed", data, createdAt: at },
+      at,
+    );
+    const text = Buffer.from(moved!.content, "base64").toString();
+    expect(text).toContain("METHOD:PUBLISH");
+    expect(text).toContain("UID:evt_1@academorix.app");
+    expect(text).toContain("LOCATION:Pitch 2");
+    const gone = sessionIcs(
+      { category: "schedule", kind: "session_cancelled", data, createdAt: at },
+      at,
+    );
+    expect(Buffer.from(gone!.content, "base64").toString()).toContain("STATUS:CANCELLED");
+  });
+
+  it("attaches nothing for other kinds or events without times", () => {
+    expect(
+      sessionIcs({ category: "payments", kind: "payment_due", data, createdAt: at }, at),
+    ).toBeNull();
+    expect(
+      sessionIcs(
+        { category: "schedule", kind: "session_created", data: { eventId: "e" }, createdAt: at },
+        at,
+      ),
+    ).toBeNull();
   });
 });

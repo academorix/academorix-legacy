@@ -37,6 +37,15 @@
         "buildType": "apk"
       }
     },
+    "e2e": {
+      "extends": "base",
+      "distribution": "internal",
+      "channel": "e2e",
+      "environment": "preview",
+      "ios": {
+        "simulator": true
+      }
+    },
     "staging": {
       "extends": "base",
       "distribution": "store",

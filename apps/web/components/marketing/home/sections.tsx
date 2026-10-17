@@ -9,7 +9,6 @@ import type {
   DayTimelineSection,
   HomeSection,
   PersonaHeroSection,
-  RoiCalculatorSection,
   RtlDemoSection,
   SportGridSection,
   SportSwitcherSection,
@@ -17,7 +16,7 @@ import type {
 } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 import { sportCard } from "@/lib/marketing/sport-cards";
-import { urlFor } from "@/lib/sanity/image";
+import { sanityLoader, urlFor } from "@/lib/sanity/image";
 
 import { programmeOf } from "../programmes";
 import { SectionShell, textLinkCls } from "../sections/shell";
@@ -26,7 +25,6 @@ import { SportGrid } from "../sport-grid";
 import { AcademyCharts } from "./academy-charts";
 import { DayTimeline } from "./day-timeline";
 import { PersonaHero } from "./persona-hero";
-import { RoiCalculator } from "./roi-calculator";
 import { RtlDemo } from "./rtl-demo";
 import { SportSwitcher, type SwitcherItem } from "./sport-switcher";
 
@@ -103,14 +101,6 @@ function AcademyChartsBlock({ section }: SectionProps<AcademyChartsSection>) {
   );
 }
 
-function RoiBlock({ section }: SectionProps<RoiCalculatorSection>) {
-  return (
-    <SectionShell section={section}>
-      <RoiCalculator section={section} />
-    </SectionShell>
-  );
-}
-
 function RtlBlock({ section }: SectionProps<RtlDemoSection>) {
   return (
     <SectionShell section={section}>
@@ -141,8 +131,9 @@ function TrustLogosBlock({ section }: SectionProps<TrustLogosSection>) {
                 alt={l.logo?.alt || l.name}
                 className="h-10 w-auto opacity-80 grayscale transition hover:opacity-100 hover:grayscale-0 motion-reduce:transition-none"
                 height={80}
-                src={urlFor(l.logo!).height(80).url()}
-                unoptimized
+                loader={sanityLoader}
+                src={urlFor(l.logo!).url()}
+                sizes="200px"
                 width={200}
               />
             );
@@ -171,6 +162,5 @@ export const HOME_SECTIONS: SectionRenderers<HomeSection> = {
   sportSwitcher: SportSwitcherBlock,
   sportGrid: SportGridBlock,
   academyCharts: AcademyChartsBlock,
-  roiCalculator: RoiBlock,
   rtlDemo: RtlBlock,
 };

@@ -46,7 +46,10 @@ export function pageRoute(
     jsonLd?: (
       settings: SiteSettingsDoc,
       locale: Locale,
-    ) => Record<string, unknown> | Promise<Record<string, unknown>>;
+    ) =>
+      | Record<string, unknown>
+      | Record<string, unknown>[]
+      | Promise<Record<string, unknown> | Record<string, unknown>[]>;
   } = {},
 ) {
   type Params = { params: Promise<{ locale: string }> };

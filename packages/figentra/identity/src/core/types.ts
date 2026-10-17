@@ -3,14 +3,14 @@
  *
  * Better Auth authenticates (users, sessions, credentials, passkeys, 2FA, OAuth, magic link,
  * JWT/JWKS). It never decides the tenant: the active tenant is session state set only by
- * identity's `switchTenant` after a membership check (STATUS.md §2, AGENTS.md rule 10).
+ * identity's `switchTenant` after a membership check (AGENTS.md rule 10).
  */
 
 /** How the current request is authenticated (mirrors the backend's `AuthData.method`). */
 export type AuthMethod = "session_cookie" | "bearer" | "jwt" | "api_key";
 
 /** The ways a person can prove who they are at sign-in. */
-export type SignInMethod = "password" | "passkey" | "magic_link" | "social";
+export type SignInMethod = "password" | "passkey" | "magic_link" | "phone" | "social";
 
 /** Social providers the server may enable. Each one's client secret is an application secret. */
 export type SocialProvider = "google" | "apple" | "microsoft";

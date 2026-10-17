@@ -74,7 +74,7 @@ registries are the one test seam).
 ## Order
 
 1. Override seam + `fakeSms()` / `fakeWhatsApp()` with assertions; migrate the notification tests.
-2. Fakes for Stripe, Resend, AI, Footbar, calendar, scan (GLM, one brief per provider, after 1 sets the pattern).
+2. Fakes for Stripe, Resend, AI, Footbar, calendar, scan (Sonnet, one task per provider, after 1 sets the pattern).
 3. `fake` provider selection + recorded inbox + test-only endpoints.
 4. Webhook replay fixtures.
 5. Preview seeding + wire Playwright (ci-gates 07–10) to run against the PR preview.

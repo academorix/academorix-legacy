@@ -9,7 +9,7 @@ import type { AcademorixMessageKey } from "./message";
  * says whether an address has an account.
  */
 
-export type AuthMethodTried = "lookup" | "password" | "passkey" | "magic_link" | "social";
+export type AuthMethodTried = "lookup" | "password" | "passkey" | "magic_link" | "phone" | "social";
 
 export function authErrorKey(e: unknown, method: AuthMethodTried): AcademorixMessageKey | null {
   if (isIdentityError(e, "cancelled")) return null;

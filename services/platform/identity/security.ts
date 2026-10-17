@@ -96,6 +96,55 @@ export const mySecurity = api(
     }),
 );
 
+// --- sign-in history (BL 12.10) -------------------------------------------------------------
+
+export interface SignInEventWire {
+  /** ISO time of the sign-in. */
+  at: string;
+  /** Coarse labels only ("Chrome", "macOS"); never a user agent or IP. */
+  browser: string | null;
+  os: string | null;
+  /** First time this device signed in to the account. */
+  newDevice: boolean;
+}
+
+export interface SignInHistoryRequest {
+  limit?: number;
+  /** `nextCursor` of the previous page. */
+  cursor?: string;
+}
+
+export interface SignInHistoryResponse {
+  items: SignInEventWire[];
+  nextCursor: string | null;
+}
+
+/** `GET /identity/me/security/history` — the caller's own recent sign-ins, newest first. */
+export const mySignInHistory = api(
+  { expose: true, auth: true, method: "GET", path: "/identity/me/security/history" },
+  async (req: SignInHistoryRequest): Promise<SignInHistoryResponse> =>
+    guard(async () => {
+      const uid = fromPublicId("user", caller().userID);
+      const limit = Math.min(Math.max(req.limit ?? 20, 1), 100);
+      const before = req.cursor ? new Date(req.cursor) : null;
+      if (before && Number.isNaN(before.getTime()))
+        throw APIError.invalidArgument("invalid cursor");
+      const rows: { at: Date; browser: string | null; os: string | null; newDevice: boolean }[] =
+        [];
+      for await (const r of db.query<(typeof rows)[number]>`
+        SELECT occurred_at AS "at", browser, os, new_device AS "newDevice"
+        FROM sign_in_events
+        WHERE user_id = ${uid} AND (${before}::timestamptz IS NULL OR occurred_at < ${before})
+        ORDER BY occurred_at DESC LIMIT ${limit + 1}`)
+        rows.push(r);
+      const page = rows.slice(0, limit);
+      return {
+        items: page.map((r) => ({ ...r, at: r.at.toISOString() })),
+        nextCursor: rows.length > limit ? page[limit - 1]!.at.toISOString() : null,
+      };
+    }),
+);
+
 // --- native passkeys ------------------------------------------------------------------------
 
 export interface PasskeyCredentialDescriptorWire {

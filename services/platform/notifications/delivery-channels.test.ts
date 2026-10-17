@@ -209,7 +209,7 @@ describe("Resend webhook (S.74)", () => {
       }),
       RESEND_SECRET,
     );
-    expect((await deliveryRow(id)).status).toBe("delivered");
+    expect((await deliveryRow(id)).status).toBe("read");
     await handleResendWebhook(
       signedResend({
         type: "email.bounced",
@@ -310,7 +310,7 @@ describe("WhatsApp Cloud API port (S.70)", () => {
                 statuses: [
                   { id: "wamid.9", status: "read", biz_opaque_callback_data: "ten_1:dlv_1" },
                 ],
-                messages: [{ from: "971500000001", type: "text", text: { body: "STOP" } }],
+                messages: [{ id: "wamid.in1", from: "971500000001", type: "text", text: { body: "STOP" } }],
               },
             },
           ],
@@ -327,7 +327,7 @@ describe("WhatsApp Cloud API port (S.70)", () => {
         callbackData: "ten_1:dlv_1",
         error: null,
       },
-      { kind: "inbound", from: "+971500000001", text: "STOP" },
+      { kind: "inbound", from: "+971500000001", text: "STOP", providerMessageId: "wamid.in1" },
     ]);
   });
 
@@ -433,7 +433,11 @@ describe("WhatsApp Cloud API port (S.70)", () => {
         }),
       );
     expect((await status("read")).status).toBe(200);
-    expect((await deliveryRow(id)).status).toBe("delivered");
+    expect((await deliveryRow(id)).status).toBe("read");
+    // Out-of-order callbacks never move a row backwards.
+    await status("delivered");
+    await status("failed");
+    expect((await deliveryRow(id)).status).toBe("read");
   });
 
   it("sends CRM lead messages over WhatsApp (S.70)", async () => {
@@ -457,5 +461,20 @@ describe("WhatsApp Cloud API port (S.70)", () => {
     fakeMeta();
     expect(await onLeadMessage(msg)).toEqual({ sent: 1, skipped: 1, failed: 0 });
     expect(calls[0]!.body).toMatchObject({ type: "template", to: "971500000042" });
+  });
+
+  it("skips CRM lead SMS when the academy has no verified provider", async () => {
+    const msg = {
+      version: 1 as const,
+      dedupeKey: `lead.message:${newPublicId("event")}`,
+      tenantId: W.tenantId,
+      purpose: "service" as const,
+      channel: "sms" as const,
+      body: "See you Saturday.",
+      recipients: [{ leadId: "led_3", name: "Huda", email: null, phone: "+971500000042" }],
+      sentByUserId: newPublicId("user"),
+      occurredAt: new Date().toISOString(),
+    };
+    expect(await onLeadMessage(msg)).toEqual({ sent: 0, skipped: 1, failed: 0 });
   });
 });

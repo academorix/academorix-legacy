@@ -16,6 +16,7 @@ import { useOverview } from "../refine";
 import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
 
 import { OnboardingChecklist } from "../onboarding/onboarding-checklist";
+import { FamiliesToChase } from "../families/families-to-chase";
 import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
 import { ChartCard } from "./chart-card";
 import { BarsChart, TrendChart } from "./charts";
@@ -86,6 +87,7 @@ export function AcademyDashboard() {
       <OnboardingChecklist />
       {/* A journey left with "Finish later" (spec 045). */}
       <OnboardingResumeCard />
+      <FamiliesToChase />
 
       {q.isError ? (
         <Panel title={t("console.analytics.overview.kpis")}>

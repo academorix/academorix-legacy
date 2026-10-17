@@ -1,20 +1,21 @@
-import { missingTaxDetails } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { isValidIban, maskIban, missingTaxDetails, normalizeIban } from "@academorix/domain";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { recordAudit } from "./audit-publish";
-import { requirePermission, tenantCaller } from "../../lib/authz";
+import { caller, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
-import { AccountRow, BusinessEntityRow, TenantRow, type BusinessEntity } from "./entities";
+import { AccountMemberRow, AccountRow, BusinessEntityRow, TenantRow, type BusinessEntity } from "./entities";
 import { getOrm } from "./orm";
 import { academyWire, tenantById } from "./tree";
 import type {
   AccountAcademyWire,
   AccountWire,
   BusinessEntityWire,
+  OrganizationWire,
 } from "../../lib/contracts/tenancy";
 
 /*
@@ -32,6 +33,10 @@ function entityWire(e: BusinessEntity): BusinessEntityWire {
     vatNumber: e.vatNumber ?? null,
     crNumber: e.crNumber ?? null,
     address: e.address,
+    bankName: e.bankName ?? null,
+    bankAccountName: e.bankAccountName ?? null,
+    ibanMasked: e.iban ? maskIban(e.iban) : null,
+    verificationStatus: e.verificationStatus,
     status: e.status,
     assignedScopeIds: [...e.assignedScopeIds],
   };
@@ -80,6 +85,44 @@ export const accountAcademies = api(
           { orderBy: { name: "asc" } },
         );
         return { academies: tenants.map(academyWire) };
+      });
+    }),
+);
+
+/**
+ * `GET /me/organizations` — the switcher: every organization the caller belongs to, with its
+ * academies. Needs no active academy. The boundary is the caller's own user id (global tables,
+ * code-enforced); opening an academy still goes through `identity.switchTenant`.
+ */
+export const myOrganizations = api(
+  { expose: true, auth: true, method: "GET", path: "/me/organizations" },
+  async (): Promise<{ organizations: OrganizationWire[] }> =>
+    guard(async () => {
+      const a = caller();
+      const orm = await getOrm();
+      return withGlobal(orm, async (em) => {
+        const members = await em.find(AccountMemberRow, { userId: a.userID });
+        if (members.length === 0) return { organizations: [] };
+        const ids = members.map((m) => m.accountId as string);
+        const accounts = await em.find(
+          AccountRow,
+          { id: { $in: ids as never[] } },
+          { orderBy: { name: "asc" } },
+        );
+        const tenants = await em.find(
+          TenantRow,
+          { accountId: { $in: ids as never[] } },
+          { orderBy: { name: "asc" } },
+        );
+        const role = new Map(members.map((m) => [m.accountId as string, m.role]));
+        return {
+          organizations: accounts.map((acc) => ({
+            id: acc.id as string,
+            name: acc.name,
+            role: role.get(acc.id as string) as OrganizationWire["role"],
+            academies: tenants.filter((t) => t.accountId === acc.id).map(academyWire),
+          })),
+        };
       });
     }),
 );
@@ -169,6 +212,10 @@ interface UpdateEntityRequest {
     vatNumber?: string | null;
     crNumber?: string | null;
     address?: string;
+    bankName?: string | null;
+    bankAccountName?: string | null;
+    /** Write-only; null clears it. */
+    iban?: string | null;
     status?: "active" | "archived";
     assignedScopeIds?: string[];
   };
@@ -189,7 +236,17 @@ export const updateBusinessEntity = api(
           return withTenant(orm, a, async (em) => {
             const e = await em.findOne(BusinessEntityRow, { id: req.id as never });
             if (!e) throw APIError.notFound("business entity not found");
-            em.assign(e, { ...req.patch, updatedAt: new Date() });
+            const { iban, ...rest } = req.patch;
+            const next = iban === undefined ? undefined : iban ? normalizeIban(iban) : null;
+            if (next && !isValidIban(next)) throw APIError.invalidArgument("invalid IBAN");
+            em.assign(e, { ...rest, ...(next === undefined ? {} : { iban: next }), updatedAt: new Date() });
+            // A verified / rejected entity whose legal or bank details change must be re-checked.
+            const legal = ["legalName", "country", "type", "vatNumber", "crNumber", "address"] as const;
+            if (
+              e.verificationStatus !== "unverified" &&
+              (next !== undefined || legal.some((k) => req.patch[k] !== undefined))
+            )
+              e.verificationStatus = "unverified";
             if (
               e.status === "active" &&
               missingTaxDetails(e as Parameters<typeof missingTaxDetails>[0]).length &&
@@ -230,6 +287,41 @@ export const setBusinessEntityStatus = api(
         }
         return entityWire(e);
       });
+    }),
+);
+
+interface EntityVerificationRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  id: string;
+}
+
+/** `PUT /account/entities/:id/verification` — submit for review; needs an IBAN and complete tax details. */
+export const requestEntityVerification = api(
+  { expose: true, auth: true, method: "PUT", path: "/account/entities/:id/verification" },
+  async (req: EntityVerificationRequest): Promise<BusinessEntityWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "settings.tenant.edit", null);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "requestEntityVerification", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          return withTenant(orm, a, async (em) => {
+            const e = await em.findOne(BusinessEntityRow, { id: req.id as never });
+            if (!e) throw APIError.notFound("business entity not found");
+            const missing = missingTaxDetails(e as Parameters<typeof missingTaxDetails>[0]);
+            if (!e.iban) missing.push("IBAN");
+            if (missing.length) throw APIError.failedPrecondition(`missing ${missing.join(", ")}`);
+            if (e.verificationStatus === "unverified" || e.verificationStatus === "rejected") {
+              e.verificationStatus = "pending";
+              e.updatedAt = new Date();
+              await em.flush();
+            }
+            return entityWire(e);
+          });
+        },
+      );
     }),
 );
 

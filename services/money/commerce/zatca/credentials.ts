@@ -2,6 +2,7 @@ import { fromPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../../lib/secrets";
 
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
 import { certFacts, loadKey, type CertFacts } from "./crypto";
@@ -18,19 +19,11 @@ import type { Csid } from "./fatoora";
 
 const credentialKey = secret("ZatcaCredentialKey");
 
-function readSecret(): string | undefined {
-  try {
-    return credentialKey() || undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 let ring: Keyring | null = null;
 function keyring(): Keyring {
   const env = appMeta().environment;
   ring ??= keyringFrom({
-    value: readSecret(),
+    value: readAppSecret(credentialKey),
     allowDevKey: env.cloud === "local" || env.type === "test",
     name: "ZatcaCredentialKey",
   });

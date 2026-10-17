@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { fromPublicId } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../lib/secrets";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
@@ -20,14 +21,6 @@ import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto"
 
 const envelopeKey = secret("SettingsEnvelopeKey");
 
-function read(s: () => string): string | undefined {
-  try {
-    return s() || undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 function isLocal(): boolean {
   const env = appMeta().environment;
   return env.cloud === "local" || env.type === "test";
@@ -36,7 +29,7 @@ function isLocal(): boolean {
 let kek: Keyring | null = null;
 function envelope(): Keyring {
   kek ??= keyringFrom({
-    value: read(envelopeKey),
+    value: readAppSecret(envelopeKey),
     allowDevKey: isLocal(),
     name: "SettingsEnvelopeKey",
   });

@@ -1,0 +1,15 @@
+apply plugin: 'com.android.library'
+apply plugin: 'kotlin-android'
+apply plugin: 'expo-module-gradle-plugin'
+
+group = 'app.academorix.subjectlift'
+version = '1.0.0'
+
+android {
+  namespace "app.academorix.subjectlift"
+}
+
+dependencies {
+  // On-device subject segmentation (Google Play services model, downloaded once by Play services).
+  implementation 'com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1'
+}

@@ -1,6 +1,6 @@
 # Tenant erasure policy
 
-Status: owner-approved 2026-10-15 (BACKLOG 2.6). Implementation: slice 1 shipped (`services/platform/tenancy/erasure.ts`); per-service handlers follow.
+Status: owner-approved 2026-10-15 (BACKLOG 2.6). Implementation: slices 1–2 shipped (`services/platform/tenancy/erasure.ts`: `closing`, and the hourly sweep that publishes `due`); per-service handlers follow.
 
 An academy (tenant) is the isolation boundary. Closing it removes its data in a defined order, with a grace period, an audit trail and statutory carve-outs.
 
@@ -14,7 +14,7 @@ An academy (tenant) is the isolation boundary. Closing it removes its data in a 
 ## Lifecycle
 
 1. **`closing` (30-day grace).** Read-only (the same refusal as an ended trial), cancellable by the owner (`POST /tenancy/close/cancel`), data export stays available. Event `tenancy.tenant-erasure-requested` v1 `requested`; `cancelled` if reversed.
-2. **Erasure** (after `erase_after`, a later slice). Each service handles the event for its own data:
+2. **`erasing`** (after `erase_after`). The hourly `tenancy-erasure-sweep` moves the academy to `erasing` (still read-only, no longer cancellable) and publishes `due` on the same event. Each service handles `due` for its own data (per-service handlers are later slices):
 
 | Data | Action |
 | --- | --- |

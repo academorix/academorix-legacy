@@ -262,8 +262,11 @@ export const planState = api(
         { tenantID: req.tenantId },
         async (em) => [
           await planOf(em),
-          // A closing academy is read-only for its whole grace period (tenant-erasure policy).
-          (await em.findOne(TenantRow, { id: req.tenantId as never }))?.status === "closing",
+          // A closing academy is read-only for its whole grace period, and stays so while
+          // erasing (tenant-erasure policy).
+          ["closing", "erasing"].includes(
+            (await em.findOne(TenantRow, { id: req.tenantId as never }))?.status ?? "",
+          ),
         ],
       );
       return { readOnly: closing || s?.status === "read_only" };

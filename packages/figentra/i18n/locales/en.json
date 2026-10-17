@@ -1528,6 +1528,8 @@
   "mobile.empty.decisions": "No decisions recorded yet",
   "mobile.empty.signatures": "Nothing to sign right now",
   "mobile.viz.attendance": "Attendance",
+  "mobile.viz.attendanceNoSessions": "No sessions recorded yet.",
+  "mobile.viz.attendanceAttended": "Attended {attended} of the last {recorded} sessions.",
   "mobile.viz.attendanceNone": "{label}: no records yet",
   "mobile.viz.attendanceValue": "{label} {pct} percent",
   "mobile.viz.attendanceTrend": "Attendance across the last {count} sessions, now {pct} percent",

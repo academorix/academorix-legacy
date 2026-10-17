@@ -1528,6 +1528,8 @@
   "mobile.empty.decisions": "Решений пока не зафиксировано",
   "mobile.empty.signatures": "Сейчас нечего подписывать",
   "mobile.viz.attendance": "Посещаемость",
+  "mobile.viz.attendanceNoSessions": "Пока нет отмеченных занятий.",
+  "mobile.viz.attendanceAttended": "Посещено {attended} из последних {recorded} занятий.",
   "mobile.viz.attendanceNone": "{label}: записей пока нет",
   "mobile.viz.attendanceValue": "{label}: {pct} процентов",
   "mobile.viz.attendanceTrend": "Посещаемость за последние занятия (всего {count}), сейчас {pct} процентов",

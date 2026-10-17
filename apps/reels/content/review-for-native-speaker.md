@@ -8,7 +8,7 @@ How to review: tick ✓ to keep, or write the corrected line in the Fix column. 
 Rules to hold every line to: Latin digits (15, not ١٥), product names in Latin (Academorix, Pro), written natively —
 not translated English — and for voiceover, written for the ear.
 
-Lines: 809.
+Lines: 811.
 
 | # | ✓ | File | Field | Arabic | Dialect | Note | Fix |
 | ---: | --- | --- | --- | --- | --- | --- | --- |
@@ -821,3 +821,5 @@ Lines: 809.
 | 807 |  | `consent/testimonial-consent.ar.md` | line 154 | <span dir="rtl" lang="ar">اسم ولي الأمر أو الوصي</span> | msa | Legal draft: wording here, meaning confirmed by counsel against the English. |  |
 | 808 |  | `consent/testimonial-consent.ar.md` | line 155 | <span dir="rtl" lang="ar">صلة القرابة بالطفل</span> | msa | Legal draft: wording here, meaning confirmed by counsel against the English. |  |
 | 809 |  | `packages/figentra/i18n/locales/ar.json` (console) | console.care.safety.accessLog.plural | <span dir="rtl" lang="ar">القيود</span> | msa | Console UI, not campaign copy. Fills «كل {plural}» → «كل القيود» (the access log's "All entries" view) and «ابحث في {plural}». Was the English word "entries" inside Arabic. «السجلات» is already taken by the record-type filter («كل السجلات»). |  |
+| 810 |  | `packages/figentra/i18n/locales/ar.json` (mobile) | mobile.viz.attendanceNoSessions | <span dir="rtl" lang="ar">لم تُسجَّل أي حصة بعد.</span> | msa | App UI, seen in the f05 athlete clip. Was English inside the Arabic app. |  |
+| 811 |  | `packages/figentra/i18n/locales/ar.json` (mobile) | mobile.viz.attendanceAttended | <span dir="rtl" lang="ar">حضر {attended} من آخر {recorded} حصة.</span> | msa | App UI. «حصة» stays singular after the number for every count; check it reads naturally for 3–10. |  |

@@ -1528,6 +1528,8 @@
   "mobile.empty.decisions": "لم تُسجَّل أي قرارات بعد",
   "mobile.empty.signatures": "لا شيء للتوقيع حاليًا",
   "mobile.viz.attendance": "الحضور",
+  "mobile.viz.attendanceNoSessions": "لم تُسجَّل أي حصة بعد.",
+  "mobile.viz.attendanceAttended": "حضر {attended} من آخر {recorded} حصة.",
   "mobile.viz.attendanceNone": "{label}: لا توجد سجلات بعد",
   "mobile.viz.attendanceValue": "{label} {pct} بالمئة",
   "mobile.viz.attendanceTrend": "الحضور عبر آخر {count} حصص، والآن {pct} بالمئة",

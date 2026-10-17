@@ -6,9 +6,10 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1wk8m9l";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1t4rapd";
 
 export type SettingKey =
+  | "appearance.appIcon"
   | "appearance.density"
   | "appearance.digits"
   | "appearance.locale"
@@ -100,6 +101,7 @@ export type SettingKey =
   | "units.system";
 
 export interface SettingValues {
+  "appearance.appIcon": "default" | "paper" | "night" | "mono";
   "appearance.density": "comfortable" | "compact" | "dense";
   "appearance.digits": "latn" | "arab";
   "appearance.locale": "en" | "ar" | "ru";
@@ -221,6 +223,59 @@ export interface SettingFormMeta {
 }
 
 export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
+  "appearance.appIcon": {
+    "key": "appearance.appIcon",
+    "module": "identity",
+    "type": "enum",
+    "default": "default",
+    "scopes": [
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.appIcon",
+    "description": "setting.appearance.appIcon.description",
+    "keywords": [
+      "icon",
+      "home screen",
+      "logo"
+    ],
+    "page": "appearance",
+    "group": "icon",
+    "order": 1,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "default",
+        "i18n": "setting.option.appIcon.default"
+      },
+      {
+        "id": "paper",
+        "i18n": "setting.option.appIcon.paper"
+      },
+      {
+        "id": "night",
+        "i18n": "setting.option.appIcon.night"
+      },
+      {
+        "id": "mono",
+        "i18n": "setting.option.appIcon.mono"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": true,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "appearance.density": {
     "key": "appearance.density",
     "module": "identity",
@@ -3498,6 +3553,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "icon",
+        "keys": [
+          "appearance.appIcon"
+        ]
+      },
+      {
         "id": "language",
         "keys": [
           "appearance.locale",
@@ -3732,6 +3793,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "marketing.settings.frequencyCap",
   "marketing.settings.quietHours",
   "marketing.settings.timezone",
+  "setting.appearance.appIcon",
+  "setting.appearance.appIcon.description",
   "setting.appearance.density",
   "setting.appearance.density.description",
   "setting.appearance.digits",
@@ -3804,6 +3867,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.analytics.denied",
   "setting.option.analytics.granted",
   "setting.option.analytics.unset",
+  "setting.option.appIcon.default",
+  "setting.option.appIcon.mono",
+  "setting.option.appIcon.night",
+  "setting.option.appIcon.paper",
   "setting.option.dateFormat.dmy",
   "setting.option.dateFormat.locale",
   "setting.option.dateFormat.mdy",

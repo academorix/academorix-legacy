@@ -1,48 +1,73 @@
 /**
- * Backlog 11.2: academy (family) invites are `${siteUrl}/join/<token>` and `/join/*` is claimed
- * for universal links (app/.well-known/apple-app-site-association). On the web it must stay a
- * personal-data-free page: there is no `join` route, so the path falls to the catch-all, which
- * is `notFound()` (Next sends `noindex` for it) inside the locale layout, whose metadata is the
- * generic brand title and description from `siteMetadata(locale)`.
- * A real `/join/[token]` page would need its own test proving og:* and robots stay generic.
+ * Backlog 11.2 / 11.21: academy (family) invites are `${siteUrl}/join/<token>`, the academy link
+ * staff share from the app is `${siteUrl}/join/<slug>`, and `/join/*` is claimed for universal
+ * links (app/.well-known/apple-app-site-association). Without the app the web serves
+ * `app/[locale]/join/[token]`, which must stay a personal-data-free page: it never resolves the
+ * token, its metadata is generic and `noindex`, and its card is the generic download card.
  */
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), "..", "app");
+const WEB = join(APP, "..");
 const LOCALE_DIR = join(APP, "[locale]");
+const read = (...p) => readFileSync(join(...p), "utf8");
 
-function* dirs(dir) {
-  for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
-    if (!statSync(path).isDirectory()) continue;
-    yield name;
-    yield* dirs(path);
-  }
-}
+test("/join/[token] is a generic, noindex page that never looks the token up", () => {
+  const page = read(LOCALE_DIR, "join", "[token]", "page.tsx");
+  assert.match(page, /joinRoute\(\)/);
+  assert.match(page, /dynamicParams = true/);
+  const route = read(WEB, "components", "join", "join-route.tsx");
+  assert.match(route, /robots: \{ index: false, follow: false \}/);
+  assert.match(route, /referrer: "no-referrer"/);
+  // No API call, no snapshot: nothing personal can reach the HTML or the meta tags.
+  assert.equal(/fetch\(|@academorix\/api|resolve\w*\(/.test(route), false);
+  // Metadata is built from the locale's labels only; it never interpolates the token.
+  const meta = route.slice(route.indexOf("generateMetadata"), route.indexOf("async Page"));
+  assert.equal(/token/.test(meta), false);
+  assert.equal(/openGraph/.test(meta), false, "og:* comes from the layout's brand card");
+});
 
-test("no route claims /join: it falls through to the catch-all 404", () => {
-  assert.equal(
-    [...dirs(APP)].some((n) => /^\[?join\b/.test(n)),
-    false,
-  );
-  const missing = readFileSync(join(LOCALE_DIR, "[...missing]", "page.tsx"), "utf8");
-  assert.match(missing, /notFound\(\)/);
-  assert.equal(/generateMetadata/.test(missing), false);
+test("/join/[token] card is the generic download card", () => {
+  const og = read(LOCALE_DIR, "join", "[token]", "opengraph-image.tsx");
+  assert.match(og, /pageOgImage\("download"\)/);
+});
+
+test("labels exist for every locale", () => {
+  const route = read(WEB, "components", "join", "join-route.tsx");
+  for (const l of ["en", "ar", "ru"]) assert.match(route, new RegExp(`\\n  ${l}: \\{`));
 });
 
 test("the locale layout metadata is the generic brand card, from the locale alone", () => {
-  const layout = readFileSync(join(LOCALE_DIR, "layout.tsx"), "utf8");
+  const layout = read(LOCALE_DIR, "layout.tsx");
   assert.match(layout, /return siteMetadata\(locale\)/);
   assert.match(layout, /generateMetadata\(\{ params \}: Pick<Props, "params">\)/);
 });
 
+test("one invite host: email and the app's share sheet both mint <site>/join/…", () => {
+  const invites = read(WEB, "..", "..", "services", "academy", "people", "invites.ts");
+  assert.match(invites, /envConfig\(\)\.siteUrl\}\/join\//);
+  const share = read(WEB, "..", "mobile", "app", "share-academy.tsx");
+  assert.match(share, /siteUrl\(`\/join\//);
+  assert.equal(/consoleUrl\(`\/join/.test(share), false);
+});
+
+test("universal links claim /join, /pay and /documents/sign on iOS and Android", () => {
+  const aasa = read(APP, ".well-known", "apple-app-site-association", "route.ts");
+  for (const p of ["/join/*", "/pay/*", "/documents/sign/*"]) assert.ok(aasa.includes(`"${p}"`), p);
+  const appJson = JSON.parse(read(WEB, "..", "mobile", "app.json"));
+  const prefixes = appJson.expo.android.intentFilters
+    .flatMap((f) => f.data)
+    .map((d) => d.pathPrefix ?? d.path);
+  for (const p of ["/join/", "/pay/", "/documents/sign/"]) assert.ok(prefixes.includes(p), p);
+});
+
 test("site metadata carries the Smart App Banner for the shipped App Store app (11.6)", () => {
-  const seo = readFileSync(join(APP, "..", "lib", "marketing", "seo.ts"), "utf8");
-  const eas = JSON.parse(readFileSync(join(APP, "..", "..", "mobile", "eas.json"), "utf8"));
+  const seo = read(WEB, "lib", "marketing", "seo.ts");
+  const eas = JSON.parse(read(WEB, "..", "mobile", "eas.json"));
   const id = eas.submit.production.ios.ascAppId;
   assert.match(seo, new RegExp(`APP_STORE_ID = "${id}"`));
   assert.match(seo, /itunes: \{ appId: APP_STORE_ID \}/);

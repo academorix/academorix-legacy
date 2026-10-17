@@ -32,8 +32,8 @@ Hosts: web = `academorix.com` (Next.js on Workers, `apps/web`), console = `conso
 
 | Surface                                        | URL                                                                                  | Audience             | Preview may show                                                                                                                                               | Source                                                                                                              |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Family invite (email)                          | `<site>/join/<token>`                                                                | one guardian         | web has no `/join` route: falls to the catch-all 404 inside the locale layout, so the generic brand card; API preview returns academy name + masked email only | `services/academy/people/invites.ts` (`GET /people/invites/preview/:token`), `apps/web/scripts/join-route.test.mjs` |
-| Academy join link (staff "share your academy") | `<console>/join/<academy-slug>`                                                      | prospective families | console shell brand card; slug placeholder until a real public join page exists                                                                                | `apps/mobile/app/share-academy.tsx`                                                                                 |
+| Family invite (email)                          | `<site>/join/<token>`                                                                | one guardian         | generic "open in the app" page (`/join/[token]`, never resolves the token), download card, `noindex`; in the app the API preview returns academy name + masked email only | `services/academy/people/invites.ts` (`GET /people/invites/preview/:token`), `apps/web/components/join/join-route.tsx`, `apps/web/scripts/join-route.test.mjs` |
+| Academy join link (staff "share your academy") | `<site>/join/<academy-slug>` (same host as invites)                                  | prospective families | the same generic `/join` page; slug placeholder until a real public join page exists                                                                                | `apps/mobile/app/share-academy.tsx`                                                                                 |
 | Staff invite                                   | `<console>/invite/accept?token=`                                                     | one staff member     | console shell brand card (academy branding only after load, as a hint)                                                                                         | `services/platform/iam/invites.ts`, `apps/console/src/lib/invite-flow.ts`                                           |
 | Magic sign-in                                  | `<site>/auth/magic?token=` (app opens it)                                            | one account          | web page, `noindex`                                                                                                                                            | `apps/web/app/[locale]/auth/magic`                                                                                  |
 | Verify email, reset password                   | `<api>/api/auth/verify-email`, `<console>/reset-password?token=`, `/forgot-password` | one account          | console shell brand card                                                                                                                                       | `packages/academorix/emails`                                                                                        |
@@ -59,8 +59,8 @@ Hosts: web = `academorix.com` (Next.js on Workers, `apps/web`), console = `conso
 
 | Piece                               | State                                               | Source                                                             |
 | ----------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------ |
-| iOS AASA                            | claims `/s/*` (en/ar/ru), `/auth/magic*`, `/join/*` | `apps/web/app/.well-known/apple-app-site-association/route.ts`     |
-| Android assetlinks + intent filters | `/s/`, `/ar/s/`, …                                  | `apps/web/app/.well-known/assetlinks.json`, `apps/mobile/app.json` |
+| iOS AASA                            | claims `/s/*` (en/ar/ru), `/auth/magic*`, `/join/*` (en/ar/ru), `/pay/*`, `/documents/sign/*` | `apps/web/app/.well-known/apple-app-site-association/route.ts`     |
+| Android assetlinks + intent filters | `/s/`, `/ar/s/`, `/ru/s/`, `/auth/magic`, `/join/`, `/pay/`, `/documents/sign/`                                  | `apps/web/app/.well-known/assetlinks.json`, `apps/mobile/app.json` |
 | Custom scheme                       | `academorix://` (magic-link fallback)               | `apps/mobile/app.json`                                             |
 
 ## Not shareable yet (no URL exists)
@@ -70,6 +70,9 @@ feed. 11.3, 11.4, 11.7 and 11.14 must add them and a row here, with the preview 
 
 ## Gaps found
 
-The gaps found in this inventory (no `/join/[token]` web route, two invite hosts, no automated `/s/<token>`
-preview test, no `/pay` or `/documents/sign` universal-link claims) are row 11.21 in `REMAINING-TASKS.md`; per-environment
-`noindex` is done (`apps/web/app/robots.ts`, `INDEXABLE`).
+Closed by row 11.21: the web `/join/[token]` page, one invite host (`<site>/join/…`), the automated
+`/s/<token>` preview test (`apps/web/scripts/share-preview.test.mjs`) and the `/pay` and
+`/documents/sign` universal-link claims. Still open: pay and sign emails mint console links
+(`<console>/pay/<invoiceId>`), so the new claims only take effect once those emails point at
+`<site>` and the web has fallback pages for them. Per-environment `noindex` is done
+(`apps/web/app/robots.ts`, `INDEXABLE`).

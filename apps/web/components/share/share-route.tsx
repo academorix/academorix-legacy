@@ -25,6 +25,7 @@ import { getSiteSettings } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 import { defineShareMeta } from "@/lib/marketing/share-meta";
 import { SHARE_LABELS } from "@/lib/share/labels";
+import { sharePreviewText } from "@/lib/share/preview";
 import { resolveShare } from "@/lib/share/resolve";
 
 type Params = { params: Promise<{ token: string }> };
@@ -46,15 +47,7 @@ export function shareRoute(locale: Locale = DEFAULT_LOCALE) {
   return {
     async generateMetadata({ params }: Params): Promise<Metadata> {
       const { token } = await params;
-      const snap = await resolveShare(token);
-      const title = snap
-        ? [snap.displayName, snap.headline].filter(Boolean).join(" · ")
-        : labels.unavailableTitle;
-      const description = snap
-        ? fill(labels.description, {
-            headline: [snap.headline, snap.detail].filter(Boolean).join(" — "),
-          })
-        : labels.unavailableBody;
+      const { title, description } = sharePreviewText(await resolveShare(token), labels);
       return {
         title,
         ...defineShareMeta({ path: `/s/${token}`, locale, title, description, noIndex: true }),

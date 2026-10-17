@@ -49,5 +49,6 @@ export * from "./referrals";
 export * from "./walkthroughs";
 export * from "./table-layouts";
 export * from "./dashboard-layouts";
+export * from "./dismissals";
 export * from "./short-links";
 export * from "./app-icons";

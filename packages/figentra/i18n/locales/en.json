@@ -14375,6 +14375,7 @@
   "setting.tours.autoplay": "Show tours when I open a tab",
   "setting.tours.autoplay.description": "Short intro stories the first time you open each part of the app.",
   "setting.tours.seen": "Tours you have seen",
+  "setting.ui.dismissals": "Dismissed notices",
   "setting.ui.onboardingChecklist.dismissed": "Onboarding checklist dismissed",
   "setting.ui.supportNotice.dismissed": "Support notice dismissed",
   "setting.unit.days": "days",

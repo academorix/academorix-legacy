@@ -14375,6 +14375,7 @@
   "setting.tours.autoplay": "Показывать обзоры при открытии вкладки",
   "setting.tours.autoplay.description": "Короткие вводные истории при первом открытии каждого раздела.",
   "setting.tours.seen": "Просмотренные обзоры",
+  "setting.ui.dismissals": "Скрытые уведомления",
   "setting.ui.onboardingChecklist.dismissed": "Контрольный список начала работы скрыт",
   "setting.ui.supportNotice.dismissed": "Уведомление поддержки скрыто",
   "setting.unit.days": "дней",

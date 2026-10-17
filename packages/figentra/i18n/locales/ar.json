@@ -14375,6 +14375,7 @@
   "setting.tours.autoplay": "عرض الجولات عند فتح أي تبويب",
   "setting.tours.autoplay.description": "قصص تعريفية قصيرة أول مرة تفتح فيها كل جزء من التطبيق.",
   "setting.tours.seen": "الجولات التي شاهدتها",
+  "setting.ui.dismissals": "التنبيهات المُغلقة",
   "setting.ui.onboardingChecklist.dismissed": "تم تجاهل قائمة البدء",
   "setting.ui.supportNotice.dismissed": "تم تجاهل إشعار الدعم",
   "setting.unit.days": "أيام",

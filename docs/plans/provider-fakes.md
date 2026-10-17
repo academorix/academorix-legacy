@@ -1,6 +1,7 @@
 # Provider fakes and seeded previews — design brief (2026-10-14, post-launch)
 
-Status: accepted, step 1 built (14.16). Open work: row 14.25. Not for launch week.
+Status: accepted, step 1 built (14.16); step 2 started (14.25): `fakeEmail()` and `fakeWhatsApp()` on the
+shared `fakeRecorder` in `services/platform/notifications/providers/`. Open work: the rest of row 14.25.
 
 ## Problem
 

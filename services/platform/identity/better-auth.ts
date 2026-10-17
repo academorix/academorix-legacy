@@ -14,7 +14,14 @@ import { signupAttempts } from "./cache";
 import { db } from "./db";
 import { activatePendingMemberships } from "./membership-store";
 import { consolePage, pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
-import { authSecret, dashApiKey, isLocal, socialSecrets, twilioVerify, uaePassCredentials } from "./secrets";
+import {
+  authSecret,
+  dashApiKey,
+  isLocal,
+  socialSecrets,
+  twilioVerify,
+  uaePassCredentials,
+} from "./secrets";
 import { uaePassOAuth } from "./uae-pass";
 import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
 import { passwordPolicyPlugin } from "./password-policy";
@@ -173,6 +180,18 @@ function create() {
         const url = new URL(resetPageURL());
         url.searchParams.set("token", token);
         await sendAuthEmail({ to: user.email, kind: "reset_password", url: url.toString() });
+      },
+      // Security alert: the reset link was used. The mailer swallows delivery failures, so the
+      // reset itself never fails on email.
+      onPasswordReset: async ({ user }) => {
+        const at = new Date();
+        await sendAuthEmail({
+          to: user.email,
+          kind: "password_changed",
+          at,
+          firstName: user.name.trim().split(/\s+/)[0] || null,
+          dedupe: `${user.id}:${at.getTime()}`,
+        });
       },
     },
     // Self-serve sign-up (POST /signup/account): the verification email is sent on sign-up;

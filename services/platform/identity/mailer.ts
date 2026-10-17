@@ -29,6 +29,7 @@ export type AuthEmailKind =
   | "reset_password"
   | "new_sign_in"
   | "password_breached"
+  | "password_changed"
   | "factor_added"
   | "factor_removed";
 
@@ -53,6 +54,15 @@ export type AuthEmail =
       kind: "password_breached";
       to: string;
       /** Dedupes retries: the re-check row's id. */
+      dedupe: string;
+    }
+  | {
+      /** The password was set from a reset link (Better Auth `onPasswordReset`). */
+      kind: "password_changed";
+      to: string;
+      at: Date;
+      firstName?: string | null;
+      /** Dedupes provider retries (user id + time). */
       dedupe: string;
     }
   | {
@@ -167,6 +177,14 @@ export function renderAuthEmail(input: AuthEmail, locale: EmailLocale): Promise<
       });
     case "password_breached":
       return renderEmail("password-breached", {
+        resetUrl: consolePage("/forgot-password"),
+        locale,
+      });
+    case "password_changed":
+      return renderEmail("password-changed", {
+        firstName: input.firstName,
+        at: formatAt(input.at, locale),
+        reviewUrl: consolePage("/me/security"),
         resetUrl: consolePage("/forgot-password"),
         locale,
       });

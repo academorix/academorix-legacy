@@ -44,3 +44,4 @@ export * from "./marketing";
 export * from "./walkthroughs";
 export * from "./table-layouts";
 export * from "./short-links";
+export * from "./app-icons";

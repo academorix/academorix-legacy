@@ -1,5 +1,7 @@
 import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
 import {
+  APP_ICON_VARIANTS,
+  DEFAULT_APP_ICON,
   EMPTY_SHARED_TABLE_VIEWS,
   EMPTY_TABLE_LAYOUTS,
   EMPTY_TOURS,
@@ -219,6 +221,26 @@ export default defineSettings("identity", {
       ],
     },
     surfaces: ["console"],
+  },
+  // spec 057 §3.4: academy default + member choice; the applied icon is device state. No
+  // planGate — a gate would also block the member scope, which the brief keeps always available.
+  "appearance.appIcon": {
+    type: "enum",
+    default: DEFAULT_APP_ICON,
+    scopes: ["tenant", "user"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    lockable: true,
+    i18n: {
+      label: "setting.appearance.appIcon",
+      description: "setting.appearance.appIcon.description",
+    },
+    keywords: ["icon", "home screen", "logo"],
+    page: "appearance",
+    group: "icon",
+    order: 1,
+    ui: { options: APP_ICON_VARIANTS },
+    surfaces: ["console", "mobile"],
   },
   "locale.dateFormat": {
     type: "enum",

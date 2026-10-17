@@ -19,3 +19,7 @@ Decision, Consequences, Revival trigger.
 | [0012](0012-identity-verification-service.md) | Identity verification (KYC + KYB): `services/platform/verification`, provider-neutral adapters, normalized statuses, policy versioning | Proposed |
 | [0013](0013-desktop-app-scope.md)      | The desktop app (Tauri 2): what it adds over the web console, what stays web-only | Proposed |
 | [0014](0014-domain-map-and-tenant-hosts.md) | Domain map (`auth.`, `app.`, `<slug>.`, `ops.`), one-level tenant hosts, custom domains via Cloudflare for SaaS, per-tab tenant hint | Accepted |
+| [0015](0015-durable-workflows-engine.md) | Durable workflows: a Postgres-backed library per service (`packages/figentra/workflows`), not a service | Proposed |
+| [0016](0016-provider-fakes.md) | Provider fakes: recording fakes at the provider registries, recorded inbox on previews | Accepted |
+| [0017](0017-api-hooks-generator.md) | Generate hooks, query keys, Refine provider and fixtures from the endpoint registry | Proposed |
+| [0018](0018-define-endpoint-and-registry.md) | `defineEndpoint()` + one endpoint registry (`services/endpoints.json`), emitted by encore-compose | Proposed |

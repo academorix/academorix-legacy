@@ -1,6 +1,6 @@
 # Academorix Pilot Agreement — Founding Academy Programme
 
-Version 1.0 · adopted 4 October 2026 · Figentra Technologies FZ-LLC
+Version 1.1 · adopted 4 October 2026, amended 17 October 2026 (clause 4.1 offer expiry) · Figentra Technologies FZ-LLC
 
 This Pilot Agreement (the **"Agreement"**) is made between:
 
@@ -35,8 +35,10 @@ released.
 
 ## 4. Founding Academy offer
 
-4.1 The founding offer is limited to the **first 10 academies** that sign this Agreement. Academorix confirms the
-Academy's place in writing.
+4.1 The founding offer is limited to the **first 10 academies** that sign this Agreement and **expires on
+31 December 2026**, whichever comes first. An Agreement signed after the offer has expired, or after the tenth place is
+taken, is a pilot without the founding offer (clauses 4.3 and 4.5 do not apply). Academorix confirms the Academy's
+place in writing.
 4.2 The pilot period is **free of charge**. No platform fees are charged during the pilot.
 4.3 If the Academy subscribes within 30 days after the pilot ends, it receives the **Pro plan at the Founding price
 locked for 24 months** from the subscription date, as published on academorix.com/pricing on the Start Date, less

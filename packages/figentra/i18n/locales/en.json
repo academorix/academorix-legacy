@@ -1250,7 +1250,7 @@
   "console.signup.slug.available": "Available",
   "console.signup.slug.taken": "That address is taken",
   "console.signup.slug.reserved": "That address is reserved",
-  "console.signup.slug.invalid": "3–40 lowercase letters, numbers and hyphens, starting with a letter",
+  "console.signup.slug.invalid": "4–32 lowercase letters, numbers and hyphens, starting with a letter",
   "console.signup.slug.useSuggestion": "Use {slug}",
   "console.signup.slug.checkFailed": "Couldn't check right now. We'll check again when you continue.",
   "console.signup.country.AE": "United Arab Emirates",

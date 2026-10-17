@@ -1250,7 +1250,7 @@
   "console.signup.slug.available": "متاح",
   "console.signup.slug.taken": "هذا العنوان مستخدم",
   "console.signup.slug.reserved": "هذا العنوان محجوز",
-  "console.signup.slug.invalid": "من 3 إلى 40 حرفًا إنجليزيًا صغيرًا أو رقمًا أو شرطة، ويبدأ بحرف",
+  "console.signup.slug.invalid": "من 4 إلى 32 حرفًا إنجليزيًا صغيرًا أو رقمًا أو شرطة، ويبدأ بحرف",
   "console.signup.slug.useSuggestion": "استخدم {slug}",
   "console.signup.slug.checkFailed": "تعذّر التحقق الآن. سنتحقق مرة أخرى عند المتابعة.",
   "console.signup.country.AE": "الإمارات العربية المتحدة",

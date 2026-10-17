@@ -1250,7 +1250,7 @@
   "console.signup.slug.available": "Свободен",
   "console.signup.slug.taken": "Этот адрес занят",
   "console.signup.slug.reserved": "Этот адрес зарезервирован",
-  "console.signup.slug.invalid": "От 3 до 40 строчных букв, цифр и дефисов, начиная с буквы",
+  "console.signup.slug.invalid": "От 4 до 32 строчных букв, цифр и дефисов, начиная с буквы",
   "console.signup.slug.useSuggestion": "Использовать {slug}",
   "console.signup.slug.checkFailed": "Сейчас не удалось проверить. Проверим снова, когда вы продолжите.",
   "console.signup.country.AE": "Объединённые Арабские Эмираты",

@@ -1,3 +1,4 @@
+import { useTrack } from "@academorix/analytics/react";
 import { isApiError, type AcademyPlanView } from "@academorix/api";
 import {
   useAcademyBilling,
@@ -158,6 +159,7 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
   const { t, locale } = useI18n();
   const choose = useChooseAcademyPlan();
   const subscribe = useSubscribeAcademyPlan();
+  const track = useTrack();
   const billing = useAcademyBilling();
   const sub = billing.data?.subscription ?? null;
   const live = !!sub?.status && LIVE.has(sub.status);
@@ -192,8 +194,10 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
       },
       {
         onSuccess: (r) => {
-          if (r.checkoutUrl) window.location.assign(r.checkoutUrl);
-          else notify.success(t("console.plan.page.chosen", { plan: r.plan.name }));
+          if (r.checkoutUrl) {
+            track("funnel_step", { step: "checkout_started", surface: "console" });
+            window.location.assign(r.checkoutUrl);
+          } else notify.success(t("console.plan.page.chosen", { plan: r.plan.name }));
         },
         onError: failed,
       },

@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { debugAdapter } from "../adapters/debug";
 import { ga4Adapter } from "../adapters/ga4";
+import { googleAdsAdapter } from "../adapters/google-ads";
+import { metaPixelAdapter } from "../adapters/meta-pixel";
 import { posthogNativeAdapter, type PostHogNativeLike } from "../adapters/posthog-native";
 import { posthogWebAdapter } from "../adapters/posthog-web";
 import { AnalyticsProvider } from "../react/context";
@@ -263,7 +265,12 @@ describe("consent state machine", () => {
       updatedAt: NOW.toISOString(),
     });
     s = consentReducer(s, { type: "withdraw" }, NOW);
-    expect(s.choices).toEqual({ necessary: true, analytics: false, replay: false });
+    expect(s.choices).toEqual({
+      necessary: true,
+      analytics: false,
+      replay: false,
+      advertising: false,
+    });
     expect(s.status).toBe("set");
     s = consentReducer(s, { type: "save", analytics: false, replay: true }, NOW);
     expect(s.choices.replay).toBe(false); // replay needs analytics
@@ -509,6 +516,97 @@ describe("adapters", () => {
     ]);
     expect(calls).toContainEqual(["consent", "update", { analytics_storage: "granted" }]);
     expect(calls).toContainEqual(["event", "page_view", { page_path: "/players/:id" }]);
+  });
+});
+
+describe("advertising consent + ad pixels (row 20.16)", () => {
+  const signUpLead = (e: TrackedEvent) =>
+    e.name === "funnel_step" && e.props.step === "sign_up_started" ? "Lead" : null;
+
+  it("advertising is its own yes: analytics alone never reaches an ad adapter", () => {
+    const ads = recorder("analytics");
+    const adAdapter: AnalyticsAdapter = { ...ads.adapter, id: "ad", category: "advertising" };
+    const consent = createConsentStore();
+    const a = createAnalytics({ catalog: ACADEMORIX_EVENTS, adapters: [adAdapter], consent });
+    consent.dispatch({ type: "save", analytics: true, replay: false });
+    a.track("funnel_step", { step: "sign_up_started", surface: "landing" });
+    expect(ads.events).toHaveLength(0);
+    consent.dispatch({ type: "save", analytics: false, replay: false, advertising: true });
+    a.track("funnel_step", { step: "sign_up_started", surface: "landing" });
+    expect(ads.events).toHaveLength(1);
+    consent.dispatch({ type: "withdraw" });
+    a.track("funnel_step", { step: "sign_up_started", surface: "landing" });
+    expect(ads.events).toHaveLength(1);
+  });
+
+  it("a stored choice keeps advertising; an old record without it reads as no", () => {
+    const raw = (advertising?: boolean) =>
+      JSON.stringify({
+        status: "set",
+        policyVersion: 1,
+        updatedAt: NOW.toISOString(),
+        choices: { necessary: true, analytics: true, replay: false, advertising },
+      });
+    expect(readStoredConsent(raw(true), 1).choices.advertising).toBe(true);
+    expect(readStoredConsent(raw(undefined), 1).choices.advertising).toBe(false);
+    expect(allows(readStoredConsent(raw(undefined), 1), "advertising")).toBe(false);
+  });
+
+  it("Meta Pixel: nothing before consent, then PageView + mapped conversions with no props", () => {
+    const win = {} as Window & { fbq?: ((...a: unknown[]) => void) & { queue?: unknown[] } };
+    const consent = createConsentStore();
+    const a = createAnalytics({
+      catalog: ACADEMORIX_EVENTS,
+      adapters: [
+        metaPixelAdapter({ pixelId: "123", conversion: signUpLead, win, loadScript: false }),
+      ],
+      consent,
+    });
+    a.page("/pricing");
+    expect(win.fbq).toBeUndefined();
+    consent.dispatch({ type: "accept_all" });
+    a.page("/pricing");
+    a.track("funnel_step", { step: "sign_up_started", surface: "landing" });
+    a.track("click", { target: "hero" });
+    expect(win.fbq?.queue).toEqual([
+      ["set", "autoConfig", false, "123"],
+      ["init", "123"],
+      ["consent", "grant"],
+      ["track", "PageView"],
+      ["track", "Lead"],
+    ]);
+  });
+
+  it("Google Ads: ad storage denied by default, conversion sent only after advertising yes", () => {
+    const win = {} as Window & { dataLayer?: unknown[] };
+    const consent = createConsentStore();
+    const a = createAnalytics({
+      catalog: ACADEMORIX_EVENTS,
+      adapters: [
+        googleAdsAdapter({
+          conversionId: "AW-1",
+          conversion: (e) => (signUpLead(e) ? "abc" : null),
+          win,
+          loadScript: false,
+        }),
+      ],
+      consent,
+    });
+    a.track("funnel_step", { step: "sign_up_started", surface: "landing" });
+    expect(win.dataLayer).toBeUndefined();
+    consent.dispatch({ type: "save", analytics: false, replay: false, advertising: true });
+    a.track("funnel_step", { step: "sign_up_started", surface: "landing" });
+    a.track("funnel_step", { step: "sign_up", surface: "landing" });
+    const calls = (win.dataLayer ?? []).map((args) => Array.from(args as ArrayLike<unknown>));
+    expect(calls[0]?.[1]).toBe("default");
+    expect(calls).toContainEqual([
+      "consent",
+      "update",
+      { ad_storage: "granted", ad_user_data: "granted", ad_personalization: "denied" },
+    ]);
+    expect(calls.filter((c) => c[1] === "conversion")).toEqual([
+      ["event", "conversion", { send_to: "AW-1/abc" }],
+    ]);
   });
 });
 

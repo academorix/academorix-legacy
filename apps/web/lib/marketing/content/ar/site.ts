@@ -58,6 +58,9 @@ export const STRINGS: Record<string, string> = {
   "Session replay": "إعادة عرض الجلسات",
   "Masked recordings of screens to fix confusing flows. Never on medical or safeguarding screens.":
     "تسجيلات للشاشات مع إخفاء البيانات لإصلاح الخطوات المربكة. ولا تعمل أبداً على الشاشات الطبية أو شاشات الحماية.",
+  Advertising: "الإعلانات",
+  "Lets Meta and Google know a visit came from our ads, so we can measure them. No profile of you is built.":
+    "تتيح لـ Meta وGoogle معرفة أن الزيارة جاءت من إعلاناتنا، لنقيس أداءها. ولا يُبنى أي ملف تعريفي عنك.",
   "Save choices": "احفظ الخيارات",
   "Accept all": "اقبل الكل",
   "Necessary only": "الضروري فقط",

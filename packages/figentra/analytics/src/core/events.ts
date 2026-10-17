@@ -63,7 +63,11 @@ export const ACADEMORIX_EVENTS = defineEvents({
   form_submit_failed: { form_id: p.label(), error_code: p.label() },
 
   // --- consent --------------------------------------------------------------------------
-  consent_updated: { analytics: p.boolean(), replay: p.boolean() },
+  consent_updated: {
+    analytics: p.boolean(),
+    replay: p.boolean(),
+    advertising: p.boolean().optional(),
+  },
 
   // --- remote config (spec 042): platform, version, outcome, cache age — no person or academy
   config_loaded: {
@@ -100,6 +104,18 @@ export const ACADEMORIX_EVENTS = defineEvents({
     surface: p.enum(["console", "mobile"]),
   },
   settings_search_miss: { query_length: p.number() },
+  // --- acquisition funnel (row 20.16): one event, the step is an enum; never who --------
+  // Paid / renewed / cancelled are server-side conversions (billing), not client events.
+  funnel_step: {
+    step: p.enum([
+      "sign_up_started",
+      "sign_up",
+      "email_verified",
+      "academy_created",
+      "checkout_started",
+    ]),
+    surface: p.enum(["landing", "console", "mobile"]),
+  },
   // --- onboarding (spec 045 Req 9, 11.10): ids, enums and buckets only ---------------------
   onboarding_step: {
     journey: p.enum(["personal", "academy", "arrival"]),

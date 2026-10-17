@@ -77,6 +77,9 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
     replay: "Session replay",
     replayDescription:
       "Masked recordings of screens to fix confusing flows. Never on medical or safeguarding screens.",
+    advertising: "Advertising",
+    advertisingDescription:
+      "Lets Meta and Google know a visit came from our ads, so we can measure them. No profile of you is built.",
     save: "Save choices",
     acceptAll: "Accept all",
     rejectAll: "Necessary only",

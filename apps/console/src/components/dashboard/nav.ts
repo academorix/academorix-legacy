@@ -417,7 +417,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "progress",
         label: "Progress & skill cards", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/people/athletes?tab=card`,
+        href: `${D}/development/progress`,
         pictogram: "report",
         module: "M11",
         status: "live",
@@ -426,7 +426,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "assessments",
         label: "Assessments", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/people/athletes?tab=assessment`,
+        href: `${D}/development/assessments`,
         pictogram: "exam",
         module: "M11",
         status: "live",
@@ -480,7 +480,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "drills",
         label: "Drills & curriculum", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/studio/drills`,
+        href: `${D}/development/drills`,
         pictogram: "class",
         module: "M11",
         status: "live",
@@ -600,7 +600,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "competitions",
         label: "Competitions", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/competition`,
+        href: `${D}/competition/competitions`,
         pictogram: "programme-elite",
         module: "M11",
         status: "live",
@@ -623,6 +623,15 @@ export const NAV: readonly NavEntry[] = [
         module: "M11",
         status: "live",
         keywords: ["table", "points"],
+      },
+      {
+        id: "competition-history",
+        label: "Analytics & history", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/competition/history`,
+        pictogram: "report",
+        module: "M11",
+        status: "live",
+        keywords: ["record", "win rate", "past seasons", "results"],
       },
     ],
   },

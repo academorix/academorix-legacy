@@ -661,7 +661,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
                     ))}
                   </ul>
                 )}
-                <Link className="type-small text-link underline" to="/studio/drills">
+                <Link className="type-small text-link underline" to="/development/drills">
                   {t("console.studio.plan.openLibrary")}
                 </Link>
               </div>

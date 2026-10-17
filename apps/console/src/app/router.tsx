@@ -314,6 +314,10 @@ const AwardDetail = named(development, "AwardDetailRoute");
 const IssueAward = named(development, "IssueAwardRoute");
 const AwardTemplateCreate = named(development, "AwardTemplateCreateRoute");
 const Goals = named(development, "GoalsView");
+const Progress = named(development, "ProgressView");
+const AthleteProgress = named(development, "AthleteProgressRoute");
+const Assessments = named(development, "AssessmentsView");
+const AthleteAssessments = named(development, "AthleteAssessmentsRoute");
 const competition = () => import("@/components/dashboard/competition");
 const Competitions = named(competition, "CompetitionsView");
 const CompetitionCreate = named(competition, "CompetitionCreateRoute");
@@ -321,6 +325,7 @@ const CompetitionDetail = named(competition, "CompetitionDetailRoute");
 const Fixtures = named(competition, "FixturesView");
 const FixtureDetail = named(competition, "FixtureDetailRoute");
 const Standings = named(competition, "StandingsView");
+const CompetitionHistory = named(competition, "CompetitionHistoryView");
 const StudioLineup = named(
   () => import("@/components/studio/lineup-builder"),
   "LineupBuilderRoute",
@@ -648,7 +653,25 @@ export const routes: RouteObject[] = [
           },
           { path: "development/goals", element: page("mobile.tab.goals", <Goals />) },
           {
-            path: "competition",
+            path: "development/progress",
+            element: page("nav.item.progress", <Progress />),
+            children: [{ path: ":athleteId", element: <AthleteProgress /> }],
+          },
+          {
+            path: "development/assessments",
+            element: page("nav.item.assessments", <Assessments />),
+            children: [{ path: ":athleteId", element: <AthleteAssessments /> }],
+          },
+          {
+            path: "development/drills",
+            element: (
+              <RoutePage>
+                <StudioDrills />
+              </RoutePage>
+            ),
+          },
+          {
+            path: "competition/competitions",
             element: page("nav.item.competitions", <Competitions />),
             children: [
               { path: "new", element: <CompetitionCreate /> },
@@ -661,6 +684,10 @@ export const routes: RouteObject[] = [
             children: [{ path: ":fixtureId", element: <FixtureDetail /> }],
           },
           { path: "competition/standings", element: page("nav.item.standings", <Standings />) },
+          {
+            path: "competition/history",
+            element: page("nav.item.competition-history", <CompetitionHistory />),
+          },
           {
             path: "people/coaches",
             element: page("nav.item.coaches", <Staff coaches />),
@@ -982,14 +1009,6 @@ export const routes: RouteObject[] = [
             element: (
               <RoutePage>
                 <StudioLineup />
-              </RoutePage>
-            ),
-          },
-          {
-            path: "studio/drills",
-            element: (
-              <RoutePage>
-                <StudioDrills />
               </RoutePage>
             ),
           },

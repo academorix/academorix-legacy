@@ -4,6 +4,7 @@
  * recomputes a permission.
  */
 import type {
+  AttributeValues,
   Award,
   AwardTemplate,
   CertificateView,
@@ -319,6 +320,26 @@ export interface AwardShare {
   text: string;
 }
 
+// --- assessments ---------------------------------------------------------------------------------
+
+/** One saved player-card assessment (`GET /development/athletes/:athleteId/assessments`). */
+export interface AthleteAssessment {
+  id: string;
+  enrollmentId: Id<"enrollment">;
+  athleteId: Id<"athlete">;
+  teamId: Id<"team">;
+  sportKey: SportKey;
+  seasonId: Id<"season"> | null;
+  seasonName: string | null;
+  values: AttributeValues;
+  /** Attribute keys this assessment changed. */
+  changed: readonly string[];
+  /** Staff only (null for families). */
+  note: string | null;
+  assessedByName: string;
+  assessedAt: Iso;
+}
+
 // --- surface -------------------------------------------------------------------------------------
 
 export interface DevelopmentApi {
@@ -331,6 +352,8 @@ export interface DevelopmentApi {
   teamTestBoard(teamId: Id<"team">): Promise<TeamTestBoard>;
   /** Coach / staff, the athlete themself, or a guardian. */
   athletePerformance(athleteId: Id<"athlete">): Promise<AthletePerformance>;
+  /** Every saved assessment of an athlete, newest first (same readers as the athlete). */
+  athleteAssessments(athleteId: Id<"athlete">): Promise<readonly AthleteAssessment[]>;
   normTable(testKey: string): Promise<NormTableView>;
   pbSuggestions(query?: {
     status?: SuggestionStatus;

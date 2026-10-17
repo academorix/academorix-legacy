@@ -254,7 +254,7 @@ function DrillEditor({
   );
 }
 
-/** Route: /studio/drills — own + academy + template drills. */
+/** Route: /development/drills (Development › Drills & curriculum, outside the Studio) — own + academy + template drills. */
 export function DrillLibraryRoute() {
   const t = useT();
   const navigate = useNavigate();

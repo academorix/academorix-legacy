@@ -27,6 +27,6 @@ Backlog 1.2. Names only; no values. Owner steps are marked **You**.
 | Console + landing Workers | `bash tools/scripts/rollback-frontends.sh <staging\|prod> [console\|web\|all]` (wraps `wrangler rollback`; prod asks you to type `prod`) |
 | Backend (Encore) | Encore Cloud dashboard → `academorix-xt52` → Environments → env → redeploy the previous good rollout (find its id with the Encore MCP `rollout_list`), or redeploy the previous good SHA (`docs/runbooks/ci-fallback.md`) |
 | Mobile JS update | `eas update:rollback` from `apps/mobile`; a bad native build is superseded by a new build |
-| Database | Migrations are forward-only. Do not roll the backend back past a migration that already ran without checking backward compatibility; PITR restore is a last resort (backlog 1.1) |
+| Database | Migrations are forward-only. Do not roll the backend back past a migration that already ran without checking backward compatibility; PITR restore is a last resort: `backups-and-restore.md` §3 |
 
 Record the previous rollout id and Worker version per env in the release notes before every prod deploy, so the rollback target is known in advance.

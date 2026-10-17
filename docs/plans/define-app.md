@@ -57,6 +57,10 @@ export const returnLoan = defineEndpoint(
 );
 ```
 
+- **Shipped (package half):** `@academorix/backend-kit/endpoint` exports `defineEndpoint`, `createDefineEndpoint(context)`
+  (a service's own `defineEndpoint` whose handlers get e.g. `ctx.auth`), `isEndpoint`, `encoreApiOptions` (the literal
+  `api()` options), `validateEndpoint` (the lint rules below) and `buildEndpointRegistry` (the `endpoints.json`
+  content; throws on any broken rule or duplicate route). Emitting the files is compose's job (CI agent).
 - Request/response types come from the handler signature (compose's spike checks Encore accepts types imported
   from a workspace package).
 - Options must be literal-evaluable (no runtime values); compose rejects anything it can't serialise.

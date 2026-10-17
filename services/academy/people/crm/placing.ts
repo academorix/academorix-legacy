@@ -43,6 +43,8 @@ export interface PlaceInput {
   };
   guardian: ResolvedGuardian;
   planId: string | null;
+  /** Promo code for the first invoice (row 12.17); commerce checks it. */
+  promoCode?: string | null;
   ageOverride?: boolean;
   source: "registration" | "offer";
   sourceId: string;
@@ -59,7 +61,9 @@ export async function placeFor(
 ): Promise<{ athleteId: string; enrollment: EnrollmentEntity }> {
   const plan = planRef(p.team, p.planId);
   const planId = p.planId ?? plan?.id ?? null;
-  const membership = planId ? { planId, payerUserId: p.guardian.userId } : null;
+  const membership = planId
+    ? { planId, payerUserId: p.guardian.userId, promoCode: p.promoCode?.trim() || null }
+    : null;
   if (p.athleteId) {
     const athlete = await em.findOne(
       AthleteRow,

@@ -41,6 +41,7 @@ import {
 } from "./access";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import type { AthleteRegisteredV1 } from "./events";
 import {
   actorOf,
   activeGuardiansOf,
@@ -649,7 +650,7 @@ export async function afterCreate(
   enrollment: EnrollmentEntity | null,
   guardians: readonly ResolvedGuardian[],
   o: {
-    membership: { planId: string; payerUserId: string } | null;
+    membership: AthleteRegisteredV1["membership"];
     source: "create" | "import" | "registration" | "offer";
     sourceId: string | null;
     idempotencyKey?: string | null;

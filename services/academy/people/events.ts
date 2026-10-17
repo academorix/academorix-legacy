@@ -30,7 +30,12 @@ export interface AthleteRegisteredV1 {
     startedOn: string;
   } | null;
   /** The first membership to create, when the flow chose a plan. */
-  membership: { planId: string; payerUserId: string } | null;
+  membership: {
+    planId: string;
+    payerUserId: string;
+    /** Additive (row 12.17): a promo code for the first invoice, typed by the reviewer. */
+    promoCode?: string | null;
+  } | null;
   source: "create" | "import" | "registration" | "offer";
   /** The registration / offer id when `source` is one of those. */
   sourceId: string | null;

@@ -477,6 +477,8 @@ interface DecideRegistrationRequest {
   decision: string;
   teamId?: string;
   planId?: string;
+  /** Accept only: a promo code for the first invoice (a discount targeting registrations). */
+  promoCode?: string;
   reason?: string;
   ageOverride?: boolean;
 }
@@ -514,6 +516,8 @@ export const decideRegistration = api(
       const decision = req.decision as RegistrationDecision;
       if (req.teamId) fromPublicId("team", req.teamId);
       if (req.planId) fromPublicId("plan", req.planId);
+      if (req.promoCode && req.promoCode.length > 40)
+        throw APIError.invalidArgument("promo code is too long");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "decideRegistration", key: req.idempotencyKey },
@@ -571,6 +575,7 @@ export const decideRegistration = api(
                   child: r.child,
                   guardian,
                   planId: req.planId ?? null,
+                  promoCode: req.promoCode ?? null,
                   ageOverride: req.ageOverride,
                   source: "registration",
                   sourceId: r.id,

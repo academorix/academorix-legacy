@@ -15,12 +15,12 @@ import {
   type CaseStatus,
   type CreditSource,
   type DisputeDeadline,
+  type DiscountTarget,
   type DisputeStatus,
   type DunningState,
   type EvidenceKind,
   type LedgerTxnKind,
   type Money,
-  type OrderKind,
   type OrderStatus,
   type PaymentPlanStatus,
   type RefundStatus,
@@ -315,12 +315,14 @@ export const humanize = (s: string) => {
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
 
-export const ORDER_KIND_LABEL: Record<OrderKind, string> = {
+/** Order kinds, plus `registration` (a discount target only). */
+export const ORDER_KIND_LABEL: Record<DiscountTarget, string> = {
   membership: "Membership",
   session_pack: "Session pack",
   camp: "Camp",
   event: "Event",
   kit: "Kit",
+  registration: "Registration",
 };
 
 export const CREDIT_SOURCE_LABEL: Record<CreditSource, string> = {
@@ -547,7 +549,7 @@ export function useCommerceLabels() {
       sla: (s: CaseSla["state"]) => d("sla", s, SLA_LABEL[s]),
       planStatus: (s: PaymentPlanStatus) => d("planStatus", s, PLAN_STATUS[s].label),
       dunningStage: (s: DunningState["stage"]) => d("dunningStage", s, DUNNING_STAGE[s].label),
-      orderKind: (s: OrderKind) => d("orderKind", s, ORDER_KIND_LABEL[s]),
+      orderKind: (s: DiscountTarget) => d("orderKind", s, ORDER_KIND_LABEL[s]),
       creditSource: (s: CreditSource) => d("creditSource", s, CREDIT_SOURCE_LABEL[s]),
       evidence: (s: EvidenceKind) => d("evidence", s, EVIDENCE_LABEL[s]),
       outcome: (s: CaseOutcomeKind) => d("outcome", s, OUTCOME_LABEL[s]),

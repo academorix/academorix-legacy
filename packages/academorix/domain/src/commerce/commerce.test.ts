@@ -57,6 +57,7 @@ import {
   trialBalance,
   usableCredit,
   validateCardSetup,
+  validateDiscount,
   walletBalance,
   walletPaymentEntries,
   withDefault,
@@ -493,6 +494,18 @@ describe("pricing", () => {
     expect(discountBlocker(promo, { ...ctx, kinds: ["membership"] })).toMatch(/doesn't apply/);
     expect(discountBlocker(promo, { ...ctx, payerRedemptions: 1 })).toMatch(/already/);
     expect(discountBlocker(promo, { ...ctx, subtotalMinor: 100 })).toMatch(/minimum/);
+  });
+
+  it("applies a discount to registrations only when it targets them (row 12.17)", () => {
+    const reg: Discount = { ...promo, appliesTo: ["registration"], redemptions: 0 };
+    expect(discountBlocker(reg, { ...ctx, kinds: ["registration"] })).toBeNull();
+    expect(discountBlocker(reg, ctx)).toMatch(/doesn't apply/);
+    expect(discountBlocker(promo, { ...ctx, kinds: ["registration"] })).toMatch(/doesn't apply/);
+    const draft = { ...reg, appliesTo: [...reg.appliesTo] };
+    expect(validateDiscount(draft)).toEqual([]);
+    expect(validateDiscount({ ...draft, appliesTo: ["voucher" as never] })[0]?.field).toBe(
+      "appliesTo",
+    );
   });
 
   it("computes and allocates discounts exactly", () => {

@@ -5550,6 +5550,7 @@
   "accountDeletion.confirmHint": "Напишите слово DELETE заглавными буквами",
   "accountDeletion.deleteButton": "Удалить аккаунт",
   "accountDeletion.deleting": "Удаление…",
+  "accountDeletion.error": "Не удалось удалить аккаунт. Попробуйте ещё раз.",
   "console.signup.language.ru": "Русский",
   "console.picker.choose": "Выберите…",
   "console.picker.add": "Добавить…",

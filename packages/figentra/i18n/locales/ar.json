@@ -5550,6 +5550,7 @@
   "accountDeletion.confirmHint": "اكتب كلمة DELETE بالأحرف الكبيرة",
   "accountDeletion.deleteButton": "حذف الحساب",
   "accountDeletion.deleting": "جارٍ الحذف…",
+  "accountDeletion.error": "تعذّر حذف الحساب. حاول مرة أخرى.",
   "console.signup.language.ru": "الروسية",
   "console.picker.choose": "اختر…",
   "console.picker.add": "أضف…",

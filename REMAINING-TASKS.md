@@ -18,8 +18,8 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | 0. Right now (found today) | 6 | 0.2 | 0.11 | 0.3, 0.7, 0.9, 0.10 |
 | 1. Launch blockers (pilot go/no-go) | 9 | 1.4 | — | 1.1, 1.2, 1.3, 1.9, 1.10, 1.11, 1.13, 1.15 |
 | 2. Backend | 19 | — | 2.8, 2.9, 2.10, 2.11, 2.13, 2.20, 2.22, 2.29, 2.30, 2.31, 2.32, 2.33, 2.34, 2.35 | 2.2, 2.17, 2.18, 2.19, 2.21 |
-| 3. Console | 14 | — | 3.5, 3.10, 3.11, 3.13, 3.15, 3.16, 3D.10, 3D.15 | 3.8, 3.12, 3.14, 3D.1, 3D.11, 3D.13 |
-| 4. Mobile & EAS | 15 | — | 4.10, 4.11, 4.13, 4.15, 4.21 | 4.6, 4.7, 4.8, 4.9, 4.12, 4.16, 4.17, 4.18, 4.19, 4.20 |
+| 3. Console | 17 | — | 3.5, 3.10, 3.11, 3.13, 3.15, 3.16, 3D.10, 3D.15, 3.17, 3D.16, 3D.17 | 3.8, 3.12, 3.14, 3D.1, 3D.11, 3D.13 |
+| 4. Mobile & EAS | 17 | — | 4.10, 4.11, 4.13, 4.15, 4.21, 4.23, 4.24 | 4.6, 4.7, 4.8, 4.9, 4.12, 4.16, 4.17, 4.18, 4.19, 4.20 |
 | 5. Landing, Sanity, SEO | 10 | — | 5.5, 5.10, 5.13, 5.14 | 5.1, 5.2, 5.3, 5.7, 5.11, 5.12 |
 | 6. Infra & CI | 6 | — | 6.6, 6.7 | 6.1, 6.2, 6.8, 6.9 |
 | 7. Security & compliance | 9 | — | 7.7, 7.9 | 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.8 |
@@ -27,7 +27,7 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | 9. Sales & marketing | 11 | — | 9.1, 9.2, 9.3, 9.4, 9.10 | 9.5, 9.6, 9.7, 9.8, 9.9, 9.11 |
 | 10. Docs hygiene | 3 | — | 10.4, 10.6 | 10.7 |
 | 11. Share, SEO, localization, email (owner request 2026-10-14) | 6 | — | 11.4, 11.7, 11.17, 11.20 | 11.15, 11.16 |
-| 12. Console canonical UX plan — gaps (review 2026-10-14) | 11 | — | 12.2, 12.8, 12.12, 12.13, 12.14, 12.17, 12.20, 12.21, 12.22, 12.23 | 12.5 |
+| 12. Console canonical UX plan — gaps (review 2026-10-14) | 13 | — | 12.2, 12.8, 12.12, 12.13, 12.14, 12.17, 12.20, 12.21, 12.22, 12.23, 12.24, 12.25 | 12.5 |
 | 13. Messaging channels and CI/CD resilience (owner request 2026-10-14) | 6 | — | 13.8, 13.10, 13.11, 13.15 | 13.9, 13.14 |
 | 14. API data layer and Encore extensions (owner request 2026-10-14, post-launch) | 21 | — | 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8, 14.10, 14.11, 14.12, 14.13, 14.15, 14.17, 14.18, 14.19, 14.20, 14.21 | 14.9, 14.14, 14.22 |
 | 15. Found in the 2026-10-15 inventory | 34 | — | 15.8, 15.12, 15.17, 15.18, 15.20, 15.22, 15.24, 15.25, 15.26, 15.27, 15.28, 15.29, 15.30, 15.31, 15.32, 15.33, 15.34, 15.35, 15.36, 15.37, 15.39, 15.41, 15.42, 15.44, 15.49 | 15.3, 15.9, 15.10, 15.16, 15.19, 15.21, 15.23, 15.38, 15.40 |
@@ -36,7 +36,7 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | 18. Needs you — owner actions (from the retired owner-actions runbook, 2026-10-11) | 14 | — | — | 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8, 18.9, 18.10, 18.11, 18.12, 18.13, 18.14 |
 | 19. Release checklist (every store release) | 12 | — | — | 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8, 19.9, 19.10, 19.11, 19.12 |
 | 20. Owner review 2026-10-17 | 39 | 20.1, 20.2, 20.3, 20.4, 20.23 | 20.6, 20.7, 20.8, 20.9, 20.10, 20.11, 20.12, 20.13, 20.14, 20.18, 20.19, 20.20, 20.21, 20.24, 20.25, 20.26, 20.28, 20.29, 20.30, 20.31, 20.32, 20.33, 20.34, 20.36, 20.37, 20.38 | 20.5, 20.15, 20.16, 20.17, 20.22, 20.27, 20.35, 20.39 |
-| **Total** | **275** | | | |
+| **Total** | **282** | | | |
 
 ---
 
@@ -102,6 +102,7 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | 3.14 | Workspace hosts: decide `.app` vs `.com`; wildcard DNS (see 15.22-15.23) | P2 | You |
 | 3.15 | Dynamic branding: verify end to end on staging (change an academy's colour, then check the console, the app and emails) (was TASKLIST 3.7) | P2 | Claude |
 | 3.16 | Console Arabic beyond the shell: most page content is still English (only shell / nav / settings chrome is in the catalog). English sentences that start with a number jumble inside an RTL paragraph ("13 athletes at drop-out risk" reads "athletes at drop-out risk 13"). The fix is translation, not layout; the console formatters (`format.ts`, `schedule/time.ts`) are English-locked and should follow the UI locale (was TASKS "RTL rules") | P1 | Claude |
+| 3.17 | Console UI/UX polish to the best standard (better-ui, better-typography, heroui-pro-design-taste, interaction-design skills): concentric radii and optical alignment pass; surface depth and dark-mode hierarchy; micro-interactions (hover, press, focus, drawer and toast motion) with reduced-motion support; skeleton / empty / error states on every page and drawer; typography scale and tabular numerals in tables and money; keyboard focus order and visible focus rings; RTL mirrored icons; one audit document per domain with before/after screenshots | P2 | Claude |
 
 ### 3D. Desktop app (Tauri 2) — full-fledged
 
@@ -116,6 +117,8 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 | 3D.11 | Signing: Apple Developer ID certificate + notarization (`notarytool`), Windows code-signing (EV / Azure Trusted Signing), Linux GPG; updater signing key pair — private key and passwords in Infisical `/ci` (prod), set by a human | P2 | You (certs, keys) + Claude |
 | 3D.13 | Distribution: `/download` page on the landing (exists — add desktop links + checksums), store listings if 3D.1 says so | P3 | Claude + You |
 | 3D.15 | Docs: `apps/console/src-tauri/README.md` (dev, build, sign, release, rollback), PII table row for anything stored on the device | P3 | Claude |
+| 3D.16 | Silent printing for the front desk (decision 2026-10-16: stay on Tauri, no Electron): a `print` Rust command (`tauri-plugin` style, permission-gated) that prints a rendered PDF/HTML to a named printer without the system dialog — receipt (80 mm roll), badge (86 × 54 mm), pickup slip (A5), invoice (A4); printer list + default per kiosk in desktop settings; falls back to the webview print dialog on the web; serial / USB (cash drawer, scale) only if they reach the roadmap | P2 | Claude |
+| 3D.17 | Shortcut system: one global `useShortcuts()` in the shell bound from the command-center registry (`Mod+K`, `Mod+N`, `/`, `?` …; ignores inputs; binds by `event.code` so Arabic layouts work); the Tauri menu accelerators generated from the same registry (`CmdOrCtrl`, Windows `Alt` mnemonics); platform-correct `Kbd` glyphs in the shortcuts sheet; a `ContextMenu` platform primitive (HeroUI `Menu` at the pointer, long-press on touch) used by resource-table rows (same actions as the `•••` menu), People 360 headers and file lists | P2 | Claude |
 
 ## 4. Mobile & EAS
 
@@ -136,6 +139,8 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 | 4.19 | Native rebuilds: dev-client rebuild for `modules/subject-lift` (`cd apps/mobile/ios && pod install`, then `expo run:ios`; the photo fallback is used until then, never run on a device) and a native rebuild (`expo prebuild` + `expo run:ios`) to see the mobile icon and splash (was TASKS) | P3 | You + Claude |
 | 4.20 | Demo portraits for the seed: Gemini and Bedrock generators (`tools/portraits/gen/gen_gemini.py`, `gen.py`, cast of 54 in `cast_prompts.json`) are blocked on billing. Owner choice: free stock photos downloaded by hand from pexels.com (API key issuance paused) and each recorded in `services/lib/seed/assets/portraits/LICENSES.json`. Rule: adults = portraits; children = action shots without an identifiable face. The seed uploads any file at `services/lib/seed/assets/portraits/<group>/<slug>.jpg` (+ `-cutout.png`) (was HANDOFF 4) | P2 | You |
 | 4.21 | PostHog React Native native SDK + native consent sheet (was pending-tasks 39) | P2 | Claude |
+| 4.23 | Native navigation chrome (Linear-style, Expo Router 57): migrate every `headerRight` / `headerLeft` to `Stack.Toolbar` (buttons with SF icons, menus with nested sub-menus, badges, search slot); bottom `Stack.Toolbar` on list screens for filters and bulk actions (iOS) with Pro `segment` fallback on Android; `NativeTabs.BottomAccessory` compose FAB for the coach and front-desk personas; keyboard-attached formatting toolbar (`react-native-keyboard-controller` `KeyboardStickyView`) in messaging and notes; glass surfaces via HeroUI `glass-view` / `expo-glass-effect`; RTL verified on device | P2 | Claude |
+| 4.24 | Mobile UI/UX polish to the best native standard (apple-design + heroui-pro-design-taste skills): every screen gets a designed empty, loading (skeleton), error and offline state; spring motion and interruptible transitions (Reanimated), press feedback + haptics on every confirmation, pull-to-refresh everywhere; typography scale and optical alignment pass; dark mode surface hierarchy; large-title and search-bar behaviour consistent; Dynamic Type and VoiceOver labels on every pressable; Arabic/RTL mirrored icons and alignment; one visual audit document per persona with before/after screenshots | P2 | Claude |
 
 ## 5. Landing, Sanity, SEO
 
@@ -260,6 +265,8 @@ work or a decision.
 | 12.21 | Forms: schema → renderer pipeline; ComboBox for searchable selectors (see 15.24) | P3 | Claude |
 | 12.22 | Remaining kit cleanup: hex colours (~10 files), dark-mode surface hierarchy, shared skeleton/optimistic primitive, table → card fallback, bundle budget | P3 | Claude |
 | 12.23 | Package structure for domains/UI primitives (`packages/domains/*`, tables/drawers/dashboards) — with ADR 0010 Wave C | P3 | Claude |
+| 12.24 | Shot & event maps (2.5D replay, tagging, zone stats; post-launch): sport-agnostic event model in `domain` (`{athleteId, sessionId/matchId, kind, from:{x,y} court-normalised, target, result, t}` with surface + target from `sport(key)`); two-tap tagging on the console board and the mobile coach screen (undo via the Studio operation layer); aggregations in `insights/reports` (per-athlete / team maps, zones, % by zone, trend; heat map); Studio "Replay" mode on the existing playback engine: isometric 2.5D court on Konva / Skia, shots as progressive Bézier arcs (made / missed colours), filters (athlete, zone, period), camera presets; export PNG / SVG / MP4 + family share card; performance data of a minor: coaches, family, console staff only, never marketing, retention per academy policy; real 3D, wearables / CV ingestion later | P3 | Claude |
+| 12.25 | Stylised player avatars (consent-gated; post-launch): third style of the player-card pipeline — photo → guardian consent check (7.8) → stylised full-body avatar provider (Ready Player Me-class; rigged GLB + 2D render) → stored as a `FileRef` in `platform/files` (private bucket, signed URLs) → used as board tokens, card art, replay figures and the mobile profile; never photoreal likeness of a minor; provider contract behind an interface with a local fake; props (kit, ball, cones, trophies) via an image→3D provider (Meshy-class) for the Studio only; DPIA note + PII table rows; delete on consent withdrawal | P3 | Claude + You (consent, DPIA) |
 
 ## 13. Messaging channels and CI/CD resilience (owner request 2026-10-14)
 

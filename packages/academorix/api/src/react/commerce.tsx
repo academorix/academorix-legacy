@@ -268,6 +268,7 @@ export const useZatcaPreview = (q: { invoiceId?: Id<"invoice">; orderId?: OrderI
 // --- console writes -----------------------------------------------------------------------------
 // Console invoices (Finance › Invoices)
 export const useIssueInvoice = () => useCommerceWrite("issueInvoice");
+export const useImportOpeningBalances = () => useCommerceWrite("importOpeningBalances");
 export const useRecordInvoicePayment = () => useCommerceWrite("recordInvoicePayment");
 export const useVoidInvoices = () => useCommerceWrite("voidInvoices");
 export const useRemindInvoices = () => useCommerceWrite("remindInvoices");

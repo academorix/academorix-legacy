@@ -227,6 +227,11 @@ export const MONEY_ROUTES: HttpRoutes = {
     endpoint: "POST /commerce/admin/invoices",
     impl: (c) => (i) => wire(c.enc.commerce.issueOneOffInvoice(w(i))),
   },
+  importOpeningBalances: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/opening-balances/import",
+    impl: (c) => (i) => wire(c.enc.commerce.importOpeningBalances(w(i))),
+  },
   voidInvoices: {
     service: "commerce",
     endpoint: "POST /commerce/admin/invoices/void",

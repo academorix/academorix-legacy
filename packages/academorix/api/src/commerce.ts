@@ -329,6 +329,32 @@ export interface IssueInvoiceInput {
   notes?: string | null;
 }
 
+/** One row of an opening-balances file (2.29), as the server checked it. */
+export interface OpeningBalanceRow {
+  line: number;
+  raw: Readonly<Record<string, string>>;
+  athleteId: Id<"athlete"> | null;
+  athleteName: string | null;
+  /** Positive = the family owes (invoice); negative = the academy owes (wallet credit). */
+  amount: Money | null;
+  kind: "invoice" | "credit" | null;
+  dueOn: IsoDate | null;
+  errors: readonly { code: string; message: string }[];
+}
+
+export interface OpeningBalancesResult {
+  dryRun: boolean;
+  total: number;
+  valid: number;
+  invalid: number;
+  fileErrors: readonly string[];
+  ignoredColumns: readonly string[];
+  rows: readonly OpeningBalanceRow[];
+  /** Posted on a commit (0 on a dry run). */
+  invoices: number;
+  credits: number;
+}
+
 // --- console read models ----------------------------------------------------------------------
 
 export interface AdminOrderRow extends OrderRow {
@@ -608,6 +634,13 @@ export interface CommerceApi {
   // console: invoices (Finance › Invoices)
   /** A one-off invoice; posted to the ledger. Needs `finance.manage`. */
   issueInvoice(input: Idempotent & IssueInvoiceInput): Promise<AdminInvoiceRow>;
+  /**
+   * Import balances from another system (2.29): a dry run reports each row; a commit posts the
+   * valid rows in one transaction (opening invoices + wallet credit). Needs `finance.manage`.
+   */
+  importOpeningBalances(
+    input: Idempotent & { csv: string; dryRun: boolean },
+  ): Promise<OpeningBalancesResult>;
   /** Void unpaid invoices (a reversing posting each); paid ones need a refund instead. */
   voidInvoices(
     input: Idempotent & { invoiceIds: readonly Id<"invoice">[]; reason: string },

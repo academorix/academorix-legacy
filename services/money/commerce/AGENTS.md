@@ -22,8 +22,9 @@
   to the offline fake (`zatca/fake-fatoora.ts`); other non-prod environments to ZATCA's sandbox.
 - The invoice PDF (`pdf/`, `GET /commerce/invoices/:id/pdf`) is built in memory per request and
   never stored. Fonts and wordmarks are generated from the brand kit into `pdf/font-data.ts` /
-  `pdf/logo-data.ts` (OFL in `pdf/OFL.md`); do not hand-edit them. Remaining: e-mail attachment
-  (needs attachment support in notifications) and the ZATCA QR block.
+  `pdf/logo-data.ts` (OFL in `pdf/OFL.md`); do not hand-edit them. Notifications attaches it to
+  the `invoice_issued` e-mail through the internal `invoicePdfAttachment` (best-effort, in the
+  reader's language). Remaining: the ZATCA QR block.
 - Names are never stored here: `names.ts` asks people / identity per request, outside writeOp.
 
 ## PII

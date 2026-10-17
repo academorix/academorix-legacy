@@ -14,6 +14,7 @@ export interface MessagingFanoutV1 {
   payload: string;
 }
 
+/** @internal-job — only this service publishes and subscribes; exempt from event versioning. */
 export const messagingFanout = new Topic<MessagingFanoutV1>("messaging-fanout", {
   deliveryGuarantee: "at-least-once",
 });

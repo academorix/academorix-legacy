@@ -10,6 +10,10 @@
   clear of his bookings / sessions / busy blocks. Priced bookings place commerce orders through
   `commerce.placeExternalOrder` (one per paying family; payer = people's registration payer,
   else the primary guardian); cancelling calls `commerce.cancelExternalOrder`. Never charge here.
+- Session bookings (`bookings.ts`, spec 058 E.11): a `bookable` session takes seats up to
+  `capacity`. `bookSession` locks the session row (FOR UPDATE), checks with `seatRefusal`
+  (`@academorix/domain`) and inserts in one transaction; one live booking per athlete per session
+  (partial unique index). Funding through commerce (E.10) is not wired yet — nothing charges.
 
 ## PII
 
@@ -21,6 +25,7 @@
 | Private-session athletes + coach  | `private_bookings`    | internal | athlete / staff ids only; names come from people / the team read model |
 | Private-session price + order refs | `private_bookings`   | internal | refs into commerce (`private:<booking>:<athlete>`); payment status is read from commerce, shown to `facilities.book` staff only — never to the coach |
 | Coach availability + hourly rate  | `private_coach_profiles` | internal | weekly windows (branch-local) and the rate in minor units |
+| Session bookings (athlete, booker, cancel reason) | `session_bookings` | internal | athlete / user ids only; families see their own children's bookings, `events.manage` sees all |
 
 ## Tests
 

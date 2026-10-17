@@ -302,14 +302,14 @@ During P2–P5, a package's source of truth moves to the figentra repo **at the 
 local copy is then frozen except for fixes, and each fix is ported upstream in the same week. The drift script
 (P1) reports any difference.
 
-## 6. Owner decisions needed
+## 6. Owner decisions (D1–D4 decided 2026-10-17; D5, D6 open)
 
 | # | Decision | Recommendation |
 | --- | --- | --- |
-| D1 | Is Basalt real? If not, confirm `github.com/figentra/os` as the shared home, and fix the rules files that call it retired | figentra/os |
-| D2 | `@stackra/*` on npm: public packages (free, product-free code) or a second paid private org | public |
-| D3 | Rename `@figentra-os/*` now: core → `@stackra/*`, adopted packages → `@figentra/*` (cheap while unconsumed) | yes, before P1 publish |
-| D4 | Do products adopt the DI container framework (`@figentra-os/container` + router/query/logger…) at all? This plan assumes **no** for now and extracts the proven Academorix code instead | not now; revisit after P6 |
+| D1 | Is Basalt real? If not, confirm `github.com/figentra/os` as the shared home, and fix the rules files that call it retired | **Decided 2026-10-17: figentra/os** |
+| D2 | `@stackra/*` on npm: public packages (free, product-free code) or a second paid private org | **Decided 2026-10-17: public** |
+| D3 | Rename `@figentra-os/*` now: core → `@stackra/*`, adopted packages → `@figentra/*` (cheap while unconsumed) | **Decided 2026-10-17: rename now** |
+| D4 | Do products adopt the DI container framework (`@figentra-os/container` + router/query/logger…) at all? This plan assumes **no** for now and extracts the proven Academorix code instead | **Decided 2026-10-17: not now; revisit after P6** |
 | D5 | Ordering: Legal OS + Retail OS consume first, Academorix last (after v1.0 + merge train) | yes |
 | D6 | npm read access: a human creates `NPM_READ_TOKEN` (read-only) for each product's Infisical `/ci` and adds developers to the `@figentra` org | yes |
 

@@ -1,6 +1,6 @@
 # 0026 — Shared platform packages: one home, three scopes, npm
 
-- Status: Proposed (draft, owner decisions D1–D6 in the plan are open)
+- Status: Proposed. Owner decided D1–D4 on 2026-10-17 (home figentra/os, `@stackra` public, rename `@figentra-os` now, no DI-framework adoption yet); D5–D6 open
 - Date: 2026-10-17
 - Deciders: the owner; architecture-guardian review
 - Plan: [`docs/plans/platform-packages-plan.md`](../plans/platform-packages-plan.md)
@@ -25,7 +25,7 @@ Owner decision HUM-O23 (2026-10-16) set the registry: private packages on regist
 
 ## Decision
 
-1. **Home.** All shared packages live in `github.com/figentra/os`. If Basalt turns out to be real, the decision
+1. **Home.** All shared packages live in `github.com/figentra/os`. Basalt does not exist (D1, owner 2026-10-17); the decision
    stands with the repository name swapped. No product repo hosts shared code, because a product's merge trains
    and freezes must not block the others.
 2. **Three scope tiers, dependencies one way.**

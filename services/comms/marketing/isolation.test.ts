@@ -31,6 +31,8 @@ const TENANT_TABLES = [
   "automations",
   "automation_enrolments",
   "campaign_conversions",
+  "short_links",
+  "short_link_scans",
 ];
 
 const code = async (p: Promise<unknown>) => {

@@ -71,7 +71,10 @@ export function EnrollmentCard({
       className="h-64 items-center justify-center rounded-md border border-border bg-surface-secondary"
     >
       {extras.isError ? (
-        <Pressable accessibilityRole="button" onPress={() => void extras.refetch()}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("mobile.playerCard.enrollment.retry")}
+          onPress={() => void extras.refetch()}>
           <Text className="font-body-semibold text-sm text-foreground">
             {t("mobile.playerCard.enrollment.retry")}
           </Text>

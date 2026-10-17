@@ -41,6 +41,7 @@ export function Section({
           <Pressable
             testID={actionTestID}
             accessibilityRole="button"
+            accessibilityLabel={action}
             hitSlop={8}
             onPress={onAction}
           >

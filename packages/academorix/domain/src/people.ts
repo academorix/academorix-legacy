@@ -39,6 +39,11 @@ export interface User {
   locale: "en" | "ar" | "ru";
   /** Server flag; absent on fixtures. `false` = show the soft verify-email prompt. */
   emailVerified?: boolean;
+  /**
+   * UAE PASS (ADR 0011): null / absent until linked. `verified` = Emirates ID checked (SOP2/3);
+   * the verified EN / AR names prefill empty name fields. Never carries the Emirates ID number.
+   */
+  verifiedIdentity?: { verified: boolean; nameEn: string | null; nameAr: string | null } | null;
 }
 
 export interface TenantMembership {

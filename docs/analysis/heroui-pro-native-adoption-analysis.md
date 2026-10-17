@@ -454,96 +454,8 @@ import {ProgressCircle} from "heroui-native-pro";
 
 ## Implementation Roadmap
 
-### Phase 1: Foundation (Week 1-2)
-**Goal:** Set up HeroUI Pro Native and migrate high-impact components
-
-1. ✅ **Install heroui-native-pro**
-   ```bash
-   cd apps/mobile
-   npx heroui-pro install native
-   ```
-
-2. ✅ **Update global.css** (add Pro source)
-   ```css
-   @import "tailwindcss";
-   @import "uniwind";
-   @import "heroui-native/styles";
-   
-   @source "./node_modules/heroui-native/lib";
-   @source "./node_modules/heroui-native-pro/lib";  /* ← Add this */
-   ```
-
-3. ✅ **Set HEROUI_AUTH_TOKEN** in CI/CD
-   ```bash
-   export HEROUI_AUTH_TOKEN="your-token-here"
-   ```
-
-4. ⭐ **Migrate 5 highest-impact MorphButtons**
-   - Enrollment CTAs (register, offer acceptance)
-   - Safety incident submit
-   - Goal creation save
-
-**Success Criteria:**
-- Typecheck passes
-- App builds successfully
-- 5 buttons with morph animations
-
----
-
-### Phase 2: Lists & Gestures (Week 3-4)
-**Goal:** Add native swipe gestures
-
-1. ⭐ **Migrate SwipeableRow in 3 key lists**
-   - Notifications (archive/delete)
-   - Goals (edit/complete)
-   - Athletes (quick actions)
-
-2. ⭐ **Add SwipeableTabs to day navigation**
-   - Schedule day-strip
-   - Player card history
-
-**Success Criteria:**
-- Swipe gestures work smoothly
-- No gesture conflicts
-- Haptic feedback
-
----
-
-### Phase 3: Data & Charts (Week 5-6)
-**Goal:** Replace custom charts
-
-1. ⭐ **Migrate wearables charts**
-   - Splits chart → LineChart
-   - Load panel → AreaChart
-
-2. ⭐ **Add trend chips**
-   - Performance metrics
-   - Attendance rates
-
-**Success Criteria:**
-- Charts render correctly
-- Tooltips work
-- Trend indicators display
-
----
-
-### Phase 4: Date & Time (Week 7-8)
-**Goal:** Native date/time inputs
-
-1. ⭐ **Migrate DatePicker**
-   - Goal deadline
-   - DOB entry
-
-2. ⭐ **Migrate NumberField**
-   - Quantity inputs
-   - Amount fields
-
-**Success Criteria:**
-- Date picker opens native UI
-- Number stepper works
-- RTL support
-
----
+Install, `global.css` and the CI token are done; SwipeableRow and ProgressCircle are adopted. The remaining
+phases (MorphButton, SwipeableTabs, charts, TrendChip, DatePicker, NumberField) are `REMAINING-TASKS.md` row 4.34.
 
 ## Critical Integration Notes
 
@@ -624,13 +536,7 @@ Before merging each phase:
 
 ## Next Steps
 
-1. **Review this analysis** with the team
-2. **Prioritize Phase 1** components (MorphButton is highest impact)
-3. **Implement Phase 1** with Sonnet
-4. **Test thoroughly** on both iOS and Android
-5. **Repeat for Phase 2-4**
-
----
+See `REMAINING-TASKS.md` row 4.34.
 
 ## Questions?
 

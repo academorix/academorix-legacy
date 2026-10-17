@@ -2,12 +2,12 @@
 
 Copy this list into every PR that adds or changes a story, a player or the seen state. Tick
 each item or write why it doesn't apply. Console PRs also include
-`docs/specs/051-console-canonical-ux-ia/checklist.md`.
+`docs/standards/console-pr-checklist.md`.
 
 **Content (per story)**
 
 - [ ] The story is defined in the app's catalogue (`apps/console/src/walkthroughs/stories.ts` or `apps/mobile/walkthroughs/stories.ts`). No copy, role or module literal is in `packages/*`.
-- [ ] The id is stable and dot-separated. The `surface`, `module` (or `null`) and `audience` match `stories.md`.
+- [ ] The id is stable and dot-separated. The `surface`, `module` (or `null`) and `audience` match `docs/specs/053-walkthrough-stories/stories.md`.
 - [ ] It has 3–4 slides. Titles are ≤ 40 characters and bodies ≤ 140, in the second person, with sport words only through `terminology()` placeholders.
 - [ ] The last slide names one real first action. The CTA is a known route or a registered action with `available(viewer)`.
 - [ ] `version` is bumped only when the owner wants the story re-shown. A copy fix doesn't bump it.

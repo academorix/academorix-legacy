@@ -117,10 +117,9 @@ figentra.yaml (app + services) + defineEndpoint()  ──►  figentra encore co
 
 ## Delivery (post-launch, after compose ships)
 
-1. `defineEndpoint()` + registry emission for one service; generated `api.ts` byte-identical to today's endpoints.
-2. Hooks generator and Refine provider read the registry (14.1–14.5).
-3. Permission catalog, MCP tools and ⌘K read it.
-4. Move services one group at a time with structure Wave C (Sonnet), `compose --check` as the gate.
+One service first (generated `api.ts` byte-identical to today), then the registry consumers (hooks, Refine,
+permission catalog, MCP tools, ⌘K), then services by group with structure Wave C. Open work: `REMAINING-TASKS.md` rows 14.17,
+14.22, 14.1–14.5 and 14.23.
 
 ## What changed from the first draft (superseded)
 

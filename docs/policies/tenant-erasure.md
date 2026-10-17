@@ -31,4 +31,4 @@ Periods are set in the console (Settings → Data & privacy). Platform defaults 
 
 ## Remaining slices
 
-Fresh-2FA step-up for the owner path; console UI (Settings → Data & privacy); per-service erasure handlers and a `due` trigger after the grace period; retention settings.
+Open work: `REMAINING-TASKS.md` row 7.10.

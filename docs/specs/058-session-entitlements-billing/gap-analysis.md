@@ -7,7 +7,7 @@ Input: the SOW "Billing & Subscription Management", v1.0, 11 October 2026. Every
 - **partial**: something to build on exists, and the row says what is missing;
 - **missing**: nothing usable yet.
 
-The task that closes each gap is in the last column (`tasks.md`).
+The task that closes each gap is in the last column (E.n ids, now in `REMAINING-TASKS.md` rows 15.16–15.18, 15.53, 15.54).
 
 Paths are relative to the repo root. `c/` = `services/money/commerce/`, `d/` =
 `packages/academorix/domain/src/commerce/`.

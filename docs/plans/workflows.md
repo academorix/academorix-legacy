@@ -188,11 +188,8 @@ with literal values. After, `encore.workflows: true` in its `figentra.yaml` gene
 
 ## Delivery
 
-1. Claude: package skeleton, step/builder types, Postgres engine (claim, commit, outbox, retries, compensation),
-   tick + cron + sweeper, test helpers, crash and isolation tests.
-2. Claude: adopter 1 (messaging fallback) as the reference workflow.
-3. Sonnet (one task each, after 2): console runs view; migrate adopters 2–3 following the reference.
-4. Later (14.14): offer the engine upstream to Encore as a first-class primitive.
+Open work: `REMAINING-TASKS.md` rows 14.15 (engine, adopter 1 = messaging fallback as the reference, console runs view,
+adopters 2–3), 14.19 (system runs), 14.18 (outbox consolidation); the upstream offer to Encore is 14.14.
 
 ## Open questions
 

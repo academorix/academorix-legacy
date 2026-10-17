@@ -49,6 +49,8 @@ export type AuditTargetType =
   | "custom_domain"
   | "verification_case"
   | "verification_evidence"
+  // wallet passes (services/platform/wallet)
+  | "wallet_pass"
   // AI engine (services/platform/ai): one generation, the academy's AI settings
   | "ai_call"
   | "ai_settings"
@@ -170,6 +172,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   custom_domain: "Custom domain",
   verification_case: "Identity check",
   verification_evidence: "Identity check evidence",
+  wallet_pass: "Wallet pass",
   ai_call: "AI draft",
   ai_settings: "AI settings",
   medical_card: "Medical card",
@@ -602,6 +605,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "safeguarding",
   ),
   "credential.saved": a("Staff credential saved", "safety", "credential", "update"),
+  // wallet passes (services/platform/wallet): ids and kind only, never the QR token
+  "wallet_pass.issued": a("Wallet pass issued", "access", "wallet_pass", "create"),
+  "wallet_pass.revoked": a("Wallet pass revoked", "access", "wallet_pass", "transition"),
   // identity verification (services/platform/verification): ids, statuses and reason codes only
   "verification_case.opened": a("Identity check opened", "safety", "verification_case", "create"),
   "verification_case.session_created": a(

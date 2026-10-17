@@ -1,0 +1,4 @@
+first_name,last_name,date_of_birth,gender,guardian_first_name,guardian_last_name,guardian_email,guardian_phone,relationship,team,jersey,id
+Omar,Haddad,2014-03-09,male,Rania,Haddad,rania.haddad@example.com,+971500000001,mother,,,
+Lina,Haddad,09/11/2016,female,Rania,Haddad,rania.haddad@example.com,+971500000001,mother,,,
+Sami,Nasser,2005-06-21,male,,,,,,,,

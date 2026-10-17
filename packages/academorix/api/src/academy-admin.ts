@@ -59,9 +59,13 @@ export interface CreatedApiKey {
 
 export type CustomDomainProblem = "txt_missing" | "txt_mismatch" | "not_routed";
 
+/** What a custom domain serves: the console, or the academy website (ADR-0021 §4). */
+export type CustomDomainPurpose = "console" | "website";
+
 export interface CustomDomainView {
   id: Id<"customDomain">;
   hostname: string;
+  purpose: CustomDomainPurpose;
   status: "pending" | "verified";
   /** The TXT record that proves ownership: its name and value. */
   txtName: string;
@@ -92,7 +96,7 @@ export interface CustomDomainRecord {
 
 export interface CustomDomainList {
   domains: readonly CustomDomainView[];
-  /** The CNAME target every custom domain points at. */
+  /** The CNAME target a console domain points at (each record carries its own value). */
   target: string;
   canManage: boolean;
 }
@@ -139,7 +143,9 @@ export interface AcademyAdminApi {
   createApiKey(input: Idempotent & CreateApiKeyInput): Promise<CreatedApiKey>;
   revokeApiKey(input: Idempotent & { keyId: Id<"apiKey"> }): Promise<ApiKeyView>;
   customDomains(): Promise<CustomDomainList>;
-  addCustomDomain(input: Idempotent & { hostname: string }): Promise<CustomDomainView>;
+  addCustomDomain(
+    input: Idempotent & { hostname: string; purpose?: CustomDomainPurpose },
+  ): Promise<CustomDomainView>;
   verifyCustomDomain(
     input: Idempotent & { domainId: Id<"customDomain"> },
   ): Promise<CustomDomainView>;

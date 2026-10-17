@@ -25,6 +25,7 @@ import type {
   MarketingLocale,
   MarketingSendStatus,
   ProviderStatus,
+  SiteDocument,
   SmsProviderId,
 } from "@academorix/domain";
 
@@ -480,6 +481,26 @@ export interface SmsVerifyResult {
   message: string;
 }
 
+/** The academy website in the editor (Settings → Website, ADR-0021, row 15.22). */
+export interface SiteEditorView {
+  draft: SiteDocument;
+  /** What visitors see now; null = the site isn't live yet. */
+  published: SiteDocument | null;
+  /** The draft differs from what is live. */
+  unpublishedChanges: boolean;
+  /** 0 = never saved (the draft is the starter site). Send it back on save / publish. */
+  version: number;
+  updatedAt: Iso | null;
+  publishedAt: Iso | null;
+  canEdit: boolean;
+}
+
+export interface SaveSiteInput extends Idempotent {
+  /** The version the editor loaded; a stale one answers `aborted` (reload). */
+  version: number;
+  draft: SiteDocument;
+}
+
 export interface MarketingApi {
   // overview
   marketingOverview(): Promise<MarketingOverview>;
@@ -531,6 +552,10 @@ export interface MarketingApi {
   recordMarketingConsent(input: ConsentCaptureInput): Promise<PersonConsentView>;
   myMarketingConsent(): Promise<MyMarketingConsent>;
   setMyMarketingConsent(input: MyMarketingConsentInput): Promise<MyMarketingConsent>;
+  // academy website (ADR-0021)
+  siteEditor(): Promise<SiteEditorView>;
+  saveSite(input: SaveSiteInput): Promise<SiteEditorView>;
+  publishSite(input: Idempotent & { version: number }): Promise<SiteEditorView>;
   // SMS provider (notifications)
   smsProvider(): Promise<SmsProviderView>;
   updateSmsProvider(input: SmsProviderInput): Promise<SmsProviderView>;

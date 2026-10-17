@@ -28,6 +28,7 @@ export const marketingKeys = {
   personConsent: (userId: string) => ["marketing", "consent", userId] as const,
   myConsent: ["marketing", "my-consent"] as const,
   sms: ["marketing", "sms-provider"] as const,
+  site: ["marketing", "site"] as const,
 };
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -186,6 +187,18 @@ export const useUpdateMarketingTemplate = () => useMarketingWrite("updateMarketi
 export const useCreateAutomation = () => useMarketingWrite("createAutomation");
 export const useUpdateAutomation = () => useMarketingWrite("updateAutomation");
 export const useSetAutomationStatus = () => useMarketingWrite("setAutomationStatus");
+/** The academy website draft + what is live (Settings → Website). */
+export const useSiteEditor = (opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.site,
+    queryFn: () => api.siteEditor(),
+    enabled: opts.enabled ?? true,
+  });
+};
+
+export const useSaveSite = () => useMarketingWrite("saveSite");
+export const usePublishSite = () => useMarketingWrite("publishSite");
 export const useUpdateMarketingSettings = () => useMarketingWrite("updateMarketingSettings");
 export const useRecordMarketingConsent = () => useMarketingWrite("recordMarketingConsent");
 export const useSetMyMarketingConsent = () => useMarketingWrite("setMyMarketingConsent");

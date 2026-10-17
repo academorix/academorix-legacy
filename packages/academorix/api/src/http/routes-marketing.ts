@@ -146,6 +146,22 @@ export const MARKETING_ROUTES: HttpRoutes = {
     endpoint: "PATCH /marketing/settings",
     impl: (c) => (i) => wire(c.enc.marketing.updateMarketingSettings(w(i))),
   },
+  siteEditor: {
+    service: "marketing",
+    endpoint: "GET /marketing/site",
+    impl: (c) => () => wire(c.enc.marketing.siteEditor()),
+  },
+  saveSite: {
+    service: "marketing",
+    endpoint: "PUT /marketing/site",
+    impl: (c) => (i) => wire(c.enc.marketing.saveSite(w(i))),
+  },
+  publishSite: {
+    service: "marketing",
+    endpoint: "PUT /marketing/site/publish",
+    impl: (c) => (i) =>
+      wire(c.enc.marketing.publishSite({ idempotencyKey: i.idempotencyKey, version: i.version })),
+  },
   personMarketingConsent: {
     service: "marketing",
     endpoint: "GET /marketing/consent/:userId",

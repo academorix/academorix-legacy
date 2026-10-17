@@ -35,8 +35,8 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | 17. Identity verification — KYC + KYB (owner request 2026-10-15) | 5 | — | 17.4, 17.5, 17.6 | 17.1, 17.7 |
 | 18. Needs you — owner actions (from the retired owner-actions runbook, 2026-10-11) | 14 | — | — | 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8, 18.9, 18.10, 18.11, 18.12, 18.13, 18.14 |
 | 19. Release checklist (every store release) | 12 | — | — | 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8, 19.9, 19.10, 19.11, 19.12 |
-| 20. Owner review 2026-10-17 | 36 | 20.1, 20.2, 20.3, 20.4, 20.23 | 20.6, 20.7, 20.8, 20.9, 20.10, 20.11, 20.12, 20.13, 20.14, 20.18, 20.19, 20.20, 20.21, 20.24, 20.25, 20.26, 20.28, 20.29, 20.30, 20.31, 20.32, 20.33, 20.34, 20.36 | 20.5, 20.15, 20.16, 20.17, 20.22, 20.27, 20.35 |
-| **Total** | **272** | | | |
+| 20. Owner review 2026-10-17 | 39 | 20.1, 20.2, 20.3, 20.4, 20.23 | 20.6, 20.7, 20.8, 20.9, 20.10, 20.11, 20.12, 20.13, 20.14, 20.18, 20.19, 20.20, 20.21, 20.24, 20.25, 20.26, 20.28, 20.29, 20.30, 20.31, 20.32, 20.33, 20.34, 20.36, 20.37, 20.38 | 20.5, 20.15, 20.16, 20.17, 20.22, 20.27, 20.35, 20.39 |
+| **Total** | **275** | | | |
 
 ---
 
@@ -443,7 +443,7 @@ From `docs/plans/owner-asks-2026-10-17.md` (detail and rationale there).
 | 20.12 | Fees step: payment-method icons, working offline toggle, callout/badge notes | P1 | Claude |
 | 20.13 | Subscription checkout: Stripe Checkout (subscription, trial, Apple/Google Pay, Stripe Tax) + Billing customer portal; trial-ending reminders | P1 | Claude |
 | 20.14 | Background jobs: queued jobs for sample data, imports, exports, bulk sends; "Running" group + completion notification in the notification centre | P1 | Claude |
-| 20.15 | Tenant subdomains: wildcard DNS + Worker route, public branding-by-host endpoint, branded sign-in, subdomain as hint only | P1 | Claude + You (DNS) |
+| 20.15 | Tenant subdomains: wildcard DNS + Worker route, public branding-by-host endpoint, branded sign-in, subdomain as hint only  — follow ADR 0014 | P1 | Claude + You (DNS) |
 | 20.16 | Analytics event catalog + wiring: landing GA4/Ads/Meta Pixel after consent; PostHog console/mobile/desktop funnels; server-side conversions (Meta CAPI, Google Ads, GA4 MP) with hashed ids | P1 | Claude + You (keys) |
 | 20.17 | Regional price books for Academorix plans: markets → price book, per-currency authored prices, Stripe Prices, billing-country binding, landing geo display via `CF-IPCountry`, grandfathering + versioned effective dates | P1 | Claude + You (prices) |
 | 20.18 | Academy regional pricing: membership plan price per region/branch + currency in commerce | P2 | Claude |
@@ -455,7 +455,7 @@ From `docs/plans/owner-asks-2026-10-17.md` (detail and rationale there).
 | 20.24 | Inline 2FA + passkey enrolment in onboarding (no redirect) | P1 | Claude |
 | 20.25 | Scoped settings UI: scope switcher (org/academy/branch), inherited badge, Override + Reset, i18n titles/descriptions from the registry | P1 | Claude |
 | 20.26 | Sidebar: collapsed group click selects first item + HeroUI popover with item titles/descriptions; expanded group header navigates | P1 | Claude |
-| 20.27 | Custom domains Resend-style (DNS records, verify, status timeline, Cloudflare for SaaS TLS); shorter built-in address; fix domain validation | P1 | Claude + You (Cloudflare for SaaS) |
+| 20.27 | Custom domains Resend-style (DNS records, verify, status timeline, Cloudflare for SaaS TLS); shorter built-in address; fix domain validation  — follow ADR 0014 | P1 | Claude + You (Cloudflare for SaaS) |
 | 20.28 | Sandbox academy per tenant (test mode, staff-only notifications, banner) + copy settings to live | P2 | Claude |
 | 20.29 | Outbound webhooks: event catalog, endpoints, signing, retries, delivery log + replay | P2 | Claude |
 | 20.30 | API keys with scope (org/academy/branch) + per-resource permissions capped by the creator's grants, expiry | P1 | Claude |
@@ -465,3 +465,6 @@ From `docs/plans/owner-asks-2026-10-17.md` (detail and rationale there).
 | 20.34 | Illustrated choice cards for appearance/layout settings; spot illustrations on empty states | P2 | Claude |
 | 20.35 | Data residency: tenant `region` field now; ADR for per-region environments after decision 6.1 | P2 | You (6.1) + Claude |
 | 20.36 | Integrations as connectors: grid, detail page, per-connector config + activity log | P1 | Claude |
+| 20.37 | Host map (ADR 0014): `auth.academorix.com` serves every sign-in screen and sets the `Domain=academorix.com` session cookie; `app.` for no-academy console; `console.` 301 → `app.`; reserved-slug list + slug rules in `@academorix/domain`; move `figentra.yaml`, desktop `auth.rs` apexes, deep links and email links to the new hosts; security headers + CORS allow-list | P1 | Claude |
+| 20.38 | Per-tab academy context (ADR 0014 §5): console sends `X-Tenant-Hint` from its host; `authHandler` accepts it only with an active membership, else session default; isolation tests for foreign hint → not_found | P1 | Claude |
+| 20.39 | Domains, owner actions: buy the staging domain (proposed `academorix.dev`), enable Cloudflare for SaaS on `academorix.com`, create a Custom-Hostnames-scoped API token and `encore secret set CloudflareApiToken`, approve the DNS records Claude lists | P1 | You |

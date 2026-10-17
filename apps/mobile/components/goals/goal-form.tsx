@@ -9,23 +9,21 @@ import {
   type GoalType,
   type Id,
 } from "@academorix/domain";
-import { I18nProvider } from "@academorix/i18n/native";
-import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
 import {
-  BottomSheet,
   Button,
+  CloseButton,
   Input,
   Label,
   TextArea,
   TextField,
-  useBottomSheetAwareHandlers,
   useToast,
 } from "heroui-native";
 import { NumberStepper, Segment, Stepper } from "heroui-native-pro";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react-native";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useMemo, useState, type ReactNode } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
@@ -39,90 +37,63 @@ import { todayIso, TYPE_HINT_KEY, TYPE_ICON, TYPE_KEY } from "./labels";
 type Toast = ReturnType<typeof useToast>["toast"];
 type CreateGoal = ReturnType<typeof useCreateGoal>;
 
+/** Opens "Propose a goal" / "New goal" as a formSheet (over the tab or a pushed profile). */
+export const openGoalForm = (athleteId: Id<"athlete">) =>
+  router.push({ pathname: "/goals/new", params: { athleteId } });
+
 /**
- * "Propose a goal" (athlete, guardian of an under-12) / "New goal" (coach) — one stepped
- * HeroUI `BottomSheet`: type → target → details. What it offers comes from `useGoalOptions` (the
- * athlete's card skills, their test metrics, the commitments, the default due date) and
- * whether it proposes or creates is the server's `startsAs`.
+ * "Propose a goal" (athlete, guardian of an under-12) / "New goal" (coach) — the body of the
+ * native formSheet route `/goals/new`, stepped: type → target → details. What it offers comes
+ * from `useGoalOptions` (the athlete's card skills, their test metrics, the commitments, the
+ * default due date) and whether it proposes or creates is the server's `startsAs`.
  *
- * Junior privacy: when the options arrive with `numbersHidden`, the sheet offers only the
- * goal types that need no number of the athlete's (commitment, milestone) — a skill level or
- * a time to beat would put a figure in front of the family that the academy hides.
+ * Junior privacy: when the options arrive with `numbersHidden`, the form offers only the goal
+ * types that need no number of the athlete's (commitment, milestone) — a skill level or a time
+ * to beat would put a figure in front of the family that the academy hides.
  *
- * HeroUI's portal host sits above the app's providers, so everything that reads app context
- * (query client, API, toast, i18n) is called here, outside the portal, and passed in; the
- * i18n context is re-provided inside the portal for `t()` in the children.
+ * It was a HeroUI `BottomSheet`, but it opens over the pushed player profile, and a portal
+ * renders beneath pushed native-stack screens (row 15.33, same fix as `pay/[invoiceId]`).
  */
-export function GoalFormSheet({
+export function GoalForm({
   athleteId,
-  open,
   onClose,
 }: {
   athleteId: Id<"athlete">;
-  open: boolean;
   onClose: () => void;
 }) {
-  const i18n = useI18n();
-  const { t } = i18n;
+  const { t } = useI18n();
   const { toast } = useToast();
   const create = useCreateGoal();
-  // Fetched only while the sheet is open, as before (the page sheet mounted its form on open).
-  const q = useGoalOptions(open ? athleteId : null);
-  // A fresh form every time the sheet opens; the old one stays mounted through the close animation.
-  const [session, setSession] = useState(0);
-  useEffect(() => {
-    if (open) setSession((n) => n + 1);
-  }, [open]);
+  const q = useGoalOptions(athleteId);
   const title =
     q.data?.startsAs === "active" ? t("mobile.goals.create") : t("mobile.goals.propose");
 
   return (
-    <BottomSheet isOpen={open} onOpenChange={(next) => (next ? undefined : onClose())}>
-      <BottomSheet.Portal>
-        <I18nProvider {...i18n.options} overrides={i18n.overrides} onLocaleChange={i18n.setLocale}>
-          <BottomSheet.Overlay />
-          <BottomSheet.Content
-            snapPoints={["92%"]}
-            enableDynamicSizing={false}
-            enableOverDrag={false}
-            keyboardBehavior="extend"
-            keyboardBlurBehavior="restore"
-            contentContainerClassName="h-full"
-          >
-            <View className="flex-1">
-              <View className="flex-row items-center justify-between gap-3 border-b border-border pb-3">
-                <BottomSheet.Title className="flex-1 font-heading-semibold text-xl">
-                  {title}
-                </BottomSheet.Title>
-                <BottomSheet.Close accessibilityLabel={t("mobile.goals.form.close")} />
-              </View>
-              {q.data ? (
-                <Steps
-                  key={session}
-                  options={q.data}
-                  onClose={onClose}
-                  create={create}
-                  toast={toast}
-                />
-              ) : q.isError ? (
-                <View className="gap-3 py-4">
-                  <Text className="font-body text-sm text-danger">
-                    {q.error instanceof Error ? q.error.message : t("mobile.goals.error")}
-                  </Text>
-                  <Button variant="secondary" onPress={() => void q.refetch()}>
-                    <Button.Label className="font-body-semibold">
-                      {t("mobile.goals.retry")}
-                    </Button.Label>
-                  </Button>
-                </View>
-              ) : (
-                <ListSkeleton rows={3} />
-              )}
-            </View>
-          </BottomSheet.Content>
-        </I18nProvider>
-      </BottomSheet.Portal>
-    </BottomSheet>
+    <View className="flex-1 bg-background px-6 pt-6">
+      <View className="flex-row items-center justify-between gap-3 border-b border-border pb-3">
+        <Text
+          accessibilityRole="header"
+          className="flex-1 font-heading-semibold text-xl text-foreground"
+        >
+          {title}
+        </Text>
+        <CloseButton onPress={onClose} accessibilityLabel={t("mobile.goals.form.close")} />
+      </View>
+      {q.data ? (
+        <Steps options={q.data} onClose={onClose} create={create} toast={toast} />
+      ) : q.isError ? (
+        <View className="gap-3 py-4">
+          <Text className="font-body text-sm text-danger">
+            {q.error instanceof Error ? q.error.message : t("mobile.goals.error")}
+          </Text>
+          <Button variant="secondary" onPress={() => void q.refetch()}>
+            <Button.Label className="font-body-semibold">{t("mobile.goals.retry")}</Button.Label>
+          </Button>
+        </View>
+      ) : (
+        <ListSkeleton rows={3} />
+      )}
+    </View>
   );
 }
 
@@ -154,8 +125,6 @@ function Steps({
   toast: Toast;
 }) {
   const { t } = useI18n();
-  // Lifts the sheet over the keyboard for whichever field has focus.
-  const keyboard = useBottomSheetAwareHandlers();
   const [step, setStep] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
   // Only what this athlete can have: no card skills (a timed sport) → no skill goal; no test
@@ -302,7 +271,8 @@ function Steps({
         </Stepper>
       </View>
 
-      <BottomSheetScrollView
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
         style={{ flex: 1 }}
         contentContainerStyle={{ gap: 16, paddingVertical: 16, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled"
@@ -404,8 +374,6 @@ function Steps({
                   value={d.metricTarget}
                   onChangeText={(v) => set({ metricTarget: v })}
                   keyboardType="decimal-pad"
-                  onFocus={keyboard.onFocus}
-                  onBlur={keyboard.onBlur}
                   placeholder={metric.latest === null ? "" : String(metric.latest)}
                   className="font-body"
                 />
@@ -479,8 +447,6 @@ function Steps({
               <Input
                 value={d.title}
                 onChangeText={(v) => set({ title: v })}
-                onFocus={keyboard.onFocus}
-                onBlur={keyboard.onBlur}
                 placeholder={suggestedTitle || t("mobile.goals.form.titlePlaceholder")}
                 maxLength={GOAL_TITLE_MAX}
                 className="font-body"
@@ -491,8 +457,6 @@ function Steps({
               <TextArea
                 value={d.description}
                 onChangeText={(v) => set({ description: v })}
-                onFocus={keyboard.onFocus}
-                onBlur={keyboard.onBlur}
                 numberOfLines={3}
                 maxLength={500}
                 className="font-body"
@@ -518,7 +482,7 @@ function Steps({
             {problem}
           </Text>
         ) : null}
-      </BottomSheetScrollView>
+      </ScrollView>
 
       <View className="flex-row gap-3 border-t border-border pb-8 pt-3">
         {step > 0 ? (

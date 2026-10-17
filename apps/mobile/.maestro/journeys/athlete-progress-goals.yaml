@@ -6,7 +6,7 @@
 # Selectors in use (grepped 2026-10-04): tab labels mobile.tab.{home,progress,goals,me};
 # ".*personal bests recorded.*|.*of \d+.*" (player card, as in athlete-profile.yaml);
 # "Propose a goal" (mobile.goals.propose, shown when the server's can.propose is true);
-# "Close" (mobile.goals.form.close, BottomSheet.Close). Missing testIDs → task 5.6.
+# "Close" (mobile.goals.form.close, CloseButton on the /goals/new formSheet). Missing testIDs → task 5.6.
 appId: app.academorix.mobile
 name: J4 athlete — progress card and goals
 tags: [journey, athlete, smoke]

@@ -74,7 +74,8 @@ the retired Free plan to a fresh 15-day Pro trial counted from the migration.
 `PUT /tenancy/seasons/:seasonId/status` · `GET /tenancy/sports` ·
 `PUT /tenancy/sports/:sportKey/{enabled,terminology}` · `POST /tenancy/branches` ·
 `GET /tenancy/regions` · `PUT /tenancy/regions/move` · `PUT /tenancy/regions/:regionId/archive` ·
-`GET|POST /tenancy/teams` (`upsertTeam`: create a team node + profile + coaches) ·
+`GET|POST /tenancy/teams` (`upsertTeam`: create a team node + profile + coaches; the coach list is
+the source of truth for coach grants — iam follows `team-changed`, see iam's README) ·
 `GET /tenancy/teams/:teamId` · `GET /tenancy/my-teams` · `GET /tenancy/staff` · `GET /tenancy/search/staff` (⌘K staff hits) · internal
 `joinStaff` (iam's accepted invite). Reads `structure.view`; writes `structure.edit`
 (`teams.create` on the branch for teams). New tables `structure_regions` (commercial regions;

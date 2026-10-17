@@ -6,12 +6,14 @@ import { identity, tenancy } from "~encore/clients";
 import { auditRecorded } from "../audit/events";
 import { emailVerified, type EmailVerifiedV1 } from "../identity/events";
 import { guardianLinked, type GuardianLinkedV1 } from "../../academy/people/events";
+import { teamChanged } from "../tenancy/events";
 import { authAs } from "../../lib/synthetic-auth";
 import { systemAuditMessage } from "../../lib/system-audit";
 import { GrantRow } from "./entities";
 import { publishGrant } from "./events";
 import { bumpVersion } from "./grants";
 import { getOrm } from "./orm";
+import { onTeamCoachesChanged } from "./team-coaches";
 
 /*
  * iam follows `people.guardian-linked` v1:
@@ -156,4 +158,9 @@ export async function onInviteeVerified(msg: EmailVerifiedV1): Promise<void> {
 
 export const _inviteeVerified = new Subscription(emailVerified, "iam-invitee-verified", {
   handler: onInviteeVerified,
+});
+
+/** `tenancy.team-changed` v1 → coach / head_coach grants on the team node (`team-coaches.ts`). */
+export const _teamCoaches = new Subscription(teamChanged, "iam-team-coaches", {
+  handler: onTeamCoachesChanged,
 });

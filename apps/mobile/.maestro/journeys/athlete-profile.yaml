@@ -9,7 +9,7 @@ tags: [journey, athlete]
     file: ../subflows/sign-in-live.yaml
     env:
       NAME: Zain Rahman
-      DEMO_PASSWORD: ${DEMO_PASSWORD}
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
 - extendedWaitUntil:
     visible: "Home"
     timeout: 30000

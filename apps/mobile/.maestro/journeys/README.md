@@ -58,6 +58,20 @@ once). The account is chosen from the list on the sign-in screen, which the back
 local-only `GET /dev/demo-accounts`, so a changed seed email does not break a flow; a changed
 display name does (edit `NAME:` in the flow).
 
+## CI
+
+- **EAS (primary):** `apps/mobile/.eas/workflows/e2e.yml` — PR: `--include-tags smoke` on an
+  iPhone 17 Pro and an iPad Pro 13" simulator, English; `main` / manual: every journey except the
+  `android` tag, English then Arabic. Values come from the EAS `preview` environment as
+  `MAESTRO_DEMO_PASSWORD` and `MAESTRO_EMAIL_SARA` / `_LINA` / `_ZAIN` / `_HESSA` (secrets, set by a
+  human). The job cannot pass `-e`, so every flow reads `X` when given with `-e` and falls back to
+  `MAESTRO_X`. Keep that pattern in new flows.
+- **GitHub (fallback):** `.github/workflows/mobile-e2e.yml`, manual, `macos-15`; the plain names
+  from Infisical `/ci` are passed with `-e`. Reports, screenshots and diffs are uploaded.
+- **Release gate:** `production.yml` stops unless an `e2e.yml` run on the same commit is green,
+  and a release also needs a signed [`docs/standards/device-checklist.md`](../../../../docs/standards/device-checklist.md).
+- Tag a journey `smoke` to run it on every PR; keep the smoke set short.
+
 ## Prerequisites per flow
 
 - **All:** simulator language English, "Face ID" under Features **not enrolled** (the payment

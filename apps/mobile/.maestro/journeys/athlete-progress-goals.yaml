@@ -15,8 +15,8 @@ tags: [journey, athlete, smoke]
     file: ../subflows/sign-in-persona.yaml
     env:
       NAME: Zain Rahman
-      EMAIL: '${typeof EMAIL_ZAIN !== "undefined" ? EMAIL_ZAIN : ""}'
-      DEMO_PASSWORD: ${DEMO_PASSWORD}
+      EMAIL: '${typeof EMAIL_ZAIN !== "undefined" ? EMAIL_ZAIN : typeof MAESTRO_EMAIL_ZAIN !== "undefined" ? MAESTRO_EMAIL_ZAIN : ""}'
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
 - extendedWaitUntil:
     visible: "Home"
     timeout: 30000

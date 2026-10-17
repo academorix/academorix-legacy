@@ -39,11 +39,17 @@ the fingerprint, build and update jobs all read the same set.
 | `HEROUI_AUTH_TOKEN`                  | **secret** | human sets              | human sets                           | human sets                    |
 | `UNIWIND_AUTH_TOKEN`                 | **secret** | human sets              | human sets                           | human sets                    |
 | `EXPO_PUBLIC_POSTHOG_KEY` (optional) | plain text | —                       | when analytics is wanted             | when analytics is wanted      |
+| `MAESTRO_DEMO_PASSWORD`              | **secret** | —                       | human sets (staging demo password)   | —                             |
+| `MAESTRO_EMAIL_SARA` / `_LINA` / `_ZAIN` / `_HESSA` | **secret** | —        | human sets (staging persona e-mails) | —                             |
 
 - `HEROUI_AUTH_TOKEN`: the `heroui-native-pro` (and `@heroui-pro/react`) postinstall downloads the
   licensed build. `UNIWIND_AUTH_TOKEN`: `apps/mobile/scripts/uniwind-pro-install.mjs` runs Uniwind
   Pro's installer. Every EAS job that installs dependencies (build, fingerprint, update) fails
   without both. EAS gives `secret` values to its jobs but never shows them in the dashboard or the CLI.
+- `MAESTRO_*`: read by the Maestro journeys in `e2e.yml` (the EAS `maestro` job cannot pass
+  `-e`; Maestro exposes `MAESTRO_`-prefixed variables to flows itself). The same values live in
+  Infisical `/ci` (env `staging`) without the prefix — `DEMO_PASSWORD`, `EMAIL_SARA`, … — for the
+  GitHub fallback `.github/workflows/mobile-e2e.yml`.
 - `EXPO_PUBLIC_*` values are inlined into the JS bundle and are public by design. Never put a
   secret in an `EXPO_PUBLIC_*` variable.
 - Check the names with `eas env:list --environment preview`. Values of `secret` variables are
@@ -57,7 +63,8 @@ the fingerprint, build and update jobs all read the same set.
 | ---------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `preview.yml`    | Manual (`workflow_dispatch`); automatic PR runs were turned off in `bcf4f8e6` | Builds `preview` for iOS and Android, then comments on the PR with install links and QR codes. A new push cancels the previous run.                                                                                                                                                                       |
 | `staging.yml`    | Manual (`workflow_dispatch`); no run on push since `bcf4f8e6` | Fingerprints the native layer. **Native change:** builds `staging` for iOS and Android, and sends iOS to TestFlight's `Academorix Internal` group. **JS-only change** (a staging build with this fingerprint exists): publishes an EAS Update to the `staging` channel instead. No build, no review. |
-| `production.yml` | manual (`eas workflow:run .eas/workflows/production.yml`) | Builds `production` for iOS and Android, sends iOS to App Store Connect / TestFlight (`Academorix Internal`), and submits Android to Google Play's **internal** track as a **draft**.                                                                                                                        |
+| `e2e.yml`        | PR to `main` and push to `main` touching `apps/mobile/**` or `packages/**`; manual | Builds the `e2e` profile (Release iOS simulator, staging API) and runs the Maestro journeys on an iPhone 17 Pro and an iPad Pro 13" simulator. PRs: the `smoke` tag in English. `main` / manual: every journey in English, then Arabic. Fallback: GitHub `mobile-e2e` (manual, `macos-15`). |
+| `production.yml` | manual (`eas workflow:run .eas/workflows/production.yml`) | First job `require_e2e` stops the run unless an `e2e.yml` run on the **same commit** succeeded. Then builds `production` for iOS and Android, sends iOS to App Store Connect / TestFlight (`Academorix Internal`), and submits Android to Google Play's **internal** track as a **draft**.                                                                                                                        |
 
 Validate after editing: `npx -y eas-cli@latest workflow:validate .eas/workflows/<file>.yml`.
 
@@ -199,7 +206,12 @@ then the TestFlight processing email about 10–30 minutes after upload.
 TestFlight's `Academorix Internal` group. If not, an OTA update lands on the `staging` channel.
 The run is on expo.dev → Workflows.
 
-**Production (manual).**
+**Production (manual).** A release candidate needs **both**:
+
+- a green `e2e.yml` run on the commit you release (`eas workflow:runs --workflow e2e.yml`;
+  `production.yml` checks this itself and stops otherwise), and
+- a signed copy of [`docs/standards/device-checklist.md`](standards/device-checklist.md) in
+  `docs/releases/` for this build (manual checks M1–M6; a human check, not automated).
 
 1. Bump `version` in `apps/mobile/app.json` if this is a new App Store version, and merge.
 2. From `apps/mobile` in a clean, up-to-date checkout of `main` (the CLI uploads the local project

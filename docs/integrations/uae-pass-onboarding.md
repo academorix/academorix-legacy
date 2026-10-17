@@ -65,7 +65,8 @@ Children never sign in with UAE PASS — only adults.
 **Logout:** signing out of Academorix also redirects to the UAE PASS logout endpoint.
 
 **Redirect URIs (staging / production — final values confirmed during development):**
-- Website: `https://staging.api.academorix.com/…/oauth2/callback/uaepass` · `https://api.academorix.com/…/oauth2/callback/uaepass`
+- Website: `https://staging.api.academorix.com/…/callback/uaepass` · `https://api.academorix.com/…/callback/uaepass` (Better Auth 1.7 serves generic-OAuth providers on the core `callback/:id` route)
+- Logout return (16.4): the console's `/sign-in` page on each environment's console host — the console sends the browser to `/idshub/logout?redirect_uri=<console>/sign-in` after a UAE PASS session ends.
 - Mobile app: the same back-end callback, which then returns to the app via `academorix://auth/callback` (iOS `LSApplicationQueriesSchemes`: `uaepass`, `uaepassstg`; Android package queries: `ae.uaepass.mainapp`, `ae.uaepass.mainapp.stg`).
 
 **Expected volume:** _estimate_ (e.g. 2,000 users in year 1). **Target go-live:** _date_.

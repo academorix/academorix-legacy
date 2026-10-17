@@ -30,6 +30,8 @@ import { isNetworkFailure } from "./network-error";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 import { clearMemberCaches, setLiveMember } from "./remote-config";
 import { dropSupportToken, endSupportSession, readSupportToken } from "./support-session";
+import { takeUaePassLogout } from "./uae-pass-session";
+import { APP_ENV } from "./config";
 import { clearConsoleTours } from "@/walkthroughs/tours-store";
 
 /**
@@ -269,6 +271,12 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       clearMemberCaches();
       setLiveMember(null);
     }
+    // A UAE PASS session also ends at UAE PASS, which sends the browser back to sign-in.
+    const uaePassOut = takeUaePassLogout(
+      APP_ENV === "production",
+      `${window.location.origin}/sign-in`,
+    );
+    if (uaePassOut) window.location.assign(uaePassOut);
   }, [clear, me]);
 
   const status: ConsoleStatus =

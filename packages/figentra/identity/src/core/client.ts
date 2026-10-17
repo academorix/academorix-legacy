@@ -1,6 +1,7 @@
 import type { PasswordPolicy } from "./password-policy";
 import type {
   IdentitySession,
+  LinkedAccount,
   LookupResult,
   PasskeySummary,
   SecondFactor,
@@ -61,6 +62,17 @@ export interface IdentityClient {
    * memberships and answers `not_a_member` otherwise.
    */
   switchTenant(tenantId: string): Promise<IdentitySession>;
+
+  /** Sign-in methods linked to this account (password, Google, UAE PASS …). */
+  listLinkedAccounts(): Promise<readonly LinkedAccount[]>;
+  /** Links a provider to the signed-in account; web returns the provider's URL to open. */
+  linkSocial(input: {
+    provider: SocialProvider;
+    callbackURL: string;
+    errorCallbackURL?: string;
+  }): Promise<{ url: string }>;
+  /** Unlinks one method; the server refuses the last one. Needs a fresh session. */
+  unlinkAccount(id: string): Promise<void>;
 
   listSessions(): Promise<readonly SessionSummary[]>;
   revokeSession(sessionId: string): Promise<void>;

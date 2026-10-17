@@ -178,6 +178,13 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/front-desk"],
     anyOf: ["reception.use", "reception.checkin"],
   },
+  // Attendance › Check-in & credentials is the desk's arrivals board under Attendance.
+  {
+    id: "check-in",
+    what: "check-in",
+    paths: ["/attendance/check-in"],
+    anyOf: ["reception.use", "reception.checkin"],
+  },
   { id: "visitors", what: "visitors", paths: ["/front-desk/visitors"], anyOf: ["visitors.manage"] },
   {
     id: "approvals",

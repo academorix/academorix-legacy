@@ -34,6 +34,8 @@ const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKey])[] =
   ["/enrollment", "enrollment"],
   // attendance
   ["/attendance/registers", "attendance"],
+  // Check-in runs on the desk's board and check-in actions.
+  ["/attendance/check-in", "frontDesk"],
   ["/attendance/analytics", "attendanceAnalytics"],
   // development
   ["/development/goals", "goals"],

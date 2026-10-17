@@ -364,8 +364,8 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "check-in",
         label: "Check-in & credentials", // i18n-ignore: English fallback, catalog key by id
-        // Gate/NFC check-in (TASKLIST 5.14, P2) isn't built: Front Desk reception checks athletes in today.
-        href: `${D}/front-desk?focus=check-in`,
+        // Gate/NFC check-in (TASKLIST 5.14, P2) isn't built: the page checks athletes in at the desk.
+        href: `${D}/attendance/check-in`,
         pictogram: "attendance",
         module: "M5",
         status: "live",

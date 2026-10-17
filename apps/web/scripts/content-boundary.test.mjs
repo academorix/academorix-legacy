@@ -1,11 +1,11 @@
 /**
- * Guardrail: the local content is a build-time fallback snapshot, not a source.
+ * Guardrail: the local content is a snapshot for tests and the Studio seed, not a source.
  *
  * Every word the landing renders is authored in Sanity and reaches components through the
  * loader (`lib/marketing/content/index.ts`: getPage / getAll / getNavigation / getSiteSettings).
  * The snapshot (`content/local.ts`, `content/docs/*`, `content/navigation.ts`, `content/ar/*`, `content/ru/*`,
  * `content/library/*`)
- * exists only so the loader can fall back and the Studio seed can build its NDJSON. A component
+ * exists only so tests can run with `SANITY_DISABLED=1` and the Studio seed can build its NDJSON. A component
  * importing it directly would render text that editing in Sanity cannot change — the bug this
  * test exists to prevent (the home pricing teaser read prices from `content/docs/pricing`).
  *

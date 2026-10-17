@@ -29,7 +29,7 @@ environment's secret store).
 | `ResendApiKey`                                  | secret | sends the form emails; without it (or when Resend fails) a submission goes to the backend fallback, and fails only if that is unreachable too | Worker secret, set by a human                       |
 | `SANITY_API_READ_TOKEN`                         | secret | Viewer token for draft mode                                                                                                         | Worker secret                                       |
 | `SANITY_REVALIDATE_SECRET`                      | secret | shared secret of the Sanity webhook that calls `/api/revalidate`                                                                    | Worker secret                                       |
-| `SANITY_DISABLED=1`                             | build  | skip Sanity and serve the local TS content (tests, offline builds)                                                                  | unset                                               |
+| `SANITY_DISABLED=1`                             | build  | skip Sanity and serve the local TS snapshot (tests, offline builds). Otherwise Sanity is the only source: an outage fails the build| unset                                               |
 
 The console's own settings are in `apps/console/README.md`; the mobile app's in
 `apps/mobile/README.md`.

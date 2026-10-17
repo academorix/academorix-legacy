@@ -76,7 +76,7 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | 2.9 | 042: operator UI for `/internal/config/*`; move override tables into settings; drop `tenancy.tenants.flags` **Superseded by 20.19.** | P2 | Claude |
 | 2.10 | Event-wiring gaps (structure/scheduling/commerce/medical/wearables subscribers — TK:1150-1272) | P2 | Claude |
 | 2.11 | Commerce subscribes to facilities booking events | P2 | Claude |
-| 2.13 | M8 Staff & HR module (not built; finance + front desk wait on it) **Gap audit 2026-10-17:** staff transfers / assignment history (G4, §9.1): `staff_assignments` (branch scope, role, effective_from / to), transfer request → front-desk approval → completion by the athlete-transfer sweep pattern, grants re-pointed on completion (2.38), D3 clash check (2.68), timeline entry on People 360 (12.28) payroll per-branch allocation: see 2.58 | P2 | Claude |
+| 2.13 | M8 Staff & HR module (not built; finance + front desk wait on it) **Gap audit 2026-10-17:** staff transfers / assignment history (G4, §9.1): `staff_assignments` (branch scope, role, effective_from / to), transfer request → front-desk approval → completion by the athlete-transfer sweep pattern, grants re-pointed on completion (2.38), D3 clash check (2.68), timeline entry on People 360 (12.28); payroll per-branch allocation: see 2.58 | P2 | Claude |
 | 2.17 | Calendar OAuth live (Google/Microsoft ids + secrets + scope verification); commit migration 3 | P2 | You + Claude |
 | 2.18 | Footbar live (tier, client id, fixtures from first real response) | P3 | You + Claude |
 | 2.19 | ZATCA Phase 2 + UAE e-invoicing (needs Saudi VAT number) | P3 | You + Claude |

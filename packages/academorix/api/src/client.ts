@@ -525,6 +525,16 @@ export interface AcademorixClient
   createAthlete(
     input: Idempotent & AthleteDraft & { ageOverride?: boolean },
   ): Promise<CreateAthleteResult>;
+  /**
+   * Quick-add (spec 052): child name + DOB + one guardian email → athlete at the caller's home
+   * scope, a `pending_claim` link and the family invite. Same checks as `createAthlete`.
+   */
+  quickAddAthlete(
+    input: Idempotent & {
+      athlete: { firstName: string; lastName: string; dateOfBirth: string; gender: string };
+      guardian: { email: string; firstName?: string; lastName?: string; relationship?: string };
+    },
+  ): Promise<CreateAthleteResult>;
   updateAthlete(
     input: Idempotent & {
       athleteId: Id<"athlete">;

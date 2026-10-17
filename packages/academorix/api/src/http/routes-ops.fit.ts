@@ -165,6 +165,13 @@ export const OPS_ROUTE_SERVES = {
     fits<Serves<Wire<"documents", "documentTemplates">["templates"], Out<"documentTemplates">>>(
       true,
     ),
+  documentTemplateVersions:
+    fits<
+      Serves<
+        Wire<"documents", "documentTemplateVersions">["versions"],
+        Out<"documentTemplateVersions">
+      >
+    >(true),
   saveDocumentTemplate:
     fits<Serves<Wire<"documents", "saveDocumentTemplate">, Out<"saveDocumentTemplate">>>(true),
   sendForSignature:

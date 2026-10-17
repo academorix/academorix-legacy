@@ -15,6 +15,7 @@ import {
   validateFile,
   validateRejectionReason,
   validateSignature,
+  unknownTemplateVariables,
   validateTemplate,
 } from "./index";
 
@@ -112,6 +113,17 @@ describe("e-signature", () => {
     expect(validateTemplate(ok)).toBeNull();
     expect(validateTemplate({ ...ok, body: "short" })).toMatch(/text/);
     expect(validateTemplate({ ...ok, validForMonths: 0 })).toMatch(/1–60/);
+    expect(validateTemplate({ ...ok, body: `${ok.body} Signed by {guardian}.` })).toMatch(
+      /\{guardian\}/,
+    );
+  });
+
+  it("finds placeholders fillTemplate would leave unfilled", () => {
+    expect(unknownTemplateVariables("{athlete} at {academy}")).toEqual([]);
+    expect(unknownTemplateVariables("{coach} {athlete} {coach} {team_name} { spaced }")).toEqual([
+      "coach",
+      "team_name",
+    ]);
   });
 
   it("needs the signer's own name, a drawn mark and agreement", () => {

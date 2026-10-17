@@ -2,6 +2,8 @@
 
 Done this week (removed): 0.1 (legacy-repo PR #19, seed coverage opt-in; no figentra PR), 0.4, 0.8, 1.6, 2.1, 2.3, 2.5, 2.16, 3.2, 3.4, 3.6, 4.1, 4.2, 5.9, 11.18 (no PR found for these); 1.7 (#142); 2.4 (#136); 2.14 (#137); 2.24 (#133); 2.28 (#152, #153); 11.1 (#132); 12.1 (#138); 13.1 (#139); 13.2 (#135); 13.4 (#144); 13.12 (#134); 15.2 (#149); 15.1 (no PR found).
 
+Landed by the merge train (#245, 2026-10-17): 2.6 (#158); 2.7 (#192); 2.12 (#196); 2.15 (#197); 2.23 (#151); 2.26 (#159); 2.27 (#201); 3.7 (#198); 3.9 (#200); 3D.2 (#203); 3D.3 (#205); 3D.4 (#207); 3D.5 (#202); 3D.6 (#206); 3D.7 (#212); 3D.8 (#211); 3D.9 (#213); 3D.12 (#210); 3D.14 (#208); 4.4 (#183); 4.14 (#209); 4.22 (#186); 6.4 (#214); 6.5 (#215); 6.10 (#219); 9.12 (#220); 10.1 (#217); 10.2 (#216); 11.3 (#176); 11.5 (#218); 11.6 (#171); 11.8 (#175); 11.9 (#222); 11.10 (#223); 11.11 (#173); 11.12 (#225); 11.14 (#180); 11.19 (#179); 12.3 (#226); 12.4 (#224); 12.6 (#227); 12.7 (#228); 12.9 (#231); 12.10 (#230); 12.11 (#229); 12.15 (#233); 12.16 (#234); 12.18 (#235); 12.19 (#236); 13.3 (#161); 13.5 (#240); 13.6 (#239); 13.7 (#238); 13.13 (#237); 14.16 (#241); 15.4 (#187); 15.5 (#168); 15.6 (#167); 15.7 (#163); 15.11 (#188); 15.13 (#169); 15.14 (#178); 15.15 (#170); 15.43 (#157); 15.45 (#165); 15.46 (#162); 15.47 (#166); 15.48 (#164); 16.2 (#190); 16.3 (#193); 16.5 (#189); 17.2 (#191); 17.3 (#194). Also #243, #244 (test fakes, safety local day). Partial (slice 1, row kept): 1.2, 1.3, 2.32, 11.4, 11.7, 12.8, 15.44, 17.4. Parked: 2.2 disputes slice (#185).
+
 > **This is the single source of open work.** Edit it directly. When an item ships, delete its row in the same PR. Ids are stable; never renumber, and give a new item the next id after its section's last row. It replaces the retired backlog, tasks, tasklist, pending-tasks, owner-actions, handoff, status and store checklist files (in git history). Source ids such as `TASKLIST L.3`, `TASKS:104`, `LP:102` or `PT:26` in the Source columns cite those retired lists. Spec plans stay in `docs/specs/**/tasks.md` and `checklist.md`; rows point at them for detail. `.agents/specs/001–041` belong to other products (Stackra/Vellum) and are not Academorix work; see 10.7. All work runs on Claude models.
 
 Legend — **P0** blocks pilot launch · **P1** before selling widely · **P2** soon after launch · **P3** later.
@@ -15,25 +17,26 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 |---|---|---|---|---|
 | 0. Right now (found today) | 6 | 0.2 | 0.11 | 0.3, 0.7, 0.9, 0.10 |
 | 1. Launch blockers (pilot go/no-go) | 9 | 1.4 | — | 1.1, 1.2, 1.3, 1.9, 1.10, 1.11, 1.13, 1.15 |
-| 2. Backend | 26 | — | 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 2.12, 2.13, 2.15, 2.20, 2.22, 2.23, 2.26, 2.27, 2.29, 2.30, 2.31, 2.32, 2.33, 2.34, 2.35 | 2.2, 2.17, 2.18, 2.19, 2.21 |
-| 3. Console | 26 | — | 3.5, 3.7, 3.9, 3.10, 3.11, 3.13, 3.15, 3.16, 3D.2, 3D.3, 3D.4, 3D.5, 3D.6, 3D.7, 3D.8, 3D.9, 3D.10, 3D.12, 3D.14, 3D.15 | 3.8, 3.12, 3.14, 3D.1, 3D.11, 3D.13 |
-| 4. Mobile & EAS | 18 | — | 4.10, 4.11, 4.13, 4.14, 4.15, 4.21, 4.22 | 4.4, 4.6, 4.7, 4.8, 4.9, 4.12, 4.16, 4.17, 4.18, 4.19, 4.20 |
+| 2. Backend | 19 | — | 2.8, 2.9, 2.10, 2.11, 2.13, 2.20, 2.22, 2.29, 2.30, 2.31, 2.32, 2.33, 2.34, 2.35 | 2.2, 2.17, 2.18, 2.19, 2.21 |
+| 3. Console | 14 | — | 3.5, 3.10, 3.11, 3.13, 3.15, 3.16, 3D.10, 3D.15 | 3.8, 3.12, 3.14, 3D.1, 3D.11, 3D.13 |
+| 4. Mobile & EAS | 15 | — | 4.10, 4.11, 4.13, 4.15, 4.21 | 4.6, 4.7, 4.8, 4.9, 4.12, 4.16, 4.17, 4.18, 4.19, 4.20 |
 | 5. Landing, Sanity, SEO | 10 | — | 5.5, 5.10, 5.13, 5.14 | 5.1, 5.2, 5.3, 5.7, 5.11, 5.12 |
-| 6. Infra & CI | 9 | — | 6.4, 6.5, 6.6, 6.7, 6.10 | 6.1, 6.2, 6.8, 6.9 |
+| 6. Infra & CI | 6 | — | 6.6, 6.7 | 6.1, 6.2, 6.8, 6.9 |
 | 7. Security & compliance | 9 | — | 7.7, 7.9 | 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.8 |
 | 8. Owner decisions (blocking work) | 20 | — | — | 8.1–8.20 (decisions) |
-| 9. Sales & marketing | 12 | — | 9.1, 9.2, 9.3, 9.4, 9.10, 9.12 | 9.5, 9.6, 9.7, 9.8, 9.9, 9.11 |
-| 10. Docs hygiene | 5 | — | 10.2, 10.4, 10.6 | 10.1, 10.7 |
-| 11. Share, SEO, localization, email (owner request 2026-10-14) | 16 | — | 11.3, 11.4, 11.5, 11.6, 11.7, 11.8, 11.9, 11.10, 11.11, 11.14, 11.17, 11.19, 11.20 | 11.12, 11.15, 11.16 |
-| 12. Console canonical UX plan — gaps (review 2026-10-14) | 22 | — | 12.2, 12.3, 12.4, 12.6, 12.7, 12.8, 12.9, 12.10, 12.11, 12.12, 12.13, 12.14, 12.15, 12.16, 12.17, 12.18, 12.19, 12.20, 12.21, 12.22, 12.23 | 12.5 |
-| 13. Messaging channels and CI/CD resilience (owner request 2026-10-14) | 11 | — | 13.3, 13.5, 13.6, 13.7, 13.8, 13.10, 13.11, 13.15 | 13.9, 13.13, 13.14 |
-| 14. API data layer and Encore extensions (owner request 2026-10-14, post-launch) | 22 | — | 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8, 14.10, 14.11, 14.12, 14.13, 14.15, 14.16, 14.17, 14.18, 14.19, 14.20, 14.21 | 14.9, 14.14, 14.22 |
-| 15. Found in the 2026-10-15 inventory | 47 | — | 15.5, 15.6, 15.7, 15.8, 15.11, 15.12, 15.13, 15.15, 15.17, 15.18, 15.20, 15.22, 15.24, 15.25, 15.26, 15.27, 15.28, 15.29, 15.30, 15.31, 15.32, 15.33, 15.34, 15.35, 15.36, 15.37, 15.39, 15.41, 15.42, 15.43, 15.44, 15.45, 15.46, 15.47, 15.48, 15.49 | 15.3, 15.4, 15.9, 15.10, 15.14, 15.16, 15.19, 15.21, 15.23, 15.38, 15.40 |
-| 16. UAE PASS sign-in and verified identity (owner request 2026-10-15) | 8 | — | 16.2, 16.3, 16.4, 16.5, 16.6 | 16.1, 16.7, 16.8 |
-| 17. Identity verification — KYC + KYB (owner request 2026-10-15) | 7 | — | 17.3, 17.4, 17.5, 17.6 | 17.1, 17.2, 17.7 |
+| 9. Sales & marketing | 11 | — | 9.1, 9.2, 9.3, 9.4, 9.10 | 9.5, 9.6, 9.7, 9.8, 9.9, 9.11 |
+| 10. Docs hygiene | 3 | — | 10.4, 10.6 | 10.7 |
+| 11. Share, SEO, localization, email (owner request 2026-10-14) | 6 | — | 11.4, 11.7, 11.17, 11.20 | 11.15, 11.16 |
+| 12. Console canonical UX plan — gaps (review 2026-10-14) | 11 | — | 12.2, 12.8, 12.12, 12.13, 12.14, 12.17, 12.20, 12.21, 12.22, 12.23 | 12.5 |
+| 13. Messaging channels and CI/CD resilience (owner request 2026-10-14) | 6 | — | 13.8, 13.10, 13.11, 13.15 | 13.9, 13.14 |
+| 14. API data layer and Encore extensions (owner request 2026-10-14, post-launch) | 21 | — | 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8, 14.10, 14.11, 14.12, 14.13, 14.15, 14.17, 14.18, 14.19, 14.20, 14.21 | 14.9, 14.14, 14.22 |
+| 15. Found in the 2026-10-15 inventory | 34 | — | 15.8, 15.12, 15.17, 15.18, 15.20, 15.22, 15.24, 15.25, 15.26, 15.27, 15.28, 15.29, 15.30, 15.31, 15.32, 15.33, 15.34, 15.35, 15.36, 15.37, 15.39, 15.41, 15.42, 15.44, 15.49 | 15.3, 15.9, 15.10, 15.16, 15.19, 15.21, 15.23, 15.38, 15.40 |
+| 16. UAE PASS sign-in and verified identity (owner request 2026-10-15) | 5 | — | 16.4, 16.6 | 16.1, 16.7, 16.8 |
+| 17. Identity verification — KYC + KYB (owner request 2026-10-15) | 5 | — | 17.4, 17.5, 17.6 | 17.1, 17.7 |
 | 18. Needs you — owner actions (from the retired owner-actions runbook, 2026-10-11) | 14 | — | — | 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8, 18.9, 18.10, 18.11, 18.12, 18.13, 18.14 |
 | 19. Release checklist (every store release) | 12 | — | — | 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8, 19.9, 19.10, 19.11, 19.12 |
-| **Total** | **309** | | | |
+| 20. Owner review 2026-10-17 | 36 | 20.1, 20.2, 20.3, 20.4, 20.23 | 20.6, 20.7, 20.8, 20.9, 20.10, 20.11, 20.12, 20.13, 20.14, 20.18, 20.19, 20.20, 20.21, 20.24, 20.25, 20.26, 20.28, 20.29, 20.30, 20.31, 20.32, 20.33, 20.34, 20.36 | 20.5, 20.15, 20.16, 20.17, 20.22, 20.27, 20.35 |
+| **Total** | **272** | | | |
 
 ---
 
@@ -53,8 +56,8 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | # | Task | P | Owner | Source |
 |---|---|---|---|---|
 | 1.1 | Backups + PITR configured; one restore tested on staging | P0 | You + Claude | LP:102, PT:26 |
-| 1.2 | Monitoring: Better Stack uptime + `status.academorix.com`, alerts, on-call, incident runbook, one-command rollback | P0 | You + Claude | LP:103, PT:57 |
-| 1.3 | Error tracking (Sentry or similar) in console, mobile, landing | P1 | You (account) + Claude | PT:58 |
+| 1.2 | Monitoring: Better Stack uptime + `status.academorix.com`, alerts, on-call, incident runbook, one-command rollback **Slice 1 landed (#182); the rest is open.** | P0 | You + Claude | LP:103, PT:57 |
+| 1.3 | Error tracking (Sentry or similar) in console, mobile, landing **Slice 1 landed (#184); the rest is open.** | P1 | You (account) + Claude | PT:58 |
 | 1.4 | Staging smoke + e2e journeys green (register→pay, RSVP→attendance, pickup, refund, transfer, payroll, booking, announcement; EN + AR; desktop + phone) | P0 | Claude | LP:96-97 |
 | 1.9 | Legal decision A8 recorded; terms/privacy/cookies/DPA reviewed by a UAE lawyer (or pilot on "Pending legal review" drafts + signed pilot agreement) | P0 | You + 3rd | LP:105, PT:95 |
 | 1.10 | Pilot agreement template (incl. founding-offer clause, expiry, 10-academy cap, logo/quote consent) | P0 | You + 3rd (Claude drafts) | PT:97, sales |
@@ -66,29 +69,22 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 
 | # | Task | P | Owner |
 |---|---|---|---|
-| 2.2 | Stripe Connect beyond the skeleton: Express onboarding, payouts, disputes (+ file evidence), live refunds, destination charges with `application_fee_amount`, PaymentSheet + Apple/Google Pay | P1 | Claude + You (approval) |
-| 2.6 | Data lifecycle: account deletion (Apple rule), DSAR export, tenant erasure, retention jobs. Account deletion + DSAR + per-service retention are built. **Owner decision 2026-10-15:** write the tenant-erasure policy (`docs/policies/tenant-erasure.md`, owner-approved) — triggered by the academy owner (fresh 2FA + typed academy name) or a platform operator (reason, audited); 30-day `closing` grace (read-only, cancellable, export available); then hard-delete operational/personal data, anonymise financial records kept for statutory retention (default **10 years** after the VAT period — Bahrain NBR since 2024; Saudi ZATCA is 6), keep safeguarding records sealed (default: **until the child turns 25 or 7 years after the case closes, whichever is later**), purge audit after its retention; retention periods are **academy settings in the console** (Settings → Data & privacy) with platform defaults as floors an academy may lengthen but never shorten below the statutory minimum; Figentra ID persons survive (only the tenant link goes); backups roll off. Then slice 1: `tenancy` close/cancel endpoints + versioned `tenant.erasure.requested` event; later slices: per-service handlers | P1 | Claude |
-| 2.7 | Notifications: SMS for digests and leads (both skip today), `CHANNEL_INFO.sms.available`; WhatsApp (048 Phase 2) | P2 | Claude |
+| 2.2 | Stripe Connect beyond the skeleton: Express onboarding, payouts, disputes (+ file evidence), live refunds, destination charges with `application_fee_amount`, PaymentSheet + Apple/Google Pay **Disputes text-evidence slice parked as `parked/bl/2-2-disputes` (#185): it duplicates the dispute endpoints already in `services/money/commerce/api-admin.ts`; fold its Stripe evidence submission into those.** | P1 | Claude + You (approval) |
 | 2.8 | Settings migration (049 task 9): move every service store (tenancy `scope_settings`, commerce, finance, front-desk, development, facilities, scheduling, safety, documents, notifications, calendar-sync, branding, security) + remove the `INTEGRATION(042/043/044/046/049)` stand-ins (29 markers; several already stale) | P2 | Claude |
-| 2.9 | 042: operator UI for `/internal/config/*`; move override tables into settings; drop `tenancy.tenants.flags` | P2 | Claude |
+| 2.9 | 042: operator UI for `/internal/config/*`; move override tables into settings; drop `tenancy.tenants.flags` **Superseded by 20.19.** | P2 | Claude |
 | 2.10 | Event-wiring gaps (structure/scheduling/commerce/medical/wearables subscribers — TK:1150-1272) | P2 | Claude |
 | 2.11 | Commerce subscribes to facilities booking events | P2 | Claude |
-| 2.12 | Organizations & academies (Stripe-style): `account_members`, `/me/organizations`, create academy, roll-up | P2 | Claude |
 | 2.13 | M8 Staff & HR module (not built; finance + front desk wait on it) | P2 | Claude |
-| 2.15 | Messaging realtime (`api.streamOut`), documents signed PDFs, medical consent window enforcement | P2 | Claude |
 | 2.17 | Calendar OAuth live (Google/Microsoft ids + secrets + scope verification); commit migration 3 | P2 | You + Claude |
 | 2.18 | Footbar live (tier, client id, fixtures from first real response) | P3 | You + Claude |
 | 2.19 | ZATCA Phase 2 + UAE e-invoicing (needs Saudi VAT number) | P3 | You + Claude |
 | 2.20 | Analytics Phase 2 endpoints on `services/insights/reports` (blocks AI M2–M5) | P2 | Claude |
 | 2.21 | Wallet passes service (Apple/Google) | P3 | Claude + You (Pass Type ID) |
 | 2.22 | AI engine (`services/platform/ai`, M0–M6, ~22 engineer-weeks) | P3 | Claude |
-| 2.23 | Test gaps: person-registry migrations test; presence + studio-sync isolation/migration tests; wiring tests (9/26) | P1 | Claude |
-| 2.26 | Stale comments to fix: `front-desk/reception.ts:38`, `settings/operator.ts:4`, `packages/academorix/api/src/wearables.ts:209`, `flags.ts` staff note; un-`fixme` the trial-expiry e2e (hook exists) | P2 | Claude |
-| 2.27 | Sign-up and other public rate limits are best-effort: their counters live in the `academorix` cache cluster (evictionPolicy allkeys-lru), so memory pressure can evict a counter and reset the count (seen as a flaky `tenancy/signup.test.ts` in CI). Decide: move strict limits to Postgres or a no-eviction cluster | P2 | Claude |
 | 2.29 | Data import tooling: CSV / spreadsheet migration of an academy's existing athletes, families and balances (check what the console import stepper already covers before building) (was STATUS) | P2 | Claude |
-| 2.30 | Operator console for Academorix staff: tenant list, audited and consented support impersonation, usage, incidents. There is no `apps/operator`; 2.9 covers only the `/internal/config/*` UI (was pending-tasks 13, STATUS) | P2 | Claude |
+| 2.30 | Operator console for Academorix staff: tenant list, audited and consented support impersonation, usage, incidents. There is no `apps/operator`; 2.9 covers only the `/internal/config/*` UI (was pending-tasks 13, STATUS) **Superseded by 20.19.** | P2 | Claude |
 | 2.31 | Audit hash-chain anchor: confirm the chain head is anchored (service exists, `verifyAuditChain` is on http) (was pending-tasks 16) | P3 | Claude |
-| 2.32 | Trials and enrolment gaps: the console trials board keeps its own store, so unify it with enrollment's `TrialSession` / `TrialBooking` (lead-linked) so Leads and Trials show the same bookings; a coach availability editor (seeded today); session packs / credits (debit on attendance, expiry); a scheduled plan change applied at renewal; per-region currency / tax / locale editing (the commercial `Region` stays on each branch); `ResourceTable` per-row action visibility; `saveAttendance` should invalidate `["registers"]`; delete the six unused `catalog.ts` planned entries (was TASKS "Console pages") | P2 | Claude |
+| 2.32 | Trials and enrolment gaps: the console trials board keeps its own store, so unify it with enrollment's `TrialSession` / `TrialBooking` (lead-linked) so Leads and Trials show the same bookings; a coach availability editor (seeded today); session packs / credits (debit on attendance, expiry); a scheduled plan change applied at renewal; per-region currency / tax / locale editing (the commercial `Region` stays on each branch); `ResourceTable` per-row action visibility; `saveAttendance` should invalidate `["registers"]`; delete the six unused `catalog.ts` planned entries (was TASKS "Console pages") **Slice 1 landed (#199); the rest is open.** | P2 | Claude |
 | 2.33 | Development leftovers: performance goals from Footbar metrics; check-in photos; move `hideNumbersUnderAge` out of `dev_settings` once the player-card settings have an endpoint; development's non-goal methods are fixture-only in http mode, so an achieved goal's award shows in `awards()` only on the backend; a term-review report block (was TASKS "Goals") | P3 | Claude |
 | 2.34 | Wave 2-3 module depth: tenant-editable norm tables, belt grading, tennis ladders and tournament group stages, drills and curriculum, awards auto-grants and certificate export, recurring hires and deposits (was pending-tasks 84) | P3 | Claude |
 | 2.35 | Reports: saved and scheduled reports, and integrations / webhooks (DSAR export is built) (was pending-tasks 85) | P3 | Claude |
@@ -98,9 +94,7 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | # | Task | P | Owner |
 |---|---|---|---|
 | 3.5 | Disabled Edit on Team and Staff detail; read-only nav items (Organizations, Seasons, Sports, Coaches, Check-in, Progress cards, Assessments) | P2 | Claude |
-| 3.7 | Dark-mode input borders | P2 | Claude |
 | 3.8 | Bundle budget decision (~1080 KiB initial / ~2300 total) + CI check | P2 | You (decide) + Claude |
-| 3.9 | WCAG 2.2 AA audit; nested buttons; audit "Record" column raw id; CI a11y checks are warn-only | P2 | Claude |
 | 3.10 | Full click-through QA at desktop + 375 px | P1 | Claude |
 | 3.11 | `adminHouseholds` API (Families page is N+1) | P2 | Claude |
 | 3.12 | Set `VITE_POSTHOG_KEY` | P2 | You |
@@ -118,26 +112,15 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 | # | Task | P | Owner |
 |---|---|---|---|
 | 3D.1 | **Decisions:** target OSes (macOS universal, Windows x64/arm64, Linux AppImage/deb?); direct download vs Mac App Store / Microsoft Store; one app for all academies (workspace switch) vs per-tenant builds; staging + prod channels | P2 | You |
-| 3D.2 | Spec + ADR: what the desktop app adds over the web console (offline tolerance, front-desk kiosk, printing, notifications, scanners), what stays web-only; `figentra.yaml` member (`cap-desktop` — policy already allows a custom pipeline for it) | P2 | Claude |
-| 3D.3 | Wire the declared plugins in `lib.rs`: single-instance (focus the running window), window-state, deep-link (`academorix://` + console https links open in-app), updater; add `log` / `tauri-plugin-log` deps properly; least-privilege capabilities per window | P2 | Claude |
-| 3D.4 | Auth in the webview: Better Auth session cookie vs bearer token in the OS keychain (`tauri-plugin-stronghold` or keyring); sign-in via system browser + deep-link return for OAuth / SSO / passkeys (WebAuthn support differs per webview: WKWebView, WebView2, WebKitGTK) | P2 | Claude |
-| 3D.5 | CSP and API origins per build (staging / prod) from the build env, not hard-coded; workspace hosts (3.14) | P2 | Claude |
-| 3D.6 | Native shell: app menu + keyboard shortcuts (command palette, new athlete, search), tray / dock badge with pending approvals, native notifications (`tauri-plugin-notification`) for approvals, check-ins, messages | P2 | Claude |
-| 3D.7 | Front-desk kiosk mode: fullscreen check-in station window, HID barcode / QR scanner input, auto-lock to a PIN, multi-window (front desk + schedule) | P2 | Claude |
-| 3D.8 | Files and printing: native save dialogs for CSV / PDF exports (`tauri-plugin-dialog`, `-fs` scoped), print receipts, invoices, badges, pickup slips | P2 | Claude |
-| 3D.9 | Offline / connectivity: "can't reach Academorix" banner, retry, read-only cached shell; no PII cached on disk beyond what the web console caches (medical / safeguarding never) | P2 | Claude |
 | 3D.10 | Errors + analytics: Sentry for the Rust side and the webview (no PII, like mobile ADR-0008); PostHog `platform: desktop` after consent | P3 | Claude |
 | 3D.11 | Signing: Apple Developer ID certificate + notarization (`notarytool`), Windows code-signing (EV / Azure Trusted Signing), Linux GPG; updater signing key pair — private key and passwords in Infisical `/ci` (prod), set by a human | P2 | You (certs, keys) + Claude |
-| 3D.12 | Release pipeline: GitHub Actions matrix (macos-latest universal, windows-latest, ubuntu) via `tauri-action`, artifacts + `latest.json` updater manifest on a release host (R2/S3 is not allowed — use GitHub Releases or Encore object storage), staging/prod channels, version tied to the console release | P2 | Claude |
 | 3D.13 | Distribution: `/download` page on the landing (exists — add desktop links + checksums), store listings if 3D.1 says so | P3 | Claude + You |
-| 3D.14 | Tests: `tauri-driver` / WebdriverIO smoke (launch, sign in, deep link, update check) on each OS in CI; a11y + RTL in each webview | P2 | Claude |
 | 3D.15 | Docs: `apps/console/src-tauri/README.md` (dev, build, sign, release, rollback), PII table row for anything stored on the device | P3 | Claude |
 
 ## 4. Mobile & EAS
 
 | # | Task | P | Owner |
 |---|---|---|---|
-| 4.4 | Push end to end (APNs key assigned ✅; FCM, permission primers, notification icon) | P1 | You (FCM) + Claude |
 | 4.6 | Store listing EN/AR, screenshots, privacy labels (children), age rating, support/privacy URLs | P1 | You + Claude |
 | 4.7 | App Store Connect API key (needs an Admin / Account Holder) — or keep the app-specific password | P2 | You |
 | 4.8 | Android: Play Console app, first manual upload, service account | P1 | You |
@@ -146,7 +129,6 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 | 4.11 | Maestro flows green against staging | P1 | Claude |
 | 4.12 | Device QA: all personas, VoiceOver, dynamic type, Arabic/RTL (garbled large titles, reverts to English), biometric re-auth | P1 | You + Claude |
 | 4.13 | Orphan placeholder screens (PrivateSession, MatchDay, SquadDetail) and unused `placeholder.tsx` — wire or delete | P2 | Claude |
-| 4.14 | Crash/error tracker; `useMyConfig` theme; `expo-calendar`; `expo-local-authentication`; Android ML Kit for subject-lift | P2 | Claude |
 | 4.15 | Mobile presence/live boards (047), Intercom behind consent (046) | P3 | Claude |
 | 4.16 | `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` (prod) + `EXPO_PUBLIC_POSTHOG_KEY` values | P1 | You |
 | 4.17 | Delete the unused Play drafts `com.academorix.app` and `com.academorix.coach` (was TASKLIST M.9) | P3 | You |
@@ -154,7 +136,6 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 | 4.19 | Native rebuilds: dev-client rebuild for `modules/subject-lift` (`cd apps/mobile/ios && pod install`, then `expo run:ios`; the photo fallback is used until then, never run on a device) and a native rebuild (`expo prebuild` + `expo run:ios`) to see the mobile icon and splash (was TASKS) | P3 | You + Claude |
 | 4.20 | Demo portraits for the seed: Gemini and Bedrock generators (`tools/portraits/gen/gen_gemini.py`, `gen.py`, cast of 54 in `cast_prompts.json`) are blocked on billing. Owner choice: free stock photos downloaded by hand from pexels.com (API key issuance paused) and each recorded in `services/lib/seed/assets/portraits/LICENSES.json`. Rule: adults = portraits; children = action shots without an identifiable face. The seed uploads any file at `services/lib/seed/assets/portraits/<group>/<slug>.jpg` (+ `-cutout.png`) (was HANDOFF 4) | P2 | You |
 | 4.21 | PostHog React Native native SDK + native consent sheet (was pending-tasks 39) | P2 | Claude |
-| 4.22 | Mobile Arabic alignment: Latin-only `<Text>` aligns left in Arabic (iOS picks alignment from content), so add a shared default across ~700 `<Text>`; Arabic large tab titles render garbled (native large-title font); the app once reverted to English after a relaunch (saved locale read at start-up); much of Studio / roster / `lib/format.ts` is English-only (was TASKS "RTL rules") | P1 | Claude |
 
 ## 5. Landing, Sanity, SEO
 
@@ -177,13 +158,10 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 |---|---|---|---|
 | 6.1 | Production region: decide Encore Cloud vs AWS me-central-1 (data residency N2) | P1 | You |
 | 6.2 | GitHub environments `production`/`mobile-production` with reviewers; Turbo remote cache | P2 | You |
-| 6.4 | CI gates: audit, licences, secret-scan and axe are already failing gates (platform `policy_checks` + console `cap-a11y-strict`; no `|| true` left). Done: i18n catalog check wired into console + i18n lint. Left: Lighthouse as a gate (waits for the platform to plan `lighthouse`, see apps/web/figentra.yaml) | P2 | Claude |
-| 6.5 | Load/perf tests (API p95) | P2 | Claude |
 | 6.6 | Confirm WebSockets through Cloudflare; CDN caching for `/config/bootstrap` | P2 | Claude |
 | 6.7 | vitest 3 → 4 | P3 | Claude |
 | 6.8 | Local Docker down since reboot (needed for `encore run`/tests) | P1 | You |
 | 6.9 | `LHCI_GITHUB_APP_TOKEN` is missing in Infisical `/ci` (Lighthouse works without it) (was TASKLIST 1.10) | P3 | You |
-| 6.10 | Dependency and tooling debt: `pnpm audit` high / critical (tar via uniwind-pro, adm-zip via the sanity CLI), expo-doctor duplicate `react`, and 4 `turbo boundaries` relative-path escapes (studio seed to web, mobile script to brand); lint and format are clean (re-measured 2026-10-15) (was TASKS) | P2 | Claude |
 
 ## 7. Security & compliance
 
@@ -239,14 +217,11 @@ Decisions already accepted on 2026-10-11 (brand override depth, session lifetime
 | 9.9 | Recruit 3 design-partner academies; train 2 field reps; book 2 tournaments; 3 Instagram posts/week; pipeline + KPI tracking | P1 | You |
 | 9.10 | App Store listing text EN/AR | P1 | Claude |
 | 9.11 | Real testimonials/logos (case studies are illustrative — never publish as real) | P2 | You |
-| 9.12 | Sales demo academy + help-centre content | P2 | Claude |
 
 ## 10. Docs hygiene
 
 | # | Task | P | Owner |
 |---|---|---|---|
-| 10.1 | `academorix-domain-blueprint.md` referenced by AGENTS.md but missing — restore or remove the reference | P2 | You/Claude |
-| 10.2 | LAUNCH-PLAN.md and root README.md stale (dates, coverage numbers, "no commits") — rewrite or point here | P2 | Claude |
 | 10.4 | Copy worktree `tasks.md` for specs 042–049 into `.agents/specs/`; tick 046/048 to match commits | P2 | Claude |
 | 10.6 | `services/academy/scheduling` and `apps/pitch` have no README | P3 | Claude |
 | 10.7 | `.agents/specs/001–041` are Stackra/Vellum/Figentra specs — confirm they belong in this repo | P3 | You |
@@ -259,21 +234,11 @@ every email is machine-readable.
 
 | # | Task | P | Owner |
 |---|---|---|---|
-| 11.3 | **OG + Twitter cards everywhere** from one factory (`defineShareMeta`): title, description, locale, canonical, `og:image`; dynamic OG images (satori on Workers) per academy / event / player card, en + ar (RTL) | P2 | Claude |
-| 11.4 | **JSON-LD**: Organization, WebSite (+SearchAction), SportsOrganization/LocalBusiness per academy, SportsEvent for public sessions/camps/trials, Product/Offer for plans, FAQPage, BreadcrumbList, MobileApplication; validated in CI against schema.org | P2 | Claude |
-| 11.5 | **Technical SEO to 100**: sitemap index per locale, hreflang en/ar + x-default, canonical, robots per environment (staging/preview `noindex`), localized 404/500; Lighthouse SEO = 100 as a blocking `figentra ci` budget; Core Web Vitals budget | P2 | Claude |
-| 11.6 | **Universal links / App Links**: `apple-app-site-association`, `assetlinks.json`, Smart App Banner; every share link opens the app when installed, the web otherwise | P1 | Claude |
-| 11.7 | **Short links + QR service**: signed, expiring, revocable codes; UTM convention; scan analytics without PII; printable QR with academy branding | P2 | Claude |
-| 11.8 | **Preview test matrix**: WhatsApp, iMessage, Telegram, Slack, LinkedIn, X, Facebook — automated OG fetch check + manual pass per release | P2 | Claude |
-| 11.9 | **Console (SPA)**: public routes (sign-in, invite accept, pay, sign) get server-rendered meta; everything else `noindex` + generic OG | P2 | Claude |
-| 11.10 | **Per-module localization**: each package / service / app owns `locales/<lang>/<namespace>.json` (namespace = package or service); `@academorix/i18n` becomes the loader + registry (`defineMessages`, typed keys per namespace, lazy per-namespace load); emails and notifications use the same; scripted migration out of the shared JSON | P2 | Claude |
-| 11.11 | **Translation checks in CI**: missing / unused keys per namespace, en ↔ ar parity, ICU syntax, no hard-coded strings (lint) | P2 | Claude |
-| 11.12 | **Email markup (Gmail / Outlook)**: schema.org JSON-LD — EventReservation (bookings, trials), reminders, ConfirmAction / ViewAction (accept invite, sign, pay, view invoice); requires Google sender registration (SPF, DKIM, DMARC aligned) | P2 | Claude + You (registration) |
-| 11.14 | **Calendar**: `.ics` attachment on every booking / session / reminder; "Add to Google / Apple / Outlook" links; per-member calendar feed | P2 | Claude |
+| 11.4 | **JSON-LD**: Organization, WebSite (+SearchAction), SportsOrganization/LocalBusiness per academy, SportsEvent for public sessions/camps/trials, Product/Offer for plans, FAQPage, BreadcrumbList, MobileApplication; validated in CI against schema.org **Slice 1 landed (#174); the rest is open.** | P2 | Claude |
+| 11.7 | **Short links + QR service**: signed, expiring, revocable codes; UTM convention; scan analytics without PII; printable QR with academy branding **Slice 1 landed (#221); the rest is open.** | P2 | Claude |
 | 11.15 | **Inbox requirements**: one-click `List-Unsubscribe` (RFC 8058) on marketing mail, BIMI logo (+ VMC), DMARC reports + Google Postmaster monitoring | P1 | You + Claude |
 | 11.16 | **Store listings**: localized ASO metadata, screenshots en/ar, deep-link previews for app store links | P2 | You + Claude |
 | 11.17 | **Web app PWA**: manifest, icons, theme colour per academy brand, install prompt; web push where the app isn't installed | P3 | Claude |
-| 11.19 | **Assets**: AVIF/WebP images, Arabic font subsetting, preload of hero fonts, image CDN sizes per breakpoint | P2 | Claude |
 | 11.20 | **`security.txt`, `humans.txt`, status page link** in footer + `/.well-known` | P3 | Claude |
 
 ## 12. Console canonical UX plan — gaps (review 2026-10-14)
@@ -285,23 +250,12 @@ work or a decision.
 | # | Task | P | Owner |
 |---|---|---|---|
 | 12.2 | **Invoice PDF in English and Arabic** (RTL, invoice entity from Settings, VAT/ZATCA fields, brand), download + email attachment. **Owner decision 2026-10-15:** React components rendered to PDF with `@react-pdf/renderer` (fontkit shaping; pdf-lib + bidi-js is the fallback if Arabic joining/bidi fails the visual check) in a brand-agnostic `packages/figentra/pdf` (render fn, page/table/money primitives, fonts passed in as options — no HeroUI: it needs a browser DOM). **Follow the brand kit** at `~/Projects/brand-kits/academorix` (separate repo — read its README decisions, `stationery/{en,ar}/invoice.html` + `receipt.html` are the layouts to reproduce, `fonts/` has the OFL WOFF2 files: Tajawal = Arabic body, Changa = Arabic display, Barlow/Barlow Condensed = Latin; Latin digits in both languages; outlined logos from `assets/logos/`). Copy the font + logo files the PDF needs into the repo with their OFL licence. Invoice template + endpoint in commerce. Verify by rendering EN and AR samples to PNG and looking at them | P1 | Claude |
-| 12.3 | Merchant wallet view: Stripe Connect balance, settlements, payouts (read model) beside the payer wallets | P2 | Claude |
-| 12.4 | Development skills taxonomy (technical / tactical / physical / mental: current, previous, target, trend, history) + Development overview data | P2 | Claude |
 | 12.5 | Injury lifecycle: merge or link `medical.injuries` and `safety.incidents`; diagnosis, treatment, media, restrictions, recovery timeline | P2 | You (decision) + Claude |
-| 12.6 | Business entity: IBAN/bank, legal document upload, verification status | P2 | Claude |
-| 12.7 | Branding: favicon, PDF and portal branding; remove hex from the branding preview | P2 | Claude (after 12.6) |
-| 12.8 | Integrations app directory (cards, install, configure, permissions) and capability unlock in the domain (e.g. Unifonic → SMS provider) | P2 | Claude |
-| 12.9 | Settings groups missing: Wallets, Referrals (Developer Tools is settings-lane brief 20) (see 15.25) | P2 | Claude |
-| 12.10 | Security: login history, security events, trusted devices | P2 | Claude |
-| 12.11 | Coach Studio: wire the operation layer (`commitBatch`, batch audit), formation as a first-class object (X.79), board comments slot (X.76) | P2 | Claude |
+| 12.8 | Integrations app directory (cards, install, configure, permissions) and capability unlock in the domain (e.g. Unifonic → SMS provider) **Slice 1 landed (#232); the rest is open.** | P2 | Claude |
 | 12.12 | Studio AI: tool definitions on `platform/ai` + proposal → preview → apply/reject UI (X.82) | P3 | Claude |
 | 12.13 | OCR / document processing service (passport, ID, visa, certificates, invoices, receipts) with confidence + user review | P3 | Claude |
 | 12.14 | Journey engine (definitions, conditions, step types, progress, analytics) on top of onboarding runs | P3 | Claude |
-| 12.15 | Shared/default saved views with permissions (spec 051 6.3) | P2 | Claude |
-| 12.16 | Front Desk QR scanning (check-in and pickup codes) | P2 | Claude |
 | 12.17 | Discounts applicable to registrations and payment plans, not only order kinds | P3 | Claude |
-| 12.18 | Reports overview page + exports history | P2 | Claude |
-| 12.19 | Campaign workflow: explicit validation and analytics stages | P2 | Claude (comms lane) |
 | 12.20 | Status semantics: eligibility and attention as separate dimensions | P3 | Claude |
 | 12.21 | Forms: schema → renderer pipeline; ComboBox for searchable selectors (see 15.24) | P3 | Claude |
 | 12.22 | Remaining kit cleanup: hex colours (~10 files), dark-mode surface hierarchy, shared skeleton/optimistic primitive, table → card fallback, bundle budget | P3 | Claude |
@@ -318,15 +272,10 @@ fallback covers an Actions outage. Figentra CI takes over after launch with the 
 
 | # | Task | P | Owner |
 |---|---|---|---|
-| 13.3 | **OTP over WhatsApp** (authentication templates, copy-code button) with SMS fallback; rate limits and single-use codes unchanged. **Owner decision 2026-10-15:** phone sign-in + phone verification for families on mobile (staff keep password/passkey + TOTP step-up). Use **Twilio Verify** (owner has Twilio): Verify issues, rate-limits and checks the code, uses its auto-created WhatsApp Copy-Code authentication templates on the owner's own WhatsApp sender, and falls back to SMS itself. Better Auth phone-number plugin wired to Verify; secrets declared by name only (Verify service SID; existing Twilio account creds) — values set by the owner | P1 | Claude |
-| 13.5 | WhatsApp template catalogue: sync templates and approval status from Meta, map each to the per-module message (link to 11.x email/OTP schemas), en/ar variants | P2 | Claude (after 13.1) |
-| 13.6 | **Inbound WhatsApp** into messaging threads, keeping the safeguarding rule (guardian copied on every staff ↔ under-18 thread) and retention | P2 | Claude |
-| 13.7 | Per-academy cost and quota limits for the managed senders; usage in Settings → Messaging; BYO stays unlimited | P2 | Claude |
 | 13.8 | Console: channel preferences, fallback order, template status, test send per channel | P2 | Claude |
 | 13.9 | Twilio account out of **trial** (trial sends only to verified numbers with a prefix); UAE alphanumeric sender registration; KSA via Unifonic | P1 | You |
 | 13.10 | Restricted Twilio API key (Messaging → Messages: Create + Read) instead of the auth token; webhook signing keeps the auth token | P3 | Claude |
 | 13.11 | Email: keep React Email rendering internal; send rendered HTML + text via Resend; Resend webhooks → 13.4; no Resend-hosted templates or Broadcasts (marketing consent stays in `comms/marketing`) | P2 | Claude |
-| 13.13 | Self-hosted GitHub runner (small VM, not a laptop) so a hosted-minutes or billing block doesn't stop CI | P2 | You + Claude |
 | 13.14 | Fix GitHub org billing / spending limit (Actions `startup_failure` since 2026-10-14) | P0 | You |
 | 13.15 | Figentra CI generates the pipelines (post-launch, with `docs/plans/structure-v2.md` and the encore-compose plan) | P3 | CI agent |
 
@@ -354,7 +303,6 @@ first; core changes (workflows, extension API) only agreed with Encore upstream.
 | 14.13 | Publish the generator as `@figentra/encore-query` (TanStack hooks + Refine adapter) | P3 | Claude |
 | 14.14 | Tier 3 with Encore: durable workflows/sagas, extension hooks (transactions, middleware order), multi-package app assembly (the encore-compose plan), per-tenant data residency | P3 | Encore + CI agent |
 | 14.15 | **Durable workflows on Encore** (`docs/plans/workflows.md`, Medusa-style; library first, upstream later): transactional outbox (publish only after commit) + `defineWorkflow()` steps persisted in Postgres, retries with backoff, timers ("wait 10 min, then SMS"), compensation, a sweeper cron and a console view of stuck runs. First users: scope-node provisioning, enrolment → invoice → payment, messaging fallback (13.2), journeys (12.14) | **P1 (first post-launch track)** | Claude |
-| 14.16 | **Provider fakes + seeded previews** (`docs/plans/provider-fakes.md`): Laravel-style fakes in `encore test` (`fakeSms()` … `assertSent`, `failNext`) via an override seam on each provider registry; in PR previews a `fake` provider per integration with a recorded inbox (test-only endpoint, Mailpit-style), signed webhook replay and a seeded demo academy; fakes refuse to run outside test/preview | P2 | Claude |
 | 14.17 | **`defineEndpoint()` + endpoint registry on encore-compose** (`docs/plans/define-app.md`, revised): endpoint options (method, path, auth) and metadata (resource, invalidates, idempotent, permission, sensitive, audit, MCP tool) in the package; compose emits literal `api()` wrappers and `services/endpoints.json`, read by hooks, Refine, permission catalog, MCP tools and ⌘K. Superseded: `app.ts` / `service.def.ts` / `figentra encore gen` / `container.ts` | P2 | Claude + CI agent |
 | 14.18 | Consolidate the ~15 hand-rolled service outboxes (e.g. `GoalOutbox`) into the workflow engine's outbox, service by service | P2 | Claude (pattern) |
 | 14.19 | System workflow runs (no tenant): `tenant_id NULL`, operator-only, migration-template bypass clause, per-tenant child runs | P1 (with 14.15) | Claude |
@@ -377,18 +325,10 @@ Open items found by sweeping every other task list, the specs and the unmerged b
 | # | Task | P | Owner | Source |
 |---|---|---|---|---|
 | 15.3 | Families-policy SDK check (PostHog, Sentry) for an under-13 audience; gates the Play target-audience form | P1 | You + Claude | TASKLIST L.25/M.7:65,175; mobile-release.md 6.3 #9 |
-| 15.4 | Mobile release route + credits: choose EAS cloud workflows vs scripted local pipeline, restore EAS credits, add CI check that `app.json` version == `store.config.json` `apple.version` and a runtimeVersion policy | P1 | You (decide) + Claude | runbooks/mobile-release.md 6.3 #11-13; launch-week B4 |
-| 15.5 | Family invites, client slice 1: web `/join/:token` + universal link, mobile accept screen with "This isn't me" (backend done in `services/academy/people/invites.ts`; 2.4 is staff invites only) | P1 | Claude | TASKLIST 4.3-4.4:206-207 (L.22:62); specs/052-athlete-invite/plan.md |
-| 15.6 | Family invites, client slice 2: family checklist per child (4.4) and adult-athlete `athlete_self` path (4.5) | P1 | Claude | TASKLIST 4.4-4.5:207-208; specs/052-athlete-invite/plan.md |
-| 15.7 | Family invites, console slice: "Families to chase" widget + resend / revoke / paper-mode UI (4.6) | P1 | Claude | TASKLIST 4.6:209; specs/052-athlete-invite/plan.md |
 | 15.8 | Walkthrough stories (spec 053), mobile half: player (story slide, `use-tab-story`, a11y mode) and push primer after a story; flag `walkthroughs` is still dev-only | P2 | Claude | specs/053-walkthrough-stories/tasks.md:109-249; TASKLIST 5.x:224-226 |
 | 15.9 | Walkthrough stories (spec 053), content: EN/AR/RU copy for 24+14 stories, illustrations, a11y + perf gates, turn the flag on | P2 | Claude + You (copy review, translators) | specs/053-walkthrough-stories/tasks.md:109-249 |
 | 15.10 | Mobile staff mode (spec 054) waves 0-1: `staff` persona + `STAFF_MODE_ROLE_KEYS` (`identity/me.ts`), staff tabs (Today / Athletes / Incidents / Inbox); owner decisions OD-1..OD-12 (spec 054) first | P1 (v1.1) | Claude + You (decisions) | specs/054-mobile-staff-mode/tasks.md:32-244; TASKLIST 5.7, 5.14 |
-| 15.11 | Mobile staff mode (spec 054) waves 2-3: desk check-in with offline queue lanes + `observedAt`, pickup scan, take payment | P1 (v1.1) | Claude | specs/054-mobile-staff-mode/tasks.md:32-244 |
 | 15.12 | Mobile staff mode (spec 054) wave 4: approvals / expenses / clearance, staff push, Check-in Pass, store readiness | P1 (v1.1) | Claude | specs/054-mobile-staff-mode/tasks.md:32-244 |
-| 15.13 | Mobile E2E gate (spec 050) part 1: `check-route-inventory` + `check-i18n-literals` scanners, seed fixes (names, titles, ratings, progress), testIDs | P1 | Claude | specs/050-mobile-e2e/tasks.md:38-491 |
-| 15.14 | Mobile E2E gate (spec 050) part 2: `mobile-contract` Playwright project, J1-J6 run + screenshot baselines, `e2e` EAS workflow gating `production.yml`, `docs/DEVICE-CHECKLIST.md` (4.11/4.12 only say "Maestro green" / "device QA") | P1 | Claude + You (devices) | specs/050-mobile-e2e/tasks.md:38-491 |
-| 15.15 | Mobile K-fixes (spec 050): list virtualisation, image caching, privacy cover on special-category screens, deep-link resume after sign-in, unregister push device on sign-out (14.2, 16.4, 16.7, 16.8, 16.11-16.13) | P1 | Claude | specs/050-mobile-e2e/tasks.md:345,399,414,419,434-449 |
 | 15.16 | Session entitlements + pricing (spec 058) Phase 1a: price book, unit lots, funding engine (E.1-E.33, commerce side; migrations end at `8_zatca_phase2`) | P2 (v1.1) | Claude + You (SOW confirmations) | specs/058-session-entitlements-billing/tasks.md; TASKLIST §12:698 |
 | 15.17 | Session entitlements + pricing (spec 058) Phase 1b: session bookings, extras, PAYG, deferred revenue | P2 (v1.1) | Claude | specs/058-session-entitlements-billing/tasks.md |
 | 15.18 | Session entitlements + pricing (spec 058) Phase 1c: mobile wallet + booking sheet, console Pricing / Entitlements / Exceptions; Phase 2 (E.34-41) and 3 (E.42-44) follow | P2 (v1.1) | Claude | specs/058-session-entitlements-billing/tasks.md |
@@ -416,12 +356,7 @@ Open items found by sweeping every other task list, the specs and the unmerged b
 | 15.40 | Spec 051 leftovers: Check-in and credentials page under Attendance, Studio audit task list (3.1), Competition ops workspace (3.4), mobile parity review (6.5), `check-platform` error mode with empty allow-list (6.6), Phase 1 gate sign-off (1.17) | P2 | Claude + You | specs/051-console-canonical-ux-ia/tasks.md:47,61,66,69,88-89 |
 | 15.41 | Spec 055 academy community (feed, stories, live streaming): idea only, no spec dir yet — write the spec before any build | P3 | Claude | TASKLIST 5.15:232 |
 | 15.42 | Staff head-coach-only console role: `consoleRoleOf` returns `coach` only for the `coach` grant, so head-coach-only staff get no console role | P2 | Claude | TASKS:1336; `services/platform/identity/me.ts:64` |
-| 15.43 | **Land lane.** Land via review: GLM-written and unreviewed, so review it hard. `feat/comms-documents-cms` (`.claude/worktrees/lane-comms-documents-cms`): 13 unpushed commits + 3 uncommitted files (messaging fanout/hub/realtime.test); messaging stream, typing/presence, mentions search, client hooks, console + mobile UI, notification templates, announcement translations, email blocks renderer; 78 files, +6884 (split). Commit any uncommitted worktree files on the branch, merge origin/main, run `.agents/bin/worktree-deps.sh`, run the checks, push and open a PR; split into several PRs if over ~1500 lines. | P1 | Claude | Branch inventory 2026-10-15 |
-| 15.44 | **Land lane.** Land via review: GLM-written and unreviewed, so review it hard. `feat/settings-control-plane`: 10 unpushed commits; member theme selectors, locale digits, UI dismissals, workspace wildcard routes + by-host client, Cloudflare custom hostnames, settings hero standard, invoicing entity move; 45 files (overlaps 15.23, 15.36). Commit any uncommitted worktree files on the branch, merge origin/main, run `.agents/bin/worktree-deps.sh`, run the checks, push and open a PR; split into several PRs if over ~1500 lines. | P1 | Claude | Branch inventory 2026-10-15 |
-| 15.45 | **Land lane.** Land via review: GLM-written and unreviewed, so review it hard. `feat/console-structure-development`: 11 unpushed commits + 4 uncommitted files (facility-drawer, i18n en/ar/ru); structure read tree, branch page shell, staff/notes tabs, facility history, teams season drawer, region edit drawer + `PATCH /tenancy/regions/:id`; 34 files. Commit any uncommitted worktree files on the branch, merge origin/main, run `.agents/bin/worktree-deps.sh`, run the checks, push and open a PR; split into several PRs if over ~1500 lines. | P1 | Claude | Branch inventory 2026-10-15 |
-| 15.46 | **Land lane.** Land via review: GLM-written and unreviewed, so review it hard. `feat/backend-privacy-realtime`: 2 unpushed commits (wiring tests for files + front desk) + uncommitted `iam/api.ts` and untracked `iam/wiring.test.ts` (failed brief 27-wiring-iam, finish or redo); 4 files. Commit any uncommitted worktree files on the branch, merge origin/main, run `.agents/bin/worktree-deps.sh`, run the checks, push and open a PR; split into several PRs if over ~1500 lines. | P1 | Claude | Branch inventory 2026-10-15 |
-| 15.47 | **Land lane.** Land via review: GLM-written and unreviewed, so review it hard. `feat/console-kit-adoption`: 1 commit, no upstream (tables sortable by default, 2 files). Commit any uncommitted worktree files on the branch, merge origin/main, run `.agents/bin/worktree-deps.sh`, run the checks, push and open a PR; split into several PRs if over ~1500 lines. | P1 | Claude | Branch inventory 2026-10-15 |
-| 15.48 | **Land lane.** Land via review: GLM-written and unreviewed, so review it hard. Local branch `wip/marketing-template-versions`: stray lane brief 13 work found in the main checkout (migration `5_template_versions.up.sql`, `template-versions.test.ts`, wire / entities / api-library, generated client). Never commit the untracked `apps/mobile/build-*.ipa`. Commit any uncommitted worktree files on the branch, merge origin/main, run `.agents/bin/worktree-deps.sh`, run the checks, push and open a PR; split into several PRs if over ~1500 lines. | P1 | Claude | Branch inventory 2026-10-15 |
+| 15.44 | **Land lane.** Land via review: GLM-written and unreviewed, so review it hard. `feat/settings-control-plane`: 10 unpushed commits; member theme selectors, locale digits, UI dismissals, workspace wildcard routes + by-host client, Cloudflare custom hostnames, settings hero standard, invoicing entity move; 45 files (overlaps 15.23, 15.36). Commit any uncommitted worktree files on the branch, merge origin/main, run `.agents/bin/worktree-deps.sh`, run the checks, push and open a PR; split into several PRs if over ~1500 lines. **Slice 1 landed (#160); the rest is open.** | P1 | Claude | Branch inventory 2026-10-15 |
 | 15.49 | A "What's new" sheet in the console and app, fed from the changelog, shown once per release | P3 | Claude | TASKLIST 5.11 |
 
 ## 16. UAE PASS sign-in and verified identity (owner request 2026-10-15)
@@ -431,10 +366,7 @@ UAE PASS is the national digital identity (OAuth 2.0 / OIDC; staging `stg-id.uae
 | # | Item | Priority | Owner |
 |---|---|---|---|
 | 16.1 | **Onboarding with UAE PASS** (private entity): register on the UAE PASS Developer Portal with the trade licence; submit the Authentication questionnaire (+ Data Sharing if 16.7 goes that way), user-journey diagram and UI wireframes (Claude drafts them from 16.2); receive staging credentials; sign the SPA. Phases: Initiation → Development → Assessment → Go-live | P1 | You (Claude drafts the documents) |
-| 16.2 | **ADR: UAE PASS in identity** — placement `services/platform/identity` (product-agnostic: any Figentra product in the UAE needs it); which personas may use it (guardians, adult athletes, coaches, staff, owners — minors never sign in); SOP policy (SOP1 = login only, "verified" needs SOP2+); account linking (match on verified email/mobile only after the signed-in user confirms; never auto-merge); `idn` handling (special PII: encrypted at rest + salted hash for dedupe, never logged, never sent to clients, masked last 4); verified-name source of truth vs. user-edited names; consent text EN/AR; audit events; retention; PII table rows | P1 | Claude |
-| 16.3 | **Backend: UAE PASS OIDC provider** via Better Auth generic OAuth (state, exact redirect URI, back-channel token with Basic auth, userinfo mapping → person verified attributes); `secret("UaePassClientId")`/`secret("UaePassClientSecret")` declared, values set by the owner per environment; logout propagates to `/idshub/logout`; tests with a fake IdP | P1 | Claude |
 | 16.4 | **Console + web: "Sign in with UAE PASS"** button per the UAE PASS Buttons Guidelines (official assets, EN/AR); link/unlink in Settings → Security; "Verified with UAE PASS" badge; sign-out also signs out of UAE PASS | P1 | Claude |
-| 16.5 | **Mobile: UAE PASS app-to-app** — `acr_values` `…mobileondevice` when the UAE PASS app is installed (iOS `LSApplicationQueriesSchemes` `uaepass`/`uaepassstg`, Android package `ae.uaepass.mainapp[.stg]`), own URI scheme callback, web fallback (`…authentication:level:low`); Expo config plugin; needs a new store build | P1 | Claude |
 | 16.6 | **Verified identity in the product**: verified badge on guardian/staff profiles and the Figentra ID; prefill EN/AR names from UAE PASS; staff onboarding can require a verified identity (academy setting); safeguarding/credential checks can show "identity verified" (never the `idn`) | P2 | Claude |
 | 16.7 | **Academy KYB (trade licence)** (superseded by section 17): research and pick the source — UAE PASS corporate account / Data & Document Sharing vs. the emirate's economic-department or Ministry of Economy registry; prefill and verify the academy's legal name, licence number and expiry in Settings → Business entity (also helps Stripe onboarding and ZATCA/VAT data) | P2 | Claude (research) + You (access) |
 | 16.8 | **UAE PASS assessment and go-live**: staging assessment with video recordings of every scenario (checklist from UAE PASS), Go-Live form, production credentials set as secrets, production assessment, service-desk contact recorded in owner-actions | P1 | You + Claude |
@@ -446,9 +378,7 @@ Plan: `docs/plans/identity-verification-kyc-kyb.md` (provider-neutral orchestrat
 | # | Item | Priority | Owner |
 |---|---|---|---|
 | 17.1 | **Phase 0 decisions**: launch countries + ID types; which roles need document KYC (proposal: coaches/staff working with children, tenant admins; guardians only when policy requires; athletes via guardian, no child biometrics); when KYB is required (proposal: before Academorix Pay / payouts, not at trial); AML off by default | P1 | You (decide) + Claude (drafts) |
-| 17.2 | **Vendor due diligence**: Didit written answers — UAE mainland + free-zone + KSA KYB coverage matrix and live tests, document support (Emirates ID, GCC IDs, passports), EU-default processing vs residency, DPA, deletion, pricing after 1 Nov 2026; Veriff scorecard | P1 | You (contract) + Claude (questions + scorecard) |
-| 17.3 | **ADR + domain contract**: `verification` service placement, provider-neutral `IndividualVerificationProvider` / `BusinessVerificationProvider`, normalized statuses + reason codes, policy versioning, events, PII table (no raw IDs/selfies stored; registration numbers restricted) | P1 | Claude |
-| 17.4 | **Backend MVP**: cases, attempts, evidence references, consent records, policy engine, Didit KYC + KYB adapters, signed idempotent webhooks, KYB parent/linked-person aggregation, retention/deletion jobs, audit, isolation tests | P1 | Claude |
+| 17.4 | **Backend MVP**: cases, attempts, evidence references, consent records, policy engine, Didit KYC + KYB adapters, signed idempotent webhooks, KYB parent/linked-person aggregation, retention/deletion jobs, audit, isolation tests **Slice 1 landed (#195); the rest is open.** | P1 | Claude |
 | 17.5 | **Manual review console** (platform operators): queue, reason codes, least-privilege reviewer role with MFA, audited decisions, appeal/resubmit | P2 | Claude |
 | 17.6 | **Product workflows**: coach/staff onboarding check, guardian step-up, academy KYB before Pay activation (feeds Stripe onboarding + Settings → Business entity), verified badges; "verified business" never grants admin rights | P2 | Claude |
 | 17.7 | **Pilot + launch gate**: live UAE (and KSA if in scope) tests, security review of webhooks/tenant isolation/reviewer console, deletion + incident drills, cost dashboard, feature flag + kill switch per provider | P2 | You + Claude |
@@ -492,3 +422,46 @@ Per-release App Store and Play checklist (was `apps/mobile/store/CHECKLIST.md`).
 | 19.10 | **App Review information.** Contact first / last name and phone (push; phone is 19.2), contact email `hello@academorix.com`, sign-in required `demoRequired: true`, demo user name (19.3), demo password **manual only**, notes (done in config: who the app is for, why sign-in needs an academy account, how to sign in, what to try, privacy; add the account-deletion line from 19.1). Optional attachment: a short screen recording of sign-in, family home, pickup code | P1 | You |
 | 19.11 | **Submit iOS and Android.** `cd apps/mobile && npx eas-cli build --profile production --platform all`; iOS: `npx eas-cli submit -p ios --latest` → App Store Connect → the version → review notes → *Add for Review* → *Submit for Review* once 19.1-19.10 are closed (screenshots uploaded for en-US and ar-SA, App Privacy published, build selected, demo password entered); Android: `npx eas-cli submit -p android --latest` (Internal testing) → test → promote to Production. Prerequisites: CI (18.2), `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` (18.3), 18.6, 18.7 and the review academy on prod | P0 | You |
 | 19.12 | **Play Console forms (answers derived from `apps/mobile/app.json` and the PII table in `AGENTS.md`).** App access: Restricted, add the review academy login (you type it). Ads: **No ads**; Advertising ID **No** (`com.google.android.gms.permission.AD_ID` is in `blockedPermissions`). Content rating (IARC): category *Reference, News, or Educational / Utility*; violence, sex, drugs, gambling none; **users can interact / communicate: Yes** (staff-family messaging, guardian copied on every staff-under-18 thread); shares location No; digital purchases No. Target audience **13-15, 16-17, 18+** (recommended: own logins for a child from 13, guardians manage younger children); choose under-13 only if younger children log in, then the Families policy applies and PostHog / Sentry must be Families-certified (15.3). Data safety collected: personal info (name, email, phone, user ids), health and fitness (medical card, wearables, optional), photos (pickup people, athlete photos), files and docs (documents, signatures), messages (in-app), financial (purchase history; card data goes to Stripe), app activity (analytics, **only after consent**), app info and performance (crash logs), device ids (push token). Not collected: location, contacts, audio, web history, SMS, calendar (the device calendar is written on the device only). Practices: encrypted in transit Yes; deletion Yes (in-app *Delete account* + `https://academorix.com/legal/delete-account`); shared with third parties No (processors only); analytics optional. Permissions declared: `CAMERA` (QR check-in, documents), `READ/WRITE_CALENDAR` (add sessions), `USE_BIOMETRIC` (re-auth) | P0 | You + Claude |
+
+## 20. Owner review 2026-10-17 — onboarding, pricing, ops console, analytics
+
+From `docs/plans/owner-asks-2026-10-17.md` (detail and rationale there).
+
+| # | Task | P | Owner |
+|---|---|---|---|
+| 20.1 | Fix toggles/radio cards/checkboxes needing double clicks: one root-cause fix in shared form primitives + sweep every usage in console (and mobile equivalents) | P0 | Claude |
+| 20.2 | Fix logo upload failure on prod (`platform/files` signed upload); onboarding + branding page use the HeroUI Pro dropzone | P0 | Claude |
+| 20.3 | Fix sample-data load failure; move sample data to a background job with progress (see 20.14) | P0 | Claude |
+| 20.4 | Academorix logo keeps fixed brand colours everywhere (never the academy accent) | P0 | Claude |
+| 20.5 | Prod Stripe secrets for card payments + Connect (`encore secret set --type prod`) | P0 | You |
+| 20.6 | VAT: registration status (registered / not yet / exempt), per-country number validation (AE, SA, BH, EG, QA, KW, OM), field no longer red by default | P1 | Claude |
+| 20.7 | One onboarding journey: verify → security (passkey/2FA, required before money moments) → plan (pre-selected from `?plan=`) → academy steps → finish; fold personal preferences in; remove the second wizard | P1 | Claude |
+| 20.8 | Onboarding redesign: wider two-column steps, context panel, info tooltips, brand-tinted illustrations, new finish page | P1 | Claude |
+| 20.9 | Branding step: HeroUI Pro colour picker (hex/RGB/HSL), OKLCH palette generation (50–950, secondary, contrast-checked, light+dark), font pair + radius presets, live brand preview across onboarding | P1 | Claude |
+| 20.10 | Structure step "Describe it" mode via `platform/ai` (schema-validated, editable preview, confirm before create) with manual mode fallback | P2 | Claude |
+| 20.11 | Staff invite step Linear-style: multi-email token field, batch role, optional team, no name field | P1 | Claude |
+| 20.12 | Fees step: payment-method icons, working offline toggle, callout/badge notes | P1 | Claude |
+| 20.13 | Subscription checkout: Stripe Checkout (subscription, trial, Apple/Google Pay, Stripe Tax) + Billing customer portal; trial-ending reminders | P1 | Claude |
+| 20.14 | Background jobs: queued jobs for sample data, imports, exports, bulk sends; "Running" group + completion notification in the notification centre | P1 | Claude |
+| 20.15 | Tenant subdomains: wildcard DNS + Worker route, public branding-by-host endpoint, branded sign-in, subdomain as hint only | P1 | Claude + You (DNS) |
+| 20.16 | Analytics event catalog + wiring: landing GA4/Ads/Meta Pixel after consent; PostHog console/mobile/desktop funnels; server-side conversions (Meta CAPI, Google Ads, GA4 MP) with hashed ids | P1 | Claude + You (keys) |
+| 20.17 | Regional price books for Academorix plans: markets → price book, per-currency authored prices, Stripe Prices, billing-country binding, landing geo display via `CF-IPCountry`, grandfathering + versioned effective dates | P1 | Claude + You (prices) |
+| 20.18 | Academy regional pricing: membership plan price per region/branch + currency in commerce | P2 | Claude |
+| 20.19 | Ops console `apps/operator` (architecture-guardian first): operator auth + 2FA, Tenants, Subscriptions & revenue, Price books, Payments ops (Connect balances/payouts/disputes/app-fee ledger), Technical ops (jobs/DLQ/crons/flags/config), Releases (versions, EAS channels, force update), Support & audit. Supersedes 2.9 + 2.30 | P1 | Claude |
+| 20.20 | AI-guided onboarding (optional chat beside the form; AI proposes, user confirms) | P3 | Claude |
+| 20.21 | Short links + QR on `go.academorix.com` for SMS/WhatsApp/push/QR only (extends 11.7) | P2 | Claude |
+| 20.22 | Set the Resend webhook signing secret in staging (and check prod); fix Stripe live "past due" tasks; reset PostHog sign-in; revoke the exposed "test" API key | P0 | You |
+| 20.23 | Fix the AI assistant failing every request; move provider/limit/on-off config to Settings → AI | P0 | Claude |
+| 20.24 | Inline 2FA + passkey enrolment in onboarding (no redirect) | P1 | Claude |
+| 20.25 | Scoped settings UI: scope switcher (org/academy/branch), inherited badge, Override + Reset, i18n titles/descriptions from the registry | P1 | Claude |
+| 20.26 | Sidebar: collapsed group click selects first item + HeroUI popover with item titles/descriptions; expanded group header navigates | P1 | Claude |
+| 20.27 | Custom domains Resend-style (DNS records, verify, status timeline, Cloudflare for SaaS TLS); shorter built-in address; fix domain validation | P1 | Claude + You (Cloudflare for SaaS) |
+| 20.28 | Sandbox academy per tenant (test mode, staff-only notifications, banner) + copy settings to live | P2 | Claude |
+| 20.29 | Outbound webhooks: event catalog, endpoints, signing, retries, delivery log + replay | P2 | Claude |
+| 20.30 | API keys with scope (org/academy/branch) + per-resource permissions capped by the creator's grants, expiry | P1 | Claude |
+| 20.31 | Shortcut registry + HeroUI `Kbd` hints on primary actions across the console | P2 | Claude |
+| 20.32 | Billing page: entitlements + usage meters, AI credits (allowance, top-ups, usage), Stripe portal; billing questions become support cases | P1 | Claude |
+| 20.33 | Users & access + API keys as members table + assignment drawer + roles tab (Azure/Claude style) | P1 | Claude |
+| 20.34 | Illustrated choice cards for appearance/layout settings; spot illustrations on empty states | P2 | Claude |
+| 20.35 | Data residency: tenant `region` field now; ADR for per-region environments after decision 6.1 | P2 | You (6.1) + Claude |
+| 20.36 | Integrations as connectors: grid, detail page, per-connector config + activity log | P1 | Claude |

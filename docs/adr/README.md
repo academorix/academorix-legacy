@@ -28,3 +28,4 @@ Decision, Consequences, Revival trigger.
 | [0021](0021-academy-website.md) | Academy website: `apps/sites` on Cloudflare, schema-driven `SiteDocument` in `marketing`, slug and website custom-domain hosts | Proposed |
 | [0022](0022-outbound-webhooks.md) | Outbound webhooks: `services/platform/webhooks` — catalog, endpoints, signing, retries, delivery log + replay | Proposed |
 | [0023](0023-wallet-passes-service.md) | Wallet passes: `services/platform/wallet`, opaque revocable QR token (hash only), Apple .pkpass + Google save link | Proposed |
+| [0024](0024-ocr-document-processing.md) | OCR / document processing: `services/platform/ocr`, Amazon Textract behind a neutral adapter, every result reviewed by a person | Proposed |

@@ -135,7 +135,48 @@ export const BoardDocumentRow = defineEntity({
   },
 });
 
-export const ENTITIES = [BoardRow, DrillRow, PlanRow, LineupRow, MedicalRow, BoardDocumentRow];
+/** One shape of an academy formation, as `history` keeps it. */
+export interface FormationShape {
+  version: number;
+  name: string;
+  area: string;
+  slots: { id: string; role: string; depth: number; lateral: number }[];
+}
+
+/**
+ * An academy formation (row 2.67) beside the built-in library. Every edit bumps `version` and
+ * pushes the previous shape onto `history`, so a lineup pinned to an older version still renders.
+ */
+export const FormationRow = defineEntity({
+  name: "FormationRow",
+  tableName: "studio_formations",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("studioFormation"),
+    ...tenantColumns(),
+    sportKey: p.text(),
+    format: p.text(),
+    name: p.text(),
+    area: p.text(),
+    phase: p.text(),
+    slots: p.json<FormationShape["slots"]>(),
+    history: p.json<FormationShape[]>(),
+    ownerUserId: publicIdRef("user"),
+    version: p.integer(),
+    updatedAt: ts(),
+  },
+});
+
+export const ENTITIES = [
+  BoardRow,
+  DrillRow,
+  PlanRow,
+  LineupRow,
+  MedicalRow,
+  BoardDocumentRow,
+  FormationRow,
+];
+export type FormationEntity = InferEntity<typeof FormationRow>;
 export type Board = InferEntity<typeof BoardRow>;
 export type DrillEntity = InferEntity<typeof DrillRow>;
 export type Plan = InferEntity<typeof PlanRow>;

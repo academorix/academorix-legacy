@@ -110,6 +110,7 @@ export type AuditTargetType =
   | "drill"
   | "session_plan"
   | "lineup"
+  | "studio_formation"
   // integrations + Academorix ID registry (agent-be-integrations)
   | "wearable_connection"
   | "epts_request"
@@ -225,6 +226,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   drill: "Drill",
   session_plan: "Session plan",
   lineup: "Lineup",
+  studio_formation: "Formation",
   wearable_connection: "Wearable connection",
   epts_request: "EPTS timeline request",
   calendar_connection: "Calendar connection",
@@ -925,6 +927,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "session_plan.archived": a("Session plan archived", "development", "session_plan", "delete"),
   "lineup.saved": a("Lineup saved", "development", "lineup", "update"),
   "lineup.archived": a("Lineup archived", "development", "lineup", "delete"),
+  "studio_formation.saved": a("Formation saved", "development", "studio_formation", "update"),
   // care services (agent-be-care): safety, files, messaging retention
   "pickup_code.issued": a(
     "Pickup code issued",

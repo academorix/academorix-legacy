@@ -61,6 +61,8 @@ export const ID_PREFIX = {
   sessionPlan: "spl",
   /** Coach Studio: a match-day lineup + bench. */
   lineup: "lnp",
+  /** Coach Studio: an academy formation (its own shape beside the built-in library). */
+  studioFormation: "fmn",
   /** Facilities: a booking of a space — an internal hold or an external hire. */
   facilityBooking: "fbk",
   /** Facilities: a blackout date range or maintenance window on a space. */

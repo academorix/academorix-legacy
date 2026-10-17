@@ -171,8 +171,32 @@ export interface SetPieceWire {
   note: string | null;
 }
 
+export interface FormationSlotWire {
+  id: string;
+  role: string;
+  depth: number;
+  lateral: number;
+}
+
+/** An academy formation (row 2.67) — the shape `formation(id, custom)` merges in. */
+export interface StudioFormationWire {
+  id: string;
+  sportKey: string;
+  format: string;
+  name: string;
+  area: string;
+  phase: string;
+  slots: FormationSlotWire[];
+  version: number;
+  ownerUserId: string;
+  updatedAt: string;
+  canEdit: boolean;
+}
+
 export interface LineupContentWire {
   formationId: string | null;
+  /** The academy formation's version this lineup was picked against (null for built-ins). */
+  formationVersion?: number | null;
   slots: LineupSlotWire[];
   bench: string[];
   captainId: string | null;
@@ -207,6 +231,8 @@ export interface StudioLineupViewWire extends LineupContentWire {
   team: TeamRefWire;
   canEdit: boolean;
   session: StudioSessionRefWire | null;
+  /** The academy formation at the lineup's pinned version (null for a built-in or none). */
+  formation?: StudioFormationWire | null;
 }
 
 export interface SessionStudioWire {

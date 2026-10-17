@@ -4,7 +4,7 @@
  */
 import type { Id, Iso } from "../ids";
 import type { SportKey } from "../sports";
-import { formation, placeFormation } from "./formations";
+import { formation, placeFormation, type Formation } from "./formations";
 import type { LineupContent } from "./lineup";
 import {
   emptyBoardContent,
@@ -61,8 +61,9 @@ export function applyFormation(
   b: BoardContent,
   formationId: string,
   side: "home" | "away" = "home",
+  custom: readonly Formation[] = [],
 ): BoardContent {
-  const fm = formation(formationId);
+  const fm = formation(formationId, custom);
   if (!fm || !b.surfaceId) return b;
   const kind: BoardToken["kind"] = side === "home" ? "player" : "opponent";
   const placed = placeFormation(fm, b.surfaceId, side);
@@ -126,10 +127,15 @@ export function applyFormation(
 }
 
 /** A lineup drawn as a (read-only) board: starters in their slots. */
-export function lineupBoard(l: Lineup, names: ReadonlyMap<string, SquadRef>): BoardContent {
+export function lineupBoard(
+  l: Lineup,
+  names: ReadonlyMap<string, SquadRef>,
+  /** The lineup's pinned academy formation (`formation` on the lineup view), if any. */
+  custom: readonly Formation[] = [],
+): BoardContent {
   const base = emptyBoardContent("field", l.surfaceId ?? "generic-field");
   if (!l.formationId) return base;
-  const withShape = applyFormation(base, l.formationId);
+  const withShape = applyFormation(base, l.formationId, "home", custom);
   return {
     ...withShape,
     tokens: withShape.tokens.map((t) => {

@@ -1,4 +1,5 @@
-import type { TillState } from "@academorix/api";
+import type { Money } from "@academorix/domain";
+import type { TillDay, TillState } from "@academorix/api";
 
 /*
  * Front desk till (X.71) — what the reception till panel shows. Pure, so the phase rules
@@ -18,4 +19,31 @@ export function tillPhase(state: Pick<TillState, "session" | "can">): TillPhase 
 /** True when the counted cash misses expected by more than the review threshold (either way). */
 export function needsReview(varianceMinor: number, thresholdMinor: number): boolean {
   return Math.abs(varianceMinor) > thresholdMinor;
+}
+
+export type ZLineKey =
+  | "float"
+  | "cashIn"
+  | "cashOut"
+  | "cashTaken"
+  | "cardTaken"
+  | "expectedCash"
+  | "counted"
+  | "variance";
+
+/** Z-report totals in print order; cash out is shown as money leaving the drawer (negative). */
+export function zReportLines(
+  day: Pick<TillDay, "totals" | "counted" | "variance">,
+): readonly { key: ZLineKey; money: Money }[] {
+  const t = day.totals;
+  return [
+    { key: "float", money: t.float },
+    { key: "cashIn", money: t.cashIn },
+    { key: "cashOut", money: { ...t.cashOut, amountMinor: -Math.abs(t.cashOut.amountMinor) } },
+    { key: "cashTaken", money: t.cashTaken },
+    { key: "cardTaken", money: t.cardTaken },
+    { key: "expectedCash", money: t.expectedCash },
+    { key: "counted", money: day.counted },
+    { key: "variance", money: day.variance },
+  ];
 }

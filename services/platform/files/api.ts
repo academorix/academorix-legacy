@@ -1,6 +1,6 @@
 import { validateFile } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
 import { can, tenantCaller } from "../../lib/authz";
@@ -8,7 +8,8 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { brandAssetUrl, publishBrandAsset } from "./brand-assets";
-import { careFiles } from "./bucket";
+import { careFiles, variantKey } from "./bucket";
+import { isVariant, removeVariants } from "./derive";
 import { idempotencyStore } from "./cache";
 import { FileRow, type FileEntity } from "./entities";
 import { fileUploaded, type FileUploadedV1 } from "./events";
@@ -128,6 +129,7 @@ export const requestUpload = api(
               status: "pending",
               uploadedBy: a.userID as never,
               readers: [],
+              variants: [],
               createdAt: new Date(),
               uploadedAt: null,
               scannedAt: null,
@@ -206,12 +208,19 @@ export const downloadUrl = api(
   { expose: true, auth: true, method: "GET", path: "/files/:fileId/download" },
   async ({
     fileId,
+    variant,
   }: {
     fileId: string;
+    /**
+     * A derived size ("256" | "1024": WebP, EXIF stripped) for a photo / logo / activity image;
+     * the original is signed while it has none (not derived yet, or not an image).
+     */
+    variant?: Query<"variant">;
   }): Promise<{ url: string; expiresAt: string; file: StoredFileWire }> =>
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("file", fileId);
+      if (variant != null && !isVariant(variant)) throw APIError.invalidArgument("unknown variant");
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, { id: fileId as never }),
       );
@@ -263,7 +272,11 @@ export const downloadUrl = api(
               ? "This file couldn't be checked for viruses"
               : "This file is still being checked",
         );
-      const signed = await careFiles.signedDownloadUrl(f.objectKey, { ttl: DOWNLOAD_TTL_S });
+      const key =
+        variant != null && f.variants.includes(variant)
+          ? variantKey(f.objectKey, variant)
+          : f.objectKey;
+      const signed = await careFiles.signedDownloadUrl(key, { ttl: DOWNLOAD_TTL_S });
       return {
         url: signed.url,
         expiresAt: new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString(),
@@ -340,6 +353,7 @@ export const removeOwnedFiles = api(
           await careFiles
             .remove(f.objectKey)
             .catch((e) => warn("files: remove failed", { fileId: f.id, error: String(e) }));
+          await removeVariants(f.objectKey, f.variants);
           await dequeueScan(f.objectKey);
         }
         if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });

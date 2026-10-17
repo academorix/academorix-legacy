@@ -12,9 +12,10 @@ import { envConfig, type EnvName } from "../../lib/env-config";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordSystemAudit } from "./audit-publish";
 import { publishBrandAsset } from "./brand-assets";
+import { isDerivable } from "./derive";
 import { careFiles } from "./bucket";
 import { FileRow, type FileEntity } from "./entities";
-import { fileQuarantined, fileUploaded, type FileUploadedV1 } from "./events";
+import { fileDerive, fileQuarantined, fileUploaded, type FileUploadedV1 } from "./events";
 import { getOrm } from "./orm";
 import { deleteObject, objectTags, putObject, type S3Target } from "./s3";
 
@@ -204,6 +205,14 @@ async function settle(
     const verdict = f.status;
     // A clean academy logo already attached to its academy goes to the public bucket.
     if (verdict === "clean") await publishBrandAsset(f);
+    // Photos and logos get bounded, EXIF-free variants (`derive.ts`); the dedupe key holds on replay.
+    if (verdict === "clean" && isDerivable(f))
+      await fileDerive.publish({
+        version: 1,
+        dedupeKey: `file-derive:${f.id}`,
+        tenantId,
+        fileId: f.id,
+      });
     if (verdict !== "clean")
       await careFiles
         .remove(f.objectKey)

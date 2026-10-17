@@ -6,6 +6,11 @@
   scan verdict). Never put any other purpose in it.
 - Owner services attach files by id (`attachFiles`) and grant readers; they never read bytes.
 
+- Image variants (row 2.64, `derive.ts`): after a `clean` verdict, profile photos, academy logos and
+  activity images get WebP copies (256 / 1024 px, EXIF stripped) at `<objectKey>/v/<size>`, recorded in
+  `files.variants`; `downloadUrl?variant=` signs one, else the original. Never derive before `clean`;
+  removing a file removes its variants. HEIC isn't decoded yet (prebuilt sharp has no HEVC): it keeps
+  serving the original.
 - A file is downloadable only when `clean`; never mark a file clean without a verdict from a `ScanProvider` (`scan.ts`).
 
 ## PII

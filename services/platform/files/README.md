@@ -8,7 +8,7 @@ Uploads / downloads for the care services through a **private Encore object-stor
 | `requestUpload`                             | POST   | `/files/uploads`          | type (PDF / JPEG / PNG / HEIC / WebP) + size (≤ 10 MB) checked first; returns a single-use upload URL on our API (15 min)       |
 | `uploadContent`                             | PUT    | `/file-uploads/:token`    | **public by design**: the single-use token from `requestUpload` is the authorisation; bytes must match the declared type + size; writes to the bucket (the bucket has no browser CORS, so clients never PUT to it) |
 | `completeUpload`                            | PUT    | `/files/:fileId/complete` | uploader only; the object must exist with the declared size; → `scanning` + `file-uploaded`                   |
-| `downloadUrl`                               | GET    | `/files/:fileId/download` | clean files only; uploader, granted readers, or `documents.manage` for document files; signed GET URL (5 min) |
+| `downloadUrl`                               | GET    | `/files/:fileId/download` | clean files only; uploader, granted readers, or `documents.manage` for document files; signed GET URL (5 min); `?variant=256\|1024` signs a derived WebP when one exists |
 | `attachFiles` / `grantReaders` / `fileInfo` | POST   | `/internal/files/*`       | owner services (messaging, documents)                                                                         |
 
 **Virus scan** (`scan.ts`, ADR `docs/adr/0004-malware-scanning-guardduty.md`): a completed upload is
@@ -28,8 +28,14 @@ Uploads / downloads for the care services through a **private Encore object-stor
 - Not configured (`ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` unset): nothing is marked clean; files
   stay `scanning`, the log names the two secrets, and the overdue alert fires.
 
+**Image variants** (`derive.ts`, row 2.64): a `clean` profile photo, academy logo or activity image
+publishes the internal `file-derive` job; `files-derive` writes WebP copies bounded to 256 px and
+1024 px (orientation applied, EXIF / GPS stripped, never enlarged) to `<objectKey>/v/<size>` and lists
+them in `files.variants`. An attached logo's variants go to `brand-assets` with it. An image sharp can't
+decode (HEIC today) keeps serving its original.
+
 Owner setup (buckets, GuardDuty, IAM user, secrets): `REMAINING-TASKS.md` 18.5. Check afterwards:
 upload the EICAR test file in the console on staging → the row shows "Failed the virus scan" within two
 minutes and an "An upload was blocked" notification arrives.
 
-Tests: `files.test.ts`, `scan.test.ts` (every scan state), `isolation.test.ts`, `migrations.test.ts`.
+Tests: `files.test.ts`, `scan.test.ts` (every scan state), `derive.test.ts` (variants, EXIF / GPS stripped), `isolation.test.ts`, `migrations.test.ts`.

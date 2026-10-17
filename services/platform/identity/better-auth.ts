@@ -14,7 +14,14 @@ import { signupAttempts } from "./cache";
 import { db } from "./db";
 import { activatePendingMemberships } from "./membership-store";
 import { consolePage, pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
-import { authSecret, dashApiKey, isLocal, socialSecrets, twilioVerify, uaePassCredentials } from "./secrets";
+import {
+  authSecret,
+  dashApiKey,
+  isLocal,
+  socialSecrets,
+  twilioVerify,
+  uaePassCredentials,
+} from "./secrets";
 import { uaePassOAuth } from "./uae-pass";
 import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
 import { passwordPolicyPlugin } from "./password-policy";
@@ -142,8 +149,11 @@ function socialProviders() {
 }
 
 /** The providers that are fully configured (id + secret): what the sign-in screen may offer. */
-export function enabledSocialProviders(): ("google" | "apple" | "microsoft")[] {
-  return Object.keys(socialProviders()) as ("google" | "apple" | "microsoft")[];
+export function enabledSocialProviders(): ("google" | "apple" | "microsoft" | "uaepass")[] {
+  const out = Object.keys(socialProviders()) as ("google" | "apple" | "microsoft" | "uaepass")[];
+  // UAE PASS is a generic-OAuth provider (backlog 16.4); on where both its secrets are set.
+  if (uaePassOAuth(uaePassCredentials())) out.push("uaepass");
+  return out;
 }
 
 function create() {
@@ -240,6 +250,9 @@ function create() {
       },
     },
     socialProviders: socialProviders(),
+    // Explicit linking from a signed-in session (Settings → Security, ADR 0011 §5) may carry a
+    // different email: a UAE PASS profile often has a personal one. Sign-in never uses this.
+    account: { accountLinking: { allowDifferentEmails: true } },
     // Counted in the shared cache, per client address (auth-rate-limit.ts): Better Auth's
     // default memory store is per instance and would key every caller into one bucket.
     rateLimit: {

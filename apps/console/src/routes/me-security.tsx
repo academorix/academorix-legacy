@@ -2,6 +2,7 @@ import { useMySecurity, useRefreshMySecurity } from "@academorix/api/react";
 import {
   isIdentityError,
   passkeyErrorName,
+  UAE_PASS,
   type PasskeySummary,
   type SessionSummary,
 } from "@academorix/identity";
@@ -13,10 +14,12 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { BackupCodes } from "@/components/auth/backup-codes";
+import { UaePassButton } from "@/components/auth/uae-pass-button";
 import { notify } from "@/components/platform/notify";
 import { OtpField } from "@/components/auth/otp-field";
 import { PageShell } from "@/components/dashboard/layout";
 import { PasswordField } from "@/components/password-field";
+import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 
@@ -27,6 +30,7 @@ import { identity } from "@/lib/identity";
  *   Two-step           turn on: password → QR code + setup key → first code → backup codes shown
  *                      once behind "I saved these codes" (6.2, 6.3); turn off; new backup codes
  *   Signed-in devices  every session, sign one out, or every other one (6.8)
+ *   UAE PASS           link / unlink the national digital identity (backlog 16.4, ADR 0011 §5)
  *
  * Everything goes through `@academorix/identity` (Better Auth); changing a factor re-asks for the
  * password. Nothing here is academy data — it follows the account into every academy. The banner
@@ -37,6 +41,8 @@ const KEYS = {
   passkeys: ["identity", "passkeys"] as const,
   sessions: ["identity", "sessions"] as const,
   session: ["identity", "session"] as const,
+  accounts: ["identity", "accounts"] as const,
+  uaePassOffered: ["identity", "uaePassOffered"] as const,
 };
 
 export function MySecurityPage() {
@@ -53,6 +59,7 @@ export function MySecurityPage() {
         <RequirementBanner />
         <PasskeysCard />
         <TwoFactorCard />
+        <UaePassCard />
         <SessionsCard />
       </div>
     </PageShell>
@@ -521,6 +528,119 @@ function SessionsCard() {
             </li>
           ))}
         </ul>
+      )}
+    </Section>
+  );
+}
+
+/**
+ * UAE PASS link / unlink. Shown where the server offers UAE PASS (the identifier lookup says so)
+ * or the account already has it linked. Linking runs from this signed-in session only and comes
+ * back here with `?uaepass=linked|error`; the server refuses unlinking the last sign-in method.
+ */
+function UaePassCard() {
+  const { t, locale } = useI18n();
+  const qc = useQueryClient();
+  const email = useConsoleSession().me?.user.email ?? null;
+  const [params, setParams] = useSearchParams();
+  const offered = useQuery({
+    queryKey: KEYS.uaePassOffered,
+    enabled: email !== null,
+    staleTime: Infinity,
+    queryFn: async () => (await identity.lookup(email ?? "")).socialProviders.includes(UAE_PASS),
+  });
+  const accounts = useQuery({
+    queryKey: KEYS.accounts,
+    queryFn: () => identity.listLinkedAccounts(),
+  });
+  const [busy, setBusy] = useState(false);
+
+  // The provider sends the browser back here: say how it went once, then drop the marker.
+  const outcome = params.get("uaepass");
+  useEffect(() => {
+    if (outcome !== "linked" && outcome !== "error") return;
+    if (outcome === "linked") notify.success(t("auth.uaePass.linked"));
+    else notify.danger(t("auth.uaePass.linkFailed"));
+    setParams(
+      (p) => {
+        p.delete("uaepass");
+        return p;
+      },
+      { replace: true },
+    );
+  }, [outcome, setParams, t]);
+
+  const linked = accounts.data?.find((a) => a.provider === UAE_PASS);
+  if (!linked && offered.data !== true) return null;
+  const canUnlink = (accounts.data?.length ?? 0) > 1;
+
+  async function link() {
+    setBusy(true);
+    const here = `${window.location.origin}/me/security`;
+    try {
+      const { url } = await identity.linkSocial({
+        provider: UAE_PASS,
+        callbackURL: `${here}?uaepass=linked`,
+        errorCallbackURL: `${here}?uaepass=error`,
+      });
+      window.location.assign(url);
+    } catch {
+      notify.danger(t("auth.uaePass.linkFailed"));
+      setBusy(false);
+    }
+  }
+
+  async function unlink(id: string) {
+    setBusy(true);
+    try {
+      await identity.unlinkAccount(id);
+      notify.success(t("auth.uaePass.unlinked"));
+      await qc.invalidateQueries({ queryKey: KEYS.accounts });
+    } catch {
+      notify.danger(t("auth.security.error"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Section
+      action={
+        linked ? (
+          <Button
+            isDisabled={!canUnlink}
+            isPending={busy}
+            size="sm"
+            variant="secondary"
+            onPress={() => void unlink(linked.id)}
+          >
+            {t("auth.uaePass.unlink")}
+          </Button>
+        ) : null
+      }
+      body={t("auth.uaePass.body")}
+      icon={<ShieldCheck aria-hidden className="size-5" />}
+      title={t("auth.uaePass.title")}
+    >
+      {accounts.isPending ? (
+        <Spinner size="sm" />
+      ) : linked ? (
+        <div className="space-y-1">
+          <Chip color="success" size="sm" variant="soft">
+            <Chip.Label>
+              {t("auth.uaePass.linkedOn", { date: fmtDate(linked.createdAt, locale) })}
+            </Chip.Label>
+          </Chip>
+          {canUnlink ? null : (
+            <p className="type-small text-muted">{t("auth.uaePass.unlinkLast")}</p>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <p className="type-small text-muted">{t("auth.uaePass.notLinked")}</p>
+          <p className="type-caption text-muted">{t("identity.uaePass.consent")}</p>
+          <UaePassButton isPending={busy} label="auth.uaePass.link" onPress={() => void link()} />
+        </div>
       )}
     </Section>
   );

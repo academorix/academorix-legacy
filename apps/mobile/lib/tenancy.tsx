@@ -1,4 +1,5 @@
 import { useSwitchTenant, useTenancy } from "@academorix/api/react";
+import { ACADEMORIX_SCOPE_TYPES } from "@academorix/domain";
 import { grantsFromMe, subjectFromMe, tenancyPermissionCheck } from "@academorix/iam";
 import { TenantProvider, type ScopeStorage } from "@academorix/tenancy";
 import * as SecureStore from "expo-secure-store";
@@ -15,10 +16,12 @@ import { useSession } from "./session";
  * person's memberships, and every later request carries only the session.
  */
 
+// The product namespace lives here, not in @academorix/tenancy (keeps `academorix.scope.<tenant>`).
+const secureKey = (key: string) => `academorix.${key}`.replace(/[^\w.-]/g, "_");
 const storage: ScopeStorage = {
-  get: (key) => SecureStore.getItemAsync(key.replace(/[^\w.-]/g, "_")).catch(() => null),
+  get: (key) => SecureStore.getItemAsync(secureKey(key)).catch(() => null),
   set: (key, value) => {
-    const k = key.replace(/[^\w.-]/g, "_");
+    const k = secureKey(key);
     return (value ? SecureStore.setItemAsync(k, value) : SecureStore.deleteItemAsync(k)).catch(
       () => undefined,
     );
@@ -41,6 +44,7 @@ export function AppTenancy({ children }: { children: ReactNode }) {
   return (
     <TenantProvider
       can={can}
+      scopeTypes={ACADEMORIX_SCOPE_TYPES}
       snapshot={status === "signedIn" ? tenancy.data : undefined}
       storage={storage}
       onSwitchTenant={(tenantId) => switcher.mutateAsync({ tenantId })}

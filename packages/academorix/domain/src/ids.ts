@@ -279,6 +279,8 @@ export const ID_PREFIX = {
   customDomain: "cdo",
   /** Marketing: a signup or payment attributed to a campaign send. */
   marketingConversion: "mcv",
+  /** Workflows (BL 14.15): one durable workflow run, kept in the owning service's database. */
+  workflowRun: "wfr",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

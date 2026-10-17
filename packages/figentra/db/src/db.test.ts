@@ -63,6 +63,14 @@ describe("RLS template", () => {
     expect(sql).toContain("FORCE ROW LEVEL SECURITY");
     expect(sql).toContain("current_setting('app.tenant_id', true)");
     expect(sql).toContain("USING GIST (scope_path)");
+    expect(sql).not.toContain("system_rows");
+  });
+
+  it("admits tenant_id NULL rows only under app.system_run when systemRows is set", () => {
+    const sql = tenantTableSql({ table: "workflow_runs", systemRows: true });
+    expect(sql).toContain("CREATE POLICY workflow_runs_system_rows");
+    expect(sql).toContain("tenant_id IS NULL AND current_setting('app.system_run', true) = 'on'");
+    expect(sql).toContain("FORCE ROW LEVEL SECURITY");
   });
 });
 

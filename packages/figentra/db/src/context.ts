@@ -2,6 +2,7 @@ import type { EntityManager, MikroORM } from "@mikro-orm/postgresql";
 
 import { SCOPE_FILTER, TENANT_FILTER } from "./entity";
 import { fromPublicId } from "./public-id";
+import { SYSTEM_SETTING } from "./rls";
 import { confinedRole } from "./rls-role";
 import { scopePredicate } from "./scope-predicate";
 
@@ -110,6 +111,25 @@ export function withGlobal<T>(orm: MikroORM, fn: (em: EntityManager) => Promise<
   return fork(orm).transactional(async (em) => {
     const role = confinedRole(orm);
     if (role) await em.execute("select set_config('role', ?, true)", [role]);
+    return fn(em);
+  });
+}
+
+/**
+ * Work on rows that belong to no tenant (`tenant_id NULL`, tables created with
+ * `tenantTableSql({ systemRows: true })`) — system workflow runs. Only the system-rows policy
+ * admits them; tenant rows stay invisible. Callers are engine internals and operator-only
+ * endpoints; never reachable from a tenant request.
+ */
+export function withSystem<T>(orm: MikroORM, fn: (em: EntityManager) => Promise<T>): Promise<T> {
+  return fork(orm).transactional(async (em) => {
+    const role = confinedRole(orm);
+    if (role)
+      await em.execute("select set_config('role', ?, true), set_config(?, 'on', true)", [
+        role,
+        SYSTEM_SETTING,
+      ]);
+    else await em.execute("select set_config(?, 'on', true)", [SYSTEM_SETTING]);
     return fn(em);
   });
 }

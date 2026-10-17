@@ -1141,6 +1141,25 @@ importers:
         specifier: ^3.2.7
         version: 3.2.7(@types/node@20.19.43)(jiti@2.7.0)(jsdom@29.1.1(@noble/hashes@2.4.0))(lightningcss@1.33.0)(terser@5.51.2)(yaml@2.9.1)
 
+  packages/figentra/workflows:
+    dependencies:
+      '@academorix/db':
+        specifier: workspace:^
+        version: link:../db
+      '@mikro-orm/postgresql':
+        specifier: 6.6.16
+        version: 6.6.16(@mikro-orm/core@6.6.16)
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.0
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^3.2.7
+        version: 3.2.7(@types/node@24.19.0)(jiti@2.7.0)(jsdom@29.1.1(@noble/hashes@2.4.0))(lightningcss@1.33.0)(terser@5.51.2)(yaml@2.9.1)
+
   services:
     dependencies:
       '@academorix/api':

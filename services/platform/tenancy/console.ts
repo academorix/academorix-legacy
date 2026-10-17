@@ -20,12 +20,13 @@ import {
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { files, iam, people, tenancy } from "~encore/clients";
+import { files, iam, people, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { blockedAudit, requireStaffCleared } from "../../lib/staff-clearance";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../live/events";
 import { recordAudit } from "./audit-publish";
@@ -1563,6 +1564,19 @@ export const upsertTeam = api(
                 throw APIError.invalidArgument("a coach isn't on the staff list");
             const existing = req.teamId ? x.teams.find((t) => t.id === req.teamId) : undefined;
             if (req.teamId && !existing) throw APIError.notFound("team not found");
+            // Only coaches newly put on the team pass the vetting gate (§14.6).
+            await requireStaffCleared(
+              req.coaches
+                .map((c) => c.staffId)
+                .filter((id) => !existing?.coaches.some((c) => c.staffId === id)),
+              (r) => safety.staffClearance(r),
+              (b) =>
+                recordAudit(
+                  a,
+                  a.tenantID,
+                  blockedAudit(existing?.scopePath ?? branch.path, "team", b),
+                ),
+            );
             let teamId = existing?.id;
             if (!existing) {
               const saved = await saveNode(em, a.tenantID, {

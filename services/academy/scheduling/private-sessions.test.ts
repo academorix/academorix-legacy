@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, people, scheduling } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
+import { clearStaff } from "../../care/safety/testing";
 import type { AuthData } from "../../lib/auth-data";
 import { buildTestWorld, letters, type TestWorld } from "../people/testing";
 import { PrivateBookingRow } from "./entities";
@@ -83,6 +84,8 @@ beforeAll(async () => {
   Q = await buildTestWorld("pvsq");
   await coachTeam(P, [staffId, otherStaff]);
   await coachTeam(Q, [newPublicId("staff")]);
+  // Omar passes safety's vetting gate; Lina (otherStaff) has no credentials yet.
+  await clearStaff([staffId], { authData: P.owner });
   a1 = await athlete(P, P.teams.u10.id);
   a2 = await athlete(P, P.teams.u10.id);
   const coachUser = newPublicId("user");
@@ -273,6 +276,44 @@ describe("booking", () => {
     );
     expect(b.price).toBeNull();
     expect(b.payment).toEqual({ status: "free", invoices: [] });
+  });
+});
+
+describe("vetting gate (row 2.56)", () => {
+  it("a coach without a background check can't be booked until safety verifies it", async () => {
+    await scheduling.savePrivateCoach(
+      {
+        idempotencyKey: idem(),
+        staffId: otherStaff,
+        availability: allWeek,
+        hourlyRate: { amountMinor: 20_000, currency: "AED" },
+      },
+      { authData: P.owner },
+    );
+    const before = await scheduling.privateSessions({ authData: P.owner });
+    expect(before.coaches.find((c) => c.staffId === otherStaff)?.cleared).toBe(false);
+    expect(before.coaches.find((c) => c.staffId === staffId)?.cleared).toBe(true);
+    const req = {
+      staffId: otherStaff,
+      athleteIds: [a2],
+      startsAt: at(8, "10:00").toISOString(),
+      durationMinutes: 60,
+      charge: false,
+    };
+    const refused = scheduling.createPrivateBooking(
+      { idempotencyKey: idem(), ...req },
+      { authData: P.owner },
+    );
+    await expect(refused).rejects.toMatchObject({ code: "failed_precondition" });
+    await expect(refused).rejects.toThrow(/background check missing/);
+    await clearStaff([otherStaff], { authData: P.owner });
+    const b = await scheduling.createPrivateBooking(
+      { idempotencyKey: idem(), ...req },
+      { authData: P.owner },
+    );
+    expect(b.status).toBe("booked");
+    const after = await scheduling.privateSessions({ authData: P.owner });
+    expect(after.coaches.find((c) => c.staffId === otherStaff)?.cleared).toBe(true);
   });
 });
 

@@ -42,6 +42,8 @@ export interface PrivateCoachView {
   hourlyRate: Money;
   /** Upcoming booked minutes this week. */
   bookedMinutesThisWeek: number;
+  /** Safety's vetting gate: required credentials valid + verified today. Not cleared = not bookable. */
+  cleared: boolean;
 }
 
 export interface PrivateBookingView {

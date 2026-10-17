@@ -10,6 +10,9 @@
   clear of his bookings / sessions / busy blocks. Priced bookings place commerce orders through
   `commerce.placeExternalOrder` (one per paying family; payer = people's registration payer,
   else the primary guardian); cancelling calls `commerce.cancelExternalOrder`. Never charge here.
+  A booking passes safety's vetting gate first (`safety.staffClearance` via
+  `lib/staff-clearance.ts`, row 2.56): an uncleared coach is `failed_precondition` with the
+  credential kind + status, audited as `staff.assignment_blocked`; the board shows `cleared`.
 - Session bookings (`bookings.ts`, spec 058 E.11): a `bookable` session takes seats up to
   `capacity`. `bookSession` locks the session row (FOR UPDATE), checks with `seatRefusal`
   (`@academorix/domain`) and inserts in one transaction; one live booking per athlete per session

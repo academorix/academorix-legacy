@@ -416,6 +416,21 @@ function Availability({ coaches }: { coaches: readonly PrivateCoachView[] }) {
       {coaches.map((c) => (
         <li key={c.staffId} className="min-w-0">
           <Panel
+            action={
+              c.cleared ? (
+                <ToneChip
+                  icon={CircleCheck}
+                  label={t("console.enrollment.privateSessions.cleared")}
+                  tone="success"
+                />
+              ) : (
+                <ToneChip
+                  icon={CircleExclamation}
+                  label={t("console.enrollment.privateSessions.notCleared")}
+                  tone="danger"
+                />
+              )
+            }
             description={`${c.sports.map((s) => sport(s).name).join(", ") || t("console.enrollment.privateSessions.allSports")} · ${t("console.enrollment.privateSessions.perHour", { price: formatMoney(c.hourlyRate) })}`}
             title={c.name}
           >

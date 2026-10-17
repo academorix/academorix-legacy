@@ -11,6 +11,7 @@ import {
   shouldDeliver,
   toNotification,
   TRIAL_DAYS,
+  withShortLink,
   type DeliveryRecord,
   type DeliveryStatus,
   type NotificationIntent,
@@ -35,6 +36,7 @@ import { ProviderError } from "./providers/sms";
 import { smsProvider } from "./providers/registry";
 import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
 import { overQuota, managedUsed } from "./quota";
+import { MESSAGE_LINK_DAYS, shorten } from "./short-links";
 import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 import {
   DeliveryRow,
@@ -688,10 +690,41 @@ async function attemptOn(
       tags: { tenant: tenantId, delivery: dl.id },
     });
   }
-  if (channel === "sms") return attemptSms(em, tenantId, dl, n.body, dl.id);
-  if (channel === "whatsapp") return attemptWhatsApp(em, tenantId, dl, n.body);
+  // Lazy: the short link is made only once a send is really going out.
+  if (channel === "sms")
+    return attemptSms(em, tenantId, dl, () => messageText(em, n, "sms"), dl.id);
+  if (channel === "whatsapp")
+    return attemptWhatsApp(em, tenantId, dl, () => messageText(em, n, "whatsapp"));
   return { status: "sent", providerRef: n.id };
 }
+
+/**
+ * SMS / WhatsApp text: the body plus a go.academorix.com short link to the notification's
+ * screen (row 20.21). Email keeps its full branded links. A failed shorten sends the body alone.
+ */
+async function messageText(
+  em: EntityManager,
+  n: NotificationE,
+  channel: "sms" | "whatsapp",
+): Promise<string> {
+  if (!n.deepLink) return n.body;
+  try {
+    const link = await shorten(em, {
+      target: `${APP_URL}${n.deepLink.mobile}`,
+      channel,
+      expiresAt: new Date(Date.now() + MESSAGE_LINK_DAYS * 86_400_000),
+    });
+    return withShortLink(n.body, link);
+  } catch (e) {
+    warn("short link failed; sending without it", {
+      error: e instanceof Error ? e.message : "unknown",
+    });
+    return n.body;
+  }
+}
+
+type Text = string | (() => Promise<string>);
+const textOf = (t: Text) => (typeof t === "string" ? t : t());
 
 /** A recipient's mobile number in this academy (people), used to send and never stored. */
 async function phoneOf(tenantId: string, userId: string): Promise<string | null> {
@@ -716,7 +749,7 @@ async function attemptSms(
   em: EntityManager,
   tenantId: string,
   dl: DeliveryE,
-  body: string,
+  body: Text,
   idempotencyKey: string,
 ): Promise<SendOutcome> {
   const cfg = await loadSmsConfig(em);
@@ -738,7 +771,7 @@ async function attemptSms(
       {
         to,
         from: cfg.sender,
-        body,
+        body: await textOf(body),
         idempotencyKey,
         statusCallbackUrl: smsCallbackUrl(cfg.provider, tenantId),
       },
@@ -762,7 +795,7 @@ async function attemptWhatsApp(
   em: EntityManager,
   tenantId: string,
   dl: DeliveryE,
-  text: string,
+  text: Text,
 ): Promise<SendOutcome> {
   if (overQuota(await managedUsed(em, "whatsapp"), "whatsapp"))
     return { status: "skipped", error: "monthly managed whatsapp limit reached" };
@@ -772,7 +805,7 @@ async function attemptWhatsApp(
   const academy = await academyOf(tenantId);
   const r = await sendWhatsApp(em, {
     to,
-    text,
+    text: await textOf(text),
     academyName: academy.name,
     locale: academy.defaultLocale,
     callbackData: callbackDataFor(tenantId, dl.id),

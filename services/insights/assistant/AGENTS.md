@@ -12,6 +12,8 @@
   capabilities refuse oversight reads (membership only).
 - Outputs are drafts: nothing here writes to a product record. Assessment suggestions are
   validated against `sport(key)` before they are returned.
+- `run.ts` holds back a draft that introduces special-category vocabulary (EN / AR / RU) the
+  model was not sent (`checks.ts`): one regeneration, then `failed_precondition`.
 - Prompts are capped at `ASSISTANT_MAX_PROMPT` (2000) characters.
 
 ## PII

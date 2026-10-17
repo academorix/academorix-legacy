@@ -6,6 +6,7 @@ import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
+import { leakedTerms } from "./checks";
 import {
   ASSISTANT_LOCALES,
   ASK_TASK,
@@ -105,13 +106,22 @@ export const assistantRun = api(
                 facts: null,
                 records: 0,
               });
-          const res = await ai.generate({
-            capability,
-            system: systemPrompt(target),
-            prompt: userPrompt(def ? def.task : ASK_TASK, ctx, text || null),
-            maxOutputTokens: def ? def.maxOutputTokens : 800,
-            contextRecords: ctx.records,
-          });
+          const prompt = userPrompt(def ? def.task : ASK_TASK, ctx, text || null);
+          const generate = () =>
+            ai.generate({
+              capability,
+              system: systemPrompt(target),
+              prompt,
+              maxOutputTokens: def ? def.maxOutputTokens : 800,
+              contextRecords: ctx.records,
+            });
+          // §2.6: a draft that brings in special-category content is regenerated once, then held.
+          let res = await generate();
+          if (leakedTerms(res.text, prompt).length > 0) res = await generate();
+          if (leakedTerms(res.text, prompt).length > 0)
+            throw APIError.failedPrecondition(
+              "Academorix AI couldn't produce a draft for this — write it yourself",
+            );
           let out = res.text;
           let suggestions: AttributeSuggestion[] = [];
           if (capability === "coach.assessment-wording") {

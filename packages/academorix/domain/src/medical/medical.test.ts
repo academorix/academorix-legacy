@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   defaultExpiry,
+  clearanceReminderIntents,
+  dueClearanceStep,
   eligibilityClearance,
   immunisationsDue,
   injuryStatus,
@@ -258,5 +260,59 @@ describe("injury lifecycle timeline", () => {
     ];
     expect(injuryTimeline(all, true).map((x) => x.id)).toEqual(["ine_1", "ine_2", "ine_3"]);
     expect(injuryTimeline(all, false).map((x) => x.kind)).toEqual(["restriction", "progress"]);
+  });
+});
+
+describe("clearance lifecycle (row 2.55)", () => {
+  const c = [clr({ expiresOn: "2027-01-10" })];
+  it("one step per threshold, then the lapse once", () => {
+    const sent: string[] = [];
+    const walk = (day: string) => {
+      const s = dueClearanceStep(c, day, sent);
+      if (s !== null) sent.push(String(s));
+      return s;
+    };
+    expect(walk("2026-11-01")).toBeNull();
+    expect(walk("2026-12-11")).toBe(30);
+    expect(walk("2026-12-12")).toBeNull();
+    expect(walk("2026-12-27")).toBe(14);
+    expect(walk("2027-01-03")).toBe(7);
+    expect(walk("2027-01-10")).toBe(0);
+    expect(walk("2027-01-10")).toBeNull();
+    expect(eligibilityClearance(c, "2027-01-10")).toBe("valid");
+    expect(walk("2027-01-11")).toBe("lapsed");
+    expect(eligibilityClearance(c, "2027-01-11")).toBe("expired");
+    expect(walk("2027-01-12")).toBeNull();
+    expect(sent).toEqual(["30", "14", "7", "0", "lapsed"]);
+  });
+
+  it("a missed run sends only the tightest threshold; superseded or not-cleared owe nothing", () => {
+    expect(dueClearanceStep(c, "2027-01-05", [])).toBe(7);
+    const renewed = [...c, clr({ id: "mcl_2", issuedOn: "2026-12-20", expiresOn: "2027-12-20" })];
+    expect(dueClearanceStep(renewed, "2027-01-10", [])).toBeNull();
+    expect(dueClearanceStep([clr({ outcome: "not_cleared" })], "2027-01-11", [])).toBeNull();
+    expect(dueClearanceStep([clr({ kind: "return_to_play" })], "2027-01-11", [])).toBeNull();
+  });
+});
+
+describe("clearance reminder intents", () => {
+  const base = {
+    clearanceId: "mcl_1",
+    athleteId: "ath_a",
+    expiresOn: "2027-01-10",
+    staffUserIds: ["usr_doc"],
+    familyUserIds: ["usr_g1", "usr_g1"],
+    at: "2027-01-03T04:00:00.000Z",
+  };
+  it("staff at every threshold, the family only on the day; no clinical detail", () => {
+    const seven = clearanceReminderIntents({ ...base, step: 7 });
+    expect(seven.map((i) => [i.category, i.kind, i.recipientUserId])).toEqual([
+      ["staff", "clearance_due", "usr_doc"],
+    ]);
+    const day = clearanceReminderIntents({ ...base, step: 0 });
+    expect(day.map((i) => i.recipientUserId)).toEqual(["usr_doc", "usr_g1"]);
+    expect(new Set(day.map((i) => i.dedupeKey)).size).toBe(2);
+    expect(seven[0]!.dedupeKey).not.toBe(day[0]!.dedupeKey);
+    expect(JSON.stringify(day)).not.toMatch(/outcome|restriction|Ankle/i);
   });
 });

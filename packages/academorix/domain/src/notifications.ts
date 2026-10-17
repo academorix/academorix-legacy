@@ -226,6 +226,11 @@ export interface NotificationPayloads {
       athleteFirstName?: string;
       documentLabel?: string;
     };
+    /**
+     * A child's pre-participation medical clearance expires today (row 2.55). Ids and the date
+     * only — never an outcome, restriction or diagnosis; the copy carries no child's name.
+     */
+    clearance_expiring: { athleteId: string; clearanceId: string; expiresOn: string };
     /** Staff returned a document — a new copy is needed. */
     document_rejected: {
       documentId: string;
@@ -875,6 +880,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "documents.document_expiring": () => ({
     mobile: "/documents",
     console: "/people/documents?tab=expiring",
+  }),
+  "documents.clearance_expiring": (d) => ({
+    mobile: `/medical/${s(d.athleteId)}`,
+    console: "/health",
   }),
   "documents.document_rejected": () => ({ mobile: "/documents", console: "/people/documents" }),
   "documents.signature_requested": (d) => ({

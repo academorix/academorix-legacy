@@ -52,6 +52,7 @@ describe("medical isolation", () => {
       "injuries",
       "injury_entries",
       "clearances",
+      "clearance_reminders",
     ])
       expect((await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n, t).toBe(0);
   });

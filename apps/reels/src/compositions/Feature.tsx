@@ -291,7 +291,8 @@ export function FeatureCarousel({
               style={{
                 position: "absolute",
                 top: 8,
-                insetInlineEnd: m.device === "phone" ? safe.inline + 40 : -110,
+                // The laptop bleeds past the right edge in EN; mirrored to the left in AR it reads as clipped, so AR centres it.
+                insetInlineEnd: m.device === "phone" ? safe.inline + 40 : lang === "ar" ? 35 : -110,
               }}
             >
               <DeviceFrame

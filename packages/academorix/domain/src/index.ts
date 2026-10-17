@@ -55,3 +55,4 @@ export * from "./dashboard-layouts";
 export * from "./dismissals";
 export * from "./short-links";
 export * from "./app-icons";
+export * from "./search";

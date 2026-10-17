@@ -46,6 +46,10 @@ describe("people isolation", () => {
     expect(page.items.map((x) => x.athlete.id)).not.toContain(athleteId);
     const board = await people.leadBoard({}, { authData: B.owner });
     expect(board.leads.map((l) => l.id)).not.toContain(leadId);
+    // ⌘K lead search (row 2.69): A finds the lead by name; B gets zero hits for A's term.
+    const mine = await people.searchLeads({ q: "lina sae" }, { authData: A.owner });
+    expect(mine.items.map((h) => h.id)).toContain(leadId);
+    expect((await people.searchLeads({ q: "lina sae" }, { authData: B.owner })).items).toEqual([]);
     expect((await people.listTransfers({}, { authData: B.owner })).transfers).toEqual([]);
     expect((await people.listRegistrations({}, { authData: B.owner })).registrations).toEqual([]);
   });

@@ -3,13 +3,24 @@ import { useEntitySearch, useResolveRecord, MIN_SEARCH_LENGTH } from "@academori
 import { useTrack } from "@academorix/analytics/react";
 import { parseDisplayId } from "@academorix/domain";
 import { useActiveScope, useScopeLabel } from "@academorix/tenancy";
-import { Cube, FileText, Hashtag, MapPin, Person, Persons, Magnifier } from "@gravity-ui/icons";
+import {
+  Calendar,
+  Cube,
+  FileText,
+  Hashtag,
+  MapPin,
+  Person,
+  PersonPlus,
+  Persons,
+  Magnifier,
+} from "@gravity-ui/icons";
 import { Kbd } from "@heroui/react";
 import { Command as CommandUi } from "@heroui-pro/react/command";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { useDebounced } from "@/components/dashboard/filters";
+import { formatDateTime } from "@/components/dashboard/format";
 import { useStaffLabels } from "@/components/dashboard/staff/staff-labels";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
@@ -61,6 +72,8 @@ const ENTITY_ICON: Partial<Record<string, ReactNode>> = {
   staff: <Person aria-hidden className="size-4 shrink-0 text-muted" />,
   invoice: <FileText aria-hidden className="size-4 shrink-0 text-muted" />,
   order: <FileText aria-hidden className="size-4 shrink-0 text-muted" />,
+  session: <Calendar aria-hidden className="size-4 shrink-0 text-muted" />,
+  lead: <PersonPlus aria-hidden className="size-4 shrink-0 text-muted" />,
   branch: <MapPin aria-hidden className="size-4 shrink-0 text-muted" />,
 };
 
@@ -82,6 +95,10 @@ function hitHref(h: SearchHit): string | null {
       return `/finance/invoices?q=${encodeURIComponent(h.title)}`;
     case "order":
       return `/commerce/orders/${h.id}`;
+    case "session":
+      return recordHref("session", h.id);
+    case "lead":
+      return `/enrollment/leads/${encodeURIComponent(h.id)}`;
     default:
       return null;
   }
@@ -127,7 +144,13 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
   const entities = useEntitySearch(
     term,
     isOpen &&
-      (canOpen("/people/athletes") || canOpen("/finance/invoices") || canOpen("/commerce/orders")),
+      [
+        "/people/athletes",
+        "/finance/invoices",
+        "/commerce/orders",
+        "/schedule/calendar",
+        "/enrollment/leads",
+      ].some(canOpen),
   );
 
   // Recent and Frequent are read when the palette opens (they change on every run).
@@ -176,7 +199,11 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
           ? t.dynamic(`console.athletes.status.${h.subtitle}`, h.subtitle)
           : h.kind === "staff" && h.subtitle
             ? staffLabels.title(h.subtitle)
-            : (h.subtitle ?? undefined);
+            : h.kind === "session" && h.subtitle
+              ? formatDateTime(h.subtitle)
+              : h.kind === "lead" && h.subtitle
+                ? t.dynamic(`console.enrollment.domain.leadStage.${h.subtitle}`, h.subtitle)
+                : (h.subtitle ?? undefined);
       return {
         id: `entity.${h.kind}.${h.id}`,
         title: h.title,
@@ -211,6 +238,8 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
     ["staff", t("console.palette.entity.staff")],
     ["invoice", t("console.palette.entity.invoice")],
     ["order", t("console.palette.entity.order")],
+    ["session", t("console.palette.entity.session")],
+    ["lead", t("console.palette.entity.lead")],
     ["branch", scopeLabel("branch", { plural: true })],
   ];
 
@@ -223,6 +252,8 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
       staff: t("console.palette.entity.staff"),
       invoice: t("console.palette.entity.invoice"),
       order: t("console.palette.entity.order"),
+      session: t("console.palette.entity.session"),
+      lead: t("console.palette.entity.lead"),
       branch: scopeLabel("branch", { plural: true }),
     }),
     [t, scopeLabel],

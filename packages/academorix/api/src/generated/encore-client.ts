@@ -3956,6 +3956,7 @@ export namespace people {
             this.revokeFamilyInvite = this.revokeFamilyInvite.bind(this)
             this.runWaitlist = this.runWaitlist.bind(this)
             this.search = this.search.bind(this)
+            this.searchLeads = this.searchLeads.bind(this)
             this.sendOffer = this.sendOffer.bind(this)
             this.setAthleteStatus = this.setAthleteStatus.bind(this)
             this.setConsents = this.setConsents.bind(this)
@@ -5158,6 +5159,28 @@ export namespace people {
         }
 
         /**
+         * `GET /people/search/leads?q=` — up to `limit` (1–10, default 5) leads, latest activity first.
+         */
+        public async searchLeads(params: {
+    q: string
+    limit?: number
+}): Promise<{
+    items: crm.LeadSearchHitWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: params.limit === undefined ? undefined : String(params.limit),
+                q:     params.q,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/search/leads`, undefined, {query})
+            return await resp.json() as {
+    items: crm.LeadSearchHitWire[]
+}
+        }
+
+        /**
          * `sendOffer` — offer a free place now; out of turn needs a reason.
          */
         public async sendOffer(entryId: string, params: crm.SendOfferRequest): Promise<OfferViewWire> {
@@ -6235,6 +6258,28 @@ export namespace scheduling {
         cancelled: string[]
     }
 
+    /**
+     * The search contract's hit (`SearchHitBase` in @academorix/domain), spelled out for Encore.
+     */
+    export interface SessionSearchHitWire {
+        kind: "session"
+        /**
+         * The session (event) id.
+         */
+        id: string
+
+        title: string
+        /**
+         * When it starts (ISO); the console formats it.
+         */
+        subtitle: string | null
+
+        /**
+         * The team node the session sits on.
+         */
+        scopeId: string | null
+    }
+
     export interface SessionSeatsWire {
         eventId: string
         bookable: boolean
@@ -6287,6 +6332,7 @@ export namespace scheduling {
             this.saveResource = this.saveResource.bind(this)
             this.scheduleBoard = this.scheduleBoard.bind(this)
             this.scheduleCalendar = this.scheduleCalendar.bind(this)
+            this.searchSessions = this.searchSessions.bind(this)
             this.sessionBookings = this.sessionBookings.bind(this)
             this.setScheduleCalendar = this.setScheduleCalendar.bind(this)
             this.setSessionBooking = this.setSessionBooking.bind(this)
@@ -6750,6 +6796,28 @@ export namespace scheduling {
             return await resp.json() as {
     timeZone: string
     season: SeasonCalendarWire | null
+}
+        }
+
+        /**
+         * `GET /schedule/search?q=` — up to `limit` (1–10, default 5) sessions, latest start first.
+         */
+        public async searchSessions(params: {
+    q: string
+    limit?: number
+}): Promise<{
+    items: SessionSearchHitWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: params.limit === undefined ? undefined : String(params.limit),
+                q:     params.q,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/schedule/search`, undefined, {query})
+            return await resp.json() as {
+    items: SessionSearchHitWire[]
 }
         }
 
@@ -15743,6 +15811,9 @@ export namespace commerce {
         summary: string
     }
 
+    /**
+     * The search contract's hit (`SearchHitBase` in @academorix/domain), spelled out for Encore.
+     */
     export interface CommerceSearchHitWire {
         kind: "invoice" | "order"
         id: string
@@ -28125,6 +28196,25 @@ export namespace crm {
          * `due` = follow-up due or overdue.
          */
         followUp?: string
+    }
+
+    /**
+     * The search contract's hit (`SearchHitBase` in @academorix/domain), spelled out for Encore.
+     */
+    export interface LeadSearchHitWire {
+        kind: "lead"
+        id: string
+        /**
+         * The contact's full name.
+         */
+        title: string
+
+        /**
+         * The pipeline stage (`new`, `contacted` …).
+         */
+        subtitle: string | null
+
+        scopeId: string | null
     }
 
     export interface LogActivityRequest {

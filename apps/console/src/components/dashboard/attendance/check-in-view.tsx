@@ -1,0 +1,76 @@
+import { useReceptionBoard } from "@academorix/api/react";
+import { Button } from "@heroui/react";
+import { useState } from "react";
+import { useNavigate } from "react-router";
+
+import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
+import { NoAccess } from "../commerce/kit";
+import { ModuleChip } from "../crud";
+import { ArrivalsBoard } from "../front-desk/reception-view";
+import { useDeskCan } from "../front-desk/kit";
+import { PageShell } from "../layout";
+import { Panel } from "../ui";
+import { useT } from "@/lib/i18n";
+
+/*
+ * /attendance/check-in — Check-in & credentials (spec 051 plan §7). Attendance's view of
+ * today's arrivals: the same board and check-in actions as Reception (one data source,
+ * `useReceptionBoard`), without the desk's visitors, day passes and approvals. Credentials
+ * today are pickup codes and QR passes verified at the desk; gate / NFC readers are not built.
+ */
+export function CheckInView() {
+  const t = useT();
+  const navigate = useNavigate();
+  const allowed = useDeskCan("reception.use");
+  const board = useReceptionBoard(undefined, allowed.can);
+  const [q, setQ] = useState("");
+
+  if (!allowed.can)
+    return (
+      <PageShell title={t("nav.item.check-in")} variant="list">
+        <NoAccess what="check-in" />
+      </PageShell>
+    );
+
+  const b = board.data;
+  return (
+    <PageShell
+      actions={<ModuleChip module="M5" status="live" />}
+      description={t("console.attendance.checkIn.description")}
+      search={{
+        value: q,
+        onChange: setQ,
+        label: t("console.rest.reception.findWalkIn"),
+        placeholder: t("console.rest.reception.findWalkInPlaceholder"),
+      }}
+      title={t("nav.item.check-in")}
+      variant="list"
+    >
+      <div className="space-y-6">
+        {b ? (
+          <KpiStrip label={t("console.rest.reception.glance")}>
+            <MetricKpi label={t("console.rest.reception.expected")} value={b.totals.expected} />
+            <MetricKpi label={t("console.rest.frontDesk.onSite")} value={b.totals.here} />
+            <MetricKpi label={t("console.rest.reception.pickedUp")} value={b.totals.pickedUp} />
+          </KpiStrip>
+        ) : (
+          <KpiStripSkeleton count={3} label={t("console.rest.reception.glance")} />
+        )}
+
+        <ArrivalsBoard board={board} q={q} />
+
+        <Panel
+          action={
+            <Button size="sm" variant="tertiary" onPress={() => void navigate("/health/pickup")}>
+              {t("console.attendance.checkIn.pickupRules")}
+            </Button>
+          }
+          description={t("console.attendance.checkIn.credentialsDescription")}
+          title={t("console.attendance.checkIn.credentialsTitle")}
+        >
+          <p className="type-small text-muted">{t("console.attendance.checkIn.gateNotBuilt")}</p>
+        </Panel>
+      </div>
+    </PageShell>
+  );
+}

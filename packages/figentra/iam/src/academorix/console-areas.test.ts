@@ -83,6 +83,7 @@ const COACH_DENIED = [
   // notification system (spec 051 §52): templates follow the notification settings area
   "/communication/notifications/templates",
   "/communication/notifications/log",
+  "/attendance/check-in",
   // academy-wide admin
   "/academy/organizations",
   "/people/staff",
@@ -132,6 +133,7 @@ describe("the coach console", () => {
     expect(consoleRoleCanOpen("front_desk", "/settings/payments")).toBe(false);
     expect(consoleRoleCanOpen("front_desk", "/settings/general")).toBe(true);
     expect(consoleRoleCanOpen("front_desk", "/front-desk")).toBe(true);
+    expect(consoleRoleCanOpen("front_desk", "/attendance/check-in")).toBe(true);
     expect(consoleRoleCanOpen("finance", "/health/medical")).toBe(false);
     expect(consoleRoleCanOpen("medical", "/health/medical")).toBe(true);
     expect(consoleRoleCanOpen("medical", "/finance")).toBe(false);

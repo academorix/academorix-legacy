@@ -98,6 +98,10 @@ const Registers = named(
   () => import("@/components/dashboard/registers/registers-view"),
   "RegistersView",
 );
+const CheckIn = named(
+  () => import("@/components/dashboard/attendance/check-in-view"),
+  "CheckInView",
+);
 const membershipsPage = () => import("@/components/dashboard/memberships/memberships-view");
 const Memberships = named(membershipsPage, "MembershipsView");
 const MembershipDetail = named(membershipsPage, "MembershipRoute");
@@ -754,6 +758,7 @@ export const routes: RouteObject[] = [
             ],
           },
           { path: "attendance/registers", element: page("nav.item.registers", <Registers />) },
+          { path: "attendance/check-in", element: page("nav.item.check-in", <CheckIn />) },
           {
             path: "finance/memberships/plans",
             element: page("nav.item.plans", <MembershipsSettings />),

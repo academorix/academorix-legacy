@@ -46,10 +46,6 @@ export function ReceptionView() {
   const navigate = useNavigate();
   const board = useReceptionBoard(undefined, allowed.can);
   const [q, setQ] = useState("");
-  const [pickupFor, setPickupFor] = useState<{
-    session: ReceptionSession;
-    row: ArrivalRow | null;
-  } | null>(null);
 
   if (!allowed.can)
     return (
@@ -60,7 +56,6 @@ export function ReceptionView() {
 
   const b = board.data;
   const sessions = (b?.sessions ?? []).filter((s) => !s.cancelled);
-  const cancelled = (b?.sessions ?? []).filter((s) => s.cancelled);
 
   return (
     <PageShell
@@ -127,60 +122,83 @@ export function ReceptionView() {
 
         <TillPanel />
 
-        {q.trim().length >= 2 ? (
-          <WalkIns
-            canCheckIn={!!b?.can.checkIn}
-            canPay={!!b?.can.takePayment}
-            q={q}
-            sessions={b?.sessions ?? []}
-          />
-        ) : null}
-
-        {board.isError ? (
-          <ErrorNote error={board.error} onRetry={() => void board.refetch()} />
-        ) : null}
-        {!b && board.isPending ? (
-          <RowsSkeleton label={t("console.rest.reception.loadingSessions")} />
-        ) : null}
-        {b && sessions.length === 0 ? (
-          <Panel title={t("console.rest.reception.sessionsTitle")}>
-            <EmptyState
-              illustration="empty-schedule"
-              title={t("console.rest.reception.noSessions")}
-              why={t("console.rest.reception.noSessionsHint")}
-            />
-          </Panel>
-        ) : null}
-
-        {PHASE_ORDER.map((phase) => {
-          const list = sessions.filter((s) => s.phase === phase);
-          if (!list.length) return null;
-          return (
-            <section key={phase} aria-labelledby={`phase-${phase}`} className="space-y-3">
-              <h2 className="type-label text-muted" id={`phase-${phase}`}>
-                {t(`console.rest.reception.phase.${phase}`)}
-              </h2>
-              <div className="grid gap-4 xl:grid-cols-2">
-                {list.map((s) => (
-                  <SessionCard
-                    key={s.eventId}
-                    s={s}
-                    onPickup={(row) => setPickupFor({ session: s, row })}
-                  />
-                ))}
-              </div>
-            </section>
-          );
-        })}
-        {cancelled.length ? (
-          <p className="type-small text-muted">
-            {t("console.rest.reception.cancelledToday")}{" "}
-            {cancelled.map((s) => `${s.title} (${timeOf(s.startsAt)})`).join(" · ")}
-          </p>
-        ) : null}
+        <ArrivalsBoard board={board} q={q} />
       </div>
-      <PickupSheet target={pickupFor} onClose={() => setPickupFor(null)} />
     </PageShell>
+  );
+}
+
+// --- today's sessions board (shared with /attendance/check-in) ---------------------------------
+
+/** Today's sessions by phase with walk-in lookup and desk pickup. Shared by Reception and Attendance › Check-in. */
+export function ArrivalsBoard({
+  board,
+  q,
+}: {
+  board: ReturnType<typeof useReceptionBoard>;
+  q: string;
+}) {
+  const t = useT();
+  const [pickupFor, setPickupFor] = useState<{
+    session: ReceptionSession;
+    row: ArrivalRow | null;
+  } | null>(null);
+  const b = board.data;
+  const sessions = (b?.sessions ?? []).filter((s) => !s.cancelled);
+  const cancelled = (b?.sessions ?? []).filter((s) => s.cancelled);
+  return (
+    <>
+      {q.trim().length >= 2 ? (
+        <WalkIns
+          canCheckIn={!!b?.can.checkIn}
+          canPay={!!b?.can.takePayment}
+          q={q}
+          sessions={b?.sessions ?? []}
+        />
+      ) : null}
+
+      {board.isError ? (
+        <ErrorNote error={board.error} onRetry={() => void board.refetch()} />
+      ) : null}
+      {!b && board.isPending ? (
+        <RowsSkeleton label={t("console.rest.reception.loadingSessions")} />
+      ) : null}
+      {b && sessions.length === 0 ? (
+        <Panel title={t("console.rest.reception.sessionsTitle")}>
+          <EmptyNote illustration="empty-schedule" title={t("console.rest.reception.noSessions")}>
+            {t("console.rest.reception.noSessionsHint")}
+          </EmptyNote>
+        </Panel>
+      ) : null}
+
+      {PHASE_ORDER.map((phase) => {
+        const list = sessions.filter((s) => s.phase === phase);
+        if (!list.length) return null;
+        return (
+          <section key={phase} aria-labelledby={`phase-${phase}`} className="space-y-3">
+            <h2 className="type-label text-muted" id={`phase-${phase}`}>
+              {t(`console.rest.reception.phase.${phase}`)}
+            </h2>
+            <div className="grid gap-4 xl:grid-cols-2">
+              {list.map((s) => (
+                <SessionCard
+                  key={s.eventId}
+                  s={s}
+                  onPickup={(row) => setPickupFor({ session: s, row })}
+                />
+              ))}
+            </div>
+          </section>
+        );
+      })}
+      {cancelled.length ? (
+        <p className="type-small text-muted">
+          {t("console.rest.reception.cancelledToday")}{" "}
+          {cancelled.map((s) => `${s.title} (${timeOf(s.startsAt)})`).join(" · ")}
+        </p>
+      ) : null}
+      <PickupSheet target={pickupFor} onClose={() => setPickupFor(null)} />
+    </>
   );
 }
 

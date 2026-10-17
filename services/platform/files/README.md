@@ -5,7 +5,8 @@ Uploads / downloads for the care services through a **private Encore object-stor
 
 | Endpoint                                    | Method | Path                      | Notes                                                                                                         |
 | ------------------------------------------- | ------ | ------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `requestUpload`                             | POST   | `/files/uploads`          | type (PDF / JPEG / PNG / HEIC / WebP) + size (≤ 10 MB) checked first; returns a signed PUT URL (15 min)       |
+| `requestUpload`                             | POST   | `/files/uploads`          | type (PDF / JPEG / PNG / HEIC / WebP) + size (≤ 10 MB) checked first; returns a single-use upload URL on our API (15 min)       |
+| `uploadContent`                             | PUT    | `/file-uploads/:token`    | **public by design**: the single-use token from `requestUpload` is the authorisation; bytes must match the declared type + size; writes to the bucket (the bucket has no browser CORS, so clients never PUT to it) |
 | `completeUpload`                            | PUT    | `/files/:fileId/complete` | uploader only; the object must exist with the declared size; → `scanning` + `file-uploaded`                   |
 | `downloadUrl`                               | GET    | `/files/:fileId/download` | clean files only; uploader, granted readers, or `documents.manage` for document files; signed GET URL (5 min) |
 | `attachFiles` / `grantReaders` / `fileInfo` | POST   | `/internal/files/*`       | owner services (messaging, documents)                                                                         |

@@ -65,6 +65,8 @@ export interface PickupPersonView extends PickupAuthorisation {
 }
 
 export interface PickupCodeView extends PickupCode {
+  /** The code's id. `code` is the 6 digits only on the issuing response; afterwards a mask. */
+  codeId?: string;
   state: PickupCodeState;
   /** Who it was issued for ("Grandpa Yusuf"), or null for the guardian. */
   forName: string | null;
@@ -381,7 +383,9 @@ export interface SafetyApi {
   issuePickupCode(
     input: Idempotent & { athleteId: Id<"athlete">; authorisationId: string | null },
   ): Promise<PickupCodeView>;
-  cancelPickupCode(input: Idempotent & { code: string }): Promise<PickupCodeView>;
+  cancelPickupCode(
+    input: Idempotent & ({ code: string; codeId?: never } | { codeId: string; code?: never }),
+  ): Promise<PickupCodeView>;
   sessionTracker(athleteId: Id<"athlete">): Promise<SessionTrackerView>;
   consentCenter(athleteId: Id<"athlete">): Promise<ConsentCenterView>;
   setConsent(

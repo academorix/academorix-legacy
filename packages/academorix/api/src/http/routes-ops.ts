@@ -173,7 +173,12 @@ export const OPS_ROUTES: HttpRoutes = {
     service: "safety",
     endpoint: "PUT /safety/pickup-codes/cancel",
     impl: (c) => (i) =>
-      wire(c.enc.safety.cancelPickupCode({ idempotencyKey: i.idempotencyKey, code: i.code })),
+      wire(
+        c.enc.safety.cancelPickupCode({
+          idempotencyKey: i.idempotencyKey,
+          ...(i.codeId ? { codeId: i.codeId } : { code: i.code }),
+        }),
+      ),
   },
   sessionTracker: {
     service: "safety",

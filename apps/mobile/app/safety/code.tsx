@@ -20,12 +20,19 @@ import { useI18n } from "@/lib/i18n";
 /** One pickup code, big and readable, with its expiry countdown, share and cancel. A formSheet. */
 export default function PickupCodeSheet() {
   const { t } = useI18n();
-  const { athleteId, code } = useLocalSearchParams<{ athleteId: Id<"athlete">; code: string }>();
+  // The 6 digits come only with the issuing response (`code` param); the overview lists codes by
+  // id with a mask, so the sheet finds the code by id and shows digits + QR only when it has them.
+  const { athleteId, codeId, code } = useLocalSearchParams<{
+    athleteId: Id<"athlete">;
+    codeId?: string;
+    code?: string;
+  }>();
   const q = usePickupOverview(athleteId);
   const cancel = useCancelPickupCode();
   const { toast } = useToast();
   const now = useNow(1_000);
-  const c = q.data?.codes.find((x) => x.code === code);
+  const c = q.data?.codes.find((x) => (codeId ? x.codeId === codeId : x.code === code));
+  const digits = code && /^\d+$/.test(code) ? code : null;
 
   if (!q.data) return <ListSkeleton rows={2} />;
   if (!c)
@@ -47,7 +54,7 @@ export default function PickupCodeSheet() {
     void Share.share({
       message: t("mobile.safety.code.shareMessage", {
         name: first,
-        code: c.code,
+        code: digits ?? c.code, // share is offered only with digits
         time: time(c.expiresAt),
       }),
     });
@@ -59,22 +66,19 @@ export default function PickupCodeSheet() {
         text: t("mobile.safety.code.cancelCode"),
         style: "destructive",
         onPress: () =>
-          cancel.mutate(
-            { code: c.code },
-            {
-              onSuccess: () => {
-                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                toast.show({ variant: "success", label: t("mobile.safety.code.cancelled") });
-                router.back();
-              },
-              onError: (e) =>
-                toast.show({
-                  variant: "danger",
-                  label: t("mobile.safety.code.cancelFailed"),
-                  description: errorText(t, e),
-                }),
+          cancel.mutate(c.codeId ? { codeId: c.codeId } : { code: digits ?? c.code }, {
+            onSuccess: () => {
+              void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              toast.show({ variant: "success", label: t("mobile.safety.code.cancelled") });
+              router.back();
             },
-          ),
+            onError: (e) =>
+              toast.show({
+                variant: "danger",
+                label: t("mobile.safety.code.cancelFailed"),
+                description: errorText(t, e),
+              }),
+          }),
       },
     ]);
 
@@ -93,18 +97,18 @@ export default function PickupCodeSheet() {
       <View
         accessible
         accessibilityLabel={t("mobile.safety.code.codeA11y", {
-          digits: c.code.split("").join(" "),
+          digits: (digits ?? c.code).split("").join(" "),
         })}
         className="w-full items-center rounded-md border border-border bg-surface px-4 py-6"
       >
         <DataNum
           className={`text-6xl leading-[72px] tracking-[10px] ${live ? "" : "line-through opacity-50"}`}
         >
-          {c.code}
+          {digits ?? c.code}
         </DataNum>
       </View>
 
-      {live ? (
+      {live && digits ? (
         // The coach can scan this instead of typing the digits. It carries the code only.
         <View
           accessible
@@ -112,7 +116,7 @@ export default function PickupCodeSheet() {
           className="rounded-md bg-white p-4"
         >
           <QRCode
-            value={pickupQrPayload(c.code)}
+            value={pickupQrPayload(digits)}
             size={184}
             color="#000000"
             backgroundColor="#FFFFFF"
@@ -140,16 +144,18 @@ export default function PickupCodeSheet() {
 
       {live ? (
         <View className="w-full gap-3">
-          <Button
-            size="lg"
-            onPress={share}
-            accessibilityLabel={t("mobile.safety.code.shareA11y", { who })}
-          >
-            <Icon as={Share2} size={18} color="accent-foreground" />
-            <Button.Label className="font-body-semibold">
-              {t("mobile.safety.code.shareCode")}
-            </Button.Label>
-          </Button>
+          {digits ? (
+            <Button
+              size="lg"
+              onPress={share}
+              accessibilityLabel={t("mobile.safety.code.shareA11y", { who })}
+            >
+              <Icon as={Share2} size={18} color="accent-foreground" />
+              <Button.Label className="font-body-semibold">
+                {t("mobile.safety.code.shareCode")}
+              </Button.Label>
+            </Button>
+          ) : null}
           <Button variant="danger-soft" isDisabled={cancel.isPending} onPress={askCancel}>
             <Button.Label className="font-body-semibold">
               {t("mobile.safety.code.cancelCode")}

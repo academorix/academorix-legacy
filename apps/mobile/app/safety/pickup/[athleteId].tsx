@@ -50,7 +50,10 @@ export default function PickupScreen() {
       {
         onSuccess: (code) => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          router.push({ pathname: "/safety/code", params: { athleteId, code: code.code } });
+          router.push({
+            pathname: "/safety/code",
+            params: { athleteId, codeId: code.codeId ?? "", code: code.code },
+          });
         },
         onError: (e) =>
           toast.show({
@@ -213,7 +216,10 @@ function LiveCode({ athleteId, code }: { athleteId: Id<"athlete">; code: PickupC
           expiry,
         })}
         onPress={() =>
-          router.push({ pathname: "/safety/code", params: { athleteId, code: code.code } })
+          router.push({
+            pathname: "/safety/code",
+            params: { athleteId, codeId: code.codeId ?? "" },
+          })
         }
         className="flex-row items-center gap-3"
       >

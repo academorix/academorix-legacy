@@ -45,8 +45,8 @@ import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
  * decisions come only from @academorix/iam.
  *
  * Who is listed: everyone holding a grant, plus staff records without one. Names and emails
- * come from the staff list when the backend serves it (it doesn't yet — see MODULE_FLAGS.staff);
- * otherwise a person shows as "Staff member". Staff invites by email: `InvitesCard` (iam invites),
+ * come from the staff list (`GET /tenancy/staff`), then the grant's own subject name; a person
+ * in neither shows as "Staff member". Staff invites by email: `InvitesCard` (iam invites),
  * the invite drawer is the child route /settings/users/invite.
  */
 

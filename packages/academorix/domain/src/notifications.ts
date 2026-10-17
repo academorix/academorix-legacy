@@ -287,6 +287,8 @@ export interface NotificationPayloads {
     provider_paused: { channel: string; provider: string };
     /** An upload failed the virus scan (or couldn't be scanned) and was quarantined (S.62). */
     file_quarantined: { fileId: string; purpose: string; verdict: "infected" | "unscannable" };
+    /** An Academorix operator replied to the member's support request (row 2.50); no body. */
+    support_ticket_replied: { ticketId: string };
   };
   marketing: {
     /** One campaign send (spec 048): `sendId` ties delivery results back to marketing. */
@@ -897,6 +899,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "account.trial_reminder": () => ({ mobile: "/settings", console: "/settings/plan" }),
   // Support access (spec 046): granted / entered / revoked / expired — the grants list.
   "account.support_access": () => ({ mobile: "/help", console: "/help/support-access" }),
+  "account.support_ticket_replied": (d) => ({
+    mobile: "/help",
+    console: `/help?ticket=${s(d.ticketId)}`,
+  }),
   "account.provider_paused": () => ({ mobile: "/settings", console: "/marketing/settings" }),
   // A background job finished: open what it made (its console path), else the inbox.
   "account.job_finished": (d) => ({ mobile: "/notifications", console: jobLink(d.link) }),

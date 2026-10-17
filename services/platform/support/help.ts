@@ -113,6 +113,9 @@ export const createTicket = api(
               locale: req.locale.slice(0, 16),
               status: "open",
               createdAt: now,
+              updatedAt: now,
+              assigneeUserId: null,
+              closedAt: null,
             });
             await em.flush();
           });

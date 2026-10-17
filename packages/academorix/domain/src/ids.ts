@@ -252,6 +252,8 @@ export const ID_PREFIX = {
   impersonationSession: "ims",
   /** Support: a contact-support ticket. */
   supportTicket: "stk",
+  /** Support: one message in a ticket's thread (member or operator). */
+  supportTicketMessage: "stm",
   // --- identity verification (backlog 17) ---
   /** Verification: a KYC / KYB case for one subject and purpose. */
   verificationCase: "vcs",

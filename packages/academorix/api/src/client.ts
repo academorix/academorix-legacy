@@ -201,6 +201,8 @@ export interface AthleteDetail {
   athlete: Athlete;
   age: number;
   enrollments: readonly (Enrollment & { team: TeamRef })[];
+  /** Ended enrollments (past seasons), oldest first — the player card's season history. */
+  pastEnrollments: readonly (Enrollment & { team: TeamRef; seasonName: string })[];
   /** Primary first, then contact order. */
   guardians: readonly GuardianView[];
   attendanceRate: number | null;

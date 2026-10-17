@@ -318,6 +318,14 @@ export const athleteProfile = api(
               ...enrollmentWire(e),
               team: teamRefWire(b.teams.get(e.teamId), e.teamId),
             })),
+          pastEnrollments: b.enrollments
+            .filter((e) => e.endedOn)
+            .map((e) => ({
+              ...enrollmentWire(e),
+              team: teamRefWire(b.teams.get(e.teamId), e.teamId),
+              seasonName: b.teams.get(e.teamId)?.seasonName ?? "",
+            }))
+            .sort((x, y) => x.startedOn.localeCompare(y.startedOn)),
           // Custody notes are for staff and coaches (who hand children over), not families.
           guardians: guardianViews(b, athlete.id).map((g) =>
             kind === "staff" || kind === "coach" ? g : { ...g, custodyNote: null },

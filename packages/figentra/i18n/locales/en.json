@@ -14792,5 +14792,21 @@
   "tours.reset.title": "Replay all tours?",
   "tours.skip": "Skip tour",
   "tours.slide.label": "Slide {n} of {total}",
-  "tours.slide.role": "slide"
+  "tours.slide.role": "slide",
+  "whatsNew.changelog": "Full changelog",
+  "whatsNew.console.commandCenter.body": "Start each day from the numbers that matter to you, with the next step one click away.",
+  "whatsNew.console.commandCenter.title": "A command center for your role",
+  "whatsNew.console.people.body": "Open a 360 view of any athlete, family member, coach or staff member.",
+  "whatsNew.console.people.title": "Everyone in one place",
+  "whatsNew.console.tables.body": "Choose the columns you see and filter any list. Your layout follows you to every device.",
+  "whatsNew.console.tables.title": "Tables your way",
+  "whatsNew.done": "Got it",
+  "whatsNew.mobile.offline.body": "Registers and other staff actions wait in a queue and send when you are back online.",
+  "whatsNew.mobile.offline.title": "Works when the signal drops",
+  "whatsNew.mobile.pickup.body": "Collect a child with a single-use code and the pickup people you approved.",
+  "whatsNew.mobile.pickup.title": "Safe pickup",
+  "whatsNew.mobile.share.body": "Share cards, awards, goals and results from the share sheet.",
+  "whatsNew.mobile.share.title": "Share the moments",
+  "whatsNew.subtitle": "Version {version}",
+  "whatsNew.title": "What's new"
 }

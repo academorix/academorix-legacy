@@ -331,6 +331,17 @@ function RootStack() {
             }}
           />
           <Stack.Screen name="tours" options={{ title: t("mobile.header.tours") }} />
+          {/* Row 15.49: once per release, when no tab story is due. */}
+          <Stack.Screen
+            name="whats-new"
+            options={{
+              title: t("whatsNew.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.7, 0.95],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
           <Stack.Screen
             name="verify-email"
             options={{

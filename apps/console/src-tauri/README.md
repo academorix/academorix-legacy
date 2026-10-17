@@ -94,9 +94,17 @@ and the session is kept for the run only, so the `deb` depends on `libdbus-1-3`.
    `staging` and `prod`); never into the repo.
 2. The **public key** (not secret) is the repository variable `ACADEMORIX_UPDATER_PUBKEY`; the release
    workflow compiles it in. Without it the app is built with no updater (local builds, CI smoke).
-3. macOS notarisation (`APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`,
-   `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`) and Windows signing are further 3D.11 values in the
-   same vault folder; the Tauri CLI reads them from the environment.
+3. OS code signing — `scripts/desktop-signing.mjs` checks the names per OS and the release workflow
+   applies them. Secrets go in the same vault folder; the non-secret names are repository variables.
+
+   | OS | Vault (`/ci`, staging + prod) | Repository variables | How |
+   | --- | --- | --- | --- |
+   | macOS | `APPLE_CERTIFICATE` (Developer ID Application `.p12`, base64), `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` (app-specific), `APPLE_TEAM_ID` | — | the Tauri CLI signs with the hardened runtime and notarises with `notarytool` |
+   | Windows | `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID` (service principal with the *Trusted Signing Certificate Profile Signer* role) | `AZURE_TRUSTED_SIGNING_ENDPOINT`, `_ACCOUNT`, `_PROFILE` | Azure Trusted Signing through `trusted-signing-cli` (`bundle.windows.signCommand` overlay) |
+   | Linux | `LINUX_GPG_PRIVATE_KEY` (armored), `LINUX_GPG_PASSPHRASE` | `LINUX_GPG_KEY_ID` | appimagetool embeds a GPG signature in the AppImage; publish the public key next to the downloads |
+
+   **Production fails** when any of these (or `ACADEMORIX_UPDATER_PUBKEY`) is missing; staging builds
+   unsigned with a warning.
 
 ## Release (backlog 3D.12, [ADR-0022](../../../docs/adr/0022-desktop-release-pipeline.md))
 

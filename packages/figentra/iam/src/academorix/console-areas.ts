@@ -347,7 +347,7 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
   {
     id: "settings-notifications",
     what: "notification settings",
-    paths: ["/settings/notifications"],
+    paths: ["/settings/notifications", "/communication/notifications/templates"],
     anyOf: ["notifications.settings.edit"],
   },
   {

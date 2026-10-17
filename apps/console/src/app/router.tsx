@@ -287,6 +287,7 @@ const notifications = () => import("@/components/dashboard/notifications");
 const SendAnnouncement = named(notifications, "SendAnnouncementRoute");
 const DeliveryLog = named(notifications, "DeliveryLogView");
 const NotificationSettings = named(notifications, "NotificationSettingsPage");
+const NotificationTemplates = named(notifications, "NotificationTemplatesView");
 const safety = () => import("@/routes/safety");
 const Safeguarding = named(safety, "SafeguardingView");
 const SafeguardingCase = named(safety, "SafeguardingCaseRoute");
@@ -868,6 +869,10 @@ export const routes: RouteObject[] = [
             path: "communication/announcements",
             element: page("nav.item.announcements", <Announcements />),
             children: [{ path: "new", element: <SendAnnouncement /> }],
+          },
+          {
+            path: "communication/notifications/templates",
+            element: page("nav.item.notification-templates", <NotificationTemplates />),
           },
           {
             path: "communication/notifications/log",

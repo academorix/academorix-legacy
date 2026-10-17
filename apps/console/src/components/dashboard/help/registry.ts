@@ -103,7 +103,14 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   approvals: ["/front-desk/approvals", ["reception", "visitors", "registrations"]],
   announcements: ["/communication/announcements", ["messages", "templates", "delivery-log"]],
   messages: ["/communication/messages", ["announcements", "incidents", "templates"]],
-  templates: ["/settings/notifications", ["delivery-log", "announcements", "marketing-templates"]],
+  templates: [
+    "/settings/notifications",
+    ["notification-templates", "delivery-log", "announcements"],
+  ],
+  "notification-templates": [
+    "/communication/notifications/templates",
+    ["templates", "delivery-log", "marketing-templates"],
+  ],
   "delivery-log": [
     "/communication/notifications/log",
     ["templates", "announcements", "marketing-campaigns"],

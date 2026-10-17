@@ -412,14 +412,14 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
   });
 
   // --- 4. past sessions + registers ----------------------------------------------------------
-  // Six weeks of history, session for session the demo world's weekly timetable (demo-world.ts:
+  // Eight weeks of history (spec 050: the journeys' progress screens), session for session the demo world's weekly timetable (demo-world.ts:
   // real titles, each squad's own space), every register taken by the team's head coach with a
   // realistic present / late / absent / excused mix, so attendance rates, streaks and charts
   // have data. All submitted except the U12 Girls' latest: a draft the coach still has to finish.
   let registers = 0;
   await block("past sessions", async () => {
     const world = buildDemoWorld(ctx.now);
-    const from = ctx.now.getTime() - 42 * DAY;
+    const from = ctx.now.getTime() - 56 * DAY;
     // Up to yesterday: today's sessions are the dev seed's (booked ahead), and a session that
     // ends between two runs mustn't turn into a second, "past" copy on the rerun.
     const until = Date.parse(at(localDate(ctx.now, 0), "00:00"));

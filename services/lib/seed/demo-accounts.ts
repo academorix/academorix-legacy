@@ -110,7 +110,17 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
     description: "Adult athlete, 19 · Junior Tennis Group assistant player — signs her own forms",
     personas: ["athlete"],
   },
+  {
+    email: "rami@elite.academy",
+    name: "Rami Saab",
+    description:
+      "Parent, no children yet · the deletable account: the account-deletion journey deletes it (re-seed to restore)",
+    personas: ["family"],
+  },
 ];
+
+/** The demo account a journey may delete (spec 050, account deletion); nothing else uses it. */
+export const DEMO_DELETABLE_EMAIL = "rami@elite.academy";
 
 /** The demo academy's designated safeguarding leads (a restricted `dsl` grant each). */
 export const DEMO_DSL_USER_IDS: readonly Id<"user">[] = ["usr_reem", "usr_huda"];

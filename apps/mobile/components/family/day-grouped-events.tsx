@@ -10,8 +10,10 @@ const dayKey = (iso: string) => {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 };
 
-/** Events grouped under a day heading (Today / Tomorrow / Sat 27 Sep), with inline quick RSVP. */
-export function Agenda({
+/**
+ * Not HeroUI Pro's `Agenda` (a time-grid calendar): rich RSVP cards need a grouped list (audit §9).
+ * Events grouped under a day heading (Today / Tomorrow / Sat 27 Sep), with inline quick RSVP. */
+export function DayGroupedEvents({
   events,
   mode,
   order = "asc",

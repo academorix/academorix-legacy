@@ -9,6 +9,9 @@
 - Shared schemas in `./schemas` are the single definition for landing, branch, pickup and
   registration forms. An app does not redefine them.
 - Never import from `services/` or `apps/`.
+- Tenant-authored forms (spec 056 D2) are a `StoredForm` document validated by `storedFormSchema`
+  and compiled by `formFromStored` into a normal `defineForm` definition. Keep the document closed:
+  no tenant regex, no expressions; a breaking shape change bumps `STORED_FORM_FORMAT`.
 
 ## PII
 

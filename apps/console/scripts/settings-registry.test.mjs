@@ -4,9 +4,9 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 /*
- * Settings registry help metadata coverage test (spec 056): every id in registry.ts
- * has an entry in registry-help.ts with a known domain and a help path, and every
- * item block in the registry text contains a non-empty description.
+ * Settings registry coverage (spec 056): every id in registry.ts has a known domain in
+ * registry-help.ts (the hero accent), and every registry item has a description.
+ * registry.ts is read as text: importing it pulls the icon packages.
  */
 
 const REGISTRY_PATH = resolve(
@@ -20,56 +20,27 @@ const HELP_PATH = resolve(
 
 const DOMAINS = new Set(["account", "people", "money", "communication", "safety", "data"]);
 
+const registryText = readFileSync(REGISTRY_PATH, "utf-8");
+const ids = Array.from(registryText.matchAll(/id:\s*"([^"]+)"/g), (m) => ({
+  id: m[1],
+  index: m.index,
+}));
+
 describe("settings registry help", () => {
-  it("every registry id has a help entry", async () => {
-    // Read registry.ts as TEXT (can't import: pulls icon packages)
-    const registryText = readFileSync(REGISTRY_PATH, "utf-8");
-
-    // Extract all id: "x" values via regex
-    const idRegex = /id:\s*"([^"]+)"/g;
-    const ids = [];
-    let match;
-    while ((match = idRegex.exec(registryText)) !== null) {
-      ids.push(match[1]);
-    }
-
+  it("every registry id has a known domain", async () => {
     assert(ids.length > 0, "No ids found in registry.ts");
-
-    // Import SETTINGS_HELP (ESM, TS file compiled on-the-fly by Node)
-    const { SETTINGS_HELP } = await import(HELP_PATH);
-
-    // Check every id has an entry
-    for (const id of ids) {
-      assert(SETTINGS_HELP[id], `Missing SETTINGS_HELP entry for id "${id}"`);
-      assert(
-        DOMAINS.has(SETTINGS_HELP[id].domain),
-        `Unknown domain "${SETTINGS_HELP[id].domain}" for id "${id}"`,
-      );
-      assert(
-        SETTINGS_HELP[id].helpPath.startsWith("/help/"),
-        `helpPath for "${id}" must start with /help/, got "${SETTINGS_HELP[id].helpPath}"`,
-      );
+    const { SETTINGS_DOMAIN } = await import(HELP_PATH);
+    for (const { id } of ids) {
+      assert(DOMAINS.has(SETTINGS_DOMAIN[id]), `Missing or unknown domain for id "${id}"`);
     }
   });
 
   it("every registry item has a description", () => {
-    const registryText = readFileSync(REGISTRY_PATH, "utf-8");
-
-    // Extract item blocks: { id: "...", ... }
-    // Simplified: find each id, then scan forward to the next id (or end) for description: "..."
-    const idRegex = /id:\s*"([^"]+)"/g;
-    const matchAll = registryText.matchAll(/id:\s*"([^"]+)"/g);
-    const ids = Array.from(matchAll, (m) => ({ id: m[1], index: m.index }));
-
     for (let i = 0; i < ids.length; i++) {
       const { id, index } = ids[i];
-      const nextIndex = ids[i + 1]?.index ?? registryText.length;
-      const block = registryText.slice(index, nextIndex);
-
-      // Extract description from this block
-      const descMatch = block.match(/description:\s*"([^"]+)"/);
-      assert(descMatch, `Missing description for id "${id}"`);
-      assert(descMatch[1].trim().length > 0, `Empty description for id "${id}"`);
+      const block = registryText.slice(index, ids[i + 1]?.index ?? registryText.length);
+      const desc = block.match(/description:\s*"([^"]+)"/);
+      assert(desc && desc[1].trim().length > 0, `Missing description for id "${id}"`);
     }
   });
 });

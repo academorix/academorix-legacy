@@ -11,7 +11,7 @@ import { mergeDismissed } from "@/lib/ui-state-model";
 /*
  * The academy-wide notice (spec 046, criterion 2.4): while an academy-scope Support Grant is
  * active, owners and admins see who gave it, why and until when. Dismissal is remembered per
- * grant in this browser (a new grant shows again).
+ * grant for the member on every device (`ui.supportNotice.dismissed`; a new grant shows again).
  */
 
 const DISMISSED_KEY = "academorix.support.notice.dismissed";
@@ -46,9 +46,8 @@ function AcademyNoticeInner() {
   const { t, format } = useI18n();
   const grants = useSupportGrants();
   const { value: serverDismissed, add: addDismissed } = useUiList("ui.supportNotice.dismissed");
-  // Merge server list (authoritative) with localStorage (optimistic cache)
-  const localDismissed = readDismissed();
-  const dismissed = mergeDismissed([...serverDismissed, ...localDismissed].slice(-20), "");
+  // The server list follows the member across devices; localStorage covers this device.
+  const dismissed = [...serverDismissed, ...readDismissed()];
   const grant = grants.data?.find(
     (g) => g.scope === "academy" && g.status === "active" && !dismissed.includes(g.id),
   );

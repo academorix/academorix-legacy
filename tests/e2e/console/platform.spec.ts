@@ -1,154 +1,224 @@
-import { expect, openConsole, test } from "../support/console-test";
+import type { Page } from "@playwright/test";
+
+import { expect, test } from "../support/console-test";
+import { declineConsent, horizontalOverflow, openConsole, pick } from "../support/live/ui";
+
+/*
+ * Spec 051 task 1.16: the console platform as the owner sees it — preferences that persist,
+ * language in the header, breadcrumbs, ⌘K (recent / create / commands), the "?" shortcuts
+ * sheet, table page size + density, and the sidebar mode surviving a reload. Rail tooltips
+ * live in platform-rail.spec.ts and the full Arabic layout pass in rtl.spec.ts; the Arabic
+ * block at the end covers the 051 surfaces themselves in RTL.
+ *
+ * Needs `encore run` + the dev seed. Run:
+ *   pnpm --filter @academorix/e2e exec playwright test console/platform.spec.ts --project=console
+ */
+
+const accountButton = (page: Page) => page.getByRole("button", { name: /^Account: / });
+const palette = (page: Page) => page.getByRole("dialog", { name: "Jump to a section" });
+const openPalette = (page: Page) => page.keyboard.press("ControlOrMeta+K");
+
+async function openPreferences(page: Page) {
+  await accountButton(page).click();
+  await page
+    .getByRole("menu", { name: "Account" })
+    .getByRole("menuitem", { name: "Preferences" })
+    .click();
+  const drawer = page.getByRole("dialog", { name: "Preferences" });
+  await expect(drawer).toBeVisible();
+  return drawer;
+}
+
+async function closePreferences(page: Page) {
+  const drawer = page.getByRole("dialog", { name: "Preferences" });
+  await drawer.getByRole("button", { name: "Done" }).click();
+  await expect(drawer).toBeHidden();
+}
 
 test.describe("console platform (owner) — spec 051", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("Language lives in the header", async ({ page }) => {
+  test("language lives in the header, not the account menu", async ({ page }) => {
     await openConsole(page, "/");
-    // Language menu is visible in the header at desktop width
-    const languageMenu = page.getByTestId("language-menu");
-    await expect(languageMenu).toBeVisible();
-    // Open it and choose Arabic
-    await languageMenu.click();
-    const arabicOption = page.getByRole("menuitem", { name: "العربية" });
-    await expect(arabicOption).toBeVisible();
-    await arabicOption.click();
-    // Expect RTL direction
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    // Open the account menu and expect no language items there
-    await page.getByRole("button", { name: /^Account: / }).click();
+    await accountButton(page).click();
     const accountMenu = page.getByRole("menu", { name: "Account" });
     await expect(accountMenu).toBeVisible();
-    await expect(accountMenu.getByRole("menuitem", { name: "العربية" })).toHaveCount(0);
-    await expect(accountMenu.getByRole("menuitem", { name: "English" })).toHaveCount(0);
+    await expect(accountMenu.getByRole("menuitem", { name: /English|العربية/ })).toHaveCount(0);
     await page.keyboard.press("Escape");
-    // Switch back to English
+    await expect(accountMenu).toBeHidden();
+
+    const languageMenu = page.getByTestId("language-menu");
     await languageMenu.click();
-    await page.getByRole("menuitem", { name: "English" }).click();
+    await page.getByRole("menuitemradio", { name: /العربية/ }).click();
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+
+    await languageMenu.click();
+    await page.getByRole("menuitemradio", { name: /English/ }).click();
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   });
 
-  test("Preferences persist", async ({ page }) => {
+  test("density preference persists across a reload", async ({ page }) => {
     await openConsole(page, "/");
-    // Open account menu
-    await page.getByRole("button", { name: /^Account: / }).click();
-    await page.getByRole("menuitem", { name: "Preferences" }).click();
-    const dialog = page.getByTestId("preferences-dialog");
-    await expect(dialog).toBeVisible();
-    // Choose "Dense" in the Density radio group
-    const densityRadio = dialog.getByRole("radiogroup", { name: "Density" });
-    await densityRadio.getByRole("radio", { name: "Dense" }).click();
+    let drawer = await openPreferences(page);
+    await drawer
+      .getByRole("radiogroup", { name: "Density" })
+      .getByRole("radio", { name: "Dense" })
+      .click();
     await expect(page.locator("html")).toHaveAttribute("data-density", "dense");
-    // Close and reload
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
+    await closePreferences(page);
+
     await page.reload();
-    await expect(page.getByRole("complementary", { name: "Console navigation" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-density", "dense");
-    // Set it back to "Comfortable"
-    await page.getByRole("button", { name: /^Account: / }).click();
-    await page.getByRole("menuitem", { name: "Preferences" }).click();
-    await expect(dialog).toBeVisible();
-    const densityRadioAgain = dialog.getByRole("radiogroup", { name: "Density" });
-    await densityRadioAgain.getByRole("radio", { name: "Comfortable" }).click();
+
+    drawer = await openPreferences(page);
+    const comfortable = drawer
+      .getByRole("radiogroup", { name: "Density" })
+      .getByRole("radio", { name: "Comfortable" });
+    await comfortable.click();
+    await expect(comfortable).toHaveAttribute("aria-checked", "true");
     await expect(page.locator("html")).toHaveAttribute("data-density", "comfortable");
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
+    await closePreferences(page);
   });
 
-  test("Sidebar collapse persists", async ({ page }) => {
+  test("sidebar mode survives a reload; the header toggle is session-only", async ({ page }) => {
     await openConsole(page, "/");
-    const sidebarToggle = page.getByTestId("sidebar-toggle");
-    await expect(sidebarToggle).toBeVisible();
-    // Click and expect aria-pressed="false"
-    await sidebarToggle.click();
-    await expect(sidebarToggle).toHaveAttribute("aria-pressed", "false");
-    // Reload and expect it to still be "false"
+    const toggle = page.getByTestId("sidebar-toggle");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    let drawer = await openPreferences(page);
+    await drawer
+      .getByRole("radiogroup", { name: "Sidebar" })
+      .getByRole("radio", { name: "Icons only" })
+      .click();
+    await closePreferences(page);
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
     await page.reload();
-    await expect(page.getByRole("complementary", { name: "Console navigation" })).toBeVisible();
-    await expect(sidebarToggle).toHaveAttribute("aria-pressed", "false");
-    // Press Meta+B (or Control+B) and expect aria-pressed="true"
-    const isMac = process.platform === "darwin";
-    await page.keyboard.press(isMac ? "Meta+B" : "Control+B");
-    await expect(sidebarToggle).toHaveAttribute("aria-pressed", "true");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    // The header toggle opens it for this session without overwriting the stored mode.
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await page.reload();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    drawer = await openPreferences(page);
+    await drawer
+      .getByRole("radiogroup", { name: "Sidebar" })
+      .getByRole("radio", { name: "Automatic" })
+      .click();
+    await closePreferences(page);
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
   });
 
-  test("Breadcrumbs", async ({ page }) => {
+  test("breadcrumbs show group › page", async ({ page }) => {
     await openConsole(page, "/people/athletes");
-    const breadcrumbs = page.getByRole("navigation", { name: "Breadcrumbs" });
-    await expect(breadcrumbs).toBeVisible();
-    await expect(breadcrumbs.getByText("People")).toBeVisible();
-    await expect(breadcrumbs.getByText("Athletes")).toBeVisible();
+    const crumbs = page.getByTestId("header-breadcrumb");
+    await expect(crumbs).toBeVisible();
+    await expect(crumbs).toContainText("People");
+    await expect(crumbs).toContainText("Athletes");
   });
 
-  test("⌘K groups", async ({ page }) => {
+  test("⌘K lists Create and Commands, remembers Recent, and a create entry navigates", async ({
+    page,
+  }) => {
     await openConsole(page, "/");
-    // Open with ControlOrMeta+K
-    const isMac = process.platform === "darwin";
-    await page.keyboard.press(isMac ? "Meta+K" : "Control+K");
-    const palette = page.getByRole("dialog").last();
-    await expect(palette).toBeVisible();
-    // Expect group headings "Create" and "Commands"
-    await expect(palette.getByRole("group", { name: "Create" })).toBeVisible();
-    await expect(palette.getByRole("group", { name: "Commands" })).toBeVisible();
-    // Expect an option "New athlete"
-    await expect(palette.getByRole("option", { name: "New athlete" })).toBeVisible();
+    await openPalette(page);
+    await expect(palette(page)).toBeVisible();
+    await expect(palette(page).getByRole("group", { name: "Create" })).toBeVisible();
+    await expect(palette(page).getByRole("group", { name: "Commands" })).toBeVisible();
+    await expect(palette(page).getByRole("option", { name: /New athlete/ })).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(palette).toBeHidden();
-    // Navigate to /teams first
-    await page.getByRole("link", { name: "Teams" }).click();
+    await expect(palette(page)).toBeHidden();
+
+    await page
+      .getByRole("complementary", { name: "Console navigation" })
+      .getByRole("link", { name: "Teams" })
+      .first()
+      .click();
     await expect(page).toHaveURL(/\/teams$/);
-    // Reopen ⌘K and expect a "Recent" group containing "Teams"
-    await page.keyboard.press(isMac ? "Meta+K" : "Control+K");
-    await expect(palette).toBeVisible();
-    const recentGroup = palette.getByRole("group", { name: "Recent" });
-    await expect(recentGroup).toBeVisible();
-    await expect(recentGroup.getByRole("option", { name: "Teams" })).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(palette).toBeHidden();
-    // Choosing "New athlete" goes to /athletes/new
-    await page.keyboard.press(isMac ? "Meta+K" : "Control+K");
-    await expect(palette).toBeVisible();
-    await palette.getByRole("option", { name: "New athlete" }).click();
+
+    await openPalette(page);
+    const recent = palette(page).getByRole("group", { name: "Recent" });
+    await expect(recent).toBeVisible();
+    await expect(recent.getByRole("option", { name: /Teams/ })).toBeVisible();
+
+    await palette(page)
+      .getByRole("option", { name: /New athlete/ })
+      .click();
     await expect(page).toHaveURL(/\/people\/athletes\/new$/);
   });
 
-  test("Shortcuts", async ({ page }) => {
+  test("? opens the shortcuts sheet (not while typing)", async ({ page }) => {
     await openConsole(page, "/");
-    // Focus on the body (overview)
-    await page.locator("body").click();
-    // Press "?" and expect the shortcuts sheet
+    await page.getByRole("main").click({ position: { x: 5, y: 5 } });
     await page.keyboard.press("?");
-    const shortcutsSheet = page.getByTestId("shortcuts-sheet");
-    await expect(shortcutsSheet).toBeVisible();
-    // Expect "Open the command center"
-    await expect(shortcutsSheet.getByText("Open the command center")).toBeVisible();
+    const sheet = page.getByTestId("shortcuts-sheet");
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByText("Open the command center")).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(shortcutsSheet).toBeHidden();
+    await expect(sheet).toBeHidden();
+
+    await openPalette(page);
+    await page.keyboard.type("?");
+    await expect(sheet).toBeHidden();
+    await page.keyboard.press("Escape");
   });
 
-  test("Table page size", async ({ page }) => {
+  test("table page size is remembered per table; the density toggle flips", async ({ page }) => {
     await openConsole(page, "/people/athletes");
     await expect(page.getByRole("heading", { name: "Athletes", level: 1 })).toBeVisible();
-    // Click table-page-size
-    const pageSizeButton = page.getByTestId("table-page-size");
-    await expect(pageSizeButton).toBeVisible();
-    await pageSizeButton.click();
-    // Choose "50"
-    const option50 = page.getByRole("menuitem", { name: "50" });
-    await expect(option50).toBeVisible();
-    await option50.click();
-    // Expect the button text to contain "50"
-    await expect(pageSizeButton).toContainText("50");
-    // Reload; it still contains "50" (remembered per table)
+    const pageSize = page.getByRole("button", { name: /Rows per page/ }).first();
+    await pick(page, pageSize, "50 / page");
+    await expect(pageSize).toContainText("50 / page");
+
     await page.reload();
-    await expect(page.getByRole("complementary", { name: "Console navigation" })).toBeVisible();
-    await expect(pageSizeButton).toContainText("50");
-    // Set it back to "20"
-    await pageSizeButton.click();
-    const option20 = page.getByRole("menuitem", { name: "20" });
-    await expect(option20).toBeVisible();
-    await option20.click();
-    await expect(pageSizeButton).toContainText("20");
+    await expect(pageSize).toContainText("50 / page");
+    await pick(page, pageSize, "20 / page");
+    await expect(pageSize).toContainText("20 / page");
+
+    const density = page.getByRole("button", { name: /^Switch density to / });
+    await expect(density).toHaveAttribute("aria-pressed", "false");
+    await density.click();
+    await expect(density).toHaveAttribute("aria-pressed", "true");
+    await expect(density).toHaveAccessibleName("Switch density to Comfortable");
+    await density.click();
+    await expect(density).toHaveAttribute("aria-pressed", "false");
+  });
+});
+
+test.describe("console platform in Arabic — spec 051 RTL pass", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      try {
+        window.localStorage.setItem("academorix.console.locale", "ar");
+      } catch {
+        /* storage blocked: the dir assertion fails loudly */
+      }
+    });
+  });
+
+  test("header, ⌘K, preferences and shortcuts render right-to-left", async ({ page }) => {
+    await page.goto("/people/athletes");
+    await declineConsent(page);
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(page.getByTestId("header-breadcrumb")).toBeVisible();
+    await expect(page.getByTestId("language-menu")).toBeVisible();
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+
+    await openPalette(page);
+    const dialog = page.getByRole("dialog").last();
+    await expect(dialog).toBeVisible();
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+
+    await page.getByRole("main").click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("?");
+    await expect(page.getByTestId("shortcuts-sheet")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("shortcuts-sheet")).toBeHidden();
   });
 });

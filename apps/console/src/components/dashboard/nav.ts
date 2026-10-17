@@ -152,6 +152,7 @@ export const NAV: readonly NavEntry[] = [
         module: "M2",
         status: "live",
         keywords: ["players", "children", "kids"],
+        create: { href: `${D}/people/athletes/new`, label: "New athlete" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
       },
       {
         id: "families",
@@ -170,6 +171,7 @@ export const NAV: readonly NavEntry[] = [
         module: "M8",
         status: "live",
         keywords: ["hr", "employees", "reception"],
+        create: { href: `${D}/people/staff/invite`, label: "Invite staff" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
       },
       {
         id: "coaches",
@@ -225,6 +227,7 @@ export const NAV: readonly NavEntry[] = [
         module: "M3",
         status: "live",
         keywords: ["squads", "classes", "groups"],
+        create: { href: `${D}/teams/new`, label: "New team" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
       },
       {
         id: "rosters",
@@ -287,6 +290,7 @@ export const NAV: readonly NavEntry[] = [
         module: "M4",
         status: "live",
         keywords: ["crm", "pipeline", "enquiry"],
+        create: { href: `${D}/enrollment/leads/new`, label: "New lead" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
       },
     ],
   },
@@ -304,6 +308,7 @@ export const NAV: readonly NavEntry[] = [
         module: "M5",
         status: "live",
         keywords: ["week", "agenda", "events"],
+        create: { href: `${D}/schedule/calendar/new`, label: "New session" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
       },
       {
         id: "training",
@@ -649,6 +654,7 @@ export const NAV: readonly NavEntry[] = [
         module: "M6",
         status: "live",
         keywords: ["billing", "overdue", "arrears"],
+        create: { href: `${D}/finance/invoices/new`, label: "New invoice" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
       },
       {
         id: "payments",
@@ -882,6 +888,7 @@ export const NAV: readonly NavEntry[] = [
         module: "M10",
         status: "live",
         keywords: ["campaign", "promotion", "newsletter", "email", "sms", "single send"],
+        create: { href: `${D}/marketing/campaigns/new`, label: "New campaign" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
       },
       {
         id: "marketing-automations",

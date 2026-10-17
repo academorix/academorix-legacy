@@ -135,6 +135,24 @@ describe("assistant run", () => {
     });
   });
 
+  it("onboarding guide: owner only, guided steps only, a message required", async () => {
+    await enable(A);
+    const r = await run(A.owner, "onboarding.guide", {
+      subjectId: "structure",
+      text: "One branch in Jumeirah",
+    });
+    expect(r).toMatchObject({ capability: "onboarding.guide", aiGenerated: true });
+    await expect(
+      run(A.coach, "onboarding.guide", { subjectId: "structure", text: "One branch" }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+    await expect(
+      run(A.owner, "onboarding.guide", { subjectId: "security", text: "Set a password" }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+    await expect(
+      run(A.owner, "onboarding.guide", { subjectId: "structure" }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+
   it("another academy cannot reach A's athlete through the assistant", async () => {
     await enable(B);
     await expect(

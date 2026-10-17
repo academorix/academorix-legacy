@@ -43,6 +43,7 @@ export * from "./signup";
 export * from "./assistant";
 export * from "./records";
 export * from "./onboarding";
+export * from "./onboarding-guide";
 export * from "./marketing";
 export * from "./walkthroughs";
 export * from "./table-layouts";

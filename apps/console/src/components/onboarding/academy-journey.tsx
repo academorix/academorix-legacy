@@ -135,6 +135,7 @@ import {
   useSaveAppearanceChoice,
   useSaveUserSettings,
 } from "./integrations";
+import { GuidePanel } from "./guide-panel";
 import { JourneyRunner, type StepContext, type StepDefinition } from "./journey-runner";
 import { readPlanIntent } from "./plan-intent";
 import { ContextNote, InfoTip, StepShell } from "./wizard-frame";
@@ -193,6 +194,7 @@ export function AcademyJourneyPage() {
   return (
     <BrandDraft.Provider value={{ draft, setDraft }}>
       <JourneyRunner
+        assist={(stepId, apply) => <GuidePanel key={stepId} stepId={stepId} onApply={apply} />}
         celebrate={(j) => <AcademyFinish j={j} />}
         docTitle={t("console.onb.academy.docTitle")}
         frameStyle={frameStyle}

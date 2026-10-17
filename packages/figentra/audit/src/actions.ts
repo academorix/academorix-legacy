@@ -424,6 +424,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "financial",
   ),
+  "connect.drift_detected": a(
+    "Payout account out of balance with Stripe",
+    "billing",
+    "connect_account",
+    "update",
+    "financial",
+  ),
   "invoice.voided": a("Invoice voided", "billing", "invoice", "transition", "financial"),
   "invoice.payment_failed": a("Payment failed", "billing", "invoice", "transition", "financial"),
   "credit_note.issued": a("Credit note issued", "billing", "invoice", "create", "financial"),

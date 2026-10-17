@@ -216,6 +216,8 @@ describe("Academorix Pay: direct charges, fees, refunds, payouts, merchant walle
         stripeFeesMinor: 648,
         refundedMinor: 0,
         paidOutMinor: 0,
+        lastReconciledAt: null,
+        driftMinor: null,
         balanceMinor: 17_968,
       },
     ]);
@@ -330,6 +332,8 @@ describe("Academorix Pay: direct charges, fees, refunds, payouts, merchant walle
         stripeFeesMinor: 0,
         refundedMinor: 0,
         paidOutMinor: 0,
+        lastReconciledAt: null,
+        driftMinor: null,
         balanceMinor: 18_900,
       },
     ]);

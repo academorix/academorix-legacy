@@ -76,33 +76,9 @@ Long work (sample data, imports, exports, bulk messages) runs as a queued job; t
 
 Yes for SMS, WhatsApp, push and QR (row 11.7, own domain `go.academorix.com`). Emails keep full branded links — shorteners hurt deliverability.
 
-## Rows for REMAINING-TASKS.md
+## Open work
 
-## 20. Owner review 2026-10-17 — onboarding, pricing, ops console, analytics
-
-| ID | Task | Pri | Owner |
-| --- | --- | --- | --- |
-| 20.1 | Fix toggles/radio cards/checkboxes needing double clicks: one root-cause fix in shared form primitives + sweep every usage in console (and mobile equivalents) | P0 | Claude |
-| 20.2 | Fix logo upload failure on prod (`platform/files` signed upload); onboarding + branding page use the HeroUI Pro dropzone | P0 | Claude |
-| 20.3 | Fix sample-data load failure; move sample data to a background job with progress (see 20.14) | P0 | Claude |
-| 20.4 | Academorix logo keeps fixed brand colours everywhere (never the academy accent) | P0 | Claude |
-| 20.5 | Prod Stripe secrets for card payments + Connect (`encore secret set --type prod`) | P0 | You |
-| 20.6 | VAT: registration status (registered / not yet / exempt), per-country number validation (AE, SA, BH, EG, QA, KW, OM), field no longer red by default | P1 | Claude |
-| 20.7 | One onboarding journey: verify → security (passkey/2FA, required before money moments) → plan (pre-selected from `?plan=`) → academy steps → finish; fold personal preferences in; remove the second wizard | P1 | Claude |
-| 20.8 | Onboarding redesign: wider two-column steps, context panel, info tooltips, brand-tinted illustrations, new finish page | P1 | Claude |
-| 20.9 | Branding step: HeroUI Pro colour picker (hex/RGB/HSL), OKLCH palette generation (50–950, secondary, contrast-checked, light+dark), font pair + radius presets, live brand preview across onboarding | P1 | Claude |
-| 20.10 | Structure step "Describe it" mode via `platform/ai` (schema-validated, editable preview, confirm before create) with manual mode fallback | P2 | Claude |
-| 20.11 | Staff invite step Linear-style: multi-email token field, batch role, optional team, no name field | P1 | Claude |
-| 20.12 | Fees step: payment-method icons, working offline toggle, callout/badge notes | P1 | Claude |
-| 20.13 | Subscription checkout: Stripe Checkout (subscription, trial, Apple/Google Pay, Stripe Tax) + Billing customer portal; trial-ending reminders | P1 | Claude |
-| 20.14 | Background jobs: queued jobs for sample data, imports, exports, bulk sends; "Running" group + completion notification in the notification centre | P1 | Claude |
-| 20.15 | Tenant subdomains: wildcard DNS + Worker route, public branding-by-host endpoint, branded sign-in, subdomain as hint only | P1 | Claude + You (DNS) |
-| 20.16 | Analytics event catalog + wiring: landing GA4/Ads/Meta Pixel after consent; PostHog console/mobile/desktop funnels; server-side conversions (Meta CAPI, Google Ads, GA4 MP) with hashed ids | P1 | Claude + You (keys) |
-| 20.17 | Regional price books for Academorix plans: markets → price book, per-currency authored prices, Stripe Prices, billing-country binding, landing geo display via `CF-IPCountry`, grandfathering + versioned effective dates | P1 | Claude + You (prices) |
-| 20.18 | Academy regional pricing: membership plan price per region/branch + currency in commerce | P2 | Claude |
-| 20.19 | Ops console `apps/operator` (architecture-guardian first): operator auth + 2FA, Tenants, Subscriptions & revenue, Price books, Payments ops (Connect balances/payouts/disputes/app-fee ledger), Technical ops (jobs/DLQ/crons/flags/config), Releases (versions, EAS channels, force update), Support & audit. Supersedes 2.9 + 2.30 | P1 | Claude |
-| 20.20 | AI-guided onboarding (optional chat beside the form; AI proposes, user confirms) | P3 | Claude |
-| 20.21 | Short links + QR on `go.academorix.com` for SMS/WhatsApp/push/QR only (extends 11.7) | P2 | Claude |
+Every item above is a row in `REMAINING-TASKS.md` section 20 (20.1–20.21); this file keeps only the rationale.
 
 ## 9. Round 2 (same day) — settings, AI, sidebar, integrations
 
@@ -140,22 +116,6 @@ Yes for SMS, WhatsApp, push and QR (row 11.7, own domain `go.academorix.com`). E
 
 **Integrations as connectors.** Settings → Connectors: a searchable grid (Stripe, Footbar, Google Calendar, WhatsApp/Twilio, Unifonic, Resend BYO, Zapier/webhooks, accounting later), each card with status; a detail page with description, what it can do, connect/disconnect, its own config and an activity log. Same registry the assistant uses.
 
-### More rows for section 20
+### Open work
 
-| ID | Task | Pri | Owner |
-| --- | --- | --- | --- |
-| 20.22 | Set the Resend webhook signing secret in staging (and check prod); fix Stripe live "past due" tasks; reset PostHog sign-in; revoke the exposed "test" API key | P0 | You |
-| 20.23 | Fix the AI assistant failing every request; move provider/limit/on-off config to Settings → AI | P0 | Claude |
-| 20.24 | Inline 2FA + passkey enrolment in onboarding (no redirect) | P1 | Claude |
-| 20.25 | Scoped settings UI: scope switcher (org/academy/branch), inherited badge, Override + Reset, i18n titles/descriptions from the registry | P1 | Claude |
-| 20.26 | Sidebar: collapsed group click selects first item + HeroUI popover with item titles/descriptions; expanded group header navigates | P1 | Claude |
-| 20.27 | Custom domains Resend-style (DNS records, verify, status timeline, Cloudflare for SaaS TLS); shorter built-in address; fix domain validation | P1 | Claude + You (Cloudflare for SaaS) |
-| 20.28 | Sandbox academy per tenant (test mode, staff-only notifications, banner) + copy settings to live | P2 | Claude |
-| 20.29 | Outbound webhooks: event catalog, endpoints, signing, retries, delivery log + replay | P2 | Claude |
-| 20.30 | API keys with scope (org/academy/branch) + per-resource permissions capped by the creator's grants, expiry | P1 | Claude |
-| 20.31 | Shortcut registry + HeroUI `Kbd` hints on primary actions across the console | P2 | Claude |
-| 20.32 | Billing page: entitlements + usage meters, AI credits (allowance, top-ups, usage), Stripe portal; billing questions become support cases | P1 | Claude |
-| 20.33 | Users & access + API keys as members table + assignment drawer + roles tab (Azure/Claude style) | P1 | Claude |
-| 20.34 | Illustrated choice cards for appearance/layout settings; spot illustrations on empty states | P2 | Claude |
-| 20.35 | Data residency: tenant `region` field now; ADR for per-region environments after decision 6.1 | P2 | You (6.1) + Claude |
-| 20.36 | Integrations as connectors: grid, detail page, per-connector config + activity log | P1 | Claude |
+The round-2 items are rows 20.22–20.39 in `REMAINING-TASKS.md`.

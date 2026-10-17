@@ -35,38 +35,13 @@ renders `ComingSoon` / `PlannedModulePage`.
 Result: 192 wired, 1 stub (partial), 1 missing, 2 coming-soon. 98 of 196 routes are behind a
 module that is **off** on staging, and every one of those is wired in code.
 
-## Gaps, by priority
+## Gaps
 
-1. ~~**Onboarding sample data is a stub**~~ — fixed (front-desk-sample-support):
-   `POST /onboarding/sample` now runs `tenancy.seedSampleTenant` / `removeSampleData`, which
-   create real rows across services and register them in `sample_records`.
-2. **Staff and coaches are wired, but their flags are off and the flag note is stale.**
-   `/staff`, `/coaches`, `/staff/invite` and `/coaches/invite` reach `GET /tenancy/staff` and
-   `POST /iam/invites`, and both exist. `flags.ts` still says `staff` has "no backend endpoint
-   yet". Settings → Users still shows the invite card as a `ComingSoonCard` ("email invites
-   arrive in a later release"). Owner decision: turn `staff` / `coaches` on in the pilot. Then
-   fix the note and replace the card with a link to the invite flow.
-3. **Global ID links have no client path** (`/people/links`). The `services/platform/person-registry`
-   endpoints exist, but `person-registry` is not in `DEFAULT_HTTP_SERVICES`, so all five
-   methods reject with `NotAvailableError`, even in development. This is blocked on purpose by
-   the data-residency decision (N2), and the module is off. Nothing to build until N2 is
-   decided.
-4. **Operator console usage is partial** (`/operator`). `GET /support/operator/tenants`
-   returns `usage.athletes` and `usage.staffLogins` as `null` (`INTEGRATION(PENDING #13)`:
-   the counts belong to people and identity). This page is for operators only.
-5. **Settings pages that are coming soon by design**: `/settings/billing` (Academorix billing
-   is handled offline), `/settings/privacy` (retention, exports, consent policy). Cards inside
-   other pages: custom domain (`/settings/domains`), API keys and webhooks
-   (`/settings/integrations`), units and ID formats (`/settings/general`).
-6. ~~**`/marketing/automations`** renders `<ComingSoon>`~~ — built (TASKLIST S.2): the page and
-   `services/comms/marketing` automations API; the `marketing` module flag is still off on staging.
-7. **Wired but off on staging** (these need a staging smoke test before a flag flips, not
-   code): `bookings`, `staff`, `coaches`, `trials`, `privateSessions`, `attendanceAnalytics`,
-   `performance`, `pathways`, `awards`, `wearables`, `studio`, `competition`,
-   `medicalRecords` (RTP clearance), `safeguarding`, `credentials`, `accessLog`, `expenses`,
-   `payroll`, `financeOps` (finance overview, returns, disputes, cases, wallets, discounts,
-   payment plans), `messages`, `marketing`, `reports`, `frontDesk`. Separately, `globalIds` is
-   blocked (gap 3).
+Open work from this audit is in `REMAINING-TASKS.md`: 3.18 (staging smoke per module before a flag flips; `staff` / `coaches`
+on for the pilot, the stale `flags.ts` note, the Users invite card), 7.3 (global ID links wait on the residency
+decision), 20.19 (operator usage counts), and the coming-soon settings pages: 20.32 (billing), 7.10 (privacy),
+20.27 (domains), 20.29–20.30 (API keys, webhooks), 12.33 (units and ID formats). Sample data and marketing
+automations are built.
 
 Not checked: whether handlers return correct data (that needs `encore test` per service or a
 staging walk), and runtime-only paths (method names built from strings outside hook bodies).

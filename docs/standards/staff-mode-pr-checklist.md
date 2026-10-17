@@ -4,7 +4,7 @@ Copy into every spec 054 PR body. Tick each item or write why it doesn't apply.
 
 **Scope**
 
-- [ ] The task passes the scope rule (design.md § Scope rule): done away from a desk, one record, one decision, an endpoint with a server flag
+- [ ] The task passes the scope rule (`docs/specs/054-mobile-staff-mode/design.md` § Scope rule): done away from a desk, one record, one decision, an endpoint with a server flag
 - [ ] Anything the screen doesn't handle has "Open in console" via `consoleLink(target)`, and the target is in `CONSOLE_PATHS` (`check-console-paths` green)
 - [ ] No coach, family or athlete screen changed, unless the task says so (15.2)
 
@@ -36,4 +36,4 @@ Copy into every spec 054 PR body. Tick each item or write why it doesn't apply.
 - [ ] `pnpm --filter @academorix/mobile typecheck` · `lint` · `test`
 - [ ] `encore test` for every service touched
 - [ ] The Maestro journey named in the task (S1–S8) on iPhone 17 Pro + iPad Pro 13"
-- [ ] Execution Log row added in `tasks.md`
+- [ ] The matching `REMAINING-TASKS.md` row is updated, or deleted when the work ships

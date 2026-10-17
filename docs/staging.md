@@ -2,7 +2,7 @@
 
 Operational guide for the Academorix staging environment. **Staging has never been deployed yet**
 (Encore Cloud staging, Cloudflare staging Workers and the EAS preview build are all still to do);
-this is the order to do it in. The launch sequencing lives in `docs/LAUNCH-PLAN.md` §3, the open
+this is the order to do it in. The release checks live in `docs/standards/release-smoke-checklist.md`, the open
 items in `REMAINING-TASKS.md`.
 
 ## Domains
@@ -367,7 +367,7 @@ DNS 1.1.1.1 / 8.8.8.8 fixed it.
 - Demo world: `bash tools/scripts/seed-env.sh staging` ends with `coverage: N/N`; sign in as a few personas from
   `docs/DEMO-ACCOUNTS.md` (owner, coach, guardian) in the console and the app.
 - Console and landing load, no console errors, Arabic and RTL toggles work, no fixture calls in the network log.
-- Pilot journey from `docs/LAUNCH-PLAN.md` §3 passes end to end (sign-up to pickup and notification).
+- The console journey in `docs/standards/release-smoke-checklist.md` passes end to end (sign-up to pickup and notification).
 - Mobile preview build installs and signs in against the staging API.
 
 ## Operations

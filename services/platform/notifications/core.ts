@@ -23,8 +23,9 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { error, warn } from "encore.dev/log";
-import { identity, people, tenancy } from "~encore/clients";
+import { iam, identity, people, tenancy } from "~encore/clients";
 
+import { consoleRoleOf } from "../../lib/audit";
 import { envConfig } from "../../lib/env-config";
 import { authAs } from "../../lib/synthetic-auth";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
@@ -140,6 +141,16 @@ export interface DeliverResult {
   decisions: { channel: string; action: string; reason: string }[];
 }
 
+/**
+ * A sandbox academy (tenancy/sandbox.ts, row 20.28) sends outside the inbox only to its staff —
+ * a recipient holding a console role there. A live academy answers false without asking iam.
+ */
+async function sandboxNonStaffRecipient(tenantId: string, userId: string): Promise<boolean> {
+  const t = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
+  if (!t?.sandbox) return false;
+  return consoleRoleOf(await iam.resolve({ userID: userId, tenantID: tenantId })) === null;
+}
+
 /** Record an intent for its recipient (inbox + delivery rows) and dispatch what is due now. */
 export async function deliverIntent(
   tenantId: string,
@@ -147,6 +158,7 @@ export async function deliverIntent(
   now = new Date(),
 ): Promise<DeliverResult> {
   fromPublicId("user", intent.recipientUserId);
+  const sandboxNonStaff = await sandboxNonStaffRecipient(tenantId, intent.recipientUserId);
   const orm = await getOrm();
   const r = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     await rememberTenant(em, tenantId);
@@ -162,6 +174,7 @@ export async function deliverIntent(
         intent.category === "marketing"
           ? await marketingConsentOf(em, intent.recipientUserId)
           : undefined,
+      sandboxNonStaff,
     });
     const inApp = plan.decisions.find((d) => d.channel === "in_app");
     const n = toNotification(intent, newPublicId("notification"));

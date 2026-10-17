@@ -14,6 +14,39 @@ import { useApi } from "./api-context";
 export const academyAdminKeys = {
   apiKeys: ["admin", "api-keys"] as const,
   domains: ["admin", "custom-domains"] as const,
+  sandbox: ["admin", "sandbox"] as const,
+};
+
+/** Is the active academy a sandbox, and which is its pair (row 20.28). */
+export const useSandbox = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: academyAdminKeys.sandbox,
+    queryFn: () => api.sandboxStatus(),
+    enabled,
+  });
+};
+
+/** From the live academy: create its sandbox (or get the one it has). */
+export const useCreateSandbox = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { idempotencyKey?: string } = {}) =>
+      api.createSandbox({ idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
+    onSettled: () => qc.invalidateQueries({ queryKey: academyAdminKeys.sandbox }),
+  });
+};
+
+/** From the live academy: copy the sandbox's settings onto it; everything may have changed. */
+export const useCopySandboxToLive = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { idempotencyKey?: string } = {}) =>
+      api.copySandboxToLive({ idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
+    onSettled: () => qc.invalidateQueries(),
+  });
 };
 
 export const useApiKeys = (enabled = true) => {

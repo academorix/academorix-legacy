@@ -615,6 +615,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
+  // sandbox academy (row 20.28): created on demand; its settings copied to the live academy
+  "sandbox.created": a("Sandbox academy created", "settings", "settings", "create"),
+  "sandbox.copied_to_live": a("Sandbox settings copied to live", "settings", "settings", "update"),
   // tenant erasure (docs/policies/tenant-erasure.md): closing an academy and cancelling it
   "tenant.closure_requested": a("Academy closure requested", "settings", "settings", "transition"),
   "tenant.closure_cancelled": a("Academy closure cancelled", "settings", "settings", "transition"),

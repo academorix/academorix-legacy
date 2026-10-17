@@ -8,6 +8,9 @@
 - A node's path never changes on rename; it changes only on a move or a level migration, and
   each change is published so denormalised copies follow.
 - Tenant and scope come from AuthData (`tenantCaller()`), never from input.
+- A sandbox academy (`sandbox.ts`, row 20.28) is its own tenant with `tenants.sandbox_of` set to
+  its live academy: no plan row, online payments off, staff-only notifications. Create and
+  copy-to-live run from the live academy; copy-to-live never touches people, money or files.
 
 ## PII
 

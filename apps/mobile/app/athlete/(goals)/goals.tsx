@@ -1,9 +1,8 @@
 import { useAthleteGoals } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { router } from "expo-router";
-import { useState } from "react";
 
-import { GoalFormSheet } from "@/components/goals/goal-form-sheet";
+import { openGoalForm } from "@/components/goals/goal-form";
 import { GoalsList } from "@/components/goals/goals-list";
 import { useReadableContentStyle } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
@@ -33,33 +32,27 @@ export default function AthleteGoalsTab() {
 function GoalsBody({ athleteId }: { athleteId: Id<"athlete"> }) {
   const q = useAthleteGoals(athleteId);
   const readable = useReadableContentStyle();
-  const [composing, setComposing] = useState(false);
   return (
-    <>
-      <QueryState query={q}>
-        {(data) => {
-          const onNew = data.can.propose || data.can.create ? () => setComposing(true) : null;
-          const empty = !data.current.length && !data.past.length;
-          const list = (
-            <GoalsList
-              data={data}
-              onNew={onNew}
-              onOpen={(id) => router.push({ pathname: "/athlete/goal/[id]", params: { id } })}
-            />
-          );
-          // The empty state centres itself; the list scrolls under the large title.
-          return empty ? (
-            list
-          ) : (
-            <Screen onRefresh={q.refetch} contentContainerStyle={readable}>
-              {list}
-            </Screen>
-          );
-        }}
-      </QueryState>
-      {composing ? (
-        <GoalFormSheet athleteId={athleteId} open onClose={() => setComposing(false)} />
-      ) : null}
-    </>
+    <QueryState query={q}>
+      {(data) => {
+        const onNew = data.can.propose || data.can.create ? () => openGoalForm(athleteId) : null;
+        const empty = !data.current.length && !data.past.length;
+        const list = (
+          <GoalsList
+            data={data}
+            onNew={onNew}
+            onOpen={(id) => router.push({ pathname: "/athlete/goal/[id]", params: { id } })}
+          />
+        );
+        // The empty state centres itself; the list scrolls under the large title.
+        return empty ? (
+          list
+        ) : (
+          <Screen onRefresh={q.refetch} contentContainerStyle={readable}>
+            {list}
+          </Screen>
+        );
+      }}
+    </QueryState>
   );
 }

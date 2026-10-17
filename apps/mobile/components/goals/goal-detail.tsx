@@ -14,7 +14,6 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react-native";
-import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
@@ -30,7 +29,8 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { GoalRing } from "./goal-ring";
 import { GoalChip } from "./goal-row";
 import { GoalShare } from "./goal-share";
-import { CheckInSheet, CheerSheet, ExtendSheet, ReasonSheet } from "./goal-sheets";
+import type { GoalAction } from "./goal-actions";
+import { openGoalAction } from "./goal-sheets";
 import { isoDay, TYPE_KEY, typeLine } from "./labels";
 
 const EVENT: Record<GoalEventView["kind"], { key: AcademorixMessageKey; icon: LucideIcon }> = {
@@ -44,8 +44,6 @@ const EVENT: Record<GoalEventView["kind"], { key: AcademorixMessageKey; icon: Lu
   missed: { key: "mobile.goals.event.missed", icon: X },
 };
 
-type Sheet = "checkIn" | "cheer" | "decline" | "drop" | "extend" | null;
-
 /**
  * One goal, for every persona — the actions come from the server's `can` (athlete: check in;
  * guardian: cheer; coach: approve / decline, confirm a milestone, extend, drop). Rendered by
@@ -55,8 +53,6 @@ type Sheet = "checkIn" | "cheer" | "decline" | "drop" | "extend" | null;
  */
 export function GoalDetailBody({ goal }: { goal: GoalDetail }) {
   const { t, format } = useI18n();
-  const [sheet, setSheet] = useState<Sheet>(null);
-  const close = (open: boolean) => (open ? undefined : setSheet(null));
   const date = (iso: string) => format.date(iso.length === 10 ? isoDay(iso) : iso, "medium");
   const pending = goal.status === "proposed";
 
@@ -105,7 +101,7 @@ export function GoalDetailBody({ goal }: { goal: GoalDetail }) {
         <GoalShare goal={goal} />
       </Card>
 
-      <Actions goal={goal} onSheet={setSheet} />
+      <Actions goal={goal} onSheet={(action) => openGoalAction(goal.id, action)} />
 
       {goal.history.length > 1 ? (
         <Section title={t("mobile.goals.detail.history")} pictogram="report">
@@ -225,12 +221,6 @@ export function GoalDetailBody({ goal }: { goal: GoalDetail }) {
           </View>
         </Section>
       ) : null}
-
-      <CheckInSheet goal={goal} isOpen={sheet === "checkIn"} onOpenChange={close} />
-      <CheerSheet goal={goal} isOpen={sheet === "cheer"} onOpenChange={close} />
-      <ReasonSheet goal={goal} action="decline" isOpen={sheet === "decline"} onOpenChange={close} />
-      <ReasonSheet goal={goal} action="drop" isOpen={sheet === "drop"} onOpenChange={close} />
-      <ExtendSheet goal={goal} isOpen={sheet === "extend"} onOpenChange={close} />
     </>
   );
 }
@@ -247,7 +237,7 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 /** The persona's actions, straight from `goal.can`. One primary (volt) action at most. */
-function Actions({ goal, onSheet }: { goal: GoalDetail; onSheet: (s: Sheet) => void }) {
+function Actions({ goal, onSheet }: { goal: GoalDetail; onSheet: (s: GoalAction) => void }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const decide = useDecideGoal();

@@ -73,7 +73,7 @@
 | `/notifications/push` | NotificationPreferences | announcements | RegisterPushDevice |
 | `/notifications` | ActOnNotification, NotificationPreferences, Notifications | announcements | MarkNotifications |
 | `/onboarding` | Athlete, CoachToday, Family, FootbarStatus, Journey, MySecurity, MyTeams, NotificationPreferences, OnboardingSummary | — | DisconnectFootbar, RegisterPushDevice, UpdateNotificationPreferences |
-| `/orders/[id]` | Order | payments | — |
+| `/orders/[id]` | Order, Wallet | payments | — |
 | `/orders` | MyOrders | payments | — |
 | `/pay-split` | — | — | PayWithSplit, PaymentQuote |
 | `/pay/[invoiceId]` | — | invoices | — |

@@ -29,3 +29,4 @@ Decision, Consequences, Revival trigger.
 | [0022](0022-outbound-webhooks.md) | Outbound webhooks: `services/platform/webhooks` — catalog, endpoints, signing, retries, delivery log + replay | Proposed |
 | [0023](0023-wallet-passes-service.md) | Wallet passes: `services/platform/wallet`, opaque revocable QR token (hash only), Apple .pkpass + Google save link | Proposed |
 | [0024](0024-ocr-document-processing.md) | OCR / document processing: `services/platform/ocr`, Amazon Textract behind a neutral adapter, every result reviewed by a person | Proposed |
+| [0026](0026-shared-platform-packages-home-and-scopes.md) | Shared platform packages: home `github.com/figentra/os`, scopes `@stackra` / `@figentra` / product, private npm, products consume by semver | Proposed |

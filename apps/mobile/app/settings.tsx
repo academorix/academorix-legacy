@@ -349,6 +349,7 @@ export default function Settings() {
       <View className="gap-3">
         <ListGroup className="rounded-md">
           <ListGroup.Item
+            testID="settings.deleteAccount"
             accessibilityRole="button"
             accessibilityLabel={t("accountDeletion.deleteButton")}
             onPress={() => router.push("/account-deletion")}

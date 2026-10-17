@@ -80,6 +80,7 @@ export default function AccountDeletionScreen() {
       <View style={{ gap: 12 }}>
         <Text className="font-body-semibold text-text">{t("accountDeletion.confirmLabel")}</Text>
         <TextInput
+          testID="accountDeletion.confirmInput"
           accessibilityLabel={t("accountDeletion.confirmHint")}
           value={confirmText}
           onChangeText={setConfirmText}
@@ -112,6 +113,7 @@ export default function AccountDeletionScreen() {
 
       <View style={{ gap: 12, paddingTop: 16 }}>
         <Button
+          testID="accountDeletion.confirm"
           variant="danger"
           size="lg"
           isDisabled={!canConfirm || isDeleting}
@@ -126,6 +128,7 @@ export default function AccountDeletionScreen() {
           variant="secondary"
           size="lg"
           isDisabled={isDeleting}
+          testID="accountDeletion.cancel"
           onPress={handleCancel}
           accessibilityLabel={t("common.cancel")}
         >

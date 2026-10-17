@@ -83,7 +83,7 @@ jobs:
 
       - name: Run journeys
         run: |
-          tags=$([ "$SUITE" = "smoke" ] && echo "--include-tags=smoke" || echo "--exclude-tags=android")
+          tags=$([ "$SUITE" = "smoke" ] && echo "--include-tags=smoke" || echo "--exclude-tags=android,dev-only")
           locales=$([ "$SUITE" = "smoke" ] && echo "en" || echo "en ar")
           status=0
           for locale in $locales; do

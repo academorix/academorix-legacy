@@ -71,8 +71,8 @@ pnpm --filter @academorix/backend seed:dev
 
 ### Maestro (`apps/mobile/.maestro/journeys`)
 
-`parent-pay-invoice` (Sara: Home → Payments → invoice → Stripe test card → Paid), `coach-attendance-message` (Lina:
-Today → attendance → message a parent), `athlete-profile` (Zain), `sign-out`. Details and prerequisites in that
+`parent-pay-invoice` (Sara: Home → Payments → invoice → Stripe test card → Paid), `coach-message-parent` (Lina:
+compose → message a parent; `dev-only`), `account-delete` (Rami; `dev-only`), `athlete-profile` (Zain), `sign-out`. Details and prerequisites in that
 folder's `README.md`.
 
 **CI (spec 050).** `apps/mobile/.eas/workflows/e2e.yml` runs these journeys on a Release simulator

@@ -281,65 +281,67 @@ function PlacementRow({ p, preferred }: { p: PlacementOption; preferred: boolean
   const { t } = useI18n();
   return (
     <Radio
-      className="w-full items-start rounded-md border border-separator p-3 data-[selected=true]:border-accent"
+      className="w-full rounded-md border border-separator data-[selected=true]:border-accent"
       value={p.teamId}
     >
-      <Radio.Control>
-        <Radio.Indicator />
-      </Radio.Control>
-      <Radio.Content className="min-w-0 flex-1">
-        <Label className="flex flex-wrap items-center gap-1.5 font-medium">
-          {p.teamName}
-          {preferred ? (
-            <Chip size="sm" variant="soft">
-              <Chip.Label>{t("console.enrollment.registrations.askedFor")}</Chip.Label>
-            </Chip>
-          ) : null}
-          {p.free > 0 ? (
-            <StatusChip
-              icon={CircleCheck}
-              label={t("console.enrollment.registrations.free", { count: p.free })}
-              tone="success"
-            />
-          ) : (
-            <StatusChip
-              icon={TriangleExclamation}
-              label={
-                p.waiting
-                  ? t("console.enrollment.registrations.fullWaiting", { count: p.waiting })
-                  : t("console.enrollment.registrations.full")
-              }
-              tone="warning"
-            />
-          )}
-          {!p.eligible ? (
-            <StatusChip
-              icon={TriangleExclamation}
-              label={t("console.enrollment.registrations.age")}
-              tone="danger"
-            />
-          ) : null}
-        </Label>
-        <p className="type-small text-muted">
-          {p.branchName} · {p.ageGroup} · <span className="type-data">{p.enrolled}</span>/
-          <span className="type-data">{p.capacity}</span>{" "}
-          {t("console.enrollment.registrations.enrolled")}
-          {p.openOffers
-            ? ` · ${t("console.enrollment.registrations.heldByOffers", { count: p.openOffers })}`
-            : ""}
-          {p.window
-            ? ` · ${p.window.name}${p.window.remaining !== null ? ` (${t("console.enrollment.registrations.left", { count: p.window.remaining })})` : ""}`
-            : ""}
-        </p>
-        {p.ageNote ? <p className="type-small text-danger">{p.ageNote}</p> : null}
-        {p.plan ? (
+      <Radio.Content className="w-full items-start p-3">
+        <Radio.Control>
+          <Radio.Indicator />
+        </Radio.Control>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <Label className="flex flex-wrap items-center gap-1.5 font-medium">
+            {p.teamName}
+            {preferred ? (
+              <Chip size="sm" variant="soft">
+                <Chip.Label>{t("console.enrollment.registrations.askedFor")}</Chip.Label>
+              </Chip>
+            ) : null}
+            {p.free > 0 ? (
+              <StatusChip
+                icon={CircleCheck}
+                label={t("console.enrollment.registrations.free", { count: p.free })}
+                tone="success"
+              />
+            ) : (
+              <StatusChip
+                icon={TriangleExclamation}
+                label={
+                  p.waiting
+                    ? t("console.enrollment.registrations.fullWaiting", { count: p.waiting })
+                    : t("console.enrollment.registrations.full")
+                }
+                tone="warning"
+              />
+            )}
+            {!p.eligible ? (
+              <StatusChip
+                icon={TriangleExclamation}
+                label={t("console.enrollment.registrations.age")}
+                tone="danger"
+              />
+            ) : null}
+          </Label>
           <p className="type-small text-muted">
-            {t("console.enrollment.registrations.firstInvoicePlan", {
-              plan: p.plan.name,
-              price: formatMoney(p.plan.price),
-            })}
+            {p.branchName} · {p.ageGroup} · <span className="type-data">{p.enrolled}</span>/
+            <span className="type-data">{p.capacity}</span>{" "}
+            {t("console.enrollment.registrations.enrolled")}
+            {p.openOffers
+              ? ` · ${t("console.enrollment.registrations.heldByOffers", { count: p.openOffers })}`
+              : ""}
+            {p.window
+              ? ` · ${p.window.name}${p.window.remaining !== null ? ` (${t("console.enrollment.registrations.left", { count: p.window.remaining })})` : ""}`
+              : ""}
           </p>
-        ) : null}
+          {p.ageNote ? <p className="type-small text-danger">{p.ageNote}</p> : null}
+          {p.plan ? (
+            <p className="type-small text-muted">
+              {t("console.enrollment.registrations.firstInvoicePlan", {
+                plan: p.plan.name,
+                price: formatMoney(p.plan.price),
+              })}
+            </p>
+          ) : null}
+        </span>
       </Radio.Content>
     </Radio>
   );
@@ -580,10 +582,10 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
             )}
             {chosen && !chosen.eligible && chosen.free > 0 ? (
               <Checkbox isSelected={override} onChange={setOverride}>
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
                 <Checkbox.Content>
+                  <Checkbox.Control>
+                    <Checkbox.Indicator />
+                  </Checkbox.Control>
                   <Label>{t("console.enrollment.registrations.ageOverride")}</Label>
                 </Checkbox.Content>
               </Checkbox>

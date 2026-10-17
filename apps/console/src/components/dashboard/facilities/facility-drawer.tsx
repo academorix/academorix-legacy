@@ -61,10 +61,12 @@ function Toggle({
 }) {
   return (
     <Switch isDisabled={isDisabled} isSelected={isSelected} onChange={onChange}>
-      <Switch.Control>
-        <Switch.Thumb />
-      </Switch.Control>
-      <Switch.Content className="text-sm">{children}</Switch.Content>
+      <Switch.Content className="text-sm">
+        <Switch.Control>
+          <Switch.Thumb />
+        </Switch.Control>
+        {children}
+      </Switch.Content>
     </Switch>
   );
 }

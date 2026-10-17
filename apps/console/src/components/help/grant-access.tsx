@@ -201,10 +201,10 @@ export function GrantAccessForm({ onDone }: { onDone?: () => void }) {
       </TextField>
 
       <Switch isSelected={special} onChange={setSpecial}>
-        <Switch.Control>
-          <Switch.Thumb />
-        </Switch.Control>
         <Switch.Content className="text-sm">
+          <Switch.Control>
+            <Switch.Thumb />
+          </Switch.Control>
           <span className="block font-medium">{t("support.grant.special")}</span>
           <span className="type-small block text-muted">{t("support.grant.specialHint")}</span>
         </Switch.Content>

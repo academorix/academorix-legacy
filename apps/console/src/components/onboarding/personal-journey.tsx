@@ -159,19 +159,21 @@ function ChoiceCard({
 }) {
   return (
     <Radio
-      className="group mt-0! w-full flex-row items-start gap-3 rounded-lg border border-separator p-3 transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft/40"
+      className="group mt-0! w-full rounded-lg border border-separator transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft/40"
       isDisabled={isDisabled}
       value={value}
     >
-      <Radio.Control>
-        <Radio.Indicator />
-      </Radio.Control>
-      <Radio.Content className="min-w-0 flex-1">
-        <Label className="flex items-center gap-2 font-semibold" lang={lang}>
-          {leading}
-          {title}
-        </Label>
-        {description ? <p className="type-small text-muted">{description}</p> : null}
+      <Radio.Content className="w-full items-start p-3">
+        <Radio.Control>
+          <Radio.Indicator />
+        </Radio.Control>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <Label className="flex items-center gap-2 font-semibold" lang={lang}>
+            {leading}
+            {title}
+          </Label>
+          {description ? <p className="type-small text-muted">{description}</p> : null}
+        </span>
       </Radio.Content>
     </Radio>
   );
@@ -390,9 +392,11 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
                           size="sm"
                           onChange={(on) => toggle(c, ch, on)}
                         >
-                          <Switch.Control>
-                            <Switch.Thumb />
-                          </Switch.Control>
+                          <Switch.Content>
+                            <Switch.Control>
+                              <Switch.Thumb />
+                            </Switch.Control>
+                          </Switch.Content>
                         </Switch>
                         {locked ? <Lock aria-hidden className="size-3 text-muted" /> : null}
                       </span>
@@ -419,11 +423,13 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
             ctx.setAnswers(answers({ quiet: q }));
           }}
         >
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
-          <Switch.Content className="flex flex-col gap-0.5">
-            <Label>{t("console.onb.notifications.quiet")}</Label>
+          <Switch.Content className="items-start">
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <span className="flex flex-col gap-0.5">
+              <Label>{t("console.onb.notifications.quiet")}</Label>
+            </span>
           </Switch.Content>
         </Switch>
         {quiet.enabled ? (
@@ -457,12 +463,14 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
             ctx.setAnswers(answers({ digest: on }));
           }}
         >
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
-          <Switch.Content className="flex flex-col gap-0.5">
-            <Label>{t("console.onb.notifications.digest")}</Label>
-            <p className="type-caption text-muted">{t("console.onb.notifications.digestHint")}</p>
+          <Switch.Content className="items-start">
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <span className="flex flex-col gap-0.5">
+              <Label>{t("console.onb.notifications.digest")}</Label>
+              <p className="type-caption text-muted">{t("console.onb.notifications.digestHint")}</p>
+            </span>
           </Switch.Content>
         </Switch>
         <Switch
@@ -470,15 +478,19 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
           isSelected={desktop}
           onChange={(on) => void requestDesktop(on)}
         >
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
-          <Switch.Content className="flex flex-col gap-0.5">
-            <Label className="flex items-center gap-1.5">
-              <Bell aria-hidden className="size-3.5" />
-              {t("console.onb.notifications.desktop")}
-            </Label>
-            <p className="type-caption text-muted">{t("console.onb.notifications.desktopHint")}</p>
+          <Switch.Content className="items-start">
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <span className="flex flex-col gap-0.5">
+              <Label className="flex items-center gap-1.5">
+                <Bell aria-hidden className="size-3.5" />
+                {t("console.onb.notifications.desktop")}
+              </Label>
+              <p className="type-caption text-muted">
+                {t("console.onb.notifications.desktopHint")}
+              </p>
+            </span>
           </Switch.Content>
         </Switch>
       </div>
@@ -543,12 +555,14 @@ function PreferencesStep({ ctx }: { ctx: StepContext }) {
           ctx.setAnswers({ digits, deviceZone: on });
         }}
       >
-        <Switch.Control>
-          <Switch.Thumb />
-        </Switch.Control>
-        <Switch.Content className="flex flex-col gap-0.5">
-          <Label>{t("console.onb.preferences.zone", { zone })}</Label>
-          <p className="type-caption text-muted">{t("console.onb.preferences.zoneHint")}</p>
+        <Switch.Content className="items-start">
+          <Switch.Control>
+            <Switch.Thumb />
+          </Switch.Control>
+          <span className="flex flex-col gap-0.5">
+            <Label>{t("console.onb.preferences.zone", { zone })}</Label>
+            <p className="type-caption text-muted">{t("console.onb.preferences.zoneHint")}</p>
+          </span>
         </Switch.Content>
       </Switch>
     </StepShell>

@@ -1590,15 +1590,15 @@ function FeesStep({ ctx }: { ctx: StepContext }) {
             return (
               <Checkbox
                 key={m}
-                className="items-center rounded-lg border border-separator p-3 data-[selected=true]:border-accent"
+                className="rounded-lg border border-separator data-[selected=true]:border-accent"
                 isDisabled={off}
                 isSelected={methods.includes(m) && !off}
                 onChange={(on) => toggleMethod(m, on)}
               >
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-                <Checkbox.Content className="flex flex-1 items-center gap-2">
+                <Checkbox.Content className="flex w-full flex-1 items-center gap-2 p-3">
+                  <Checkbox.Control>
+                    <Checkbox.Indicator />
+                  </Checkbox.Control>
                   <Icon aria-hidden className="size-4 shrink-0 text-muted" />
                   <Label className="flex-1">{t(`console.onb.fees.method.${m}`)}</Label>
                   {ONLINE(m) ? (
@@ -1620,12 +1620,14 @@ function FeesStep({ ctx }: { ctx: StepContext }) {
               ctx.setAnswers(answers({ offline: on }));
             }}
           >
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
-            <Switch.Content className="flex flex-col gap-0.5">
-              <Label>{t("console.onb.fees.offline")}</Label>
-              <Description>{t("console.onb.fees.offlineHint")}</Description>
+            <Switch.Content className="items-start">
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+              <span className="flex flex-col gap-0.5">
+                <Label>{t("console.onb.fees.offline")}</Label>
+                <Description>{t("console.onb.fees.offlineHint")}</Description>
+              </span>
             </Switch.Content>
           </Switch>
         </div>

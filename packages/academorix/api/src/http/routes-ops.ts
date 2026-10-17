@@ -445,6 +445,11 @@ export const OPS_ROUTES: HttpRoutes = {
     endpoint: "GET /documents/templates",
     impl: (c) => async (q) => wire((await c.enc.documents.documentTemplates({ ...q })).templates),
   },
+  documentTemplateVersions: {
+    service: "documents",
+    endpoint: "GET /documents/templates/:id/versions",
+    impl: (c) => async (id) => wire((await c.enc.documents.documentTemplateVersions(id)).versions),
+  },
   saveDocumentTemplate: {
     service: "documents",
     endpoint: "POST /documents/templates",

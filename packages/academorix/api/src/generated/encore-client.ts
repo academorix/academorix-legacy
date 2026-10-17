@@ -7001,6 +7001,20 @@ export namespace documents {
         documentHash: string
     }
 
+    export interface TemplateVersionWire {
+        version: number
+        title: string
+        body: string
+        validForMonths: number | null
+        requiredForRegistration: boolean
+        createdAt: string
+        /**
+         * Requests sent on this version / signed.
+         */
+        sent: number
+        signed: number
+    }
+
     export interface TemplateWire {
         id: string
         kind: string
@@ -7030,6 +7044,7 @@ export namespace documents {
             this.cancelSignatureRequest = this.cancelSignatureRequest.bind(this)
             this.declineSignature = this.declineSignature.bind(this)
             this.documentQueue = this.documentQueue.bind(this)
+            this.documentTemplateVersions = this.documentTemplateVersions.bind(this)
             this.documentTemplates = this.documentTemplates.bind(this)
             this.myDocuments = this.myDocuments.bind(this)
             this.rejectDocument = this.rejectDocument.bind(this)
@@ -7107,6 +7122,19 @@ export namespace documents {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/documents/queue`, undefined, {query})
             return await resp.json() as DocumentQueueWire
+        }
+
+        /**
+         * A template's version history, newest first (editors only) — the text each request signed.
+         */
+        public async documentTemplateVersions(id: string): Promise<{
+    versions: TemplateVersionWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/documents/templates/${encodeURIComponent(id)}/versions`)
+            return await resp.json() as {
+    versions: TemplateVersionWire[]
+}
         }
 
         public async documentTemplates(params: {

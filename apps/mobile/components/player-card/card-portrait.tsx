@@ -7,6 +7,7 @@ import Svg, { Circle, Path } from "react-native-svg";
 
 /**
  * The card's portrait slot, over the tier ground:
+ * - avatar: the stylised full-body render (transparent PNG), drawn like a cut-out;
  * - cut-out: the subject lifted on device (transparent PNG), standing on the card's floor;
  * - photo: the original, faded into the tier ground with a gradient (the fallback where the
  *   device can't lift subjects — Android today);
@@ -28,7 +29,9 @@ export function CardPortrait({
       ? portrait.reason === "no_consent"
         ? "No photo: photo consent not given"
         : "No photo yet"
-      : "Player photo";
+      : portrait.kind === "avatar"
+        ? "Player avatar"
+        : "Player photo";
 
   return (
     <View
@@ -38,7 +41,7 @@ export function CardPortrait({
       style={{ width: w, height: h }}
       className="items-center justify-end overflow-hidden"
     >
-      {portrait.kind === "cutout" ? (
+      {portrait.kind === "cutout" || portrait.kind === "avatar" ? (
         <Image
           source={{ uri: portrait.uri }}
           style={{ width: w, height: h }}

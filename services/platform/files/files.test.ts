@@ -4,7 +4,7 @@ import { files } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
-import { careFiles } from "./bucket";
+import { brandAssets, careFiles } from "./bucket";
 import { FileRow } from "./entities";
 import { onFileUploaded } from "./scan";
 import { getOrm } from "./orm";
@@ -226,6 +226,69 @@ describe("files", () => {
     expect(await code(files.downloadUrl({ fileId: r.file.id }, { authData: B.owner }))).toBe(
       "not_found",
     );
+  });
+
+  it("an attached, clean academy logo is copied to the public brand-assets bucket (15.31)", async () => {
+    const bytes = Buffer.from("\x89PNG public logo");
+    const r = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "brand_logo",
+        name: "logo.png",
+        mime: "image/png",
+        sizeBytes: bytes.length,
+      },
+      { authData: w.owner },
+    );
+    expect(r.file.url).toBeNull();
+    const row = await withTenant(await getOrm(), w.owner, (em) =>
+      em.findOneOrFail(FileRow, { id: r.file.id as never }),
+    );
+    await careFiles.upload(row.objectKey, bytes, { contentType: "image/png" });
+    await files.completeUpload(
+      { idempotencyKey: idem(), fileId: r.file.id },
+      { authData: w.owner },
+    );
+    // Attached while still scanning: the address is known, the object isn't public yet.
+    const [att] = (
+      await files.attachFiles(
+        { fileIds: [r.file.id], ownerId: w.tenantId, readers: [] },
+        { authData: w.owner },
+      )
+    ).files;
+    expect(att!.url).toBe(brandAssets.publicUrl(row.objectKey));
+    expect(await brandAssets.exists(row.objectKey)).toBe(false);
+    await onFileUploaded({
+      version: 1,
+      dedupeKey: "public-logo",
+      tenantId: w.tenantId,
+      fileId: r.file.id,
+      purpose: "brand_logo",
+      ownerId: w.tenantId,
+      mime: "image/png",
+      sizeBytes: bytes.length,
+      occurredAt: new Date().toISOString(),
+    });
+    expect(Buffer.from(await brandAssets.download(row.objectKey)).equals(bytes)).toBe(true);
+  });
+
+  it("no other purpose ever reaches the public bucket", async () => {
+    const { file } = await uploaded();
+    await files.completeUpload(
+      { idempotencyKey: idem(), fileId: file.id },
+      { authData: w.guardian },
+    );
+    const row = await withTenant(await getOrm(), w.guardian, (em) =>
+      em.findOneOrFail(FileRow, { id: file.id as never }),
+    );
+    const [att] = (
+      await files.attachFiles(
+        { fileIds: [file.id], ownerId: newPublicId("document"), readers: [] },
+        { authData: w.guardian },
+      )
+    ).files;
+    expect(att!.url).toBeNull();
+    expect(await brandAssets.exists(row.objectKey)).toBe(false);
   });
 });
 

@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from "@gravity-ui/icons";
 import { Button, Modal } from "@heroui/react";
 import { clsx } from "clsx";
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 
 import { NAV } from "@/components/dashboard/nav";
 import { Pictogram } from "@/components/dashboard/pictogram";
@@ -16,8 +16,13 @@ export type StoryEnd =
 
 export type StoryAdvance = "key" | "button";
 
-/** The section's pictogram stands in for an illustration (decorative; the copy carries the meaning). */
+/** The section's pictogram shows while the illustration chunk loads, or if it fails to. */
 const pictogramFor = (illustration: string) => NAV.find((e) => e.id === illustration)?.pictogram;
+
+/** The UI-snippet illustration is its own chunk; a failed load renders the slide without it (design: error handling). */
+const StoryIllustration = lazy(() =>
+  import("./story-illustration").catch(() => ({ default: () => null })),
+);
 
 /*
  * The Story Dialog (spec 053): a HeroUI Modal carousel, manual advance (decision O3 — a modal
@@ -111,11 +116,18 @@ export function StoryDialog({
               >
                 <div
                   aria-hidden
+                  inert
                   className="grid aspect-video place-items-center rounded-2xl bg-surface-secondary text-accent"
                 >
-                  {pictogramFor(slide.illustration) ? (
-                    <Pictogram name={pictogramFor(slide.illustration)!} size={96} />
-                  ) : null}
+                  <Suspense
+                    fallback={
+                      pictogramFor(slide.illustration) ? (
+                        <Pictogram name={pictogramFor(slide.illustration)!} size={96} />
+                      ) : null
+                    }
+                  >
+                    <StoryIllustration surface={slide.illustration} />
+                  </Suspense>
                 </div>
                 <div className="space-y-2">
                   <h2 className="type-title text-xl">{t(slide.title)}</h2>

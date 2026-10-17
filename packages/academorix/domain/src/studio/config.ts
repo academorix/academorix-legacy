@@ -5,6 +5,8 @@
  */
 import type { EquipmentKind } from "./schema";
 import type { SurfaceId } from "./surfaces";
+import { BASKETBALL_EVENT_MAP, FOOTBALL_EVENT_MAP, TENNIS_EVENT_MAP } from "./event-map";
+import type { EventMapConfig } from "./event-map";
 
 export interface SetPieceKind {
   key: string;
@@ -20,6 +22,8 @@ export interface StudioConfig {
   equipment: readonly EquipmentKind[];
   /** Bench size on match day (null = no limit). */
   maxBench: number | null;
+  /** Shot & event map (kinds, targets, zones); absent = the sport has no event map. */
+  eventMap?: EventMapConfig;
 }
 
 const FIELD_EQUIPMENT: readonly EquipmentKind[] = [
@@ -56,6 +60,7 @@ export const STUDIO_CONFIG = {
     ],
     equipment: FIELD_EQUIPMENT,
     maxBench: 9,
+    eventMap: FOOTBALL_EVENT_MAP,
   },
   basketball: {
     mode: "field",
@@ -68,6 +73,7 @@ export const STUDIO_CONFIG = {
     ],
     equipment: ["cone", "disc", "mannequin", "ball"],
     maxBench: 7,
+    eventMap: BASKETBALL_EVENT_MAP,
   },
   tennis: {
     mode: "field",
@@ -79,6 +85,7 @@ export const STUDIO_CONFIG = {
     ],
     equipment: ["cone", "disc", "ball", "ladder"],
     maxBench: null,
+    eventMap: TENNIS_EVENT_MAP,
   },
   swimming: { mode: "sets", surfaces: [], setPieces: [], equipment: [], maxBench: null },
   karate: { mode: "sequence", surfaces: [], setPieces: [], equipment: [], maxBench: null },

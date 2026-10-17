@@ -11,6 +11,7 @@ import type { SettingsScope } from "./scope";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
 import { MerchantWalletRows, PayoutRows, StripeConnectRows } from "./connect-card";
 import { CustomDomainsBody } from "./domains-card";
+import { SandboxBody } from "./sandbox-card";
 import { DataExportBody, RetentionRows } from "./privacy-cards";
 
 /*
@@ -172,6 +173,13 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               description: t("console.settings.specs.profile.brandingDescription"),
             },
           ],
+        },
+        {
+          id: "sandbox",
+          title: t("console.sandbox.title"),
+          helper: t("console.sandbox.cardHelper"),
+          flush: true,
+          render: () => <SandboxBody />,
         },
       ],
     },

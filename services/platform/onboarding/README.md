@@ -24,6 +24,7 @@ The journeys are coded in `@academorix/domain` (`onboarding.ts`). The clients ru
 | Endpoint                                                | Contract method          | Who                                    |
 | ------------------------------------------------------- | ------------------------ | -------------------------------------- |
 | `GET /onboarding/summary`                               | `onboardingSummary`      | any member (academy part: settings.tenant.edit) |
+| `GET /onboarding/analytics?journey=` | `onboardingAnalytics` | settings.tenant.edit — per-step funnel (counts only), from `journeyFunnel` in `@academorix/domain` |
 | `POST /onboarding/runs`                                 | `startOnboardingRun`     | personal / arrival: any member; academy: settings.tenant.edit |
 | `GET /onboarding/runs/:runId`                           | `onboardingRun`          | the run's user / settings.tenant.edit  |
 | `PATCH /onboarding/runs/:runId/draft`                   | `saveOnboardingDraft`    | 〃                                     |

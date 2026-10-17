@@ -7,6 +7,7 @@ import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
+import { brandAssetUrl, publishBrandAsset } from "./brand-assets";
 import { careFiles } from "./bucket";
 import { idempotencyStore } from "./cache";
 import { FileRow, type FileEntity } from "./entities";
@@ -61,7 +62,10 @@ export interface StoredFileWire {
   sizeBytes: number;
   sha256: string | null;
   storage: string;
-  /** Always null here: a URL is minted per read by `downloadUrl`. */
+  /**
+   * Null for every file but an attached academy logo, whose public `brand-assets` address it is
+   * (row 15.31); any other URL is minted per read by `downloadUrl`.
+   */
   url: string | null;
   uploadedBy: string;
   uploadedAt: string;
@@ -76,7 +80,7 @@ export const fileWire = (f: FileEntity): StoredFileWire => ({
   sizeBytes: f.sizeBytes,
   sha256: f.sha256 ?? null,
   storage: "object",
-  url: null,
+  url: brandAssetUrl(f),
   uploadedBy: f.uploadedBy,
   uploadedAt: (f.uploadedAt ?? f.createdAt).toISOString(),
   status: f.status,
@@ -280,8 +284,8 @@ export const attachFiles = api(
   }): Promise<{ files: StoredFileWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
-      return withTenant(await getOrm(), a, async (em) => {
-        const out: StoredFileWire[] = [];
+      const attached = await withTenant(await getOrm(), a, async (em) => {
+        const out: FileEntity[] = [];
         for (const id of req.fileIds) {
           fromPublicId("file", id);
           const f = await em.findOne(FileRow, { id: id as never });
@@ -295,10 +299,14 @@ export const attachFiles = api(
             throw APIError.failedPrecondition("This file couldn't be checked for viruses");
           f.ownerId = req.ownerId;
           f.readers = [...new Set([...f.readers, ...req.readers])];
-          out.push(fileWire(f));
+          out.push(f);
         }
-        return { files: out };
+        return out;
       });
+      // An academy logo already scanned clean goes public now; one still scanning goes when
+      // its verdict lands (`scan.ts`).
+      for (const f of attached) await publishBrandAsset(f);
+      return { files: attached.map(fileWire) };
     }),
 );
 

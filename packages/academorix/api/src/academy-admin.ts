@@ -97,6 +97,32 @@ export interface CustomDomainList {
   canManage: boolean;
 }
 
+/** A sandbox academy or the live academy it belongs to (row 20.28). */
+export interface SandboxAcademyView {
+  tenantId: string;
+  name: string;
+  slug: string;
+}
+
+export interface SandboxStatus {
+  /** The active academy is a sandbox (test mode: staff-only notifications, no real money). */
+  isSandbox: boolean;
+  /** In a sandbox: the live academy it belongs to. */
+  live: SandboxAcademyView | null;
+  /** In a live academy: its sandbox, once created. */
+  sandbox: SandboxAcademyView | null;
+  /** The caller may create the sandbox and copy its settings to live (`settings.tenant.edit`). */
+  canManage: boolean;
+}
+
+export type SandboxCopiedPart = "branding" | "sports" | "levelLabels";
+
+export interface SandboxCopyResult {
+  copied: readonly SandboxCopiedPart[];
+  /** Branding is left out when the live academy's plan doesn't include it. */
+  skipped: readonly SandboxCopiedPart[];
+}
+
 /** Everything people holds about one athlete (a JSON document for the person who asked). */
 export interface AthleteDataExport {
   generatedAt: string;
@@ -121,4 +147,9 @@ export interface AcademyAdminApi {
     input: Idempotent & { domainId: Id<"customDomain"> },
   ): Promise<{ removed: boolean }>;
   athleteDataExport(input: Idempotent & { athleteId: Id<"athlete"> }): Promise<AthleteDataExport>;
+  sandboxStatus(): Promise<SandboxStatus>;
+  /** Run from the live academy: its sandbox (created once, then the same one). */
+  createSandbox(input: Idempotent): Promise<SandboxAcademyView>;
+  /** Run from the live academy: the sandbox's branding, sports and level labels onto live. */
+  copySandboxToLive(input: Idempotent): Promise<SandboxCopyResult>;
 }

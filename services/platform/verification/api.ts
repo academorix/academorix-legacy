@@ -1,5 +1,5 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
@@ -7,22 +7,29 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { iam } from "~encore/clients";
+
 import {
+  badgeOf,
+  appealRefusal,
   evaluatePolicy,
   isPurpose,
   isTerminal,
   MAX_ATTEMPTS,
+  REQUESTABLE_PURPOSES,
   type CaseStatus,
+  type Purpose,
   type Reason,
 } from "./domain";
 import {
   VerificationAttemptRow,
   VerificationCaseRow,
   VerificationConsentRow,
+  VerificationReviewRow,
   type VerificationCaseEntity,
 } from "./entities";
 import { getOrm } from "./orm";
-import { kycProvider } from "./providers/registry";
+import { activeKycProvider } from "./providers/registry";
 
 /*
  * Verification, the subject's side (backlog 17.4). Tenant and subject come from AuthData only:
@@ -31,9 +38,14 @@ import { kycProvider } from "./providers/registry";
  *   GET  /verification/cases/:id           status + safe next step (subject, or owner / admin)
  *   POST /verification/cases/:id/consent   record the notice I accepted (required before a session)
  *   POST /verification/cases/:id/sessions  start a provider session; returns the launch URL
+ *   POST /verification/cases/:id/appeal    ask a reviewer to look again at a rejection (once, 30 days)
  *
- * Provider results arrive through the signed webhook (webhook.ts). Starting a check on behalf of
- * another person (staff onboarding by an admin, guardian step-up) is 17.6.
+ * The reviewer's side (platform operators) is review.ts.
+ *
+ * Provider results arrive through the signed webhook (webhook.ts). 17.6 adds:
+ *
+ *   POST /verification/requests            owner / admin asks a member to verify
+ *   GET  /verification/badges              verified yes / no for members (display only)
  */
 
 export interface VerificationCaseWire {
@@ -68,7 +80,8 @@ async function wire(
   c: VerificationCaseEntity,
 ): Promise<VerificationCaseWire> {
   const attempts = await em.count(VerificationAttemptRow, { caseId: c.id as never });
-  const consented = (await em.count(VerificationConsentRow, { caseId: c.id as never, withdrawnAt: null })) > 0;
+  const consented =
+    (await em.count(VerificationConsentRow, { caseId: c.id as never, withdrawnAt: null })) > 0;
   return {
     id: c.id as string,
     purpose: c.purpose,
@@ -76,7 +89,7 @@ async function wire(
     reason: (c.reason as Reason | null) ?? null,
     policyVersion: c.policyVersion,
     attempts,
-    attemptsLeft: Math.max(0, MAX_ATTEMPTS - attempts),
+    attemptsLeft: Math.max(0, c.attemptAllowance - attempts),
     consented,
     createdAt: c.createdAt.toISOString(),
     verifiedAt: c.verifiedAt?.toISOString() ?? null,
@@ -130,49 +143,181 @@ export const openCase = api(
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: `openCase:${a.userID}`, key: req.idempotencyKey },
-        async () => {
-          const result = await withTenant(await getOrm(), a, async (em) => {
-            const open = await em.findOne(VerificationCaseRow, {
-              subjectUserId: a.userID as never,
-              purpose: req.purpose,
-              status: { $nin: ["verified", "rejected", "expired", "cancelled"] },
-            });
-            if (open) return { c: open, created: false };
-            const now = new Date();
-            const c = em.create(VerificationCaseRow, {
-              id: newPublicId("verificationCase") as never,
-              tenantId: a.tenantID as never,
-              subjectKind: "individual",
-              subjectUserId: a.userID as never,
-              purpose: req.purpose,
-              country: req.country ?? null,
-              rootPath,
-              policyVersion: decision.version,
-              status: "not_started",
-              reason: null,
-              requestedBy: a.userID as never,
-              createdAt: now,
-              updatedAt: now,
-              verifiedAt: null,
-              expiresAt: null,
-            });
-            await em.flush();
-            return { c, created: true };
-          });
-          if (result.created)
-            await recordAudit(a, a.tenantID, {
-              action: "verification_case.opened",
-              scopePath: rootPath,
-              target: { type: "verification_case", id: result.c.id as string },
-              changes: [
-                { field: "purpose", after: req.purpose, class: "public" },
-                { field: "policy_version", after: decision.version, class: "public" },
-              ],
-              idempotencyKey: req.idempotencyKey,
-            });
-          return withTenant(await getOrm(), a, (em) => wire(em, result.c));
-        },
+        () =>
+          openOrReuse(a, {
+            subjectUserId: a.userID,
+            purpose: req.purpose as Purpose,
+            country: req.country ?? null,
+            policyVersion: decision.version,
+            rootPath,
+            idempotencyKey: req.idempotencyKey,
+          }),
       );
+    }),
+);
+
+/** Reuse the subject's open case for the purpose, or open one (audited). */
+async function openOrReuse(
+  a: AuthData & { tenantID: string },
+  o: {
+    subjectUserId: string;
+    purpose: Purpose;
+    country: string | null;
+    policyVersion: string;
+    rootPath: string;
+    idempotencyKey: string;
+  },
+): Promise<VerificationCaseWire> {
+  const result = await withTenant(await getOrm(), a, async (em) => {
+    const open = await em.findOne(VerificationCaseRow, {
+      subjectUserId: o.subjectUserId as never,
+      purpose: o.purpose,
+      status: { $nin: ["verified", "rejected", "expired", "cancelled"] },
+    });
+    if (open) return { c: open, created: false };
+    const now = new Date();
+    const c = em.create(VerificationCaseRow, {
+      id: newPublicId("verificationCase") as never,
+      tenantId: a.tenantID as never,
+      subjectKind: "individual",
+      subjectUserId: o.subjectUserId as never,
+      purpose: o.purpose,
+      country: o.country,
+      rootPath: o.rootPath,
+      policyVersion: o.policyVersion,
+      status: "not_started",
+      reason: null,
+      requestedBy: a.userID as never,
+      createdAt: now,
+      updatedAt: now,
+      verifiedAt: null,
+      expiresAt: null,
+      attemptAllowance: MAX_ATTEMPTS,
+      escalatedAt: null,
+    });
+    await em.flush();
+    return { c, created: true };
+  });
+  if (result.created)
+    await recordAudit(a, a.tenantID, {
+      action: "verification_case.opened",
+      scopePath: o.rootPath,
+      target: { type: "verification_case", id: result.c.id as string },
+      changes: [
+        { field: "purpose", after: o.purpose, class: "public" },
+        { field: "policy_version", after: o.policyVersion, class: "public" },
+        ...(o.subjectUserId !== a.userID
+          ? [{ field: "subject_user_id", after: o.subjectUserId, class: "public" as const }]
+          : []),
+      ],
+      idempotencyKey: o.idempotencyKey,
+    });
+  return withTenant(await getOrm(), a, (em) => wire(em, result.c));
+}
+
+interface RequestCheckRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  /** The member asked to verify (usr_…). */
+  subjectUserId: string;
+  /** staff_onboarding | guardian_step_up */
+  purpose: string;
+}
+
+/**
+ * An owner / admin asks a member to verify (17.6: staff onboarding check, guardian step-up). The
+ * policy runs on the member's own grants from iam, never on client input; the member still
+ * consents and starts the session themselves.
+ */
+export const requestCheck = api(
+  { expose: true, auth: true, method: "POST", path: "/verification/requests" },
+  async (req: RequestCheckRequest): Promise<VerificationCaseWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!seesAll(a)) throw APIError.permissionDenied("only an owner or admin can request a check");
+      if (!REQUESTABLE_PURPOSES.includes(req.purpose as Purpose))
+        throw APIError.invalidArgument("this purpose cannot be requested for someone else");
+      try {
+        fromPublicId("user", req.subjectUserId);
+      } catch {
+        throw APIError.invalidArgument("not a user id");
+      }
+      const rootPath = rootPathOf(a.grantedPaths);
+      if (!rootPath) throw APIError.failedPrecondition("the academy has no root scope");
+      const subject = await iam.resolve({ userID: req.subjectUserId, tenantID: a.tenantID });
+      // No grant here = not a member of this academy: not_found, no existence leak.
+      if (subject.grants.length === 0) throw APIError.notFound("member not found");
+      const decision = evaluatePolicy({
+        purpose: req.purpose as Purpose,
+        roles: roleKeys(subject),
+        // shortcut: minors hold no staff grants and are not account holders today; check the
+        // person's DOB here once guardian-led flows (athlete subject) exist.
+        subjectIsMinor: false,
+        country: null,
+      });
+      if (!decision.allowed)
+        throw APIError.failedPrecondition(`verification is not available (${decision.code})`);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: `requestCheck:${req.subjectUserId}`, key: req.idempotencyKey },
+        () =>
+          openOrReuse(a, {
+            subjectUserId: req.subjectUserId,
+            purpose: req.purpose as Purpose,
+            country: null,
+            policyVersion: decision.version,
+            rootPath,
+            idempotencyKey: req.idempotencyKey,
+          }),
+      );
+    }),
+);
+
+interface BadgesRequest {
+  /** Comma-separated user ids (usr_…), at most 100. */
+  userIds: Query<"userIds">;
+}
+
+export interface VerificationBadgeWire {
+  userId: string;
+  verified: boolean;
+  verifiedAt: string | null;
+}
+
+/**
+ * Verified badges for members of the caller's academy (17.6). Only yes / no + when: no purpose,
+ * reason or provider detail. Display only — a badge never grants access.
+ */
+export const badges = api(
+  { expose: true, auth: true, method: "GET", path: "/verification/badges" },
+  async (req: BadgesRequest): Promise<{ items: VerificationBadgeWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.userIds.split(",").map((s) => s.trim()).filter(Boolean))];
+      if (ids.length > 100) throw APIError.invalidArgument("at most 100 user ids");
+      for (const id of ids)
+        try {
+          fromPublicId("user", id);
+        } catch {
+          throw APIError.invalidArgument("not a user id");
+        }
+      if (ids.length === 0) return { items: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const rows = await em.find(VerificationCaseRow, {
+          subjectKind: "individual",
+          subjectUserId: { $in: ids as never[] },
+          status: "verified",
+        });
+        const now = new Date();
+        return {
+          items: ids.map((userId) => {
+            const at = badgeOf(
+              rows.filter((r) => (r.subjectUserId as string | null) === userId),
+              now,
+            );
+            return { userId, verified: at !== null, verifiedAt: at?.toISOString() ?? null };
+          }),
+        };
+      });
     }),
 );
 
@@ -264,16 +409,25 @@ export const createSession = api(
             if (isTerminal(row.status as CaseStatus))
               throw APIError.failedPrecondition("this case is closed");
             const consented =
-              (await em.count(VerificationConsentRow, { caseId: row.id as never, withdrawnAt: null })) > 0;
+              (await em.count(VerificationConsentRow, {
+                caseId: row.id as never,
+                withdrawnAt: null,
+              })) > 0;
             if (!consented) throw APIError.failedPrecondition("consent is required first");
             const n = await em.count(VerificationAttemptRow, { caseId: row.id as never });
-            if (n >= MAX_ATTEMPTS)
+            if (n >= row.attemptAllowance)
               throw APIError.failedPrecondition("attempt limit reached; ask a reviewer to reopen");
             return { id: row.id as string, attemptNo: n + 1 };
           });
+          // Per-provider kill switch (17.7): checked before any provider call.
+          const provider = await activeKycProvider();
+          if (!provider)
+            throw APIError.failedPrecondition(
+              "identity verification is switched off for now; try again later",
+            );
           // Provider call outside the DB transaction (no network inside a tx). The correlation
           // carries our ids only; the webhook uses it to find the tenant, then checks the attempt.
-          const session = await kycProvider().createSession({
+          const session = await provider.createSession({
             correlation: `${a.tenantID}:${c.id}`,
             locale: req.locale,
             returnUrl: req.returnUrl ?? null,
@@ -288,7 +442,7 @@ export const createSession = api(
               tenantId: a.tenantID as never,
               caseId: c.id as never,
               attemptNo: c.attemptNo,
-              provider: kycProvider().key,
+              provider: provider.key,
               providerSessionId: session.sessionId,
               result: null,
               reason: null,
@@ -301,6 +455,69 @@ export const createSession = api(
             await em.flush();
             return { attemptId, launchUrl: session.launchUrl };
           });
+        },
+      );
+    }),
+);
+
+/**
+ * The subject asks a reviewer to look again at a rejection: once per case, within
+ * APPEAL_WINDOW_DAYS. No free text (it would be unreviewed personal data); the case goes back to
+ * `needs_review` and into the reviewer queue.
+ */
+export const appealCase = api(
+  { expose: true, auth: true, method: "POST", path: "/verification/cases/:id/appeal" },
+  async (req: {
+    id: string;
+    idempotencyKey: Header<"Idempotency-Key">;
+  }): Promise<VerificationCaseWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: `appeal:${req.id}`, key: req.idempotencyKey },
+        async () => {
+          const out = await withTenant(await getOrm(), a, async (em) => {
+            const c = await loadCase(em, a, req.id);
+            if ((c.subjectUserId as string | null) !== a.userID)
+              throw APIError.permissionDenied("only the person being verified can appeal");
+            const appeals = await em.count(VerificationReviewRow, {
+              caseId: c.id as never,
+              action: "appeal",
+            });
+            const refusal = appealRefusal(c.status as CaseStatus, c.updatedAt, appeals);
+            if (refusal) throw APIError.failedPrecondition(`appeal not available (${refusal})`);
+            const now = new Date();
+            em.create(VerificationReviewRow, {
+              id: newPublicId("verificationReview") as never,
+              tenantId: a.tenantID as never,
+              caseId: c.id as never,
+              actorUserId: a.userID as never,
+              actorKind: "subject",
+              action: "appeal",
+              reasonCode: null,
+              notes: null,
+              statusBefore: c.status,
+              statusAfter: "needs_review",
+              policyVersion: c.policyVersion,
+              decidedAt: now,
+            });
+            c.status = "needs_review";
+            c.reason = "manual_review_required";
+            c.updatedAt = now;
+            await em.flush();
+            return { c, wire: await wire(em, c) };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "verification_case.appealed",
+            scopePath: out.c.rootPath,
+            target: { type: "verification_case", id: out.c.id as string },
+            changes: [
+              { field: "status", before: "rejected", after: "needs_review", class: "public" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return out.wire;
         },
       );
     }),

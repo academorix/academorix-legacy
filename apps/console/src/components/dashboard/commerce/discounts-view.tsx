@@ -8,10 +8,10 @@ import {
 } from "@academorix/api/react";
 import {
   formatMoney,
-  ORDER_KINDS,
+  DISCOUNT_TARGETS,
   type Discount,
   type DiscountId,
-  type OrderKind,
+  type DiscountTarget,
 } from "@academorix/domain";
 import { CircleCheck, CircleXmark } from "@gravity-ui/icons";
 import { notify } from "@/components/platform/notify";
@@ -251,7 +251,7 @@ export function DiscountsView() {
             id: "kind",
             label: t("console.commerce.discounts.col.appliesTo"),
             allLabel: t("console.commerce.discounts.filter.anyItem"),
-            options: ORDER_KINDS.map((k) => ({ id: k, label: L.orderKind(k) })),
+            options: DISCOUNT_TARGETS.map((k) => ({ id: k, label: L.orderKind(k) })),
             match: (r, v) => (r.appliesTo as readonly string[]).includes(v),
           },
         ]}
@@ -421,7 +421,7 @@ function buildFlow(t: Translate, L: Labels, server: ServerErrors, edit: boolean)
             label: t("console.commerce.discounts.col.appliesTo"),
             kind: "multiselect",
             required: true,
-            options: ORDER_KINDS.map((k) => ({ id: k, label: L.orderKind(k) })),
+            options: DISCOUNT_TARGETS.map((k) => ({ id: k, label: L.orderKind(k) })),
           },
           {
             name: "validFrom",
@@ -498,7 +498,7 @@ function DiscountFlowRoute({ existing }: { existing: Discount | null | undefined
           kind: v.kind as Discount["kind"],
           value: v.kind === "percent" ? Math.round((v.percent ?? 0) * 100) : (v.fixedMinor ?? 0),
           currency: v.kind === "fixed" ? v.currency : null,
-          appliesTo: v.appliesTo as OrderKind[],
+          appliesTo: v.appliesTo as DiscountTarget[],
           validFrom: v.validFrom || null,
           validUntil: v.validUntil || null,
           maxRedemptions: v.maxRedemptions ?? null,

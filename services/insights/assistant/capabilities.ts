@@ -1,4 +1,10 @@
-import { isDeniedAssistantKind, sport, type AttributeDef } from "@academorix/domain";
+import {
+  isDeniedAssistantKind,
+  SIGNUP_SPORTS,
+  sport,
+  STRUCTURE_TEMPLATES,
+  type AttributeDef,
+} from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 
 import {
@@ -34,6 +40,7 @@ export const CAPABILITIES = [
   "family.week",
   "family.thread-summary",
   "family.translate",
+  "onboarding.structure",
   "assistant.ask",
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
@@ -111,6 +118,22 @@ const DEFS: Record<Exclude<Capability, "assistant.ask">, CapabilityDef> = {
     build: (id) => threadContext(need(id)),
     task: "Translate the last messages of this conversation, keeping who said each one ('from'). Translate faithfully; do not add or remove anything.",
     maxOutputTokens: 1500,
+  },
+  // Onboarding "Describe it" (row 20.10): the founder's description → a structure draft the
+  // step shows editable; parseStructureDraft keeps only template sports/age groups.
+  "onboarding.structure": {
+    subject: null,
+    build: async () => ({
+      facts: {
+        sports: SIGNUP_SPORTS.map((s) => ({
+          sport: s,
+          ageGroups: STRUCTURE_TEMPLATES[s].ageGroups,
+        })),
+      },
+      records: 0,
+    }),
+    task: 'Turn the academy\'s description below into a starting structure. Answer ONLY with JSON: {"branches": [branch names as written], "seasonName": string or null, "sports": [{"sport": <sport key from the facts>, "ageGroups": [<age groups from that sport\'s list>]}]}. Map ranges like "U8–U12" to every listed group in between. Never invent sports or age groups; leave a list empty when the description doesn\'t say.',
+    maxOutputTokens: 600,
   },
 };
 

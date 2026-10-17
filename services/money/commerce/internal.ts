@@ -8,7 +8,7 @@ import {
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
-import { error } from "encore.dev/log";
+import { error, warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
@@ -26,6 +26,7 @@ import { resolveIssuer } from "./issuer";
 import { post, transactions, type LedgerTxnRow } from "./ledger";
 import { systemActor, userActor, writeOp, type Actor, type Tx } from "./op";
 import { getOrm } from "./orm";
+import { recordMembershipRedemption, registrationPromo } from "./orders";
 import { walkInPayerOf } from "./walk-in";
 import { knownTenants } from "./outbox";
 import { loadSettings } from "./settings";
@@ -125,6 +126,8 @@ export interface StartMembershipRequest {
   siblingDiscountBps?: number;
   /** The membership plan (pln_…) it was started from, when there is one. */
   planId?: string | null;
+  /** A promo code for the first invoice (a discount that targets `registration`, row 12.17). */
+  promoCode?: string | null;
   /** Dedupe key (the registering event's dedupeKey): the same key starts one membership. */
   sourceKey: string;
 }
@@ -181,6 +184,20 @@ export async function startMembershipCore(
       });
       await tx.em.flush();
       const s = await loadSettings(tx.em);
+      const sibling = Math.round((req.priceMinor * (req.siblingDiscountBps ?? 0)) / 10_000);
+      const promo = req.promoCode?.trim()
+        ? await registrationPromo(tx.em, {
+            code: req.promoCode,
+            payerUserId: req.payerUserId,
+            eligibleMinor: req.priceMinor - sibling,
+            currency: issuer.currency,
+            today: tx.today,
+          })
+        : null;
+      // The registration already happened: a code that doesn't apply is skipped, not an error.
+      if (promo && "blocked" in promo)
+        warn("registration promo code not applied", { reason: promo.blocked });
+      const applied = promo && !("blocked" in promo) ? promo : null;
       await issueInvoice(tx, {
         issuer,
         scopeId: req.scopeId,
@@ -194,10 +211,16 @@ export async function startMembershipCore(
             description: `${req.planName} · ${req.startsOn} → ${periodEnd}`,
             quantity: 1,
             unitMinor: req.priceMinor,
-            discountMinor: Math.round((req.priceMinor * (req.siblingDiscountBps ?? 0)) / 10_000),
+            discountMinor: sibling + (applied?.amountMinor ?? 0),
           },
         ],
       });
+      if (applied)
+        await recordMembershipRedemption(tx.em, {
+          discountId: applied.discountId,
+          payerUserId: req.payerUserId,
+          membershipId: m.id,
+        });
       await tx.audit({
         action: "membership.created",
         scopePath: m.scopePath,
@@ -205,6 +228,9 @@ export async function startMembershipCore(
         changes: [
           { field: "priceMinor", after: req.priceMinor, class: "public" },
           { field: "cadence", after: req.cadence, class: "public" },
+          ...(applied
+            ? [{ field: "promoCode", after: applied.code, class: "public" as const }]
+            : []),
         ],
         dedupeKey: `membership.created:${req.sourceKey}`,
       });

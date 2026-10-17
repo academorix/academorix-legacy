@@ -13,7 +13,7 @@
  * refused (`invalid_argument`): the assistant never receives those records, not even
  * their ids — the clients' context registries drop them first; the server is the backstop.
  */
-import { isDeniedAssistantKind, type Iso } from "@academorix/domain";
+import { isDeniedAssistantKind, type Iso, type StructureDraft } from "@academorix/domain";
 
 import { isApiError } from "./errors";
 
@@ -68,6 +68,8 @@ export type AssistantCapability =
   | "family.week"
   | "family.thread-summary"
   | "family.translate"
+  /** Onboarding "Describe it": `text` is the description → `structure`. */
+  | "onboarding.structure"
   /** A free question about the record on screen (`text`, with `subjectKind` + `subjectId`). */
   | "assistant.ask";
 
@@ -105,6 +107,8 @@ export interface AssistantRunResult {
   model: string;
   /** coach.assessment-wording only: validated attribute values to pre-fill. */
   suggestions: readonly AttributeSuggestion[];
+  /** onboarding.structure only: the validated structure draft; null when nothing usable came back. */
+  structure?: StructureDraft | null;
 }
 
 export interface AiSettings {

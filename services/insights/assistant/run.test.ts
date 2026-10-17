@@ -123,6 +123,18 @@ describe("assistant run", () => {
     ).rejects.toMatchObject({ code: "invalid_argument" });
   });
 
+  it("onboarding structure: sends the description and the template lists, no academy records", async () => {
+    await enable(A);
+    const r = await run(A.owner, "onboarding.structure", {
+      text: "1 branch in Jumeirah, football U8-U12",
+    });
+    expect(r.text).toContain("Jumeirah");
+    expect(r.text).toContain('"sport":"football"');
+    expect(r.text).not.toContain(lastName);
+    // The test engine echoes, so nothing parses into a draft — the step falls back to manual.
+    expect(r.structure).toBeNull();
+  });
+
   it("validates capability, locale and subject", async () => {
     await expect(run(A.owner, "medical.summary")).rejects.toMatchObject({
       code: "invalid_argument",

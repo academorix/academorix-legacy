@@ -1,6 +1,9 @@
 # files — agent notes
 
-- Never return a bucket URL other than a freshly signed one; never make the bucket public.
+- Never return a `care-files` URL other than a freshly signed one; never make `care-files` public.
+- The one public bucket is `brand-assets` (owner decision 2026-10-11 #2, row 15.31): only a `clean`
+  `brand_logo` attached to its academy is copied there (`brand-assets.ts`, from `attachFiles` and the
+  scan verdict). Never put any other purpose in it.
 - Owner services attach files by id (`attachFiles`) and grant readers; they never read bytes.
 
 - A file is downloadable only when `clean`; never mark a file clean without a verdict from a `ScanProvider` (`scan.ts`).

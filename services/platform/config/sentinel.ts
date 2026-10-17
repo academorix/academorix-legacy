@@ -43,6 +43,8 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "StripeSecretKey",
   "StripeWebhookSecret",
   "TwilioAccountSid",
+  "TwilioApiKeySecret",
+  "TwilioApiKeySid",
   "TwilioAuthToken",
   "TwilioVerifyServiceSid",
   "UnifonicAppSid",

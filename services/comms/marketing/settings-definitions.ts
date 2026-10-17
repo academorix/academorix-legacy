@@ -1,7 +1,10 @@
 import {
   DEFAULT_CONSENT_TEXT_VERSION,
   MARKETING_DEFAULTS,
+  REFERRAL_DEFAULTS,
+  REFERRAL_MAX_REWARD_MONTHS,
   validatePolicy,
+  validateReferralProgramme,
 } from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
 
@@ -137,5 +140,54 @@ export default defineSettings("marketing", {
     page: "marketing",
     group: "delivery",
     surfaces: ["console"],
+  },
+  // Referral programme (row 15.25): plain settings, edited on the console's Referrals page.
+  "marketing.referralsEnabled": {
+    type: "boolean",
+    default: REFERRAL_DEFAULTS.enabled,
+    scopes: ["tenant"],
+    permission: EDIT,
+    sensitivity: "public",
+    i18n: {
+      label: "console.settings.specs.referrals.enabled",
+      description: "console.settings.specs.referrals.enabledHelp",
+    },
+    page: "referrals",
+    group: "programme",
+    surfaces: ["console", "mobile"],
+  },
+  "marketing.referralRewardMonths": {
+    type: "integer",
+    default: REFERRAL_DEFAULTS.rewardMonths,
+    scopes: ["tenant"],
+    permission: EDIT,
+    sensitivity: "public",
+    i18n: {
+      label: "console.settings.specs.referrals.months",
+      description: "console.settings.specs.referrals.monthsHelp",
+    },
+    page: "referrals",
+    group: "programme",
+    surfaces: ["console", "mobile"],
+    validate: (v) => validateReferralProgramme({ rewardMonths: v as number }),
+    ui: { control: "number", min: 1, max: REFERRAL_MAX_REWARD_MONTHS },
+  },
+  "marketing.referralQualify": {
+    type: "enum",
+    default: REFERRAL_DEFAULTS.qualify,
+    scopes: ["tenant"],
+    permission: EDIT,
+    sensitivity: "public",
+    i18n: { label: "console.settings.specs.referrals.qualify" },
+    page: "referrals",
+    group: "programme",
+    surfaces: ["console"],
+    validate: (v) => validateReferralProgramme({ qualify: v as "first_payment" }),
+    ui: {
+      options: [
+        { id: "first_payment", i18n: "console.settings.specs.referrals.onFirstPayment" },
+        { id: "registration", i18n: "console.settings.specs.referrals.onRegistration" },
+      ],
+    },
   },
 });

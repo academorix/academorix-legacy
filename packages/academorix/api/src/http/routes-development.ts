@@ -65,10 +65,29 @@ export const DEVELOPMENT_ROUTES: HttpRoutes = {
     endpoint: "GET /development/athletes/:athleteId/performance",
     impl: (c) => (athleteId) => wire(c.enc.development.athletePerformance(athleteId)),
   },
+  athleteAssessments: {
+    service: "development",
+    endpoint: "GET /development/athletes/:athleteId/assessments",
+    impl: (c) => async (athleteId) =>
+      wire<R<"athleteAssessments">>(
+        (await c.enc.development.athleteAssessments(athleteId)).assessments,
+      ),
+  },
   normTable: {
     service: "development",
     endpoint: "GET /development/norms/:testKey",
     impl: (c) => (testKey) => wire(c.enc.development.normTable(testKey)),
+  },
+  saveNormTable: {
+    service: "development",
+    endpoint: "PUT /development/norms/:testKey",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.development.saveNormTable(i.testKey, {
+          idempotencyKey: i.idempotencyKey,
+          rows: i.rows.map((r) => ({ ...r })),
+        }),
+      ),
   },
   pbSuggestions: {
     service: "development",

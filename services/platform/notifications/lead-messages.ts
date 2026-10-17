@@ -122,6 +122,7 @@ export async function onLeadMessage(m: LeadMessageRequestedV1): Promise<LeadMess
         to: r.email,
         ...mail,
         idempotencyKey: createHash("sha256").update(`${m.dedupeKey}:${r.leadId}`).digest("hex"),
+        fromName: academy.fromName ?? null,
       });
     } catch {
       out = { status: "failed", error: "send threw" };

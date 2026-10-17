@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import {
   trialStage,
   type TrialBoard,
@@ -39,7 +40,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatShortDate, formatTimeRange } from "../format";
 import { PageShell, useUrlView, ViewSegment } from "../layout";
 import { ToneChip } from "../tone-chip";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { useTrialLabels } from "./labels";
 import { TrialStageBoard } from "./trial-board";
 import { fieldHelp } from "../help/registry";
@@ -216,11 +217,15 @@ export function TrialsView() {
                 onOpen={(c) => void navigate(c.id)}
               />
             ) : (
-              <EmptyNote illustration="onboarding" title={t("console.enrollment.trials.empty")}>
-                {board!.can.invite
-                  ? t("console.enrollment.trials.emptyInvite")
-                  : t("console.enrollment.trials.emptyCoach")}
-              </EmptyNote>
+              <EmptyState
+                illustration="onboarding"
+                title={t("console.enrollment.trials.empty")}
+                why={
+                  board!.can.invite
+                    ? t("console.enrollment.trials.emptyInvite")
+                    : t("console.enrollment.trials.emptyCoach")
+                }
+              />
             )
           ) : (
             <Sessions
@@ -250,11 +255,15 @@ function Sessions({
   const t = useT();
   if (!slots.length && !leadBookings.length)
     return (
-      <EmptyNote illustration="empty-schedule" title={t("console.enrollment.trials.noSessions")}>
-        {board.can.schedule
-          ? t("console.enrollment.trials.noSessionsSchedule")
-          : t("console.enrollment.trials.noSessionsCoach")}
-      </EmptyNote>
+      <EmptyState
+        illustration="empty-schedule"
+        title={t("console.enrollment.trials.noSessions")}
+        why={
+          board.can.schedule
+            ? t("console.enrollment.trials.noSessionsSchedule")
+            : t("console.enrollment.trials.noSessionsCoach")
+        }
+      />
     );
   return (
     <div className="h-full min-h-0 overflow-y-auto">

@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import {
   privateSessionPrice,
@@ -28,7 +29,7 @@ import { formatDate, formatShortDate, formatTimeRange } from "../format";
 import { useUrlView, ViewSegment } from "../layout";
 import { ReasonDialog } from "../reason-dialog";
 import { ToneChip, type ChipTone } from "../tone-chip";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { fieldHelp } from "../help/registry";
 
 /*
@@ -405,7 +406,7 @@ function Availability({ coaches }: { coaches: readonly PrivateCoachView[] }) {
   const weekdays = useWeekdays();
   if (!coaches.length)
     return (
-      <EmptyNote
+      <EmptyState
         illustration="empty-schedule"
         title={t("console.enrollment.privateSessions.noCoaches")}
       />

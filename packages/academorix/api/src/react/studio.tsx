@@ -160,6 +160,15 @@ function useStudioWrite<M extends keyof AcademorixClient, R>(
 
 export const useSaveStudioBoard = () =>
   useStudioWrite("saveStudioBoard", (api, i) => api.saveStudioBoard(i));
+/** Studio AI: a proposal + preview for the board on screen. Saves nothing, so no invalidation. */
+export function useProposeStudioBoardChanges() {
+  const api = useApi();
+  return useMutation({
+    mutationKey: ["studio", "proposeStudioBoardChanges"],
+    mutationFn: (input: Input<"proposeStudioBoardChanges">) =>
+      api.proposeStudioBoardChanges({ ...input, idempotencyKey: newIdempotencyKey() }),
+  });
+}
 export const useSaveStudioDrill = () =>
   useStudioWrite("saveStudioDrill", (api, i) => api.saveStudioDrill(i));
 export const useForkStudioDrill = () =>

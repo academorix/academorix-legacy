@@ -128,6 +128,7 @@ export async function onReportDigest(m: ReportDigestRequestedV1): Promise<SendOu
     to: m.recipient.email,
     ...mail,
     idempotencyKey: `report-digest:${m.dedupeKey}`,
+    fromName: academy.fromName ?? null,
   });
   await withTenant(orm, { tenantID: m.tenantId }, (em) => {
     const tenantUuid = fromPublicId("tenant", m.tenantId);

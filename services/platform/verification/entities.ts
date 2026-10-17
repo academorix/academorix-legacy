@@ -29,6 +29,8 @@ export const VerificationCaseRow = defineEntity({
     updatedAt: ts(),
     verifiedAt: ts().nullable(),
     expiresAt: ts().nullable(),
+    attemptAllowance: p.integer().default(3),
+    escalatedAt: ts().nullable(),
   },
 });
 
@@ -84,6 +86,27 @@ export const VerificationConsentRow = defineEntity({
   },
 });
 
+/** Reviewer decisions and subject appeals (17.5): append-only (trigger in 2_review.up.sql). */
+export const VerificationReviewRow = defineEntity({
+  name: "VerificationReviewRow",
+  tableName: "verification_reviews",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("verificationReview"),
+    ...tenantColumns(),
+    caseId: publicIdRef("verificationCase"),
+    actorUserId: publicIdRef("user"),
+    actorKind: p.text(),
+    action: p.text(),
+    reasonCode: p.text().nullable(),
+    notes: p.text().nullable(),
+    statusBefore: p.text(),
+    statusAfter: p.text(),
+    policyVersion: p.text(),
+    decidedAt: ts(),
+  },
+});
+
 /** Provider event ledger: global, composite key (provider, event_key). */
 export const WebhookEventRow = defineEntity({
   name: "WebhookEventRow",
@@ -100,6 +123,7 @@ export const ENTITIES = [
   VerificationAttemptRow,
   VerificationEvidenceRow,
   VerificationConsentRow,
+  VerificationReviewRow,
   WebhookEventRow,
 ];
 

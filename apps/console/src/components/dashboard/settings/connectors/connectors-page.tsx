@@ -29,7 +29,8 @@ import { pathEnabled } from "@/lib/modules";
 
 import { AuditEventDrawer } from "../../audit";
 import { actionLabel, changeSummary, formatWhen, roleLabel } from "../../audit/kit";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../../ui";
+import { ErrorNote, RowsSkeleton } from "../../ui";
+import { EmptyState } from "@/components/platform/empty-state";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../kit";
 import {
   calendarStatus,
@@ -117,7 +118,7 @@ export function ConnectorsPage() {
         </SearchField.Group>
       </SearchField>
       {shown.length === 0 ? (
-        <EmptyNote title={t("console.settings.connectors.noMatch")} />
+        <EmptyState title={t("console.settings.connectors.noMatch")} />
       ) : (
         <ul
           className="grid gap-3 sm:grid-cols-2"
@@ -188,7 +189,7 @@ export function ConnectorDetailPage() {
     return (
       <SettingsPage title={t("console.settings.connectors.title")}>
         {back}
-        <EmptyNote title={t("console.settings.connectors.notFound")} />
+        <EmptyState title={t("console.settings.connectors.notFound")} />
       </SettingsPage>
     );
 

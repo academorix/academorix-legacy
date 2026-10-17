@@ -576,7 +576,9 @@ export interface ChannelDecision {
     | "not_requested"
     | "no_push_permission"
     /** Marketing only: no effective opt-in for this channel (spec 048, second consent layer). */
-    | "no_consent";
+    | "no_consent"
+    /** A sandbox academy reaches only its staff outside the inbox (row 20.28). */
+    | "sandbox";
 }
 
 export interface DeliveryPlan {
@@ -595,6 +597,8 @@ export interface DeliveryContext {
   channelAvailable?: Partial<Record<NotificationChannel, boolean>>;
   /** Marketing only: channels with an effective opt-in. Every other channel is skipped. */
   marketingConsent?: Partial<Record<NotificationChannel, boolean>>;
+  /** A sandbox academy and a recipient who isn't staff there: the inbox only, nothing leaves. */
+  sandboxNonStaff?: boolean;
 }
 
 /**
@@ -619,6 +623,8 @@ export function shouldDeliver(
   const decisions = NOTIFICATION_CHANNELS.map((channel): ChannelDecision => {
     if (intent.channels && !intent.channels.includes(channel))
       return { channel, action: "skip", reason: "not_requested" };
+    if (ctx.sandboxNonStaff && channel !== "in_app")
+      return { channel, action: "skip", reason: "sandbox" };
     if (!(ctx.channelAvailable?.[channel] ?? CHANNEL_INFO[channel].available))
       return { channel, action: "skip", reason: "channel_unavailable" };
     if (intent.category === "marketing" && !ctx.marketingConsent?.[channel])

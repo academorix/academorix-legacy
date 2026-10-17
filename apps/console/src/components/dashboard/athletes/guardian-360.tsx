@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { AdminAthleteDetail, GuardianView } from "@academorix/api";
 import {
   useAdminInvoices,
@@ -25,7 +26,7 @@ import { useT } from "@/lib/i18n";
 import { DrawerFacts, DrawerSection, useOverlayLayer, useStackedOverlay } from "../drawer";
 import { CreateFlow } from "../flows/create-flow";
 import { Person360 } from "../people/person-360";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { InvoiceKpis, InvoiceRows } from "./billing-panel";
 import { NoteDialog, type NoteDialogSpec } from "./note-dialog";
 import {
@@ -114,7 +115,7 @@ function GuardianFinance({ guardian: g }: { guardian: GuardianView }) {
         ) : !all.data ? (
           <RowsSkeleton label={t("console.athletes.profile.billing.loading")} rows={3} />
         ) : mine.length === 0 ? (
-          <EmptyNote illustration="payment" title={t("console.people360.guardian.noInvoices")} />
+          <EmptyState illustration="payment" title={t("console.people360.guardian.noInvoices")} />
         ) : (
           <div className="space-y-4">
             <InvoiceKpis invoices={mine} />

@@ -33,6 +33,7 @@ describe("identity migrations", () => {
         "persons",
         "session",
         "twoFactor",
+        "uae_pass_links",
         "user",
         "user_preferences",
         "verification",

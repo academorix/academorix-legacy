@@ -116,13 +116,17 @@ export function toBranding(p: AcademyProfileLike): AcademyBranding {
 }
 
 /**
- * A signed-out hint answer: an uploaded `fil_…` logo is readable by members only (it needs a
- * signed URL), so only https addresses leave here; the screen falls back to the academy initial.
+ * A signed-out hint answer: an uploaded `fil_…` ref is readable by members only (it needs a
+ * signed URL), so only https addresses leave here. The light logo falls back to `logoUrl`, which
+ * tenancy sets to the logo's public `brand-assets` copy (row 15.31); else the academy initial.
  */
 function publicBranding(p: AcademyProfileLike): AcademyBranding {
   const b = toBranding(p);
   const https = (v: string | null) => (v?.startsWith("https://") ? v : null);
-  return { ...b, logo: { light: https(b.logo.light), dark: https(b.logo.dark) } };
+  return {
+    ...b,
+    logo: { light: https(b.logo.light) ?? https(p.logoUrl), dark: https(b.logo.dark) },
+  };
 }
 
 /** Resolve a hint to public branding; any miss or owner failure is `null`. */

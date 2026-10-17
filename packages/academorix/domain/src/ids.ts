@@ -205,6 +205,8 @@ export const ID_PREFIX = {
   trialCandidate: "tcd",
   /** Schedule › Private sessions: a 1:1 / small-group booking with a coach. */
   privateBooking: "pvb",
+  /** Schedule (spec 058): one athlete's seat on a bookable session. */
+  sessionBooking: "sbk",
   /** Assistant: one saved request / "notify me" (interest capture before the engine exists). */
   assistantRequest: "air",
   /** AI engine (services/platform/ai): one metered model call (usage + audit; never its text). */
@@ -259,6 +261,11 @@ export const ID_PREFIX = {
   verificationEvidence: "vev",
   /** Verification: a recorded consent / notice acknowledgement. */
   verificationConsent: "vcn",
+  /** Verification: one reviewer decision or subject appeal on a case (append-only). */
+  verificationReview: "vrv",
+  // --- wallet passes (row 2.21) ---
+  /** Wallet: an Apple / Google Wallet pass whose QR is a revocable opaque token. */
+  walletPass: "wps",
   // --- marketing (spec 048) ---
   /** Marketing: a campaign or single send (promotional, category `marketing`). */
   campaign: "mca",
@@ -287,6 +294,15 @@ export const ID_PREFIX = {
   workflowRun: "wfr",
   /** Marketing: a signed, expiring, revocable short link (backlog 11.7). */
   shortLink: "slk",
+  /** Marketing: one family referring another (row 15.25). */
+  referral: "rfr",
+  // --- outbound webhooks (BL 20.29, ADR 0022) ---
+  /** Webhooks: an academy's endpoint (URL + selected event types + sealed signing secret). */
+  webhookEndpoint: "whe",
+  /** Webhooks: one event sent (or to send) to one endpoint — the delivery log row. */
+  webhookDelivery: "whd",
+  /** Webhooks: the message id an integrator dedupes on (`webhook-id`; same across retries and replays). */
+  webhookMessage: "whm",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

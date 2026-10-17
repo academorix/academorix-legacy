@@ -20,6 +20,7 @@ export * from "./swim";
 export * from "./belts";
 export * from "./card-config";
 export * from "./player-card";
+export * from "./avatars";
 export * from "./card-settings";
 export * from "./card-specials";
 export * from "./commerce";

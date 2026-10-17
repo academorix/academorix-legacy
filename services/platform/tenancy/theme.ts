@@ -29,7 +29,7 @@ import { planOf } from "./plans";
 import { tenantById } from "./tree";
 
 /*
- * The academy's Tenant Theme Input (spec 043): logo pair, primary + accent colour, radius step,
+ * The academy's Tenant Theme Input (spec 043): logo pair, tab icon, primary + accent colour, radius step,
  * typeface, default mode and whether members may change mode.
  *
  *   GET   /tenancy/theme   any member of the active academy (the app paints with it)
@@ -80,6 +80,7 @@ export const themeWire = (raw: unknown): TenantThemeInputWire | null => toWire(s
 const toWire = (t: TenantThemeInput | null): TenantThemeInputWire | null =>
   t && {
     logo: { ...t.logo },
+    favicon: t.favicon,
     primary: t.primary,
     accent: t.accent,
     radius: t.radius,
@@ -89,7 +90,7 @@ const toWire = (t: TenantThemeInput | null): TenantThemeInputWire | null =>
   };
 
 /**
- * A newly chosen uploaded logo (`fil_…`) must be the caller's own `brand_logo` upload; files then
+ * A newly chosen uploaded logo or favicon (`fil_…`) must be the caller's own `brand_logo` upload; files then
  * attaches it to the academy, which makes it readable by every member (the shell shows it) and
  * copies it to the public `brand-assets` bucket once clean (row 15.31). Refs already in the stored
  * theme were attached when they were first saved. Answers the logo's public address for emails
@@ -101,9 +102,9 @@ async function attachLogos(
   tenantId: string,
 ): Promise<string | null> {
   const logo = next?.logo.light ?? next?.logo.dark ?? null;
-  const known = new Set([prev?.logo.light, prev?.logo.dark]);
+  const known = new Set([prev?.logo.light, prev?.logo.dark, prev?.favicon]);
   const ids = [
-    ...new Set([next?.logo.light, next?.logo.dark].filter((v): v is string => !!v)),
+    ...new Set([next?.logo.light, next?.logo.dark, next?.favicon].filter((v): v is string => !!v)),
   ].filter((v) => v.startsWith("fil_"));
   const fresh = ids.filter((v) => !known.has(v));
   const urls = new Map<string, string | null>();

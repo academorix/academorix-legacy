@@ -28064,6 +28064,11 @@ export namespace contracts {
             light: string | null
             dark: string | null
         }
+
+        /**
+         * Browser-tab icon (`fil_…` or https); missing/null = the product icon.
+         */
+        favicon?: string | null
         /**
          * oklch() after a save (hex accepted on input).
          */

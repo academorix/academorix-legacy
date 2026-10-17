@@ -97,6 +97,7 @@ export function themeForLive(
       light: pick(sandbox.logo.light, live?.logo.light),
       dark: pick(sandbox.logo.dark, live?.logo.dark),
     },
+    favicon: pick(sandbox.favicon, live?.favicon),
   };
 }
 

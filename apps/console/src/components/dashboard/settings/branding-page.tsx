@@ -61,6 +61,7 @@ import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsPage } from "./k
 
 const toWire = (t: TenantThemeInput): TenantThemeInputWire => ({
   logo: { ...t.logo },
+  favicon: t.favicon,
   primary: t.primary,
   accent: t.accent,
   radius: t.radius,
@@ -74,7 +75,7 @@ const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 function controlOf(
   f: Pick<Finding, "subject">,
-): "primary" | "accent" | "fontId" | "radius" | "defaultMode" | "logo" {
+): "primary" | "accent" | "fontId" | "radius" | "defaultMode" | "logo" | "favicon" {
   const s = f.subject;
   if (
     s === "primary" ||
@@ -82,7 +83,8 @@ function controlOf(
     s === "fontId" ||
     s === "radius" ||
     s === "defaultMode" ||
-    s === "logo"
+    s === "logo" ||
+    s === "favicon"
   )
     return s;
   // Contrast findings name a token pair: the academy-accent family, links and keylines come
@@ -126,9 +128,10 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
     Pick<Finding, "code" | "subject" | "expected">[]
   >([]);
   const [confirmReset, setConfirmReset] = useState(false);
-  const [uploads, setUploads] = useState<Record<"light" | "dark", FileRef | null>>({
+  const [uploads, setUploads] = useState<Record<"light" | "dark" | "favicon", FileRef | null>>({
     light: null,
     dark: null,
+    favicon: null,
   });
   const reduce = useReducedMotion();
 
@@ -260,6 +263,37 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
           ))}
         </div>
         <FindingList findings={at("logo")} />
+      </SettingsCard>
+
+      <SettingsCard
+        helper={t("theming.branding.favicon.helper")}
+        title={t("theming.branding.favicon.title")}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          {/* Same upload purpose as the logo: attached to the academy and published once clean. */}
+          <FileDropzone
+            accept={LOGO_TYPES}
+            isDisabled={!canEdit}
+            label={t("theming.branding.favicon.title")}
+            purpose="brand_logo"
+            value={uploads.favicon}
+            onChange={(f) => {
+              setUploads((u) => ({ ...u, favicon: f }));
+              set({ favicon: f?.id ?? null });
+            }}
+          />
+          <TextField
+            isDisabled={!canEdit}
+            isInvalid={at("favicon").length > 0}
+            value={draft.favicon?.startsWith("fil_") ? "" : (draft.favicon ?? "")}
+            onChange={(v) => set({ favicon: v.trim() || null })}
+          >
+            <Label>{t("theming.branding.logo.or")}</Label>
+            <Input dir="ltr" inputMode="url" placeholder="https://" /* i18n-ignore: URL scheme */ />
+            <Description>{t("theming.branding.favicon.hint")}</Description>
+          </TextField>
+        </div>
+        <FindingList findings={at("favicon")} />
       </SettingsCard>
 
       <SettingsCard

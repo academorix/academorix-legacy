@@ -12,6 +12,7 @@ import {
   pairRatio,
   previewTheme,
   RADIUS_STEPS,
+  readTenantTheme,
   SEMANTIC_TOKENS,
   TEXT_SCALE,
   ThemeInputError,
@@ -89,6 +90,18 @@ describe("input (requirement 1)", () => {
       defs,
     );
     expect(o.logo).toEqual({ light: "fil_abcdef123", dark: "fil_abcdef123", darkDerived: true });
+  });
+
+  it("favicon: a file ref or https URL; anything else is refused; old rows read as none", () => {
+    const ok = (favicon: string) =>
+      validateTenantTheme({ ...EMPTY_TENANT_THEME, favicon }, defs).filter(
+        (f) => f.subject === "favicon",
+      );
+    expect(ok("fil_abcdef123")).toEqual([]);
+    expect(ok("https://cdn.example.com/icon.png")).toEqual([]);
+    expect(ok("javascript:alert(1)").map((f) => f.code)).toEqual(["BRAND_TENANT_LOGO_INVALID"]);
+    expect(readTenantTheme({ radius: "md" })?.favicon).toBeNull();
+    expect(readTenantTheme({ favicon: "fil_abcdef123" })?.favicon).toBe("fil_abcdef123");
   });
 
   it("empty-input-baseline: no input = the baseline unchanged (1.6)", () => {

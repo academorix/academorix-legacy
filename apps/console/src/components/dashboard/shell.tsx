@@ -31,11 +31,17 @@ import {
   LanguageMenu,
   OPEN_PALETTE_EVENT,
   OPEN_PREFERENCES_EVENT,
+  OPEN_SHORTCUTS_EVENT,
   PreferencesDrawer,
   resolveSidebarOpen,
+  SHORTCUTS,
+  ShortcutKbd,
   StoryProvider,
+  type ShortcutBinding,
   type SidebarMode,
+  usePageCommandGroups,
   usePreferences,
+  useShortcuts,
 } from "@/components/platform";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy } from "@/components/appearance/powered-by";
@@ -533,6 +539,9 @@ function HeaderBreadcrumb({ pathname }: { pathname: string }) {
   );
 }
 
+/** Where ⌘N (and the desktop File > New Athlete item) goes. */
+const NEW_ATHLETE = "/people/athletes/new";
+
 /**
  * Console app shell. ≥900px: a nested, searchable HeroUI Pro sidebar. Below 900px the
  * sidebar folds into the top bar; its menu button opens the same nav in a Sheet. ⌘K (or
@@ -542,6 +551,7 @@ function HeaderBreadcrumb({ pathname }: { pathname: string }) {
  */
 export function ConsoleShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
+  const canOpenRoute = useCanOpen();
   const { pathname, search } = useLocation();
   const wide = useMediaQuery(WIDE);
   // Header tiers: phone (< 640) · compact (640–1023) · full (≥ 1024).
@@ -622,26 +632,34 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   useEffect(() => listenMenu((to) => void navigate(to)), [navigate]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setPaletteOpen((o) => !o);
-      }
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
-        e.preventDefault();
-        toggleAssistant();
-      }
-      // "?" lists the shortcuts, except while typing.
-      const el = e.target instanceof HTMLElement ? e.target : null;
-      const typing = !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
-      if (e.key === "?" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault();
-        setShortcutsOpen(true);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [toggleAssistant]);
+    const open = () => setShortcutsOpen(true);
+    window.addEventListener(OPEN_SHORTCUTS_EVENT, open);
+    return () => window.removeEventListener(OPEN_SHORTCUTS_EVENT, open);
+  }, []);
+
+  // One keyboard map (3D.17): the open page's own command shortcuts first, then the shell's,
+  // every key from the shared table (ShortcutsSheet and the desktop menu read it too).
+  const pageGroups = usePageCommandGroups();
+  const canCreate = canOpenRoute(NEW_ATHLETE);
+  // Rebuilt each render on purpose: useShortcuts reads the latest list through a ref.
+  const own: [keyof typeof SHORTCUTS, () => void][] = [
+    ["palette", () => setPaletteOpen((o) => !o)],
+    ["search", () => setPaletteOpen(true)],
+    ["quickSearch", () => setPaletteOpen(true)],
+    ["assistant", toggleAssistant],
+    ["sidebar", toggleSidebar],
+    ["preferences", () => setPrefsOpen(true)],
+    ["shortcuts", () => setShortcutsOpen(true)],
+  ];
+  if (canCreate) own.push(["create", () => void navigate(NEW_ATHLETE)]);
+  useShortcuts([
+    ...pageGroups.flatMap((g) =>
+      g.commands.flatMap((c) =>
+        c.shortcut ? [{ id: c.id, shortcut: c.shortcut, run: c.run }] : [],
+      ),
+    ),
+    ...own.map(([id, run]): ShortcutBinding => ({ id, shortcut: SHORTCUTS[id], run })),
+  ]);
 
   return (
     <TenantLabels>
@@ -728,10 +746,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                     {lg ? (
                       <>
                         <span className="flex-1 text-start">{t("console.shell.jumpTo")}</span>
-                        <Kbd className="ms-auto">
-                          <Kbd.Abbr keyValue="command" />
-                          <Kbd.Content>K</Kbd.Content>
-                        </Kbd>
+                        <ShortcutKbd className="ms-auto" shortcut={SHORTCUTS.palette} />
                       </>
                     ) : null}
                   </Button>

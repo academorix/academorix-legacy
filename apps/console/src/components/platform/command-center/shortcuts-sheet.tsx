@@ -1,9 +1,22 @@
 import { Kbd, Modal } from "@heroui/react";
-import type { ReactNode } from "react";
 
 import { useT } from "@/lib/i18n";
 
-/** The console's keyboard shortcuts (spec 051 D7), every key drawn with HeroUI `Kbd`. */
+import { ShortcutKbd } from "./shortcut-kbd";
+import { SHORTCUTS, type ShortcutId } from "./shortcuts";
+
+/** Sheet rows, in order; each key comes from the one shortcut table. */
+const ROWS = [
+  ["palette", "console.shortcuts.palette"],
+  ["quickSearch", "console.shortcuts.search"],
+  ["create", "console.shortcuts.create"],
+  ["assistant", "console.shortcuts.assistant"],
+  ["sidebar", "console.shortcuts.sidebar"],
+  ["preferences", "console.shortcuts.preferences"],
+  ["shortcuts", "console.shortcuts.help"],
+] as const satisfies readonly (readonly [ShortcutId, string])[];
+
+/** The console's keyboard shortcuts (spec 051 D7, 3D.17), drawn for this platform. */
 export function ShortcutsSheet({
   isOpen,
   onOpenChange,
@@ -12,35 +25,6 @@ export function ShortcutsSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useT();
-  const mod = (key: string) => (
-    <Kbd>
-      <Kbd.Abbr keyValue="command" />
-      <Kbd.Content>{key}</Kbd.Content>
-    </Kbd>
-  );
-  const rows: { id: string; keys: ReactNode; text: string }[] = [
-    { id: "palette", keys: mod("K"), text: t("console.shortcuts.palette") },
-    { id: "assistant", keys: mod("J"), text: t("console.shortcuts.assistant") },
-    { id: "sidebar", keys: mod("B"), text: t("console.shortcuts.sidebar") },
-    {
-      id: "help",
-      keys: (
-        <Kbd>
-          <Kbd.Content>?</Kbd.Content>
-        </Kbd>
-      ),
-      text: t("console.shortcuts.help"),
-    },
-    {
-      id: "close",
-      keys: (
-        <Kbd>
-          <Kbd.Abbr keyValue="escape" />
-        </Kbd>
-      ),
-      text: t("console.shortcuts.close"),
-    },
-  ];
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
       <Modal.Container size="sm">
@@ -51,12 +35,22 @@ export function ShortcutsSheet({
           </Modal.Header>
           <Modal.Body>
             <dl className="divide-y divide-separator">
-              {rows.map((r) => (
-                <div key={r.id} className="flex items-center justify-between gap-4 py-2.5">
-                  <dt className="text-sm">{r.text}</dt>
-                  <dd className="bidi-ltr shrink-0">{r.keys}</dd>
+              {ROWS.map(([id, text]) => (
+                <div key={id} className="flex items-center justify-between gap-4 py-2.5">
+                  <dt className="text-sm">{t(text)}</dt>
+                  <dd className="bidi-ltr shrink-0">
+                    <ShortcutKbd shortcut={SHORTCUTS[id]} />
+                  </dd>
                 </div>
               ))}
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-sm">{t("console.shortcuts.close")}</dt>
+                <dd className="bidi-ltr shrink-0">
+                  <Kbd>
+                    <Kbd.Abbr keyValue="escape" />
+                  </Kbd>
+                </dd>
+              </div>
             </dl>
           </Modal.Body>
         </Modal.Dialog>

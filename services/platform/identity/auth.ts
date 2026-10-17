@@ -9,7 +9,13 @@ import { iam, tenancy } from "~encore/clients";
 import type { ActingFor, AuthData, AuthMethod, SecondFactor } from "../../lib/auth-data";
 import { toIamGrants } from "../../lib/grants";
 import { SESSION_ENDED } from "../../lib/support-access";
-import { API_KEY_PREFIX, resolveApiKey, type ApiKeyAccess } from "./api-key-lookup";
+import {
+  API_KEY_PREFIX,
+  grantsForKey,
+  resolveApiKey,
+  type ApiKeyAccess,
+  type ResolvedApiKey,
+} from "./api-key-lookup";
 import { getAuth } from "./better-auth";
 import { factorEnrolmentDue } from "./factor-enforcement";
 import { impersonationContextCached, isOperatorCached } from "./impersonation";
@@ -45,6 +51,8 @@ interface Identified {
   secondFactor?: SecondFactor | null;
   /** An API key's access (read-only keys have every write refused). */
   apiKeyAccess?: ApiKeyAccess;
+  /** A scoped key's scope and permission groups (row 20.30): its creator's grants are narrowed. */
+  apiKeyScope?: Pick<ResolvedApiKey, "scopePath" | "permissions">;
 }
 
 const JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -63,6 +71,7 @@ async function identify(p: AuthParams): Promise<Identified | null> {
       sessionID: null,
       activeTenantId: toPublicId("tenant", k.tenantUuid),
       apiKeyAccess: k.access,
+      apiKeyScope: { scopePath: k.scopePath, permissions: k.permissions },
     };
   }
   if (bearer && JWT.test(bearer)) {
@@ -153,10 +162,17 @@ export async function authDataFor(id: Identified, scopeHeader: string | null): P
       permissions: [],
       grantsVersion: 0,
     };
-  const [r, plan] = await Promise.all([
+  const [resolved, plan] = await Promise.all([
     iam.resolve({ userID, tenantID }),
     tenancy.planState({ tenantId: tenantID }),
   ]);
+  // A scoped API key never holds more than its creator, and only inside its scope and groups.
+  const r = id.apiKeyScope
+    ? {
+        ...resolved,
+        ...grantsForKey(userID, resolved.grants, resolved.grantedPaths, id.apiKeyScope),
+      }
+    : resolved;
   // BL 3.1: past the academy's grace period without a second factor, the member keeps the
   // session but no academy access until they enrol (factor-enforcement.ts).
   if (

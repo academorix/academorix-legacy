@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, medical, messaging, safety, support, tenancy } from "~encore/clients";
 
+import { can } from "../../lib/authz";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { resolveAuth } from "./auth";
 import { getAuth } from "./better-auth";
@@ -16,6 +17,8 @@ import { getOrm } from "./orm";
  */
 
 const password = randomBytes(18).toString("base64url");
+const FULL = { athletes: "full", users_access: "full", settings: "full" } as const;
+const READ = { athletes: "read", users_access: "read" } as const;
 
 async function provision(label: string) {
   const t = await tenancy.provisionTenant({
@@ -77,7 +80,7 @@ describe("identity: academy API keys", () => {
     expect(admin.tenantID).toBe(A.tenantId);
     const key = idem();
     const made = await identity.createApiKey(
-      { idempotencyKey: key, name: "Website sync", access: "write" },
+      { idempotencyKey: key, name: "Website sync", permissions: FULL },
       { authData: admin },
     );
     expect(made.secret).toMatch(/^amx_[A-Za-z0-9_-]{43}$/);
@@ -87,7 +90,7 @@ describe("identity: academy API keys", () => {
     expect(
       await code(
         identity.createApiKey(
-          { idempotencyKey: key, name: "Website sync", access: "write" },
+          { idempotencyKey: key, name: "Website sync", permissions: FULL },
           { authData: admin },
         ),
       ),
@@ -116,7 +119,7 @@ describe("identity: academy API keys", () => {
 
   it("a read key refuses writes on other services; revoking stops it at once", async () => {
     const made = await identity.createApiKey(
-      { idempotencyKey: idem(), name: "Reporting", access: "read" },
+      { idempotencyKey: idem(), name: "Reporting", permissions: READ },
       { authData: admin },
     );
     const a = await resolveAuth({ authorization: `Bearer ${made.secret}` });
@@ -153,7 +156,7 @@ describe("identity: academy API keys", () => {
 
   it("keys never grant support access or read special-category services", async () => {
     const made = await identity.createApiKey(
-      { idempotencyKey: idem(), name: "Full access", access: "write" },
+      { idempotencyKey: idem(), name: "Full access", permissions: FULL },
       { authData: admin },
     );
     const a = await resolveAuth({ authorization: `Bearer ${made.secret}` });
@@ -181,7 +184,7 @@ describe("identity: academy API keys", () => {
 
   it("another academy sees none of A's keys; a role without settings.tenant.edit can't manage", async () => {
     const made = await identity.createApiKey(
-      { idempotencyKey: idem(), name: "Isolation", access: "read" },
+      { idempotencyKey: idem(), name: "Isolation", permissions: READ },
       { authData: admin },
     );
     const inB = await identity.listApiKeys({ authData: B.owner });
@@ -198,7 +201,7 @@ describe("identity: academy API keys", () => {
     expect(
       await code(
         identity.createApiKey(
-          { idempotencyKey: idem(), name: "Nope", access: "read" },
+          { idempotencyKey: idem(), name: "Nope", permissions: READ },
           { authData: coach },
         ),
       ),
@@ -212,6 +215,57 @@ describe("identity: academy API keys", () => {
       .getConnection()
       .execute("SELECT count(*)::int AS n FROM api_keys");
     expect(bare[0]?.n).toBe(0);
+  });
+
+  it("a scoped key holds only its groups and levels, never more than its creator (20.30)", async () => {
+    const made = await identity.createApiKey(
+      { idempotencyKey: idem(), name: "Roster export", permissions: { athletes: "read" } },
+      { authData: admin },
+    );
+    expect(made.key).toMatchObject({
+      access: "read",
+      scopePath: null,
+      permissions: { athletes: "read" },
+      expiresAt: null,
+    });
+    const a = await resolveAuth({ authorization: `Bearer ${made.secret}` });
+    expect(a.grants.every((g) => g.role === null && g.permission !== null)).toBe(true);
+    expect(can(a, "athletes.view", A.rootPath)).toBe(true);
+    expect(can(a, "athletes.edit", A.rootPath)).toBe(false);
+    expect(can(a, "iam.grants.view", A.rootPath)).toBe(false);
+
+    // A scope outside the creator's grants, an unknown group, a past expiry: refused.
+    const cases: {
+      scopePath?: string;
+      permissions: Record<string, "full" | "read">;
+      expiresAt?: string;
+    }[] = [
+      { scopePath: B.rootPath, permissions: READ },
+      { permissions: { nope: "read" as const } },
+      { permissions: READ, expiresAt: "2020-01-01T00:00:00Z" },
+      { permissions: {} },
+    ];
+    for (const bad of cases)
+      expect(
+        await code(
+          identity.createApiKey(
+            { idempotencyKey: idem(), name: "Bad", ...bad },
+            { authData: admin },
+          ),
+        ),
+      ).toBe("invalid_argument");
+
+    // The level cap itself is unit-tested in @academorix/iam (api-keys.test.ts).
+    const expiring = await identity.createApiKey(
+      {
+        idempotencyKey: idem(),
+        name: "Season sync",
+        permissions: FULL,
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+      },
+      { authData: admin },
+    );
+    expect(expiring.key.expiresAt).not.toBeNull();
   });
 
   it("unknown or malformed keys are unauthenticated", async () => {

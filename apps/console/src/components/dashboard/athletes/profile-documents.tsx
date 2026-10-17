@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { errorSentence, notify } from "@/components/platform/notify";
 import type { AdminAthleteDetail, DocumentView, FileRef } from "@academorix/api";
 import {
@@ -561,9 +562,12 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
       ) : null}
 
       {docs.length === 0 && !missing.length ? (
-        <p className="type-small rounded-md bg-surface-secondary px-3 py-3 text-muted">
-          {t("console.athletes.documents.empty")}
-        </p>
+        <EmptyState
+          className="py-6"
+          pictogram="report"
+          title={t("console.athletes.documents.empty")}
+          why={t("console.athletes.documents.emptyWhy")}
+        />
       ) : (
         <ul className="space-y-2">{docs.map(row)}</ul>
       )}

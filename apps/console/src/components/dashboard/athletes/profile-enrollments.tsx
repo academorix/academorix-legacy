@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { errorSentence, notify } from "@/components/platform/notify";
 import type { AdminAthleteDetail, AdminTeamRow, TransferView } from "@academorix/api";
 import {
@@ -333,9 +334,12 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
         {t("console.athletes.enrollments.currentHint")}
       </TabHeader>
       {active.length === 0 ? (
-        <p className="type-small rounded-md bg-surface-secondary px-3 py-3 text-muted">
-          {t("console.athletes.profile.notPlacedInTeam")}
-        </p>
+        <EmptyState
+          className="py-6"
+          pictogram="class"
+          title={t("console.athletes.profile.notPlacedInTeam")}
+          why={t("console.athletes.enrollments.emptyWhy")}
+        />
       ) : (
         <ul className="space-y-2">
           {active.map((e) => {
@@ -399,7 +403,7 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
         {t("console.athletes.transfers.hint")}
       </TabHeader>
       {detail.transfers.length === 0 ? (
-        <p className="type-small text-muted">{t("console.athletes.transfers.empty")}</p>
+        <EmptyState className="py-6" title={t("console.athletes.transfers.empty")} />
       ) : (
         <ul className="space-y-2">
           {detail.transfers.map((tr) => {
@@ -511,7 +515,7 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
 
       <TabHeader title={t("console.athletes.enrollments.past")} />
       {past.length === 0 ? (
-        <p className="type-small text-muted">{t("console.athletes.enrollments.noneYet")}</p>
+        <EmptyState className="py-6" title={t("console.athletes.enrollments.noneYet")} />
       ) : (
         <ul className="divide-y divide-separator rounded-lg border border-separator">
           {past.map((e) => (

@@ -283,6 +283,8 @@ export const ID_PREFIX = {
   marketingConversion: "mcv",
   /** Workflows (BL 14.15): one durable workflow run, kept in the owning service's database. */
   workflowRun: "wfr",
+  /** Marketing: a signed, expiring, revocable short link (backlog 11.7). */
+  shortLink: "slk",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

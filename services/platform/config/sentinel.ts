@@ -36,6 +36,7 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "ScanAwsSecretAccessKey",
   "SeedKey",
   "SettingsEnvelopeKey",
+  "ShortLinkSigningKey",
   "StripeBillingWebhookSecret",
   "StripeConnectWebhookSecret",
   "StripeSecretKey",

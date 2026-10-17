@@ -40,6 +40,7 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | `ZatcaCredentialKey` | encrypts ZATCA (KSA e-invoicing) credentials | **not set in staging** — set it before ZATCA testing |
 | `PickupCodePepper` | HMAC pepper for pickup codes | invalidates live codes |
 | `RecordQrSigningKey` | signs record QR codes | old printed QR codes stop verifying |
+| `ShortLinkSigningKey` | signs marketing short-link codes (marketing service) | every issued short link and printed QR stops resolving |
 | `FootbarWebhookPathToken` | secret path segment of the Footbar webhook URL | update the URL in Footbar too |
 | `SeedKey` | guards the demo/seed endpoints | — |
 | `DemoAccountPassword` | password of the seeded demo accounts (also App Review demo login) | update the store review notes |

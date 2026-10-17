@@ -7,6 +7,7 @@ import {
   deskPaymentEntries,
   invoiceIssuedEntries,
   manualPaymentEntries,
+  receivableAccount,
   transitionOrder,
   walletPaymentEntries,
   zatcaReadiness,
@@ -60,13 +61,18 @@ export interface IssueInput {
   currency?: string;
   /** A note for the payer (one-off invoices from the console). */
   notes?: string | null;
+  /**
+   * A balance migrated from another system (2.29): no VAT (it was taxed there), no e-invoice,
+   * and the other side of the posting is `opening_balances`, not revenue.
+   */
+  openingBalance?: boolean;
 }
 
 /** Issue a tax invoice: line-level VAT by the issuer's regime, the ledger posting, ZATCA data. */
 export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> {
   const { em } = tx;
   const currency = input.currency ?? input.issuer.currency;
-  const rate = input.issuer.regime.rateBps;
+  const rate = input.openingBalance ? 0 : input.issuer.regime.rateBps;
   const tax = computeTax(input.lines, rate);
   const id = newPublicId("invoice");
   const number = await nextNumber(em, "invoice", input.settings.numbering.invoicePrefix);
@@ -107,7 +113,7 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
     createdAt: tx.now,
     updatedAt: tx.now,
   });
-  if (input.issuer.regime.eInvoicing === "zatca" && input.issuer.entity)
+  if (!input.openingBalance && input.issuer.regime.eInvoicing === "zatca" && input.issuer.entity)
     row.zatca = (await zatcaFor(
       em,
       fromPublicId("tenant", tx.tenantID),
@@ -121,7 +127,12 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
     await post(em, {
       kind: "invoice_issued",
       memo: `Invoice ${number}`,
-      entries: invoiceIssuedEntries(input.payerUserId, tax.net, tax.tax, currency),
+      entries: input.openingBalance
+        ? [
+            { account: receivableAccount(input.payerUserId), amountMinor: tax.total, currency },
+            { account: "opening_balances", amountMinor: -tax.total, currency },
+          ]
+        : invoiceIssuedEntries(input.payerUserId, tax.net, tax.tax, currency),
       ref: { invoiceId: id, orderId: input.orderId },
       costCentre: input.issuer.scopePath,
       actorUserId: actorUserId(tx.actor),

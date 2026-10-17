@@ -425,6 +425,65 @@ export function templateTeams(
   return out;
 }
 
+/** A structure proposed from a description ("Describe it", row 20.10) — a draft, never applied as is. */
+export interface StructureDraft {
+  branches: string[];
+  /** null: keep the default season name. */
+  seasonName: string | null;
+  sports: { sport: SportKey; ageGroups: string[] }[];
+}
+
+export const STRUCTURE_DESCRIPTION_MAX = 1000;
+const DRAFT_MAX_BRANCHES = 10;
+const DRAFT_NAME_MAX = 80;
+
+const cleanName = (v: unknown): string | null =>
+  typeof v === "string" && v.trim() ? v.trim().replace(/\s+/g, " ").slice(0, DRAFT_NAME_MAX) : null;
+
+/**
+ * Parse the model's structure JSON (`{"branches": [string], "seasonName": string|null,
+ * "sports": [{"sport": key, "ageGroups": [string]}]}`) and keep only what the templates allow —
+ * known sports (never `generic`), their own age groups in template order, distinct branch names.
+ * Returns null when nothing usable came back (the step falls back to manual mode).
+ */
+export function parseStructureDraft(text: string): StructureDraft | null {
+  const json = text.match(/\{[\s\S]*\}/)?.[0];
+  let raw: { branches?: unknown; seasonName?: unknown; sports?: unknown };
+  try {
+    raw = json ? (JSON.parse(json) as typeof raw) : {};
+  } catch {
+    return null;
+  }
+  const branches: string[] = [];
+  for (const b of Array.isArray(raw.branches) ? raw.branches : []) {
+    const n = cleanName(b);
+    if (n && !branches.some((x) => x.toLowerCase() === n.toLowerCase())) branches.push(n);
+  }
+  const sports: StructureDraft["sports"] = [];
+  for (const s of Array.isArray(raw.sports) ? raw.sports : []) {
+    const r = (s ?? {}) as { sport?: unknown; ageGroups?: unknown };
+    const key = typeof r.sport === "string" ? r.sport.trim().toLowerCase() : "";
+    if (key === "generic" || !Object.hasOwn(STRUCTURE_TEMPLATES, key)) continue;
+    if (sports.some((x) => x.sport === key)) continue;
+    const tpl = STRUCTURE_TEMPLATES[key as SportKey];
+    const asked = Array.isArray(r.ageGroups)
+      ? r.ageGroups
+          .filter((g): g is string => typeof g === "string")
+          .map((g) => g.trim().toUpperCase())
+      : [];
+    sports.push({
+      sport: tpl.sport,
+      ageGroups: tpl.ageGroups.filter((g) => asked.includes(g.toUpperCase())),
+    });
+  }
+  if (!branches.length && !sports.length) return null;
+  return {
+    branches: branches.slice(0, DRAFT_MAX_BRANCHES),
+    seasonName: cleanName(raw.seasonName)?.slice(0, 40) ?? null,
+    sports,
+  };
+}
+
 /**
  * The first season: the GCC school year. From May on it is the coming year (September → June,
  * starting today once September has begun); January–April it is the current one, today → June.

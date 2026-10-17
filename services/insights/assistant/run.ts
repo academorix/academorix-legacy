@@ -1,4 +1,4 @@
-import { ASSISTANT_MAX_PROMPT } from "@academorix/domain";
+import { ASSISTANT_MAX_PROMPT, parseStructureDraft } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
 import { ai } from "~encore/clients";
 
@@ -56,6 +56,14 @@ export interface AssistantRunWire {
   model: string;
   /** coach.assessment-wording: validated attribute suggestions to pre-fill; [] otherwise. */
   suggestions: AttributeSuggestion[];
+  /** onboarding.structure: the validated structure draft (null when nothing usable / otherwise). */
+  structure: StructureDraftWire | null;
+}
+
+export interface StructureDraftWire {
+  branches: string[];
+  seasonName: string | null;
+  sports: { sport: string; ageGroups: string[] }[];
 }
 
 const asLocale = (v: string | null | undefined, field: string): AssistantLocale => {
@@ -115,6 +123,9 @@ export const assistantRun = api(
             suggestions = parsed.suggestions;
             out = parsed.rationale || res.text;
           }
+          const structure =
+            capability === "onboarding.structure" ? parseStructureDraft(res.text) : null;
+          if (structure) out = "";
           return {
             id: res.id,
             capability,
@@ -122,6 +133,7 @@ export const assistantRun = api(
             aiGenerated: true,
             model: res.model,
             suggestions,
+            structure,
           };
         },
       );

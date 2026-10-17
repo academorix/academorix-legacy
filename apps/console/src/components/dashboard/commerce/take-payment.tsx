@@ -1,10 +1,12 @@
 import { newIdempotencyKey, type OrderView } from "@academorix/api";
 import { notify } from "@/components/platform";
-import { useRecordDeskPayment } from "@academorix/api/react";
+import { useRecordDeskPayment, useTakeTillPayment, useTillState } from "@academorix/api/react";
 import type { DeskPaymentMethod } from "@academorix/domain";
 import { useState } from "react";
 
 import { useT } from "@/lib/i18n";
+
+import { useDeskCan } from "../front-desk/kit";
 
 import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { Bound, fieldErrors, money, useCommerceToasts } from "./kit";
@@ -14,6 +16,8 @@ import { Bound, fieldErrors, money, useCommerceToasts } from "./kit";
  * card terminal, with the terminal approval code / receipt number. The server posts cash
  * drawer or terminal clearing against the payer's receivable, marks invoice + order paid
  * and audits it (`payments.record_desk`: owner, admin, branch manager, front desk).
+ * With the caller's till open the payment goes through the till instead (front desk X.71):
+ * same settlement, plus a receipt number and the drawer's expected cash.
  */
 
 const METHODS: readonly DeskPaymentMethod[] = ["card_terminal", "cash"];
@@ -44,7 +48,11 @@ function TakePaymentBody({ order }: { order: OrderView }) {
   const layer = useOverlayLayer();
   const t = useT();
   const { toastError } = useCommerceToasts();
-  const pay = useRecordDeskPayment();
+  const direct = useRecordDeskPayment();
+  const viaTill = useTakeTillPayment();
+  const till = useTillState(useDeskCan("payments.record_desk").can).data?.session;
+  const onTill = till?.status === "open" && till.mine;
+  const pending = direct.isPending || viaTill.isPending;
   const [method, setMethod] = useState<DeskPaymentMethod>("card_terminal");
   const [reference, setReference] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -57,19 +65,17 @@ function TakePaymentBody({ order }: { order: OrderView }) {
     const e: Record<string, string> = {};
     if (method === "card_terminal" && reference.trim().length < 4)
       e.reference = t("console.commerce.takePayment.error.reference");
-    else if (method === "cash" && reference.trim().length < 2)
+    // On the till a cash slip number is optional: the receipt number stands in for it.
+    else if (method === "cash" && !onTill && reference.trim().length < 2)
       e.reference = t("console.commerce.takePayment.error.receipt");
     setErrors(e);
     if (Object.keys(e).length) return;
     try {
-      await pay.mutateAsync({
-        idempotencyKey: key,
-        orderId: order.id,
-        method,
-        reference: reference.trim(),
-      });
+      const input = { idempotencyKey: key, orderId: order.id, method, reference: reference.trim() };
+      const receipt = onTill ? (await viaTill.mutateAsync(input)).receiptNumber : null;
+      if (!onTill) await direct.mutateAsync(input);
       notify.success(t("console.commerce.takePayment.toast", { amount: money(due) }), {
-        description: `${order.number} · ${
+        description: `${receipt ? `${receipt} · ` : ""}${order.number} · ${
           method === "cash"
             ? t("console.commerce.takePayment.cashLower")
             : t("console.commerce.takePayment.terminalLower")
@@ -86,7 +92,7 @@ function TakePaymentBody({ order }: { order: OrderView }) {
     <ResourceDrawer
       primary={{
         label: t("console.commerce.takePayment.record", { amount: money(due) }),
-        isPending: pay.isPending,
+        isPending: pending,
         onPress: () => void submit(),
       }}
       subtitle={t("console.commerce.takePayment.subtitle", {
@@ -103,6 +109,11 @@ function TakePaymentBody({ order }: { order: OrderView }) {
         onSubmit={() => undefined}
       >
         <p className="type-small text-muted">{t("console.commerce.takePayment.intro")}</p>
+        {onTill ? (
+          <p className="type-small text-muted">
+            {t("console.commerce.takePayment.onTill", { name: till.cashierName })}
+          </p>
+        ) : null}
         <Bound
           error={errors.method}
           field={{
@@ -130,7 +141,7 @@ function TakePaymentBody({ order }: { order: OrderView }) {
                 ? t("console.commerce.takePayment.receiptNumber")
                 : t("console.commerce.takePayment.approvalCode"),
             kind: "text",
-            required: true,
+            required: !(onTill && method === "cash"),
           }}
           value={reference}
           onChange={(v) => setReference(String(v ?? ""))}

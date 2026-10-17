@@ -410,6 +410,8 @@ export * from "./studio";
 
 // --- collaboration (spec 047: presence Rooms, Live Boards) -----------------------------
 export * from "./collaboration";
+// --- generator rules (14.3): the hooks generated domains call ----------------------
+export * from "./endpoint-hooks";
 // --- live tables (record-changed → invalidate the lists that show it) -----------------
 export * from "./live";
 

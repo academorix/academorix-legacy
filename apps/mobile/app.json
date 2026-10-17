@@ -16,7 +16,15 @@
         "usesNonExemptEncryption": false
       },
       "icon": "./assets/brand/icon.png",
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ]
+      }
     },
     "android": {
       "package": "app.academorix.mobile",
@@ -86,7 +94,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Academorix uses the camera to scan pickup QR codes and take photos of the people collecting your child.",
+          "cameraPermission": "Academorix uses the camera to scan pickup and check-in codes at the academy desk, and to take photos of the people collecting your child.",
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
@@ -96,7 +104,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Academorix opens your photos so you can add a picture of a pickup person or attach a document.",
-          "cameraPermission": "Academorix uses the camera to scan pickup QR codes and take photos of the people collecting your child.",
+          "cameraPermission": "Academorix uses the camera to scan pickup and check-in codes at the academy desk, and to take photos of the people collecting your child.",
           "microphonePermission": false
         }
       ],

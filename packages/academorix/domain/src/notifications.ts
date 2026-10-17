@@ -25,6 +25,7 @@ export const NOTIFICATION_CATEGORIES = [
   "announcements",
   "documents",
   "messages",
+  "staff",
   "safeguarding",
   "account",
   "marketing",
@@ -82,6 +83,12 @@ export const CATEGORY_INFO: Record<NotificationCategory, CategoryInfo> = {
     mandatory: false,
   },
   messages: { label: "Messages", description: "Direct messages from staff", mandatory: false },
+  staff: {
+    label: "Staff tasks",
+    description: "Approvals, expenses, registrations and clearances waiting for you",
+    mandatory: false,
+    mandatoryReason: "Incident reports to staff follow the safeguarding rules and are always sent.",
+  },
   safeguarding: {
     label: "Safeguarding",
     description: "Pickup notices, incidents and welfare updates",
@@ -238,6 +245,18 @@ export interface NotificationPayloads {
   messages: {
     message: { threadId: string; fromName: string };
   };
+  /**
+   * Staff push (spec 054 B5): something needs a staff member's decision. Payloads carry ids only
+   * and the copy is kind-only (`staffIntent`), so a locked screen never shows a child's name.
+   */
+  staff: {
+    approval_requested: { approvalId: string; kind: string };
+    expense_submitted: { expenseId: string };
+    registration_submitted: { registrationId: string };
+    clearance_due: { athleteId: string; clearanceId: string };
+    /** Follows the safeguarding rules: mandatory and urgent. */
+    incident_reported_staff: { incidentId: string };
+  };
   safeguarding: {
     pickup_notice: {
       athleteId: string;
@@ -324,12 +343,58 @@ export function notificationIntent<
 /** Safeguarding, account security and failed payment can never be muted. */
 export function isMandatory(intent: Pick<NotificationIntent, "category" | "kind">): boolean {
   if (CATEGORY_INFO[intent.category].mandatory) return true;
-  return intent.category === "payments" && intent.kind === "payment_failed";
+  return (
+    (intent.category === "payments" && intent.kind === "payment_failed") || isStaffIncident(intent)
+  );
 }
 
 /** Mandatory *and* time-critical: delivered through quiet hours and never digested. */
 export function isUrgent(intent: Pick<NotificationIntent, "category" | "kind">): boolean {
-  return intent.category === "safeguarding" || intent.category === "account";
+  return (
+    intent.category === "safeguarding" || intent.category === "account" || isStaffIncident(intent)
+  );
+}
+
+const isStaffIncident = (intent: Pick<NotificationIntent, "category" | "kind">) =>
+  intent.category === "staff" && intent.kind === "incident_reported_staff";
+
+export type StaffNotificationKind = keyof NotificationPayloads["staff"] & string;
+
+/**
+ * Kind-only copy for staff pushes (spec 054 Requirement 10.3): no child's name, no medical detail,
+ * no amount — it says what kind of thing needs attention; the record opens on tap.
+ */
+export const STAFF_PUSH_COPY: Record<StaffNotificationKind, { title: string; body: string }> = {
+  approval_requested: { title: "Approval needed", body: "A request is waiting for your decision." },
+  expense_submitted: { title: "Expense to review", body: "An expense claim is waiting for you." },
+  registration_submitted: {
+    title: "New registration",
+    body: "A registration is waiting for review.",
+  },
+  clearance_due: { title: "Clearance due", body: "An athlete's clearance needs recording." },
+  incident_reported_staff: { title: "Incident reported", body: "Open the app to read the report." },
+};
+
+/** One staff push per recipient (recipients resolved server-side from grants in the record's scope). */
+export function staffIntents<K extends StaffNotificationKind>(input: {
+  kind: K;
+  /** The record id the dedupe key is built on (one push per record per recipient). */
+  recordId: string;
+  data: NotificationPayloads["staff"][K];
+  recipientUserIds: readonly string[];
+  at: Iso;
+}): NotificationIntent[] {
+  const copy = STAFF_PUSH_COPY[input.kind];
+  return input.recipientUserIds.map((recipientUserId) =>
+    notificationIntent("staff", input.kind, {
+      dedupeKey: `staff.${input.kind}:${input.recordId}:${recipientUserId}`,
+      recipientUserId,
+      title: copy.title,
+      body: copy.body,
+      createdAt: input.at,
+      data: input.data,
+    }),
+  );
 }
 
 /** Channels a mandatory intent always reaches, whatever the matrix says. */
@@ -393,6 +458,7 @@ export function defaultMatrix(): ChannelMatrix {
     announcements: on(true, true),
     documents: on(true, true),
     messages: on(true, false),
+    staff: on(true, false),
     safeguarding: on(true, true),
     account: on(true, true),
     marketing: on(false, false),

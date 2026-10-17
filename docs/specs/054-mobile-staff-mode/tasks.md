@@ -193,7 +193,7 @@ execution waves. All 64 acceptance criteria in requirements.md are referenced by
       _Requirements: 11.1, 11.2_
 
 - [ ] 13. Staff push (B5)
-  - [ ] 13.1 Domain: category `staff` and its kinds; preferences row (mutable except `incident_reported_staff`); kind-only templates in en / ar / ru.
+  - [x] 13.1 Domain: category `staff` and its kinds; preferences row (mutable except `incident_reported_staff`); kind-only templates in en / ar / ru.
     - Owner: Claude · Files: `packages/academorix/domain/src/notifications.ts`, `services/platform/notifications/templates.ts`, `services/platform/notifications/notifications.test.ts`
     - Acceptance: property 10 test renders every staff, safeguarding and emergency template with seeded data and finds no athlete name.
       _Requirements: 10.1, 10.3, 10.4_
@@ -226,10 +226,10 @@ execution waves. All 64 acceptance criteria in requirements.md are referenced by
 ### Wave 4 — App Store and release (waits on: wave 2; wave 3 optional)
 
 - [ ] 18. Store readiness
-  - [ ] 18.1 Camera usage string, iPad all orientations, privacy nutrition label notes in `docs/MOBILE-RELEASE.md`.
+  - [x] 18.1 Camera usage string, iPad all orientations, privacy nutrition label notes in `docs/MOBILE-RELEASE.md`.
     - Owner: Claude · Files: `apps/mobile/app.json`, `docs/MOBILE-RELEASE.md`
       _Requirements: 13.2, 13.4, 13.5_
-  - [ ] 18.2 Owner account-deletion refusal "transfer ownership first" with console target (B9).
+  - [x] 18.2 Owner account-deletion refusal "transfer ownership first" with console target (B9).
     - Owner: Claude (service-builder) · Files: `services/platform/identity/*`
       _Requirements: 13.3_
   - [ ] 18.3 Create staging demo staff (one per profile) and enter the credentials and review steps in App Store Connect (OD-11).

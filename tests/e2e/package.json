@@ -11,6 +11,7 @@
     "e2e:platform": "E2E_ONLY=console playwright test console/platform --project=console",
     "test:journeys": "E2E_ONLY=journeys playwright test --project=journeys",
     "test:mobile-contract": "E2E_ONLY=mobile-contract playwright test --project=mobile-contract",
+    "test:mobile-journeys-setup": "E2E_ONLY=mobile-contract playwright test --project=mobile-journeys-setup",
     "api:e2e": "E2E_ONLY=api playwright test --project=api",
     "api:e2e:sweep": "E2E_ONLY=api playwright test --project=api --grep @sweep",
     "smoke:staging": "E2E_ONLY=smoke playwright test --project=smoke",

@@ -133,8 +133,18 @@ const apiProjects: Project[] = [
 /** The mobile API-contract project exists only when asked for (E2E_ONLY=mobile-contract): request context, no servers. */
 const mobileContractProjects: Project[] = [
   {
+    // Spec 050 task 4.5: fails naming the seed data the journeys need (seed-expectations.ts).
+    name: "mobile-journeys-setup",
+    testDir: "./mobile-contract",
+    testMatch: /journeys\.setup\.ts/,
+    retries: 0,
+    use: { baseURL: API_URL, trace: "off", screenshot: "off" },
+  },
+  {
     name: "mobile-contract",
     testDir: "./mobile-contract",
+    testIgnore: /journeys\.setup\.ts/,
+    dependencies: ["mobile-journeys-setup"],
     timeout: 120_000,
     retries: 0,
     use: { baseURL: API_URL, trace: "off", screenshot: "off" },

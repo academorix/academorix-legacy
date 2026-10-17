@@ -73,8 +73,13 @@ display name does (edit `NAME:` in the flow).
 
 ## Gaps and cautions
 
-- No **adult** athlete account is seeded (Zain is 15), so `athlete-profile` covers the athlete
-  persona only. Needs a seeded adult athlete to cover "adult athlete".
+- The **adult** athlete is Maya Khoury (19, `maya@elite.academy`); Zain is 15. The account a
+  deletion journey may delete is Rami Saab (`rami@elite.academy`, a parent with no children) —
+  re-seed to bring it back.
+- What every journey needs from the seed is listed in
+  `tests/e2e/mobile-contract/seed-expectations.ts`; run
+  `pnpm --filter @academorix/e2e test:mobile-journeys-setup` first — it fails naming the missing
+  data instead of a flow timing out on an empty screen.
 - The PaymentSheet is Stripe's native UI; the card entry relies on its auto-advance (number →
   expiry → CVC). If Stripe changes the sheet, adjust the three `inputText` lines in
   `parent-pay-invoice.yaml`.

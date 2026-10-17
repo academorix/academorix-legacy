@@ -267,9 +267,13 @@ export async function seedDemoWorld(opts: {
 
   const guardianIdentity = (seedUserId: string) => {
     const u = world.users.find((x) => x.id === seedUserId);
+    // Spec 050 Requirement 13.1: every guardian has a real name — a link to an unknown user is a
+    // seed bug, not a "Guardian" placeholder.
+    if (!u?.firstName || !u.lastName)
+      throw new Error(`demo world: guardian ${seedUserId} has no first and last name`);
     return {
-      firstName: u?.firstName ?? "Guardian",
-      lastName: u?.lastName ?? "",
+      firstName: u.firstName,
+      lastName: u.lastName,
       email: opts.emails.get(seedUserId) ?? "",
       phone: u?.phone ?? null,
     };
@@ -436,7 +440,7 @@ export async function seedDemoWorld(opts: {
           teamId,
           kind: "training",
           title: demoEventTitle(
-            world.teams.find((t) => t.id === seedTeamId) ?? { name: "Squad" },
+            world.teams.find((t) => t.id === seedTeamId) ?? { name: "Squad", sportKey: "generic" },
             "training",
             null,
           ),

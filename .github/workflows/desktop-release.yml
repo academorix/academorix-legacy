@@ -148,6 +148,7 @@ jobs:
           printf '%s' "$LINUX_GPG_PRIVATE_KEY" | gpg --batch --import
           { echo "SIGN=1"; echo "SIGN_KEY=$LINUX_GPG_KEY_ID"; echo "APPIMAGETOOL_SIGN_PASSPHRASE=$LINUX_GPG_PASSPHRASE"; } >> "$GITHUB_ENV"
       - if: steps.guard.outputs.ok == 'true'
+        id: tauri
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -165,3 +166,22 @@ jobs:
           uploadUpdaterJson: true
           # tauri.release.conf.json turns on the updater artifacts (.sig + latest.json).
           args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json ${{ env.CHANNEL == 'staging' && '--config src-tauri/tauri.staging.conf.json' || '' }} ${{ steps.sign.outputs.args }}
+      # 3D.13: SHA-256 of this OS's installers as SHA256SUMS-<os>.txt on the release; the landing's
+      # /download shows them. Names use "." for spaces, as GitHub stores the uploaded assets.
+      - if: steps.guard.outputs.ok == 'true'
+        name: Publish SHA-256 checksums
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACTS: ${{ steps.tauri.outputs.artifactPaths }}
+          SUMS: SHA256SUMS-${{ matrix.sign-os }}.txt
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          node -e '
+            const fs = require("fs"), path = require("path"), crypto = require("crypto");
+            const lines = JSON.parse(process.env.ARTIFACTS || "[]")
+              .filter((p) => fs.existsSync(p) && fs.statSync(p).isFile() && !p.endsWith(".sig"))
+              .map((p) => crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex") + "  " + path.basename(p).replace(/ /g, "."));
+            fs.writeFileSync(process.env.SUMS, lines.join("\n") + "\n");
+          '
+          gh release upload "$TAG" "$SUMS" --clobber --repo "$GITHUB_REPOSITORY"

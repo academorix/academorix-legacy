@@ -248,9 +248,24 @@ export interface AppBetaSection extends SectionBase {
   points: string[];
 }
 
+/**
+ * `desktopDownloads` — the desktop console's installers on `/download`, with their SHA-256
+ * checksums, read from the newest production GitHub release (`lib/marketing/desktop-release.ts`).
+ */
+export interface DesktopDownloadsSection extends SectionBase {
+  _type: "desktopDownloads";
+  title: string;
+  body: string;
+  /** Label before each installer's checksum, e.g. "SHA-256". */
+  checksumLabel: string;
+  /** Shown instead of the installers while no production release exists. */
+  unavailable: string;
+}
+
 export type CoreSection =
   | HeroSection
   | AppBetaSection
+  | DesktopDownloadsSection
   | AnchorNavSection
   | DemoBookingSection
   | FactsSection

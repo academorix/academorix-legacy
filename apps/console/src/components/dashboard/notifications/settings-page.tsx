@@ -245,10 +245,10 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
               setDraft((d) => ({ ...d, quietHours: { ...d.quietHours, enabled: on } }))
             }
           >
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
             <Switch.Content>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
               <Label>{t("console.ops.notifications.settings.quietDefault")}</Label>
             </Switch.Content>
           </Switch>

@@ -571,10 +571,10 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
       {archived.length ? (
         <div className="space-y-2">
           <Switch isSelected={showArchived} onChange={setShowArchived}>
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
             <Switch.Content>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
               <Label>
                 {t("console.athletes.documents.showArchived", { count: archived.length })}
               </Label>

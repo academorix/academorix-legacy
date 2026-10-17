@@ -72,10 +72,10 @@ export function AiSettingsCard({ settings }: { settings: AiSettings }) {
         <Label>{t("console.assistant.settings.provider")}</Label>
         {settings.providers.map((p) => (
           <Radio key={p.id} value={p.id}>
-            <Radio.Control>
-              <Radio.Indicator />
-            </Radio.Control>
             <Radio.Content>
+              <Radio.Control>
+                <Radio.Indicator />
+              </Radio.Control>
               <Label>
                 {p.id === "anthropic"
                   ? t("console.assistant.settings.anthropic")

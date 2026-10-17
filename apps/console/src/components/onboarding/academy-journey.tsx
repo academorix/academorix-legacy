@@ -1045,15 +1045,15 @@ function FeesStep({ ctx }: { ctx: StepContext }) {
             return (
               <Checkbox
                 key={m}
-                className="rounded-lg border border-separator p-3"
+                className="rounded-lg border border-separator"
                 isDisabled={offline && online}
                 isSelected={methods.includes(m) && !(offline && online)}
                 onChange={(on) => toggleMethod(m, on)}
               >
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-                <Checkbox.Content>
+                <Checkbox.Content className="w-full p-3">
+                  <Checkbox.Control>
+                    <Checkbox.Indicator />
+                  </Checkbox.Control>
                   <Label>{t(`console.onb.fees.method.${m}`)}</Label>
                 </Checkbox.Content>
               </Checkbox>
@@ -1068,12 +1068,14 @@ function FeesStep({ ctx }: { ctx: StepContext }) {
             ctx.setAnswers(answers({ offline: on }));
           }}
         >
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
-          <Switch.Content className="flex flex-col gap-0.5">
-            <Label>{t("console.onb.fees.offline")}</Label>
-            <p className="type-caption text-muted">{t("console.onb.fees.offlineHint")}</p>
+          <Switch.Content className="items-start">
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <span className="flex flex-col gap-0.5">
+              <Label>{t("console.onb.fees.offline")}</Label>
+              <p className="type-caption text-muted">{t("console.onb.fees.offlineHint")}</p>
+            </span>
           </Switch.Content>
         </Switch>
       </section>
@@ -1239,15 +1241,17 @@ function SampleStep({ ctx }: { ctx: StepContext }) {
         {(["none", "minimal", "full"] as const).map((s) => (
           <Radio
             key={s}
-            className="mt-0! w-full flex-row items-start gap-3 rounded-lg border border-separator p-4 data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft/40"
+            className="mt-0! w-full rounded-lg border border-separator data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft/40"
             value={s}
           >
-            <Radio.Control>
-              <Radio.Indicator />
-            </Radio.Control>
-            <Radio.Content className="min-w-0 flex-1">
-              <Label className="font-semibold">{t(`console.onb.sample.${s}`)}</Label>
-              <p className="type-small text-muted">{t(`console.onb.sample.${s}Hint`)}</p>
+            <Radio.Content className="w-full items-start p-4">
+              <Radio.Control>
+                <Radio.Indicator />
+              </Radio.Control>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <Label className="font-semibold">{t(`console.onb.sample.${s}`)}</Label>
+                <p className="type-small text-muted">{t(`console.onb.sample.${s}Hint`)}</p>
+              </span>
             </Radio.Content>
           </Radio>
         ))}

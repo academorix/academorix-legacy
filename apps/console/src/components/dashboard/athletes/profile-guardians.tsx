@@ -300,9 +300,11 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
                         isSelected={pending[`${g.userId}-${k}`] ?? g.consents[k]}
                         onChange={(on) => record(g, k, on)}
                       >
-                        <Switch.Control>
-                          <Switch.Thumb />
-                        </Switch.Control>
+                        <Switch.Content>
+                          <Switch.Control>
+                            <Switch.Thumb />
+                          </Switch.Control>
+                        </Switch.Content>
                       </Switch>
                     ) : (
                       <Granted on={g.consents[k]} />

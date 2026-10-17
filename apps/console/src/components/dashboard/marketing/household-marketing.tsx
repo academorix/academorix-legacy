@@ -170,10 +170,10 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
             <Label>{t("marketing.consent.choice")}</Label>
             {(["opt_in", "opt_out"] as const).map((v) => (
               <Radio key={v} value={v}>
-                <Radio.Control>
-                  <Radio.Indicator />
-                </Radio.Control>
                 <Radio.Content>
+                  <Radio.Control>
+                    <Radio.Indicator />
+                  </Radio.Control>
                   <Label>{t(`marketing.consent.choice.${v}`)}</Label>
                 </Radio.Content>
               </Radio>
@@ -193,10 +193,10 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
             <Label>{t("marketing.consent.source")}</Label>
             {(["registration", "console_staff"] as const).map((s) => (
               <Radio key={s} value={s}>
-                <Radio.Control>
-                  <Radio.Indicator />
-                </Radio.Control>
                 <Radio.Content>
+                  <Radio.Control>
+                    <Radio.Indicator />
+                  </Radio.Control>
                   <Label>{t(`marketing.consent.source.${s}`)}</Label>
                 </Radio.Content>
               </Radio>
@@ -208,10 +208,10 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
             <Description>{t("marketing.consent.evidenceHint")}</Description>
           </TextField>
           <Checkbox isSelected={agreed} onChange={setAgreed}>
-            <Checkbox.Control>
-              <Checkbox.Indicator />
-            </Checkbox.Control>
             <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
               <Label>
                 {value === "opt_in"
                   ? t("marketing.consent.agreed")

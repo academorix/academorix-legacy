@@ -230,9 +230,11 @@ export function PreferencesDrawer({
                     )
                   }
                 >
-                  <Switch.Control>
-                    <Switch.Thumb />
-                  </Switch.Control>
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                  </Switch.Content>
                 </Switch>
               </Row>
               <Row hint={t("tours.prefs.replay.hint")} label={t("tours.prefs.title")}>

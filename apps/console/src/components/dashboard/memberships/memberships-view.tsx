@@ -170,10 +170,10 @@ function MembershipDialogs({
         confirmLabel={t("console.finance.memberships.action.cancel")}
         extra={
           <Switch isSelected={atPeriodEnd} onChange={setAtPeriodEnd}>
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
             <Switch.Content>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
               <Label>{t("console.finance.memberships.cancel.atPeriodEnd")}</Label>
             </Switch.Content>
           </Switch>

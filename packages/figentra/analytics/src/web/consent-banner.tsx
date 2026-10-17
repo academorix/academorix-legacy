@@ -318,9 +318,11 @@ function Preferences({
           <span className="flex shrink-0 items-center gap-2 pt-0.5">
             <span className="text-xs font-medium text-muted">{copy.alwaysOn}</span>
             <Switch isDisabled isSelected aria-label={`${copy.necessary} — ${copy.alwaysOn}`}>
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
+              <Switch.Content>
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+              </Switch.Content>
             </Switch>
           </span>
         </li>
@@ -371,19 +373,16 @@ function CategorySwitch({
   onChange: (on: boolean) => void;
 }) {
   return (
-    <Switch
-      className="flex min-h-11 w-full cursor-pointer flex-row items-start justify-between gap-4 px-4 py-3"
-      isDisabled={isDisabled}
-      isSelected={isSelected}
-      onChange={onChange}
-    >
-      <Switch.Content className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-start">
-        <Label className="text-sm font-semibold">{label}</Label>
-        <Description className="text-xs leading-relaxed text-muted">{description}</Description>
+    <Switch className="w-full" isDisabled={isDisabled} isSelected={isSelected} onChange={onChange}>
+      <Switch.Content className="flex min-h-11 w-full items-start justify-between gap-4 px-4 py-3">
+        <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-start">
+          <Label className="text-sm font-semibold">{label}</Label>
+          <Description className="text-xs leading-relaxed text-muted">{description}</Description>
+        </span>
+        <Switch.Control className="mt-0.5 shrink-0">
+          <Switch.Thumb />
+        </Switch.Control>
       </Switch.Content>
-      <Switch.Control className="mt-0.5 shrink-0">
-        <Switch.Thumb />
-      </Switch.Control>
     </Switch>
   );
 }

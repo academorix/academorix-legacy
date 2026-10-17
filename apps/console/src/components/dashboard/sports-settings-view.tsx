@@ -151,10 +151,10 @@ function SportCard({
               })
             }
           >
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
             <Switch.Content className="text-sm">
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
               {row.enabled
                 ? t("console.sportsSettings.switchEnabled")
                 : t("console.sportsSettings.switchOff")}
@@ -284,10 +284,10 @@ function PlayerCardPanel() {
               isSelected={limit !== null}
               onChange={(on) => commit(on ? (limit ?? 10) : null)}
             >
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
               <Switch.Content className="text-sm font-semibold">
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
                 {t("console.sportsSettings.hideNumbersForYoungerPlayers")}
               </Switch.Content>
             </Switch>

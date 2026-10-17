@@ -17,6 +17,7 @@ import type {
   FileDraft,
   Id,
   Iso,
+  MuteChoice,
   ParticipantKind,
   Receipt,
   StoredFile,
@@ -55,6 +56,11 @@ export interface ThreadSummary {
   retainUntil: Iso;
   /** The caller reads this thread through safeguarding oversight, not membership. */
   oversight: boolean;
+  /** The caller muted push / email / SMS for this thread until `mutedUntil`. */
+  muted: boolean;
+  mutedUntil: Iso | null;
+  /** False for the guardian copy on a staff ↔ minor thread: it always notifies. */
+  canMute: boolean;
 }
 
 export interface MessageView {
@@ -156,6 +162,10 @@ export interface MessagingApi {
     input: Idempotent & { threadId: Id<"thread">; body: string },
   ): Promise<ThreadDetail>;
   markThreadRead(input: { threadId: Id<"thread"> }): Promise<{ unread: number }>;
+  /** Silence push / email / SMS for one thread (8 h / 1 week / forever); `off` unmutes. */
+  muteThread(
+    input: Idempotent & { threadId: Id<"thread">; until: MuteChoice },
+  ): Promise<{ muted: boolean; mutedUntil: Iso | null }>;
   /** Guardians / athletes only: removes it from their own view. Staff can't delete. */
   hideMessage(input: Idempotent & { messageId: Id<"message"> }): Promise<{ hidden: true }>;
   /** Raises a safeguarding concern quoting the message; the reporter gets a receipt only. */

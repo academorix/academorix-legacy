@@ -2,7 +2,7 @@ import type { ThreadSummary } from "@academorix/api";
 import { useMessageInbox } from "@academorix/api/react";
 import { router, Stack } from "expo-router";
 import { PressableFeedback } from "heroui-native";
-import { Megaphone, MessagesSquare, ShieldCheck, SquarePen } from "lucide-react-native";
+import { BellOff, Megaphone, MessagesSquare, ShieldCheck, SquarePen } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
@@ -142,6 +142,9 @@ function ThreadRow({ t, first }: { t: ThreadSummary; first: boolean }) {
             tone="accent"
             icon={null}
           />
+        ) : null}
+        {t.muted ? (
+          <Pill label={tr("mobile.messages.mutedBadge")} tone="neutral" icon={BellOff} />
         ) : null}
         {t.members.some((m) => m.copied) ? (
           <Pill label={tr("mobile.messages.guardianCopied")} tone="info" icon={ShieldCheck} />

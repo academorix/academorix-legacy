@@ -55,6 +55,7 @@ export const MemberRow = defineEntity({
     addedBy: p.text(),
     minor: p.boolean(),
     lastReadAt: ts().nullable(),
+    mutedUntil: ts().nullable(),
   },
 });
 

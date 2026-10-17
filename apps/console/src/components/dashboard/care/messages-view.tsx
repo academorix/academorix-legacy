@@ -3,6 +3,7 @@ import {
   useMessageContacts,
   useMessageInbox,
   useMessageThread,
+  useMuteThread,
   useReportMessage,
   useSendBroadcast,
   useSendMessage,
@@ -10,8 +11,8 @@ import {
   useThreadPreview,
 } from "@academorix/api/react";
 import { formatFileSize, type FileDraft, type Id } from "@academorix/domain";
-import { Flag, Megaphone, Paperclip, ShieldCheck } from "@gravity-ui/icons";
-import { Button, Chip, TextArea } from "@heroui/react";
+import { Bell, BellSlash, Flag, Megaphone, Paperclip, ShieldCheck } from "@gravity-ui/icons";
+import { Button, Chip, Dropdown, Label, TextArea } from "@heroui/react";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { clsx } from "clsx";
 import { useEffect, useRef, useState } from "react";
@@ -172,6 +173,13 @@ function ThreadItem({
           >
             {t.subject}
           </span>
+          {t.muted ? (
+            <BellSlash
+              aria-label={tr("console.care.care.messages.mutedBadge")}
+              role="img"
+              className="size-3.5 text-muted"
+            />
+          ) : null}
           {t.unread ? (
             <Chip color="accent" size="sm" variant="soft">
               <Chip.Label>
@@ -202,6 +210,54 @@ function ThreadPane({ id }: { id: Id<"thread"> }) {
   return <Conversation t={q.data} />;
 }
 
+/** Mute push / email / SMS for this thread; the conversation itself keeps updating. */
+function MuteMenu({ t }: { t: ThreadDetail }) {
+  const tr = useT();
+  const mute = useMuteThread();
+  const run = (until: "8h" | "1w" | "forever" | "off") =>
+    mute
+      .mutateAsync({ threadId: t.id, until })
+      .then((r) =>
+        r.muted
+          ? notify.success(tr("console.care.care.messages.muted"), {
+              description: tr("console.care.care.messages.mutedDescription"),
+            })
+          : notify.success(tr("console.care.care.messages.unmuted")),
+      )
+      .catch((e: unknown) => notify.danger(errorSentence(e)));
+  if (t.muted)
+    return (
+      <Button size="sm" variant="ghost" isPending={mute.isPending} onPress={() => void run("off")}>
+        <BellSlash aria-hidden className="size-4" />
+        {tr("console.care.care.messages.unmute")}
+      </Button>
+    );
+  return (
+    <Dropdown>
+      <Button size="sm" variant="ghost" isPending={mute.isPending}>
+        <Bell aria-hidden className="size-4" />
+        {tr("console.care.care.messages.mute")}
+      </Button>
+      <Dropdown.Popover className="min-w-[200px]" placement="bottom end">
+        <Dropdown.Menu
+          aria-label={tr("console.care.care.messages.mute")}
+          onAction={(k) => void run(k as "8h" | "1w" | "forever")}
+        >
+          <Dropdown.Item id="8h" textValue={tr("console.care.care.messages.mute8h")}>
+            <Label>{tr("console.care.care.messages.mute8h")}</Label>
+          </Dropdown.Item>
+          <Dropdown.Item id="1w" textValue={tr("console.care.care.messages.mute1w")}>
+            <Label>{tr("console.care.care.messages.mute1w")}</Label>
+          </Dropdown.Item>
+          <Dropdown.Item id="forever" textValue={tr("console.care.care.messages.muteForever")}>
+            <Label>{tr("console.care.care.messages.muteForever")}</Label>
+          </Dropdown.Item>
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
+  );
+}
+
 function Conversation({ t }: { t: ThreadDetail }) {
   const tr = useT();
   const send = useSendMessage();
@@ -226,9 +282,12 @@ function Conversation({ t }: { t: ThreadDetail }) {
       <header className="space-y-2 border-b border-border px-5 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="type-h4 font-semibold">{t.subject}</h2>
-          {t.oversight ? null : (
-            <SummariseChip prompt={tr("console.care.care.messages.summarise")} />
-          )}
+          <div className="flex items-center gap-2">
+            {t.oversight ? null : (
+              <SummariseChip prompt={tr("console.care.care.messages.summarise")} />
+            )}
+            {t.canMute ? <MuteMenu t={t} /> : null}
+          </div>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {t.members.map((m) => (

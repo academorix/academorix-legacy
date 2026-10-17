@@ -64,7 +64,7 @@
 | `/magic-link` | — | — | — |
 | `/medical/[athleteId]` | MedicalProfile | medicalRecords | — |
 | `/medical/team` | MyTeams, TeamMedicalStatus | medical | — |
-| `/messages/[id]` | HideMessage, MessageThread, ReplyPrivately | messages | ReportMessage, SendMessage |
+| `/messages/[id]` | HideMessage, MessageThread, MuteThread, ReplyPrivately | messages | ReportMessage, SendMessage |
 | `/messages/new` | MessageContacts, MessageInbox, StartThread, ThreadPreview | messages | SendBroadcast |
 | `/messages` | MessageInbox | messages | — |
 | `/my-role/[id]` | MyRole | studio | — |

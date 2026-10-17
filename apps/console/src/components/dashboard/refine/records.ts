@@ -88,6 +88,9 @@ export interface AgeRuleVariables {
   maxAge: number;
 }
 
-export type SportVariables = { enabled: boolean } | { terminology: Partial<Terminology> };
+export type SportVariables =
+  | { enabled: boolean }
+  | { terminology: Partial<Terminology> }
+  | { activeAttributeKeys: readonly string[] };
 
 export type { AgeRule, Branch, RegistrationWindow };

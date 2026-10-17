@@ -8,6 +8,7 @@ export interface TenantSportWire {
   sportKey: string;
   enabled: boolean;
   terminology?: Record<string, string>;
+  activeAttributeKeys?: string[];
 }
 
 export interface TenantWire {

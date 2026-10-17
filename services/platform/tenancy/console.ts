@@ -1,8 +1,10 @@
 import {
   businessType,
   checkSeasonTransition,
+  activeAttributes,
   checkSportDisable,
   nextSeasonStatuses,
+  normalizeActiveAttributeKeys,
   registrationState,
   normalizeTerminologyOverrides,
   REGISTRY_SPORTS,
@@ -10,6 +12,7 @@ import {
   terminology as sportTerminology,
   validateBranch,
   validateSeason,
+  validateActiveAttributeKeys,
   validateTerminologyOverrides,
   type BusinessType,
   type SeasonStatus,
@@ -852,6 +855,10 @@ export interface AdminSportRowWire {
   teamCount: number;
   branches: string[];
   disableBlockedReason: string | null;
+  /** The sport's attribute set, in registry order. */
+  attributes: { key: string; label: string; type: string; group: string }[];
+  /** Keys switched on for new assessments (every key when the academy keeps the whole set). */
+  activeAttributeKeys: string[];
 }
 
 /** `GET /tenancy/sports` — the registry with the academy's overlay. */
@@ -888,6 +895,13 @@ export const adminSports = api(
           teamCount: x.teams.filter((t) => t.sportKey === key && t.status === "active").length,
           branches: x.branches.filter((b) => b.sports.includes(key)).map((b) => b.name),
           disableBlockedReason: enabled ? checkSportDisable(key, active) : null,
+          attributes: cfg.attributeSet.attributes.map((d) => ({
+            key: d.key,
+            label: d.label,
+            type: d.type,
+            group: d.group,
+          })),
+          activeAttributeKeys: activeAttributes(key, overlay).map((d) => d.key),
         };
       }).sort((p, q) => Number(q.enabled) - Number(p.enabled) || p.name.localeCompare(q.name));
       return { sports, canManage: canManage(a) };
@@ -974,9 +988,10 @@ export const setSportTerminology = api(
             req.sportKey as SportKey,
             req.terminology as Partial<Terminology>,
           );
-          const row: TenantSport = {
+          const { terminology: _old, ...row }: TenantSport = {
+            enabled: false,
+            ...current,
             sportKey: req.sportKey as SportKey,
-            enabled: current?.enabled ?? false,
           };
           const out = await setOverlay(
             a,
@@ -987,6 +1002,55 @@ export const setSportTerminology = api(
             scopePath: x.root.path,
             target: { type: "sport", id: req.sportKey, label: sport(req.sportKey).name },
             changes: [{ field: "terminology", after: Object.keys(overrides), class: "public" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return out;
+        },
+      );
+    }),
+);
+
+/**
+ * `PUT /tenancy/sports/:sportKey/attributes` — the academy's active attribute subset. New
+ * assessments show only these; historic values keep rendering by their set version. Sending
+ * every key clears the subset.
+ */
+export const setSportAttributes = api(
+  { expose: true, auth: true, method: "PUT", path: "/tenancy/sports/:sportKey/attributes" },
+  async (req: Idem & { sportKey: string; activeAttributeKeys: string[] }): Promise<TenantSport> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "structure.edit", null);
+      if (!(REGISTRY_SPORTS as readonly string[]).includes(req.sportKey))
+        throw APIError.invalidArgument(`"${req.sportKey}" is not a registry sport`);
+      const key = req.sportKey as SportKey;
+      const why = validateActiveAttributeKeys(key, req.activeAttributeKeys);
+      if (why) throw APIError.invalidArgument(why);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "setSportAttributes", key: req.idempotencyKey },
+        async () => {
+          const x = await read(a, (_em, x) => x);
+          const current = x.tenantSports.find((o) => o.sportKey === key);
+          const keys = normalizeActiveAttributeKeys(key, req.activeAttributeKeys);
+          const { activeAttributeKeys: _old, ...row }: TenantSport = {
+            enabled: false,
+            ...current,
+            sportKey: key,
+          };
+          const out = await setOverlay(a, keys ? { ...row, activeAttributeKeys: keys } : row);
+          await recordAudit(a, a.tenantID, {
+            action: "sport.attributes_changed",
+            scopePath: x.root.path,
+            target: { type: "sport", id: key, label: sport(key).name },
+            changes: [
+              {
+                field: "activeAttributeKeys",
+                before: activeAttributes(key, x.tenantSports).map((d) => d.key),
+                after: keys ?? sport(key).attributeSet.attributes.map((d) => d.key),
+                class: "public",
+              },
+            ],
             idempotencyKey: req.idempotencyKey,
           });
           return out;

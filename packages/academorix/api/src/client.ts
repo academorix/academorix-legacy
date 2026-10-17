@@ -490,6 +490,10 @@ export interface AcademorixClient
   setSportTerminology(
     input: Idempotent & { sportKey: SportKey; terminology: Partial<Terminology> },
   ): Promise<TenantSport>;
+  /** Sets the active attribute subset for new assessments; every key clears it. */
+  setSportAttributes(
+    input: Idempotent & { sportKey: SportKey; activeAttributeKeys: readonly string[] },
+  ): Promise<TenantSport>;
   /** Creates (no `scopeId`) or edits a branch. */
   upsertBranch(input: Idempotent & BranchDraft & { scopeId?: Id<"scope"> }): Promise<Branch>;
 
@@ -839,6 +843,10 @@ export interface AdminSportRow {
   branches: readonly string[];
   /** Why the sport can't be switched off right now, or null. */
   disableBlockedReason: string | null;
+  /** The sport's attribute set, in registry order. */
+  attributes: readonly { key: string; label: string; type: string; group: string }[];
+  /** Keys new assessments show (every key when the academy keeps the whole set). */
+  activeAttributeKeys: readonly string[];
 }
 
 export interface AdminSports {

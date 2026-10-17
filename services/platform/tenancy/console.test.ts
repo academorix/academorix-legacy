@@ -170,6 +170,32 @@ describe("console structure", () => {
     ).toBe("permission_denied");
   });
 
+  it("sports: the attribute subset is validated, kept across relabels, and clears when full", async () => {
+    const set = (keys: string[], authData = A.owner) =>
+      tenancy.setSportAttributes(
+        { idempotencyKey: idem(), sportKey: "football", activeAttributeKeys: keys },
+        { authData },
+      );
+    expect(await code(set(["free50"]))).toBe("invalid_argument");
+    expect(await code(set([]))).toBe("invalid_argument");
+    expect(await code(set(["pac"], coach))).toBe("permission_denied");
+
+    expect(await set(["sho", "pac"])).toMatchObject({ activeAttributeKeys: ["pac", "sho"] });
+    await tenancy.setSportTerminology(
+      { idempotencyKey: idem(), sportKey: "football", terminology: { event: "Fixture" } },
+      { authData: A.owner },
+    );
+    const row = (await tenancy.adminSports({ authData: A.owner })).sports.find(
+      (s) => s.sportKey === "football",
+    )!;
+    expect(row.activeAttributeKeys).toEqual(["pac", "sho"]);
+    expect(row.attributes.length).toBeGreaterThan(2);
+
+    const all = await set(row.attributes.map((a) => a.key));
+    expect(all.activeAttributeKeys).toBeUndefined();
+    expect(all.terminology).toMatchObject({ event: "Fixture" });
+  });
+
   it("teams + staff: rows with branch and head coach; the coach sees their team", async () => {
     const t = await tenancy.adminTeams({ authData: A.owner });
     expect(t.teams[0]).toMatchObject({ branchName: "Downtown", headCoach: "Omar Head" });

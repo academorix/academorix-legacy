@@ -24814,6 +24814,20 @@ export namespace tenancy {
         teamCount: number
         branches: string[]
         disableBlockedReason: string | null
+        /**
+         * The sport's attribute set, in registry order.
+         */
+        attributes: {
+            key: string
+            label: string
+            type: string
+            group: string
+        }[]
+
+        /**
+         * Keys switched on for new assessments (every key when the academy keeps the whole set).
+         */
+        activeAttributeKeys: string[]
     }
 
     export interface AdminTeamRowWire {
@@ -25632,6 +25646,7 @@ export namespace tenancy {
             this.seedWorld = this.seedWorld.bind(this)
             this.setBusinessEntityStatus = this.setBusinessEntityStatus.bind(this)
             this.setScopeLevels = this.setScopeLevels.bind(this)
+            this.setSportAttributes = this.setSportAttributes.bind(this)
             this.setSportEnabled = this.setSportEnabled.bind(this)
             this.setSportTerminology = this.setSportTerminology.bind(this)
             this.setStaffPhoto = this.setStaffPhoto.bind(this)
@@ -26692,6 +26707,30 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/scope-levels`, JSON.stringify(body), {headers})
             return await resp.json() as contracts.ScopeLevelsResultWire
+        }
+
+        /**
+         * `PUT /tenancy/sports/:sportKey/attributes` — the academy's active attribute subset. New
+         * assessments show only these; historic values keep rendering by their set version. Sending
+         * every key clears the subset.
+         */
+        public async setSportAttributes(sportKey: string, params: {
+    idempotencyKey: string
+    activeAttributeKeys: string[]
+}): Promise<src.TenantSport> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                activeAttributeKeys: params.activeAttributeKeys,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/sports/${encodeURIComponent(sportKey)}/attributes`, JSON.stringify(body), {headers})
+            return await resp.json() as src.TenantSport
         }
 
         /**
@@ -27998,6 +28037,7 @@ export namespace contracts {
         sportKey: string
         enabled: boolean
         terminology?: { [key: string]: string }
+        activeAttributeKeys?: string[]
     }
 
     /**
@@ -29014,6 +29054,11 @@ export namespace src {
             squad?: string
             position?: string
         }
+        /**
+         * The academy's active subset of `sport(key).attributeSet` (keys, any order). Absent = every
+         * attribute. Only new assessments honour it; historic values still render by their set version.
+         */
+        activeAttributeKeys?: string[]
     }
 
     /**

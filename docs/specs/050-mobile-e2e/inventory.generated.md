@@ -85,7 +85,7 @@
 | `/payment-methods` | — | invoices | RemovePaymentMethod, SavedPaymentMethods, SetAutopay, SetDefaultPaymentMethod |
 | `/phone-sign-in` | — | — | — |
 | `/player-card/award-special` | Athlete, AwardSpecialCard | — | — |
-| `/players/[id]` | Athlete, AthleteGoals, AthleteTimeline, FootbarStatus, PlayerCardExtras | athletes | DisconnectFootbar, SetCardPhoto, SetConsents, UpdateAttributes |
+| `/players/[id]` | Athlete, AthleteGoals, AthleteTimeline, FootbarStatus, PlayerCardExtras, TenantContext | athletes | DisconnectFootbar, SetCardPhoto, SetConsents, UpdateAttributes |
 | `/refund/[orderId]` | Order | payments | RequestRefund |
 | `/return/[orderId]` | Order | financeOps | RequestReturn |
 | `/rsvp-reason` | Event, RespondRsvp | — | — |

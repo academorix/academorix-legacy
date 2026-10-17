@@ -15441,6 +15441,46 @@ export namespace commerce {
         }
     }
 
+    export interface ImportOpeningBalancesRequest {
+        idempotencyKey: string
+        csv: string
+        dryRun: boolean
+    }
+
+    export interface OpeningBalanceRowWire {
+        line: number
+        raw: { [key: string]: string }
+        athleteId: string | null
+        athleteName: string | null
+        /**
+         * Positive = owed to the academy (invoice); negative = owed to the family (wallet credit).
+         */
+        amount: Money | null
+
+        kind: "invoice" | "credit" | null
+        dueOn: string | null
+        errors: {
+            code: string
+            message: string
+        }[]
+    }
+
+    export interface OpeningBalancesResultWire {
+        dryRun: boolean
+        total: number
+        valid: number
+        invalid: number
+        fileErrors: string[]
+        ignoredColumns: string[]
+        rows: OpeningBalanceRowWire[]
+        /**
+         * Posted on a commit (0 on a dry run).
+         */
+        invoices: number
+
+        credits: number
+    }
+
     export interface IssueInvoiceRequest {
         athleteId: string
         /**
@@ -16325,6 +16365,7 @@ export namespace commerce {
             this.invoicePdf = this.invoicePdf.bind(this)
             this.invoicingSettings = this.invoicingSettings.bind(this)
             this.issueOneOffInvoice = this.issueOneOffInvoice.bind(this)
+            this.importOpeningBalances = this.importOpeningBalances.bind(this)
             this.issueRefund = this.issueRefund.bind(this)
             this.membershipPlans = this.membershipPlans.bind(this)
             this.myCases = this.myCases.bind(this)
@@ -17149,6 +17190,26 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/invoicing`)
             return await resp.json() as InvoicingSettingsViewWire
+        }
+
+        /**
+         * `POST /commerce/admin/opening-balances/import` — dry run = report only (finance.manage).
+         */
+        public async importOpeningBalances(params: ImportOpeningBalancesRequest): Promise<OpeningBalancesResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                csv:    params.csv,
+                dryRun: params.dryRun,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/opening-balances/import`, JSON.stringify(body), {headers})
+            return await resp.json() as OpeningBalancesResultWire
         }
 
         /**

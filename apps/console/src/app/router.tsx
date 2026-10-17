@@ -117,6 +117,10 @@ const InvoiceCreate = named(
   () => import("@/components/dashboard/commerce/invoice-actions"),
   "InvoiceCreateRoute",
 );
+const ImportOpeningBalances = named(
+  () => import("@/components/dashboard/commerce/opening-balances-import"),
+  "ImportOpeningBalancesRoute",
+);
 // Finance ops (expenses, payroll, P&L overview).
 const expensesPage = () => import("@/components/dashboard/finance-ops/expenses-view");
 const Expenses = named(expensesPage, "ExpensesView");
@@ -745,7 +749,10 @@ export const routes: RouteObject[] = [
           {
             path: "finance/invoices",
             element: page("nav.item.invoices", <Finance />),
-            children: [{ path: "new", element: <InvoiceCreate /> }],
+            children: [
+              { path: "new", element: <InvoiceCreate /> },
+              { path: "import", element: <ImportOpeningBalances /> },
+            ],
           },
           {
             path: "finance/payments",

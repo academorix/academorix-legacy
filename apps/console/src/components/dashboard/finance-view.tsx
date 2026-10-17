@@ -1,6 +1,6 @@
 import type { AdminInvoiceRow } from "@academorix/api";
 import { formatMoney, type InvoiceStatus } from "@academorix/domain";
-import { Bell, CircleXmark, CreditCard, Xmark } from "@gravity-ui/icons";
+import { ArrowUpFromLine, Bell, CircleXmark, CreditCard, Xmark } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useMemo, useState } from "react";
@@ -360,6 +360,18 @@ export function FinanceView() {
                 onPress: () => void navigate("new"),
               }
             : undefined
+        }
+        secondary={
+          can.manage ? (
+            <Button
+              className="max-sm:flex-1"
+              variant="secondary"
+              onPress={() => void navigate("import")}
+            >
+              <ArrowUpFromLine aria-hidden className="size-4" />
+              {t("console.finance.openingBalances.import")}
+            </Button>
+          ) : undefined
         }
         status="live"
         title={t("console.finance.invoices.title")}

@@ -9758,10 +9758,6 @@ export namespace development {
     export interface SaveGoalSettingsRequest {
         idempotencyKey: string
         goalLimit: number
-        /**
-         * The player card's `hideNumbersUnderAge` mirror; omitted keeps what is stored.
-         */
-        hideNumbersUnderAge?: number | null
     }
 
     export interface SavePathwayRequest {
@@ -10734,8 +10730,7 @@ export namespace development {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                goalLimit:           params.goalLimit,
-                hideNumbersUnderAge: params.hideNumbersUnderAge,
+                goalLimit: params.goalLimit,
             }
 
             // Now make the actual call to the API

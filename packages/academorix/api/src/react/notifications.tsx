@@ -1,4 +1,5 @@
 import type { AnnouncementAudience, Notification } from "@academorix/domain";
+import { useEffect, useRef } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
@@ -15,6 +16,7 @@ import { countsAfterRead, markReadInInbox } from "./notifications-optimistic";
 export const notificationKeys = {
   inbox: (q?: NotificationQuery) => ["notifications", "inbox", q ?? {}] as const,
   counts: ["notifications", "counts"] as const,
+  jobs: ["notifications", "jobs"] as const,
   preferences: ["notifications", "preferences"] as const,
   adminSettings: ["admin", "notifications", "settings"] as const,
   audienceOptions: ["admin", "notifications", "audienceOptions"] as const,
@@ -42,6 +44,36 @@ export const useNotificationCounts = (enabled = true) => {
     enabled,
     refetchInterval: 60_000,
   });
+};
+/**
+ * The caller's background jobs (rows 20.3 / 20.14) for the bell's "Running" group: polls every
+ * 2 s while one runs, every minute otherwise. When a job finishes, the inbox, the sample state
+ * and the console's lists refresh (what the job made shows up everywhere).
+ */
+export const useBackgroundJobs = (enabled = true) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: notificationKeys.jobs,
+    queryFn: () => api.backgroundJobs(),
+    enabled,
+    refetchInterval: (query) =>
+      query.state.data?.items.some((j) => j.status === "running") ? 2_000 : 60_000,
+  });
+  const running = useRef<ReadonlySet<string>>(new Set());
+  const items = q.data?.items;
+  useEffect(() => {
+    if (!items) return;
+    const now = new Set(items.filter((j) => j.status === "running").map((j) => j.id));
+    const finished = [...running.current].some((id) => !now.has(id));
+    running.current = now;
+    if (!finished) return;
+    void qc.invalidateQueries({ queryKey: ["notifications", "inbox"] });
+    void qc.invalidateQueries({ queryKey: notificationKeys.counts });
+    void qc.invalidateQueries({ queryKey: ["onboarding"] });
+    void qc.invalidateQueries({ queryKey: ["admin"] });
+  }, [items, qc]);
+  return q;
 };
 export const useNotificationPreferences = () => {
   const api = useApi();

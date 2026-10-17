@@ -36,6 +36,11 @@ export const OPS_ROUTES: HttpRoutes = {
     endpoint: "GET /notifications/counts",
     impl: (c) => () => wire(c.enc.notifications.notificationCounts()),
   },
+  backgroundJobs: {
+    service: "notifications",
+    endpoint: "GET /notifications/jobs",
+    impl: (c) => () => wire(c.enc.notifications.backgroundJobs()),
+  },
   markNotifications: {
     service: "notifications",
     endpoint: "POST /notifications/mark",

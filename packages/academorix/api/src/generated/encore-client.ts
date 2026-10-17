@@ -21787,6 +21787,19 @@ export namespace notifications {
         }
 
         /**
+         * The caller's running jobs and those finished in the last day — the notification
+         * centre's "Running" group.
+         */
+        public async backgroundJobs(): Promise<{
+    items: src.BackgroundJob[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/jobs`)
+            return await resp.json() as {
+    items: src.BackgroundJob[]
+}
+        }
+        /**
          * `POST /notifications/mark` — read / unread / archive / unarchive (ids or "all"). Own rows only.
          */
         public async markNotifications(params: {
@@ -26844,6 +26857,35 @@ export namespace src {
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
      */
     export type AccountModel = "managed" | "byo"
+
+    export interface BackgroundJob {
+        id: string
+        kind: BackgroundJobKind
+        /**
+         * What the member started, in their words ("Sample data (full)").
+         */
+        label: string
+
+        status: BackgroundJobStatus
+        /**
+         * Steps finished so far; `total` null = indeterminate.
+         */
+        done: number
+
+        total: number | null
+        /**
+         * Console path to open when it finishes, or null.
+         */
+        link: string | null
+
+        error: string | null
+        startedAt: string
+        finishedAt: string | null
+    }
+
+    export type BackgroundJobKind = "sample_data" | "import" | "export" | "bulk_send"
+
+    export type BackgroundJobStatus = "running" | "done" | "failed"
 
     /**
      * Filters over guardians and adult athletes (3.1, Phase 1 subset).

@@ -5,6 +5,7 @@ import { people, tenancy } from "~encore/clients";
 import { authAs, grant, idem } from "../../lib/testing";
 import { countTenantRows } from "../../lib/seed/tenant-data";
 import { SERVICES } from "./demo-run";
+import { sampleRecordTotal } from "./sample";
 import { getOrm } from "./orm";
 
 /* S.66: the sample engine creates real rows across services and removal takes them all back. */
@@ -152,5 +153,15 @@ describe("sample data engine", () => {
       counts: {},
       rowsDeleted: 0,
     });
+  });
+});
+
+describe("sampleRecordTotal (progress total, rows 20.3 / 20.14)", () => {
+  it("counts every record the seed notes, plus the register", () => {
+    expect(sampleRecordTotal("none", true)).toBe(0);
+    // season + plan + squad + 3 athletes + session + register
+    expect(sampleRecordTotal("minimal", false)).toBe(8);
+    // branch + season + plan + 2 × (squad + 6 athletes + session) + register
+    expect(sampleRecordTotal("full", true)).toBe(20);
   });
 });

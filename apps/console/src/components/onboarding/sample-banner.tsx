@@ -1,19 +1,21 @@
 import { useTrack } from "@academorix/analytics/react";
 import { isApiError } from "@academorix/api";
-import { useRemoveSampleData, useSampleData } from "@academorix/api/react";
+import { useBackgroundJobs, useRemoveSampleData, useSampleData } from "@academorix/api/react";
 import { roleCan } from "@academorix/iam";
 import { Flask } from "@gravity-ui/icons";
 import { AlertDialog, Button } from "@heroui/react";
 import { useState } from "react";
 
 import { useConsoleSession } from "@/lib/console-session";
+import { JobProgress } from "@/components/dashboard/notifications/running-jobs";
 import { notify } from "@/components/platform/notify";
 import { useI18n } from "@/lib/i18n";
 
 /*
  * "You're looking at sample data" (spec 045 criterion 11.4): shown on every console screen to
  * every member while the academy has loaded sample data. Owners / admins get the one-click
- * "Remove sample data" (11.5), confirmed, audited by the service.
+ * "Remove sample data" (11.5), confirmed, audited by the service. While a load runs in the
+ * background (rows 20.3 / 20.14) it says so, with the starter's progress when it is theirs.
  */
 export function SampleBanner() {
   const { t } = useI18n();
@@ -24,6 +26,26 @@ export function SampleBanner() {
   const [open, setOpen] = useState(false);
   const canRemove = roleCan(me?.consoleRole ?? null, "settings.tenant.edit");
   const s = sample.data;
+  const loading = s?.status === "loading";
+  const jobs = useBackgroundJobs(loading);
+  if (loading) {
+    const job = jobs.data?.items.find((j) => j.kind === "sample_data" && j.status === "running");
+    return (
+      <div
+        className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-accent/30 bg-accent-soft px-4 py-2 text-accent-soft-foreground"
+        data-testid="sample-banner-loading"
+        role="status"
+      >
+        <Flask aria-hidden className="size-4 shrink-0" />
+        <p className="type-small min-w-0 flex-1 font-medium">{t("console.onb.banner.loading")}</p>
+        {job ? (
+          <div className="w-full sm:w-64">
+            <JobProgress job={job} />
+          </div>
+        ) : null}
+      </div>
+    );
+  }
   if (!s || s.status !== "loaded") return null;
 
   async function confirm() {

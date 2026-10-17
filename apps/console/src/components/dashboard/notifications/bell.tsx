@@ -2,10 +2,11 @@ import { notify } from "@/components/platform/notify";
 import {
   useActOnNotification,
   useApi,
+  useBackgroundJobs,
   useMarkNotifications,
   useNotificationCounts,
 } from "@academorix/api/react";
-import type { InlineAction, Notification } from "@academorix/domain";
+import type { BackgroundJob, InlineAction, Notification } from "@academorix/domain";
 import { Bell, Gear, Lock } from "@gravity-ui/icons";
 import { Button, Spinner } from "@heroui/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -18,19 +19,24 @@ import { useT } from "@/lib/i18n";
 import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { ViewSegment } from "../layout/view-segment";
 import { useNotificationLabels } from "./labels";
+import { RunningJobs } from "./running-jobs";
 
 /**
  * Top-bar bell: unread badge, and the inbox in a floating drawer (the console's overlay
  * system: 8px inset, rounded, `md` width on the right ≥ 900px; a bottom sheet below).
  * Unread / All (ViewSegment), mark all read, inline actions (Going / Can't go / Pay /
  * Acknowledge — Pay navigates, never charges), infinite scroll, and links to the delivery
- * log and notification settings. A row opens its deep link and marks it read.
+ * log and notification settings. A row opens its deep link and marks it read. Background jobs
+ * the member started (sample data, imports, exports, bulk sends) show in a "Running" group on
+ * top until they finish; the finish lands in the inbox as a notification (rows 20.3 / 20.14).
  */
 export function NotificationBell() {
   const t = useT();
   const counts = useNotificationCounts();
+  const jobs = useBackgroundJobs();
   const [open, setOpen] = useState(false);
   const unread = counts.data?.unread ?? 0;
+  const running = jobs.data?.items.some((j) => j.status === "running") ?? false;
   return (
     <>
       {/* One control: the Button opens the sheet itself (no wrapping trigger element, so no
@@ -57,6 +63,11 @@ export function NotificationBell() {
           >
             {unread > 99 ? "99+" : unread}
           </span>
+        ) : running ? (
+          <span
+            aria-hidden
+            className="absolute end-1 top-1 size-2 animate-pulse rounded-full bg-accent ring-2 ring-background"
+          />
         ) : null}
       </Button>
       <OverlaySheet
@@ -65,7 +76,7 @@ export function NotificationBell() {
         size="md"
         onOpenChange={setOpen}
       >
-        {open ? <Inbox onClose={() => setOpen(false)} /> : null}
+        {open ? <Inbox jobs={jobs.data?.items ?? []} onClose={() => setOpen(false)} /> : null}
       </OverlaySheet>
     </>
   );
@@ -74,7 +85,7 @@ export function NotificationBell() {
 type Folder = "unread" | "all";
 const PAGE = 15;
 
-function Inbox({ onClose }: { onClose: () => void }) {
+function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () => void }) {
   const t = useT();
   const labels = useNotificationLabels();
   const api = useApi();
@@ -193,6 +204,7 @@ function Inbox({ onClose }: { onClose: () => void }) {
         />
       }
     >
+      <RunningJobs jobs={jobs} />
       <ul
         aria-busy={q.isPending}
         aria-label={t("console.ops.notifications.title")}

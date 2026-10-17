@@ -10,6 +10,7 @@ export * from "./athletes";
 export * from "./athlete-drafts";
 export * from "./entities";
 export * from "./notifications";
+export * from "./background-jobs";
 export * from "./channel-router";
 export * from "./scopes";
 export * from "./wearables";

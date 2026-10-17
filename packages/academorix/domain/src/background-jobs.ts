@@ -1,0 +1,89 @@
+/*
+ * Background jobs (owner review 2026-10-17 §6, rows 20.3 / 20.14): long work — sample data,
+ * imports, exports, bulk sends — runs queued; the request returns at once. The member who
+ * started it sees it in the notification centre's "Running" group with progress, then a
+ * done / failed notification. notifications owns the records; these are the shared rules.
+ */
+
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type BackgroundJobKind = "sample_data" | "import" | "export" | "bulk_send";
+export const BACKGROUND_JOB_KINDS: readonly BackgroundJobKind[] = [
+  "sample_data",
+  "import",
+  "export",
+  "bulk_send",
+];
+
+export type BackgroundJobStatus = "running" | "done" | "failed";
+
+export interface BackgroundJob {
+  id: string;
+  kind: BackgroundJobKind;
+  /** What the member started, in their words ("Sample data (full)"). */
+  label: string;
+  status: BackgroundJobStatus;
+  /** Steps finished so far; `total` null = indeterminate. */
+  done: number;
+  total: number | null;
+  /** Console path to open when it finishes, or null. */
+  link: string | null;
+  error: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+export interface BackgroundJobPatch {
+  done?: number;
+  total?: number | null;
+  status?: BackgroundJobStatus;
+  error?: string | null;
+}
+
+/** A job not heard from for this long is reported failed (its worker died mid-run). */
+export const JOB_STALE_MS = 15 * 60_000;
+
+export function isBackgroundJobKind(v: unknown): v is BackgroundJobKind {
+  return (BACKGROUND_JOB_KINDS as readonly unknown[]).includes(v);
+}
+
+/**
+ * Apply a progress / finish patch. A finished job is final (a late progress update or a
+ * redelivered finish changes nothing); `done` never goes backwards or past `total`.
+ * Returns `finished: true` only on the transition into done / failed (the moment to notify).
+ */
+export function applyJobPatch(
+  job: Pick<BackgroundJob, "status" | "done" | "total" | "error">,
+  patch: BackgroundJobPatch,
+): {
+  status: BackgroundJobStatus;
+  done: number;
+  total: number | null;
+  error: string | null;
+  finished: boolean;
+} {
+  if (job.status !== "running") return { ...job, finished: false };
+  const total = patch.total === undefined ? job.total : patch.total;
+  const status = patch.status ?? "running";
+  let done = Math.max(job.done, Math.floor(patch.done ?? job.done));
+  if (status === "done" && total !== null) done = total;
+  if (total !== null) done = Math.min(done, total);
+  const error = status === "failed" ? (patch.error ?? job.error ?? "failed").slice(0, 300) : null;
+  return { status, done, total, error, finished: status !== "running" };
+}
+
+/** A running job whose last update is older than `JOB_STALE_MS` is shown (and treated) as failed. */
+export function isStaleJob(
+  job: { status: string; updatedAt: Date | string },
+  now: Date = new Date(),
+): boolean {
+  return (
+    job.status === "running" && now.getTime() - new Date(job.updatedAt).getTime() > JOB_STALE_MS
+  );
+}
+
+/** 0–100 for a progress bar, or null when indeterminate. */
+export function jobPercent(job: Pick<BackgroundJob, "done" | "total" | "status">): number | null {
+  if (job.status === "done") return 100;
+  if (job.total === null || job.total <= 0) return null;
+  return Math.round((Math.min(job.done, job.total) / job.total) * 100);
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, testSlug } from "../../lib/testing";
-import { consoleRoleOf, domainRole } from "./me";
+import { consoleRoleOf, domainRole, staffPersona } from "./me";
 
 describe("GET /identity/me", () => {
   it("returns the user, memberships with academy summaries, the active tenant, personas, grants and console role", async () => {
@@ -46,7 +46,8 @@ describe("GET /identity/me", () => {
         personas: ["family"],
       },
     ]);
-    expect(me.personas).toEqual(["family"]);
+    // front_desk is a staff mode role: the persona is derived, the membership row stays ["family"].
+    expect(me.personas).toEqual(["family", "staff"]);
     expect(me.grants.map((g) => g.role).sort()).toEqual(["front_desk", "parent_guardian"]); // dsl is iam-only
     expect(me.consoleRole).toBe("front_desk");
     expect(me.staffId).toBeNull();
@@ -64,6 +65,17 @@ describe("GET /identity/me", () => {
     expect(consoleRoleOf(["coach", "finance", "owner"])).toBe("owner");
     expect(consoleRoleOf(["coach", "guardian"])).toBe("coach");
     expect(consoleRoleOf(["guardian"])).toBeNull();
+  });
+
+  it("derives the staff persona from staff mode roles only (spec 054 D1, OD-10)", () => {
+    for (const role of ["owner", "admin", "branch_manager", "front_desk", "finance", "medical"]) {
+      expect(staffPersona([{ role }])).toBe(true);
+    }
+    for (const role of ["dsl", "viewer", "coach", "head_coach", "guardian", "athlete", null]) {
+      expect(staffPersona([{ role }])).toBe(false);
+    }
+    expect(staffPersona([{ role: "dsl" }, { role: "finance" }])).toBe(true);
+    expect(staffPersona([])).toBe(false);
   });
 
   it("gives staff who are only head coaches the coach console", () => {

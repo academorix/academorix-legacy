@@ -101,6 +101,8 @@ const isSessionMethod = (name: string) => SESSION_METHODS.some((m) => m === name
 /** Property reads a Proxy must pass through (promise / serializer probes), never as methods. */
 const PROBES = new Set(["then", "toJSON", "constructor", "asymmetricMatch", "nodeType"]);
 
+// shortcut: the server already sends "staff" (spec 054 D1); it is dropped here until the mobile
+// staff tabs exist (wave 1), so a staff-only member still sees the console hand-off. Add it then.
 const PERSONAS = ["coach", "family", "athlete"] as const satisfies readonly Persona[];
 const ROLES = [
   "owner",

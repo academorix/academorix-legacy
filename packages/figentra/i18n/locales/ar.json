@@ -12408,6 +12408,8 @@
   "mobile.labels.persona.coach.label": "مدرب",
   "mobile.labels.persona.family.description": "أطفالك وجدولهم ومدفوعاتهم",
   "mobile.labels.persona.family.label": "عائلة",
+  "mobile.labels.persona.staff.description": "اليوم في الأكاديمية واللاعبون والتنبيهات",
+  "mobile.labels.persona.staff.label": "طاقم العمل",
   "mobile.labels.pickupRelation.driver": "السائق",
   "mobile.labels.pickupRelation.familyFriend": "صديق العائلة",
   "mobile.labels.pickupRelation.nanny": "المربية",

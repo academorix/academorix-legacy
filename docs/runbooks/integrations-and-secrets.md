@@ -153,22 +153,11 @@ Google verification before going beyond 100 test users).
 | `SentryDsn` | sentry.io → project → Client keys (DSN) | — | not really secret, set in staging + prod |
 | `CloudflareCustomHostnameToken` | Cloudflare → My Profile → API Tokens → custom token: Zone → **SSL and Certificates: Edit** + **Custom Hostnames: Edit** on the `academorix.com` zone only | — | **not set anywhere yet**; arrives with the settings lane (academy custom domains) |
 
-## Gaps to close (from `encore secret list`, 2026-10-14)
+## Gaps to close
 
-1. **Values unverified**: every name exists, but most were bulk-set on 2026-10-13 — confirm each holds a real
-   provider value, not a placeholder (test each with the "Verify" step above).
-2. Missing in **staging**: `MicrosoftClientSecret`, `MicrosoftCalendarClientSecret`, `ZatcaCredentialKey`.
-3. Missing everywhere: `CloudflareCustomHostnameToken`.
-4. Duplicate to delete: `IntercomToken`.
-5. Expiring secrets — add reminders: `AppleClientSecret` (≤ 6 months), Microsoft secrets (≤ 24 months),
-   WhatsApp system-user token (set to never expire).
-6. Nothing is live until a deploy: staging/prod last deployed 2026-10-11 (GitHub Actions blocked by billing).
+Open work: `REMAINING-TASKS.md` rows 18.15 (missing staging / prod values, duplicate `IntercomToken`, expiry reminders,
+verify bulk-set values), 18.3 (provider ids and secrets) and 0.3 (deploy).
 
 ## Automate later
 
-- A `pnpm secrets:doctor` check that compares `secret("…")` names in `services/**` with `encore secret list` per
-  environment and fails on a missing name (names only — it never reads a value).
-- Provider smoke tests behind an admin endpoint (send a test SMS/WhatsApp/email, create a Stripe test
-  PaymentIntent) run after each staging deploy.
-- Expiry tracking for Apple/Microsoft secrets (generate the Apple client secret JWT in code from the p8 stored as a
-  secret, so it never expires manually).
+Open work: `REMAINING-TASKS.md` row 15.39 (secrets-doctor per environment, provider smoke tests, Apple client-secret JWT in code).

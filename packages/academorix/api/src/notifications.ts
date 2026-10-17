@@ -112,6 +112,26 @@ export interface NotificationTemplate {
   sent30d: number;
 }
 
+/** The hops a failed WhatsApp send falls back to (transactional only), in the academy's order. */
+export type FallbackChannel = "sms" | "email";
+
+/** Meta's approval state for one template language; `MISSING` = not created in WhatsApp Manager. */
+export type WhatsAppTemplateStatus =
+  | "APPROVED"
+  | "PENDING"
+  | "REJECTED"
+  | "PAUSED"
+  | "DISABLED"
+  | "MISSING";
+
+/** One "Send test" to the caller's own address / device / number. */
+export interface ChannelTestResult {
+  channel: string;
+  status: "sent" | "skipped" | "failed";
+  /** Why it was skipped or failed, in English (a provider code at worst); null when sent. */
+  note: string | null;
+}
+
 /** `GET /admin/notifications/settings` — Settings → Notifications. */
 export interface AdminNotificationSettings {
   templates: readonly NotificationTemplate[];
@@ -121,6 +141,12 @@ export interface AdminNotificationSettings {
   digestAt: string;
   categories: readonly CategoryView[];
   channels: readonly ChannelView[];
+  /** After a failed WhatsApp send, try these in order; empty = no fallback. */
+  fallback: readonly FallbackChannel[];
+  whatsappTemplate: {
+    name: string;
+    languages: readonly { language: string; status: WhatsAppTemplateStatus }[];
+  };
   canEdit: boolean;
 }
 
@@ -224,8 +250,13 @@ export interface NotificationsApi {
       modes?: PreferencePatch["mode"];
       quietHours?: QuietHours;
       digestAt?: string;
+      fallback?: readonly FallbackChannel[];
     },
   ): Promise<AdminNotificationSettings>;
+  /** A test message on one channel to the caller only (`notifications.settings.edit`). */
+  testNotificationChannel(
+    input: Idempotent & { channel: NotificationChannel },
+  ): Promise<ChannelTestResult>;
   adminAudienceOptions(): Promise<AudienceOptions>;
   previewAudience(audience: AnnouncementAudience): Promise<AudiencePreview>;
   sendAnnouncement(input: Idempotent & AnnouncementInput): Promise<AnnouncementSendResult>;

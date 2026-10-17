@@ -67,6 +67,20 @@ export interface AcademyDefaults {
   quietHours: Preference["quietHours"];
   digestAt: string;
   timezone: string;
+  /** Backlog 13.8: the hops after a failed WhatsApp send, in order (empty = no fallback). */
+  fallback: FallbackChannel[];
+}
+
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type FallbackChannel = "sms" | "email";
+export const FALLBACK_CHANNELS = ["sms", "email"] as const satisfies readonly FallbackChannel[];
+
+/** A stored or requested fallback order, cleaned: known hops only, each once; missing ⇒ the default. */
+export function fallbackOrder(v: unknown): FallbackChannel[] {
+  if (!Array.isArray(v)) return [...FALLBACK_CHANNELS];
+  return [...new Set(v)].filter((c): c is FallbackChannel =>
+    (FALLBACK_CHANNELS as readonly unknown[]).includes(c),
+  );
 }
 
 export function defaultsFrom(stored: Partial<AcademyDefaults> | null): AcademyDefaults {
@@ -80,6 +94,7 @@ export function defaultsFrom(stored: Partial<AcademyDefaults> | null): AcademyDe
     quietHours: stored?.quietHours ?? base.quietHours,
     digestAt: stored?.digestAt ?? base.digestAt,
     timezone: stored?.timezone ?? base.timezone,
+    fallback: fallbackOrder(stored?.fallback),
   };
 }
 
@@ -559,7 +574,7 @@ type FallbackRow = Pick<
 
 /**
  * Backlog 13.2: a WhatsApp send that fails or bounces (no WhatsApp on the number) falls back to
- * SMS, then email — transactional only (a marketing fallback would skip that channel's consent).
+ * SMS, then email (the academy can reorder or drop hops, 13.8) — transactional only (a marketing fallback would skip that channel's consent).
  * Runs in order until one is sent; the first success ends the chain, so one message is charged
  * once. Each failed hop is a line in the delivery log's attempts, tagged with its channel, and the
  * row's channel always names the hop that last ran (so SMS receipts and STOP replies find it).
@@ -569,22 +584,24 @@ export async function withFallback(
   category: string,
   now: Date,
   run: (channel: string) => Promise<SendOutcome>,
+  order: readonly FallbackChannel[] = FALLBACK_CHANNELS,
 ): Promise<SendOutcome> {
   const out = await run(dl.channel);
   if (dl.channel !== "whatsapp" || category === "marketing") return out;
-  return continueFallback(dl, now, run, out);
+  return continueFallback(dl, now, run, out, order);
 }
 
-/** The SMS → email hops after a failed WhatsApp outcome (also used by the async status webhook). */
+/** The fallback hops after a failed WhatsApp outcome (also used by the async status webhook). */
 async function continueFallback(
   dl: FallbackRow,
   now: Date,
   run: (channel: string) => Promise<SendOutcome>,
   first: SendOutcome,
+  order: readonly FallbackChannel[],
 ): Promise<SendOutcome> {
   let out = first;
   let from = dl.channel;
-  for (const next of ["sms", "email"]) {
+  for (const next of order) {
     // WhatsApp itself only falls back on failed/bounced; a hop that is merely unconfigured (skipped) moves on.
     if (out.status === "sent" || (out.status === "skipped" && from === "whatsapp")) break;
     dl.attempts = [
@@ -627,6 +644,7 @@ export async function fallbackAfterAsyncFailure(
         status: "failed",
         error: reason,
       },
+      (await loadDefaults(em)).fallback,
     );
   } catch (e) {
     out = { status: "failed", error: e instanceof Error ? e.message.slice(0, 120) : "error" };
@@ -635,8 +653,21 @@ export async function fallbackAfterAsyncFailure(
   return out;
 }
 
-const attempt = (em: EntityManager, tenantId: string, dl: DeliveryE, n: NotificationE, now: Date) =>
-  withFallback(dl, n.category, now, (channel) => attemptOn(channel, em, tenantId, dl, n, now));
+const attempt = async (
+  em: EntityManager,
+  tenantId: string,
+  dl: DeliveryE,
+  n: NotificationE,
+  now: Date,
+) =>
+  withFallback(
+    dl,
+    n.category,
+    now,
+    (channel) => attemptOn(channel, em, tenantId, dl, n, now),
+    // Only a WhatsApp send can fall back, so only then read the academy's order.
+    dl.channel === "whatsapp" ? (await loadDefaults(em)).fallback : FALLBACK_CHANNELS,
+  );
 
 async function attemptOn(
   channel: string,
@@ -694,7 +725,7 @@ async function attemptOn(
 }
 
 /** A recipient's mobile number in this academy (people), used to send and never stored. */
-async function phoneOf(tenantId: string, userId: string): Promise<string | null> {
+export async function phoneOf(tenantId: string, userId: string): Promise<string | null> {
   try {
     const r = await people.contactPhones({ userIds: [userId] }, { authData: system(tenantId) });
     return r.phones[0]?.phone ?? null;

@@ -1,5 +1,5 @@
 import { notify } from "@/components/platform/notify";
-import { isApiError, type AdminNotificationSettings } from "@academorix/api";
+import { isApiError, type AdminNotificationSettings, type FallbackChannel } from "@academorix/api";
 import { useAdminNotificationSettings, useUpdateNotificationDefaults } from "@academorix/api/react";
 import {
   parseClock,
@@ -18,18 +18,31 @@ import { ContextualSaveBar, SettingsCard, SettingsPage } from "../settings/kit";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { useNotificationLabels } from "./labels";
 import { EnumCombobox } from "../pickers";
+import { ChannelsCard } from "./channels-card";
 
 /*
  * /settings/notifications — the academy's defaults (category × channel, instant vs digest,
- * quiet hours) that new members start from, and the template list. Mandatory cells are
+ * quiet hours) that new members start from, the channels (fallback order after a failed WhatsApp
+ * send, test sends, WhatsApp template status) and the template list. Mandatory cells are
  * locked on. People change their own copy in the app.
  */
+
+/** Every fallback order the academy can pick: both hops either way, one hop, or none. */
+const FALLBACK_ORDERS: readonly (readonly FallbackChannel[])[] = [
+  ["sms", "email"],
+  ["email", "sms"],
+  ["sms"],
+  ["email"],
+  [],
+];
+const orderId = (o: readonly FallbackChannel[]) => (o.length ? o.join(",") : "none");
 
 interface Draft {
   defaults: AdminNotificationSettings["defaults"];
   modes: AdminNotificationSettings["modes"];
   quietHours: AdminNotificationSettings["quietHours"];
   digestAt: string;
+  fallback: readonly FallbackChannel[];
 }
 
 const toDraft = (s: AdminNotificationSettings): Draft => ({
@@ -37,6 +50,7 @@ const toDraft = (s: AdminNotificationSettings): Draft => ({
   modes: { ...s.modes },
   quietHours: { ...s.quietHours },
   digestAt: s.digestAt,
+  fallback: [...s.fallback],
 });
 
 const validClock = (v: string) => {
@@ -104,6 +118,7 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
         modes: draft.modes,
         quietHours: draft.quietHours,
         digestAt: draft.digestAt,
+        fallback: draft.fallback,
       });
       notify.success(t("console.ops.notifications.settings.saved"));
     } catch (e) {
@@ -292,6 +307,36 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
           </div>
         </div>
       </SettingsCard>
+
+      <SettingsCard
+        helper={t("console.ops.notifications.settings.fallbackHint")}
+        title={t("console.ops.notifications.settings.fallbackTitle")}
+      >
+        <EnumCombobox
+          className="max-w-xs"
+          isDisabled={readOnly}
+          label={t("console.ops.notifications.settings.fallbackLabel")}
+          options={FALLBACK_ORDERS.map((o) => ({
+            id: orderId(o),
+            label:
+              o.length === 0
+                ? t("console.ops.notifications.settings.fallbackNone")
+                : o.length === 1
+                  ? labels.channel(o[0]!)
+                  : t("console.ops.notifications.settings.fallbackThen", {
+                      first: labels.channel(o[0]!),
+                      second: labels.channel(o[1]!),
+                    }),
+          }))}
+          value={orderId(draft.fallback)}
+          onChange={(k) => {
+            const next = FALLBACK_ORDERS.find((o) => orderId(o) === k);
+            if (next) setDraft((d) => ({ ...d, fallback: next }));
+          }}
+        />
+      </SettingsCard>
+
+      <ChannelsCard readOnly={readOnly} settings={settings} />
 
       <SettingsCard
         flush

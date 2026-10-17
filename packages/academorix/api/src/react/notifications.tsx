@@ -160,3 +160,6 @@ export const useUpdateNotificationDefaults = () =>
 export const useSendAnnouncement = () =>
   useNotificationWrite("sendAnnouncement", ["admin", "notifications", "announcements"]);
 export const useRetryDelivery = () => useNotificationWrite("retryDelivery", ["admin"]);
+/** An in-app test lands in the caller's own inbox. */
+export const useTestNotificationChannel = () =>
+  useNotificationWrite("testNotificationChannel", ["notifications"]);

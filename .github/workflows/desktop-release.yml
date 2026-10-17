@@ -72,6 +72,13 @@ jobs:
       AZURE_TRUSTED_SIGNING_ACCOUNT: ${{ vars.AZURE_TRUSTED_SIGNING_ACCOUNT }}
       AZURE_TRUSTED_SIGNING_PROFILE: ${{ vars.AZURE_TRUSTED_SIGNING_PROFILE }}
       LINUX_GPG_KEY_ID: ${{ vars.LINUX_GPG_KEY_ID }}
+      # Errors + analytics (3D.10): public client config, per GitHub environment; unset = off.
+      # The Rust side reads the DSN at compile time (src-tauri/src/telemetry.rs), the webview at Vite build.
+      ACADEMORIX_DESKTOP_SENTRY_DSN: ${{ vars.ACADEMORIX_DESKTOP_SENTRY_DSN }}
+      ACADEMORIX_APP_ENV: ${{ inputs.channel || 'production' }}
+      VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+      VITE_POSTHOG_KEY: ${{ vars.VITE_POSTHOG_KEY }}
+      VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/vault-secrets

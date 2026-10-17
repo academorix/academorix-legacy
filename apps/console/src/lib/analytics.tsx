@@ -16,6 +16,7 @@ import {
 import { useMemo, type ReactNode } from "react";
 import { useLocation } from "react-router";
 
+import { isDesktop } from "@/lib/desktop";
 import { useI18n } from "@/lib/i18n";
 import { SUPPORT_SESSION_AT_LOAD } from "@/lib/support-session";
 
@@ -35,7 +36,8 @@ export const analytics = createAnalytics({
   catalog: ACADEMORIX_EVENTS,
   adapters,
   consent: createConsentStore({ storage: localStorageConsent("academorix.console.consent") }),
-  context: { surface: "console" },
+  // `platform` splits the Tauri desktop shell (3D.10) from the browser; same consent gate for both.
+  context: { surface: "console", platform: isDesktop() ? "desktop" : "web" },
   onUnknownEvent: (name) => {
     if (import.meta.env.DEV) console.warn(`[analytics] "${name}" is not in the catalog`);
   },

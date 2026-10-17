@@ -104,4 +104,57 @@ never linked to a verified local account; new UAE PASS users are not asked to cr
 7. Profile / Settings → Security showing "Verified with UAE PASS" and Unlink.
 8. Sign-out.
 
+## 5. Assessment and go-live (row 16.8)
+
+UAE PASS runs two assessments: **staging** (our build against `stg-id.uaepass.ae` with the staging credentials) and
+**production** (after go-live, against `id.uaepass.ae`). Download the official **assessment checklist** and the
+**Go-Live form** from docs.uaepass.ae → Onboarding → Assessment / Go-live; the checklist is authoritative, the
+table below maps each scenario we expect to it to the code and the recording to make.
+
+### 5.1 Pre-assessment gate — code that must be in staging first
+
+| Must be true | Where | Status (2026-10-17) |
+| --- | --- | --- |
+| Provider on only when both `UaePassClientId` and `UaePassClientSecret` are set; staging and local use `stg-id`, the `production` environment uses `id.uaepass.ae` | `services/platform/identity/uae-pass.ts` (`uaePassOAuth`, `uaePassHost`) | done (16.3) |
+| `idn` (Emirates ID) never copied out of userinfo | `mapUaePassProfile` | done (16.3) |
+| Mobile app-to-app hand-off (`uaepass` / `uaepassstg` schemes, Android packages) | `apps/mobile/plugins/with-uae-pass.ts`, `apps/mobile/lib/uae-pass.ts` | done (16.5) |
+| Official **Sign in with UAE PASS** button (EN/AR, light/dark), link/unlink in Settings → Security, sign-out also calls the UAE PASS logout endpoint | console + web | open — row 16.4 |
+| SOP1 (unverified) account shows the "upgrade your UAE PASS account" message and is never linked or signed in | identity callback | open — `userType` is mapped but not gated yet |
+| `ui_locales` follows the user's language (EN/AR) | `uaePassOAuth` sends `en` only | open |
+
+Do not book the staging assessment until every row above is done and deployed to staging.
+
+### 5.2 Scenarios to record (staging, one video each, both channels)
+
+Record on staging (`https://staging.console.academorix.com` and a staging build of the app) with a **test**
+UAE PASS staging account — never a real person's account; blur nothing that shows a real Emirates ID because none
+should appear. One screen recording per scenario, file name `<channel>-<nn>-<scenario>.mp4`.
+
+| # | Scenario | Channel A (console) | Channel B (app) |
+| --- | --- | --- | --- |
+| 1 | Sign in with UAE PASS, linked account → dashboard | ✓ | ✓ (app-to-app with the UAE PASS staging app installed) |
+| 2 | Same, UAE PASS app not installed → web login fallback | — | ✓ |
+| 3 | User cancels on UAE PASS → back on our sign-in screen, no error page | ✓ | ✓ |
+| 4 | SOP1 account → "upgrade your account" message, not signed in | ✓ | ✓ |
+| 5 | Link UAE PASS to an existing account (signed in first with the existing method) | ✓ | ✓ |
+| 6 | Unknown UAE PASS user, no invitation → "ask your academy for an invitation" | ✓ | ✓ |
+| 7 | Invited user registers with UAE PASS; UAE PASS fields shown read-only | ✓ | ✓ |
+| 8 | Settings → Security shows "Verified with UAE PASS"; unlink | ✓ | ✓ |
+| 9 | Sign out → signed out of Academorix and UAE PASS (next sign-in asks for UAE PASS again) | ✓ | ✓ |
+| 10 | Arabic UI: button, messages and the UAE PASS page in Arabic | ✓ | ✓ |
+
+### 5.3 Go-live steps (owner)
+
+1. Pass the staging assessment; submit the **Go-Live form** (redirect URIs below, both channels).
+2. Receive production credentials; set them — names only, values never in a file or chat:
+   `encore secret set --type production UaePassClientId` and `… UaePassClientSecret` (see
+   `docs/runbooks/integrations-and-secrets.md`). Deploy prod.
+3. Production assessment: repeat scenarios 1, 3, 9 on `https://console.academorix.com` and the store build.
+4. Record the UAE PASS **service-desk contact** (team name, email, portal link — no personal phone numbers) in
+   the owner-actions rows of `REMAINING-TASKS.md` section 18.
+
+Redirect URIs to register: `https://staging.api.academorix.com/auth/oauth2/callback/uaepass` (staging) and
+`https://api.academorix.com/auth/oauth2/callback/uaepass` (production) — Better Auth generic-OAuth callback,
+provider id `uaepass`.
+
 Backlog: `REMAINING-TASKS.md` section 16 (16.1 onboarding, 16.2 ADR, 16.3–16.5 build, 16.8 assessment).

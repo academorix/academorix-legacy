@@ -9,7 +9,7 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint -c ../../.oxlintrc.json . && node scripts/check-store-version.mjs",
+    "lint": "oxlint -c ../../.oxlintrc.json . && node scripts/check-store-version.mjs && node scripts/check-route-inventory.mjs --check && node scripts/check-i18n-literals.mjs --max 0",
     "check:store-version": "node scripts/check-store-version.mjs",
     "test": "vitest run",
     "format": "oxfmt -c ../../.oxfmtrc.json .",

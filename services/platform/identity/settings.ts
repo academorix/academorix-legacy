@@ -9,6 +9,8 @@ import {
 } from "@academorix/domain";
 import { checkAcademySecurityValues } from "@academorix/identity";
 import { defineSettings } from "@academorix/settings";
+import { DEFAULT_APPEARANCE, MODE_PREFERENCES, TEXT_SIZES } from "@academorix/theming";
+import { VENDORED_PRESETS } from "@academorix/theming/presets";
 
 /*
  * identity's settings (spec 049 Definitions File — data and pure validators only, never an
@@ -18,9 +20,9 @@ import { defineSettings } from "@academorix/settings";
  * platform scope (operators); an academy may only make each key stricter. Identity reads the
  * Effective Values with `settings.tenantValues` (`security-settings.ts`).
  *
- * Appearance keys owned here: digits and the user's language. Mode, preset and text size are
- * spec 043's (`appearance.mode`, `appearance.preset`, `appearance.textSize`) and are declared
- * in this file by 043.
+ * Appearance keys owned here: digits, the user's language, and spec 043's Appearance
+ * Preference (`appearance.mode`, `appearance.preset`, `appearance.textSize`) — read and written
+ * through `appearance.ts` (`/identity/me/appearance`), which the appearance editor uses.
  */
 
 const TENANT_EDIT = "settings.tenant.edit";
@@ -30,6 +32,17 @@ const platformBound = (field: Parameters<typeof checkAcademySecurityValues>[0]) 
   const v = checkAcademySecurityValues(field)[0];
   return v ? `must be ${v.bound}` : null;
 };
+
+const PRESETS = new Set<unknown>(["academy", ...VENDORED_PRESETS.map((p) => p.id)]);
+
+/** spec 043 Appearance Preference rules (also `appearance.ts`'s up-front check). */
+export const appearanceRules = {
+  mode: (v: unknown) =>
+    (MODE_PREFERENCES as readonly unknown[]).includes(v) ? null : "mode is light | dark | system",
+  preset: (v: unknown) => (PRESETS.has(v) ? null : "unknown colour preset"),
+  textSize: (v: unknown) =>
+    (TEXT_SIZES as readonly unknown[]).includes(v) ? null : "textSize is sm | md | lg | xl",
+} as const;
 
 /** The platform maximum session lifetime academies may shorten: 30 days (owner default). */
 export const PLATFORM_MAX_SESSION_HOURS = 24 * 30;
@@ -219,6 +232,58 @@ export default defineSettings("identity", {
       ],
     },
     surfaces: ["console"],
+  },
+  // Spec 043 Appearance Preference: personal, edited in the appearance editor (custom page).
+  "appearance.mode": {
+    type: "string",
+    default: DEFAULT_APPEARANCE.mode,
+    scopes: ["user"],
+    permission: {},
+    validate: appearanceRules.mode,
+    sensitivity: "public",
+    i18n: { label: "setting.appearance.mode", description: "setting.appearance.mode.description" },
+    keywords: ["dark", "light", "theme"],
+    page: "appearance",
+    group: "theme",
+    order: 1,
+    ui: { customPage: "appearance" },
+    surfaces: ["console", "mobile"],
+  },
+  "appearance.preset": {
+    type: "string",
+    default: DEFAULT_APPEARANCE.preset,
+    scopes: ["user"],
+    permission: {},
+    validate: appearanceRules.preset,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.appearance.preset",
+      description: "setting.appearance.preset.description",
+    },
+    keywords: ["colour", "color", "theme"],
+    page: "appearance",
+    group: "theme",
+    order: 2,
+    ui: { customPage: "appearance" },
+    surfaces: ["console", "mobile"],
+  },
+  "appearance.textSize": {
+    type: "string",
+    default: DEFAULT_APPEARANCE.textSize,
+    scopes: ["user"],
+    permission: {},
+    validate: appearanceRules.textSize,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.appearance.textSize",
+      description: "setting.appearance.textSize.description",
+    },
+    keywords: ["text", "font", "size"],
+    page: "appearance",
+    group: "theme",
+    order: 3,
+    ui: { customPage: "appearance" },
+    surfaces: ["console", "mobile"],
   },
   "locale.dateFormat": {
     type: "enum",

@@ -34,6 +34,51 @@ export const effectiveInternal = api(
     guard(async () => effectiveSet(caller(), parseSelector(req.scope))),
 );
 
+export interface UserValueWire {
+  key: string;
+  /** The caller's stored value, else the default. */
+  value: unknown;
+  /** A value is stored for the caller. */
+  stored: boolean;
+  updatedAt: string | null;
+}
+
+/**
+ * The caller's own values of user-scope public keys (the user from AuthData, never the body),
+ * for a module that edits them on its own page (identity's appearance preference). Cheaper
+ * than the full Effective Set: one global-table read, no chain.
+ */
+export const userValuesInternal = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/settings/user-values" },
+  async (req: { keys: string[] }): Promise<{ entries: UserValueWire[] }> =>
+    guard(async () => {
+      if (req.keys.length > 50) throw APIError.invalidArgument("50 keys per call at most");
+      const defs = req.keys.map(definitionOf);
+      for (const d of defs)
+        if (d.sensitivity !== "public" || d.perTenantUser || !d.scopes.includes("user"))
+          throw APIError.invalidArgument(`${d.key} is not a public user-scope setting`);
+      const a = caller();
+      const rows = await withGlobal(await getOrm(), (em) =>
+        em.execute<{ key: string; value: unknown; updated_at: Date }[]>(
+          `SELECT key, value, updated_at FROM user_values
+            WHERE user_id = ?::uuid AND key = ANY(?::text[]) AND NOT cleared`,
+          [fromPublicId("user", a.userID), `{${defs.map((d) => d.key).join(",")}}`],
+        ),
+      );
+      return {
+        entries: defs.map((d) => {
+          const r = rows.find((x) => x.key === d.key);
+          return {
+            key: d.key,
+            value: r ? r.value : d.default,
+            stored: !!r,
+            updatedAt: r ? new Date(r.updated_at).toISOString() : null,
+          };
+        }),
+      };
+    }),
+);
+
 export interface TenantValuesRequest {
   /** ten_… — at most 50 per call. */
   tenantIds: string[];

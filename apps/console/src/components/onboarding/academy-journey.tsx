@@ -262,22 +262,24 @@ function RadioCard({
 }) {
   return (
     <Radio
-      className="mt-0! w-full flex-row items-start gap-3 rounded-lg border border-separator p-4 data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft/40"
+      className="mt-0! w-full rounded-lg border border-separator data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft/40"
       value={value}
     >
-      <Radio.Control>
-        <Radio.Indicator />
-      </Radio.Control>
-      <Radio.Content className="min-w-0 flex-1">
-        <Label className="flex flex-wrap items-center gap-2 font-semibold">
-          {title}
-          {badge ? (
-            <Chip color="accent" size="sm" variant="soft">
-              {badge}
-            </Chip>
-          ) : null}
-        </Label>
-        {description ? <p className="type-small text-muted">{description}</p> : null}
+      <Radio.Content className="w-full items-start gap-3 p-4">
+        <Radio.Control>
+          <Radio.Indicator />
+        </Radio.Control>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <Label className="flex flex-wrap items-center gap-2 font-semibold">
+            {title}
+            {badge ? (
+              <Chip color="accent" size="sm" variant="soft">
+                {badge}
+              </Chip>
+            ) : null}
+          </Label>
+          {description ? <p className="type-small text-muted">{description}</p> : null}
+        </span>
       </Radio.Content>
     </Radio>
   );

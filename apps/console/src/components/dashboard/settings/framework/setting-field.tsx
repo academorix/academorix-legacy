@@ -280,10 +280,10 @@ export function SettingField({
         <div className="flex flex-wrap items-center gap-3">
           {override !== "none" ? (
             <Switch isDisabled={busy} isSelected={overriding} size="sm" onChange={toggleOverride}>
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
               <Switch.Content>
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
                 <Label className="text-sm">
                   {t("settings.fw.override", {
                     source: sourceLabel(entry.source, entry.sourceRef),

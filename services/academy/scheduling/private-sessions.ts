@@ -45,7 +45,9 @@ import { getOrm } from "./orm";
  * ref `private:<booking>:<athlete>` — idempotent, so a retried create resumes. Cancelling asks
  * commerce to cancel those orders (an unpaid invoice is voided; a paid one stays for a refund).
  * Nothing here charges. Staff with `facilities.book` see the payment column; a coach sees only
- * his own availability and bookings, never payment.
+ * his own availability and bookings, never payment. A family (guardian or adult athlete, from
+ * person links) sees the coaches who offer private sessions and the bookings of its own athletes
+ * only — other families' children in a small group are left out — with the invoices it pays.
  */
 
 type Caller = ReturnType<typeof tenantCaller>;
@@ -150,10 +152,17 @@ const books = (a: Caller) => can(a, "facilities.book", null);
 
 async function viewer(em: EntityManager, a: Caller) {
   const staff = books(a);
-  const own = staff ? [] : (await callerLinks(em, a)).staffIds;
-  if (!staff && !own.length)
-    throw APIError.permissionDenied("Private sessions are for console staff and coaches");
-  return { staff, own: new Set(own) };
+  if (staff) return { staff, own: new Set<string>(), family: null };
+  const links = await callerLinks(em, a);
+  const kids = [...links.childIds, ...(links.athleteId ? [links.athleteId] : [])];
+  if (!links.staffIds.length && !kids.length)
+    throw APIError.permissionDenied("Private sessions are for staff, coaches and families");
+  // A coach who is also a parent is served as the coach (his board); families otherwise.
+  return {
+    staff,
+    own: new Set(links.staffIds),
+    family: links.staffIds.length ? null : new Set(kids),
+  };
 }
 
 // --- views ------------------------------------------------------------------------------------
@@ -185,11 +194,16 @@ async function bookingViews(
   rows: readonly PrivateBooking[],
   coaches: ReadonlyMap<string, CoachRef>,
   staff: boolean,
+  /** A family viewer's own athletes: only they are listed, and only the orders the caller pays. */
+  family: ReadonlySet<string> | null = null,
 ): Promise<PrivateBookingViewWire[]> {
   const names = await athleteNames(rows.flatMap((b) => b.athleteIds));
-  const refs = rows.flatMap((b) => b.orders.map((o) => o.externalRef));
+  const mine = (o: PrivateOrderJson) => o.payerUserId === a.userID;
+  const refs = rows.flatMap((b) =>
+    b.orders.filter((o) => staff || (family !== null && mine(o))).map((o) => o.externalRef),
+  );
   const orders =
-    staff && refs.length
+    refs.length
       ? new Map(
           (await commerce.externalOrders({ externalRefs: refs })).orders.map((o) => [
             o.externalRef,
@@ -202,6 +216,7 @@ async function bookingViews(
   return rows.map((b) => {
     const st = statusOf(b, now);
     const invoices = b.orders.flatMap((o) => {
+      if (!staff && !mine(o)) return [];
       const x = orders.get(o.externalRef);
       return x
         ? [
@@ -222,7 +237,9 @@ async function bookingViews(
     return {
       id: b.id,
       coach: { staffId: b.staffId, name: coaches.get(b.staffId)?.name ?? "Coach" },
-      athletes: b.athleteIds.map((id) => ({ id, name: names.get(id)?.name ?? "Unknown" })),
+      athletes: b.athleteIds
+        .filter((id) => family === null || family.has(id))
+        .map((id) => ({ id, name: names.get(id)?.name ?? "Unknown" })),
       kind: b.athleteIds.length > 1 ? "small_group" : "one_to_one",
       startsAt: b.startsAt.toISOString(),
       endsAt: b.endsAt.toISOString(),
@@ -232,7 +249,7 @@ async function bookingViews(
         b.priceMinor !== null && b.priceMinor !== undefined && b.currency
           ? { amountMinor: b.priceMinor, currency: b.currency }
           : null,
-      payment: staff ? { status: pay, invoices } : null,
+      payment: staff || (family !== null && invoices.length) ? { status: pay, invoices } : null,
       note: b.note ?? null,
       cancelReason: b.cancelReason ?? null,
       can: { cancel: st === "booked" && mayCancel(b) },
@@ -296,18 +313,22 @@ export const privateSessions = api(
         : await withTenant(orm, a, (em) =>
             em.find(
               PrivateBookingRow,
-              { staffId: { $in: [...v.own] } },
+              v.family
+                ? { athleteIds: { $overlap: [...v.family] } }
+                : { staffId: { $in: [...v.own] } },
               { orderBy: { startsAt: "desc" }, limit: 500, filters: { scope: false } },
             ),
           );
       const currency = await reportingCurrency();
       const byStaff = new Map(profiles.map((p) => [p.staffId as string, p]));
+      // A family sees the academy's offer list: coaches with at least one availability window.
+      const offers = (staffId: string) => (byStaff.get(staffId)?.availability.length ?? 0) > 0;
       const visibleCoaches = [...coaches.values()]
-        .filter((c) => v.staff || v.own.has(c.staffId))
+        .filter((c) => v.staff || v.own.has(c.staffId) || (v.family !== null && offers(c.staffId)))
         .sort((x, y) => x.name.localeCompare(y.name));
       return {
         coaches: visibleCoaches.map((c) => coachView(c, byStaff.get(c.staffId), rows, currency)),
-        bookings: await bookingViews(a, rows, coaches, v.staff),
+        bookings: await bookingViews(a, rows, coaches, v.staff, v.family),
         can: { book: v.staff, seePayments: v.staff },
       };
     }),

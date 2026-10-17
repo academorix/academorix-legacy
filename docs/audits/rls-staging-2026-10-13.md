@@ -38,4 +38,4 @@ routes are the singleton `GET`/`PUT /ai/settings`, so there is no list/get/delet
 
 - Local: `cd services && encore run`, then `node tools/scripts/rls-audit/run.mjs` (exit 1 on any failure).
 - Staging / prod: run `rls-verify.sql` through Encore Cloud `db_query` (app `academorix-xt52`) per database and
-  compare against `global-tables.json`. Production was not queried in this pass.
+  compare against `global-tables.json`. Production: `docs/audits/rls-prod-2026-10-17.md`.

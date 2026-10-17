@@ -43,7 +43,8 @@ Fixed choices: lists → `ResourceTable`; fixed small tables → `SummaryTable`;
 `ShortcutKbd` from one shortcut table (`SHORTCUTS`, bound once by `useShortcuts` in the shell); right-click
 / long-press → `ContextMenu` with the same actions as the visible `•••` menu; colour input → HeroUI Pro colour picker; files → HeroUI Pro dropzone via
 `useFileUpload`; settings rows → the settings registry row components (title, description, control,
-inherited/override badge).
+inherited/override badge); visual choices (theme, density, layout, sidebar) → `ChoiceCards` with a
+token-drawn preview (`components/platform/choice-cards`), never a bare segmented control.
 
 ## 4. Visual rules
 

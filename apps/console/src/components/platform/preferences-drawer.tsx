@@ -14,6 +14,7 @@ import { useTheme } from "@/lib/theme";
 import { SupportConfirmDialog } from "@/components/help/confirm-dialog";
 import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 
+import { ChoiceCards, DensityPreview, ModePreview, SidebarPreview } from "./choice-cards";
 import { notify } from "./notify";
 import { PrinterPreferences } from "./printer-preferences";
 
@@ -28,7 +29,8 @@ import {
 /*
  * The one Preferences drawer (a bottom sheet on phones) (spec 051 D4, plan §5): appearance, density, sidebar, language,
  * digits, date, time and time zone. Opened from the account menu and the command palette. Choices apply at
- * once; there is nothing to save.
+ * once; there is nothing to save. Visual choices (mode, density, sidebar) are illustrated choice cards
+ * (row 20.34).
  */
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
@@ -113,14 +115,14 @@ export function PreferencesDrawer({
             hint={modeLocked ? t("theming.mode.locked") : undefined}
             label={t("theming.mode.label")}
           >
-            <ViewSegment<"light" | "dark" | "system">
+            <ChoiceCards<"light" | "dark" | "system">
               ariaLabel={t("theming.mode.label")}
+              isDisabled={modeLocked}
               options={(["light", "dark", "system"] as const).map((id) => ({
                 id,
                 label: t(`theming.mode.${id}`),
-                isDisabled: modeLocked,
+                preview: <ModePreview mode={id} />,
               }))}
-              size="sm"
               value={output.mode}
               onChange={(mode) => setAppearance({ mode })}
             />
@@ -135,13 +137,13 @@ export function PreferencesDrawer({
             hint={t("setting.appearance.density.description")}
             label={t("setting.appearance.density")}
           >
-            <ViewSegment<Density>
+            <ChoiceCards<Density>
               ariaLabel={t("setting.appearance.density")}
               options={(["comfortable", "compact", "dense"] as const).map((id) => ({
                 id,
                 label: opt(`setting.option.density.${id}`, id),
+                preview: <DensityPreview density={id} />,
               }))}
-              size="sm"
               value={prefs.density}
               onChange={(v) => setPreference("density", v)}
             />
@@ -150,13 +152,13 @@ export function PreferencesDrawer({
             hint={t("setting.appearance.sidebar.description")}
             label={t("setting.appearance.sidebar")}
           >
-            <ViewSegment<SidebarMode>
+            <ChoiceCards<SidebarMode>
               ariaLabel={t("setting.appearance.sidebar")}
               options={(["auto", "expanded", "collapsed"] as const).map((id) => ({
                 id,
                 label: opt(`setting.option.sidebar.${id}`, id),
+                preview: <SidebarPreview mode={id} />,
               }))}
-              size="sm"
               value={prefs.sidebar}
               onChange={(v) => setPreference("sidebar", v)}
             />

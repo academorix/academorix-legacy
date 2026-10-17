@@ -1,6 +1,7 @@
-import type { ReportScheduleView } from "@academorix/api";
+import type { OwnerSnapshot, ReportScheduleView } from "@academorix/api";
 import {
   useAuditLogPages,
+  useOwnerSnapshot,
   useRemoveSavedReport,
   useReportCatalog,
   useReportDigestPreview,
@@ -17,6 +18,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { useI18n, useT } from "@/lib/i18n";
 
+import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { Bound } from "../commerce/kit";
 import { ModuleChip, runWithToast } from "../crud";
 import {
@@ -32,19 +34,19 @@ import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { useReportsCan, useReportText } from "./kit";
 
 /*
- * /reports — the catalog (finance reports locked for roles without `reports.finance`),
+ * /reports — the overview (the academy snapshot as KPI tiles, spec 051 §56), the catalog (finance reports locked for roles without `reports.finance`),
  * saved reports and scheduled email reports. /reports/schedules/new and /:id open the
  * schedule drawer; sending waits on the Resend adapter, so every schedule says so.
  */
 
-type Tab = "reports" | "saved" | "schedules" | "exports";
+type Tab = "overview" | "reports" | "saved" | "schedules" | "exports";
 
 export function ReportsHomeView() {
   const t = useT();
   const text = useReportText();
   const can = useReportsCan();
   const [params, setParams] = useSearchParams();
-  const tab = (params.get("tab") as Tab | null) ?? "reports";
+  const tab = (params.get("tab") as Tab | null) ?? "overview";
   const catalog = useReportCatalog(can.view);
 
   if (!can.view)
@@ -67,6 +69,7 @@ export function ReportsHomeView() {
         <ViewSwitcher
           ariaLabel={t("console.ops.reports.home.tabs")}
           options={[
+            { id: "overview", label: t("console.ops.reports.home.tabOverview") },
             { id: "reports", label: t("console.ops.reports.home.tabs") },
             { id: "saved", label: t("console.ops.reports.home.tabSaved") },
             { id: "schedules", label: t("console.ops.reports.home.tabSchedules") },
@@ -80,7 +83,9 @@ export function ReportsHomeView() {
             setParams(params, { replace: true });
           }}
         />
-        {tab === "reports" ? (
+        {tab === "overview" ? (
+          <Overview />
+        ) : tab === "reports" ? (
           catalog.isError ? (
             <ErrorNote error={catalog.error} onRetry={() => void catalog.refetch()} />
           ) : !catalog.data ? (
@@ -241,6 +246,82 @@ function SavedList() {
         ))}
       </ul>
     </Panel>
+  );
+}
+
+/**
+ * The academy at a glance: attendance, collections, arrears and capacity from the reports
+ * snapshot. The money tiles appear only when the server returns them (`reports.finance`).
+ */
+function Overview() {
+  const t = useT();
+  const q = useOwnerSnapshot();
+  const label = t("console.ops.reports.home.overviewKpis");
+  if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
+  if (!q.data) return <KpiStripSkeleton count={4} label={label} />;
+  return <OverviewTiles label={label} s={q.data} />;
+}
+
+function OverviewTiles({ s, label }: { s: OwnerSnapshot; label: string }) {
+  const t = useT();
+  const { format } = useI18n();
+  const pctText = (x: number | null) => (x === null ? "—" : format.percent(x));
+  const a = s.attendance;
+  return (
+    <div className="space-y-2">
+      <KpiStrip label={label}>
+        <MetricKpi
+          comparison={t("console.analytics.vsPrev30d")}
+          detail={t("console.ops.reports.home.overviewAtRisk", { count: a.atRisk })}
+          href={a.href}
+          kind="percent"
+          label={t("console.analytics.kpi.attendance30d")}
+          // delta is in percentage points against the 30 days before
+          previous={a.rate30d === null || a.delta === null ? null : a.rate30d - a.delta / 100}
+          tone={a.atRisk ? "warning" : undefined}
+          value={a.rate30d}
+        />
+        {s.collections ? (
+          <MetricKpi
+            currency={s.collections.collectedThisMonth.currency}
+            detail={t("console.ops.reports.home.overviewInvoiced", {
+              amount: format.money(s.collections.invoicedThisMonth),
+            })}
+            href={s.collections.href}
+            kind="money"
+            label={t("console.analytics.kpi.collectedThisMonth")}
+            value={s.collections.collectedThisMonth.amountMinor}
+          />
+        ) : null}
+        {s.arrears ? (
+          <MetricKpi
+            currency={s.arrears.total.currency}
+            detail={t("console.ops.reports.home.overviewOverdue", {
+              payers: s.arrears.payers,
+              amount: format.money(s.arrears.over60),
+            })}
+            href={s.arrears.href}
+            kind="money"
+            label={t("console.analytics.kpi.overdue")}
+            tone={s.arrears.over60.amountMinor > 0 ? "danger" : undefined}
+            value={s.arrears.total.amountMinor}
+          />
+        ) : null}
+        <MetricKpi
+          detail={t("console.ops.reports.home.overviewFill", {
+            fill: pctText(s.capacity.rosterFill),
+            full: s.capacity.fullSquads,
+          })}
+          href={s.capacity.href}
+          kind="percent"
+          label={t("console.ops.reports.home.overviewOccupancy")}
+          value={s.capacity.occupancy}
+        />
+      </KpiStrip>
+      <p className="type-small text-muted">
+        {t("console.ops.reports.home.overviewAsOf", { date: formatDate(s.asOf.slice(0, 10)) })}
+      </p>
+    </div>
   );
 }
 

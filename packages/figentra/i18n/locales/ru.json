@@ -2063,8 +2063,6 @@
   "console.people360.actions": "Действия: {name}",
   "console.people360.sections": "Разделы профиля: {name}",
   "console.people360.copyId": "Скопировать ID {id}",
-  "console.people360.copied": "ID скопирован",
-  "console.people360.copyFailed": "Не удалось скопировать ID — выделите и скопируйте его вручную.",
   "console.staff.title.head_coach": "Главный тренер",
   "console.staff.title.coach": "Тренер",
   "console.staff.title.assistant_coach": "Помощник тренера",

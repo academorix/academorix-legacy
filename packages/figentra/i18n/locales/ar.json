@@ -2063,8 +2063,6 @@
   "console.people360.actions": "إجراءات {name}",
   "console.people360.sections": "أقسام ملف {name}",
   "console.people360.copyId": "نسخ المعرّف {id}",
-  "console.people360.copied": "تم نسخ المعرّف",
-  "console.people360.copyFailed": "تعذّر نسخ المعرّف — حدّده وانسخه يدويًا.",
   "console.staff.title.head_coach": "مدرب رئيسي",
   "console.staff.title.coach": "مدرب",
   "console.staff.title.assistant_coach": "مدرب مساعد",

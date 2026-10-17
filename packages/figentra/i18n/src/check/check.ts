@@ -212,3 +212,38 @@ export function usedKeys(source: string): string[] {
     keys.add((m[1] ?? m[2]) as string);
   return [...keys].sort();
 }
+
+/**
+ * Keys that appear more than once in the same JSON object. `JSON.parse` silently keeps the
+ * last one, so a duplicate hides a translation: scan the raw text instead. Nested keys are
+ * reported as a dotted path. Assumes the text is valid JSON (it is parsed separately).
+ */
+export function duplicateKeys(json: string): string[] {
+  const dupes = new Set<string>();
+  // One frame per open container: an object's seen keys and its current key, or null for an array.
+  const stack: { seen: Set<string> | null; last?: string }[] = [];
+  for (let i = 0; i < json.length; i++) {
+    const ch = json[i];
+    if (ch === "{") stack.push({ seen: new Set() });
+    else if (ch === "[") stack.push({ seen: null });
+    else if (ch === "}" || ch === "]") stack.pop();
+    else if (ch === '"') {
+      let end = i + 1;
+      while (end < json.length && json[end] !== '"') end += json[end] === "\\" ? 2 : 1;
+      const raw = json.slice(i, end + 1);
+      i = end;
+      let next = end + 1;
+      while (/\s/.test(json[next] ?? "")) next++;
+      const frame = stack.at(-1);
+      if (json[next] !== ":" || !frame?.seen) continue;
+      const key = JSON.parse(raw) as string;
+      const path = [...stack.slice(0, -1).map((f) => f.last), key]
+        .filter((p): p is string => p !== undefined)
+        .join(".");
+      if (frame.seen.has(key)) dupes.add(path);
+      frame.seen.add(key);
+      frame.last = key;
+    }
+  }
+  return [...dupes].sort();
+}

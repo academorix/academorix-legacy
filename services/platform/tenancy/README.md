@@ -79,7 +79,9 @@ the retired Free plan to a fresh 15-day Pro trial counted from the migration.
 `joinStaff` (iam's accepted invite). Reads `structure.view`; writes `structure.edit`
 (`teams.create` on the branch for teams). New tables `structure_regions` (commercial regions;
 one derived from the country until saved) and `structure_nodes` (branch / organization profiles),
-RLS ENABLE + FORCE. Season windows / age rules are not stored per season yet (answered empty).
+RLS ENABLE + FORCE. Seasons, registration windows, age rules and the rollover live only here
+(`structure_seasons`, `structure_registration_windows`, `structure_age_rules`; `seasons-rules.ts`) —
+`services/academy/structure` keeps no copy (row 2.40).
 Fixed: moving a scope node (`saveNode`) failed with "invalid positions" (ltree `subpath` on the
 node itself).
 

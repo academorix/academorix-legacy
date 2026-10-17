@@ -9,16 +9,12 @@ import {
   type DemoCoverageResponse,
 } from "../../lib/seed/tenant-data";
 import {
-  AgeRuleRow,
   BranchRow,
   OrganizationRow,
   RegionRow,
-  RegistrationWindowRow,
-  SeasonRow,
   TeamProfileRow,
 } from "./entities";
 import { getOrm } from "./orm";
-import { seasonStatus } from "./season-status";
 
 /*
  * Demo-world bookkeeping on this service's own database (services/lib/seed/tenant-data.ts):
@@ -53,33 +49,6 @@ export interface DemoStructureRequest {
     capacity: number | null;
     facilities: string[];
   }[];
-  seasons: {
-    id: string;
-    organizationScopeId: string;
-    name: string;
-    status: string;
-    startsOn: string;
-    endsOn: string;
-    ageCutoff: string;
-  }[];
-  windows: {
-    id: string;
-    seasonId: string;
-    teamId: string | null;
-    name: string;
-    opensAt: string;
-    closesAt: string;
-    capacity: number | null;
-    registered: number;
-  }[];
-  ageRules: {
-    id: string;
-    seasonId: string;
-    ageGroup: string;
-    cutoff: string;
-    minAge: number | null;
-    maxAge: number;
-  }[];
   teams: {
     teamId: string;
     scopeId: string;
@@ -101,11 +70,10 @@ export interface DemoStructureResponse {
 
 /**
  * The demo academy's structure in this service's tables, mirrored from tenancy (which owns the
- * tree, seasons, windows and age rules and is what every screen reads today). Nothing feeds
- * these tables yet — no subscription, and structure's own season / window / rule writers mint
- * new ids and publish tenancy's `season-changed`, which would announce a second copy of every
- * season to people, scheduling and reports — so the demo world copies tenancy's rows here under
- * the SAME public ids, without events. Insert-only (an existing row is left as it is), inside
+ * tree and — the only copy — the seasons, windows and age rules, row 2.40). Nothing feeds these
+ * tables yet (no subscription), so the demo world copies tenancy's rows here under the SAME
+ * public ids, without events. A team profile's `seasonId` points at tenancy's season.
+ * Insert-only (an existing row is left as it is), inside
  * `withTenant`; RLS stays FORCE.
  */
 export const seedDemoStructure = api(
@@ -117,9 +85,6 @@ export const seedDemoStructure = api(
       structure_organizations: 0,
       structure_regions: 0,
       structure_branches: 0,
-      structure_seasons: 0,
-      structure_registration_windows: 0,
-      structure_age_rules: 0,
       structure_team_profiles: 0,
     };
     const bump = (t: string) => {
@@ -175,58 +140,6 @@ export const seedDemoStructure = api(
           updatedAt: now,
         });
         bump("structure_branches");
-      }
-      for (const s of req.seasons) {
-        const id = parseId("season", s.id);
-        if (await em.findOne(SeasonRow, { id })) continue;
-        em.create(SeasonRow, {
-          tenantId,
-          id,
-          organizationScopeId: parseId("scope", s.organizationScopeId),
-          name: s.name,
-          status: seasonStatus(s.status),
-          startsOn: s.startsOn,
-          endsOn: s.endsOn,
-          ageCutoff: s.ageCutoff,
-          createdAt: now,
-          updatedAt: now,
-        });
-        bump("structure_seasons");
-      }
-      for (const w of req.windows) {
-        const id = parseId("window", w.id);
-        if (await em.findOne(RegistrationWindowRow, { id })) continue;
-        em.create(RegistrationWindowRow, {
-          tenantId,
-          id,
-          seasonId: parseId("season", w.seasonId),
-          teamId: w.teamId ? parseId("team", w.teamId) : null,
-          name: w.name,
-          opensAt: new Date(w.opensAt),
-          closesAt: new Date(w.closesAt),
-          capacity: w.capacity,
-          registered: w.registered,
-          scope: w.teamId ? "team" : "season",
-          createdAt: now,
-          updatedAt: now,
-        });
-        bump("structure_registration_windows");
-      }
-      for (const r of req.ageRules) {
-        const id = parseId("ageRule", r.id);
-        if (await em.findOne(AgeRuleRow, { id })) continue;
-        em.create(AgeRuleRow, {
-          tenantId,
-          id,
-          seasonId: parseId("season", r.seasonId),
-          ageGroup: r.ageGroup,
-          cutoff: r.cutoff,
-          minAge: r.minAge,
-          maxAge: r.maxAge,
-          createdAt: now,
-          updatedAt: now,
-        });
-        bump("structure_age_rules");
       }
       for (const t of req.teams) {
         const teamId = parseId("team", t.teamId);

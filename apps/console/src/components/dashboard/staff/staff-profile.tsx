@@ -44,6 +44,7 @@ import {
 import { SportTag } from "../programme";
 import { CredentialChip, useSafetyLabels } from "../safety/kit";
 import { ToneChip } from "../tone-chip";
+import { VerifiedChip } from "../people/verified-chip";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { initialsOf } from "../labels";
 import { CareerTimeline } from "./career-timeline";
@@ -239,6 +240,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
       chips={
         <>
           <ToneChip label={l.title(row.staff.title)} tone="default" />
+          <VerifiedChip userId={row.staff.userId} />
           {row.staff.sports.map((k) => (
             <SportTag key={k} sportKey={k} />
           ))}

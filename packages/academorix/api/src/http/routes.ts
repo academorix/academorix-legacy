@@ -165,6 +165,8 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   // Record identity + Activity (spec 056 §14, §16): display ids, QR tokens, comments
   // (routes-activity.ts).
   "activity",
+  // Verified badges (16.6 / 17.6): `verificationBadges` only; the subject's case flow stays off.
+  "verification",
 ];
 
 export const HTTP_ROUTES: HttpRoutes = {
@@ -382,6 +384,12 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "identity",
     endpoint: "GET /identity/me/security",
     impl: (c) => () => wire(c.enc.identity.mySecurity()),
+  },
+  // --- verified badges (services/platform/verification, 16.6 / 17.6) -----------------------------
+  verificationBadges: {
+    service: "verification",
+    endpoint: "GET /verification/badges",
+    impl: (c) => (userIds) => wire(c.enc.verification.badges({ userIds: userIds.join(",") })),
   },
   mySignInHistory: {
     service: "identity",

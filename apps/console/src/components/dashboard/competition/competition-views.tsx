@@ -33,6 +33,7 @@ import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
+import { FocusModeButton, FocusModeShell, fixtureDayFocus } from "@/components/platform/focus-mode";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { KpiStrip, MetricKpi } from "../analytics";
 import {
@@ -650,6 +651,7 @@ export function FixturesView() {
     oursOnly: false,
   });
   const navigate = useNavigate();
+  const [focus, setFocus] = useState(false);
 
   const rows = q.data ?? [];
   const resource = useResource({
@@ -745,6 +747,7 @@ export function FixturesView() {
 
   return (
     <PageShell
+      actions={<FocusModeButton onPress={() => setFocus(true)} />}
       description={t("console.rest.competition.fixturesDescription")}
       filterCount={(competition !== ALL ? 1 : 0) + (team !== ALL ? 1 : 0)}
       filters={filters}
@@ -794,7 +797,59 @@ export function FixturesView() {
           />
         )}
       </div>
+      {focus ? <FixtureDayFocus onClose={() => setFocus(false)} /> : null}
     </PageShell>
+  );
+}
+
+/**
+ * Competition → fixture day in Focus Mode: today's fixtures across every competition — played,
+ * results due, how ours went — one bar per competition. Mounted only while open, so the two
+ * extra queries (today spans "upcoming" and "results") run only on the wall screen.
+ */
+function FixtureDayFocus({ onClose }: { onClose: () => void }) {
+  const t = useT();
+  const upcoming = useFixtures({ when: "upcoming", oursOnly: false });
+  const results = useFixtures({ when: "results", oursOnly: false });
+  const f = useMemo(() => {
+    const all = [...(results.data ?? []), ...(upcoming.data ?? [])];
+    const byId = new Map(all.map((x) => [x.id, x]));
+    const now = new Date();
+    return fixtureDayFocus([...byId.values()], now.toISOString().slice(0, 10), now.getTime());
+  }, [upcoming.data, results.data]);
+  return (
+    <FocusModeShell
+      empty={<p className="type-small text-muted">{t("console.focus.fixtures.empty")}</p>}
+      isOpen
+      kpis={
+        <KpiStrip label={t("console.focus.fixtures.title")}>
+          <MetricKpi
+            detail={t("console.focus.ofExpected", { expected: f.fixtures })}
+            label={t("console.focus.fixtures.played")}
+            progress={f.fixtures ? f.completed / f.fixtures : null}
+            size="lg"
+            value={f.completed}
+          />
+          <MetricKpi
+            label={t("console.rest.competition.resultDue")}
+            size="lg"
+            tone={f.resultDue ? "warning" : undefined}
+            value={f.resultDue}
+          />
+          <MetricKpi
+            display={`${f.wins}–${f.draws}–${f.losses}`}
+            label={t("console.focus.fixtures.record")}
+            size="lg"
+            value={f.wins}
+          />
+        </KpiStrip>
+      }
+      progress={f.progress}
+      progressLabel={t("console.focus.fixtures.competitions")}
+      title={t("console.focus.fixtures.title")}
+      updatedAt={Math.max(upcoming.dataUpdatedAt, results.dataUpdatedAt)}
+      onClose={onClose}
+    />
   );
 }
 

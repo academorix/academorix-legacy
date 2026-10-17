@@ -48,7 +48,9 @@ export const TenantRow = defineEntity({
     isDemo: p.boolean().default(false),
     /** Data residency (row 20.35): the region the academy's data lives in (DATA_REGIONS). */
     dataRegion: p.text().default("primary"),
-    /** active | setup | suspended | closing | erasing (docs/policies/tenant-erasure.md). */
+    /** A sandbox academy: the live academy it belongs to (tenancy/sandbox.ts); null = live. */
+    sandboxOf: publicIdRef("tenant").nullable(),
+    /** active | setup | suspended | closing (docs/policies/tenant-erasure.md). */
     status: p.text(),
     /** Closure requested at (status `closing` only); erasure starts no earlier than `eraseAfter`. */
     closingAt: p.datetime().columnType("timestamptz").nullable(),

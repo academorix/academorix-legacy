@@ -47,7 +47,7 @@ const BRANDING = "academyBranding";
 export const BRANDING_NOT_IN_PLAN = "Academy branding is not included in this academy's plan";
 
 /** The `academyBranding` entitlement for the academy `em` is bound to (caller's AuthData). */
-async function brandingEntitled(em: EntityManager): Promise<boolean> {
+export async function brandingEntitled(em: EntityManager): Promise<boolean> {
   const plan = (await planOf(em))?.plan ?? null;
   if (!planCapabilities(plan).includes(BRANDING)) return false;
   return (await config.capabilityFlag({ key: BRANDING })).on;

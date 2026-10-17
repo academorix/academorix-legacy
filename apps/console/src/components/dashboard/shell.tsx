@@ -54,6 +54,7 @@ import { ImpersonationBanner } from "@/components/impersonation-banner";
 import { PlanBanner } from "./plan/plan-banner";
 import { FactorBanner, FactorGate } from "./security/factor-gate";
 import { SampleBanner } from "@/components/onboarding/sample-banner";
+import { SandboxBanner } from "./sandbox/sandbox-banner";
 import { WorkspaceLogo } from "./workspace/workspace-picker";
 import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
 
@@ -784,6 +785,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             <div
               className={`flex flex-col ${layout.chrome === "canvas" && !inSettings ? "h-full min-h-0" : "min-h-full"}`}
             >
+              <SandboxBanner />
               <PlanBanner />
               <FactorBanner />
               <SampleBanner />

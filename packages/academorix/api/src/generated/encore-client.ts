@@ -24143,6 +24143,12 @@ export namespace tenancy {
         status: string
         closingAt: string | null
         eraseAfter: string | null
+    export interface CopyToLiveWire {
+        copied: SandboxCopiedPart[]
+        /**
+         * Branding is left out when the live academy's plan doesn't include it.
+         */
+        skipped: SandboxCopiedPart[]
     }
 
     export interface CreateAcademyRequest {
@@ -24474,6 +24480,36 @@ export namespace tenancy {
         seedKey?: string
     }
 
+    export interface SandboxAcademyWire {
+        tenantId: string
+        name: string
+        slug: string
+    }
+
+    export type SandboxCopiedPart = "branding" | "sports" | "levelLabels"
+
+    export interface SandboxStatusWire {
+        /**
+         * The active academy is a sandbox.
+         */
+        isSandbox: boolean
+
+        /**
+         * In a sandbox: the live academy it belongs to.
+         */
+        live: SandboxAcademyWire | null
+
+        /**
+         * In a live academy: its sandbox, once created.
+         */
+        sandbox: SandboxAcademyWire | null
+
+        /**
+         * The caller may create the sandbox and copy its settings to live.
+         */
+        canManage: boolean
+    }
+
     export interface SaveScopeNodeRequest {
         idempotencyKey: string
         /**
@@ -24740,8 +24776,10 @@ export namespace tenancy {
             this.choosePlan = this.choosePlan.bind(this)
             this.closeAcademy = this.closeAcademy.bind(this)
             this.context = this.context.bind(this)
+            this.copySandboxToLive = this.copySandboxToLive.bind(this)
             this.createAcademy = this.createAcademy.bind(this)
             this.createBusinessEntity = this.createBusinessEntity.bind(this)
+            this.createSandbox = this.createSandbox.bind(this)
             this.createSeason = this.createSeason.bind(this)
             this.customDomains = this.customDomains.bind(this)
             this.devExpireTrial = this.devExpireTrial.bind(this)
@@ -24753,6 +24791,7 @@ export namespace tenancy {
             this.requestEntityVerification = this.requestEntityVerification.bind(this)
             this.resetDemo = this.resetDemo.bind(this)
             this.rolloverSeason = this.rolloverSeason.bind(this)
+            this.sandboxStatus = this.sandboxStatus.bind(this)
             this.saveBranchNotes = this.saveBranchNotes.bind(this)
             this.saveScopeNode = this.saveScopeNode.bind(this)
             this.saveScopeSettings = this.saveScopeSettings.bind(this)
@@ -25314,6 +25353,22 @@ export namespace tenancy {
             return await resp.json() as contracts.TenancySnapshotWire
         }
 
+        /**
+         * `POST /tenancy/sandbox/copy-to-live` — the sandbox's settings onto the live academy.
+         */
+        public async copySandboxToLive(params: {
+    idempotencyKey: string
+}): Promise<CopyToLiveWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/sandbox/copy-to-live`, undefined, {headers})
+            return await resp.json() as CopyToLiveWire
+        }
+
         public async createAcademy(params: CreateAcademyRequest): Promise<CreatedAcademyWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -25356,6 +25411,22 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/account/entities`, JSON.stringify(body), {headers})
             return await resp.json() as contracts.BusinessEntityWire
+        }
+
+        /**
+         * `POST /tenancy/sandbox` — create the live academy's sandbox, or return the one it has.
+         */
+        public async createSandbox(params: {
+    idempotencyKey: string
+}): Promise<SandboxAcademyWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/sandbox`, undefined, {headers})
+            return await resp.json() as SandboxAcademyWire
         }
 
         /**
@@ -25576,6 +25647,15 @@ export namespace tenancy {
     created: TeamWire[]
     skipped: RolloverItemWire[]
 }
+        }
+
+        /**
+         * `GET /tenancy/sandbox`
+         */
+        public async sandboxStatus(): Promise<SandboxStatusWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/sandbox`)
+            return await resp.json() as SandboxStatusWire
         }
 
         /**

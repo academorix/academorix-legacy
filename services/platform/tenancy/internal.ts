@@ -81,6 +81,8 @@ export interface TenantSummary {
   defaultLocale: string | null;
   /** Spec 043: the academy's Tenant Theme Input (null = Academorix baseline). Email uses it. */
   theme: TenantThemeInputWire | null;
+  /** A sandbox academy (tenancy/sandbox.ts): its external notifications reach staff only. */
+  sandbox: boolean;
 }
 
 /** Public-facing summaries of academies (switcher, workspace hints). The registry is global. */
@@ -102,6 +104,7 @@ export const tenantSummaries = api(
             status: t.status,
             defaultLocale: t.defaultLocale ?? null,
             theme: themeWire(t.theme),
+            sandbox: t.sandboxOf != null,
           })),
         };
       });
@@ -227,6 +230,8 @@ export interface ProvisionTenantRequest {
   isDemo?: boolean;
   /** Data residency (row 20.35); defaults to the one environment we run today. */
   dataRegion?: DataRegion;
+  /** A sandbox academy: the live academy it belongs to (tenancy/sandbox.ts). */
+  sandboxOf?: string | null;
 }
 
 /**
@@ -286,6 +291,7 @@ export const provisionTenant = api(
           flags: req.flags,
           isDemo: req.isDemo ?? false,
           dataRegion: req.dataRegion ?? "primary",
+          sandboxOf: (req.sandboxOf ?? null) as never,
           status: "active",
           country: req.country ?? null,
           defaultLocale: req.defaultLocale ?? null,

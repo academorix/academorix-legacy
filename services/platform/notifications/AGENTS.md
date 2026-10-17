@@ -21,6 +21,7 @@
 | Guardian ↔ athlete links           | `guardian_links`               | internal             | read model of people.guardian-linked                                 |
 | Announcement recipients            | `announcements.recipient_ids`  | internal             | user uuids resolved at send time                                     |
 | Recipient email addresses          | —                              | pii                  | read from identity per send, never stored                            |
+| Background jobs (20.14)            | `background_jobs`              | internal             | starter user id, label, counts, failure reason; read by starter only |
 | Announcement audience label        | `announcements.audience_label` | public               | scope / team names only ("Guardians in U12")                         |
 | Recipient / author display names   | —                              | pii                  | identity per read (delivery log, feed, preview sample), never stored |
 | SMS numbers                        | `deliveries.to_hash`           | internal             | SHA-256 only; numbers read from people per send, never stored        |

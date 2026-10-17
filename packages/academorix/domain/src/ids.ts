@@ -211,6 +211,8 @@ export const ID_PREFIX = {
   onboardingRun: "onr",
   /** Onboarding (045): one "start with sample data" load and its removal. */
   sampleLoad: "sml",
+  /** Notifications (20.14): one background job (sample data, import, export, bulk send). */
+  backgroundJob: "bgj",
   /** Athletes: one lifecycle change (suspend / reactivate / archive), append-only. */
   athleteStatusChange: "asc",
   // --- growth services (agent-be-growth) ---

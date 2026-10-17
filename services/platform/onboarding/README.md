@@ -31,7 +31,7 @@ The journeys are coded in `@academorix/domain` (`onboarding.ts`). The clients ru
 | `PUT /onboarding/runs/:runId/steps/:stepId/skip`        | `skipOnboardingStep`     | 〃                                     |
 | `PUT /onboarding/runs/:runId/finish-later`              | `finishOnboardingLater`  | 〃                                     |
 | `GET /onboarding/sample`                                | `onboardingSample`       | any member (the banner)                |
-| `POST /onboarding/sample`                               | `loadOnboardingSample`   | settings.tenant.edit                   |
+| `POST /onboarding/sample`                               | `loadOnboardingSample`   | settings.tenant.edit (queues; returns `loading`) |
 | `DELETE /onboarding/sample`                             | `removeOnboardingSample` | settings.tenant.edit                   |
 | `POST /internal/onboarding/summary` (not exposed)       | —                        | `config` (spec 042's member payload)   |
 
@@ -45,7 +45,7 @@ The journeys are coded in `@academorix/domain` (`onboarding.ts`). The clients ru
   - Accounts that never get a run (seeded demo accounts, for example) are not interrupted. They can start from Settings.
 - **Drafts are newest-wins by `updatedAt`.** Times ahead of the server clock by more than a minute are clamped.
 - **"Finish later"** keeps the run `in_progress` and sets `deferredAt`, so it stops auto-opening. The next step the member finishes clears it.
-- **Sample data** is created and removed by tenancy (`tenancy/sample.ts`): a sample branch, squads, season, plan, adult athletes, sessions and a register, every id in `tenancy.sample_records`; removal deletes every row referencing those ids in every service (`services/lib/seed/sample-data.ts`).
+- **Sample data** is created and removed by tenancy (`tenancy/sample.ts`): a sample branch, squads, season, plan, adult athletes, sessions and a register, every id in `tenancy.sample_records`. The load runs in the background (rows 20.3 / 20.14): the request publishes `sample-load-requested` and returns `loading`; the `onboarding-sample-load` worker seeds as the requesting member, reports progress on a notifications background job (the bell's "Running" group) and finishes with a done / failed inbox notification. A load silent for 15 minutes reads as failed and may be retried. Removal deletes every row referencing those ids in every service (`services/lib/seed/sample-data.ts`).
 
 ```bash
 encore test onboarding/runs.test.ts onboarding/isolation.test.ts onboarding/migrations.test.ts

@@ -1,6 +1,7 @@
 import { consoleRolesWith } from "@academorix/iam";
 import type {
   AnnouncementAudience,
+  BackgroundJob,
   AnnouncementPersona,
   ChannelMatrix,
   ChildPreference,
@@ -193,6 +194,8 @@ export interface NotificationsApi {
   notifications(query?: NotificationQuery): Promise<NotificationPage>;
   /** Cheap badge read for the header bell. */
   notificationCounts(): Promise<NotificationCounts>;
+  /** The caller's running (and last day's finished) background jobs — the "Running" group. */
+  backgroundJobs(): Promise<{ items: readonly BackgroundJob[] }>;
   markNotifications(
     input: Idempotent & { ids: readonly string[] | "all"; action: MarkAction },
   ): Promise<{ updated: number }>;

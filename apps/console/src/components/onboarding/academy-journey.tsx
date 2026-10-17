@@ -1221,6 +1221,7 @@ function SampleStep({ ctx }: { ctx: StepContext }) {
               if (isApiError(e, "failed_precondition")) return null;
               throw new Error(errorText(e, t("console.onb.error")), { cause: e });
             });
+          // Rows 20.3 / 20.14: the load is queued (`loading`) and finishes in the background.
           if (s?.status === "failed") throw new Error(t("console.onb.sample.failed"));
           track("onboarding_sample", { action: "load", size });
         }

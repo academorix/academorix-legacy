@@ -703,6 +703,9 @@ export function unreadCount(items: Pick<Notification, "readAt" | "archivedAt">[]
 // ───────────────────────────── deep links & safe actions ─────────────────────────────
 
 type LinkBuilder = (data: Record<string, unknown>) => DeepLink | null;
+/** A job's own console path ("/athletes"); anything else falls back to the home page. */
+const jobLink = (v: unknown) =>
+  typeof v === "string" && /^\/(?!\/)[\w\-/?=&.]*$/.test(v) ? v : "/";
 const s = (v: unknown) => (typeof v === "string" ? encodeURIComponent(v) : "");
 
 /** Deep-link routing table: `category.kind` → app routes. Keep in step with the apps' routers. */
@@ -823,6 +826,9 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   // Support access (spec 046): granted / entered / revoked / expired — the grants list.
   "account.support_access": () => ({ mobile: "/help", console: "/help/support-access" }),
   "account.provider_paused": () => ({ mobile: "/settings", console: "/marketing/settings" }),
+  // A background job finished: open what it made (its console path), else the inbox.
+  "account.job_finished": (d) => ({ mobile: "/notifications", console: jobLink(d.link) }),
+  "account.job_failed": (d) => ({ mobile: "/notifications", console: jobLink(d.link) }),
   "account.file_quarantined": () => ({ mobile: "/notifications", console: "/settings/audit" }),
   // Marketing (048): the preference link every promotional push / in-app message carries (6.2).
   "marketing.promotion": () => ({

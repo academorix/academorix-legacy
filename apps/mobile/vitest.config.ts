@@ -9,6 +9,7 @@ export default defineConfig({
       "components/**/*.test.ts",
       "scripts/**/*.test.ts",
       "scripts/**/*.test.mjs",
+      "store/**/*.test.ts",
     ],
     environment: "node",
   },

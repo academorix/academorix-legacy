@@ -141,16 +141,15 @@ pushes back, tick "Health and fitness → Medical record management".
 
 ## 11. Store listing
 
-- Text: from `store.config.json` (`apple.info.en-US` / `ar-SA`): name `Academorix`, full
-  description = `description`. Play's short description (≤ 80 chars) has no Apple field, so it
-  lives here:
-  - en-US: `Schedules, attendance, safe pickup and invoices for your sports academy.`
-  - ar: `الحصص والحضور والاستلام الآمن والفواتير لأكاديميتك الرياضية.`
+- Text: from `store.config.json` (`apple.info.en-US` / `ar-SA` / `ru`; Play locales `en-US`,
+  `ar`, `ru-RU`): name `Academorix`, short description (≤ 80 chars), full description. Field
+  limits are checked by `store/listing.test.ts`.
 - Graphics (regenerate with `node apps/mobile/store/graphics/generate.mjs`; it checks size and
   no alpha):
   - App icon 512×512, opaque RGB: `apps/mobile/store/graphics/icon-512.png`
   - Feature graphic 1024×500, English listing: `apps/mobile/store/graphics/feature-graphic-en.png`
   - Feature graphic 1024×500, Arabic listing: `apps/mobile/store/graphics/feature-graphic-ar.png`
   - Tagline on each is that locale's `subtitle` from `store.config.json`.
+  - Russian listing: reuse the English feature graphic (Barlow Condensed has no Cyrillic).
   - Still to capture on a device: ≥ 2 phone screenshots (9:16, 1080×1920), 7" and 10" tablet
     screenshots.

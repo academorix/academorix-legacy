@@ -6,7 +6,7 @@
 # title); "Issue a pickup code for yourself to collect <first>" and "Cancel pickup code for <who>"
 # and the "Cancel this code?" alert with "Cancel code" (app/safety/pickup/[athleteId].tsx);
 # "QR code for the pickup code, for the coach to scan" (app/safety/code.tsx).
-# Missing testIDs → task 5.4 (safety.*, pickup.*, pickupCode.*).
+# Interactions now use `id:` testIDs (spec 050 design § Selectors); tabs and native alerts stay text.
 #
 # The Safety hub is opened by deep link (academorix://safety) because the Home "Safety" section's
 # action is a generic "Open" (components/safety/family-safety-entry.tsx) — task 5.3 adds
@@ -31,36 +31,44 @@ tags: [journey, family, safety]
     commands:
       - tapOn: "Open" # iOS "Open in Academorix?" confirmation
 - extendedWaitUntil:
-    visible: "Pickup people & codes"
+    visible:
+      id: 'safety\.child\..*\.pickup'
     timeout: 20000
     label: "Safety hub did not load (pickup module must be on)"
 - takeScreenshot: j2-01-safety-hub
 - tapOn:
-    text: "Pickup people & codes"
+    id: 'safety\.child\..*\.pickup'
     index: 0 # the first child
 - extendedWaitUntil:
-    visible: "Issue a pickup code for yourself.*"
+    visible:
+      id: "pickup.issueSelf"
     timeout: 20000
 # Criterion 13.1: pickup people carry real names — no seeded "Guardian" placeholder.
 - assertNotVisible: "Guardian"
 - takeScreenshot: j2-02-pickup
-- tapOn: "Issue a pickup code for yourself.*"
+- tapOn:
+    id: "pickup.issueSelf"
 - extendedWaitUntil:
-    visible: "QR code for the pickup code.*"
+    visible:
+      id: "pickupCode.value"
     timeout: 20000
-- assertVisible: "Code .*"
+- assertVisible:
+    id: "pickupCode.value"
 - takeScreenshot: j2-03-code-sheet # countdown is masked in baselines (design § Screenshot assertions)
 - swipe:
     direction: DOWN # dismiss the formSheet
 - extendedWaitUntil:
-    visible: "Cancel pickup code for .*"
+    visible:
+      id: 'pickup\.cancel\..*'
     timeout: 15000
-- tapOn: "Cancel pickup code for .*"
+- tapOn:
+    id: 'pickup\.cancel\..*'
 - tapOn: "Cancel code" # destructive action in the "Cancel this code?" alert
 # Other live codes may exist for this child, so wait for the list to settle rather than for the
-# row to vanish; task 5.4's per-code ids (pickup.cancel.<codeId>) make this exact.
+# row to vanish.
 - extendedWaitUntil:
-    visible: "Issue a pickup code for yourself.*"
+    visible:
+      id: "pickup.issueSelf"
     timeout: 15000
 - takeScreenshot: j2-04-code-cancelled
 - back

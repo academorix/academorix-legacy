@@ -17,10 +17,11 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { Button, useToast } from "heroui-native";
+import { Button } from "heroui-native";
 import { useCallback, useMemo, useState } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { BoardView } from "@/components/studio/board-view";
 import { SequenceView, SwimSetView } from "@/components/studio/set-view";
 import { PresenceAvatars } from "@/components/presence/presence-avatars";

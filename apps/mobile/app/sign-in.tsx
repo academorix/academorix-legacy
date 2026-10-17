@@ -326,6 +326,7 @@ export default function SignIn() {
               return (
                 <ListGroup.Item
                   key={a.email}
+                  testID={`signIn.account.${a.email.split("@")[0]}`}
                   disabled={!!pending}
                   accessibilityRole="button"
                   accessibilityLabel={t("mobile.auth.devSeed.useEmail", {

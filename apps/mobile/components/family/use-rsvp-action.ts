@@ -3,9 +3,9 @@ import { isApiError } from "@academorix/api";
 import { useRespondRsvp } from "@academorix/api/react";
 import type { Id, RsvpStatus } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
-import { useToast } from "heroui-native";
 import { useCallback, useMemo } from "react";
 
+import { useToast } from "@/lib/toast";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { useQueue } from "@/lib/queue-runtime";

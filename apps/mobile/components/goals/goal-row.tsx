@@ -45,6 +45,7 @@ export function GoalRow({
       : t("mobile.goals.due", { date: due });
   return (
     <PressableFeedback
+      testID={`goals.item.${goal.id}`}
       accessibilityRole="button"
       accessibilityLabel={[
         showAthlete ? goal.athleteName : null,

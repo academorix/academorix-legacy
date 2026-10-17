@@ -2,8 +2,14 @@ import { isApiError, isNotAvailable } from "@academorix/api";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Button, Skeleton } from "heroui-native";
 import { CloudOff, SearchX } from "lucide-react-native";
-import { useState, type ReactNode } from "react";
-import { RefreshControl, ScrollView, View, type ScrollViewProps } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  AccessibilityInfo,
+  RefreshControl,
+  ScrollView,
+  View,
+  type ScrollViewProps,
+} from "react-native";
 
 import { useT } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -67,6 +73,7 @@ export function QueryState<T>({
     if (isNotAvailable(query.error))
       return (
         <Empty
+          testID="state.notAvailable"
           icon={CloudOff}
           title={t("mobile.queryState.notAvailable.title")}
           description={t("mobile.queryState.notAvailable.description")}
@@ -75,21 +82,23 @@ export function QueryState<T>({
     if (isApiError(query.error, "not_found"))
       return (
         <Empty
+          testID="state.notFound"
           icon={SearchX}
           title={t("mobile.queryState.notFound.title")}
           description={t("mobile.queryState.notFound.description")}
         />
       );
+    const message =
+      query.error instanceof Error ? query.error.message : t("mobile.labels.rsvp.toast.genericError");
     return (
-      <View className="flex-1">
+      <View className="flex-1" accessibilityRole="alert">
+        <Announce text={`${t("mobile.queryState.error.title")}. ${message}`} />
         <Empty
+          testID="state.error"
+          actionTestID="state.retry"
           icon={CloudOff}
           title={t("mobile.queryState.error.title")}
-          description={
-            query.error instanceof Error
-              ? query.error.message
-              : t("mobile.labels.rsvp.toast.genericError")
-          }
+          description={message}
           actionLabel={t("mobile.queryState.retry")}
           onAction={() => void query.refetch()}
         />
@@ -99,9 +108,17 @@ export function QueryState<T>({
   return <>{skeleton ?? <ListSkeleton />}</>;
 }
 
+/** Reads `text` to VoiceOver / TalkBack once when it appears — an error that replaces a screen is otherwise silent. */
+export function Announce({ text }: { text: string }) {
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(text);
+  }, [text]);
+  return null;
+}
+
 export function ListSkeleton({ rows = 4 }: { rows?: number }) {
   return (
-    <View className="gap-3 px-4 pt-4">
+    <View testID="state.loading" className="gap-3 px-4 pt-4">
       <Skeleton className="h-6 w-40 rounded-md" />
       {Array.from({ length: rows }, (_, i) => (
         <Skeleton key={i} className="h-20 w-full rounded-md" />
@@ -113,7 +130,7 @@ export function ListSkeleton({ rows = 4 }: { rows?: number }) {
 export function RetryButton({ onPress }: { onPress: () => void }) {
   const t = useT();
   return (
-    <Button variant="secondary" onPress={onPress}>
+    <Button testID="state.retry" variant="secondary" onPress={onPress}>
       <Button.Label>{t("mobile.queryState.retry")}</Button.Label>
     </Button>
   );

@@ -12,12 +12,13 @@ import {
   type PlayerCardView,
   type SpecialCardKind,
 } from "@academorix/domain";
-import { Button, useToast } from "heroui-native";
+import { Button } from "heroui-native";
 import { Award, Camera, ImageIcon, Trophy } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
 
+import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { useIsWide } from "@/components/ui/adaptive";
@@ -167,7 +168,7 @@ function Loaded({
   const canAward = x.can.awardSpecial && awardsOn;
 
   return (
-    <View className="gap-3">
+    <View testID={`progress.card.${enrollment.id}`} className="gap-3">
       <View style={wide ? { maxWidth: 560, width: "100%", alignSelf: "center" } : undefined}>
         <EvolvedMoment evolution={evolution} onDone={() => rememberTier(enrollment.id, base.tier)}>
           <PlayerCard

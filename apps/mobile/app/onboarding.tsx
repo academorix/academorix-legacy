@@ -250,6 +250,7 @@ function LanguageStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
         {languages.map((l) => (
           <OptionRow
             key={l.code}
+            testID={`onboarding.language.${l.code}`}
             title={l.nativeLabel}
             selected={choice === l.code}
             onPress={() => {

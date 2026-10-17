@@ -143,6 +143,7 @@ export default function Settings() {
             </ListGroup.ItemContent>
             <ListGroup.ItemSuffix>
               <Switch
+                testID="settings.biometricUnlock"
                 isDisabled={!canUseBiometrics || !prefs}
                 isSelected={!!prefs?.unlock}
                 onSelectedChange={(on) => void toggleBiometric("unlock", on)}
@@ -226,6 +227,7 @@ export default function Settings() {
                   return (
                     <ListGroup.Item
                       key={l.code}
+                      testID={`settings.language.${l.code}`}
                       accessibilityRole="radio"
                       accessibilityLabel={t("mobile.settings.languageRow", {
                         language: l.nativeLabel,

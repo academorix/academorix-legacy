@@ -63,6 +63,7 @@ export function GoalsList({
         })}
         actionLabel={onNew ? newLabel : undefined}
         onAction={onNew ?? undefined}
+        actionTestID="goals.propose"
       />
     );
 
@@ -72,6 +73,7 @@ export function GoalsList({
         title={t("mobile.goals.section.current")}
         action={onNew ? newLabel : undefined}
         onAction={onNew ?? undefined}
+        actionTestID="goals.propose"
       >
         <Text className="px-1 font-body text-xs text-muted">
           {t("mobile.goals.limit", { active: data.activeCount, limit: data.limit })}

@@ -3,10 +3,11 @@ import { useAttachDocumentFile, useMyDocuments } from "@academorix/api/react";
 import type { DocumentReviewState, SignatureRequestStatus } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { Button, useToast } from "heroui-native";
+import { Button } from "heroui-native";
 import { FileSignature, FileText } from "lucide-react-native";
 import { Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { pickFile } from "@/components/care/pick-file";
 import { LinkRow, RowGroup } from "@/components/safety/link-row";
 import { errorText } from "@/components/safety/labels";

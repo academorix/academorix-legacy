@@ -13,7 +13,7 @@ Slide Over; rotate during an open sheet. For coach, family and athlete personas.
 
 ## M2 VoiceOver (iPhone + iPad)
 
-Rows: sign-in, each tab, register, pay sheet, pickup code, settings. Every control has a label and a sensible order.
+Rows: sign-in, each tab, register, pay sheet, pickup code, settings. Every control has a label and a sensible order. A toast (saved, failed) and a screen that turns into an error are read aloud without moving focus; opening a sheet moves focus into it and announces its title.
 
 ## M3 Text size and contrast (iPhone)
 
@@ -33,7 +33,7 @@ background; push permission prompt and a test notification; deep links open the 
 
 Rows: airplane mode and poor network (Network Link Conditioner): cached screens, queued writes, clear errors, recovery.
 
-## Native modules (ported from `.maestro/complete-qa.yaml`)
+## Native modules (ported from the retired `.maestro/complete-qa.yaml`)
 
 | Module | Route | Check |
 | --- | --- | --- |

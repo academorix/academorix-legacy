@@ -9,10 +9,11 @@ import {
 import { GOAL_CHEER_MAX, validateCheer, validateCheckIn } from "@academorix/domain";
 import { I18nProvider } from "@academorix/i18n/native";
 import * as Haptics from "expo-haptics";
-import { BottomSheet, Button, Input, Label, TextArea, TextField, useToast } from "heroui-native";
+import { BottomSheet, Button, Input, Label, TextArea, TextField } from "heroui-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";

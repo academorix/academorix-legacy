@@ -23,6 +23,7 @@ function WalletPay({ invoiceId }: { invoiceId: Id<"invoice"> }) {
   if (!usable || usable.amountMinor <= 0) return null;
   return (
     <Button
+      testID="invoice.payWithWallet"
       variant="secondary"
       onPress={() => router.push({ pathname: "/pay-split", params: { invoiceId } })}
       accessibilityLabel={t("mobile.commerce.walletPay.a11y", { amount: formatMoney(usable) })}

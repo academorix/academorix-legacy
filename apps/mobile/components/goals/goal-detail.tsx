@@ -1,7 +1,7 @@
 import type { GoalDetail, GoalEventView } from "@academorix/api";
 import { useConfirmMilestone, useDecideGoal } from "@academorix/api/react";
 import { isolate } from "@academorix/i18n";
-import { Button, useToast } from "heroui-native";
+import { Button } from "heroui-native";
 import {
   CalendarClock,
   Check,
@@ -17,6 +17,7 @@ import {
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";

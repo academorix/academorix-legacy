@@ -8,16 +8,8 @@ import {
   type ReturnResolution,
 } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
-import {
-  Button,
-  Description,
-  FieldError,
-  Input,
-  Label,
-  TextArea,
-  TextField,
-  useToast,
-} from "heroui-native";
+import { Button, Description, FieldError, Input, Label, TextArea, TextField } from "heroui-native";
+import { useToast } from "@/lib/toast";
 import { RETURN_REASON_KEY } from "@/components/commerce/labels";
 import { CalendarClock, Minus, Plus } from "lucide-react-native";
 import { useEffect, useState } from "react";

@@ -3,7 +3,7 @@ import { useAdvanceSession, useSessionSafety } from "@academorix/api/react";
 import type { Id, SessionStage } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { Stack, router, useLocalSearchParams } from "expo-router";
-import { Button, Spinner, useToast } from "heroui-native";
+import { Button, Spinner } from "heroui-native";
 import {
   CircleAlert,
   ClipboardPlus,
@@ -21,6 +21,7 @@ import {
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { Callout } from "@/components/safety/callout";
 import { moduleOn } from "@/lib/config";
 import { errorText, splitName } from "@/components/safety/labels";
@@ -182,7 +183,10 @@ function Body({
       )}
 
       <Section title={t("mobile.safety.session.staffOnDuty")}>
-        <View className="overflow-hidden rounded-md border border-border bg-surface">
+        <View
+          testID="sessionSafety.staff"
+          className="overflow-hidden rounded-md border border-border bg-surface"
+        >
           {d.staff.map((s, i) => (
             <View
               key={s.staffId}
@@ -235,7 +239,10 @@ function Body({
           )
         }
       >
-        <View className="overflow-hidden rounded-md border border-border bg-surface">
+        <View
+          testID="sessionSafety.roster"
+          className="overflow-hidden rounded-md border border-border bg-surface"
+        >
           {d.roster.map((r, i) => (
             <RosterRow
               key={r.athleteId}
@@ -312,6 +319,7 @@ function Body({
       <Section title={t("mobile.safety.session.actions")}>
         <View className="gap-2">
           <Button
+            testID="sessionSafety.verifyPickup"
             variant="secondary"
             onPress={() =>
               router.push({ pathname: "/safety/verify/[eventId]", params: { eventId } })
@@ -323,6 +331,7 @@ function Body({
             </Button.Label>
           </Button>
           <Button
+            testID="sessionSafety.reportIncident"
             variant="secondary"
             onPress={() =>
               router.push({ pathname: "/safety/report-incident", params: { eventId } })

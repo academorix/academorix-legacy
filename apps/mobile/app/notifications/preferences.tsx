@@ -16,12 +16,13 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { ListGroup, Switch, TextField, Input, Label, FieldError, useToast } from "heroui-native";
+import { ListGroup, Switch, TextField, Input, Label, FieldError } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { Check, Lock } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { CATEGORY_ICON, CHANNEL_SHORT } from "@/components/notifications/labels";
 import { MarketingConsentSection } from "@/components/notifications/marketing-consent";

@@ -434,7 +434,7 @@ addresses are not secret but are kept out of flows so a seed change does not bre
 (`xcrun simctl spawn <udid> defaults write -g AppleLanguages '("ar")'`) only for the device-locale
 check; the app's own language is switched in-app by J6.
 
-**Selectors.** Today the app has **0 `testID`s**. Flows scaffolded with this spec use translated text and
+**Selectors.** The `testID`s below are in the app (row 4.28; two deviations: `pickup.code.*` / `pickup.cancel.*` end in the code value, since a pickup code has no id of its own, and `settings.deleteAccount` waits for the in-app delete screen). Flows scaffolded with this spec first used translated text and
 accessibility labels that exist (grepped, listed under each flow's header). Tasks 5.1–5.6 (wave 1) add the
 `testID`s below; flows then switch to `id:` selectors (task 7.11). Convention:
 `<route-or-component>.<element>[.<entity-id>]`, camelCase segments.

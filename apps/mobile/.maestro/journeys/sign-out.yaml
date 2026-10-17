@@ -12,7 +12,7 @@ tags: [journey, session]
 - extendedWaitUntil:
     visible: "Home"
     timeout: 30000
-- runFlow: ../subflows/sign-out.yaml
+- runFlow: ../subflows/sign-out-persona.yaml
 - launchApp:
     clearState: false
 - extendedWaitUntil:

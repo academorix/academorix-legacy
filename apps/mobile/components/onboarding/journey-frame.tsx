@@ -1,7 +1,7 @@
 import { isApiError, type Answers } from "@academorix/api";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { Button, ListGroup, useToast } from "heroui-native";
+import { Button, ListGroup } from "heroui-native";
 import { Check } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, Text, View } from "react-native";
@@ -13,6 +13,7 @@ import Animated, {
   useReducedMotion,
 } from "react-native-reanimated";
 
+import { useToast } from "@/lib/toast";
 import { Illustration, type SpotName } from "@/components/brand/illustration";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
@@ -81,6 +82,7 @@ export function Progress({ nav }: { nav: Nav }) {
           {t("mobile.onb.stepOf", { step: nav.index + 1, total: nav.total })}
         </Text>
         <Pressable
+          testID={`${nav.testID ?? "onboarding"}.finishLater`}
           accessibilityRole="button"
           accessibilityLabel={t("mobile.onb.finishLater")}
           hitSlop={12}
@@ -174,7 +176,7 @@ export function StepShell({
       <View className="gap-2 border-t border-separator px-5 pb-2 pt-3">
         <Button
           size="lg"
-          testID={nav.testID ? `${nav.testID}.continue` : undefined}
+          testID={nav.testID ? `${nav.testID}.continue` : "onboarding.next"}
           isDisabled={!canContinue || Boolean(busy)}
           onPress={() => void run("continue", onContinue)}
         >
@@ -198,7 +200,7 @@ export function StepShell({
             <Button
               className="flex-1"
               variant="ghost"
-              testID={nav.testID ? `${nav.testID}.skip` : undefined}
+              testID={nav.testID ? `${nav.testID}.skip` : "onboarding.skip"}
               isDisabled={Boolean(busy)}
               onPress={() => void run("skip", nav.skip)}
             >
@@ -220,7 +222,9 @@ export function OptionRow({
   leading,
   disabled,
   suffix,
+  testID,
 }: {
+  testID?: string;
   title: string;
   description?: string;
   selected: boolean;
@@ -231,6 +235,7 @@ export function OptionRow({
 }) {
   return (
     <ListGroup.Item
+      testID={testID}
       accessibilityRole="radio"
       accessibilityState={{ selected, disabled: Boolean(disabled) }}
       accessibilityLabel={description ? `${title}. ${description}` : title}

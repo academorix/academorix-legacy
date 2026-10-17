@@ -1,10 +1,11 @@
 import { isIdentityError, passkeyErrorName, type PasskeySummary } from "@academorix/identity";
 import * as Haptics from "expo-haptics";
-import { Button, FieldError, Input, Label, ListGroup, TextField, useToast } from "heroui-native";
+import { Button, FieldError, Input, Label, ListGroup, TextField } from "heroui-native";
 import { Fingerprint, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { toastSuccess } from "@/components/commerce/feedback";
 import { RequirementNotice } from "@/components/security/requirement-notice";
 import { ButtonSpinner } from "@/components/ui/button-spinner";

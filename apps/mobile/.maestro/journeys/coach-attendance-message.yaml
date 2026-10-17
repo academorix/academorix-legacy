@@ -55,4 +55,4 @@ tags: [journey, coach]
     visible: ".*swim cap.*"
     timeout: 20000
 - takeScreenshot: coach-message-sent
-- runFlow: ../subflows/sign-out.yaml
+- runFlow: ../subflows/sign-out-persona.yaml

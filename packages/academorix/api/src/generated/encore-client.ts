@@ -4386,6 +4386,7 @@ export namespace people {
                 ageOverride: params.ageOverride,
                 decision:    params.decision,
                 planId:      params.planId,
+                promoCode:   params.promoCode,
                 reason:      params.reason,
                 teamId:      params.teamId,
             }
@@ -26538,6 +26539,11 @@ export namespace crm {
 
         teamId?: string
         planId?: string
+        /**
+         * Accept only: a promo code for the first invoice (a discount targeting registrations).
+         */
+        promoCode?: string
+
         reason?: string
         ageOverride?: boolean
     }

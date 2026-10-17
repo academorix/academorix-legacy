@@ -6,13 +6,17 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1qv9tnn";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1wk8m9l";
 
 export type SettingKey =
   | "appearance.density"
   | "appearance.digits"
   | "appearance.locale"
+  | "appearance.mode"
+  | "appearance.preset"
   | "appearance.sidebar"
+  | "appearance.textSize"
+  | "dashboard.layouts"
   | "locale.dateFormat"
   | "locale.timeFormat"
   | "locale.timezone"
@@ -99,7 +103,11 @@ export interface SettingValues {
   "appearance.density": "comfortable" | "compact" | "dense";
   "appearance.digits": "latn" | "arab";
   "appearance.locale": "en" | "ar" | "ru";
+  "appearance.mode": string;
+  "appearance.preset": string;
   "appearance.sidebar": "auto" | "expanded" | "collapsed";
+  "appearance.textSize": string;
+  "dashboard.layouts": unknown;
   "locale.dateFormat": "locale" | "dmy" | "mdy" | "ymd";
   "locale.timeFormat": "locale" | "h12" | "h24";
   "locale.timezone": string;
@@ -354,6 +362,76 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "appearance.mode": {
+    "key": "appearance.mode",
+    "module": "identity",
+    "type": "string",
+    "default": "system",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.mode",
+    "description": "setting.appearance.mode.description",
+    "keywords": [
+      "dark",
+      "light",
+      "theme"
+    ],
+    "page": "appearance",
+    "group": "theme",
+    "order": 1,
+    "control": "custom",
+    "customPage": "appearance",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "appearance.preset": {
+    "key": "appearance.preset",
+    "module": "identity",
+    "type": "string",
+    "default": "academy",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.preset",
+    "description": "setting.appearance.preset.description",
+    "keywords": [
+      "colour",
+      "color",
+      "theme"
+    ],
+    "page": "appearance",
+    "group": "theme",
+    "order": 2,
+    "control": "custom",
+    "customPage": "appearance",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "appearance.sidebar": {
     "key": "appearance.sidebar",
     "module": "identity",
@@ -389,6 +467,75 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.sidebar.collapsed"
       }
     ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "appearance.textSize": {
+    "key": "appearance.textSize",
+    "module": "identity",
+    "type": "string",
+    "default": "md",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.textSize",
+    "description": "setting.appearance.textSize.description",
+    "keywords": [
+      "text",
+      "font",
+      "size"
+    ],
+    "page": "appearance",
+    "group": "theme",
+    "order": 3,
+    "control": "custom",
+    "customPage": "appearance",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "dashboard.layouts": {
+    "key": "dashboard.layouts",
+    "module": "identity",
+    "type": "json",
+    "default": {
+      "v": 1,
+      "dashboards": {}
+    },
+    "scopes": [
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.dashboard.layouts",
+    "description": null,
+    "keywords": [],
+    "page": "appearance",
+    "group": "dashboards",
+    "order": 5,
+    "control": "custom",
+    "customPage": "dashboards",
+    "options": [],
     "min": null,
     "max": null,
     "unit": null,
@@ -3337,6 +3484,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     "id": "appearance",
     "groups": [
       {
+        "id": "dashboards",
+        "keys": [
+          "dashboard.layouts"
+        ]
+      },
+      {
         "id": "formats",
         "keys": [
           "locale.dateFormat",
@@ -3363,6 +3516,14 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "tables.layouts",
           "tables.sharedViews"
+        ]
+      },
+      {
+        "id": "theme",
+        "keys": [
+          "appearance.mode",
+          "appearance.preset",
+          "appearance.textSize"
         ]
       },
       {
@@ -3577,8 +3738,15 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.appearance.digits.description",
   "setting.appearance.locale",
   "setting.appearance.locale.description",
+  "setting.appearance.mode",
+  "setting.appearance.mode.description",
+  "setting.appearance.preset",
+  "setting.appearance.preset.description",
   "setting.appearance.sidebar",
   "setting.appearance.sidebar.description",
+  "setting.appearance.textSize",
+  "setting.appearance.textSize.description",
+  "setting.dashboard.layouts",
   "setting.locale.dateFormat",
   "setting.locale.dateFormat.description",
   "setting.locale.timeFormat",

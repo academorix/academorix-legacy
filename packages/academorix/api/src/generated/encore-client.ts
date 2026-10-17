@@ -5983,7 +5983,7 @@ export namespace scheduling {
         startsAt: string
         endsAt: string
         venue: string
-        status: "booked" | "completed" | "cancelled"
+        status: "booked" | "completed" | "cancelled" | "no_show"
         price: MoneyWire | null
         payment: {
             status: "free" | "unpaid" | "overdue" | "paid" | "void"
@@ -5998,8 +5998,14 @@ export namespace scheduling {
         } | null
         note: string | null
         cancelReason: string | null
+        /**
+         * The payer cancelled after the academy's cutoff: the order stands in commerce.
+         */
+        lateCancel: boolean
+
         can: {
             cancel: boolean
+            markNoShow: boolean
         }
     }
 
@@ -6276,6 +6282,7 @@ export namespace scheduling {
             this.event = this.event.bind(this)
             this.events = this.events.bind(this)
             this.freeBusy = this.freeBusy.bind(this)
+            this.markPrivateNoShow = this.markPrivateNoShow.bind(this)
             this.moveSession = this.moveSession.bind(this)
             this.previewSessionDraft = this.previewSessionDraft.bind(this)
             this.previewSessionMove = this.previewSessionMove.bind(this)
@@ -6334,8 +6341,17 @@ export namespace scheduling {
         }
 
         /**
-         * `PUT /private-sessions/bookings/:id/cancel` — before it starts; a reason is required. Unpaid
-         * orders are cancelled in commerce (invoice voided); a paid one stays for a refund there.
+         * `PUT /private-sessions/bookings/:id/cancel` — a reason is required.
+         * 
+         * staff (`facilities.book` on the branch)  until it ends; unpaid orders are cancelled in
+         * commerce (invoice voided), a paid one stays for a
+         * refund there
+         * the paying guardian                      before it starts; up to the academy's
+         * `privateSessions.cancelHoursBefore` the orders are
+         * cancelled as above, later it is a late cancel: the
+         * reason is recorded and commerce keeps the order
+         * 
+         * Anyone else gets `not_found` (no existence leak).
          */
         public async cancelPrivateBooking(id: string, params: {
     idempotencyKey: string
@@ -6562,6 +6578,25 @@ export namespace scheduling {
         end: string
     }[]
 }
+        }
+
+        /**
+         * `PUT /private-sessions/bookings/:id/no-show` — the athlete(s) did not come. The session's coach
+         * (his own) or staff with `facilities.book` on the branch, once it has started. The academy's
+         * `privateSessions.noShowFee` decides the money: `full` keeps the orders, `none` cancels them.
+         * Marking twice is a no-op.
+         */
+        public async markPrivateNoShow(id: string, params: {
+    idempotencyKey: string
+}): Promise<PrivateBookingViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/private-sessions/bookings/${encodeURIComponent(id)}/no-show`, undefined, {headers})
+            return await resp.json() as PrivateBookingViewWire
         }
 
         /**

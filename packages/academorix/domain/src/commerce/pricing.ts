@@ -354,7 +354,12 @@ export type CommercePermission =
   | "cases.manage"
   | "discounts.manage"
   | "payment_plans.manage"
-  | "tax.manage";
+  | "tax.manage"
+  | "pricing.manage"
+  | "entitlements.view"
+  | "entitlements.adjust"
+  | "entitlements.exception"
+  | "extras.decide";
 
 type ConsoleRole = "owner" | "admin" | "branch_manager" | "front_desk" | "finance";
 
@@ -370,6 +375,12 @@ export const COMMERCE_PERMISSIONS: Record<CommercePermission, readonly ConsoleRo
   "discounts.manage": ["owner", "admin", "finance"],
   "payment_plans.manage": ["owner", "admin", "finance"],
   "tax.manage": ["owner", "admin"],
+  // Session entitlements (spec 058 §10).
+  "pricing.manage": ["owner", "admin", "finance"],
+  "entitlements.view": ["owner", "admin", "branch_manager", "front_desk", "finance"],
+  "entitlements.adjust": ["owner", "admin", "finance"],
+  "entitlements.exception": ["owner", "admin"],
+  "extras.decide": ["owner", "admin", "branch_manager", "finance"],
 };
 
 export function commerceCan(

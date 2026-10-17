@@ -276,6 +276,7 @@ export const createUser = api(
                       VALUES (${uuid}, ${req.name}, ${email}, ${req.verified !== false}, now(), now())`;
       }
       const orm = await getOrm();
+      // guard-queries: global persons are global by design (identity)
       const person = await orm.em.fork().transactional(async (em) => {
         const p = em.create(PersonRow, {
           id: newPublicId("person"),

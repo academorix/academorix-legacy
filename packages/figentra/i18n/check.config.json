@@ -3,6 +3,12 @@
   "source": "locales/en.json",
   "targets": ["locales/ar.json", "locales/ru.json"],
   "allowIdentical": [
+    "ops.app.title",
+    "ops.language.en",
+    "ops.language.ar",
+    "ops.language.ru",
+    "ops.subs.mrr",
+    "ops.subs.arr",
     "console.assistant.contextLabel",
     "console.records.idColumn",
     "console.onb.fees.method.apple_pay",

@@ -103,6 +103,36 @@ export interface OperatorGrantWire {
   expiresAt: string;
 }
 
+/** One academy's plan + Stripe Billing state for the ops console (ADR-0015). No person, no Stripe id. */
+export interface OperatorSubscriptionWire {
+  tenantId: string;
+  name: string;
+  slug: string;
+  plan: string | null;
+  planStatus: string | null;
+  trialEndsAt: string | null;
+  interval: string | null;
+  billingStatus: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  lastPaymentFailedAt: string | null;
+}
+
+/** Customer academies only (demo academies excluded). Money in minor units of `currency`. */
+export interface OperatorRevenueSummaryWire {
+  currency: string;
+  /** Base plan price only (extra athletes and Enterprise contracts are not in it). */
+  mrrMinor: number;
+  arrMinor: number;
+  customers: number;
+  trialing: number;
+  trialsEndingSoon: number;
+  paying: number;
+  readOnly: number;
+  pastDue: number;
+  cancelling: number;
+}
+
 export interface EnteredSessionWire {
   sessionId: string;
   /**

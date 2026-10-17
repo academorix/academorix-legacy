@@ -104,6 +104,35 @@ export interface OperatorTenant {
   usage: { branches: number | null; athletes: number | null; staffLogins: number | null };
 }
 
+/** One academy's plan + Stripe Billing state (ops console, ADR-0015). No person, no Stripe id. */
+export interface OperatorSubscription {
+  tenantId: string;
+  name: string;
+  slug: string;
+  plan: string | null;
+  planStatus: string | null;
+  trialEndsAt: Iso | null;
+  interval: string | null;
+  billingStatus: string | null;
+  currentPeriodEnd: Iso | null;
+  cancelAtPeriodEnd: boolean;
+  lastPaymentFailedAt: Iso | null;
+}
+
+/** Revenue tiles over customer academies; money in minor units of `currency` (base plan price only). */
+export interface OperatorRevenueSummary {
+  currency: string;
+  mrrMinor: number;
+  arrMinor: number;
+  customers: number;
+  trialing: number;
+  trialsEndingSoon: number;
+  paying: number;
+  readOnly: number;
+  pastDue: number;
+  cancelling: number;
+}
+
 export interface OperatorGrant {
   id: string;
   scope: SupportGrantScope;
@@ -200,6 +229,10 @@ export interface SupportApi {
   supportSession(): Promise<SupportSession>;
   operatorTenants(): Promise<readonly OperatorTenant[]>;
   operatorGrants(): Promise<readonly OperatorGrant[]>;
+  operatorSubscriptions(): Promise<{
+    subscriptions: readonly OperatorSubscription[];
+    summary: OperatorRevenueSummary;
+  }>;
   enterSupportGrant(input: { idempotencyKey: string; id: string }): Promise<EnteredSupportSession>;
   exitSupportSession(id: string): Promise<{ ended: boolean }>;
   helpForRoute(q: { route: string; locale?: string }): Promise<HelpForRoute>;

@@ -51,6 +51,11 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "GET /support/operator/tenants",
     impl: (c) => async () => wire((await c.enc.support.operatorTenants()).tenants),
   },
+  operatorSubscriptions: {
+    service: "support",
+    endpoint: "GET /support/operator/subscriptions",
+    impl: (c) => () => wire(c.enc.support.operatorSubscriptions()),
+  },
   operatorGrants: {
     service: "support",
     endpoint: "GET /support/operator/grants",

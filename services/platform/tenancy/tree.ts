@@ -7,6 +7,7 @@ import {
   previewScopeLevelChange,
   resolveScopeLevels,
   scopeLabelFromName,
+  scopeLabelsFor,
   type BusinessType,
   type Id,
   type ScopeNode,
@@ -101,6 +102,12 @@ export async function loadConfig(em: EntityManager): Promise<TenantScopeConfigWi
   return { enabled: [...c.enabled], labels: c.labels };
 }
 
+/** The scope config clients render: the business type's level wording under the owner's labels. */
+async function typedConfig(em: EntityManager, type: string): Promise<TenantScopeConfigWire> {
+  const c = await loadConfig(em);
+  return { ...c, labels: scopeLabelsFor(type, c.labels) };
+}
+
 export async function liveNodes(em: EntityManager): Promise<Scope[]> {
   return em.find(ScopeRow, { status: { $ne: "archived" } }, { orderBy: { path: "asc" } });
 }
@@ -153,7 +160,7 @@ export async function buildSnapshot(
     account: account ? { id: account.id, name: account.name } : null,
     tenant: tenantWire(tenant),
     memberships: ms,
-    scopeConfig: await loadConfig(em),
+    scopeConfig: await typedConfig(em, tenant.businessType),
     scopes: nodes.map(nodeWire),
     grantedPaths: [...a.grantedPaths],
     consoleRole: consoleRoleOf(a),

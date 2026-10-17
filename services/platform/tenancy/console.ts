@@ -1,5 +1,5 @@
 import {
-  businessType,
+  businessTypeTerms,
   checkSeasonTransition,
   checkSportDisable,
   nextSeasonStatuses,
@@ -11,7 +11,6 @@ import {
   validateBranch,
   validateSeason,
   validateTerminologyOverrides,
-  type BusinessType,
   type SeasonStatus,
   type SportKey,
   type TenantSport,
@@ -447,12 +446,7 @@ export const needView = (a: Caller) => requirePermission(a, "structure.view", nu
 // --- structure -------------------------------------------------------------------------------------
 
 function levelTerms(x: Academy) {
-  const base =
-    businessType(
-      (x.tenant.businessType in { academy: 1, multi_sport: 1 }
-        ? x.tenant.businessType
-        : "academy") as BusinessType,
-    )?.terminology ?? businessType("academy" as BusinessType).terminology;
+  const base = businessTypeTerms(x.tenant.businessType);
   const l = x.labels;
   return {
     ...base,

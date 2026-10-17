@@ -6,7 +6,7 @@ Backlog 1.2. Names only; no values. Owner steps are marked **You**.
 
 | Piece | What | Who |
 | --- | --- | --- |
-| Better Stack uptime monitors | `https://academorix.com`, `https://console.academorix.com`, `https://api.academorix.com` (health endpoint, expect 200), plus the three `staging.` twins at lower priority | You (account) |
+| Better Stack uptime monitors | `https://academorix.com`, `https://console.academorix.com`, `https://api.academorix.com/health` (public, expect 200 with `{"ok":true}`; a database failure answers 5xx), plus the three `staging.` twins at lower priority | You (account) |
 | Status page | Better Stack status page, custom domain `status.academorix.com` (CNAME in Cloudflare DNS, DNS only); the landing already links to `STATUS_URL` in `apps/web/lib/marketing/site.ts` | You |
 | Alerts | Confirm after 2 failed checks from 2 regions; email + phone call for prod monitors | You |
 | On-call | One named person per week in Better Stack on-call; launch week is the owner | You |

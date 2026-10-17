@@ -30,6 +30,22 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "session-change",
   },
   {
+    key: "schedule.fixture_result",
+    category: "schedule",
+    name: "Fixture result",
+    description: "A team's fixture was played",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "schedule.fixture_moved",
+    category: "schedule",
+    name: "Fixture moved",
+    description: "A team's fixture has a new time",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
     key: "rsvp.rsvp_reminder",
     category: "rsvp",
     name: "RSVP reminder",

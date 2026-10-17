@@ -1,6 +1,7 @@
 import { formatMoney, notificationIntent, type NotificationIntent } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
+import { scheduling } from "~encore/clients";
 
 import { attendanceSubmitted, type AttendanceSubmittedV1 } from "../../academy/attendance/events";
 import {
@@ -19,7 +20,9 @@ import {
   type OfferChangedV1,
   type RegistrationDecidedV1,
 } from "../../academy/people/events";
+import { fixtureChanged, type FixtureChangedV1 } from "../../academy/competition/events";
 import { sessionChanged, type SessionChangedV1 } from "../../academy/scheduling/events";
+import { authAs } from "../../lib/synthetic-auth";
 import { deliverIntent } from "./core";
 import { getOrm } from "./orm";
 
@@ -33,6 +36,8 @@ import { getOrm } from "./orm";
  *   scheduling.session-changed schedule: session_created / session_changed / session_cancelled; rsvp: rsvp_reminder
  *                              → the athletes' guardians (guardian_links read model)
  *   attendance.attendance-submitted  attendance: marked_absent → guardians of absent athletes
+ *   competition.fixture-changed  schedule: fixture_result / fixture_moved → the team's guardians,
+ *                              adult athletes and coaches (scheduling.teamAudience)
  *   people.offer-changed       announcements: place_offer (enrollment offers) → the guardian
  *   people.guardian-linked     maintains guardian_links
  */
@@ -365,3 +370,57 @@ export const _registrationDecisions = new Subscription(
   "notifications-registration-decisions",
   { handler: onRegistrationDecided },
 );
+
+/**
+ * Handler of `notifications-fixtures` (exported for tests). Results and moves only: a new or
+ * cancelled fixture already reaches families as scheduling's match session. No child name.
+ */
+export async function onFixtures(m: FixtureChangedV1): Promise<void> {
+  if (m.version !== 1) return;
+  const result = m.kind === "result" ? m.result : null;
+  if (m.kind !== "moved" && !result) return;
+  const { teamName, users } = await scheduling.teamAudience(
+    { teamId: m.teamId },
+    { authData: authAs({ tenantID: m.tenantId, name: "Notifications" }) },
+  );
+  const vs = m.opponent ? ` vs ${m.opponent}` : "";
+  for (const { userId } of users) {
+    const base = { recipientUserId: userId, createdAt: m.occurredAt };
+    // m.dedupeKey is `${kind}:${fixtureId}:${version}`: one item per user per fixture change.
+    const dedupeKey = `fixture:${m.dedupeKey}:${userId}`;
+    const intent = result
+      ? notificationIntent("schedule", "fixture_result", {
+          ...base,
+          dedupeKey,
+          title: `${teamName} ${result.ours}–${result.theirs}${vs}`,
+          body: m.competitionName,
+          data: {
+            fixtureId: m.fixtureId,
+            teamName,
+            ...(m.opponent ? { opponent: m.opponent } : {}),
+            ours: result.ours,
+            theirs: result.theirs,
+            outcome: result.outcome,
+          },
+        })
+      : notificationIntent("schedule", "fixture_moved", {
+          ...base,
+          dedupeKey,
+          title: `Fixture moved to ${m.startsAt.slice(0, 16).replace("T", " ")}`,
+          body: `${teamName}${vs}${m.venue ? ` · ${m.venue}` : ""}`,
+          data: {
+            fixtureId: m.fixtureId,
+            teamName,
+            startsAt: m.startsAt,
+            endsAt: m.endsAt,
+            ...(m.venue ? { venue: m.venue } : {}),
+            ...(m.opponent ? { opponent: m.opponent } : {}),
+          },
+        });
+    await deliverIntent(m.tenantId, intent);
+  }
+}
+
+export const _fixtures = new Subscription(fixtureChanged, "notifications-fixtures", {
+  handler: onFixtures,
+});

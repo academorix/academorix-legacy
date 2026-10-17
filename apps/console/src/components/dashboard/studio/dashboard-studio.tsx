@@ -33,7 +33,8 @@ import { ViewSegment } from "@/components/dashboard/layout";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
-import { EmptyNote, RowsSkeleton } from "../ui";
+import { RowsSkeleton } from "../ui";
+import { EmptyState } from "@/components/platform/empty-state";
 
 /*
  * Dashboard Studio (spec 051 §7, row 12.27): one framework for every dashboard — a registry
@@ -132,9 +133,11 @@ export function DashboardStudio({
           ))}
         </div>
       ) : (
-        <EmptyNote illustration="empty-schedule" title={t("console.studio.empty.title")}>
-          {t("console.studio.empty.body")}
-        </EmptyNote>
+        <EmptyState
+          illustration="empty-schedule"
+          title={t("console.studio.empty.title")}
+          why={t("console.studio.empty.body")}
+        />
       )}
     </div>
   );

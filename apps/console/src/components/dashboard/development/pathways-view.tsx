@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { notify, ResourceKpis, ToolbarToggle } from "@/components/platform";
 import type {
   PathwayBoard,
@@ -57,7 +58,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { PageShell, PageTabs } from "../layout";
 import { NAV } from "../nav";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { PickSelect } from "./kit";
 import { FromTo } from "../from-to";
 
@@ -235,9 +236,10 @@ function Board({ board }: { board: PathwayBoard }) {
       </div>
       {rows.length === 0 ? (
         <Card>
-          <EmptyNote title={t("console.development.pathways.noCandidates")}>
-            {t("console.development.pathways.noCandidatesBody")}
-          </EmptyNote>
+          <EmptyState
+            title={t("console.development.pathways.noCandidates")}
+            why={t("console.development.pathways.noCandidatesBody")}
+          />
         </Card>
       ) : (
         <ul className="space-y-2">
@@ -703,7 +705,7 @@ function ScoutingBody({
             <WatchListCard key={w.id} canWrite={o.can.write} w={w} />
           ))}
           {o.watchLists.length === 0 ? (
-            <EmptyNote title={t("console.development.pathways.noWatchLists")} />
+            <EmptyState title={t("console.development.pathways.noWatchLists")} />
           ) : null}
         </div>
       </section>
@@ -856,7 +858,7 @@ export function ScoutingSubjectRoute() {
         ) : q.isPending ? (
           <RowsSkeleton label={t("console.development.pathways.loadingNotes")} rows={4} />
         ) : q.data.length === 0 ? (
-          <EmptyNote title={t("console.development.pathways.noNotes")} />
+          <EmptyState title={t("console.development.pathways.noNotes")} />
         ) : (
           <div className="space-y-4">
             {q.data.map((n) => (

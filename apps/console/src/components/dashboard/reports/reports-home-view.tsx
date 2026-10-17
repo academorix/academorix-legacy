@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { ReportScheduleView } from "@academorix/api";
 import {
   useAuditLogPages,
@@ -28,7 +29,7 @@ import {
 } from "../drawer";
 import { formatDate } from "../format";
 import { PageShell, ViewSwitcher } from "../layout";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { useReportsCan, useReportText } from "./kit";
 
 /*
@@ -50,9 +51,10 @@ export function ReportsHomeView() {
   if (!can.view)
     return (
       <PageShell title={t("console.ops.reports.home.title")} variant="list">
-        <EmptyNote title={t("console.ops.reports.home.noAccess")}>
-          {t("console.ops.reports.view.askOwner")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.ops.reports.home.noAccess")}
+          why={t("console.ops.reports.view.askOwner")}
+        />
       </PageShell>
     );
 
@@ -176,9 +178,10 @@ function SavedList() {
   if (!q.data) return <RowsSkeleton rows={4} />;
   if (q.data.length === 0)
     return (
-      <EmptyNote title={t("console.ops.reports.home.noSaved")}>
-        {t("console.ops.reports.home.noSavedHint")}
-      </EmptyNote>
+      <EmptyState
+        title={t("console.ops.reports.home.noSaved")}
+        why={t("console.ops.reports.home.noSavedHint")}
+      />
     );
   return (
     <Panel bodyClassName="px-0 pb-0" title={t("console.ops.reports.home.savedReports")}>
@@ -258,7 +261,7 @@ function ExportsHistory() {
       title={t("console.ops.reports.home.exportsTitle")}
     >
       {events.length === 0 ? (
-        <EmptyNote title={t("console.ops.reports.home.noExports")} />
+        <EmptyState title={t("console.ops.reports.home.noExports")} />
       ) : (
         <ul className="divide-y divide-separator">
           {events.map((e) => (
@@ -307,7 +310,7 @@ function ScheduleList({ canSchedule }: { canSchedule: boolean }) {
       title={t("console.ops.reports.home.schedulesTitle")}
     >
       {q.data.length === 0 ? (
-        <EmptyNote title={t("console.ops.reports.home.noSchedules")} />
+        <EmptyState title={t("console.ops.reports.home.noSchedules")} />
       ) : (
         <ul className="divide-y divide-separator">
           {q.data.map((s) => (
@@ -409,7 +412,7 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
   if (!can.export)
     return (
       <ResourceDrawer title={t("console.ops.reports.home.scheduleTitle")}>
-        <EmptyNote title={t("console.ops.reports.home.noScheduleAccess")} />
+        <EmptyState title={t("console.ops.reports.home.noScheduleAccess")} />
       </ResourceDrawer>
     );
   if (saved.isPending || schedules.isPending)
@@ -421,15 +424,16 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
   if (id && !existing)
     return (
       <ResourceDrawer title={t("console.ops.reports.view.schedule")}>
-        <EmptyNote title={t("console.ops.reports.home.scheduleNotFound")} />
+        <EmptyState title={t("console.ops.reports.home.scheduleNotFound")} />
       </ResourceDrawer>
     );
   if (!saved.data?.length)
     return (
       <ResourceDrawer title={t("console.ops.reports.home.scheduleTitle")}>
-        <EmptyNote title={t("console.ops.reports.home.saveFirst")}>
-          {t("console.ops.reports.home.saveFirstHint")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.ops.reports.home.saveFirst")}
+          why={t("console.ops.reports.home.saveFirstHint")}
+        />
       </ResourceDrawer>
     );
 

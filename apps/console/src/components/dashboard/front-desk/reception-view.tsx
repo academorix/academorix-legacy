@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { formatWeekday } from "../format";
 import { notify } from "@/components/platform/notify";
 import type {
@@ -24,7 +25,7 @@ import { Bound, errorText, NoAccess } from "../commerce/kit";
 import { ModuleChip } from "../crud";
 import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { PageShell } from "../layout";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { ArrivalPill, timeOf, useDeskCan } from "./kit";
 import { PickupCameraScan } from "./pickup-scan";
 import { useT } from "@/lib/i18n";
@@ -140,9 +141,11 @@ export function ReceptionView() {
         ) : null}
         {b && sessions.length === 0 ? (
           <Panel title={t("console.rest.reception.sessionsTitle")}>
-            <EmptyNote illustration="empty-schedule" title={t("console.rest.reception.noSessions")}>
-              {t("console.rest.reception.noSessionsHint")}
-            </EmptyNote>
+            <EmptyState
+              illustration="empty-schedule"
+              title={t("console.rest.reception.noSessions")}
+              why={t("console.rest.reception.noSessionsHint")}
+            />
           </Panel>
         ) : null}
 
@@ -344,9 +347,10 @@ function WalkIns({
       {found.isPending && !found.data ? <RowsSkeleton rows={3} /> : null}
       {found.isError ? <ErrorNote error={found.error} /> : null}
       {found.data && found.data.length === 0 ? (
-        <EmptyNote title={t("console.rest.reception.nobody")}>
-          {t("console.rest.reception.nobodyHint")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.rest.reception.nobody")}
+          why={t("console.rest.reception.nobodyHint")}
+        />
       ) : null}
       <ul className="divide-y divide-separator">
         {found.data?.map((m) => (

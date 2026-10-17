@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { SupportGrant, SupportGrantStatus } from "@academorix/api";
 import { useRevokeSupportGrant, useSupportGrants } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
@@ -9,7 +10,7 @@ import { useState } from "react";
 import { OverlaySheet, useOptionalOverlayLayer } from "@/components/dashboard/drawer";
 import { notify } from "@/components/platform/notify";
 import { ToneChip, type ChipTone } from "@/components/dashboard/tone-chip";
-import { EmptyNote, ErrorNote, PageHeader, RowsSkeleton } from "@/components/dashboard/ui";
+import { ErrorNote, PageHeader, RowsSkeleton } from "@/components/dashboard/ui";
 import { useI18n } from "@/lib/i18n";
 
 import { SupportActivity } from "./activity";
@@ -53,7 +54,7 @@ export function SupportAccessView() {
       ) : !q.data ? (
         <RowsSkeleton label={t("support.grants.title")} rows={4} />
       ) : q.data.length === 0 ? (
-        <EmptyNote title={t("support.grants.empty")} />
+        <EmptyState title={t("support.grants.empty")} />
       ) : (
         <ul className="space-y-3" data-testid="support-grants">
           {q.data.map((g) => (

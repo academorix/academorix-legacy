@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { RegionBranch, RegionRow, RegionsBoard } from "@academorix/api";
 import {
   useAdminRegions,
@@ -34,7 +35,7 @@ import { useI18n, useT } from "@/lib/i18n";
 import { formatBps } from "../format";
 import { EnumCombobox } from "../pickers";
 import { ToneChip } from "../tone-chip";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 
 /*
  * /regions — the scope tree's optional region level (academy / organization → region →
@@ -311,20 +312,23 @@ function LevelOff({ board }: { board: RegionsBoard }) {
   };
   return (
     <Panel title={t("console.regions.regions.turnOn", { plural: board.pluralLabel.toLowerCase() })}>
-      <EmptyNote
+      <EmptyState
         illustration="onboarding"
         title={t("console.regions.regions.notPartYet", { plural: board.pluralLabel })}
-      >
-        {t("console.regions.regions.offBody", { label: board.label.toLowerCase() })}
-        {board.unassigned.length
-          ? ` ${t("console.regions.regions.offUnassigned", {
-              branches: t("console.regions.regions.branchCount", {
-                count: board.unassigned.length,
-              }),
-              label: board.label.toLowerCase(),
-            })}`
-          : ""}
-      </EmptyNote>
+        why={
+          <>
+            {t("console.regions.regions.offBody", { label: board.label.toLowerCase() })}
+            {board.unassigned.length
+              ? ` ${t("console.regions.regions.offUnassigned", {
+                  branches: t("console.regions.regions.branchCount", {
+                    count: board.unassigned.length,
+                  }),
+                  label: board.label.toLowerCase(),
+                })}`
+              : ""}
+          </>
+        }
+      />
       <div className="flex flex-wrap items-center justify-center gap-2 pb-6">
         {board.canManage ? (
           <Button className="min-h-11 sm:min-h-9" isPending={busy} onPress={() => void enable()}>

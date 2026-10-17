@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { newIdempotencyKey, type DayPassView, type VisitorView } from "@academorix/api";
 import {
   frontDeskKeys,
@@ -38,7 +39,7 @@ import {
 import { KpiStrip, MetricKpi } from "../analytics";
 import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow, type FlowValues } from "../flows";
-import { EmptyNote, Panel } from "../ui";
+import { Panel } from "../ui";
 import { timeOf, useDeskCan, VisitorFlagPill, VisitorStatusPill } from "./kit";
 import { useT } from "@/lib/i18n";
 import { fieldHelp } from "../help/registry";
@@ -381,7 +382,7 @@ function DayPasses({ canSell }: { canSell: boolean }) {
           ))}
         </ul>
       ) : (
-        <EmptyNote title={t("console.rest.visitors.noPasses")} />
+        <EmptyState title={t("console.rest.visitors.noPasses")} />
       )}
     </Panel>
   );

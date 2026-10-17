@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { PbSuggestionView, TeamTestBoard, TestSessionDetail } from "@academorix/api";
 import {
   useAdminTeams,
@@ -33,7 +34,7 @@ import { formatDate } from "../format";
 import { PageShell, PageTabs } from "../layout";
 import { notify } from "@/components/platform/notify";
 import { SummaryTable } from "@/components/platform/summary-table";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { TeamCombobox, type TeamPickerTeam } from "../pickers";
 import { BandChip, PickSelect, Sparkline, TrendMark } from "./kit";
 import { FromTo } from "../from-to";
@@ -191,7 +192,7 @@ function BoardTable({ board }: { board: TeamTestBoard }) {
       </KpiStrip>
       {board.rows.length === 0 ? (
         <Card>
-          <EmptyNote title={tr("console.development.performance.noAthletes")} />
+          <EmptyState title={tr("console.development.performance.noAthletes")} />
         </Card>
       ) : (
         <SummaryTable
@@ -501,7 +502,7 @@ export function AthletePerformanceRoute() {
               </DrawerSection>
             ))}
             {q.data.tests.length === 0 ? (
-              <EmptyNote title={tr("console.development.performance.noTests")} />
+              <EmptyState title={tr("console.development.performance.noTests")} />
             ) : null}
           </div>
         </ResourceDrawer>
@@ -545,9 +546,10 @@ function Approvals() {
       </div>
       {rows.length === 0 ? (
         <Card>
-          <EmptyNote title={t("console.development.performance.nothingTitle")}>
-            {t("console.development.performance.nothingBody")}
-          </EmptyNote>
+          <EmptyState
+            title={t("console.development.performance.nothingTitle")}
+            why={t("console.development.performance.nothingBody")}
+          />
         </Card>
       ) : (
         <ul className="space-y-2">
@@ -905,7 +907,7 @@ function ResultsGrid({
   if (board.isPending)
     return <RowsSkeleton label={tr("console.development.performance.loadingSquad")} rows={6} />;
   if (roster.length === 0)
-    return <EmptyNote title={tr("console.development.performance.teamNoAthletes")} />;
+    return <EmptyState title={tr("console.development.performance.teamNoAthletes")} />;
   const list = Object.values(errors);
   return (
     <div className="space-y-3">

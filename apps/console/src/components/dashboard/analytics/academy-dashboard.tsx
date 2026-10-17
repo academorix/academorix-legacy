@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { AnalyticsOverview } from "@academorix/api";
 import { useAnalyticsOverview } from "@academorix/api/react";
 import type { DashboardWidgetInstance } from "@academorix/domain";
@@ -22,7 +23,7 @@ import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
 import { OnboardingChecklist } from "../onboarding/onboarding-checklist";
 import { FamiliesToChase } from "../families/families-to-chase";
 import { DashboardStudio, type DashboardWidget } from "../studio/dashboard-studio";
-import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
+import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
 import { ChartCard } from "./chart-card";
 import { BarsChart, TrendChart } from "./charts";
 import { useMetricFormat } from "./format";
@@ -365,7 +366,7 @@ function Today() {
             ))}
         </div>
       ) : (
-        <EmptyNote
+        <EmptyState
           illustration="empty-schedule"
           title={t("console.analytics.overview.noSessions")}
         />

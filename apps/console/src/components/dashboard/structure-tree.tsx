@@ -1,92 +1,55 @@
 import type { AdminStructure } from "@academorix/api";
 import { sport } from "@academorix/domain";
-import { Calendar, ChevronDown, Circle, House, MapPin, Person, Star } from "@gravity-ui/icons";
+import { Calendar, ChevronDown, House, MapPin, Person, Star } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 import { clsx } from "clsx";
-import { useMemo, useState, type SVGProps } from "react";
+import { useMemo, useState, type ComponentType, type SVGProps } from "react";
 import { Link } from "react-router";
 
 import { useT } from "@/lib/i18n";
 import { EmptyNote } from "./ui";
 
 /*
- * StructureTree — read-only hierarchy tree (organization → branches → facilities → sports → teams → age groups)
- * with a type chip and icon per node, and a link to each node's detail.
+ * StructureTree — read-only hierarchy (organization → branches → sports → teams → age groups)
+ * with a type chip and icon per node, and a link to each branch and team.
  */
 
 export interface TreeNode {
   id: string;
   label: string;
-  icon: React.ComponentType<SVGProps<SVGSVGElement>>;
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
   chip: string;
   href?: string;
   children?: TreeNode[];
 }
 
-/**
- * Build a tree structure from AdminStructure and optional facilities data.
- * Organization → branches → (facilities per branch) → sports → teams → age groups.
- */
-export function buildTree(
-  structure: AdminStructure,
-  facilitiesByBranch?: Map<string, { id: string; name: string }[]>,
-): TreeNode[] {
+/** Organization → branches → sports → teams → age groups; a branch's teams grouped by sport. */
+export function buildTree(structure: AdminStructure): TreeNode[] {
   const t = structure.terminology;
-
   return structure.organizations.map((org) => ({
     id: org.organization.scopeId,
     label: org.organization.name,
     icon: House,
     chip: t.organization,
-    href: `/academy/organizations/branches/${org.organization.scopeId}`,
-    children: org.branches.flatMap((branchNode): TreeNode[] => {
-      const branchChildren: TreeNode[] = [];
-
-      // Facilities of this branch (if available)
-      const branchFacilities = facilitiesByBranch?.get(branchNode.branch.scopeId);
-      if (branchFacilities && branchFacilities.length > 0) {
-        const facilityNode: TreeNode = {
-          id: `facilities-${branchNode.branch.scopeId}`,
-          label: t.branch,
-          icon: MapPin,
-          chip: t.branch,
-          href: "/academy/facilities",
-          children: branchFacilities.map((f) => ({
-            id: f.id,
-            label: f.name,
-            icon: MapPin,
-            chip: t.branch,
-            href: `/academy/facilities`,
-          })),
-        };
-        branchChildren.push(facilityNode);
-      }
-
-      // Sports under this branch - group teams by sport
-      const sportsMap = new Map<string, (typeof branchNode.teams)[number][]>();
-      for (const team of branchNode.teams) {
-        const key = team.team.sportKey;
-        const existing = sportsMap.get(key);
-        if (existing) {
-          existing.push(team);
-        } else {
-          sportsMap.set(key, [team]);
-        }
-      }
-
-      for (const [sportKey, teams] of sportsMap.entries()) {
-        const sportInfo = sport(sportKey);
-        const sportNode: TreeNode = {
-          id: `sport-${branchNode.branch.scopeId}-${sportKey}`,
-          label: sportInfo.name,
+    children: org.branches.map((node): TreeNode => {
+      const bySport = Map.groupBy(node.teams, (tm) => tm.team.sportKey);
+      return {
+        id: node.branch.scopeId,
+        label: node.branch.name,
+        icon: MapPin,
+        chip: t.branch,
+        href: `/academy/organizations/branches/${node.branch.scopeId}`,
+        children: [...bySport].map(([sportKey, teams]) => ({
+          id: `sport-${node.branch.scopeId}-${sportKey}`,
+          label: sport(sportKey).name,
           icon: Star,
-          chip: sportInfo.name,
+          chip: sport(sportKey).name,
           children: teams.map((tm) => ({
             id: tm.team.id,
             label: tm.team.name,
             icon: Person,
             chip: t.team,
-            href: `/teams/${tm.team.id}`,
+            href: `/teams?open=${tm.team.id}`,
             children: [
               {
                 id: `agegroup-${tm.team.id}`,
@@ -96,30 +59,8 @@ export function buildTree(
               },
             ],
           })),
-        };
-        branchChildren.push(sportNode);
-      }
-
-      return branchChildren.length > 0
-        ? [
-            {
-              id: branchNode.branch.scopeId,
-              label: branchNode.branch.name,
-              icon: MapPin,
-              chip: t.branch,
-              href: `/academy/organizations/branches/${branchNode.branch.scopeId}`,
-              children: branchChildren,
-            },
-          ]
-        : [
-            {
-              id: branchNode.branch.scopeId,
-              label: branchNode.branch.name,
-              icon: MapPin,
-              chip: t.branch,
-              href: `/academy/organizations/branches/${branchNode.branch.scopeId}`,
-            },
-          ];
+        })),
+      };
     }),
   }));
 }
@@ -132,6 +73,7 @@ interface TreeNodeItemProps {
 }
 
 function TreeNodeItem({ node, depth, expandedIds, onToggle }: TreeNodeItemProps) {
+  const t = useT();
   const hasChildren = node.children && node.children.length > 0;
   const isExpanded = expandedIds.has(node.id);
   const Icon = node.icon;
@@ -153,7 +95,10 @@ function TreeNodeItem({ node, depth, expandedIds, onToggle }: TreeNodeItemProps)
         {hasChildren ? (
           <button
             type="button"
-            aria-label={isExpanded ? "Collapse" : "Expand"}
+            aria-label={t(
+              isExpanded ? "console.structure.tree.collapse" : "console.structure.tree.expand",
+              { name: node.label },
+            )}
             onClick={() => onToggle(node.id)}
             className="grid size-6 shrink-0 place-items-center rounded text-muted hover:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-focus"
           >
@@ -199,19 +144,15 @@ function TreeNodeItem({ node, depth, expandedIds, onToggle }: TreeNodeItemProps)
   );
 }
 
-interface StructureTreeProps {
-  structure: AdminStructure;
-  facilities?: Map<string, { id: string; name: string }[]>;
-}
 
 /**
  * Read-only hierarchy tree of the academy structure.
  */
-export function StructureTree({ structure, facilities }: StructureTreeProps) {
+export function StructureTree({ structure }: { structure: AdminStructure }) {
   const t = useT();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
 
-  const tree = useMemo(() => buildTree(structure, facilities), [structure, facilities]);
+  const tree = useMemo(() => buildTree(structure), [structure]);
 
   const toggle = (id: string) => {
     setExpandedIds((prev) => {

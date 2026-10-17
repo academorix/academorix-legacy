@@ -2,7 +2,9 @@ import { useT } from "@/lib/i18n";
 import { MapPin, Pencil } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useNavigate, useParams, Outlet, Link } from "react-router";
-import { useOne, useCan, type HttpError } from "@refinedev/core";
+import { useOne, type HttpError } from "@refinedev/core";
+
+import { useAllowed } from "@/components/dashboard/athletes/use-allowed";
 
 import { PageShell } from "@/components/dashboard/layout/page-shell";
 import { PageTabs } from "@/components/dashboard/layout/page-tabs";
@@ -36,7 +38,7 @@ export function BranchPage() {
   const navigate = useNavigate();
   const { id } = useParams();
   const { query, branch: node } = useBranch(id);
-  const canEdit = useCan({ resource: "branches", action: "edit" });
+  const canEdit = useAllowed("branches", "edit");
 
   if (query.isError)
     return (
@@ -145,7 +147,7 @@ function TeamsTab({ branch }: { branch: BranchRecord }) {
         <Link
           key={tm.team.id}
           className="block rounded-lg border border-separator p-3 hover:bg-surface-secondary"
-          to={`/teams/${tm.team.id}`}
+          to={`/teams?open=${tm.team.id}`}
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">

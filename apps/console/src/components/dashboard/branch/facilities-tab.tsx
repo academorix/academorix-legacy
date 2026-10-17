@@ -3,12 +3,11 @@ import { useFacilities } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { Link } from "react-router";
 import { Skeleton } from "@heroui/react";
-import { LifecycleChip } from "@/components/platform/status";
 import { ErrorState } from "@/components/platform/error-state";
 import { EmptyState } from "@/components/platform/empty-state";
 
 /*
- * Facilities — list of resources with type, status, capacity; each row links to /academy/facilities.
+ * Facilities — the branch's resources with capacity; each row links to /academy/facilities.
  */
 
 export function FacilitiesTab({ branchScopeId }: { branchScopeId: Id<"scope"> }) {
@@ -51,7 +50,7 @@ export function FacilitiesTab({ branchScopeId }: { branchScopeId: Id<"scope"> })
         <Link
           key={f.resource.id}
           className="block rounded-lg border border-separator p-3 hover:bg-surface-secondary"
-          to={`/academy/facilities?facility=${f.resource.id}`}
+          to="/academy/facilities"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">

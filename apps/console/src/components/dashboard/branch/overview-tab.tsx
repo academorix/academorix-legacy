@@ -3,16 +3,26 @@ import type { BranchRecord } from "@/components/dashboard/refine";
 import { formatBps, formatDate } from "@/components/dashboard/format";
 import { KpiStrip, MetricKpi } from "@/components/dashboard/analytics";
 import { LazyVenueMap, type VenuePin } from "@/components/dashboard/map";
-import { useBranchStaff, useSaveBranchNotes } from "@academorix/api/react";
+import { useBranchStaff, useFacilities, useSaveBranchNotes } from "@academorix/api/react";
 import type { FacilityView } from "@academorix/api";
 import type { FacilityBlock } from "@academorix/domain";
-import { Skeleton, TextArea, Button, TextField, Label } from "@heroui/react";
-import { useFacilities } from "@academorix/api/react";
-import { useCan } from "@refinedev/core";
+import { Skeleton, TextArea, Button, TextField } from "@heroui/react";
+import { useAllowed } from "@/components/dashboard/athletes/use-allowed";
 import { useState } from "react";
 import { notify } from "@/components/platform/notify";
 
 const bps = formatBps;
+
+// WeeklyHours is indexed by DayOfWeek: 0 = Sunday … 6 = Saturday.
+const DAY_KEY = [
+  "console.branch.hours.day.sunday",
+  "console.branch.hours.day.monday",
+  "console.branch.hours.day.tuesday",
+  "console.branch.hours.day.wednesday",
+  "console.branch.hours.day.thursday",
+  "console.branch.hours.day.friday",
+  "console.branch.hours.day.saturday",
+] as const;
 
 /*
  * Overview — branch details, capacity, KPIs, opening hours from root venue.
@@ -29,17 +39,15 @@ export function OverviewTab({ branch }: { branch: BranchRecord }) {
 
   // Staff notes
   const staffQuery = useBranchStaff(b.scopeId);
-  const canEdit = useCan({ resource: "branches", action: "edit" });
+  const canEdit = useAllowed("branches", "edit"); // presentation only; the server re-checks
   const saveNotes = useSaveBranchNotes();
   const [notesDraft, setNotesDraft] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
 
   const notes = notesDraft ?? staffQuery.data?.notes ?? "";
   const hasUnsavedChanges = notesDraft !== null && notesDraft !== (staffQuery.data?.notes ?? "");
 
   const handleSaveNotes = async () => {
-    if (!notesDraft) return;
-    setIsSaving(true);
+    if (notesDraft === null) return; // an empty draft clears the notes
     try {
       await saveNotes.mutateAsync({ branchScopeId: b.scopeId, notes: notesDraft });
       setNotesDraft(null);
@@ -51,8 +59,6 @@ export function OverviewTab({ branch }: { branch: BranchRecord }) {
       } else {
         notify.apiError(error);
       }
-    } finally {
-      setIsSaving(false);
     }
   };
 
@@ -187,7 +193,7 @@ export function OverviewTab({ branch }: { branch: BranchRecord }) {
                   </div>
                   <Button
                     isDisabled={!hasUnsavedChanges}
-                    isPending={isSaving}
+                    isPending={saveNotes.isPending}
                     size="sm"
                     variant="primary"
                     onPress={handleSaveNotes}
@@ -240,20 +246,9 @@ export function OverviewTab({ branch }: { branch: BranchRecord }) {
           <div className="space-y-1">
             {rootVenue.hours.map(
               (intervals: readonly { open: string; close: string }[], dayIndex: number) => {
-                const dayKey = [
-                  "monday",
-                  "tuesday",
-                  "wednesday",
-                  "thursday",
-                  "friday",
-                  "saturday",
-                  "sunday",
-                ][dayIndex] as string;
                 return (
                   <div key={dayIndex} className="flex justify-between">
-                    <span className="text-muted">
-                      {t(`console.branch.hours.day.${dayKey}` as any)}
-                    </span>
+                    <span className="text-muted">{t(DAY_KEY[dayIndex]!)}</span>
                     <span>
                       {intervals.length === 0 ? (
                         <span className="text-muted">{t("console.branch.hours.closed")}</span>

@@ -35,9 +35,12 @@ interface RegionEditValues {
   name: string;
   country: string;
   currency: string;
-  taxBps: number;
+  /** The tax rate as typed, in percent ("7.5"); kept as text so a decimal point can be typed. */
+  taxPercent: string;
   timezone: string;
 }
+
+const toBps = (percent: string) => Math.round(Number(percent) * 100);
 
 export function RegionEditRoute() {
   const t = useT();
@@ -54,20 +57,27 @@ export function RegionEditRoute() {
       name: row?.node.name ?? "",
       country: row?.country ?? "",
       currency: row?.currency ?? "",
-      taxBps: row?.taxBps ?? 0,
+      taxPercent: String((row?.taxBps ?? 0) / 100),
       timezone: row?.timezone ?? "",
     }),
     [row],
   );
 
   const [values, setValues] = useState<RegionEditValues>(initial);
+  // Seed the form once the region loads (a deep link renders before the board query resolves).
+  const [seededFor, setSeededFor] = useState(row?.node.id);
+  if (row && row.node.id !== seededFor) {
+    setSeededFor(row.node.id);
+    setValues(initial);
+  }
+  const taxBps = toBps(values.taxPercent);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const isDirty =
     row &&
     (values.name !== initial.name ||
       values.country !== initial.country ||
       values.currency !== initial.currency ||
-      values.taxBps !== initial.taxBps ||
+      taxBps !== toBps(initial.taxPercent) ||
       values.timezone !== initial.timezone);
 
   const countryOptions = useMemo(
@@ -107,7 +117,7 @@ export function RegionEditRoute() {
     else if (values.name.trim().length > 80) errors.name = t("console.regions.regions.max80");
     if (!values.country) errors.country = t("console.regions.edit.countryRequired");
     if (!values.currency) errors.currency = t("console.regions.edit.currencyRequired");
-    if (values.taxBps < 0 || values.taxBps > 10000)
+    if (values.taxPercent.trim() === "" || !Number.isFinite(taxBps) || taxBps < 0 || taxBps > 10000)
       errors.taxBps = t("console.regions.edit.taxInvalid");
     if (!values.timezone) errors.timezone = t("console.regions.edit.timezoneRequired");
 
@@ -122,7 +132,7 @@ export function RegionEditRoute() {
         name: values.name.trim() !== initial.name ? values.name.trim() : undefined,
         country: values.country !== initial.country ? values.country : undefined,
         currency: values.currency !== initial.currency ? values.currency : undefined,
-        taxBps: values.taxBps !== initial.taxBps ? values.taxBps : undefined,
+        taxBps: taxBps !== toBps(initial.taxPercent) ? taxBps : undefined,
         timezone: values.timezone !== initial.timezone ? values.timezone : undefined,
       });
       notify.success(t("console.regions.edit.saved"));
@@ -140,7 +150,8 @@ export function RegionEditRoute() {
 
   const setField = <K extends keyof RegionEditValues>(k: K, v: RegionEditValues[K]) => {
     setValues((prev) => ({ ...prev, [k]: v }));
-    if (fieldErrors[k]) setFieldErrors((prev) => ({ ...prev, [k]: "" }));
+    const key = k === "taxPercent" ? "taxBps" : k;
+    if (fieldErrors[key]) setFieldErrors((prev) => ({ ...prev, [key]: "" }));
   };
 
   return (
@@ -221,11 +232,8 @@ export function RegionEditRoute() {
                 <TextField
                   className="min-w-0 flex-1"
                   isInvalid={!!fieldErrors.taxBps}
-                  value={String(values.taxBps / 100)}
-                  onChange={(v) => {
-                    const num = parseFloat(v);
-                    setField("taxBps", isNaN(num) ? 0 : Math.round(num * 100));
-                  }}
+                  value={values.taxPercent}
+                  onChange={(v) => setField("taxPercent", v)}
                 >
                   <Label>{t("console.regions.edit.taxRate")}</Label>
                   <Input type="number" min={0} max={100} step={0.01} />
@@ -233,7 +241,9 @@ export function RegionEditRoute() {
                     <p className="text-xs text-danger">{fieldErrors.taxBps}</p>
                   ) : null}
                 </TextField>
-                <div className="pb-1.5 text-sm text-muted">{formatBps(values.taxBps)}</div>
+                <div className="pb-1.5 text-sm text-muted">
+                  {Number.isFinite(taxBps) ? formatBps(taxBps) : null}
+                </div>
               </div>
               <p className="type-small text-muted">{t("console.regions.edit.taxHint")}</p>
             </DrawerSection>

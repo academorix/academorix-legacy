@@ -2,7 +2,8 @@ import { useT } from "@/lib/i18n";
 import type { Id } from "@academorix/domain";
 import { useBranchStaff } from "@academorix/api/react";
 import { Link } from "react-router";
-import { SportTag, ProgrammeTab } from "@/components/dashboard/programme";
+import { roleLabel } from "@/components/dashboard/audit/kit";
+import { ProgrammeTab } from "@/components/dashboard/programme";
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 
 /*
@@ -30,17 +31,16 @@ export function StaffTab({ branchScopeId }: { branchScopeId: Id<"scope"> }) {
   return (
     <div className="space-y-2">
       {staff.map((member) => (
-        <Link
-          key={member.staffId}
-          className="block rounded-lg border border-separator p-3 hover:bg-surface-secondary"
-          to={`/people/staff/${member.staffId}`}
-        >
+        <div key={member.staffId} className="rounded-lg border border-separator p-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <p className="font-semibold">
+              <Link
+                className="font-semibold underline-offset-4 hover:underline"
+                to={`/people/staff/${member.staffId}`}
+              >
                 <bdi dir="auto">{member.name}</bdi>
-              </p>
-              <p className="type-small text-muted">{member.role}</p>
+              </Link>
+              <p className="type-small text-muted">{roleLabel(t, member.role)}</p>
               {member.teams.length > 0 ? (
                 <div className="mt-1 flex flex-wrap gap-1">
                   {member.teams.map((team) => (
@@ -59,13 +59,12 @@ export function StaffTab({ branchScopeId }: { branchScopeId: Id<"scope"> }) {
               <a
                 className="text-link underline-offset-4 hover:underline"
                 href={`mailto:${member.email}`}
-                onClick={(e) => e.stopPropagation()}
               >
                 {member.email}
               </a>
             </div>
           </div>
-        </Link>
+        </div>
       ))}
     </div>
   );

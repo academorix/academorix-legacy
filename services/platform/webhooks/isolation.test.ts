@@ -4,10 +4,11 @@ import { identity, tenancy, webhooks } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { attempt } from "./dispatch";
+import { attempt, post } from "./dispatch";
 import { sign, verify } from "./domain";
 import { WebhookDeliveryRow, WebhookEndpointRow } from "./entities";
 import { getOrm } from "./orm";
+import { purgeDeliveries, RETENTION_DAYS } from "./retention";
 
 /*
  * Tenant isolation (service checklist): academy B gets not_found / zero rows for academy A's
@@ -124,6 +125,35 @@ describe("webhooks isolation", () => {
       em.findOneOrFail(WebhookDeliveryRow, { id: deliveryId as never }),
     );
     expect(row).toMatchObject({ attempts: 1, lastStatusCode: 500, lastError: "http_500" });
+  });
+
+  it("the worker refuses a hostname that resolves to a private address", async () => {
+    const r = await post({
+      url: "https://localhost/hook",
+      secret: secretA!,
+      messageId: "whm_test",
+      body: "{}",
+    });
+    expect(r).toMatchObject({ ok: false, statusCode: null, error: "blocked_address" });
+  });
+
+  it("the retention purge deletes deliveries older than 30 days and keeps newer ones", async () => {
+    const old = (await webhooks.sendTest({ id: endpointA, idempotencyKey: idem() }, { authData: A }))
+      .deliveryId!;
+    const fresh = (
+      await webhooks.sendTest({ id: endpointA, idempotencyKey: idem() }, { authData: A })
+    ).deliveryId!;
+    const orm = await getOrm();
+    await withTenant(orm, A, async (em) => {
+      const d = await em.findOneOrFail(WebhookDeliveryRow, { id: old as never });
+      d.createdAt = new Date(Date.now() - (RETENTION_DAYS + 1) * 86_400_000);
+      await em.flush();
+    });
+    expect(await purgeDeliveries()).toBeGreaterThanOrEqual(1);
+    const left = await withTenant(orm, A, (em) =>
+      em.find(WebhookDeliveryRow, { id: { $in: [old, fresh] as never[] } }),
+    );
+    expect(left.map((d) => d.id)).toEqual([fresh]);
   });
 
   it("a coach cannot manage webhooks", async () => {

@@ -71,6 +71,7 @@ export type AuditTargetType =
   | "approval_request"
   | "facility"
   | "facility_booking"
+  | "session_booking"
   // care services (agent-be-care)
   | "pickup_event"
   | "file"
@@ -194,6 +195,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   approval_request: "Approval request",
   facility: "Facility",
   facility_booking: "Facility booking",
+  session_booking: "Session booking",
   pickup_event: "Pickup",
   file: "File",
   person_link: "Academorix ID link",
@@ -876,6 +878,19 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "session.cancelled": a("Session cancelled", "scheduling", "session", "transition"),
   "resource.saved": a("Resource saved", "scheduling", "resource", "update"),
   "rsvp.answered": a("RSVP answered", "scheduling", "rsvp", "transition"),
+  "session.booking_settings_saved": a(
+    "Session booking settings saved",
+    "scheduling",
+    "session",
+    "update",
+  ),
+  "session_booking.created": a("Session booked", "scheduling", "session_booking", "create"),
+  "session_booking.cancelled": a(
+    "Session booking cancelled",
+    "scheduling",
+    "session_booking",
+    "transition",
+  ),
   "calendar_feed.created": a("Calendar feed created", "scheduling", "calendar_feed", "create"),
   "calendar_feed.revoked": a("Calendar feed revoked", "scheduling", "calendar_feed", "transition"),
   "attendance_register.saved": a("Attendance saved", "scheduling", "attendance_register", "update"),

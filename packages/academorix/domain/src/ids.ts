@@ -205,6 +205,8 @@ export const ID_PREFIX = {
   trialCandidate: "tcd",
   /** Schedule › Private sessions: a 1:1 / small-group booking with a coach. */
   privateBooking: "pvb",
+  /** Schedule (spec 058): one athlete's seat on a bookable session. */
+  sessionBooking: "sbk",
   /** Assistant: one saved request / "notify me" (interest capture before the engine exists). */
   assistantRequest: "air",
   /** AI engine (services/platform/ai): one metered model call (usage + audit; never its text). */

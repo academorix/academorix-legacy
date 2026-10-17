@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { AttentionChip, LifecycleChip } from "@/components/platform";
 import { newIdempotencyKey, type TillSession, type TillState } from "@academorix/api";
@@ -17,7 +18,7 @@ import { useState } from "react";
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { Bound, errorText, fieldErrors } from "../commerce/kit";
 import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
-import { EmptyNote, ErrorNote, Panel } from "../ui";
+import { ErrorNote, Panel } from "../ui";
 import { timeOf, useDeskCan } from "./kit";
 import { needsReview, tillPhase } from "./till-model";
 import { useT } from "@/lib/i18n";
@@ -99,9 +100,10 @@ export function TillPanel() {
         {s && phase !== "closed" ? (
           <TillBody s={s} />
         ) : (
-          <EmptyNote title={t("console.rest.till.closedTitle")}>
-            {st.can.run ? t("console.rest.till.closedHint") : null}
-          </EmptyNote>
+          <EmptyState
+            title={t("console.rest.till.closedTitle")}
+            why={st.can.run ? t("console.rest.till.closedHint") : undefined}
+          />
         )}
       </Panel>
       {st.can.review && st.awaitingReview > 0 ? <ReviewQueue /> : null}

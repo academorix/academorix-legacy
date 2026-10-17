@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { AdminAthleteRow, AthleteAssessment } from "@academorix/api";
 import { useAdminAthletes, useAthleteAssessments } from "@academorix/api/react";
 import {
@@ -19,7 +20,7 @@ import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { formatDate } from "../format";
 import { FromTo } from "../from-to";
 import { PageShell } from "../layout";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { Sparkline, TrendMark } from "./kit";
 
 /*
@@ -138,7 +139,7 @@ function AthleteDrawer({
         ) : q.isPending ? (
           <RowsSkeleton label={t("console.development.skills.loading")} rows={4} />
         ) : groups.length === 0 ? (
-          <EmptyNote title={t("console.development.skills.noAssessments")} />
+          <EmptyState title={t("console.development.skills.noAssessments")} />
         ) : (
           <div className="space-y-6">{children(groups, id)}</div>
         )}

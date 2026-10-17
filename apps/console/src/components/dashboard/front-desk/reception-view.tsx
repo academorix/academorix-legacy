@@ -165,9 +165,11 @@ export function ArrivalsBoard({
       ) : null}
       {b && sessions.length === 0 ? (
         <Panel title={t("console.rest.reception.sessionsTitle")}>
-          <EmptyNote illustration="empty-schedule" title={t("console.rest.reception.noSessions")}>
-            {t("console.rest.reception.noSessionsHint")}
-          </EmptyNote>
+          <EmptyState
+            illustration="empty-schedule"
+            title={t("console.rest.reception.noSessions")}
+            why={t("console.rest.reception.noSessionsHint")}
+          />
         </Panel>
       ) : null}
 

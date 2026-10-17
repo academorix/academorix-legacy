@@ -30,6 +30,7 @@ import { useAssistantToolbar } from "@/components/header-toolbar";
 import { FONT } from "@/components/tab-stack";
 import { AppAnalytics } from "@/lib/analytics";
 import { BiometricLock } from "@/lib/biometrics";
+import { NotificationTaps, PrivacyCover, useSettlePendingLink } from "@/lib/deep-link-runtime";
 import { api } from "@/lib/api";
 import { withErrorReporting } from "@/lib/error-reporting";
 import { applyStoredAppearance } from "@/lib/appearance";
@@ -79,6 +80,7 @@ function RootStack() {
   // from the Member Config re-renders this stack (and its coming-soon redirect) without a reload.
   useLiveModulesVersion();
   const gate = useConfigGate();
+  useSettlePendingLink(status === "signedIn");
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
@@ -680,6 +682,10 @@ function RootStack() {
       </SupportFrame>
       {/* HeroUI sheets / dialogs render here: inside every app provider, under the lock cover. */}
       <PortalHost />
+      {/* Push taps open their screen (or Coming soon); signed out, they wait for sign-in. */}
+      <NotificationTaps status={status} />
+      {/* Hides medical / pickup / safeguarding screens (all, with the lock on) in the app switcher. */}
+      <PrivacyCover signedIn={signedIn} />
     </BiometricLock>
   );
 }

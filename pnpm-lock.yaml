@@ -643,6 +643,9 @@ importers:
       '@sanity/image-url':
         specifier: 2.1.1
         version: 2.1.1
+      '@sentry/react':
+        specifier: ^10.75.3
+        version: 10.75.3(react@19.3.0)
       '@tanstack/react-query':
         specifier: ^5.90.0
         version: 5.104.0(react@19.3.0)

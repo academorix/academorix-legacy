@@ -16,7 +16,6 @@ import {
   type NotificationIntent,
   type Preference,
 } from "@academorix/domain";
-import { academyEmailPalette } from "@academorix/backend-kit/academy-email-palette";
 import type { EmailPalette } from "@academorix/theming/email";
 import { emailLocale, renderEmail, type EmailLocale, type RenderedEmail } from "@academorix/emails";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
@@ -258,19 +257,32 @@ export interface AcademyInfo {
   palette?: EmailPalette | null;
   /** The academy's working language (en | ar), the fallback for its emails. */
   defaultLocale: string | null;
+  /** Spec 057 V.13: the From display name for academy mail (null = plain Academorix). */
+  fromName?: string | null;
 }
+
+const FALLBACK_ACADEMY: AcademyInfo = { name: "Your academy", logoUrl: null, defaultLocale: null };
+/** Spec 057 §4.2: branding that doesn't answer in time gives the Academorix frame; the send goes on. */
+const BRANDING_DEADLINE_MS = 2_000;
 
 export async function academyOf(tenantId: string): Promise<AcademyInfo> {
   try {
-    const t = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
+    const { branding: b } = await Promise.race([
+      tenancy.brandingFor({ tenantId }),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("branding deadline")), BRANDING_DEADLINE_MS).unref(),
+      ),
+    ]);
+    if (!b) return FALLBACK_ACADEMY;
     return {
-      name: t?.name ?? "Your academy",
-      logoUrl: t?.logoUrl ?? null,
-      defaultLocale: t?.defaultLocale ?? null,
-      palette: academyEmailPalette(t?.theme ?? null),
+      name: b.academy.name,
+      logoUrl: b.logoUrl,
+      defaultLocale: b.defaultLocale,
+      palette: b.palette,
+      fromName: b.email.fromName,
     };
   } catch {
-    return { name: "Your academy", logoUrl: null, defaultLocale: null };
+    return FALLBACK_ACADEMY;
   }
 }
 
@@ -738,7 +750,14 @@ async function attemptOn(
       attachments: [sessionIcs(n, now), await invoicePdfAttachment(tenantId, n, c.locale)].flatMap(
         (a) => (a ? [a] : []),
       ),
-      fromName: n.category === "marketing" ? (str(d.fromName) ?? academy.name) : null,
+      // Academy mail carries the academy's From name (V.13); the trial reminder is Academorix
+      // billing the academy, so it stays Academorix-framed.
+      fromName:
+        n.category === "marketing"
+          ? (str(d.fromName) ?? academy.name)
+          : `${n.category}.${n.kind}` === "account.trial_reminder"
+            ? null
+            : (academy.fromName ?? null),
       replyTo: n.category === "marketing" ? str(d.replyTo) : null,
       // RFC 8058 one-click unsubscribe on every marketing email (6.2).
       headers: unsubscribe
@@ -1081,6 +1100,7 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
             to: c.email,
             ...mail,
             idempotencyKey: `digest:${batch.recipientUserId}:${batch.sendAt}`,
+            fromName: academy.fromName ?? null,
           });
         }
       } else if (batch.channel === "push") {

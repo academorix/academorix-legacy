@@ -209,6 +209,8 @@ const SpecRow = named(settings, "SpecRowDrawer");
 const AuditSettings = named(() => import("@/components/dashboard/audit"), "AuditLogSettingsPage");
 const footbar = () => import("@/components/dashboard/footbar");
 const FootbarSettings = named(footbar, "FootbarSettingsPage");
+const Connectors = named(settings, "ConnectorsPage");
+const ConnectorDetail = named(settings, "ConnectorDetailPage");
 const TeamLoad = named(footbar, "TeamLoadView");
 const FootbarSuggestions = named(footbar, "SuggestionsView");
 const athletes = () => import("@/routes/athletes");
@@ -544,7 +546,9 @@ export const routes: RouteObject[] = [
               },
               { path: "notifications", element: <NotificationSettings /> },
               { path: "calendar", element: <CalendarSync /> },
-              { path: "integrations/footbar", element: <FootbarSettings /> },
+              { path: "integrations", element: <Connectors /> },
+              { path: "integrations/footbar/settings", element: <FootbarSettings /> },
+              { path: "integrations/:connectorId", element: <ConnectorDetail /> },
               { path: "invoicing", element: <InvoicingSettings /> },
               { path: "audit", element: <AuditSettings /> },
               // Settings framework pages (spec 049): rendered from the generated Form Metadata.

@@ -1,6 +1,6 @@
 /*
  * Environment for the staging/prod smoke suite (tests/e2e/smoke). Everything comes from the
- * shell; nothing is baked in. See docs/plans/launch-week.md ("Smoke checklist").
+ * shell; nothing is baked in. See docs/standards/release-smoke-checklist.md.
  */
 
 export const SMOKE_VARS = [

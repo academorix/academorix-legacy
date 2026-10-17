@@ -16,7 +16,7 @@ list that no longer exists; use these instead. Plan and persona list: `docs/TEST
 
 Written against labels that exist in the code on 2026-10-04 and checked with `maestro
 check-syntax`; running and stabilising them is tracked in
-[`docs/specs/050-mobile-e2e/tasks.md`](../../../../docs/specs/050-mobile-e2e/tasks.md) (tasks 7.2–7.8).
+[`REMAINING-TASKS.md`](../../../../REMAINING-TASKS.md) row 4.28.
 They sign in through `subflows/sign-in-persona.yaml`: the dev account list when `EMAIL` is unset
 (development), typed e-mail when it is set (staging / Release builds: `-e EMAIL_SARA=… -e
 EMAIL_LINA=… -e EMAIL_ZAIN=…`, values from Infisical `/ci`, never in a file). They sign out through

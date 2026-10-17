@@ -13,7 +13,7 @@ component docs). A screen that invents its own style is a review BLOCK, even if 
    (oklch scales, light + dark, AA contrast gate). Never compute colours in a screen.
 3. **This file.**
 4. **Console UX decisions** — `docs/specs/051-console-canonical-ux-ia/design.md` (D1–D17) and
-   `checklist.md` (copy into every console PR). Console patterns: `docs/standards/console-conventions.md`.
+   `docs/standards/console-pr-checklist.md` (copy into every console PR). Console patterns: `docs/standards/console-conventions.md`.
 5. **Mobile** — `docs/specs/054-mobile-staff-mode/design.md`, AGENTS.md rules 6–7.
 6. **Component docs** — the `heroui-pro` and `heroui-native-pro` MCP servers (`get_component_docs`)
    and the skills `heroui-react`, `heroui-react-pro`, `heroui-native`, `heroui-native-pro`,

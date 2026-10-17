@@ -282,6 +282,8 @@ Runner-up: pay CTA to `SlideButton` pilot (#36), gated on an a11y fallback.
 
 ## 8. Refactor plan: four parallel workstreams (disjoint file sets)
 
+Open work: `REMAINING-TASKS.md` row 4.34 (step 0 is done). The file sets below are the reference for that row.
+
 Every file appears in exactly one stream. Where a route file needs a change from two streams, one stream owns the route and
 the other changes only its component file. All streams start after step 0 (dependencies).
 

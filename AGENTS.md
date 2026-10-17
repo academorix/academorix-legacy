@@ -25,7 +25,9 @@ Read `README.md` and `REMAINING-TASKS.md` first.
 10. **Tenant and scope come from the session, never from client input.** The active tenant is
     session state set by `identity.switchTenant` (`useSwitchTenant`); the tenant id it sends is
     only a _hint_, checked against the caller's memberships (anything else answers `not_found`,
-    no existence leak). A workspace subdomain or `?workspace=` is a UI hint too. The active
+    no existence leak). The academy host (`<slug>.academorix.com` or a verified custom domain) sends
+    `X-Tenant-Hint` per request; the auth handler accepts it only for a tenant the caller belongs to and
+    otherwise falls back to the session default (ADR 0014), so two tabs can show two academies. The active
     _scope_ (header switcher, app chip) is a view filter honoured only for a node inside the
     caller's grants (`resolveActiveScope`) and re-checked by the server. Read both through
     `@academorix/tenancy` (`TenantProvider`, `useTenant`, `useActiveScope`, `useScopeLabel`,

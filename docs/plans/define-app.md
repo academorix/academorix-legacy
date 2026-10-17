@@ -112,7 +112,7 @@ figentra.yaml (app + services) + defineEndpoint()  ──►  figentra encore co
 2. `kind-encore-app` holds service **defaults/presets**: middlewares, the idempotency store, rate limits, event
    delivery guarantee — applied to every generated service (replaces the old `defineApp({ defaults })`).
 3. `kind-encore-service.encore.workflows: true` adds the workflow tick topic + cron (14.15).
-4. Validation: event types carry `version`; a v2 topic must declare its v1 predecessor (14.20).
+4. Validation: event types carry `version`; a v2 topic must declare its v1 predecessor (14.20 — the policy and the interim check: `docs/standards/event-versioning.md`).
 5. The gateway / CORS stays in the app manifest → generated `encore.app` (one gateway per product).
 
 ## Delivery (post-launch, after compose ships)

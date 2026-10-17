@@ -22,8 +22,12 @@ export const REASON_MAX = 500;
 export type GrantScope = "account" | "academy";
 export type GrantStatus = "active" | "revoked" | "expired";
 
-/** Operator capabilities on the roster: `support` enters sessions, `roster` changes the roster. */
-export const OPERATOR_CAPABILITIES = ["support", "roster"] as const;
+/**
+ * Operator capabilities on the roster: `support` enters sessions, `roster` changes the roster,
+ * `verification_review` decides identity-verification cases (backlog 17.5; least privilege:
+ * it opens nothing else, and `support` does not imply it).
+ */
+export const OPERATOR_CAPABILITIES = ["support", "roster", "verification_review"] as const;
 export type OperatorCapability = (typeof OPERATOR_CAPABILITIES)[number];
 
 export function isGrantHours(n: number): n is GrantHours {

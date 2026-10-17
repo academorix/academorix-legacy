@@ -49,15 +49,18 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 
 ## Messaging
 
-### Twilio (SMS, managed account) — `TwilioAccountSid`, `TwilioAuthToken`
+### Twilio (SMS, managed account) — `TwilioAccountSid`, `TwilioApiKeySid`, `TwilioApiKeySecret`, `TwilioAuthToken`
 1. console.twilio.com → create/upgrade the account (trial accounts only text verified numbers).
-2. Account Info → copy **Account SID** and **Auth Token** (or create an API key; the code expects SID + auth token).
+2. Account Info → copy **Account SID** and **Auth Token** (the auth token now only verifies webhook signatures).
+   Then Account → API keys → Create API key → type **Restricted**, permissions Messaging → Messages: **Create** and
+   **Read** only → copy the **SID** (`SK…`, `TwilioApiKeySid`) and **Secret** (`TwilioApiKeySecret`; shown once).
+   Every API call uses the key; without it the code falls back to the auth token.
 3. Buy a sender: Phone Numbers → Buy (or an **Alphanumeric Sender ID** — the usual choice in the UAE/KSA; KSA needs
    sender-ID registration via a local aggregator, so prefer Unifonic there). Set the sender in the academy's
    messaging settings in the console.
 4. Status callback (delivery receipts): Messaging → your number/service → Status callback URL
    `{API}/notifications/webhooks/sms/twilio/<tenantId>` (the console shows the exact URL per academy).
-5. `encore secret set` both names for staging and prod.
+5. `encore secret set` all four names for staging and prod.
 6. Verify: console → Settings → Messaging → "Send test SMS" to your phone; check the delivery log.
 
 ### Unifonic (SMS, KSA/GCC) — `UnifonicAppSid`, `UnifonicWebhookSecret`

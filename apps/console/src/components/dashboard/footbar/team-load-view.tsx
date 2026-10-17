@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { TeamLoadReport } from "@academorix/api";
 import { useAdminTeams, useTeamLoad } from "@academorix/api/react";
 import { WEARABLE_PROVIDERS, type Id } from "@academorix/domain";
@@ -9,7 +10,7 @@ import { SummaryTable } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { formatShortDate } from "../format";
-import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
+import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
 import { WeeklyMiniBars } from "./charts";
 import { ConnectionChip } from "./chips";
 import { useUnitFormat } from "./use-units";
@@ -93,12 +94,13 @@ export function TeamLoadView() {
         </Panel>
       ) : teams.data && !options.length ? (
         <Panel title={t("console.development.footbar.teamLoad.title")}>
-          <EmptyNote title={t("console.development.footbar.teamLoad.noTeams")}>
-            {t("console.development.footbar.teamLoad.noTeamsBody", {
+          <EmptyState
+            title={t("console.development.footbar.teamLoad.noTeams")}
+            why={t("console.development.footbar.teamLoad.noTeamsBody", {
               provider: PROVIDER.label,
               count: PROVIDER.sports.length,
             })}
-          </EmptyNote>
+          />
         </Panel>
       ) : report.isError ? (
         <Panel title={t("console.development.footbar.teamLoad.title")}>
@@ -147,7 +149,7 @@ function LoadTable({ report: r }: { report: TeamLoadReport }) {
       title={r.teamName}
     >
       {rows.length === 0 ? (
-        <EmptyNote title={t("console.development.footbar.teamLoad.noPlayers")} />
+        <EmptyState title={t("console.development.footbar.teamLoad.noPlayers")} />
       ) : (
         <SummaryTable
           caption={t("console.development.footbar.teamLoad.caption", {

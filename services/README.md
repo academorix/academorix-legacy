@@ -164,6 +164,9 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 | `DiditApiKey` | verification | before KYC goes live | Didit API key: creates verification sessions (backlog 17.4) |
 | `DiditWebhookSecret` | verification | before KYC goes live | verifies Didit's signed webhook; unset = every webhook answers 401 |
 | `DiditKycWorkflowId` | verification | before KYC goes live | the Didit workflow id that runs the KYC checks |
+| `AppleWalletPassTypeId`, `AppleWalletTeamId` | wallet | optional (Apple Wallet) | the Pass Type ID (`pass.…`) and the Apple team that owns it (row 2.21) |
+| `AppleWalletCertificate`, `AppleWalletPrivateKey`, `AppleWalletWwdrCertificate` | wallet | optional (Apple Wallet) | PEMs that sign each .pkpass; any unset = no Apple pass offered |
+| `GoogleWalletIssuerId`, `GoogleWalletServiceAccountEmail`, `GoogleWalletPrivateKey` | wallet | optional (Google Wallet) | signs the "Add to Google Wallet" JWT; any unset = no Google link |
 | `PickupCodePepper`              | safety        | outside local / test | HMAC key for one-time pickup code hashes (codes are never stored)                                                                 |
 | `ResendApiKey`                  | notifications | for real email       | all email, incl. sign-up verification + magic links (identity → notifications); unset ⇒ skipped, links go to the local dev outbox |
 

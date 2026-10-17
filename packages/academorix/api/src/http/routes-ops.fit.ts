@@ -82,6 +82,10 @@ export const OPS_ROUTE_SERVES = {
     fits<
       Serves<Wire<"notifications", "updateNotificationDefaults">, Out<"updateNotificationDefaults">>
     >(true),
+  testNotificationChannel:
+    fits<Serves<Wire<"notifications", "testNotificationChannel">, Out<"testNotificationChannel">>>(
+      true,
+    ),
   adminAudienceOptions:
     fits<Serves<Wire<"notifications", "adminAudienceOptions">, Out<"adminAudienceOptions">>>(true),
   previewAudience:
@@ -161,6 +165,13 @@ export const OPS_ROUTE_SERVES = {
     fits<Serves<Wire<"documents", "documentTemplates">["templates"], Out<"documentTemplates">>>(
       true,
     ),
+  documentTemplateVersions:
+    fits<
+      Serves<
+        Wire<"documents", "documentTemplateVersions">["versions"],
+        Out<"documentTemplateVersions">
+      >
+    >(true),
   saveDocumentTemplate:
     fits<Serves<Wire<"documents", "saveDocumentTemplate">, Out<"saveDocumentTemplate">>>(true),
   sendForSignature:

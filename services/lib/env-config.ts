@@ -101,6 +101,11 @@ export interface EnvConfig {
    * not a secret. "" = not enabled: domains stop at "DNS verified" and no certificate is ordered.
    */
   readonly cloudflareZoneId: string;
+  /**
+   * Academy websites (ADR-0021): `<slug>.<sites.apex>` serves an academy's public site, and a
+   * website custom domain CNAMEs to `sites.domainTarget`. `apex: ""` = slug hosts off (row 3.14).
+   */
+  readonly sites: { readonly apex: string; readonly domainTarget: string };
 }
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -193,6 +198,16 @@ const CUSTOM_DOMAIN_TARGET = {
 
 /** The academorix.com zone id per environment (owner fills it once Cloudflare for SaaS is on). */
 const CLOUDFLARE_ZONE_ID = { local: "", staging: "", production: "" } as const;
+
+/**
+ * Academy website hosts (ADR-0021). The apex is the owner's host decision (row 3.14) — "" until
+ * then, so only verified website custom domains resolve outside local.
+ */
+const SITES = {
+  local: { apex: "sites.academorix.test", domainTarget: "sites.academorix.test" },
+  staging: { apex: "", domainTarget: "" },
+  production: { apex: "", domainTarget: "" },
+} as const;
 
 const ORIGINS = {
   local: {
@@ -298,6 +313,7 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
     },
     customDomainTarget: CUSTOM_DOMAIN_TARGET[name === "test" ? "local" : name],
     cloudflareZoneId: CLOUDFLARE_ZONE_ID[name === "test" ? "local" : name],
+    sites: SITES[name === "test" ? "local" : name],
   };
 }
 

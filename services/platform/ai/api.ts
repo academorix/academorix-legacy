@@ -17,7 +17,7 @@ import {
   providerConfigured,
   type AiProvider,
 } from "./config";
-import { engineFor, providerFailure, type EngineUsage } from "./engine";
+import { engineFor, providerFailure, type EngineTool, type EngineUsage } from "./engine";
 import { AiSettingsRow, AiUsageRow } from "./entities";
 import { getOrm } from "./orm";
 import { redactPii } from "./redact";
@@ -68,6 +68,26 @@ export interface GenerateRequest {
   maxOutputTokens?: number;
   /** How many records the product put in the context (audited as a count). */
   contextRecords?: number;
+  /**
+   * Tools the product defines for this call (generate only, not stream). With tools the model
+   * must answer with a tool call; nothing here executes it — the product validates the input
+   * and shows it as a proposal before anything changes.
+   */
+  tools?: AiToolDefinition[];
+}
+
+export interface AiToolDefinition {
+  /** `propose_board_changes` — lower snake case, ≤ 64 characters. */
+  name: string;
+  description: string;
+  /** The tool's input as a JSON Schema object, serialised (≤ 16 000 characters). */
+  inputSchema: string;
+}
+
+export interface AiToolCall {
+  name: string;
+  /** The model's tool input as JSON — untrusted; the product parses and validates it. */
+  input: string;
 }
 
 export interface GenerateResult {
@@ -80,6 +100,8 @@ export interface GenerateResult {
   model: string;
   /** Values replaced by `[email]` / `[number]` / `[iban]` before the provider saw them. */
   redactions: number;
+  /** The model's tool calls when `tools` were sent; [] otherwise. */
+  toolCalls: AiToolCall[];
 }
 
 interface Prepared {
@@ -89,11 +111,46 @@ interface Prepared {
   prompt: string;
   maxOutputTokens: number;
   redactions: number;
+  tools?: EngineTool[];
+}
+
+const TOOL_NAME = /^[a-z][a-z0-9_]{0,63}$/;
+const MAX_TOOLS = 8;
+const MAX_TOOL_SCHEMA = 16_000;
+
+/** Validates product tool definitions and parses their schemas (exported for the test). */
+export function parseTools(tools: readonly AiToolDefinition[] | undefined): EngineTool[] | undefined {
+  if (!tools?.length) return undefined;
+  if (tools.length > MAX_TOOLS) throw APIError.invalidArgument(`at most ${MAX_TOOLS} tools`);
+  const seen = new Set<string>();
+  return tools.map((t) => {
+    if (!TOOL_NAME.test(t.name ?? "") || seen.has(t.name))
+      throw APIError.invalidArgument("tool names are unique lower snake case");
+    seen.add(t.name);
+    if (typeof t.description !== "string" || !t.description.trim() || t.description.length > 2_000)
+      throw APIError.invalidArgument("a tool needs a description of at most 2000 characters");
+    if (typeof t.inputSchema !== "string" || t.inputSchema.length > MAX_TOOL_SCHEMA)
+      throw APIError.invalidArgument(`a tool schema is at most ${MAX_TOOL_SCHEMA} characters`);
+    let schema: unknown;
+    try {
+      schema = JSON.parse(t.inputSchema);
+    } catch {
+      throw APIError.invalidArgument("a tool schema must be JSON");
+    }
+    if (!schema || typeof schema !== "object" || Array.isArray(schema))
+      throw APIError.invalidArgument("a tool schema must be a JSON Schema object");
+    return {
+      name: t.name,
+      description: t.description,
+      inputSchema: schema as Record<string, unknown>,
+    };
+  });
 }
 
 async function prepare(req: GenerateRequest): Promise<Prepared> {
   const a = tenantCaller();
   if (!CAPABILITY.test(req.capability ?? "")) throw APIError.invalidArgument("unknown capability");
+  const tools = parseTools(req.tools);
   if (typeof req.system !== "string" || req.system.length > MAX_SYSTEM)
     throw APIError.invalidArgument(`system must be at most ${MAX_SYSTEM} characters`);
   if (typeof req.prompt !== "string" || !req.prompt.trim() || req.prompt.length > MAX_PROMPT)
@@ -128,6 +185,7 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     prompt: p.text,
     maxOutputTokens,
     redactions: s.count + p.count,
+    ...(tools ? { tools } : {}),
   };
 }
 
@@ -208,6 +266,7 @@ export const generate = api(
         provider: engine.provider,
         model: engine.model,
         redactions: x.redactions,
+        toolCalls: res.toolCalls,
       };
     }),
 );
@@ -235,6 +294,7 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
     for await (const req of s) {
       if (req.t !== "generate") continue;
       try {
+        if (req.tools?.length) throw APIError.invalidArgument("tools are for ai.generate only");
         const x = await guard(() => prepare(req));
         const engine = engineFor(x.provider);
         const out = engine.stream(x);

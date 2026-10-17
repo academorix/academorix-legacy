@@ -14,7 +14,11 @@ import {
 } from "./sms";
 
 /*
- * Twilio Programmable Messaging. Credentials: `accountSid` + `authToken` (Basic auth). The
+ * Twilio Programmable Messaging (backlog 13.10). API calls authenticate with a restricted API key
+ * (`apiKeySid` `SK…` + `apiKeySecret`, Basic auth; permissions Messaging → Messages: Create +
+ * Read), so a leaked key can only send and read messages, not manage the account. The account's
+ * `authToken` is kept only to check webhook signatures (Twilio signs with it, never with a key).
+ * Credentials stored before 13.10 carry no key and fall back to the auth token. The
  * sender is a Messaging Service SID (`MG…`, recommended: sender pool + Advanced Opt-Out), an
  * E.164 number, or an alphanumeric sender ID where the destination country allows one.
  * Status callbacks and inbound messages are signed with `X-Twilio-Signature`:
@@ -23,11 +27,16 @@ import {
 
 const API = "https://api.twilio.com/2010-04-01";
 
-const basic = (c: SmsCredentials) =>
-  `Basic ${Buffer.from(`${c.accountSid ?? ""}:${c.authToken ?? ""}`).toString("base64")}`;
+/** Basic auth: the restricted API key when set, else (pre-13.10 credentials) the auth token. */
+const basic = (c: SmsCredentials) => {
+  const [user, pass] =
+    c.apiKeySid && c.apiKeySecret ? [c.apiKeySid, c.apiKeySecret] : [c.accountSid, c.authToken];
+  return `Basic ${Buffer.from(`${user ?? ""}:${pass ?? ""}`).toString("base64")}`;
+};
 
 function need(c: SmsCredentials) {
-  if (!c.accountSid || !c.authToken) throw new ProviderError("AUTH", "twilio:missing_credentials");
+  if (!c.accountSid || !((c.apiKeySid && c.apiKeySecret) || c.authToken))
+    throw new ProviderError("AUTH", "twilio:missing_credentials");
 }
 
 function codeOf(status: number, body: { code?: number }): ProviderError {
@@ -82,7 +91,9 @@ export const twilio: SmsProvider = {
   id: "twilio",
   credentialFields: [
     { name: "accountSid", label: "Account SID", secret: false },
-    { name: "authToken", label: "Auth token", secret: true },
+    { name: "apiKeySid", label: "API key SID (Messages: Create + Read)", secret: false },
+    { name: "apiKeySecret", label: "API key secret", secret: true },
+    { name: "authToken", label: "Auth token (webhook signatures only)", secret: true },
   ],
 
   validateSender(from) {
@@ -91,10 +102,11 @@ export const twilio: SmsProvider = {
 
   async verifyCredentials(creds) {
     need(creds);
-    const r = await providerFetch(`${API}/Accounts/${encodeURIComponent(creds.accountSid!)}.json`, {
-      method: "GET",
-      headers: { authorization: basic(creds) },
-    });
+    // Messages: Read — the Account resource is outside a restricted key's permissions.
+    const r = await providerFetch(
+      `${API}/Accounts/${encodeURIComponent(creds.accountSid!)}/Messages.json?PageSize=1`,
+      { method: "GET", headers: { authorization: basic(creds) } },
+    );
     if (r.ok) return;
     throw codeOf(r.status, (await r.json().catch(() => ({}))) as { code?: number });
   },

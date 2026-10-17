@@ -92,10 +92,36 @@ const NORM_MODELS: Record<PerformanceTestKey, NormModel> = {
 /** z-scores of the percentile anchors. */
 const Z = { p10: -1.2816, p25: -0.6745, p75: 0.6745, p90: 1.2816 } as const;
 
-/** The norm row for a test at an age (clamped to 7–18) and gender. */
-export function normFor(testKey: PerformanceTestKey, gender: Gender, age: number): NormRow {
+/**
+ * An academy's own norm rows (tenant-editable), keyed by `normKey`. A row present here
+ * replaces the coded reference row for that test, gender and age; the rest stay coded.
+ */
+export type NormOverrides = ReadonlyMap<string, NormRow>;
+
+export const normKey = (testKey: string, gender: Gender, age: number) =>
+  `${testKey}:${gender}:${age}`;
+
+/** Indexes an academy's saved tables (rows by test key) for `normFor` / `rateAgainstNorm`. */
+export function normOverrides(
+  tables: Readonly<Record<string, readonly NormRow[]>> | null | undefined,
+): NormOverrides {
+  const m = new Map<string, NormRow>();
+  for (const rows of Object.values(tables ?? {}))
+    for (const r of rows) m.set(normKey(r.testKey, r.gender, r.age), r);
+  return m;
+}
+
+/** The norm row for a test at an age (clamped to 7–18) and gender — the academy's own when set. */
+export function normFor(
+  testKey: PerformanceTestKey,
+  gender: Gender,
+  age: number,
+  overrides?: NormOverrides,
+): NormRow {
   const test = PERFORMANCE_TESTS[testKey];
   const a = Math.min(NORM_MAX_AGE, Math.max(NORM_MIN_AGE, Math.floor(age)));
+  const own = overrides?.get(normKey(testKey, gender, a));
+  if (own) return own;
   const model = NORM_MODELS[testKey];
   const median = model.median(a, gender);
   const sd = model.sd(a, gender, median);
@@ -115,11 +141,47 @@ export function normFor(testKey: PerformanceTestKey, gender: Gender, age: number
 }
 
 /** The whole reference table for one test (every age × both genders). */
-export function normTable(testKey: PerformanceTestKey): NormRow[] {
+export function normTable(testKey: PerformanceTestKey, overrides?: NormOverrides): NormRow[] {
   const out: NormRow[] = [];
   for (let age = NORM_MIN_AGE; age <= NORM_MAX_AGE; age++)
-    for (const gender of ["male", "female"] as const) out.push(normFor(testKey, gender, age));
+    for (const gender of ["male", "female"] as const)
+      out.push(normFor(testKey, gender, age, overrides));
   return out;
+}
+
+/**
+ * Why an academy's norm rows for one test can't be saved, or null. Every row is this test, a
+ * known gender and an age in 7–18 (once each), with positive anchors that strictly improve
+ * from P10 to P90 in the test's direction (times get smaller, distances get bigger).
+ */
+export function validateNormRows(
+  testKey: PerformanceTestKey,
+  rows: readonly NormRow[],
+): string | null {
+  const test = PERFORMANCE_TESTS[testKey];
+  const seen = new Set<string>();
+  for (const r of rows) {
+    if (r.testKey !== testKey) return "Every row must belong to this test";
+    if (r.gender !== "male" && r.gender !== "female") return "Pick boys or girls for every row";
+    if (!Number.isInteger(r.age) || r.age < NORM_MIN_AGE || r.age > NORM_MAX_AGE)
+      return `Ages run from ${NORM_MIN_AGE} to ${NORM_MAX_AGE}`;
+    const at = `${r.gender === "female" ? "Girls" : "Boys"}, age ${r.age}`;
+    const k = normKey(testKey, r.gender, r.age);
+    if (seen.has(k)) return `${at} appears twice`;
+    seen.add(k);
+    const anchors = [r.p10, r.p25, r.p50, r.p75, r.p90];
+    if (anchors.some((v) => !Number.isFinite(v) || v <= 0))
+      return `${at}: every value must be a positive number`;
+    for (let i = 1; i < anchors.length; i++) {
+      const prev = anchors[i - 1]!;
+      const cur = anchors[i]!;
+      if (test.lowerIsBetter ? cur >= prev : cur <= prev)
+        return test.lowerIsBetter
+          ? `${at}: values must get smaller from P10 to P90`
+          : `${at}: values must get bigger from P10 to P90`;
+    }
+  }
+  return null;
 }
 
 /**
@@ -176,9 +238,10 @@ export function rateAgainstNorm(
   gender: Gender,
   age: number | null,
   value: number,
+  overrides?: NormOverrides,
 ): NormResult | null {
   if (age === null || !Number.isFinite(age)) return null;
-  const row = normFor(testKey, gender, age);
+  const row = normFor(testKey, gender, age, overrides);
   const percentile = percentileFor(row, value);
   return { percentile, band: normBand(percentile), row };
 }

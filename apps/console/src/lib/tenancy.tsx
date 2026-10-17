@@ -1,5 +1,5 @@
 import { useLiveInvalidation, useSwitchTenant, useTenancy } from "@academorix/api/react";
-import type { ScopeNode } from "@academorix/domain";
+import { ACADEMORIX_SCOPE_TYPES, type ScopeNode } from "@academorix/domain";
 import { fromDomainRole, tenancyPermissionCheck, type AcademorixGrant } from "@academorix/iam";
 import {
   TenantProvider,
@@ -28,18 +28,21 @@ export const activeScope = {
   },
 };
 
+// Namespaced here, not in @academorix/tenancy: the stored key stays `academorix.scope.<tenant>`
+// (named in the privacy notice).
+const ns = (key: string) => `academorix.${key}`;
 const storage: ScopeStorage = {
   get(key) {
     try {
-      return window.localStorage.getItem(key);
+      return window.localStorage.getItem(ns(key));
     } catch {
       return null;
     }
   },
   set(key, value) {
     try {
-      if (value) window.localStorage.setItem(key, value);
-      else window.localStorage.removeItem(key);
+      if (value) window.localStorage.setItem(ns(key), value);
+      else window.localStorage.removeItem(ns(key));
     } catch {
       /* storage blocked */
     }
@@ -85,6 +88,7 @@ export function ConsoleTenancy({ children }: { children: ReactNode }) {
     <TenantProvider
       can={consoleCan}
       error={tenancy.error ?? undefined}
+      scopeTypes={ACADEMORIX_SCOPE_TYPES}
       snapshot={tenancy.data}
       storage={storage}
       onActiveScopeChange={onActiveScopeChange}

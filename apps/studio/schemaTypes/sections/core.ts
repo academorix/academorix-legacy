@@ -73,6 +73,24 @@ export const appBeta = defineSection(
   },
 );
 
+export const desktopDownloads = defineSection(
+  "desktopDownloads",
+  "Desktop downloads",
+  [
+    text("body", { required: true }),
+    str("checksumLabel", { required: true, description: 'Before each checksum, e.g. "SHA-256".' }),
+    text("unavailable", {
+      required: true,
+      description: "Shown instead of the installers while no production desktop release exists.",
+    }),
+  ],
+  {
+    requireTitle: true,
+    description:
+      "The desktop console's installers and SHA-256 checksums, read from the newest production GitHub release (desktop-v…).",
+  },
+);
+
 export const facts = defineSection("facts", "Facts strip", [
   objList("items", "fact", [str("value", { required: true }), str("label", { required: true })], {
     required: true,
@@ -280,6 +298,7 @@ export const CORE_SECTIONS = [
   anchorNav,
   demoBooking,
   appBeta,
+  desktopDownloads,
   facts,
   featureGrid,
   audienceGrid,

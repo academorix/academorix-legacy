@@ -3,6 +3,7 @@ import type {
   MyRoleView,
   SessionStudio,
   StudioBoardSummary,
+  StudioAiProposal,
   StudioBoardView,
   StudioDrillView,
   StudioLineupSummary,
@@ -67,6 +68,7 @@ import type {
   StudioSquadWire,
   StudioTeamWire,
 } from "../coaching/studio/wire";
+import type { StudioAiProposalWire } from "../coaching/studio/ai";
 import type {
   AccountWire,
   BusinessEntityWire,
@@ -122,6 +124,7 @@ describe("wire types cover the client contract", () => {
       fits<Fits<StudioSquad, StudioSquadWire>>(true),
       fits<Fits<StudioBoardSummary, StudioBoardSummaryWire>>(true),
       fits<Fits<StudioBoardView, StudioBoardViewWire>>(true),
+      fits<Fits<StudioAiProposal, StudioAiProposalWire>>(true),
       fits<Fits<StudioDrillView, StudioDrillViewWire>>(true),
       fits<Fits<StudioPlanSummary, StudioPlanSummaryWire>>(true),
       fits<Fits<StudioPlanView, StudioPlanViewWire>>(true),

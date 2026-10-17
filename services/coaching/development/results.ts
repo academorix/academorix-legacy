@@ -24,7 +24,7 @@ import {
   type DevTeam,
   type TestSession,
 } from "./entities";
-import { nameOf, normOf, rosterOf, type Caller, type Em } from "./model";
+import { loadNormOverrides, nameOf, normOf, rosterOf, type Caller, type Em } from "./model";
 import type { RecordedPersonalBestWire } from "./wire";
 
 /**
@@ -45,6 +45,7 @@ export async function storeResults(
   },
 ): Promise<{ personalBests: RecordedPersonalBestWire[]; suggestions: number }> {
   const roster = await rosterOf(em, input.team.id);
+  const norms = await loadNormOverrides(em);
   const onTeam = new Map(roster.map((r) => [r.athlete.id as string, r]));
   const errors: Record<string, string> = {};
   input.rows.forEach((row, i) => {
@@ -119,7 +120,7 @@ export async function storeResults(
       });
       const card = await em.findOne(CardRow, { enrollmentId: enrollment.id as never });
       const values = (card?.values ?? {}) as AttributeValues;
-      const norm = normOf(athlete, pb.testKey, pb.value, input.recordedAt);
+      const norm = normOf(athlete, pb.testKey, pb.value, input.recordedAt, norms);
       const basis = `New PB ${formatTestValue(test, pb.value)}${
         pb.previous !== null ? ` (was ${formatTestValue(test, pb.previous)})` : ""
       }${norm ? ` · P${norm.percentile} for age` : ""}`;

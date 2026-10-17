@@ -98,6 +98,10 @@ const Registers = named(
   () => import("@/components/dashboard/registers/registers-view"),
   "RegistersView",
 );
+const CheckIn = named(
+  () => import("@/components/dashboard/attendance/check-in-view"),
+  "CheckInView",
+);
 const membershipsPage = () => import("@/components/dashboard/memberships/memberships-view");
 const Memberships = named(membershipsPage, "MembershipsView");
 const MembershipDetail = named(membershipsPage, "MembershipRoute");
@@ -287,6 +291,7 @@ const notifications = () => import("@/components/dashboard/notifications");
 const SendAnnouncement = named(notifications, "SendAnnouncementRoute");
 const DeliveryLog = named(notifications, "DeliveryLogView");
 const NotificationSettings = named(notifications, "NotificationSettingsPage");
+const NotificationTemplates = named(notifications, "NotificationTemplatesView");
 const safety = () => import("@/routes/safety");
 const Safeguarding = named(safety, "SafeguardingView");
 const SafeguardingCase = named(safety, "SafeguardingCaseRoute");
@@ -325,6 +330,10 @@ const AwardDetail = named(development, "AwardDetailRoute");
 const IssueAward = named(development, "IssueAwardRoute");
 const AwardTemplateCreate = named(development, "AwardTemplateCreateRoute");
 const Goals = named(development, "GoalsView");
+const Progress = named(development, "ProgressView");
+const AthleteProgress = named(development, "AthleteProgressRoute");
+const Assessments = named(development, "AssessmentsView");
+const AthleteAssessments = named(development, "AthleteAssessmentsRoute");
 const competition = () => import("@/components/dashboard/competition");
 const Competitions = named(competition, "CompetitionsView");
 const CompetitionCreate = named(competition, "CompetitionCreateRoute");
@@ -332,6 +341,7 @@ const CompetitionDetail = named(competition, "CompetitionDetailRoute");
 const Fixtures = named(competition, "FixturesView");
 const FixtureDetail = named(competition, "FixtureDetailRoute");
 const Standings = named(competition, "StandingsView");
+const CompetitionHistory = named(competition, "CompetitionHistoryView");
 const StudioLineup = named(
   () => import("@/components/studio/lineup-builder"),
   "LineupBuilderRoute",
@@ -660,7 +670,25 @@ export const routes: RouteObject[] = [
           },
           { path: "development/goals", element: page("mobile.tab.goals", <Goals />) },
           {
-            path: "competition",
+            path: "development/progress",
+            element: page("nav.item.progress", <Progress />),
+            children: [{ path: ":athleteId", element: <AthleteProgress /> }],
+          },
+          {
+            path: "development/assessments",
+            element: page("nav.item.assessments", <Assessments />),
+            children: [{ path: ":athleteId", element: <AthleteAssessments /> }],
+          },
+          {
+            path: "development/drills",
+            element: (
+              <RoutePage>
+                <StudioDrills />
+              </RoutePage>
+            ),
+          },
+          {
+            path: "competition/competitions",
             element: page("nav.item.competitions", <Competitions />),
             children: [
               { path: "new", element: <CompetitionCreate /> },
@@ -673,6 +701,10 @@ export const routes: RouteObject[] = [
             children: [{ path: ":fixtureId", element: <FixtureDetail /> }],
           },
           { path: "competition/standings", element: page("nav.item.standings", <Standings />) },
+          {
+            path: "competition/history",
+            element: page("nav.item.competition-history", <CompetitionHistory />),
+          },
           {
             path: "people/coaches",
             element: page("nav.item.coaches", <Staff coaches />),
@@ -726,6 +758,7 @@ export const routes: RouteObject[] = [
             ],
           },
           { path: "attendance/registers", element: page("nav.item.registers", <Registers />) },
+          { path: "attendance/check-in", element: page("nav.item.check-in", <CheckIn />) },
           {
             path: "finance/memberships/plans",
             element: page("nav.item.plans", <MembershipsSettings />),
@@ -870,6 +903,10 @@ export const routes: RouteObject[] = [
             children: [{ path: "new", element: <SendAnnouncement /> }],
           },
           {
+            path: "communication/notifications/templates",
+            element: page("nav.item.notification-templates", <NotificationTemplates />),
+          },
+          {
             path: "communication/notifications/log",
             element: page("nav.item.delivery-log", <DeliveryLog />),
           },
@@ -998,14 +1035,6 @@ export const routes: RouteObject[] = [
             element: (
               <RoutePage>
                 <StudioLineup />
-              </RoutePage>
-            ),
-          },
-          {
-            path: "studio/drills",
-            element: (
-              <RoutePage>
-                <StudioDrills />
               </RoutePage>
             ),
           },

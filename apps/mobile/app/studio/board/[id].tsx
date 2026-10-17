@@ -13,6 +13,7 @@ import {
   surface as surfaceOf,
   totalDuration,
   undo,
+  type BoardContent,
   type Id,
 } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
@@ -23,6 +24,8 @@ import { Text, useWindowDimensions, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { BoardView } from "@/components/studio/board-view";
+import { boardSaveMode } from "@/components/studio/live-board-state";
+import { useLiveBoard } from "@/components/studio/use-live-board";
 import { SequenceView, SwimSetView } from "@/components/studio/set-view";
 import { PresenceAvatars } from "@/components/presence/presence-avatars";
 import { useIsWide } from "@/components/ui/adaptive";
@@ -65,7 +68,15 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
   );
   const save = useSaveStudioBoard();
   const content = history.present;
-  const dirty = history.revision !== savedRev;
+  // Spec 047 Phase 2: with Live Boards on, the server persists the shared document — no Save.
+  const replacePresent = useCallback(
+    (next: BoardContent) => setHistory((h) => (h.present === next ? h : { ...h, present: next })),
+    [],
+  );
+  const liveMode = boardSaveMode(
+    useLiveBoard({ boardId: board.id, canEdit: board.canEdit, present: content, replacePresent }),
+  );
+  const dirty = liveMode === "off" && history.revision !== savedRev;
   const s = surfaceOf(content.surfaceId);
 
   const onMove = useCallback(
@@ -148,19 +159,30 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
               {t("mobile.studio.board.undo")}
             </Button.Label>
           </Button>
-          <Button
-            isDisabled={!dirty || save.isPending}
-            variant={dirty ? "primary" : "secondary"}
-            onPress={doSave}
-          >
-            <Button.Label className="font-body-semibold">
-              {save.isPending
-                ? t("mobile.studio.board.saving")
-                : dirty
-                  ? t("mobile.studio.board.save")
-                  : t("mobile.studio.board.savedState")}
-            </Button.Label>
-          </Button>
+          {liveMode !== "off" ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              className="self-center font-body text-sm text-muted"
+            >
+              {liveMode === "live"
+                ? t("mobile.studio.board.live")
+                : t("mobile.studio.board.reconnecting")}
+            </Text>
+          ) : (
+            <Button
+              isDisabled={!dirty || save.isPending}
+              variant={dirty ? "primary" : "secondary"}
+              onPress={doSave}
+            >
+              <Button.Label className="font-body-semibold">
+                {save.isPending
+                  ? t("mobile.studio.board.saving")
+                  : dirty
+                    ? t("mobile.studio.board.save")
+                    : t("mobile.studio.board.savedState")}
+              </Button.Label>
+            </Button>
+          )}
         </>
       ) : null}
     </View>

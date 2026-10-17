@@ -59,6 +59,7 @@ export async function onAthleteRegistered(msg: AthleteRegisteredV1): Promise<voi
     planId: plan.id,
     planName: plan.name,
     priceMinor: price.priceMinor,
+    promoCode: msg.membership.promoCode ?? null,
     cadence: plan.cadence as "monthly",
     startsOn: msg.enrollment?.startedOn ?? msg.occurredAt.slice(0, 10),
     sourceKey: msg.dedupeKey,

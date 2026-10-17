@@ -162,7 +162,7 @@ export const sendMarketingTest = api(
     }),
 );
 
-async function testOne(
+export async function testOne(
   tenantId: string,
   userId: string,
   channel: MarketingChannel,

@@ -713,6 +713,7 @@ export const respondOffer = api(
                   planId: (o.planId as string | null) ?? null,
                   source: "offer",
                   sourceId: o.id,
+                  referralCode: reg?.referralCode ?? null,
                 },
                 by,
               );

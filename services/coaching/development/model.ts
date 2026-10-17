@@ -3,12 +3,14 @@ import {
   buildPlayerCard,
   formatTestValue,
   isPerformanceTestKey,
+  normOverrides,
   overallRating,
   performanceTest,
   rateAgainstNorm,
   sport,
   type AttributeValues,
   type Gender,
+  type NormOverrides,
   type PerformanceTestDef,
   type SportKey,
 } from "@academorix/domain";
@@ -23,6 +25,7 @@ import {
   CardRow,
   DevAthleteRow,
   DevEnrollmentRow,
+  DevSettingsRow,
   DevGuardianRow,
   DevTeamRow,
   SuggestionRow,
@@ -242,15 +245,36 @@ export const rosterRow = (x: DevAthlete): TestRosterRowWire => ({
   age: ageOn(x.dateOfBirth),
 });
 
-/** Percentile + band for a result against the athlete's age and gender on the day. */
-export function normOf(athlete: DevAthlete | undefined, testKey: string, value: number, at: Date) {
-  if (!athlete || !athlete.gender || !isPerformanceTestKey(testKey)) return null;
-  return rateAgainstNorm(testKey, genderOf(athlete), ageOn(athlete.dateOfBirth, at), value);
+/** The academy's own norm rows (`saveNormTable`), indexed; empty = the coded norms. */
+export async function loadNormOverrides(em: Em): Promise<NormOverrides> {
+  return normOverrides((await em.findOne(DevSettingsRow, {}))?.normTables);
 }
 
-export function resultView(r: TestResult, athlete: DevAthlete | undefined): TestResultViewWire {
+/** Percentile + band for a result against the athlete's age and gender on the day. */
+export function normOf(
+  athlete: DevAthlete | undefined,
+  testKey: string,
+  value: number,
+  at: Date,
+  overrides?: NormOverrides,
+) {
+  if (!athlete || !athlete.gender || !isPerformanceTestKey(testKey)) return null;
+  return rateAgainstNorm(
+    testKey,
+    genderOf(athlete),
+    ageOn(athlete.dateOfBirth, at),
+    value,
+    overrides,
+  );
+}
+
+export function resultView(
+  r: TestResult,
+  athlete: DevAthlete | undefined,
+  overrides?: NormOverrides,
+): TestResultViewWire {
   const test = performanceTest(r.testKey);
-  const norm = normOf(athlete, r.testKey, r.value, r.recordedAt);
+  const norm = normOf(athlete, r.testKey, r.value, r.recordedAt, overrides);
   return {
     id: r.id,
     sessionId: r.sessionId,

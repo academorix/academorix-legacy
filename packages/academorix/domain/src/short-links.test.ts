@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { isShortenableTarget, scanDay, shortLinkStatus, withUtm } from "./short-links";
+import {
+  isAllowedShortTarget,
+  isShortCode,
+  isShortenableTarget,
+  isShortLinkChannel,
+  scanDay,
+  shortLinkStatus,
+  withShortLink,
+  withUtm,
+} from "./short-links";
 
 const utm = { source: "qr", medium: "print", campaign: "spring-trials" };
 
@@ -25,5 +34,33 @@ describe("short links", () => {
     expect(isShortenableTarget("https://a.test/x")).toBe(true);
     expect(isShortenableTarget("javascript:alert(1)")).toBe(false);
     expect(isShortenableTarget("nope")).toBe(false);
+  });
+
+  it("only shortens for sms / whatsapp / push / qr, never email", () => {
+    expect(isShortLinkChannel("qr")).toBe(true);
+    expect(isShortLinkChannel("email")).toBe(false);
+  });
+
+  it("accepts 10-char base62 codes only", () => {
+    expect(isShortCode("aZ09bY18cX")).toBe(true);
+    expect(isShortCode("aZ09bY18c")).toBe(false);
+    expect(isShortCode("aZ09bY18c-")).toBe(false);
+  });
+
+  it("allows only our own hosts behind a short link (no open redirect)", () => {
+    const apex = "academorix.com";
+    expect(isAllowedShortTarget("https://app.academorix.com/pay/1", apex)).toBe(true);
+    expect(isAllowedShortTarget("https://academorix.com/", apex)).toBe(true);
+    expect(isAllowedShortTarget("http://localhost:3200/x", apex)).toBe(true);
+    expect(isAllowedShortTarget("https://evilacademorix.com/", apex)).toBe(false);
+    expect(isAllowedShortTarget("https://academorix.com.evil.io/", apex)).toBe(false);
+    expect(isAllowedShortTarget("javascript:alert(1)", apex)).toBe(false);
+  });
+
+  it("puts the link on its own last line, or leaves the body alone", () => {
+    expect(withShortLink("Fee due  ", "https://go.academorix.com/aZ09bY18cX")).toBe(
+      "Fee due\nhttps://go.academorix.com/aZ09bY18cX",
+    );
+    expect(withShortLink("Fee due", null)).toBe("Fee due");
   });
 });

@@ -24,3 +24,9 @@ export {
   IssueAwardRoute,
 } from "./awards-view";
 export { GoalsView } from "./goals-view";
+export {
+  AssessmentsView,
+  AthleteAssessmentsRoute,
+  AthleteProgressRoute,
+  ProgressView,
+} from "./skills-view";

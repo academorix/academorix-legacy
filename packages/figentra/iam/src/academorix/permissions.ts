@@ -96,6 +96,11 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   "events.cancel": { group: "Teams & scheduling", label: "Cancel a session with a reason" },
   "attendance.view": { group: "Teams & scheduling", label: "View attendance" },
   "attendance.take": { group: "Teams & scheduling", label: "Take attendance" },
+  "attendance.correct": {
+    group: "Teams & scheduling",
+    label: "Correct a submitted register",
+    description: "Needs a reason; reverses and re-applies session credits.",
+  },
   "rsvp.chase": { group: "Teams & scheduling", label: "Chase missing RSVPs" },
   "rsvp.respond": { group: "Teams & scheduling", label: "Answer RSVPs" },
 
@@ -198,6 +203,18 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   "payment_plans.manage": { group: "Commerce", label: "Manage payment plans" },
   "tax.manage": { group: "Commerce", label: "Change tax settings" },
   "finance.manage": { group: "Commerce", label: "Invoices, payments and finance reports" },
+  "pricing.manage": {
+    group: "Commerce",
+    label: "Manage prices, packs, pay-as-you-go rates and booking policies",
+  },
+  "entitlements.view": { group: "Commerce", label: "View session entitlements and exceptions" },
+  "entitlements.adjust": { group: "Commerce", label: "Grant or remove session credits" },
+  "entitlements.exception": {
+    group: "Commerce",
+    label: "Fund a session past zero credits",
+    description: "Needs a reason; audited.",
+  },
+  "extras.decide": { group: "Commerce", label: "Approve, waive or invoice extra sessions" },
 
   // --- finance ops: expenses + payroll — keys match FINANCE_OPS_PERMISSIONS ----------------
   "expenses.view": { group: "Finance", label: "View expenses" },

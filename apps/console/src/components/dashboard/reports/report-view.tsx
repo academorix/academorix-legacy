@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { useReport, useReportCatalog, useSaveReport, useSavedReports } from "@academorix/api/react";
 import {
   isReportKey,
@@ -17,7 +18,7 @@ import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ModuleChip, runWithToast } from "../crud";
 import { PageShell } from "../layout";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import {
   ExportButtons,
   PeriodSelect,
@@ -63,21 +64,27 @@ export function ReportView() {
   if (!def)
     return (
       <PageShell title={t("console.ops.reports.view.report")} variant="list">
-        <EmptyNote title={t("console.ops.reports.view.noSuch")}>
-          <Link className="text-link" to="/reports">
-            {t("console.ops.reports.view.back")}
-          </Link>
-        </EmptyNote>
+        <EmptyState
+          title={t("console.ops.reports.view.noSuch")}
+          action={
+            <Link className="text-link" to="/reports">
+              {t("console.ops.reports.view.back")}
+            </Link>
+          }
+        />
       </PageShell>
     );
   if (!allowed)
     return (
       <PageShell title={text.title(def.key, def.title)} variant="list">
-        <EmptyNote title={t("console.ops.reports.view.noAccess")}>
-          {def.financeSensitive
-            ? t("console.ops.reports.view.financeOnly")
-            : t("console.ops.reports.view.askOwner")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.ops.reports.view.noAccess")}
+          why={
+            def.financeSensitive
+              ? t("console.ops.reports.view.financeOnly")
+              : t("console.ops.reports.view.askOwner")
+          }
+        />
       </PageShell>
     );
 
@@ -194,7 +201,7 @@ export function ReportView() {
                 {r.data.payers.length ? (
                   <ArrearsPayers data={r.data} />
                 ) : (
-                  <EmptyNote
+                  <EmptyState
                     illustration="pennant-win"
                     title={t("console.ops.reports.view.nothingOverdue")}
                   />

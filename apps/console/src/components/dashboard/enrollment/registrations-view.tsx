@@ -14,7 +14,16 @@ import {
   type RegistrationStatus,
 } from "@academorix/domain";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
-import { Checkbox, Chip, Label, Radio, RadioGroup } from "@heroui/react";
+import {
+  Checkbox,
+  Chip,
+  Description,
+  Input,
+  Label,
+  Radio,
+  RadioGroup,
+  TextField,
+} from "@heroui/react";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
@@ -355,6 +364,7 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
   const overlay = useRouteOverlay();
   const [teamId, setTeamId] = useState<string | null>(null);
   const [override, setOverride] = useState(false);
+  const [promoCode, setPromoCode] = useState("");
   const [declining, setDeclining] = useState(false);
 
   if (q.isPending)
@@ -384,6 +394,7 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
           decision,
           teamId: chosen?.teamId as never,
           planId: chosen?.plan?.id,
+          promoCode: decision === "accept" ? promoCode.trim() || undefined : undefined,
           reason,
           ageOverride: override || undefined,
         }),
@@ -589,6 +600,19 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
                   <Label>{t("console.enrollment.registrations.ageOverride")}</Label>
                 </Checkbox.Content>
               </Checkbox>
+            ) : null}
+            {chosen?.plan && chosen.free > 0 ? (
+              <TextField
+                fullWidth
+                maxLength={40}
+                name="promoCode"
+                value={promoCode}
+                onChange={setPromoCode}
+              >
+                <Label>{t("console.enrollment.registrations.promoCode")}</Label>
+                <Input autoCapitalize="characters" autoComplete="off" />
+                <Description>{t("console.enrollment.registrations.promoCodeHint")}</Description>
+              </TextField>
             ) : null}
             {decide.isError ? (
               <p className="type-small text-danger" role="alert">

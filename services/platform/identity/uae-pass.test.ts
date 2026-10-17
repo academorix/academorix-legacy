@@ -1,5 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { mapUaePassProfile, uaePassOAuth } from "./uae-pass";
+import {
+  isVerifiedLevel,
+  mapUaePassProfile,
+  uaePassLevel,
+  uaePassOAuth,
+  verifiedNames,
+} from "./uae-pass";
+
+describe("uae pass verification level (16.6)", () => {
+  it("only SOP2/3 count as verified; unknown is SOP1", () => {
+    expect(uaePassLevel("SOP3")).toBe("sop3");
+    expect(uaePassLevel("SOP2")).toBe("sop2");
+    expect(uaePassLevel("SOP1")).toBe("sop1");
+    expect(uaePassLevel(undefined)).toBe("sop1");
+    expect(uaePassLevel("visitor")).toBe("sop1");
+    expect(isVerifiedLevel("sop2")).toBe(true);
+    expect(isVerifiedLevel("sop1")).toBe(false);
+    expect(isVerifiedLevel(null)).toBe(false);
+  });
+  it("takes EN / AR names from full or split fields", () => {
+    expect(
+      verifiedNames({ firstnameEN: "Sara", lastnameEN: "Ali", fullnameAR: " سارة علي " }),
+    ).toEqual({
+      en: "Sara Ali",
+      ar: "سارة علي",
+    });
+    expect(verifiedNames({})).toEqual({ en: null, ar: null });
+  });
+});
 
 describe("uae pass provider", () => {
   it("is off without both credentials", () => {

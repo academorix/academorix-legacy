@@ -522,6 +522,7 @@ export function withSpecial<C extends PlayerCardView>(card: C, special: SpecialC
 
 /**
  * What sits in the card's portrait slot:
+ * - `avatar`: the stylised full-body render made from the photo (`avatars.ts`, row 12.25);
  * - `cutout`: the subject lifted from the photo on device (transparent PNG), over the tier;
  * - `photo`: the original photo, which the renderer fades into the tier with a gradient mask
  *   (no on-device segmentation available — Android today);
@@ -529,6 +530,7 @@ export function withSpecial<C extends PlayerCardView>(card: C, special: SpecialC
  *   can never reach the card face once consent is withdrawn.
  */
 export type CardPortrait =
+  | { kind: "avatar"; uri: string }
   | { kind: "cutout"; uri: string }
   | { kind: "photo"; uri: string }
   | { kind: "silhouette"; reason: "no_photo" | "no_consent" };
@@ -537,8 +539,10 @@ export function cardPortrait(input: {
   photoConsent: boolean;
   photoUri: string | null;
   cutoutUri: string | null;
+  avatarUri?: string | null;
 }): CardPortrait {
   if (!input.photoConsent) return { kind: "silhouette", reason: "no_consent" };
+  if (input.avatarUri) return { kind: "avatar", uri: input.avatarUri };
   if (input.cutoutUri) return { kind: "cutout", uri: input.cutoutUri };
   if (input.photoUri) return { kind: "photo", uri: input.photoUri };
   return { kind: "silhouette", reason: "no_photo" };

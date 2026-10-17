@@ -19,7 +19,10 @@ import type { SmsCredentials } from "./providers/sms";
  *   UnifonicAppSid          Academorix's managed Unifonic account (the "managed" model)
  *   UnifonicWebhookSecret   the shared secret on the managed account's delivery-report callback
  *   TwilioAccountSid        Academorix's managed Twilio account
- *   TwilioAuthToken         its auth token (also verifies Twilio's webhook signatures)
+ *   TwilioApiKeySid         restricted API key (Messaging → Messages: Create + Read) for its calls
+ *   TwilioApiKeySecret      that key's secret
+ *   TwilioAuthToken         its auth token — verifies Twilio's webhook signatures (and authenticates
+ *                           calls only until the API key is set)
  *
  * Local / test: BYO credentials use the development keyring; managed accounts are simply
  * "not configured" until a human sets the secrets. Tests need none of them.
@@ -30,6 +33,8 @@ const unifonicAppSid = secret("UnifonicAppSid");
 const unifonicWebhookSecret = secret("UnifonicWebhookSecret");
 const twilioAccountSid = secret("TwilioAccountSid");
 const twilioAuthToken = secret("TwilioAuthToken");
+const twilioApiKeySid = secret("TwilioApiKeySid");
+const twilioApiKeySecret = secret("TwilioApiKeySecret");
 
 const devKeyAllowed = () => {
   const env = appMeta().environment;
@@ -54,7 +59,12 @@ export function managedCredentials(provider: SmsProviderId): SmsCredentials | nu
   }
   const accountSid = readAppSecret(twilioAccountSid);
   const authToken = readAppSecret(twilioAuthToken);
-  return accountSid && authToken ? { accountSid, authToken } : null;
+  if (!accountSid || !authToken) return null;
+  const apiKeySid = readAppSecret(twilioApiKeySid);
+  const apiKeySecret = readAppSecret(twilioApiKeySecret);
+  return apiKeySid && apiKeySecret
+    ? { accountSid, authToken, apiKeySid, apiKeySecret }
+    : { accountSid, authToken };
 }
 
 export function managedAvailable(): Record<SmsProviderId, boolean> {

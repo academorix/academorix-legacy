@@ -14,6 +14,7 @@ import { PersonalSetupRow } from "@/components/onboarding/onboarding-cards";
 import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
 import { AppearanceEditor } from "@/components/appearance/appearance-editor";
+import { AppIconPicker } from "@/components/appearance/app-icon-picker";
 import { BrandingReadOnly, PoweredBy } from "@/components/appearance/branding";
 import { useSession } from "@/lib/session";
 import { biometricGate } from "@/lib/identity";
@@ -56,6 +57,7 @@ export default function Settings() {
       <PersonalSetupRow />
       {/* Spec 043: mode, colour preset and text size (Settings → Appearance). */}
       <AppearanceEditor />
+      <AppIconPicker />
       {staff ? <BrandingReadOnly /> : null}
 
       <View className="gap-3">

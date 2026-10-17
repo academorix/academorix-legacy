@@ -34,8 +34,8 @@ function userGroups(): Group[] {
   const out: Group[] = [];
   for (const p of SETTINGS_PAGES)
     for (const g of p.groups) {
-      // Tours has its own section (components/settings/tours-settings.tsx).
-      if (g.id === "tours") continue;
+      // Tours has its own section; the app icon has its picker (components/appearance).
+      if (g.id === "tours" || g.id === "icon") continue;
       const user = g.keys
         .map((k) => SETTINGS_FORM[k])
         .filter((m) => (m.scopes as readonly string[]).includes("user") && !m.operatorOnly);

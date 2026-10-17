@@ -104,6 +104,8 @@ export const ACADEMORIX_EVENTS = defineEvents({
     surface: p.enum(["console", "mobile"]),
   },
   settings_search_miss: { query_length: p.number() },
+  // spec 057 §3.4: the variant id is a coded icon name, never a person.
+  app_icon_changed: { variant: p.label(), source: p.enum(["member", "academy_offer"]) },
   // --- acquisition funnel (row 20.16): one event, the step is an enum; never who --------
   // Paid / renewed / cancelled are server-side conversions (billing), not client events.
   funnel_step: {

@@ -5,12 +5,23 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n";
 
 // shortcut: BarcodeDetector is Chromium-only (not Firefox/Safari); the typed field and a HID
-// scanner (types the payload, normalised by parsePickupQr) cover those. Upgrade: a WASM decoder.
+// scanner (types the payload, normalised by the parser) cover those. Upgrade: a WASM decoder.
 type Detector = { detect(src: HTMLVideoElement): Promise<{ rawValue: string }[]> };
 type DetectorCtor = new (o: { formats: string[] }) => Detector;
 
-/** "Scan with camera": reads a pickup QR from the webcam and hands the 6-digit code up. */
-export function PickupCameraScan({ onCode }: { onCode: (code: string) => void }) {
+/**
+ * "Scan with camera": reads QR codes from the webcam until `parse` accepts one, hands the parsed
+ * value up and closes. `mismatch` is said when a code is seen that `parse` rejects.
+ */
+export function CameraScan<T>({
+  parse,
+  onMatch,
+  mismatch,
+}: {
+  parse: (raw: string) => T | null;
+  onMatch: (value: T) => void;
+  mismatch: string;
+}) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
@@ -32,13 +43,13 @@ export function PickupCameraScan({ onCode }: { onCode: (code: string) => void })
         const detector = new Ctor({ formats: ["qr_code"] });
         while (!stop) {
           const hits = await detector.detect(video.current).catch(() => []);
-          const code = hits.map((h) => parsePickupQr(h.rawValue)).find(Boolean);
-          if (code) {
-            onCode(code);
+          const value = hits.map((h) => parse(h.rawValue)).find((v) => v !== null);
+          if (value !== undefined && value !== null) {
+            onMatch(value);
             setOpen(false);
             return;
           }
-          if (hits.length) setHint(t("console.rest.reception.scanNotPickup"));
+          if (hits.length) setHint(mismatch);
           await new Promise((r) => setTimeout(r, 250));
         }
       } catch {
@@ -49,7 +60,7 @@ export function PickupCameraScan({ onCode }: { onCode: (code: string) => void })
       stop = true;
       stream?.getTracks().forEach((tr) => tr.stop());
     };
-  }, [open, Ctor, onCode, t]);
+  }, [open, Ctor, parse, onMatch, mismatch, t]);
 
   if (!Ctor) return null;
   return (
@@ -81,5 +92,17 @@ export function PickupCameraScan({ onCode }: { onCode: (code: string) => void })
         </>
       ) : null}
     </div>
+  );
+}
+
+/** Reads a pickup QR from the webcam and hands the 6-digit code up. */
+export function PickupCameraScan({ onCode }: { onCode: (code: string) => void }) {
+  const t = useT();
+  return (
+    <CameraScan
+      mismatch={t("console.rest.reception.scanNotPickup")}
+      parse={parsePickupQr}
+      onMatch={onCode}
+    />
   );
 }

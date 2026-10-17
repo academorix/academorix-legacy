@@ -78,3 +78,18 @@ export function checkDayPassUse(
   if (p.validOn !== today) return `This pass is for ${p.validOn}`;
   return null;
 }
+
+/*
+ * A day pass QR carries only the pass id (no holder name); the desk redeems it and the server
+ * decides whether it is valid today. Shown on the pass, scanned at the desk.
+ */
+const DAY_PASS_QR_PREFIX = "academorix://day-pass?id=";
+
+export const dayPassQrPayload = (id: DayPassId): string => `${DAY_PASS_QR_PREFIX}${id}`;
+
+/** The pass id inside a scanned QR (our payload, or a bare `dps_…` id); null for anything else. */
+export function parseDayPassQr(data: string): DayPassId | null {
+  const raw = data.trim();
+  const id = raw.startsWith(DAY_PASS_QR_PREFIX) ? raw.slice(DAY_PASS_QR_PREFIX.length) : raw;
+  return /^dps_[A-Za-z0-9]+$/.test(id) ? (id as DayPassId) : null;
+}

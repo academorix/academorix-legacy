@@ -383,6 +383,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /identity/me/security",
     impl: (c) => () => wire(c.enc.identity.mySecurity()),
   },
+  mySignInHistory: {
+    service: "identity",
+    endpoint: "GET /identity/me/security/history",
+    impl: (c) => (q) => wire(c.enc.identity.mySignInHistory({ ...q })),
+  },
   // --- account + business entities (services/platform/tenancy/account.ts) ------------------------
   account: {
     service: "tenancy",

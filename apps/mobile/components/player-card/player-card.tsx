@@ -659,7 +659,7 @@ function Details({ card, c }: { card: PlayerCardView; c: TierFrameColors }) {
             >
               <View className="w-12">
                 <Small c={c} strong>
-                  {e.distance}m
+                  {t("mobile.units.m", { n: e.distance })}
                 </Small>
               </View>
               <View className="flex-1">

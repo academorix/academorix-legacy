@@ -34,3 +34,20 @@ jobs:
       install_secrets: HEROUI_AUTH_TOKEN # @heroui-pro/react fetches its licensed build at install (ADR-0005 §9)
       verify_timeout_minutes: 90 # the full encore test suite (backend.yml allows the same)
     secrets: inherit
+
+  # apps/mobile is not a figentra.yaml member, so the gate does not verify it: its spec-050
+  # repository checks run here (pure Node scans — no simulator, no Metro). `pnpm verify` runs them
+  # through the mobile `lint` script.
+  mobile:
+    name: mobile checks
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Route inventory is current
+        working-directory: apps/mobile
+        run: node scripts/check-route-inventory.mjs --check
+      - name: No hard-coded UI strings
+        working-directory: apps/mobile
+        run: node scripts/check-i18n-literals.mjs --max 0

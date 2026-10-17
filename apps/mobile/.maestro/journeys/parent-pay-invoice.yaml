@@ -54,4 +54,4 @@ tags: [journey, family, payments]
     timeout: 60000
 - takeScreenshot: parent-invoice-paid
 - assertVisible: "Total"
-- runFlow: ../subflows/sign-out.yaml
+- runFlow: ../subflows/sign-out-persona.yaml

@@ -1,9 +1,13 @@
 # Maestro journeys — real backend
 
-End-to-end flows for the iPhone 17 Pro simulator against the **real local backend**. The
-fixture-era smoke flows one folder up (`family.yaml`, `coach.yaml`, `athlete.yaml`,
-`complete-qa.yaml`, `subflows/launch.yaml`, `subflows/sign-in.yaml`) sign in through a fixture
-list that no longer exists; use these instead. Plan and persona list: `docs/TESTING.md`.
+End-to-end flows for the iPhone 17 Pro simulator against the **real local backend**. These are
+the only flows `../config.yaml` runs; the fixture-era smoke flows were deleted (their native
+checks live in `docs/standards/device-checklist.md`). Plan and persona list: `docs/TESTING.md`.
+
+**Selectors:** `id:` (the app's `testID`s, convention `<route>.<element>[.<entity-id>]`, listed in
+`docs/specs/050-mobile-e2e/design.md` § Selectors). Tabs (`NativeTabs.Trigger` takes no testID) and
+native alerts stay addressed by their English text. On a failure, `state.error` / `state.notFound`
+/ `state.notAvailable` / `comingSoon.root` say which state the screen fell into.
 
 | Flow | Persona | What it proves |
 | --- | --- | --- |
@@ -21,7 +25,7 @@ They sign in through `subflows/sign-in-persona.yaml`: the dev account list when 
 (development), typed e-mail when it is set (staging / Release builds: `-e EMAIL_SARA=… -e
 EMAIL_LINA=… -e EMAIL_ZAIN=…`, values from Infisical `/ci`, never in a file). They sign out through
 `subflows/sign-out-persona.yaml`, which also works for the family tab set (its account tab is
-"Family", not "Me" — the reason `sign-out.yaml` above cannot pass yet).
+"Family", not "Me"); every flow here signs out through it.
 
 | Flow | Persona | What it proves |
 | --- | --- | --- |
@@ -33,7 +37,7 @@ EMAIL_LINA=… -e EMAIL_ZAIN=…`, values from Infisical `/ci`, never in a file)
 | `locale-arabic-rtl.yaml` (J6) | Zain | Settings → العربية → restart → mirrored Arabic tabs → back to English |
 
 Shared steps live in `../subflows/`: `launch-live.yaml` (clean launch + Metro), `sign-in-live.yaml`
-(pick a seeded account from the sign-in screen's list, type the password), `sign-out.yaml`.
+(pick a seeded account from the sign-in screen's list, type the password), `sign-out-persona.yaml`.
 
 ## Run
 

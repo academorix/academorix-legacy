@@ -12,21 +12,13 @@ import {
 import { I18nProvider } from "@academorix/i18n/native";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import * as Haptics from "expo-haptics";
-import {
-  BottomSheet,
-  Button,
-  Input,
-  Label,
-  TextArea,
-  TextField,
-  useBottomSheetAwareHandlers,
-  useToast,
-} from "heroui-native";
+import { BottomSheet, Button, Input, Label, TextArea, TextField, useBottomSheetAwareHandlers } from "heroui-native";
 import { NumberStepper, Segment, Stepper } from "heroui-native-pro";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react-native";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { ListSkeleton } from "@/components/ui/screen";
@@ -94,7 +86,10 @@ export function GoalFormSheet({
                 <BottomSheet.Title className="flex-1 font-heading-semibold text-xl">
                   {title}
                 </BottomSheet.Title>
-                <BottomSheet.Close accessibilityLabel={t("mobile.goals.form.close")} />
+                <BottomSheet.Close
+                  testID="goalForm.close"
+                  accessibilityLabel={t("mobile.goals.form.close")}
+                />
               </View>
               {q.data ? (
                 <Steps

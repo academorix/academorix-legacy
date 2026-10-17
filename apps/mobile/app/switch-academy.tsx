@@ -1,9 +1,9 @@
 import { TenantList } from "@academorix/tenancy/native";
 import * as Haptics from "expo-haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useToast } from "heroui-native";
 import { ScrollView, Text } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { setFirstRunFlag } from "@/lib/first-run-store";
 import { PERSONAS } from "@/lib/persona";

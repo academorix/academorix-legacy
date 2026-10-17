@@ -6,7 +6,7 @@
 # Selectors in use (grepped 2026-10-04): tab labels mobile.tab.{home,progress,goals,me};
 # ".*personal bests recorded.*|.*of \d+.*" (player card, as in athlete-profile.yaml);
 # "Propose a goal" (mobile.goals.propose, shown when the server's can.propose is true);
-# "Close" (mobile.goals.form.close, BottomSheet.Close). Missing testIDs → task 5.6.
+# "Close" (mobile.goals.form.close, BottomSheet.Close). Interactions now use `id:` testIDs (spec 050 design § Selectors); tabs and native alerts stay text.
 appId: app.academorix.mobile
 name: J4 athlete — progress card and goals
 tags: [journey, athlete, smoke]
@@ -24,7 +24,8 @@ tags: [journey, athlete, smoke]
 
 - tapOn: "Progress"
 - extendedWaitUntil:
-    visible: ".*personal bests recorded.*|.*of \\d+.*"
+    visible:
+      id: 'progress\.card\..*'
     timeout: 20000
     label: "Zain's player card is empty (seed expectation: ratings + PBs, task 4.4)"
 - takeScreenshot: j4-02-progress
@@ -36,14 +37,18 @@ tags: [journey, athlete, smoke]
 - takeScreenshot: j4-03-goals
 - runFlow:
     when:
-      visible: "Propose a goal"
+      visible:
+        id: "goals.propose"
     commands:
-      - tapOn: "Propose a goal"
+      - tapOn:
+          id: "goals.propose"
       - extendedWaitUntil:
-          visible: "Close"
+          visible:
+            id: "goalForm.close"
           timeout: 15000
       - takeScreenshot: j4-04-propose-sheet
-      - tapOn: "Close" # nothing is proposed: the journey must be rerunnable
+      - tapOn: # nothing is proposed: the journey must be rerunnable
+          id: "goalForm.close"
 
 - tapOn: "Me"
 - extendedWaitUntil:

@@ -3,11 +3,12 @@ import { useDeskCheckIn, useReceptionBoard } from "@academorix/api/react";
 import type { ArrivalState, Id } from "@academorix/domain";
 import { useCan } from "@academorix/tenancy";
 import * as Haptics from "expo-haptics";
-import { PressableFeedback, useToast } from "heroui-native";
+import { PressableFeedback } from "heroui-native";
 import { Check, DoorOpen } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill, type Tone } from "@/components/ui/pill";

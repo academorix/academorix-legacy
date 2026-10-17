@@ -217,6 +217,7 @@ export function LimitedModeNotice() {
   const insets = useSafeAreaInsets();
   return (
     <View
+      testID="banner.unreachable"
       accessibilityRole="summary"
       className="bg-warning-soft px-4 pb-2"
       style={{ paddingTop: insets.top + 8 }}

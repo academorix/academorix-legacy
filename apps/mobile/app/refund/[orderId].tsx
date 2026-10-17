@@ -9,16 +9,8 @@ import {
   type RefundReason,
 } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
-import {
-  Description,
-  Button,
-  FieldError,
-  Input,
-  Label,
-  TextArea,
-  TextField,
-  useToast,
-} from "heroui-native";
+import { Description, Button, FieldError, Input, Label, TextArea, TextField } from "heroui-native";
+import { useToast } from "@/lib/toast";
 import { REFUND_REASON_KEY } from "@/components/commerce/labels";
 import { Clock } from "lucide-react-native";
 import { useEffect, useState } from "react";

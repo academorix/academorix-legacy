@@ -9,7 +9,7 @@
 # Selectors in use (grepped 2026-10-04): tab labels mobile.tab.{home,schedule,progress,payments};
 # "Mark <name> as going" (components/schedule RSVP, accessibilityLabel); "Open invoices"
 # (app/family/(payments)/payments.tsx Section); "Invoice <number> …" (invoice row
-# accessibilityLabel); "Total" (app/invoices/[id].tsx). Missing testIDs → tasks 5.3.
+# accessibilityLabel); "Total" (app/invoices/[id].tsx). Interactions now use `id:` testIDs (spec 050 design § Selectors); tabs and native alerts stay text.
 #
 # Prerequisites: seeded backend (docs/TESTING.md); Sara has ≥ 1 RSVP owed and ≥ 1 open invoice
 # (seed expectations, task 4.5). Run:
@@ -33,11 +33,13 @@ tags: [journey, family, smoke]
 
 # RSVP — the first reply owed on Home.
 - scrollUntilVisible:
-    element: "Mark .* as going"
+    element:
+      id: 'home\.rsvp\.going\..*'
     direction: DOWN
     timeout: 20000
     label: "No RSVP owed for Sara's children (seed expectation)"
-- tapOn: "Mark .* as going"
+- tapOn:
+    id: 'home\.rsvp\.going\..*'
 - assertVisible: "Can't make it"
 - takeScreenshot: j1-02-rsvp-going
 
@@ -63,9 +65,11 @@ tags: [journey, family, smoke]
     label: "Sara has no open invoices (seed expectation; re-seed after parent-pay-invoice)"
 - takeScreenshot: j1-05-payments
 - scrollUntilVisible:
-    element: "Invoice .*"
+    element:
+      id: 'payments\.invoice\..*'
     direction: DOWN
-- tapOn: "Invoice .*"
+- tapOn:
+    id: 'payments\.invoice\..*'
 - extendedWaitUntil:
     visible: "Total"
     timeout: 15000
@@ -76,8 +80,10 @@ tags: [journey, family, smoke]
 # button, or the "how to pay" note (task 13.4 adds id invoice.howToPay) — never neither.
 - runFlow:
     when:
-      notVisible: "Pay .*"
+      notVisible:
+        id: "invoice.pay"
     commands:
-      - assertVisible: "How to pay.*|Pay the academy.*" # copy fixed by task 13.4
+      - assertVisible: # copy fixed by task 13.4
+          id: "invoice.howToPay"
 - back
 - runFlow: ../subflows/sign-out-persona.yaml

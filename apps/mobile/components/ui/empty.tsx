@@ -18,6 +18,8 @@ export function Empty({
   actionLabel,
   onAction,
   compact = false,
+  testID = "state.empty",
+  actionTestID,
 }: {
   icon?: LucideIcon;
   /** A brand pictogram at 32px (preferred over `icon`). */
@@ -33,10 +35,14 @@ export function Empty({
    * The screen-level default fills the space it is given.
    */
   compact?: boolean;
+  /** Maestro selector for the block (spec 050 `state.*`); defaults to `state.empty`. */
+  testID?: string;
+  actionTestID?: string;
 }) {
   const media = compact ? "size-12" : "size-16";
   return (
     <View
+      testID={testID}
       className={
         compact
           ? "items-center justify-center px-4 py-6"
@@ -82,6 +88,7 @@ export function Empty({
         {actionLabel && onAction ? (
           <EmptyState.Content>
             <Button
+              testID={actionTestID}
               size={compact ? "sm" : undefined}
               variant={compact ? "secondary" : undefined}
               onPress={onAction}

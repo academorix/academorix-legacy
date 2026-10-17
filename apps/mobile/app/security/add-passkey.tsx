@@ -1,10 +1,11 @@
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { Button, useToast } from "heroui-native";
+import { Button } from "heroui-native";
 import { KeyRound } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { toastSuccess } from "@/components/commerce/feedback";
 import { dismissPasskeyNudge } from "@/components/auth/passkey-nudge";
 import { ButtonSpinner } from "@/components/ui/button-spinner";

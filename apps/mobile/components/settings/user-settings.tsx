@@ -9,10 +9,11 @@ import {
 import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/native";
 import * as Haptics from "expo-haptics";
-import { ListGroup, Switch, useToast } from "heroui-native";
+import { ListGroup, Switch } from "heroui-native";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { Pill } from "@/components/ui/pill";
 import { Eyebrow } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";

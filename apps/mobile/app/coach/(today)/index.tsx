@@ -132,6 +132,7 @@ function NextUpHero({
         </PressableFeedback>
         {canTake ? (
           <Button
+            testID={`today.takeAttendance.${event.id}`}
             size="lg"
             onPress={() => openAttendance(event.id)}
             accessibilityLabel={t("mobile.coach.today.takeAttendanceFor", { title: event.title })}
@@ -143,6 +144,7 @@ function NextUpHero({
         ) : null}
         {canTake ? (
           <Button
+            testID={`today.sessionSafety.${event.id}`}
             variant="secondary"
             onPress={() =>
               router.push({ pathname: "/safety/session/[eventId]", params: { eventId: event.id } })

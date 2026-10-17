@@ -9,12 +9,13 @@ import * as Haptics from "expo-haptics";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { Button, FieldError, ListGroup, Switch, TextField, useToast } from "heroui-native";
+import { Button, FieldError, ListGroup, Switch, TextField } from "heroui-native";
 import { Activity, Clock, ShieldCheck, Trash2, Watch } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View, type ViewProps } from "react-native";
 import type { LucideIcon } from "lucide-react-native";
 
+import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { ListSkeleton } from "@/components/ui/screen";

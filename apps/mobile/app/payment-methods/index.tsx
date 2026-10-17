@@ -12,11 +12,12 @@ import {
   type SavedPaymentMethod,
 } from "@academorix/domain";
 import { router, Stack } from "expo-router";
-import { Button, Switch, useToast } from "heroui-native";
+import { Button, Switch } from "heroui-native";
 import { CreditCard, Lock, Plus, Smartphone } from "lucide-react-native";
 import { Fragment } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { paymentMethodExpiry } from "@/components/family/money";
 import { Empty } from "@/components/ui/empty";

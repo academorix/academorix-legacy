@@ -7868,6 +7868,7 @@
   "console.shell.consoleSections": "أقسام لوحة التحكم",
   "console.shell.expandSidebar": "توسيع الشريط الجانبي",
   "console.shell.footer": "لوحة تحكم Academorix · ⌘K للانتقال",
+  "console.shell.installApp": "تثبيت التطبيق",
   "console.shell.jumpLabel": "الانتقال إلى قسم (Command K)",
   "console.shell.jumpTo": "انتقل إلى…",
   "console.shell.language": "اللغة",

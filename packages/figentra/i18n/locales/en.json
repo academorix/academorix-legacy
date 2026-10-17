@@ -7868,6 +7868,7 @@
   "console.shell.consoleSections": "Console sections",
   "console.shell.expandSidebar": "Expand sidebar",
   "console.shell.footer": "Academorix console · ⌘K to jump",
+  "console.shell.installApp": "Install app",
   "console.shell.jumpLabel": "Jump to a section (Command K)",
   "console.shell.jumpTo": "Jump to…",
   "console.shell.language": "Language",

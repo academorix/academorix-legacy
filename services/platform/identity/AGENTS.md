@@ -25,7 +25,7 @@
 | Password hash                                        | `account.password`         | secret       | never read outside Better Auth                                      |
 | Session tokens, IP, user agent                       | `session`                  | secret / pii | never returned except the bearer token to its owner                 |
 | Users, sessions, sign-in activity (Better Auth dashboard) | Better Auth Infrastructure (external) | pii | only where secret `BetterAuthApiKey` is set (`dash()` plugin); owner decision 2026-10-03 — list it as a processor in the privacy notice |
-| Sign-in history (time, coarse browser / OS label, new-device flag) | `sign_in_events` | pii | only the user, via `GET /identity/me/security/history`; no user agent, no IP; deleted with the user |
+| Sign-in history (time, coarse browser / OS label, new-device flag) | `sign_in_events` | pii | the user, via `GET /identity/me/security/history`; the active academy's `audit.view` staff (owner / admin) for its own members, with their name, via `GET /identity/security/sign-ins` (row 12.33); no user agent, no IP; deleted with the user |
 | Phone number + verified flag | `user.phoneNumber`, `user.phoneNumberVerified` | pii | optional, for phone sign-in on mobile; unique; only the owner and Better Auth read it |
 | Phone numbers sent for verification (Twilio Verify, WhatsApp/SMS) | Twilio (external processor) | pii | only where the Twilio secrets are set; number and code never logged here; list Twilio as a processor in the privacy notice |
 | Demo-world account passwords (staging) | credential hash in `account` | secret | value = secret `DemoAccountPassword`, set by `ensureDemoAccount` only where the seed policy allows demo data; never logged, returned or in a file |

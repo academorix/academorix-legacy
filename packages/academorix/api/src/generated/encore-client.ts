@@ -21361,6 +21361,35 @@ export namespace iam {
  * link, JWT/JWKS, bearer), persons and academy memberships, and the app's single authHandler.
  */
 export namespace identity {
+    export interface AcademySignInWire {
+        /**
+         * The member who signed in (`usr_…`) and their display name.
+         */
+        userId: string
+
+        name: string
+        /**
+         * ISO time of the sign-in.
+         */
+        at: string
+
+        /**
+         * Coarse labels only ("Chrome", "macOS"); never a user agent or IP.
+         */
+        browser: string | null
+
+        os: string | null
+        /**
+         * First time this device signed in to the account.
+         */
+        newDevice: boolean
+    }
+
+    export interface AcademySignInsResponse {
+        items: AcademySignInWire[]
+        nextCursor: string | null
+    }
+
     export type ApiKeyAccess = "read" | "write"
 
     export interface ApiKeyList {
@@ -21801,6 +21830,14 @@ export namespace identity {
         cursor?: string
     }
 
+    export interface SignInHistoryRequest {
+        limit?: number
+        /**
+         * `nextCursor` of the previous page.
+         */
+        cursor?: string
+    }
+
     export interface SignInHistoryResponse {
         items: SignInEventWire[]
         nextCursor: string | null
@@ -21857,6 +21894,7 @@ export namespace identity {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.academySignIns = this.academySignIns.bind(this)
             this.betterAuth = this.betterAuth.bind(this)
             this.createApiKey = this.createApiKey.bind(this)
             this.demoAccounts = this.demoAccounts.bind(this)
@@ -21882,6 +21920,24 @@ export namespace identity {
             this.signupOutbox = this.signupOutbox.bind(this)
             this.signupStatus = this.signupStatus.bind(this)
             this.switchTenant = this.switchTenant.bind(this)
+        }
+
+        /**
+         * `GET /identity/security/sign-ins` — recent sign-ins of the active academy's members, newest
+         * first (Settings → Security). `audit.view` (owner / admin). The academy comes from AuthData;
+         * memberships RLS plus the explicit tenant filter keep other academies' members out. Same
+         * coarse device labels as the member's own history — never a user agent or IP.
+         */
+        public async academySignIns(params: SignInHistoryRequest): Promise<AcademySignInsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor: params.cursor,
+                limit:  params.limit === undefined ? undefined : String(params.limit),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/security/sign-ins`, undefined, {query})
+            return await resp.json() as AcademySignInsResponse
         }
 
         /**

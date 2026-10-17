@@ -133,6 +133,29 @@ export function evaluatePolicy(i: PolicyInput): PolicyDecision {
     : { allowed: false, version: v, code: "not_required" };
 }
 
+/* ---- Product workflows (17.6) ---- */
+
+/** Purposes an owner / admin may ask another member to complete (the member still consents). */
+export const REQUESTABLE_PURPOSES: readonly Purpose[] = ["staff_onboarding", "guardian_step_up"];
+
+export interface BadgeCase {
+  status: string;
+  verifiedAt?: Date | null;
+  expiresAt?: Date | null;
+}
+
+/**
+ * The "verified" badge for a member: the latest unexpired verified case. Display only — a badge
+ * (or a verified business) never grants a role or permission; access comes from iam grants alone.
+ */
+export function badgeOf(cases: readonly BadgeCase[], now = new Date()): Date | null {
+  let best: Date | null = null;
+  for (const c of cases)
+    if (c.status === "verified" && c.verifiedAt && !(c.expiresAt && c.expiresAt <= now))
+      if (!best || c.verifiedAt > best) best = c.verifiedAt;
+  return best;
+}
+
 /* ---- Provider interface (capabilities are explicit: KYC and KYB are not interchangeable) ---- */
 
 export interface CreateIndividualSessionInput {

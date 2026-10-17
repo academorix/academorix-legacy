@@ -32,3 +32,9 @@ or CI secrets (names only, never commit values): `SMOKE_WEB_URL`, `SMOKE_CONSOLE
 - Secrets present in prod (names), SMS + email + push verified in prod.
 - Rollback rehearsed (rollout id known); backups present.
 - Stores: TestFlight build available; Play internal track live (or a decision to launch web-first).
+
+| Release | Commit | Decision (go / no-go) | Signed by | Date |
+| --- | --- | --- | --- | --- |
+| v1.0.0 | | | | |
+
+Record the rollback targets for the release in its notes (`docs/releases/<version>.md`, "Release record").

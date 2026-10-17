@@ -362,3 +362,24 @@ export const fileInfo = api(
       }));
     }),
 );
+
+/**
+ * The bytes of a clean file, for OCR's extraction only (ADR 0024 decision 6): base64, never a
+ * URL, and only when the caller names the file's own uploader (OCR passes the job's submitter),
+ * so an internal caller can't read an arbitrary file of the academy. OCR never stores the bytes.
+ */
+export const fileContent = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/files/content" },
+  async (req: { fileId: string; uploadedBy: string }): Promise<{ mime: string; base64: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("file", req.fileId);
+      const f = await withTenant(await getOrm(), a, (em) =>
+        em.findOne(FileRow, { id: req.fileId as never }),
+      );
+      if (!f || f.uploadedBy !== req.uploadedBy) throw APIError.notFound("file not found");
+      if (f.status !== "clean") throw APIError.failedPrecondition("This file is not ready");
+      const bytes = await careFiles.download(f.objectKey);
+      return { mime: f.mime, base64: Buffer.from(bytes).toString("base64") };
+    }),
+);

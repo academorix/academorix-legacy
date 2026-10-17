@@ -8041,6 +8041,7 @@
   "console.shell.consoleSections": "Разделы консоли",
   "console.shell.expandSidebar": "Развернуть боковую панель",
   "console.shell.footer": "Консоль Academorix · ⌘K для перехода",
+  "console.shell.installApp": "Установить приложение",
   "console.shell.jumpLabel": "Перейти к разделу (Command K)",
   "console.shell.jumpTo": "Перейти…",
   "console.shell.language": "Язык",

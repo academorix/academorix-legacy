@@ -1,6 +1,7 @@
 import { useSupportSession, useTenantContext } from "@academorix/api/react";
 import { fullName, initials } from "@academorix/domain";
 import {
+  ArrowDownToSquare,
   ArrowRightFromSquare,
   Bars,
   ChevronsExpandVertical,
@@ -24,6 +25,7 @@ import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
 import { listenMenu } from "@/lib/desktop";
+import { promptInstall, useCanInstall } from "@/lib/install-prompt";
 import { TenantLabels, useI18n, useLabel, useT } from "@/lib/i18n";
 import { physicalSide } from "@academorix/i18n";
 import { useTenant } from "@academorix/tenancy";
@@ -388,6 +390,7 @@ function UserMenu({ phone }: { phone: boolean }) {
   // The operator console entry: only when the server's Operator Flag is set (spec 046, 3.1).
   const support = useSupportSession().data;
   const operator = support?.operator === true && !support.actingFor;
+  const canInstall = useCanInstall();
   if (!me) return null;
   const name = fullName(me.user);
   const run = (key: string) => {
@@ -395,6 +398,7 @@ function UserMenu({ phone }: { phone: boolean }) {
     if (key === "profile") void navigate("/me");
     if (key === "operator") void navigate("/operator");
     if (key === "privacy") openPrivacyChoices();
+    if (key === "install") void promptInstall();
     if (key === "sign-out") void signOut().then(() => navigate("/signed-out", { replace: true }));
   };
   const entries = [
@@ -413,6 +417,15 @@ function UserMenu({ phone }: { phone: boolean }) {
       label: t("console.shell.privacyChoices"),
       icon: <Shield aria-hidden className="size-4" />,
     },
+    ...(canInstall
+      ? [
+          {
+            id: "install",
+            label: t("console.shell.installApp"),
+            icon: <ArrowDownToSquare aria-hidden className="size-4" />,
+          },
+        ]
+      : []),
     ...(operator
       ? [
           {

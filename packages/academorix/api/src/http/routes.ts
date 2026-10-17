@@ -33,6 +33,7 @@ import { MARKETING_ROUTES } from "./routes-marketing";
 import { INVITES_ROUTES } from "./routes-invites";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
+import { VERIFICATION_ROUTES } from "./routes-verification";
 
 /*
  * The method map: which contract methods are served by an Encore endpoint. A method listed
@@ -165,6 +166,8 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   // Record identity + Activity (spec 056 §14, §16): display ids, QR tokens, comments
   // (routes-activity.ts).
   "activity",
+  // Identity verification (row 17.6): verified badges + an admin's request (routes-verification.ts).
+  "verification",
 ];
 
 export const HTTP_ROUTES: HttpRoutes = {
@@ -1265,6 +1268,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...SETTINGS_ROUTES,
   // Record identity + Activity (spec 056): display ids, QR tokens, comments, reactions.
   ...ACTIVITY_ROUTES,
+  ...VERIFICATION_ROUTES,
 };
 
 const DAY_MS = 86_400_000;

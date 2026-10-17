@@ -13,6 +13,7 @@ import {
   Cup,
   Envelope,
   FileArrowUp,
+  Fingerprint,
   Handset,
   Heart,
   Pencil,
@@ -57,6 +58,7 @@ import {
 } from "./coach-tabs";
 import { EXPIRY_TONE, useStaffLabels } from "./staff-labels";
 import { StaffPhoto } from "./staff-photo";
+import { useRequestVerificationAction, VerifiedChip } from "../people/verification";
 
 /*
  * Staff 360 (/staff/:id) and Coach 360 (/coaches/:id) — one People 360 shell over the same staff
@@ -133,6 +135,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
     void navigate(`/finance/expenses/new?payee=${encodeURIComponent(`staff:${staffId ?? ""}`)}`);
   const ids = coaches ? COACH_TABS : STAFF_TABS;
   const [tab, setTab] = useUrlView<TabId>("tab", ids, "overview");
+  const verify = useRequestVerificationAction(row?.staff.userId ?? "", "staff_onboarding");
 
   const error = staff.error ?? (row ? file.error : null);
   if (error || (staff.data && !row))
@@ -224,6 +227,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
     ...(f.can.viewExpenses
       ? [{ id: "expense", label: t("console.staff.expenses.record"), icon: Receipt }]
       : []),
+    ...(verify.show ? [{ id: "verify", label: verify.label, icon: Fingerprint }] : []),
   ];
 
   return (
@@ -232,13 +236,16 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
         <Person360Actions
           actions={actions}
           name={name}
-          onAction={(a) => (a === "expense" ? recordExpense() : child(a))}
+          onAction={(a) =>
+            a === "expense" ? recordExpense() : a === "verify" ? verify.run(name) : child(a)
+          }
         />
       }
       cancelLabel={t("console.people360.close")}
       chips={
         <>
           <ToneChip label={l.title(row.staff.title)} tone="default" />
+          <VerifiedChip userId={row.staff.userId} />
           {row.staff.sports.map((k) => (
             <SportTag key={k} sportKey={k} />
           ))}

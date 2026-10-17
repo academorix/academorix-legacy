@@ -12,6 +12,7 @@ import {
   CircleXmark,
   Ellipsis,
   Envelope,
+  Fingerprint,
   Handset,
   Pencil,
   TrashBin,
@@ -26,6 +27,7 @@ import { useT } from "@/lib/i18n";
 import { DrawerFacts, DrawerSection, useOverlayLayer, useStackedOverlay } from "../drawer";
 import { CreateFlow } from "../flows/create-flow";
 import { Person360 } from "../people/person-360";
+import { useRequestVerificationAction, VerifiedChip } from "../people/verification";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { InvoiceKpis, InvoiceRows } from "./billing-panel";
 import { NoteDialog, type NoteDialogSpec } from "./note-dialog";
@@ -239,6 +241,7 @@ export function GuardianProfile({
   const stack = useStackedOverlay();
   const upsert = useUpsertGuardianLink();
   const remove = useRemoveGuardianLink();
+  const verify = useRequestVerificationAction(g.userId, "guardian_step_up");
   const [tab, setTab] = useState("overview");
   const [session, setSession] = useState(0);
   const [confirm, setConfirm] = useState<NoteDialogSpec | null>(null);
@@ -276,6 +279,7 @@ export function GuardianProfile({
                   aria-label={t("console.athletes.profile.statusActions", { name })}
                   onAction={(k) => {
                     if (k === "edit") edit();
+                    else if (k === "verify") verify.run(name);
                     else if (k === "primary")
                       upsert
                         .mutateAsync({
@@ -314,6 +318,12 @@ export function GuardianProfile({
                       <Label>{t("console.athletes.guardians.makePrimary")}</Label>
                     </Dropdown.Item>
                   ) : null}
+                  {verify.show ? (
+                    <Dropdown.Item id="verify" textValue={verify.label}>
+                      <Fingerprint aria-hidden className="size-4 text-muted" />
+                      <Label>{verify.label}</Label>
+                    </Dropdown.Item>
+                  ) : null}
                   <Dropdown.Item
                     id="remove"
                     textValue={t("console.athletes.guardians.remove")}
@@ -328,7 +338,12 @@ export function GuardianProfile({
           ) : null
         }
         cancelLabel={t("console.athletes.common.close")}
-        chips={<GuardianBadges guardian={g} />}
+        chips={
+          <>
+            <GuardianBadges guardian={g} />
+            <VerifiedChip userId={g.userId} />
+          </>
+        }
         facts={g.user.email}
         initials={initials(g.user)}
         name={name}

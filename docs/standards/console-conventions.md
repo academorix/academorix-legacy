@@ -155,6 +155,3 @@ Every surface ships in Arabic (landing `/ar`, console via `@academorix/i18n`, mo
 
 **Kept physical (with a comment):** Coach Studio pitch / lineup coordinates (web + mobile); Footbar session timeline and the SVG charts' time axes (console, landing, mobile sparkline / splits); the Academorix wordmark and crest (mobile); the email wordmark margin (email clients have no logical margins); the OG image (satori, English only).
 
-**Open**
-
-

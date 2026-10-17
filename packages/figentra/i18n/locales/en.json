@@ -13507,6 +13507,7 @@
   "mobile.sync.conflicts.review": "Review",
   "mobile.sync.conflicts.title": "Needs review",
   "mobile.sync.kind.attendance": "Attendance mark",
+  "mobile.sync.kind.deskCheckIn": "Desk check-in",
   "mobile.sync.kind.rsvp": "RSVP",
   "mobile.sync.offline.body": "Changes are saved on this phone and sent when you're back online.",
   "mobile.sync.offline.title": "You're offline",

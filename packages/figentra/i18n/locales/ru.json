@@ -13507,6 +13507,7 @@
   "mobile.sync.conflicts.review": "Рассмотреть",
   "mobile.sync.conflicts.title": "Требует рассмотрения",
   "mobile.sync.kind.attendance": "Отметка посещаемости",
+  "mobile.sync.kind.deskCheckIn": "Отметка на ресепшене",
   "mobile.sync.kind.rsvp": "Подтверждение участия",
   "mobile.sync.offline.body": "Изменения сохранены на этом телефоне и будут отправлены при подключении к сети.",
   "mobile.sync.offline.title": "Вы не в сети",

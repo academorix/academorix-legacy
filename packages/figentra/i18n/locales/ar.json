@@ -13507,6 +13507,7 @@
   "mobile.sync.conflicts.review": "مراجعة",
   "mobile.sync.conflicts.title": "يحتاج إلى مراجعة",
   "mobile.sync.kind.attendance": "علامة الحضور",
+  "mobile.sync.kind.deskCheckIn": "تسجيل الحضور في الاستقبال",
   "mobile.sync.kind.rsvp": "تأكيد الحضور",
   "mobile.sync.offline.body": "يتم حفظ التغييرات على هذا الهاتف وإرسالها عند عودتك للاتصال.",
   "mobile.sync.offline.title": "أنت غير متصل",

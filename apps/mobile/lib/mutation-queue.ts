@@ -1,5 +1,5 @@
 /**
- * Persistent mutation queue for offline attendance marks and RSVP responses.
+ * Persistent mutation queue for offline attendance marks, RSVP responses and desk check-ins.
  *
  * Queue entries carry their original Idempotency-Key, are persisted to AsyncStorage,
  * replay in order, and move server refusals to a conflict list.
@@ -7,14 +7,23 @@
  * Design decisions (see brief 03):
  * - Storage: AsyncStorage, key `academorix.mutation-queue.v1`, one JSON array
  * - Entry scope: entries are scoped by (tenantId, userId); only the current scope is visible
- * - Payload kinds: closed union (attendance.mark, rsvp.respond), ids + enums only
- * - Coalescing: same (eventId, athleteId) replaces older pending entry
+ * - Payload kinds: closed union (attendance.mark, rsvp.respond, desk.checkIn), ids + enums only;
+ *   each kind is a lane (`pending(kind)`, `conflicts(kind)`) — spec 054 D8
+ * - Coalescing: same (eventId, athleteId) replaces older pending entry; desk check-ins never
+ *   coalesce (the server dedupes on (event, stage, athlete))
  * - Replay: network errors retry; permanent errors become conflicts
  * - One flush at a time: concurrent calls share the same promise
  */
 
 import { isApiError, newIdempotencyKey, type ApiErrorCode } from "@academorix/api";
-import type { AttendanceStatus, AttendanceMethod, Id, RsvpStatus } from "@academorix/domain";
+import {
+  isDeskStage,
+  type AttendanceStatus,
+  type AttendanceMethod,
+  type DeskStage,
+  type Id,
+  type RsvpStatus,
+} from "@academorix/domain";
 
 // ——— Types —————————————————————————————————————————————————————————————————————
 
@@ -34,7 +43,18 @@ export type QueuePayload =
       athleteId: Id<"athlete">;
       status: RsvpStatus;
       note: string | null;
+    }
+  | {
+      kind: "desk.checkIn";
+      eventId: Id<"event">;
+      athleteIds: Id<"athlete">[];
+      stage: DeskStage;
+      /** When the desk saw it (ISO); the server bounds it to 12 h past / 5 min future. */
+      observedAt: string;
     };
+
+/** A lane is a payload kind. */
+export type QueueLane = QueuePayload["kind"];
 
 /** Saved state of a mutation. */
 export interface QueueEntry {
@@ -62,6 +82,8 @@ export type QueueSender = (entry: QueueEntry) => Promise<void>;
 const STORAGE_KEY = "academorix.mutation-queue.v1";
 const ID_PATTERN = /^[a-z]{2,6}_[A-Za-z0-9]{6,40}$/;
 const MAX_NOTE_LENGTH = 280;
+/** One desk check-in covers at most a session's roster. */
+const MAX_DESK_ATHLETES = 100;
 
 /** Exponential backoff with a cap: min(2000 * 2^attempts, 60000). */
 export function nextDelayMs(attempts: number): number {
@@ -148,7 +170,32 @@ function validatePayload(payload: unknown): QueuePayload | null {
     };
   }
 
+  if (kind === "desk.checkIn") {
+    if (!isValidId(p.eventId)) return null;
+    const ids = p.athleteIds;
+    if (!Array.isArray(ids) || ids.length === 0 || ids.length > MAX_DESK_ATHLETES) return null;
+    if (!ids.every(isValidId)) return null;
+    if (typeof p.stage !== "string" || !isDeskStage(p.stage)) return null;
+    if (typeof p.observedAt !== "string" || Number.isNaN(Date.parse(p.observedAt))) return null;
+    const allowed = ["kind", "eventId", "athleteIds", "stage", "observedAt"];
+    if (Object.keys(p).some((k) => !allowed.includes(k))) return null;
+    return {
+      kind: "desk.checkIn",
+      eventId: p.eventId,
+      athleteIds: [...ids] as Id<"athlete">[],
+      stage: p.stage,
+      observedAt: p.observedAt,
+    };
+  }
+
   return null;
+}
+
+/** The coalescing key of a payload; null when it never coalesces. */
+function coalesceKeyOf(payload: QueuePayload): string | null {
+  return payload.kind === "desk.checkIn"
+    ? null
+    : `${payload.kind}:${payload.eventId}:${payload.athleteId}`;
 }
 
 function validateEntry(entry: unknown): QueueEntry | null {
@@ -194,10 +241,10 @@ export interface MutationQueue {
   enqueue(payload: QueuePayload): Promise<void>;
   /** All entries for the current scope (pending + conflict). */
   entries(): QueueEntry[];
-  /** Pending entries only. */
-  pending(): QueueEntry[];
-  /** Conflict entries only. */
-  conflicts(): QueueEntry[];
+  /** Pending entries only, optionally of one lane. */
+  pending(lane?: QueueLane): QueueEntry[];
+  /** Conflict entries only, optionally of one lane. */
+  conflicts(lane?: QueueLane): QueueEntry[];
   /** Remove an entry permanently. */
   discard(key: string): Promise<void>;
   /** Retry a conflict (turns it back into pending). */
@@ -264,7 +311,7 @@ export function createMutationQueue(options: {
     const valid = validatePayload(payload);
     if (!valid) {
       throw new Error(
-        "Invalid payload: must be attendance.mark or rsvp.respond with valid ids, enums, and note ≤ 280 chars",
+        "Invalid payload: must be attendance.mark, rsvp.respond or desk.checkIn with valid ids, enums, and note ≤ 280 chars",
       );
     }
 
@@ -272,12 +319,12 @@ export function createMutationQueue(options: {
     const nowTs = now();
 
     // Coalesce: remove older pending entry for the same (eventId, athleteId, kind)
-    const coalesceKey = `${payload.kind}:${payload.eventId}:${payload.athleteId}`;
-    entries_ = entries_.filter((e) => {
-      if (!inScope(e) || e.state !== "pending") return true;
-      const ek = `${e.payload.kind}:${e.payload.eventId}:${e.payload.athleteId}`;
-      return ek !== coalesceKey;
-    });
+    const coalesceKey = coalesceKeyOf(valid);
+    if (coalesceKey) {
+      entries_ = entries_.filter(
+        (e) => !inScope(e) || e.state !== "pending" || coalesceKeyOf(e.payload) !== coalesceKey,
+      );
+    }
 
     const entry: QueueEntry = {
       key: newIdempotencyKey(),
@@ -296,9 +343,13 @@ export function createMutationQueue(options: {
 
   const entries = () => entries_.filter(inScope);
 
-  const pending = () => entries().filter((e) => e.state === "pending");
+  const inLane = (e: QueueEntry, lane?: QueueLane) => !lane || e.payload.kind === lane;
 
-  const conflicts = () => entries().filter((e) => e.state === "conflict");
+  const pending = (lane?: QueueLane) =>
+    entries().filter((e) => e.state === "pending" && inLane(e, lane));
+
+  const conflicts = (lane?: QueueLane) =>
+    entries().filter((e) => e.state === "conflict" && inLane(e, lane));
 
   const discard = async (key: string): Promise<void> => {
     await load();

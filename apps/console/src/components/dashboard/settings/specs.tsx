@@ -9,7 +9,6 @@ import { workspaceHost } from "@/lib/workspace-host";
 
 import type { SettingsScope } from "./scope";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
-import { IntegrationsDirectory } from "./integrations-directory";
 import { MerchantWalletRows, PayoutRows, StripeConnectRows } from "./connect-card";
 import { CustomDomainsBody } from "./domains-card";
 import { DataExportBody, RetentionRows } from "./privacy-cards";
@@ -271,33 +270,6 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               label: t("console.settings.privacy.auditRow"),
               description: t("console.settings.privacy.auditRowBody"),
               to: "/settings/audit",
-            },
-          ],
-        },
-      ],
-    },
-    integrations: {
-      id: "integrations",
-      title: t("console.settings.specs.integrations.title"),
-      description: t("console.settings.specs.integrations.description"),
-      cards: [
-        {
-          id: "apps",
-          title: t("console.settings.specs.integrations.appsTitle"),
-          flush: true,
-          render: () => <IntegrationsDirectory />,
-        },
-        {
-          id: "api",
-          title: t("console.settings.specs.integrations.apiTitle"),
-          helper: t("console.settings.apiKeys.helper"),
-          // The keys table + create drawer live under Users & access (row 20.33).
-          rows: () => [
-            {
-              id: "api-keys",
-              label: t("console.settings.apiKeys.manage"),
-              description: t("console.settings.apiKeys.manageHint"),
-              to: "/settings/users?tab=api-keys",
             },
           ],
         },

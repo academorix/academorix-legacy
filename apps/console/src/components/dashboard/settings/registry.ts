@@ -151,7 +151,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     level: "tenant",
     icon: Code,
     description: "Connected apps, API keys and webhooks.", // i18n-ignore: English fallback, catalog key by id
-    keywords: ["api", "webhooks", "xero", "keys"],
+    keywords: ["api", "webhooks", "xero", "keys", "connectors", "stripe", "footbar"],
   },
   {
     id: "ai",

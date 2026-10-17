@@ -1,10 +1,8 @@
 import { errorSentence, notify } from "@/components/platform/notify";
-import type { AdminAthleteDetail, AdminTeamRow, TransferView } from "@academorix/api";
+import type { AdminAthleteDetail, AdminTeamRow } from "@academorix/api";
 import {
   useAdminEligibilityPreview,
   useAdminTeams,
-  useCompleteTransfer,
-  useDecideTransfer,
   useEndEnrollment,
   useEnrollAthlete,
 } from "@academorix/api/react";
@@ -17,7 +15,7 @@ import {
   type IsoDate,
   type SquadRole,
 } from "@academorix/domain";
-import { ArrowRight, Plus } from "@gravity-ui/icons";
+import { Plus } from "@gravity-ui/icons";
 import { Button, Description, Label, Switch } from "@heroui/react";
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
@@ -32,17 +30,15 @@ import { CreateFlow } from "../flows/create-flow";
 import { defineCreateFlow, type StepRenderProps } from "../flows/types";
 import { formatDate } from "../format";
 import { SportTag } from "../programme";
-import { CheckLine, TransferStatusChip } from "./chips";
-import { NoteDialog, type NoteDialogSpec } from "./note-dialog";
+import { CheckLine } from "./chips";
 import { TabHeader, useOpenFromUrl } from "./profile-kit";
 import { StepNote, today } from "./register-flow";
 
 /*
- * Profile tab: Enrollments & transfers. Active placements first; "Request transfer"
- * opens the stepped transfer flow (/people/athletes/:id/transfer); approvers approve / reject
- * (note required) and complete once the effective date arrives; the requester or an
- * approver can cancel. Enroll in another team (multi-sport) and end an enrollment are
- * stacked drawers. The server's `can` / `canDecide` / `completeBlockedReason` decide.
+ * Profile tab: Enrollments. Active placements first; "Request transfer" opens the stepped
+ * transfer flow (/people/athletes/:id/transfer) — deciding and completing it is the Transfers
+ * tab (profile-transfers.tsx). Enroll in another team (multi-sport) and end an enrollment are
+ * stacked drawers. The server's `can` decides.
  */
 
 type T = Translate<AcademorixMessageKey>;
@@ -247,12 +243,8 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
   const teams = useAdminTeams();
   const enroll = useEnrollAthlete();
   const end = useEndEnrollment();
-  const decide = useDecideTransfer();
-  const complete = useCompleteTransfer();
   const [session, setSession] = useState(0);
   const [ending, setEnding] = useState<{ id: Id<"enrollment">; teamName: string } | null>(null);
-  const [confirm, setConfirm] = useState<NoteDialogSpec | null>(null);
-  const [completing, setCompleting] = useState<string | null>(null);
 
   const active = detail.enrollments.filter((e) => e.endedOn === null);
   const past = detail.enrollments.filter((e) => e.endedOn !== null);
@@ -264,51 +256,6 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
   useOpenFromUrl("enroll", detail.can.enroll && !archived, () => {
     setSession((s) => s + 1);
     stack.setIsOpen("profile-enroll", true);
-  });
-
-  const decideSpec = (
-    tr: TransferView,
-    decision: "approve" | "reject" | "cancel",
-  ): NoteDialogSpec => ({
-    title:
-      decision === "approve"
-        ? t("console.athletes.transfers.approveTitle", { team: tr.toTeam.name })
-        : decision === "reject"
-          ? t("console.athletes.transfers.rejectTitle", { team: tr.toTeam.name })
-          : t("console.athletes.transfers.cancelTitle"),
-    body:
-      decision === "approve"
-        ? t("console.athletes.transfers.approveBody", { date: formatDate(tr.effectiveOn) })
-        : decision === "reject"
-          ? t("console.athletes.transfers.rejectBody")
-          : t("console.athletes.transfers.cancelBody"),
-    confirmLabel:
-      decision === "approve"
-        ? t("console.athletes.transfers.approve")
-        : decision === "reject"
-          ? t("console.athletes.transfers.reject")
-          : t("console.athletes.transfers.cancel"),
-    tone: decision === "approve" ? "default" : "danger",
-    note:
-      decision === "approve"
-        ? undefined
-        : {
-            label:
-              decision === "reject"
-                ? t("console.athletes.transfers.noteToRequester")
-                : t("console.athletes.transfers.noteOptional"),
-            required: decision === "reject",
-          },
-    run: async (note) => {
-      await decide.mutateAsync({ transferId: tr.id, decision, note: note || undefined });
-      notify.success(
-        decision === "approve"
-          ? t("console.athletes.transfers.approved")
-          : decision === "reject"
-            ? t("console.athletes.transfers.rejected")
-            : t("console.athletes.transfers.cancelled"),
-      );
-    },
   });
 
   return (
@@ -395,120 +342,6 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
         </ul>
       )}
 
-      <TabHeader title={t("console.athletes.transfers.title")}>
-        {t("console.athletes.transfers.hint")}
-      </TabHeader>
-      {detail.transfers.length === 0 ? (
-        <p className="type-small text-muted">{t("console.athletes.transfers.empty")}</p>
-      ) : (
-        <ul className="space-y-2">
-          {detail.transfers.map((tr) => {
-            const isOpen = OPEN_TRANSFER_STATUSES.includes(tr.status);
-            return (
-              <li key={tr.id} className="rounded-lg border border-separator px-4 py-3">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p className="flex flex-wrap items-center gap-1.5 font-medium">
-                      {tr.fromTeam.name}
-                      <ArrowRight
-                        aria-label={t("console.athletes.transfers.to")}
-                        className="size-3.5 text-muted rtl:-scale-x-100"
-                      />
-                      {tr.toTeam.name}
-                    </p>
-                    <p className="type-small text-muted">
-                      {tr.kind === "branch"
-                        ? t("console.athletes.transfers.branchMove", {
-                            from: tr.fromBranchName,
-                            to: tr.toBranchName,
-                          })
-                        : t("console.athletes.transfers.teamMove", {
-                            branch: tr.toBranchName,
-                          })}{" "}
-                      ·{" "}
-                      {t("console.athletes.transfers.effective", {
-                        date: formatDate(tr.effectiveOn),
-                      })}{" "}
-                      · {tr.toSeasonName}
-                    </p>
-                    <p className="type-small">
-                      “{tr.reason}” — {tr.requestedByName}
-                    </p>
-                    {tr.decidedByName ? (
-                      <p className="type-small text-muted">
-                        {t(
-                          tr.status === "rejected"
-                            ? "console.athletes.transfers.rejectedBy"
-                            : tr.status === "cancelled"
-                              ? "console.athletes.transfers.cancelledBy"
-                              : "console.athletes.transfers.approvedBy",
-                          { name: tr.decidedByName },
-                        )}
-                        {tr.decisionNote ? ` — “${tr.decisionNote}”` : ""}
-                      </p>
-                    ) : null}
-                    {isOpen && tr.completeBlockedReason ? (
-                      <p className="type-small text-muted">{tr.completeBlockedReason}</p>
-                    ) : null}
-                  </div>
-                  <TransferStatusChip status={tr.status} />
-                </div>
-                {isOpen && (tr.canDecide || tr.canComplete || detail.can.requestTransfer) ? (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {tr.canDecide ? (
-                      <>
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onPress={() => setConfirm(decideSpec(tr, "approve"))}
-                        >
-                          {t("console.athletes.transfers.approve")}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="danger-soft"
-                          onPress={() => setConfirm(decideSpec(tr, "reject"))}
-                        >
-                          {t("console.athletes.transfers.reject")}
-                        </Button>
-                      </>
-                    ) : null}
-                    {tr.canComplete ? (
-                      <Button
-                        isPending={completing === tr.id}
-                        size="sm"
-                        variant="secondary"
-                        onPress={() => {
-                          setCompleting(tr.id);
-                          complete
-                            .mutateAsync({ transferId: tr.id })
-                            .then(() =>
-                              notify.success(
-                                t("console.athletes.transfers.moved", { team: tr.toTeam.name }),
-                              ),
-                            )
-                            .catch((e: unknown) => notify.danger(errorSentence(e)))
-                            .finally(() => setCompleting(null));
-                        }}
-                      >
-                        {t("console.athletes.transfers.complete")}
-                      </Button>
-                    ) : null}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onPress={() => setConfirm(decideSpec(tr, "cancel"))}
-                    >
-                      {t("console.athletes.transfers.cancel")}
-                    </Button>
-                  </div>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
       <TabHeader title={t("console.athletes.enrollments.past")} />
       {past.length === 0 ? (
         <p className="type-small text-muted">{t("console.athletes.enrollments.noneYet")}</p>
@@ -577,7 +410,6 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
           />
         </>
       ) : null}
-      <NoteDialog spec={confirm} onClose={() => setConfirm(null)} />
     </div>
   );
 }

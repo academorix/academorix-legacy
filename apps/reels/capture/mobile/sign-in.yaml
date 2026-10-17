@@ -1,0 +1,19 @@
+# Sign in on the live local backend as one demo account, then put off the first-run journeys.
+# No clearState: on iOS it reinstalls the app and drops RCT_jsLocation (Metro on :8082, see README).
+# clearKeychain drops the stored session instead.
+# env: NAME (display name in the dev account list), DEMO_PASSWORD (from the shell, never written here).
+appId: app.academorix.mobile
+---
+- runFlow:
+    file: launch.yaml
+    env:
+      CLEAR_KEYCHAIN: "1"
+- runFlow: ../../../mobile/.maestro/subflows/skip-welcome.yaml
+# The dev account list fills the address and moves to the password step.
+- scrollUntilVisible:
+    element: "Use ${NAME}.*"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Use ${NAME}.*"
+- runFlow: ../../../mobile/.maestro/subflows/password-step.yaml
+- runFlow: dismiss.yaml

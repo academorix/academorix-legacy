@@ -1,0 +1,9 @@
+# Relaunch (session kept) so a language change made at sign-in also sets the layout direction,
+# then clear whatever first-run screen is up.
+appId: app.academorix.mobile
+---
+- runFlow: launch.yaml
+- extendedWaitUntil:
+    visible: "Home|الرئيسية|Finish later|Done|Not now|لاحقًا|تم"
+    timeout: 90000
+- runFlow: dismiss.yaml

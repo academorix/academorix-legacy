@@ -1,0 +1,8 @@
+# Store still: Home (tabs) after a relaunch, tours and journeys put off.
+appId: app.academorix.mobile
+---
+- runFlow: relaunch.yaml
+- tapOn: "Home|الرئيسية"
+- runFlow: dismiss-tour.yaml
+- waitForAnimationToEnd:
+    timeout: 3000

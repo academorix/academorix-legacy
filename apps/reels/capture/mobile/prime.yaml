@@ -1,0 +1,35 @@
+# Before recording: open every tab once so its one-time feature tour is spent, hide the home
+# "Get started" checklist, relaunch and end on Home.
+appId: app.academorix.mobile
+---
+- runFlow: relaunch.yaml
+- runFlow: hide-checklist.yaml
+- repeat:
+    times: 4
+    commands:
+      - runFlow:
+          when:
+            visible: "Progress|التقدم"
+          commands:
+            - tapOn: "Progress|التقدم"
+            - runFlow: dismiss-tour.yaml
+      - runFlow:
+          when:
+            visible: "Goals|الأهداف"
+          commands:
+            - tapOn: "Goals|الأهداف"
+            - runFlow: dismiss-tour.yaml
+      - runFlow:
+          when:
+            visible: "Me|حسابي"
+          commands:
+            - tapOn: "Me|حسابي"
+            - runFlow: dismiss-tour.yaml
+      - runFlow:
+          when:
+            visible: "Schedule|الجدول"
+          commands:
+            - tapOn: "Schedule|الجدول"
+            - runFlow: dismiss-tour.yaml
+- runFlow: relaunch.yaml
+- tapOn: "Home|الرئيسية"

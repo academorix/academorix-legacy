@@ -1,0 +1,39 @@
+# f08 beat 1 — safe pickup: Safety hub → the child's pickup people and codes → a one-time code
+# for me → the code sheet (digits + QR). Starts on the hub (family-to-safety.yaml); HOLD=2.5.
+appId: app.academorix.mobile
+---
+- tapOn:
+    id: "safety.pickup.0"
+    optional: true
+- runFlow:
+    when:
+      notVisible: "Code for me.*|إصدار رمز استلام لك.*"
+    commands:
+      - tapOn:
+          text: "Pickup people & codes.*|من يستلم الطفل.*"
+          index: 0
+- extendedWaitUntil:
+    visible: "Code for me.*|Issue a pickup code for yourself.*|إصدار رمز استلام لك.*"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 900
+- swipe:
+    start: 50%, 60%
+    end: 50%, 48%
+    duration: 1200
+- waitForAnimationToEnd:
+    timeout: 900
+- tapOn:
+    id: "pickup.issue.self"
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: "pickupCode.sheet"
+    commands:
+      - tapOn: "Code for me.*|Issue a pickup code for yourself.*|إصدار رمز استلام لك.*"
+- extendedWaitUntil:
+    visible: "QR code for the pickup code.*|رمز QR لرمز الاستلام.*"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 900

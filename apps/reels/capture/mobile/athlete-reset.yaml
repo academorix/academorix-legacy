@@ -1,0 +1,7 @@
+# Between takes: relaunch (session kept) and land on Home.
+appId: app.academorix.mobile
+---
+- runFlow: relaunch.yaml
+- tapOn: "Home|الرئيسية"
+- waitForAnimationToEnd:
+    timeout: 2000

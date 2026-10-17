@@ -1,0 +1,18 @@
+# f08 beat 3 (family side) — "Who viewed my child's data": every staff view of the child's
+# records, with the reason. Starts on the Safety hub (family-to-safety.yaml); HOLD=2.5.
+appId: app.academorix.mobile
+---
+- tapOn:
+    text: "Who viewed my child.*|من اطّلع على بيانات طفلي.*"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 900
+- extendedWaitUntil:
+    notVisible: "Loading.*"
+    timeout: 10000
+- swipe:
+    start: 50%, 70%
+    end: 50%, 45%
+    duration: 1800
+- waitForAnimationToEnd:
+    timeout: 900

@@ -1,0 +1,7 @@
+# Store still: the athlete's player card (Progress). Starts anywhere on the athlete tabs.
+appId: app.academorix.mobile
+---
+- tapOn: "Progress|التقدم"
+- runFlow: dismiss-tour.yaml
+- waitForAnimationToEnd:
+    timeout: 3000

@@ -1,0 +1,26 @@
+# Launch the dev client (session and app storage kept) and connect it to Metro on :8082.
+# One-time setup on a fresh dev client: the developer menu's "Tools button" is switched off
+# so no floating dev button shows in a capture (see README, Mobile captures).
+appId: app.academorix.mobile
+---
+- stopApp
+- runFlow:
+    when:
+      true: ${typeof CLEAR_KEYCHAIN !== "undefined" && CLEAR_KEYCHAIN === "1"}
+    commands:
+      - clearKeychain
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "http://.*:8082|Home|الرئيسية|Skip|تخطي|Email|البريد الإلكتروني|Finish later|Done|لاحقًا|تم|Elite Sports Academy.*"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "http://.*:8082"
+    commands:
+      - tapOn: "http://.*:8082"
+- runFlow:
+    when:
+      visible: "Runtime version.*"
+    commands:
+      - tapOn: "Close"

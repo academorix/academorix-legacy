@@ -1,0 +1,10 @@
+# f05 beat 1 — the athlete's own app: Home held, then over to Progress (their card).
+# Record with HOLD=2.5 so the still Home before the first tap is kept.
+appId: app.academorix.mobile
+---
+- tapOn: "Home|الرئيسية"
+- waitForAnimationToEnd:
+    timeout: 900
+- tapOn: "Progress|التقدم"
+- waitForAnimationToEnd:
+    timeout: 900

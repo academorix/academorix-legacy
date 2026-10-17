@@ -1,0 +1,23 @@
+# Put off whatever first-run screen is over home (journeys, tours, the passkey offer) until the
+# tab bar shows. A no-op once home is up.
+appId: app.academorix.mobile
+---
+- repeat:
+    times: 8
+    while:
+      notVisible: "Home|الرئيسية"
+    commands:
+      # Two academies (Sara): the first-run picker. Elite Sports Academy is the demo academy.
+      - runFlow:
+          when:
+            visible:
+              id: "switchAcademy.firstRun"
+          commands:
+            - tapOn: "Elite Sports Academy.*"
+      - runFlow:
+          when:
+            visible: "Finish later|Done|Not now|Don't ask again|لاحقًا|تم"
+          commands:
+            - tapOn: "Finish later|Done|Not now|Don't ask again|لاحقًا|تم"
+      - waitForAnimationToEnd:
+          timeout: 3000

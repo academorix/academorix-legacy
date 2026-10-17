@@ -1,0 +1,21 @@
+# Hide the home "Get started" checklist (its first-run rows are not campaign material). The card
+# keeps showing until the app is relaunched (the flag is only re-read then), so prime.yaml relaunches after.
+appId: app.academorix.mobile
+---
+- tapOn: "Home|الرئيسية"
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible:
+      id: "first-run.hide"
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "first-run.hide"
+    commands:
+      - tapOn:
+          id: "first-run.hide"
+      - waitForAnimationToEnd:
+          timeout: 3000

@@ -1,0 +1,7 @@
+# Store still: a fresh one-time pickup code with its QR (cancel-codes.sh before and after).
+appId: app.academorix.mobile
+---
+- runFlow: family-to-safety.yaml
+- runFlow: family-pickup.yaml
+- waitForAnimationToEnd:
+    timeout: 3000

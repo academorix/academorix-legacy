@@ -1,0 +1,13 @@
+# Before the f10 take: relaunch, then Me → Settings, scrolled to the language rows.
+appId: app.academorix.mobile
+---
+- runFlow: relaunch.yaml
+- tapOn: "Me|حسابي"
+- runFlow: dismiss-tour.yaml
+- tapOn: "Settings.*|الإعدادات.*"
+- scrollUntilVisible:
+    element: "Language: English|Language: العربية"
+    direction: DOWN
+    centerElement: true
+- waitForAnimationToEnd:
+    timeout: 2000

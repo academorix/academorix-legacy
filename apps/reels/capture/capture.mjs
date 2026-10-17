@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Purpose: shoots every Academorix launch-reel clip (console + mobile, EN + AR) from the brand-kit mocks
 // filled with the fictional demo academy, and writes public/captures/manifest.json.
-// Usage: node apps/reels/capture/capture.mjs [clip-id-substring ...]
+// Usage: node apps/reels/capture/capture.mjs [clip-id-substring ...] [--live | --mobile | --manifest-only]
+//   --mobile shoots the live mobile clips first (capture/mobile/take-all.sh, iOS simulator).
 // Scope: apps/reels. Owner: marketing. Secrets: forbidden.
 
 import {
@@ -721,6 +722,20 @@ async function consoleSession(browser) {
   };
 }
 
+// Live mobile clips (iOS simulator + Maestro, capture/mobile/take-all.sh): id → features. The
+// Arabic athlete takes are left out on purpose (README, Mobile captures).
+const MOBILE_LIVE_CLIPS = [
+  ["mobile-live-athlete-home", ["f05"]],
+  ["mobile-live-athlete-card", ["f05"]],
+  ["mobile-live-family-pickup", ["f08"]],
+  ["mobile-live-family-access-log", ["f08"]],
+  ["mobile-live-language-switch", ["f10"]],
+];
+const MOBILE_SRC = {
+  source: "live-app",
+  note: "Real mobile app (iOS simulator), local backend, demo academy.",
+};
+
 const onlyManifest = process.argv.includes("--manifest-only");
 const want = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const pick = (id) => !want.length || want.some((w) => id.includes(w));
@@ -731,6 +746,11 @@ const put = (e) => {
   if (i < 0) manifest.push(e);
   else manifest[i] = e;
 };
+
+if (process.argv.includes("--mobile") && !onlyManifest)
+  execFileSync(join(dirname(fileURLToPath(import.meta.url)), "mobile", "take-all.sh"), {
+    stdio: "inherit",
+  });
 
 const browser = await chromium.launch();
 const liveMode = process.argv.includes("--live");
@@ -921,6 +941,30 @@ for (const c of CLIPS)
       )
         put({ id, file: `${lang}/${id}.png`, kind: "image", ...base });
     }
+for (const [id, features] of MOBILE_LIVE_CLIPS)
+  for (const lang of ["en", "ar"]) {
+    const mp4 = join(OUT, lang, `${id}.mp4`);
+    if (!existsSync(mp4)) continue;
+    const [w, h] = execFileSync(process.env.FFPROBE ?? "/opt/homebrew/bin/ffprobe", [
+      "-v",
+      "error",
+      "-select_streams",
+      "v",
+      "-show_entries",
+      "stream=width,height",
+      "-of",
+      "csv=p=0",
+      mp4,
+    ])
+      .toString()
+      .trim()
+      .split(",")
+      .map(Number);
+    const base = { surface: "mobile", lang, theme: "dark", w, h, features, ...MOBILE_SRC };
+    put({ id, file: `${lang}/${id}.mp4`, kind: "video", durationMs: probe(mp4), ...base });
+    if (existsSync(join(OUT, lang, `${id}.png`)))
+      put({ id, file: `${lang}/${id}.png`, kind: "image", ...base });
+  }
 manifest.sort((a, b) => a.file.localeCompare(b.file));
 writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
 process.stdout.write(`manifest: ${manifest.length} entries\n`);

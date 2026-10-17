@@ -1,0 +1,6 @@
+# Store still: the family Safety hub.
+appId: app.academorix.mobile
+---
+- runFlow: family-to-safety.yaml
+- waitForAnimationToEnd:
+    timeout: 3000

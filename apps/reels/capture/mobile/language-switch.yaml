@@ -1,0 +1,10 @@
+# f10 — the app switches language and direction: Settings → العربية; the app reloads itself in
+# Arabic, right to left, and lands on Home. Starts on the language rows (to-language.yaml); HOLD=2.
+appId: app.academorix.mobile
+---
+- tapOn: "Language: العربية"
+- extendedWaitUntil:
+    visible: "الرئيسية"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 1500

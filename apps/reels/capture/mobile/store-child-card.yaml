@@ -1,0 +1,14 @@
+# Store still: a child's development card as the guardian sees it (pushed screen).
+# env: ATHLETE — the child's athlete id (take-store.sh reads it from the local backend).
+appId: app.academorix.mobile
+---
+- runFlow: relaunch.yaml
+- openLink: academorix://development/${ATHLETE}
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- runFlow: dismiss-tour.yaml
+- waitForAnimationToEnd:
+    timeout: 4000

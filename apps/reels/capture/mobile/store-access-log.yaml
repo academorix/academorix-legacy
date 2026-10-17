@@ -1,0 +1,9 @@
+# Store still: "Who viewed my child's data".
+appId: app.academorix.mobile
+---
+- runFlow: family-to-safety.yaml
+- tapOn:
+    text: "Who viewed my child.*|من اطّلع على بيانات طفلي.*"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 3000

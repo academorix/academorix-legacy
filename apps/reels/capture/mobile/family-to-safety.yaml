@@ -1,0 +1,14 @@
+# Before a family take: relaunch on Home, then open the Safety hub (deep link) and wait there.
+appId: app.academorix.mobile
+---
+- runFlow: relaunch.yaml
+- openLink: academorix://safety
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible: "Pickup people & codes.*|من يستلم الطفل.*"
+    timeout: 20000
+- runFlow: dismiss-tour.yaml

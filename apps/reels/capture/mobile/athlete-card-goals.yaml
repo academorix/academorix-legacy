@@ -1,0 +1,10 @@
+# f05 beat 2 — their own card and goals: Progress (the player card) held, then Goals.
+# Record with HOLD=2.5. Starts on Home (athlete-reset.yaml).
+appId: app.academorix.mobile
+---
+- tapOn: "Progress|التقدم"
+- waitForAnimationToEnd:
+    timeout: 900
+- tapOn: "Goals|الأهداف"
+- waitForAnimationToEnd:
+    timeout: 900

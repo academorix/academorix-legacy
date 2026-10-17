@@ -1,0 +1,17 @@
+# A one-time feature tour (story slides: story.root) closes with its Skip; a no-op otherwise.
+appId: app.academorix.mobile
+---
+- extendedWaitUntil:
+    visible:
+      id: "story.root"
+    timeout: 3000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "story.root"
+    commands:
+      - tapOn:
+          id: "story.skip"
+      - waitForAnimationToEnd:
+          timeout: 2000

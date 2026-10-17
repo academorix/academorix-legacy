@@ -16,6 +16,7 @@ import { activatePendingMemberships } from "./membership-store";
 import { consolePage, pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
 import { authSecret, dashApiKey, isLocal, socialSecrets, twilioVerify, uaePassCredentials } from "./secrets";
 import { uaePassOAuth } from "./uae-pass";
+import { recordUaePassProfile } from "./uae-pass-verification";
 import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
@@ -319,7 +320,7 @@ function create() {
         : []),
       // UAE PASS sign-in (backlog 16.3): on only where both UaePass secrets are set.
       ...(() => {
-        const uaePass = uaePassOAuth(uaePassCredentials());
+        const uaePass = uaePassOAuth(uaePassCredentials(), undefined, recordUaePassProfile);
         return uaePass ? [genericOAuth({ config: [uaePass] })] : [];
       })(),
       // Better Auth dashboard (users, sessions, activity at dash.better-auth.com) — only where

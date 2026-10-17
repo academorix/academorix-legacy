@@ -30,12 +30,95 @@ export interface TranslatorOptions {
   onMissing?: (key: string) => void;
 }
 
-/** `{name}` substitution only — the fallback when Intl is incomplete (older Hermes builds). */
-function naiveFormat(message: string, values?: MessageValues): string {
-  return message.replace(/\{\s*([A-Za-z0-9_]+)\s*\}/g, (m, name: string) => {
-    const v = values?.[name];
-    return v === undefined || v === null ? m : String(v);
-  });
+/** CLDR plural category without `Intl.PluralRules` (Hermes lacks it): en/ru/ar rules, else one/other. */
+export function pluralCategory(locale: string, n: number): string {
+  try {
+    return new Intl.PluralRules(locale).select(n);
+  } catch {
+    const lang = locale.slice(0, 2);
+    const i = Math.abs(n);
+    if (!Number.isInteger(i)) return "other";
+    if (lang === "ar") {
+      const h = i % 100;
+      return i === 0
+        ? "zero"
+        : i === 1
+          ? "one"
+          : i === 2
+            ? "two"
+            : h >= 3 && h <= 10
+              ? "few"
+              : h >= 11
+                ? "many"
+                : "other";
+    }
+    if (lang === "ru") {
+      const d = i % 10;
+      const h = i % 100;
+      if (d === 1 && h !== 11) return "one";
+      if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return "few";
+      return "many";
+    }
+    return i === 1 ? "one" : "other";
+  }
+}
+
+/** The end index of the `{…}` group opening at `start` (balanced), or -1. */
+function closing(message: string, start: number): number {
+  let depth = 0;
+  for (let i = start; i < message.length; i++) {
+    if (message[i] === "{") depth++;
+    else if (message[i] === "}" && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/**
+ * The fallback when IntlMessageFormat throws (an incomplete Intl, as on Hermes): `{name}`,
+ * plus `{n, plural|selectordinal, =0 {…} one {…} other {…}}` (`#` = n) and `{x, select, …}`.
+ */
+function naiveFormat(message: string, values?: MessageValues, locale = "en"): string {
+  let out = "";
+  for (let i = 0; i < message.length; i++) {
+    const end = message[i] === "{" ? closing(message, i) : -1;
+    if (end < 0) {
+      out += message[i];
+      continue;
+    }
+    const inner = message.slice(i + 1, end);
+    const m = /^\s*([A-Za-z0-9_]+)\s*(?:,\s*(plural|selectordinal|select)\s*,([\s\S]*))?$/.exec(
+      inner,
+    );
+    const v = m ? values?.[m[1] ?? ""] : undefined;
+    if (!m) out += message.slice(i, end + 1);
+    else if (!m[2]) out += v === undefined || v === null ? `{${inner}}` : String(v);
+    else {
+      const options = new Map<string, string>();
+      const body = m[3] ?? "";
+      for (let j = 0; j < body.length;) {
+        const key = /^\s*(=?[A-Za-z0-9_]+)\s*\{/.exec(body.slice(j));
+        if (!key) break;
+        const open = j + key[0].length - 1;
+        const close = closing(body, open);
+        if (close < 0) break;
+        options.set(key[1] ?? "", body.slice(open + 1, close));
+        j = close + 1;
+      }
+      const n = Number(v);
+      const pick =
+        m[2] === "select"
+          ? options.get(String(v))
+          : (options.get(`=${n}`) ?? options.get(pluralCategory(locale, n)));
+      const chosen = pick ?? options.get("other") ?? "";
+      out += naiveFormat(
+        m[2] === "select" ? chosen : chosen.replace(/#/g, String(v)),
+        values,
+        locale,
+      );
+    }
+    i = end;
+  }
+  return out;
 }
 
 export function createTranslator<K extends string = string>(
@@ -62,7 +145,7 @@ export function createTranslator<K extends string = string>(
       }
       return String(mf.format(values as Record<string, MessageValue>));
     } catch {
-      return naiveFormat(message, values);
+      return naiveFormat(message, values, locale);
     }
   };
 

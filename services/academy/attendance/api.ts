@@ -10,8 +10,9 @@ import { announce, recordChange } from "../../lib/realtime/changes";
 import { allowedOn, hasRoleOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
 import { IdempotencyRow, MarkRow, RegisterRow, type Mark, type Register } from "./entities";
-import { attendanceSubmitted } from "./events";
+import { attendanceCorrected, attendanceRecorded, attendanceSubmitted } from "./events";
 import { getOrm } from "./orm";
+import { chargeable, settle, type Outcome } from "./outcomes";
 import { recordChanged } from "../../platform/live/events";
 
 /*
@@ -274,6 +275,56 @@ function applyMark(
     });
 }
 
+/**
+ * Settle a submitted register's marks (spec 058 E.13): what commerce has not been told yet, in
+ * the write's transaction. A draft owes nothing.
+ */
+async function settleRegister(em: EntityManager, reg: Register): Promise<Outcome[]> {
+  if (reg.state === "draft") return [];
+  const marks = await em.find(MarkRow, { eventId: reg.eventId as never });
+  const out = settle(reg.eventId, marks);
+  await em.flush();
+  return out;
+}
+
+/**
+ * One `attendance-recorded` / `attendance-corrected` per outcome, after commit. shortcut: no
+ * outbox — a crash between commit and publish loses the outcome; add one when commerce's
+ * consumer (E.14) lands.
+ */
+async function publishOutcomes(
+  a: AuthData & { tenantID: string },
+  s: Session,
+  outcomes: Outcome[],
+  source: "correction" | "register_edit",
+) {
+  const occurredAt = new Date().toISOString();
+  for (const o of outcomes) {
+    const base = {
+      version: 1 as const,
+      dedupeKey: o.id,
+      attendanceEventId: o.id,
+      tenantId: a.tenantID,
+      eventId: s.event.id,
+      athleteId: o.athleteId,
+      teamId: s.team.id,
+      scopePath: s.scopePath,
+      status: o.status,
+      chargeable: chargeable(o.status),
+      revision: o.revision,
+      occurredAt,
+    };
+    if (o.kind === "recorded") await attendanceRecorded.publish(base);
+    else
+      await attendanceCorrected.publish({
+        ...base,
+        supersedesEventId: o.supersedesId,
+        previousStatus: o.previousStatus,
+        source,
+      });
+  }
+}
+
 async function afterSubmit(
   a: AuthData & { tenantID: string },
   s: Session,
@@ -362,6 +413,7 @@ export const saveAttendance = api(
       checkOpen(s);
       const roster = new Set(s.roster.map((r) => r.athleteId));
       for (const m of req.marks) checkMark(m, roster);
+      let outcomes: Outcome[] = [];
       const { result, fresh } = await durable(
         a,
         "saveAttendance",
@@ -393,10 +445,12 @@ export const saveAttendance = api(
           reg.version += 1;
           reg.updatedAt = now;
           await em.flush();
+          outcomes = await settleRegister(em, reg);
           return sheet(em, s, acc);
         },
       );
       if (fresh) {
+        await publishOutcomes(a, s, outcomes, "register_edit");
         if (req.submit) await afterSubmit(a, s, result, req.idempotencyKey);
         else
           await recordAudit(a, a.tenantID, {
@@ -444,7 +498,8 @@ export const markAthlete = api(
       if (!acc.take) throw APIError.permissionDenied("only this team's coaches take attendance");
       checkOpen(s);
       checkMark(req, new Set(s.roster.map((r) => r.athleteId)));
-      const { result } = await durable(a, "markAthlete", req.idempotencyKey, async (em) => {
+      let outcomes: Outcome[] = [];
+      const { result, fresh } = await durable(a, "markAthlete", req.idempotencyKey, async (em) => {
         const reg = await ensureRegister(em, a, s);
         await em.flush();
         if (reg.state === "confirmed")
@@ -461,8 +516,10 @@ export const markAthlete = api(
         reg.version += 1;
         reg.updatedAt = new Date();
         await em.flush();
+        outcomes = await settleRegister(em, reg);
         return sheet(em, s, acc);
       });
+      if (fresh) await publishOutcomes(a, s, outcomes, "register_edit");
       await announce(
         recordChanged.publish(
           recordChange(a.tenantID, s.scopePath, "attendance", s.event.id, "update"),
@@ -510,6 +567,96 @@ export const lockAttendance = api(
       );
       if (fresh) {
         await afterSubmit(a, s, result, req.idempotencyKey);
+        await announce(
+          recordChanged.publish(
+            recordChange(a.tenantID, s.scopePath, "attendance", s.event.id, "update"),
+          ),
+        );
+      }
+      return result;
+    }),
+);
+
+interface CorrectRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  eventId: string;
+  athleteId: string;
+  status: string;
+  minutesLate?: number | null;
+  /** Why the mark was wrong — mandatory, audited, never sent to commerce. */
+  reason: string;
+}
+
+/**
+ * Correct one mark on a submitted or confirmed register (spec 058 E.13). Needs
+ * `attendance.correct` (head coach of the team, owner / admin) and a reason; audited; publishes
+ * `attendance-corrected` superseding the mark's previous outcome. A draft is just edited.
+ */
+export const correctMark = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/attendance/:eventId/marks/:athleteId/correct",
+  },
+  async (req: CorrectRequest): Promise<AttendanceSheetWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const s = await session(req.eventId).catch(() => {
+        throw APIError.notFound("session not found");
+      });
+      const acc = access(a, s);
+      if (!acc.view) throw APIError.notFound("session not found");
+      const obj = { type: "event", id: s.event.id, scopePath: s.scopePath, ownerIds: [s.team.id] };
+      if (!allowedOn(a, "attendance.correct", obj))
+        throw APIError.permissionDenied("only the head coach or a manager corrects attendance");
+      const reason = req.reason?.trim() ?? "";
+      if (reason.length < 3 || reason.length > 280)
+        throw APIError.invalidArgument("give a reason for the correction (3–280 characters)");
+      checkMark(req, new Set([req.athleteId]));
+      let outcomes: Outcome[] = [];
+      let previous = "";
+      const { result, fresh } = await durable(a, "correctMark", req.idempotencyKey, async (em) => {
+        const reg = await em.findOne(RegisterRow, { eventId: req.eventId as never });
+        if (!reg || reg.state === "draft")
+          throw APIError.failedPrecondition("only a submitted register is corrected");
+        const mark = await em.findOne(MarkRow, {
+          eventId: req.eventId as never,
+          athleteId: req.athleteId as never,
+        });
+        if (!mark) throw APIError.notFound("no mark for this athlete on this register");
+        if (mark.status === req.status)
+          throw APIError.failedPrecondition("the mark already has this status");
+        previous = mark.status;
+        const now = new Date();
+        mark.status = req.status;
+        mark.minutesLate = req.status === "late" ? (req.minutesLate ?? null) : null;
+        mark.updatedBy = a.userID as never;
+        mark.updatedAt = now;
+        reg.version += 1;
+        reg.updatedAt = now;
+        await em.flush();
+        outcomes = await settleRegister(em, reg);
+        return sheet(em, s, acc);
+      });
+      if (fresh) {
+        await publishOutcomes(a, s, outcomes, "correction");
+        await recordAudit(a, a.tenantID, {
+          action: "attendance_register.mark_corrected",
+          scopePath: s.scopePath,
+          target: {
+            type: "attendance_register",
+            id: s.event.id,
+            label: s.event.title,
+            eventId: s.event.id,
+          },
+          changes: [
+            { field: "athleteId", after: req.athleteId, class: "public" },
+            { field: "status", before: previous, after: req.status, class: "public" },
+          ],
+          reason,
+          idempotencyKey: req.idempotencyKey,
+        });
         await announce(
           recordChanged.publish(
             recordChange(a.tenantID, s.scopePath, "attendance", s.event.id, "update"),

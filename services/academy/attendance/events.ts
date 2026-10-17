@@ -31,3 +31,61 @@ export interface AttendanceSubmittedV1 {
 export const attendanceSubmitted = new Topic<AttendanceSubmittedV1>("attendance-submitted", {
   deliveryGuarantee: "at-least-once",
 });
+
+type MarkStatus = "present" | "late" | "absent" | "excused";
+
+/*
+ * `attendance.attendance-recorded` v1 — one per athlete when a register is first submitted (spec
+ * 058 §5.5). Commerce consumes a credit for a chargeable mark (present / late), idempotent on
+ * `attendanceEventId` = hash(eventId, athleteId, revision): an offline replay maps to the same id.
+ * Ids and statuses only; notes stay here.
+ */
+export interface AttendanceRecordedV1 {
+  version: 1;
+  /** = attendanceEventId */
+  dedupeKey: string;
+  attendanceEventId: string;
+  tenantId: string;
+  eventId: string;
+  athleteId: string;
+  teamId: string;
+  scopePath: string;
+  status: MarkStatus;
+  /** present / late — the session was used. */
+  chargeable: boolean;
+  revision: number;
+  occurredAt: string;
+}
+
+export const attendanceRecorded = new Topic<AttendanceRecordedV1>("attendance-recorded", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/*
+ * `attendance.attendance-corrected` v1 — a recorded mark changed on a submitted or confirmed
+ * register. Commerce reverses `supersedesEventId`, then applies this outcome
+ * (`attendanceEventId`). `source`: `correction` = `correctMark` (reason audited, never sent);
+ * `register_edit` = a coach changed a submitted register before it was confirmed.
+ */
+export interface AttendanceCorrectedV1 {
+  version: 1;
+  /** = attendanceEventId */
+  dedupeKey: string;
+  attendanceEventId: string;
+  supersedesEventId: string;
+  tenantId: string;
+  eventId: string;
+  athleteId: string;
+  teamId: string;
+  scopePath: string;
+  previousStatus: MarkStatus;
+  status: MarkStatus;
+  chargeable: boolean;
+  revision: number;
+  source: "correction" | "register_edit";
+  occurredAt: string;
+}
+
+export const attendanceCorrected = new Topic<AttendanceCorrectedV1>("attendance-corrected", {
+  deliveryGuarantee: "at-least-once",
+});

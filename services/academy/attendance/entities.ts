@@ -42,6 +42,10 @@ export const MarkRow = defineEntity({
     method: p.text(),
     note: p.text().nullable(),
     minutesLate: p.integer().nullable(),
+    /** Bumped when a recorded mark's status changes (spec 058 E.13); part of the outcome id. */
+    revision: p.integer().default(0),
+    /** The status last published to commerce; null until the register is submitted. */
+    recordedStatus: p.text().nullable(),
     updatedBy: publicIdRef("user"),
     updatedAt: ts(),
   },

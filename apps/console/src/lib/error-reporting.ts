@@ -42,6 +42,8 @@ export function initErrorReporting(): void {
     tracesSampleRate: 0,
     beforeSend: scrubEvent,
     beforeBreadcrumb: (b) => (b.category === "navigation" ? { ...b, data: undefined } : null),
+    // Desktop shell (Tauri `withGlobalTauri`, 3D.10) vs browser; inline so this stays import-free.
+    initialScope: { tags: { platform: "__TAURI__" in globalThis ? "desktop" : "web" } },
   });
 }
 

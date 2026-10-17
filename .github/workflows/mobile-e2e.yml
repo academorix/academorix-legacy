@@ -1,0 +1,123 @@
+# mobile-e2e: GitHub fallback for apps/mobile/.eas/workflows/e2e.yml (spec 050 tasks 11.3, 19.1).
+# Use it when the EAS `maestro` job or EAS concurrency is unavailable. Builds a Release iOS
+# simulator app against staging, boots an iPhone 17 and an iPad Pro 13", runs the Maestro
+# journeys on both (en, then ar for the full suite), compares screenshots when baselines exist,
+# and uploads reports, screenshots and diffs.
+#
+# Secrets by NAME only, from the Infisical vault /ci via OIDC (a human sets each value):
+# HEROUI_AUTH_TOKEN, UNIWIND_AUTH_TOKEN (licensed installs), DEMO_PASSWORD, EMAIL_SARA,
+# EMAIL_LINA, EMAIL_ZAIN, EMAIL_HESSA (staging persona sign-in). Never echoed (masked by the
+# vault action). A green run here does not open production.yml's gate (that reads EAS runs).
+name: mobile-e2e
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "smoke (the `smoke` tag) or full (every journey, en then ar)"
+        type: choice
+        options: [smoke, full]
+        default: smoke
+
+concurrency:
+  group: mobile-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  id-token: write # OIDC → vault
+
+jobs:
+  journeys:
+    name: Maestro journeys (iPhone + iPad)
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      CI: "1"
+      EXPO_PUBLIC_APP_ENV: staging
+      IPHONE: iPhone 17
+      IPAD: iPad Pro 13-inch (M5)
+      APP_ID: app.academorix.mobile
+      OUT: ${{ github.workspace }}/e2e-out
+      SUITE: ${{ inputs.suite }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/vault-secrets
+        with:
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+          env-slug: staging
+      - name: Sign-in secrets present
+        run: |
+          for name in DEMO_PASSWORD EMAIL_SARA EMAIL_LINA EMAIL_ZAIN; do
+            test -n "${!name}" || { echo "::error::$name missing from the vault /ci"; exit 1; }
+          done
+      - uses: ./.github/actions/setup
+
+      - name: Prebuild iOS
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform ios --no-install && (cd ios && pod install)
+      - name: Release simulator build
+        working-directory: apps/mobile/ios
+        run: |
+          xcodebuild -workspace Academorix.xcworkspace -scheme Academorix \
+            -configuration Release -sdk iphonesimulator -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO | tail -n 50
+          echo "APP_PATH=$PWD/build/Build/Products/Release-iphonesimulator/Academorix.app" >> "$GITHUB_ENV"
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Boot simulators and install the app
+        run: |
+          for device in "$IPHONE" "$IPAD"; do
+            udid=$(xcrun simctl create "e2e $device" "$device")
+            xcrun simctl boot "$udid"
+            xcrun simctl bootstatus "$udid" -b
+            xcrun simctl install "$udid" "$APP_PATH"
+            key=$([ "$device" = "$IPHONE" ] && echo IPHONE_UDID || echo IPAD_UDID)
+            echo "$key=$udid" >> "$GITHUB_ENV"
+          done
+
+      - name: Run journeys
+        run: |
+          tags=$([ "$SUITE" = "smoke" ] && echo "--include-tags=smoke" || echo "--exclude-tags=android")
+          locales=$([ "$SUITE" = "smoke" ] && echo "en" || echo "en ar")
+          status=0
+          for locale in $locales; do
+            for udid in "$IPHONE_UDID" "$IPAD_UDID"; do
+              if [ "$locale" = "ar" ]; then
+                xcrun simctl spawn "$udid" defaults write -g AppleLanguages -array ar
+                xcrun simctl spawn "$udid" defaults write -g AppleLocale -string ar_AE
+              fi
+              dir="$OUT/$locale/$udid"
+              mkdir -p "$dir"
+              maestro --device "$udid" test $tags \
+                -e DEMO_PASSWORD="$DEMO_PASSWORD" -e EMAIL_SARA="$EMAIL_SARA" \
+                -e EMAIL_LINA="$EMAIL_LINA" -e EMAIL_ZAIN="$EMAIL_ZAIN" -e EMAIL_HESSA="${EMAIL_HESSA:-}" \
+                --format junit --output "$dir/report.xml" --test-output-dir "$dir" \
+                apps/mobile/.maestro/journeys || status=1
+            done
+          done
+          exit $status
+
+      # Spec 050 task 9.1 adds the comparer and the reviewed baselines; until then this only notes it.
+      - name: Compare screenshots
+        if: always()
+        run: |
+          if [ -f apps/mobile/scripts/compare-screenshots.mjs ] && [ -d apps/mobile/.maestro/baselines ]; then
+            node apps/mobile/scripts/compare-screenshots.mjs --screenshots "$OUT" --diffs "$OUT/diffs"
+          else
+            echo "::notice::No screenshot comparer or baselines yet (spec 050 task 9.1); skipped."
+          fi
+
+      - name: Upload reports, screenshots and diffs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-e2e-${{ inputs.suite }}-${{ github.run_id }}
+          path: e2e-out
+          if-no-files-found: warn
+          retention-days: 14

@@ -7,8 +7,8 @@ import {
   type NotificationCategory,
   type NotificationChannel,
 } from "@academorix/domain";
-import { Envelope, Lock } from "@gravity-ui/icons";
-import { Checkbox, Chip, Input, Label, Switch, TextField } from "@heroui/react";
+import { Lock } from "@gravity-ui/icons";
+import { Checkbox, Input, Label, Switch, TextField } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
@@ -21,7 +21,8 @@ import { EnumCombobox } from "../pickers";
 
 /*
  * /settings/notifications — the academy's defaults (category × channel, instant vs digest,
- * quiet hours) that new members start from, and the template list. Mandatory cells are
+ * quiet hours) that new members start from; the template catalogue is under Communication
+ * (/communication/notifications/templates). Mandatory cells are
  * locked on. People change their own copy in the app.
  */
 
@@ -56,6 +57,10 @@ export function NotificationSettingsPage() {
       description={
         <>
           {t("console.ops.notifications.settings.description")}{" "}
+          <Link className="text-link" to="/communication/notifications/templates">
+            {t("nav.item.notification-templates")}
+          </Link>{" "}
+          ·{" "}
           <Link className="text-link" to="/communication/notifications/log">
             {t("console.ops.notifications.deliveryLog")}
           </Link>
@@ -291,48 +296,6 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
             ))}
           </div>
         </div>
-      </SettingsCard>
-
-      <SettingsCard
-        flush
-        helper={t("console.ops.notifications.settings.templatesHint")}
-        title={t("console.ops.notifications.settings.templates")}
-      >
-        <ul>
-          {settings.templates.map((tpl) => (
-            <li
-              key={tpl.key}
-              className="flex items-center gap-3 border-t border-separator px-4 py-3 first:border-t-0 sm:px-5"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 font-medium">
-                  {tpl.name}
-                  {tpl.mandatory ? (
-                    <Lock
-                      aria-label={t("console.ops.notifications.settings.alwaysSent")}
-                      className="size-3.5 text-muted"
-                    />
-                  ) : null}
-                </span>
-                <span className="type-small block text-muted">
-                  {tpl.description} · {tpl.channels.map(labels.channel).join(", ")}
-                </span>
-              </span>
-              {tpl.emailTemplate ? (
-                <Chip size="sm" variant="soft">
-                  <Envelope aria-hidden className="size-3" />
-                  <Chip.Label>{tpl.emailTemplate}</Chip.Label>
-                </Chip>
-              ) : null}
-              <span
-                className="type-data w-16 text-end text-sm tabular-nums text-muted"
-                title={t("console.ops.notifications.settings.sent30d")}
-              >
-                {tpl.sent30d}
-              </span>
-            </li>
-          ))}
-        </ul>
       </SettingsCard>
 
       {readOnly ? null : (

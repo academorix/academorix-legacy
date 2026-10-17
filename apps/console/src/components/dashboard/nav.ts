@@ -856,6 +856,15 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["push", "email", "sms", "whatsapp", "templates", "quiet hours", "digest"],
       },
       {
+        id: "notification-templates",
+        label: "Notification templates", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/communication/notifications/templates`,
+        pictogram: "message",
+        module: "M10",
+        status: "live",
+        keywords: ["templates", "email", "sms", "push", "in-app", "catalogue"],
+      },
+      {
         id: "delivery-log",
         label: "Delivery log", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/communication/notifications/log`,

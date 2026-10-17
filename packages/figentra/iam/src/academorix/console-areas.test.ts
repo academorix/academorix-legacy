@@ -77,6 +77,9 @@ const COACH_DENIED = [
   "/enrollment/waitlist",
   "/enrollment/offers",
   "/front-desk",
+  // notification system (spec 051 §52): templates follow the notification settings area
+  "/communication/notifications/templates",
+  "/communication/notifications/log",
   // academy-wide admin
   "/academy/organizations",
   "/people/staff",
@@ -137,6 +140,9 @@ describe("the coach console", () => {
   });
 
   it("matches the most specific area", () => {
+    expect(consoleAreaFor("/communication/notifications/templates")?.id).toBe(
+      "settings-notifications",
+    );
     expect(consoleAreaFor("/schedule/facility-bookings")?.id).toBe("bookings");
     expect(consoleAreaFor("/schedule/calendar/new")?.id).toBe("schedule");
     expect(consoleAreaFor("/people/athletes/ath_1/transfer")?.id).toBe("athletes-admin");

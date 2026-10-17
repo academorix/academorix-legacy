@@ -1,11 +1,14 @@
-import { validateFile } from "@academorix/domain";
+import { storageAllowance, validateFile } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
+import { tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { assertStorageRoom } from "../../lib/plan-limits";
 import { recordAudit } from "./audit-publish";
 import { brandAssetUrl, publishBrandAsset } from "./brand-assets";
 import { careFiles } from "./bucket";
@@ -27,6 +30,10 @@ import { issueUploadUrl } from "./upload";
  * its owning service granted, or staff with `documents.manage` for document files (`disputes.manage`
  * for dispute evidence, `cases.manage` for commerce case attachments, `expenses.view` for expense
  * receipts and finance documents).
+ *
+ * Storage (row 20.40): a new upload must fit the academy plan's `storageBytes` with every file the
+ * academy keeps (quarantined files are gone from the bucket and don't count); over it the request
+ * is `failed_precondition` with the `plan_limit` / `storage` field error (the upgrade prompt).
  */
 
 const PURPOSES = [
@@ -87,6 +94,16 @@ export const fileWire = (f: FileEntity): StoredFileWire => ({
   purpose: f.purpose,
 });
 
+/** Bytes the academy keeps (inside `withTenant`); quarantined files were removed from the bucket. */
+async function storedBytes(em: EntityManager): Promise<number> {
+  const [r] = await em.execute<{ used: string }[]>(
+    `SELECT COALESCE(SUM(size_bytes), 0)::text AS used FROM files
+      WHERE status NOT IN ('infected', 'unscannable')
+        AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+  );
+  return Number(r?.used ?? 0);
+}
+
 export const requestUpload = api(
   { expose: true, auth: true, method: "POST", path: "/files/uploads" },
   async (req: {
@@ -114,8 +131,13 @@ export const requestUpload = api(
         async () => {
           const id = newPublicId("file");
           const key = `${fromPublicId("tenant", a.tenantID)}/${fromPublicId("file", id)}`;
-          const f = await withTenant(await getOrm(), a, async (em) =>
-            em.create(FileRow, {
+          const allowance = storageAllowance((await tenancy.planLimits()).plan);
+          const f = await withTenant(await getOrm(), a, async (em) => {
+            // shortcut: abandoned pending uploads count until removed; no advisory lock, so two
+            // concurrent uploads can pass the last few MB together — fine for a storage allowance.
+            if (allowance !== null)
+              assertStorageRoom(allowance, await storedBytes(em), req.sizeBytes);
+            return em.create(FileRow, {
               id: id as never,
               tenantId: a.tenantID as never,
               purpose: req.purpose,
@@ -131,8 +153,8 @@ export const requestUpload = api(
               createdAt: new Date(),
               uploadedAt: null,
               scannedAt: null,
-            }),
-          );
+            });
+          });
           const uploadUrl = await issueUploadUrl({
             objectKey: key,
             mime: req.mime,

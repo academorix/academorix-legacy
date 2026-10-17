@@ -119,6 +119,19 @@ export const ACADEMY_PLAN_CURRENCY = "AED";
 /** Months charged for a year on yearly billing ("2 months free"). */
 export const ANNUAL_MONTHS_CHARGED = 10;
 
+/**
+ * Features a plan includes or not (row 20.40). A service gates one with `assertPlanFeature`
+ * (services/lib/plan-limits.ts); the flag catalogue's `academyBranding.plans` reads the same list,
+ * and the pricing page's feature lines say the same (apps/web pricing document).
+ *   academyBranding — the academy's crest and colours in the apps and emails (every plan).
+ *   customDomains   — the academy's own domain for its console / sign-up (Business and up).
+ */
+export type PlanFeatureKey = "academyBranding" | "customDomains";
+
+export const PLAN_FEATURE_KEYS: readonly PlanFeatureKey[] = ["academyBranding", "customDomains"];
+
+const GB = 1024 ** 3;
+
 export interface AcademyPlanDefinition {
   id: AcademyPlanId;
   name: string;
@@ -138,6 +151,16 @@ export interface AcademyPlanDefinition {
    * `platform/ai` meters); `null` = unlimited. Row 20.32 — defaults until the owner prices them.
    */
   aiCreditsPerMonth: number | null;
+  /** Features the plan includes (`PlanFeatureKey`). */
+  features: readonly PlanFeatureKey[];
+  /** File storage included, in bytes; `null` = unlimited. */
+  storageBytes: number | null;
+  /**
+   * Messages per calendar month, per channel (SMS units / WhatsApp messages), on Academorix's
+   * managed senders; an academy's own (BYO) account is never limited. `null` = unlimited.
+   * shortcut: 1,000 on every plan (the old platform-wide default) until the owner prices them.
+   */
+  managedMessagesPerMonth: number | null;
 }
 
 export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition>> = {
@@ -149,6 +172,9 @@ export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition
     priceFrom: false,
     payFeeBps: 150,
     aiCreditsPerMonth: 100,
+    features: ["academyBranding"],
+    storageBytes: 10 * GB,
+    managedMessagesPerMonth: 1_000,
   },
   pro: {
     id: "pro",
@@ -158,6 +184,9 @@ export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition
     priceFrom: false,
     payFeeBps: 100,
     aiCreditsPerMonth: 500,
+    features: ["academyBranding"],
+    storageBytes: 50 * GB,
+    managedMessagesPerMonth: 1_000,
   },
   business: {
     id: "business",
@@ -167,6 +196,9 @@ export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition
     priceFrom: false,
     payFeeBps: 75,
     aiCreditsPerMonth: 2_000,
+    features: ["academyBranding", "customDomains"],
+    storageBytes: 200 * GB,
+    managedMessagesPerMonth: 1_000,
   },
   enterprise: {
     id: "enterprise",
@@ -176,6 +208,9 @@ export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition
     priceFrom: true,
     payFeeBps: 75,
     aiCreditsPerMonth: null,
+    features: ["academyBranding", "customDomains"],
+    storageBytes: null,
+    managedMessagesPerMonth: 1_000,
   },
 };
 
@@ -266,6 +301,58 @@ export function academyPlanLimits(plan: string): AcademyPlanLimits {
 export function aiCreditAllowance(plan: string | null): number | null {
   return (isAcademyPlanId(plan) ? ACADEMY_PLANS[plan] : ACADEMY_PLANS[TRIAL_PLAN])
     .aiCreditsPerMonth;
+}
+
+/** The plan whose entitlements apply: an unknown id or no plan record gets the trial's (Pro). */
+const entitledPlan = (plan: string | null): AcademyPlanDefinition =>
+  ACADEMY_PLANS[isAcademyPlanId(plan) ? plan : TRIAL_PLAN];
+
+/** A plan's monthly managed-sender allowance per channel (unknown / no plan → the trial's). */
+export function managedMessageAllowance(plan: string | null): number | null {
+  return entitledPlan(plan).managedMessagesPerMonth;
+}
+
+/**
+ * A plan's storage allowance in bytes. `null` plan = no plan record (sales-provisioned):
+ * unlimited, as with the limits; an unknown id gets the trial's.
+ */
+export function storageAllowance(plan: string | null): number | null {
+  return plan === null ? null : entitledPlan(plan).storageBytes;
+}
+
+/**
+ * Whether a plan includes a feature. `null` = no plan record (an academy we provisioned through
+ * sales): everything is included, as with the limits. An unknown id gets the trial's (Pro).
+ */
+export function planHasFeature(plan: string | null, feature: PlanFeatureKey): boolean {
+  return plan === null || entitledPlan(plan).features.includes(feature);
+}
+
+/** The plans that include a feature, cheapest first. */
+export function plansWithFeature(feature: PlanFeatureKey): AcademyPlanId[] {
+  return ACADEMY_PLAN_IDS.filter((id) => ACADEMY_PLANS[id].features.includes(feature));
+}
+
+/**
+ * A feature refusal is `failed_precondition` whose details carry one field error with this
+ * `field` (the feature key as `message`), so every surface can offer an upgrade prompt.
+ */
+export const PLAN_FEATURE_FIELD = "plan_feature";
+
+const FEATURE_NOUN: Record<PlanFeatureKey, string> = {
+  academyBranding: "Academy branding isn't",
+  customDomains: "Custom domains aren't",
+};
+
+/**
+ * The user-facing reason a plan does not include `feature` (naming the cheapest plan that
+ * does), or null when it does. A trial runs on Pro's features.
+ */
+export function planFeatureFailure(plan: string | null, feature: PlanFeatureKey): string | null {
+  if (planHasFeature(plan, feature)) return null;
+  const from = plansWithFeature(feature)[0];
+  const upgrade = from ? ` Upgrade to ${ACADEMY_PLANS[from].name} to use this.` : "";
+  return `${FEATURE_NOUN[feature]} included in the ${entitledPlan(plan).name} plan.${upgrade}`;
 }
 
 export type PlanLimitKind = "athletes" | "branches" | "staffLogins";

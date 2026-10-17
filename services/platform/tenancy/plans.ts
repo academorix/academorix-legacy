@@ -48,7 +48,8 @@ import { getOrm } from "./orm";
  * Nothing is deleted. The hourly `tenancy-trial-sweep` writes `read_only` back and emits the
  * day-10 / day-14 reminders (`tenancy.trial-reminder` → notifications, email + in-app).
  *
- *   GET  /tenancy/plan                    the plan, status, trial end, days left, limits, usage
+ *   GET  /tenancy/plan                    the plan, status, trial end, days left, limits, usage,
+ *                                         entitlements (features, storage, managed messages)
  *   POST /tenancy/plan/choose             choose Starter / Pro / Business (settings.billing.manage);
  *                                         works while read-only — it is the way out
  *   POST /internal/tenancy/plan-limits    the caller's plan + status (people / iam limits)
@@ -171,6 +172,16 @@ export interface AcademyPlanWire {
   } | null;
   usage: { branches: number; athletes: number | null; staffLogins: number | null };
   /**
+   * What the plan includes (row 20.40): feature keys (`PlanFeatureKey`), file storage in bytes and
+   * managed-sender messages per month per channel (`null` = unlimited). Null with no plan record
+   * (sales-provisioned): everything included.
+   */
+  entitlements: {
+    features: string[];
+    storageBytes: number | null;
+    managedMessagesPerMonth: number | null;
+  } | null;
+  /**
    * The Academorix subscription's Stripe status (`past_due` while a renewal is being retried,
    * the console warns); null before the academy subscribed.
    */
@@ -202,6 +213,13 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
     daysLeft: trialing && s.trialEndsAt ? trialDaysLeft(s.trialEndsAt, now) : null,
     limits: def ? { ...def.limits, athletesHardCap: trialing || def.limits.athletesHardCap } : null,
     usage: { branches: await liveBranchCount(em), ...(await planUsageCounts(em)) },
+    entitlements: def
+      ? {
+          features: [...def.features],
+          storageBytes: def.storageBytes,
+          managedMessagesPerMonth: def.managedMessagesPerMonth,
+        }
+      : null,
     billingStatus: sub?.status ?? null,
     pricing: {
       billingCountry: quote.billingCountry,

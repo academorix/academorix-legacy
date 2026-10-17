@@ -110,7 +110,9 @@ while its config is `verified` (a provider call plus a test SMS to the admin's o
 authentication failure pauses it and tells the admin who set it up.
 
 - **Managed** (Academorix's account): secrets `UnifonicAppSid`, `UnifonicWebhookSecret`,
-  `TwilioAccountSid`, `TwilioAuthToken` — names only, a human sets each value.
+  `TwilioAccountSid`, `TwilioApiKeySid`, `TwilioApiKeySecret` (restricted key: Messaging →
+  Messages: Create + Read; used for every call), `TwilioAuthToken` (webhook signatures only) —
+  names only, a human sets each value. BYO Twilio takes the same four fields.
 - **BYO** (the academy's account): credentials are encrypted with the `ProviderCredentialKey`
   keyring (AES-256-GCM, AAD = tenant + provider) in `provider_credentials`. Moving them to the
   settings service's `secret` keys waits on settings exposing an internal `writeSecret` (it has

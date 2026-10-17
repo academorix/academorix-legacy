@@ -7194,6 +7194,7 @@
   "console.seasonDetail.anyAgeMayRegister": "Any age may register.",
   "console.seasonDetail.athletesCount": "{count, plural, one {# athlete} other {# athletes}}",
   "console.seasonDetail.athletesEnrolled": "Athletes enrolled",
+  "console.seasonDetail.athletesWillMove": "{count, plural, one {# athlete moves with them: each eligible athlete gets a place on the new team; anyone outside its age group stays where they are.} other {# athletes move with them: each eligible athlete gets a place on the new team; anyone outside its age group stays where they are.}}",
   "console.seasonDetail.confirmRollover": "Confirm rollover",
   "console.seasonDetail.copiesThisSeasonSTeams": "Copies this season's teams into the next one a year older (U10 → U11), keeping sport, level, branch and capacity. Athletes re-register through the new season's windows.",
   "console.seasonDetail.createTeams": "Create teams",

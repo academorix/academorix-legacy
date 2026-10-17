@@ -103,7 +103,17 @@ export interface SeasonChangedV1 {
   season: SeasonRefV1;
   /** Teams in this season (subscribers patch their season name / status). */
   teamIds: string[];
+  /** Absent = `updated`. `rolled_over`: `season` is the target season and `rollover` is set. */
+  kind?: "updated" | "rolled_over";
+  /** Set on `rolled_over`: each source team and the team its athletes move into. */
+  rollover?: SeasonRolloverV1 | null;
   occurredAt: string;
+}
+
+export interface SeasonRolloverV1 {
+  fromSeasonId: string;
+  toSeasonId: string;
+  teamMap: { fromTeamId: string; toTeamId: string }[];
 }
 
 export const seasonChanged = new Topic<SeasonChangedV1>("season-changed", {

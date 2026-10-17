@@ -1,6 +1,7 @@
 import { useAthleteTimeline } from "@academorix/api/react";
 import type { Id, TimelineEntry } from "@academorix/domain";
 import { Skeleton } from "heroui-native";
+import { Timeline } from "heroui-native-pro";
 import { Text, View } from "react-native";
 
 import { SpeedBar } from "@/components/brand/speed-bar";
@@ -10,9 +11,9 @@ import { shortDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
 /**
- * Career timeline (§12.1), newest first. Brand treatment: a hairline rail with the speed bar
- * (12° lean, mark colour) on the latest entry and a leaning tick on the rest; dates are upright
- * data numerals, titles upright Barlow — italics stay display-only.
+ * Career timeline (§12.1), newest first, on Pro `Timeline`. Brand treatment: a hairline rail with
+ * the speed bar (12° lean, mark colour) on the latest entry and a leaning tick on the rest; dates
+ * are upright data numerals, titles upright Barlow — italics stay display-only.
  */
 export function CareerTimeline({ athleteId }: { athleteId: Id<"athlete"> }) {
   const { t } = useI18n();
@@ -28,35 +29,38 @@ export function CareerTimeline({ athleteId }: { athleteId: Id<"athlete"> }) {
           </Text>
         </Card>
       ) : (
-        <Card className="gap-0 py-2">
-          {q.data.map((e, i) => (
-            <Row key={e.id} entry={e} first={i === 0} last={i === q.data!.length - 1} />
-          ))}
+        <Card className="py-3">
+          <Timeline accessibilityRole="list" density="compact" animation="disable-all">
+            {q.data.map((e, i) => (
+              <Row key={e.id} entry={e} latest={i === 0} />
+            ))}
+          </Timeline>
         </Card>
       )}
     </Section>
   );
 }
 
-function Row({ entry, first, last }: { entry: TimelineEntry; first: boolean; last: boolean }) {
+function Row({ entry, latest }: { entry: TimelineEntry; latest: boolean }) {
   const { t } = useI18n();
   const date = shortDate(entry.on);
   return (
-    <View
+    <Timeline.Item
       accessible
       accessibilityLabel={`${date}. ${entry.title}${entry.detail ? `. ${entry.detail}` : ""}`}
-      className="flex-row gap-3"
     >
-      <View className="w-4 items-center">
-        <View className={`w-px flex-1 ${first ? "bg-transparent" : "bg-border"}`} />
-        {first ? (
-          <SpeedBar width={6} height={14} />
-        ) : (
-          <View className="h-2.5 w-1.5 bg-muted" style={{ transform: [{ skewX: "-12deg" }] }} />
-        )}
-        <View className={`w-px flex-1 ${last ? "bg-transparent" : "bg-border"}`} />
-      </View>
-      <View className="flex-1 gap-0.5 py-2.5">
+      <Timeline.Rail>
+        {/* Brand marker, not Pro's dot: the speed bar on the latest entry, a leaning tick on the rest. */}
+        <Timeline.Marker className="border-0 bg-transparent">
+          {latest ? (
+            <SpeedBar width={6} height={14} />
+          ) : (
+            <View className="h-2.5 w-1.5 bg-muted" style={{ transform: [{ skewX: "-12deg" }] }} />
+          )}
+        </Timeline.Marker>
+        <Timeline.Connector />
+      </Timeline.Rail>
+      <Timeline.Content className="gap-0.5">
         <View className="flex-row items-center gap-2">
           <Text
             className="font-body-semibold text-xs uppercase tracking-wider text-muted"
@@ -68,9 +72,15 @@ function Row({ entry, first, last }: { entry: TimelineEntry; first: boolean; las
             <Pill label={t("mobile.athleteProfile.career.pending")} tone="warning" />
           ) : null}
         </View>
-        <Text className="font-body-semibold text-base text-foreground">{entry.title}</Text>
-        {entry.detail ? <Text className="font-body text-sm text-muted">{entry.detail}</Text> : null}
-      </View>
-    </View>
+        <Timeline.Title className="font-body-semibold text-base text-foreground">
+          {entry.title}
+        </Timeline.Title>
+        {entry.detail ? (
+          <Timeline.Description className="font-body text-sm text-muted">
+            {entry.detail}
+          </Timeline.Description>
+        ) : null}
+      </Timeline.Content>
+    </Timeline.Item>
   );
 }

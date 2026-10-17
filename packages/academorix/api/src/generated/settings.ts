@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "3pm4ir";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1crz7t";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -17,6 +17,7 @@ export type SettingKey =
   | "appearance.preset"
   | "appearance.sidebar"
   | "appearance.textSize"
+  | "attendance.absenceAlertAfter"
   | "dashboard.layouts"
   | "frontDesk.defaultBranch"
   | "frontDesk.kiosk.autoSignOutMinutes"
@@ -125,6 +126,7 @@ export interface SettingValues {
   "appearance.preset": string;
   "appearance.sidebar": "auto" | "expanded" | "collapsed";
   "appearance.textSize": string;
+  "attendance.absenceAlertAfter": number;
   "dashboard.layouts": unknown;
   "frontDesk.defaultBranch": string;
   "frontDesk.kiosk.autoSignOutMinutes": number;
@@ -594,6 +596,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "surfaces": [
       "console",
       "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "attendance.absenceAlertAfter": {
+    "key": "attendance.absenceAlertAfter",
+    "module": "attendance",
+    "type": "integer",
+    "default": 2,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.attendance.absenceAlertAfter",
+    "description": "setting.attendance.absenceAlertAfter.description",
+    "keywords": [
+      "absence",
+      "attendance",
+      "alert",
+      "missed"
+    ],
+    "page": "general",
+    "group": "attendance",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 2,
+    "max": 10,
+    "unit": "setting.unit.sessions",
+    "surfaces": [
+      "console"
     ],
     "planGate": null,
     "lockable": false,
@@ -4240,6 +4277,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     "id": "general",
     "groups": [
       {
+        "id": "attendance",
+        "keys": [
+          "attendance.absenceAlertAfter"
+        ]
+      },
+      {
         "id": "units",
         "keys": [
           "units.system"
@@ -4502,6 +4545,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.appearance.sidebar.description",
   "setting.appearance.textSize",
   "setting.appearance.textSize.description",
+  "setting.attendance.absenceAlertAfter",
+  "setting.attendance.absenceAlertAfter.description",
   "setting.dashboard.layouts",
   "setting.frontDesk.defaultBranch",
   "setting.frontDesk.defaultBranch.description",
@@ -4659,6 +4704,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.unit.days",
   "setting.unit.hours",
   "setting.unit.minutes",
+  "setting.unit.sessions",
   "setting.unit.years",
   "setting.units.system",
   "setting.units.system.description"

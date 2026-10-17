@@ -184,6 +184,8 @@ export const useSaveAttendance = () =>
     "events",
     "registers",
   ]);
+export const useRejectAttendance = () =>
+  useWrite("rejectAttendance", () => ["attendance", "event", "coachToday", "registers"]);
 export const useMarkAttendance = () =>
   useWrite("markAttendance", () => [
     "attendance",

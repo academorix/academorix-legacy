@@ -23,6 +23,10 @@ export const RegisterRow = defineEntity({
     submittedAt: ts().nullable(),
     confirmedBy: publicIdRef("user").nullable(),
     confirmedAt: ts().nullable(),
+    /** Sent back for correction (2.61): set on reject, cleared on the next submit. */
+    rejectedBy: publicIdRef("user").nullable(),
+    rejectedAt: ts().nullable(),
+    rejectReason: p.text().nullable(),
     version: p.integer(),
     createdAt: ts(),
     updatedAt: ts(),

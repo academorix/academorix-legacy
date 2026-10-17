@@ -174,6 +174,12 @@ export namespace attendance {
         submittedBy: string | null
         submittedAt: string | null
         confirmedBy: string | null
+        /**
+         * Sent back for correction (2.61): when and why; cleared on the next submit.
+         */
+        rejectedAt: string | null
+
+        rejectReason: string | null
         version: number
         /**
          * Confirmed registers are read-only.
@@ -229,6 +235,12 @@ export namespace attendance {
         present: number
         submittedAt: string | null
         submittedBy: string | null
+        /**
+         * A draft sent back for correction (2.61) — the "Needs correction" badge.
+         */
+        rejectedAt: string | null
+
+        rejectReason: string | null
     }
 
     export interface SaveRequest {
@@ -252,6 +264,7 @@ export namespace attendance {
             this.lockAttendance = this.lockAttendance.bind(this)
             this.markAthlete = this.markAthlete.bind(this)
             this.registerSummaries = this.registerSummaries.bind(this)
+            this.rejectAttendance = this.rejectAttendance.bind(this)
             this.saveAttendance = this.saveAttendance.bind(this)
         }
 
@@ -361,6 +374,30 @@ export namespace attendance {
             return await resp.json() as {
     registers: RegisterSummaryWire[]
 }
+        }
+
+        /**
+         * Send a submitted register back for correction (head coach / manager, 2.61): back to draft
+         * with who / when / why, version bumped, the submitter notified. Only from `submitted`; a
+         * confirmed register is never reopened; the note is required.
+         */
+        public async rejectAttendance(eventId: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<AttendanceSheetWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/attendance/${encodeURIComponent(eventId)}/reject`, JSON.stringify(body), {headers})
+            return await resp.json() as AttendanceSheetWire
         }
 
         /**

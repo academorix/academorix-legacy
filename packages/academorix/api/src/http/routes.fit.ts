@@ -299,6 +299,8 @@ export const ROUTE_SERVES = {
   attendance: fits<Serves<SheetWire, Out<"attendance">>>(true),
   saveAttendance: fits<Serves<Wire<"attendance", "saveAttendance">, Out<"saveAttendance">>>(true),
   markAttendance: fits<Serves<Wire<"attendance", "markAthlete">, Out<"markAttendance">>>(true),
+  rejectAttendance:
+    fits<Serves<Wire<"attendance", "rejectAttendance">, Out<"rejectAttendance">>>(true),
   scopeSettings:
     fits<Serves<Wire<"tenancy", "scopeSettings">["values"], Out<"scopeSettings">>>(true),
   saveScopeSettings:

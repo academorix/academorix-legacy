@@ -126,7 +126,18 @@ export function RegistersView() {
         card: "status",
         sortable: true,
         value: (r) => t(STATUS_KEY[r.status]),
-        cell: (r) => <ToneChip {...STATUS_TONE[r.status]} label={t(STATUS_KEY[r.status])} />,
+        cell: (r) =>
+          r.rejectReason ? (
+            <span title={r.rejectReason}>
+              <ToneChip
+                icon={TriangleExclamation}
+                label={t("console.registers.status.needsCorrection")}
+                tone="danger"
+              />
+            </span>
+          ) : (
+            <ToneChip {...STATUS_TONE[r.status]} label={t(STATUS_KEY[r.status])} />
+          ),
       },
       {
         id: "marked",

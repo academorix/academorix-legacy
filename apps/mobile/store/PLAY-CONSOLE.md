@@ -136,8 +136,11 @@ pushes back, tick "Health and fitness → Medical record management".
 
 ## 11. Store listing
 
-- Text: from `store.config.json` (`apple.info.en-US` / `ar-SA`): name `Academorix`, short
-  description (≤ 80 chars), full description.
+- Text: from `store.config.json` (`apple.info.en-US` / `ar-SA`): name `Academorix`, full
+  description = `description`. Play's short description (≤ 80 chars) has no Apple field, so it
+  lives here:
+  - en-US: `Schedules, attendance, safe pickup and invoices for your sports academy.`
+  - ar: `الحصص والحضور والاستلام الآمن والفواتير لأكاديميتك الرياضية.`
 - Graphics (regenerate with `node apps/mobile/store/graphics/generate.mjs`; it checks size and
   no alpha):
   - App icon 512×512, opaque RGB: `apps/mobile/store/graphics/icon-512.png`

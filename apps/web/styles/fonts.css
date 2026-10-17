@@ -1,0 +1,56 @@
+/*
+ * Brand font faces, self-hosted from @fontsource (the woff2 files are bundled at build time —
+ * no network, so the landing builds offline). Each file is one subset with a unicode-range and
+ * a browser downloads a face only when a rendered glyph needs it: the Arabic faces load on /ar
+ * pages only, the Roboto Cyrillic fallback only for Cyrillic text.
+ */
+
+/* Barlow — text */
+@import "@fontsource/barlow/latin-400.css";
+@import "@fontsource/barlow/latin-500.css";
+@import "@fontsource/barlow/latin-600.css";
+@import "@fontsource/barlow/latin-700.css";
+/* Barlow Condensed — display */
+@import "@fontsource/barlow-condensed/latin-800.css";
+@import "@fontsource/barlow-condensed/latin-900.css";
+@import "@fontsource/barlow-condensed/latin-800-italic.css";
+@import "@fontsource/barlow-condensed/latin-900-italic.css";
+/* Geist / Geist Mono — endorse + code */
+@import "@fontsource/geist/latin-400.css";
+@import "@fontsource/geist/latin-500.css";
+@import "@fontsource/geist/latin-600.css";
+@import "@fontsource/geist/latin-700.css";
+@import "@fontsource/geist-mono/latin-400.css";
+@import "@fontsource/geist-mono/latin-500.css";
+
+/* Brand Arabic families (`@academorix/brand/tokens.css`): Tajawal text, Changa display, IBM Plex Sans Arabic endorse. */
+@import "@fontsource/tajawal/400.css";
+@import "@fontsource/tajawal/500.css";
+@import "@fontsource/tajawal/700.css";
+@import "@fontsource/changa/700.css";
+@import "@fontsource/changa/800.css";
+@import "@fontsource/ibm-plex-sans-arabic/500.css";
+@import "@fontsource/ibm-plex-sans-arabic/600.css";
+
+/* Cyrillic fallback (`ACADEMORIX_CYRILLIC_FALLBACK`): Barlow has no Cyrillic; Latin stays Barlow. */
+@import "@fontsource/roboto/cyrillic-400.css";
+@import "@fontsource/roboto/cyrillic-500.css";
+@import "@fontsource/roboto/cyrillic-600.css";
+@import "@fontsource/roboto/cyrillic-700.css";
+@import "@fontsource/roboto-condensed/cyrillic-800.css";
+@import "@fontsource/roboto-condensed/cyrillic-900.css";
+@import "@fontsource/roboto-condensed/cyrillic-800-italic.css";
+@import "@fontsource/roboto-condensed/cyrillic-900-italic.css";
+
+/* The family variables the brand stacks in globals.css (and the wordmark) read. */
+:root {
+  --font-barlow: "Barlow";
+  --font-barlow-condensed: "Barlow Condensed";
+  --font-geist: "Geist";
+  --font-geist-mono: "Geist Mono";
+  --font-tajawal: "Tajawal";
+  --font-changa: "Changa";
+  --font-plex-arabic: "IBM Plex Sans Arabic";
+  --font-roboto: "Roboto";
+  --font-roboto-condensed: "Roboto Condensed";
+}

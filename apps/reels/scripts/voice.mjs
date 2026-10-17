@@ -2,9 +2,10 @@
 /**
  * Figentra file contract:
  * Purpose: the voice pipeline — Amazon Polly text-to-speech (via the aws CLI) with word timings for every feature ×
- *          language, loudness normalised to −14 LUFS (optional music bed at −18 dB), written to
+ *          language, loudness normalised to −15 LUFS (voice only), written to
  *          public/audio/<lang>/<id>.mp3 + .words.json. Never fails a render: an expired AWS login prints what to do
- *          and exits 0.
+ *          and exits 0. `--music <file>` masters a bed to −20 LUFS as public/music/bed.mp3; FeatureReel mixes it
+ *          (ducked under the voice, faded in and out).
  * Scope: apps/reels scripts.
  * Owner: docs-governance
  * Secrets: none in code; the aws CLI uses the human's SSO login (AWS_PROFILE, default `academorix`).
@@ -95,34 +96,29 @@ function speak(text, voice, raw, tmp) {
   return silencesToWords(silences, endMs, text);
 }
 
-/** −14 LUFS integrated, −1 dBTP; with a bed, the music sits 18 dB under and ends with the voice. */
-function master(input, output) {
-  const norm = "loudnorm=I=-14:TP=-1:LRA=11";
-  const argv = music
-    ? [
-        "-i",
-        input,
-        "-stream_loop",
-        "-1",
-        "-i",
-        music,
-        "-filter_complex",
-        `[1:a]volume=-18dB[bed];[0:a][bed]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,${norm}[out]`,
-        "-map",
-        "[out]",
-      ]
-    : ["-i", input, "-af", norm];
+/** Loudness-normalises `input` to `lufs` integrated, −1 dBTP, 48 kHz. */
+function master(input, output, lufs) {
   execFileSync(FFMPEG, [
     "-y",
     "-loglevel",
     "error",
-    ...argv,
+    "-i",
+    input,
+    "-af",
+    `loudnorm=I=${lufs}:TP=-1:LRA=11`,
     "-ar",
     "48000",
     "-b:a",
     "192k",
     output,
   ]);
+}
+
+// The bed's level is fixed here so FeatureReel's ducking gains (BED_UNDER / BED_END) hold for any track.
+if (music) {
+  mkdirSync(join(root, "public/music"), { recursive: true });
+  master(music, join(root, "public/music/bed.mp3"), -20);
+  console.warn("voice: public/music/bed.mp3 (−20 LUFS)");
 }
 
 let made = 0;
@@ -149,7 +145,7 @@ for (const f of features) {
     try {
       const raw = join(tmp, "raw.mp3");
       words = speak(copy.voiceover, voice, raw, tmp);
-      master(raw, mp3);
+      master(raw, mp3, -15);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }

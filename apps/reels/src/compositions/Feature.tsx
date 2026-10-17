@@ -7,7 +7,14 @@
  * Secrets: forbidden
  */
 import { Audio } from "@remotion/media";
-import { AbsoluteFill, type CalculateMetadataFunction, Img, Sequence, staticFile } from "remotion";
+import {
+  AbsoluteFill,
+  type CalculateMetadataFunction,
+  Img,
+  interpolate,
+  Sequence,
+  staticFile,
+} from "remotion";
 import { FORMATS } from "../brand/formats";
 import { Lockup, Pattern } from "../brand/marks";
 import { FPS, msToFrames } from "../brand/motion";
@@ -18,7 +25,7 @@ import { CtaButton, EndCard, SpeedBar } from "../components/Cards";
 import { DeviceFrame } from "../components/DeviceFrame";
 import { KineticHeadline } from "../components/KineticHeadline";
 import { CutSweeps } from "../components/Sweep";
-import { type BeatMedia, FEATURES, featureKey, resolveMedia, resolveVoice } from "../content/load";
+import { type BeatMedia, FEATURES, featureKey, resolveMedia, resolveMusic, resolveVoice } from "../content/load";
 import type { Feature, WordTiming } from "../content/schema";
 import { LAUNCH, STRINGS } from "../content/strings";
 import { BeatScene, HookScene, NoScreen, SampleTag } from "./scenes";
@@ -34,6 +41,8 @@ export type FeatureProps = {
   /** Carousel slide screens (visuals.slides, else media). */
   slideMedia?: (BeatMedia | null)[];
   voice?: { src: string; words: WordTiming[] } | null;
+  /** Music bed (public/music/bed.mp3), mixed under the voice in FeatureReel. */
+  music?: string | null;
   slide?: number;
 };
 
@@ -78,9 +87,25 @@ export const featureMetadata: CalculateMetadataFunction<FeatureProps> = async ({
       media,
       slideMedia,
       voice: voice ? { src: voice.src, words: voice.words } : null,
+      music: await resolveMusic(abortSignal),
     },
   };
 };
+
+// Bed gains for a −20 LUFS bed against a −15 LUFS voice: ≈ −33 LUFS under the voice, ≈ −24 LUFS over the end card.
+const BED_UNDER = 0.22;
+const BED_END = 0.63;
+
+/** Bed volume per frame: fade in (0.5 s), ducked under the voice, lifted after it, faded out over the last 1.5 s. */
+export function bedVolume(frame: number, total: number, voiceEnd: number) {
+  voiceEnd = Math.min(voiceEnd, total - 64); // keeps the ramps in order when the voice nearly fills the reel
+  return interpolate(
+    frame,
+    [0, 15, voiceEnd, voiceEnd + 18, total - 45, total - 1],
+    [0, BED_UNDER, BED_UNDER, BED_END, BED_END, 0],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
+  );
+}
 
 /**
  * Silent-track captions: the first onScreen line under the hook only. During the beats the callout is the caption —
@@ -92,7 +117,7 @@ function silentWords(lines: string[], hookEnd: number): WordTiming[] {
 }
 
 /** FeatureReel — 9:16, 20–30 s: hook → three device beats with callouts → trial end card. */
-export function FeatureReel({ feature, lang, media = [], voice }: FeatureProps) {
+export function FeatureReel({ feature, lang, media = [], voice, music }: FeatureProps) {
   const f = byKey(feature);
   const copy = f[lang];
   const format = FORMATS["9x16"];
@@ -124,6 +149,15 @@ export function FeatureReel({ feature, lang, media = [], voice }: FeatureProps) 
         <Captions words={capWords} bottom={format.safe.bottom + 24} scale={1.15} />
       </Sequence>
       {voice ? <Audio src={staticFile(voice.src)} /> : null}
+      {music ? (
+        <Audio
+          src={staticFile(music)}
+          loop
+          volume={(f) =>
+            bedVolume(f, t.total, words ? msToFrames(words[words.length - 1]!.endMs) : t.endAt)
+          }
+        />
+      ) : null}
       <CutSweeps cuts={t.cuts} />
     </Stage>
   );

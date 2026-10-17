@@ -99,8 +99,15 @@ pnpm --filter @academorix/reels voice [f01 f03] [--lang ar] [--music bed.mp3] [-
 For each feature × language, the script:
 - synthesises the voiceover;
 - turns it into word timings;
-- masters the audio to −14 LUFS / −1 dBTP with ffmpeg (an optional music bed sits 18 dB under the voice);
+- masters the voice to −15 LUFS / −1 dBTP with ffmpeg;
 - writes `public/audio/<lang>/<id>.mp3` + `.words.json` (gitignored).
+
+`--music <file>` masters a bed to −20 LUFS as `public/music/bed.mp3` (gitignored). FeatureReel mixes the bed in
+(`bedVolume`):
+- it fades in over 0.5 s;
+- it sits about 18 LU under the voice;
+- it rises to about −24 LUFS over the end card;
+- it fades out over the last 1.5 s.
 
 How the word timings are made depends on the engine:
 - **Neural voices** return word speech marks.

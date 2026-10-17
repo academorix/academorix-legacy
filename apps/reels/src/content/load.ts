@@ -137,6 +137,11 @@ export async function resolveVoice(
   return { src, words, durationMs };
 }
 
+/** The music bed (public/music/bed.mp3, written by `voice --music`), or `null` when absent. */
+export async function resolveMusic(signal?: AbortSignal): Promise<string | null> {
+  return (await exists("music/bed.mp3", signal)) ? "music/bed.mp3" : null;
+}
+
 const TEASER = teaserSchema.parse(teaserJson);
 const COUNTDOWN = countdownSchema.parse(countdownJson);
 const LAUNCH_DAY = launchDaySchema.parse(launchDayJson);

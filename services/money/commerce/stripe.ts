@@ -471,8 +471,17 @@ export function stripeProvider(key: string): PaymentProvider {
 
 export { isProduction };
 
+let providerOverride: PaymentProvider | null = null;
+
+/** The test seam (provider-fakes brief): `fakeStripe()` swaps the provider. Refuses outside `test`. */
+export function overridePaymentProvider(impl: PaymentProvider | null) {
+  if (impl && env().type !== "test") throw new Error("overridePaymentProvider is for tests only");
+  providerOverride = impl;
+}
+
 /** The configured provider. Never a live key outside production. */
 export function paymentProvider(): PaymentProvider {
+  if (providerOverride) return providerOverride;
   const key = readAppSecret(stripeSecretKey);
   if (!key) {
     if (isLocal()) return fakeProvider;

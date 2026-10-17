@@ -1,7 +1,8 @@
 # Provider fakes and seeded previews — design brief (2026-10-14, post-launch)
 
-Status: accepted, step 1 built (14.16); step 2 started (14.25): `fakeEmail()` and `fakeWhatsApp()` on the
-shared `fakeRecorder` in `services/platform/notifications/providers/`. Open work: the rest of row 14.25.
+Status: accepted, step 1 built (14.16); step 2 started (14.25): `fakeEmail()` and `fakeWhatsApp()`, `fakeStripe()`
+(`money/commerce/fake-stripe.ts`) and `fakeStripeBilling()` (`platform/tenancy/fake-stripe-billing.ts`) on the
+shared `fakeRecorder` / `fakeCalls` (`@academorix/backend-kit/fake-recorder`). Open work: the rest of row 14.25.
 
 ## Problem
 

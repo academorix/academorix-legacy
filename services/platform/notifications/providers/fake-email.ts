@@ -1,5 +1,6 @@
+import { fakeRecorder } from "@academorix/backend-kit/fake-recorder";
+
 import { overrideEmailSender, type EmailInput } from "../channels";
-import { fakeRecorder } from "./fake-recorder";
 
 /*
  * Email (Resend) fake for `encore test`: records every `sendEmail` (typed with `EmailInput`)

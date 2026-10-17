@@ -79,6 +79,15 @@ describe("stricter comparators", () => {
     expect(lessStrict("true", false, false)).toBe(false);
     expect(describeBound("min", 8)).toBe("at least 8");
   });
+
+  it("rank: an option later in the list (looser) than the parent is refused", () => {
+    const rank = ["private", "team", "academy"];
+    expect(lessStrict("rank", "academy", "team", rank)).toBe(true);
+    expect(lessStrict("rank", "private", "team", rank)).toBe(false);
+    expect(lessStrict("rank", "team", "team", rank)).toBe(false);
+    expect(lessStrict("rank", "academy", null, rank)).toBe(false);
+    expect(describeBound("rank", "team")).toBe("team or stricter");
+  });
 });
 
 describe("sensitivity", () => {

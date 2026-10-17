@@ -6,13 +6,16 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "sfl529";
+export const SETTINGS_REGISTRY_FINGERPRINT = "xuy5rt";
 
 export type SettingKey =
   | "appearance.density"
   | "appearance.digits"
   | "appearance.locale"
   | "appearance.sidebar"
+  | "frontDesk.defaultBranch"
+  | "frontDesk.kiosk.autoSignOutMinutes"
+  | "frontDesk.scanner.feedback"
   | "locale.dateFormat"
   | "locale.timeFormat"
   | "locale.timezone"
@@ -24,6 +27,9 @@ export type SettingKey =
   | "marketing.frequencyCap"
   | "marketing.quietHours"
   | "marketing.timezone"
+  | "minor.messaging.guardianCopy"
+  | "minor.messaging.peers"
+  | "minor.ownLogin.minAge"
   | "modules.accessLog"
   | "modules.announcements"
   | "modules.athletes"
@@ -72,10 +78,16 @@ export type SettingKey =
   | "modules.teams"
   | "modules.trials"
   | "modules.wearables"
+  | "payments.autopay.allowed"
+  | "payments.autopay.enabled"
+  | "payments.receipts.email"
   | "platform.release.policy"
   | "platform.status"
   | "platform.status.message"
   | "privacy.analytics"
+  | "privacy.leaderboards"
+  | "privacy.profile.visibility"
+  | "reception.checkin.requireCode"
   | "security.factor.graceDays"
   | "security.factor.requireFor"
   | "security.password.breachCheck"
@@ -98,6 +110,9 @@ export interface SettingValues {
   "appearance.digits": "latn" | "arab";
   "appearance.locale": "en" | "ar" | "ru";
   "appearance.sidebar": "auto" | "expanded" | "collapsed";
+  "frontDesk.defaultBranch": string;
+  "frontDesk.kiosk.autoSignOutMinutes": number;
+  "frontDesk.scanner.feedback": "soundHaptic" | "sound" | "haptic" | "off";
   "locale.dateFormat": "locale" | "dmy" | "mdy" | "ymd";
   "locale.timeFormat": "locale" | "h12" | "h24";
   "locale.timezone": string;
@@ -109,6 +124,9 @@ export interface SettingValues {
   "marketing.frequencyCap": number;
   "marketing.quietHours": unknown;
   "marketing.timezone": string;
+  "minor.messaging.guardianCopy": boolean;
+  "minor.messaging.peers": boolean;
+  "minor.ownLogin.minAge": number;
   "modules.accessLog": boolean;
   "modules.announcements": boolean;
   "modules.athletes": boolean;
@@ -157,10 +175,16 @@ export interface SettingValues {
   "modules.teams": boolean;
   "modules.trials": boolean;
   "modules.wearables": boolean;
+  "payments.autopay.allowed": boolean;
+  "payments.autopay.enabled": boolean;
+  "payments.receipts.email": boolean;
   "platform.release.policy": unknown;
   "platform.status": "operational" | "maintenance";
   "platform.status.message": string;
   "privacy.analytics": "unset" | "granted" | "denied";
+  "privacy.leaderboards": boolean;
+  "privacy.profile.visibility": "private" | "team" | "academy";
+  "reception.checkin.requireCode": boolean;
   "security.factor.graceDays": number;
   "security.factor.requireFor": ("owner" | "admin" | "branch_manager" | "front_desk" | "finance" | "medical" | "coach")[];
   "security.password.breachCheck": boolean;
@@ -203,7 +227,7 @@ export interface SettingFormMeta {
   surfaces: readonly ("console" | "mobile")[];
   planGate: string | null;
   lockable: boolean;
-  stricterOnly: "min" | "max" | "superset" | "true" | null;
+  stricterOnly: "min" | "max" | "superset" | "true" | "rank" | null;
   perTenantUser: boolean;
   operatorOnly: boolean;
 }
@@ -390,6 +414,128 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "unit": null,
     "surfaces": [
       "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "frontDesk.defaultBranch": {
+    "key": "frontDesk.defaultBranch",
+    "module": "frontdesk",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.frontDesk.defaultBranch",
+    "description": "setting.frontDesk.defaultBranch.description",
+    "keywords": [
+      "branch",
+      "reception",
+      "front desk"
+    ],
+    "page": "frontDesk",
+    "group": "desk",
+    "order": 1,
+    "control": "custom",
+    "customPage": "frontDesk",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
+  },
+  "frontDesk.kiosk.autoSignOutMinutes": {
+    "key": "frontDesk.kiosk.autoSignOutMinutes",
+    "module": "frontdesk",
+    "type": "integer",
+    "default": 15,
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.frontDesk.kiosk.autoSignOutMinutes",
+    "description": "setting.frontDesk.kiosk.autoSignOutMinutes.description",
+    "keywords": [
+      "kiosk",
+      "sign out",
+      "timeout"
+    ],
+    "page": "frontDesk",
+    "group": "kiosk",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 240,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": true,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "frontDesk.scanner.feedback": {
+    "key": "frontDesk.scanner.feedback",
+    "module": "frontdesk",
+    "type": "enum",
+    "default": "soundHaptic",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.frontDesk.scanner.feedback",
+    "description": "setting.frontDesk.scanner.feedback.description",
+    "keywords": [
+      "scanner",
+      "sound",
+      "vibration",
+      "check-in"
+    ],
+    "page": "frontDesk",
+    "group": "desk",
+    "order": 2,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "soundHaptic",
+        "i18n": "setting.option.scannerFeedback.soundHaptic"
+      },
+      {
+        "id": "sound",
+        "i18n": "setting.option.scannerFeedback.sound"
+      },
+      {
+        "id": "haptic",
+        "i18n": "setting.option.scannerFeedback.haptic"
+      },
+      {
+        "id": "off",
+        "i18n": "setting.option.scannerFeedback.off"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "mobile"
     ],
     "planGate": null,
     "lockable": false,
@@ -778,6 +924,111 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": true
+  },
+  "minor.messaging.guardianCopy": {
+    "key": "minor.messaging.guardianCopy",
+    "module": "messaging",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.minor.messaging.guardianCopy",
+    "description": "setting.minor.messaging.guardianCopy.description",
+    "keywords": [
+      "guardian",
+      "child",
+      "message",
+      "safeguarding"
+    ],
+    "page": "privacy",
+    "group": "minors",
+    "order": 2,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "minor.messaging.peers": {
+    "key": "minor.messaging.peers",
+    "module": "messaging",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.minor.messaging.peers",
+    "description": "setting.minor.messaging.peers.description",
+    "keywords": [
+      "child",
+      "message",
+      "athletes",
+      "minor"
+    ],
+    "page": "privacy",
+    "group": "minors",
+    "order": 3,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "minor.ownLogin.minAge": {
+    "key": "minor.ownLogin.minAge",
+    "module": "people",
+    "type": "integer",
+    "default": 13,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.minor.ownLogin.minAge",
+    "description": "setting.minor.ownLogin.minAge.description",
+    "keywords": [
+      "child",
+      "login",
+      "age",
+      "minor"
+    ],
+    "page": "privacy",
+    "group": "minors",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 8,
+    "max": 18,
+    "unit": "setting.unit.years",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
   },
   "modules.accessLog": {
     "key": "modules.accessLog",
@@ -2507,6 +2758,108 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "payments.autopay.allowed": {
+    "key": "payments.autopay.allowed",
+    "module": "commerce",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.payments.autopay.allowed",
+    "description": "setting.payments.autopay.allowed.description",
+    "keywords": [
+      "autopay",
+      "card",
+      "automatic"
+    ],
+    "page": "payments",
+    "group": "autopay",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "payments.autopay.enabled": {
+    "key": "payments.autopay.enabled",
+    "module": "commerce",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.payments.autopay.enabled",
+    "description": "setting.payments.autopay.enabled.description",
+    "keywords": [
+      "autopay",
+      "card",
+      "automatic"
+    ],
+    "page": "payments",
+    "group": "autopay",
+    "order": 2,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
+  },
+  "payments.receipts.email": {
+    "key": "payments.receipts.email",
+    "module": "commerce",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.payments.receipts.email",
+    "description": "setting.payments.receipts.email.description",
+    "keywords": [
+      "receipt",
+      "email",
+      "invoice"
+    ],
+    "page": "payments",
+    "group": "receipts",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
+  },
   "platform.release.policy": {
     "key": "platform.release.policy",
     "module": "config",
@@ -2663,6 +3016,126 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "planGate": null,
     "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "privacy.leaderboards": {
+    "key": "privacy.leaderboards",
+    "module": "people",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.privacy.leaderboards",
+    "description": "setting.privacy.leaderboards.description",
+    "keywords": [
+      "leaderboard",
+      "ranking",
+      "privacy"
+    ],
+    "page": "privacy",
+    "group": "profile",
+    "order": 2,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": true,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
+  },
+  "privacy.profile.visibility": {
+    "key": "privacy.profile.visibility",
+    "module": "people",
+    "type": "enum",
+    "default": "team",
+    "scopes": [
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.privacy.profile.visibility",
+    "description": "setting.privacy.profile.visibility.description",
+    "keywords": [
+      "profile",
+      "privacy",
+      "visible"
+    ],
+    "page": "privacy",
+    "group": "profile",
+    "order": 1,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "private",
+        "i18n": "setting.option.visibility.private"
+      },
+      {
+        "id": "team",
+        "i18n": "setting.option.visibility.team"
+      },
+      {
+        "id": "academy",
+        "i18n": "setting.option.visibility.academy"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "rank",
+    "perTenantUser": true,
+    "operatorOnly": false
+  },
+  "reception.checkin.requireCode": {
+    "key": "reception.checkin.requireCode",
+    "module": "frontdesk",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.reception.checkin.requireCode",
+    "description": "setting.reception.checkin.requireCode.description",
+    "keywords": [
+      "check-in",
+      "code",
+      "reception"
+    ],
+    "page": "frontDesk",
+    "group": "kiosk",
+    "order": 2,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": true,
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
@@ -3311,6 +3784,25 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "frontDesk",
+    "groups": [
+      {
+        "id": "desk",
+        "keys": [
+          "frontDesk.defaultBranch",
+          "frontDesk.scanner.feedback"
+        ]
+      },
+      {
+        "id": "kiosk",
+        "keys": [
+          "frontDesk.kiosk.autoSignOutMinutes",
+          "reception.checkin.requireCode"
+        ]
+      }
+    ]
+  },
+  {
     "id": "general",
     "groups": [
       {
@@ -3408,6 +3900,24 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "payments",
+    "groups": [
+      {
+        "id": "autopay",
+        "keys": [
+          "payments.autopay.allowed",
+          "payments.autopay.enabled"
+        ]
+      },
+      {
+        "id": "receipts",
+        "keys": [
+          "payments.receipts.email"
+        ]
+      }
+    ]
+  },
+  {
     "id": "platform",
     "groups": [
       {
@@ -3432,6 +3942,21 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "analytics",
         "keys": [
           "privacy.analytics"
+        ]
+      },
+      {
+        "id": "minors",
+        "keys": [
+          "minor.ownLogin.minAge",
+          "minor.messaging.guardianCopy",
+          "minor.messaging.peers"
+        ]
+      },
+      {
+        "id": "profile",
+        "keys": [
+          "privacy.profile.visibility",
+          "privacy.leaderboards"
         ]
       }
     ]
@@ -3503,12 +4028,24 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.appearance.locale.description",
   "setting.appearance.sidebar",
   "setting.appearance.sidebar.description",
+  "setting.frontDesk.defaultBranch",
+  "setting.frontDesk.defaultBranch.description",
+  "setting.frontDesk.kiosk.autoSignOutMinutes",
+  "setting.frontDesk.kiosk.autoSignOutMinutes.description",
+  "setting.frontDesk.scanner.feedback",
+  "setting.frontDesk.scanner.feedback.description",
   "setting.locale.dateFormat",
   "setting.locale.dateFormat.description",
   "setting.locale.timeFormat",
   "setting.locale.timeFormat.description",
   "setting.locale.timezone",
   "setting.locale.timezone.description",
+  "setting.minor.messaging.guardianCopy",
+  "setting.minor.messaging.guardianCopy.description",
+  "setting.minor.messaging.peers",
+  "setting.minor.messaging.peers.description",
+  "setting.minor.ownLogin.minAge",
+  "setting.minor.ownLogin.minAge.description",
   "setting.modules.accessLog",
   "setting.modules.announcements",
   "setting.modules.athletes",
@@ -3582,6 +4119,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.role.front_desk",
   "setting.option.role.medical",
   "setting.option.role.owner",
+  "setting.option.scannerFeedback.haptic",
+  "setting.option.scannerFeedback.off",
+  "setting.option.scannerFeedback.sound",
+  "setting.option.scannerFeedback.soundHaptic",
   "setting.option.sidebar.auto",
   "setting.option.sidebar.collapsed",
   "setting.option.sidebar.expanded",
@@ -3590,11 +4131,26 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.timeFormat.locale",
   "setting.option.units.imperial",
   "setting.option.units.metric",
+  "setting.option.visibility.academy",
+  "setting.option.visibility.private",
+  "setting.option.visibility.team",
+  "setting.payments.autopay.allowed",
+  "setting.payments.autopay.allowed.description",
+  "setting.payments.autopay.enabled",
+  "setting.payments.autopay.enabled.description",
+  "setting.payments.receipts.email",
+  "setting.payments.receipts.email.description",
   "setting.platform.release.policy",
   "setting.platform.status",
   "setting.platform.status.message",
   "setting.privacy.analytics",
   "setting.privacy.analytics.description",
+  "setting.privacy.leaderboards",
+  "setting.privacy.leaderboards.description",
+  "setting.privacy.profile.visibility",
+  "setting.privacy.profile.visibility.description",
+  "setting.reception.checkin.requireCode",
+  "setting.reception.checkin.requireCode.description",
   "setting.security.factor.graceDays",
   "setting.security.factor.graceDays.description",
   "setting.security.factor.requireFor",
@@ -3620,6 +4176,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.tours.seen",
   "setting.unit.days",
   "setting.unit.hours",
+  "setting.unit.minutes",
+  "setting.unit.years",
   "setting.units.system",
   "setting.units.system.description"
 ];

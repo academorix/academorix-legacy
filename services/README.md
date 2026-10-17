@@ -168,6 +168,14 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 
 `encore secret set --type <local|dev|prod> BetterAuthSecret`. Tests need none.
 
+**Tests never call real providers; local secrets are ignored under `encore test`.** Every secret is
+read through `readAppSecret()` (`lib/secrets.ts`), which returns undefined when
+`appMeta().environment.type === "test"` — so Stripe, Resend, Twilio, WhatsApp, Footbar, calendar
+OAuth, the AI providers and every keyring take their fake / dev-key path even when a value is set
+for Local. `encore run` still reads them (local dev may use Stripe test keys). A test that needs the
+real-provider code path injects it explicitly. `lib/secrets.test.ts` fails when a file calls a
+declared `secret()` directly.
+
 ## Tests
 
 `encore test` provisions a Postgres per service and runs Vitest. Every service has:

@@ -1,5 +1,6 @@
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../lib/secrets";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 /*
@@ -11,12 +12,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 const signingKey = secret("RecordQrSigningKey");
 
 function keyValue(): string {
-  let v = "";
-  try {
-    v = signingKey();
-  } catch {
-    v = "";
-  }
+  const v = readAppSecret(signingKey);
   if (v) return v;
   const env = appMeta().environment;
   if (env.cloud === "local" || env.type === "test") return "academorix-local-record-qr-key";

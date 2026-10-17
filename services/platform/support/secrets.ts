@@ -1,4 +1,5 @@
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../lib/secrets";
 
 /*
  * Application secrets — names only. A human sets each value per environment:
@@ -11,10 +12,5 @@ const intercomIdentitySecret = secret("IntercomIdentitySecret");
 
 /** The secret, or undefined when it is not set (local / test): no hash, so no Messenger. */
 export function intercomSecret(): string | undefined {
-  try {
-    const v = intercomIdentitySecret();
-    return v ? v : undefined;
-  } catch {
-    return undefined;
-  }
+  return readAppSecret(intercomIdentitySecret);
 }

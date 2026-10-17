@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../lib/secrets";
 import { error } from "encore.dev/log";
 
 import { safeEqual } from "@academorix/backend-kit/token-crypto";
@@ -35,14 +36,6 @@ import { json, lowerHeaders, readBody, type WebhookResult } from "./webhooks";
  */
 
 const resendWebhookSecret = secret("ResendWebhookSecret");
-
-function readSecret(): string | undefined {
-  try {
-    return resendWebhookSecret() || undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 /** Svix signature check (`svix-id`, `svix-timestamp`, `svix-signature: v1,<b64> …`). */
 export function verifySvix(
@@ -178,7 +171,7 @@ export const resendWebhook = api.raw(
     try {
       result = await handleResendWebhook(
         { url: req.url ?? "", headers: lowerHeaders(req), rawBody: await readBody(req) },
-        readSecret(),
+        readAppSecret(resendWebhookSecret),
       );
     } catch (e) {
       error("resend webhook failed", { error: e instanceof Error ? e.message : "unknown" });

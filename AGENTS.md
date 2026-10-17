@@ -18,7 +18,9 @@ Read `README.md` and `REMAINING-TASKS.md` first.
    light + dark. Accessible labels on every pressable; colour is never the only signal.
 7. **Native feel:** native stack headers (large titles), `NativeTabs`, `formSheet` modals,
    `expo-haptics` on confirmations, pull-to-refresh via `<Screen onRefresh>`.
-8. **Secrets:** none in this repo. Never write a key, token or licence value into a file.
+8. **Secrets:** none in this repo. Never write a key, token or licence value into a file. Read a
+   `secret()` only through `readAppSecret()` (`services/lib/secrets.ts`): tests never call real
+   providers; local secrets are ignored under `encore test`.
 9. **Git:** commit only when the user asks. Stage explicit paths.
 10. **Tenant and scope come from the session, never from client input.** The active tenant is
     session state set by `identity.switchTenant` (`useSwitchTenant`); the tenant id it sends is

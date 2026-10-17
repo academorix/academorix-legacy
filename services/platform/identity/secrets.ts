@@ -81,5 +81,5 @@ export function twilioVerify():
 
 /** UAE PASS credentials (backlog 16.3); a human sets both per environment. Unset = provider off. */
 export function uaePassCredentials(): { clientId?: string; clientSecret?: string } {
-  return { clientId: read(uaePassClientId), clientSecret: read(uaePassClientSecret) };
+  return { clientId: readAppSecret(uaePassClientId), clientSecret: readAppSecret(uaePassClientSecret) };
 }

@@ -34,7 +34,7 @@ export function checkTags(tags) {
   const problems = [];
   for (const k of ["og:title", "og:description", "og:image", "og:url", "twitter:card"])
     if (!tags[k]?.trim()) problems.push(`missing ${k}`);
-  if (tags["og:image"] && !/^https:\/\//.test(tags["og:image"]))
+  if (tags["og:image"] && !tags["og:image"].startsWith("https://"))
     problems.push("og:image is not an absolute https URL");
   return problems;
 }
@@ -68,7 +68,9 @@ async function main() {
         problems = [String(err)];
       }
       failed += problems.length ? 1 : 0;
-      console.log(`${problems.length ? "FAIL" : "ok  "} ${name.padEnd(8)} ${url}${problems.length ? ` — ${problems.join("; ")}` : ""}`);
+      console.log(
+        `${problems.length ? "FAIL" : "ok  "} ${name.padEnd(8)} ${url}${problems.length ? ` — ${problems.join("; ")}` : ""}`,
+      );
     }
   }
   process.exit(failed ? 1 : 0);

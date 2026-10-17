@@ -31,7 +31,7 @@ export interface InviteAccepted {
   status: string;
 }
 
-export interface FamilyInvitesApi {
+export interface FamilyInviteeApi {
   /** Public (no session). An unknown, expired, revoked or used token rejects with `not_found`. */
   previewFamilyInvite(token: string): Promise<InvitePreview>;
   myFamilyInvites(): Promise<{ invites: MyInvite[] }>;

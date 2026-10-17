@@ -45,9 +45,10 @@ const sentryPlugin: NonNullable<ExpoConfig["plugins"]> = process.env.SENTRY_AUTH
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const app = config as ExpoConfig;
-  const base: ExpoConfig = {
+  // A function plugin is applied directly: ExpoConfig["plugins"] only types string entries.
+  const base: ExpoConfig = withUaePass({
     ...app,
-    plugins: [...(app.plugins ?? []), ...sentryPlugin, ...googleSignIn(), withUaePass],
+    plugins: [...(app.plugins ?? []), ...sentryPlugin, ...googleSignIn()],
     ios: {
       ...app.ios,
       googleServicesFile: firebaseFile(
@@ -59,7 +60,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ...app.android,
       googleServicesFile: firebaseFile(process.env.GOOGLE_SERVICES_JSON, "./google-services.json"),
     },
-  };
+  });
   if (process.env.ACADEMORIX_SIGNING !== "personal") return base;
 
   return {

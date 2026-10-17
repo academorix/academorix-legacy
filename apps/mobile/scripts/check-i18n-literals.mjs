@@ -10,7 +10,17 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const PROPS = new Set(["title", "label", "accessibilityLabel", "accessibilityHint", "placeholder", "description", "subtitle", "eyebrow", "headerTitle"]);
+const PROPS = new Set([
+  "title",
+  "label",
+  "accessibilityLabel",
+  "accessibilityHint",
+  "placeholder",
+  "description",
+  "subtitle",
+  "eyebrow",
+  "headerTitle",
+]);
 const BRAND = new Set(["Academorix", "Figentra", "Footbar", "Apple", "Google"]);
 
 const walk = (dir) =>
@@ -23,21 +33,41 @@ const walk = (dir) =>
 const visible = (s) => /\p{L}/u.test(s) && !BRAND.has(s.trim());
 
 function count(file) {
-  const sf = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const sf = ts.createSourceFile(
+    file,
+    readFileSync(file, "utf8"),
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
   let n = 0;
   const visit = (node) => {
     if (ts.isJsxText(node) && visible(node.text.trim())) n++;
-    else if (ts.isJsxAttribute(node) && PROPS.has(node.name.getText()) && node.initializer && ts.isStringLiteral(node.initializer) && visible(node.initializer.text)) n++;
+    else if (
+      ts.isJsxAttribute(node) &&
+      PROPS.has(node.name.getText()) &&
+      node.initializer &&
+      ts.isStringLiteral(node.initializer) &&
+      visible(node.initializer.text)
+    )
+      n++;
     else if (ts.isCallExpression(node) && node.expression.getText() === "Alert.alert")
-      n += node.arguments.slice(0, 2).filter((a) => ts.isStringLiteral(a) && visible(a.text)).length;
+      n += node.arguments
+        .slice(0, 2)
+        .filter((a) => ts.isStringLiteral(a) && visible(a.text)).length;
     ts.forEachChild(node, visit);
   };
   visit(sf);
   return n;
 }
 
-const files = ["app", "components"].flatMap((d) => walk(join(root, d))).filter((f) => /\.tsx$/.test(f) && !/\.test\.tsx$/.test(f));
-const per = files.map((f) => [relative(root, f), count(f)]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+const files = ["app", "components"]
+  .flatMap((d) => walk(join(root, d)))
+  .filter((f) => f.endsWith(".tsx") && !f.endsWith(".test.tsx"));
+const per = files
+  .map((f) => [relative(root, f), count(f)])
+  .filter(([, n]) => n > 0)
+  .sort((a, b) => b[1] - a[1]);
 const total = per.reduce((s, [, n]) => s + n, 0);
 for (const [f, n] of per) console.log(`${String(n).padStart(4)}  ${f}`);
 console.log(`total ${total} literals in ${per.length} files`);

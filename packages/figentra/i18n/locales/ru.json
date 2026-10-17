@@ -13018,6 +13018,7 @@
   "mobile.refund.whatHappened": "Что случилось?",
   "mobile.reports.snapshot.attendance": "Посещаемость · 30 дн.",
   "mobile.reports.snapshot.attendanceDetail": "{delta, select, none {} other {{delta} п. п. · }}{atRisk, plural, =0 {нет угрозы ухода} one {# под угрозой ухода} few {# под угрозой ухода} many {# под угрозой ухода} other {# под угрозой ухода}}",
+  "mobile.reports.snapshot.deltaPts": "{delta} п. п.",
   "mobile.reports.snapshot.collected": "Собрано · месяц",
   "mobile.reports.snapshot.collectedDetail": "из {amount} по счетам",
   "mobile.reports.snapshot.footer": "Полные отчёты и экспорт доступны в консоли.",

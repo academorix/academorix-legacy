@@ -57,7 +57,9 @@ second Figentra product could use it verbatim, and keeps coaches, athletes and f
   so inference stays in Ireland. Moving to
   `me-central-1` follows the backend's move (`docs/AI.md` §2.8).
 - Not built yet from `docs/AI.md`: the citation verifier and Haiku check pass (§2.6), per-athlete AI
-  consent (§7.3 — needs a consent kind in `people`), drafts/feedback tables and the Sunday family batch.
+  consent (§7.3 — needs a consent kind in `people`) and the Sunday family batch. The drafts /
+  feedback tables (`ai_drafts`, `ai_feedback`, row 2.22) live in `assistant`, not `ai`: they hold
+  output text, and `ai` never stores an output; each draft carries its check results.
   The family summary is generated on demand for the guardian who asks, from their own children's data.
 
 ## Revival trigger

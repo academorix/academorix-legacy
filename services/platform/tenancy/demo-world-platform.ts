@@ -522,7 +522,10 @@ async function seedAssistant(ctx: DemoSeedContext): Promise<string | null> {
   const admin = ctx.as(ADMIN, [["admin", ctx.rootPath]]);
   const prompt = "Which U10 players have missed three sessions in a row this month?";
   const { requests } = await assistant.assistantRequests({}, admin);
-  if (requests.some((r) => r.prompt === prompt)) return null;
+  // A sample AI draft with a "useful" verdict (no model call; idempotent).
+  const draft = await assistant.seedDemoDraft(admin);
+  if (requests.some((r) => r.prompt === prompt))
+    return draft.created ? "1 AI draft + feedback" : null;
   await assistant.assistantInterest(
     {
       idempotencyKey: ctx.key("assistant", "u10-absences"),
@@ -533,5 +536,5 @@ async function seedAssistant(ctx: DemoSeedContext): Promise<string | null> {
     },
     admin,
   );
-  return "1 assistant request";
+  return draft.created ? "1 assistant request, 1 AI draft + feedback" : "1 assistant request";
 }

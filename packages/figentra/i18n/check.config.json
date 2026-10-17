@@ -6,6 +6,8 @@
     "console.assistant.contextLabel",
     "console.records.idColumn",
     "console.onb.fees.method.apple_pay",
+    "console.onb.fees.viaStripe",
+    "console.onb.staff.emailsPlaceholder",
     "mobile.onb.academy.progress",
     "setting.option.locale.en",
     "marketing.preview.encoding.gsm7",

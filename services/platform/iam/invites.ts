@@ -163,36 +163,40 @@ export const staffInvites = api(
 export const createStaffInvite = api(
   { expose: true, auth: true, method: "POST", path: "/iam/invites" },
   async (
-    req: Idem & { email: string; name: string; role: string; teamIds?: string[] },
+    req: Idem & { email: string; name?: string; role: string; teamIds?: string[] },
   ): Promise<StaffInviteWire> =>
     guard(async () => {
       const a = tenantCaller();
       const email = normEmail(req.email);
       if (!EMAIL.test(email)) throw APIError.invalidArgument("Enter a valid email address");
-      const name = req.name.trim();
-      if (name.length < 2 || name.length > 80) throw APIError.invalidArgument("Add their name");
+      // The name is optional (onboarding invites by email only; invitees set their own). The
+      // stored name falls back to the address's local part until they accept.
+      const given = (req.name ?? "").trim();
+      if (given && (given.length < 2 || given.length > 80))
+        throw APIError.invalidArgument("Keep their name between 2 and 80 characters");
+      const name = given || email.split("@")[0]!;
       if (!(INVITE_ROLES as readonly string[]).includes(req.role))
         throw APIError.invalidArgument("Invite a coach, head coach or front-desk member");
       const role = req.role as InviteRole;
       const teamIds = [...new Set(req.teamIds ?? [])];
       for (const t of teamIds) fromPublicId("team", t);
-      if (role !== "front_desk" && teamIds.length === 0)
-        throw APIError.invalidArgument("Choose the teams they coach");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "createStaffInvite", key: req.idempotencyKey },
         async () => {
           const root = await tenancy.rootScope();
           requirePermission(a, "iam.grants.manage", root.path);
+          // No team chosen (the team is optional): the role is held academy-wide until an
+          // admin narrows it to teams, the same scope front desk gets.
           const scopes =
-            role === "front_desk"
+            role === "front_desk" || teamIds.length === 0
               ? [root]
               : await Promise.all(
                   teamIds.map((t) =>
                     tenancy.resolveScope({ scopeId: toPublicId("scope", fromPublicId("team", t)) }),
                   ),
                 );
-          if (role !== "front_desk" && scopes.some((s) => s.type !== "team"))
+          if (role !== "front_desk" && teamIds.length > 0 && scopes.some((s) => s.type !== "team"))
             throw APIError.invalidArgument("That isn't a team");
           const token = `${a.tenantID}.${randomBytes(24).toString("base64url")}`;
           const now = new Date();
@@ -235,7 +239,7 @@ export const createStaffInvite = api(
           const mail = await renderEmail("staff-invite", {
             academy: { name: academy.name, logoUrl: academy.logoUrl },
             inviterName: a.displayName,
-            inviteeFirstName: name.trim().split(/\s+/)[0] || name,
+            inviteeFirstName: given ? given.split(/\s+/)[0] || given : "",
             role,
             acceptUrl: link,
             expiresInDays: TTL_DAYS,

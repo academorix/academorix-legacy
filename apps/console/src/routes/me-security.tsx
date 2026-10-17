@@ -136,7 +136,8 @@ function Section({
 const fmtDate = (iso: string | null, locale: string) =>
   iso ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(iso)) : "";
 
-function PasskeysCard() {
+/** Exported for onboarding's inline security step (row 20.24). */
+export function PasskeysCard() {
   const { t, locale } = useI18n();
   const qc = useQueryClient();
   const list = useQuery({ queryKey: KEYS.passkeys, queryFn: () => identity.listPasskeys() });
@@ -244,7 +245,7 @@ type TwoFactorFlow =
   | { kind: "scan"; uri: string; secret: string; qr: string | null; codes: readonly string[] }
   | { kind: "codes"; codes: readonly string[] };
 
-function TwoFactorCard() {
+export function TwoFactorCard() {
   const { t } = useI18n();
   const qc = useQueryClient();
   const session = useQuery({ queryKey: KEYS.session, queryFn: () => identity.session() });

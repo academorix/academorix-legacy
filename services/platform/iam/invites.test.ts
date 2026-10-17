@@ -212,6 +212,24 @@ describe("staff invites", () => {
     ).toBe("permission_denied");
   });
 
+  it("onboarding invite: no name and no team — the local part stands in, scoped academy-wide", async () => {
+    const email = `${testSlug("noname")}@example.test`;
+    const inv = await iam.createStaffInvite(
+      { idempotencyKey: idem(), email, role: "coach" },
+      { authData: A.owner },
+    );
+    expect(inv.name).toBe(email.split("@")[0]);
+    expect(inv.role).toBe("coach");
+    expect(
+      await code(
+        iam.createStaffInvite(
+          { idempotencyKey: idem(), email: `x${email}`, name: "A", role: "coach" },
+          { authData: A.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+  });
+
   it("Starter plan: owner + two pending invites fill its 3 logins — a third invite is refused", async () => {
     const F = await academy("invf", "starter");
     for (const n of ["one", "two"])

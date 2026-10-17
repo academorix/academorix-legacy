@@ -193,7 +193,7 @@ export interface JourneySummaryWire {
   autoOpen: boolean;
   done: number;
   total: number;
-  /** Personal only: security was put off ("I'll do it later") — show the reminder item. */
+  /** Personal / academy: security was put off ("I'll do it later") — show the reminder item. */
   securityReminder: boolean;
 }
 
@@ -261,7 +261,8 @@ export async function journeySummary(
     done: s.completed.length + s.skipped.length,
     total,
     securityReminder:
-      journey === "personal" && (s.skipped.includes("security") || security?.later === true),
+      // The founder's one journey (academy) carries the security step too.
+      journey !== "arrival" && (s.skipped.includes("security") || security?.later === true),
   };
 }
 

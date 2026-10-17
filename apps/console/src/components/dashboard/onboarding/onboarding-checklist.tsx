@@ -4,6 +4,7 @@ import {
   useAcademyPlan,
   useAdminHouseholds,
   useAdminTeams,
+  useOnboardingSummary,
 } from "@academorix/api/react";
 import { roleCan } from "@academorix/iam";
 import { ArrowRight, CircleCheckFill, Circle, Xmark } from "@gravity-ui/icons";
@@ -42,7 +43,7 @@ function writeDismissed(tenantId: string) {
   }
 }
 
-type ItemId = "team" | "coach" | "athletes" | "payments" | "families";
+type ItemId = "team" | "coach" | "athletes" | "payments" | "families" | "notifications";
 interface Item {
   id: ItemId;
   to: string;
@@ -92,6 +93,7 @@ function Checklist({
   const { t } = useI18n();
   const teams = useAdminTeams();
   const households = useAdminHouseholds();
+  const summary = useOnboardingSummary();
 
   const usage = plan?.usage;
   const limits = plan?.limits;
@@ -105,6 +107,12 @@ function Checklist({
     { id: "athletes", to: "/people/athletes/new", done: (usage?.athletes ?? 0) > 0 },
     { id: "payments", to: "/settings/payments", done: false, later: true },
     { id: "families", to: "/people/guardians", done: (households.data?.total ?? 0) > 0 },
+    // Moved out of the founder's onboarding (one journey, owner asks 2026-10-17).
+    {
+      id: "notifications",
+      to: "/onboarding/personal",
+      done: summary.data?.personal.status === "complete",
+    },
   ];
   const doneCount = items.filter((i) => i.done).length;
 

@@ -95,7 +95,7 @@ export const useCreateStaffInvite = () => {
     mutationFn: (
       input: WithKey<{
         email: string;
-        name: string;
+        name?: string;
         role: StaffInviteRole;
         teamIds?: readonly Id<"team">[];
       }>,

@@ -226,6 +226,8 @@ export interface DocumentChangedV1 {
     verifiedByName: string | null;
     verifiedAt: string | null;
     numberMasked: string | null;
+    /** The record that replaced this one (row 2.62; optional so an older message still parses). */
+    replacedById?: string | null;
   };
 }
 

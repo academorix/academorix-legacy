@@ -2840,6 +2840,10 @@ export namespace people {
         uploadedAt: string
         fileId: string | null
         archivedAt: string | null
+        /**
+         * The record that replaced this one (row 2.62); null while it is current.
+         */
+        replacedById: string | null
         rejection?: {
             rejectedBy: string
             rejectedAt: string
@@ -3472,6 +3476,18 @@ export namespace people {
         idempotencyKey: string
     }
 
+    export interface ReplaceDocumentRequest {
+        idempotencyKey: string
+        /**
+         * Defaults to the old record's type / label.
+         */
+        type?: string
+        label?: string | null
+        number?: string | null
+        issuedOn?: string | null
+        expiresOn?: string | null
+    }
+
     export interface RequestTransferRequest {
         idempotencyKey: string
         enrollmentId: string
@@ -3947,6 +3963,7 @@ export namespace people {
             this.recordTrialAttendance = this.recordTrialAttendance.bind(this)
             this.registrationOptions = this.registrationOptions.bind(this)
             this.rejectDocument = this.rejectDocument.bind(this)
+            this.replaceDocument = this.replaceDocument.bind(this)
             this.removeFromRoster = this.removeFromRoster.bind(this)
             this.removeFromWaitlist = this.removeFromWaitlist.bind(this)
             this.removeGuardianLink = this.removeGuardianLink.bind(this)
@@ -4980,6 +4997,29 @@ export namespace people {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/people/documents/${encodeURIComponent(documentId)}/reject`, JSON.stringify(body), {headers})
+            return await resp.json() as DocumentViewWire
+        }
+
+        /**
+         * Replace a record with a new copy (spec 056 §12, row 2.62).
+         */
+        public async replaceDocument(documentId: string, params: ReplaceDocumentRequest): Promise<DocumentViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                expiresOn: params.expiresOn,
+                issuedOn:  params.issuedOn,
+                label:     params.label,
+                number:    params.number,
+                type:      params.type,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/documents/${encodeURIComponent(documentId)}/replace`, JSON.stringify(body), {headers})
             return await resp.json() as DocumentViewWire
         }
 
@@ -7076,6 +7116,10 @@ export namespace documents {
         verifiedAt: string | null
         fileId: string | null
         archivedAt: string | null
+        /**
+         * The record that replaced this one (people's replace); null while it is current.
+         */
+        replacedById: string | null
         /**
          * "•••• 5678" — the full number stays in people.
          */

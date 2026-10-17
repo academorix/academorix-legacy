@@ -582,6 +582,13 @@ export interface AcademorixClient
   archiveDocument(
     input: Idempotent & { documentId: Id<"document">; archived: boolean },
   ): Promise<DocumentView>;
+  /**
+   * A new copy of an expired / rejected record: the old one is archived and points at it; attach
+   * the scan to the returned record. A guardian for their child, or staff.
+   */
+  replaceDocument(
+    input: Idempotent & Partial<DocumentDraft> & { documentId: Id<"document"> },
+  ): Promise<DocumentView>;
   /** Staff, or the guardian who added it until it is verified. */
   deleteDocument(input: Idempotent & { documentId: Id<"document"> }): Promise<{ deleted: true }>;
   enrollAthlete(
@@ -882,6 +889,8 @@ export interface DocumentView extends Omit<AthleteDocument, "number"> {
   verifiedByName: string | null;
   /** When it was archived; null while it counts. */
   archivedAt: string | null;
+  /** The record that replaced this one; null while it is current. */
+  replacedById: Id<"document"> | null;
   /** The caller may edit this record (staff; or the guardian who added it, until verified). */
   canEdit: boolean;
 }

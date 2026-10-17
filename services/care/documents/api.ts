@@ -162,6 +162,8 @@ export interface QueueDocumentWire {
   verifiedAt: string | null;
   fileId: string | null;
   archivedAt: string | null;
+  /** The record that replaced this one (people's replace); null while it is current. */
+  replacedById: string | null;
   /** "•••• 5678" — the full number stays in people. */
   numberMasked: string | null;
   /** The caller may edit the record (staff with documents.manage; the family until verified). */
@@ -305,6 +307,7 @@ async function queueRows(docs: Doc[], a?: AuthData): Promise<QueueDocumentWire[]
       verifiedAt: iso(d.verifiedAt ?? null),
       fileId: d.fileId ?? null,
       archivedAt: d.state === "archived" ? iso(d.updatedAt) : null,
+      replacedById: (d.replacedById as string | null) ?? null,
       numberMasked: d.numberMasked ?? null,
       canEdit: a ? can(a, "documents.manage", d.scopePath) || d.state !== "verified" : false,
     };
@@ -324,6 +327,7 @@ function detailsOf(msg: DocumentChangedV1) {
     verifiedByName: x.verifiedByName,
     verifiedAt: x.verifiedAt ? new Date(x.verifiedAt) : null,
     numberMasked: x.numberMasked,
+    replacedById: (x.replacedById ?? null) as never,
   };
 }
 

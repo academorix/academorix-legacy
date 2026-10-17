@@ -22,7 +22,7 @@ import {
   type VerificationCaseEntity,
 } from "./entities";
 import { getOrm } from "./orm";
-import { kycProvider } from "./providers/registry";
+import { activeKycProvider } from "./providers/registry";
 
 /*
  * Verification, the subject's side (backlog 17.4). Tenant and subject come from AuthData only:
@@ -271,9 +271,15 @@ export const createSession = api(
               throw APIError.failedPrecondition("attempt limit reached; ask a reviewer to reopen");
             return { id: row.id as string, attemptNo: n + 1 };
           });
+          // Per-provider kill switch (17.7): checked before any provider call.
+          const provider = await activeKycProvider();
+          if (!provider)
+            throw APIError.failedPrecondition(
+              "identity verification is switched off for now; try again later",
+            );
           // Provider call outside the DB transaction (no network inside a tx). The correlation
           // carries our ids only; the webhook uses it to find the tenant, then checks the attempt.
-          const session = await kycProvider().createSession({
+          const session = await provider.createSession({
             correlation: `${a.tenantID}:${c.id}`,
             locale: req.locale,
             returnUrl: req.returnUrl ?? null,
@@ -288,7 +294,7 @@ export const createSession = api(
               tenantId: a.tenantID as never,
               caseId: c.id as never,
               attemptNo: c.attemptNo,
-              provider: kycProvider().key,
+              provider: provider.key,
               providerSessionId: session.sessionId,
               result: null,
               reason: null,

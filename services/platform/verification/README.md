@@ -18,3 +18,22 @@ re-checked against Didit's current docs before the first live call (17.2).
 
 Owner: set `DiditApiKey`, `DiditWebhookSecret`, `DiditKycWorkflowId` per environment, and register
 `https://api.academorix.com/verification/webhooks/didit` in the Didit console.
+
+## Kill switch and launch gate (17.7)
+
+Each provider has a global capability flag, `verification.provider.<key>` (catalogue:
+`packages/academorix/api/src/flags.ts`). With it off, `POST /verification/cases/:id/sessions`
+answers `failed_precondition` before any provider call; webhooks for sessions already started
+still land. Defaults: on in development / staging, **off in production**. A Platform Operator
+flips it without a deploy: `POST /internal/config/overrides` `{ layer: "global", key:
+"verification.provider.didit", value: true | false }` (audited, history kept). A config outage
+fails closed (no new session).
+
+Turn it on in production only after every gate item is ticked:
+
+- [ ] Live UAE test (KSA if in scope): pass, reject, resubmit and expired paths on real documents, in en / ar.
+- [ ] Security review: webhook signature + replay window against Didit's current docs, tenant
+      isolation (`isolation.test.ts` green), reviewer console (17.5) least privilege + MFA.
+- [ ] Deletion drill: a case's evidence reference reaches its deadline and the provider copy is deleted.
+- [ ] Incident drill: flip the kill switch off in staging, confirm new sessions stop and in-flight results still land, flip it back.
+- [ ] Cost: per-check price and monthly volume agreed; Didit console spend alert set (in-product cost dashboard not built yet).

@@ -311,6 +311,20 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: true,
     userOverridable: false,
   },
+  /**
+   * Per-provider kill switch for identity verification (backlog 17.7, ADR 0012 §10): with it off,
+   * no new Didit session starts (results of sessions already started still land through the
+   * webhook). Off in production until the pilot launch gate passes; a Platform Operator flips it
+   * globally, without a deploy. One key per provider (`verification.provider.<key>`).
+   */
+  "verification.provider.didit": {
+    label: "Identity verification: Didit",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

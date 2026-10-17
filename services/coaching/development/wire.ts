@@ -176,6 +176,10 @@ export interface NormTableViewWire {
   test: PerformanceTestDefWire;
   source: string;
   rows: NormRowWire[];
+  /** The academy replaced some rows of the coded norms for this test. */
+  custom: boolean;
+  /** Owners / admins (`settings.tenant.edit`) may edit or reset the table. */
+  canEdit: boolean;
 }
 
 // --- player card -------------------------------------------------------------------------------

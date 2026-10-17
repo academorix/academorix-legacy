@@ -8,6 +8,7 @@ import {
 } from "@academorix/db";
 import type {
   GoalTarget,
+  NormRow,
   PathwayStage,
   SuggestionEvidence,
   WatchListEntry,
@@ -476,6 +477,8 @@ export const DevSettingsRow = defineEntity({
     goalLimit: p.integer(),
     /** The player card's `hideNumbersUnderAge`, applied to goals for athlete / family viewers. */
     hideNumbersUnderAge: p.integer().nullable(),
+    /** The academy's own norm rows by test key (`saveNormTable`); null / missing = coded norms. */
+    normTables: p.json<Record<string, NormRow[]>>().nullable(),
     updatedAt: ts(),
   },
 });

@@ -14,6 +14,7 @@ import { AccountRow, ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { countryTimezone } from "./console";
 import { tenantByCustomHost } from "./domains";
+import { siteHostQuery } from "./site-host";
 import { themeWire } from "./theme";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { activateNode, publishScope } from "./tree";
@@ -114,6 +115,11 @@ export interface AcademyProfileRequest {
   host?: string;
   /** … or the session's membership-checked tenant (`ten_…`), never client input. */
   tenantId?: string;
+  /**
+   * … or a public website host (ADR-0021): `<slug>.<sites apex>` or a verified website custom
+   * domain (site-host.ts). Unknown hosts answer null.
+   */
+  siteHost?: string;
 }
 
 export interface AcademyProfile {
@@ -143,10 +149,17 @@ export const academyProfile = api(
   { expose: false, method: "POST", path: "/internal/tenancy/academy-profile" },
   async (req: AcademyProfileRequest): Promise<{ academy: AcademyProfile | null }> =>
     guard(async () => {
-      const slug = req.slug?.trim().toLowerCase();
-      const tenantId = slug
-        ? undefined
-        : (req.tenantId ?? (req.host ? await tenantByCustomHost(req.host) : null));
+      // A public website host resolves to a slug or a tenant; the zone stays member payload only.
+      const site = req.siteHost !== undefined ? await siteHostQuery(req.siteHost) : null;
+      if (req.siteHost !== undefined && !site) return { academy: null };
+      const slug = (site && "slug" in site ? site.slug : req.slug)?.trim().toLowerCase();
+      const tenantId = site
+        ? "tenantId" in site
+          ? site.tenantId
+          : undefined
+        : slug
+          ? undefined
+          : (req.tenantId ?? (req.host ? await tenantByCustomHost(req.host) : null));
       if (!slug && !tenantId) return { academy: null };
       const orm = await getOrm();
       const t = await withGlobal(orm, (em) =>
@@ -166,7 +179,7 @@ export const academyProfile = api(
           defaultLocale: t.defaultLocale ?? null,
           reportingCurrency: t.reportingCurrency,
           theme: themeWire(t.theme),
-          timezone: req.tenantId ? await academyTimezone(orm, t.id, t.country) : null,
+          timezone: !site && req.tenantId ? await academyTimezone(orm, t.id, t.country) : null,
         },
       };
     }),

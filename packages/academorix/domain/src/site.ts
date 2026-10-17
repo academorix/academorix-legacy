@@ -1,0 +1,296 @@
+// ───────────────────────────── academy website (ADR-0015, row 15.22) ─────────────────────────────
+//
+// The public academy website is a schema-driven page model: menus, pages made of allow-listed
+// sections, and SEO. No raw HTML, no scripts, no free-form CSS — the site renders these with the
+// academy's theme. Shared by the marketing service (validation on save) and `apps/sites` (render).
+
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type SiteLocale = "en" | "ar" | "ru";
+export const SITE_LOCALES = ["en", "ar", "ru"] as const satisfies readonly SiteLocale[];
+
+/** Text per language; the site's `defaultLocale` is the one every required text must have. */
+export type SiteText = Partial<Record<SiteLocale, string>>;
+
+/** A menu entry or button: an internal page path (`/programs`), `https://…`, `mailto:` or `tel:`. */
+export interface SiteLink {
+  label: SiteText;
+  href: string;
+}
+
+export interface SiteHeroSection {
+  kind: "hero";
+  title: SiteText;
+  subtitle?: SiteText;
+  cta?: SiteLink;
+}
+
+export interface SiteTextSection {
+  kind: "text";
+  title?: SiteText;
+  /** Plain text; blank lines separate paragraphs. */
+  body: SiteText;
+}
+
+export interface SiteFeatureItem {
+  title: SiteText;
+  body: SiteText;
+}
+
+export interface SiteFeaturesSection {
+  kind: "features";
+  title?: SiteText;
+  items: SiteFeatureItem[];
+}
+
+export interface SiteCtaSection {
+  kind: "cta";
+  title: SiteText;
+  link: SiteLink;
+}
+
+export interface SiteContactSection {
+  kind: "contact";
+  title?: SiteText;
+  email?: string | null;
+  phone?: string | null;
+  address?: SiteText;
+}
+
+export type SiteSection =
+  | SiteHeroSection
+  | SiteTextSection
+  | SiteFeaturesSection
+  | SiteCtaSection
+  | SiteContactSection;
+
+export type SiteSectionKind = SiteSection["kind"];
+export const SITE_SECTION_KINDS = [
+  "hero",
+  "text",
+  "features",
+  "cta",
+  "contact",
+] as const satisfies readonly SiteSectionKind[];
+
+export interface SiteSeo {
+  title?: SiteText;
+  description?: SiteText;
+  /** An absolute `https://` image URL (1200×630 recommended). */
+  ogImage?: string | null;
+  /** Ask search engines not to index (a page, or the whole site when set on the site). */
+  noIndex?: boolean;
+}
+
+export interface SitePage {
+  /** `/` for home, else lowercase segments: `/programs`, `/about/coaches`. */
+  path: string;
+  title: SiteText;
+  sections: SiteSection[];
+  seo?: SiteSeo;
+}
+
+export interface SiteDocument {
+  defaultLocale: SiteLocale;
+  menus: { header: SiteLink[]; footer: SiteLink[] };
+  pages: SitePage[];
+  seo: SiteSeo;
+}
+
+export const SITE_LIMITS = {
+  pages: 20,
+  sectionsPerPage: 20,
+  menuLinks: 8,
+  featureItems: 12,
+  label: 40,
+  title: 120,
+  seoDescription: 300,
+  body: 4000,
+  url: 500,
+} as const;
+
+/** A new academy's site: one home page titled with the academy name. */
+export function emptySite(academyName: string, defaultLocale: SiteLocale = "en"): SiteDocument {
+  const name = { [defaultLocale]: academyName } as SiteText;
+  return {
+    defaultLocale,
+    menus: { header: [], footer: [] },
+    pages: [{ path: "/", title: name, sections: [{ kind: "hero", title: name }] }],
+    seo: { title: name },
+  };
+}
+
+const PATH = /^\/(?:[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)?$/;
+const EXTERNAL = /^(https:\/\/[^\s<>"']+|mailto:[^\s<>"']+|tel:\+?[0-9 ()-]{3,20})$/i;
+
+/** The page path for a request path (`/Programs/` → `/programs`), or null when it can't be one. */
+export function sitePath(input: string): string | null {
+  const p = `/${input
+    .trim()
+    .toLowerCase()
+    .replace(/^\/+|\/+$/g, "")}`;
+  return PATH.test(p) ? p : null;
+}
+
+/** Text in `locale`, else the site's default language, else any language present. */
+export function siteText(
+  t: SiteText | undefined,
+  locale: SiteLocale,
+  fallback: SiteLocale,
+): string {
+  if (!t) return "";
+  return t[locale]?.trim() || t[fallback]?.trim() || Object.values(t).find((v) => v?.trim()) || "";
+}
+
+/** The page at `path`, or null. */
+export function sitePage(doc: SiteDocument, path: string): SitePage | null {
+  const p = sitePath(path);
+  return p ? (doc.pages.find((x) => x.path === p) ?? null) : null;
+}
+
+export interface ResolvedSeo {
+  title: string;
+  description: string;
+  ogImage: string | null;
+  noIndex: boolean;
+}
+
+/** A page's SEO: the page's own values over the site's; the title becomes "Page · Site". */
+export function siteSeoFor(doc: SiteDocument, page: SitePage, locale: SiteLocale): ResolvedSeo {
+  const d = doc.defaultLocale;
+  const site = siteText(doc.seo.title, locale, d);
+  const own = siteText(page.seo?.title, locale, d) || siteText(page.title, locale, d);
+  return {
+    title:
+      page.path === "/"
+        ? site || own
+        : own && site && own !== site
+          ? `${own} · ${site}`
+          : own || site,
+    description:
+      siteText(page.seo?.description, locale, d) || siteText(doc.seo.description, locale, d),
+    ogImage: page.seo?.ogImage || doc.seo.ogImage || null,
+    noIndex: !!(doc.seo.noIndex || page.seo?.noIndex),
+  };
+}
+
+/** Problems with a site document (empty = valid). Messages name where, for the editor. */
+export function validateSite(doc: SiteDocument): string[] {
+  const out: string[] = [];
+  if (!(SITE_LOCALES as readonly string[]).includes(doc.defaultLocale))
+    out.push(`language ${String(doc.defaultLocale)} is not available`);
+  const d = doc.defaultLocale;
+
+  const text = (where: string, t: SiteText | undefined, max: number, required: boolean) => {
+    if (t === undefined || t === null) {
+      if (required) out.push(`${where}: write it`);
+      return;
+    }
+    for (const [lang, v] of Object.entries(t)) {
+      if (!(SITE_LOCALES as readonly string[]).includes(lang))
+        out.push(`${where}: language ${lang} is not available`);
+      else if (typeof v !== "string") out.push(`${where}: ${lang} must be text`);
+      else if (v.length > max) out.push(`${where}: longer than ${max} characters`);
+    }
+    if (required && !t[d]?.trim()) out.push(`${where}: write it in ${d}`);
+  };
+
+  const paths = new Set<string>();
+  if (!Array.isArray(doc.pages) || doc.pages.length === 0) out.push("pages: add a home page");
+  else if (doc.pages.length > SITE_LIMITS.pages)
+    out.push(`pages: at most ${SITE_LIMITS.pages} pages`);
+  for (const [i, page] of (doc.pages ?? []).entries()) {
+    const where = `pages[${i}]`;
+    if (typeof page.path !== "string" || !PATH.test(page.path))
+      out.push(`${where}: path must look like /programs`);
+    else if (paths.has(page.path)) out.push(`${where}: ${page.path} is used twice`);
+    else paths.add(page.path);
+    text(`${where}.title`, page.title, SITE_LIMITS.title, true);
+    if (page.seo) seo(`${where}.seo`, page.seo);
+    if (!Array.isArray(page.sections)) {
+      out.push(`${where}.sections: must be a list`);
+      continue;
+    }
+    if (page.sections.length > SITE_LIMITS.sectionsPerPage)
+      out.push(`${where}.sections: at most ${SITE_LIMITS.sectionsPerPage}`);
+    for (const [j, s] of page.sections.entries()) section(`${where}.sections[${j}]`, s);
+  }
+  if (doc.pages?.length && !paths.has("/")) out.push("pages: add a home page (/)");
+
+  for (const menu of ["header", "footer"] as const) {
+    const links = doc.menus?.[menu];
+    if (!Array.isArray(links)) {
+      out.push(`menus.${menu}: must be a list`);
+      continue;
+    }
+    if (links.length > SITE_LIMITS.menuLinks)
+      out.push(`menus.${menu}: at most ${SITE_LIMITS.menuLinks} links`);
+    for (const [i, l] of links.entries()) link(`menus.${menu}[${i}]`, l);
+  }
+  seo("seo", doc.seo ?? {});
+  return out;
+
+  function link(where: string, l: SiteLink | undefined) {
+    if (!l || typeof l.href !== "string") {
+      out.push(`${where}: add a link`);
+      return;
+    }
+    text(`${where}.label`, l.label, SITE_LIMITS.label, true);
+    if (l.href.length > SITE_LIMITS.url) out.push(`${where}: link is too long`);
+    else if (l.href.startsWith("/")) {
+      if (!PATH.test(l.href)) out.push(`${where}: link must look like /programs`);
+      else if (!(doc.pages ?? []).some((p) => p.path === l.href))
+        out.push(`${where}: no page at ${l.href}`);
+    } else if (!EXTERNAL.test(l.href))
+      out.push(`${where}: link must be a page, https://, mailto: or tel:`);
+  }
+
+  function seo(where: string, s: SiteSeo) {
+    text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+    text(`${where}.description`, s.description, SITE_LIMITS.seoDescription, false);
+    if (
+      s.ogImage &&
+      (!/^https:\/\/[^\s<>"']+$/.test(s.ogImage) || s.ogImage.length > SITE_LIMITS.url)
+    )
+      out.push(`${where}.ogImage: must be an https:// image address`);
+  }
+
+  function section(where: string, s: SiteSection) {
+    switch (s?.kind) {
+      case "hero":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, true);
+        text(`${where}.subtitle`, s.subtitle, SITE_LIMITS.title * 2, false);
+        if (s.cta) link(`${where}.cta`, s.cta);
+        return;
+      case "text":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        text(`${where}.body`, s.body, SITE_LIMITS.body, true);
+        return;
+      case "features":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        if (!Array.isArray(s.items) || s.items.length === 0) out.push(`${where}: add an item`);
+        else if (s.items.length > SITE_LIMITS.featureItems)
+          out.push(`${where}: at most ${SITE_LIMITS.featureItems} items`);
+        for (const [k, it] of (Array.isArray(s.items) ? s.items : []).entries()) {
+          text(`${where}.items[${k}].title`, it?.title, SITE_LIMITS.title, true);
+          text(`${where}.items[${k}].body`, it?.body, SITE_LIMITS.body / 4, false);
+        }
+        return;
+      case "cta":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, true);
+        link(`${where}.link`, s.link);
+        return;
+      case "contact":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        text(`${where}.address`, s.address, SITE_LIMITS.title * 2, false);
+        if (s.email && !/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(s.email))
+          out.push(`${where}.email: not an email address`);
+        if (s.phone && !/^\+?[0-9 ()-]{3,20}$/.test(s.phone))
+          out.push(`${where}.phone: not a phone number`);
+        if (!s.email && !s.phone && !s.address)
+          out.push(`${where}: add an email, phone or address`);
+        return;
+      default:
+        out.push(`${where}: unknown section ${String((s as { kind?: unknown })?.kind)}`);
+    }
+  }
+}

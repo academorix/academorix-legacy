@@ -3106,6 +3106,7 @@
   "mobile.sync.conflicts.discard": "تجاهل",
   "mobile.sync.kind.attendance": "علامة الحضور",
   "mobile.sync.kind.rsvp": "تأكيد الحضور",
+  "mobile.sync.kind.deskCheckIn": "تسجيل الحضور في الاستقبال",
   "mobile.sync.conflicts.badge": "{count, plural, one {# يحتاج إلى مراجعة} other {# تحتاج إلى مراجعة}}",
   "mobile.calendar.intro": "تظهر جلساتك في تقويم Google أو Apple أو Outlook وتتحدّث عند تغيّر المواعيد.",
   "mobile.calendar.createFailed": "تعذّر إنشاء الرابط",

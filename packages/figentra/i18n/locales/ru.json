@@ -3106,6 +3106,7 @@
   "mobile.sync.conflicts.discard": "Отклонить",
   "mobile.sync.kind.attendance": "Отметка посещаемости",
   "mobile.sync.kind.rsvp": "Подтверждение участия",
+  "mobile.sync.kind.deskCheckIn": "Отметка на ресепшене",
   "mobile.sync.conflicts.badge": "{count, plural, one {# требует рассмотрения} few {# требуют рассмотрения} many {# требуют рассмотрения} other {# требуют рассмотрения}}",
   "mobile.calendar.intro": "Ваши занятия появятся в календаре Google, Apple или Outlook и будут обновляться при изменении времени.",
   "mobile.calendar.createFailed": "Не удалось создать ссылку",

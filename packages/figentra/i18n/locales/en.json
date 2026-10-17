@@ -3106,6 +3106,7 @@
   "mobile.sync.conflicts.discard": "Discard",
   "mobile.sync.kind.attendance": "Attendance mark",
   "mobile.sync.kind.rsvp": "RSVP",
+  "mobile.sync.kind.deskCheckIn": "Desk check-in",
   "mobile.sync.conflicts.badge": "{count, plural, one {# needs review} other {# need review}}",
   "mobile.calendar.intro": "Your sessions appear in Google, Apple or Outlook calendar and update when times change.",
   "mobile.calendar.createFailed": "Couldn't create the link",

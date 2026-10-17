@@ -14,27 +14,17 @@ import { cardNumbersHidden, type CardSettings } from "./card-settings";
 import type { SpecialCardBadge } from "./card-specials";
 import { beltProgress, type BeltProgress } from "./belts";
 import {
-  CARD_CONFIGS,
   LEVEL_CARD_LEVELS,
-  ROADMAP_SPORTS,
   TIER_LABEL,
   TIERS,
   type CardLayout,
   type CardStatDef,
   type CardTierScale,
-  type RoadmapSportKey,
   type SportCardConfig,
   type SportPictogram,
   type SurfacePattern,
 } from "./card-config";
-import {
-  sport,
-  SPORTS,
-  type AttributeDef,
-  type AttributeValues,
-  type SportKey,
-  type Tier,
-} from "./sports";
+import { sport, SPORTS, type AttributeDef, type AttributeValues, type Tier } from "./sports";
 import { formatSwimDelta, formatSwimTime, swimImprovement, type SwimStroke } from "./swim";
 
 // --- tiers -------------------------------------------------------------------------------
@@ -67,7 +57,7 @@ export interface CardStat {
   display: string;
   /** Change since the previous assessment, in the stat's own direction (positive = better). */
   delta: number | null;
-  /** For roadmap level cards: skills needed. */
+  /** For level cards: skills needed. */
   total?: number;
 }
 
@@ -185,7 +175,7 @@ export interface CardExternals {
 }
 
 export interface PlayerCardInput {
-  /** A registry sport key or a roadmap sport key; anything else renders the generic card. */
+  /** A registry sport key; anything else renders the generic card. */
   sportKey: string;
   values: AttributeValues;
   /** The previous assessment / season, for deltas, PBs and improvement. */
@@ -200,14 +190,12 @@ export interface PlayerCardInput {
 
 const DASH = "—";
 
-/** The card config for a registry or roadmap sport (unknown keys → generic). */
+/** The card config for a registry sport (unknown keys → generic). */
 export function cardConfig(key: string): SportCardConfig {
-  if (key in ROADMAP_SPORTS) return ROADMAP_SPORTS[key as RoadmapSportKey].card;
   return sport(key).card;
 }
 
 function sportNameOf(key: string): string {
-  if (key in ROADMAP_SPORTS) return ROADMAP_SPORTS[key as RoadmapSportKey].name;
   return sport(key).name;
 }
 
@@ -296,8 +284,7 @@ function nameOf(athlete: PlayerCardInput["athlete"]): string {
 
 /** Builds the card for any sport from `SportConfig.card` — the only place layouts are decided. */
 export function buildPlayerCard(input: PlayerCardInput): PlayerCardView {
-  const key =
-    input.sportKey in ROADMAP_SPORTS || input.sportKey in SPORTS ? input.sportKey : "generic";
+  const key = input.sportKey in SPORTS ? input.sportKey : "generic";
   const cfg = cardConfig(key);
   const defs = attributeDefs(key);
   const { values, previous } = input;

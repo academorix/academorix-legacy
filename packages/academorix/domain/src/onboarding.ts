@@ -406,6 +406,26 @@ export const STRUCTURE_TEMPLATES: Readonly<Record<SportKey, StructureTemplate>> 
   swimming: { sport: "swimming", ageGroups: YOUTH, defaults: ["U8", "U10", "U12"], capacity: 10 },
   tennis: { sport: "tennis", ageGroups: YOUTH, defaults: ["U8", "U10", "U12"], capacity: 8 },
   karate: { sport: "karate", ageGroups: YOUTH, defaults: ["U8", "U12", "U16"], capacity: 16 },
+  volleyball: {
+    sport: "volleyball",
+    ageGroups: YOUTH,
+    defaults: ["U12", "U14", "U16"],
+    capacity: 12,
+  },
+  handball: { sport: "handball", ageGroups: YOUTH, defaults: ["U10", "U12", "U14"], capacity: 14 },
+  padel: { sport: "padel", ageGroups: YOUTH, defaults: ["U10", "U14", "Adults"], capacity: 8 },
+  athletics: {
+    sport: "athletics",
+    ageGroups: YOUTH,
+    defaults: ["U10", "U12", "U14"],
+    capacity: 20,
+  },
+  gymnastics: {
+    sport: "gymnastics",
+    ageGroups: YOUTH,
+    defaults: ["U6", "U8", "U10"],
+    capacity: 12,
+  },
   generic: { sport: "generic", ageGroups: YOUTH, defaults: ["U10", "U14"], capacity: 15 },
 };
 

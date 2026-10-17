@@ -87,11 +87,46 @@ export const STUDIO_CONFIG = {
     maxBench: null,
     eventMap: TENNIS_EVENT_MAP,
   },
+  volleyball: {
+    mode: "field",
+    surfaces: ["volleyball"],
+    setPieces: [
+      { key: "serve", label: "Serve" },
+      { key: "reception", label: "Serve reception" },
+      { key: "free_ball", label: "Free ball" },
+    ],
+    equipment: ["cone", "disc", "ball"],
+    maxBench: 6,
+  },
+  handball: {
+    mode: "field",
+    surfaces: ["handball"],
+    setPieces: [
+      { key: "throw_off", label: "Throw-off" },
+      { key: "free_throw", label: "Free throw (9 m)" },
+      { key: "seven_metre", label: "7-metre throw" },
+      { key: "throw_in", label: "Throw-in" },
+    ],
+    equipment: FIELD_EQUIPMENT,
+    maxBench: 9,
+  },
+  padel: {
+    mode: "field",
+    surfaces: ["padel"],
+    setPieces: [
+      { key: "serve_right", label: "Serve (right side)" },
+      { key: "serve_left", label: "Serve (left side)" },
+      { key: "return", label: "Return" },
+    ],
+    equipment: ["cone", "disc", "ball"],
+    maxBench: null,
+  },
   swimming: { mode: "sets", surfaces: [], setPieces: [], equipment: [], maxBench: null },
   karate: { mode: "sequence", surfaces: [], setPieces: [], equipment: [], maxBench: null },
+  athletics: { mode: "sets", surfaces: [], setPieces: [], equipment: [], maxBench: null },
+  gymnastics: { mode: "sequence", surfaces: [], setPieces: [], equipment: [], maxBench: null },
   generic: {
     mode: "field",
-    // Handball, volleyball and futsal live here until they get their own registry entries.
     surfaces: ["generic-field", "handball", "volleyball", "futsal", "basketball-full"],
     setPieces: [],
     equipment: FIELD_EQUIPMENT,

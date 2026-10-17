@@ -10,7 +10,7 @@
 import type { SwimStroke } from "./swim";
 import type { SportKey, Tier } from "./sports";
 
-/** The card shapes. `level` and `pbBoard` serve roadmap sports (gymnastics, athletics). */
+/** The card shapes. `level` serves gymnastics; `pbBoard` serves athletics. */
 export type CardLayout = "rating" | "lane" | "ladder" | "statLine" | "belt" | "level" | "pbBoard";
 
 /** Sport surface pattern (drawn by `@academorix/brand/sport-patterns`, 24-grid grammar). */
@@ -225,6 +225,81 @@ export const CARD_CONFIGS: Readonly<Record<SportKey, SportCardConfig>> = {
     pattern: "mat",
     pictogram: "sport-martial-arts",
   },
+  volleyball: {
+    layout: "rating",
+    stats: [
+      attr("serve", "SRV"),
+      attr("reception", "REC"),
+      attr("setting", "SET"),
+      attr("attack", "ATK"),
+      attr("block", "BLK"),
+      attr("defense", "DEF"),
+    ],
+    tiers: byOverall,
+    meta: [],
+    position: "position",
+    pattern: "grid",
+    pictogram: "sport-other",
+  },
+  handball: {
+    layout: "rating",
+    stats: [
+      attr("throwing", "THR"),
+      attr("passing", "PAS"),
+      attr("handling", "HND"),
+      attr("defending", "DEF"),
+      attr("speed", "SPD"),
+    ],
+    tiers: byOverall,
+    meta: ["hand"],
+    position: "position",
+    pattern: "grid",
+    pictogram: "sport-other",
+  },
+  padel: {
+    layout: "ladder",
+    stats: [
+      attr("serve", "SRV"),
+      attr("volley", "VOL"),
+      attr("bandeja", "BAN"),
+      attr("walls", "WAL"),
+      attr("movement", "MOV"),
+    ],
+    tiers: byOverall,
+    meta: ["side"],
+    position: "side",
+    pattern: "tennisCourt",
+    pictogram: "sport-other",
+  },
+  athletics: {
+    layout: "pbBoard",
+    stats: [
+      { ...attr("m100", "100m"), label: "100m", unit: "s", lowerIsBetter: true },
+      { ...attr("m200", "200m"), label: "200m", unit: "s", lowerIsBetter: true },
+      { ...attr("m400", "400m"), label: "400m", unit: "s", lowerIsBetter: true },
+      { ...attr("longJump", "LJ"), label: "Long jump", unit: "m" },
+    ],
+    tiers: noTier,
+    meta: ["eventGroup"],
+    position: "eventGroup",
+    pattern: "track",
+    pictogram: "sport-athletics",
+  },
+  gymnastics: {
+    layout: "level",
+    stats: [
+      { ...attr("floor", "FX"), label: "Floor", total: 8 },
+      { ...attr("vault", "VT"), label: "Vault", total: 6 },
+      { ...attr("bars", "UB"), label: "Bars", total: 7 },
+      { ...attr("beam", "BB"), label: "Beam", total: 8 },
+    ],
+    tiers: noTier,
+    meta: ["discipline"],
+    position: "discipline",
+    grade: { attribute: "level", stripesAttribute: "", maxStripes: 0 },
+    pattern: "floor",
+    pictogram: "sport-gymnastics",
+  },
   generic: {
     layout: "rating",
     stats: [attr("skill", "SKL"), attr("effort", "EFF"), attr("teamwork", "TMW")],
@@ -235,81 +310,5 @@ export const CARD_CONFIGS: Readonly<Record<SportKey, SportCardConfig>> = {
   },
 };
 
-/** Sports on the roadmap: previewable (landing, demos) but not enabled for tenants yet. */
-export type RoadmapSportKey = "gymnastics" | "athletics";
-
-export interface RoadmapSport {
-  key: RoadmapSportKey;
-  name: string;
-  status: "roadmap";
-  card: SportCardConfig;
-}
-
-/**
- * Gymnastics (level card) and athletics (PB board) are kept out of `SportKey` on purpose:
- * adding them there would make them enable-able and would need attribute sets, terminology
- * and capabilities. Their card shapes live here so the card, landing and demos can render them.
- */
-export const ROADMAP_SPORTS: Readonly<Record<RoadmapSportKey, RoadmapSport>> = {
-  gymnastics: {
-    key: "gymnastics",
-    name: "Gymnastics",
-    status: "roadmap",
-    card: {
-      layout: "level",
-      stats: [
-        { key: "floor", abbr: "FX", label: "Floor", source: "attribute", total: 8 },
-        { key: "vault", abbr: "VT", label: "Vault", source: "attribute", total: 6 },
-        { key: "bars", abbr: "UB", label: "Bars", source: "attribute", total: 7 },
-        { key: "beam", abbr: "BB", label: "Beam", source: "attribute", total: 8 },
-      ],
-      tiers: noTier,
-      meta: [],
-      grade: { attribute: "level", stripesAttribute: "", maxStripes: 0 },
-      pattern: "floor",
-      pictogram: "sport-gymnastics",
-    },
-  },
-  athletics: {
-    key: "athletics",
-    name: "Athletics",
-    status: "roadmap",
-    card: {
-      layout: "pbBoard",
-      stats: [
-        {
-          key: "m100",
-          abbr: "100m",
-          label: "100m",
-          source: "attribute",
-          unit: "s",
-          lowerIsBetter: true,
-        },
-        {
-          key: "m200",
-          abbr: "200m",
-          label: "200m",
-          source: "attribute",
-          unit: "s",
-          lowerIsBetter: true,
-        },
-        {
-          key: "m400",
-          abbr: "400m",
-          label: "400m",
-          source: "attribute",
-          unit: "s",
-          lowerIsBetter: true,
-        },
-        { key: "longJump", abbr: "LJ", label: "Long jump", source: "attribute", unit: "m" },
-      ],
-      tiers: noTier,
-      meta: [],
-      pattern: "track",
-      pictogram: "sport-athletics",
-    },
-  },
-};
-
-/** Levels on a roadmap level card (gymnastics levels 1–10). */
+/** Levels on a level card (gymnastics levels 1–10). */
 export const LEVEL_CARD_LEVELS = 10;

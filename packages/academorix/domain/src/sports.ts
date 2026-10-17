@@ -12,7 +12,18 @@ import type { StudioConfig } from "./studio/config";
 import { COMPETITION_CONFIG, type CompetitionConfig } from "./competition/config";
 import { PERFORMANCE_CONFIG, type PerformanceConfig } from "./development/performance-tests";
 
-export type SportKey = "football" | "swimming" | "tennis" | "basketball" | "karate" | "generic";
+export type SportKey =
+  | "football"
+  | "swimming"
+  | "tennis"
+  | "basketball"
+  | "karate"
+  | "volleyball"
+  | "handball"
+  | "padel"
+  | "athletics"
+  | "gymnastics"
+  | "generic";
 
 export type Capability =
   | "FORMATIONS"
@@ -21,7 +32,11 @@ export type Capability =
   | "BRACKET_TOURNAMENT"
   | "DRILL_LIBRARY"
   | "BELT_PROGRESSION"
-  | "TIME_TRIALS";
+  | "TIME_TRIALS"
+  /** Coach Studio field board — the sport's studio mode is `field` with at least one surface. */
+  | "TACTICAL_BOARD"
+  /** Track & field: marks recorded as times (track) or metres (jumps, throws). */
+  | "ATHLETICS_TRACK";
 
 /**
  * How a sport decides results — each value has one strategy in `competition/scoring.ts`.
@@ -70,7 +85,7 @@ export interface AttributeDef {
 /** A versioned set of attributes; historic records keep the version they were recorded under. */
 export interface AttributeSet {
   version: number;
-  card: "rating_card" | "time_trial" | "belt";
+  card: "rating_card" | "time_trial" | "belt" | "level";
   attributes: readonly AttributeDef[];
 }
 
@@ -114,6 +129,7 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     requiresOpponent: true,
     capabilities: [
       "FORMATIONS",
+      "TACTICAL_BOARD",
       "LINEUP_BUILDER",
       "LEAGUE_TABLE",
       "BRACKET_TOURNAMENT",
@@ -235,7 +251,7 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     teamSize: null,
     scoring: "SETS",
     requiresOpponent: true,
-    capabilities: ["BRACKET_TOURNAMENT", "DRILL_LIBRARY"],
+    capabilities: ["TACTICAL_BOARD", "BRACKET_TOURNAMENT", "DRILL_LIBRARY"],
     terminology: {
       event: "Match",
       events: "Matches",
@@ -276,7 +292,13 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     teamSize: 5,
     scoring: "POINTS",
     requiresOpponent: true,
-    capabilities: ["LINEUP_BUILDER", "LEAGUE_TABLE", "BRACKET_TOURNAMENT", "DRILL_LIBRARY"],
+    capabilities: [
+      "TACTICAL_BOARD",
+      "LINEUP_BUILDER",
+      "LEAGUE_TABLE",
+      "BRACKET_TOURNAMENT",
+      "DRILL_LIBRARY",
+    ],
     terminology: {
       event: "Game",
       events: "Games",
@@ -356,6 +378,270 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     studio: STUDIO_CONFIG.karate,
     performance: PERFORMANCE_CONFIG.karate,
     competition: COMPETITION_CONFIG.karate,
+  },
+  volleyball: {
+    key: "volleyball",
+    name: "Volleyball",
+    icon: { sf: "volleyball", md: "sports_volleyball" },
+    teamSize: 6,
+    scoring: "SETS",
+    requiresOpponent: true,
+    capabilities: [
+      "TACTICAL_BOARD",
+      "LINEUP_BUILDER",
+      "LEAGUE_TABLE",
+      "BRACKET_TOURNAMENT",
+      "DRILL_LIBRARY",
+    ],
+    terminology: {
+      event: "Match",
+      events: "Matches",
+      training: "Training",
+      venue: "Court",
+      score: "Sets",
+      mvp: "MVP",
+      squad: "Squad",
+      position: "Position",
+    },
+    attributeSet: {
+      version: 1,
+      card: "rating_card",
+      attributes: [
+        rating("serve", "Serve", "Skills"),
+        rating("reception", "Reception", "Skills"),
+        rating("setting", "Setting", "Skills"),
+        rating("attack", "Attack", "Skills"),
+        rating("block", "Block", "Skills"),
+        { ...rating("defense", "Defense", "Skills"), skillCategory: "tactical" },
+        {
+          key: "position",
+          label: "Position",
+          type: "select",
+          group: "Position",
+          options: ["Setter", "Outside hitter", "Opposite", "Middle blocker", "Libero"],
+        },
+      ],
+    },
+    card: CARD_CONFIGS.volleyball,
+    studio: STUDIO_CONFIG.volleyball,
+    performance: PERFORMANCE_CONFIG.volleyball,
+    competition: COMPETITION_CONFIG.volleyball,
+  },
+  handball: {
+    key: "handball",
+    name: "Handball",
+    icon: { sf: "figure.handball", md: "sports_handball" },
+    teamSize: 7,
+    scoring: "GOALS",
+    requiresOpponent: true,
+    capabilities: [
+      "TACTICAL_BOARD",
+      "LINEUP_BUILDER",
+      "LEAGUE_TABLE",
+      "BRACKET_TOURNAMENT",
+      "DRILL_LIBRARY",
+    ],
+    terminology: {
+      event: "Match",
+      events: "Matches",
+      training: "Training",
+      venue: "Court",
+      score: "Goals",
+      mvp: "Player of the match",
+      squad: "Squad",
+      position: "Position",
+    },
+    attributeSet: {
+      version: 1,
+      card: "rating_card",
+      attributes: [
+        rating("throwing", "Throwing", "Primary"),
+        rating("passing", "Passing", "Primary"),
+        rating("handling", "Ball handling", "Primary"),
+        { ...rating("defending", "Defending", "Primary"), skillCategory: "tactical" },
+        { ...rating("speed", "Speed", "Primary"), skillCategory: "physical" },
+        {
+          key: "position",
+          label: "Position",
+          type: "select",
+          group: "Position",
+          options: ["GK", "LW", "LB", "CB", "RB", "RW", "PV"],
+        },
+        {
+          key: "hand",
+          label: "Throwing hand",
+          type: "select",
+          group: "Position",
+          options: ["Right", "Left"],
+        },
+      ],
+    },
+    card: CARD_CONFIGS.handball,
+    studio: STUDIO_CONFIG.handball,
+    performance: PERFORMANCE_CONFIG.handball,
+    competition: COMPETITION_CONFIG.handball,
+  },
+  padel: {
+    key: "padel",
+    name: "Padel",
+    icon: { sf: "figure.racquetball", md: "sports_tennis" },
+    teamSize: null,
+    scoring: "SETS",
+    requiresOpponent: true,
+    capabilities: ["TACTICAL_BOARD", "BRACKET_TOURNAMENT", "LEAGUE_TABLE", "DRILL_LIBRARY"],
+    terminology: {
+      event: "Match",
+      events: "Matches",
+      training: "Practice",
+      venue: "Court",
+      score: "Sets",
+      mvp: "Player of the day",
+      squad: "Group",
+      position: "Side",
+    },
+    attributeSet: {
+      version: 1,
+      card: "rating_card",
+      attributes: [
+        rating("serve", "Serve", "Strokes"),
+        rating("volley", "Volley", "Strokes"),
+        rating("bandeja", "Bandeja", "Strokes"),
+        rating("walls", "Wall play", "Strokes"),
+        rating("movement", "Movement", "Physical"),
+        {
+          key: "side",
+          label: "Side",
+          type: "select",
+          group: "Profile",
+          options: ["Right", "Left"],
+        },
+      ],
+    },
+    card: CARD_CONFIGS.padel,
+    studio: STUDIO_CONFIG.padel,
+    performance: PERFORMANCE_CONFIG.padel,
+    competition: COMPETITION_CONFIG.padel,
+  },
+  athletics: {
+    key: "athletics",
+    name: "Athletics",
+    icon: { sf: "figure.run", md: "directions_run" },
+    teamSize: null,
+    // Track marks are times; field events record DISTANCE / HEIGHT marks (competition/scoring.ts).
+    scoring: "TIME",
+    requiresOpponent: false,
+    capabilities: ["ATHLETICS_TRACK", "TIME_TRIALS", "LEAGUE_TABLE", "DRILL_LIBRARY"],
+    terminology: {
+      event: "Meet",
+      events: "Meets",
+      training: "Training",
+      venue: "Track",
+      score: "Mark",
+      mvp: "Athlete of the meet",
+      squad: "Squad",
+      position: "Event group",
+    },
+    attributeSet: {
+      version: 1,
+      card: "time_trial",
+      attributes: [
+        {
+          key: "m100",
+          label: "100m",
+          type: "duration",
+          group: "Personal bests",
+          unit: "s",
+          lowerIsBetter: true,
+        },
+        {
+          key: "m200",
+          label: "200m",
+          type: "duration",
+          group: "Personal bests",
+          unit: "s",
+          lowerIsBetter: true,
+        },
+        {
+          key: "m400",
+          label: "400m",
+          type: "duration",
+          group: "Personal bests",
+          unit: "s",
+          lowerIsBetter: true,
+        },
+        {
+          key: "longJump",
+          label: "Long jump",
+          type: "number",
+          group: "Personal bests",
+          unit: "m",
+          min: 0,
+          max: 10,
+        },
+        {
+          key: "highJump",
+          label: "High jump",
+          type: "number",
+          group: "Personal bests",
+          unit: "m",
+          min: 0,
+          max: 3,
+        },
+        {
+          key: "eventGroup",
+          label: "Event group",
+          type: "select",
+          group: "Profile",
+          options: ["Sprints", "Middle distance", "Distance", "Jumps", "Throws", "Combined"],
+        },
+      ],
+    },
+    card: CARD_CONFIGS.athletics,
+    studio: STUDIO_CONFIG.athletics,
+    performance: PERFORMANCE_CONFIG.athletics,
+    competition: COMPETITION_CONFIG.athletics,
+  },
+  gymnastics: {
+    key: "gymnastics",
+    name: "Gymnastics",
+    icon: { sf: "figure.gymnastics", md: "sports_gymnastics" },
+    teamSize: null,
+    scoring: "APPARATUS",
+    requiresOpponent: false,
+    capabilities: ["DRILL_LIBRARY"],
+    terminology: {
+      event: "Competition",
+      events: "Competitions",
+      training: "Training",
+      venue: "Gym",
+      score: "Score",
+      mvp: "Gymnast of the meet",
+      squad: "Squad",
+      position: "Discipline",
+    },
+    attributeSet: {
+      version: 1,
+      card: "level",
+      attributes: [
+        { key: "level", label: "Level", type: "number", group: "Level", min: 1, max: 10 },
+        // Skills passed per apparatus, out of the level card's `total`.
+        { key: "floor", label: "Floor", type: "number", group: "Skills passed", min: 0, max: 8 },
+        { key: "vault", label: "Vault", type: "number", group: "Skills passed", min: 0, max: 6 },
+        { key: "bars", label: "Bars", type: "number", group: "Skills passed", min: 0, max: 7 },
+        { key: "beam", label: "Beam", type: "number", group: "Skills passed", min: 0, max: 8 },
+        {
+          key: "discipline",
+          label: "Discipline",
+          type: "select",
+          group: "Profile",
+          options: ["Artistic", "Rhythmic", "Trampoline", "Acrobatic"],
+        },
+      ],
+    },
+    card: CARD_CONFIGS.gymnastics,
+    studio: STUDIO_CONFIG.gymnastics,
+    performance: PERFORMANCE_CONFIG.gymnastics,
+    competition: COMPETITION_CONFIG.gymnastics,
   },
   generic: {
     key: "generic",

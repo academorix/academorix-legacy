@@ -1,4 +1,9 @@
-import type { SeasonStatus, SportKey, TeamLevel } from "@academorix/domain";
+import {
+  REGISTRY_SPORTS,
+  type SeasonStatus,
+  type SportKey,
+  type TeamLevel,
+} from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 
 /** Season statuses as stored (`structure_seasons.status` is text). */
@@ -12,14 +17,7 @@ export function seasonStatus(s: string): SeasonStatus {
 }
 
 const TEAM_LEVELS: readonly TeamLevel[] = ["foundation", "development", "advanced", "elite"];
-const SPORT_KEYS: readonly SportKey[] = [
-  "football",
-  "swimming",
-  "tennis",
-  "basketball",
-  "karate",
-  "generic",
-];
+const SPORT_KEYS: readonly SportKey[] = [...REGISTRY_SPORTS, "generic"];
 
 /** A stored team level as the domain's `TeamLevel`. */
 export function teamLevel(s: string): TeamLevel {

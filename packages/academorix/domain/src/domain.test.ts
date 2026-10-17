@@ -26,6 +26,26 @@ describe("sport registry", () => {
     }
   });
 
+  it("a tactical board needs a field studio with a surface; a track needs timed or measured marks", () => {
+    const all = Object.values(SPORTS);
+    const boards = all.filter((c) => c.capabilities.includes("TACTICAL_BOARD"));
+    const badBoards = boards.filter((c) => c.studio.mode !== "field" || !c.studio.surfaces.length);
+    expect(badBoards.map((c) => c.key)).toEqual([]);
+    const tracks = all.filter((c) => c.capabilities.includes("ATHLETICS_TRACK"));
+    const badTracks = tracks.filter((c) => !["TIME", "DISTANCE", "HEIGHT"].includes(c.scoring));
+    expect(badTracks.map((c) => c.key)).toEqual([]);
+  });
+
+  it("registers the roadmap sports with their scoring (row 2.66)", () => {
+    expect(sport("volleyball").scoring).toBe("SETS");
+    expect(sport("handball").scoring).toBe("GOALS");
+    expect(sport("padel").scoring).toBe("SETS");
+    expect(sport("athletics").capabilities).toContain("ATHLETICS_TRACK");
+    expect(sport("gymnastics").scoring).toBe("APPARATUS");
+    expect(sport("gymnastics").competition.result).toBe("judge_score");
+    expect(sport("padel").studio.surfaces).toEqual(["padel"]);
+  });
+
   it("team size is consistent with lineup capability", () => {
     const withLineups = Object.values(SPORTS).filter(
       (cfg) =>

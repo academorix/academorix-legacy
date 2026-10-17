@@ -25,6 +25,7 @@ import { useLabel, useT } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 
 import { OPEN_HELP_EVENT } from "../events";
+import { SHORTCUTS } from "../shortcuts/shortcuts";
 import type { Command } from "./registry";
 
 const icon = "size-4 shrink-0 text-muted";
@@ -120,7 +121,7 @@ export function useBuiltInCommands({
       group: "action",
       keywords: [t("console.palette.assistantKeywords")],
       icon: <Sparkles aria-hidden className="size-4 shrink-0 text-(--mark)" />,
-      shortcut: { mod: true, key: "J" },
+      shortcut: SHORTCUTS.assistant.combo,
       run: () => assistant.open(),
     });
     if (onOpenPreferences)
@@ -145,7 +146,7 @@ export function useBuiltInCommands({
         title: t("console.palette.cmd.sidebar"),
         group: "action",
         icon: <LayoutSideContentLeft aria-hidden className={`${icon} rtl:-scale-x-100`} />,
-        shortcut: { mod: true, key: "B" },
+        shortcut: SHORTCUTS.sidebar.combo,
         run: onToggleSidebar,
       });
     out.push({
@@ -169,7 +170,7 @@ export function useBuiltInCommands({
         title: t("console.palette.cmd.shortcuts"),
         group: "help",
         icon: <Keyboard aria-hidden className={icon} />,
-        shortcut: { key: "?" },
+        shortcut: SHORTCUTS.help.combo,
         run: onOpenShortcuts,
       });
     return { commands: out, navHeadings };

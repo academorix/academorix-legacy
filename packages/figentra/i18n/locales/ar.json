@@ -419,6 +419,7 @@
   "console.shortcuts.sidebar": "طي الشريط الجانبي أو توسيعه",
   "console.shortcuts.help": "عرض هذه القائمة",
   "console.shortcuts.close": "إغلاق نافذة أو درج",
+  "console.shortcuts.primary": "تنفيذ الإجراء الرئيسي (إضافة، حفظ، تأكيد)",
   "console.prefs.title": "التفضيلات",
   "console.prefs.description": "تُحفظ في حسابك وتُستخدم على كل أجهزتك.",
   "console.prefs.appearance": "السمة والألوان",

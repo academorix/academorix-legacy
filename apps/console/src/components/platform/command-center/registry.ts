@@ -1,5 +1,7 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
+import type { KeyCombo } from "../shortcuts/shortcuts";
+
 /*
  * The command registry (spec 056 §3, X.5). Every palette entry is one typed `Command`: the
  * shell's built-ins, nav, create and settings entries, and the contextual commands a page
@@ -10,12 +12,8 @@ import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 export type CommandGroup = "page" | "create" | "navigate" | "settings" | "action" | "help";
 
-export interface CommandShortcut {
-  /** ⌘ on macOS, Ctrl elsewhere (HeroUI `Kbd.Abbr` picks the glyph). */
-  mod?: boolean;
-  shift?: boolean;
-  key: string;
-}
+/** A chord from the shortcut registry (`SHORTCUTS.<id>.combo`), or a page command's own. */
+export type CommandShortcut = KeyCombo;
 
 export interface Command {
   /** Stable and dotted: `athlete.edit`, `nav.finance`. */

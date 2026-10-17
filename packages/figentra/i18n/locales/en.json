@@ -419,6 +419,7 @@
   "console.shortcuts.sidebar": "Collapse or expand the sidebar",
   "console.shortcuts.help": "Show this list",
   "console.shortcuts.close": "Close a dialog or drawer",
+  "console.shortcuts.primary": "Run the main action (Add, Save, Confirm)",
   "console.prefs.title": "Preferences",
   "console.prefs.description": "Saved to your account and used on every device.",
   "console.prefs.appearance": "Theme and colours",

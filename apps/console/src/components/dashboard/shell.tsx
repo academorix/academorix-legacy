@@ -12,7 +12,7 @@ import {
   Sliders,
   Sparkles,
 } from "@gravity-ui/icons";
-import { Breadcrumbs, Button, Dropdown, Kbd, Label, SearchField, Skeleton } from "@heroui/react";
+import { Breadcrumbs, Button, Dropdown, Label, SearchField, Skeleton } from "@heroui/react";
 import { AppLayout } from "@heroui-pro/react/app-layout";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Sidebar } from "@heroui-pro/react/sidebar";
@@ -40,6 +40,12 @@ import {
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy } from "@/components/appearance/powered-by";
 import { CommandCenter, ShortcutsSheet, rememberRecent } from "@/components/platform";
+import {
+  ariaKeyShortcuts,
+  SHORTCUTS,
+  ShortcutKbd,
+  useShortcut,
+} from "@/components/platform/shortcuts";
 import { useIntercomMessenger } from "@/lib/intercom";
 import { AcademyNotice } from "@/components/help/academy-notice";
 import { HelpButton } from "@/components/help/help-panel";
@@ -319,7 +325,7 @@ function AssistantButton({ wide }: { wide: boolean }) {
     <Button
       isIconOnly
       aria-expanded={isOpen}
-      aria-keyshortcuts="Meta+J Control+J"
+      aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.assistant.combo)}
       aria-label={t("console.shell.assistant")}
       className={wide ? "size-9 shrink-0" : "size-11 shrink-0 sm:size-9"}
       data-testid="assistant-button"
@@ -584,27 +590,11 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   // Desktop app: native menu items (⌘N, ⌘K …) arrive as events; a no-op in a browser.
   useEffect(() => listenMenu((to) => void navigate(to)), [navigate]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setPaletteOpen((o) => !o);
-      }
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
-        e.preventDefault();
-        toggleAssistant();
-      }
-      // "?" lists the shortcuts, except while typing.
-      const el = e.target instanceof HTMLElement ? e.target : null;
-      const typing = !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
-      if (e.key === "?" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault();
-        setShortcutsOpen(true);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [toggleAssistant]);
+  // Bound through the shortcut registry, so the hints (⌘K on the jump button, the "?" sheet,
+  // the command center) always match. "?" is ignored while typing (registry `whileTyping`).
+  useShortcut("palette", () => setPaletteOpen((o) => !o));
+  useShortcut("assistant", toggleAssistant);
+  useShortcut("help", () => setShortcutsOpen(true));
 
   return (
     <TenantLabels>
@@ -678,6 +668,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                     />
                   ) : null}
                   <Button
+                    aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.palette.combo)}
                     aria-label={t("console.shell.jumpLabel")}
                     className={
                       lg ? "min-w-56 justify-start text-muted" : "size-11 shrink-0 sm:size-9"
@@ -691,10 +682,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                     {lg ? (
                       <>
                         <span className="flex-1 text-start">{t("console.shell.jumpTo")}</span>
-                        <Kbd className="ms-auto">
-                          <Kbd.Abbr keyValue="command" />
-                          <Kbd.Content>K</Kbd.Content>
-                        </Kbd>
+                        <ShortcutKbd className="ms-auto" id="palette" />
                       </>
                     ) : null}
                   </Button>

@@ -1,6 +1,12 @@
 import { AlertDialog, Button } from "@heroui/react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
+import {
+  ariaKeyShortcuts,
+  SHORTCUTS,
+  ShortcutKbd,
+  useShortcut,
+} from "@/components/platform/shortcuts";
 import { useT } from "@/lib/i18n";
 import type { ConfirmSpec } from "./types";
 
@@ -17,7 +23,6 @@ export function ConfirmDialog({
   onConfirm: () => void | Promise<unknown>;
 }) {
   const t = useT();
-  const [busy, setBusy] = useState(false);
   const danger = spec?.tone !== "default";
   return (
     <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
@@ -31,27 +36,60 @@ export function ConfirmDialog({
             <div className="text-sm text-muted">{spec?.body}</div>
           </AlertDialog.Body>
           <AlertDialog.Footer>
-            <Button slot="close" variant="tertiary">
-              {t("console.drawer.cancel")}
-            </Button>
+            {/* Escape is the dialog's own; the registry only draws the hint. */}
             <Button
-              isPending={busy}
-              variant={danger ? "danger" : "secondary"}
-              onPress={async () => {
-                setBusy(true);
-                try {
-                  await onConfirm();
-                  onOpenChange(false);
-                } finally {
-                  setBusy(false);
-                }
-              }}
+              aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.close.combo)}
+              slot="close"
+              variant="tertiary"
             >
-              {spec?.confirmLabel}
+              {t("console.drawer.cancel")}
+              <ShortcutKbd className="ms-1" id="close" />
             </Button>
+            <ConfirmButton
+              danger={danger}
+              label={spec?.confirmLabel}
+              onConfirm={onConfirm}
+              onOpenChange={onOpenChange}
+            />
           </AlertDialog.Footer>
         </AlertDialog.Dialog>
       </AlertDialog.Container>
     </AlertDialog.Backdrop>
+  );
+}
+
+/** Mounted only while the dialog is open, so its ⌘↵ outranks the drawer or page beneath. */
+function ConfirmButton({
+  danger,
+  label,
+  onConfirm,
+  onOpenChange,
+}: {
+  danger: boolean;
+  label: ReactNode;
+  onConfirm: () => void | Promise<unknown>;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const confirm = async () => {
+    setBusy(true);
+    try {
+      await onConfirm();
+      onOpenChange(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+  useShortcut("primary", () => void confirm(), !busy);
+  return (
+    <Button
+      aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.primary.combo)}
+      isPending={busy}
+      variant={danger ? "danger" : "secondary"}
+      onPress={confirm}
+    >
+      {label}
+      <ShortcutKbd className="ms-1" id="primary" />
+    </Button>
   );
 }

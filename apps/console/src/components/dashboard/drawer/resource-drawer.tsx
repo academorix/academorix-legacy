@@ -5,6 +5,12 @@ import { useCan } from "@refinedev/core";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
+import {
+  ariaKeyShortcuts,
+  SHORTCUTS,
+  ShortcutKbd,
+  useShortcut,
+} from "@/components/platform/shortcuts";
 import { useT } from "@/lib/i18n";
 import { useOverlayLayer } from "./layer";
 
@@ -77,19 +83,25 @@ function ActionButton({ action, primary }: { action: DrawerAction; primary?: boo
   const variant = primary ? "primary" : (action.variant ?? "secondary");
   const denied =
     action.access && can.data && !can.data.can ? (can.data.reason ?? "Not allowed") : null;
+  const disabled = action.isDisabled || (Boolean(action.access) && can.isPending);
   if (denied)
     return (
-      <DisabledWithReason
-        icon={action.icon}
-        label={action.label}
-        reason={denied}
-        variant={variant}
-      />
+      <>
+        {/* Still claims ⌘↵, so it can't reach the page's Add underneath. */}
+        {primary ? <PrimaryClaim /> : null}
+        <DisabledWithReason
+          icon={action.icon}
+          label={action.label}
+          reason={denied}
+          variant={variant}
+        />
+      </>
     );
   return (
     <Button
+      aria-keyshortcuts={primary ? ariaKeyShortcuts(SHORTCUTS.primary.combo) : undefined}
       form={action.form}
-      isDisabled={action.isDisabled || (Boolean(action.access) && can.isPending)}
+      isDisabled={disabled}
       isPending={action.isPending}
       type={action.form ? "submit" : "button"}
       variant={variant}
@@ -97,6 +109,48 @@ function ActionButton({ action, primary }: { action: DrawerAction; primary?: boo
     >
       {action.icon}
       {action.label}
+      {primary ? (
+        <PrimaryShortcut action={action} enabled={!disabled && !action.isPending} />
+      ) : null}
+    </Button>
+  );
+}
+
+/**
+ * ⌘↵ / Ctrl+↵ presses the drawer's one primary (a form action submits its form). Rendered only
+ * for the primary, inside the open sheet, so the innermost open drawer owns the key.
+ */
+function PrimaryShortcut({ action, enabled }: { action: DrawerAction; enabled: boolean }) {
+  useShortcut(
+    "primary",
+    () => {
+      if (action.form) {
+        const form = document.getElementById(action.form);
+        if (form instanceof HTMLFormElement) form.requestSubmit();
+      } else action.onPress?.();
+    },
+    enabled,
+  );
+  return <ShortcutKbd className="ms-1" id="primary" />;
+}
+
+/** A denied primary: holds ⌘↵ (does nothing) and draws no hint. */
+function PrimaryClaim() {
+  useShortcut("primary", () => undefined, false);
+  return null;
+}
+
+/** Footer Cancel. Escape is the Sheet's own (a dirty layer asks first); this only draws the hint. */
+function CancelButton({ label, onPress }: { label?: string; onPress: () => void }) {
+  const t = useT();
+  return (
+    <Button
+      aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.close.combo)}
+      variant="tertiary"
+      onPress={onPress}
+    >
+      {label ?? t("console.drawer.cancel")}
+      <ShortcutKbd className="ms-1" id="close" />
     </Button>
   );
 }
@@ -197,9 +251,7 @@ export function ResourceDrawer({
           <Sheet.Footer className="flex flex-wrap items-center gap-2 border-t border-separator pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <div className="me-auto flex items-center gap-2">{footerStart}</div>
             {!hideCancel ? (
-              <Button variant="tertiary" onPress={() => layer.requestClose()}>
-                {cancelLabel ?? t("console.drawer.cancel")}
-              </Button>
+              <CancelButton label={cancelLabel} onPress={() => layer.requestClose()} />
             ) : null}
             {secondary?.map((a, i) => (
               <ActionButton key={i} action={a} />
@@ -254,9 +306,7 @@ export function ResourceDrawer({
         <Sheet.Footer className="flex flex-wrap items-center gap-2 border-t border-separator pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div className="me-auto flex items-center gap-2">{footerStart}</div>
           {!hideCancel ? (
-            <Button variant="tertiary" onPress={() => layer.requestClose()}>
-              {cancelLabel ?? t("console.drawer.cancel")}
-            </Button>
+            <CancelButton label={cancelLabel} onPress={() => layer.requestClose()} />
           ) : null}
           {secondary?.map((a, i) => (
             <ActionButton key={i} action={a} />

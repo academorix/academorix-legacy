@@ -1,9 +1,14 @@
-import { Kbd, Modal } from "@heroui/react";
-import type { ReactNode } from "react";
+import { Modal } from "@heroui/react";
 
 import { useT } from "@/lib/i18n";
 
-/** The console's keyboard shortcuts (spec 051 D7), every key drawn with HeroUI `Kbd`. */
+import { ShortcutKbd } from "../shortcuts/shortcut-kbd";
+import { SHORTCUT_ORDER, SHORTCUTS } from "../shortcuts/shortcuts";
+
+/**
+ * The console's keyboard shortcuts (spec 051 D7), listed straight from the shortcut registry so
+ * the sheet can't disagree with what is bound; every key drawn with HeroUI `Kbd`.
+ */
 export function ShortcutsSheet({
   isOpen,
   onOpenChange,
@@ -12,35 +17,6 @@ export function ShortcutsSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useT();
-  const mod = (key: string) => (
-    <Kbd>
-      <Kbd.Abbr keyValue="command" />
-      <Kbd.Content>{key}</Kbd.Content>
-    </Kbd>
-  );
-  const rows: { id: string; keys: ReactNode; text: string }[] = [
-    { id: "palette", keys: mod("K"), text: t("console.shortcuts.palette") },
-    { id: "assistant", keys: mod("J"), text: t("console.shortcuts.assistant") },
-    { id: "sidebar", keys: mod("B"), text: t("console.shortcuts.sidebar") },
-    {
-      id: "help",
-      keys: (
-        <Kbd>
-          <Kbd.Content>?</Kbd.Content>
-        </Kbd>
-      ),
-      text: t("console.shortcuts.help"),
-    },
-    {
-      id: "close",
-      keys: (
-        <Kbd>
-          <Kbd.Abbr keyValue="escape" />
-        </Kbd>
-      ),
-      text: t("console.shortcuts.close"),
-    },
-  ];
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
       <Modal.Container size="sm">
@@ -51,10 +27,12 @@ export function ShortcutsSheet({
           </Modal.Header>
           <Modal.Body>
             <dl className="divide-y divide-separator">
-              {rows.map((r) => (
-                <div key={r.id} className="flex items-center justify-between gap-4 py-2.5">
-                  <dt className="text-sm">{r.text}</dt>
-                  <dd className="bidi-ltr shrink-0">{r.keys}</dd>
+              {SHORTCUT_ORDER.map((id) => (
+                <div key={id} className="flex items-center justify-between gap-4 py-2.5">
+                  <dt className="text-sm">{t(SHORTCUTS[id].label)}</dt>
+                  <dd className="shrink-0">
+                    <ShortcutKbd always id={id} />
+                  </dd>
                 </div>
               ))}
             </dl>

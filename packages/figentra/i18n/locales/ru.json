@@ -419,6 +419,7 @@
   "console.shortcuts.sidebar": "Свернуть или развернуть боковую панель",
   "console.shortcuts.help": "Показать этот список",
   "console.shortcuts.close": "Закрыть окно или панель",
+  "console.shortcuts.primary": "Выполнить основное действие (Добавить, Сохранить, Подтвердить)",
   "console.prefs.title": "Настройки",
   "console.prefs.description": "Сохраняются в вашем аккаунте и действуют на всех устройствах.",
   "console.prefs.appearance": "Тема и цвета",

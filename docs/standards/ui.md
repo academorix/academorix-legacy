@@ -39,7 +39,9 @@ component docs). A screen that invents its own style is a review BLOCK, even if 
 Fixed choices: lists → `ResourceTable`; fixed small tables → `SummaryTable`; create/edit → `CreateFlow`
 + drawers (`sm md lg xl full`); toasts → `notify`; status → `LifecycleChip` / `EligibilityChip` /
 `AttentionChip`; empty/error → `EmptyState` / `ErrorState`; confirm → `ConfirmDialog`; shortcuts → `Kbd`
-from one shortcut registry; colour input → HeroUI Pro colour picker; files → HeroUI Pro dropzone via
+from one shortcut registry (console: `components/platform/shortcuts` — declare the key in `SHORTCUTS`,
+bind with `useShortcut`, draw with `ShortcutKbd`; `ResourcePageHeader`, `ResourceDrawer` and
+`ConfirmDialog` already show ⌘↵ on the primary and Esc on Cancel); colour input → HeroUI Pro colour picker; files → HeroUI Pro dropzone via
 `useFileUpload`; settings rows → the settings registry row components (title, description, control,
 inherited/override badge).
 

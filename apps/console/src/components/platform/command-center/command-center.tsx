@@ -16,6 +16,7 @@ import { useT } from "@/lib/i18n";
 
 import { notify } from "../notify";
 import { recordHref } from "../records/record-links";
+import { ShortcutKbd } from "../shortcuts/shortcut-kbd";
 
 import { parseQuery, type EntityKind, KIND_PREFIX } from "./query";
 import { readFrequent, readRecents, rememberFrequent, topFrequent } from "./recents";
@@ -48,13 +49,7 @@ const contains = (text: string, input: string) =>
 const GROUP_ORDER: readonly CommandGroup[] = ["create", "navigate", "settings", "action", "help"];
 
 function Shortcut({ shortcut }: { shortcut: CommandShortcut }) {
-  return (
-    <Kbd className="ms-auto">
-      {shortcut.mod ? <Kbd.Abbr keyValue="command" /> : null}
-      {shortcut.shift ? <Kbd.Abbr keyValue="shift" /> : null}
-      <Kbd.Content>{shortcut.key}</Kbd.Content>
-    </Kbd>
-  );
+  return <ShortcutKbd always className="ms-auto" combo={shortcut} />;
 }
 
 const ENTITY_ICON: Partial<Record<string, ReactNode>> = {

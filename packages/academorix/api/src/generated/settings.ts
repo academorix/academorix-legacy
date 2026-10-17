@@ -6,13 +6,14 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "sfl529";
+export const SETTINGS_REGISTRY_FINGERPRINT = "14jnr0z";
 
 export type SettingKey =
   | "appearance.density"
   | "appearance.digits"
   | "appearance.locale"
   | "appearance.sidebar"
+  | "dashboard.layouts"
   | "locale.dateFormat"
   | "locale.timeFormat"
   | "locale.timezone"
@@ -98,6 +99,7 @@ export interface SettingValues {
   "appearance.digits": "latn" | "arab";
   "appearance.locale": "en" | "ar" | "ru";
   "appearance.sidebar": "auto" | "expanded" | "collapsed";
+  "dashboard.layouts": unknown;
   "locale.dateFormat": "locale" | "dmy" | "mdy" | "ymd";
   "locale.timeFormat": "locale" | "h12" | "h24";
   "locale.timezone": string;
@@ -385,6 +387,40 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.sidebar.collapsed"
       }
     ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "dashboard.layouts": {
+    "key": "dashboard.layouts",
+    "module": "identity",
+    "type": "json",
+    "default": {
+      "v": 1,
+      "dashboards": {}
+    },
+    "scopes": [
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.dashboard.layouts",
+    "description": null,
+    "keywords": [],
+    "page": "appearance",
+    "group": "dashboards",
+    "order": 5,
+    "control": "custom",
+    "customPage": "dashboards",
+    "options": [],
     "min": null,
     "max": null,
     "unit": null,
@@ -3273,6 +3309,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     "id": "appearance",
     "groups": [
       {
+        "id": "dashboards",
+        "keys": [
+          "dashboard.layouts"
+        ]
+      },
+      {
         "id": "formats",
         "keys": [
           "locale.dateFormat",
@@ -3503,6 +3545,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.appearance.locale.description",
   "setting.appearance.sidebar",
   "setting.appearance.sidebar.description",
+  "setting.dashboard.layouts",
   "setting.locale.dateFormat",
   "setting.locale.dateFormat.description",
   "setting.locale.timeFormat",

@@ -1,8 +1,10 @@
 import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
 import {
+  EMPTY_DASHBOARD_LAYOUTS,
   EMPTY_SHARED_TABLE_VIEWS,
   EMPTY_TABLE_LAYOUTS,
   EMPTY_TOURS,
+  validateDashboardLayouts,
   validateSharedTableViews,
   validateTableLayouts,
   validateToursValue,
@@ -382,6 +384,22 @@ export default defineSettings("identity", {
     page: "appearance",
     group: "tables",
     order: 4,
+    surfaces: ["console"],
+  },
+  // Spec 051 §7 (row 12.27): Dashboard Studio layouts. The academy's value is every member's
+  // default; a member's own value overrides it. Only settings.tenant.edit holders set the default.
+  "dashboard.layouts": {
+    type: "json",
+    default: EMPTY_DASHBOARD_LAYOUTS,
+    scopes: ["tenant", "user"],
+    permission: { tenant: TENANT_EDIT },
+    validate: validateDashboardLayouts,
+    sensitivity: "public",
+    i18n: { label: "setting.dashboard.layouts" },
+    page: "appearance",
+    group: "dashboards",
+    order: 5,
+    ui: { customPage: "dashboards" },
     surfaces: ["console"],
   },
 });

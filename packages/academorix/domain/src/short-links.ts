@@ -61,3 +61,30 @@ export function isShortenableTarget(url: string): boolean {
     return false;
   }
 }
+
+/*
+ * Row 20.21: where short links are used. Owner decision (owner-asks 2026-10-17 §8): SMS, WhatsApp,
+ * push and QR only — email keeps full branded links (shorteners hurt deliverability).
+ */
+export const SHORT_LINK_CHANNELS = ["sms", "whatsapp", "push", "qr"] as const;
+export type ShortLinkChannel = (typeof SHORT_LINK_CHANNELS)[number];
+
+export const isShortLinkChannel = (c: string): c is ShortLinkChannel =>
+  (SHORT_LINK_CHANNELS as readonly string[]).includes(c);
+
+/** A short code: 10 base62 characters (~59 bits), so codes can't be walked. */
+export const isShortCode = (s: string): boolean => /^[A-Za-z0-9]{10}$/.test(s);
+
+/**
+ * Only our own hosts may sit behind a short link, so `go.<apex>` can never become an open
+ * redirect. `apex` is the product's domain (`academorix.com`); `localhost` is allowed for dev.
+ */
+export function isAllowedShortTarget(url: string, apex: string): boolean {
+  if (!isShortenableTarget(url)) return false;
+  const host = new URL(url).hostname.toLowerCase();
+  return host === apex || host.endsWith(`.${apex}`) || host === "localhost";
+}
+
+/** A message body with its short link on its own last line (SMS / WhatsApp text). */
+export const withShortLink = (body: string, link: string | null): string =>
+  link ? `${body.trimEnd()}\n${link}` : body;

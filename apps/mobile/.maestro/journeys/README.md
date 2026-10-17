@@ -82,3 +82,10 @@ display name does (edit `NAME:` in the flow).
   from the console journey `02-owner-invoice`, or re-seed).
 - Screenshots land in `~/.maestro/tests/…`; none of these flows type a card number outside the
   Stripe test value above, and the password is only ever read from `-e DEMO_PASSWORD`.
+
+### Spec 053 walkthrough stories (scaffolded, not yet run)
+
+| Flow | Persona | What it proves |
+| --- | --- | --- |
+| `story-family.yaml` | Sara | Home story on first visit → hold → swipe → CTA to Safety; not shown again after a fresh-install sign-in; Settings → Replay tours |
+| `story-coach.yaml` | Lina | Today story on first visit → Skip; not shown after a relaunch; Settings → Replay tours → Done |

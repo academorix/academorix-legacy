@@ -1,14 +1,15 @@
-import { isApiError, isNotAvailable } from "@academorix/api";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Button, Skeleton } from "heroui-native";
-import { CloudOff, SearchX } from "lucide-react-native";
+import { CloudOff, SearchX, WifiOff } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { RefreshControl, ScrollView, View, type ScrollViewProps } from "react-native";
 
+import { useIsOnline } from "@/lib/connectivity";
 import { useT } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 
 import { Empty } from "./empty";
+import { queryView } from "./query-view";
 
 /**
  * Scrolling screen body that sits under a transparent native header and supports pull-to-refresh.
@@ -61,42 +62,50 @@ export function QueryState<T>({
   skeleton?: ReactNode;
 }) {
   const t = useT();
-  if (query.data !== undefined) return <>{children(query.data)}</>;
-  if (query.isError) {
-    // Switched off or not built: a fact about this build, not a fault — no retry.
-    if (isNotAvailable(query.error))
-      return (
-        <Empty
-          icon={CloudOff}
-          title={t("mobile.queryState.notAvailable.title")}
-          description={t("mobile.queryState.notAvailable.description")}
-        />
-      );
-    if (isApiError(query.error, "not_found"))
-      return (
-        <Empty
-          icon={SearchX}
-          title={t("mobile.queryState.notFound.title")}
-          description={t("mobile.queryState.notFound.description")}
-        />
-      );
+  const view = queryView(query, useIsOnline());
+  if (view === "data") return <>{children(query.data as T)}</>;
+  if (view === "loading") return skeleton ?? <ListSkeleton />;
+  // React Query resumes paused fetches on reconnect, so no retry button here.
+  if (view === "offline")
     return (
-      <View className="flex-1">
-        <Empty
-          icon={CloudOff}
-          title={t("mobile.queryState.error.title")}
-          description={
-            query.error instanceof Error
-              ? query.error.message
-              : t("mobile.labels.rsvp.toast.genericError")
-          }
-          actionLabel={t("mobile.queryState.retry")}
-          onAction={() => void query.refetch()}
-        />
-      </View>
+      <Empty
+        icon={WifiOff}
+        title={t("mobile.queryState.offline.title")}
+        description={t("mobile.queryState.offline.description")}
+      />
     );
-  }
-  return <>{skeleton ?? <ListSkeleton />}</>;
+  // Switched off or not built: a fact about this build, not a fault — no retry.
+  if (view === "notAvailable")
+    return (
+      <Empty
+        icon={CloudOff}
+        title={t("mobile.queryState.notAvailable.title")}
+        description={t("mobile.queryState.notAvailable.description")}
+      />
+    );
+  if (view === "notFound")
+    return (
+      <Empty
+        icon={SearchX}
+        title={t("mobile.queryState.notFound.title")}
+        description={t("mobile.queryState.notFound.description")}
+      />
+    );
+  return (
+    <View className="flex-1">
+      <Empty
+        icon={CloudOff}
+        title={t("mobile.queryState.error.title")}
+        description={
+          query.error instanceof Error
+            ? query.error.message
+            : t("mobile.labels.rsvp.toast.genericError")
+        }
+        actionLabel={t("mobile.queryState.retry")}
+        onAction={() => void query.refetch()}
+      />
+    </View>
+  );
 }
 
 export function ListSkeleton({ rows = 4 }: { rows?: number }) {

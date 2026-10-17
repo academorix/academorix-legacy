@@ -3575,6 +3575,8 @@
   "mobile.queryState.notFound.description": "Этого элемента не существует, или он не открыт для вас.",
   "mobile.queryState.error.title": "Не удалось загрузить",
   "mobile.queryState.retry": "Повторить",
+  "mobile.queryState.offline.title": "Нет подключения",
+  "mobile.queryState.offline.description": "Подключитесь к интернету, чтобы загрузить это. Сохранённое офлайн синхронизируется, когда связь вернётся.",
   "mobile.viz.rsvpBar.going": "придут",
   "mobile.viz.rsvpBar.awaiting": "ждём ответа",
   "mobile.viz.rsvpBar.notGoing": "не придут",

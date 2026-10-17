@@ -3575,6 +3575,8 @@
   "mobile.queryState.notFound.description": "هذا العنصر غير موجود أو لم تتم مشاركته معك.",
   "mobile.queryState.error.title": "تعذّر التحميل",
   "mobile.queryState.retry": "حاول مرة أخرى",
+  "mobile.queryState.offline.title": "أنت غير متصل",
+  "mobile.queryState.offline.description": "اتصل بالإنترنت لتحميل هذا. تتم مزامنة ما حفظته دون اتصال عند عودتك.",
   "mobile.viz.rsvpBar.going": "سيحضرون",
   "mobile.viz.rsvpBar.awaiting": "بانتظار الرد",
   "mobile.viz.rsvpBar.notGoing": "لن يحضروا",

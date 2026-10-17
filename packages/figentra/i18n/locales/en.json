@@ -3575,6 +3575,8 @@
   "mobile.queryState.notFound.description": "This item doesn't exist or isn't shared with you.",
   "mobile.queryState.error.title": "Couldn't load",
   "mobile.queryState.retry": "Try again",
+  "mobile.queryState.offline.title": "You're offline",
+  "mobile.queryState.offline.description": "Connect to the internet to load this. Anything you saved offline syncs when you're back.",
   "mobile.viz.rsvpBar.going": "going",
   "mobile.viz.rsvpBar.awaiting": "awaiting",
   "mobile.viz.rsvpBar.notGoing": "not going",

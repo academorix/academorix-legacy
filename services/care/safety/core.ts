@@ -14,6 +14,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../lib/secrets";
 import { warn } from "encore.dev/log";
 import { createHmac } from "node:crypto";
 import { notifications, scheduling } from "~encore/clients";
@@ -60,12 +61,7 @@ export const DAY = 86_400_000;
 const pepper = secret("PickupCodePepper");
 
 function pepperValue(): string {
-  let v = "";
-  try {
-    v = pepper();
-  } catch {
-    v = "";
-  }
+  const v = readAppSecret(pepper);
   if (v) return v;
   const env = appMeta().environment;
   if (env.cloud === "local" || env.type === "test") return "academorix-local-pickup-pepper";

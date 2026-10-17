@@ -1,5 +1,6 @@
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../lib/secrets";
 import { error } from "encore.dev/log";
 
 import { envConfig } from "../../lib/env-config";
@@ -39,15 +40,7 @@ const appSecret = secret("WhatsAppAppSecret");
 const verifyToken = secret("WhatsAppWebhookVerifyToken");
 
 /** The webhook handshake token (undefined when not set). */
-export const webhookVerifyToken = () => read(verifyToken);
-
-function read(s: () => string): string | undefined {
-  try {
-    return s() || undefined;
-  } catch {
-    return undefined;
-  }
-}
+export const webhookVerifyToken = () => readAppSecret(verifyToken);
 
 /** The customer-service window: a free-form message is allowed this long after the person wrote. */
 export const SESSION_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -61,8 +54,8 @@ export function setWhatsAppForTests(c: WhatsAppCredentials | null | undefined) {
 export function whatsappCredentials(): WhatsAppCredentials | null {
   if (testCreds !== undefined) return testCreds;
   const phoneNumberId = envConfig().whatsapp.phoneNumberId;
-  const token = read(accessToken);
-  const app = read(appSecret);
+  const token = readAppSecret(accessToken);
+  const app = readAppSecret(appSecret);
   return phoneNumberId && token && app
     ? { accessToken: token, appSecret: app, phoneNumberId }
     : null;
@@ -75,8 +68,8 @@ export function whatsappMissing(): string[] {
   if (whatsappAvailable()) return [];
   return [
     ...(envConfig().whatsapp.phoneNumberId ? [] : ["WhatsApp phone number id (env-config)"]),
-    ...(read(accessToken) ? [] : ["WhatsAppAccessToken"]),
-    ...(read(appSecret) ? [] : ["WhatsAppAppSecret"]),
+    ...(readAppSecret(accessToken) ? [] : ["WhatsAppAccessToken"]),
+    ...(readAppSecret(appSecret) ? [] : ["WhatsAppAppSecret"]),
   ];
 }
 

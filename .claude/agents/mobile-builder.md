@@ -15,6 +15,8 @@ You change `apps/mobile`, the Expo app for coaches, families and athletes, as a 
 
 ## Rules
 
+0. Read `docs/standards/ui.md` first and follow it (brand tokens, HeroUI Native / Native Pro, brand illustrations and pictograms).
+
 1. Screens use hooks from `@academorix/api/react` only. Writes go through `use*` mutations, and `ApiError` messages show as a toast.
 2. Uniwind classes and HeroUI Native components. Theme tokens from `global.css`. Fonts are `font-body*` and `font-heading*`. Support light and dark.
 3. Native stack headers with large titles, `NativeTabs`, `formSheet` modals, `expo-haptics` on confirmations, pull-to-refresh through `<Screen onRefresh>`.

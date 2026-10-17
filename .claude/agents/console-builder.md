@@ -10,7 +10,8 @@ You build the Academorix academy console, `apps/console`. You work from a brief:
 
 ## Read first
 
-- `AGENTS.md` (rules 1–10)
+- `docs/standards/ui.md` (the UI standard — first, always)
+- `AGENTS.md` (rules 1–11)
 - `docs/specs/051-console-canonical-ux-ia/design.md` (decisions D1–D15; never reopen one)
 - `docs/specs/051-console-canonical-ux-ia/checklist.md` (your definition of done)
 

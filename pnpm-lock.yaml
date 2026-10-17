@@ -272,6 +272,9 @@ importers:
       '@academorix/brand':
         specifier: workspace:^
         version: link:../../packages/academorix/brand
+      '@academorix/collaboration':
+        specifier: workspace:^
+        version: link:../../packages/figentra/collaboration
       '@academorix/domain':
         specifier: workspace:^
         version: link:../../packages/academorix/domain

@@ -1,6 +1,7 @@
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
+import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { envConfig } from "../../lib/env-config";
 import { getOrm } from "./orm";
@@ -36,6 +37,18 @@ export function readiness(
     status: (rows.find((r) => r.name === name && r.language === language)?.status ??
       "MISSING") as TemplateReadiness["status"],
   }));
+}
+
+/** The console's template status (13.8): the template notifications send, per configured language. */
+export async function templateStatus(
+  em: EntityManager,
+): Promise<{ name: string; languages: TemplateReadiness[] }> {
+  const name = whatsappTemplateFor("");
+  const rows = await em.execute<{ name: string; language: string; status: string }[]>(
+    `SELECT name, language, status FROM whatsapp_templates WHERE name = ?`,
+    [name],
+  );
+  return { name, languages: readiness(name, envConfig().whatsapp.templateLanguages, rows) };
 }
 
 /** Mirror Meta's current list into the catalogue; returns how many templates were stored. */

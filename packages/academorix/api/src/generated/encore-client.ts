@@ -21530,6 +21530,19 @@ export namespace notifications {
             label: string
             available: boolean
         }[]
+        /**
+         * Backlog 13.8: the hops after a failed WhatsApp send, in order (empty = no fallback).
+         */
+        fallback: FallbackChannel[]
+
+        /**
+         * The WhatsApp template notifications send and Meta's approval status per language.
+         */
+        whatsappTemplate: {
+            name: string
+            languages: TemplateReadiness[]
+        }
+
         canEdit: boolean
     }
 
@@ -21617,6 +21630,11 @@ export namespace notifications {
         canRetry: boolean
         recipientName: string
     }
+
+    /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type FallbackChannel = "sms" | "email"
 
     /**
      * * Backlog 13.7 — monthly limits on the managed senders (Academorix's own SMS / WhatsApp accounts).
@@ -21779,6 +21797,17 @@ export namespace notifications {
         idempotencyKey: string
     }
 
+    export interface TemplateReadiness {
+        language: string
+        status: "APPROVED" | "PENDING" | "REJECTED" | "PAUSED" | "DISABLED" | "MISSING"
+    }
+
+    export interface TestSendResultWire {
+        channel: string
+        status: "sent" | "skipped" | "failed"
+        note: string | null
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -21804,6 +21833,7 @@ export namespace notifications {
             this.setSmsProviderCredentials = this.setSmsProviderCredentials.bind(this)
             this.smsProviderConfig = this.smsProviderConfig.bind(this)
             this.smsWebhook = this.smsWebhook.bind(this)
+            this.testNotificationChannel = this.testNotificationChannel.bind(this)
             this.unregisterPushDevice = this.unregisterPushDevice.bind(this)
             this.updateNotificationDefaults = this.updateNotificationDefaults.bind(this)
             this.updateNotificationPreferences = this.updateNotificationPreferences.bind(this)
@@ -22179,6 +22209,28 @@ export namespace notifications {
         }
 
         /**
+         * `POST /notifications/admin/test-send` — one test message on one channel, to yourself.
+         */
+        public async testNotificationChannel(params: {
+    idempotencyKey: string
+    channel: string
+}): Promise<TestSendResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                channel: params.channel,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/admin/test-send`, JSON.stringify(body), {headers})
+            return await resp.json() as TestSendResultWire
+        }
+
+        /**
          * `DELETE /notifications/push-devices/:token` — revoke the caller's push device (sign-out,
          * spec 050 14.2). Owner-scoped: another user's token is a silent no-op. Naturally idempotent.
          */
@@ -22210,6 +22262,7 @@ export namespace notifications {
         paused?: boolean
         matrix?: { [key: string]: { [key: string]: boolean } }
     } | null }
+    fallback?: FallbackChannel[]
 }): Promise<AdminSettingsWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -22220,6 +22273,7 @@ export namespace notifications {
             const body: Record<string, any> = {
                 children:   params.children,
                 digestAt:   params.digestAt,
+                fallback:   params.fallback,
                 matrix:     params.matrix,
                 mode:       params.mode,
                 quietHours: params.quietHours,

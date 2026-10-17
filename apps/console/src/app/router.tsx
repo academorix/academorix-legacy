@@ -77,6 +77,10 @@ const regionsPage = () => import("@/components/dashboard/regions/regions-view");
 const Regions = named(regionsPage, "RegionsView");
 const RegionCreate = named(regionsPage, "RegionCreateRoute");
 const RegionDetail = named(regionsPage, "RegionRoute");
+const RegionEdit = named(
+  () => import("@/components/dashboard/regions/region-edit-drawer"),
+  "RegionEditRoute",
+);
 const rostersPage = () => import("@/components/dashboard/rosters/rosters-view");
 const Rosters = named(rostersPage, "RostersView");
 const RosterAdd = named(rostersPage, "RosterAddRoute");
@@ -184,8 +188,8 @@ const Offers = named(() => import("@/components/dashboard/enrollment/offers-view
 
 const structure = () => import("@/routes/structure");
 const BranchCreate = named(structure, "BranchCreateRoute");
-const BranchDetail = named(structure, "BranchDetailRoute");
 const BranchEdit = named(structure, "BranchEditRoute");
+const BranchPage = named(() => import("@/components/dashboard/branch/branch-page"), "BranchPage");
 
 const seasons = () => import("@/routes/seasons");
 const SeasonCreate = named(seasons, "SeasonCreateRoute");
@@ -489,14 +493,12 @@ export const routes: RouteObject[] = [
           {
             path: "academy/organizations",
             element: page("settings.item.structure", <Structure />),
-            children: [
-              { path: "branches/new", element: <BranchCreate /> },
-              {
-                path: "branches/:id",
-                element: <BranchDetail />,
-                children: [{ path: "edit", element: <BranchEdit /> }],
-              },
-            ],
+            children: [{ path: "branches/new", element: <BranchCreate /> }],
+          },
+          {
+            path: "academy/organizations/branches/:id",
+            element: page("settings.item.structure", <BranchPage />),
+            children: [{ path: "edit", element: <BranchEdit /> }],
           },
           {
             path: "academy/seasons",
@@ -743,6 +745,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: "new", element: <RegionCreate /> },
               { path: ":regionId", element: <RegionDetail /> },
+              { path: ":regionId/edit", element: <RegionEdit /> },
             ],
           },
           {

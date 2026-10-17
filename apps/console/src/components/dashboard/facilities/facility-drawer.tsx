@@ -7,6 +7,7 @@ import {
   useUpdateFacility,
 } from "@academorix/api/react";
 import {
+  copyDayHours,
   DEFAULT_OPENING_HOURS,
   DEFAULT_PUBLIC_RULES,
   describePeak,
@@ -17,6 +18,7 @@ import {
   validatePricing,
   WEEKDAY_LABEL,
   WEEKDAYS,
+  WEEKDAY_SET,
   type DayOfWeek,
   type FacilityBlockKind,
   type FacilityKind,
@@ -28,6 +30,7 @@ import {
 import { Button, Checkbox, FieldError, Input, Label, Switch, TextField } from "@heroui/react";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { HistoryTab } from "../audit";
 import { errorMessage } from "../crud";
 import { DrawerSection, OverlayForm, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { notify } from "@/components/platform/notify";
@@ -247,6 +250,12 @@ export function FacilityDrawer({
     }
   };
 
+  /** Monday's hours (closed included) onto `to`; the form keeps one interval per day. */
+  const copyMonday = (to: readonly DayOfWeek[]) =>
+    setHours((h) =>
+      copyDayHours(h.map((i) => (i ? [i] : [])) as WeeklyHours, 1, to).map((d) => d[0] ?? null),
+    );
+
   return (
     <ResourceDrawer
       meta={
@@ -318,8 +327,22 @@ export function FacilityDrawer({
         <DrawerSection title={t("console.facilities.facilityDrawer.openingHours")}>
           {!isRoot ? (
             <Toggle isDisabled={!canManage} isSelected={inheritHours} onChange={setInheritHours}>
-              Same as {f.hoursFrom && f.hoursFrom !== r.id ? "the parent space" : "the venue"}
+              {t(
+                f.hoursFrom && f.hoursFrom !== r.id
+                  ? "console.facilities.facilityDrawer.sameAsParent"
+                  : "console.facilities.facilityDrawer.sameAsVenue",
+              )}
             </Toggle>
+          ) : null}
+          {!inheritHours && canManage ? (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button size="sm" variant="secondary" onPress={() => copyMonday(WEEKDAY_SET)}>
+                {t("console.facilities.facilityDrawer.applyMondayToWeekdays")}
+              </Button>
+              <Button size="sm" variant="secondary" onPress={() => copyMonday(WEEKDAYS)}>
+                {t("console.facilities.facilityDrawer.applyMondayToAll")}
+              </Button>
+            </div>
           ) : null}
           <div className="mt-3 grid gap-2">
             {WEEKDAYS.map((d) => {
@@ -339,7 +362,9 @@ export function FacilityDrawer({
                         }}
                         isInvalid={!!fe.errorOf("hours")}
                       >
-                        <Label className="sr-only">{WEEKDAY_LABEL[d]} opens</Label>
+                        <Label className="sr-only">
+                          {t("console.facilities.facilityDrawer.opens", { day: WEEKDAY_LABEL[d] })}
+                        </Label>
                         <Input />
                       </TextField>
                       <TextField
@@ -356,7 +381,9 @@ export function FacilityDrawer({
                         }}
                         isInvalid={!!fe.errorOf("hours")}
                       >
-                        <Label className="sr-only">{WEEKDAY_LABEL[d]} closes</Label>
+                        <Label className="sr-only">
+                          {t("console.facilities.facilityDrawer.closes", { day: WEEKDAY_LABEL[d] })}
+                        </Label>
                         <Input />
                       </TextField>
                     </>
@@ -366,6 +393,11 @@ export function FacilityDrawer({
                     </span>
                   )}
                   <Button
+                    aria-label={
+                      i
+                        ? t("console.facilities.facilityDrawer.closeDay")
+                        : t("console.facilities.facilityDrawer.openDay")
+                    }
                     isDisabled={inheritHours || !canManage}
                     size="sm"
                     variant="ghost"
@@ -377,7 +409,9 @@ export function FacilityDrawer({
                       )
                     }
                   >
-                    {i ? "Close" : "Open"}
+                    {i
+                      ? t("console.facilities.facilityDrawer.closeDay")
+                      : t("console.facilities.facilityDrawer.openDay")}
                   </Button>
                 </div>
               );
@@ -483,7 +517,12 @@ export function FacilityDrawer({
         {canManage && SUBDIVISION_KIND[r.kind as FacilityKind] ? (
           <SubdivideSection facility={f} onDirtyChange={setSubdivideDirty} />
         ) : null}
+
+        <DrawerSection title={t("console.athletes.profile.tab.history")}>
+          <HistoryTab id={r.id} limit={10} targetType="facility" />
+        </DrawerSection>
       </OverlayForm>
+
     </ResourceDrawer>
   );
 }

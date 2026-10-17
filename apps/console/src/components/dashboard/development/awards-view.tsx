@@ -208,7 +208,7 @@ export function AwardsView() {
                 <EmptyNote title={tr("console.development.awards.empty")} />
               </Card>
             ) : (
-              <IssuedTable rows={rows} />
+              <IssuedTable rows={rows} query={awards} />
             )}
           </PageTabs.Panel>
           <PageTabs.Panel className="pt-4" id="templates">
@@ -330,17 +330,23 @@ function useAwardColumns(): readonly ResourceColumn<AwardView>[] {
   );
 }
 
-function IssuedTable({ rows }: { rows: readonly AwardView[] }) {
+function IssuedTable({
+  rows,
+  query,
+}: {
+  rows: readonly AwardView[];
+  query: ReturnType<typeof useAwards>;
+}) {
   const t = useT();
   const columns = useAwardColumns();
   const navigate = useNavigate();
   const list = {
     data: rows,
     isPending: false,
-    isError: false,
-    error: undefined,
-    isFetching: false,
-    refetch: () => {},
+    isError: query.isError,
+    error: query.error,
+    isFetching: query.isFetching,
+    refetch: query.refetch,
   };
   const resource = useResource<AwardView>({
     noun: "award",

@@ -8,6 +8,7 @@ import {
   blackoutSpan,
   checkBooking,
   clockMinutes,
+  copyDayHours,
   DEFAULT_OPENING_HOURS,
   DEFAULT_PUBLIC_RULES,
   effectiveHours,
@@ -23,11 +24,13 @@ import {
   validateOpeningHours,
   validatePricing,
   validateProfile,
+  WEEKDAY_SET,
   type FacilityBlock,
   type FacilityBooking,
   type FacilityCheckContext,
   type FacilityPricing,
   type FacilityProfile,
+  type WeeklyHours,
 } from "./index";
 
 const TZ = "Asia/Dubai"; // UTC+4, no DST
@@ -165,6 +168,46 @@ describe("opening hours", () => {
     );
     expect(validateOpeningHours(overlap)).toMatch(/overlap/);
     expect(clockMinutes("24:00")).toBe(1440);
+  });
+
+  it("copyDayHours copies Monday to weekdays, leaves weekends untouched", () => {
+    const monday = [{ open: "09:00", close: "17:00" }];
+    const hours = DEFAULT_OPENING_HOURS.map((d, i) => (i === 1 ? monday : d)) as WeeklyHours;
+    const copy = copyDayHours(hours, 1, [2, 3, 4, 5]);
+    expect(copy[1]).toEqual(monday);
+    expect(copy[2]).toEqual(monday);
+    expect(copy[3]).toEqual(monday);
+    expect(copy[4]).toEqual(monday);
+    expect(copy[5]).toEqual(monday);
+    // Weekends unchanged
+    expect(copy[0]).toEqual(hours[0]);
+    expect(copy[6]).toEqual(hours[6]);
+  });
+
+  it("copyDayHours with a closed day closes the targets", () => {
+    const closed: never[] = [];
+    const hours = DEFAULT_OPENING_HOURS.map(() => closed) as WeeklyHours;
+    const copy = copyDayHours(hours, 1, [2, 3]);
+    expect(copy[1]).toEqual([]);
+    expect(copy[2]).toEqual([]);
+    expect(copy[3]).toEqual([]);
+    // Others unchanged
+    expect(copy[0]).toEqual([]);
+    expect(copy[4]).toEqual([]);
+  });
+
+  it("copyDayHours does not mutate the input", () => {
+    const original = DEFAULT_OPENING_HOURS.slice() as WeeklyHours;
+    const originalJson = JSON.stringify(original);
+    copyDayHours(original, 1, [2, 3, 4, 5]);
+    expect(JSON.stringify(original)).toBe(originalJson);
+  });
+
+  it("copyDayHours result still validates", () => {
+    const monday = [{ open: "09:00", close: "17:00" }];
+    const hours = DEFAULT_OPENING_HOURS.map((d, i) => (i === 1 ? monday : d)) as WeeklyHours;
+    const copy = copyDayHours(hours, 1, WEEKDAY_SET);
+    expect(validateOpeningHours(copy)).toBeNull();
   });
 
   it("sub-divisions inherit the nearest parent's hours", () => {

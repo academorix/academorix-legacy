@@ -31,6 +31,18 @@ Wave B (the scripted move into `packages/figentra/*` and `packages/academorix/*`
 rows 14.23 (Wave C: services generated from package manifests by `figentra encore compose`, one group per PR) and
 14.24 (Wave D: hybrid exports with tsdown + the `academorix-source` condition).
 
+### Wave D pilot (`backend-kit`, 2026-10-17)
+
+- `packages/figentra/backend-kit`: `build` = tsdown (`tsdown.config.ts`, unbundled ESM + `.d.mts`); every export is
+  `{ "academorix-source": src, "types": dist, "default": dist }`. `check-package-shape.mjs` checks the source target.
+- The condition is on in TS (`customConditions` in `tsconfig.base.json` and `services/tsconfig.json`), Vitest
+  (`services/vite.config.ts` `ssr.resolve.conditions`), Vite (console, operator) and Metro (`unstable_conditionNames`).
+- `services/tsconfig.json` keeps its backend-kit path entry. Measured with the entry removed: `tsc` resolves
+  backend-kit through the condition (6.7 s before / 6.6 s after, no measurable change), but `encore gen wrappers`
+  fails, because Encore's parser (swc `NodeModulesResolver`) ignores custom conditions and there is no `dist/` in an
+  Encore Cloud build. To drop the path hack, either build workspace `dist/` before every Encore parse/build
+  (local, CI, Encore Cloud) or get condition support in Encore, and only then convert the other packages by family.
+
 ## Rules (all waves)
 Secrets by name only; stage explicit paths; never stage `.agents/`, `.mcp.json`, `apps/web/next-env.d.ts`,
 `apps/mobile/uniwind-types.d.ts`, `services/.secrets.local.cue`, a worktree's unlinked `services/encore.app`;

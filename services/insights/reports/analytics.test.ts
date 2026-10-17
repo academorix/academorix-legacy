@@ -213,3 +213,42 @@ describe("refund metrics (refund-changed read model)", () => {
     expect(f.refunds.amountMinor.value).toBe(0);
   });
 });
+
+describe("multi-currency (row 2.48): a second-region branch billing in SAR", () => {
+  it("is listed in its own currency, never added to the AED figures", async () => {
+    const before = await reports.financeStats({}, { authData: w.finance });
+    const invoiceId = newPublicId("invoice");
+    const sar = (kind: "issued" | "paid", due: number) =>
+      reports.ingestInvoice({
+        version: 1,
+        dedupeKey: `sar:${invoiceId}:${kind}`,
+        tenantId: w.tenantId,
+        kind,
+        invoiceId,
+        number: "INV-SAR-1",
+        payerUserId: w.payerUserId,
+        athleteId: w.marina.athletes[0]!,
+        scopePath: w.branch2.path,
+        total: { amountMinor: 50_000, currency: "SAR" },
+        amountDue: { amountMinor: due, currency: "SAR" },
+        dueOn: isoDay(-14),
+        dayOffset: 0,
+        occurredAt: new Date().toISOString(),
+      });
+    await sar("issued", 50_000);
+    await sar("paid", 20_000); // 300.00 SAR in, 200.00 still due (not yet overdue)
+
+    const f = await reports.financeStats({}, { authData: w.finance });
+    expect(f.currency).toBe("AED");
+    expect(f.invoiced.value).toBe(before.invoiced.value);
+    expect(f.collected.value).toBe(before.collected.value);
+    expect(f.overdue.value).toBe(before.overdue.value);
+    expect(f.otherCurrencies).toEqual([
+      { currency: "SAR", invoicedMinor: 50_000, collectedMinor: 30_000, overdueMinor: 0 },
+    ]);
+
+    // A view filter on the AED branch leaves the SAR branch's money out.
+    const b1 = await reports.financeStats({ branchScopeId: w.branch1.id }, { authData: w.finance });
+    expect(b1.otherCurrencies).toEqual([]);
+  });
+});

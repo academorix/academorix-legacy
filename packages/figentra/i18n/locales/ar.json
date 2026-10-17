@@ -12705,6 +12705,8 @@
   "mobile.queryState.notAvailable.title": "غير متاح بعد",
   "mobile.queryState.notFound.description": "هذا العنصر غير موجود أو لم تتم مشاركته معك.",
   "mobile.queryState.notFound.title": "غير موجود",
+  "mobile.queryState.offline.description": "اتصل بالإنترنت لتحميل هذا. تتم مزامنة ما حفظته دون اتصال عند عودتك.",
+  "mobile.queryState.offline.title": "أنت غير متصل",
   "mobile.queryState.retry": "حاول مرة أخرى",
   "mobile.refund.a11yAmount": "طلب استرداد {amount}",
   "mobile.refund.a11yNoAmount": "طلب استرداد المبلغ المُدخل",

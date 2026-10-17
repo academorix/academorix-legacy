@@ -12705,6 +12705,8 @@
   "mobile.queryState.notAvailable.title": "Пока недоступно",
   "mobile.queryState.notFound.description": "Этого элемента не существует, или он не открыт для вас.",
   "mobile.queryState.notFound.title": "Не найдено",
+  "mobile.queryState.offline.description": "Подключитесь к интернету, чтобы загрузить это. Сохранённое офлайн синхронизируется, когда связь вернётся.",
+  "mobile.queryState.offline.title": "Нет подключения",
   "mobile.queryState.retry": "Повторить",
   "mobile.refund.a11yAmount": "Запросить возврат {amount}",
   "mobile.refund.a11yNoAmount": "Запросить возврат введённой суммы",

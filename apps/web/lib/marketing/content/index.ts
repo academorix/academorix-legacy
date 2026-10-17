@@ -2,27 +2,25 @@
  * The one content loader. Pages call `getPage` / `getAll` / `getNavigation` /
  * `getSiteSettings` and nothing else — every word the landing renders comes through here.
  *
- * Content comes from Sanity (project 8h1qe8ww, dataset production) via GROQ in
- * `lib/sanity/queries.ts`. The local snapshot (`./local.ts`, `./ar/*`, `./ru/*`) is a **build-time
- * fallback only**, used when:
+ * Sanity (project 8h1qe8ww, dataset production) is the **only** content source, via GROQ in
+ * `lib/sanity/queries.ts`. There is no per-type, per-slug or per-field fallback: a type with no
+ * documents lists nothing, a missing slug is a 404, a missing navigation or site settings
+ * document fails the build, and an unreachable Sanity throws (the build fails; at runtime Next
+ * keeps the last good page).
  *
- * - Sanity is unreachable, disabled (`SANITY_DISABLED=1`) or erroring → local content;
- * - the dataset has **no** documents of the requested type yet → local content;
- * - the dataset has documents of the type but not this slug → `null` (a real 404), except for
- *   `page` documents, whose routes exist in code: those fall back to the local page by slug.
+ * Locales: English is the base. Arabic and Russian read the dataset's document in the locale,
+ * else the English document marked `translationPending` (the page shows the notice). Every
+ * internal `href` is rewritten for the locale.
  *
- * In production every fallback logs one `[content] fallback` warning per key, so a site
- * silently serving the snapshot shows up in the logs.
- *
- * Locales: English is the base. Arabic and Russian resolve per document — the dataset's document
- * in the locale, else the draft built from the dictionaries in `./ar` / `./ru` (marked `translationPending` only
- * when a string is missing, and always for legal) — and every internal `href` is rewritten.
+ * `SANITY_DISABLED=1` (tests, offline builds) serves the local snapshot (`./local.ts`, drafted
+ * into `./ar` / `./ru` by their dictionaries) instead — and never otherwise.
  *
  * Every read is tagged (`sanity`, `sanity:<type>`, `sanity:<type>:<slug>`) so the GROQ webhook
  * at `/api/revalidate` refreshes exactly what changed.
  */
 import { cache } from "react";
 
+import { sanityDisabled } from "@/lib/sanity/env";
 import { sanityFetch } from "@/lib/sanity/fetch";
 import { toDoc, toLibraryDoc, toNavigation, toSiteSettings } from "@/lib/sanity/normalize";
 import {
@@ -61,77 +59,29 @@ import type {
   SiteSettingsDoc,
 } from "./schema";
 
-const warned = new Set<string>();
-
-/** Logs once per key, in production only, that the local snapshot stood in for Sanity. */
-function fallback(key: string, reason: string): void {
-  if (process.env.NODE_ENV !== "production" || warned.has(key)) return;
-  warned.add(key);
-  console.warn(`[content] fallback: serving the local snapshot for ${key} (${reason}).`);
-}
-
 async function getAllEn<T extends DocType>(type: T): Promise<DocTypeMap[T][]> {
+  if (sanityDisabled) return [...(LOCAL_DOCS[type] as readonly DocTypeMap[T][])];
   const res = await sanityFetch<DOCS_BY_TYPE_QUERY_RESULT>({
     query: DOCS_BY_TYPE_QUERY,
     params: { type, language: DEFAULT_LOCALE },
     tags: [`sanity:${type}`],
   });
-  const local = LOCAL_DOCS[type] as readonly DocTypeMap[T][];
-  if (!res || res.count === 0) {
-    fallback(`${type}[]`, res ? "no documents of the type" : "Sanity unavailable");
-    return [...local];
-  }
-  const docs = res.docs.map((d) => toDoc(d) as DocTypeMap[T]);
-  if (type !== "page") return docs;
-  // Fixed-route pages not yet imported (see getPageEn) still count.
-  const have = new Set(docs.map((d) => d.slug));
-  const missing = local.filter((d) => !have.has(d.slug));
-  for (const d of missing) fallback(`${type}:${d.slug}`, "not in the dataset yet");
-  return [...docs, ...missing];
+  return res.docs.map((d) => toDoc(d) as DocTypeMap[T]);
 }
 
-/**
- * A dataset document still in a shape this code no longer renders (imported before a model
- * change, e.g. `/ai`'s old engine diagram). The local snapshot stands in until the new content
- * is imported, so deploying code before content never breaks a page.
- */
-function isStale(doc: AnyDoc): boolean {
-  return doc.sections.some(
-    (s) =>
-      (s._type as string) === "assistantShowcase" ||
-      (s._type as string) === "aiPrinciples" ||
-      (s._type === "aiEngine" && !Array.isArray((s as { phases?: unknown }).phases)) ||
-      // Pricing before the owner-approved plans (2026-09-29): no plan has the per-plan limits
-      // (`includedAthletes`) or a yearly price, so every card would read as unlimited.
-      (s._type === "pricingPlans" &&
-        s.plans.every((p) => p.includedAthletes == null && p.yearly == null)) ||
-      // Pricing before the 2026-10-03 decision (no Free plan; a 15-day trial instead): the
-      // snapshot's plans and trial band stand in until the new pricing is imported.
-      (s._type === "pricingPlans" && s.plans.some((p) => p.id === "free")),
-  );
+function fetchDoc(type: DocType, slug: string, language: Locale) {
+  return sanityFetch<DOC_BY_SLUG_QUERY_RESULT>({
+    query: DOC_BY_SLUG_QUERY,
+    params: { type, slug, language },
+    tags: [`sanity:${type}`, `sanity:${type}:${slug}`],
+  });
 }
 
 async function getPageEn<T extends DocType>(type: T, slug: string): Promise<DocTypeMap[T] | null> {
-  const res = await sanityFetch<DOC_BY_SLUG_QUERY_RESULT>({
-    query: DOC_BY_SLUG_QUERY,
-    params: { type, slug, language: DEFAULT_LOCALE },
-    tags: [`sanity:${type}`, `sanity:${type}:${slug}`],
-  });
-  const own = res?.doc ? (toDoc(res.doc) as DocTypeMap[T]) : null;
-  if (own && isStale(own)) {
-    const local = (LOCAL_DOCS[type] as readonly DocTypeMap[T][]).find((d) => d.slug === slug);
-    if (local) {
-      fallback(`${type}:${slug}`, "dataset document predates the content model");
-      return local;
-    }
-  }
-  if (own) return own;
-  const local = (LOCAL_DOCS[type] as readonly DocTypeMap[T][]).find((d) => d.slug === slug) ?? null;
-  // A `page` backs a fixed route that exists in code, so a page added locally but not yet
-  // imported still renders from the local content; collection slugs 404 once the type exists.
-  if (res && res.count > 0 && type !== "page") return null;
-  if (local) fallback(`${type}:${slug}`, res ? "not in the dataset yet" : "Sanity unavailable");
-  return local;
+  if (sanityDisabled)
+    return (LOCAL_DOCS[type] as readonly DocTypeMap[T][]).find((d) => d.slug === slug) ?? null;
+  const res = await fetchDoc(type, slug, DEFAULT_LOCALE);
+  return res.doc ? (toDoc(res.doc) as DocTypeMap[T]) : null;
 }
 
 /** The dictionary that drafts each non-English locale from the English snapshot (`./ar`, `./ru`). */
@@ -147,14 +97,13 @@ function draft<T>(value: T, locale: Locale): T {
 }
 
 /**
- * The locale's draft of an English document, for when the dataset has no document in that
- * locale for it (yet).
+ * The stand-in for an English document the dataset has no `locale` version of: the English
+ * document marked pending — or, with Sanity disabled, the dictionary's draft of it.
  */
-function fallbackTranslation<D extends AnyDoc>(en: D, locale: Locale): D {
+function untranslated<D extends AnyDoc>(en: D, locale: Locale): D {
   const dict = DICTIONARIES[locale];
-  if (!dict) return en;
-  fallback(`${en._type}:${en.slug}:${locale}`, "no document in the locale in the dataset");
-  return draftDoc(en, dict).value;
+  if (sanityDisabled) return dict ? draftDoc(en, dict).value : en;
+  return { ...en, translationPending: true };
 }
 
 /** Every document of a type in `locale` (one per English document — every page exists in every locale). */
@@ -164,14 +113,17 @@ export async function getAll<T extends DocType>(
 ): Promise<DocTypeMap[T][]> {
   const en = await getAllEn(type);
   if (locale === DEFAULT_LOCALE) return en.map((doc) => localizeHrefs(doc, locale));
-  const res = await sanityFetch<DOCS_BY_TYPE_QUERY_RESULT>({
-    query: DOCS_BY_TYPE_QUERY,
-    params: { type, language: locale },
-    tags: [`sanity:${type}`],
-  });
-  const translated = new Map((res?.docs ?? []).map((d) => [d.slug, toDoc(d) as DocTypeMap[T]]));
+  const translated = new Map<string, DocTypeMap[T]>();
+  if (!sanityDisabled) {
+    const res = await sanityFetch<DOCS_BY_TYPE_QUERY_RESULT>({
+      query: DOCS_BY_TYPE_QUERY,
+      params: { type, language: locale },
+      tags: [`sanity:${type}`],
+    });
+    for (const d of res.docs) translated.set(d.slug, toDoc(d) as DocTypeMap[T]);
+  }
   return en.map((doc) =>
-    localizeHrefs(translated.get(doc.slug) ?? fallbackTranslation(doc, locale), locale),
+    localizeHrefs(translated.get(doc.slug) ?? untranslated(doc, locale), locale),
   );
 }
 
@@ -185,44 +137,31 @@ export async function getPage<T extends DocType>(
     return doc ? localizeHrefs(doc, locale) : null;
   }
   const [res, en] = await Promise.all([
-    sanityFetch<DOC_BY_SLUG_QUERY_RESULT>({
-      query: DOC_BY_SLUG_QUERY,
-      params: { type, slug, language: locale },
-      tags: [`sanity:${type}`, `sanity:${type}:${slug}`],
-    }),
+    sanityDisabled ? undefined : fetchDoc(type, slug, locale),
     getPageEn(type, slug),
   ]);
-  const own = res?.doc ? (toDoc(res.doc) as DocTypeMap[T]) : null;
-  if (own && !isStale(own)) return localizeHrefs(own, locale);
+  if (res?.doc) return localizeHrefs(toDoc(res.doc) as DocTypeMap[T], locale);
   if (!en) return null;
-  return localizeHrefs(fallbackTranslation(en, locale), locale);
+  return localizeHrefs(untranslated(en, locale), locale);
 }
 
-export async function getNavigation(locale: Locale = DEFAULT_LOCALE): Promise<NavigationDoc> {
+async function fetchNavigation(locale: Locale): Promise<NavigationDoc> {
+  if (sanityDisabled) return draft(LOCAL_NAVIGATION, locale);
   const fetchNav = (language: Locale) =>
     sanityFetch<NAVIGATION_QUERY_RESULT>({
       query: NAVIGATION_QUERY,
       params: { language },
       tags: ["sanity:navigation"],
     });
-  const [en, settings] = await Promise.all([fetchNav(DEFAULT_LOCALE), getSiteSettings(locale)]);
-  if (!en) fallback("navigation", "Sanity unavailable or no document");
-  const base = en ? withDefaultCtas(toNavigation(en), LOCAL_NAVIGATION) : LOCAL_NAVIGATION;
-  const hidden = hiddenPaths(settings);
-  if (locale === DEFAULT_LOCALE) return withoutPaths(localizeHrefs(base, locale), hidden);
-  const own = await fetchNav(locale);
-  if (own)
-    return withoutPaths(
-      localizeHrefs(withDefaultCtas(toNavigation(own), draft(LOCAL_NAVIGATION, locale)), locale),
-      hidden,
-    );
-  fallback(`navigation:${locale}`, "no document in the locale");
-  return withoutPaths(localizeHrefs(draft(base, locale), locale), hidden);
+  const own = locale === DEFAULT_LOCALE ? null : await fetchNav(locale);
+  const nav = own ?? (await fetchNav(DEFAULT_LOCALE));
+  if (!nav) throw new Error("[content] Sanity has no navigation document.");
+  return toNavigation(nav);
 }
 
-/** Header actions the dataset does not have yet (added to the model before an import) come from the snapshot. */
-function withDefaultCtas(nav: NavigationDoc, defaults: NavigationDoc): NavigationDoc {
-  return { ...nav, ctas: { ...defaults.ctas, ...nav.ctas } };
+export async function getNavigation(locale: Locale = DEFAULT_LOCALE): Promise<NavigationDoc> {
+  const [nav, settings] = await Promise.all([fetchNavigation(locale), getSiteSettings(locale)]);
+  return withoutPaths(localizeHrefs(nav, locale), hiddenPaths(settings));
 }
 
 /**
@@ -254,35 +193,20 @@ function withoutPaths(nav: NavigationDoc, paths: readonly string[]): NavigationD
   };
 }
 
-type Plain = Record<string, unknown>;
-
-/** Dataset values over the local defaults, field by field, so a field the dataset lacks still renders. */
-function mergeDefaults<T>(defaults: T, over: unknown): T {
-  if (over === undefined || over === null) return defaults;
-  if (Array.isArray(defaults) || typeof defaults !== "object" || defaults === null)
-    return over as T;
-  if (typeof over !== "object" || Array.isArray(over)) return defaults;
-  const out: Plain = { ...(defaults as Plain) };
-  for (const [k, v] of Object.entries(over as Plain))
-    out[k] = mergeDefaults((defaults as Plain)[k], v);
-  return out as T;
-}
-
 /** Site-wide copy for `locale`. Cached per request: every section and the chrome read it. */
 export const getSiteSettings = cache(
   async (locale: Locale = DEFAULT_LOCALE): Promise<SiteSettingsDoc> => {
-    const res = await sanityFetch<SITE_SETTINGS_QUERY_RESULT>({
-      query: SITE_SETTINGS_QUERY,
-      params: { language: locale },
-      tags: ["sanity:siteSettings"],
-    });
-    const local = draft(LOCAL_SITE_SETTINGS, locale);
-    if (!res) {
-      fallback(`siteSettings:${locale}`, "Sanity unavailable or no document");
-      return localizeHrefs(local, locale);
-    }
-    const settings = mergeDefaults(local, toSiteSettings(res));
-    return localizeHrefs(settings, locale);
+    if (sanityDisabled) return localizeHrefs(draft(LOCAL_SITE_SETTINGS, locale), locale);
+    const fetchSettings = (language: Locale) =>
+      sanityFetch<SITE_SETTINGS_QUERY_RESULT>({
+        query: SITE_SETTINGS_QUERY,
+        params: { language },
+        tags: ["sanity:siteSettings"],
+      });
+    const own = locale === DEFAULT_LOCALE ? null : await fetchSettings(locale);
+    const res = own ?? (await fetchSettings(DEFAULT_LOCALE));
+    if (!res) throw new Error("[content] Sanity has no siteSettings document.");
+    return localizeHrefs(toSiteSettings(res), locale);
   },
 );
 
@@ -312,42 +236,41 @@ async function fetchLibrary<T extends LibraryType>(type: T, language: Locale) {
     params: { type, language },
     tags: [`sanity:${type}`],
   });
-  return res && { count: res.count, docs: res.docs.map((d) => toLibraryDoc(d) as Lib<T>) };
+  return res.docs.map((d) => toLibraryDoc(d) as Lib<T>);
 }
 
 /**
- * Every published library document of a type in `locale`, in display order.
- *
- * Library documents are translated as whole documents, so the fallbacks differ from pages:
- * no documents of the type in the dataset (or Sanity unavailable) → the local snapshot for the
- * locale; documents exist but none in this locale yet → the English ones, marked pending.
+ * Every published library document of a type in `locale`, in display order. Library documents
+ * are translated as whole documents: none in this locale yet → the English ones, marked pending.
  */
 export async function getLibrary<T extends LibraryType>(
   type: T,
   locale: Locale = DEFAULT_LOCALE,
 ): Promise<Lib<T>[]> {
-  const res = await fetchLibrary(type, locale);
-  const local = () => [...(LOCAL_LIBRARY[type][locale] as readonly Lib<T>[])];
   let docs: Lib<T>[];
-  if (!res || res.count === 0) {
-    fallback(`${type}[]:${locale}`, res ? "no documents of the type" : "Sanity unavailable");
-    docs = local();
-  } else if (res.docs.length === 0 && locale !== DEFAULT_LOCALE) {
-    fallback(`${type}[]:${locale}`, "no documents in the locale");
-    const en = await fetchLibrary(type, DEFAULT_LOCALE);
-    docs = (en?.docs ?? []).map((d) => ({ ...d, translationPending: true }));
+  if (sanityDisabled) {
+    docs = [...(LOCAL_LIBRARY[type][locale] as readonly Lib<T>[])];
   } else {
-    docs = res.docs;
+    docs = await fetchLibrary(type, locale);
+    if (docs.length === 0 && locale !== DEFAULT_LOCALE)
+      docs = (await fetchLibrary(type, DEFAULT_LOCALE)).map((d) => ({
+        ...d,
+        translationPending: true,
+      }));
   }
   return sortLibrary<T>(docs).map((d) => localizeHrefs(d, locale));
 }
 
-/** One library document by slug, or `null` (a real 404) when the type exists but the slug doesn't. */
+/** One library document by slug, or `null` (a real 404). */
 export async function getLibraryEntry<T extends LibraryType>(
   type: T,
   slug: string,
   locale: Locale = DEFAULT_LOCALE,
 ): Promise<Lib<T> | null> {
+  if (sanityDisabled) {
+    const local = (LOCAL_LIBRARY[type][locale] as readonly Lib<T>[]).find((d) => d.slug === slug);
+    return local ? localizeHrefs(local, locale) : null;
+  }
   const fetchOne = (language: Locale) =>
     sanityFetch<LIBRARY_BY_SLUG_QUERY_RESULT>({
       query: LIBRARY_BY_SLUG_QUERY,
@@ -355,19 +278,10 @@ export async function getLibraryEntry<T extends LibraryType>(
       tags: [`sanity:${type}`, `sanity:${type}:${slug}`],
     });
   const res = await fetchOne(locale);
-  if (res?.doc) return localizeHrefs(toLibraryDoc(res.doc) as Lib<T>, locale);
-  if (!res || res.count === 0) {
-    const local = (LOCAL_LIBRARY[type][locale] as readonly Lib<T>[]).find((d) => d.slug === slug);
-    if (local)
-      fallback(
-        `${type}:${slug}:${locale}`,
-        res ? "no documents of the type" : "Sanity unavailable",
-      );
-    return local ? localizeHrefs(local, locale) : null;
-  }
+  if (res.doc) return localizeHrefs(toLibraryDoc(res.doc) as Lib<T>, locale);
   if (locale === DEFAULT_LOCALE) return null;
   const en = await fetchOne(DEFAULT_LOCALE);
-  if (!en?.doc) return null;
+  if (!en.doc) return null;
   return localizeHrefs({ ...(toLibraryDoc(en.doc) as Lib<T>), translationPending: true }, locale);
 }
 

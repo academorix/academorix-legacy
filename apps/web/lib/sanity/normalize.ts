@@ -101,15 +101,11 @@ export function toNavigation(raw: NonNullable<NAVIGATION_QUERY_RESULT>): Navigat
 }
 
 /**
- * Site settings pass through: the Sanity shape matches `SiteSettingsDoc` field for field. The
- * result is partial on purpose — the loader lays it over the local defaults, so a field added to
- * the model before the dataset has it still renders.
+ * Site settings pass through: the Sanity shape matches `SiteSettingsDoc` field for field. Sanity
+ * is the only source, so a field added to the model must be imported before the code ships.
  */
-export function toSiteSettings(
-  raw: NonNullable<SITE_SETTINGS_QUERY_RESULT>,
-): Partial<SiteSettingsDoc> {
-  const { _id: _ignored, ...rest } = raw as unknown as SiteSettingsDoc;
-  return rest;
+export function toSiteSettings(raw: NonNullable<SITE_SETTINGS_QUERY_RESULT>): SiteSettingsDoc {
+  return { ...(raw as unknown as SiteSettingsDoc), _id: "siteSettings" };
 }
 
 export type RawLibraryDoc = NonNullable<LIBRARY_BY_SLUG_QUERY_RESULT["doc"]>;

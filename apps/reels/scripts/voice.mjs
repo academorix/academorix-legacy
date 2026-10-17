@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 /**
  * Figentra file contract:
- * Purpose: the voice pipeline — ElevenLabs text-to-speech with word timestamps for every feature × language, loudness
- *          normalised to −14 LUFS (optional music bed at −18 dB), written to public/audio/<lang>/<id>.mp3 + .words.json.
- *          Never fails a render: no key, a free-tier account or a rejected key prints what to do and exits 0.
+ * Purpose: the voice pipeline — Amazon Polly text-to-speech (via the aws CLI) with word timings for every feature ×
+ *          language, loudness normalised to −14 LUFS (optional music bed at −18 dB), written to
+ *          public/audio/<lang>/<id>.mp3 + .words.json. Never fails a render: an expired AWS login prints what to do
+ *          and exits 0.
  * Scope: apps/reels scripts.
  * Owner: docs-governance
- * Secrets: reads ELEVENLABS_API_KEY from the environment only (a human sets it); never logged or written.
+ * Secrets: none in code; the aws CLI uses the human's SSO login (AWS_PROFILE, default `academorix`).
  *
  *   node scripts/voice.mjs [f01 f03 …] [--lang en|ar] [--music path/to/bed.mp3] [--force]
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -23,11 +24,12 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { alignmentToWords } from "./words.mjs";
+import { marksToWords, silencesToWords } from "./words.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const FFMPEG = existsSync("/opt/homebrew/bin/ffmpeg") ? "/opt/homebrew/bin/ffmpeg" : "ffmpeg";
-const MODELS = ["eleven_v3", "eleven_multilingual_v2"];
+const PROFILE = process.env.AWS_PROFILE ?? "academorix";
+const REGION = "us-east-1"; // generative voices are offered here
 
 const args = process.argv.slice(2);
 const flag = (name) => {
@@ -39,15 +41,6 @@ const music = flag("--music");
 const force = args.includes("--force");
 const ids = args.filter((a) => !a.startsWith("--"));
 
-const key = process.env.ELEVENLABS_API_KEY;
-if (!key) {
-  console.warn(
-    "voice: ELEVENLABS_API_KEY is not set — nothing generated.\n" +
-      "  A human sets it in their shell (never in a file), then: pnpm --filter @academorix/reels voice\n" +
-      "  Without voice, every composition renders on a timed silent track with captions from `onScreen`.",
-  );
-  process.exit(0);
-}
 if (music && !existsSync(music)) {
   console.error(`voice: music bed not found: ${music}`);
   process.exit(1);
@@ -66,37 +59,40 @@ function stopCleanly(message) {
   process.exit(0);
 }
 
-/** One TTS call with timestamps; falls back from eleven_v3 to eleven_multilingual_v2 on a model error. */
-async function speak(text, voiceId) {
-  for (const model of MODELS) {
-    const res = await fetch(
-      `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`,
-      {
-        method: "POST",
-        headers: { "xi-api-key": key, "content-type": "application/json" },
-        body: JSON.stringify({ text, model_id: model }),
-      },
-    );
-    if (res.ok) return { model, ...(await res.json()) };
-    const body = await res.text();
-    if (res.status === 402 || body.includes("paid_plan_required")) {
-      stopCleanly(
-        "ElevenLabs answered 402 paid_plan_required — the account is on the free tier, which cannot use Voice Library " +
-          "voices through the API. Upgrade the ElevenLabs plan (Starter or above), then run this again. " +
-          "Renders continue on the silent track meanwhile.",
-      );
-    }
-    if (res.status === 401)
-      stopCleanly("ElevenLabs rejected the API key (401). Ask the key owner to check it.");
-    if (model !== MODELS[MODELS.length - 1] && (res.status === 400 || res.status === 422)) {
-      console.warn(
-        `voice: ${model} refused (${res.status}); retrying with ${MODELS[MODELS.length - 1]}`,
-      );
-      continue;
-    }
-    throw new Error(`ElevenLabs ${res.status}: ${body.slice(0, 300)}`);
+/** One Polly call; stops cleanly when the AWS login has expired. */
+function polly(voice, text, format, out) {
+  try {
+    execFileSync("aws", [
+      "polly", "synthesize-speech", "--profile", PROFILE, "--region", REGION,
+      "--engine", voice.engine, "--voice-id", voice.id, "--language-code", voice.language,
+      "--output-format", format, ...(format === "json" ? ["--speech-mark-types", "word"] : []),
+      "--text", text, out,
+    ], { stdio: ["ignore", "ignore", "pipe"] });
+  } catch (err) {
+    const msg = String(err.stderr ?? err.message);
+    if (/expired|token|credentials|login/i.test(msg))
+      stopCleanly(`the AWS login for profile "${PROFILE}" has expired: run \`aws login --profile ${PROFILE}\`, then this again.`);
+    throw new Error(`polly: ${msg.slice(0, 300)}`, { cause: err });
   }
-  throw new Error("no model accepted the request");
+}
+
+/** Writes Polly's audio to `raw` and returns word timings: speech marks for neural voices, audio pauses for generative. */
+function speak(text, voice, raw, tmp) {
+  polly(voice, text, "mp3", raw);
+  if (voice.engine !== "generative") {
+    const marksFile = join(tmp, "marks.json");
+    polly(voice, text, "json", marksFile);
+    const marks = readFileSync(marksFile, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    return marksToWords(marks, text);
+  }
+  const r = spawnSync(FFMPEG, ["-i", raw, "-af", "silencedetect=noise=-35dB:d=0.15", "-f", "null", "-"], { encoding: "utf8" });
+  const log = r.stderr;
+  const dur = /Duration: (\d+):(\d+):([\d.]+)/.exec(log);
+  const endMs = dur ? ((+dur[1] * 60 + +dur[2]) * 60 + +dur[3]) * 1000 : 0;
+  const starts = [...log.matchAll(/silence_start: ([\d.]+)/g)].map((m) => +m[1] * 1000);
+  const ends = [...log.matchAll(/silence_end: ([\d.]+)/g)].map((m) => +m[1] * 1000);
+  const silences = starts.map((startMs, k) => ({ startMs, endMs: ends[k] ?? endMs }));
+  return silencesToWords(silences, endMs, text);
 }
 
 /** −14 LUFS integrated, −1 dBTP; with a bed, the music sits 18 dB under and ends with the voice. */
@@ -148,21 +144,18 @@ for (const f of features) {
       continue;
     }
     mkdirSync(outDir, { recursive: true });
-    const res = await speak(copy.voiceover, voice.id);
     const tmp = mkdtempSync(join(tmpdir(), "reels-voice-"));
+    let words;
     try {
       const raw = join(tmp, "raw.mp3");
-      writeFileSync(raw, Buffer.from(res.audio_base64, "base64"));
+      words = speak(copy.voiceover, voice, raw, tmp);
       master(raw, mp3);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
-    // loudnorm does not shift timing, so the API's alignment stays valid for the mastered file.
-    writeFileSync(
-      join(outDir, `${f.id}.words.json`),
-      JSON.stringify(alignmentToWords(res.alignment), null, 2) + "\n",
-    );
-    console.warn(`voice: ${lang}/${f.id}.mp3 (${voice.name}, ${res.model})`);
+    // loudnorm does not shift timing, so the timings stay valid for the mastered file.
+    writeFileSync(join(outDir, `${f.id}.words.json`), JSON.stringify(words, null, 2) + "\n");
+    console.warn(`voice: ${lang}/${f.id}.mp3 (${voice.name}, ${voice.engine})`);
     made++;
   }
 }

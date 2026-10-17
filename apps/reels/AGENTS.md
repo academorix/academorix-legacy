@@ -13,8 +13,8 @@ Remotion project for the launch campaign. Read `README.md` first. Never deployed
 4. **Languages.** EN and AR are separate compositions. Arabic is RTL with Latin digits; mirror direction with `dir`
    from `useLang()` and logical CSS (`insetInlineStart`, `paddingInline`). `check-rtl` runs in `lint`.
 5. **Safe areas.** Lay out inside `FORMATS[...].safe`; 9:16 keeps the top 14 % and bottom 20 % clear.
-6. **Secrets.** `ELEVENLABS_API_KEY` is read from the environment by `scripts/voice.mjs` only. Never write, log or
-   echo it. No other secrets exist here.
+6. **Secrets.** None. `scripts/voice.mjs` runs Amazon Polly through the `aws` CLI on the human's own login
+   (`AWS_PROFILE`, default `academorix`); never write AWS credentials anywhere.
 7. **Look at your work.** `node scripts/render.mjs frames <id> <f,f,…>` and view the PNGs before calling it done.
 
 ## Verify

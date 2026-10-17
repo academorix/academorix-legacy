@@ -89,23 +89,28 @@ The schema is `src/content/schema.ts` (zod). A file that fails it fails the bund
 ## Voice
 
 ```sh
-ELEVENLABS_API_KEY=… pnpm --filter @academorix/reels voice [f01 f03] [--lang ar] [--music bed.mp3] [--force]
+pnpm --filter @academorix/reels voice [f01 f03] [--lang ar] [--music bed.mp3] [--force]
 ```
 
-`scripts/voice.mjs` reads the key from the environment only — a human sets it in their shell; it is never written to a
-file. Unset, it prints what is missing and exits 0. For each feature × language it calls ElevenLabs
-`/v1/text-to-speech/{voice}/with-timestamps` with `eleven_v3` (falling back to `eleven_multilingual_v2`), turns the
-character alignment into word timings, masters the audio to −14 LUFS / −1 dBTP with ffmpeg (an optional music bed sits
-18 dB under the voice) and writes `public/audio/<lang>/<id>.mp3` + `.words.json` (gitignored).
+`scripts/voice.mjs` calls Amazon Polly via the `aws` CLI, which uses the human's AWS login (`AWS_PROFILE`, default
+`academorix`, region `us-east-1`). There is no key in this repo. If the login has expired, the script prints
+`aws login --profile academorix` and exits 0.
 
-Voices are in `voices.json`, chosen per language by the content's `voice` key (default `reel`):
-`ar.reel` Abdullah Saadoun (Saudi, casual), `ar.formal` Saud (deep, formal), `ar.family` Nouf (Saudi commercial,
-female; parent-facing pieces such as the f04 family-app reel). The English voices are ElevenLabs default voices
-— `en.reel` Liam, `en.formal` George, `en.family` Sarah — picked as strong natural reads and **replaceable**.
+For each feature × language, the script:
+- synthesises the voiceover;
+- turns it into word timings;
+- masters the audio to −14 LUFS / −1 dBTP with ffmpeg (an optional music bed sits 18 dB under the voice);
+- writes `public/audio/<lang>/<id>.mp3` + `.words.json` (gitignored).
 
-**Plan:** the ElevenLabs account is on the free tier, which answers HTTP 402 `paid_plan_required` for Voice Library
-voices (all three Arabic voices) through the API. `voice.mjs` detects it, prints "upgrade the ElevenLabs plan" and
-exits 0; renders carry on with the silent track. Upgrade to Starter or above to generate the Arabic voice.
+How the word timings are made depends on the engine:
+- **Neural voices** return word speech marks.
+- **Generative voices** return none, so their timings come from the pauses in the audio. The longest pauses mark the
+  sentences, and the words spread across each sentence (`scripts/words.mjs`).
+
+Voices are in `voices.json`, chosen per language by the content's `voice` key (default `reel`). Every key uses the
+same voice (owner pick, 2026-10-17):
+- **Arabic:** Polly **Zayd** (neural, Gulf Arabic `ar-AE`).
+- **English:** Polly **Matthew** (generative, `en-US`).
 
 ## Arabic review
 

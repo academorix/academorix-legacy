@@ -185,6 +185,26 @@ describe("console structure", () => {
     expect(detail.coaches[0]).toMatchObject({ displayName: "Omar Head", role: "head_coach" });
   });
 
+  it("staff search: name or email hits for staff viewers; empty for a coach and for academy B", async () => {
+    const hits = (await tenancy.searchStaff({ q: "omar h" }, { authData: A.owner })).items;
+    expect(hits).toEqual([
+      { kind: "staff", id: staffId, title: "Omar Head", subtitle: "head_coach" },
+    ]);
+    expect(
+      (await tenancy.searchStaff({ q: "omar@example" }, { authData: A.owner })).items.map(
+        (h) => h.id,
+      ),
+    ).toEqual([staffId]);
+    expect((await tenancy.searchStaff({ q: "omar" }, { authData: coach })).items).toEqual([]);
+    expect((await tenancy.searchStaff({ q: "omar" }, { authData: B.owner })).items).toEqual([]);
+    expect(await code(tenancy.searchStaff({ q: "o" }, { authData: A.owner }))).toBe(
+      "invalid_argument",
+    );
+    expect(await code(tenancy.searchStaff({ q: "omar", limit: 11 }, { authData: A.owner }))).toBe(
+      "invalid_argument",
+    );
+  });
+
   // Ported from the retired fixture adapter's assistant tests ("the coach console").
   it("a coach is refused academy-wide data: structure, staff, invoices, the owner snapshot", async () => {
     expect(await code(tenancy.adminStructure({ authData: coach }))).toBe("permission_denied");

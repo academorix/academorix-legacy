@@ -117,8 +117,6 @@
   "nav.item.delivery-log": "Журнал доставки",
   "console.shell.consoleNavigation": "Навигация консоли",
   "console.shell.consoleSections": "Разделы консоли",
-  "console.shell.filterSections": "Фильтр разделов",
-  "console.shell.noSectionsMatch": "Нет разделов по запросу «{filter}».",
   "console.shell.switchAcademy": "{academy} — сменить академию",
   "console.shell.noActiveSeason": "Нет активного сезона",
   "console.shell.footer": "Консоль Academorix · ⌘K для перехода",

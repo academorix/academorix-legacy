@@ -117,8 +117,6 @@
   "nav.item.delivery-log": "سجل التسليم",
   "console.shell.consoleNavigation": "التنقل في لوحة التحكم",
   "console.shell.consoleSections": "أقسام لوحة التحكم",
-  "console.shell.filterSections": "تصفية الأقسام",
-  "console.shell.noSectionsMatch": "لا توجد أقسام تطابق «{filter}».",
   "console.shell.switchAcademy": "{academy} — تبديل الأكاديمية",
   "console.shell.noActiveSeason": "لا يوجد موسم نشط",
   "console.shell.footer": "لوحة تحكم Academorix · ⌘K للانتقال",

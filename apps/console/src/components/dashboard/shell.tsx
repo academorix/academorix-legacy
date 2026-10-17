@@ -12,7 +12,7 @@ import {
   Sliders,
   Sparkles,
 } from "@gravity-ui/icons";
-import { Breadcrumbs, Button, Dropdown, Kbd, Label, SearchField, Skeleton } from "@heroui/react";
+import { Breadcrumbs, Button, Dropdown, Kbd, Label, Skeleton } from "@heroui/react";
 import { AppLayout } from "@heroui-pro/react/app-layout";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Sidebar } from "@heroui-pro/react/sidebar";
@@ -54,15 +54,7 @@ import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
 import { AssistantPanel, useAssistant } from "./assistant";
 import { useMediaQuery } from "./crud/use-media-query";
 import { OverlaySheet, ResourceDrawer } from "./drawer";
-import {
-  MODULES,
-  NAV,
-  NAV_ITEMS,
-  currentNavItem,
-  groupOf,
-  type NavEntry,
-  type NavItem,
-} from "./nav";
+import { NAV, NAV_ITEMS, currentNavItem, groupOf, type NavEntry, type NavItem } from "./nav";
 import { NotificationBell } from "./notifications/bell";
 import { HeaderScopeCombobox } from "./pickers";
 import { Pictogram } from "./pictogram";
@@ -74,19 +66,12 @@ import { Wordmark } from "./wordmark";
 /** Below this width the sidebar folds into the top bar + a nav sheet (brand rule). */
 const WIDE = "(min-width: 900px)";
 
-/** Matches the translated label and the English label + keywords (people search in both). */
-const matches = (item: NavItem, q: string, label: string) =>
-  !q ||
-  [label, item.label, ...(item.keywords ?? [])].some((s) => s.toLowerCase().includes(q)) ||
-  MODULES[item.module].name.toLowerCase().includes(q);
-
 // --- navigation tree ------------------------------------------------------------------
 
-function NavTree({ filter }: { filter: string }) {
+function NavTree() {
   const track = useTrack();
   const { pathname } = useLocation();
   const current = currentNavItem(pathname);
-  const q = filter.trim().toLowerCase();
   const t = useT();
   const label = useLabel();
   const canOpen = useCanOpen();
@@ -106,24 +91,12 @@ function NavTree({ filter }: { filter: string }) {
     () =>
       NAV.flatMap<NavEntry>((e) => {
         // A role sees only the areas it may open (a coach: their teams' areas).
-        if (e.kind === "link")
-          return canOpen(e.href) && matches(e, q, label("nav.item", e.id, e.label)) ? [e] : [];
-        const allowed = e.items.filter((i) => canOpen(i.href));
-        const groupHit =
-          q &&
-          [label("nav.group", e.id, e.label), e.label].some((s) => s.toLowerCase().includes(q));
-        const items = groupHit
-          ? allowed
-          : allowed.filter((i) => matches(i, q, label("nav.item", i.id, i.label)));
+        if (e.kind === "link") return canOpen(e.href) ? [e] : [];
+        const items = e.items.filter((i) => canOpen(i.href));
         return items.length ? [{ ...e, items }] : [];
       }),
-    [q, label, canOpen],
+    [canOpen],
   );
-
-  // While searching, every group with a hit is open.
-  const expandedKeys = q
-    ? new Set(entries.filter((e) => e.kind === "group").map((e) => e.id))
-    : expanded;
 
   const toggle = (id: string) =>
     setExpanded((s) => {
@@ -133,12 +106,7 @@ function NavTree({ filter }: { filter: string }) {
       return n;
     });
 
-  if (entries.length === 0)
-    return (
-      <p className="type-small px-3 py-4 text-muted">
-        {t("console.shell.noSectionsMatch", { filter })}
-      </p>
-    );
+  if (entries.length === 0) return null;
 
   const leaf = (item: NavItem) => (
     <Sidebar.MenuItem
@@ -161,9 +129,9 @@ function NavTree({ filter }: { filter: string }) {
   return (
     <Sidebar.Menu
       aria-label={t("console.shell.consoleSections")}
-      expandedKeys={expandedKeys}
+      expandedKeys={expanded}
       showGuideLines="hover"
-      onExpandedChange={(keys) => !q && setExpanded(new Set([...keys].map(String)))}
+      onExpandedChange={(keys) => setExpanded(new Set([...keys].map(String)))}
     >
       {entries.map((e) =>
         e.kind === "link" ? (
@@ -190,21 +158,27 @@ function NavTree({ filter }: { filter: string }) {
   );
 }
 
-function NavSearch({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+/**
+ * The sidebar's search field opens the command center (spec 051 2.4): one search for sections,
+ * commands and records (athletes, guardians, staff, teams, invoices) instead of a nav-only filter.
+ */
+function NavSearch({ onPress }: { onPress: () => void }) {
   const t = useT();
   return (
-    <SearchField
-      aria-label={t("console.shell.filterSections")}
-      className="w-full"
-      value={value}
-      onChange={onChange}
+    <Button
+      aria-label={t("console.shell.jumpLabel")}
+      className="w-full justify-start text-muted"
+      size="sm"
+      variant="secondary"
+      onPress={onPress}
     >
-      <SearchField.Group>
-        <SearchField.SearchIcon />
-        <SearchField.Input placeholder={t("console.shell.filterSections")} />
-        <SearchField.ClearButton />
-      </SearchField.Group>
-    </SearchField>
+      <Magnifier aria-hidden className="size-4" />
+      <span className="flex-1 text-start">{t("console.shell.jumpTo")}</span>
+      <Kbd className="ms-auto">
+        <Kbd.Abbr keyValue="command" />
+        <Kbd.Content>K</Kbd.Content>
+      </Kbd>
+    </Button>
   );
 }
 
@@ -262,12 +236,11 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
 }
 
 function NavPanel({
-  filter,
-  onFilter,
+  onSearch,
   rail = false,
 }: {
-  filter: string;
-  onFilter: (v: string) => void;
+  /** Opens the command center. */
+  onSearch: () => void;
   /** Icon rail (inside Settings): icons + tooltips only. */
   rail?: boolean;
 }) {
@@ -283,13 +256,13 @@ function NavPanel({
           <div className="flex flex-col gap-4 px-2 pt-2 pb-2">
             <Wordmark className="h-5 text-xl" />
             <AcademyHeader />
-            <NavSearch value={filter} onChange={onFilter} />
+            <NavSearch onPress={onSearch} />
           </div>
         )}
       </Sidebar.Header>
       <Sidebar.Content>
         <Sidebar.Group className="py-2">
-          <NavTree filter={filter} />
+          <NavTree />
         </Sidebar.Group>
       </Sidebar.Content>
       {rail ? null : (
@@ -535,7 +508,6 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(OPEN_PREFERENCES_EVENT, open);
   }, []);
   useEffect(() => rememberRoute(pathname, search), [pathname, search]);
-  const [filter, setFilter] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -721,7 +693,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                 aria-label={t("console.shell.consoleNavigation")}
                 className="max-[899px]:!hidden"
               >
-                <NavPanel filter={railed ? "" : filter} rail={railed} onFilter={setFilter} />
+                <NavPanel rail={railed} onSearch={() => setPaletteOpen(true)} />
               </Sidebar>
             }
             sidebarCollapsible="icon"
@@ -781,7 +753,12 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                         </div>
                       ) : null}
                       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[env(safe-area-inset-bottom)]">
-                        <NavPanel filter={filter} onFilter={setFilter} />
+                        <NavPanel
+                          onSearch={() => {
+                            setSheetOpen(false);
+                            setPaletteOpen(true);
+                          }}
+                        />
                       </div>
                     </Sheet.Body>
                   </Sheet.Dialog>

@@ -19,7 +19,7 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { files, iam, people, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -1701,6 +1701,57 @@ export const adminStaff = api(
                   ? [{ ...teamRef(t), role: c.role === "head_coach" ? "head_coach" : "assistant" }]
                   : [];
               }),
+          })),
+      };
+    }),
+);
+
+export interface StaffSearchHitWire {
+  kind: "staff";
+  /** The staff id (opens Staff 360). */
+  id: string;
+  title: string;
+  /** The title key (`head_coach`, `coach` …). */
+  subtitle: string | null;
+}
+
+/**
+ * `GET /tenancy/search/staff?q=` — command-center staff hits by name or email (spec 051 2.4), up to
+ * `limit` (1–10, default 5). Same reach as the directory (`structure.view`); empty without it, so
+ * the merged ⌘K search never fails for a coach. Only the name and title leave — no email or phone.
+ */
+export const searchStaff = api(
+  { expose: true, auth: true, method: "GET", path: "/tenancy/search/staff" },
+  async (req: {
+    q: Query<"q">;
+    limit?: Query<number, "limit">;
+  }): Promise<{ items: StaffSearchHitWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const needle = req.q?.trim().toLowerCase() ?? "";
+      if (needle.length < 2) throw APIError.invalidArgument("q needs 2+ characters");
+      if (needle.length > 80) throw APIError.invalidArgument("q is too long");
+      if (
+        req.limit !== undefined &&
+        (!Number.isInteger(req.limit) || req.limit < 1 || req.limit > 10)
+      )
+        throw APIError.invalidArgument("limit is 1–10");
+      if (!can(a, "structure.view", null)) return { items: [] };
+      const x = await read(a, (_em, x) => x);
+      return {
+        items: x.staff
+          .filter(
+            (s) =>
+              s.status === "active" &&
+              [s.name, s.email].some((v) => v?.toLowerCase().includes(needle)),
+          )
+          .sort((p, q) => p.name.localeCompare(q.name))
+          .slice(0, req.limit ?? 5)
+          .map((s) => ({
+            kind: "staff",
+            id: s.staffId,
+            title: s.name,
+            subtitle: staffTitle(s.title),
           })),
       };
     }),

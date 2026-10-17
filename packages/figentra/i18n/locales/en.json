@@ -117,8 +117,6 @@
   "nav.item.delivery-log": "Delivery log",
   "console.shell.consoleNavigation": "Console navigation",
   "console.shell.consoleSections": "Console sections",
-  "console.shell.filterSections": "Filter sections",
-  "console.shell.noSectionsMatch": "No sections match “{filter}”.",
   "console.shell.switchAcademy": "{academy} — switch academy",
   "console.shell.noActiveSeason": "No active season",
   "console.shell.footer": "Academorix console · ⌘K to jump",

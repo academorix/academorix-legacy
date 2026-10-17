@@ -75,7 +75,7 @@ the retired Free plan to a fresh 15-day Pro trial counted from the migration.
 `PUT /tenancy/sports/:sportKey/{enabled,terminology}` · `POST /tenancy/branches` ·
 `GET /tenancy/regions` · `PUT /tenancy/regions/move` · `PUT /tenancy/regions/:regionId/archive` ·
 `GET|POST /tenancy/teams` (`upsertTeam`: create a team node + profile + coaches) ·
-`GET /tenancy/teams/:teamId` · `GET /tenancy/my-teams` · `GET /tenancy/staff` · internal
+`GET /tenancy/teams/:teamId` · `GET /tenancy/my-teams` · `GET /tenancy/staff` · `GET /tenancy/search/staff` (⌘K staff hits) · internal
 `joinStaff` (iam's accepted invite). Reads `structure.view`; writes `structure.edit`
 (`teams.create` on the branch for teams). New tables `structure_regions` (commercial regions;
 one derived from the country until saved) and `structure_nodes` (branch / organization profiles),

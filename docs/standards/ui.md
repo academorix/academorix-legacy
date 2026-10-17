@@ -1,0 +1,85 @@
+# UI standard — one look across every surface
+
+**Every agent and every person building UI reads this first.** It is the entry point; the documents it
+links hold the detail. If two sources disagree, the order below wins (brand → this file → spec 051 →
+component docs). A screen that invents its own style is a review BLOCK, even if it looks good.
+
+## 1. Sources of truth (in order)
+
+1. **Brand** — `packages/academorix/brand` (`README.md`, `LOGO.md`, `tokens.css`, `native.css`,
+   `patterns.css`, `assets/logos`, `assets/illustrations`, `pictograms.ts`, `sport-patterns`,
+   `card-frames`). Generated from the brand kit; never hand-edit the token files.
+2. **Academy theming** — `packages/figentra/theming` turns an academy's colour into the full token set
+   (oklch scales, light + dark, AA contrast gate). Never compute colours in a screen.
+3. **This file.**
+4. **Console UX decisions** — `docs/specs/051-console-canonical-ux-ia/design.md` (D1–D17) and
+   `checklist.md` (copy into every console PR). Console patterns: `docs/standards/console-conventions.md`.
+5. **Mobile** — `docs/specs/054-mobile-staff-mode/design.md`, AGENTS.md rules 6–7.
+6. **Component docs** — the `heroui-pro` and `heroui-native-pro` MCP servers (`get_component_docs`)
+   and the skills `heroui-react`, `heroui-react-pro`, `heroui-native`, `heroui-native-pro`,
+   `heroui-pro-design-taste`. Look the component up before using it; never guess its API.
+
+## 2. One stack per surface
+
+| Surface | Components | Styling | Never |
+| --- | --- | --- | --- |
+| Console + desktop (`apps/console`, `apps/operator`) | `@heroui/react` v3 + `@heroui-pro/react`, wrapped by `components/platform/*` | Tailwind v4, tokens from `styles.css` / brand `tokens.css` | another UI kit, raw `<table>`/HeroUI `Table` for lists, inline styles for colour |
+| Landing (`apps/web`) | `@heroui/react` + `@heroui-pro/react` | brand `tokens.css`, `patterns.css` | a different type scale or palette from the console |
+| Mobile (`apps/mobile`) | `heroui-native` + `heroui-native-pro` | Uniwind, tokens from `global.css` / brand `native.css` | web components, hard-coded colours, custom pickers when Pro has one |
+| Email + PDF | `@academorix/emails`, `packages/figentra/pdf` | `@academorix/theming/email` hex palette, brand fonts | live web fonts in email |
+
+## 3. Choosing a component (stop at the first that fits)
+
+1. A platform primitive already in the app (`components/platform`, `components/dashboard/{crud,drawer,layout,flows}`; mobile `components/`).
+2. A HeroUI Pro component (date/colour pickers, dropzone, stepper, KPI, charts, empty state, sheet, command).
+3. A HeroUI component.
+4. A composition of the above.
+5. Only then a new primitive — in `components/platform/`, used by ≥ 2 screens, named in the PR body.
+
+Fixed choices: lists → `ResourceTable`; fixed small tables → `SummaryTable`; create/edit → `CreateFlow`
++ drawers (`sm md lg xl full`); toasts → `notify`; status → `LifecycleChip` / `EligibilityChip` /
+`AttentionChip`; empty/error → `EmptyState` / `ErrorState`; confirm → `ConfirmDialog`; shortcuts → `Kbd`
+from one shortcut registry; colour input → HeroUI Pro colour picker; files → HeroUI Pro dropzone via
+`useFileUpload`; settings rows → the settings registry row components (title, description, control,
+inherited/override badge).
+
+## 4. Visual rules
+
+- **Tokens only.** `bg-surface`, `text-muted`, `bg-accent`, `border-default` … No hex, rgb or arbitrary
+  Tailwind colours outside token files and charts (`check-platform` enforces it in the console).
+- **Brand identity.** Volt accent on Paper (light) / Night (dark), Graphite/Chalk text, Amber for signal.
+  Academy accent replaces Volt inside an academy; **the Academorix logo never takes the academy colour**
+  (rules in `LOGO.md`).
+- **Type.** Barlow Condensed 800/900 for display and page titles, Barlow for UI and body, Changa/Tajawal
+  for Arabic, Latin digits by default. Use the type tokens/classes; never set a font family in a screen.
+- **Radius** `--radius` (4px, tight) and the token scale; **spacing** from the token scale; **elevation**
+  from tokens. Density (`comfortable · compact · dense`) comes from the preference, never per page.
+- **Illustrations and icons.** Spot illustrations from `@academorix/brand/assets/illustrations` (light +
+  dark pair) on empty states, first-run and onboarding; tinted with the accent through CSS, never
+  recoloured by hand. Icons: `@gravity-ui/icons` on web/console, `lucide-react-native` on mobile, plus brand pictograms; flags from `country-flag-icons`. No new icon
+  libraries, no emoji as icons, no stock illustration packs.
+- **Layout.** `PageShell` + one `PageHeader` per page; settings pages use the centred settings column;
+  wide two-column steps (form + context panel) for onboarding and focus flows.
+- **Motion** from tokens; respect reduced motion.
+
+## 5. Behaviour every screen has
+
+Loading skeleton, empty state (what · why · action), error state with a next step; one primary action per
+area; destructive actions confirmed and set apart; keyboard path with visible focus; accessible names on
+every pressable; colour never the only signal; works in light + dark, LTR + RTL (logical `ms-`/`pe-`
+classes), phone width (sheet nav, card lists, full-screen drawers); every string through i18n (en, ar,
+ru). Toggles, checkboxes and radio cards use the shared control so one click always toggles once.
+
+## 6. Copy
+
+Plain, short, sentence case. Say what happens and what to do next. Sport words from `sport(key)` /
+`terminology()`; level words ("Branch") from the scope tree, never hard-coded.
+
+## 7. How it is enforced
+
+- AGENTS.md rule 11 points every agent here.
+- Builder agents (`.claude/agents/{console,mobile}-builder.md`) and workflow prompts list this file first.
+- Console lint: `apps/console/scripts/check-platform.mjs` (ratchet, D17).
+- Review: every UI PR goes through `platform-reviewer` against this file and the spec 051 checklist
+  before merge; a new visual pattern not covered here is a BLOCK until this file is updated.
+- New pattern needed? Change this file in the same PR (or first), so the next screen reuses it.

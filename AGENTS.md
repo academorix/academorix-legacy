@@ -33,6 +33,11 @@ Read `README.md` and `REMAINING-TASKS.md` first.
     `@academorix/tenancy` (`TenantProvider`, `useTenant`, `useActiveScope`, `useScopeLabel`,
     `useCan`); never hard-code an academy name, a level word ("Branch") or a scope id.
 
+11. **One UI, everywhere.** Before building or changing any screen, email or PDF, read
+    `docs/standards/ui.md` and follow it: brand package and theming tokens only, HeroUI / HeroUI Pro on
+    web, HeroUI Native / Native Pro on mobile, platform primitives first, brand illustrations and
+    pictograms. No agent invents its own style; a needed new pattern is added to that file first.
+
 ## Verify
 
 ```bash

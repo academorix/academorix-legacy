@@ -514,6 +514,38 @@ describe("P&L from the ledger", () => {
   });
 });
 
+describe("ledger journal export (row 2.60)", () => {
+  it("one row per entry; debits equal credits for the period", async () => {
+    const from = "2026-01-01";
+    const to = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    const f = await finance.exportLedgerJournal({ from, to }, { authData: W.owner });
+    expect(f.contentType).toBe("text/csv");
+    expect(f.filename).toBe(`ledger-${from}-to-${to}.csv`);
+    const rows = f.content
+      .trimEnd()
+      .split("\r\n")
+      .slice(1)
+      .map((l) => l.split(","));
+    expect(rows.length).toBeGreaterThan(0);
+    const minor = (s: string | undefined) => (s ? Math.round(Number(s) * 100) : 0);
+    for (const cur of new Set(rows.map((r) => r[6]))) {
+      const mine = rows.filter((r) => r[6] === cur);
+      expect(mine.reduce((s, r) => s + minor(r[4]), 0)).toBe(
+        mine.reduce((s, r) => s + minor(r[5]), 0),
+      );
+    }
+  });
+
+  it("needs reports.finance / finance.manage and a valid period", async () => {
+    await expect(
+      finance.exportLedgerJournal({ from: "2026-02-01", to: "2026-01-01" }, { authData: W.owner }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+    await expect(
+      finance.exportLedgerJournal({ from: "2026-01-01", to: "2026-02-01" }, { authData: W.family }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+  });
+});
+
 describe("finance overview (financeOverview)", () => {
   it("P&L per branch id with names, ledger health, payables and the expense queue", async () => {
     const from = "2026-01-01";

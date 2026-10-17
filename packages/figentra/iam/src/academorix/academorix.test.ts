@@ -12,6 +12,7 @@ import {
   grantsFromMe,
   resolvePermissions,
   roleCan,
+  STAFF_MODE_ROLE_KEYS,
   subjectFromMe,
   tenancyPermissionCheck,
   type AcademorixGrant,
@@ -21,6 +22,19 @@ import {
 const NOW = new Date("2026-09-28T09:00:00Z");
 
 describe("the Academorix catalog and roles", () => {
+  it("staff mode roles are console roles, never coach / dsl / viewer (spec 054 D1)", () => {
+    expect([...STAFF_MODE_ROLE_KEYS]).toEqual([
+      "owner",
+      "admin",
+      "branch_manager",
+      "front_desk",
+      "finance",
+      "medical",
+    ]);
+    for (const key of ["coach", "head_coach", "dsl", "viewer"])
+      expect(STAFF_MODE_ROLE_KEYS).not.toContain(key);
+  });
+
   it("every permission is held by at least one role", () => {
     const orphans = ACADEMORIX_PERMISSIONS.keys.filter(
       (p) => academorixIam.rolesWith(p, { includeConditional: true }).length === 0,

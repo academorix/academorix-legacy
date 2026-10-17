@@ -219,6 +219,7 @@ export { ACADEMORIX_PERMISSIONS, type AcademorixPermission } from "./permissions
 export {
   ACADEMORIX_ROLES,
   CONSOLE_ROLE_KEYS,
+  STAFF_MODE_ROLE_KEYS,
   STAFF_ROLE_KEYS,
   TEAM_SCOPED_CONSOLE_ROLES,
   type AcademorixRole,

@@ -207,18 +207,18 @@ prefixes with redirects, so the map is checked in CI (D12) and updated in the sa
 
 | Target kind | Console path |
 | --- | --- |
-| athlete | `/athletes/:id` |
-| family | `/families` (guardian filter `?q=`) |
-| invoice | `/finance?invoice=:id` (no invoice detail route today, B8) |
-| order | `/orders/:id` |
-| refund | `/refunds?refund=:id` (no detail route today, B8) |
+| athlete | `/people/athletes/:id` |
+| family | `/people/guardians/:id` (household) |
+| invoice | `/finance/invoices?invoice=:id` (no invoice detail route today, B8) |
+| order | `/commerce/orders/:id` |
+| refund | `/commerce/refunds?refund=:id` (no detail route today, B8) |
 | expense | `/finance/expenses/:id` |
 | incident | `/health/incidents/:id` |
 | medical | `/health/medical?athlete=:id` |
 | registration | `/enrollment/registrations/:id` |
 | approval | `/front-desk/approvals?id=:id` (query honoured: B8) |
-| transfer | `/athletes/:id/transfer` |
-| event | `/schedule?event=:id` (query honoured: B8) |
+| transfer | `/people/athletes/:id/transfer` |
+| event | `/schedule/events/:id` |
 
 Paths marked with a query form are verified in task 9.2. Where the console has no record route,
 the check fails and the task adds one (console-builder) or points to the list with a filter.

@@ -1,5 +1,7 @@
 import type { Gender, Id, Iso, IsoDate, RegistrationId, SportKey } from "@academorix/domain";
 
+import type { TrialBookingView } from "./enrollment";
+
 /*
  * Trials (Teams › Trials) — trial sessions per team and the candidates invited to them:
  * invite → attend (or no-show) → outcome (offer / waitlist / decline) → convert.
@@ -71,6 +73,11 @@ export const trialStage = (c: Pick<TrialCandidateView, "status" | "decision">): 
 export interface TrialBoard {
   slots: readonly TrialSlotView[];
   candidates: readonly TrialCandidateView[];
+  /**
+   * Enrollment's lead-linked bookings on trial sessions in reach (the same rows Leads › trial
+   * shows), so Leads and Trials never disagree. Read-only here; they are run from the lead.
+   */
+  leadBookings: readonly TrialBookingView[];
   /** Teams the caller may run trials for (a coach: his own). */
   teams: readonly { id: Id<"team">; name: string; sportKey: SportKey; branchName: string }[];
   can: { invite: boolean; schedule: boolean };

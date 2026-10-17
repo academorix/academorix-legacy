@@ -770,6 +770,8 @@ export interface TrialCandidateViewWire {
 export interface TrialBoardWire {
   slots: TrialSlotViewWire[];
   candidates: TrialCandidateViewWire[];
+  /** Enrollment's lead-linked bookings on trial sessions in reach — the same rows Leads shows. */
+  leadBookings: TrialBookingViewWire[];
   teams: { id: string; name: string; sportKey: string; branchName: string }[];
   can: { invite: boolean; schedule: boolean };
 }

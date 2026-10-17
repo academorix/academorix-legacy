@@ -537,6 +537,18 @@ const DOWNLOAD: PageDoc = {
         "Tell us what works and what doesn't — we read every report",
       ],
     },
+    {
+      _type: "desktopDownloads",
+      _key: "desktop",
+      anchor: "desktop",
+      eyebrow: "Desktop",
+      title: "The console on your desktop",
+      titleMark: "desktop",
+      body: "For academy staff: the same console as the web, in its own window, with automatic updates. Check a download against its SHA-256 checksum before you install it.",
+      checksumLabel: "SHA-256",
+      unavailable:
+        "The desktop app for macOS, Windows and Linux is coming soon. Until then, the console works in any modern browser.",
+    },
   ],
 };
 

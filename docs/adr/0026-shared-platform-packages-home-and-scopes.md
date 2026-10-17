@@ -25,8 +25,8 @@ Owner decision HUM-O23 (2026-10-16) set the registry: private packages on regist
 
 ## Decision
 
-1. **Home.** All shared packages live in `github.com/figentra/os`. Basalt does not exist (D1, owner 2026-10-17); the decision
-   stands with the repository name swapped. No product repo hosts shared code, because a product's merge trains
+1. **Home.** All shared packages live in `github.com/figentra/os`. The owner confirmed on 2026-10-17 (D1) that there is no separate
+   Basalt repository. No product repo hosts shared code, because a product's merge trains
    and freezes must not block the others.
 2. **Three scope tiers, dependencies one way.**
    - `@stackra/*`: DI/reflection core (contracts, container, support, pagination, pipeline …).

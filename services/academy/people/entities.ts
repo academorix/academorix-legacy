@@ -459,6 +459,8 @@ export const RegistrationRow = defineEntity({
     windowId: p.text().nullable(),
     marketingConsent: p.boolean(),
     message: p.text().nullable(),
+    /** Row 15.25: a referral code, canonical, only for a family new to the academy. */
+    referralCode: p.text().nullable(),
     leadId: publicIdRef("lead").nullable(),
     decidedAt: p.datetime().columnType("timestamptz").nullable(),
     decidedByUserId: publicIdRef("user").nullable(),

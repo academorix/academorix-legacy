@@ -217,3 +217,40 @@ export interface AutomationViewWire {
   updatedByName: string;
   can: AutomationCanWire;
 }
+
+// --- referral programme (row 15.25) ---
+
+export interface MyReferralWire {
+  enabled: boolean;
+  /** The caller's code; null while the programme is off. */
+  code: string | null;
+  rewardMonths: number;
+  qualify: string;
+  invited: number;
+  qualified: number;
+  rewardsOwed: number;
+  rewardsApplied: number;
+}
+
+export interface ReferralWire {
+  id: string;
+  referrerUserId: string;
+  referrerName: string;
+  refereeUserId: string;
+  refereeName: string;
+  status: string;
+  rewardMonths: number;
+  /** null until the referral qualifies, then owed → applied. */
+  referrerReward: string | null;
+  refereeReward: string | null;
+  createdAt: string;
+  qualifiedAt: string | null;
+  version: number;
+}
+
+export interface ReferralListWire {
+  programme: { enabled: boolean; rewardMonths: number; qualify: string };
+  items: ReferralWire[];
+  nextCursor: string | null;
+  totals: { pending: number; qualified: number; rewardsOwed: number; rewardsApplied: number };
+}

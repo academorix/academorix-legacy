@@ -37,6 +37,8 @@ export interface AthleteRegisteredV1 {
   /** Who did it (a user id), or null for the scheduled sweep. */
   actorUserId: string | null;
   occurredAt: string;
+  // --- additive (row 15.25): the registration's referral code; marketing attributes it.
+  referralCode?: string | null;
 }
 
 export const athleteRegistered = new Topic<AthleteRegisteredV1>("athlete-registered", {

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "umcogl";
+export const SETTINGS_REGISTRY_FINGERPRINT = "14jonsz";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -31,6 +31,9 @@ export type SettingKey =
   | "marketing.emailReplyTo"
   | "marketing.frequencyCap"
   | "marketing.quietHours"
+  | "marketing.referralQualify"
+  | "marketing.referralRewardMonths"
+  | "marketing.referralsEnabled"
   | "marketing.timezone"
   | "minor.messaging.guardianCopy"
   | "minor.messaging.peers"
@@ -135,6 +138,9 @@ export interface SettingValues {
   "marketing.emailReplyTo": string;
   "marketing.frequencyCap": number;
   "marketing.quietHours": unknown;
+  "marketing.referralQualify": "first_payment" | "registration";
+  "marketing.referralRewardMonths": number;
+  "marketing.referralsEnabled": boolean;
   "marketing.timezone": string;
   "minor.messaging.guardianCopy": boolean;
   "minor.messaging.peers": boolean;
@@ -1100,6 +1106,107 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": true
+  },
+  "marketing.referralQualify": {
+    "key": "marketing.referralQualify",
+    "module": "marketing",
+    "type": "enum",
+    "default": "first_payment",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "console.settings.specs.referrals.qualify",
+    "description": null,
+    "keywords": [],
+    "page": "referrals",
+    "group": "programme",
+    "order": 0,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "first_payment",
+        "i18n": "console.settings.specs.referrals.onFirstPayment"
+      },
+      {
+        "id": "registration",
+        "i18n": "console.settings.specs.referrals.onRegistration"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "marketing.referralRewardMonths": {
+    "key": "marketing.referralRewardMonths",
+    "module": "marketing",
+    "type": "integer",
+    "default": 1,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "console.settings.specs.referrals.months",
+    "description": "console.settings.specs.referrals.monthsHelp",
+    "keywords": [],
+    "page": "referrals",
+    "group": "programme",
+    "order": 0,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 3,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "marketing.referralsEnabled": {
+    "key": "marketing.referralsEnabled",
+    "module": "marketing",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "console.settings.specs.referrals.enabled",
+    "description": "console.settings.specs.referrals.enabledHelp",
+    "keywords": [],
+    "page": "referrals",
+    "group": "programme",
+    "order": 0,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
   },
   "marketing.timezone": {
     "key": "marketing.timezone",
@@ -4248,6 +4355,19 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "referrals",
+    "groups": [
+      {
+        "id": "programme",
+        "keys": [
+          "marketing.referralQualify",
+          "marketing.referralRewardMonths",
+          "marketing.referralsEnabled"
+        ]
+      }
+    ]
+  },
+  {
     "id": "security",
     "groups": [
       {
@@ -4310,6 +4430,13 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
 export const SETTINGS_I18N_KEYS: readonly string[] = [
   "common.digits.arab",
   "common.digits.latn",
+  "console.settings.specs.referrals.enabled",
+  "console.settings.specs.referrals.enabledHelp",
+  "console.settings.specs.referrals.months",
+  "console.settings.specs.referrals.monthsHelp",
+  "console.settings.specs.referrals.onFirstPayment",
+  "console.settings.specs.referrals.onRegistration",
+  "console.settings.specs.referrals.qualify",
   "marketing.settings.approvalThreshold",
   "marketing.settings.consentText",
   "marketing.settings.consentTextVersion",

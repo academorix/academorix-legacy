@@ -1,4 +1,4 @@
-// ───────────────────────────── academy website (ADR-0015, row 15.22) ─────────────────────────────
+// ───────────────────────────── academy website (ADR-0021, row 15.22) ─────────────────────────────
 //
 // The public academy website is a schema-driven page model: menus, pages made of allow-listed
 // sections, and SEO. No raw HTML, no scripts, no free-form CSS — the site renders these with the

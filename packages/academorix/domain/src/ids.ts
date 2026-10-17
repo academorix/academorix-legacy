@@ -289,6 +289,8 @@ export const ID_PREFIX = {
   workflowRun: "wfr",
   /** Marketing: a signed, expiring, revocable short link (backlog 11.7). */
   shortLink: "slk",
+  /** Marketing: one family referring another (row 15.25). */
+  referral: "rfr",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

@@ -24476,6 +24476,20 @@ export namespace tenancy {
         suggestion: string | null
     }
 
+    export interface StaffSearchHitWire {
+        kind: "staff"
+        /**
+         * The staff id (opens Staff 360).
+         */
+        id: string
+
+        title: string
+        /**
+         * The title key (`head_coach`, `coach` …).
+         */
+        subtitle: string | null
+    }
+
     export interface StaffWire {
         id: string
         userId: string
@@ -24650,6 +24664,7 @@ export namespace tenancy {
             this.saveScopeSettings = this.saveScopeSettings.bind(this)
             this.saveTenantTheme = this.saveTenantTheme.bind(this)
             this.scopeSettings = this.scopeSettings.bind(this)
+            this.searchStaff = this.searchStaff.bind(this)
             this.seed = this.seed.bind(this)
             this.seedDemo = this.seedDemo.bind(this)
             this.seedDemoRun = this.seedDemoRun.bind(this)
@@ -25563,6 +25578,30 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/settings/${encodeURIComponent(key)}`)
             return await resp.json() as ScopeSettingsWire
+        }
+
+        /**
+         * `GET /tenancy/search/staff?q=` — command-center staff hits by name or email (spec 051 2.4), up to
+         * `limit` (1–10, default 5). Same reach as the directory (`structure.view`); empty without it, so
+         * the merged ⌘K search never fails for a coach. Only the name and title leave — no email or phone.
+         */
+        public async searchStaff(params: {
+    q: string
+    limit?: number
+}): Promise<{
+    items: StaffSearchHitWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: params.limit === undefined ? undefined : String(params.limit),
+                q:     params.q,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/search/staff`, undefined, {query})
+            return await resp.json() as {
+    items: StaffSearchHitWire[]
+}
         }
 
         public async seed(params: SeedRequest): Promise<SeedResult> {

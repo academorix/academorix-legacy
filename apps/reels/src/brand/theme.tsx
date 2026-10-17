@@ -32,7 +32,8 @@ export const FONT = {
   display: '"Barlow Condensed", "Barlow", sans-serif',
   body: '"Barlow", sans-serif',
   endorse: '"Geist", sans-serif',
-  arDisplay: '"Changa", "Tajawal", sans-serif',
+  // Changa draws a final ي without dots (عربي reads as عربى), so Arabic headlines use Tajawal.
+  arDisplay: '"Tajawal", sans-serif',
   arBody: '"Tajawal", "Barlow", sans-serif',
 } as const;
 
@@ -45,7 +46,7 @@ const Ctx = createContext<LangCtx>({ lang: "en", dir: 1, rtl: false, ground: "ni
 /** Current language, `dir` = +1 LTR / -1 RTL (multiply physical x offsets by it), and the ground (marks follow it). */
 export const useLang = (): LangCtx => useContext(Ctx);
 
-/** Display type: EN Barlow Condensed italic 900 uppercase; AR Changa 800 upright (kit `.display-xl`). */
+/** Display type: EN Barlow Condensed italic 900 uppercase; AR Tajawal 800 upright (kit `.display-xl` used Changa). */
 export function displayType(lang: Lang, size: number): CSSProperties {
   return lang === "ar"
     ? { fontFamily: FONT.arDisplay, fontWeight: 800, fontSize: size * 0.86, lineHeight: 1.2 }

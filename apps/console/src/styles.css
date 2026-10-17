@@ -37,6 +37,19 @@
 }
 
 /*
+ * The Academorix product mark (row 20.4): fixed brand colours, never the academy's. `--mark` is
+ * tenant-owned (the academy accent), so the wordmark reads this instead: brand primitives from
+ * @academorix/brand/tokens.css, which the tenant runtime never rewrites.
+ */
+:root {
+  --brand-mark: var(--grass-volt);
+}
+.dark,
+[data-theme="dark"] {
+  --brand-mark: var(--volt);
+}
+
+/*
  * Fonts are self-hosted through @fontsource (imported in src/main.tsx) under their family
  * names; point the brand's font variables at them. Everything else (colours, radius,
  * motion, elevation) comes from the brand tokens unchanged.

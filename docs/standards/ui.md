@@ -60,7 +60,9 @@ inherited/override badge).
   libraries, no emoji as icons, no stock illustration packs.
 - **Layout.** `PageShell` + one `PageHeader` per page; settings pages use the centred settings column;
   wide two-column steps (form + context panel) for onboarding and focus flows.
-- **Motion** from tokens; respect reduced motion.
+- **Motion** from tokens; respect reduced motion. The console sets the reduced-motion, fallback
+  focus-ring and tabular-figure baseline once in `apps/console/src/styles.css` (audit:
+  `docs/audits/console-ui-polish.md`); screens never re-implement it.
 
 ## 5. Behaviour every screen has
 

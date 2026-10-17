@@ -557,3 +557,53 @@ body {
 .loading-delayed {
   animation: loading-delayed-in 100ms ease-out 150ms both;
 }
+
+/*
+ * Polish baseline (row 3.17), set once for the whole console.
+ *
+ * Reduced motion: HeroUI's own components honour `motion-reduce`, but the console's Tailwind
+ * `transition-*` / `animate-*` utilities and its own keyframes do not. Under the OS setting every
+ * drawer, toast, hover and skeleton change lands at once; progress indicators keep turning
+ * (slowly), because a frozen spinner reads as a hang.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  :is(.spinner, .spinner *, [role="progressbar"] *, .button[data-pending]::before) {
+    animation-duration: 2s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/*
+ * Visible focus for every keyboard stop HeroUI does not style itself (plain links, row buttons,
+ * `tabIndex` cards). `:where` keeps it at zero specificity, so a component's own focus ring
+ * always wins and only the bare ones fall back to this one.
+ */
+@layer base {
+  :where(
+      a[href],
+      button,
+      summary,
+      [role="button"],
+      [role="link"],
+      [tabindex]:not([tabindex="-1"])
+    ):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+/* Figures line up: digits in table cells and description lists take equal widths, so amounts,
+   counts and times align down a column (`type-data` does the same for inline figures). */
+@layer base {
+  :is(.table__cell, dd) {
+    font-variant-numeric: tabular-nums;
+  }
+}

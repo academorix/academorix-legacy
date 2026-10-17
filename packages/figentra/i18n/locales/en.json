@@ -7160,6 +7160,7 @@
   "console.care.safety.accessLog.everyone": "Everyone",
   "console.care.safety.accessLog.allRecords": "All records",
   "console.care.safety.accessLog.searchPlaceholder": "Name, record or reason",
+  "console.care.safety.accessLog.plural": "entries",
   "console.care.safety.consentReport.grantedBy": "Granted by {name}",
   "console.care.safety.consentReport.aGuardian": "a guardian",
   "console.care.safety.consentReport.granted": "Granted",

@@ -7160,6 +7160,7 @@
   "console.care.safety.accessLog.everyone": "Все",
   "console.care.safety.accessLog.allRecords": "Все записи",
   "console.care.safety.accessLog.searchPlaceholder": "Имя, запись или причина",
+  "console.care.safety.accessLog.plural": "записи журнала",
   "console.care.safety.consentReport.grantedBy": "Дал(а) {name}",
   "console.care.safety.consentReport.aGuardian": "опекун",
   "console.care.safety.consentReport.granted": "Дано",

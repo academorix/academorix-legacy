@@ -104,7 +104,7 @@ export function AccessLogView() {
   const list = useAdminAccessLog(query);
   const log = useResource<AdminAccessLogRow>({
     noun: "entry",
-    plural: "entries",
+    plural: t("console.care.safety.accessLog.plural"),
     module: "M11",
     list,
   });

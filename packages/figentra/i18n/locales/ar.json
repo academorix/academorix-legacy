@@ -7160,6 +7160,7 @@
   "console.care.safety.accessLog.everyone": "الجميع",
   "console.care.safety.accessLog.allRecords": "كل السجلات",
   "console.care.safety.accessLog.searchPlaceholder": "الاسم أو السجل أو السبب",
+  "console.care.safety.accessLog.plural": "القيود",
   "console.care.safety.consentReport.grantedBy": "منحها {name}",
   "console.care.safety.consentReport.aGuardian": "وليّ أمر",
   "console.care.safety.consentReport.granted": "ممنوحة",

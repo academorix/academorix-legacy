@@ -56,7 +56,27 @@
             {
               "scheme": "https",
               "host": "academorix.com",
+              "pathPrefix": "/ru/s/"
+            },
+            {
+              "scheme": "https",
+              "host": "academorix.com",
               "path": "/auth/magic"
+            },
+            {
+              "scheme": "https",
+              "host": "academorix.com",
+              "pathPrefix": "/join/"
+            },
+            {
+              "scheme": "https",
+              "host": "academorix.com",
+              "pathPrefix": "/pay/"
+            },
+            {
+              "scheme": "https",
+              "host": "academorix.com",
+              "pathPrefix": "/documents/sign/"
             }
           ],
           "category": ["BROWSABLE", "DEFAULT"]

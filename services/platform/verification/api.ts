@@ -8,6 +8,7 @@ import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
+  appealRefusal,
   evaluatePolicy,
   isPurpose,
   isTerminal,
@@ -19,6 +20,7 @@ import {
   VerificationAttemptRow,
   VerificationCaseRow,
   VerificationConsentRow,
+  VerificationReviewRow,
   type VerificationCaseEntity,
 } from "./entities";
 import { getOrm } from "./orm";
@@ -31,6 +33,9 @@ import { kycProvider } from "./providers/registry";
  *   GET  /verification/cases/:id           status + safe next step (subject, or owner / admin)
  *   POST /verification/cases/:id/consent   record the notice I accepted (required before a session)
  *   POST /verification/cases/:id/sessions  start a provider session; returns the launch URL
+ *   POST /verification/cases/:id/appeal    ask a reviewer to look again at a rejection (once, 30 days)
+ *
+ * The reviewer's side (platform operators) is review.ts.
  *
  * Provider results arrive through the signed webhook (webhook.ts). Starting a check on behalf of
  * another person (staff onboarding by an admin, guardian step-up) is 17.6.
@@ -68,7 +73,8 @@ async function wire(
   c: VerificationCaseEntity,
 ): Promise<VerificationCaseWire> {
   const attempts = await em.count(VerificationAttemptRow, { caseId: c.id as never });
-  const consented = (await em.count(VerificationConsentRow, { caseId: c.id as never, withdrawnAt: null })) > 0;
+  const consented =
+    (await em.count(VerificationConsentRow, { caseId: c.id as never, withdrawnAt: null })) > 0;
   return {
     id: c.id as string,
     purpose: c.purpose,
@@ -76,7 +82,7 @@ async function wire(
     reason: (c.reason as Reason | null) ?? null,
     policyVersion: c.policyVersion,
     attempts,
-    attemptsLeft: Math.max(0, MAX_ATTEMPTS - attempts),
+    attemptsLeft: Math.max(0, c.attemptAllowance - attempts),
     consented,
     createdAt: c.createdAt.toISOString(),
     verifiedAt: c.verifiedAt?.toISOString() ?? null,
@@ -155,6 +161,8 @@ export const openCase = api(
               updatedAt: now,
               verifiedAt: null,
               expiresAt: null,
+              attemptAllowance: MAX_ATTEMPTS,
+              escalatedAt: null,
             });
             await em.flush();
             return { c, created: true };
@@ -264,22 +272,29 @@ export const createSession = api(
             if (isTerminal(row.status as CaseStatus))
               throw APIError.failedPrecondition("this case is closed");
             const consented =
-              (await em.count(VerificationConsentRow, { caseId: row.id as never, withdrawnAt: null })) > 0;
+              (await em.count(VerificationConsentRow, {
+                caseId: row.id as never,
+                withdrawnAt: null,
+              })) > 0;
             if (!consented) throw APIError.failedPrecondition("consent is required first");
             const n = await em.count(VerificationAttemptRow, { caseId: row.id as never });
-            if (n >= MAX_ATTEMPTS)
+            if (n >= row.attemptAllowance)
               throw APIError.failedPrecondition("attempt limit reached; ask a reviewer to reopen");
             return { id: row.id as string, attemptNo: n + 1 };
           });
           // Provider call outside the DB transaction (no network inside a tx). The correlation
           // carries our ids only; the webhook uses it to find the tenant, then checks the attempt.
-          const session = await kycProvider().createSession({
-            correlation: `${a.tenantID}:${c.id}`,
-            locale: req.locale,
-            returnUrl: req.returnUrl ?? null,
-          }).catch(() => {
-            throw APIError.unavailable("the verification provider is unavailable; try again later");
-          });
+          const session = await kycProvider()
+            .createSession({
+              correlation: `${a.tenantID}:${c.id}`,
+              locale: req.locale,
+              returnUrl: req.returnUrl ?? null,
+            })
+            .catch(() => {
+              throw APIError.unavailable(
+                "the verification provider is unavailable; try again later",
+              );
+            });
           return withTenant(orm, a, async (em) => {
             const now = new Date();
             const attemptId = newPublicId("verificationAttempt");
@@ -301,6 +316,69 @@ export const createSession = api(
             await em.flush();
             return { attemptId, launchUrl: session.launchUrl };
           });
+        },
+      );
+    }),
+);
+
+/**
+ * The subject asks a reviewer to look again at a rejection: once per case, within
+ * APPEAL_WINDOW_DAYS. No free text (it would be unreviewed personal data); the case goes back to
+ * `needs_review` and into the reviewer queue.
+ */
+export const appealCase = api(
+  { expose: true, auth: true, method: "POST", path: "/verification/cases/:id/appeal" },
+  async (req: {
+    id: string;
+    idempotencyKey: Header<"Idempotency-Key">;
+  }): Promise<VerificationCaseWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: `appeal:${req.id}`, key: req.idempotencyKey },
+        async () => {
+          const out = await withTenant(await getOrm(), a, async (em) => {
+            const c = await loadCase(em, a, req.id);
+            if ((c.subjectUserId as string | null) !== a.userID)
+              throw APIError.permissionDenied("only the person being verified can appeal");
+            const appeals = await em.count(VerificationReviewRow, {
+              caseId: c.id as never,
+              action: "appeal",
+            });
+            const refusal = appealRefusal(c.status as CaseStatus, c.updatedAt, appeals);
+            if (refusal) throw APIError.failedPrecondition(`appeal not available (${refusal})`);
+            const now = new Date();
+            em.create(VerificationReviewRow, {
+              id: newPublicId("verificationReview") as never,
+              tenantId: a.tenantID as never,
+              caseId: c.id as never,
+              actorUserId: a.userID as never,
+              actorKind: "subject",
+              action: "appeal",
+              reasonCode: null,
+              notes: null,
+              statusBefore: c.status,
+              statusAfter: "needs_review",
+              policyVersion: c.policyVersion,
+              decidedAt: now,
+            });
+            c.status = "needs_review";
+            c.reason = "manual_review_required";
+            c.updatedAt = now;
+            await em.flush();
+            return { c, wire: await wire(em, c) };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "verification_case.appealed",
+            scopePath: out.c.rootPath,
+            target: { type: "verification_case", id: out.c.id as string },
+            changes: [
+              { field: "status", before: "rejected", after: "needs_review", class: "public" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return out.wire;
         },
       );
     }),

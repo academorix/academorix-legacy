@@ -169,3 +169,118 @@ export interface IndividualVerificationProvider {
     now?: Date,
   ): VerifiedProviderEvent | null;
 }
+
+/* ---- Manual review (backlog 17.5) ---- */
+
+// Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
+export type ReviewAction =
+  | "approve"
+  | "reject"
+  | "request_resubmission"
+  | "escalate"
+  | "provider_issue";
+
+/** Reviewer reason codes. Some are restricted (anti-fraud) and never reach the subject. */
+// Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
+export type ReviewReason =
+  | "documents_consistent"
+  | "appeal_upheld"
+  | "appeal_denied"
+  | "document_expired"
+  | "document_unreadable"
+  | "unsupported_document"
+  | "data_mismatch"
+  | "face_match_failed"
+  | "liveness_failed"
+  | "possible_duplicate"
+  | "suspected_fraud"
+  | "needs_senior_review"
+  | "provider_unavailable";
+
+/** The reason codes each action accepts: a decision always carries one. */
+export const REVIEW_REASONS: Record<ReviewAction, readonly ReviewReason[]> = {
+  approve: ["documents_consistent", "appeal_upheld"],
+  reject: [
+    "document_expired",
+    "unsupported_document",
+    "data_mismatch",
+    "face_match_failed",
+    "liveness_failed",
+    "possible_duplicate",
+    "suspected_fraud",
+    "appeal_denied",
+  ],
+  request_resubmission: [
+    "document_expired",
+    "document_unreadable",
+    "unsupported_document",
+    "data_mismatch",
+  ],
+  escalate: ["needs_senior_review", "suspected_fraud", "possible_duplicate"],
+  provider_issue: ["provider_unavailable"],
+};
+
+export const isReviewAction = (v: unknown): v is ReviewAction =>
+  typeof v === "string" && Object.hasOwn(REVIEW_REASONS, v);
+
+/** Statuses a reviewer may decide: the provider handed over, or the subject appealed. */
+export const REVIEWABLE: readonly CaseStatus[] = ["submitted", "needs_review"];
+
+export interface ReviewOutcome {
+  status: CaseStatus;
+  /** The safe reason the subject sees; restricted codes (suspected_fraud …) become null. */
+  reason: Reason | null;
+  /** Resubmission / provider issue: one more attempt, not counted against the person. */
+  extraAttempt: boolean;
+  escalated: boolean;
+}
+
+/**
+ * What a reviewer decision does to a case, or null when it is not allowed (a case not awaiting
+ * review, or a reason code the action does not accept). Reviewer decisions are explicit human
+ * acts, so a resubmission may move a case back to `not_started` — provider webhooks never can.
+ */
+export function reviewOutcome(
+  from: CaseStatus,
+  action: ReviewAction,
+  code: string,
+): ReviewOutcome | null {
+  if (!REVIEWABLE.includes(from)) return null;
+  if (!(REVIEW_REASONS[action] as readonly string[]).includes(code)) return null;
+  const safe = (REASONS as readonly string[]).includes(code) ? (code as Reason) : null;
+  switch (action) {
+    case "approve":
+      return { status: "verified", reason: null, extraAttempt: false, escalated: false };
+    case "reject":
+      return { status: "rejected", reason: safe, extraAttempt: false, escalated: false };
+    case "request_resubmission":
+    case "provider_issue":
+      return { status: "not_started", reason: safe, extraAttempt: true, escalated: false };
+    case "escalate":
+      return {
+        status: from,
+        reason: "manual_review_required",
+        extraAttempt: false,
+        escalated: true,
+      };
+  }
+}
+
+/** Days after a rejection the subject may appeal, once per case. */
+export const APPEAL_WINDOW_DAYS = 30;
+
+export type AppealRefusal = "not_rejected" | "already_appealed" | "window_closed";
+
+/** Why the subject may not appeal, or null when they may. */
+export function appealRefusal(
+  status: CaseStatus,
+  rejectedAt: Date,
+  appealsSoFar: number,
+  now = new Date(),
+): AppealRefusal | null {
+  if (status !== "rejected") return "not_rejected";
+  if (appealsSoFar > 0) return "already_appealed";
+  if (now.getTime() - rejectedAt.getTime() > APPEAL_WINDOW_DAYS * 86_400_000)
+    return "window_closed";
+  return null;
+}

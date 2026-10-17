@@ -255,6 +255,8 @@ export const ID_PREFIX = {
   verificationEvidence: "vev",
   /** Verification: a recorded consent / notice acknowledgement. */
   verificationConsent: "vcn",
+  /** Verification: one reviewer decision or subject appeal on a case (append-only). */
+  verificationReview: "vrv",
   // --- marketing (spec 048) ---
   /** Marketing: a campaign or single send (promotional, category `marketing`). */
   campaign: "mca",

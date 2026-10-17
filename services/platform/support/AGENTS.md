@@ -3,7 +3,8 @@
 - Support power lives only in `operator_roster`. Never derive the Operator Flag from a tenant
   role, never grant it through iam, never add an endpoint that changes the roster from outside
   `internal.ts` (`addOperator` / `removeOperator`, roster capability, logged in
-  `operator_roster_changes`).
+  `operator_roster_changes`). Capabilities: `support`, `roster`, `verification_review` (the
+  verification review console reads it through `operatorCapabilities`; none implies another).
 - Every operator action (operator lists, enter, roster changes) goes through
   `requireOperatorFlag` / `operatorFactorSatisfied` (policy.ts): the Operator Flag AND a second
   factor on this sign-in (`AuthData.secondFactor` — TOTP, backup code or passkey, stamped on the

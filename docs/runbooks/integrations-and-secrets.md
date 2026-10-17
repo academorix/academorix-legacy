@@ -144,6 +144,7 @@ Google verification before going beyond 100 test users).
 | Name | Where to get it | Callback / webhook | Notes |
 | --- | --- | --- | --- |
 | `FootbarClientSecret` | Footbar partner portal (OAuth app) | redirect `{API}/integrations/footbar/callback`; webhook `{API}/integrations/footbar/webhook/<FootbarWebhookPathToken>` | guardian consent required before connecting |
+| `UaePassClientId` / `UaePassClientSecret` | UAE PASS onboarding team — staging pair after the SPA (16.1), production pair after the Go-Live form (16.8) | redirect `{API}/auth/oauth2/callback/uaepass` | staging pair in `--env staging` only, production pair in `--type production` only; either unset = provider off. Checklist: `docs/integrations/uae-pass-onboarding.md` §5 |
 | `IntercomIdentitySecret` | Intercom → Settings → Security → Messenger → Identity verification secret | — | signs `intercom_user_jwt`. **`IntercomToken` is a duplicate set on 2026-10-13 — delete it** after confirming nothing reads it (`git grep IntercomToken` → none) |
 | `AnthropicApiKey` | console.anthropic.com → API keys (the org was out of credits on 2026-10-13 — top up) | — | AI assistant |
 | `BedrockApiKey` | AWS → Bedrock → API keys (scoped to the region and models used) | — | alternative AI provider |

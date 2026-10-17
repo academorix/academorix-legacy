@@ -477,6 +477,26 @@ body {
   --color-surface-hover: var(--surface-hover);
   --color-surface-selected: var(--surface-selected);
 }
+
+/*
+ * Settings domain accents (spec 056): the 4px bar on a settings page hero. Decorative only;
+ * the page title carries the meaning.
+ */
+:root {
+  --settings-accent-account: var(--volt);
+  --settings-accent-people: var(--grass-volt);
+  --settings-accent-money: var(--amber);
+  --settings-accent-communication: var(--ink);
+  --settings-accent-safety: var(--signal);
+  --settings-accent-data: var(--graphite);
+}
+.dark,
+[data-theme="dark"] {
+  /* ink and graphite vanish on a dark surface. */
+  --settings-accent-communication: var(--chalk);
+  --settings-accent-data: var(--chalk);
+}
+
 /* HeroUI paints hover at 50% default and selected at 10% surface — selection was invisible. */
 .table-root--secondary .table__row {
   @media (hover: hover) {

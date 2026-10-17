@@ -1,16 +1,17 @@
 import { useSupportGrants } from "@academorix/api/react";
 import { LockOpen, Xmark } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { useState } from "react";
 import { Link } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
+import { useUiList } from "@/lib/ui-state";
+import { mergeDismissed } from "@/lib/ui-state-model";
 
 /*
  * The academy-wide notice (spec 046, criterion 2.4): while an academy-scope Support Grant is
  * active, owners and admins see who gave it, why and until when. Dismissal is remembered per
- * grant in this browser (a new grant shows again).
+ * grant for the member on every device (`ui.supportNotice.dismissed`; a new grant shows again).
  */
 
 const DISMISSED_KEY = "academorix.support.notice.dismissed";
@@ -44,16 +45,18 @@ export function AcademyNotice() {
 function AcademyNoticeInner() {
   const { t, format } = useI18n();
   const grants = useSupportGrants();
-  const [dismissed, setDismissed] = useState<string[]>(readDismissed);
+  const { value: serverDismissed, add: addDismissed } = useUiList("ui.supportNotice.dismissed");
+  // The server list follows the member across devices; localStorage covers this device.
+  const dismissed = [...serverDismissed, ...readDismissed()];
   const grant = grants.data?.find(
     (g) => g.scope === "academy" && g.status === "active" && !dismissed.includes(g.id),
   );
   if (!grant) return null;
 
   const dismiss = () => {
-    const next = [...dismissed, grant.id];
-    setDismissed(next);
+    const next = mergeDismissed(dismissed, grant.id);
     writeDismissed(next);
+    addDismissed(grant.id);
   };
 
   return (

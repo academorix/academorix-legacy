@@ -11,11 +11,12 @@ import { ArrowRight, CircleCheckFill, Circle, Xmark } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
+import { useUiFlag } from "@/lib/ui-state";
 
 /*
  * "Get your academy set up" — the first-run checklist on the owner's dashboard. Shown for a
@@ -58,7 +59,10 @@ export function OnboardingChecklist() {
   const tenantId = me?.activeTenantId ?? "";
   const canManage = roleCan(me?.consoleRole ?? null, "settings.tenant.edit");
   const plan = useAcademyPlan(canManage);
-  const [dismissed, setDismissed] = useState(() => readDismissed(tenantId));
+  const { value: serverDismissed, set: setServerDismissed } = useUiFlag(
+    "ui.onboardingChecklist.dismissed",
+  );
+  const dismissed = serverDismissed || readDismissed(tenantId);
 
   // Usage moves with every athlete / staff write elsewhere in the console: re-read on arrival.
   const qc = useQueryClient();
@@ -75,7 +79,7 @@ export function OnboardingChecklist() {
       welcome={welcome}
       onDismiss={() => {
         writeDismissed(tenantId);
-        setDismissed(true);
+        setServerDismissed(true);
       }}
     />
   );

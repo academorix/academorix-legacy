@@ -14423,5 +14423,7 @@
   "console.families.chase.paperBody": "{name} signed the form at the desk. Their children are linked at once.",
   "console.families.chase.paperConfirm": "Confirm",
   "console.families.chase.paperReason": "Why on paper",
-  "console.families.chase.paperDone": "{name} confirmed on paper"
+  "console.families.chase.paperDone": "{name} confirmed on paper",
+  "setting.ui.onboardingChecklist.dismissed": "Onboarding checklist dismissed",
+  "setting.ui.supportNotice.dismissed": "Support notice dismissed"
 }

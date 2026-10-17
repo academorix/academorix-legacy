@@ -25,17 +25,19 @@ describe("workspace slugs", () => {
   it("accepts lowercase letters, digits and single hyphens", () => {
     expect(workspaceSlugProblem("al-noor-fc")).toBeNull();
     expect(workspaceSlugProblem("ace2")).toBeNull();
+    expect(workspaceSlugProblem("a".repeat(32))).toBeNull();
   });
 
   it("rejects bad formats", () => {
-    for (const s of ["ab", "Elite", "-elite", "elite-", "el--ite", "9ers", "el ite", "é-lite"])
+    for (const s of ["ab", "abc", "Elite", "-elite", "elite-", "el--ite", "9ers", "el ite", "é-lite"])
       expect(workspaceSlugProblem(s)).toBe("invalid");
-    expect(workspaceSlugProblem("a".repeat(41))).toBe("invalid");
+    expect(workspaceSlugProblem("a".repeat(33))).toBe("invalid");
   });
 
   it("blocks reserved words", () => {
-    for (const s of ["admin", "api", "app", "www", "academorix", "sign-in"])
+    for (const s of ["admin", "api", "app", "www", "academorix", "sign-in", "ops", "tenants"])
       expect(workspaceSlugProblem(s)).toBe("reserved");
+    expect(workspaceSlugProblem("kouta-sandbox")).toBe("reserved");
   });
 
   it("suggests a slug from a name", () => {

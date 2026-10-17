@@ -1,5 +1,6 @@
 import { CronJob } from "encore.dev/cron";
 
+import { sweepCustomDomains } from "./domains";
 import { erasureSweep } from "./erasure";
 import { trialSweep } from "./plans";
 
@@ -15,4 +16,11 @@ export const _erasureSweep = new CronJob("tenancy-erasure-sweep", {
   title: "Publish erasure `due` once a closing academy's grace period ends",
   every: "1h",
   endpoint: erasureSweep,
+});
+
+/** Custom domains not live yet: DNS + certificate re-check for their first 72 h (ADR 0014 §7). */
+export const _customDomainSweep = new CronJob("tenancy-custom-domain-sweep", {
+  title: "Re-check custom domains that aren't live yet",
+  every: "10m",
+  endpoint: sweepCustomDomains,
 });

@@ -10,6 +10,7 @@ import { identity, notifications, onboarding, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, caller, requirePermission, tenantCaller } from "../../lib/authz";
+import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { assertPlanRoom } from "../../lib/plan-limits";
@@ -106,13 +107,8 @@ export function devInviteToken(email: string): string | null {
   return appMeta().environment.cloud === "local" ? (devOutbox.get(normEmail(email)) ?? null) : null;
 }
 
-function consoleUrl(): string {
-  const env = appMeta().environment;
-  if (env.cloud === "local") return "http://localhost:3200";
-  return env.type === "production"
-    ? "https://console.academorix.com"
-    : "https://staging.console.academorix.com";
-}
+/** Invitations open on the no-academy console host (`app.` in production, ADR 0014 §1). */
+const consoleUrl = (): string => envConfig().consoleUrl;
 
 async function pendingCount(em: EntityManager, tenantUuid: string) {
   const rows = await em.execute<{ n: number }[]>(

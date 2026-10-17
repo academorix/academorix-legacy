@@ -223,7 +223,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               label: t("console.settings.specs.domains.address"),
               value: () => (
                 <span className="font-mono" dir="ltr">
-                  {slug ? workspaceHost(slug) : "—"}
+                  {(slug && workspaceHost(slug)) || "—"}
                 </span>
               ),
             },

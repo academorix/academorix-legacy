@@ -3,7 +3,7 @@ import { createWebIdentityClient } from "@academorix/identity/web";
 
 import { desktopToken, isDesktop, storeDesktopToken } from "./desktop-auth";
 import { API_MODE } from "./config";
-import { maintenanceBlock } from "./remote-config";
+import { hostTenantHint, maintenanceBlock } from "./remote-config";
 import { readSupportToken } from "./support-session";
 import { activeScope } from "./tenancy";
 
@@ -39,6 +39,8 @@ export function createLive() {
             { kind: "bearer", token: desktopToken, onToken: storeDesktopToken }
           : { kind: "cookie" },
       scopePath: () => activeScope.path(),
+      // Per-tab academy (ADR 0014 §5): two hosts, two academies, one session.
+      tenantHint: hostTenantHint,
       localDevelopment,
       // Maintenance (spec 042): only the config calls go out until the platform is back.
       blocked: maintenanceBlock,

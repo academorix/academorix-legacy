@@ -13,15 +13,8 @@ import { authRateLimitStorage, CLIENT_IP_HEADER, emailRateLimitPlugin } from "./
 import { signupAttempts } from "./cache";
 import { db } from "./db";
 import { activatePendingMemberships } from "./membership-store";
-import { consolePage, pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
-import {
-  authSecret,
-  dashApiKey,
-  isLocal,
-  socialSecrets,
-  twilioVerify,
-  uaePassCredentials,
-} from "./secrets";
+import { pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
+import { authSecret, dashApiKey, isLocal, socialSecrets, twilioVerify, uaePassCredentials } from "./secrets";
 import { uaePassOAuth } from "./uae-pass";
 import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
 import { passwordPolicyPlugin } from "./password-policy";
@@ -104,10 +97,10 @@ export function isTrustedCallbackURL(url: string): boolean {
   });
 }
 
-/** The console's password-reset page — where a reset link lands (always the console origin). */
+/** The password-reset page on the sign-in host (ADR 0014 §1: `auth.` in production). */
 export function resetPageURL(): string {
-  const url = consolePage("/reset-password");
-  if (!isTrustedCallbackURL(url)) throw new Error("the console origin is not a trusted origin");
+  const url = new URL("/reset-password", envConfig().authUrl).toString();
+  if (!isTrustedCallbackURL(url)) throw new Error("the sign-in origin is not a trusted origin");
   return url;
 }
 
@@ -278,6 +271,14 @@ function create() {
       database: { generateId: () => uuidv7() },
       // Stamped by the /auth/* handler (identity/api.ts); a client-sent value is overwritten.
       ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
+      // ADR 0014 §4: production's session cookie is `Domain=academorix.com` (Secure, HttpOnly,
+      // Lax, `__Secure-`), shared by `auth.`, `app.` and `<slug>.`; elsewhere it stays host-only.
+      ...(envConfig().sessionCookieDomain
+        ? {
+            useSecureCookies: true,
+            crossSubDomainCookies: { enabled: true, domain: envConfig().sessionCookieDomain },
+          }
+        : {}),
     },
     plugins: [
       // Spec 044: the layered password rule on every route that sets a password.

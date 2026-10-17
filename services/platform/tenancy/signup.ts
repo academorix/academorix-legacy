@@ -67,7 +67,7 @@ async function slugTaken(slug: string): Promise<boolean> {
 }
 
 async function suggestion(slug: string): Promise<string | null> {
-  const base = slug.replace(/-\d+$/, "").slice(0, 36);
+  const base = slug.replace(/-\d+$/, "").slice(0, 28); // room for "-NN" under the 32-character limit
   for (let i = 2; i < 12; i++) {
     const s = `${base}-${i}`;
     if (!workspaceSlugProblem(s) && !(await slugTaken(s))) return s;

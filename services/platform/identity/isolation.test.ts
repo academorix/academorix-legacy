@@ -118,6 +118,34 @@ describe("identity: auth handler, switch-tenant, membership isolation", () => {
     expect(a.activeScopePath).toBeNull();
   });
 
+  it("X-Tenant-Hint (ADR 0014 §5): a member's hint wins per request; a foreign one falls back", async () => {
+    const C = await provision("c");
+    await identity.addMembership({ userId: user.userId, tenantId: C.tenantId, personas: ["family"] });
+    const bearer = `Bearer ${token}`;
+    // Session default (A, from switch-tenant above) when the hint is absent or malformed.
+    expect((await resolveAuth({ authorization: bearer })).tenantID).toBe(A.tenantId);
+    expect((await resolveAuth({ authorization: bearer, tenantHint: "nope" })).tenantID).toBe(
+      A.tenantId,
+    );
+    // Two tabs: the hint of a tenant the caller belongs to is used for that request only.
+    const tabC = await resolveAuth({ authorization: bearer, tenantHint: C.tenantId });
+    expect(tabC.tenantID).toBe(C.tenantId);
+    expect(tabC.grantedPaths).not.toContain(A.rootPath);
+    expect((await resolveAuth({ authorization: bearer })).tenantID).toBe(A.tenantId);
+    // Foreign or unknown tenant: never entered, so its rows answer not_found under A's RLS.
+    for (const foreign of [B.tenantId, newPublicId("tenant")]) {
+      const a = await resolveAuth({ authorization: bearer, tenantHint: foreign });
+      expect(a.tenantID).toBe(A.tenantId);
+      expect(a.grantedPaths).not.toContain(B.rootPath);
+    }
+    await expect(
+      identity.switchTenant(
+        { idempotencyKey: idem(), tenantId: B.tenantId },
+        { authData: await resolveAuth({ authorization: bearer, tenantHint: B.tenantId }) },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
   it("bad credentials are unauthenticated", async () => {
     await expect(resolveAuth({ authorization: "Bearer not-a-token" })).rejects.toMatchObject({
       code: "unauthenticated",

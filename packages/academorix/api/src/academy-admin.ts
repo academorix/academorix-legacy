@@ -70,6 +70,24 @@ export interface CustomDomainView {
   lastCheckedAt: string | null;
   verifiedAt: string | null;
   createdAt: string;
+  /** Added → DNS verified → Certificate issued → Live (ADR 0014 §7). */
+  stage: CustomDomainStage;
+  /** The records to add, each with what the last check found. */
+  records: readonly CustomDomainRecord[];
+  certificateIssuedAt: string | null;
+  liveAt: string | null;
+  /** Cloudflare's reason when the certificate is stuck. */
+  certificateProblem: string | null;
+}
+
+export type CustomDomainStage = "added" | "dns_verified" | "certificate_issued" | "live";
+
+export interface CustomDomainRecord {
+  purpose: "ownership" | "routing";
+  type: "TXT" | "CNAME";
+  name: string;
+  value: string;
+  status: "pending" | "verified";
 }
 
 export interface CustomDomainList {

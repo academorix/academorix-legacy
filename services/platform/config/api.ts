@@ -76,6 +76,7 @@ function failure(e: unknown, what: string): Served {
 const hintOwners: HintOwners = {
   inviteAcademy: async (token) => (await iam.inviteAcademy({ token })).tenantId,
   academyBySlug: async (slug) => (await tenancy.academyProfile({ slug })).academy,
+  academyByHost: async (host) => (await tenancy.academyProfile({ host })).academy,
   academyById: async (tenantId) => (await tenancy.academyProfile({ tenantId })).academy,
 };
 
@@ -139,7 +140,11 @@ export async function serveBootstrap(
         headers: { "Retry-After": "60" },
         body: errorBody("resource_exhausted", RATE_LIMITED),
       };
-    let hint = pickHint({ invite: query.get("invite"), workspace: query.get("workspace") });
+    let hint = pickHint({
+      invite: query.get("invite"),
+      workspace: query.get("workspace"),
+      host: query.get("host"),
+    });
     if (hint && !(await hintAllowed(hintCounters, headers.address))) hint = null;
     const payload = await composeBootstrap({ platform, version, hint }, sources);
     return respond(payload, headers.ifNoneMatch, BOOTSTRAP_CACHE);

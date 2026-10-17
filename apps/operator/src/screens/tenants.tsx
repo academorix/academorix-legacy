@@ -1,8 +1,17 @@
 import type { OperatorTenant } from "@academorix/api";
-import { useOperatorTenants } from "@academorix/api/react";
+import { useOperatorTenants, useSetAcademySuspended } from "@academorix/api/react";
 import { ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { Label, SearchField } from "@heroui/react";
+import {
+  AlertDialog,
+  Button,
+  Description,
+  FieldError,
+  Label,
+  SearchField,
+  TextArea,
+  TextField,
+} from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { matchesAcademy } from "@/lib/filter";
@@ -14,6 +23,7 @@ export function TenantsScreen() {
   const { t, format } = useI18n();
   const q = useOperatorTenants();
   const [search, setSearch] = useState("");
+  const [target, setTarget] = useState<OperatorTenant | null>(null);
   const rows = useMemo(
     () => (q.data ?? []).filter((a) => matchesAcademy(search, a)),
     [q.data, search],
@@ -43,6 +53,28 @@ export function TenantsScreen() {
         cell: (a) => count(a.usage[k]),
       }),
     ),
+    {
+      id: "actions",
+      header: t("ops.tenants.col.actions"),
+      align: "end",
+      // Only active ⇄ suspended (tenancy refuses the rest): no button for closing / setup.
+      cell: (a) =>
+        a.status === "active" || a.status === "suspended" ? (
+          <Button
+            aria-label={t(
+              a.status === "active" ? "ops.tenants.suspendOf" : "ops.tenants.reinstateOf",
+              {
+                name: a.name,
+              },
+            )}
+            size="sm"
+            variant={a.status === "active" ? "danger-soft" : "secondary"}
+            onPress={() => setTarget(a)}
+          >
+            {t(a.status === "active" ? "ops.tenants.suspend" : "ops.tenants.reinstate")}
+          </Button>
+        ) : null,
+    },
   ];
 
   return (
@@ -74,7 +106,86 @@ export function TenantsScreen() {
           variant="secondary"
         />
       )}
+      <SuspendDialog academy={target} onClose={() => setTarget(null)} />
     </div>
+  );
+}
+
+/** Suspend or reinstate one academy, with a reason kept in its audit log (row 2.41). */
+function SuspendDialog({
+  academy,
+  onClose,
+}: {
+  academy: OperatorTenant | null;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  const change = useSetAcademySuspended();
+  const [reason, setReason] = useState("");
+  const [tried, setTried] = useState(false);
+  const suspend = academy?.status === "active";
+  const missing = !reason.trim();
+  const close = () => {
+    setReason("");
+    setTried(false);
+    change.reset();
+    onClose();
+  };
+  const confirm = () => {
+    setTried(true);
+    if (missing || !academy) return;
+    change.mutate({ id: academy.id, suspend, reason: reason.trim() }, { onSuccess: close });
+  };
+  return (
+    <AlertDialog.Backdrop isOpen={!!academy} onOpenChange={(open) => (open ? null : close())}>
+      <AlertDialog.Container>
+        <AlertDialog.Dialog className="sm:max-w-[460px]">
+          <AlertDialog.Header>
+            <AlertDialog.Icon status={suspend ? "danger" : "accent"} />
+            <AlertDialog.Heading>
+              {t(suspend ? "ops.tenants.suspendTitle" : "ops.tenants.reinstateTitle", {
+                name: academy?.name ?? "",
+              })}
+            </AlertDialog.Heading>
+          </AlertDialog.Header>
+          <AlertDialog.Body className="space-y-3">
+            <p className="text-sm text-muted">
+              {t(suspend ? "ops.tenants.suspendBody" : "ops.tenants.reinstateBody")}
+            </p>
+            <TextField
+              className="w-full"
+              isInvalid={tried && missing}
+              isRequired
+              name="reason"
+              value={reason}
+              onChange={setReason}
+            >
+              <Label>{t("ops.tenants.reason")}</Label>
+              <TextArea className="w-full" maxLength={500} rows={3} />
+              <Description>{t("ops.tenants.reasonHint")}</Description>
+              <FieldError>{t("ops.tenants.reasonRequired")}</FieldError>
+            </TextField>
+            {change.isError ? (
+              <p className="text-sm text-danger" role="alert">
+                {t("ops.state.error")}
+              </p>
+            ) : null}
+          </AlertDialog.Body>
+          <AlertDialog.Footer>
+            <Button slot="close" variant="tertiary">
+              {t("ops.tenants.cancel")}
+            </Button>
+            <Button
+              isPending={change.isPending}
+              variant={suspend ? "danger" : "primary"}
+              onPress={confirm}
+            >
+              {t(suspend ? "ops.tenants.suspend" : "ops.tenants.reinstate")}
+            </Button>
+          </AlertDialog.Footer>
+        </AlertDialog.Dialog>
+      </AlertDialog.Container>
+    </AlertDialog.Backdrop>
   );
 }
 

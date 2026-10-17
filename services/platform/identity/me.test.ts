@@ -50,6 +50,12 @@ describe("GET /identity/me", () => {
     expect(me.grants.map((g) => g.role).sort()).toEqual(["front_desk", "parent_guardian"]); // dsl is iam-only
     expect(me.consoleRole).toBe("front_desk");
     expect(me.staffId).toBeNull();
+    expect(me.academySuspended).toBe(false);
+
+    // A suspended academy (row 2.41): `me` still answers, flagged, so the apps can explain.
+    const suspended = await identity.me({ authData: { ...a, tenantStatus: "suspended" } });
+    expect(suspended.activeTenantId).toBe(t.tenantId);
+    expect(suspended.academySuspended).toBe(true);
 
     // No active academy yet: memberships only.
     const none = await identity.me({ authData: { ...a, tenantID: null, grants: [] } });

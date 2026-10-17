@@ -58,6 +58,8 @@ export interface Me {
   staffId: Id<"staff"> | null;
   /** Set for academy staff who may open the web console (owner, admin, …). */
   consoleRole: Role | null;
+  /** A platform operator suspended the active academy: show "Suspended — contact support". */
+  academySuspended?: boolean;
 }
 
 export type Gender = "male" | "female";

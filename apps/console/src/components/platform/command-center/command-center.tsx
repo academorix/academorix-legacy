@@ -25,6 +25,7 @@ import {
   type CommandGroup,
   type CommandShortcut,
 } from "./registry";
+import { ShortcutKbd } from "./shortcut-kbd";
 import { useBuiltInCommands, type BuiltInHandlers } from "./use-commands";
 
 /*
@@ -48,13 +49,7 @@ const contains = (text: string, input: string) =>
 const GROUP_ORDER: readonly CommandGroup[] = ["create", "navigate", "settings", "action", "help"];
 
 function Shortcut({ shortcut }: { shortcut: CommandShortcut }) {
-  return (
-    <Kbd className="ms-auto">
-      {shortcut.mod ? <Kbd.Abbr keyValue="command" /> : null}
-      {shortcut.shift ? <Kbd.Abbr keyValue="shift" /> : null}
-      <Kbd.Content>{shortcut.key}</Kbd.Content>
-    </Kbd>
-  );
+  return <ShortcutKbd className="ms-auto" shortcut={shortcut} />;
 }
 
 const ENTITY_ICON: Partial<Record<string, ReactNode>> = {

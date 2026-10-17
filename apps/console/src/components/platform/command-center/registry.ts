@@ -11,10 +11,13 @@ import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 export type CommandGroup = "page" | "create" | "navigate" | "settings" | "action" | "help";
 
 export interface CommandShortcut {
-  /** ⌘ on macOS, Ctrl elsewhere (HeroUI `Kbd.Abbr` picks the glyph). */
+  /** ⌘ on macOS, Ctrl elsewhere (`ShortcutKbd` draws the right glyph). */
   mod?: boolean;
   shift?: boolean;
+  /** The US-layout glyph; bound by its physical key (`codeOf`). */
   key: string;
+  /** Also fires inside a text field (only for openers like ⌘K). */
+  whileTyping?: boolean;
 }
 
 export interface Command {
@@ -47,7 +50,9 @@ export function commandManifest(commands: readonly Command[]): CommandManifestEn
     description: c.description,
     group: c.group,
     keywords: c.keywords ?? [],
-    shortcut: c.shortcut ? `${c.shortcut.mod ? "Mod+" : ""}${c.shortcut.key}` : undefined,
+    shortcut: c.shortcut
+      ? `${c.shortcut.mod ? "Mod+" : ""}${c.shortcut.shift ? "Shift+" : ""}${c.shortcut.key}`
+      : undefined,
   }));
 }
 

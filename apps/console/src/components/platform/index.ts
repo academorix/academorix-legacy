@@ -15,6 +15,11 @@ export {
   type CommandShortcut,
 } from "./command-center/registry";
 export { ShortcutsSheet } from "./command-center/shortcuts-sheet";
+export { ShortcutKbd } from "./command-center/shortcut-kbd";
+export { SHORTCUTS, type ShortcutId } from "./command-center/shortcuts";
+export { useShortcuts, type ShortcutBinding } from "./command-center/use-shortcuts";
+export { usePageCommandGroups } from "./command-center/registry";
+export { ContextMenu, type ContextMenuAction, type ContextMenuSpec } from "./context-menu";
 export { LanguageMenu } from "./language-menu";
 export {
   DEFAULT_PREFERENCES,
@@ -30,7 +35,7 @@ export {
   type TimeFormat,
 } from "./preferences";
 export { PreferencesDrawer } from "./preferences-drawer";
-export { OPEN_PREFERENCES_EVENT } from "./events";
+export { OPEN_PREFERENCES_EVENT, OPEN_SHORTCUTS_EVENT } from "./events";
 export {
   AttentionChip,
   EligibilityChip,

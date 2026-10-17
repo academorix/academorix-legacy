@@ -7,6 +7,7 @@ import { newIdempotencyKey } from "../idempotency";
 import type { DeliveryLogQuery, NotificationCounts, NotificationQuery } from "../notifications";
 import { useApi } from "./api-context";
 import { countsAfterRead, markReadInInbox } from "./notifications-optimistic";
+import { optimisticUpdate, type OptimisticContext } from "./optimistic";
 
 /*
  * Notification center hooks. Every key sits under "notifications" (the user's inbox and
@@ -125,17 +126,14 @@ type Result<K extends keyof AcademorixClient> = Awaited<
   ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>
 >;
 
-function useNotificationWrite<K extends keyof AcademorixClient, C = undefined>(
+function useNotificationWrite<K extends keyof AcademorixClient>(
   method: K,
   roots: string[],
-  optimistic?: {
-    onMutate: (input: WithoutKey<Arg<K>>) => Promise<C | undefined>;
-    onError: (error: Error, input: WithoutKey<Arg<K>>, ctx: C | undefined) => void;
-  },
+  optimistic?: ReturnType<typeof optimisticUpdate<WithoutKey<Arg<K>>>>,
 ) {
   const api = useApi();
   const qc = useQueryClient();
-  return useMutation<Result<K>, Error, WithoutKey<Arg<K>>, C | undefined>({
+  return useMutation<Result<K>, Error, WithoutKey<Arg<K>>, OptimisticContext>({
     ...optimistic,
     mutationFn: (input) => {
       const full = {
@@ -154,11 +152,11 @@ function useNotificationWrite<K extends keyof AcademorixClient, C = undefined>(
  */
 export const useMarkNotifications = () => {
   const qc = useQueryClient();
-  const write = useNotificationWrite("markNotifications", ["notifications"], {
-    onMutate: async (input) => {
-      if (input.action !== "read" || input.ids === "all") return undefined;
-      await qc.cancelQueries({ queryKey: ["notifications"] });
-      const before = qc.getQueriesData({ queryKey: ["notifications"] });
+  return useNotificationWrite(
+    "markNotifications",
+    ["notifications"],
+    optimisticUpdate(qc, [["notifications"]], (input: WithoutKey<Arg<"markNotifications">>) => {
+      if (input.action !== "read" || input.ids === "all") return false;
       const ids = new Set(input.ids);
       const readAt = new Date().toISOString();
       const seen = new Map<string, Notification>();
@@ -171,13 +169,8 @@ export const useMarkNotifications = () => {
       qc.setQueryData<NotificationCounts>(notificationKeys.counts, (c) =>
         c ? countsAfterRead(c, [...seen.values()]) : c,
       );
-      return { before };
-    },
-    onError: (_e, _i, ctx) => {
-      for (const [key, data] of ctx?.before ?? []) qc.setQueryData(key, data);
-    },
-  });
-  return write;
+    }),
+  );
 };
 /** RSVP answers also refresh schedule reads. */
 export const useActOnNotification = () =>

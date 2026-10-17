@@ -33,6 +33,9 @@ export interface ConsentBannerCopy {
   analyticsDescription: string;
   replay: string;
   replayDescription: string;
+  /** Ad conversion pixels (Meta Pixel, Google Ads); needed only with `offerAdvertising`. */
+  advertising?: string;
+  advertisingDescription?: string;
   save: string;
   acceptAll: string;
   rejectAll: string;
@@ -58,6 +61,9 @@ export const DEFAULT_CONSENT_COPY: ConsentBannerCopy = {
   replay: "Session replay",
   replayDescription:
     "Masked recordings of screens to fix confusing flows. Never on medical or safeguarding screens.",
+  advertising: "Advertising",
+  advertisingDescription:
+    "Lets Meta and Google know a visit came from our ads, so we can measure them. No profile of you is built.",
   save: "Save choices",
   acceptAll: "Accept all",
   rejectAll: "Necessary only",
@@ -73,6 +79,8 @@ export interface ConsentBannerProps {
   copy?: ConsentBannerCopy;
   /** Offer the replay toggle (off on the landing, which never records replay). */
   offerReplay?: boolean;
+  /** Offer the advertising toggle (the landing, when an ad pixel is configured). */
+  offerAdvertising?: boolean;
   /** Extra classes on the card (placement is built in: bottom-start card, bottom sheet on phones). */
   className?: string;
 }
@@ -88,6 +96,7 @@ export interface ConsentBannerProps {
 export function ConsentBanner({
   policyLink,
   offerReplay = true,
+  offerAdvertising = false,
   className,
   copy = DEFAULT_CONSENT_COPY,
 }: ConsentBannerProps) {
@@ -97,6 +106,7 @@ export function ConsentBanner({
   const [choosing, setChoosing] = useState(false);
   const [analytics, setAnalytics] = useState(consent.state.choices.analytics);
   const [replay, setReplay] = useState(consent.state.choices.replay);
+  const [advertising, setAdvertising] = useState(consent.state.choices.advertising);
   // Only render after mount: the stored choice lives in localStorage (no SSR flash).
   const mounted = useSyncExternalStore(subscribeNothing, onClient, onServer);
   // Enter transition: rendered hidden, shown on the next frame (instant under reduced motion).
@@ -117,6 +127,7 @@ export function ConsentBanner({
     setSeenState(consent.state);
     setAnalytics(consent.state.choices.analytics);
     setReplay(consent.state.choices.replay);
+    setAdvertising(consent.state.choices.advertising);
   }
   const [seenOpen, setSeenOpen] = useState(settingsOpen);
   if (seenOpen !== settingsOpen) {
@@ -162,6 +173,9 @@ export function ConsentBanner({
 
   if (!visible) return null;
 
+  // "Accept all" covers only what was offered: no advertising yes where no pixel is asked for.
+  const acceptAll = offerAdvertising ? consent.acceptAll : () => consent.save(true, true, false);
+
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key !== "Escape") return;
     if (choosing) {
@@ -194,6 +208,7 @@ export function ConsentBanner({
     >
       {choosing ? (
         <Preferences
+          advertising={offerAdvertising ? advertising : null}
           analytics={analytics}
           copy={copy}
           decided={decided}
@@ -201,14 +216,17 @@ export function ConsentBanner({
           offerReplay={offerReplay}
           replay={replay}
           titleId={prefsTitleId}
-          onAcceptAll={consent.acceptAll}
+          onAcceptAll={acceptAll}
+          onAdvertising={setAdvertising}
           onAnalytics={(on) => {
             setAnalytics(on);
             if (!on) setReplay(false);
           }}
           onBack={leavePreferences}
           onReplay={setReplay}
-          onSave={() => consent.save(analytics, offerReplay && replay)}
+          onSave={() =>
+            consent.save(analytics, offerReplay && replay, offerAdvertising && advertising)
+          }
         />
       ) : (
         <div className="flex flex-col gap-4">
@@ -230,7 +248,7 @@ export function ConsentBanner({
             <Button className="h-11 w-full" variant="secondary" onPress={consent.rejectAll}>
               {copy.rejectAll}
             </Button>
-            <Button className="h-11 w-full" variant="primary" onPress={consent.acceptAll}>
+            <Button className="h-11 w-full" variant="primary" onPress={acceptAll}>
               {copy.acceptAll}
             </Button>
           </div>
@@ -259,9 +277,11 @@ function Preferences({
   headingRef,
   analytics,
   replay,
+  advertising,
   offerReplay,
   onAnalytics,
   onReplay,
+  onAdvertising,
   onSave,
   onAcceptAll,
   onBack,
@@ -274,9 +294,12 @@ function Preferences({
   decided: boolean;
   analytics: boolean;
   replay: boolean;
+  /** null when advertising isn't offered. */
+  advertising: boolean | null;
   offerReplay: boolean;
   onAnalytics: (on: boolean) => void;
   onReplay: (on: boolean) => void;
+  onAdvertising: (on: boolean) => void;
   onSave: () => void;
   onAcceptAll: () => void;
   onBack: () => void;
@@ -340,6 +363,18 @@ function Preferences({
               isSelected={analytics && replay}
               label={copy.replay}
               onChange={onReplay}
+            />
+          </li>
+        ) : null}
+        {advertising !== null ? (
+          <li>
+            <CategorySwitch
+              description={
+                copy.advertisingDescription ?? DEFAULT_CONSENT_COPY.advertisingDescription!
+              }
+              isSelected={advertising}
+              label={copy.advertising ?? DEFAULT_CONSENT_COPY.advertising!}
+              onChange={onAdvertising}
             />
           </li>
         ) : null}

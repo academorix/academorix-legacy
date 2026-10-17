@@ -1,3 +1,4 @@
+import { useTrack } from "@academorix/analytics/react";
 import { isApiError } from "@academorix/api";
 import { effectivePasswordPolicy, firstPasswordProblem } from "@academorix/identity";
 import { useRegisterAccount } from "@academorix/api/react";
@@ -42,6 +43,7 @@ export function AccountStep({
   const { t, locale } = useI18n();
   const register = useRegisterAccount();
   const session = useConsoleSession();
+  const track = useTrack();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -84,6 +86,7 @@ export function AccountStep({
         locale: locale === "ar" ? "ar" : "en",
         callbackURL: signupCallbackURL(),
       });
+      track("funnel_step", { step: "sign_up", surface: "console" });
       onRegistered(
         { email: r.email, method: r.method, claim: r.claim, issuedAt: Date.now() },
         magicLink ? null : password,

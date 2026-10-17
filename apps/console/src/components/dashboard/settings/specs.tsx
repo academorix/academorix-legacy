@@ -9,7 +9,7 @@ import { workspaceHost } from "@/lib/workspace-host";
 
 import type { SettingsScope } from "./scope";
 import { ApiKeysRows } from "./api-keys-card";
-import { BillingRequest, InvoiceRows, SubscriptionRows } from "./billing-cards";
+import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
 import { MerchantWalletRows, PayoutRows, StripeConnectRows } from "./connect-card";
 import { CustomDomainsBody } from "./domains-card";
 import { DataExportBody, RetentionRows } from "./privacy-cards";
@@ -188,17 +188,24 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           render: () => <SubscriptionRows />,
         },
         {
+          id: "usage",
+          title: t("console.settings.billing.usageTitle"),
+          helper: t("console.settings.billing.usageHelper"),
+          flush: true,
+          render: () => <UsageRows />,
+        },
+        {
+          id: "ai-credits",
+          title: t("console.settings.billing.ai.title"),
+          helper: t("console.settings.billing.ai.helper"),
+          flush: true,
+          render: () => <AiCreditRows />,
+        },
+        {
           id: "invoices",
           title: t("console.settings.billing.invoicesTitle"),
           flush: true,
           render: () => <InvoiceRows />,
-        },
-        {
-          id: "requests",
-          title: t("console.settings.billing.requestsTitle"),
-          helper: t("console.settings.billing.requestsHelper"),
-          flush: true,
-          render: () => <BillingRequest />,
         },
       ],
     },

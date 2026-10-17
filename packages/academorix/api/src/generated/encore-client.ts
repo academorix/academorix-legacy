@@ -19877,6 +19877,13 @@ export namespace ai {
             calls: number
             inputTokens: number
             outputTokens: number
+            /**
+             * This month's answered calls per capability (Billing → AI credits), most used first.
+             */
+            byCapability: {
+                capability: string
+                calls: number
+            }[]
         } | null
     }
 

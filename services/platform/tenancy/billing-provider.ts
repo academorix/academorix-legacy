@@ -161,6 +161,38 @@ export function subscriptionOf(s: StripeSub): ProviderSubscription {
   };
 }
 
+type CheckoutInput = Parameters<BillingProvider["checkout"]>[0];
+
+/**
+ * The Checkout Session form (row 20.13). No `payment_method_types`: Stripe's dynamic payment
+ * methods show the card plus Apple Pay / Google Pay where the dashboard has them on, with
+ * 3-D Secure as the bank asks. Stripe Tax computes VAT from the billing address Checkout
+ * collects (saved back to the customer) and records the academy's VAT number when it has one.
+ */
+export function checkoutSessionForm(p: CheckoutInput): Record<string, string | number | undefined> {
+  return {
+    mode: "subscription",
+    customer: p.customerRef,
+    client_reference_id: p.tenantId,
+    "line_items[0][price]": p.priceRef,
+    "line_items[0][quantity]": 1,
+    success_url: p.successUrl,
+    cancel_url: p.cancelUrl,
+    "automatic_tax[enabled]": "true",
+    billing_address_collection: "required",
+    "customer_update[address]": "auto",
+    "customer_update[name]": "auto",
+    "tax_id_collection[enabled]": "true",
+    "subscription_data[metadata][tenant_id]": p.tenantId,
+    "subscription_data[metadata][plan]": p.plan,
+    "subscription_data[metadata][interval]": p.interval,
+    "subscription_data[trial_end]": p.trialEnd
+      ? Math.floor(p.trialEnd.getTime() / 1000)
+      : undefined,
+    "metadata[tenant_id]": p.tenantId,
+  };
+}
+
 function stripeBilling(key: string): BillingProvider {
   async function req<T>(
     method: "GET" | "POST",
@@ -227,22 +259,7 @@ function stripeBilling(key: string): BillingProvider {
       const s = await req<{ url: string }>(
         "POST",
         "checkout/sessions",
-        {
-          mode: "subscription",
-          customer: p.customerRef,
-          client_reference_id: p.tenantId,
-          "line_items[0][price]": p.priceRef,
-          "line_items[0][quantity]": 1,
-          success_url: p.successUrl,
-          cancel_url: p.cancelUrl,
-          "subscription_data[metadata][tenant_id]": p.tenantId,
-          "subscription_data[metadata][plan]": p.plan,
-          "subscription_data[metadata][interval]": p.interval,
-          "subscription_data[trial_end]": p.trialEnd
-            ? Math.floor(p.trialEnd.getTime() / 1000)
-            : undefined,
-          "metadata[tenant_id]": p.tenantId,
-        },
+        checkoutSessionForm(p),
         p.idempotencyKey,
       );
       // The subscription exists once the payer finishes; the signed webhook reports it.

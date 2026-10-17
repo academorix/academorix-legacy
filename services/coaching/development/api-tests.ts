@@ -554,7 +554,6 @@ export const saveNormTable = api(
               em.create(DevSettingsRow, {
                 tenantId: a.tenantID as never,
                 goalLimit: GOAL_LIMIT_DEFAULT,
-                hideNumbersUnderAge: null,
                 normTables: next,
                 updatedAt: new Date(),
               });

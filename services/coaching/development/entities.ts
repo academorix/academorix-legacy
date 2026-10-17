@@ -475,6 +475,8 @@ export const DevSettingsRow = defineEntity({
   properties: {
     tenantId: publicIdPk("tenant").fieldName("tenant_id"),
     goalLimit: p.integer(),
+    /** The academy's own norm rows by test key (`saveNormTable`); null / missing = coded norms. */
+    normTables: p.json<Record<string, NormRow[]>>().nullable(),
     updatedAt: ts(),
   },
 });
@@ -488,8 +490,6 @@ export const CardSettingsRow = defineEntity({
     tenantId: publicIdPk("tenant").fieldName("tenant_id"),
     /** Hide card (and goal) numbers for athlete / family viewers under this age. */
     hideNumbersUnderAge: p.integer().nullable(),
-    /** The academy's own norm rows by test key (`saveNormTable`); null / missing = coded norms. */
-    normTables: p.json<Record<string, NormRow[]>>().nullable(),
     updatedAt: ts(),
   },
 });

@@ -27,6 +27,7 @@
     "@academorix/iam": "workspace:^"
   },
   "devDependencies": {
+    "@types/node": "^20.19.0",
     "@tanstack/react-query": "^5.90.0",
     "@types/react": "19.3.0",
     "react": "19.2.3",

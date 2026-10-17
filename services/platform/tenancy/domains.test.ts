@@ -1,9 +1,10 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { checkDomain, normaliseHostname, type Resolver } from "./domains";
+import { checkDomain, nextEdge, normaliseHostname, tenantOfHost, type Resolver } from "./domains";
+import type { EdgeHostnames } from "./edge-hostnames";
 import { getOrm } from "./orm";
 
 /*
@@ -83,6 +84,44 @@ describe("custom domains: rules and the DNS check", () => {
   });
 });
 
+describe("custom domains: edge registration (row 15.23)", () => {
+  const edge = (opts: { known?: string; fail?: boolean } = {}) => {
+    const created: string[] = [];
+    const e: EdgeHostnames = {
+      create: async (h) => {
+        if (opts.fail) throw new Error("cloudflare down");
+        created.push(h);
+        return { id: "cf-new", status: "pending" };
+      },
+      get: async (id) => (id === opts.known ? { id, status: "active" } : null),
+      remove: async () => {},
+    };
+    return { e, created };
+  };
+  const none = { id: null, status: null };
+
+  it("registers a verified domain once, then refreshes its certificate status", async () => {
+    const a = edge();
+    expect(await nextEdge(a.e, "portal.elitefc.ae", true, none)).toEqual({
+      id: "cf-new",
+      status: "pending",
+    });
+    expect(a.created).toEqual(["portal.elitefc.ae"]);
+    const b = edge({ known: "cf-1" });
+    expect(
+      await nextEdge(b.e, "portal.elitefc.ae", true, { id: "cf-1", status: "pending" }),
+    ).toEqual({ id: "cf-1", status: "active" });
+    expect(b.created).toEqual([]);
+  });
+
+  it("leaves things as they were when pending, unconfigured or Cloudflare fails", async () => {
+    const cur = { id: "cf-1", status: "pending" as const };
+    expect(await nextEdge(edge().e, "portal.elitefc.ae", false, none)).toEqual(none);
+    expect(await nextEdge(null, "portal.elitefc.ae", true, none)).toEqual(none);
+    expect(await nextEdge(edge({ fail: true }).e, "portal.elitefc.ae", true, cur)).toEqual(cur);
+  });
+});
+
 describe("custom domains: endpoints", () => {
   let A: Awaited<ReturnType<typeof academy>>;
   let B: Awaited<ReturnType<typeof academy>>;
@@ -135,7 +174,12 @@ describe("custom domains: endpoints", () => {
       );
     await setVerified(B);
     expect(await code(setVerified(A))).toBe("23505");
+    // Host → academy before sign-in: only the verified owner, only a public hint.
+    expect(await tenantOfHost(host.toUpperCase())).toBe(fromPublicId("tenant", B.tenantId));
+    expect((await tenancy.academyProfile({ host })).academy?.id).toBe(B.tenantId);
+    expect(await tenantOfHost(`nobody.${host}`)).toBeNull();
     await tenancy.removeCustomDomain({ domainId: theirs.id, idempotencyKey: idem() }, B.owner);
+    expect(await tenantOfHost(host)).toBeNull();
     expect(
       await code(
         tenancy.verifyCustomDomain({ domainId: mine.id, idempotencyKey: idem() }, B.owner),

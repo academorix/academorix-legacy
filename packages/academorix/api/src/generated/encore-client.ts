@@ -23725,8 +23725,14 @@ export namespace tenancy {
         lastProblem: DomainProblem | null
         lastCheckedAt: string | null
         verifiedAt: string | null
+        /**
+         * The edge certificate: null until registered (or when the edge isn't configured here).
+         */
+        certificate: EdgeStatus | null
         createdAt: string
     }
+
+    export type EdgeStatus = "pending" | "active" | "failed"
 
     export interface DemoCoverageSummary {
         /**

@@ -4,7 +4,7 @@ import {
   scopeLabelFromName,
   type BusinessType,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 
@@ -12,6 +12,7 @@ import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { AccountRow, ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
+import { tenantOfHost } from "./domains";
 import { countryTimezone } from "./console";
 import { themeWire } from "./theme";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
@@ -109,8 +110,10 @@ export const tenantSummaries = api(
 export interface AcademyProfileRequest {
   /** A workspace slug (a public hint, spec 042) … */
   slug?: string;
-  /** … or the session's membership-checked tenant (`ten_…`), never client input. */
+  /** … or the session's membership-checked tenant (`ten_…`), never client input … */
   tenantId?: string;
+  /** … or a verified custom domain (a public hint, row 15.23). */
+  host?: string;
 }
 
 export interface AcademyProfile {
@@ -141,12 +144,14 @@ export const academyProfile = api(
   async (req: AcademyProfileRequest): Promise<{ academy: AcademyProfile | null }> =>
     guard(async () => {
       const slug = req.slug?.trim().toLowerCase();
-      if (!slug && !req.tenantId) return { academy: null };
+      const hostTenant = !slug && !req.tenantId && req.host ? await tenantOfHost(req.host) : null;
+      const tenantId = req.tenantId ?? (hostTenant ? toPublicId("tenant", hostTenant) : null);
+      if (!slug && !tenantId) return { academy: null };
       const orm = await getOrm();
       const t = await withGlobal(orm, (em) =>
         em.findOne(
           TenantRow,
-          slug ? { slug, status: "active" } : { id: req.tenantId as never, status: "active" },
+          slug ? { slug, status: "active" } : { id: tenantId as never, status: "active" },
         ),
       );
       if (!t) return { academy: null };

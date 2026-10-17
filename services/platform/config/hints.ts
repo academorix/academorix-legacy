@@ -8,10 +8,11 @@ import { hit, type RateLimitKey, type RateLimitRule } from "../../lib/rate-limit
 
 /*
  * Branding Hints (Requirement 3). Before sign-in a client may name an academy by an invite token
- * or a workspace slug (`<slug>.academorix.app`, `?workspace=`). A hint only chooses which public
+ * a workspace slug (`<slug>.academorix.app`, `?workspace=`) or the academy's verified custom
+ * domain (`host`, row 15.23). A hint only chooses which public
  * branding to show — it never selects a tenant for anything else.
  *
- *   - at most one hint applies; an invite wins over a workspace slug (3.4);
+ *   - at most one hint applies; an invite wins over a workspace slug, a slug over a host (3.4);
  *   - an unknown slug, an inactive academy, an expired / spent / malformed invite → `academy:
  *     null`, same 200 as a request without a hint (3.3) — no existence leak;
  *   - per address, more than 60 hinted requests in a minute → the hint is ignored until the
@@ -19,17 +20,29 @@ import { hit, type RateLimitKey, type RateLimitRule } from "../../lib/rate-limit
  *   - only the public field set leaves (3.6): id, slug, name, logos, theme input, powered-by.
  */
 
-export type Hint = { kind: "invite"; token: string } | { kind: "workspace"; slug: string };
+export type Hint =
+  | { kind: "invite"; token: string }
+  | { kind: "workspace"; slug: string }
+  | { kind: "host"; host: string };
 
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 /** `<ten_…>.<random>` (iam/invites.ts); the shape only — iam checks the credential. */
 const INVITE = /^[a-z]{3}_[A-Za-z0-9]{8,64}\.[A-Za-z0-9_-]{16,128}$/;
 
-export function pickHint(q: { invite?: string | null; workspace?: string | null }): Hint | null {
+/** A dotted DNS name; tenancy normalises and checks it properly. */
+const HOST = /^(?=.{4,253}$)[a-z0-9-]+(?:\.[a-z0-9-]+)+$/;
+
+export function pickHint(q: {
+  invite?: string | null;
+  workspace?: string | null;
+  host?: string | null;
+}): Hint | null {
   const token = q.invite?.trim();
   if (token && INVITE.test(token)) return { kind: "invite", token };
   const slug = q.workspace?.trim().toLowerCase();
   if (slug && SLUG.test(slug)) return { kind: "workspace", slug };
+  const host = q.host?.trim().toLowerCase();
+  if (host && HOST.test(host)) return { kind: "host", host };
   return null;
 }
 
@@ -72,6 +85,7 @@ export const hintAllowed = (
 export interface HintOwners {
   inviteAcademy(token: string): Promise<string | null>;
   academyBySlug(slug: string): Promise<AcademyProfileLike | null>;
+  academyByHost(host: string): Promise<AcademyProfileLike | null>;
   academyById(tenantId: string): Promise<AcademyProfileLike | null>;
 }
 
@@ -124,7 +138,10 @@ export async function resolveHint(
       const p = await owners.academyById(tenantId);
       return p ? publicBranding(p) : null;
     }
-    const p = await owners.academyBySlug(hint.slug);
+    const p =
+      hint.kind === "workspace"
+        ? await owners.academyBySlug(hint.slug)
+        : await owners.academyByHost(hint.host);
     return p ? publicBranding(p) : null;
   } catch (e) {
     warn("config: branding hint not resolved", {

@@ -19,3 +19,17 @@ export function seedKey(): string | undefined {
   const v = readAppSecret(seedKeySecret);
   return v && v.length >= 24 ? v : undefined;
 }
+
+/**
+ * Cloudflare for SaaS (custom domains, ADR-0014 §7): an API token scoped to Custom Hostnames on
+ * the zone that fronts academy custom domains, and that zone's id. Both unset → custom hostnames
+ * aren't registered at the edge (local, tests, an environment without the zone).
+ */
+const cloudflareApiTokenSecret = secret("CloudflareApiToken");
+const cloudflareZoneIdSecret = secret("CloudflareZoneId");
+
+export function cloudflareSaas(): { token: string; zoneId: string } | undefined {
+  const token = readAppSecret(cloudflareApiTokenSecret);
+  const zoneId = readAppSecret(cloudflareZoneIdSecret);
+  return token && zoneId ? { token, zoneId } : undefined;
+}

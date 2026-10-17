@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { inviteHint } from "@/components/config-gate";
 
 import { APP_VERSION } from "./remote-config"; // the semver bootstrap expects, not the build label
-import { currentWorkspaceHint } from "./workspace-host";
+import { currentCustomDomainHint, currentWorkspaceHint } from "./workspace-host";
 
 /*
  * Academy Context for the authentication screens (spec 044, Requirement 2.6 / 3.3): when the
@@ -33,9 +33,10 @@ const HEX = /^#[0-9a-f]{6}$/i;
 export function useAuthAcademy(): AuthAcademy | null {
   const workspace = currentWorkspaceHint();
   const invite = inviteHint();
+  const host = currentCustomDomainHint();
   const input = useMemo(
-    () => ({ platform: "web" as const, version: APP_VERSION, hint: { workspace, invite } }),
-    [workspace, invite],
+    () => ({ platform: "web" as const, version: APP_VERSION, hint: { workspace, invite, host } }),
+    [workspace, invite, host],
   );
   const a = useBootstrapConfig(input).data?.academy;
   return useMemo(() => {

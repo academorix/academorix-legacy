@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { promises as dns } from "node:dns";
 
-import { fromPublicId, toPublicId, uuidv7, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, uuidv7, withGlobal, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
@@ -11,6 +12,7 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { edgeHostnames, type EdgeHostnames, type EdgeStatus } from "./edge-hostnames";
 import { getOrm } from "./orm";
 
 /*
@@ -27,6 +29,11 @@ import { getOrm } from "./orm";
  * needs `settings.tenant.edit`; each add / verification / removal is audited. Any academy may
  * add a hostname (pending); only one can verify it, and the TXT token decides which. Errors
  * never say whether another workspace holds a name.
+ *
+ * Serving (row 15.23, ADR-0014 §7): a verified domain is registered as a Cloudflare for SaaS
+ * custom hostname (`edge-hostnames.ts`) so the edge issues its certificate; each Verify refreshes
+ * the certificate status, and removal deletes the custom hostname. `tenantOfHost` answers which
+ * academy a verified host belongs to — the console's pre-sign-in branding hint, never authority.
  */
 
 const MAX_DOMAINS = 5;
@@ -47,6 +54,8 @@ export interface CustomDomainView {
   lastProblem: DomainProblem | null;
   lastCheckedAt: string | null;
   verifiedAt: string | null;
+  /** The edge certificate: null until registered (or when the edge isn't configured here). */
+  certificate: EdgeStatus | null;
   createdAt: string;
 }
 
@@ -65,6 +74,8 @@ interface Row {
   last_problem: DomainProblem | null;
   last_checked_at: Date | null;
   verified_at: Date | null;
+  edge_hostname_id: string | null;
+  edge_status: EdgeStatus | null;
   created_at: Date;
 }
 
@@ -81,6 +92,7 @@ const view = (r: Row): CustomDomainView => ({
   lastProblem: r.last_problem,
   lastCheckedAt: iso(r.last_checked_at),
   verifiedAt: iso(r.verified_at),
+  certificate: r.edge_status,
   createdAt: new Date(r.created_at).toISOString(),
 });
 
@@ -144,7 +156,48 @@ function manager() {
 }
 
 const SELECT = `SELECT id, hostname, verification_token, status, last_problem, last_checked_at,
-  verified_at, created_at FROM custom_domains`;
+  verified_at, edge_hostname_id, edge_status, created_at FROM custom_domains`;
+
+/**
+ * Where a domain's edge registration should be after a check: registered when verified (created
+ * on first verify, refreshed after), untouched when the edge isn't configured or the domain is
+ * still pending. A Cloudflare failure keeps what we had — the next Verify tries again.
+ */
+export async function nextEdge(
+  edge: EdgeHostnames | null,
+  hostname: string,
+  verified: boolean,
+  current: { id: string | null; status: EdgeStatus | null },
+): Promise<{ id: string | null; status: EdgeStatus | null }> {
+  if (!edge || !verified) return current;
+  try {
+    const found = current.id ? await edge.get(current.id) : null;
+    const h = found ?? (await edge.create(hostname));
+    return { id: h.id, status: h.status };
+  } catch (e) {
+    warn("tenancy: custom hostname not synced", {
+      error: e instanceof Error ? e.message : "unknown",
+    });
+    return current;
+  }
+}
+
+/**
+ * The tenant (uuid) a verified custom domain belongs to, or null. Reads across academies through
+ * the read-only `custom_domains_host_lookup` policy (migration 15); a public hint only.
+ */
+export async function tenantOfHost(input: string): Promise<string | null> {
+  const host = normaliseHostname(input);
+  if (!host) return null;
+  return withGlobal(await getOrm(), async (em) => {
+    await em.execute("select set_config('app.bypass_rls', 'on', true)");
+    const [r] = await em.execute<{ tenant_id: string }[]>(
+      `SELECT tenant_id FROM custom_domains WHERE hostname = ? AND status = 'verified'`,
+      [host],
+    );
+    return r?.tenant_id ?? null;
+  });
+}
 
 function domainUuid(id: string): string {
   try {
@@ -261,13 +314,18 @@ export const verifyCustomDomain = api(
         systemResolver,
       );
       const status = problem ? "pending" : "verified";
+      const edge = await nextEdge(edgeHostnames(), current.hostname, status === "verified", {
+        id: current.edge_hostname_id,
+        status: current.edge_status,
+      });
       const row = await withTenant(orm, a, async (em) => {
         try {
           await em.execute(
             `UPDATE custom_domains SET status = ?, last_problem = ?, last_checked_at = now(),
-               verified_at = CASE WHEN ? = 'verified' THEN coalesce(verified_at, now()) ELSE NULL END
+               verified_at = CASE WHEN ? = 'verified' THEN coalesce(verified_at, now()) ELSE NULL END,
+               edge_hostname_id = ?, edge_status = ?
              WHERE id = ? AND tenant_id = ?::uuid`,
-            [status, problem, status, uuid, tenantUuid],
+            [status, problem, status, edge.id, edge.status, uuid, tenantUuid],
           );
         } catch (e) {
           // Another workspace verified this hostname first (custom_domains_verified_host).
@@ -304,12 +362,23 @@ export const removeCustomDomain = api(
       const a = manager();
       const uuid = domainUuid(req.domainId);
       const gone = await withTenant(await getOrm(), a, (em) =>
-        em.execute<{ hostname: string }[]>(
-          `DELETE FROM custom_domains WHERE id = ? AND tenant_id = ?::uuid RETURNING hostname`,
+        em.execute<{ hostname: string; edge_hostname_id: string | null }[]>(
+          `DELETE FROM custom_domains WHERE id = ? AND tenant_id = ?::uuid
+           RETURNING hostname, edge_hostname_id`,
           [uuid, fromPublicId("tenant", a.tenantID)],
         ),
       );
       if (!gone.length) return { removed: false };
+      const edgeId = gone[0]!.edge_hostname_id;
+      const edge = edgeHostnames();
+      // The row is gone, so the host no longer resolves to the academy even if this fails.
+      if (edgeId && edge)
+        await edge.remove(edgeId).catch((e: unknown) =>
+          warn("tenancy: custom hostname not removed at the edge", {
+            edgeHostnameId: edgeId,
+            error: e instanceof Error ? e.message : "unknown",
+          }),
+        );
       await recordAudit(a, a.tenantID, {
         action: "custom_domain.removed",
         scopePath: rootOf(a) ?? "root",

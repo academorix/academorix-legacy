@@ -39,6 +39,7 @@ export const configKeys = {
       i.version,
       i.hint?.invite ?? null,
       i.hint?.workspace ?? null,
+      i.hint?.host ?? null,
     ] as const,
   member: ["config", "member"] as const,
 };

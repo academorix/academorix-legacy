@@ -26,7 +26,7 @@ import {
 } from "@/lib/remote-config";
 import { formatDateTime } from "@/components/dashboard/format";
 import { useI18n } from "@/lib/i18n";
-import { currentWorkspaceHint } from "@/lib/workspace-host";
+import { currentCustomDomainHint, currentWorkspaceHint } from "@/lib/workspace-host";
 
 /*
  * Remote config gates (spec 042) for the console and its installed PWA.
@@ -87,7 +87,11 @@ export function ConfigGate({ children }: { children: ReactNode }) {
     () => ({
       platform: "web",
       version: APP_VERSION,
-      hint: { workspace: currentWorkspaceHint(), invite: inviteHint() },
+      hint: {
+        workspace: currentWorkspaceHint(),
+        invite: inviteHint(),
+        host: currentCustomDomainHint(),
+      },
     }),
     [],
   );

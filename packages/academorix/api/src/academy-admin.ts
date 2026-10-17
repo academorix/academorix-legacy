@@ -51,6 +51,8 @@ export interface CustomDomainView {
   lastProblem: CustomDomainProblem | null;
   lastCheckedAt: string | null;
   verifiedAt: string | null;
+  /** The edge certificate for the domain: null until registered (or no edge in this environment). */
+  certificate: "pending" | "active" | "failed" | null;
   createdAt: string;
 }
 

@@ -46,6 +46,7 @@ function bootstrapQuery(i: BootstrapInput): Record<string, string> {
   // One hint at most; the server prefers an invite anyway.
   if (i.hint?.invite) q["invite"] = i.hint.invite;
   else if (i.hint?.workspace) q["workspace"] = i.hint.workspace;
+  else if (i.hint?.host) q["host"] = i.hint.host;
   return q;
 }
 

@@ -58,6 +58,28 @@ export function workspaceFromLocation(host: string, search: string): string | nu
   return q && isWorkspaceSlug(q) ? q : null;
 }
 
+/**
+ * The academy custom domain this page is served from (`portal.elitefc.ae`), or null on our own
+ * hosts, localhost and IPs. A branding HINT only (row 15.23): config resolves it to an academy
+ * only when it is a verified custom domain.
+ */
+export function customDomainFromHost(host: string): string | null {
+  const h = host.toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
+  if (!h.includes(".") || /^[\d.]+$/.test(h) || h.startsWith("[")) return null;
+  if (h === CONSOLE_APEX || h.endsWith(`.${CONSOLE_APEX}`)) return null;
+  if (OWN_SUFFIXES.some((s) => h === s || h.endsWith(`.${s}`))) return null;
+  return h;
+}
+
+/** Our registrable domains (any environment): never a custom domain. */
+const OWN_SUFFIXES = ["academorix.com", "academorix.app", "academorix.dev", "localhost", "test"];
+
+/** The custom-domain hint for the current page (browser only). */
+export function currentCustomDomainHint(): string | null {
+  if (typeof window === "undefined") return null;
+  return customDomainFromHost(window.location.host);
+}
+
 /** The hint for the current page (browser only). */
 export function currentWorkspaceHint(): string | null {
   if (typeof window === "undefined") return null;

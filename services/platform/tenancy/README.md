@@ -109,7 +109,7 @@ The run: `seedDemoTenancy` (`dev-seed.ts`), the per-service seeds (`development.
 (`demo-world-platform|operations|money|development|care.ts`, through `~encore/clients`), then every
 service's `demoCoverage` (rows per tenant-owned table; `../../lib/seed/tenant-data.ts`). Each service's
 `demo-data.ts` holds its private `demoCoverage` (and any demo writer it needs), `demo-purge.ts` its `purgeAll`.
-Secrets declared here: `SeedKey` (`secrets.ts`). Runbook: `docs/staging.md`; accounts:
+Secrets declared here: `SeedKey`, `CloudflareApiToken` + `CloudflareZoneId` (Cloudflare for SaaS custom hostnames, `edge-hostnames.ts`; unset → verified domains are not registered at the edge) (`secrets.ts`). Runbook: `docs/staging.md`; accounts:
 `docs/DEMO-ACCOUNTS.md`.
 
 **Subscription billing** (ADR 0006, `billing.ts`, `billing-provider.ts`, `tenant_subscriptions`,

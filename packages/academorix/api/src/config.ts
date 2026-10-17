@@ -159,7 +159,8 @@ export interface MemberConfig {
 }
 
 export interface BootstrapInput {
-  hint?: { workspace?: string | null; invite?: string | null };
+  /** Branding hints, at most one used: invite, then workspace slug, then a custom-domain host. */
+  hint?: { workspace?: string | null; invite?: string | null; host?: string | null };
   platform: ConfigPlatform;
   /** This build's version (semver or a build number). */
   version: string;

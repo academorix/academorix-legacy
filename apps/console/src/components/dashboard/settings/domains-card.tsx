@@ -131,10 +131,18 @@ export function CustomDomainsBody() {
                 ) : null}
               </>
             ) : (
-              <p className="type-small text-muted">
+              <p
+                className={
+                  d.certificate === "failed" ? "type-small text-warning" : "type-small text-muted"
+                }
+                role={d.certificate === "failed" ? "status" : undefined}
+              >
                 {t("console.settings.domains.verifiedOn", {
                   time: d.verifiedAt ? time.format(new Date(d.verifiedAt)) : "—",
                 })}
+                {d.certificate
+                  ? ` ${t.dynamic(`console.settings.domains.certificate.${d.certificate}`, "")}`
+                  : ""}
               </p>
             )}
             <div className="flex flex-wrap gap-2">

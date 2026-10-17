@@ -28,6 +28,10 @@ const fakeOwners = (opts: { invite?: string | null; fail?: boolean } = {}): Hint
     slug === "elite"
       ? { id: "ten_slug", slug: "elite", name: "Elite", logoUrl: null, brandColor: "#111" }
       : null,
+  academyByHost: async (host) =>
+    host === "portal.elitefc.ae"
+      ? { id: "ten_host", slug: "elite", name: "Elite", logoUrl: null, brandColor: "#111" }
+      : null,
   academyById: async (id) =>
     id === opts.invite
       ? { id, slug: "invited", name: "Invited", logoUrl: "https://x/logo.png", brandColor: "#222" }
@@ -47,6 +51,23 @@ describe("Property 7: hint resolution", () => {
       kind: "workspace",
       slug: "elite",
     });
+  });
+
+  it("a custom-domain host hints last, after an invite and a slug (row 15.23)", async () => {
+    expect(pickHint({ host: "Portal.EliteFC.ae" })).toEqual({
+      kind: "host",
+      host: "portal.elitefc.ae",
+    });
+    expect(pickHint({ host: "nodot" })).toBeNull();
+    expect(pickHint({ host: "a b.com" })).toBeNull();
+    expect(pickHint({ workspace: "elite", host: "portal.elitefc.ae" })).toEqual({
+      kind: "workspace",
+      slug: "elite",
+    });
+    expect((await resolveHint({ kind: "host", host: "portal.elitefc.ae" }, fakeOwners()))?.id).toBe(
+      "ten_host",
+    );
+    expect(await resolveHint({ kind: "host", host: "other.example.com" }, fakeOwners())).toBeNull();
   });
 
   it("resolves an invite to the inviting academy, with no invitee field", async () => {

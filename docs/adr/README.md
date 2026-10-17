@@ -19,4 +19,5 @@ Decision, Consequences, Revival trigger.
 | [0012](0012-identity-verification-service.md) | Identity verification (KYC + KYB): `services/platform/verification`, provider-neutral adapters, normalized statuses, policy versioning | Proposed |
 | [0013](0013-desktop-app-scope.md)      | The desktop app (Tauri 2): what it adds over the web console, what stays web-only | Proposed |
 | [0014](0014-domain-map-and-tenant-hosts.md) | Domain map (`auth.`, `app.`, `<slug>.`, `ops.`), one-level tenant hosts, custom domains via Cloudflare for SaaS, per-tab tenant hint | Accepted |
+| [0015](0015-wallet-passes-service.md) | Wallet passes: `services/platform/wallet`, opaque revocable QR token (hash only), Apple .pkpass + Google save link | Proposed |
 | [0015](0015-ops-console.md) | The ops console: `apps/operator` on `ops.`, host-only operator session via its Worker, `/support/operator/*` over owners' `/internal/ops/*` | Proposed |

@@ -259,6 +259,9 @@ export const ID_PREFIX = {
   verificationEvidence: "vev",
   /** Verification: a recorded consent / notice acknowledgement. */
   verificationConsent: "vcn",
+  // --- wallet passes (row 2.21) ---
+  /** Wallet: an Apple / Google Wallet pass whose QR is a revocable opaque token. */
+  walletPass: "wps",
   // --- marketing (spec 048) ---
   /** Marketing: a campaign or single send (promotional, category `marketing`). */
   campaign: "mca",

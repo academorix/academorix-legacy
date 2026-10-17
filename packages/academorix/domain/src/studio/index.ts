@@ -15,3 +15,4 @@ export * from "./board-ops";
 export * from "./document";
 export * from "./drawing";
 export * from "./event-map";
+export * from "./ai-proposal";

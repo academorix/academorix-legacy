@@ -11145,6 +11145,24 @@ export namespace studio {
         notes: string | null
     }
 
+    export interface ProposeRequest {
+        idempotencyKey: string
+        /**
+         * The board as it is on screen (validated like a save).
+         */
+        content: BoardContentWire
+
+        /**
+         * What the coach asked for; ≤ 500 characters.
+         */
+        instruction: string
+
+        /**
+         * Language of the summary: en | ar | ru.
+         */
+        locale: string
+    }
+
     export interface SaveBoardRequest {
         idempotencyKey: string
         id?: string
@@ -11225,6 +11243,59 @@ export namespace studio {
         takerId: string | null
         boardId: string | null
         note: string | null
+    }
+
+    /**
+     * One proposed op (the domain's `StudioAiOp`, widened for the wire).
+     */
+    export interface StudioAiOpWire {
+        op: string
+        id?: string
+        x?: number
+        y?: number
+        label?: string | null
+        note?: string
+        kind?: string
+        type?: string
+        fromTokenId?: string
+        toTokenId?: string | null
+        formationId?: string
+        side?: string
+        moves?: {
+            id: string
+            x: number
+            y: number
+        }[]
+    }
+
+    export interface StudioAiProposalWire {
+        /**
+         * The metered engine call (`aic_…`).
+         */
+        id: string
+
+        /**
+         * One sentence: what the proposal changes.
+         */
+        summary: string
+
+        /**
+         * The ops that apply to this board, in order — Apply replays them on the current board.
+         */
+        ops: StudioAiOpWire[]
+
+        /**
+         * Ops the model proposed that didn't fit the board (skipped, never guessed).
+         */
+        skipped: number
+
+        /**
+         * The board with the ops applied — what the preview shows.
+         */
+        preview: BoardContentWire
+
+        aiGenerated: boolean
+        model: string
     }
 
     export interface StudioBoardSummaryWire {
@@ -11398,6 +11469,7 @@ export namespace studio {
             this.forkStudioDrill = this.forkStudioDrill.bind(this)
             this.myRole = this.myRole.bind(this)
             this.myRoles = this.myRoles.bind(this)
+            this.proposeStudioBoardChanges = this.proposeStudioBoardChanges.bind(this)
             this.saveStudioBoard = this.saveStudioBoard.bind(this)
             this.saveStudioDrill = this.saveStudioDrill.bind(this)
             this.saveStudioLineup = this.saveStudioLineup.bind(this)
@@ -11507,6 +11579,24 @@ export namespace studio {
             return await resp.json() as {
     roles: MyRoleCardWire[]
 }
+        }
+
+        public async proposeStudioBoardChanges(params: ProposeRequest): Promise<StudioAiProposalWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                content:     params.content,
+                instruction: params.instruction,
+                locale:      params.locale,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/ai/proposals`, JSON.stringify(body), {headers})
+            return await resp.json() as StudioAiProposalWire
         }
 
         /**

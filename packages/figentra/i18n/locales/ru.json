@@ -6285,8 +6285,6 @@
   "console.people360.back": "Назад",
   "console.people360.billing.kpis": "Сводка по оплате",
   "console.people360.close": "Закрыть",
-  "console.people360.copied": "ID скопирован",
-  "console.people360.copyFailed": "Не удалось скопировать ID — выделите и скопируйте его вручную.",
   "console.people360.copyId": "Скопировать ID {id}",
   "console.people360.guardian.finance": "Финансы",
   "console.people360.guardian.noInvoices": "У этого опекуна пока нет счетов.",

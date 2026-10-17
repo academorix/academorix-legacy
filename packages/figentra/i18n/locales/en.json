@@ -6285,8 +6285,6 @@
   "console.people360.back": "Back",
   "console.people360.billing.kpis": "Billing summary",
   "console.people360.close": "Close",
-  "console.people360.copied": "ID copied",
-  "console.people360.copyFailed": "Couldn't copy the ID — select it and copy it instead.",
   "console.people360.copyId": "Copy ID {id}",
   "console.people360.guardian.finance": "Finance",
   "console.people360.guardian.noInvoices": "No invoices paid by this guardian yet.",

@@ -6285,8 +6285,6 @@
   "console.people360.back": "رجوع",
   "console.people360.billing.kpis": "ملخص الفوترة",
   "console.people360.close": "إغلاق",
-  "console.people360.copied": "تم نسخ المعرّف",
-  "console.people360.copyFailed": "تعذّر نسخ المعرّف — حدّده وانسخه يدويًا.",
   "console.people360.copyId": "نسخ المعرّف {id}",
   "console.people360.guardian.finance": "المالية",
   "console.people360.guardian.noInvoices": "لا توجد فواتير على هذا الولي بعد.",

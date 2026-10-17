@@ -90,25 +90,42 @@ const toWire = (t: TenantThemeInput | null): TenantThemeInputWire | null =>
 
 /**
  * A newly chosen uploaded logo (`fil_…`) must be the caller's own `brand_logo` upload; files then
- * attaches it to the academy, which makes it readable by every member (the shell shows it).
- * Refs already in the stored theme were attached when they were first saved.
+ * attaches it to the academy, which makes it readable by every member (the shell shows it) and
+ * copies it to the public `brand-assets` bucket once clean (row 15.31). Refs already in the stored
+ * theme were attached when they were first saved. Answers the logo's public address for emails
+ * and the signed-out screens (light, else dark; an https logo as is), or null.
  */
 async function attachLogos(
   next: TenantThemeInput | null,
   prev: TenantThemeInput | null,
   tenantId: string,
-): Promise<void> {
+): Promise<string | null> {
+  const logo = next?.logo.light ?? next?.logo.dark ?? null;
   const known = new Set([prev?.logo.light, prev?.logo.dark]);
   const ids = [
     ...new Set([next?.logo.light, next?.logo.dark].filter((v): v is string => !!v)),
-  ].filter((v) => v.startsWith("fil_") && !known.has(v));
-  if (!ids.length) return;
-  const { files: info } = await files.fileInfo({ fileIds: ids });
-  if (info.length !== ids.length || info.some((f) => f.purpose !== "brand_logo"))
-    throw refused("logo must be an uploaded academy logo", [
-      { code: "BRAND_TENANT_LOGO_INVALID", subject: "logo", expected: null },
-    ]);
-  await files.attachFiles({ fileIds: ids, ownerId: tenantId, readers: [] });
+  ].filter((v) => v.startsWith("fil_"));
+  const fresh = ids.filter((v) => !known.has(v));
+  const urls = new Map<string, string | null>();
+  if (fresh.length) {
+    const { files: info } = await files.fileInfo({ fileIds: fresh });
+    if (info.length !== fresh.length || info.some((f) => f.purpose !== "brand_logo"))
+      throw refused("logo must be an uploaded academy logo", [
+        { code: "BRAND_TENANT_LOGO_INVALID", subject: "logo", expected: null },
+      ]);
+    const { files: attached } = await files.attachFiles({
+      fileIds: fresh,
+      ownerId: tenantId,
+      readers: [],
+    });
+    for (const f of attached) urls.set(f.id, f.url);
+  }
+  if (!logo?.startsWith("fil_")) return logo?.startsWith("https://") ? logo : null;
+  if (!urls.has(logo)) {
+    const { files: info } = await files.fileInfo({ fileIds: [logo] });
+    urls.set(logo, info[0]?.url ?? null);
+  }
+  return urls.get(logo) ?? null;
 }
 
 /** `GET /tenancy/theme` — the active academy's theme. */
@@ -184,7 +201,7 @@ export const saveTenantTheme = api(
         { tenant: a.tenantID, op: "saveTenantTheme", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          await attachLogos(
+          const logoUrl = await attachLogos(
             input,
             await withTenant(orm, a, async (em) =>
               storedTheme((await tenantById(em, a.tenantID)).theme),
@@ -195,6 +212,9 @@ export const saveTenantTheme = api(
             const t = await tenantById(em, a.tenantID);
             const prev = storedTheme(t.theme);
             t.theme = input ? { version: 1, ...input } : null;
+            // The legacy column now carries the logo's public address: emails and the
+            // signed-out screens read it (a theme `fil_…` ref needs a member's signed URL).
+            t.logoUrl = logoUrl;
             await em.flush();
             return prev;
           });

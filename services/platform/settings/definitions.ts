@@ -6,6 +6,7 @@ import frontdesk from "../../academy/front-desk/settings-definitions";
 import identity from "../identity/settings";
 import marketing from "../../comms/marketing/settings-definitions";
 import messaging from "../../comms/messaging/settings-definitions";
+import notifications from "../notifications/settings-definitions";
 import people from "../../academy/people/settings-definitions";
 import support from "../support/settings";
 import tenancy from "../tenancy/settings";
@@ -28,4 +29,5 @@ export const DEFINITION_FILES: readonly DefinitionsFile[] = [
   people,
   messaging,
   frontdesk,
+  notifications,
 ];

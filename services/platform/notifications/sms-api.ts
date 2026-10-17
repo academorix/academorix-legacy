@@ -72,7 +72,7 @@ async function nameOf(userId: string | null): Promise<string | null> {
 
 async function view(em: EntityManager, a: Caller): Promise<SmsProviderViewWire> {
   const cfg = await loadSmsConfig(em);
-  const creds = cfg ? await secretStatus(em, cfg.provider) : null;
+  const creds = cfg ? await secretStatus(em, a.tenantID, cfg.provider) : null;
   return {
     channel: "sms",
     provider: cfg?.provider ?? null,
@@ -247,7 +247,7 @@ export const setSmsProviderCredentials = api(
         { tenant: a.tenantID, op: "setSmsCredentials", key: req.idempotencyKey },
         () =>
           inTenant(a, async (em) => {
-            await writeSecret(em, a.tenantID, req.provider as SmsProviderId, values, a.userID);
+            await writeSecret(em, req.provider as SmsProviderId, values, req.idempotencyKey);
             const cfg = await loadSmsConfig(em);
             if (cfg && cfg.provider === req.provider && cfg.accountModel === "byo")
               await setSmsStatus(em, "unverified", null);

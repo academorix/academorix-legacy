@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "3pm4ir";
+export const SETTINGS_REGISTRY_FINGERPRINT = "khlcq6";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -86,6 +86,8 @@ export type SettingKey =
   | "modules.teams"
   | "modules.trials"
   | "modules.wearables"
+  | "notifications.providers.sms.twilio.credentials"
+  | "notifications.providers.sms.unifonic.credentials"
   | "payments.autopay.allowed"
   | "payments.autopay.enabled"
   | "payments.receipts.email"
@@ -194,6 +196,8 @@ export interface SettingValues {
   "modules.teams": boolean;
   "modules.trials": boolean;
   "modules.wearables": boolean;
+  "notifications.providers.sms.twilio.credentials": string | null;
+  "notifications.providers.sms.unifonic.credentials": string | null;
   "payments.autopay.allowed": boolean;
   "payments.autopay.enabled": boolean;
   "payments.receipts.email": boolean;
@@ -3073,6 +3077,74 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "notifications.providers.sms.twilio.credentials": {
+    "key": "notifications.providers.sms.twilio.credentials",
+    "module": "notifications",
+    "type": "string",
+    "default": null,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "secret",
+    "label": "setting.notifications.smsCredentials.twilio",
+    "description": "setting.notifications.smsCredentials.description",
+    "keywords": [
+      "sms",
+      "twilio",
+      "provider"
+    ],
+    "page": "messaging",
+    "group": "sms",
+    "order": 2,
+    "control": "custom",
+    "customPage": "smsProvider",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "notifications.providers.sms.unifonic.credentials": {
+    "key": "notifications.providers.sms.unifonic.credentials",
+    "module": "notifications",
+    "type": "string",
+    "default": null,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "secret",
+    "label": "setting.notifications.smsCredentials.unifonic",
+    "description": "setting.notifications.smsCredentials.description",
+    "keywords": [
+      "sms",
+      "unifonic",
+      "provider"
+    ],
+    "page": "messaging",
+    "group": "sms",
+    "order": 1,
+    "control": "custom",
+    "customPage": "smsProvider",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "payments.autopay.allowed": {
     "key": "payments.autopay.allowed",
     "module": "commerce",
@@ -4276,6 +4348,18 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "messaging",
+    "groups": [
+      {
+        "id": "sms",
+        "keys": [
+          "notifications.providers.sms.unifonic.credentials",
+          "notifications.providers.sms.twilio.credentials"
+        ]
+      }
+    ]
+  },
+  {
     "id": "modules",
     "groups": [
       {
@@ -4569,6 +4653,9 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.modules.teams",
   "setting.modules.trials",
   "setting.modules.wearables",
+  "setting.notifications.smsCredentials.description",
+  "setting.notifications.smsCredentials.twilio",
+  "setting.notifications.smsCredentials.unifonic",
   "setting.option.analytics.denied",
   "setting.option.analytics.granted",
   "setting.option.analytics.unset",

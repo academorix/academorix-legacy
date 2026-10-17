@@ -63,6 +63,7 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   "private-sessions": ["/schedule/private-sessions", ["calendar", "coaches", "invoices"]],
   bookings: ["/schedule/facility-bookings", ["facilities", "calendar", "visitors"]],
   registers: ["/attendance/registers", ["calendar", "attendance-analytics", "athletes"]],
+  "check-in": ["/attendance/check-in", ["registers", "reception", "safety-settings"]],
   "attendance-analytics": ["/attendance/analytics", ["registers", "reports", "teams"]],
   studio: ["/studio", ["drills", "teams", "calendar"]],
   performance: ["/development/performance", ["goals", "pathways", "athletes"]],

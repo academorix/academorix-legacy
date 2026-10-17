@@ -430,6 +430,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "financial",
   ),
+  "connect.payout_failed": a(
+    "Payout failed",
+    "billing",
+    "connect_account",
+    "transition",
+    "financial",
+  ),
   "invoice.voided": a("Invoice voided", "billing", "invoice", "transition", "financial"),
   "invoice.payment_failed": a("Payment failed", "billing", "invoice", "transition", "financial"),
   "credit_note.issued": a("Credit note issued", "billing", "invoice", "create", "financial"),

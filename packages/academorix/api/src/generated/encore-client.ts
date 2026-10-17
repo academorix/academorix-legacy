@@ -16376,6 +16376,7 @@ export namespace commerce {
     idempotencyKey: string
     kind: string
     name: string
+    text?: string
 }): Promise<DisputeOutWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -16386,6 +16387,7 @@ export namespace commerce {
             const body: Record<string, any> = {
                 kind: params.kind,
                 name: params.name,
+                text: params.text,
             }
 
             // Now make the actual call to the API

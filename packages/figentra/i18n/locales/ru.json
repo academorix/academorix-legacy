@@ -2163,6 +2163,8 @@
   "console.commerce.disputes.field.name": "Название документа",
   "console.commerce.disputes.field.nameHint": "Только имя файла — загрузка появится вместе с хранилищем файлов.",
   "console.commerce.disputes.field.namePlaceholder": "attendance-march.pdf",
+  "console.commerce.disputes.field.text": "Что должен прочитать банк",
+  "console.commerce.disputes.field.textHint": "Необязательно. Отправляется в платёжную систему вместе с ответом; до 20 000 символов.",
   "console.commerce.disputes.filter.allStatuses": "Все статусы",
   "console.commerce.disputes.kpi.label": "Показатели споров",
   "console.commerce.disputes.kpi.needsResponse": "Требуют ответа",

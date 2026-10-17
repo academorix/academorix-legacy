@@ -2163,6 +2163,8 @@
   "console.commerce.disputes.field.name": "اسم المستند",
   "console.commerce.disputes.field.nameHint": "اسم الملف فقط — سيتوفر رفع الملفات مع خدمة التخزين.",
   "console.commerce.disputes.field.namePlaceholder": "attendance-march.pdf",
+  "console.commerce.disputes.field.text": "ما يجب أن يقرأه البنك",
+  "console.commerce.disputes.field.textHint": "اختياري. يُرسَل إلى شبكة البطاقات مع ردّك؛ حتى 20,000 حرف.",
   "console.commerce.disputes.filter.allStatuses": "كل الأوضاع",
   "console.commerce.disputes.kpi.label": "أرقام النزاعات",
   "console.commerce.disputes.kpi.needsResponse": "تحتاج إلى رد",

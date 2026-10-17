@@ -287,6 +287,13 @@ export const ID_PREFIX = {
   workflowRun: "wfr",
   /** Marketing: a signed, expiring, revocable short link (backlog 11.7). */
   shortLink: "slk",
+  // --- attendance gate check-in (blueprint §13.7) ---
+  /** Attendance: a wristband / card / QR a member taps at a gate (only the UID hash is stored). */
+  accessCredential: "acr",
+  /** Attendance: a check-in gate (reader) on a branch. */
+  gate: "gte",
+  /** Attendance: one tap at a gate (append-only). */
+  checkinLog: "cil",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

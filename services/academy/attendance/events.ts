@@ -31,3 +31,25 @@ export interface AttendanceSubmittedV1 {
 export const attendanceSubmitted = new Topic<AttendanceSubmittedV1>("attendance-submitted", {
   deliveryGuarantee: "at-least-once",
 });
+
+/*
+ * `attendance.member-checked-in` v1 — a credential was tapped at a gate and the holder checked
+ * in (blueprint §13.7). Ids only: no name, no UID. `eventId` is the session the athlete was
+ * marked present on; null for a staff holder (logged, no register).
+ */
+export interface MemberCheckedInV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  gateId: string;
+  scopePath: string;
+  holderKind: "athlete" | "staff";
+  holderId: string;
+  eventId: string | null;
+  method: "nfc" | "qr";
+  occurredAt: string;
+}
+
+export const memberCheckedIn = new Topic<MemberCheckedInV1>("member-checked-in", {
+  deliveryGuarantee: "at-least-once",
+});

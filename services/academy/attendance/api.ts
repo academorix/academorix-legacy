@@ -143,7 +143,7 @@ async function sheet(
  * A write under a durable idempotency key: the key row and the write commit together, so a
  * replay (even concurrent, even days later) returns the first result and changes nothing.
  */
-async function durable<T>(
+export async function durable<T>(
   a: AuthData & { tenantID: string },
   op: string,
   key: string | undefined,
@@ -172,7 +172,7 @@ async function durable<T>(
   });
 }
 
-async function ensureRegister(
+export async function ensureRegister(
   em: EntityManager,
   a: AuthData & { tenantID: string },
   s: Session,
@@ -220,7 +220,7 @@ function checkOpen(s: Session) {
     throw APIError.failedPrecondition("attendance opens 30 minutes before the start");
 }
 
-interface MarkInput {
+export interface MarkInput {
   athleteId: string;
   status: string;
   method?: string;
@@ -245,7 +245,7 @@ function checkMark(m: MarkInput, roster: Set<string>) {
     throw APIError.invalidArgument("keep notes under 280 characters");
 }
 
-function applyMark(
+export function applyMark(
   em: EntityManager,
   a: AuthData & { tenantID: string },
   reg: Register,

@@ -5,12 +5,15 @@ import {
   eligibilityClearance,
   immunisationsDue,
   injuryStatus,
+  injuryTimeline,
   medicalProfileAccess,
   profileForScope,
   validateClearance,
   validateEmergencyPlan,
+  validateInjuryEntry,
   type Clearance,
   type Injury,
+  type InjuryEntry,
   type MedicalProfile,
 } from "./medical";
 
@@ -206,5 +209,54 @@ describe("profile rules", () => {
         "2026-09-28",
       ).map((i) => i.name),
     ).toEqual(["A"]);
+  });
+});
+
+describe("injury lifecycle timeline", () => {
+  const today = "2026-03-10";
+  const inj = { occurredOn: "2026-03-01" };
+  const ok = { kind: "progress", body: "Jogging pain-free", enteredOn: "2026-03-05" };
+
+  it("accepts a coach-safe update and a scan with a file", () => {
+    expect(validateInjuryEntry(ok, today, inj)).toBeNull();
+    expect(
+      validateInjuryEntry(
+        { kind: "media", body: "", fileId: "fil_1", enteredOn: today },
+        today,
+        inj,
+      ),
+    ).toBeNull();
+  });
+
+  it("rejects unknown kinds, bad dates and misplaced files", () => {
+    expect(validateInjuryEntry({ ...ok, kind: "x" }, today, inj)).toMatch(/Choose/);
+    expect(validateInjuryEntry({ ...ok, enteredOn: "2026-03-11" }, today, inj)).toMatch(/future/);
+    expect(validateInjuryEntry({ ...ok, enteredOn: "2026-02-28" }, today, inj)).toMatch(/before/);
+    expect(validateInjuryEntry({ ...ok, kind: "media", body: "" }, today, inj)).toMatch(/Attach/);
+    expect(validateInjuryEntry({ ...ok, fileId: "fil_1" }, today, inj)).toMatch(/file/);
+    expect(validateInjuryEntry({ ...ok, body: "x".repeat(201) }, today, inj)).toMatch(/200/);
+    expect(
+      validateInjuryEntry({ ...ok, kind: "diagnosis", body: "x".repeat(201) }, today, inj),
+    ).toBeNull();
+  });
+
+  it("hides clinical kinds from non-clinical viewers and orders by date", () => {
+    const e = (id: string, kind: InjuryEntry["kind"], enteredOn: string): InjuryEntry => ({
+      id: id as never,
+      injuryId: "inj_1" as never,
+      kind,
+      body: kind,
+      fileId: null,
+      enteredOn,
+      recordedBy: "usr_doc" as never,
+      recordedAt: `${enteredOn}T09:00:00.000Z`,
+    });
+    const all = [
+      e("ine_3", "progress", "2026-03-08"),
+      e("ine_1", "diagnosis", "2026-03-02"),
+      e("ine_2", "restriction", "2026-03-03"),
+    ];
+    expect(injuryTimeline(all, true).map((x) => x.id)).toEqual(["ine_1", "ine_2", "ine_3"]);
+    expect(injuryTimeline(all, false).map((x) => x.kind)).toEqual(["restriction", "progress"]);
   });
 });

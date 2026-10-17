@@ -1,6 +1,7 @@
 export * from "./client";
 export * from "./errors";
 export { newIdempotencyKey } from "./idempotency";
+export * from "./endpoint-registry";
 export * from "./notifications";
 export * from "./tenancy";
 export * from "./settings";

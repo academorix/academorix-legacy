@@ -27,6 +27,7 @@ import { PageShell } from "../layout";
 import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { ArrivalPill, timeOf, useDeskCan } from "./kit";
 import { PickupCameraScan } from "./pickup-scan";
+import { TillPanel } from "./till-panel";
 import { useT } from "@/lib/i18n";
 
 /*
@@ -122,6 +123,8 @@ export function ReceptionView() {
         ) : (
           <KpiStripSkeleton count={5} label={t("console.rest.reception.glance")} />
         )}
+
+        <TillPanel />
 
         {q.trim().length >= 2 ? (
           <WalkIns

@@ -124,19 +124,6 @@ Every email is a React Email template in `packages/academorix/emails/src/emails/
 
 ## Open
 
-1. **`marketing.promotion`** has no send path (no campaign feature exists); the catalog keeps
-   `emailTemplate: null` until one does.
-2. **Deliverability**: SPF/DKIM are verified on Resend; add a **DMARC** record
-   (`_dmarc.academorix.com`, start `p=none`) and check Outlook/Gmail inbox placement.
-3. **Resend webhooks** (bounced / complained → mark the delivery row, suppress the address) need a
-   webhook signing secret. Not declared on purpose (an Encore secret without a value fails staging
-   deploys): a human creates the Resend webhook, then `secret("ResendWebhookSecret")` + an
-   `api.raw` endpoint with signature verification.
-4. Production needs its own `ResendApiKey` value in the Encore production environment.
-5. **Lead-message replies / unsubscribe**: mail is from `notifications@`; there is no reply-to the
-   academy and no one-click unsubscribe for leads yet (the footer tells marketing recipients to ask
-   the academy). Needs a per-academy reply-to address and a signed unsubscribe link.
-6. **Arabic copy review**: the Arabic strings are a working draft (as the brand kit's Arabic name);
-   have a native speaker review `packages/academorix/emails/src/emails/*` and `frameCopy` in `src/i18n.ts`.
-7. `account.password_changed` (domain kind) is not emailed yet — a natural follow-up to reset
-   (Better Auth `onPasswordReset`).
+Open work: `REMAINING-TASKS.md` rows 2.36 (`account.password_changed`, `marketing.promotion`, lead reply-to + unsubscribe),
+1.15 and 11.15 (DMARC, one-click unsubscribe, inbox placement), 15.38 and 18.4 (Resend webhook secret + endpoint,
+production key), 9.7 (native Arabic review).

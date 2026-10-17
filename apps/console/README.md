@@ -236,17 +236,10 @@ style-src 'self' 'unsafe-inline'
 - Performance budget enforced (< 1.5MB gzip)
 - Chunk warnings for >500KB bundles
 
-## Code Signing (🔒 TODO)
+## Code Signing
 
-### macOS
-1. Apple Developer Certificate required
-2. Configure `bundle.macOS.signingIdentity`
-3. Notarization via `tauri signer sign`
-
-### Windows
-1. Code signing certificate required
-2. Configure `bundle.windows.certificateThumbprint`
-3. Timestamp server: `http://timestamp.digicert.com`
+macOS (Developer ID + notarisation) and Windows signing: `src-tauri/README.md` → "Updater signing"; open work is
+`REMAINING-TASKS.md` row 3D.11.
 
 ## Resources
 

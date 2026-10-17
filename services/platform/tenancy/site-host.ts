@@ -31,7 +31,7 @@ export function parseSiteHost(raw: string, apex: string): SiteHost | null {
 /** The tenant (`ten_…`) of a verified website custom domain, or null. */
 export async function websiteDomainTenant(hostname: string): Promise<string | null> {
   return withGlobal(await getOrm(), async (em) => {
-    // Policy custom_domains_verified_lookup (migration 10): verified rows only, this transaction only.
+    // Policy custom_domains_verified_lookup (migration 16): verified rows only, this transaction only.
     await em.execute(`SELECT set_config('app.domain_lookup', 'on', true)`);
     const [r] = await em.execute<{ tenant_id: string }[]>(
       `SELECT tenant_id::text AS tenant_id FROM custom_domains

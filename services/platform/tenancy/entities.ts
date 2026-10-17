@@ -46,6 +46,8 @@ export const TenantRow = defineEntity({
     /** The App Store review academy (the one fictional academy production holds): left out of
      *  the trial sweep, billing / dunning and marketing dispatch; labelled for operators. */
     isDemo: p.boolean().default(false),
+    /** Data residency (row 20.35): the region the academy's data lives in (DATA_REGIONS). */
+    dataRegion: p.text().default("primary"),
     /** active | setup | suspended | closing (docs/policies/tenant-erasure.md). */
     status: p.text(),
     /** Closure requested at (status `closing` only); erasure starts no earlier than `eraseAfter`. */

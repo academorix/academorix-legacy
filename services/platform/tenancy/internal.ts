@@ -206,7 +206,16 @@ export interface ProvisionTenantRequest {
   defaultLocale?: string | null;
   /** The App Store review academy only (`tenants.is_demo`; tenancy/review-run.ts). */
   isDemo?: boolean;
+  /** Data residency (row 20.35); defaults to the one environment we run today. */
+  dataRegion?: DataRegion;
 }
+
+/**
+ * Data regions an academy can live in (row 20.35). One production environment today; a second
+ * value arrives with its environment after decision 6.1 (widen migration 15's CHECK with it).
+ */
+export type DataRegion = "primary"; // a literal union: Encore's parser cannot read `typeof X[number]`
+export const DATA_REGIONS: readonly DataRegion[] = ["primary"];
 
 export interface ProvisionedTenant {
   accountId: string;
@@ -227,6 +236,8 @@ export const provisionTenant = api(
         throw APIError.invalidArgument("unknown business type");
       if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(req.slug))
         throw APIError.invalidArgument("invalid slug");
+      if (req.dataRegion !== undefined && !DATA_REGIONS.includes(req.dataRegion))
+        throw APIError.invalidArgument("unknown data region");
       const orm = await getOrm();
       const now = new Date();
       const { accountId, tenantId } = await withGlobal(orm, async (em) => {
@@ -255,6 +266,7 @@ export const provisionTenant = api(
           sports: req.sports,
           flags: req.flags,
           isDemo: req.isDemo ?? false,
+          dataRegion: req.dataRegion ?? "primary",
           status: "active",
           country: req.country ?? null,
           defaultLocale: req.defaultLocale ?? null,

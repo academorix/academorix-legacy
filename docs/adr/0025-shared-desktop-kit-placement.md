@@ -1,6 +1,6 @@
 # 0025 — One desktop kit in `figentra/os`, shared by every Figentra product
 
-- Status: Proposed (draft)
+- Status: Accepted (owner, 2026-10-17)
 - Date: 2026-10-17
 - Deciders: the owner
 - Plan: [docs/plans/desktop-kit-plan.md](../plans/desktop-kit-plan.md)
@@ -37,7 +37,7 @@ say shared packages hold `define*()` factories and no product literal, while app
    contains no product name, scheme, host or wording.
 3. **Shortcuts reuse `@figentra-os/kbd`**: one table feeds the page binding, the palette, the hints and the
    native menu accelerators. No second registry.
-4. **Consumption.** npm packages are published to GitHub Packages (restricted). The crate is a cargo git
+4. **Consumption.** npm packages are published to the private registry `npm.figentra.com` (as in `enterprise-ci-cd` ADR 0002). The crate is a cargo git
    dependency pinned to a tag. The TS packages and the crate are versioned in lockstep with one tag
    `desktop-v<x.y.z>`, and a runtime contract-version check refuses mismatched majors.
 5. **Per-product secrets stay per product.** Each product has its own updater key pair, signing identities and
@@ -62,6 +62,6 @@ say shared packages hold `define*()` factories and no product literal, while app
   and e2e must pass unchanged, which is the phase 0 gate.
 - Retail OS can drive printers from the PWA through `web` transports first and adopt Tauri only if its
   hardware PoC requires it (D5). Its page code does not change between the two.
-- `figentra/os` gains a Rust crate and a cross-repo release flow (changesets + tag). The read token for GitHub
-  Packages is a new developer and CI credential, set by a human in Infisical.
+- `figentra/os` gains a Rust crate and a cross-repo release flow (changesets + tag). The read token for
+  `npm.figentra.com` is a developer and CI credential, set by a human in Infisical.
 - A breaking IPC change becomes a major version that every product must adopt deliberately.

@@ -1,6 +1,6 @@
 # One desktop kit for Academorix, Retail OS and Juristra — plan
 
-Status: proposed (planning only, nothing built). Date: 2026-10-17. Placement ADR: [0025](../adr/0025-shared-desktop-kit-placement.md).
+Status: approved by the owner 2026-10-17 (decisions 1, 2 and 7 below; registry = `npm.figentra.com`). Nothing built yet. Date: 2026-10-17. Placement ADR: [0025](../adr/0025-shared-desktop-kit-placement.md).
 
 ## Why
 
@@ -59,8 +59,10 @@ to be the same in both.
 
 **How each product consumes it:**
 
-- **npm:** `@figentra-os/*` is published to **GitHub Packages** (npm registry, `figentra` org, restricted).
-  Each product pins it through its pnpm `catalog:`.
+- **npm:** `@figentra-os/*` is published to the private registry **`npm.figentra.com`** (the same one
+  `enterprise-ci-cd` ADR 0002 uses; it refuses reads without a token, and there is no npm provenance there).
+  Each product's `.npmrc` maps `@figentra-os:registry=https://npm.figentra.com/`, and the package is pinned
+  through its pnpm `catalog:`.
 - **Read token:** a read-only token sits in each product's Infisical `/ci` and in each developer's `/agents`.
   A human sets both; `.npmrc` references only the variable name.
 - **Rust:** cargo takes a **git dependency pinned to a tag**: `tauri-plugin-figentra-desktop = { git =
@@ -233,11 +235,12 @@ phase 0. It touches no Academorix files.
 
 ## Owner decisions needed
 
-1. **Home and names:** `figentra/os`, with `@figentra-os/desktop`, `@figentra-os/devices` and the
+1. **Decided 2026-10-17 (approved):** **Home and names:** `figentra/os`, with `@figentra-os/desktop`, `@figentra-os/devices` and the
    `tauri-plugin-figentra-desktop` crate (ADR 0025). Should these instead follow a rename to `@stackra/*` or
    Basalt?
-2. **Distribution:** publish `@figentra-os/*` to GitHub Packages, and use cargo git tags. A human creates the
-   read token and stores it in Infisical. This also ends Retail's D35 "copy until a registry exists".
+2. ~~**Distribution:**~~ **Decided 2026-10-17:** publish `@figentra-os/*` to `npm.figentra.com`, and use
+   cargo git tags. A human sets the read token in Infisical. This also ends Retail's D35 "copy until a
+   registry exists".
 3. **Retail hardware kit** (`scope.md` §7.3): exact printer, drawer, label printer, scale and display models,
    plus who runs the E10.1 PoC with real devices. This blocks phase 1's Tauri half.
 4. **Tauri for Retail at all:** the plan follows D5, so the PWA goes first and Tauri comes only if the PoC
@@ -245,5 +248,5 @@ phase 0. It touches no Academorix files.
 5. **Signing identities:** one Apple Developer team and one Azure Trusted Signing account for all three
    products (with a certificate profile per product), or separate accounts per product?
 6. **Juristra desktop targets:** the same as Academorix 3D.1 (OSes, store or direct download).
-7. **Schedule:** phase 0 changes `apps/console/src-tauri`. Is landing it after the current merge train and
+7. **Decided 2026-10-17 (approved: after the train):** **Schedule:** phase 0 changes `apps/console/src-tauri`. Is landing it after the current merge train and
    v1.0 acceptable?

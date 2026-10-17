@@ -1,0 +1,8 @@
+/**
+ * OCR / document processing contract, ADR 0016: document kinds and their fields, confidence bands,
+ * MRZ cross-checks, the review rules and the job lifecycle. Pure; `services/platform/ocr` owns
+ * storage, endpoints and the engine adapter.
+ */
+export * from "./contract";
+export * from "./mrz";
+export * from "./provider";

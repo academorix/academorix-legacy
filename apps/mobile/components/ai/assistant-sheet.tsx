@@ -145,7 +145,7 @@ export function AssistantSheet({
                     isDisabled={!question.trim() || ai.state.status === "running"}
                     onPress={() => ask(question)}
                   >
-                    <Icon as={Send} size={18} />
+                    <Icon as={Send} mirror size={18} />
                   </Button>
                 </View>
               </>

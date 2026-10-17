@@ -66,6 +66,11 @@ const PERMISSION_KEY: Record<CommercePermission, string> = {
   "discounts.manage": "discountsManage",
   "payment_plans.manage": "paymentPlansManage",
   "tax.manage": "taxManage",
+  "pricing.manage": "pricingManage",
+  "entitlements.view": "entitlementsView",
+  "entitlements.adjust": "entitlementsAdjust",
+  "entitlements.exception": "entitlementsException",
+  "extras.decide": "extrasDecide",
 };
 
 const PERMISSION_VERB: Record<CommercePermission, string> = {
@@ -79,6 +84,11 @@ const PERMISSION_VERB: Record<CommercePermission, string> = {
   "discounts.manage": "manage discounts",
   "payment_plans.manage": "manage payment plans",
   "tax.manage": "change tax settings",
+  "pricing.manage": "manage prices",
+  "entitlements.view": "view session credits",
+  "entitlements.adjust": "adjust session credits",
+  "entitlements.exception": "fund sessions past zero credits",
+  "extras.decide": "decide extra sessions",
 };
 
 export interface Allowed {

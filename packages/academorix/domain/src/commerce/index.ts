@@ -13,3 +13,6 @@ export * from "./pricing";
 export * from "./tax";
 export * from "./notifications";
 export * from "./memberships";
+export * from "./price-book";
+export * from "./entitlements";
+export * from "./booking-policy";

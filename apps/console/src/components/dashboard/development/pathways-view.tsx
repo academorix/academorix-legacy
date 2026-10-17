@@ -20,6 +20,7 @@ import {
 } from "@academorix/api/react";
 import {
   PERFORMANCE_TESTS,
+  promotionConfidence,
   sport,
   REGISTRY_SPORTS,
   type Id,
@@ -299,6 +300,7 @@ function CandidateRow({
                 </li>
               ))}
             </ul>
+            <ConfidenceNote evaluation={c.evaluation} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {c.evaluation.eligible ? (
@@ -1195,5 +1197,30 @@ export function TrialInviteRoute() {
         return { to: "/development/pathways?tab=scouting" };
       }}
     />
+  );
+}
+
+const CONFIDENCE_TONE = { high: "success", medium: "warning", low: "default" } as const;
+
+/** Plan §32: a recommendation says how sure it is and why (which criteria still lack data). */
+function ConfidenceNote({ evaluation }: { evaluation: Parameters<typeof promotionConfidence>[0] }) {
+  const t = useT();
+  const c = promotionConfidence(evaluation);
+  if (c.total === 0) return null;
+  return (
+    <p className="type-small mt-2 flex flex-wrap items-center gap-2 text-muted">
+      <Chip color={CONFIDENCE_TONE[c.level]} size="sm" variant="soft">
+        <Chip.Label>{t(`console.development.pathways.confidence.${c.level}`)}</Chip.Label>
+      </Chip>
+      <span>
+        {c.missing.length === 0
+          ? t("console.development.pathways.confidence.allData")
+          : t("console.development.pathways.confidence.missing", {
+              evidence: c.evidence,
+              total: c.total,
+              list: c.missing.join(", "),
+            })}
+      </span>
+    </p>
   );
 }

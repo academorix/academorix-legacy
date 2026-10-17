@@ -1131,7 +1131,7 @@ function BoardEditor({
       <Link
         aria-label={tr("console.studio.common.back")}
         className="rounded-md p-1 text-muted hover:bg-surface-secondary"
-        to={board.drillId ? "/studio/drills" : "/studio"}
+        to={board.drillId ? "/development/drills" : "/studio"}
       >
         <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
       </Link>

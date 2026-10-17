@@ -53,12 +53,14 @@ import { useT } from "@/lib/i18n";
 
 /*
  * Competition
- *   /competition                     competitions (league / cup / gala / tournament) · New competition
- *   /competition/new                 stepped create (focus flow): details → teams → schedule → review
- *   /competition/:competitionId      rounds, table / bracket, entries (drawer xl)
+ *   /competition/competitions        competitions (league / cup / gala / tournament) · New competition
+ *   /competition/competitions/new    stepped create (focus flow): details → teams → schedule → review
+ *   /competition/competitions/:id    rounds, table / bracket, entries (drawer xl)
  *   /competition/fixtures            fixtures & results (filters: competition, team, when)
  *   /competition/fixtures/:fixtureId fixture drawer: result entry (score + scorers, sets, gala swims), lineup
  *   /competition/standings           tables with the sport's points rule and tie-breakers; cups as a bracket
+ *   /competition/history             analytics & history (competition-history.tsx)
+ * The old "/competition", "/competition/new" and "/competition/:id" redirect (lib/legacy-routes.ts).
  * Our fixtures are match events on the schedule; lineups come from Coach Studio.
  */
 
@@ -1550,7 +1552,7 @@ export function CompetitionCreateRoute() {
             count: d.competition.fixtures,
           }),
         });
-        return { to: `/competition/${d.competition.id}` };
+        return { to: `/competition/competitions/${d.competition.id}` };
       }}
     />
   );

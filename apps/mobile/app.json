@@ -10,6 +10,15 @@
     "icon": "./assets/brand/icon.png",
     "ios": {
       "supportsTablet": true,
+      "requireFullScreen": false,
+      "infoPlist": {
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ]
+      },
       "bundleIdentifier": "app.academorix.mobile",
       "associatedDomains": ["applinks:academorix.com", "webcredentials:academorix.com"],
       "config": {

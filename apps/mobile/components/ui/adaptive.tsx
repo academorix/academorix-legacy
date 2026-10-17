@@ -30,13 +30,18 @@ export function useIsWide(): boolean {
  */
 export function MasterDetail({ master, detail }: { master: ReactNode; detail: ReactNode }) {
   const { width } = useWindowDimensions();
-  if (!isWideBreakpoint(breakpointFor(width))) return master;
+  const wide = isWideBreakpoint(breakpointFor(width));
+  // One tree for both width classes: `master` keeps its position, so rotation, Split View or
+  // Slide Over never remounts it and its scroll position survives (spec 050 task 2.4).
   return (
     <View className="flex-1 flex-row bg-background">
-      <View style={{ width: masterPaneWidth(width) }} className="border-e border-border">
+      <View
+        style={wide ? { width: masterPaneWidth(width) } : { flex: 1 }}
+        className={wide ? "border-e border-border" : undefined}
+      >
         {master}
       </View>
-      <View className="flex-1">{detail}</View>
+      {wide ? <View className="flex-1">{detail}</View> : null}
     </View>
   );
 }

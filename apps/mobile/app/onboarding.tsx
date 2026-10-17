@@ -47,12 +47,14 @@ import {
   type StepCtx,
 } from "@/components/onboarding/journey-frame";
 import { PermissionPrimer } from "@/components/onboarding/permission-primer";
+import { useReadableContentStyle } from "@/components/ui/adaptive";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Title } from "@/components/ui/typography";
 import { useBiometrics } from "@/lib/biometrics";
 import { useDigitsPreference, useI18n } from "@/lib/i18n";
+import { AUTH_TABLET_MAX_WIDTH } from "@/lib/layout";
 import { deviceJourneyCache, journeyScope } from "@/lib/onboarding";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useSession } from "@/lib/session";
@@ -106,6 +108,8 @@ export default function OnboardingScreen() {
     [journey, arrivalSteps],
   );
   const waiting = !j.run || (journey === "arrival" && summary.isLoading);
+  // iPad (≥ medium): one centred column instead of a full-width stretch; compact is unchanged.
+  const readable = useReadableContentStyle(AUTH_TABLET_MAX_WIDTH);
 
   useEffect(() => {
     if (view || waiting || !j.run) return;
@@ -219,10 +223,12 @@ export default function OnboardingScreen() {
       edges={["top", "bottom"]}
       testID={journey === "arrival" ? "arrival.screen" : undefined}
     >
-      {step !== "celebrate" ? <Progress nav={nav} /> : null}
-      <Transition key={String(step)} dir={view.dir}>
-        {body}
-      </Transition>
+      <View className="flex-1" style={readable}>
+        {step !== "celebrate" ? <Progress nav={nav} /> : null}
+        <Transition key={String(step)} dir={view.dir}>
+          {body}
+        </Transition>
+      </View>
     </SafeAreaView>
   );
 }

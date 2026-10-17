@@ -20,8 +20,10 @@
     "check:pickers": "node scripts/check-pickers.mjs",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
-    "tauri:build": "pnpm build:prod && tauri build --config \"$(node scripts/tauri-config.mjs)\"",
-    "tauri:build:staging": "pnpm build:staging && tauri build --config \"$(node scripts/tauri-config.mjs)\"",
+    "dev:desktop": "pnpm dev",
+    "build:desktop": "pnpm build",
+    "tauri:build": "VITE_APP_ENV=production tauri build --config \"$(node scripts/tauri-config.mjs)\"",
+    "tauri:build:staging": "VITE_APP_ENV=staging tauri build --config src-tauri/tauri.staging.conf.json --config \"$(node scripts/tauri-config.mjs)\"",
     "check:platform": "node scripts/check-platform.mjs",
     "size": "node ../../ci/scripts/console-bundle-budget.mjs"
   },

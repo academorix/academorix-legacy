@@ -236,7 +236,7 @@ export interface ProvisionTenantRequest {
 
 /**
  * Data regions an academy can live in (row 20.35). One production environment today; a second
- * value arrives with its environment after decision 6.1 (widen migration 15's CHECK with it).
+ * value arrives with its environment after decision 6.1 (widen migration 17's CHECK with it).
  */
 export type DataRegion = "primary"; // a literal union: Encore's parser cannot read `typeof X[number]`
 export const DATA_REGIONS: readonly DataRegion[] = ["primary"];

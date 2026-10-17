@@ -23,6 +23,7 @@ export * from "./front-desk";
 export * from "./enrollment";
 export * from "./development";
 export * from "./goals";
+export * from "./coach-notes";
 export * from "./marketing";
 export * from "./competition";
 export * from "./finance";

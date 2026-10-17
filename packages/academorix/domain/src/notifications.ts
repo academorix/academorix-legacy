@@ -170,6 +170,8 @@ export interface NotificationPayloads {
   progress: {
     assessment_published: { assessmentId: string; athleteId: string };
     goal_updated: { goalId: string; athleteId: string };
+    /** Development: a coach shared a note with the family. */
+    note_shared: { noteId: string; athleteId: string };
     report_ready: { reportId: string; athleteId: string };
     /** Development: an award / certificate was issued to the athlete. */
     award_issued: { awardId: string; athleteId: string; level: string };
@@ -815,6 +817,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     console: `/people/athletes/${s(d.athleteId)}`,
   }),
   "progress.goal_updated": (d) => ({
+    mobile: `/players/${s(d.athleteId)}`,
+    console: `/people/athletes/${s(d.athleteId)}`,
+  }),
+  "progress.note_shared": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,
     console: `/people/athletes/${s(d.athleteId)}`,
   }),

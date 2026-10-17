@@ -87,6 +87,7 @@ export type AuditTargetType =
   | "pb_suggestion"
   | "pathway"
   | "scouting_note"
+  | "coach_note"
   | "prospect"
   | "watch_list"
   | "award_template"
@@ -206,6 +207,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   pb_suggestion: "Personal-best card suggestion",
   pathway: "Pathway",
   scouting_note: "Scouting note",
+  coach_note: "Coach note",
   prospect: "Prospect",
   watch_list: "Watch list",
   award_template: "Award template",
@@ -819,6 +821,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "award_template.saved": a("Award template saved", "development", "award_template", "update"),
   "award.issued": a("Award issued", "development", "award", "create"),
   "award.revoked": a("Award revoked", "development", "award", "transition"),
+  "coach_note.added": a("Coach note added", "development", "coach_note", "create"),
+  "coach_note.visibility_changed": a(
+    "Coach note shared or unshared",
+    "development",
+    "coach_note",
+    "update",
+  ),
   "goal.created": a("Goal set", "development", "goal", "create"),
   "goal.proposed": a("Goal proposed", "development", "goal", "create"),
   "goal.approved": a("Goal approved", "development", "goal", "transition"),

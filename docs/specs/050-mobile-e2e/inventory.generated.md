@@ -23,7 +23,7 @@
 | `/cases` | MyCases | financeOps | — |
 | `/checklist/[athleteId]` | ConsentCenter, FamilySafety, MedicalCard, MyDocuments, PickupOverview | — | — |
 | `/coach/me` | Family, MessageInbox, MyDocuments, MyTeams, OnboardingSummary, SampleData, TenantContext | — | MarketingOverview |
-| `/coach/notes` | — | — | — |
+| `/coach/notes` | AthleteNotes, CoachNotes | — | AddCoachNote, SetCoachNoteVisibility |
 | `/coach/plans` | StudioBoards, StudioLineups, StudioPlan, StudioPlans | studio | — |
 | `/coach/roster` | MyTeams, Team, TeamGoals, TeamLoad | — | — |
 | `/coach/schedule` | Events, MyTeams | — | — |
@@ -85,7 +85,7 @@
 | `/payment-methods` | — | invoices | RemovePaymentMethod, SavedPaymentMethods, SetAutopay, SetDefaultPaymentMethod |
 | `/phone-sign-in` | — | — | — |
 | `/player-card/award-special` | Athlete, AwardSpecialCard | — | — |
-| `/players/[id]` | Athlete, AthleteGoals, AthleteTimeline, FootbarStatus, PlayerCardExtras | athletes | DisconnectFootbar, SetCardPhoto, SetConsents, UpdateAttributes |
+| `/players/[id]` | Athlete, AthleteGoals, AthleteNotes, AthleteTimeline, FootbarStatus, PlayerCardExtras | athletes | AddCoachNote, DisconnectFootbar, SetCardPhoto, SetCoachNoteVisibility, SetConsents, UpdateAttributes |
 | `/refund/[orderId]` | Order | payments | RequestRefund |
 | `/return/[orderId]` | Order | financeOps | RequestReturn |
 | `/rsvp-reason` | Event, RespondRsvp | — | — |

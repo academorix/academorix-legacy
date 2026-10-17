@@ -17,6 +17,7 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `setBusinessEntityStatus`   | PUT    | `/account/entities/:id/status`             | yes      | idempotent transition                                                                                |
 | `resolveScope`              | POST   | `/internal/tenancy/resolve-scope`          | internal | node path for services that denormalise `scope_path`                                                 |
 | `tenantSummaries`           | POST   | `/internal/tenancy/tenant-summaries`       | internal |                                                                                                      |
+| `brandingFor`               | POST   | `/internal/tenancy/branding`               | internal | spec 057 V.6: academy name, logo, email palette, from-name, `source` (plan gate `academyBranding`, Academorix fallback) |
 | `provisionTenant`           | POST   | `/internal/tenancy/provision`              | internal | account + tenant + levels + root node                                                                |
 | `reconcileProvisioning`     | POST   | `/internal/tenancy/reconcile-provisioning` | internal | cron every 5 min                                                                                     |
 | `seed`                      | POST   | `/dev/seed`                                | none     | demo world; **local / development only** (`lib/seed/policy.ts`; not_found elsewhere)                 |

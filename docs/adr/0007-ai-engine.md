@@ -30,9 +30,11 @@ second Figentra product could use it verbatim, and keeps coaches, athletes and f
      (`/assistant/chat`, `streamInOut`). Each builds its context by calling the owning services
      through `~encore/clients` **as the caller**, copying an explicit field allow-list
      (`services/insights/assistant/context.ts`). `ai` never calls `assistant` back.
-2. **Vercel AI SDK core** (`ai`, `@ai-sdk/amazon-bedrock`, `@ai-sdk/anthropic`, exact versions in
-   `services/package.json`). Amazon Bedrock is the default provider (`BEDROCK_REGION`, Claude model id
-   in `services/platform/ai/config.ts`); Anthropic is the alternative per academy. Keys are Encore secrets —
+2. **Vercel AI SDK core** (`ai`, `@ai-sdk/anthropic`, exact versions in `services/package.json`).
+   Amazon Bedrock is the default provider, reached as Claude in Amazon Bedrock — the Anthropic
+   Messages API at `bedrock-mantle.<region>.api.aws` (`BEDROCK_BASE_URL`, model id in
+   `services/platform/ai/config.ts`; amended 2026-10-17, row 20.23: the Converse API that
+   `@ai-sdk/amazon-bedrock` calls does not serve current Claude models, so every call failed); Anthropic is the alternative per academy. Keys are Encore secrets —
    `BedrockApiKey`, `AnthropicApiKey` — set by a human; an unset key is a clear "not configured"
    state naming the secret.
 3. **No special-category data reaches a model.** Context is allow-listed field by field (no medical
@@ -51,8 +53,8 @@ second Figentra product could use it verbatim, and keeps coaches, athletes and f
 - New vendors: Amazon Bedrock (AWS, existing account) and Anthropic as sub-processors once enabled —
   the DPA / privacy-policy rows in `docs/AI.md` §7 apply; the DPO review (PENDING #68) stays open.
 - Residency: `BEDROCK_REGION` is `eu-west-1`, where the backend runs (REMAINING-TASKS.md 18.9, decision
-  13). Claude is served there only through the EU geo cross-region inference profile
-  (`eu.anthropic.claude-sonnet-5-5`), so inference stays in EU Bedrock regions. Moving to
+  13). eu-west-1 is an in-region endpoint for Claude in Amazon Bedrock (`anthropic.claude-sonnet-5-5`),
+  so inference stays in Ireland. Moving to
   `me-central-1` follows the backend's move (`docs/AI.md` §2.8).
 - Not built yet from `docs/AI.md`: the citation verifier and Haiku check pass (§2.6), per-athlete AI
   consent (§7.3 — needs a consent kind in `people`), drafts/feedback tables and the Sunday family batch.

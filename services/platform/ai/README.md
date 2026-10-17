@@ -23,8 +23,13 @@ message, `unavailable` when the provider fails.
 ## Secrets and config
 
 - `BedrockApiKey` (default provider), `AnthropicApiKey` — `encore secret set --type <env> <Name>`.
-- `config.ts`: `BEDROCK_REGION` (`eu-west-1`, where the backend runs) and the model ids; Bedrock
-  uses the EU cross-region inference profile (`eu.anthropic.claude-sonnet-5-5`). Not secret.
+- `config.ts`: `BEDROCK_REGION` (`eu-west-1`, where the backend runs), `BEDROCK_BASE_URL` (Claude in
+  Amazon Bedrock: the Messages API at `bedrock-mantle.eu-west-1.api.aws`, in-region) and the model
+  ids (`anthropic.claude-sonnet-5-5` / `claude-sonnet-5-5`). Not secret. The Bedrock API key is sent
+  as `x-api-key`; it needs `bedrock-mantle:CreateInference` (or `bedrock:CallWithBearerToken`).
+- A provider failure is logged with its HTTP status and error message (never the prompt) and the
+  caller gets `unavailable`.
+- Owners / admins manage the switch, provider and monthly limit in the console at Settings → AI.
 - Tests run a deterministic fake engine (test environment only) and need no secret.
 
 ```bash

@@ -1,5 +1,5 @@
 import type { AiSettings } from "@academorix/api";
-import { useUpdateAiSettings } from "@academorix/api/react";
+import { useAiSettings, useUpdateAiSettings } from "@academorix/api/react";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, Description, Input, Label, Radio, RadioGroup, TextField } from "@heroui/react";
 import { useState } from "react";
@@ -7,17 +7,43 @@ import { useState } from "react";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
+import { ErrorNote, FormSkeleton } from "../ui";
+import { ReadOnlyNote, SettingsPage } from "./kit";
+
 /*
- * The academy's AI switch, inside the Assistant (no separate AI page). Everyone sees whether
- * it is on; owners / admins (settings.tenant.edit) turn it on or off, choose the provider and
- * set a monthly limit. A provider whose secret isn't set says which secret — the value is set
- * by a person in the secret manager, never here. The panel keys it by the saved values, so a
- * save elsewhere resets the form.
+ * Settings → AI (row 20.23): the academy's AI switch, provider and monthly limit — moved out of
+ * the Assistant drawer, which now only chats. Everyone can open it and see whether AI is on;
+ * owners / admins (settings.tenant.edit, the server's `canManage`) turn it on or off, choose the
+ * provider and set the limit. A provider whose secret isn't set says which secret — the value
+ * is set by a person in the secret manager, never here. The form is keyed by the saved values,
+ * so a save elsewhere resets it.
  */
+
+export function AiSettingsPage() {
+  const t = useT();
+  const q = useAiSettings();
+  return (
+    <SettingsPage title={t("settings.item.ai")} description={t("settings.item.ai.description")}>
+      {q.isPending ? (
+        <FormSkeleton label={t("console.settings.loading")} rows={4} />
+      ) : q.isError ? (
+        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      ) : q.data.canManage ? (
+        <AiSettingsCard key={`${q.data.provider}:${q.data.monthlyCap}`} settings={q.data} />
+      ) : (
+        <ReadOnlyNote>
+          {q.data.enabled
+            ? t("console.assistant.settings.title")
+            : `${t("console.assistant.settings.off")}. ${t("console.assistant.error.askAdmin")}`}
+        </ReadOnlyNote>
+      )}
+    </SettingsPage>
+  );
+}
 
 type Provider = "bedrock" | "anthropic";
 
-export function AiSettingsCard({ settings }: { settings: AiSettings }) {
+function AiSettingsCard({ settings }: { settings: AiSettings }) {
   const t = useT();
   const update = useUpdateAiSettings();
   const [provider, setProvider] = useState<Provider>(
@@ -37,21 +63,6 @@ export function AiSettingsCard({ settings }: { settings: AiSettings }) {
       },
     );
 
-  if (!settings.enabled && !settings.canManage)
-    return (
-      <section
-        aria-labelledby="ai-settings-title"
-        className="space-y-1 rounded-lg bg-surface-secondary px-4 py-3"
-        data-testid="ai-settings"
-      >
-        <h3 className="text-sm font-semibold" id="ai-settings-title">
-          {t("console.assistant.settings.off")}
-        </h3>
-        <p className="type-small text-muted">{t("console.assistant.settings.askAdmin")}</p>
-      </section>
-    );
-  if (!settings.canManage) return null;
-
   const chosen = settings.providers.find((p) => p.id === provider);
   return (
     <section
@@ -60,11 +71,11 @@ export function AiSettingsCard({ settings }: { settings: AiSettings }) {
       data-testid="ai-settings"
     >
       <div className="space-y-1">
-        <h3 className="text-sm font-semibold" id="ai-settings-title">
+        <h2 className="font-semibold" id="ai-settings-title">
           {settings.enabled
             ? t("console.assistant.settings.title")
             : t("console.assistant.settings.off")}
-        </h3>
+        </h2>
         <p className="type-small text-muted">{t("console.assistant.settings.offBody")}</p>
       </div>
 

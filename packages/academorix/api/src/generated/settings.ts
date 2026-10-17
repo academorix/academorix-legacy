@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "3pm4ir";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1o40zdj";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -86,6 +86,10 @@ export type SettingKey =
   | "modules.teams"
   | "modules.trials"
   | "modules.wearables"
+  | "notifications.delivery"
+  | "notifications.digestAt"
+  | "notifications.preferences"
+  | "notifications.quietHours"
   | "payments.autopay.allowed"
   | "payments.autopay.enabled"
   | "payments.receipts.email"
@@ -194,6 +198,10 @@ export interface SettingValues {
   "modules.teams": boolean;
   "modules.trials": boolean;
   "modules.wearables": boolean;
+  "notifications.delivery": "instant" | "digest";
+  "notifications.digestAt": string;
+  "notifications.preferences": unknown;
+  "notifications.quietHours": unknown;
   "payments.autopay.allowed": boolean;
   "payments.autopay.enabled": boolean;
   "payments.receipts.email": boolean;
@@ -3073,6 +3081,249 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "notifications.delivery": {
+    "key": "notifications.delivery",
+    "module": "notifications",
+    "type": "enum",
+    "default": "instant",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.delivery",
+    "description": "setting.notifications.delivery.description",
+    "keywords": [
+      "digest",
+      "summary",
+      "instant"
+    ],
+    "page": "notifications",
+    "group": "delivery",
+    "order": 2,
+    "control": "custom",
+    "customPage": "notifications",
+    "options": [
+      {
+        "id": "instant",
+        "i18n": "setting.option.notifications.delivery.instant"
+      },
+      {
+        "id": "digest",
+        "i18n": "setting.option.notifications.delivery.digest"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": true
+  },
+  "notifications.digestAt": {
+    "key": "notifications.digestAt",
+    "module": "notifications",
+    "type": "time",
+    "default": "18:00",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.digestAt",
+    "description": "setting.notifications.digestAt.description",
+    "keywords": [
+      "digest",
+      "summary",
+      "time"
+    ],
+    "page": "notifications",
+    "group": "delivery",
+    "order": 3,
+    "control": "custom",
+    "customPage": "notifications",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": true
+  },
+  "notifications.preferences": {
+    "key": "notifications.preferences",
+    "module": "notifications",
+    "type": "json",
+    "default": {
+      "schedule": {
+        "in_app": true,
+        "push": true,
+        "email": true,
+        "sms": false,
+        "whatsapp": false
+      },
+      "rsvp": {
+        "in_app": true,
+        "push": true,
+        "email": false,
+        "sms": false,
+        "whatsapp": false
+      },
+      "attendance": {
+        "in_app": true,
+        "push": true,
+        "email": false,
+        "sms": false,
+        "whatsapp": false
+      },
+      "progress": {
+        "in_app": true,
+        "push": true,
+        "email": false,
+        "sms": false,
+        "whatsapp": false
+      },
+      "payments": {
+        "in_app": true,
+        "push": true,
+        "email": true,
+        "sms": false,
+        "whatsapp": false
+      },
+      "announcements": {
+        "in_app": true,
+        "push": true,
+        "email": true,
+        "sms": false,
+        "whatsapp": false
+      },
+      "documents": {
+        "in_app": true,
+        "push": true,
+        "email": true,
+        "sms": false,
+        "whatsapp": false
+      },
+      "messages": {
+        "in_app": true,
+        "push": true,
+        "email": false,
+        "sms": false,
+        "whatsapp": false
+      },
+      "staff": {
+        "in_app": true,
+        "push": true,
+        "email": false,
+        "sms": false,
+        "whatsapp": false
+      },
+      "safeguarding": {
+        "in_app": true,
+        "push": true,
+        "email": true,
+        "sms": false,
+        "whatsapp": false
+      },
+      "account": {
+        "in_app": true,
+        "push": true,
+        "email": true,
+        "sms": false,
+        "whatsapp": false
+      },
+      "marketing": {
+        "in_app": true,
+        "push": false,
+        "email": false,
+        "sms": false,
+        "whatsapp": false
+      }
+    },
+    "scopes": [
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.preferences",
+    "description": "setting.notifications.preferences.description",
+    "keywords": [
+      "push",
+      "email",
+      "sms",
+      "whatsapp",
+      "alerts"
+    ],
+    "page": "notifications",
+    "group": "channels",
+    "order": 1,
+    "control": "custom",
+    "customPage": "notifications",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": true
+  },
+  "notifications.quietHours": {
+    "key": "notifications.quietHours",
+    "module": "notifications",
+    "type": "json",
+    "default": {
+      "enabled": true,
+      "start": "22:00",
+      "end": "07:00"
+    },
+    "scopes": [
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.quietHours",
+    "description": "setting.notifications.quietHours.description",
+    "keywords": [
+      "quiet",
+      "night",
+      "silent",
+      "do not disturb"
+    ],
+    "page": "notifications",
+    "group": "delivery",
+    "order": 1,
+    "control": "custom",
+    "customPage": "notifications",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": true
+  },
   "payments.autopay.allowed": {
     "key": "payments.autopay.allowed",
     "module": "commerce",
@@ -4334,6 +4585,25 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "notifications",
+    "groups": [
+      {
+        "id": "channels",
+        "keys": [
+          "notifications.preferences"
+        ]
+      },
+      {
+        "id": "delivery",
+        "keys": [
+          "notifications.quietHours",
+          "notifications.delivery",
+          "notifications.digestAt"
+        ]
+      }
+    ]
+  },
+  {
     "id": "payments",
     "groups": [
       {
@@ -4569,6 +4839,14 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.modules.teams",
   "setting.modules.trials",
   "setting.modules.wearables",
+  "setting.notifications.delivery",
+  "setting.notifications.delivery.description",
+  "setting.notifications.digestAt",
+  "setting.notifications.digestAt.description",
+  "setting.notifications.preferences",
+  "setting.notifications.preferences.description",
+  "setting.notifications.quietHours",
+  "setting.notifications.quietHours.description",
   "setting.option.analytics.denied",
   "setting.option.analytics.granted",
   "setting.option.analytics.unset",
@@ -4589,6 +4867,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.locale.ar",
   "setting.option.locale.en",
   "setting.option.locale.ru",
+  "setting.option.notifications.delivery.digest",
+  "setting.option.notifications.delivery.instant",
   "setting.option.platformStatus.maintenance",
   "setting.option.platformStatus.operational",
   "setting.option.role.admin",

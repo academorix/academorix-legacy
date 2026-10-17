@@ -8118,6 +8118,8 @@
   "console.commerce.disputes.field.name": "Document name",
   "console.commerce.disputes.field.namePlaceholder": "attendance-march.pdf",
   "console.commerce.disputes.field.nameHint": "File name only — uploads arrive with object storage.",
+  "console.commerce.disputes.field.text": "What the bank should read",
+  "console.commerce.disputes.field.textHint": "Optional. Sent to the card network with your response; up to 20,000 characters.",
   "console.commerce.disputes.acceptOne.title": "Accept this dispute?",
   "console.commerce.disputes.acceptOne.body": "{amount} stays with {payer} and the dispute closes. This can't be undone.",
   "console.commerce.kit.bulk.accepted": "{count} accepted",

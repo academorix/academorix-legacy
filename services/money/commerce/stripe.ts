@@ -116,6 +116,16 @@ export interface PaymentProvider {
   retrieveAccount(ref: string): Promise<ConnectAccountState>;
   /** Recent payouts of the connected account to its bank. */
   listPayouts(accountRef: string, limit: number): Promise<ConnectPayout[]>;
+  /**
+   * Answers a dispute with text evidence (`evidence[…]`) on the account it was charged on, and
+   * submits it to the bank (final, once).
+   */
+  submitDisputeEvidence(p: {
+    disputeRef: string;
+    accountRef: string | null;
+    evidence: Record<string, string>;
+    idempotencyKey: string;
+  }): Promise<{ status: string }>;
 }
 
 export interface ChargeAccount {
@@ -203,7 +213,36 @@ export const fakeProvider: PaymentProvider = {
   async listPayouts() {
     return [];
   },
+  async submitDisputeEvidence() {
+    return { status: "under_review" };
+  },
 };
+
+/** Our evidence kinds → Stripe's dispute text fields; anything else is `uncategorized_text`. */
+const EVIDENCE_FIELD: Record<string, string> = {
+  attendance_record: "access_activity_log",
+  cancellation_policy: "cancellation_policy_disclosure",
+  service_documentation: "product_description",
+};
+/** Stripe caps each text field. */
+const EVIDENCE_FIELD_MAX = 20_000;
+
+/**
+ * The dispute's evidence list → Stripe's `evidence[…]` text fields. Entries sharing a field are
+ * joined (name, then text) so none overwrites another. Files (Stripe Files) are a later slice.
+ */
+export function disputeEvidenceFields(
+  evidence: readonly { kind: string; name: string; text?: string }[],
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const e of evidence) {
+    const field = EVIDENCE_FIELD[e.kind] ?? "uncategorized_text";
+    const block = e.text ? `${e.name}\n${e.text}` : e.name;
+    out[field] = out[field] ? `${out[field]}\n\n${block}` : block;
+  }
+  for (const k of Object.keys(out)) out[k] = out[k]!.slice(0, EVIDENCE_FIELD_MAX);
+  return out;
+}
 
 function form(
   o: Record<string, string | number | boolean | undefined | Record<string, string>>,
@@ -367,6 +406,15 @@ export function stripeProvider(key: string): PaymentProvider {
         requirements?: { currently_due?: string[] };
       }>(`accounts/${encodeURIComponent(ref)}`);
       return accountState(a);
+    },
+    async submitDisputeEvidence(p) {
+      const d = await call<{ status: string }>(
+        `disputes/${encodeURIComponent(p.disputeRef)}`,
+        form({ evidence: p.evidence, submit: true }),
+        p.idempotencyKey,
+        p.accountRef,
+      );
+      return { status: d.status };
     },
     async listPayouts(accountRef, limit) {
       const r = await get<{

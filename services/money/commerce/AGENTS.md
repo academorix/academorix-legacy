@@ -40,6 +40,7 @@
 | Connect account ref + flags (`acct_…`)           | `connect_accounts`                            | internal                   | ids, capability flags, requirement keys — no bank / KYC data |
 | Connected account + application fee of a direct charge | `payment_intents.account_ref`, `application_fee_minor`, `payment_methods.account_ref` | internal | `acct_…` id and an amount; returned to the payer's device as `stripeAccountId` (the SDK needs it); payouts are ledger rows (`po_…` in the memo) |
 | Invoice PDF (payer + athlete names, issuer VAT / CR) | none (rendered per request) | pii | built in memory for the payer, a guardian of the athlete or finance staff; never stored or logged |
+| Dispute evidence text (staff-written answer to the bank) | `disputes.evidence[].text`             | internal / may contain PII | sent to Stripe on submit (on the charge's account); never returned to a client or audited |
 | Invoice payer note, void reason                  | `invoices.notes`, `invoices.void_reason`      | internal / may contain PII | staff-entered free text                                      |
 | ZATCA EGS private key + CSID secret              | `zatca_credentials`                           | secret (sealed AES-256-GCM) | `ZatcaCredentialKey`; never leaves the service unsealed      |
 | Signed / cleared invoice XML (seller + payer-free lines) | `zatca_submissions`                    | internal                   | the tax document ZATCA receives; no payer name on B2C        |

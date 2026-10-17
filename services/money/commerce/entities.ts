@@ -303,6 +303,8 @@ export interface EvidenceJson {
   name: string;
   addedAt: string;
   addedByUserId: string;
+  /** Staff-written evidence text, sent to Stripe on submit; never returned to a client. */
+  text?: string;
 }
 
 export const DisputeRow = defineEntity({

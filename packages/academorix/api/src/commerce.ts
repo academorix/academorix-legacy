@@ -688,7 +688,13 @@ export interface CommerceApi {
   // console: disputes
   adminDisputes(): Promise<readonly DisputeView[]>;
   addDisputeEvidence(
-    input: Idempotent & { disputeId: DisputeId; kind: EvidenceKind; name: string },
+    input: Idempotent & {
+      disputeId: DisputeId;
+      kind: EvidenceKind;
+      name: string;
+      /** What the bank reads (sent to Stripe on submit); never returned. */
+      text?: string;
+    },
   ): Promise<DisputeView>;
   submitDisputeEvidence(input: Idempotent & { disputeId: DisputeId }): Promise<DisputeView>;
   acceptDisputes(

@@ -294,6 +294,7 @@ function DisputeDetail({ id }: { id: string | undefined }) {
   const accept = useAcceptDisputes();
   const [kind, setKind] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [text, setText] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmAccept, setConfirmAccept] = useState(false);
 
@@ -338,9 +339,11 @@ function DisputeDetail({ id }: { id: string | undefined }) {
         disputeId: d.id as DisputeId,
         kind: kind as EvidenceKind,
         name: name.trim(),
+        text: text.trim() || undefined,
       });
       notify.success(t("console.commerce.disputes.toast.added"));
       setName("");
+      setText("");
       setKind(null);
     } catch (err) {
       setErrors(fieldErrors(err));
@@ -477,7 +480,7 @@ function DisputeDetail({ id }: { id: string | undefined }) {
               <RouteOverlayForm
                 className="space-y-2"
                 id={`dispute-evidence-${d.id}`}
-                isDirty={kind !== null || name.trim() !== ""}
+                isDirty={kind !== null || name.trim() !== "" || text.trim() !== ""}
                 onSubmit={() => void addEvidence()}
               >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -514,6 +517,17 @@ function DisputeDetail({ id }: { id: string | undefined }) {
                     onChange={(v) => setName(typeof v === "string" ? v : "")}
                   />
                 </div>
+                <Bound
+                  error={errors.text}
+                  field={{
+                    name: "text",
+                    label: t("console.commerce.disputes.field.text"),
+                    kind: "textarea",
+                    description: t("console.commerce.disputes.field.textHint"),
+                  }}
+                  value={text}
+                  onChange={(v) => setText(typeof v === "string" ? v : "")}
+                />
                 <PermButton
                   allowed={manage}
                   isPending={add.isPending}

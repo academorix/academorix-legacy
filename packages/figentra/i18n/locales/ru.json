@@ -8118,6 +8118,8 @@
   "console.commerce.disputes.field.name": "Название документа",
   "console.commerce.disputes.field.namePlaceholder": "attendance-march.pdf",
   "console.commerce.disputes.field.nameHint": "Только имя файла — загрузка появится вместе с хранилищем файлов.",
+  "console.commerce.disputes.field.text": "Что должен прочитать банк",
+  "console.commerce.disputes.field.textHint": "Необязательно. Отправляется в платёжную систему вместе с ответом; до 20 000 символов.",
   "console.commerce.disputes.acceptOne.title": "Принять этот спор?",
   "console.commerce.disputes.acceptOne.body": "{amount} остаётся у плательщика {payer}, спор закрывается. Это нельзя отменить.",
   "console.commerce.kit.bulk.accepted": "Принято: {count}",

@@ -33,6 +33,7 @@ import {
   InvoiceRow,
   MembershipRow,
   OrderRow,
+  PaymentIntentRow,
   PaymentPlanRow,
   PlanRow,
   ProductRow,
@@ -56,6 +57,7 @@ import {
 } from "./orders";
 import { createRefund, decideRefund, refundView, targetOf } from "./refunds";
 import { loadSettings, nextNumber, saveSettings } from "./settings";
+import { disputeEvidenceFields, paymentProvider } from "./stripe";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
 import {
   activityNames,
@@ -768,13 +770,31 @@ export const adminDisputes = api(
     }),
 );
 
-/** `POST /commerce/admin/disputes/:id/evidence` — name + kind (files via platform files later). */
+const EVIDENCE_KINDS = new Set([
+  "receipt",
+  "attendance_record",
+  "customer_communication",
+  "cancellation_policy",
+  "service_documentation",
+  "other",
+]);
+
+/**
+ * `POST /commerce/admin/disputes/:id/evidence` — name + kind, and optional text the bank reads
+ * (sent to Stripe on submit). Files via platform files later.
+ */
 export const addDisputeEvidence = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/disputes/:id/evidence" },
-  async (req: Idem & { id: string; kind: string; name: string }): Promise<DisputeOutWire> =>
+  async (
+    req: Idem & { id: string; kind: string; name: string; text?: string },
+  ): Promise<DisputeOutWire> =>
     guard(async () => {
       const a = me();
       staff(a, "disputes.manage");
+      if (!EVIDENCE_KINDS.has(req.kind)) throw APIError.invalidArgument("unknown evidence kind");
+      const text = req.text?.trim() || undefined;
+      if (text && text.length > 20_000)
+        throw APIError.invalidArgument("Evidence text is limited to 20,000 characters");
       const done = await writeOp(
         userActor(a),
         { op: "addDisputeEvidence", key: req.idempotencyKey, request: req },
@@ -790,6 +810,7 @@ export const addDisputeEvidence = api(
               name: req.name.trim(),
               addedAt: tx.now.toISOString(),
               addedByUserId: a.userID,
+              ...(text ? { text } : {}),
             },
           ];
           await tx.audit({
@@ -806,7 +827,7 @@ export const addDisputeEvidence = api(
     }),
 );
 
-/** `POST /commerce/admin/disputes/:id/submit` */
+/** `POST /commerce/admin/disputes/:id/submit` — sends the evidence to Stripe (final, once). */
 export const submitDisputeEvidence = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/disputes/:id/submit" },
   async (req: Idem & { id: string }): Promise<DisputeOutWire> =>
@@ -828,6 +849,20 @@ export const submitDisputeEvidence = api(
             tx.now,
           );
           if (blocker) throw APIError.failedPrecondition(blocker);
+          // A direct charge's dispute lives on the academy's account the charge was made on.
+          const pi = d.invoiceId
+            ? await tx.em.findOne(
+                PaymentIntentRow,
+                { invoiceId: d.invoiceId as never, status: "succeeded" },
+                { orderBy: { createdAt: "desc" } },
+              )
+            : null;
+          await paymentProvider().submitDisputeEvidence({
+            disputeRef: d.providerRef,
+            accountRef: pi?.accountRef ?? null,
+            evidence: disputeEvidenceFields(d.evidence),
+            idempotencyKey: `${tx.tenantID}:dispute:${d.id}:submit`,
+          });
           d.status = "under_review";
           d.submittedAt = tx.now;
           await tx.audit({

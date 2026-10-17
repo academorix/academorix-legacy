@@ -1,8 +1,10 @@
 import type { TimelineStep } from "@academorix/domain";
+import { Timeline } from "heroui-native-pro";
 import { Check, CircleDashed, CornerDownRight } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { stepStatus } from "@/components/ui/timeline-status";
 import { time } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
@@ -17,16 +19,15 @@ const STATE_WORD: Record<TimelineStep["state"], AcademorixMessageKey> = {
 };
 
 /**
- * Delivery-style vertical tracker (Arrived → Checked in → Session running → Ended → Picked up).
- * Each step carries an icon + a word for its state, so colour is never the only signal.
+ * Delivery-style vertical tracker (Arrived → Checked in → Session running → Ended → Picked up)
+ * on Pro `Timeline`. Each step carries an icon + a spoken state word, so colour is never the only
+ * signal (Timeline itself adds no state to the accessibility label).
  */
 export function SessionTimeline({ steps }: { steps: readonly TimelineStep[] }) {
   const t = useT();
   return (
-    <View accessibilityRole="list" className="gap-0">
-      {steps.map((s, i) => {
-        const last = i === steps.length - 1;
-        const reached = s.state === "done" || s.state === "current";
+    <Timeline accessibilityRole="list" animation="disable-all">
+      {steps.map((s) => {
         const stageLabel = t(SESSION_STAGE_KEYS[s.stage]);
         const label = t("mobile.safety.timeline.a11y", {
           label: stageLabel,
@@ -35,19 +36,16 @@ export function SessionTimeline({ steps }: { steps: readonly TimelineStep[] }) {
           note: s.note ?? "none",
         });
         return (
-          <View key={s.stage} accessible accessibilityLabel={label} className="flex-row gap-3">
-            <View className="items-center">
-              <View
-                className={`size-7 items-center justify-center rounded-full border-2 ${
-                  s.state === "current"
-                    ? "border-success bg-success"
-                    : s.state === "done"
-                      ? "border-success bg-success-soft"
-                      : "border-border bg-surface"
-                }`}
-              >
+          <Timeline.Item
+            key={s.stage}
+            status={stepStatus(s.state)}
+            accessible
+            accessibilityLabel={label}
+          >
+            <Timeline.Rail>
+              <Timeline.Marker>
                 {s.state === "current" ? (
-                  <View className="size-2.5 rounded-full bg-background" />
+                  <View className="size-2.5 rounded-full bg-accent" />
                 ) : s.state === "done" ? (
                   <Icon as={Check} size={14} color="success-soft-foreground" strokeWidth={2.5} />
                 ) : s.state === "skipped" ? (
@@ -55,17 +53,12 @@ export function SessionTimeline({ steps }: { steps: readonly TimelineStep[] }) {
                 ) : (
                   <Icon as={CircleDashed} size={13} color="muted" />
                 )}
-              </View>
-              {!last ? (
-                <View
-                  className={`w-0.5 flex-1 ${reached ? "bg-success" : "bg-border"}`}
-                  style={{ minHeight: 22 }}
-                />
-              ) : null}
-            </View>
-            <View className={`flex-1 gap-0.5 ${last ? "" : "pb-4"}`}>
+              </Timeline.Marker>
+              <Timeline.Connector />
+            </Timeline.Rail>
+            <Timeline.Content className="gap-0.5">
               <View className="flex-row items-baseline justify-between gap-2">
-                <Text
+                <Timeline.Title
                   className={`font-body-semibold text-base ${
                     s.state === "upcoming" || s.state === "skipped"
                       ? "text-muted"
@@ -73,7 +66,7 @@ export function SessionTimeline({ steps }: { steps: readonly TimelineStep[] }) {
                   }`}
                 >
                   {stageLabel}
-                </Text>
+                </Timeline.Title>
                 <Text
                   className="font-body text-sm text-muted"
                   style={{ fontVariant: ["tabular-nums"] }}
@@ -88,15 +81,19 @@ export function SessionTimeline({ steps }: { steps: readonly TimelineStep[] }) {
                 </Text>
               </View>
               {s.state === "current" ? (
-                <Text className="font-body-semibold text-xs text-success-soft-foreground">
+                <Text className="font-body-semibold text-xs text-accent">
                   {t("mobile.safety.timeline.happeningNow")}
                 </Text>
               ) : null}
-              {s.note ? <Text className="font-body text-sm text-muted">{s.note}</Text> : null}
-            </View>
-          </View>
+              {s.note ? (
+                <Timeline.Description className="font-body text-sm text-muted">
+                  {s.note}
+                </Timeline.Description>
+              ) : null}
+            </Timeline.Content>
+          </Timeline.Item>
         );
       })}
-    </View>
+    </Timeline>
   );
 }

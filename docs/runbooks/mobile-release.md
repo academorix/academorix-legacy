@@ -49,8 +49,10 @@ Known doc drift to fix while automating (do not trust these without checking):
 
 - `docs/MOBILE-RELEASE.md` says `runtimeVersion` uses the `fingerprint` policy. `app.json` has
   `appVersion` (commit `6f3373a2` pinned it so local EAS builds match). Under `appVersion`, an OTA
-  update reaches every build with the same `version`, even if the native layer differs. `staging.yml`
-  still uses the `fingerprint` job to decide build versus update. `TODO(verify)` which policy is intended.
+  update reaches every build with the same `version`, even if the native layer differs, so a native
+  change needs a version bump. `staging.yml` now decides build versus update by `runtime_version` (not
+  `fingerprint`), and `apps/mobile/scripts/check-store-version.mjs` (mobile `lint`) fails when a workflow
+  matches builds by fingerprint under `appVersion`. `TODO(verify)` that `appVersion` stays the intended policy.
 - `docs/MOBILE-RELEASE.md` says `preview.yml` / `staging.yml` run on PR / push. Commit `bcf4f8e6`
   made them manual (`workflow_dispatch` only) to save EAS credits. `preview.yml` was not re-read for
   this record; `TODO(verify)`.

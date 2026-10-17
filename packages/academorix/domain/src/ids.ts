@@ -119,6 +119,8 @@ export const ID_PREFIX = {
   clearance: "mcl",
   /** Medical (M11): an injury on the medical record (open until return-to-play clearance). */
   injury: "inj",
+  /** Medical (12.5): one step on an injury's recovery timeline. */
+  injuryEntry: "ine",
   // --- money services (agent-be-money): prefixes match the commerce / finance id types ---
   /** Commerce: an order (one checkout). */
   order: "ord",

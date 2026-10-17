@@ -869,6 +869,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "medical_profile.updated": a("Medical profile updated", "medical", "medical_profile", "update"),
   "clearance.recorded": a("Medical clearance recorded", "medical", "clearance", "create"),
   "injury.recorded": a("Injury recorded", "medical", "injury", "create"),
+  "injury.updated": a("Injury timeline updated", "medical", "injury", "update"),
   // scheduling + attendance (agent-be-ops)
   "session.created": a("Session scheduled", "scheduling", "session", "create"),
   "session.moved": a("Session moved / resized", "scheduling", "session", "update"),

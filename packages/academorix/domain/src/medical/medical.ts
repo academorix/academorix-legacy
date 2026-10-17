@@ -184,6 +184,68 @@ export function validateInjury(
   return null;
 }
 
+// --- injury lifecycle (row 12.5) -----------------------------------------------------------
+
+/**
+ * One step on an injury's recovery timeline. The injury links to safety's incident report by
+ * `incidentId` (link, not merge: the incident stays safety's record of what happened, the injury
+ * medical's record of the body). `clinical` kinds are diagnosis-level detail — medical staff
+ * only, enforced again by a restrictive RLS policy; the rest are coach-safe words.
+ */
+export const INJURY_ENTRY_KINDS = {
+  diagnosis: { label: "Diagnosis", clinical: true },
+  treatment: { label: "Treatment", clinical: true },
+  media: { label: "Scan / photo", clinical: true },
+  restriction: { label: "Restriction", clinical: false },
+  progress: { label: "Recovery update", clinical: false },
+} as const;
+export type InjuryEntryKind = keyof typeof INJURY_ENTRY_KINDS;
+
+export interface InjuryEntry {
+  id: Id<"injuryEntry">;
+  injuryId: Id<"injury">;
+  kind: InjuryEntryKind;
+  body: string;
+  /** `media` only: a private file slot in platform/files, never a URL. */
+  fileId: Id<"file"> | null;
+  enteredOn: IsoDate;
+  recordedBy: Id<"user">;
+  recordedAt: Iso;
+}
+
+export interface InjuryEntryDraft {
+  kind: string;
+  body: string;
+  fileId?: string | null;
+  enteredOn: IsoDate;
+}
+
+export function validateInjuryEntry(
+  d: InjuryEntryDraft,
+  today: IsoDate,
+  injury: Pick<Injury, "occurredOn">,
+): string | null {
+  if (!(d.kind in INJURY_ENTRY_KINDS)) return "Choose what this update is";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.enteredOn)) return "Date must be a date (YYYY-MM-DD)";
+  if (d.enteredOn > today) return "The date can't be in the future";
+  if (d.enteredOn < injury.occurredOn) return "The date can't be before the injury";
+  if (d.kind === "media" && !d.fileId) return "Attach the scan or photo";
+  if (d.kind !== "media" && d.fileId) return "Only a scan / photo update takes a file";
+  if (d.kind !== "media" && d.body.trim().length < 2) return "Write the update";
+  const max = INJURY_ENTRY_KINDS[d.kind as InjuryEntryKind].clinical ? 2000 : 200;
+  if (d.body.length > max) return `Keep it under ${max} characters`;
+  return null;
+}
+
+/** The timeline a viewer may see: clinical viewers everything, others the coach-safe kinds. */
+export function injuryTimeline(entries: readonly InjuryEntry[], clinical: boolean): InjuryEntry[] {
+  return entries
+    .filter((e) => clinical || !INJURY_ENTRY_KINDS[e.kind].clinical)
+    .sort(
+      (a, b) => a.enteredOn.localeCompare(b.enteredOn) || a.recordedAt.localeCompare(b.recordedAt),
+    );
+}
+
 const latest = <T extends { issuedOn: IsoDate; recordedAt: Iso }>(xs: readonly T[]) =>
   [...xs].sort(
     (a, b) => b.issuedOn.localeCompare(a.issuedOn) || b.recordedAt.localeCompare(a.recordedAt),

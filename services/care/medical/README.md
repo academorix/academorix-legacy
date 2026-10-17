@@ -11,6 +11,7 @@ to it; other services get status words and an alert flag through events / `statu
 | `updateMedicalProfile` | PUT    | `/medical/profiles/:athleteId`  | `medical.profile.edit` (restricted)                                                                             |
 | `recordClearance`      | POST   | `/medical/clearances`           | `medical.clearance.manage` (restricted)                                                                         |
 | `recordInjury`         | POST   | `/medical/injuries`             | `medical.clearance.manage`                                                                                      |
+| `addInjuryEntry`       | POST   | `/medical/injuries/:injuryId/entries` | diagnosis / treatment / scan: `medical.profile.edit`; restriction / recovery update: `medical.clearance.manage` |
 | `medicalRoster`        | GET    | `/medical/roster`               | status holders; clinical columns for medical staff                                                              |
 | `teamMedicalStatus`    | GET    | `/medical/teams/:teamId/status` | coaches of the team / console                                                                                   |
 | `statusFor`            | POST   | `/internal/medical/status`      | internal                                                                                                        |

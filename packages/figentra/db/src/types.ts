@@ -1,7 +1,6 @@
-import type { Id, IdKind } from "@academorix/domain";
 import { Type, type Platform, type TransformContext, type EntityProperty } from "@mikro-orm/core";
 
-import { fromPublicId, toPublicId } from "./public-id";
+import { InvalidIdError, decodePublicId, encodePublicId, type PublicId } from "./public-id";
 import { assertLtreePath } from "./scope-predicate";
 import { isUuid } from "./uuid";
 
@@ -10,23 +9,29 @@ import { isUuid } from "./uuid";
  * the public id back to the UUID, so a mismatched prefix fails before SQL runs and an
  * internal UUID never reaches a handler's response.
  */
-export class PublicIdType<K extends IdKind> extends Type<Id<K>, string> {
-  constructor(readonly kind: K) {
+export class PublicIdType<K extends string> extends Type<PublicId<K>, string> {
+  constructor(
+    readonly kind: K,
+    readonly prefix: string,
+  ) {
     super();
   }
 
   override convertToDatabaseValue(
-    value: Id<K> | string,
+    value: PublicId<K> | string,
     _p: Platform,
     _c?: TransformContext,
   ): string {
     if (value === null || value === undefined) return value as unknown as string;
-    return isUuid(value) ? value.toLowerCase() : fromPublicId(this.kind, value);
+    if (isUuid(value)) return value.toLowerCase();
+    const uuid = decodePublicId(this.prefix, value);
+    if (!uuid) throw new InvalidIdError(this.kind, value, this.prefix);
+    return uuid;
   }
 
-  override convertToJSValue(value: string, _p: Platform): Id<K> {
-    if (value === null || value === undefined) return value as unknown as Id<K>;
-    return isUuid(value) ? toPublicId(this.kind, value) : (value as Id<K>);
+  override convertToJSValue(value: string, _p: Platform): PublicId<K> {
+    if (value === null || value === undefined) return value as unknown as PublicId<K>;
+    return (isUuid(value) ? encodePublicId(this.prefix, value) : value) as PublicId<K>;
   }
 
   override compareAsType(): string {

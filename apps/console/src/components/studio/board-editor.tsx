@@ -81,6 +81,7 @@ import { Link, useBlocker, useParams } from "react-router";
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
 import { useDiscardSpec } from "@/components/dashboard/drawer";
 import { notify } from "@/components/platform/notify";
+import { ActivityPanel } from "@/components/platform/records/activity-panel";
 import { ConflictDialog } from "@/components/dashboard/presence/conflict-dialog";
 import { PresenceLiveRegion } from "@/components/dashboard/presence/live-region";
 import { PresenceAvatars } from "@/components/dashboard/presence/presence-avatars";
@@ -1514,6 +1515,7 @@ function BoardEditor({
       onDragStart={onDragStart}
     >
       <CoachStudioShell
+        comments={<ActivityPanel id={board.id} type="board" />}
         headerActions={headerActions}
         mode={mode}
         panel={panel}

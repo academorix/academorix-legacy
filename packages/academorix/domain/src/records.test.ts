@@ -8,6 +8,7 @@ describe("record display ids", () => {
     expect(formatDisplayId("staff", 1_234_567)).toBe("STF-1234567");
     expect(parseDisplayId(" ath-000123 ")).toEqual({ type: "athlete", seq: 123 });
     expect(parseDisplayId("SES-7")).toEqual({ type: "session", seq: 7 });
+    expect(parseDisplayId("BRD-000042")).toEqual({ type: "board", seq: 42 });
   });
 
   it("rejects anything else", () => {
@@ -19,6 +20,7 @@ describe("record display ids", () => {
     expect(recordTypeOf("ath_01abc")).toBe("athlete");
     expect(recordTypeOf("evt_01abc")).toBe("session");
     expect(recordTypeOf("stf_01abc")).toBe("staff");
+    expect(recordTypeOf("brd_01abc")).toBe("board");
     expect(recordTypeOf("usr_01abc")).toBeNull();
   });
 });

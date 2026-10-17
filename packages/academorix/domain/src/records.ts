@@ -22,6 +22,8 @@ export const RECORD_TYPES = {
   order: { kind: "order", code: "ORD" },
   staff: { kind: "staff", code: "STF" },
   season: { kind: "season", code: "SEA" },
+  /** Coach Studio board — its comments sit beside the editor (12.34). */
+  board: { kind: "board", code: "BRD" },
 } as const satisfies Record<string, { kind: IdKind; code: string }>;
 
 export type RecordType = keyof typeof RECORD_TYPES;

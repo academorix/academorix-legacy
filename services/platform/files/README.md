@@ -27,7 +27,7 @@ Uploads / downloads for the care services through a **private Encore object-stor
 - Not configured (`ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` unset): nothing is marked clean; files
   stay `scanning`, the log names the two secrets, and the overdue alert fires.
 
-Owner setup (buckets, GuardDuty, IAM user, secrets): `docs/OWNER-ACTIONS.md` §5. Check afterwards:
+Owner setup (buckets, GuardDuty, IAM user, secrets): `REMAINING-TASKS.md` 18.5. Check afterwards:
 upload the EICAR test file in the console on staging → the row shows "Failed the virus scan" within two
 minutes and an "An upload was blocked" notification arrives.
 

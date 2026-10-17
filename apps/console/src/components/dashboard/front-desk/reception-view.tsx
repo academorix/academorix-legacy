@@ -13,7 +13,7 @@ import {
   useWalkInLookup,
 } from "@academorix/api/react";
 import type { Id, SessionPhase } from "@academorix/domain";
-import { formatMoney } from "@academorix/domain";
+import { formatMoney, parsePickupQr } from "@academorix/domain";
 import { CircleCheck, CreditCard, PersonPlus, ShieldExclamation, Ticket } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useEffect, useState } from "react";
@@ -26,6 +26,7 @@ import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { PageShell } from "../layout";
 import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { ArrivalPill, timeOf, useDeskCan } from "./kit";
+import { PickupCameraScan } from "./pickup-scan";
 import { useT } from "@/lib/i18n";
 
 /*
@@ -582,9 +583,11 @@ function PickupBody({ target }: { target: { session: ReceptionSession; row: Arri
                 description: t("console.rest.reception.pickupCodeHint"),
               }}
               value={code}
-              onChange={(v) => setCode(String(v ?? ""))}
+              // A HID scanner types the whole QR payload into the field: keep just the code.
+              onChange={(v) => setCode(parsePickupQr(String(v ?? "")) ?? String(v ?? ""))}
             />
           ) : null}
+          {method === "code" ? <PickupCameraScan onCode={setCode} /> : null}
           {method === "person" && row ? (
             <Bound
               field={{

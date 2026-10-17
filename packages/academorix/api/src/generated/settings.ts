@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1gfjl50";
+export const SETTINGS_REGISTRY_FINGERPRINT = "sfl529";
 
 export type SettingKey =
   | "appearance.density"
@@ -87,6 +87,8 @@ export type SettingKey =
   | "support.intercom.appId"
   | "support.intercom.region"
   | "support.mailbox"
+  | "tables.layouts"
+  | "tables.sharedViews"
   | "tours.autoplay"
   | "tours.seen"
   | "units.system";
@@ -170,6 +172,8 @@ export interface SettingValues {
   "support.intercom.appId": string;
   "support.intercom.region": "us" | "eu" | "au";
   "support.mailbox": string;
+  "tables.layouts": unknown;
+  "tables.sharedViews": unknown;
   "tours.autoplay": boolean;
   "tours.seen": unknown;
   "units.system": "metric" | "imperial";
@@ -3081,6 +3085,72 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "tables.layouts": {
+    "key": "tables.layouts",
+    "module": "identity",
+    "type": "json",
+    "default": {
+      "v": 1,
+      "tables": {}
+    },
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tables.layouts",
+    "description": null,
+    "keywords": [],
+    "page": "appearance",
+    "group": "tables",
+    "order": 3,
+    "control": "custom",
+    "customPage": "tables",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "tables.sharedViews": {
+    "key": "tables.sharedViews",
+    "module": "identity",
+    "type": "json",
+    "default": {
+      "v": 1,
+      "tables": {}
+    },
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tables.sharedViews",
+    "description": null,
+    "keywords": [],
+    "page": "appearance",
+    "group": "tables",
+    "order": 4,
+    "control": "custom",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "tours.autoplay": {
     "key": "tours.autoplay",
     "module": "identity",
@@ -3222,6 +3292,13 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "appearance.density",
           "appearance.sidebar"
+        ]
+      },
+      {
+        "id": "tables",
+        "keys": [
+          "tables.layouts",
+          "tables.sharedViews"
         ]
       },
       {
@@ -3536,6 +3613,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.support.intercom.appId.description",
   "setting.support.intercom.region",
   "setting.support.mailbox",
+  "setting.tables.layouts",
+  "setting.tables.sharedViews",
   "setting.tours.autoplay",
   "setting.tours.autoplay.description",
   "setting.tours.seen",

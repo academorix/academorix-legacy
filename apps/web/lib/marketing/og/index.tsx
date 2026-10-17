@@ -1,7 +1,7 @@
 import { formatMoney, money } from "@academorix/domain";
 import { stegaClean } from "next-sanity";
 
-import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locale";
+import { LOCALES, isLocale, type Locale } from "@/lib/i18n/locale";
 import { fill } from "@/lib/marketing/copy";
 import { SHARE_LABELS } from "@/lib/share/labels";
 import { resolveShare } from "@/lib/share/resolve";
@@ -28,21 +28,7 @@ import { OG_COLORS, OG_CONTENT_TYPE, OG_SIZE } from "./tokens";
 export { renderOgCard, clip, type OgCardInput } from "./card";
 export { OG_COLORS, OG_CONTENT_TYPE, OG_SIZE, type OgTint } from "./tokens";
 
-/**
- * Share cards for every landing route. Each route's `opengraph-image.tsx` is a few lines over
- * one of the factories below, so a page and its card can't drift: the card's title and
- * description are the page's own Sanity SEO fields (`seo.title`, `seo.description`), the
- * eyebrow its first section's. Next applies the card to the route's `og:image` and — through
- * its Open Graph → Twitter inheritance — `twitter:image`, unless the editor set a share image
- * (`seo.ogImage`) in the Studio, which then wins.
- *
- * Every factory uses static `size` / `contentType` / `alt` (`generateImageMetadata` makes Next
- * lose a dynamic segment's image and fall back to the parent's, so alt stays the brand name).
- * Fonts and brand SVGs are embedded (`assets.embedded.ts`) so a card renders on the Cloudflare
- * Worker, which has no filesystem — `/s/<token>` cards are drawn there per request.
- */
-
-/** The image's alt text: the brand, in the locale's script. */
+/** The card's wordmark per locale. `alt` must be a static export (Next serialises it), so it is the English brand for every locale. */
 const BRAND_NAME: Record<Locale, string> = { en: SITE_NAME, ar: "أكاديموريكس", ru: SITE_NAME };
 
 /** Drops a leading or trailing brand name from an SEO title — the card carries the wordmark. */
@@ -82,13 +68,6 @@ export function renderDocOg(doc: AnyDoc | null, locale: Locale, opts: CardOpts =
   });
 }
 
-/** Static image metadata: one card per route. */
-const staticMeta = (locale: Locale) => ({
-  alt: BRAND_NAME[locale],
-  size: OG_SIZE,
-  contentType: OG_CONTENT_TYPE,
-});
-
 /**
  * Pricing's subtitle, from the page's own plans and labels: the cheapest monthly plan in AED
  * ("From AED 249 / month") and the first assurance ("15-day free trial, no card needed").
@@ -105,10 +84,17 @@ async function pricingSubtitle(doc: AnyDoc | null, locale: Locale): Promise<stri
 }
 
 /** `opengraph-image` exports for a fixed-path `page` document (`/pricing`, `/ar/ai`, …). */
-export function pageOgImage(slug: string, locale: Locale = DEFAULT_LOCALE) {
+export function pageOgImage(slug: string) {
+  type Params = { params: Promise<{ locale: string }> };
   return {
-    ...staticMeta(locale),
-    async Image() {
+    alt: BRAND_NAME.en,
+    size: OG_SIZE,
+    contentType: OG_CONTENT_TYPE,
+    generateStaticParams: () => LOCALES.map((locale) => ({ locale })),
+    async Image({ params }: Params) {
+      const { locale } = await params;
+      if (!isLocale(locale))
+        return renderOgCard({ locale: "en", eyebrow: BRAND_NAME.en, title: BRAND_NAME.en });
       const doc = await getPage("page", slug, locale);
       return renderDocOg(doc, locale, {
         subtitle: slug === "pricing" ? await pricingSubtitle(doc, locale) : undefined,
@@ -117,7 +103,7 @@ export function pageOgImage(slug: string, locale: Locale = DEFAULT_LOCALE) {
   };
 }
 
-type SlugParams = { params: Promise<{ slug: string }> };
+type SlugParams = { params: Promise<{ locale: string; slug: string }> };
 type CollectionType = Exclude<DocType, "page">;
 
 /**
@@ -126,16 +112,27 @@ type CollectionType = Exclude<DocType, "page">;
  */
 export function collectionOgImage<T extends CollectionType>(
   type: T,
-  locale: Locale = DEFAULT_LOCALE,
   decorate?: (doc: DocTypeMap[T], locale: Locale) => CardOpts | Promise<CardOpts>,
 ) {
   return {
-    ...staticMeta(locale),
+    alt: BRAND_NAME.en,
+    size: OG_SIZE,
+    contentType: OG_CONTENT_TYPE,
+    // Metadata image routes don't inherit the layout's params, so every locale is listed here.
     async generateStaticParams() {
-      return (await getAll(type, locale)).map((d) => ({ slug: d.slug }));
+      return (
+        await Promise.all(
+          LOCALES.map(async (locale) =>
+            (await getAll(type, locale)).map((d) => ({ locale, slug: d.slug })),
+          ),
+        )
+      ).flat();
     },
     async Image({ params }: SlugParams) {
-      const doc = await getPage(type, (await params).slug, locale);
+      const { locale, slug } = await params;
+      if (!isLocale(locale))
+        return renderOgCard({ locale: "en", eyebrow: BRAND_NAME.en, title: BRAND_NAME.en });
+      const doc = await getPage(type, slug, locale);
       return renderDocOg(doc, locale, doc && decorate ? await decorate(doc, locale) : {});
     },
   };
@@ -159,7 +156,7 @@ export const solutionCard = (doc: DocTypeMap["solution"]): CardOpts => {
   return { eyebrow: hero?.cardLabel };
 };
 
-type EntryParams = { params: Promise<{ slug: string; entry: string }> };
+type EntryParams = { params: Promise<{ locale: string; slug: string; entry: string }> };
 
 /** A hub entry and its hub page, or nulls when the hub or the entry doesn't exist. */
 async function libraryEntry(slug: string, entry: string, locale: Locale) {
@@ -177,22 +174,27 @@ const libraryTitle = (doc: LibraryDoc | null, locale: Locale) =>
   stegaClean(doc?.seo.title ?? doc?.title ?? BRAND_NAME[locale]);
 
 /** `opengraph-image` exports for `/resources/<hub>/<entry>` (posts, guides, case studies, …). */
-export function libraryOgImage(locale: Locale = DEFAULT_LOCALE) {
+export function libraryOgImage() {
   return {
-    ...staticMeta(locale),
+    alt: BRAND_NAME.en,
+    size: OG_SIZE,
+    contentType: OG_CONTENT_TYPE,
     async generateStaticParams() {
-      const out: { slug: string; entry: string }[] = [];
-      for (const def of Object.values(COLLECTIONS)) {
-        if (!def.detail) continue;
-        const docs = (await getLibrary(def.type, locale)) as LibraryDoc[];
-        for (const d of docs)
-          if (!def.kind || (d as PostDoc).kind === def.kind)
-            out.push({ slug: def.hub, entry: d.slug });
-      }
+      const out: { locale: string; slug: string; entry: string }[] = [];
+      for (const locale of LOCALES)
+        for (const def of Object.values(COLLECTIONS)) {
+          if (!def.detail) continue;
+          const docs = (await getLibrary(def.type, locale)) as LibraryDoc[];
+          for (const d of docs)
+            if (!def.kind || (d as PostDoc).kind === def.kind)
+              out.push({ locale, slug: def.hub, entry: d.slug });
+        }
       return out;
     },
     async Image({ params }: EntryParams) {
-      const { slug, entry } = await params;
+      const { locale, slug, entry } = await params;
+      if (!isLocale(locale))
+        return renderOgCard({ locale: "en", eyebrow: BRAND_NAME.en, title: BRAND_NAME.en });
       const { doc, hub } = await libraryEntry(slug, entry, locale);
       const minutes = doc?._type === "post" ? doc.readingMinutes : undefined;
       const { labels } = await getSiteSettings(locale);
@@ -207,7 +209,7 @@ export function libraryOgImage(locale: Locale = DEFAULT_LOCALE) {
   };
 }
 
-type TokenParams = { params: Promise<{ token: string }> };
+type TokenParams = { params: Promise<{ locale: string; token: string }> };
 
 /**
  * `opengraph-image` exports for `/s/<token>`: the shared achievement's card, drawn from the
@@ -215,12 +217,17 @@ type TokenParams = { params: Promise<{ token: string }> };
  * Rendered on request (tokens aren't known at build time); an expired or unknown token gets
  * a plain brand card.
  */
-export function shareOgImage(locale: Locale = DEFAULT_LOCALE) {
+export function shareOgImage() {
   return {
-    ...staticMeta(locale),
+    alt: BRAND_NAME.en,
+    size: OG_SIZE,
+    contentType: OG_CONTENT_TYPE,
     async Image({ params }: TokenParams) {
+      const { locale, token } = await params;
+      if (!isLocale(locale))
+        return renderOgCard({ locale: "en", eyebrow: BRAND_NAME.en, title: BRAND_NAME.en });
       const labels = SHARE_LABELS[locale];
-      const snap = await resolveShare((await params).token);
+      const snap = await resolveShare(token);
       if (!snap)
         return renderOgCard({
           locale,

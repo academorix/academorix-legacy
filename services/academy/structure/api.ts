@@ -28,6 +28,8 @@ import {
   type AgeRule,
 } from "./entities";
 import { seasonChanged, registrationWindowChanged, ageRuleChanged } from "./events";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../../platform/live/events";
 import { idempotencyStore } from "./cache";
 import type {
   OrganizationWire,
@@ -207,6 +209,15 @@ export const createSeason = api(
               occurredAt: new Date().toISOString() as Iso,
             });
 
+            // Live tables: season created
+            const org = await em.findOne(OrganizationRow, { scopeId: orgScopeId });
+            const orgPath = org?.scopePath ?? a.grantedPaths[0]?.split(".")[0] ?? "";
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, orgPath, "season", season.id, "create"),
+              ),
+            );
+
             return {
               id: season.id,
               organizationScopeId: orgScopeId,
@@ -283,6 +294,13 @@ export const updateSeasonStatus = api(
           teamIds: teams.map((t) => t.teamId),
           occurredAt: new Date().toISOString(),
         });
+
+        // Live tables: season updated
+        const org = await em.findOne(OrganizationRow, { scopeId: season.organizationScopeId });
+        const orgPath = org?.scopePath ?? a.grantedPaths[0]?.split(".")[0] ?? "";
+        await announce(
+          recordChanged.publish(recordChange(a.tenantID, orgPath, "season", season.id, "update")),
+        );
 
         return {
           id: season.id,
@@ -422,6 +440,19 @@ export const upsertRegistrationWindow = api(
               });
             }
 
+            // Live tables: registration window created or updated
+            const windowOp = current ? "update" : "create";
+            const ws = await em.findOne(SeasonRow, { id: window.seasonId });
+            const org = ws
+              ? await em.findOne(OrganizationRow, { scopeId: ws.organizationScopeId })
+              : null;
+            const orgPath = org?.scopePath ?? a.grantedPaths[0]?.split(".")[0] ?? "";
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, orgPath, "registration_window", window.id, windowOp),
+              ),
+            );
+
             return {
               id: window.id,
               seasonId: window.seasonId,
@@ -528,6 +559,17 @@ export const upsertAgeRule = api(
                 occurredAt: new Date().toISOString(),
               });
             }
+
+            // Live tables: age rule created or updated
+            const ruleOp = req.id ? "update" : "create";
+            const ar = await em.findOne(SeasonRow, { id: seasonId });
+            const org = ar
+              ? await em.findOne(OrganizationRow, { scopeId: ar.organizationScopeId })
+              : null;
+            const orgPath = org?.scopePath ?? a.grantedPaths[0]?.split(".")[0] ?? "";
+            await announce(
+              recordChanged.publish(recordChange(a.tenantID, orgPath, "age_rule", rule.id, ruleOp)),
+            );
 
             return {
               id: rule.id,

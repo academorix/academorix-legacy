@@ -369,22 +369,6 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       cellTitle: "{day} week {week}: {value}%",
       cellEmpty: "{day}: no sessions",
     },
-    roi: {
-      yourAcademy: "Your academy",
-      activeAthletes: "Active athletes",
-      averageFee: "Average monthly fee per athlete",
-      adminHours: "Admin hours per week",
-      latePayments: "Share of fees paid late",
-      estimatedMonthly: "Estimated each month",
-      estimateSubtitle: "in admin time and late fees, estimated",
-      adminHoursBack: "Admin hours back",
-      hoursValue: "{hours} h",
-      lateRecovered: "Late fees recovered",
-      lateNow: "of {amount} late now",
-      assumptions: "Assumptions",
-      assumptionsBody:
-        "{adminPct}% of admin time saved by self-serve RSVP, offline registers and automatic reminders; admin time costed at {hourly} per hour; {recoveredPct}% of late fees recovered by automatic reminders and card-on-file. {weeks} weeks per month.",
-    },
     timeline: { play: "Play the timeline", pause: "Pause the timeline" },
     sports: {
       roles: {

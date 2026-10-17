@@ -2,8 +2,10 @@ import type { AudienceView } from "@academorix/api";
 import { useAudiences } from "@academorix/api/react";
 import { Plus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
+import { useMemo } from "react";
 import { useNavigate } from "react-router";
 
+import { ResourceKpis, type KpiSpec } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
@@ -61,6 +63,35 @@ export function AudiencesView() {
       cell: (r) => <time dateTime={r.updatedAt}>{when(r.updatedAt)}</time>,
     },
   ];
+  const audienceKpis: readonly KpiSpec<AudienceView>[] = useMemo(
+    () => [
+      {
+        id: "total",
+        label: t("marketing.kpi.audiences.total"),
+        value: (rows) => rows.length,
+      },
+      {
+        id: "previewed",
+        label: t("marketing.kpi.audiences.previewed"),
+        value: (rows) => rows.filter((r) => r.lastCount !== null).length,
+      },
+      {
+        id: "never",
+        label: t("marketing.kpi.audiences.never"),
+        value: (rows) => rows.filter((r) => r.lastCount === null).length,
+        warn: "warning",
+      },
+      {
+        id: "largest",
+        label: t("marketing.kpi.audiences.largest"),
+        value: (rows) => {
+          const counts = rows.filter((r) => r.lastCount !== null).map((r) => r.lastCount as number);
+          return counts.length > 0 ? Math.max(...counts) : 0;
+        },
+      },
+    ],
+    [t],
+  );
   return (
     <div className="space-y-6">
       <PageHeader
@@ -74,6 +105,11 @@ export function AudiencesView() {
         }
         description={t("marketing.audience.pageDescription")}
         title={t("marketing.audience.pageTitle")}
+      />
+      <ResourceKpis
+        label={t("marketing.kpi.audiences.label")}
+        rows={q.data?.items ?? null}
+        items={audienceKpis}
       />
       <ResourceTable
         ariaLabel={t("marketing.audience.pageTitle")}

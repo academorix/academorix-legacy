@@ -19,9 +19,11 @@ import { identity } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission, tenantCaller } from "../../lib/authz";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
+import { recordChanged } from "../../platform/live/events";
 import { idempotencyStore } from "./cache";
 import { VisitorRow, type Visitor } from "./entities";
 import { getOrm } from "./orm";
@@ -186,11 +188,19 @@ export const checkInVisitor = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, TENANT_ROOT(a), "visitor", v.id, "create"),
+            ),
+          );
           return visitorView(v);
         },
       );
     }),
 );
+
+/** Visitors have no scope node: they are tenant-wide, so a notice goes to the tenant root. */
+const TENANT_ROOT = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? "";
 
 async function visitorWrite(
   a: AuthData & { tenantID: string },
@@ -234,6 +244,11 @@ export const checkOutVisitor = api(
             changes: [{ field: "outAt", before: null, after: now.toISOString(), class: "public" }],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, TENANT_ROOT(a), "visitor", v.id, "update"),
+            ),
+          );
           return visitorView(v);
         },
       );
@@ -272,6 +287,11 @@ export const assignVisitorEscort = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, TENANT_ROOT(a), "visitor", v.id, "update"),
+            ),
+          );
           return visitorView(v);
         },
       );

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Platform rules for the console (spec 051 D15, plan §98–100), as a ratchet:
+ * Platform rules for the console (spec 051 D15, plan §98–100), as a gate:
  *
  *   table   a hand-built HeroUI `Table` or raw `<table>` outside the shared tables → use
  *           ResourceTable (a list of records) or SummaryTable (read-only figures)
@@ -8,25 +8,24 @@
  *   hex     a hex colour literal in a .tsx file → use theme tokens
  *   fetch   a direct `fetch(` in a screen → use @academorix/api/react hooks
  *
- * Today's offenders are listed in scripts/check-platform.baseline.json and only warn; a NEW
- * offender fails. Fixing one makes the baseline stale: run with --update to shrink it (the
- * update refuses to add entries — new code has to follow the rules).
+ * The only exceptions are the allowed paths listed below. Any offender outside those
+ * paths fails `pnpm --filter @academorix/console lint`.
  *
  *   node scripts/check-platform.mjs            (part of `pnpm lint`)
- *   node scripts/check-platform.mjs --update   (after fixing offenders)
  */
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
 const src = join(here, "src");
-const baselinePath = join(here, "scripts/check-platform.baseline.json");
-const update = process.argv.includes("--update");
 
 const allowed = {
+  // table: shared table components and chart companions
   table: [
+    // why: resource tables (ResourceTable)
     "src/components/dashboard/crud/",
+    // why: summary/aggregate tables (SummaryTable)
     "src/components/platform/summary-table.tsx",
     // Chart companions: the "show as table" data behind a chart, laid out by the chart itself.
     "src/components/dashboard/footbar/charts.tsx",
@@ -37,21 +36,32 @@ const allowed = {
     "src/components/dashboard/notifications/settings-page.tsx",
     "src/components/onboarding/personal-journey.tsx",
   ],
+  // toast: notification provider layer
   toast: [
+    // why: platform notification primitive
     "src/components/platform/notify.ts",
+    // why: Refine integration layer
     "src/components/dashboard/refine/notification-provider.tsx",
   ],
   // Charts, the Studio canvas and theming/branding surfaces show colour values as data: an
   // academy's chosen brand colour, a palette preview, a swatch. That's content, not chrome.
+  // hex: colour values as data/content
   hex: [
+    // why: Studio canvas and chart rendering
     "src/components/studio/",
+    // why: branding/theming settings
     "src/components/dashboard/settings/branding-page.tsx",
     "src/components/dashboard/settings/branding-preview.tsx",
     "src/components/onboarding/academy-journey.tsx",
     // Third-party brand marks (Google's "G"): the provider's own colours, never themed.
+    // why: third-party social auth icons with fixed brand colours
     "src/components/auth/social-icons.tsx",
   ],
-  fetch: ["src/lib/"],
+  // fetch: API client layer
+  fetch: [
+    // why: low-level API client infrastructure
+    "src/lib/",
+  ],
 };
 
 const rules = {
@@ -88,43 +98,16 @@ for (const file of files) {
 }
 for (const k of Object.keys(found)) found[k].sort();
 
-let baseline = {};
-try {
-  baseline = JSON.parse(readFileSync(baselinePath, "utf8"));
-} catch {
-  baseline = {};
+const offenders = [];
+for (const rule of Object.keys(found)) {
+  for (const f of found[rule]) offenders.push(`${rule}: ${f}`);
 }
 
-const fresh = [];
-const fixed = [];
-for (const rule of Object.keys(rules)) {
-  const was = new Set(baseline[rule] ?? []);
-  const now = new Set(found[rule] ?? []);
-  for (const f of now) if (!was.has(f)) fresh.push(`${rule}: ${f}`);
-  for (const f of was) if (!now.has(f)) fixed.push(`${rule}: ${f}`);
-}
-
-if (update) {
-  if (fresh.length && Object.keys(baseline).length) {
-    console.error(`check-platform: --update can't add offenders:\n  ${fresh.join("\n  ")}`);
-    process.exit(1);
-  }
-  writeFileSync(baselinePath, `${JSON.stringify(found, null, 2)}\n`);
-  const total = Object.values(found).reduce((n, l) => n + l.length, 0);
-  console.log(`check-platform: baseline written (${total} known offenders)`);
-  process.exit(0);
-}
-
-const known = Object.values(baseline).reduce((n, l) => n + l.length, 0) - fixed.length;
-if (fixed.length)
-  console.log(
-    `check-platform: ${fixed.length} offender(s) fixed — run \`node scripts/check-platform.mjs --update\` to shrink the baseline:\n  ${fixed.join("\n  ")}`,
-  );
-if (fresh.length) {
+if (offenders.length) {
   console.error(
-    `check-platform: ${fresh.length} new offender(s) (spec 051 design.md D15):\n  ${fresh.join("\n  ")}\n` +
+    `check-platform: ${offenders.length} offender(s) (spec 051 design.md D15):\n  ${offenders.join("\n  ")}\n` +
       "  table → ResourceTable · toast → notify (@/components/platform) · hex → theme tokens · fetch → @academorix/api/react",
   );
   process.exit(1);
 }
-console.log(`check-platform: ok (${known} known offender(s) left in the baseline)`);
+console.log("check-platform: ok");

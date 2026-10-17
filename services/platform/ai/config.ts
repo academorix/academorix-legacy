@@ -1,5 +1,6 @@
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../lib/secrets";
 
 /*
  * Provider configuration. Application secrets — names only; a human sets each value per
@@ -25,7 +26,7 @@ export const PROVIDER_SECRET: Record<AiProvider, string> = {
 };
 
 /**
- * Bedrock region: eu-west-1 (Ireland), where the backend runs (Encore Cloud EU; OWNER-ACTIONS.md
+ * Bedrock region: eu-west-1 (Ireland), where the backend runs (Encore Cloud EU; REMAINING-TASKS.md 18.9
  * §9, decision 13). Claude models there are served through the EU geo cross-region inference
  * profile only (no In-Region option), so the Bedrock model id is the `eu.` profile id: requests
  * stay inside the EU's Bedrock regions.
@@ -41,17 +42,8 @@ export const MODEL_ID: Record<AiProvider, string> = {
 const bedrockApiKey = secret("BedrockApiKey");
 const anthropicApiKey = secret("AnthropicApiKey");
 
-function read(s: () => string): string | undefined {
-  try {
-    const v = s();
-    return v ? v : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 export function providerKey(p: AiProvider): string | undefined {
-  return p === "bedrock" ? read(bedrockApiKey) : read(anthropicApiKey);
+  return p === "bedrock" ? readAppSecret(bedrockApiKey) : readAppSecret(anthropicApiKey);
 }
 
 /** `encore test`: the deterministic fake engine answers; no provider is ever called. */

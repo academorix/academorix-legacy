@@ -15,6 +15,7 @@ import { people, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { pendingApprovalCount } from "./approvals";
@@ -22,6 +23,7 @@ import { idempotencyStore } from "./cache";
 import { ArrivalRow, InvoiceRefRow, VisitorRow } from "./entities";
 import { getOrm } from "./orm";
 import { canCheckInAt, canSeeSession, deskDay, deskOrHeadCoach } from "./shared";
+import { recordChanged } from "../../platform/live/events";
 import type {
   ArrivalCountsWire,
   ArrivalRowWire,
@@ -34,7 +36,7 @@ import type {
 /*
  * Reception (M9): today's board, desk check-in (Arrived / Checked in only) and walk-in lookup.
  * Sessions + rosters are scheduling's (`sessionsBetween`, `sessionInfo`); the desk's stages
- * are recorded here and published (`desk-arrival-recorded`) for safety's session timeline.
+ * are recorded here, and safety's session timeline is advanced by a direct `safety.advanceSession` call.
  * Pickup at the desk is safety's `verifyPickup`.
  */
 
@@ -207,6 +209,18 @@ async function visibleSession(a: AuthData, eventId: string): Promise<SessionInfo
   return s;
 }
 
+const OBSERVED_PAST_MS = 12 * 3_600_000;
+const OBSERVED_FUTURE_MS = 5 * 60_000;
+
+/** `observedAt` of an offline-queued check-in: bounded so a stale or skewed device can't backdate the log. */
+export function observedAtOrNow(iso: string | undefined, now = Date.now()): Date {
+  if (iso === undefined) return new Date(now);
+  const t = Date.parse(iso);
+  if (Number.isNaN(t) || t < now - OBSERVED_PAST_MS || t > now + OBSERVED_FUTURE_MS)
+    throw APIError.invalidArgument("observedAt must be within the last 12 hours");
+  return new Date(t);
+}
+
 /** Arrived / Checked in at the door. Never starts or ends a session (the coach's call). */
 export const deskCheckIn = api(
   { expose: true, auth: true, method: "POST", path: "/front-desk/check-in" },
@@ -215,9 +229,12 @@ export const deskCheckIn = api(
     eventId: string;
     athleteIds: string[];
     stage: string;
+    /** When the desk saw the arrival (offline replay). Within 12 h past / 5 min future; default now. */
+    observedAt?: string;
   }): Promise<ReceptionSessionWire> =>
     guard(async () => {
       const a = tenantCaller();
+      const observed = observedAtOrNow(req.observedAt);
       if (!isDeskStage(req.stage))
         throw APIError.invalidArgument("the desk records Arrived and Checked in only");
       if (!req.athleteIds.length) throw APIError.invalidArgument("choose who's here");
@@ -240,10 +257,11 @@ export const deskCheckIn = api(
             eventId: s.event.id,
             athleteIds: [...new Set(req.athleteIds)],
             stage: req.stage,
+            at: observed.toISOString(),
           });
           // The desk's own record (who checked in at the door, and when).
           const orm = await getOrm();
-          const now = new Date();
+          const now = observed;
           const row = await withTenant(orm, a, async (em) => {
             const have = await em.find(ArrivalRow, { eventId: s.event.id, stage: req.stage });
             const done = new Set(have.map((x) => x.athleteId as string));
@@ -264,6 +282,11 @@ export const deskCheckIn = api(
             await em.flush();
             return sessionRow(a, s, await stagesFor(em, [s.event.id]), now, view.roster);
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, s.scopePath, "checkin", s.event.id, "create"),
+            ),
+          );
           return row;
         },
       );

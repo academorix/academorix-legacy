@@ -19,13 +19,25 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { commerce, people, scheduling } from "~encore/clients";
 
-import { invoiceChanged, refundChanged, type RefundChangedV1 } from "../../money/commerce/events";
+import {
+  invoiceChanged,
+  refundChanged,
+  type RefundChangedV1,
+  type InvoiceChangedV1,
+} from "../../money/commerce/events";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
-import { documentChanged, transferChanged } from "../people/events";
+import {
+  documentChanged,
+  transferChanged,
+  type TransferChangedV1,
+  type DocumentChangedV1,
+} from "../people/events";
 import { recordAudit } from "./audit-publish";
+import { recordChanged } from "../../platform/live/events";
 import { idempotencyStore } from "./cache";
 import { ApprovalRow, InvoiceRefRow, type Approval } from "./entities";
 import { getOrm } from "./orm";
@@ -226,7 +238,7 @@ export const raiseApprovalRequest = api(
         async () => {
           const orm = await getOrm();
           const sourceId = newPublicId("approvalRequest");
-          return withTenant(orm, a, async (em) => {
+          const result = await withTenant(orm, a, async (em) => {
             const now = new Date();
             const r = em.create(ApprovalRow, {
               id: `${req.kind}:${sourceId}`,
@@ -252,8 +264,20 @@ export const raiseApprovalRequest = api(
               updatedAt: now,
             });
             await em.flush();
-            return approvalView(a, r, now);
+            return { view: approvalView(a, r, now), scopePath: base.scopePath, id: r.id };
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(
+                a.tenantID,
+                result.scopePath ?? a.grantedPaths[0] ?? "",
+                "approval",
+                result.id,
+                "create",
+              ),
+            ),
+          );
+          return result.view;
         },
       );
     }),
@@ -265,7 +289,7 @@ async function decideOne(
   approve: boolean,
   note: string | null,
   key: string,
-): Promise<void> {
+): Promise<{ id: string; scopePath: string }> {
   const parsed = parseApprovalId(id);
   if (!parsed) throw APIError.invalidArgument("unknown approval");
   const orm = await getOrm();
@@ -366,6 +390,7 @@ async function decideOne(
     reason: note,
     idempotencyKey: k,
   });
+  return { id, scopePath: row.scopePath ?? a.grantedPaths[0] ?? "root" };
 }
 
 /** Decide up to 50 requests; each through its owning module. `approvals.view`. */
@@ -388,13 +413,27 @@ export const decideApprovals = api(
         async () => {
           const ok: string[] = [];
           const failed: { id: string; message: string }[] = [];
+          const decided: { id: string; scopePath: string }[] = [];
           for (const id of req.approvalIds)
             try {
-              await decideOne(a, id, req.approve, req.note?.trim() || null, req.idempotencyKey);
+              const result = await decideOne(
+                a,
+                id,
+                req.approve,
+                req.note?.trim() || null,
+                req.idempotencyKey,
+              );
+              decided.push(result);
               ok.push(id);
             } catch (e) {
               failed.push({ id, message: e instanceof Error ? e.message : String(e) });
             }
+          // Publish one message per decided approval
+          for (const { id, scopePath } of decided) {
+            await announce(
+              recordChanged.publish(recordChange(a.tenantID, scopePath, "approval", id, "update")),
+            );
+          }
           return { ok, failed };
         },
       );
@@ -497,76 +536,82 @@ export const _refunds = new Subscription(refundChanged, "frontdesk-approvals-ref
   handler: onRefundChanged,
 });
 
+export async function onTransferChanged(m: TransferChangedV1): Promise<void> {
+  const soon = new Date(Date.now() + 7 * DAY).toISOString().slice(0, 10);
+  await upsert(m.tenantId, `transfer:${m.transferId}`, m.status === "requested", () => ({
+    kind: "transfer",
+    sourceId: m.transferId,
+    origin: "event",
+    scopePath: m.scopePath,
+    title: `Transfer · ${m.athleteName}`,
+    summary: `${m.fromTeamName} → ${m.toTeamName}${m.fromBranchName !== m.toBranchName ? ` (${m.toBranchName})` : ""} · from ${m.effectiveOn}`,
+    requestedBy: null,
+    requestedByName: m.requestedByName,
+    requestedAt: new Date(m.requestedAt),
+    amount: null,
+    athlete: { id: m.athleteId, name: m.athleteName },
+    href: `/people/athletes/${m.athleteId}`,
+    priority: m.effectiveOn <= soon ? "high" : "normal",
+    payload: {},
+  }));
+}
+
 export const _transfers = new Subscription(transferChanged, "frontdesk-approvals-transfers", {
-  handler: async (m) => {
-    const soon = new Date(Date.now() + 7 * DAY).toISOString().slice(0, 10);
-    await upsert(m.tenantId, `transfer:${m.transferId}`, m.status === "requested", () => ({
-      kind: "transfer",
-      sourceId: m.transferId,
-      origin: "event",
-      scopePath: m.scopePath,
-      title: `Transfer · ${m.athleteName}`,
-      summary: `${m.fromTeamName} → ${m.toTeamName}${m.fromBranchName !== m.toBranchName ? ` (${m.toBranchName})` : ""} · from ${m.effectiveOn}`,
-      requestedBy: null,
-      requestedByName: m.requestedByName,
-      requestedAt: new Date(m.requestedAt),
-      amount: null,
-      athlete: { id: m.athleteId, name: m.athleteName },
-      href: `/people/athletes/${m.athleteId}`,
-      priority: m.effectiveOn <= soon ? "high" : "normal",
-      payload: {},
-    }));
-  },
+  handler: onTransferChanged,
 });
 
+export async function onDocumentChanged(m: DocumentChangedV1): Promise<void> {
+  const type = DOCUMENT_TYPES[m.type as DocumentType]?.label ?? "Document";
+  await upsert(m.tenantId, `document:${m.documentId}`, m.state === "pending", () => ({
+    kind: "document",
+    sourceId: m.documentId,
+    origin: "event",
+    scopePath: m.scopePath,
+    title: `Verify ${type.toLowerCase()} · ${m.athleteName}`,
+    summary: `${m.label ?? type}${m.expiresOn ? ` · expires ${m.expiresOn}` : ""} · added by ${m.uploadedByName}`,
+    requestedBy: null,
+    requestedByName: m.uploadedByName,
+    requestedAt: new Date(m.uploadedAt),
+    amount: null,
+    athlete: { id: m.athleteId, name: m.athleteName },
+    href: `/people/athletes/${m.athleteId}`,
+    // A medical form gates eligibility — it goes to the top.
+    priority: m.type === "medical_form" ? "high" : "normal",
+    payload: {},
+  }));
+}
+
 export const _documents = new Subscription(documentChanged, "frontdesk-approvals-documents", {
-  handler: async (m) => {
-    const type = DOCUMENT_TYPES[m.type as DocumentType]?.label ?? "Document";
-    await upsert(m.tenantId, `document:${m.documentId}`, m.state === "pending", () => ({
-      kind: "document",
-      sourceId: m.documentId,
-      origin: "event",
-      scopePath: m.scopePath,
-      title: `Verify ${type.toLowerCase()} · ${m.athleteName}`,
-      summary: `${m.label ?? type}${m.expiresOn ? ` · expires ${m.expiresOn}` : ""} · added by ${m.uploadedByName}`,
-      requestedBy: null,
-      requestedByName: m.uploadedByName,
-      requestedAt: new Date(m.uploadedAt),
-      amount: null,
-      athlete: { id: m.athleteId, name: m.athleteName },
-      href: `/people/athletes/${m.athleteId}`,
-      // A medical form gates eligibility — it goes to the top.
-      priority: m.type === "medical_form" ? "high" : "normal",
-      payload: {},
-    }));
-  },
+  handler: onDocumentChanged,
 });
 
 /** Open invoices per payer, for the walk-in lookup's balance. */
+export async function onInvoiceChanged(m: InvoiceChangedV1): Promise<void> {
+  const orm = await getOrm();
+  await withTenant(orm, { tenantID: m.tenantId }, async (em) => {
+    const open = !["paid", "voided"].includes(m.kind);
+    const r = await em.findOne(InvoiceRefRow, { invoiceId: m.invoiceId });
+    if (r) {
+      r.open = open;
+      r.amountDueMinor = m.amountDue.amountMinor;
+      r.currency = m.amountDue.currency;
+      r.dueOn = m.dueOn;
+      r.updatedAt = new Date();
+    } else
+      em.create(InvoiceRefRow, {
+        invoiceId: m.invoiceId,
+        tenantId: m.tenantId as never,
+        payerUserId: m.payerUserId,
+        amountDueMinor: m.amountDue.amountMinor,
+        currency: m.amountDue.currency,
+        open,
+        dueOn: m.dueOn,
+        updatedAt: new Date(),
+      });
+    await em.flush();
+  });
+}
+
 export const _invoices = new Subscription(invoiceChanged, "frontdesk-invoices", {
-  handler: async (m) => {
-    const orm = await getOrm();
-    await withTenant(orm, { tenantID: m.tenantId }, async (em) => {
-      const open = !["paid", "voided"].includes(m.kind);
-      const r = await em.findOne(InvoiceRefRow, { invoiceId: m.invoiceId });
-      if (r) {
-        r.open = open;
-        r.amountDueMinor = m.amountDue.amountMinor;
-        r.currency = m.amountDue.currency;
-        r.dueOn = m.dueOn;
-        r.updatedAt = new Date();
-      } else
-        em.create(InvoiceRefRow, {
-          invoiceId: m.invoiceId,
-          tenantId: m.tenantId as never,
-          payerUserId: m.payerUserId,
-          amountDueMinor: m.amountDue.amountMinor,
-          currency: m.amountDue.currency,
-          open,
-          dueOn: m.dueOn,
-          updatedAt: new Date(),
-        });
-      await em.flush();
-    });
-  },
+  handler: onInvoiceChanged,
 });

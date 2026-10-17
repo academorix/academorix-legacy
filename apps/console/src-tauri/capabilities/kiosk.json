@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "kiosk",
+  "description": "The front-desk check-in station and the schedule window: the page loads from the app bundle only and may listen to events, nothing more. Window control (open, lock, exit) is app commands in src/kiosk.rs; no core window, fs, shell or plugin permission is granted.",
+  "windows": ["kiosk", "schedule"],
+  "platforms": ["macOS", "windows", "linux"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

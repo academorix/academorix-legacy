@@ -64,7 +64,7 @@ export type ConsoleSignIn =
   | { email: string; method: "google_token"; idToken: string }
   | {
       email: string;
-      method: Exclude<SignInMethod, "password" | "social" | "magic_link">;
+      method: Exclude<SignInMethod, "password" | "social" | "magic_link" | "phone">;
       /** The email field's passkey autofill (conditional UI): no email, no error banner. */
       autoFill?: boolean;
     };

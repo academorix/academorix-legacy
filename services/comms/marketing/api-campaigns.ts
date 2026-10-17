@@ -32,6 +32,7 @@ import { withoutDemoTenants } from "../../lib/demo-tenants";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hit } from "../../lib/rate-limit";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { audienceNames, cleanFilters, describeFilters, evaluate } from "./audiences";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
@@ -46,7 +47,9 @@ import {
   toCampaign,
   type CampaignRecord,
 } from "./campaigns";
+import { campaignReadiness, type ReadinessWire } from "./readiness";
 import { campaignStateChanged } from "./events";
+import { recordChanged } from "../../platform/live/events";
 import { readSettings, type MarketingSettings } from "./settings";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { tid } from "./tenant-sql";
@@ -481,6 +484,11 @@ export const createCampaign = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, rootOf(a), "campaign", c.id, "create"),
+              ),
+            );
             return detail(em, a, c);
           }),
       );
@@ -585,9 +593,34 @@ export const updateCampaign = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, rootOf(a), "campaign", c.id, "update"),
+              ),
+            );
             return detail(em, a, after);
           }),
       );
+    }),
+);
+
+/** `GET /marketing/campaigns/:campaignId/validation` — the explicit validation stage: a dry run of what scheduling checks. */
+export const validateCampaignReadiness = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/campaigns/:campaignId/validation" },
+  async ({ campaignId }: { campaignId: string }): Promise<ReadinessWire> =>
+    guard(async () => {
+      const a = me();
+      manage(a);
+      return inTenant(a, async (em) => {
+        const c = await mustLoad(em, campaignId);
+        const settings = await readSettings(em);
+        const ev = await evaluate(em, c.audience, c.channels, a);
+        return campaignReadiness({
+          content: c.content,
+          reachable: new Set(ev.pairs.map((p) => p.recipient.userId)).size,
+          approvalThreshold: settings.approvalThreshold,
+        });
+      });
     }),
 );
 
@@ -670,6 +703,11 @@ export const scheduleCampaign = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, rootOf(a), "campaign", c.id, "update"),
+              ),
+            );
             await publishState(a, after, state, reachable);
             return { due: state === "scheduled" && at.getTime() <= now.getTime() + 1000, id: c.id };
           }),
@@ -726,6 +764,11 @@ export const approveCampaign = api(
               changes: [{ field: "state", before: c.state, after: "scheduled", class: "public" }],
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, rootOf(a), "campaign", c.id, "update"),
+              ),
+            );
             await publishState(a, after, "scheduled", c.recipients);
             return { due: at.getTime() <= now.getTime() + 1000, id: c.id };
           }),
@@ -774,6 +817,11 @@ export const cancelCampaign = api(
               changes: [{ field: "state", before: c.state, after: "cancelled", class: "public" }],
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, rootOf(a), "campaign", c.id, "archive"),
+              ),
+            );
             await publishState(a, after, "cancelled", c.recipients);
             return detail(em, a, after);
           }),

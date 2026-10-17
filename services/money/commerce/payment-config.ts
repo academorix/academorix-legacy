@@ -4,7 +4,7 @@ import { guard } from "../../lib/errors";
 import { connectRow, statusWire } from "./api-connect";
 import { loadSettings } from "./settings";
 import { me, read } from "./shared";
-import { paymentProvider } from "./stripe";
+import { isProduction, paymentProvider } from "./stripe";
 
 /*
  * Internal (spec 042 remote-config): how families of the caller's academy can pay, for the
@@ -15,7 +15,8 @@ import { paymentProvider } from "./stripe";
  *   connect     not_started → none, onboarding → pending, restricted, active
  *   currencies  the academy's billing currency
  *   methods     desk (cash / transfer at the desk) and wallet always; card when a payment
- *               provider is configured in this environment
+ *               provider is configured in this environment and — in production — the academy's
+ *               connected account takes charges (direct charges: the academy is the seller)
  */
 
 export interface PaymentConfigWire {
@@ -52,7 +53,10 @@ export const paymentConfig = api(
       return {
         connect: CONNECT[statusWire(row).state],
         currencies: [currency],
-        methods: cardConfigured() ? ["card", "desk", "wallet"] : ["desk", "wallet"],
+        methods:
+          cardConfigured() && (row?.charges_enabled || !isProduction())
+            ? ["card", "desk", "wallet"]
+            : ["desk", "wallet"],
       };
     }),
 );

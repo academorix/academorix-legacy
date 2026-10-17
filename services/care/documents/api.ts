@@ -26,8 +26,10 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
 import { documentChanged, type DocumentChangedV1 } from "../../academy/people/events";
+import { recordChanged } from "../../platform/live/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -110,6 +112,17 @@ async function careAthletes(ids: string[], as?: AuthData): Promise<Map<string, C
     as ? { authData: as } : undefined,
   );
   return new Map(r.athletes.map((x) => [x.id, x]));
+}
+
+/** A signature request's record scope: its athlete's node; the tenant root when that is unreadable. */
+async function requestScope(a: AuthData, athleteId: string): Promise<string> {
+  try {
+    const k = (await careAthletes([athleteId], a)).get(athleteId);
+    if (k?.scopePath) return k.scopePath;
+  } catch {
+    // fall through to the tenant root: the narrowest audience for a notice with no known node
+  }
+  return a.grantedPaths[0]?.split(".")[0] ?? "";
 }
 
 // --- wire -------------------------------------------------------------------------------------------
@@ -304,6 +317,7 @@ function detailsOf(msg: DocumentChangedV1) {
 
 /** Handler of `documents-records` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onDocumentChanged(msg: DocumentChangedV1): Promise<void> {
+  let created = false;
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
     await rememberTenant(em, msg.tenantId);
     let d = await em.findOne(DocRow, { id: msg.documentId as never });
@@ -311,7 +325,7 @@ export async function onDocumentChanged(msg: DocumentChangedV1): Promise<void> {
       if (d) em.remove(d);
       return;
     }
-    if (!d)
+    if (!d) {
       d = em.create(DocRow, {
         id: msg.documentId as never,
         tenantId: msg.tenantId as never,
@@ -330,7 +344,8 @@ export async function onDocumentChanged(msg: DocumentChangedV1): Promise<void> {
         updatedAt: new Date(msg.occurredAt),
         ...detailsOf(msg),
       });
-    else {
+      created = true;
+    } else {
       // A new expiry date restarts the reminder ladder.
       if (d.expiresOn !== msg.expiresOn) d.remindersSent = [];
       Object.assign(d, {
@@ -346,6 +361,17 @@ export async function onDocumentChanged(msg: DocumentChangedV1): Promise<void> {
       if (msg.state !== "rejected") d.rejection = null;
     }
   });
+  await announce(
+    recordChanged.publish(
+      recordChange(
+        msg.tenantId,
+        msg.scopePath,
+        "document",
+        msg.documentId,
+        msg.state === "deleted" ? "delete" : created ? "create" : "update",
+      ),
+    ),
+  );
 }
 
 export const _records = new Subscription(documentChanged, "documents-records", {
@@ -464,6 +490,7 @@ export const rejectDocument = api(
               },
             })) as NotificationIntent[],
           );
+          // people publishes through document-changed → onDocumentChanged
           return (await queueRows([d], a))[0]!;
         },
       );
@@ -514,6 +541,11 @@ export const attachDocumentFile = api(
             changes: [{ field: "fileId", after: req.fileId, class: "internal" }],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, d.scopePath, "document", d.id, "update"),
+            ),
+          );
           return (await queueRows([d], a))[0]!;
         },
       );
@@ -684,7 +716,7 @@ export const saveDocumentTemplate = api(
       if (why) throw APIError.invalidArgument(why);
       if (req.status && req.status !== "active" && req.status !== "archived")
         throw APIError.invalidArgument("unknown status");
-      return idempotent(
+      const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "saveDocumentTemplate", key: req.idempotencyKey },
         async () =>
@@ -740,6 +772,7 @@ export const saveDocumentTemplate = api(
                 })
               : prev!;
             await em.flush();
+            const isNew = !req.templateId;
             await recordAudit(a, a.tenantID, {
               action: "document_template.saved",
               scopePath: a.grantedPaths[0] ?? "",
@@ -758,6 +791,19 @@ export const saveDocumentTemplate = api(
             return templateWire(em, a, t, v);
           }),
       );
+      // Templates are tenant-wide: the notice goes to the tenant root, after the commit.
+      await announce(
+        recordChanged.publish(
+          recordChange(
+            a.tenantID,
+            a.grantedPaths[0]?.split(".")[0] ?? "",
+            "document_template",
+            out.id,
+            req.templateId ? "update" : "create",
+          ),
+        ),
+      );
+      return out;
     }),
 );
 
@@ -838,6 +884,7 @@ export const sendForSignature = api(
         throw APIError.invalidArgument("The due date must be today or later");
       const kids = await careAthletes(req.athleteIds);
       const intents: NotificationIntent[] = [];
+      const notices: ReturnType<typeof recordChange>[] = [];
       const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "sendForSignature", key: req.idempotencyKey },
@@ -913,6 +960,9 @@ export const sendForSignature = api(
                 changes: [{ field: "templateVersion", after: t.currentVersion, class: "public" }],
                 idempotencyKey: req.idempotencyKey,
               });
+              notices.push(
+                recordChange(a.tenantID, x.scopePath, "signature_request", r.id, "create"),
+              );
             }
             await em.flush();
             const views = [];
@@ -920,6 +970,8 @@ export const sendForSignature = api(
             return { sent: views, skipped };
           }),
       );
+      // After the commit, so a rollback never leaves a phantom notice.
+      for (const n of notices) await announce(recordChanged.publish(n));
       await notify(intents);
       return out;
     }),
@@ -1017,7 +1069,7 @@ export const signDocument = api(
   }): Promise<SignatureRequestWire> =>
     guard(async () => {
       const a = tenantCaller();
-      return idempotent(
+      const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "signDocument", key: req.idempotencyKey },
         async () =>
@@ -1079,6 +1131,18 @@ export const signDocument = api(
             return requestWire(em, a, r);
           }),
       );
+      await announce(
+        recordChanged.publish(
+          recordChange(
+            a.tenantID,
+            await requestScope(a, out.athleteId),
+            "signature_request",
+            out.id,
+            "update",
+          ),
+        ),
+      );
+      return out;
     }),
 );
 
@@ -1098,7 +1162,7 @@ export const declineSignature = api(
       const a = tenantCaller();
       if (req.reason.trim().length < 5)
         throw APIError.invalidArgument("Tell the academy why (at least a few words)");
-      return idempotent(
+      const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "declineSignature", key: req.idempotencyKey },
         async () =>
@@ -1127,6 +1191,18 @@ export const declineSignature = api(
             return requestWire(em, a, r);
           }),
       );
+      await announce(
+        recordChanged.publish(
+          recordChange(
+            a.tenantID,
+            await requestScope(a, out.athleteId),
+            "signature_request",
+            out.id,
+            "update",
+          ),
+        ),
+      );
+      return out;
     }),
 );
 
@@ -1144,7 +1220,7 @@ export const cancelSignatureRequest = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "documents.signatures.send", null);
-      return idempotent(
+      const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "cancelSignatureRequest", key: req.idempotencyKey },
         async () =>
@@ -1165,6 +1241,19 @@ export const cancelSignatureRequest = api(
             return requestWire(em, a, r);
           }),
       );
+      if (out.status === "cancelled")
+        await announce(
+          recordChanged.publish(
+            recordChange(
+              a.tenantID,
+              await requestScope(a, out.athleteId),
+              "signature_request",
+              out.id,
+              "archive",
+            ),
+          ),
+        );
+      return out;
     }),
 );
 

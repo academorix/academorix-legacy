@@ -76,6 +76,8 @@ export interface EnvConfig {
   readonly whatsapp: {
     /** The sending number's Phone Number ID (WhatsApp Manager → API setup). */
     readonly phoneNumberId: string;
+    /** The WhatsApp Business Account id (WhatsApp Manager): its template catalogue is synced (13.5). */
+    readonly businessAccountId: string;
     /** The approved utility template used outside the 24-hour window: {{1}} academy, {{2}} text. */
     readonly templateName: string;
     /** Languages that template is approved in (the first is the fallback). */
@@ -92,12 +94,12 @@ export interface EnvConfig {
 
 /**
  * Google sign-in OAuth client ids (public), per environment: staging from GCP project
- * academorix-staging ("Academorix Sign-in (staging)"), production from project academorix (not
- * created yet). Pair: secret `GoogleClientSecret` (set per environment).
+ * academorix-staging ("Academorix Sign-in (staging)"), production from project academorix
+ * ("Academorix Sign-in (production)", 2026-10-14). Pair: secret `GoogleClientSecret` (set per environment).
  */
 const GOOGLE_SIGN_IN_CLIENT_ID = {
   staging: "689451457252-jhves0lc8uu512jfdtf73n1lck1iq1ul.apps.googleusercontent.com",
-  production: "79045770069-i5h8e6vvmjcogr8rfaumaas7mumhpcqr.apps.googleusercontent.com",
+  production: "526761810384-4mj3c8hu95t0hav056dv2imd3f2d1jn9.apps.googleusercontent.com",
 } as const;
 /**
  * The Android app's release signing certificate SHA-256 fingerprint (public: EAS → Credentials →
@@ -160,6 +162,8 @@ const STRIPE_PUBLISHABLE_KEY = {
  * WhatsApp Business Account and its number are approved; "" keeps WhatsApp "not configured".
  */
 const WHATSAPP_PHONE_NUMBER_ID = { staging: "", production: "" } as const;
+/** The WhatsApp Business Account ids (public); "" = template sync off. */
+const WHATSAPP_BUSINESS_ACCOUNT_ID = { staging: "", production: "" } as const;
 /** The utility template (submit it in WhatsApp Manager; text in services/platform/notifications/README.md). */
 const WHATSAPP_TEMPLATE = { name: "academy_update", languages: ["en", "ar"] } as const;
 
@@ -256,6 +260,9 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
       phoneNumberId: sandbox
         ? ""
         : WHATSAPP_PHONE_NUMBER_ID[name === "production" ? "production" : "staging"],
+      businessAccountId: sandbox
+        ? ""
+        : WHATSAPP_BUSINESS_ACCOUNT_ID[name === "production" ? "production" : "staging"],
       templateName: WHATSAPP_TEMPLATE.name,
       templateLanguages: WHATSAPP_TEMPLATE.languages,
     },

@@ -164,7 +164,9 @@ export const customDomains = api(
       const target = envConfig().customDomainTarget;
       if (!canManage) return { domains: [], target, canManage };
       const rows = await withTenant(await getOrm(), a, (em) =>
-        em.execute<Row[]>(`${SELECT} ORDER BY created_at`),
+        em.execute<Row[]>(`${SELECT} WHERE tenant_id = ?::uuid ORDER BY created_at`, [
+          fromPublicId("tenant", a.tenantID),
+        ]),
       );
       return { domains: rows.map(view), target, canManage };
     }),
@@ -189,9 +191,11 @@ export const addCustomDomain = api(
         { tenant: a.tenantID, op: "addCustomDomain", key: req.idempotencyKey },
         async () => {
           const id = uuidv7();
+          const tenantUuid = fromPublicId("tenant", a.tenantID);
           const row = await withTenant(await getOrm(), a, async (em) => {
             const [count] = await em.execute<{ n: number }[]>(
-              `SELECT count(*)::int AS n FROM custom_domains`,
+              `SELECT count(*)::int AS n FROM custom_domains WHERE tenant_id = ?::uuid`,
+              [tenantUuid],
             );
             if ((count?.n ?? 0) >= MAX_DOMAINS)
               throw APIError.failedPrecondition(
@@ -212,7 +216,10 @@ export const addCustomDomain = api(
                 });
               throw e;
             }
-            const [r] = await em.execute<Row[]>(`${SELECT} WHERE id = ?`, [id]);
+            const [r] = await em.execute<Row[]>(`${SELECT} WHERE id = ? AND tenant_id = ?::uuid`, [
+              id,
+              tenantUuid,
+            ]);
             return r!;
           });
           await recordAudit(a, a.tenantID, {
@@ -237,9 +244,13 @@ export const verifyCustomDomain = api(
     guard(async () => {
       const a = manager();
       const uuid = domainUuid(req.domainId);
+      const tenantUuid = fromPublicId("tenant", a.tenantID);
       const orm = await getOrm();
       const current = await withTenant(orm, a, async (em) => {
-        const [r] = await em.execute<Row[]>(`${SELECT} WHERE id = ?`, [uuid]);
+        const [r] = await em.execute<Row[]>(`${SELECT} WHERE id = ? AND tenant_id = ?::uuid`, [
+          uuid,
+          tenantUuid,
+        ]);
         return r;
       });
       if (!current) throw APIError.notFound("domain not found");
@@ -255,8 +266,8 @@ export const verifyCustomDomain = api(
           await em.execute(
             `UPDATE custom_domains SET status = ?, last_problem = ?, last_checked_at = now(),
                verified_at = CASE WHEN ? = 'verified' THEN coalesce(verified_at, now()) ELSE NULL END
-             WHERE id = ?`,
-            [status, problem, status, uuid],
+             WHERE id = ? AND tenant_id = ?::uuid`,
+            [status, problem, status, uuid, tenantUuid],
           );
         } catch (e) {
           // Another workspace verified this hostname first (custom_domains_verified_host).
@@ -264,7 +275,10 @@ export const verifyCustomDomain = api(
             throw APIError.failedPrecondition("This domain can't be verified for this workspace");
           throw e;
         }
-        const [r] = await em.execute<Row[]>(`${SELECT} WHERE id = ?`, [uuid]);
+        const [r] = await em.execute<Row[]>(`${SELECT} WHERE id = ? AND tenant_id = ?::uuid`, [
+          uuid,
+          tenantUuid,
+        ]);
         return r!;
       });
       if (status === "verified" && current.status !== "verified")
@@ -291,8 +305,8 @@ export const removeCustomDomain = api(
       const uuid = domainUuid(req.domainId);
       const gone = await withTenant(await getOrm(), a, (em) =>
         em.execute<{ hostname: string }[]>(
-          `DELETE FROM custom_domains WHERE id = ? RETURNING hostname`,
-          [uuid],
+          `DELETE FROM custom_domains WHERE id = ? AND tenant_id = ?::uuid RETURNING hostname`,
+          [uuid, fromPublicId("tenant", a.tenantID)],
         ),
       );
       if (!gone.length) return { removed: false };

@@ -49,3 +49,10 @@ export {
   type Translate,
   type TranslatorOptions,
 } from "./core/translator";
+export {
+  createMessageRegistry,
+  defineMessages,
+  type MessageModule,
+  type MessageRegistry,
+  type NamespaceLoaders,
+} from "./core/registry";

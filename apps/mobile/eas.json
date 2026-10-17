@@ -8,7 +8,8 @@
       "pnpm": "10.12.4",
       "env": {
         "EXPO_NO_CAPABILITY_SYNC": "1"
-      }
+      },
+      "channel": "base"
     },
     "development": {
       "extends": "base",
@@ -24,7 +25,8 @@
       "extends": "development",
       "ios": {
         "simulator": false
-      }
+      },
+      "channel": "development-device"
     },
     "preview": {
       "extends": "base",
@@ -33,6 +35,15 @@
       "environment": "preview",
       "android": {
         "buildType": "apk"
+      }
+    },
+    "e2e": {
+      "extends": "base",
+      "distribution": "internal",
+      "channel": "e2e",
+      "environment": "preview",
+      "ios": {
+        "simulator": true
       }
     },
     "staging": {

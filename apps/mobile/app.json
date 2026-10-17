@@ -115,7 +115,13 @@
           "faceIDPermission": "Academorix uses Face ID to unlock the app and to confirm payments, so only you can pay or see your family's details."
         }
       ],
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/brand/adaptive-monochrome.png",
+          "color": "#B5FF56"
+        }
+      ],
       "expo-updates",
       "expo-localization",
       "@react-native-community/datetimepicker",

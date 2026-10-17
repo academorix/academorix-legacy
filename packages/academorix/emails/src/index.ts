@@ -40,10 +40,18 @@ import MagicLinkEmail, {
   subject as magicLinkSubject,
   type MagicLinkEmailProps,
 } from "./emails/magic-link";
+import OneTimeCodeEmail, {
+  subject as oneTimeCodeSubject,
+  type OneTimeCodeEmailProps,
+} from "./emails/one-time-code";
 import PasswordBreachedEmail, {
   subject as passwordBreachedSubject,
   type PasswordBreachedEmailProps,
 } from "./emails/password-breached";
+import FactorChangedEmail, {
+  subject as factorChangedSubject,
+  type FactorChangedEmailProps,
+} from "./emails/factor-changed";
 import NewSignInEmail, {
   subject as newSignInSubject,
   type NewSignInEmailProps,
@@ -103,6 +111,7 @@ export type {
   AnnouncementEmailProps,
   DigestEmailProps,
   DocumentRequestEmailProps,
+  FactorChangedEmailProps,
   FamilyInviteEmailProps,
   IncidentReportEmailProps,
   LeadMessageEmailProps,
@@ -127,6 +136,7 @@ export {
   AnnouncementEmail,
   DigestEmail,
   DocumentRequestEmail,
+  FactorChangedEmail,
   FamilyInviteEmail,
   IncidentReportEmail,
   LeadMessageEmail,
@@ -165,9 +175,11 @@ export interface EmailTemplates {
   // Academorix's own (account, security, plan)
   "verify-email": VerifyEmailProps;
   "magic-link": MagicLinkEmailProps;
+  "one-time-code": OneTimeCodeEmailProps;
   "account-exists": AccountExistsEmailProps;
   "reset-password": ResetPasswordEmailProps;
   "new-sign-in": NewSignInEmailProps;
+  "factor-changed": FactorChangedEmailProps;
   "password-breached": PasswordBreachedEmailProps;
   "trial-reminder": TrialReminderEmailProps;
 }
@@ -193,9 +205,11 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "marketing-campaign": MarketingCampaignEmail,
   "verify-email": VerifyEmail,
   "magic-link": MagicLinkEmail,
+  "one-time-code": OneTimeCodeEmail,
   "account-exists": AccountExistsEmail,
   "reset-password": ResetPasswordEmail,
   "new-sign-in": NewSignInEmail,
+  "factor-changed": FactorChangedEmail,
   "password-breached": PasswordBreachedEmail,
   "trial-reminder": TrialReminderEmail,
 };
@@ -218,9 +232,11 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "marketing-campaign": marketingCampaignSubject,
   "verify-email": verifyEmailSubject,
   "magic-link": magicLinkSubject,
+  "one-time-code": oneTimeCodeSubject,
   "account-exists": accountExistsSubject,
   "reset-password": resetPasswordSubject,
   "new-sign-in": newSignInSubject,
+  "factor-changed": factorChangedSubject,
   "password-breached": passwordBreachedSubject,
   "trial-reminder": trialReminderSubject,
 };
@@ -248,4 +264,12 @@ export async function renderEmail<K extends EmailTemplateName>(
     }),
   ]);
   return { subject: SUBJECTS[name](props), html, text };
+}
+
+/**
+ * SMS body in the domain-bound one-time-code format: iOS / Android autofill and WebOTP read the
+ * last line (`@host #code`) and only offer the code on that origin.
+ */
+export function otpSmsBody(code: string, host = "academorix.com"): string {
+  return `${code} is your Academorix code. Do not share it.\n\n@${host} #${code}`;
 }

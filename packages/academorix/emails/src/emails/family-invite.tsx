@@ -1,5 +1,6 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, LinkFallback, Note, Paragraph, Title } from "../components/parts";
+import { emailMarkup } from "../components/markup";
 import { bilingual, type EmailLocale } from "../i18n";
 
 /**
@@ -74,6 +75,7 @@ export default function FamilyInviteEmail(p: FamilyInviteEmailProps) {
       locale={p.locale}
       mandatoryReason={t.reason(p)}
       eyebrow={{ label: t.eyebrow, tone: "neutral" }}
+      markup={emailMarkup(t.preview(p), { type: "ViewAction", name: t.cta, url: p.joinUrl })}
     >
       <Title>{t.title(p.academy.name)}</Title>
       <Paragraph>{t.body(p)}</Paragraph>

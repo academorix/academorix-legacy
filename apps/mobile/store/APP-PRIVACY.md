@@ -4,8 +4,9 @@ What to click in App Store Connect → the app → **App Privacy** for version 1
 does **not** set these answers; a person enters them by hand. Every answer comes from the code as of
 this commit and from the modules that are **on in production** (`packages/academorix/api/src/flags.ts`,
 `pilot: true`; mobile routes are mapped in `apps/mobile/lib/modules.ts`). If a module is switched on
-later (messaging, medical profiles, Footbar, live card payments, marketing), revisit this page
-**before** that release. See "When to revisit" at the bottom.
+later (live card payments, marketing, global ids), revisit this page
+**before** that release. See "When to revisit" at the bottom. (2026-10-14: messaging, medical
+profiles and Footbar are on for pilot academies and are declared above.)
 
 Privacy policy URL: `https://academorix.com/legal/privacy` (ar: `https://academorix.com/ar/legal/privacy`).
 
@@ -36,14 +37,14 @@ life.
 | **Contact Info → Phone Number** | Yes | Yes | No | App Functionality | Guardian and pickup-person phone numbers. |
 | **Contact Info → Physical Address** | No | — | — | — | Not asked in the app. |
 | **Contact Info → Other User Contact Info** | No | — | — | — | — |
-| **Health & Fitness → Health** | Yes | Yes | No | App Functionality | Incident and injury reports (`app/safety/report-incident.tsx`, module `incidents` on) and each athlete's medical **status** (available / injured / cleared; module `medical` on). Full medical profiles are **off** in production (`medicalRecords: pilot false`). |
-| **Health & Fitness → Fitness** | No | — | — | — | Footbar wearables (`wearables`) are off in production. Revisit when it ships. |
+| **Health & Fitness → Health** | Yes | Yes | No | App Functionality | Incident and injury reports (`app/safety/report-incident.tsx`, module `incidents` on) and each athlete's medical **status** (available / injured / cleared; module `medical` on). Full medical profiles (allergies, conditions, medication, clearances) are **on** for pilot academies (`medicalRecords: pilot true`). |
+| **Health & Fitness → Fitness** | Yes | Yes | No | App Functionality | Footbar wearable session data (distance, sprints, speeds), only after a guardian's consent (`wearables: pilot true`). |
 | **Financial Info → Payment Info** | No (v1.0) | — | — | — | Card payment uses Stripe PaymentSheet, but `apps/mobile/lib/stripe.ts` refuses any live key, so no card can be entered in a production build. Change to **Yes / Linked / App Functionality** the day live card payments ship (the card number stays inside Stripe's SDK, but Apple counts third-party SDK collection as yours). |
 | **Financial Info → Credit Info / Other Financial Info** | No | — | — | — | — |
 | **Location → Precise / Coarse** | No | — | — | — | No `expo-location`, no geofence on mobile. The "location" field on an incident report is free text typed by the coach. |
 | **Sensitive Info** | No | — | — | — | Apple's category is racial/ethnic data, sexual orientation, pregnancy, disability, religion, union membership, political opinion, genetic or biometric data. Face ID is handled by iOS (`expo-local-authentication`); the app never receives biometric data. ⚠ See uncertainty 3. |
 | **Contacts** | No | — | — | — | The app never reads the address book. |
-| **User Content → Emails or Text Messages** | No (v1.0) | — | — | — | In-app messaging is **off** in production (`messages: pilot false`). Becomes **Yes / Linked / App Functionality** when it ships. |
+| **User Content → Emails or Text Messages** | Yes | Yes | No | App Functionality | In-app messaging threads (`messages: pilot true`). Age rating: answer **Yes** to messaging / chat. |
 | **User Content → Photos or Videos** | Yes | Yes | No | App Functionality | Photos of pickup people (camera or photo library: `expo-image-picker`, `expo-camera`), stored in private object storage. |
 | **User Content → Audio Data** | No | — | — | — | Microphone permission is disabled in `app.json`. |
 | **User Content → Gameplay Content** | No | — | — | — | — |
@@ -55,7 +56,8 @@ life.
 | **Purchases → Purchase History** | Yes | Yes | No | App Functionality | Invoices, orders, refunds and memberships (modules `invoices`, `payments`, `memberships` on). |
 | **Usage Data → Product Interaction** | Yes, *only if `EXPO_PUBLIC_POSTHOG_KEY` is set in the production EAS environment* | **No** | No | Analytics | Screen views and catalogued events, after consent. The mobile app never calls `analytics.identify()`, so events are not tied to the account. If no PostHog key is set for production, answer **No** for this row. |
 | **Usage Data → Advertising Data / Other Usage Data** | No | — | — | — | — |
-| **Diagnostics → Crash Data / Performance Data / Other Diagnostic Data** | No | — | — | — | No Sentry, Crashlytics or similar SDK. Apple's own crash reports (from users who share them with developers) are not counted. |
+| **Diagnostics → Crash Data** | Yes | No | No | App Functionality | Sentry (`@sentry/react-native`, ADR 0008, `apps/mobile/lib/error-reporting.ts`) sends crash and error reports with `sendDefaultPii: false`, no screenshots, no view hierarchy and no user id. Apple's own crash reports (from users who share them with developers) are not counted. |
+| **Diagnostics → Performance Data / Other Diagnostic Data** | No | — | — | — | Sentry performance tracing is off (`tracesSampleRate: 0`). |
 | **Other Data → Other Data Types** | Yes | Yes | No | App Functionality | A child's date of birth and gender in "Request a place" (`registration-request.ts`). ⚠ See uncertainty 2. |
 
 ## Things to decide or confirm (uncertainties)
@@ -89,5 +91,5 @@ life.
 | `medicalRecords` on | Health: already Yes; add "allergies, conditions, medication" to the privacy policy if not already listed. |
 | `wearables` (Footbar) on | Health & Fitness → Fitness: Yes, Linked, App Functionality. |
 | `marketing` on | Add the Developer's Advertising or Marketing purpose to the contact rows. |
-| Sentry or another crash SDK added | Diagnostics → Crash Data (and probably Performance Data): Yes, Not linked (if no user id is sent), App Functionality. |
+| Sentry performance tracing or session replay turned on | Diagnostics → Performance Data (and Other Diagnostic Data if replay is on): Yes, Not linked, App Functionality. |
 | `analytics.identify()` called in mobile | Usage Data → Product Interaction becomes **Linked**. |

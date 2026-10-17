@@ -69,7 +69,14 @@ export async function noteSignIn(session: {
       INSERT INTO known_devices (user_id, device_hash) VALUES (${session.userId}, ${hash})
       ON CONFLICT (user_id, device_hash) DO UPDATE SET last_seen_at = now()
       RETURNING (xmax = 0) AS inserted`;
-    if (!row?.inserted) return "known_device";
+    const isNew = row?.inserted === true;
+    // History row (BL 12.10); a failed write must not hide the alert below.
+    await db
+      .exec`INSERT INTO sign_in_events (user_id, occurred_at, browser, os, new_device, session_id)
+        VALUES (${session.userId}, ${session.createdAt ?? new Date()}, ${label.browser}, ${label.os}, ${isNew}, ${session.id})`.catch(
+      (e) => warn("sign-in history write failed", { error: String(e) }),
+    );
+    if (!isNew) return "known_device";
     if ((prior?.n ?? 0) === 0) return "first_device";
     const user = await db.queryRow<{ email: string; name: string; emailVerified: boolean }>`
       SELECT email, name, "emailVerified" FROM "user" WHERE id = ${session.userId}`;

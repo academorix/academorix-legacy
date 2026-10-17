@@ -1,5 +1,6 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, Facts, Paragraph, Title } from "../components/parts";
+import { emailMarkup } from "../components/markup";
 import { bilingual, type EmailLocale } from "../i18n";
 
 export interface SessionChangeEmailProps {
@@ -91,6 +92,7 @@ export default function SessionChangeEmail(p: SessionChangeEmailProps) {
       locale={p.locale}
       preferencesUrl={p.preferencesUrl}
       eyebrow={{ label: t.eyebrow[p.change], tone: cancelled ? "danger" : "warning" }}
+      markup={emailMarkup(heading, { type: "ViewAction", name: t.cta[p.change], url: p.url })}
     >
       <Title>{heading}</Title>
       <Paragraph>{t.body(p)}</Paragraph>

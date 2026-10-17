@@ -388,4 +388,4 @@ SQLite queue is on the device only.
 ## Open Questions
 
 See [decisions.md](decisions.md). Implementation of each wave waits on the decisions listed in
-its header in tasks.md.
+its `REMAINING-TASKS.md` row (15.10, 15.12, 15.50).

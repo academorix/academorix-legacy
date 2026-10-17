@@ -19,12 +19,13 @@ import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { ConsoleShell } from "@/components/dashboard/shell";
-import { PreferencesSync } from "@/components/platform";
+import { setMemoryScope } from "@/components/dashboard/crud/table-memory";
+import { PreferencesSync, TableLayoutSync } from "@/components/platform";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { FormSkeleton, KpiSkeleton, RowsSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
 import { useAuthAcademy } from "@/lib/auth-branding";
-import { useI18n, useT } from "@/lib/i18n";
+import { LocaleSync, useI18n, useT } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CONFIG_ERROR } from "@/lib/config";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
@@ -140,6 +141,8 @@ export function ConsoleGate() {
     else void navigate(`/sign-in?next=${next}`, { replace: true });
   }, [status, ended, pathname, search, navigate]);
 
+  // Before any table mounts: saved views are keyed by user and academy (idempotent).
+  setMemoryScope(me?.user.id ?? null, me?.activeTenantId ?? null);
   if (status !== "ready") return <FullScreenSpinner label={t("console.common.loading.console")} />;
   return (
     <ConsoleRefine>
@@ -148,6 +151,8 @@ export function ConsoleGate() {
         {/* Spec 043: the academy theme + the member's appearance into the theme runtime. */}
         <ThemeSync />
         <PreferencesSync />
+        <TableLayoutSync userId={me?.user.id ?? null} tenantId={me?.activeTenantId ?? null} />
+        <LocaleSync />
         <AssistantProvider>
           {/* A new account's journey opens before the home screen (spec 045). */}
           <JourneyAutoOpen />

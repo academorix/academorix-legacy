@@ -30,6 +30,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { useT } from "@/lib/i18n";
 import { notify } from "@/components/platform/notify";
+import { useFieldErrors } from "@/components/platform/use-field-errors";
 
 import { SettingsCard } from "../settings/kit";
 import { ErrorNote, PageHeader, FormSkeleton } from "../ui";
@@ -109,12 +110,26 @@ function SettingsForm({ settings }: { settings: MarketingSettingsView }) {
   const t = useT();
   const errorText = useErrorText();
   const save = useUpdateMarketingSettings();
+  const fe = useFieldErrors([
+    "emailFromName",
+    "emailReplyTo",
+    "quietHours.start",
+    "quietHours.end",
+    "frequencyCap",
+    "approvalThreshold",
+  ]);
   const initial = useMemo(() => toDraft(settings), [settings]);
   const [d, setD] = useState<Draft>(initial);
   const [serverError, setServerError] = useState<string | null>(null);
   useEffect(() => setD(initial), [initial]);
   const readOnly = !settings.canEdit;
-  const set = (k: keyof Draft) => (v: string) => setD((x) => ({ ...x, [k]: v }));
+  const set = (k: keyof Draft) => (v: string) => {
+    setD((x) => ({ ...x, [k]: v }));
+    // Map draft field to server field path for clearing
+    const serverField =
+      k === "quietStart" ? "quietHours.start" : k === "quietEnd" ? "quietHours.end" : k;
+    fe.clear(serverField);
+  };
   const dirty = JSON.stringify(d) !== JSON.stringify(initial);
 
   // Same bounds as the domain's validatePolicy (legal floor 21:00–07:00), localised here.
@@ -167,7 +182,8 @@ function SettingsForm({ settings }: { settings: MarketingSettingsView }) {
       });
       notify.success(t("marketing.settings.saved"));
     } catch (err) {
-      setServerError(errorText(err));
+      const rest = fe.capture(err);
+      setServerError(rest.length ? rest.join("; ") : errorText(err));
     }
   };
 
@@ -187,18 +203,18 @@ function SettingsForm({ settings }: { settings: MarketingSettingsView }) {
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField
             isDisabled={readOnly}
-            isInvalid={!!errors.emailFromName}
+            isInvalid={!!errors.emailFromName || !!fe.errorOf("emailFromName")}
             isRequired
             value={d.emailFromName}
             onChange={set("emailFromName")}
           >
             <Label>{t("marketing.settings.fromName")}</Label>
             <Input maxLength={80} />
-            <FieldError>{errors.emailFromName}</FieldError>
+            <FieldError>{errors.emailFromName || fe.errorOf("emailFromName")}</FieldError>
           </TextField>
           <TextField
             isDisabled={readOnly}
-            isInvalid={!!errors.emailReplyTo}
+            isInvalid={!!errors.emailReplyTo || !!fe.errorOf("emailReplyTo")}
             type="email"
             value={d.emailReplyTo}
             onChange={set("emailReplyTo")}
@@ -206,7 +222,7 @@ function SettingsForm({ settings }: { settings: MarketingSettingsView }) {
             <Label>{t("marketing.settings.replyTo")}</Label>
             <Input autoComplete="off" />
             <Description>{t("marketing.settings.replyToHint")}</Description>
-            <FieldError>{errors.emailReplyTo}</FieldError>
+            <FieldError>{errors.emailReplyTo || fe.errorOf("emailReplyTo")}</FieldError>
           </TextField>
         </div>
       </SettingsCard>
@@ -250,45 +266,45 @@ function SettingsForm({ settings }: { settings: MarketingSettingsView }) {
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField
             isDisabled={readOnly}
-            isInvalid={!!errors.quietStart}
+            isInvalid={!!errors.quietStart || !!fe.errorOf("quietHours.start")}
             value={d.quietStart}
             onChange={set("quietStart")}
           >
             <Label>{t("marketing.settings.quietStart")}</Label>
             <Input inputMode="numeric" maxLength={5} placeholder="21:00" />
-            <FieldError>{errors.quietStart}</FieldError>
+            <FieldError>{errors.quietStart || fe.errorOf("quietHours.start")}</FieldError>
           </TextField>
           <TextField
             isDisabled={readOnly}
-            isInvalid={!!errors.quietEnd}
+            isInvalid={!!errors.quietEnd || !!fe.errorOf("quietHours.end")}
             value={d.quietEnd}
             onChange={set("quietEnd")}
           >
             <Label>{t("marketing.settings.quietEnd")}</Label>
             <Input inputMode="numeric" maxLength={5} placeholder="08:00" />
-            <FieldError>{errors.quietEnd}</FieldError>
+            <FieldError>{errors.quietEnd || fe.errorOf("quietHours.end")}</FieldError>
           </TextField>
           <TextField
             isDisabled={readOnly}
-            isInvalid={!!errors.frequencyCap}
+            isInvalid={!!errors.frequencyCap || !!fe.errorOf("frequencyCap")}
             value={d.frequencyCap}
             onChange={set("frequencyCap")}
           >
             <Label>{t("marketing.settings.frequencyCap")}</Label>
             <Input inputMode="numeric" maxLength={1} />
             <Description>{t("marketing.settings.frequencyCapHint")}</Description>
-            <FieldError>{errors.frequencyCap}</FieldError>
+            <FieldError>{errors.frequencyCap || fe.errorOf("frequencyCap")}</FieldError>
           </TextField>
           <TextField
             isDisabled={readOnly}
-            isInvalid={!!errors.approvalThreshold}
+            isInvalid={!!errors.approvalThreshold || !!fe.errorOf("approvalThreshold")}
             value={d.approvalThreshold}
             onChange={set("approvalThreshold")}
           >
             <Label>{t("marketing.settings.approvalThreshold")}</Label>
             <Input inputMode="numeric" maxLength={6} />
             <Description>{t("marketing.settings.approvalThresholdHint")}</Description>
-            <FieldError>{errors.approvalThreshold}</FieldError>
+            <FieldError>{errors.approvalThreshold || fe.errorOf("approvalThreshold")}</FieldError>
           </TextField>
         </div>
       </SettingsCard>
@@ -331,6 +347,7 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
   const update = useUpdateSmsProvider();
   const setCreds = useSetSmsCredentials();
   const verify = useVerifySmsProvider();
+  const fe = useFieldErrors(["provider", "accountModel", "sender", "testNumber"]);
   const readOnly = !view.canEdit;
 
   const [provider, setProvider] = useState<SmsProviderId>(view.provider ?? "unifonic");
@@ -364,7 +381,10 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
       });
       notify.success(t("marketing.sms.saved"));
     } catch (e) {
-      notify.danger(t("marketing.sms.saveFailed"), { description: errorText(e) });
+      const rest = fe.capture(e);
+      notify.danger(t("marketing.sms.saveFailed"), {
+        description: rest.length ? rest.join("; ") : errorText(e),
+      });
     }
   };
   const saveCreds = async (e: FormEvent) => {
@@ -376,7 +396,10 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
       setReplacing(false);
       notify.success(t("marketing.sms.credentialsSaved"));
     } catch (err) {
-      notify.danger(t("marketing.sms.saveFailed"), { description: errorText(err) });
+      const rest = fe.capture(err);
+      notify.danger(t("marketing.sms.saveFailed"), {
+        description: rest.length ? rest.join("; ") : errorText(err),
+      });
     }
   };
   const runVerify = async () => {
@@ -384,7 +407,10 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
     try {
       setVerifyResult(await verify.mutateAsync({ testNumber: testNumber.trim() }));
     } catch (e) {
-      notify.danger(t("marketing.sms.verifyFailed"), { description: errorText(e) });
+      const rest = fe.capture(e);
+      notify.danger(t("marketing.sms.verifyFailed"), {
+        description: rest.length ? rest.join("; ") : errorText(e),
+      });
     }
   };
 

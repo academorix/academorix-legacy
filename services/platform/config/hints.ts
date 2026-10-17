@@ -101,6 +101,16 @@ export function toBranding(p: AcademyProfileLike): AcademyBranding {
   };
 }
 
+/**
+ * A signed-out hint answer: an uploaded `fil_…` logo is readable by members only (it needs a
+ * signed URL), so only https addresses leave here; the screen falls back to the academy initial.
+ */
+function publicBranding(p: AcademyProfileLike): AcademyBranding {
+  const b = toBranding(p);
+  const https = (v: string | null) => (v?.startsWith("https://") ? v : null);
+  return { ...b, logo: { light: https(b.logo.light), dark: https(b.logo.dark) } };
+}
+
 /** Resolve a hint to public branding; any miss or owner failure is `null`. */
 export async function resolveHint(
   hint: Hint | null,
@@ -112,10 +122,10 @@ export async function resolveHint(
       const tenantId = await owners.inviteAcademy(hint.token);
       if (!tenantId || !tryFromPublicId("tenant", tenantId)) return null;
       const p = await owners.academyById(tenantId);
-      return p ? toBranding(p) : null;
+      return p ? publicBranding(p) : null;
     }
     const p = await owners.academyBySlug(hint.slug);
-    return p ? toBranding(p) : null;
+    return p ? publicBranding(p) : null;
   } catch (e) {
     warn("config: branding hint not resolved", {
       kind: hint.kind,

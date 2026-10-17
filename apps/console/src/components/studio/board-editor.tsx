@@ -11,24 +11,32 @@ import { useTrack } from "@academorix/analytics/react";
 import { participantsBucket, roomId } from "@academorix/collaboration";
 import {
   applyFormation,
+  bringToFront,
   canRedo,
   canUndo,
   createHistory,
+  curveArrow,
   DEFAULT_LAYER_FOR,
-  distance,
-  EQUIPMENT_LABEL,
+  dropAthlete,
   execute,
   findElement,
   formation as formationOf,
   nextElementId,
-  placeAthlete,
+  nextMarkerLabel,
+  patchesAt,
   placeFormation,
   positionsAt,
   redo,
+  removeFromBoard,
+  replaceAthlete,
   resolveKeyframes,
+  resolvePatches,
+  reverseArrow,
   seal,
+  sendToBack,
   sport,
   surface as surfaceOf,
+  toggleLayerLock,
   totalDuration,
   undo,
   type ArrowType,
@@ -46,6 +54,7 @@ import {
   DndContext,
   DragOverlay,
   PointerSensor,
+  pointerWithin,
   useDroppable,
   useSensor,
   useSensors,
@@ -57,26 +66,20 @@ import {
   ArrowUturnCcwLeft,
   ArrowUturnCwRight,
   ChevronLeft,
-  Circle as CircleIcon,
+  ChevronRight,
   FloppyDisk,
-  Font,
-  Hand,
-  HandPointUp,
-  Keyboard,
-  MagnifierMinus,
-  MagnifierPlus,
-  Picture,
-  Printer,
-  SquareDashed,
+  PauseFill,
+  PlayFill,
 } from "@gravity-ui/icons";
-import { Button, Card, Chip } from "@heroui/react";
+import { Button, Card, Chip, Dropdown } from "@heroui/react";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { renderToStaticMarkup } from "react-dom/server";
 import { Link, useBlocker, useParams } from "react-router";
 
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
 import { useDiscardSpec } from "@/components/dashboard/drawer";
-import { PageShell } from "@/components/dashboard/layout";
 import { notify } from "@/components/platform/notify";
 import { ConflictDialog } from "@/components/dashboard/presence/conflict-dialog";
 import { PresenceLiveRegion } from "@/components/dashboard/presence/live-region";
@@ -90,15 +93,22 @@ import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 import { useT } from "@/lib/i18n";
 
 import { BoardCanvas, type CanvasHandle, type Tool } from "./board-canvas";
-import { downloadPng, printPdf } from "./export";
+import { menuItems, type MenuTarget } from "./context-menu-model";
+import { StudioContextMenu } from "./studio-context-menu";
+import { downloadPng, downloadSvg, printPdf } from "./export";
 import { FormationPicker } from "./formation-picker";
+import { SurfaceSvg } from "./surface-svg";
 import { ElementInspector, LayersPanel } from "./inspector";
-import { ARROW_PAINT, tokenRadius } from "./palette";
+import { tokenRadius } from "./palette";
 import { RosterPanel, type PlayerDragData } from "./roster-panel";
 import { SequenceBuilder, SwimSetBuilder } from "./set-builders";
 import { SelectInput, TextInput, toastError } from "./studio-kit";
 import { Timeline } from "./timeline";
 import { useLiveBoard } from "./live/use-live-board";
+import { CoachStudioShell, useStudioMode } from "./studio-shell";
+import { BoardToolbar, buildToolGroups } from "./board-toolbar";
+import { useStudioCommands } from "./use-studio-commands";
+import { ShareMenu } from "./share-menu";
 
 /** Route: /studio/boards/:id — lazy chunk; the only place Konva is loaded. */
 export function BoardEditorRoute() {
@@ -136,6 +146,10 @@ const TOOL_KEYS: Record<string, Tool> = {
   e: "zone-ellipse",
   t: "text",
   q: "equip:cone",
+  d: "draw",
+  l: "line",
+  m: "marker",
+  u: "measure",
 };
 
 /** Keys → catalog key of what they do. */
@@ -145,14 +159,19 @@ const SHORTCUTS = [
   ["1 2 3 4", "console.studio.board.shortcut.arrows"],
   ["R / E", "console.studio.board.shortcut.zones"],
   ["T / Q", "console.studio.board.shortcut.textCone"],
+  ["D / L / M / U", "console.studio.board.shortcut.drawTools"],
   ["⌘Z / ⇧⌘Z", "console.studio.board.shortcut.undoRedo"],
+  ["⌘C / ⌘V", "console.studio.board.shortcut.copyPaste"],
   ["⌘D / ⌘A", "console.studio.board.shortcut.duplicateAll"],
   ["⌫", "console.studio.board.shortcut.deleteSelection"],
   ["Arrows", "console.studio.board.shortcut.nudge"],
+  ["← →", "console.studio.board.shortcut.prevNextStep"],
+  ["Home / End", "console.studio.board.shortcut.firstLastStep"],
   ["G", "console.studio.board.shortcut.grid"],
   ["K / Enter", "console.studio.board.shortcut.stepPlay"],
   ["+ − 0", "console.studio.board.shortcut.zoom"],
   ["⌘S", "console.studio.board.shortcut.save"],
+  ["Shift+F10", "console.studio.board.shortcut.contextMenu"],
 ] as const;
 
 function isTyping(el: EventTarget | null) {
@@ -165,6 +184,7 @@ function BoardDrop({ children }: { children: ReactNode }) {
   return (
     <div
       ref={setNodeRef}
+      data-testid="studio-board-canvas"
       className={clsx(
         "relative h-full rounded-xl transition-shadow",
         isOver && "ring-4 ring-accent/60",
@@ -174,56 +194,6 @@ function BoardDrop({ children }: { children: ReactNode }) {
     </div>
   );
 }
-
-function ToolButton({
-  label,
-  shortcut,
-  active,
-  onPress,
-  children,
-  disabled,
-}: {
-  label: string;
-  shortcut?: string;
-  active: boolean;
-  onPress: () => void;
-  children: ReactNode;
-  disabled?: boolean;
-}) {
-  return (
-    <Button
-      isIconOnly
-      aria-label={shortcut ? `${label} (${shortcut})` : label}
-      aria-pressed={active}
-      className={clsx(active && "bg-accent text-accent-foreground")}
-      isDisabled={disabled}
-      size="sm"
-      variant={active ? "primary" : "ghost"}
-      onPress={onPress}
-    >
-      {children}
-    </Button>
-  );
-}
-
-const ArrowGlyph = ({ type }: { type: ArrowType }) => (
-  <svg aria-hidden className="size-4" viewBox="0 0 16 16">
-    <path
-      d={type === "dribble" ? "M2 12 L5 8 L7 11 L10 6 L12 5" : "M2 13 L12 4"}
-      fill="none"
-      stroke={
-        type === "pass"
-          ? "currentColor"
-          : ARROW_PAINT[type].color === "#ffffff"
-            ? "currentColor"
-            : ARROW_PAINT[type].color
-      }
-      strokeDasharray={type === "run" ? "2 1.6" : undefined}
-      strokeWidth={type === "shot" ? 2.4 : 1.6}
-    />
-    <path d="M9 3.5 L13 3.5 L13 7.5" fill="none" stroke="currentColor" strokeWidth={1.4} />
-  </svg>
-);
 
 type RightTab = "props" | "formation" | "layers" | "board";
 
@@ -260,7 +230,14 @@ function BoardEditor({
   const [tab, setTab] = useState<RightTab>("props");
   const [dragging, setDragging] = useState<StudioPlayer | null>(null);
   const [showKeys, setShowKeys] = useState(false);
+  const [announcement, setAnnouncement] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ target: MenuTarget; x: number; y: number } | null>(null);
+  const [markerKind, setMarkerKind] = useState<"number" | "letter">("number");
   const canvas = useRef<CanvasHandle>(null);
+  const clipboard = useRef<BoardElement[]>([]);
+  const lastPointerRef = useRef<Point | null>(null);
+  const [zoomPercent, setZoomPercent] = useState<number>(100);
+  const [mode, setMode] = useStudioMode();
 
   const content = history.present;
 
@@ -316,12 +293,18 @@ function BoardEditor({
 
   // --- positions for the current view ------------------------------------------------------
   const keys = useMemo(() => resolveKeyframes(content), [content]);
+  const patchKeys = useMemo(() => resolvePatches(content), [content]);
   const total = totalDuration(content);
+  const activePatches = useMemo(
+    () => patchKeys[Math.min(active, patchKeys.length - 1)] ?? new Map(),
+    [patchKeys, active],
+  );
   const play = useMemo(
     () => (preview ? positionsAt(content, time, undefined, keys) : null),
     [preview, content, time, keys],
   );
   const positions = play ? play.positions : (keys[Math.min(active, keys.length - 1)] ?? keys[0]!);
+  const patches = play ? patchesAt(content, time, undefined, patchKeys) : activePatches;
   const shownKeyframe = play ? play.keyframe + (play.progress > 0 ? 1 : 0) : active;
   const anchors = useMemo<Point[]>(() => {
     const fm = formationOf(content.formationId);
@@ -403,6 +386,19 @@ function BoardEditor({
           note: null,
         },
       ]);
+    } else if (t === "marker") {
+      const id = nextElementId(content, live.idPrefix("n"));
+      addElements([
+        {
+          el: "note",
+          id,
+          layerId: layerFor("note"),
+          x: at.x,
+          y: at.y,
+          text: nextMarkerLabel(content, markerKind),
+          style: "marker",
+        },
+      ]);
     } else if (t === "text") {
       const id = nextElementId(content, live.idPrefix("n"));
       addElements([
@@ -449,6 +445,43 @@ function BoardEditor({
       },
     ]);
   };
+
+  const onStroke = (points: number[]) => {
+    const id = nextElementId(content, live.idPrefix("a"));
+    addElements([
+      {
+        el: "arrow",
+        id,
+        layerId: DEFAULT_LAYER_FOR.arrow,
+        type: "run",
+        points,
+        fromTokenId: null,
+        toTokenId: null,
+        appearsAt: active,
+        label: null,
+        style: "freehand",
+      },
+    ]);
+  };
+
+  const onLine = (points: [number, number, number, number]) => {
+    const id = nextElementId(content, live.idPrefix("a"));
+    addElements([
+      {
+        el: "arrow",
+        id,
+        layerId: DEFAULT_LAYER_FOR.arrow,
+        type: "run",
+        points,
+        fromTokenId: null,
+        toTokenId: null,
+        appearsAt: active,
+        label: null,
+        style: "line",
+      },
+    ]);
+  };
+
   const onZone = (shape: "rect" | "ellipse", r: { x: number; y: number; w: number; h: number }) => {
     const id = nextElementId(content, live.idPrefix("z"));
     addElements([
@@ -463,11 +496,15 @@ function BoardEditor({
     setSelection([]);
   };
 
-  const duplicate = () => {
-    const els = selection
-      .map((id) => findElement(content, id))
-      .filter((e): e is BoardElement => !!e);
-    if (!els.length || readOnly) return;
+  /**
+   * Clones elements with new ids. An arrow loses its token links; a player becomes generic.
+   * opts.offset: relative offset from original; opts.at: absolute position for first element anchor.
+   */
+  const cloneElements = (
+    els: BoardElement[],
+    opts: { offset: number } | { at: Point },
+  ): BoardElement[] => {
+    if (!els.length || readOnly) return [];
     const used = new Set(
       [
         ...content.tokens,
@@ -484,32 +521,197 @@ function BoardEditor({
       used.add(`${prefix}${n}`);
       return `${prefix}${n}`;
     };
-    const copies = els.map((e): BoardElement => {
-      if (e.el === "arrow")
+
+    // Calculate offset for "at" mode: move group so first element anchor lands on "at"
+    let dx = 0;
+    let dy = 0;
+    if ("at" in opts) {
+      const first = els[0];
+      if (!first) return [];
+      const firstAnchor =
+        first.el === "arrow"
+          ? { x: first.points[0] ?? 0, y: first.points[1] ?? 0 }
+          : { x: first.x, y: first.y };
+      dx = opts.at.x - firstAnchor.x;
+      dy = opts.at.y - firstAnchor.y;
+    }
+
+    const offset = "offset" in opts ? opts.offset : 0;
+
+    return els.map((e): BoardElement => {
+      if (e.el === "arrow") {
+        const basePoints = e.points.map((v) => v + offset);
         return {
           ...e,
           id: fresh(live.idPrefix("a")),
-          points: e.points.map((v) => v + 2),
+          points: "at" in opts ? basePoints.map((v, i) => v + (i % 2 === 0 ? dx : dy)) : basePoints,
           fromTokenId: null,
           toTokenId: null,
         };
+      }
       // A copied player is a generic token — an athlete is on the board once.
-      if (e.el === "token")
+      if (e.el === "token") {
+        const x = e.x + offset + ("at" in opts ? dx : 0);
+        const y = e.y + offset + ("at" in opts ? dy : 0);
         return {
           ...e,
           id: fresh(live.idPrefix("p")),
-          x: e.x + 2,
-          y: e.y + 2,
+          x,
+          y,
           athleteId: null,
           slotId: null,
           label: e.athleteId ? (e.role ?? "") : e.label,
         };
-      if (e.el === "zone") return { ...e, id: fresh(live.idPrefix("z")), x: e.x + 2, y: e.y + 2 };
-      if (e.el === "equipment")
-        return { ...e, id: fresh(live.idPrefix("e")), x: e.x + 2, y: e.y + 2 };
-      return { ...e, id: fresh(live.idPrefix("n")), x: e.x + 2, y: e.y + 2 };
+      }
+      if (e.el === "zone") {
+        const x = e.x + offset + ("at" in opts ? dx : 0);
+        const y = e.y + offset + ("at" in opts ? dy : 0);
+        return { ...e, id: fresh(live.idPrefix("z")), x, y };
+      }
+      if (e.el === "equipment") {
+        const x = e.x + offset + ("at" in opts ? dx : 0);
+        const y = e.y + offset + ("at" in opts ? dy : 0);
+        return { ...e, id: fresh(live.idPrefix("e")), x, y };
+      }
+      const x = e.x + offset + ("at" in opts ? dx : 0);
+      const y = e.y + offset + ("at" in opts ? dy : 0);
+      return { ...e, id: fresh(live.idPrefix("n")), x, y };
     });
-    addElements(copies);
+  };
+
+  const duplicate = (ids = selection) => {
+    const els = ids.map((id) => findElement(content, id)).filter((e): e is BoardElement => !!e);
+    const copies = cloneElements(els, { offset: 2 });
+    if (copies.length) addElements(copies);
+  };
+
+  const paste = (at?: Point) => {
+    if (readOnly || !clipboard.current.length) return;
+    const vb = s ? s.viewBox : { x: 0, y: 0, w: 105, h: 68 };
+    const pasteAt = at ?? lastPointerRef.current ?? { x: vb.x + vb.w / 2, y: vb.y + vb.h / 2 };
+    const copies = cloneElements(clipboard.current, { at: pasteAt });
+    if (copies.length) {
+      addElements(copies);
+      setSelection(copies.map((e) => e.id));
+    }
+  };
+
+  const selectAll = () => {
+    setSelection(
+      [
+        ...content.tokens,
+        ...content.arrows,
+        ...content.zones,
+        ...content.equipment,
+        ...content.notes,
+      ].map((x) => x.id),
+    );
+  };
+
+  const runMenuAction = (actionId: string, target: MenuTarget) => {
+    setMenu(null);
+
+    switch (actionId) {
+      case "assign":
+      case "replace":
+        if (target.kind === "token") {
+          setSelection([target.id]);
+          setTab("props");
+        }
+        break;
+      case "set-number":
+      case "set-role":
+        if (target.kind === "token") {
+          setSelection([target.id]);
+          setTab("props");
+          // Focus the properties tabpanel
+          requestAnimationFrame(() => {
+            const tabpanel = document.querySelector('[role="tabpanel"]') as HTMLElement;
+            if (tabpanel) {
+              tabpanel.setAttribute("tabIndex", "-1");
+              tabpanel.focus();
+            }
+          });
+        }
+        break;
+      case "remove-athlete":
+        if (target.kind === "token") {
+          exec({ type: "replace", content: removeFromBoard(content, target.id, "unassign") });
+        }
+        break;
+      case "duplicate":
+        if ("id" in target) {
+          duplicate([target.id]);
+        }
+        break;
+      case "bring-front":
+        if ("id" in target) {
+          exec({ type: "replace", content: bringToFront(content, [target.id]) });
+        }
+        break;
+      case "send-back":
+        if ("id" in target) {
+          exec({ type: "replace", content: sendToBack(content, [target.id]) });
+        }
+        break;
+      case "delete":
+        if ("id" in target) {
+          exec({ type: "remove", ids: [target.id] });
+          setSelection([]);
+        }
+        break;
+      case "arrow-pass":
+      case "arrow-run":
+      case "arrow-dribble":
+      case "arrow-shot":
+        if (target.kind === "arrow") {
+          exec({
+            type: "update",
+            id: target.id,
+            patch: { type: actionId.replace("arrow-", "") as ArrowType },
+          });
+        }
+        break;
+      case "reverse":
+        if (target.kind === "arrow") {
+          exec({ type: "replace", content: reverseArrow(content, target.id) });
+        }
+        break;
+      case "curve":
+        if (target.kind === "arrow") {
+          exec({ type: "replace", content: curveArrow(content, target.id) });
+        }
+        break;
+      case "lock-layer": {
+        const element =
+          target.kind === "zone"
+            ? content.zones.find((z) => z.id === target.id)
+            : target.kind === "note"
+              ? content.notes.find((n) => n.id === target.id)
+              : target.kind === "equipment"
+                ? content.equipment.find((e) => e.id === target.id)
+                : target.kind === "token"
+                  ? content.tokens.find((t) => t.id === target.id)
+                  : null;
+        if (element) {
+          exec({ type: "replace", content: toggleLayerLock(content, element.layerId) });
+        }
+        break;
+      }
+      case "paste":
+        if (target.kind === "canvas") {
+          paste(target.at);
+        }
+        break;
+      case "add-player-here":
+        if (target.kind === "canvas") {
+          onPlace("player", target.at);
+        }
+        break;
+      case "select-all":
+        selectAll();
+        break;
+    }
   };
 
   const applyShape = (f: Formation, side: "home" | "away") => {
@@ -625,10 +827,24 @@ function BoardEditor({
   };
 
   // --- export ------------------------------------------------------------------------------
-  const exportImage = (kind: "png" | "pdf") => {
+  const exportImage = (kind: "png" | "pdf" | "svg") => {
     setSelection([]);
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
+        if (kind === "svg") {
+          const svgMarkup = renderToStaticMarkup(
+            <SurfaceSvg
+              content={content}
+              positions={positions}
+              patches={patches}
+              keyframe={shownKeyframe}
+              showNames
+              label={title}
+            />,
+          );
+          downloadSvg(svgMarkup, title);
+          return;
+        }
         const url = canvas.current?.toDataURL(2000);
         if (!url) return;
         if (kind === "png") downloadPng(url, title);
@@ -647,9 +863,30 @@ function BoardEditor({
     );
   };
 
+  // --- studio shell commands (⌘K) -----------------------------------------------------------
+  const toolGroups = useMemo(() => buildToolGroups(tr), [tr]);
+  useStudioCommands({
+    onTool: setTool,
+    onUndo: () => setHistory(undo),
+    onRedo: () => setHistory(redo),
+    onSave: doSave,
+    onExportPng: () => exportImage("png"),
+    onExportPdf: () => exportImage("pdf"),
+    onExportSvg: () => exportImage("svg"),
+    onZoomIn: () => canvas.current?.zoom(1.2),
+    onZoomOut: () => canvas.current?.zoom(1 / 1.2),
+    onFit: () => canvas.current?.fit(),
+    mode,
+    onModeChange: setMode,
+    onShowKeys: () => setShowKeys((v) => !v),
+    readOnly,
+    toolGroups,
+  });
+
   // --- keyboard ----------------------------------------------------------------------------
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       if (isTyping(e.target)) return;
       const mod = e.metaKey || e.ctrlKey;
       const k = e.key.toLowerCase();
@@ -670,20 +907,64 @@ function BoardEditor({
       }
       if (mod && k === "a") {
         e.preventDefault();
-        setSelection(
-          [
-            ...content.tokens,
-            ...content.arrows,
-            ...content.zones,
-            ...content.equipment,
-            ...content.notes,
-          ].map((x) => x.id),
-        );
+        selectAll();
         return;
       }
       if (mod && k === "d") {
         e.preventDefault();
         duplicate();
+        return;
+      }
+      if (mod && k === "c") {
+        e.preventDefault();
+        // Copy selection to clipboard
+        const els = selection
+          .map((id) => findElement(content, id))
+          .filter((e): e is BoardElement => !!e);
+        clipboard.current = els;
+        return;
+      }
+      if (mod && k === "v") {
+        e.preventDefault();
+        // Paste at last known pointer or surface centre
+        paste();
+        return;
+      }
+      // Context menu: Shift+F10 or Menu key
+      if ((e.shiftKey && e.key === "F10") || e.key === "ContextMenu") {
+        e.preventDefault();
+        // Find selected element or canvas centre
+        if (selection.length === 1) {
+          const el = findElement(content, selection[0]!);
+          if (el) {
+            const point =
+              el.el === "arrow"
+                ? { x: el.points[0] ?? 0, y: el.points[1] ?? 0 }
+                : { x: el.x, y: el.y };
+            const client = canvas.current?.surfaceToClient(point);
+            if (client) {
+              const target: MenuTarget =
+                el.el === "token"
+                  ? { kind: "token", id: el.id }
+                  : el.el === "arrow"
+                    ? { kind: "arrow", id: el.id }
+                    : el.el === "zone"
+                      ? { kind: "zone", id: el.id }
+                      : el.el === "equipment"
+                        ? { kind: "equipment", id: el.id }
+                        : { kind: "note", id: el.id };
+              setMenu({ target, ...client });
+            }
+          }
+        } else {
+          // Canvas centre when no selection
+          const vb = s ? s.viewBox : { x: 0, y: 0, w: 105, h: 68 };
+          const centre = { x: vb.x + vb.w / 2, y: vb.y + vb.h / 2 };
+          const client = canvas.current?.surfaceToClient(centre);
+          if (client) {
+            setMenu({ target: { kind: "canvas", at: centre }, ...client });
+          }
+        }
         return;
       }
       if (mod) return;
@@ -705,6 +986,25 @@ function BoardEditor({
       if ((e.key === "Delete" || e.key === "Backspace") && selection.length) {
         e.preventDefault();
         deleteSelection();
+        return;
+      }
+      // Step through timeline when nothing selected (direction flips in RTL)
+      if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !selection.length) {
+        e.preventDefault();
+        const rtl = document.documentElement.dir === "rtl";
+        const dir = (e.key === "ArrowRight") !== rtl ? 1 : -1;
+        selectStep(Math.min(content.frames.length, Math.max(0, active + dir)));
+        return;
+      }
+      // Go to first/last step with Home/End when nothing selected
+      if (e.key === "Home" && !selection.length) {
+        e.preventDefault();
+        selectStep(0);
+        return;
+      }
+      if (e.key === "End" && !selection.length) {
+        e.preventDefault();
+        selectStep(content.frames.length);
         return;
       }
       if (e.key.startsWith("Arrow") && selection.length && !readOnly) {
@@ -742,7 +1042,7 @@ function BoardEditor({
       if (e.key === "-") return canvas.current?.zoom(1 / 1.2);
       if (e.key === "0") return canvas.current?.fit();
       const t = TOOL_KEYS[k];
-      if (t && (!readOnly || t === "select" || t === "pan")) setTool(t);
+      if (t && (!readOnly || t === "select" || t === "pan" || t === "measure")) setTool(t);
     };
     const up = (e: KeyboardEvent) => {
       if (e.key === " ") setPanHeld(false);
@@ -775,8 +1075,8 @@ function BoardEditor({
   const onDragEnd = (e: DragEndEvent) => {
     setDragging(null);
     const d = e.active.data.current as PlayerDragData | undefined;
-    if (readOnly || !d || d.type !== "player" || e.over?.id !== "board-drop" || !s || !teamId)
-      return;
+    if (readOnly || !d || d.type !== "player" || !s || !teamId) return;
+
     // The pointer's last client position (robust to scrolling mid-drag, unlike activator + delta).
     const start = e.activatorEvent as PointerEvent;
     const last = lastPointer.current ?? {
@@ -785,17 +1085,29 @@ function BoardEditor({
     };
     const at = canvas.current?.clientToSurface(last.x, last.y);
     if (!at) return;
-    const r = tokenRadius(s.field.w);
-    const near = content.tokens
-      .filter((t) => t.kind === "player")
-      .map((t) => ({ t, d: distance(positions.get(t.id) ?? t, at) }))
-      .filter((x) => x.d <= r * 1.6)
-      .sort((a, b) => a.d - b.d)[0];
+
     const who = { athleteId: d.player.athleteId, label: d.player.label, number: d.player.number };
-    const next = placeAthlete(content, who, near ? { tokenId: near.t.id } : { x: at.x, y: at.y });
-    exec({ type: "replace", content: next });
-    const placed = next.tokens.find((t) => t.athleteId === d.player.athleteId);
-    if (placed) setSelection([placed.id]);
+    const r = dropAthlete(content, who, at, {
+      positions,
+      radius: tokenRadius(s.field.w) * 1.6,
+    });
+    exec({ type: "replace", content: r.content });
+    setSelection([r.tokenId]);
+
+    // Announce to assistive tech
+    const playerName = `${d.player.number !== null ? `#${d.player.number} ` : ""}${d.player.name}`;
+    if (r.replaced) {
+      const tokenEl = r.content.tokens.find((t) => t.id === r.tokenId);
+      const previousAthlete = tokenEl?.athleteId ? squad.get(tokenEl.athleteId) : null;
+      const previousName = previousAthlete
+        ? `${previousAthlete.number !== null ? `#${previousAthlete.number} ` : ""}${previousAthlete.name}`
+        : (tokenEl?.role ?? tokenEl?.label ?? "generic token");
+      setAnnouncement(
+        tr("console.studio.board.replacedAnnounce", { player: playerName, previous: previousName }),
+      );
+    } else {
+      setAnnouncement(tr("console.studio.board.placedAnnounce", { player: playerName }));
+    }
   };
 
   const sameSportTeams = (teams.data ?? []).filter((t) => t.sportKey === board.sportKey);
@@ -843,12 +1155,6 @@ function BoardEditor({
           <Chip.Label>{tr("console.studio.board.drillDiagram")}</Chip.Label>
         </Chip>
       ) : null}
-      <span
-        aria-live="polite"
-        className={clsx("type-small", dirty && !readOnly ? "text-warning" : "text-muted")}
-      >
-        {savedLabel}
-      </span>
       <PresenceAvatars view={presence} />
       <PresenceLiveRegion room={room} view={presence} />
       <h1 className="sr-only">{title}</h1>
@@ -890,14 +1196,42 @@ function BoardEditor({
   const headerActions = (
     <div className="flex flex-wrap items-center gap-1.5">
       {content.mode === "field" ? (
-        <>
-          <Button size="sm" variant="secondary" onPress={() => exportImage("png")}>
-            <Picture aria-hidden className="size-4" /> PNG
+        <Dropdown>
+          <Button size="sm" variant="secondary">
+            {tr("console.studio.board.export")}
           </Button>
-          <Button size="sm" variant="secondary" onPress={() => exportImage("pdf")}>
-            <Printer aria-hidden className="size-4" /> PDF
-          </Button>
-        </>
+          <Dropdown.Popover placement="bottom end">
+            <Dropdown.Menu
+              aria-label={tr("console.studio.board.export")}
+              onAction={(key) => exportImage(key as "png" | "pdf" | "svg")}
+            >
+              <Dropdown.Item id="png" textValue={tr("console.studio.board.exportPng")}>
+                {tr("console.studio.board.exportPng")}
+              </Dropdown.Item>
+              <Dropdown.Item id="pdf" textValue={tr("console.studio.board.exportPdf")}>
+                {tr("console.studio.board.exportPdf")}
+              </Dropdown.Item>
+              <Dropdown.Item id="svg" textValue={tr("console.studio.board.exportSvg")}>
+                {tr("console.studio.board.exportSvg")}
+              </Dropdown.Item>
+            </Dropdown.Menu>
+          </Dropdown.Popover>
+        </Dropdown>
+      ) : null}
+      {!board.drillId ? (
+        <ShareMenu
+          boardId={board.id}
+          readOnly={readOnly}
+          shared={shared}
+          teamId={teamId}
+          teamName={teamId ? ((teams.data ?? []).find((t) => t.id === teamId)?.name ?? null) : null}
+          title={title}
+          metaDirty={metaDirty}
+          onSharedChange={(v) => {
+            setShared(v);
+            setMetaDirty(true);
+          }}
+        />
       ) : null}
       {!readOnly ? (
         <Button
@@ -1021,180 +1355,206 @@ function BoardEditor({
       </div>
     );
 
-  const tools: { t: Tool; label: string; key: string; icon: ReactNode }[] = [
-    {
-      t: "select",
-      label: tr("console.studio.board.tool.select"),
-      key: "V",
-      icon: <HandPointUp aria-hidden className="size-4" />,
-    },
-    {
-      t: "pan",
-      label: tr("console.studio.board.tool.pan"),
-      key: "H",
-      icon: <Hand aria-hidden className="size-4" />,
-    },
-    {
-      t: "player",
-      label: tr("console.studio.inspector.ourPlayer"),
-      key: "P",
-      icon: (
-        <span aria-hidden className="size-3.5 rounded-full bg-[#c6f432] ring-1 ring-black/50" />
-      ),
-    },
-    {
-      t: "opponent",
-      label: tr("console.studio.inspector.opponent"),
-      key: "O",
-      icon: (
-        <span aria-hidden className="size-3.5 rounded-full bg-[#e5484d] ring-1 ring-black/50" />
-      ),
-    },
-    {
-      t: "ball",
-      label: tr("console.studio.inspector.ball"),
-      key: "B",
-      icon: <CircleIcon aria-hidden className="size-3" />,
-    },
-    {
-      t: "arrow:pass",
-      label: tr("console.studio.board.tool.passArrow"),
-      key: "1",
-      icon: <ArrowGlyph type="pass" />,
-    },
-    {
-      t: "arrow:run",
-      label: tr("console.studio.board.tool.runArrow"),
-      key: "2",
-      icon: <ArrowGlyph type="run" />,
-    },
-    {
-      t: "arrow:dribble",
-      label: tr("console.studio.board.tool.dribbleArrow"),
-      key: "3",
-      icon: <ArrowGlyph type="dribble" />,
-    },
-    {
-      t: "arrow:shot",
-      label: tr("console.studio.board.tool.shotArrow"),
-      key: "4",
-      icon: <ArrowGlyph type="shot" />,
-    },
-    {
-      t: "zone-rect",
-      label: tr("console.studio.board.tool.rectZone"),
-      key: "R",
-      icon: <SquareDashed aria-hidden className="size-4" />,
-    },
-    {
-      t: "zone-ellipse",
-      label: tr("console.studio.board.tool.ellipseZone"),
-      key: "E",
-      icon: <CircleIcon aria-hidden className="size-4 opacity-70" />,
-    },
-    {
-      t: "text",
-      label: tr("console.studio.inspector.text"),
-      key: "T",
-      icon: <Font aria-hidden className="size-4" />,
-    },
-  ];
   const equipTool = tool.startsWith("equip:") ? (tool.slice(6) as EquipmentKind) : null;
+
+  const panel = (
+    <div className="space-y-3">
+      <div
+        aria-label={tr("console.studio.board.panels")}
+        className="flex flex-wrap gap-1"
+        role="tablist"
+      >
+        {(
+          [
+            ["props", "console.studio.board.tab.props"],
+            ["formation", "console.studio.board.tab.formation"],
+            ["layers", "console.studio.board.tab.layers"],
+            ["board", "console.studio.board.tab.board"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            aria-selected={tab === id}
+            className={clsx(
+              "rounded-full px-2.5 py-1 text-xs font-semibold",
+              tab === id
+                ? "bg-foreground text-background"
+                : "text-muted hover:bg-surface-secondary",
+            )}
+            role="tab"
+            type="button"
+            onClick={() => setTab(id)}
+          >
+            {tr(label)}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel">
+        {tab === "props" ? (
+          <ElementInspector
+            activeStep={active}
+            content={content}
+            exec={exec}
+            onStepPatch={
+              active > 0 && !readOnly
+                ? (id, patch) => {
+                    exec(
+                      {
+                        type: "frame_patch",
+                        frameId: content.frames[active - 1]!.id,
+                        patches: { [id]: patch },
+                      },
+                      `patch:${id}`,
+                    );
+                  }
+                : undefined
+            }
+            readOnly={readOnly}
+            selection={selection}
+            squad={squad}
+            stepPatches={activePatches}
+            onDelete={deleteSelection}
+            onReplaceAthlete={(player) => {
+              if (!selection[0]) return;
+              const who = {
+                athleteId: player.athleteId,
+                label: player.label,
+                number: player.number,
+              };
+              exec({
+                type: "replace",
+                content: replaceAthlete(content, selection[0], who),
+              });
+              const playerName = `${player.number !== null ? `#${player.number} ` : ""}${player.name}`;
+              setAnnouncement(tr("console.studio.board.placedAnnounce", { player: playerName }));
+            }}
+            onRemoveFromBoard={() => {
+              if (!selection[0]) return;
+              exec({
+                type: "replace",
+                content: removeFromBoard(content, selection[0], "delete"),
+              });
+              setSelection([]);
+            }}
+            markerKind={markerKind}
+            onMarkerKind={setMarkerKind}
+          />
+        ) : tab === "formation" && s ? (
+          <div className="space-y-3">
+            <FormationPicker
+              disabled={readOnly}
+              surfaceId={s.id}
+              value={content.formationId}
+              onPick={(f) => applyShape(f, "home")}
+            />
+            {content.formationId &&
+            formationOf(content.formationId)?.area === "full" &&
+            !readOnly ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                onPress={() => applyShape(formationOf(content.formationId)!, "away")}
+              >
+                {tr("console.studio.board.mirror")}
+              </Button>
+            ) : null}
+            <p className="type-small text-muted">{tr("console.studio.board.formationHint")}</p>
+          </div>
+        ) : tab === "layers" ? (
+          <LayersPanel content={content} exec={exec} readOnly={readOnly} />
+        ) : (
+          boardSettings
+        )}
+      </div>
+    </div>
+  );
+
+  const presentationBar = (
+    <div className="flex items-center gap-1 rounded-full border border-border bg-surface p-1 shadow-lg">
+      <Button
+        isIconOnly
+        aria-label={tr("console.studio.timeline.prev")}
+        size="sm"
+        variant="ghost"
+        onPress={() => selectStep(Math.max(0, active - 1))}
+      >
+        <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+      </Button>
+      <Button
+        isIconOnly
+        aria-label={tr(playing ? "console.studio.timeline.pause" : "console.studio.timeline.play")}
+        size="sm"
+        variant="ghost"
+        onPress={togglePlay}
+      >
+        {playing ? (
+          <PauseFill aria-hidden className="size-4" />
+        ) : (
+          <PlayFill aria-hidden className="size-4" />
+        )}
+      </Button>
+      <Button
+        isIconOnly
+        aria-label={tr("console.studio.timeline.next")}
+        size="sm"
+        variant="ghost"
+        onPress={() => selectStep(Math.min(content.frames.length, active + 1))}
+      >
+        <ChevronRight aria-hidden className="size-4 rtl:-scale-x-100" />
+      </Button>
+    </div>
+  );
 
   return (
     <DndContext
+      collisionDetection={pointerWithin}
       sensors={sensors}
       onDragCancel={() => setDragging(null)}
       onDragEnd={onDragEnd}
       onDragStart={onDragStart}
     >
-      <PageShell actions={headerActions} pageId="studio-board" title={headerTitle} variant="canvas">
+      <CoachStudioShell
+        headerActions={headerActions}
+        mode={mode}
+        panel={panel}
+        panelLabel={tr("console.studio.board.panels")}
+        presentationBar={presentationBar}
+        statusBar={{
+          zoomPercent,
+          selectionCount: selection.length,
+          collaborators: liveOn ? live.peers : [],
+        }}
+        status={
+          <Chip color={dirty && !readOnly ? "warning" : "default"} size="sm" variant="soft">
+            <Chip.Label aria-live="polite">{savedLabel}</Chip.Label>
+          </Chip>
+        }
+        title={headerTitle}
+        toolbar={
+          <BoardToolbar
+            canRedo={canRedo(history)}
+            canUndo={canUndo(history)}
+            equipment={config.equipment}
+            equipmentValue={equipTool ?? ""}
+            groups={toolGroups}
+            readOnly={readOnly}
+            showKeys={showKeys}
+            tool={tool}
+            onEquipmentChange={(v) => setTool(v ? (`equip:${v}` as Tool) : "select")}
+            onFit={() => canvas.current?.fit()}
+            onRedo={() => setHistory(redo)}
+            onToggleKeys={() => setShowKeys((v) => !v)}
+            onTool={setTool}
+            onUndo={() => setHistory(undo)}
+            onZoom={(f) => canvas.current?.zoom(f)}
+          />
+        }
+        onModeChange={setMode}
+      >
         <div className="flex min-h-full flex-col gap-3 p-3">
           <title>{tr("console.studio.board.documentTitle", { title })}</title>
           {collabNotices}
           {conflictDialog}
-          <div
-            aria-label={tr("console.studio.board.tools")}
-            className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-surface p-1"
-            role="toolbar"
-          >
-            {tools.map((x) => (
-              <ToolButton
-                key={x.t}
-                active={tool === x.t}
-                disabled={readOnly && x.t !== "select" && x.t !== "pan"}
-                label={x.label}
-                shortcut={x.key}
-                onPress={() => setTool(x.t)}
-              >
-                {x.icon}
-              </ToolButton>
-            ))}
-            <SelectInput
-              hideLabel
-              className="w-40"
-              disabled={readOnly}
-              label={tr("console.studio.board.equipmentTool")}
-              options={[
-                { id: "", label: tr("console.studio.board.equipmentPlaceholder") },
-                ...config.equipment.map((k) => ({ id: k, label: EQUIPMENT_LABEL[k] })),
-              ]}
-              value={equipTool ?? ""}
-              onChange={(v) => setTool(v ? (`equip:${v}` as Tool) : "select")}
-            />
-            <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-            <Button
-              isDisabled={!canUndo(history) || readOnly}
-              isIconOnly
-              aria-label={tr("console.studio.board.undoShortcut")}
-              size="sm"
-              variant="ghost"
-              onPress={() => setHistory(undo)}
-            >
-              <ArrowUturnCcwLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-            </Button>
-            <Button
-              isDisabled={!canRedo(history) || readOnly}
-              isIconOnly
-              aria-label={tr("console.studio.board.redoShortcut")}
-              size="sm"
-              variant="ghost"
-              onPress={() => setHistory(redo)}
-            >
-              <ArrowUturnCwRight aria-hidden className="size-4 rtl:-scale-x-100" />
-            </Button>
-            <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-            <Button
-              isIconOnly
-              aria-label={tr("console.studio.board.zoomOut")}
-              size="sm"
-              variant="ghost"
-              onPress={() => canvas.current?.zoom(1 / 1.2)}
-            >
-              <MagnifierMinus aria-hidden className="size-4" />
-            </Button>
-            <Button
-              isIconOnly
-              aria-label={tr("console.studio.board.zoomIn")}
-              size="sm"
-              variant="ghost"
-              onPress={() => canvas.current?.zoom(1.2)}
-            >
-              <MagnifierPlus aria-hidden className="size-4" />
-            </Button>
-            <Button size="sm" variant="ghost" onPress={() => canvas.current?.fit()}>
-              {tr("console.studio.board.fit")}
-            </Button>
-            <Button
-              aria-expanded={showKeys}
-              className="ms-auto"
-              size="sm"
-              variant="ghost"
-              onPress={() => setShowKeys((v) => !v)}
-            >
-              <Keyboard aria-hidden className="size-4" /> {tr("console.studio.board.shortcuts")}
-            </Button>
-          </div>
           {showKeys ? (
             <Card className="p-3">
               <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -1207,19 +1567,26 @@ function BoardEditor({
               </dl>
             </Card>
           ) : null}
-          <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[15rem_minmax(0,1fr)_18rem]">
-            <Card className="order-2 max-h-[max(420px,calc(100dvh-19rem))] min-h-0 gap-2 overflow-hidden p-3 xl:order-1">
-              <h2 className="type-h3">{tr("console.studio.lineup.squad")}</h2>
-              <RosterPanel
-                eventId={eventId}
-                loading={squadQ.isLoading}
-                players={players}
-                readOnly={readOnly}
-                teamId={teamId}
-                onBoard={onBoard}
-                onEventChange={setEventId}
-              />
-            </Card>
+          <div
+            className={clsx(
+              "grid min-h-0 grid-cols-[minmax(0,1fr)] gap-3",
+              mode === "normal" && "xl:grid-cols-[15rem_minmax(0,1fr)]",
+            )}
+          >
+            {mode === "normal" ? (
+              <Card className="order-2 max-h-[max(420px,calc(100dvh-19rem))] min-h-0 gap-2 overflow-hidden p-3 xl:order-1">
+                <h2 className="type-h3">{tr("console.studio.lineup.squad")}</h2>
+                <RosterPanel
+                  eventId={eventId}
+                  loading={squadQ.isLoading}
+                  players={players}
+                  readOnly={readOnly}
+                  teamId={teamId}
+                  onBoard={onBoard}
+                  onEventChange={setEventId}
+                />
+              </Card>
+            ) : null}
             <div className="order-1 aspect-[4/3] w-full min-w-0 xl:order-2 xl:aspect-auto xl:h-[max(420px,calc(100dvh-19rem))]">
               <BoardDrop>
                 <BoardCanvas
@@ -1229,13 +1596,16 @@ function BoardEditor({
                   grid={grid}
                   keyframe={shownKeyframe}
                   panHeld={panHeld}
+                  patches={patches}
                   playing={preview}
                   positions={positions}
-                  readOnly={readOnly || preview}
+                  readOnly={readOnly || preview || mode === "presentation"}
                   selection={selection}
                   squad={squad}
-                  tool={tool}
+                  tool={mode === "presentation" ? "select" : tool}
                   onArrow={onArrow}
+                  onStroke={onStroke}
+                  onLine={onLine}
                   onPlace={onPlace}
                   onResizeZone={(id, r) => exec({ type: "update", id, patch: r })}
                   onSelect={(ids, additive) =>
@@ -1250,122 +1620,87 @@ function BoardEditor({
                     })
                   }
                   onTranslate={onTranslate}
+                  onZoom={setZoomPercent}
                   onZone={onZone}
                   remote={liveOn ? live.peers : undefined}
                   onPointer={
                     liveOn
                       ? (p) => {
                           pointerRef.current = p;
+                          lastPointerRef.current = p;
                           live.setAwareness(p, selection);
                         }
-                      : undefined
+                      : (p) => {
+                          lastPointerRef.current = p;
+                        }
                   }
+                  onContextMenu={(target, client) => {
+                    if (readOnly || preview) return;
+                    // Select the target first when it's an element not already in selection
+                    if ("id" in target && !selection.includes(target.id)) {
+                      setSelection([target.id]);
+                    }
+                    setMenu({ target, x: client.x, y: client.y });
+                  }}
                 />
               </BoardDrop>
             </div>
-            <Card className="order-3 max-h-[max(420px,calc(100dvh-19rem))] min-h-0 gap-3 overflow-y-auto p-3">
-              <div
-                aria-label={tr("console.studio.board.panels")}
-                className="flex flex-wrap gap-1"
-                role="tablist"
-              >
-                {(
-                  [
-                    ["props", "console.studio.board.tab.props"],
-                    ["formation", "console.studio.board.tab.formation"],
-                    ["layers", "console.studio.board.tab.layers"],
-                    ["board", "console.studio.board.tab.board"],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    aria-selected={tab === id}
-                    className={clsx(
-                      "rounded-full px-2.5 py-1 text-xs font-semibold",
-                      tab === id
-                        ? "bg-foreground text-background"
-                        : "text-muted hover:bg-surface-secondary",
-                    )}
-                    role="tab"
-                    type="button"
-                    onClick={() => setTab(id)}
-                  >
-                    {tr(label)}
-                  </button>
-                ))}
-              </div>
-              <div role="tabpanel">
-                {tab === "props" ? (
-                  <ElementInspector
-                    content={content}
-                    exec={exec}
-                    readOnly={readOnly}
-                    selection={selection}
-                    squad={squad}
-                    onDelete={deleteSelection}
-                  />
-                ) : tab === "formation" && s ? (
-                  <div className="space-y-3">
-                    <FormationPicker
-                      disabled={readOnly}
-                      surfaceId={s.id}
-                      value={content.formationId}
-                      onPick={(f) => applyShape(f, "home")}
-                    />
-                    {content.formationId &&
-                    formationOf(content.formationId)?.area === "full" &&
-                    !readOnly ? (
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onPress={() => applyShape(formationOf(content.formationId)!, "away")}
-                      >
-                        {tr("console.studio.board.mirror")}
-                      </Button>
-                    ) : null}
-                    <p className="type-small text-muted">
-                      {tr("console.studio.board.formationHint")}
-                    </p>
-                  </div>
-                ) : tab === "layers" ? (
-                  <LayersPanel content={content} exec={exec} readOnly={readOnly} />
-                ) : (
-                  boardSettings
-                )}
-              </div>
-            </Card>
           </div>
-          <Timeline
-            active={active}
-            content={content}
-            exec={exec}
-            newFrameId={() => nextElementId(content, live.idPrefix("f"))}
-            playing={playing}
-            readOnly={readOnly}
-            time={time}
-            onActive={selectStep}
-            onPlay={togglePlay}
-            onScrub={(t) => {
-              setPlaying(false);
-              setPreview(true);
-              setTime(t);
-            }}
-          />
+          {mode !== "presentation" ? (
+            <Timeline
+              active={active}
+              content={content}
+              exec={exec}
+              newFrameId={() => nextElementId(content, live.idPrefix("f"))}
+              playing={playing}
+              readOnly={readOnly}
+              time={time}
+              onActive={selectStep}
+              onPlay={togglePlay}
+              onScrub={(t) => {
+                setPlaying(false);
+                setPreview(true);
+                setTime(t);
+              }}
+            />
+          ) : null}
           {active > 0 && !preview ? (
             <p className="type-small flex items-center gap-1 text-muted">
               <ChevronLeft aria-hidden className="size-3 rtl:-scale-x-100" />
               {tr("console.studio.board.editingStep", { n: active })}
             </p>
           ) : null}
+          {announcement ? (
+            <p className="sr-only" role="status">
+              {announcement}
+            </p>
+          ) : null}
         </div>
-      </PageShell>
-      <DragOverlay dropAnimation={null}>
-        {dragging ? (
-          <span className="inline-flex items-center gap-2 rounded-full bg-[#c6f432] px-3 py-1 text-sm font-semibold text-[#141612] shadow-lg">
-            {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
-          </span>
-        ) : null}
-      </DragOverlay>
+      </CoachStudioShell>
+      {createPortal(
+        <DragOverlay dropAnimation={null}>
+          {dragging ? (
+            <span className="inline-flex items-center gap-2 rounded-full bg-[#c6f432] px-3 py-1 text-sm font-semibold text-[#141612] shadow-lg">
+              {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
+            </span>
+          ) : null}
+        </DragOverlay>,
+        document.body,
+      )}
+      {menu ? (
+        <StudioContextMenu
+          items={menuItems(menu.target, content, {
+            readOnly: readOnly || preview,
+            canPaste: clipboard.current.length > 0,
+            squadAvailable: players.length > 0,
+          })}
+          label={tr("console.studio.menu.label")}
+          x={menu.x}
+          y={menu.y}
+          onAction={(id) => runMenuAction(id, menu.target)}
+          onClose={() => setMenu(null)}
+        />
+      ) : null}
     </DndContext>
   );
 }

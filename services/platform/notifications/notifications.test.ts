@@ -5,7 +5,7 @@ import { commerce, iam, identity, notifications } from "~encore/clients";
 import { makeWorld, type World } from "../../money/commerce/test-world";
 import { authAs, grant, idem } from "../../lib/testing";
 import { getOrm } from "./orm";
-import { onGuardianLinks, onInvoices, onSessions } from "./subscriptions";
+import { onGuardianLinks, onInvoices, onRegistrationDecided, onSessions } from "./subscriptions";
 
 /*
  * Ported from the retired fixture adapter's notifications tests: intents → inbox + delivery log
@@ -165,6 +165,20 @@ describe("intents → inbox + delivery log", () => {
     await notifications.runDeliveries();
     expect((await deliveries(u.userID)).find((x) => x.id === push.id)?.status).toBe("sent");
   });
+
+  it("unregisterPushDevice revokes only the caller's own device and is idempotent", async () => {
+    const u = authAs({ tenantID: W.tenantId, grants: [grant("guardian", W.rootPath)] });
+    const other = authAs({ tenantID: W.tenantId, grants: [grant("guardian", W.rootPath)] });
+    const token = "ExponentPushToken[unregisterdevice01]";
+    await notifications.registerPushDevice(
+      { idempotencyKey: idem(), platform: "ios", token },
+      { authData: u },
+    );
+    expect((await notifications.unregisterPushDevice({ token }, { authData: other })).devices).toBe(0);
+    expect((await notifications.unregisterPushDevice({ token }, { authData: u })).devices).toBe(0);
+    expect((await notifications.unregisterPushDevice({ token }, { authData: u })).devices).toBe(0);
+    expect((await notifications.notificationPreferences({ authData: u })).pushDevices).toBe(0);
+  });
 });
 
 describe("events → intents", () => {
@@ -219,6 +233,27 @@ describe("events → intents", () => {
     expect(found).toHaveLength(1);
     expect(found[0]!.kind).toBe("invoice_issued");
     expect(found[0]!.deepLink).not.toBeNull();
+  });
+
+  it("a registration decision tells the guardian once", async () => {
+    const msg = {
+      version: 1 as const,
+      dedupeKey: "reg-decided-1",
+      tenantId: W.tenantId,
+      registrationId: newPublicId("event"),
+      decision: "waitlisted" as const,
+      teamName: "U10",
+      guardianUserId: W.family.userID,
+      childFirstName: "Sam",
+      occurredAt: new Date().toISOString(),
+    };
+    await onRegistrationDecided(msg);
+    await onRegistrationDecided(msg); // redelivery
+    const found = (
+      await notifications.notifications({ category: "announcements" }, { authData: W.family })
+    ).items.filter((x) => x.kind === "registration_decided");
+    expect(found).toHaveLength(1);
+    expect(found[0]!.title).toBe("Sam is on the waiting list in U10");
   });
 
   it("a cancelled session reaches the athlete's guardians (guardian-linked read model)", async () => {

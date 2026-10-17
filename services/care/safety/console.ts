@@ -4,6 +4,8 @@ import {
   checkSafeguardingTransition,
   dslQueue,
   emergencyAlertIntents,
+  isWithin,
+  parseIsoDate,
   validateAutonomyPolicy,
   validateBroadcast,
   validateRatioRules,
@@ -11,7 +13,16 @@ import {
   type CredentialKind,
   type RatioRule,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import {
+  assertLtreePath,
+  decodeCursor,
+  encodeCursor,
+  fromPublicId,
+  newPublicId,
+  pageLimit,
+  toPublicId,
+  withTenant,
+} from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { scheduling } from "~encore/clients";
 
@@ -73,9 +84,11 @@ import {
   ratioFor,
   teamNameMap,
 } from "./views";
+import type { InferEntity } from "@mikro-orm/core";
 import type {
   AdminAccessLogRowWire,
   AdminPickupEventWire,
+  AdminPickupEventsResponseWire,
   ConsentReportWire,
   CredentialBoardWire,
   CredentialRowWire,
@@ -539,23 +552,134 @@ export const saveAutonomyPolicy = api(
 
 export const adminPickupEvents = api(
   { expose: true, auth: true, method: "GET", path: "/safety/admin/pickups" },
-  async (): Promise<{ events: AdminPickupEventWire[] }> =>
+  async (req: {
+    cursor?: Query<string>;
+    limit?: Query<number>;
+    from?: Query<string>;
+    to?: Query<string>;
+    scopePath?: Query<string>;
+    athleteId?: Query<string>;
+  }): Promise<{ events: AdminPickupEventWire[]; nextCursor: string | null }> =>
     guard(async () => {
       const a = tenantCaller();
       requireConsole(a);
+      const limit = pageLimit(req.limit);
+      let cursor: ReturnType<typeof decodeCursor>;
+      try {
+        cursor = decodeCursor(req.cursor);
+      } catch {
+        throw APIError.invalidArgument("invalid cursor");
+      }
+      if (cursor) {
+        try {
+          if (Number.isNaN(Date.parse(String(cursor.k)))) throw new Error("bad k");
+          fromPublicId("pickupEvent", cursor.id);
+        } catch {
+          throw APIError.invalidArgument("invalid cursor");
+        }
+      }
+      const from = req.from ? parseIsoDate(req.from, "from") : null;
+      const to = req.to ? parseIsoDate(req.to, "to") : null;
+      const athleteId = req.athleteId ? fromPublicId("athlete", req.athleteId) : null;
+      const scopePath = req.scopePath ? assertLtreePath(req.scopePath) : null;
       return withTenant(await getOrm(), a, async (em) => {
-        const rows = await em.find(PickupEventRow, {}, { orderBy: { at: "desc" }, limit: 300 });
-        const kids = await athletesById(
-          em,
-          rows.map((r) => r.athleteId),
-        );
+        // Batch fetch: at most 10 batches, fetching limit+1 each time, filtering by consoleCovers
+        type PickupEventSqlRow = {
+          id: string;
+          athlete_id: string;
+          at: Date;
+          [key: string]: unknown;
+        };
+        const out: Array<{
+          row: PickupEventSqlRow;
+          athlete: InferEntity<typeof AthleteRow> | null;
+        }> = [];
+        let batchCursor = cursor;
+        let more = false; // the last scanned batch had rows beyond the page size
+        const maxBatches = 10;
+        for (let batch = 0; batch < maxBatches && out.length < limit; batch++) {
+          const conditions: string[] = [];
+          const params: unknown[] = [];
+          if (athleteId) {
+            conditions.push(`athlete_id = ?::uuid`);
+            params.push(athleteId);
+          }
+          if (from) {
+            conditions.push(`at >= ?::timestamptz`);
+            params.push(`${from}T00:00:00Z`);
+          }
+          if (to) {
+            // to is exclusive end-of-day, but parseIsoDate returns the date string; next day start
+            const toDate = new Date(`${to}T00:00:00Z`);
+            const toExclusive = new Date(toDate.getTime() + 24 * 60 * 60 * 1000);
+            conditions.push(`at < ?::timestamptz`);
+            params.push(toExclusive.toISOString());
+          }
+          if (batchCursor) {
+            conditions.push(`(at, id) < (?::timestamptz, ?::uuid)`);
+            params.push(String(batchCursor.k), fromPublicId("pickupEvent", batchCursor.id));
+          }
+          const whereClause =
+            conditions.length > 0 ? `WHERE ${conditions.map((c) => `(${c})`).join(" AND ")}` : "";
+          const rows = await em.execute<PickupEventSqlRow[]>(
+            `SELECT * FROM pickup_events ${whereClause}
+              ORDER BY at DESC, id DESC LIMIT ${limit + 1}`,
+            params,
+          );
+          if (rows.length === 0) break;
+          const batchKids = await athletesById(
+            em,
+            rows.map((r) => toPublicId("athlete", r.athlete_id)),
+          );
+          for (const row of rows) {
+            if (out.length >= limit) break;
+            const kid = batchKids.get(toPublicId("athlete", row.athlete_id)) ?? null;
+            if (consoleCovers(a, kid?.scopePath ?? null)) {
+              // scopePath filter: keep rows whose athlete's scopePath is within the given path
+              if (scopePath && kid && !isWithin(kid.scopePath, scopePath)) continue;
+              out.push({ row, athlete: kid });
+            }
+          }
+          // Set cursor for next batch: last row fetched (even if filtered out)
+          const lastRow = rows[rows.length - 1];
+          if (lastRow) {
+            const atDate = typeof lastRow.at === "string" ? new Date(lastRow.at) : lastRow.at;
+            batchCursor = { k: atDate.toISOString(), id: toPublicId("pickupEvent", lastRow.id) };
+            more = rows.length > limit;
+          }
+          if (rows.length <= limit) break; // no more rows
+        }
+        // Construct the wire from SQL rows directly
+        const events = out.map(({ row, athlete }) => {
+          const atDate = typeof row.at === "string" ? new Date(row.at) : row.at;
+          return {
+            id: toPublicId("pickupEvent", row.id),
+            athleteId: toPublicId("athlete", row.athlete_id),
+            eventId: row.event_id ? toPublicId("event", row.event_id as string) : null,
+            outcome: row.outcome as string,
+            method: row.method as string,
+            collectorName: row.collector_name as string,
+            authorisationId: row.authorisation_id
+              ? toPublicId("pickupAuthorisation", row.authorisation_id as string)
+              : null,
+            code: row.code_hint ? `••••${row.code_hint}` : null,
+            verifiedBy: toPublicId("user", row.verified_by as string),
+            at: atDate.toISOString(),
+            reason: row.reason as string,
+            verifiedByName: row.verified_by_name as string,
+            eventTitle: row.event_title as string | null,
+            athleteName: athlete ? fullName(athlete) : "Athlete",
+          };
+        });
+        const last = events.at(-1);
         return {
-          events: rows
-            .filter((r) => consoleCovers(a, kids.get(r.athleteId)?.scopePath ?? null))
-            .map((r) => {
-              const k = kids.get(r.athleteId);
-              return { ...pickupEventView(r), athleteName: k ? fullName(k) : "Athlete" };
-            }),
+          events,
+          nextCursor:
+            out.length === limit && last
+              ? encodeCursor({ k: last.at, id: last.id })
+              : more && batchCursor
+                ? encodeCursor({ k: batchCursor.k, id: batchCursor.id })
+                : null,
         };
       });
     }),

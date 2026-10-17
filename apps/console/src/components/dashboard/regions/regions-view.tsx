@@ -8,13 +8,14 @@ import {
   useTenancy,
 } from "@academorix/api/react";
 import { ACADEMORIX_SCOPE_TYPES, type Id } from "@academorix/domain";
-import { Button, Input, Label, TextField } from "@heroui/react";
+import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { notify } from "@/components/platform/notify";
 import { Pencil } from "@gravity-ui/icons";
+import { useFieldErrors } from "@/components/platform/use-field-errors";
 
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import {
@@ -456,6 +457,7 @@ export function RegionRoute() {
   const [adding, setAdding] = useState<string | null>(null);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const manage = !!board.data?.canManage && row?.node.status !== "archived";
+  const fe = useFieldErrors(["name"]);
   /** A typed rename or a picked branch not yet moved in: closing or leaving asks first. */
   const isDirty = !!row && ((name !== null && name.trim() !== row.node.name) || adding !== null);
 
@@ -466,7 +468,10 @@ export function RegionRoute() {
       notify.success(t("console.regions.regions.renamed"), { description: name.trim() });
       setName(null);
     } catch (e) {
-      notify.danger(t("console.regions.regions.couldntRename"), { description: errorMessage(e) });
+      const rest = fe.capture(e);
+      notify.danger(t("console.regions.regions.couldntRename"), {
+        description: rest.length ? rest.join("; ") : undefined,
+      });
     }
   };
   const moveBranch = async (branchId: string, into: boolean) => {
@@ -546,10 +551,15 @@ export function RegionRoute() {
                   <TextField
                     className="min-w-0 flex-1"
                     value={name ?? row.node.name}
-                    onChange={setName}
+                    onChange={(v) => {
+                      setName(v);
+                      fe.clear("name");
+                    }}
+                    isInvalid={!!fe.errorOf("name")}
                   >
                     <Label>{t("console.regions.regions.regionName")}</Label>
                     <Input maxLength={80} />
+                    {fe.errorOf("name") && <FieldError>{fe.errorOf("name")}</FieldError>}
                   </TextField>
                   <Button
                     className="min-h-11 sm:min-h-9"

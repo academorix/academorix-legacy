@@ -458,3 +458,8 @@ export interface EmergencyCandidateWire {
 export interface AdminPickupEventWire extends PickupEventWire {
   athleteName: string;
 }
+
+export interface AdminPickupEventsResponseWire {
+  events: AdminPickupEventWire[];
+  nextCursor: string | null;
+}

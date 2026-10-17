@@ -1,5 +1,5 @@
 /*
- * Finance ops (TASKS.md "Finance ops"): expenses, payroll, bank / WPS export and the
+ * Finance ops: expenses, payroll, bank / WPS export and the
  * ledger P&L. Pure rules, integer minor units, posting to the commerce double-entry ledger.
  */
 export * from "./ids";

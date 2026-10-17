@@ -19,6 +19,8 @@ export interface TableView {
   hidden?: string[];
 }
 
+export type TableViewState = Pick<TableView, "filters" | "search" | "sort" | "hidden">;
+
 export interface TableMemory {
   pageSize?: PageSize;
   hidden?: string[];
@@ -33,14 +35,34 @@ const MAX_VIEWS = 20;
 const isStrList = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((x) => typeof x === "string");
 
+/** Clamp to the server limits in `validateTableLayouts` so a save is never refused. */
+function clampView(v: TableView): TableView {
+  const out: TableView = {
+    ...v,
+    id: v.id.slice(0, 80),
+    label: v.label.trim().slice(0, 60),
+    filters: Object.fromEntries(
+      Object.entries(v.filters)
+        .filter(([, x]) => typeof x === "string")
+        .slice(0, 30)
+        .map(([k, x]) => [k, x.slice(0, 200)]),
+    ),
+  };
+  if (typeof v.search === "string") out.search = v.search.slice(0, 200);
+  else delete out.search;
+  if (Array.isArray(v.hidden))
+    out.hidden = v.hidden.filter((h) => typeof h === "string").slice(0, 60);
+  return out;
+}
+
 /** Keep only well-formed fields; anything else is dropped. */
 export function sanitizeMemory(raw: unknown): TableMemory {
   if (typeof raw !== "object" || raw === null) return {};
   const r = raw as Record<string, unknown>;
   const out: TableMemory = {};
   if (PAGE_SIZES.includes(r.pageSize as PageSize)) out.pageSize = r.pageSize as PageSize;
-  if (isStrList(r.hidden)) out.hidden = r.hidden;
-  if (isStrList(r.order)) out.order = r.order;
+  if (isStrList(r.hidden)) out.hidden = r.hidden.slice(0, 60);
+  if (isStrList(r.order)) out.order = r.order.slice(0, 60);
   if (typeof r.names === "object" && r.names !== null) {
     const n: Record<string, string> = {};
     for (const [k, v] of Object.entries(r.names))
@@ -64,13 +86,28 @@ export function sanitizeMemory(raw: unknown): TableMemory {
           typeof (v as TableView).filters === "object" &&
           (v as TableView).filters !== null,
       )
-      .slice(0, MAX_VIEWS);
+      .slice(0, MAX_VIEWS)
+      .map(clampView);
   return out;
 }
 
-export const memoryKey = (tableId: string) => `academorix.console.table.${tableId}`;
+/*
+ * Keyed by user AND academy so a second person on a shared device never reads (or syncs) the
+ * first one's views. Until a scope is set nothing is read or written.
+ */
+let scope: string | null = null;
+
+export function setMemoryScope(userId: string | null, tenantId: string | null): void {
+  scope = userId && tenantId ? `${userId}.${tenantId}` : null;
+}
+
+const scopePrefix = () => (scope ? `academorix.console.table.${scope}.` : null);
+
+export const memoryKey = (tableId: string) =>
+  `${scopePrefix() ?? "academorix.console.table.-."}${tableId}`;
 
 export function readMemory(tableId: string): TableMemory {
+  if (!scope) return {};
   try {
     const s = window.localStorage.getItem(memoryKey(tableId));
     return sanitizeMemory(s ? JSON.parse(s) : null);
@@ -79,12 +116,65 @@ export function readMemory(tableId: string): TableMemory {
   }
 }
 
+const subscribers = new Set<(tableId: string) => void>();
+
+export function subscribeMemory(listener: (tableId: string) => void): () => void {
+  subscribers.add(listener);
+  return () => subscribers.delete(listener);
+}
+
 export function writeMemory(tableId: string, memory: TableMemory): void {
+  if (!scope) return;
   try {
     window.localStorage.setItem(memoryKey(tableId), JSON.stringify(sanitizeMemory(memory)));
+    for (const listener of subscribers) listener(tableId);
   } catch {
     /* storage blocked: the layout lasts for this tab */
   }
+}
+
+export function readAllMemory(): Record<string, TableMemory> {
+  const out: Record<string, TableMemory> = {};
+  try {
+    const prefix = scopePrefix();
+    if (!prefix) return out;
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (key && key.startsWith(prefix)) {
+        const tableId = key.slice(prefix.length);
+        try {
+          const raw = window.localStorage.getItem(key);
+          if (raw) {
+            const mem = sanitizeMemory(JSON.parse(raw));
+            if (Object.keys(mem).length > 0) out[tableId] = mem;
+          }
+        } catch {
+          /* malformed entry: skip */
+        }
+      }
+    }
+  } catch {
+    /* storage blocked */
+  }
+  return out;
+}
+
+export function mergeLayouts(
+  local: Record<string, TableMemory>,
+  server: Record<string, TableMemory>,
+): Record<string, TableMemory> {
+  const out: Record<string, TableMemory> = {};
+  // Add server tables (sanitized, dropping empty)
+  for (const [tableId, mem] of Object.entries(server)) {
+    const sanitized = sanitizeMemory(mem);
+    if (Object.keys(sanitized).length > 0) out[tableId] = sanitized;
+  }
+  // Overwrite with local entries (this device is freshest)
+  for (const [tableId, mem] of Object.entries(local)) {
+    const sanitized = sanitizeMemory(mem);
+    if (Object.keys(sanitized).length > 0) out[tableId] = sanitized;
+  }
+  return out;
 }
 
 /**
@@ -146,4 +236,49 @@ export function reorderColumn(ids: readonly string[], id: string, over: string):
   next.splice(from, 1);
   next.splice(to, 0, id);
   return next;
+}
+
+/** Build a view from a state snapshot; id from label. */
+export function viewFromState(label: string, state: TableViewState): TableView {
+  return {
+    id: `view:${label.toLowerCase().trim()}`,
+    label,
+    filters: state.filters,
+    search: state.search,
+    sort: state.sort,
+    hidden: state.hidden,
+  };
+}
+
+/** Compare view state for equality; missing filter = allValue, case-insensitive search, order-independent hidden. */
+export function sameState(a: TableViewState, b: TableViewState, allValue: string): boolean {
+  const aFilters = a.filters ?? {};
+  const bFilters = b.filters ?? {};
+  const allKeys = new Set([...Object.keys(aFilters), ...Object.keys(bFilters)]);
+  for (const key of allKeys) {
+    const av = aFilters[key] ?? allValue;
+    const bv = bFilters[key] ?? allValue;
+    if (av !== bv) return false;
+  }
+  const aSearch = (a.search ?? "").trim().toLowerCase();
+  const bSearch = (b.search ?? "").trim().toLowerCase();
+  if (aSearch !== bSearch) return false;
+  const aSort = a.sort;
+  const bSort = b.sort;
+  if (aSort || bSort) {
+    if (!aSort || !bSort) return false;
+    if (aSort.column !== bSort.column || aSort.direction !== bSort.direction) return false;
+  }
+  const aHidden = [...(a.hidden ?? [])].sort();
+  const bHidden = [...(b.hidden ?? [])].sort();
+  if (aHidden.length !== bHidden.length) return false;
+  for (let i = 0; i < aHidden.length; i++) {
+    if (aHidden[i] !== bHidden[i]) return false;
+  }
+  return true;
+}
+
+/** Remove a view by id, preserving order. */
+export function deleteView(views: readonly TableView[], id: string): TableView[] {
+  return views.filter((v) => v.id !== id);
 }

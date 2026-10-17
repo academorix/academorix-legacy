@@ -14,6 +14,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { rootOf } from "./api-pathways";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -38,6 +39,7 @@ import {
   type Viewer,
 } from "./model";
 import { getOrm } from "./orm";
+import { recordChanged } from "../../platform/live/events";
 import type {
   CardSettingsViewWire,
   CardSettingsWire,
@@ -269,6 +271,11 @@ export const awardSpecialCard = api(
             changes: [{ field: "kind", before: null, after: req.kind, class: "internal" }],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, rootOf(a), "player_card", req.athleteId, "update"),
+            ),
+          );
           return out.view;
         },
       );
@@ -355,6 +362,11 @@ export const setCardPhoto = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, rootOf(a), "player_card", req.athleteId, "update"),
+            ),
+          );
           return withTenant(orm, a, (em) => extras(em, a, req.athleteId));
         },
       );

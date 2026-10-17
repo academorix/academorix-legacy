@@ -14,8 +14,10 @@ import {
 import {
   guardianLinked,
   offerChanged,
+  registrationDecided,
   type GuardianLinkedV1,
   type OfferChangedV1,
+  type RegistrationDecidedV1,
 } from "../../academy/people/events";
 import { sessionChanged, type SessionChangedV1 } from "../../academy/scheduling/events";
 import { deliverIntent } from "./core";
@@ -224,7 +226,13 @@ export async function onSessions(m: SessionChangedV1): Promise<void> {
               dedupeKey: key,
               title: `New session: ${m.title}`,
               body: `${m.startsAt.slice(0, 16).replace("T", " ")}`,
-              data: { eventId: m.eventId, startsAt: m.startsAt, title: m.title },
+              data: {
+                eventId: m.eventId,
+                startsAt: m.startsAt,
+                endsAt: m.endsAt,
+                title: m.title,
+                ...(m.venue ? { venue: m.venue } : {}),
+              },
             })
           : m.kind === "moved"
             ? notificationIntent("schedule", "session_changed", {
@@ -235,7 +243,9 @@ export async function onSessions(m: SessionChangedV1): Promise<void> {
                 data: {
                   eventId: m.eventId,
                   startsAt: m.startsAt,
+                  endsAt: m.endsAt,
                   title: m.title,
+                  ...(m.venue ? { venue: m.venue } : {}),
                   ...(m.previousStartsAt ? { previousStartsAt: m.previousStartsAt } : {}),
                 },
               })
@@ -248,7 +258,9 @@ export async function onSessions(m: SessionChangedV1): Promise<void> {
                   data: {
                     eventId: m.eventId,
                     startsAt: m.startsAt,
+                    endsAt: m.endsAt,
                     title: m.title,
+                    ...(m.venue ? { venue: m.venue } : {}),
                     ...(m.reason ? { reason: m.reason } : {}),
                   },
                 })
@@ -318,3 +330,38 @@ export async function onOffers(m: OfferChangedV1): Promise<void> {
 export const _offers = new Subscription(offerChanged, "notifications-offers", {
   handler: onOffers,
 });
+
+/** Handler of `notifications-registration-decisions` (exported for tests). */
+export async function onRegistrationDecided(m: RegistrationDecidedV1): Promise<void> {
+  const team = m.teamName ? ` in ${m.teamName}` : "";
+  const [title, body] =
+    m.decision === "accepted"
+      ? [`${m.childFirstName} has a place${team}`, "Welcome. Your first invoice follows shortly."]
+      : m.decision === "waitlisted"
+        ? [
+            `${m.childFirstName} is on the waiting list${team}`,
+            "We'll offer a place as soon as one opens.",
+          ]
+        : [`Update on ${m.childFirstName}'s registration`, "Contact the academy for details."];
+  await deliverIntent(
+    m.tenantId,
+    notificationIntent("announcements", "registration_decided", {
+      recipientUserId: m.guardianUserId,
+      createdAt: m.occurredAt,
+      dedupeKey: m.dedupeKey,
+      title,
+      body,
+      data: {
+        registrationId: m.registrationId,
+        decision: m.decision,
+        ...(m.teamName ? { teamName: m.teamName } : {}),
+      },
+    }),
+  );
+}
+
+export const _registrationDecisions = new Subscription(
+  registrationDecided,
+  "notifications-registration-decisions",
+  { handler: onRegistrationDecided },
+);

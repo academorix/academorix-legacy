@@ -22,7 +22,7 @@ export interface ModuleInfo {
   wave: string;
 }
 
-/** The module table in TASKS.md (Phase 2). */
+/** The module table (Phase 2). */
 export const MODULES: Readonly<Record<ModuleId, ModuleInfo>> = {
   M1: { id: "M1", label: "M1", name: "Structure & Seasons", wave: "Wave 1" },
   M2: { id: "M2", label: "M2", name: "Athletes", wave: "Wave 1" },

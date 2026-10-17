@@ -23,7 +23,7 @@ import { StoreBadges } from "@/components/marketing/store-badges";
 import { DEFAULT_LOCALE, LOCALE_META, localePath, type Locale } from "@/lib/i18n/locale";
 import { getSiteSettings } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
-import { SITE_NAME, absoluteUrl } from "@/lib/marketing/site";
+import { defineShareMeta } from "@/lib/marketing/share-meta";
 import { SHARE_LABELS } from "@/lib/share/labels";
 import { resolveShare } from "@/lib/share/resolve";
 
@@ -55,21 +55,9 @@ export function shareRoute(locale: Locale = DEFAULT_LOCALE) {
             headline: [snap.headline, snap.detail].filter(Boolean).join(" — "),
           })
         : labels.unavailableBody;
-      const url = absoluteUrl(localePath(`/s/${token}`, locale));
       return {
         title,
-        description,
-        alternates: { canonical: url },
-        robots: { index: false, follow: false },
-        openGraph: {
-          title,
-          description,
-          url,
-          siteName: SITE_NAME,
-          type: "website",
-          locale: LOCALE_META[locale].ogLocale,
-        },
-        twitter: { card: "summary_large_image", title, description },
+        ...defineShareMeta({ path: `/s/${token}`, locale, title, description, noIndex: true }),
       };
     },
 

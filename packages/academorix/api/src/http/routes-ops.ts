@@ -80,6 +80,11 @@ export const OPS_ROUTES: HttpRoutes = {
     endpoint: "POST /notifications/push-devices",
     impl: (c) => (i) => wire(c.enc.notifications.registerPushDevice(w(i))),
   },
+  unregisterPushDevice: {
+    service: "notifications",
+    endpoint: "DELETE /notifications/push-devices/:token",
+    impl: (c) => (i) => wire(c.enc.notifications.unregisterPushDevice(i.token)),
+  },
   adminNotificationSettings: {
     service: "notifications",
     endpoint: "GET /notifications/admin/settings",
@@ -319,7 +324,7 @@ export const OPS_ROUTES: HttpRoutes = {
   adminPickupEvents: {
     service: "safety",
     endpoint: "GET /safety/admin/pickups",
-    impl: (c) => async () => wire((await c.enc.safety.adminPickupEvents()).events),
+    impl: (c) => (q) => wire(c.enc.safety.adminPickupEvents(q ?? {})),
   },
   consentReport: {
     service: "safety",

@@ -28,7 +28,9 @@ export type AuthEmailKind =
   | "account_exists"
   | "reset_password"
   | "new_sign_in"
-  | "password_breached";
+  | "password_breached"
+  | "factor_added"
+  | "factor_removed";
 
 /** What each kind needs. `url` is always a credential or leads to one — never logged. */
 export type AuthEmail =
@@ -51,6 +53,15 @@ export type AuthEmail =
       kind: "password_breached";
       to: string;
       /** Dedupes retries: the re-check row's id. */
+      dedupe: string;
+    }
+  | {
+      kind: "factor_added" | "factor_removed";
+      to: string;
+      factor: "totp" | "passkey" | "backup_codes";
+      at: Date;
+      firstName?: string | null;
+      /** Dedupes provider retries (e.g. factor hash + timestamp). */
       dedupe: string;
     };
 
@@ -156,6 +167,17 @@ export function renderAuthEmail(input: AuthEmail, locale: EmailLocale): Promise<
       });
     case "password_breached":
       return renderEmail("password-breached", {
+        resetUrl: consolePage("/forgot-password"),
+        locale,
+      });
+    case "factor_added":
+    case "factor_removed":
+      return renderEmail("factor-changed", {
+        firstName: input.firstName,
+        change: input.kind === "factor_added" ? "added" : "removed",
+        factor: input.factor,
+        at: formatAt(input.at, locale),
+        reviewUrl: consolePage("/me/security"),
         resetUrl: consolePage("/forgot-password"),
         locale,
       });

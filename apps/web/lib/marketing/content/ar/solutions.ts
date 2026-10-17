@@ -67,16 +67,7 @@ export const STRINGS: Record<string, string> = {
   "An audit trail of who changed what": "سجل تدقيق بمن غيّر ماذا",
   "Console staff list showing each person's role, branch scope and permissions":
     "قائمة الموظفين في لوحة التحكم تعرض دور كل شخص ونطاق فرعه وصلاحياته",
-  "Benefits in numbers": "الفوائد بالأرقام",
-  "What a term could look like": "كيف يمكن أن يبدو الفصل",
   "6h": "6 ساعات",
-  "admin saved per week on invoicing and reminders":
-    "توفير في العمل الإداري أسبوعياً على الفوترة والتذكيرات",
-  "fewer invoices over 14 days late": "فواتير أقل تتأخر أكثر من 14 يوماً",
-  "of places filled across branches": "من المقاعد ممتلئة عبر الفروع",
-  "console for every branch": "لوحة تحكم لكل الفروع",
-  "Illustrative example figures for a typical academy, not measured results from customers.":
-    "أرقام توضيحية لأكاديمية نموذجية، لا نتائج مقيسة لدى العملاء.",
   "Owner questions": "أسئلة المالكين",
   "Before you switch": "قبل أن تنتقل",
   "Can I bring our existing families and invoices across?":
@@ -149,13 +140,7 @@ export const STRINGS: Record<string, string> = {
   "Shared with everyone coaching that group": "مشتركة مع كل من يدرّب تلك المجموعة",
   "Session plan for a 60-minute U12 session split into four timed blocks":
     "خطة حصة مدتها 60 دقيقة لفريق تحت 12 سنة مقسّمة إلى أربع وحدات موقوتة",
-  "A coach's week, in examples": "أسبوع المدرّب، بالأمثلة",
   "30s": "30 ثانية",
-  "to take a register for 16 athletes": "لتسجيل حضور 16 رياضياً",
-  "registers retyped after the session": "سجلات حضور يُعاد كتابتها بعد الحصة",
-  "more assessments recorded per term": "تقييمات أكثر تُسجَّل في كل فصل",
-  "15 min": "15 دقيقة",
-  "to plan a session from the curriculum": "لتخطيط حصة من المنهج",
   "Coach questions": "أسئلة المدرّبين",
   "Asked on the touchline": "أسئلة من خط الملعب",
   "What happens if I have no signal?": "ماذا يحدث إذا لم تكن لديّ إشارة؟",
@@ -248,13 +233,6 @@ export const STRINGS: Record<string, string> = {
     "أطفالك وفرقهم والأسبوع القادم بانتظارك. ردّ على الحصة التالية.",
   "Academorix is chosen by academies. If yours doesn't use it yet, share this page with them.":
     "الأكاديميات هي من يختار Academorix. إن لم تكن أكاديميتك تستخدمه بعد، شارك هذه الصفحة معها.",
-  "A family's term, in examples": "فصل العائلة، بالأمثلة",
-  "account for every child and every academy": "حساب لكل طفل ولكل أكاديمية",
-  "1 tap": "لمسة 1",
-  "to reply for a session": "للرد على حصة",
-  "group chats needed for schedule changes": "مجموعات دردشة مطلوبة لتغييرات الجدول",
-  "AED 0": "AED 0",
-  "for families to use the app": "تدفعها العائلات لاستخدام التطبيق",
   "Family questions": "أسئلة العائلات",
   "What families ask": "ما تسأله العائلات",
   "Does the app cost anything?": "هل للتطبيق أي تكلفة؟",
@@ -334,11 +312,6 @@ export const STRINGS: Record<string, string> = {
   "No public leaderboards for children": "لا لوحات ترتيب علنية للأطفال",
   "Athlete app streak screen: nine sessions in a row, five weeks of attendance and three badges":
     "شاشة السلسلة في تطبيق الرياضي: تسع حصص متتالية، وخمسة أسابيع من الحضور، وثلاث شارات",
-  "A season, in examples": "موسم، بالأمثلة",
-  "assessments on your card each season": "تقييمات على بطاقتك كل موسم",
-  "points on your overall rating": "نقاط أُضيفت إلى تقييمك العام",
-  "sessions in your longest streak": "حصص في أطول سلسلة حضور لك",
-  "goals completed": "أهداف مكتملة",
   "Athlete questions": "أسئلة الرياضيين",
   "Asked in the changing room": "أسئلة من غرفة تبديل الملابس",
   "How do I get an account?": "كيف أحصل على حساب؟",
@@ -410,12 +383,6 @@ export const STRINGS: Record<string, string> = {
   "See where families drop off": "اعرف أين تتوقف العائلات",
   "Console trials funnel from requests to attended, offered and enrolled":
     "مسار التجارب في لوحة التحكم من الطلبات إلى الحضور والعروض والتسجيل",
-  "A multi-branch academy, in examples": "أكاديمية متعددة الفروع، بالأمثلة",
-  "branches run from one console": "فروع تُدار من لوحة تحكم واحدة",
-  "of trial requests enrolled and paid": "من طلبات التجربة سُجّلت ودُفعت",
-  "average attendance across branches": "متوسط الحضور عبر الفروع",
-  "1 day": "يوم 1",
-  "to open a new branch in the system": "لفتح فرع جديد في النظام",
   "Buying Academorix": "شراء Academorix",
   "How academies sign up": "كيف تشترك الأكاديميات",
   "One subscription, all branches": "اشتراك واحد، لكل الفروع",
@@ -519,11 +486,6 @@ export const STRINGS: Record<string, string> = {
   "Access ends when the season does": "الوصول ينتهي بانتهاء الموسم",
   "Team manager app screen listing what the volunteer can and can't see, with a verified safeguarding check":
     "شاشة تطبيق مدير الفريق تعرض ما يستطيع المتطوع رؤيته وما لا يستطيع، مع فحص حماية موثّق",
-  "A club season, in examples": "موسم النادي، بالأمثلة",
-  "of members renewed in the first month": "من الأعضاء جدّدوا في الشهر الأول",
-  "earlier squad selection each week": "اختيار أبكر للفريق كل أسبوع",
-  "spreadsheets shared with volunteers": "جداول بيانات مُشاركة مع المتطوعين",
-  "teams run by volunteer managers": "فرق يديرها مديرون متطوعون",
   "How clubs sign up": "كيف تشترك الأندية",
   "Priced for the club": "سعر على مقاس النادي",
   "One subscription for the club, based on active members. Volunteers and families don't add seats.":
@@ -618,11 +580,6 @@ export const STRINGS: Record<string, string> = {
   "The school contact is notified of the change": "جهة الاتصال في المدرسة تُبلَّغ بالتغيير",
   "Console cover screen suggesting two qualified coaches for an absent coach's session":
     "شاشة التغطية في لوحة التحكم تقترح مدرّبَين مؤهّلَين لحصة مدرّب غائب",
-  "A term in schools, in examples": "فصل دراسي في المدارس، بالأمثلة",
-  "schools served from one console": "مدارس تُخدم من لوحة تحكم واحدة",
-  "sessions booked on closure days": "حصص محجوزة في أيام الإغلاق",
-  "invoice per school per term": "فاتورة لكل مدرسة في كل فصل",
-  "of coaches on site with valid checks": "من المدرّبين في المواقع بفحوص سارية",
   "Procurement notes": "ملاحظات المشتريات",
   "What schools usually ask for": "ما تطلبه المدارس عادة",
   "Termly or annual terms": "شروط فصلية أو سنوية",
@@ -727,11 +684,6 @@ export const STRINGS: Record<string, string> = {
   "Families see what's next": "العائلات ترى ما التالي",
   "Family app level screen: three of four level-3 skills signed off and a level track":
     "شاشة المستوى في تطبيق العائلة: ثلاث من أربع مهارات للمستوى 3 معتمدة ومسار المستويات",
-  "A swim term, in examples": "فصل سباحة، بالأمثلة",
-  "lanes planned per pool slot": "مسارات مخطّطة لكل فترة في المسبح",
-  "teacher ratio kept on every lane": "نسبة المعلّمين محترمة في كل مسار",
-  "PBs recorded in a season": "أرقام شخصية مسجّلة في الموسم",
-  "fewer 'when will they move up?' messages": "رسائل أقل تسأل «متى ينتقلون؟»",
   "How swim schools sign up": "كيف تشترك مدارس السباحة",
   "Pools you hire": "المسابح التي تستأجرها",
   "Set up venues you own or hire by the hour. Pool time you don't use isn't scheduled.":
@@ -827,11 +779,6 @@ export const STRINGS: Record<string, string> = {
   "Each sport's revenue still reported separately": "إيرادات كل رياضة تظهر منفصلة في التقارير",
   "Family app bill for three children in three sports with a sibling discount and one total":
     "فاتورة في تطبيق العائلة لثلاثة أطفال في ثلاث رياضات مع خصم للإخوة وإجمالي واحد",
-  "A multi-sport term, in examples": "فصل متعدد الرياضات، بالأمثلة",
-  "sports run from one console": "رياضات تُدار من لوحة تحكم واحدة",
-  "double-booked venues": "أماكن محجوزة مرتين",
-  "bill per family": "فاتورة لكل عائلة",
-  "of families in more than one sport": "من العائلات في أكثر من رياضة",
   "How centres sign up": "كيف تشترك المراكز",
   "One subscription for the centre": "اشتراك واحد للمركز",
   "All sports under one plan. Adding a sport doesn't add a contract.":
@@ -918,13 +865,7 @@ export const STRINGS: Record<string, string> = {
   "QR passes and NFC wristbands": "بطاقات QR وأساور NFC",
   "Family app pass screen: a 10-class pass with four classes left and a QR code for the door":
     "شاشة التذكرة في تطبيق العائلة: تذكرة 10 حصص متبقٍّ منها أربع ورمز QR للباب",
-  "A month of classes, in examples": "شهر من الحصص، بالأمثلة",
-  "of class places used": "من مقاعد الحصص مستخدمة",
-  "of cancelled places refilled from the waitlist":
-    "من المقاعد الملغاة أُعيد ملؤها من قائمة الانتظار",
   "3s": "3 ثوانٍ",
-  "to check a pass at the door": "لفحص تذكرة عند الباب",
-  "punch cards": "بطاقات مثقوبة",
   "Monthly, cancel any time": "شهري، إلغاء في أي وقت",
   "A monthly subscription based on active members, with no long contract.":
     "اشتراك شهري بحسب الأعضاء النشطين، دون عقد طويل.",

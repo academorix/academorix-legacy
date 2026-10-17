@@ -1,5 +1,12 @@
 import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
-import { EMPTY_TOURS, validateToursValue } from "@academorix/domain";
+import {
+  EMPTY_SHARED_TABLE_VIEWS,
+  EMPTY_TABLE_LAYOUTS,
+  EMPTY_TOURS,
+  validateSharedTableViews,
+  validateTableLayouts,
+  validateToursValue,
+} from "@academorix/domain";
 import { checkAcademySecurityValues } from "@academorix/identity";
 import { defineSettings } from "@academorix/settings";
 
@@ -346,5 +353,35 @@ export default defineSettings("identity", {
     order: 2,
     ui: { customPage: "tours" },
     surfaces: ["console", "mobile"],
+  },
+  // Spec 056: table layouts (page size, columns, views) per person, across devices.
+  "tables.layouts": {
+    type: "json",
+    default: EMPTY_TABLE_LAYOUTS,
+    scopes: ["user"],
+    permission: {},
+    validate: validateTableLayouts,
+    sensitivity: "public",
+    i18n: { label: "setting.tables.layouts" },
+    page: "appearance",
+    group: "tables",
+    order: 3,
+    ui: { customPage: "tables" },
+    surfaces: ["console"],
+  },
+  // Spec 051 6.3: views the academy shares with every member, and the default one per table.
+  // Every member reads it; only settings.tenant.edit holders write it.
+  "tables.sharedViews": {
+    type: "json",
+    default: EMPTY_SHARED_TABLE_VIEWS,
+    scopes: ["tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: validateSharedTableViews,
+    sensitivity: "public",
+    i18n: { label: "setting.tables.sharedViews" },
+    page: "appearance",
+    group: "tables",
+    order: 4,
+    surfaces: ["console"],
   },
 });

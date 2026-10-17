@@ -126,15 +126,29 @@ export const CHANNEL_INFO: Record<NotificationChannel, ChannelInfo> = {
 /** Per-category kinds and their payloads. Add kinds additively. */
 export interface NotificationPayloads {
   schedule: {
-    session_created: { eventId: string; startsAt: Iso; title: string };
+    session_created: {
+      eventId: string;
+      startsAt: Iso;
+      endsAt?: Iso;
+      venue?: string;
+      title: string;
+    };
     session_changed: {
       eventId: string;
       startsAt: Iso;
+      endsAt?: Iso;
       previousStartsAt?: Iso;
       venue?: string;
       title: string;
     };
-    session_cancelled: { eventId: string; startsAt: Iso; title: string; reason?: string };
+    session_cancelled: {
+      eventId: string;
+      startsAt: Iso;
+      endsAt?: Iso;
+      venue?: string;
+      title: string;
+      reason?: string;
+    };
   };
   rsvp: {
     rsvp_reminder: { eventId: string; startsAt: Iso; title: string; respondBy?: Iso };
@@ -190,6 +204,8 @@ export interface NotificationPayloads {
     announcement: { announcementId: string };
     /** Enrollment (agent-be-money, from people.offer-changed): a place offer to accept by a deadline. */
     place_offer: { offerId: string; teamName: string; status: string; expiresAt: Iso };
+    /** Enrollment (from people.registration-decided): a registration was accepted, waitlisted or declined. */
+    registration_decided: { registrationId: string; decision: string; teamName?: string };
   };
   /** Documents & forms (agent-care) — its own category so muting announcements never mutes these. */
   documents: {

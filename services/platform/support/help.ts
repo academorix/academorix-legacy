@@ -6,11 +6,13 @@ import { identity, notifications } from "~encore/clients";
 import { caller, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../live/events";
 import { idempotencyStore } from "./cache";
 import { SupportTicketRow } from "./entities";
 import { articlesFor } from "./help-articles";
 import { getOrm } from "./orm";
-import { refuseInsideSession } from "./policy";
+import { refuseInsideSession, rootPathOf } from "./policy";
 import { supportSettings } from "./settings-read";
 import type { HelpWire, SupportTicketWire } from "./wire";
 
@@ -114,6 +116,12 @@ export const createTicket = api(
             });
             await em.flush();
           });
+          const scopePath = rootPathOf(a.grantedPaths) ?? "";
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, scopePath, "support_ticket", id, "create"),
+            ),
+          );
           await notifyTicket({
             id,
             tenantId: a.tenantID,

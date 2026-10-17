@@ -182,6 +182,7 @@ export const useSaveAttendance = () =>
     "team",
     "athlete",
     "events",
+    "registers",
   ]);
 export const useMarkAttendance = () =>
   useWrite("markAttendance", () => [
@@ -191,6 +192,7 @@ export const useMarkAttendance = () =>
     "team",
     "athlete",
     "events",
+    "registers",
   ]);
 export const useUpdateAttributes = () =>
   useWrite("updateAttributes", () => ["athlete", "team", "admin"]);
@@ -442,6 +444,7 @@ export * from "./assistant";
 export * from "./marketing";
 
 // --- share links (public, expiring snapshots of a card / award / goal) ------------------
+export * from "./family-invites";
 export * from "./shares";
 export * from "./activity";
 export * from "./competition";
@@ -456,6 +459,7 @@ export * from "./regions";
 export * from "./rosters";
 export * from "./staff";
 export * from "./trials";
+export * from "./invites";
 export * from "./private-sessions";
 export * from "./registers";
 export * from "./memberships";

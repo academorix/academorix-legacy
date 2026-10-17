@@ -31,6 +31,7 @@ import { idempotent } from "../../lib/idempotency";
 import { allowedOn } from "../../lib/relations";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { announceThreadEvent } from "./fanout";
 import {
   HiddenRow,
   MemberRow,
@@ -444,7 +445,7 @@ async function post(
   return { m, intents };
 }
 
-async function notify(intents: readonly NotificationIntent[]) {
+export async function notify(intents: readonly NotificationIntent[]) {
   if (intents.length === 0) return;
   try {
     await notifications.emitIntents({
@@ -831,19 +832,23 @@ async function runThreadWrite(
   make: (em: Em) => Promise<{ t: Thread; body: string; fileIds?: string[] }>,
 ): Promise<ThreadDetailWire> {
   const intents: NotificationIntent[] = [];
+  let threadId = "";
+  let members: Member[] = [];
   const out = await idempotent(idempotencyStore, { tenant: a.tenantID, op, key }, async () =>
     withTenant(await getOrm(), a, async (em) => {
       await rememberTenant(em, a.tenantID);
       const { t, body, fileIds } = await make(em);
       await em.flush();
-      const members = await em.find(MemberRow, { threadId: t.id as never });
+      threadId = t.id;
+      const mems = await em.find(MemberRow, { threadId: t.id as never });
+      members = mems;
       const files_ = await attachmentsFor(
         a,
         fileIds,
         t.id,
-        members.map((m) => m.userId as string),
+        mems.map((m) => m.userId as string),
       );
-      const r = await post(em, a, t, members, body, files_, key ?? null);
+      const r = await post(em, a, t, mems, body, files_, key ?? null);
       intents.push(...r.intents);
       await recordAudit(a, a.tenantID, {
         action: "message_thread.created",
@@ -856,10 +861,10 @@ async function runThreadWrite(
         },
         changes: [
           { field: "kind", after: t.kind, class: "internal" },
-          { field: "members", after: members.length, class: "internal" },
+          { field: "members", after: mems.length, class: "internal" },
           {
             field: "copiedGuardians",
-            after: members.filter((m) => m.addedBy === "system").length,
+            after: mems.filter((m) => m.addedBy === "system").length,
             class: "internal",
           },
           { field: "involvesMinor", after: t.involvesMinor, class: "internal" },
@@ -871,6 +876,14 @@ async function runThreadWrite(
     }),
   );
   await notify(intents);
+  // The sender's other devices must update too, so all members are recipients.
+  await announceThreadEvent(a.tenantID, {
+    kind: "message",
+    threadId,
+    messageId: out.messages[0]?.id,
+    recipientUserIds: members.map((m) => m.userId as string),
+    at: new Date().toISOString(),
+  });
   return out;
 }
 
@@ -955,18 +968,23 @@ export const sendMessage = api(
       const a = tenantCaller();
       const v = await viewer(a);
       const intents: NotificationIntent[] = [];
+      let threadId = "";
+      let messageId = "";
+      let members: Member[] = [];
       const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "sendMessage", key: req.idempotencyKey },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const { t, oversight } = await readable(em, v, req.threadId);
-            const members = await em.find(MemberRow, { threadId: t.id as never });
+            threadId = t.id;
+            const mems = await em.find(MemberRow, { threadId: t.id as never });
+            members = mems;
             const why = oversight
               ? "You're reading this through safeguarding oversight"
               : checkCanPost(
                   {
-                    members: members.map((x) => ({
+                    members: mems.map((x) => ({
                       userId: x.userId as never,
                       kind: x.kind as ParticipantKind,
                       name: x.name,
@@ -984,9 +1002,10 @@ export const sendMessage = api(
               a,
               req.fileIds,
               t.id,
-              members.map((m) => m.userId as string),
+              mems.map((m) => m.userId as string),
             );
-            const r = await post(em, a, t, members, req.body, att, req.idempotencyKey);
+            const r = await post(em, a, t, mems, req.body, att, req.idempotencyKey);
+            messageId = r.m.id;
             intents.push(...r.intents);
             await em.flush();
             const d = await detail(em, v, t, false, true);
@@ -994,6 +1013,13 @@ export const sendMessage = api(
           }),
       );
       await notify(intents);
+      await announceThreadEvent(a.tenantID, {
+        kind: "message",
+        threadId,
+        messageId,
+        recipientUserIds: members.map((m) => m.userId as string),
+        at: new Date().toISOString(),
+      });
       return out;
     }),
 );
@@ -1067,6 +1093,14 @@ export const markThreadRead = api(
         });
         if (!me) throw APIError.notFound("conversation not found");
         me.lastReadAt = new Date();
+        await em.flush();
+        const members = await em.find(MemberRow, { threadId: threadId as never });
+        await announceThreadEvent(a.tenantID, {
+          kind: "read",
+          threadId,
+          recipientUserIds: members.map((m) => m.userId as string),
+          at: new Date().toISOString(),
+        });
         return { unread: 0 };
       });
     }),

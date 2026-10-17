@@ -1,6 +1,6 @@
 # Academorix — agent guide
 
-Read `README.md` and `docs/TASKS.md` (open items: `docs/PENDING-TASKS.md`) first. Product spec: `/Users/akouta/Projects/academorix-domain-blueprint.md`.
+Read `README.md` and `REMAINING-TASKS.md` first.
 
 ## Rules
 
@@ -18,16 +18,25 @@ Read `README.md` and `docs/TASKS.md` (open items: `docs/PENDING-TASKS.md`) first
    light + dark. Accessible labels on every pressable; colour is never the only signal.
 7. **Native feel:** native stack headers (large titles), `NativeTabs`, `formSheet` modals,
    `expo-haptics` on confirmations, pull-to-refresh via `<Screen onRefresh>`.
-8. **Secrets:** none in this repo. Never write a key, token or licence value into a file.
+8. **Secrets:** none in this repo. Never write a key, token or licence value into a file. Read a
+   `secret()` only through `readAppSecret()` (`services/lib/secrets.ts`): tests never call real
+   providers; local secrets are ignored under `encore test`.
 9. **Git:** commit only when the user asks. Stage explicit paths.
 10. **Tenant and scope come from the session, never from client input.** The active tenant is
     session state set by `identity.switchTenant` (`useSwitchTenant`); the tenant id it sends is
     only a _hint_, checked against the caller's memberships (anything else answers `not_found`,
-    no existence leak). A workspace subdomain or `?workspace=` is a UI hint too. The active
+    no existence leak). The academy host (`<slug>.academorix.com` or a verified custom domain) sends
+    `X-Tenant-Hint` per request; the auth handler accepts it only for a tenant the caller belongs to and
+    otherwise falls back to the session default (ADR 0014), so two tabs can show two academies. The active
     _scope_ (header switcher, app chip) is a view filter honoured only for a node inside the
     caller's grants (`resolveActiveScope`) and re-checked by the server. Read both through
     `@academorix/tenancy` (`TenantProvider`, `useTenant`, `useActiveScope`, `useScopeLabel`,
     `useCan`); never hard-code an academy name, a level word ("Branch") or a scope id.
+
+11. **One UI, everywhere.** Before building or changing any screen, email or PDF, read
+    `docs/standards/ui.md` and follow it: brand package and theming tokens only, HeroUI / HeroUI Pro on
+    web, HeroUI Native / Native Pro on mobile, platform primitives first, brand illustrations and
+    pictograms. No agent invents its own style; a needed new pattern is added to that file first.
 
 ## Verify
 

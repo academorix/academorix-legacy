@@ -340,6 +340,15 @@ export interface AccessLogQuery {
   resource?: AccessResource;
 }
 
+export interface PickupEventsQuery {
+  from?: string;
+  to?: string;
+  scopePath?: string;
+  athleteId?: string;
+  cursor?: string;
+  limit?: number;
+}
+
 export interface AdminAccessLogRow extends AccessLogEntry {
   athleteName: string;
 }
@@ -456,7 +465,10 @@ export interface SafetyApi {
   saveRatioRules(input: Idempotent & { rules: readonly RatioRule[] }): Promise<SafetySettings>;
   savePickupPolicy(input: Idempotent & { policy: PickupPolicy }): Promise<SafetySettings>;
   saveAutonomyPolicy(input: Idempotent & { policy: AutonomyPolicy }): Promise<SafetySettings>;
-  adminPickupEvents(): Promise<readonly (PickupEventView & { athleteName: string })[]>;
+  adminPickupEvents(q?: PickupEventsQuery): Promise<{
+    events: readonly (PickupEventView & { athleteName: string })[];
+    nextCursor: string | null;
+  }>;
   consentReport(): Promise<ConsentReport>;
   adminAccessLog(query?: AccessLogQuery): Promise<readonly AdminAccessLogRow[]>;
   adminIncidents(): Promise<readonly IncidentView[]>;

@@ -13,8 +13,19 @@ const SINGLETONS = ["react", "@tanstack/react-query"];
 const SHIMS = {
   "isomorphic-webcrypto/src/react-native": path.join(__dirname, "shims/isomorphic-webcrypto.js"),
 };
+// 4.22: every <Text> gets the layout's base direction in RTL (see shims/rtl-jsx-runtime.js).
+const RTL_RUNTIMES = {
+  "react/jsx-runtime": path.join(__dirname, "shims/rtl-jsx-runtime.js"),
+  "react/jsx-dev-runtime": path.join(__dirname, "shims/rtl-jsx-dev-runtime.js"),
+};
 const upstreamResolve = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (
+    RTL_RUNTIMES[moduleName] &&
+    !context.originModulePath.startsWith(path.join(__dirname, "shims"))
+  ) {
+    return { type: "sourceFile", filePath: RTL_RUNTIMES[moduleName] };
+  }
   if (SHIMS[moduleName]) return { type: "sourceFile", filePath: SHIMS[moduleName] };
   const root = SINGLETONS.find((s) => moduleName === s || moduleName.startsWith(`${s}/`));
   if (root) {

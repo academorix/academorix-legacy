@@ -13,17 +13,18 @@ Run every `eas` command from `apps/mobile`.
 | -------------------- | --------------------- | --------------- | -------------- | ------------------------------------ | ------------------------------- |
 | `development`        | internal, simulator   | `development`   | `development`  | local (`http://127.0.0.1:4000`)      | developers, `expo start`        |
 | `development-device` | internal, device      | `development`   | `development`  | local                                | developers on a physical phone  |
-| `preview`            | internal (ad hoc/APK) | `preview`       | `preview`      | `https://staging.api.academorix.com` | `preview.yml` (every PR)        |
-| `staging`            | store (TestFlight)    | `preview`       | `staging`      | `https://staging.api.academorix.com` | `staging.yml` (push to `main`)  |
+| `preview`            | internal (ad hoc/APK) | `preview`       | `preview`      | `https://staging.api.academorix.com` | `preview.yml` (manual)        |
+| `staging`            | store (TestFlight)    | `preview`       | `staging`      | `https://staging.api.academorix.com` | `staging.yml` (manual)  |
 | `production`         | store                 | `production`    | `production`   | `https://api.academorix.com`         | `production.yml` (manual)       |
 
 - `development*` builds need `expo-dev-client` (installed) and load JS from Metro.
 - Build numbers are remote (`cli.appVersionSource: "remote"`). `staging` and `production` both
   auto-increment the same counter, so TestFlight never sees a duplicate. The marketing version is
   `version` in `apps/mobile/app.json`; bump it there for a new App Store version.
-- `runtimeVersion` uses the **`fingerprint`** policy: the runtime is a hash of the native layer
-  (native deps, config plugins, app config). An OTA update only reaches builds with the same
-  fingerprint, so a JS update can never land on a binary that lacks the native code it needs.
+- `runtimeVersion` uses the **`appVersion`** policy (`app.json`, pinned in commit `6f3373a2` so local
+  builds match): the runtime is the marketing `version`. An OTA update reaches every build with that
+  `version`, whatever its native layer. The intended policy is still `TODO(verify)` (see
+  `docs/runbooks/mobile-release.md` section 1), so do not rely on the native layer to gate updates.
 
 ### EAS environment variables
 
@@ -54,8 +55,8 @@ the fingerprint, build and update jobs all read the same set.
 
 | File             | Trigger                                    | What it does                                                                                                                                                                                                                                                                                                  |
 | ---------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `preview.yml`    | PR to `main` touching the app or `packages/` | Builds `preview` for iOS and Android, then comments on the PR with install links and QR codes. A new push cancels the previous run.                                                                                                                                                                       |
-| `staging.yml`    | push to `main` touching the app or `packages/` | Fingerprints the native layer. **Native change:** builds `staging` for iOS and Android, and sends iOS to TestFlight's `Academorix Internal` group. **JS-only change** (a staging build with this fingerprint exists): publishes an EAS Update to the `staging` channel instead. No build, no review. |
+| `preview.yml`    | Manual (`workflow_dispatch`); automatic PR runs were turned off in `bcf4f8e6` | Builds `preview` for iOS and Android, then comments on the PR with install links and QR codes. A new push cancels the previous run.                                                                                                                                                                       |
+| `staging.yml`    | Manual (`workflow_dispatch`); no run on push since `bcf4f8e6` | Fingerprints the native layer. **Native change:** builds `staging` for iOS and Android, and sends iOS to TestFlight's `Academorix Internal` group. **JS-only change** (a staging build with this fingerprint exists): publishes an EAS Update to the `staging` channel instead. No build, no review. |
 | `production.yml` | manual (`eas workflow:run .eas/workflows/production.yml`) | Builds `production` for iOS and Android, sends iOS to App Store Connect / TestFlight (`Academorix Internal`), and submits Android to Google Play's **internal** track as a **draft**.                                                                                                                        |
 
 Validate after editing: `npx -y eas-cli@latest workflow:validate .eas/workflows/<file>.yml`.
@@ -111,7 +112,7 @@ a console that only a person can use.
    Capability sync is off (`EXPO_NO_CAPABILITY_SYNC=1` in the `base` build profile's `env`):
    EAS's sync tries to switch Sign in with Apple off and Apple refuses ("Failed to patch
    capabilities: APPLE_ID_AUTH OFF"). Sign in with Apple stays enabled on the bundle id: App Store
-   guideline 4.8 requires it once Google sign-in ships on mobile. Manage the app id's capabilities
+   guideline 4.8 requires it, because Google sign-in ships on mobile. Manage the app id's capabilities
    (Push Notifications, Associated Domains, Sign in with Apple) in the Apple Developer portal. To
    run credentials locally, use `EXPO_NO_CAPABILITY_SYNC=1 npx eas-cli credentials -p ios`
    (prefix the `credentials:configure-build` commands above the same way).
@@ -133,8 +134,8 @@ a console that only a person can use.
    - `submit.production.android` uses `track: internal`, `releaseStatus: draft`. Change it to
      `completed` once the Play app has left draft state.
 
-7. **Link GitHub to EAS.** expo.dev → Academorix project → GitHub → install the Expo GitHub app on
-   the `academorix` organisation → connect `academorix/academorix` → set the **base directory**
+7. **Link GitHub to EAS** (repo `figentra/academorix`, base directory `apps/mobile`; the project stays on the academorix Expo org; connected on expo.dev 2026-10-14). expo.dev → Academorix project → GitHub → install the Expo GitHub app on
+   the `figentra` organisation → connect `figentra/academorix` → set the **base directory**
    to `apps/mobile` (monorepo). Without this, no `pull_request`/`push` trigger fires and the PR
    comment job can't post. Workflows still run by hand (`eas workflow:run`).
 
@@ -194,7 +195,7 @@ then the TestFlight processing email about 10–30 minutes after upload.
 
 ## Cutting a release
 
-**Staging (automatic).** Merge to `main`. If the native layer changed, a new staging binary reaches
+**Staging (manual).** `staging.yml` runs only when started by hand, not on merge. If the native layer changed, a new staging binary reaches
 TestFlight's `Academorix Internal` group. If not, an OTA update lands on the `staging` channel.
 The run is on expo.dev → Workflows.
 
@@ -217,10 +218,10 @@ a queued submission does not mean Apple accepted it. Check TestFlight processing
 - Channels: `development`, `preview`, `staging`, `production`, one per build profile. Each
   build is pinned to its channel at build time. On the server, a channel points to the branch of
   the same name.
-- An update reaches a build only when **channel + platform + runtime version (fingerprint)**
+- An update reaches a build only when **channel + platform + runtime version**
   match. JS, styling and asset changes can ship as updates. Anything native (a new native module,
-  a config plugin, an `app.json` change that alters native config, an Expo SDK upgrade) changes the
-  fingerprint and needs a new build. The `staging` workflow makes that call for you.
+  a config plugin, an `app.json` change that alters native config, an Expo SDK upgrade) needs a new build. Under `appVersion` the runtime
+  does not change with the native layer, so bump `version` when native code changes. The `staging` workflow makes that call for you.
 - **Staging:** automatic, via `staging.yml`.
 - **Production:** deliberate and by hand, after the same commit was verified on staging:
 
@@ -245,7 +246,7 @@ a queued submission does not mean Apple accepted it. Check TestFlight processing
 - **PR previews (Android):** the QR code downloads an APK. Allow installs from the browser.
 - **Google Play internal testing:** join through the opt-in link in Play Console → Internal testing.
 - Preview, TestFlight and dev builds all use bundle id `app.academorix.mobile`, so one phone holds
-  one of them at a time.
+  one of them at a time. A personal-team local dev build (`ACADEMORIX_SIGNING=personal`) uses `app.academorix.mobile.dev`.
 
 ## Troubleshooting
 

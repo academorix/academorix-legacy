@@ -1,6 +1,6 @@
 # CI
 
-The CI host is not decided yet (docs/STATUS.md §6, 🔒). The pipeline is written as **GitHub Actions**
+The CI host is not decided yet (REMAINING-TASKS.md 13.13, 🔒). The pipeline is written as **GitHub Actions**
 in `.github/workflows/`; everything a job actually does is a `pnpm` script, so porting to
 GitLab CI is a translation of triggers, caching and the secret step — not of logic.
 
@@ -19,6 +19,7 @@ Domains and the full pipeline picture: `docs/staging.md`.
 
 Scripts in this folder: `scripts/console-bundle-budget.mjs` (`pnpm budget:console`) — gzip budget
 for the console build, set at measured size + 10% on 2026-09-28.
+`scripts/console-no-fixtures.mjs` — scans `apps/console/dist` for fixture/demo markers; chained onto the console `build` script, so every build (and the CI `build` check) fails on a hit.
 
 **App-owned vs manifest-owned config.** A file the tool also reads outside CI stays in the app and the
 platform only validates it: `wrangler.jsonc`, `open-next.config.ts`, `tests/e2e/playwright.config.ts`
@@ -49,7 +50,7 @@ Connect API key, Play service account) are uploaded to EAS by a human, not kept 
 2. Cloudflare API token from the `Academorix` account (Workers + DNS edit) and `CLOUDFLARE_ACCOUNT_ID`
    into Infisical `/ci` (`staging` and `prod`). The Workers (`academorix-web`, `academorix-web-staging`,
    `academorix-console`, `academorix-console-staging`) are created by the first deploy.
-3. Infisical: machine identity with **OIDC auth** trusting this repo (`repo:academorix/academorix:*`),
+3. Infisical: machine identity with **OIDC auth** trusting this repo (`repo:figentra/academorix:*`),
    read access to `/ci`; set the repo variables `INFISICAL_IDENTITY_ID`, `INFISICAL_PROJECT_SLUG` (and `TURBO_TEAM`).
 4. GitHub environments: `production` (**required reviewer** — gates every production deploy) and
    `mobile-production` (**required reviewers** — the EAS Build approval gate). `staging` needs none.

@@ -12,6 +12,7 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { settleAfterWrite } from "./api-goals";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -39,6 +40,7 @@ import {
   type Em,
 } from "./model";
 import { getOrm } from "./orm";
+import { recordChanged } from "../../platform/live/events";
 import type { WearableSessionImportedV1 } from "../wearables/events";
 import { applyWearableSession, storeResults, supersedePending } from "./results";
 import type {
@@ -234,6 +236,17 @@ export const saveAssessment = api(
             })),
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(
+                a.tenantID,
+                out.scopePath,
+                "development_card",
+                out.card.enrollmentId,
+                "update",
+              ),
+            ),
+          );
           // The coach's assessment may reach a skill goal's target level.
           await settleAfterWrite(a.tenantID, [out.card.athleteId]);
           return {

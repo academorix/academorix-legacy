@@ -20,6 +20,7 @@ import { idempotencyStore } from "./cache";
 import { academyOf, rememberTenant } from "./core";
 import { getOrm } from "./orm";
 import { isE164, ProviderError } from "./providers/sms";
+import { managedUsage, type ManagedUsage } from "./quota";
 import { SMS_REGISTRY, smsProvider } from "./providers/registry";
 import {
   credentialsFor,
@@ -107,6 +108,18 @@ export const smsProviderConfig = api(
       if (!can(a, "marketing.view", null) && !can(a, "settings.tenant.edit", null))
         throw APIError.permissionDenied("missing permission marketing.view");
       return inTenant(a, (em) => view(em, a));
+    }),
+);
+
+/** `GET /notifications/admin/providers/usage` — this month's managed sends against the limits (BYO is unlimited). */
+export const messagingUsage = api(
+  { expose: true, auth: true, method: "GET", path: "/notifications/admin/providers/usage" },
+  async (): Promise<{ items: ManagedUsage[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!can(a, "marketing.view", null) && !can(a, "settings.tenant.edit", null))
+        throw APIError.permissionDenied("missing permission marketing.view");
+      return { items: await inTenant(a, (em) => managedUsage(em)) };
     }),
 );
 

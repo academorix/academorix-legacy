@@ -1,0 +1,129 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+import { CAPABILITY_FLAGS, FLAG_CATALOGUE, MODULE_KEYS } from "@academorix/api";
+import { describe, expect, it } from "vitest";
+
+/*
+ * Flag catalogue coverage (spec 042, requirement 8.4).
+ *
+ * This test fails when:
+ * 1. Code reads a feature flag that the catalogue does not declare.
+ * 2. A catalogue flag lacks a default for development, staging or production.
+ * 3. A capability flag is declared but never read (unless reserved).
+ *
+ * Reads (client-side): `useFlag("<key>")` in apps/console/src, apps/mobile,
+ *   packages/academorix/api/src/react.
+ * Reads (server-side): `flags.values["<key>"]` in services/, consumed by
+ *   `enabledModules(allowed, flags.values)` in compose.ts.
+ * Module flags (`MODULE_KEYS`) are consumed generically by the module gate
+ *   (`enabledModules`) and are exempt from the unused check.
+ */
+
+const ROOT = join(__dirname, "../../..");
+const SERVICES = join(ROOT, "services");
+const APPS = join(ROOT, "apps");
+const PACKAGES = join(ROOT, "packages");
+
+const USE_FLAG_LITERAL = /useFlag\("([a-zA-Z0-9_.]+)"/g;
+const VALUES_LITERAL = /\.values\["([a-zA-Z0-9_.]+)"\]/g;
+
+function sources(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    if (name === "node_modules" || name === "encore.gen" || name.startsWith(".")) continue;
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) sources(p, out);
+    else if ((name.endsWith(".ts") || name.endsWith(".tsx")) && !name.endsWith(".test.ts"))
+      out.push(p);
+  }
+  return out;
+}
+
+function flagReads(src: string): string[] {
+  const keys = new Set<string>();
+  for (const m of src.matchAll(USE_FLAG_LITERAL)) keys.add(m[1]!);
+  for (const m of src.matchAll(VALUES_LITERAL)) keys.add(m[1]!);
+  return [...keys];
+}
+
+function undeclared(src: string, known: Set<string>): string[] {
+  const missing: string[] = [];
+  for (const m of src.matchAll(USE_FLAG_LITERAL)) if (!known.has(m[1]!)) missing.push(m[1]!);
+  for (const m of src.matchAll(VALUES_LITERAL)) if (!known.has(m[1]!)) missing.push(m[1]!);
+  return [...new Set(missing)];
+}
+
+/*
+ * Capability flags that are not read anywhere in the scanned sources.
+ * Module flags are exempt: enabledModules consumes them generically.
+ * Reserve a flag when intentionally unread (e.g., a future capability).
+ */
+const RESERVED: Record<string, string> = {
+  earlyAccess:
+    "Platform switch (spec 042): support turns it on without a code change for pilot academies; no screen reads it directly at 2026-10-13.",
+};
+
+describe("flag catalogue coverage", () => {
+  const known = new Set(Object.keys(FLAG_CATALOGUE));
+  const moduleKeySet = new Set(MODULE_KEYS);
+
+  it("every literal read key is a key of FLAG_CATALOGUE", () => {
+    const missing = new Set<string>();
+    const dirs = [
+      join(APPS, "console/src"),
+      join(APPS, "mobile"),
+      join(PACKAGES, "academorix/api/src"),
+      join(SERVICES),
+    ];
+    for (const dir of dirs) {
+      for (const file of sources(dir)) {
+        const src = readFileSync(file, "utf8");
+        for (const key of undeclared(src, known)) missing.add(key);
+      }
+    }
+    expect([...missing].sort()).toEqual([]);
+  });
+
+  it("every FLAG_CATALOGUE entry has a default for each environment and a type", () => {
+    for (const key of Object.keys(FLAG_CATALOGUE)) {
+      const def = FLAG_CATALOGUE[key as keyof typeof FLAG_CATALOGUE]!;
+      expect(def.type).toBeDefined();
+      expect(def.default).toHaveProperty("development");
+      expect(def.default).toHaveProperty("staging");
+      expect(def.default).toHaveProperty("production");
+    }
+  });
+
+  it("every capability flag is read or reserved", () => {
+    const capKeys = new Set(Object.keys(CAPABILITY_FLAGS));
+    const readKeys = new Set<string>();
+
+    const dirs = [
+      join(APPS, "console/src"),
+      join(APPS, "mobile"),
+      join(PACKAGES, "academorix/api/src/react"),
+      join(SERVICES),
+    ];
+    for (const dir of dirs) {
+      for (const file of sources(dir)) {
+        const src = readFileSync(file, "utf8");
+        for (const key of flagReads(src)) readKeys.add(key);
+      }
+    }
+
+    const unread: string[] = [];
+    for (const key of capKeys) {
+      if (!readKeys.has(key) && !(key in RESERVED)) unread.push(key);
+    }
+
+    // Module flags are consumed generically by enabledModules; exempt.
+    expect([...unread].sort()).toEqual([]);
+  });
+
+  it("undeclared helper catches unknown keys", () => {
+    const src = 'useFlag("nopeNotAFlag")';
+    const result = undeclared(src, known);
+    expect(result).toContain("nopeNotAFlag");
+    expect(undeclared('useFlag("studio")', known)).toEqual([]);
+  });
+});

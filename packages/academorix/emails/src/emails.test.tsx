@@ -7,6 +7,7 @@ import {
   EMAIL_LOCALES,
   EMAIL_TEMPLATES,
   emailLocale,
+  otpSmsBody,
   renderEmail,
   type AnnouncementEmailProps,
   type EmailTemplateName,
@@ -40,9 +41,11 @@ const preview = <K extends EmailTemplateName>(name: K) =>
 const PLATFORM: EmailTemplateName[] = [
   "verify-email",
   "magic-link",
+  "one-time-code",
   "account-exists",
   "reset-password",
   "new-sign-in",
+  "factor-changed",
   "password-breached",
   "trial-reminder",
 ];
@@ -197,4 +200,38 @@ describe("dark mode (Outlook recolouring)", () => {
   it("the overrides are static CSS (no template value reaches the style sheet)", () => {
     expect(DARK_MODE_CSS).not.toMatch(/[<>]/);
   });
+});
+
+describe("one-time-code", () => {
+  it("puts the code in the subject and on the first line of the plain text", async () => {
+    const mail = await renderEmail("one-time-code", { code: "482913" });
+    expect(mail.subject).toContain("482913");
+    expect(mail.text.trim().startsWith("482913")).toBe(true);
+  });
+
+  it("formats the SMS for domain-bound autofill", () => {
+    expect(otpSmsBody("482913").split("\n").pop()).toBe("@academorix.com #482913");
+  });
+});
+
+describe("email markup (BL 11.12)", () => {
+  const withMarkup: EmailTemplateName[] = [
+    "payment-due",
+    "session-change",
+    "document-request",
+    "family-invite",
+    "staff-invite",
+  ];
+  for (const name of withMarkup) {
+    it(`${name} carries a ViewAction in the html, not the text`, async () => {
+      const out = await renderEmail(name, preview(name) as never);
+      const m = /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(out.html);
+      expect(m, "json-ld missing").not.toBeNull();
+      const data = JSON.parse(m![1]!);
+      expect(data["@type"]).toBe("EmailMessage");
+      expect(data.potentialAction["@type"]).toBe("ViewAction");
+      expect(data.potentialAction.url).toMatch(/^https:\/\//);
+      expect(out.text).not.toContain("EmailMessage");
+    });
+  }
 });

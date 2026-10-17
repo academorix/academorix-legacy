@@ -119,6 +119,27 @@ export const offerChanged = new Topic<OfferChangedV1>("offer-changed", {
 });
 
 /**
+ * `people.registration-decided` v1 — staff accepted, waitlisted or declined a registration request.
+ * Notifications tells the guardian (only once a guardian account exists). The decline reason
+ * (staff free text) never travels here.
+ */
+export interface RegistrationDecidedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  registrationId: string;
+  decision: "accepted" | "waitlisted" | "declined";
+  teamName: string | null;
+  guardianUserId: string;
+  childFirstName: string;
+  occurredAt: string;
+}
+
+export const registrationDecided = new Topic<RegistrationDecidedV1>("registration-decided", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
  * `people.lead-message-requested` v1 — staff messaged leads (consent already checked here;
  * skipped leads are not in the message). Notifications delivers it on `channel`.
  */
@@ -127,7 +148,7 @@ export interface LeadMessageRequestedV1 {
   dedupeKey: string;
   tenantId: string;
   purpose: "service" | "marketing";
-  channel: "email" | "whatsapp";
+  channel: "email" | "whatsapp" | "sms";
   body: string;
   recipients: { leadId: string; name: string; email: string | null; phone: string | null }[];
   sentByUserId: string;

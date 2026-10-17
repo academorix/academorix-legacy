@@ -257,6 +257,7 @@ export function LeadsView() {
           {board ? <Attribution sources={board.sources} /> : null}
           <LeadsList
             filtered={filterCount > 0 || text.trim() !== ""}
+            allLeads={board?.leads ?? []}
             leads={leads}
             query={q}
             onOpen={(l) => void navigate(l.id)}

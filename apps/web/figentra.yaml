@@ -33,7 +33,7 @@ checks:
       urls: ["/"]
       runs: 3
       preset: mobile
-      budgets: { accessibility: 95 } # performance, best_practices and seo warn under 0.9 until budgeted
+      budgets: { accessibility: 95, seo: 100 } # seo is blocking (11.5); performance and best_practices warn under 0.9 until budgeted
 
 build:
   strategy: build-wrangler

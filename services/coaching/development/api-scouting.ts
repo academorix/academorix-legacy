@@ -13,6 +13,7 @@ import { people } from "~encore/clients";
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { rootOf } from "./api-pathways";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -35,6 +36,7 @@ import {
   type Em,
 } from "./model";
 import { getOrm } from "./orm";
+import { recordChanged } from "../../platform/live/events";
 import type {
   ProspectViewWire,
   ScoutingNoteViewWire,
@@ -349,6 +351,11 @@ export const addScoutingNote = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, rootOf(a), "scouting_note", out.id, "create"),
+            ),
+          );
           return out;
         },
       );

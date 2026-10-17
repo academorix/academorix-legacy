@@ -1,18 +1,21 @@
 import { Text, View } from "react-native";
 import Svg, { G, Path, Polygon } from "react-native-svg";
-import { useCSSVariable } from "uniwind";
+import { SEMANTIC_TOKENS_BY_MODE } from "@academorix/theming";
+import { useUniwind } from "uniwind";
 
 /**
  * The Academorix wordmark, ported from `@academorix/brand/assets/wordmark.{light,dark}.svg`
  * (viewBox 0 0 420 64). Per LOGO.md the mark and the name never share a colour rule: the
- * A symbol and slash take `mark` (grass-volt on paper, volt on night, via `--color-mark`),
- * the name takes the ambient foreground. The name is live text in Barlow Condensed 900 italic
+ * A symbol and slash take the baseline `mark` (grass-volt on paper, volt on night), the name
+ * takes the ambient foreground. The name is live text in Barlow Condensed 900 italic
  * rather than an SVG <text>, so it uses the loaded font. Minimum width 96px (LOGO.md).
+ * Row 20.4: the baseline value, not `--color-mark` — the tenant runtime rewrites that one
+ * with the academy accent, and the product logo never takes an academy's brand.
  */
 export function Wordmark({ height = 32 }: { height?: number }) {
-  const mark = useCSSVariable("--color-mark");
+  const { theme } = useUniwind();
   const unit = height / 64;
-  const fill = typeof mark === "string" ? mark : undefined;
+  const fill = SEMANTIC_TOKENS_BY_MODE[theme === "dark" ? "dark" : "light"].mark;
 
   return (
     <View

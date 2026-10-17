@@ -279,6 +279,8 @@ export const ID_PREFIX = {
   customDomain: "cdo",
   /** Marketing: a signup or payment attributed to a campaign send. */
   marketingConversion: "mcv",
+  /** Marketing: one family referring another (row 15.25). */
+  referral: "rfr",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

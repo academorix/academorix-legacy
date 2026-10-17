@@ -41,6 +41,7 @@ export * from "./assistant";
 export * from "./records";
 export * from "./onboarding";
 export * from "./marketing";
+export * from "./referrals";
 export * from "./walkthroughs";
 export * from "./table-layouts";
 export * from "./short-links";

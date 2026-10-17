@@ -1,6 +1,7 @@
 import {
   checkJoinWaitlist,
   checkRegistrationDecision,
+  normalizeReferralCode,
   registrationStatusAfter,
   sport,
   validateRegistrationRequest,
@@ -169,6 +170,8 @@ export interface SubmitRequest {
   marketingConsent: boolean;
   acceptTerms?: boolean;
   message?: string | null;
+  /** Row 15.25: a referral code (`?ref=` on the join link). An unusable one is dropped, never an error. */
+  referralCode?: string | null;
 }
 
 export async function submit(
@@ -271,6 +274,8 @@ export async function submit(
     windowId: req.windowId ?? null,
     marketingConsent: req.marketingConsent,
     message: req.message?.trim() || null,
+    // A family the academy already knows isn't a referral.
+    referralCode: own ? null : normalizeReferralCode(req.referralCode),
     leadId: (lead?.id ?? null) as never,
     decidedAt: null,
     decidedByUserId: null,
@@ -569,6 +574,7 @@ export const decideRegistration = api(
                   ageOverride: req.ageOverride,
                   source: "registration",
                   sourceId: r.id,
+                  referralCode: r.referralCode ?? null,
                 },
                 by,
               );

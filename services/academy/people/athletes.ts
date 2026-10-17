@@ -655,6 +655,7 @@ export async function afterCreate(
     idempotencyKey?: string | null;
     tenantId?: string;
     audit?: boolean;
+    referralCode?: string | null;
   },
 ): Promise<void> {
   const tenantId = a?.tenantID ?? o.tenantId!;
@@ -691,6 +692,7 @@ export async function afterCreate(
     source: o.source,
     sourceId: o.sourceId,
     actorUserId: a?.userID ?? null,
+    referralCode: o.referralCode ?? null,
   });
   if (enrollment) await publishEnrollment(tenantId, enrollment, "started");
   await publishAthleteUpdated(tenantId, athlete.id);

@@ -18,7 +18,9 @@ policy; a manifest can never relax it).
 Domains and the full pipeline picture: `docs/staging.md`.
 
 Scripts in this folder: `scripts/console-bundle-budget.mjs` (`pnpm budget:console`) — gzip budget
-for the console build, set at measured size + 10% on 2026-09-28.
+for the console build (initial load, total tripwire, largest chunk; each a measured size + 10%, owner
+decision 2026-09-29, numbers and their history in the script). Chained onto the console `build` script,
+so the CI `build` check fails when the initial load goes over.
 `scripts/console-no-fixtures.mjs` — scans `apps/console/dist` for fixture/demo markers; chained onto the console `build` script, so every build (and the CI `build` check) fails on a hit.
 
 **App-owned vs manifest-owned config.** A file the tool also reads outside CI stays in the app and the
@@ -28,8 +30,9 @@ platform only validates it: `wrangler.jsonc`, `open-next.config.ts`, `tests/e2e/
 `build.out_dir`, no secret-looking `vars`). What only CI reads lives in the member's `figentra.yaml`:
 the Lighthouse budgets under `checks.config.lighthouse` (there is no `lighthouserc.json` any more), the
 axe routes under `checks.config.a11y` (`package: @academorix/e2e` — the `a11y` / `a11y-rtl` Playwright
-projects in `tests/e2e/a11y/`). The console size budget is still the script above until the platform plans
-`size` from `check-size`.
+projects in `tests/e2e/a11y/`). The gate's `size` check runs size-limit
+over the console build with the total and largest-chunk budgets from `apps/console/figentra.yaml`
+(`checks.config.size`); the initial-load budget stays in the script above, run by `build`.
 
 ## Secrets
 

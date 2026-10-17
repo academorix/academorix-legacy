@@ -28,6 +28,7 @@ import {
   AwardRow,
   AwardTemplateRow,
   CardRow,
+  CardSettingsRow,
   DevAthleteRow,
   DevMarkRow,
   DevSettingsRow,
@@ -85,9 +86,10 @@ export interface DevSettings {
 
 export async function devSettings(em: Em): Promise<DevSettings> {
   const s = await em.findOne(DevSettingsRow, {});
+  const card = await em.findOne(CardSettingsRow, {});
   return {
     goalLimit: s?.goalLimit ?? GOAL_LIMIT_DEFAULT,
-    hideNumbersUnderAge: s?.hideNumbersUnderAge ?? null,
+    hideNumbersUnderAge: card?.hideNumbersUnderAge ?? null,
   };
 }
 

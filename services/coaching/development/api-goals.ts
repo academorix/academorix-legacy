@@ -838,8 +838,6 @@ export const goalSettings = api(
 interface SaveGoalSettingsRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   goalLimit: number;
-  /** The player card's `hideNumbersUnderAge` mirror; omitted keeps what is stored. */
-  hideNumbersUnderAge?: number | null;
 }
 
 /** Owners and admins (`goals.settings`): the active-goal limit, 1–10. */
@@ -861,14 +859,11 @@ export const saveGoalSettings = api(
             const prev = row?.goalLimit ?? null;
             if (row) {
               row.goalLimit = req.goalLimit;
-              if (req.hideNumbersUnderAge !== undefined)
-                row.hideNumbersUnderAge = req.hideNumbersUnderAge;
               row.updatedAt = new Date();
             } else
               em.create(DevSettingsRow, {
                 tenantId: a.tenantID as never,
                 goalLimit: req.goalLimit,
-                hideNumbersUnderAge: req.hideNumbersUnderAge ?? null,
                 updatedAt: new Date(),
               });
             await em.flush();

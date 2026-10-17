@@ -18,6 +18,7 @@ describe("marketing migrations", () => {
       "automations",
       "automation_enrolments",
       "campaign_conversions",
+      "site_documents",
     ];
     for (const t of tenantOwned)
       expect(s.get(t), t).toMatchObject({

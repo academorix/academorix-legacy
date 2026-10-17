@@ -13,6 +13,7 @@ import { guard } from "../../lib/errors";
 import { AccountRow, ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { countryTimezone } from "./console";
+import { siteHostQuery } from "./site-host";
 import { themeWire } from "./theme";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { activateNode, publishScope } from "./tree";
@@ -109,8 +110,13 @@ export const tenantSummaries = api(
 export interface AcademyProfileRequest {
   /** A workspace slug (a public hint, spec 042) … */
   slug?: string;
-  /** … or the session's membership-checked tenant (`ten_…`), never client input. */
+  /** … or the session's membership-checked tenant (`ten_…`), never client input … */
   tenantId?: string;
+  /**
+   * … or a public website host (ADR-0015): `<slug>.<sites apex>` or a verified website custom
+   * domain (site-host.ts). Unknown hosts answer null.
+   */
+  host?: string;
 }
 
 export interface AcademyProfile {
@@ -140,13 +146,17 @@ export const academyProfile = api(
   { expose: false, method: "POST", path: "/internal/tenancy/academy-profile" },
   async (req: AcademyProfileRequest): Promise<{ academy: AcademyProfile | null }> =>
     guard(async () => {
-      const slug = req.slug?.trim().toLowerCase();
-      if (!slug && !req.tenantId) return { academy: null };
+      // A public website host resolves to a slug or a tenant; the zone stays member payload only.
+      const site = req.host !== undefined ? await siteHostQuery(req.host) : null;
+      if (req.host !== undefined && !site) return { academy: null };
+      const slug = (site && "slug" in site ? site.slug : req.slug)?.trim().toLowerCase();
+      const tenantId = site ? ("tenantId" in site ? site.tenantId : undefined) : req.tenantId;
+      if (!slug && !tenantId) return { academy: null };
       const orm = await getOrm();
       const t = await withGlobal(orm, (em) =>
         em.findOne(
           TenantRow,
-          slug ? { slug, status: "active" } : { id: req.tenantId as never, status: "active" },
+          slug ? { slug, status: "active" } : { id: tenantId as never, status: "active" },
         ),
       );
       if (!t) return { academy: null };
@@ -160,7 +170,7 @@ export const academyProfile = api(
           defaultLocale: t.defaultLocale ?? null,
           reportingCurrency: t.reportingCurrency,
           theme: themeWire(t.theme),
-          timezone: req.tenantId ? await academyTimezone(orm, t.id, t.country) : null,
+          timezone: !site && req.tenantId ? await academyTimezone(orm, t.id, t.country) : null,
         },
       };
     }),

@@ -1,0 +1,81 @@
+# 0015 — Academy website: `apps/sites`, a schema-driven site document, slug and custom-domain hosts
+
+- Status: Proposed
+- Date: 2026-10-17
+- Deciders: Claude (row 15.22); owner to confirm the host apex (row 3.14)
+- Amends: ADR-0014 §7 (custom domains gain a purpose); spec 051 §68 (Website / Tenant CMS)
+
+## Context
+
+Each academy needs a public website: its menus, pages, sections and SEO, on an Academorix host or
+its own domain (spec 051 §68, row 15.22). ADR-0014 gives `<slug>.academorix.com` to the academy's
+console and lets custom domains route to the console, so the website needs its own host rule. The
+permission `site.content.edit` (owner, admin) exists; nothing stores or serves a site yet.
+
+Spec 051 asks for a controlled, schema-driven page model — no raw HTML, no WordPress.
+
+## Decision
+
+### 1. One new app, no new service
+
+- **`apps/sites`** — one multi-tenant Cloudflare Worker (Next.js through OpenNext, like `apps/web`)
+  that renders any academy's site. It resolves the request host with `GET /sites/resolve?host=` and
+  renders the returned document with the academy theme, HeroUI components and `ui.md` tokens. It
+  caches each answer at the edge (short TTL, purge on publish later) and forwards the visitor IP.
+- **Content lives in `services/comms/marketing`** (an academy's website is its promotional
+  surface, next to campaigns and the website-lead fallback): table `site_documents`, one row per
+  academy, `draft` + `published`. Tenant-owned, RLS ENABLE + FORCE, explicit `tenant_id`
+  predicates. No new Encore service.
+
+### 2. The site document
+
+`SiteDocument` (`@academorix/domain/site`): `defaultLocale`, `menus.header` / `menus.footer`
+(links to an existing page path, `https://`, `mailto:` or `tel:`), up to 20 `pages` (path, title,
+allow-listed sections, optional SEO) and site SEO (title, description, `https://` OG image,
+`noIndex`). Sections are a closed union: `hero`, `text`, `features`, `cta`, `contact`. Text is
+per language (en / ar / ru); the default language is required. `validateSite` runs on save and
+again on publish. New section kinds are added to the union, never as HTML or scripts.
+
+### 3. Editing and publishing
+
+`GET /marketing/site`, `PUT /marketing/site` (optimistic `version`, Idempotency-Key) and
+`PUT /marketing/site/publish` — all `site.content.edit`. Visitors only ever see the published
+copy. Saves and publishes are audited. The console editor (Settings → Website) is a later slice.
+
+### 4. Hosts
+
+- `<slug>.<sites apex>` — one label, slug rules of ADR-0014 §2. The apex is a **separate
+  registrable domain** from `academorix.com` (proposed `academorix.site`), so a public site never
+  shares cookies or the console's wildcard with the signed-in app. It is the owner's call (row
+  3.14); until set, `envConfig().sites.apex` is empty and slug hosts are off outside local.
+- **Custom domains** gain `purpose` (`console` | `website`, default `console`). A website domain
+  CNAMEs to `envConfig().sites.domainTarget` and is verified by the same TXT + routing check.
+  Only a *verified website* domain resolves to a site; console and pending domains never do.
+- Host → academy lookup is `tenancy.academyProfile({ host })` (`tenancy/site-host.ts`). Verified
+  hostnames are public (they are in DNS), so a narrow RLS policy lets a transaction that sets
+  `app.domain_lookup` read *verified* rows of any academy; the query filters status and purpose
+  itself as well. The tenant used to read `site_documents` comes from that lookup, never from the
+  request.
+
+### 5. Public surface
+
+`GET /sites/resolve` is `auth: false` by design (published site content), rate-limited per IP,
+and answers `not_found` for every miss (unknown host, inactive academy, never published) without
+saying which. It returns the academy's public branding and the published document only — no
+tenant id.
+
+## Consequences
+
+- One Worker serves every academy; adding an academy needs no deploy.
+- Console domains and website domains are separate rows; one hostname can't be both.
+- Owner actions: choose the sites apex (3.14), buy it, wildcard DNS + Cloudflare for SaaS fallback
+  origin for `apps/sites`, set the per-environment values in `services/lib/env-config.ts`.
+
+## Revival trigger
+
+A visual page builder or free-form blocks: only if academies outgrow the section union; then add
+kinds, never raw HTML.
+
+## Rows
+
+15.22 (this), 3.14 (host apex — owner), 20.15 / 20.27 (custom domains, ADR-0014).

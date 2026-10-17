@@ -88,6 +88,11 @@ export interface EnvConfig {
    * workspaces live under the console's host, custom domains land on the same edge).
    */
   readonly customDomainTarget: string;
+  /**
+   * Academy websites (ADR-0015): `<slug>.<sites.apex>` serves an academy's public site, and a
+   * website custom domain CNAMEs to `sites.domainTarget`. `apex: ""` = slug hosts off (row 3.14).
+   */
+  readonly sites: { readonly apex: string; readonly domainTarget: string };
 }
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -175,6 +180,16 @@ const CUSTOM_DOMAIN_TARGET = {
   local: "domains.console.academorix.test",
   staging: "domains.staging.console.academorix.com",
   production: "domains.console.academorix.com",
+} as const;
+
+/**
+ * Academy website hosts (ADR-0015). The apex is the owner's host decision (row 3.14) — "" until
+ * then, so only verified website custom domains resolve outside local.
+ */
+const SITES = {
+  local: { apex: "sites.academorix.test", domainTarget: "sites.academorix.test" },
+  staging: { apex: "", domainTarget: "" },
+  production: { apex: "", domainTarget: "" },
 } as const;
 
 const ORIGINS = {
@@ -267,6 +282,7 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
       templateLanguages: WHATSAPP_TEMPLATE.languages,
     },
     customDomainTarget: CUSTOM_DOMAIN_TARGET[name === "test" ? "local" : name],
+    sites: SITES[name === "test" ? "local" : name],
   };
 }
 

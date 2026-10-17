@@ -1,5 +1,10 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
-import type { AudienceFilters, CampaignSchedule, MarketingContent } from "@academorix/domain";
+import type {
+  AudienceFilters,
+  CampaignSchedule,
+  MarketingContent,
+  SiteDocument,
+} from "@academorix/domain";
 import { defineEntity, p } from "@mikro-orm/core";
 
 /*
@@ -235,6 +240,23 @@ export const WebsiteLeadRow = defineEntity({
   },
 });
 
+/** The academy website (site.ts, ADR-0015): one document per academy, draft + published. */
+export const SiteDocumentRow = defineEntity({
+  name: "SiteDocumentRow",
+  tableName: "site_documents",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    draft: p.json<SiteDocument>(),
+    published: p.json<SiteDocument>().nullable(),
+    version: p.integer(),
+    updatedBy: publicIdRef("user"),
+    updatedAt: ts(),
+    publishedBy: publicIdRef("user").nullable(),
+    publishedAt: tsNull(),
+  },
+});
+
 export const ENTITIES = [
   SettingsRow,
   AudienceRow,
@@ -248,4 +270,5 @@ export const ENTITIES = [
   ConversionRow,
   KnownTenantRow,
   WebsiteLeadRow,
+  SiteDocumentRow,
 ];

@@ -1,0 +1,261 @@
+import { emptySite, validateSite, type SiteDocument, type SiteLocale } from "@academorix/domain";
+import { fromPublicId, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { tenancy } from "~encore/clients";
+
+import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
+import { can, requirePermission } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import { hitIp } from "../../lib/rate-limit";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore, sendLimits } from "./cache";
+import { getOrm } from "./orm";
+import { inTenant, me, rootOf, type Caller } from "./shared";
+import { tid } from "./tenant-sql";
+
+/*
+ * The academy website (ADR-0015, row 15.22) — content side. `apps/sites` renders it.
+ *
+ *   GET /marketing/site            the draft + what is live (`site.content.edit`)
+ *   PUT /marketing/site            save the draft (validated; optimistic `version`; idempotent)
+ *   PUT /marketing/site/publish    make the current draft live (idempotent; audited)
+ *   GET /sites/resolve?host&path   PUBLIC: the live site for a host (apps/sites calls it)
+ *
+ * The document is schema-driven (`SiteDocument`): menus, pages of allow-listed sections and
+ * SEO — never HTML. The public read resolves the host through tenancy (slug host or verified
+ * website domain); the tenant comes from that lookup, never from the request.
+ */
+
+type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
+
+const editor = (): Caller => {
+  const a = me();
+  requirePermission(a, "site.content.edit", null);
+  return a;
+};
+
+interface SiteRow {
+  draft: SiteDocument;
+  published: SiteDocument | null;
+  version: number;
+  updated_at: Date;
+  published_at: Date | null;
+}
+
+export interface SiteEditorWire {
+  draft: SiteDocument;
+  /** What visitors see now; null = the site isn't live yet. */
+  published: SiteDocument | null;
+  /** True when the draft differs from what is live. */
+  unpublishedChanges: boolean;
+  /** 0 = never saved (the draft is the starter site). */
+  version: number;
+  updatedAt: string | null;
+  publishedAt: string | null;
+  canEdit: boolean;
+}
+
+const COLUMNS = `draft, published, version, updated_at, published_at`;
+
+async function readRow(em: EntityManager): Promise<SiteRow | null> {
+  const [r] = await em.execute<SiteRow[]>(
+    `SELECT ${COLUMNS} FROM site_documents WHERE tenant_id = ?::uuid`,
+    [tid(em)],
+  );
+  return r ?? null;
+}
+
+const same = (a: SiteDocument | null, b: SiteDocument | null) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+async function starter(a: Caller): Promise<SiteDocument> {
+  const { academy } = await tenancy.academyProfile({ tenantId: a.tenantID });
+  const locale = (["en", "ar", "ru"] as const).find((l) => l === academy?.defaultLocale) ?? "en";
+  return emptySite(academy?.name ?? "", locale);
+}
+
+function editorView(r: SiteRow | null, fallback: SiteDocument, a: Caller): SiteEditorWire {
+  const draft = r?.draft ?? fallback;
+  const published = r?.published ?? null;
+  return {
+    draft,
+    published,
+    unpublishedChanges: !same(draft, published),
+    version: r?.version ?? 0,
+    updatedAt: r ? new Date(r.updated_at).toISOString() : null,
+    publishedAt: r?.published_at ? new Date(r.published_at).toISOString() : null,
+    canEdit: can(a, "site.content.edit", null),
+  };
+}
+
+/** `GET /marketing/site` */
+export const siteEditor = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/site" },
+  async (): Promise<SiteEditorWire> =>
+    guard(async () => {
+      const a = editor();
+      const r = await inTenant(a, readRow);
+      return editorView(r, r ? r.draft : await starter(a), a);
+    }),
+);
+
+interface SaveSiteRequest extends Idem {
+  /** The version the editor loaded (0 for a site never saved). */
+  version: number;
+  draft: SiteDocument;
+}
+
+/** `PUT /marketing/site` — replace the draft. Nothing changes for visitors until publish. */
+export const saveSite = api(
+  { expose: true, auth: true, method: "PUT", path: "/marketing/site" },
+  async (req: SaveSiteRequest): Promise<SiteEditorWire> =>
+    guard(async () => {
+      const a = editor();
+      const problems = validateSite(req.draft);
+      if (problems.length)
+        throw APIError.invalidArgument(problems[0]!).withDetails({
+          problems: problems.slice(0, 20),
+        });
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "saveSite", key: req.idempotencyKey },
+        () =>
+          inTenant(a, async (em) => {
+            const t = tid(em);
+            const user = fromPublicId("user", a.userID);
+            // Optimistic: the row moves only from the version the editor loaded.
+            const rows =
+              req.version === 0
+                ? await em.execute<SiteRow[]>(
+                    `INSERT INTO site_documents (tenant_id, draft, version, updated_by, updated_at)
+                     VALUES (?::uuid, ?::jsonb, 1, ?, now())
+                     ON CONFLICT (tenant_id) DO NOTHING
+                     RETURNING ${COLUMNS}`,
+                    [t, JSON.stringify(req.draft), user],
+                  )
+                : await em.execute<SiteRow[]>(
+                    `UPDATE site_documents SET draft = ?::jsonb, version = version + 1,
+                       updated_by = ?, updated_at = now()
+                     WHERE tenant_id = ?::uuid AND version = ?
+                     RETURNING ${COLUMNS}`,
+                    [JSON.stringify(req.draft), user, t, req.version],
+                  );
+            if (!rows[0]) throw APIError.aborted("The website changed — reload and try again");
+            await recordAudit(a, a.tenantID, {
+              action: "site.draft_saved",
+              scopePath: rootOf(a),
+              target: { type: "site", id: "website", label: "Website" },
+              idempotencyKey: req.idempotencyKey,
+            });
+            return editorView(rows[0], rows[0].draft, a);
+          }),
+      );
+    }),
+);
+
+/** `PUT /marketing/site/publish` — the saved draft goes live (a repeat is a no-op). */
+export const publishSite = api(
+  { expose: true, auth: true, method: "PUT", path: "/marketing/site/publish" },
+  async (req: Idem & { version: number }): Promise<SiteEditorWire> =>
+    guard(async () => {
+      const a = editor();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "publishSite", key: req.idempotencyKey },
+        () =>
+          inTenant(a, async (em) => {
+            const cur = await readRow(em);
+            if (!cur) throw APIError.failedPrecondition("Save the website before publishing it");
+            if (cur.version !== req.version)
+              throw APIError.aborted("The website changed — reload and try again");
+            // Re-checked: a draft saved before a rule tightened must not go live unchecked.
+            const problems = validateSite(cur.draft);
+            if (problems.length) throw APIError.failedPrecondition(problems[0]!);
+            if (same(cur.draft, cur.published)) return editorView(cur, cur.draft, a);
+            const [r] = await em.execute<SiteRow[]>(
+              `UPDATE site_documents SET published = draft, published_by = ?, published_at = now()
+               WHERE tenant_id = ?::uuid AND version = ?
+               RETURNING ${COLUMNS}`,
+              [fromPublicId("user", a.userID), tid(em), req.version],
+            );
+            if (!r) throw APIError.aborted("The website changed — reload and try again");
+            await recordAudit(a, a.tenantID, {
+              action: "site.published",
+              scopePath: rootOf(a),
+              target: { type: "site", id: "website", label: "Website" },
+              changes: [
+                {
+                  field: "version",
+                  before: cur.published ? "live" : "not live",
+                  after: String(r.version),
+                  class: "public",
+                },
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
+            return editorView(r, r.draft, a);
+          }),
+      );
+    }),
+);
+
+// --- public ------------------------------------------------------------------------------------
+
+export interface PublicSiteWire {
+  academy: {
+    slug: string;
+    name: string;
+    logoUrl: string | null;
+    brandColor: string;
+    defaultLocale: SiteLocale;
+    theme: TenantThemeInputWire | null;
+  };
+  site: SiteDocument;
+}
+
+/** Per visitor IP (apps/sites forwards it) — the Worker caches, so this is generous. */
+const RESOLVE_IP = { bucket: "site-resolve-ip", max: 600, windowMs: 600_000 };
+
+/** The live site for a host, or null (unknown host, inactive academy, never published). */
+export async function publicSite(host: string): Promise<PublicSiteWire | null> {
+  const { academy } = await tenancy.academyProfile({ host });
+  if (!academy) return null;
+  const published = await withTenant(await getOrm(), { tenantID: academy.id }, async (em) => {
+    const [r] = await em.execute<{ published: SiteDocument | null }[]>(
+      `SELECT published FROM site_documents WHERE tenant_id = ?::uuid`,
+      [tid(em)],
+    );
+    return r?.published ?? null;
+  });
+  if (!published) return null;
+  return {
+    academy: {
+      slug: academy.slug,
+      name: academy.name,
+      logoUrl: academy.logoUrl,
+      brandColor: academy.brandColor,
+      defaultLocale: published.defaultLocale,
+      theme: academy.theme,
+    },
+    site: published,
+  };
+}
+
+/**
+ * `GET /sites/resolve?host=` — PUBLIC on purpose: the academy's published website, which is
+ * public content. Answers `not_found` for anything that isn't a live academy site, without
+ * saying why. Rate-limited per IP.
+ */
+export const resolveSite = api(
+  { expose: true, auth: false, method: "GET", path: "/sites/resolve" },
+  async (req: { host: Query<"host"> }): Promise<PublicSiteWire> =>
+    guard(async () => {
+      await hitIp(sendLimits, RESOLVE_IP);
+      const host = (req.host ?? "").slice(0, 253);
+      const site = host ? await publicSite(host) : null;
+      if (!site) throw APIError.notFound("site not found");
+      return site;
+    }),
+);

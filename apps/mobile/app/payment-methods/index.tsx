@@ -15,10 +15,11 @@ import { router, Stack } from "expo-router";
 import { Button, Switch, useToast } from "heroui-native";
 import { CreditCard, Lock, Plus, Smartphone } from "lucide-react-native";
 import { Fragment } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { paymentMethodExpiry } from "@/components/family/money";
+import { headerAction } from "@/components/header-toolbar";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
@@ -39,18 +40,16 @@ export default function PaymentMethods() {
       <Stack.Screen
         options={{
           title: t("mobile.header.paymentMethods"),
-          headerRight: () => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("mobile.header.addCard")}
-              hitSlop={10}
-              onPress={() => router.push("/payment-methods/new")}
-            >
-              <Icon as={Plus} size={24} />
-            </Pressable>
-          ),
         }}
       />
+      <Stack.Toolbar placement="right">
+        {headerAction({
+          sf: "plus",
+          icon: Plus,
+          label: t("mobile.header.addCard"),
+          onPress: () => router.push("/payment-methods/new"),
+        })}
+      </Stack.Toolbar>
       <QueryState query={q}>
         {(methods) => (
           <Screen onRefresh={() => q.refetch()}>

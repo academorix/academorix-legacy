@@ -14,14 +14,14 @@ import { router, Stack } from "expo-router";
 import { Segment } from "heroui-native-pro";
 import { Archive, BellOff, Inbox, Settings2 } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import { FilterChip } from "@/components/coach/filter-chip";
 import { CATEGORY_SHORT } from "@/components/notifications/labels";
 import { NotificationRow } from "@/components/notifications/notification-row";
 import { PushPrimerCard } from "@/components/notifications/push-primer-card";
+import { headerAction, headerTextAction } from "@/components/header-toolbar";
 import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { useI18n } from "@/lib/i18n";
 
@@ -53,35 +53,25 @@ export default function NotificationsInbox() {
       <Stack.Screen
         options={{
           title: t("mobile.header.notifications"),
-          headerRight: () => (
-            <View className="flex-row items-center gap-4">
-              {counts && counts.unread > 0 ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t("mobile.notifications.inbox.markAllRead")}
-                  hitSlop={8}
-                  onPress={() => {
-                    void Haptics.selectionAsync();
-                    mark.mutate({ ids: "all", action: "read" });
-                  }}
-                >
-                  <Text className="font-body-semibold text-sm text-link">
-                    {t("mobile.notifications.inbox.readAll")}
-                  </Text>
-                </Pressable>
-              ) : null}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t("mobile.notifications.inbox.preferences")}
-                hitSlop={8}
-                onPress={() => router.push("/notifications/preferences")}
-              >
-                <Icon as={Settings2} size={22} />
-              </Pressable>
-            </View>
-          ),
         }}
       />
+      <Stack.Toolbar placement="right">
+        {headerTextAction({
+          text: t("mobile.notifications.inbox.readAll"),
+          label: t("mobile.notifications.inbox.markAllRead"),
+          hidden: !counts || counts.unread === 0,
+          onPress: () => {
+            void Haptics.selectionAsync();
+            mark.mutate({ ids: "all", action: "read" });
+          },
+        })}
+        {headerAction({
+          sf: "slider.horizontal.3",
+          icon: Settings2,
+          label: t("mobile.notifications.inbox.preferences"),
+          onPress: () => router.push("/notifications/preferences"),
+        })}
+      </Stack.Toolbar>
       <Screen onRefresh={() => q.refetch()} contentClassName="gap-4">
         <PushPrimerCard />
 

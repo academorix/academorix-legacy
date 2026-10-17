@@ -14,7 +14,6 @@ import { useEffect, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-import { AssistantButton } from "@/components/ai/assistant-button";
 import { AssistantProvider } from "@/components/ai/assistant";
 import {
   LimitedModeNotice,
@@ -27,6 +26,7 @@ import { SupportFrame } from "@/components/impersonation-banner";
 import { FactorGraceBanner } from "@/components/security/factor-grace-banner";
 import { PasskeyNudge } from "@/components/auth/passkey-nudge";
 import { FirstRunPrompts } from "@/components/onboarding/first-run-prompts";
+import { useAssistantToolbar } from "@/components/header-toolbar";
 import { FONT } from "@/components/tab-stack";
 import { AppAnalytics } from "@/lib/analytics";
 import { BiometricLock } from "@/lib/biometrics";
@@ -63,6 +63,7 @@ const heroConfig: HeroUINativeConfigRaw = {
 
 function RootStack() {
   const t = useT();
+  const assistantToolbar = useAssistantToolbar();
   const [foreground, background] = useThemeColor(["foreground", "background"]);
   const { status, me, signOut } = useSession();
   // Barlow / Barlow Condensed and the Arabic faces (Tajawal, Changa) — lib/typography.ts.
@@ -164,22 +165,18 @@ function RootStack() {
           <Stack.Screen name="athlete" options={{ headerShown: false, animation: "fade" }} />
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
-          <Stack.Screen
-            name="events/[id]"
-            options={{ title: "", headerRight: () => <AssistantButton /> }}
-          />
-          <Stack.Screen
-            name="teams/[id]"
-            options={{ title: "", headerRight: () => <AssistantButton /> }}
-          />
-          <Stack.Screen
-            name="players/[id]"
-            options={{ title: "", headerRight: () => <AssistantButton /> }}
-          />
-          <Stack.Screen
-            name="goals/[id]"
-            options={{ title: "", headerRight: () => <AssistantButton /> }}
-          />
+          <Stack.Screen name="events/[id]" options={{ title: "" }}>
+            {assistantToolbar}
+          </Stack.Screen>
+          <Stack.Screen name="teams/[id]" options={{ title: "" }}>
+            {assistantToolbar}
+          </Stack.Screen>
+          <Stack.Screen name="players/[id]" options={{ title: "" }}>
+            {assistantToolbar}
+          </Stack.Screen>
+          <Stack.Screen name="goals/[id]" options={{ title: "" }}>
+            {assistantToolbar}
+          </Stack.Screen>
           <Stack.Screen name="goals/team" options={{ title: t("mobile.goals.team.title") }} />
           <Stack.Screen
             name="attendance/[eventId]"

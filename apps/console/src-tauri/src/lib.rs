@@ -3,6 +3,7 @@ mod files;
 mod kiosk;
 mod links;
 mod native;
+mod printing;
 mod shell;
 mod telemetry;
 
@@ -92,7 +93,9 @@ pub fn run() {
       kiosk::set_kiosk_locked,
       kiosk::exit_kiosk,
       files::desktop_save_file,
-      files::desktop_print
+      files::desktop_print,
+      printing::desktop_printers,
+      printing::desktop_print_silent
     ])
     .setup(move |app| {
       let handle = app.handle().clone();

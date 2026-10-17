@@ -15,6 +15,7 @@ import { SupportConfirmDialog } from "@/components/help/confirm-dialog";
 import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 
 import { notify } from "./notify";
+import { PrinterPreferences } from "./printer-preferences";
 
 import {
   usePreferences,
@@ -217,6 +218,7 @@ export function PreferencesDrawer({
               onChange={(id) => setPreference("timezone", id ?? "academy")}
             />
           </Row>
+          <PrinterPreferences />
           {toursOn ? (
             <>
               <Row hint={t("tours.prefs.autoplay.hint")} label={t("tours.prefs.autoplay")}>

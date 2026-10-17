@@ -70,6 +70,22 @@ end each code with Enter (or Tab) and with no prefix or suffix characters.
 No capability is added: the webview calls both through app commands, so a webview (or a script in it)
 can never choose a path or reach the dialog / fs plugin directly.
 
+## Silent printing (3D.16)
+
+`src/printing.rs`, page side `../src/lib/printing.ts` (`printDocument`, `listPrinters`) and the
+desktop-only "Printers on this computer" rows in Preferences (`../src/components/platform/printer-preferences.tsx`):
+
+- `desktop_printers` — the spooler's printers and the system default.
+- `desktop_print_silent` — raw request body = a PDF, header `x-paper` = `receipt` (80 mm roll) ·
+  `badge` (86 × 54 mm) · `slip` (A5) · `invoice` (A4), header `x-printer` = a listed printer
+  (percent-encoded; empty = system default). No dialog. A name the spooler doesn't list is refused.
+- macOS / Linux: CUPS `lp -d <printer> -o media=… -o fit-to-page`. Windows: the installed PDF handler's
+  `PrintTo` verb (the front desk needs one, e.g. SumatraPDF; paper size comes from the printer's driver).
+- The printer per kind is kept on the device (`localStorage`), never with the person; unset = system default.
+  In a browser `printDocument` opens the print dialog on the PDF instead.
+- Each command has its own permission (`build.rs`), granted to `main` and to `kiosk` / `schedule`.
+  Serial / USB devices (cash drawer, scale) are not built.
+
 ## Capabilities (least privilege)
 
 The main window is created in `setup` (`"create": false` in `tauri.conf.json`) so its navigations

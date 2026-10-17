@@ -1,12 +1,11 @@
 import {
   ACADEMY_PLANS,
-  ACADEMY_PLAN_CURRENCY,
-  academyPlanPeriodPriceMinor,
   isBillingInterval,
   isPlanUpgrade,
   isSelfServePlan,
   parseId,
   planStatusForSubscription,
+  quotedPeriodMinor,
   type AcademyPlanId,
   type BillingInterval,
 } from "@academorix/domain";
@@ -35,7 +34,7 @@ import {
 import { idempotencyStore } from "./cache";
 import { TenantPlanRow } from "./entities";
 import { getOrm } from "./orm";
-import { planView, type AcademyPlanWire } from "./plans";
+import { planView, pricingQuoteOf, type AcademyPlanWire } from "./plans";
 import { subscriptionRow, type SubscriptionRow as Row } from "./subscription-row";
 
 /*
@@ -253,14 +252,7 @@ export const subscribeAcademyPlan = api(
         { tenant: a.tenantID, op: "subscribeAcademyPlan", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const priceRef = await p.price({
-            plan,
-            planName: ACADEMY_PLANS[plan].name,
-            interval,
-            amountMinor: academyPlanPeriodPriceMinor(plan, interval),
-            currency: ACADEMY_PLAN_CURRENCY,
-          });
-          const { row, trialEnd, academyName } = await withTenant(orm, a, async (em) => {
+          const { row, trialEnd, academyName, quote } = await withTenant(orm, a, async (em) => {
             const r = await subscriptionRow(em);
             const planRow = await em.findOne(TenantPlanRow, {});
             const names = await em.execute<{ name: string }[]>(
@@ -273,7 +265,21 @@ export const subscribeAcademyPlan = api(
               row: r,
               trialEnd: end && end.getTime() - Date.now() > 2 * DAY_MS ? end : null,
               academyName: names[0]?.name ?? "Academy",
+              // Row 20.17: the academy's billing-country price book (pinned once subscribed).
+              quote: await pricingQuoteOf(em, r),
             };
+          });
+          const amountMinor = quotedPeriodMinor(quote, plan, interval);
+          if (amountMinor === null)
+            throw APIError.failedPrecondition("This plan has no price in your market yet");
+          const priceRef = await p.price({
+            plan,
+            planName: ACADEMY_PLANS[plan].name,
+            interval,
+            book: quote.book,
+            version: quote.version,
+            amountMinor,
+            currency: quote.currency,
           });
 
           let checkoutUrl: string | null = null;
@@ -312,6 +318,16 @@ export const subscribeAcademyPlan = api(
                   [customerRef],
                 ),
               );
+            // Pin the quote (grandfathering): later price-book versions never reprice this academy.
+            await withTenant(orm, a, (em) =>
+              em.execute(
+                `UPDATE tenant_subscriptions
+                    SET billing_country = ?, price_book = ?, price_book_version = ?, currency = ?
+                  WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+                    AND price_book IS NULL`,
+                [quote.billingCountry, quote.book, quote.version, quote.currency],
+              ),
+            );
             const out = await p.checkout({
               customerRef,
               priceRef,

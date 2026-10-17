@@ -8,6 +8,8 @@ import {
 } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
+import type { RegionPriceJson } from "./region-price";
+
 /*
  * commerce entities (defineEntity, no decorators). Money columns are bigint minor units; no
  * entity stores a balance or an amount paid — those are SUMs over the ledger (ledger.ts).
@@ -82,6 +84,8 @@ export const PlanRow = defineEntity({
     cadence: p.text(),
     priceMinor: minor(),
     currency: p.text(),
+    /** Price per commercial region (row 20.18); empty = the base price everywhere. */
+    regionPrices: p.json<RegionPriceJson[]>(),
     teamId: publicIdRef("team").nullable(),
     description: p.text(),
     active: p.boolean(),

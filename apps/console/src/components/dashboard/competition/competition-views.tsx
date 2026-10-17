@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform";
 import type {
   CompetitionDetail,
@@ -45,7 +46,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { ALL, FilterSelect } from "../filters";
 import { formatDate, formatTime } from "../format";
 import { PageShell, PageTabs, ViewSegment } from "../layout";
-import { DetailSkeleton, EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { DetailSkeleton, ErrorNote, RowsSkeleton } from "../ui";
 import { PickSelect } from "../development/kit";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { useT } from "@/lib/i18n";
@@ -209,7 +210,7 @@ export function CompetitionsView() {
           <RowsSkeleton label={t("console.rest.competition.loadingList")} rows={4} />
         ) : rows.length === 0 ? (
           <Card>
-            <EmptyNote title={t("console.rest.competition.empty")} />
+            <EmptyState title={t("console.rest.competition.empty")} />
           </Card>
         ) : (
           <ResourceTable
@@ -764,7 +765,7 @@ export function FixturesView() {
           <RowsSkeleton label={t("console.rest.competition.loadingFixtures")} rows={8} />
         ) : rows.length === 0 ? (
           <Card>
-            <EmptyNote
+            <EmptyState
               title={
                 when === "upcoming"
                   ? t("console.rest.competition.noUpcoming")

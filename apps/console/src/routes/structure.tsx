@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { useT } from "@/lib/i18n";
 import { newIdempotencyKey } from "@academorix/api";
 import type { Branch, Id, SportKey } from "@academorix/domain";
@@ -25,7 +26,7 @@ import { HistoryTab } from "@/components/dashboard/audit";
 import { LEVEL_KEY } from "@/components/dashboard/labels";
 import { SportTag } from "@/components/dashboard/programme";
 import { useStructure, type BranchRecord } from "@/components/dashboard/refine";
-import { ErrorNote, EmptyNote, DetailSkeleton } from "@/components/dashboard/ui";
+import { ErrorNote, DetailSkeleton } from "@/components/dashboard/ui";
 import { formatBps } from "@/components/dashboard/format";
 import { SummaryTable } from "@/components/platform/summary-table";
 
@@ -253,7 +254,7 @@ function BranchDetail({ id }: { id: string | undefined }) {
           title={tr("console.structure.teamsAt", { teams: t.teams, branch: b.name })}
         >
           {node.teams.length === 0 ? (
-            <EmptyNote title={tr("console.structure.noTeams", { teams: t.teams.toLowerCase() })} />
+            <EmptyState title={tr("console.structure.noTeams", { teams: t.teams.toLowerCase() })} />
           ) : (
             <SummaryTable
               caption={tr("console.structure.teamsAt", { teams: t.teams, branch: b.name })}

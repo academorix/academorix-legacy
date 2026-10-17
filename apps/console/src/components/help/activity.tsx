@@ -1,8 +1,9 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { useSupportGrantActivity } from "@academorix/api/react";
 import { EyeSlash } from "@gravity-ui/icons";
 
 import { SummaryTable } from "@/components/platform/summary-table";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
+import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 import { useI18n } from "@/lib/i18n";
 
 /*
@@ -18,7 +19,7 @@ export function SupportActivity({ grantId }: { grantId: string }) {
   if (!q.data) return <RowsSkeleton label={t("support.grants.activity")} rows={5} />;
 
   const { entries } = q.data;
-  if (entries.length === 0) return <EmptyNote title={t("support.grants.activityEmpty")} />;
+  if (entries.length === 0) return <EmptyState title={t("support.grants.activityEmpty")} />;
 
   const columns = [
     {

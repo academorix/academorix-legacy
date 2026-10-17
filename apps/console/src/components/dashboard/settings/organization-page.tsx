@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import {
   isSignupCountry,
   isSignupLanguage,
@@ -26,7 +27,7 @@ import { useCreateAcademy } from "@academorix/api/react";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { useConsoleList } from "../refine";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { WorkspaceLogo } from "../workspace/workspace-picker";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsFields, SettingsPage } from "./kit";
 import { EnumCombobox } from "../pickers";
@@ -163,7 +164,8 @@ function EntitiesTable({
 }) {
   const t = useT();
   const columns = useEntityColumns();
-  if (rows.length === 0) return <EmptyNote title={t("console.settings.organization.noEntities")} />;
+  if (rows.length === 0)
+    return <EmptyState title={t("console.settings.organization.noEntities")} />;
   return (
     <ResourceTable
       ariaLabel={t("console.settings.organization.entitiesTitle")}

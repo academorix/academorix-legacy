@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { type WaitlistEntryView, type WaitlistTeamView } from "@academorix/api";
 import {
@@ -21,7 +22,7 @@ import {
   type ResourceColumn,
 } from "../crud";
 import { formatDate } from "../format";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { Countdown, useEnrollmentLabels, WaitlistChip } from "./kit";
 /*
  * /enrollment/waitlist — one queue per team. Places are the team's capacity (further capped
@@ -119,9 +120,10 @@ export function WaitlistView() {
             />
           </KpiStrip>
           {queued.length === 0 ? (
-            <EmptyNote title={t("console.enrollment.waitlist.empty")}>
-              {t("console.enrollment.waitlist.emptyHint")}
-            </EmptyNote>
+            <EmptyState
+              title={t("console.enrollment.waitlist.empty")}
+              why={t("console.enrollment.waitlist.emptyHint")}
+            />
           ) : (
             queued.map((x) => (
               <TeamQueue

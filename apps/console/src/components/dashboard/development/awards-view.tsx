@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { AwardView } from "@academorix/api";
 import { notify } from "@/components/platform";
 import {
@@ -42,7 +43,7 @@ import {
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { PageShell, PageTabs } from "../layout";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { fieldHelp } from "../help/registry";
 
 /*
@@ -205,7 +206,7 @@ export function AwardsView() {
               <RowsSkeleton label={tr("console.development.awards.loadingAwards")} rows={6} />
             ) : rows.length === 0 ? (
               <Card>
-                <EmptyNote title={tr("console.development.awards.empty")} />
+                <EmptyState title={tr("console.development.awards.empty")} />
               </Card>
             ) : (
               <IssuedTable rows={rows} />
@@ -394,7 +395,7 @@ export function AwardDetailRoute() {
           {q.isPending ? (
             <RowsSkeleton label={t("console.development.awards.loadingAward")} rows={5} />
           ) : (
-            <EmptyNote title={t("console.development.awards.notFound")} />
+            <EmptyState title={t("console.development.awards.notFound")} />
           )}
         </ResourceDrawer>
       ) : (

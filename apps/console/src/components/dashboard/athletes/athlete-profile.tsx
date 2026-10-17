@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { usePageCommands, type Command } from "@/components/platform/command-center/registry";
 import { notify } from "@/components/platform/notify";
 import { ActivityPanel } from "@/components/platform/records/activity-panel";
@@ -69,7 +70,7 @@ import { AthleteCardPanel } from "../player-card";
 import { useFootbarSuggestedValues } from "../footbar/use-suggested-values";
 import { Person360 } from "../people/person-360";
 import { MembershipChip } from "../status";
-import { EmptyNote, ErrorNote, DetailSkeleton, RowsSkeleton } from "../ui";
+import { ErrorNote, DetailSkeleton, RowsSkeleton } from "../ui";
 import { AthleteStatusChip, CheckLine, DocumentStatusChip, EligibilityBadge } from "./chips";
 import { InvoiceKpis, InvoiceRows } from "./billing-panel";
 import { ConsentsTab, GuardiansTab } from "./profile-guardians";
@@ -812,7 +813,7 @@ function PerformanceTab({ athleteId }: { athleteId: Id<"athlete"> }) {
       ) : q.isPending ? (
         <RowsSkeleton label={t("console.development.performance.loadingResults")} rows={4} />
       ) : q.data.tests.length === 0 ? (
-        <EmptyNote title={t("console.development.performance.noTests")} />
+        <EmptyState title={t("console.development.performance.noTests")} />
       ) : (
         <ul className="divide-y divide-separator rounded-lg border border-separator">
           {q.data.tests.map((x) => (
@@ -951,7 +952,7 @@ function BillingTab({ detail: d }: { detail: AdminAthleteDetail }) {
         ) : !invoices.data ? (
           <RowsSkeleton label={t("console.athletes.profile.billing.loading")} rows={3} />
         ) : mine.length === 0 ? (
-          <EmptyNote illustration="payment" title={t("console.athletes.profile.billing.empty")} />
+          <EmptyState illustration="payment" title={t("console.athletes.profile.billing.empty")} />
         ) : (
           <InvoiceRows invoices={mine} />
         )}

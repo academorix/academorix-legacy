@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { formatBps } from "@/components/dashboard/format";
 import { useT } from "@/lib/i18n";
 import type { AdminStructure, StructureBranch, StructureOrganization } from "@academorix/api";
@@ -15,7 +16,7 @@ import { LEVEL_KEY } from "./labels";
 import { ViewOnlyNote } from "./structure-kit";
 import { PageShell, usePersistentFlag, ViewSwitcher } from "./layout";
 import { LazyVenueMap, type VenuePin } from "./map";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "./ui";
+import { ErrorNote, Panel, RowsSkeleton } from "./ui";
 
 const bps = formatBps;
 
@@ -195,15 +196,14 @@ function OrganizationPanel({
       title={o.name}
     >
       {org.branches.length === 0 ? (
-        <EmptyNote
+        <EmptyState
           illustration="onboarding"
           title={t("console.structure.view.noneYet", { branches: terms.branches.toLowerCase() })}
-        >
-          {t("console.structure.view.addToPlace", {
+          why={t("console.structure.view.addToPlace", {
             branch: terms.branch.toLowerCase(),
             org: o.name,
           })}
-        </EmptyNote>
+        />
       ) : (
         <ul className="divide-y divide-separator border-t border-separator">
           {org.branches.map((b) => (

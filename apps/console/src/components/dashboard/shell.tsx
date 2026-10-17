@@ -23,6 +23,7 @@ import { useConsent, useTrack } from "@academorix/analytics/react";
 import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
+import { listenMenu } from "@/lib/desktop";
 import { TenantLabels, useI18n, useLabel, useT } from "@/lib/i18n";
 import { physicalSide } from "@academorix/i18n";
 import { useTenant } from "@academorix/tenancy";
@@ -579,6 +580,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     window.addEventListener(OPEN_PALETTE_EVENT, open);
     return () => window.removeEventListener(OPEN_PALETTE_EVENT, open);
   }, []);
+
+  // Desktop app: native menu items (⌘N, ⌘K …) arrive as events; a no-op in a browser.
+  useEffect(() => listenMenu((to) => void navigate(to)), [navigate]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

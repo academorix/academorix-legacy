@@ -130,6 +130,17 @@ const apiProjects: Project[] = [
   },
 ];
 
+/** The mobile API-contract project exists only when asked for (E2E_ONLY=mobile-contract): request context, no servers. */
+const mobileContractProjects: Project[] = [
+  {
+    name: "mobile-contract",
+    testDir: "./mobile-contract",
+    timeout: 120_000,
+    retries: 0,
+    use: { baseURL: API_URL, trace: "off", screenshot: "off" },
+  },
+];
+
 /** The smoke projects exist only when asked for (E2E_ONLY=smoke): deployed staging/prod, no servers started. */
 const smokeProjects: Project[] = [
   {
@@ -206,6 +217,7 @@ export default defineConfig({
         storageState: arabicStorage,
       },
     },
+    ...(only === "mobile-contract" ? mobileContractProjects : []),
     ...(only === "smoke" ? smokeProjects : []),
     ...(only === "journeys" ? journeyProjects : []),
     {
@@ -298,7 +310,7 @@ export default defineConfig({
     },
   ],
   webServer:
-    only === "journeys" || only === "api" || only === "smoke"
+    only === "journeys" || only === "api" || only === "smoke" || only === "mobile-contract"
       ? []
       : only === "console" || a11yOnly
         ? [consoleServer]

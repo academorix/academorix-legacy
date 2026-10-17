@@ -13,18 +13,21 @@ import {
   useAdminWalletActivity,
   useAdminWallets,
 } from "@academorix/api/react";
+import { roleCan } from "@academorix/iam";
 import { formatMoney, type CreditSource, type Id } from "@academorix/domain";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
 import { Chip, Tooltip } from "@heroui/react";
 import { useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
+import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
+import { MerchantWalletRows, PayoutRows } from "../settings/connect-card";
 import { moneyTotals } from "../labels";
 import {
   CREDIT_SOURCE_LABEL,
@@ -244,7 +247,10 @@ export function WalletsView() {
   const read = useCommerceCan("refunds.request");
   const adjust = useCommerceCan("wallet.adjust");
   const [params, setParams] = useSearchParams();
-  const tab = params.get("tab") === "activity" ? "activity" : "balances";
+  // The academy's own Stripe balance and payouts (read model, `finance.manage`), beside the payer wallets.
+  const merchant = roleCan(useConsoleSession().me?.consoleRole ?? null, "finance.manage");
+  const rawTab = params.get("tab");
+  const tab = rawTab === "activity" || (rawTab === "merchant" && merchant) ? rawTab : "balances";
   const balancesQ = useAdminWallets();
   const activityQ = useAdminWalletActivity();
   const balances = useResource<WalletRow>({
@@ -297,10 +303,13 @@ export function WalletsView() {
       <PageTabs
         ariaLabel={t("console.commerce.wallets.tabs")}
         value={tab}
-        onChange={(k) => setParams(k === "activity" ? { tab: "activity" } : {}, { replace: true })}
+        onChange={(k) => setParams(k === "balances" ? {} : { tab: k }, { replace: true })}
         tabs={[
           { id: "balances", label: t("console.commerce.wallets.tab.balances") },
           { id: "activity", label: t("console.commerce.wallets.tab.activity") },
+          ...(merchant
+            ? [{ id: "merchant", label: t("console.commerce.wallets.tab.merchant") }]
+            : []),
         ]}
       >
         <PageTabs.Panel className="space-y-4 pt-4" id="balances">
@@ -407,6 +416,22 @@ export function WalletsView() {
             selectable={false}
           />
         </PageTabs.Panel>
+        {merchant ? (
+          <PageTabs.Panel className="space-y-6 pt-4" id="merchant">
+            <section aria-labelledby="merchant-wallet">
+              <h2 className="type-h4 mb-2" id="merchant-wallet">
+                {t("console.settings.connect.walletTitle")}
+              </h2>
+              <MerchantWalletRows />
+            </section>
+            <section aria-labelledby="merchant-payouts">
+              <h2 className="type-h4 mb-2" id="merchant-payouts">
+                {t("console.settings.connect.payoutsTitle")}
+              </h2>
+              <PayoutRows />
+            </section>
+          </PageTabs.Panel>
+        ) : null}
       </PageTabs>
     </div>
   );

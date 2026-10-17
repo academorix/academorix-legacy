@@ -160,10 +160,21 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 | `CalendarTokenEncryptionKey`    | calendar-sync | outside local / test | calendar token keyring                                                                                                            |
 | `SettingsEnvelopeKey`           | settings      | outside local / test | keyring `<kid>:<base64 32 bytes>[,…]` that seals each academy's data key for `secret` settings (spec 049)                         |
 | `IntercomIdentitySecret`                  | support       | optional (chat)      | Intercom Messenger API secret: signs `intercom_user_jwt` (HS256, 1 h; spec 046); unset = no Messenger                            |
+| `DiditApiKey` | verification | before KYC goes live | Didit API key: creates verification sessions (backlog 17.4) |
+| `DiditWebhookSecret` | verification | before KYC goes live | verifies Didit's signed webhook; unset = every webhook answers 401 |
+| `DiditKycWorkflowId` | verification | before KYC goes live | the Didit workflow id that runs the KYC checks |
 | `PickupCodePepper`              | safety        | outside local / test | HMAC key for one-time pickup code hashes (codes are never stored)                                                                 |
 | `ResendApiKey`                  | notifications | for real email       | all email, incl. sign-up verification + magic links (identity → notifications); unset ⇒ skipped, links go to the local dev outbox |
 
 `encore secret set --type <local|dev|prod> BetterAuthSecret`. Tests need none.
+
+**Tests never call real providers; local secrets are ignored under `encore test`.** Every secret is
+read through `readAppSecret()` (`lib/secrets.ts`), which returns undefined when
+`appMeta().environment.type === "test"` — so Stripe, Resend, Twilio, WhatsApp, Footbar, calendar
+OAuth, the AI providers and every keyring take their fake / dev-key path even when a value is set
+for Local. `encore run` still reads them (local dev may use Stripe test keys). A test that needs the
+real-provider code path injects it explicitly. `lib/secrets.test.ts` fails when a file calls a
+declared `secret()` directly.
 
 ## Tests
 

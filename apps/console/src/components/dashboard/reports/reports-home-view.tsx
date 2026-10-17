@@ -1,5 +1,6 @@
 import type { ReportScheduleView } from "@academorix/api";
 import {
+  useAuditLogPages,
   useRemoveSavedReport,
   useReportCatalog,
   useReportDigestPreview,
@@ -36,7 +37,7 @@ import { useReportsCan, useReportText } from "./kit";
  * schedule drawer; sending waits on the Resend adapter, so every schedule says so.
  */
 
-type Tab = "reports" | "saved" | "schedules";
+type Tab = "reports" | "saved" | "schedules" | "exports";
 
 export function ReportsHomeView() {
   const t = useT();
@@ -69,6 +70,9 @@ export function ReportsHomeView() {
             { id: "reports", label: t("console.ops.reports.home.tabs") },
             { id: "saved", label: t("console.ops.reports.home.tabSaved") },
             { id: "schedules", label: t("console.ops.reports.home.tabSchedules") },
+            ...(can.history
+              ? [{ id: "exports" as const, label: t("console.ops.reports.home.tabExports") }]
+              : []),
           ]}
           value={tab}
           onChange={(v) => {
@@ -114,6 +118,8 @@ export function ReportsHomeView() {
           )
         ) : tab === "saved" ? (
           <SavedList />
+        ) : tab === "exports" && can.history ? (
+          <ExportsHistory />
         ) : (
           <ScheduleList canSchedule={can.export} />
         )}
@@ -234,6 +240,49 @@ function SavedList() {
           </li>
         ))}
       </ul>
+    </Panel>
+  );
+}
+
+/** Who exported which report and when: the audit log's `report.exported` events. */
+function ExportsHistory() {
+  const t = useT();
+  const q = useAuditLogPages({ action: "report.exported", limit: 25 });
+  if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
+  if (!q.data) return <RowsSkeleton rows={4} />;
+  const events = q.data.pages.flatMap((p) => p.items);
+  return (
+    <Panel
+      bodyClassName="px-0 pb-0"
+      description={t("console.ops.reports.home.exportsDescription")}
+      title={t("console.ops.reports.home.exportsTitle")}
+    >
+      {events.length === 0 ? (
+        <EmptyNote title={t("console.ops.reports.home.noExports")} />
+      ) : (
+        <ul className="divide-y divide-separator">
+          {events.map((e) => (
+            <li key={e.id} className="px-4 py-3">
+              <p className="font-semibold">{e.target.label}</p>
+              <p className="type-small text-muted">
+                {e.actor.name} · {formatDate(e.occurredAt.slice(0, 10))}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {q.hasNextPage ? (
+        <div className="p-3">
+          <Button
+            isPending={q.isFetchingNextPage}
+            size="sm"
+            variant="ghost"
+            onPress={() => void q.fetchNextPage()}
+          >
+            {t("console.ops.reports.home.loadOlder")}
+          </Button>
+        </div>
+      ) : null}
     </Panel>
   );
 }

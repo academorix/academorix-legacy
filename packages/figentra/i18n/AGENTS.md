@@ -8,6 +8,7 @@
 - Money, dates and numbers use the formatters here, not `Intl` directly in a screen.
 - Keep RTL support in the logical-side helpers (`logicalSide`, `isolate`). Do not hard-code left or right.
 - Never import from `services/` or `apps/`.
+- Per-module catalogs (backlog 11.10, in progress): `defineMessages(ns, …)` + `createMessageRegistry()` lazy-load `locales/<lang>/<namespace>.json`; `scripts/split-catalogs.mjs --write` does the split. Until consumers move, the flat `locales/<lang>.json` stays the source of truth.
 
 ## PII
 

@@ -50,10 +50,26 @@ export const TemplateRow = defineEntity({
     name: p.text(),
     channels: p.array().columnType("text[]"),
     content: p.json<MarketingContent>(),
+    version: p.integer(),
     updatedBy: publicIdRef("user"),
     createdAt: ts(),
     updatedAt: ts(),
     archivedAt: tsNull(),
+  },
+});
+
+export const TemplateVersionRow = defineEntity({
+  name: "TemplateVersionRow",
+  tableName: "template_versions",
+  filters: tenantFilters(),
+  properties: {
+    templateId: publicIdPk("marketingTemplate").fieldName("template_id"),
+    version: p.integer(),
+    name: p.text(),
+    channels: p.array().columnType("text[]"),
+    content: p.json<MarketingContent>(),
+    updatedBy: publicIdRef("user").fieldName("updated_by"),
+    updatedAt: ts().fieldName("updated_at"),
   },
 });
 
@@ -223,6 +239,7 @@ export const ENTITIES = [
   SettingsRow,
   AudienceRow,
   TemplateRow,
+  TemplateVersionRow,
   CampaignRow,
   ConsentRecordRow,
   SendRow,

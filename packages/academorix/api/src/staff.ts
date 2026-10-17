@@ -62,7 +62,37 @@ export interface TeamDraft {
   coaches: readonly { staffId: Id<"staff">; role: CoachRole }[];
 }
 
+export interface BranchNotes {
+  notes: string;
+  /** Who saved them last, and when; null until first saved. */
+  notesEditedBy: string | null;
+  notesEditedAt: string | null;
+}
+
+export interface BranchStaffView extends BranchNotes {
+  /** People granted a role at or under the branch. */
+  staff: readonly {
+    staffId: Id<"staff">;
+    name: string;
+    role: string;
+    email: string;
+    teams: readonly {
+      id: Id<"team">;
+      name: string;
+      sportKey: SportKey;
+      ageGroup: string;
+      level: string;
+    }[];
+  }[];
+}
+
 export interface StaffApi {
+  /** `GET /tenancy/branches/:branchId/staff` — branch staff + notes (`structure.view`). */
+  branchStaff(input: { branchScopeId: Id<"scope"> }): Promise<BranchStaffView>;
+  /** `PUT /tenancy/branches/:branchId/notes` — replace the notes (`structure.edit`, audited). */
+  saveBranchNotes(
+    input: Idempotent & { branchScopeId: Id<"scope">; notes: string },
+  ): Promise<BranchNotes>;
   saveTeam(input: Idempotent & TeamDraft): Promise<Team>;
   staffInvites(): Promise<StaffInviteList>;
   createStaffInvite(

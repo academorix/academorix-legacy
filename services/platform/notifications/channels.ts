@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../lib/secrets";
 import { error, info } from "encore.dev/log";
 
 import { isDemoWorldAddress } from "../../lib/seed/demo-accounts";
@@ -22,15 +23,6 @@ import { reviewSeedAllowed } from "../../lib/seed/policy";
 
 const resendApiKey = secret("ResendApiKey");
 const expoAccessToken = secret("ExpoAccessToken");
-
-function read(s: () => string): string | undefined {
-  try {
-    const v = s();
-    return v ? v : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 const isTest = () => appMeta().environment.type === "test";
 
@@ -67,8 +59,10 @@ export async function sendEmail(input: {
    * delivered / opened / bounced event find its delivery row. Values: [A-Za-z0-9_-] only.
    */
   tags?: Record<string, string>;
+  /** Resend attachments: `content` is base64 (e.g. the `.ics` of a session). */
+  attachments?: { filename: string; content: string; content_type?: string }[];
 }): Promise<SendOutcome> {
-  const key = read(resendApiKey);
+  const key = readAppSecret(resendApiKey);
   if (!key) {
     // Local dev without a key: hand the email to the Mailpit container instead, so it can be
     // read at http://localhost:8025 (never in `encore test`, never in a cloud environment).
@@ -102,6 +96,7 @@ export async function sendEmail(input: {
         text: input.text,
         ...(input.replyTo ? { reply_to: input.replyTo } : {}),
         ...(input.headers ? { headers: input.headers } : {}),
+        ...(input.attachments?.length ? { attachments: input.attachments } : {}),
         ...(input.tags
           ? {
               tags: Object.entries(input.tags).map(([name, value]) => ({
@@ -191,7 +186,7 @@ export async function sendPush(input: {
       providerRef: `expo_fake_${createHash("sha256").update(input.tokens.join()).digest("hex").slice(0, 12)}`,
       deadTokens: [],
     };
-  const token = read(expoAccessToken);
+  const token = readAppSecret(expoAccessToken);
   try {
     const r = await fetch("https://exp.host/--/api/v2/push/send", {
       method: "POST",

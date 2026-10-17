@@ -4,6 +4,7 @@ import type { AcademyPlanId, BillingInterval } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../lib/secrets";
 
 /*
  * Academorix's own subscription billing on the PLATFORM Stripe account (Stripe Billing over the
@@ -19,14 +20,6 @@ import { secret } from "encore.dev/config";
 
 const stripeSecretKey = secret("StripeSecretKey");
 const billingWebhookSecretValue = secret("StripeBillingWebhookSecret");
-
-function read(s: () => string): string | undefined {
-  try {
-    return s() || undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 export interface ProviderSubscription {
   id: string;
@@ -321,7 +314,7 @@ function stripeBilling(key: string): BillingProvider {
  */
 export function billingProvider(): BillingProvider | null {
   const env = appMeta().environment;
-  const key = read(stripeSecretKey);
+  const key = readAppSecret(stripeSecretKey);
   if (!key) return env.cloud === "local" || env.type === "test" ? fakeBillingProvider : null;
   const live = key.startsWith("sk_live_") || key.startsWith("rk_live_");
   if (live && env.type !== "production")
@@ -332,4 +325,4 @@ export function billingProvider(): BillingProvider | null {
 }
 
 /** The billing webhook's signing secret, or undefined (then every delivery is refused). */
-export const billingWebhookSecret = () => read(billingWebhookSecretValue);
+export const billingWebhookSecret = () => readAppSecret(billingWebhookSecretValue);

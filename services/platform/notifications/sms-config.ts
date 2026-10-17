@@ -3,6 +3,7 @@ import { fromPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../lib/secrets";
 
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
 import type { SmsCredentials } from "./providers/sms";
@@ -30,15 +31,6 @@ const unifonicWebhookSecret = secret("UnifonicWebhookSecret");
 const twilioAccountSid = secret("TwilioAccountSid");
 const twilioAuthToken = secret("TwilioAuthToken");
 
-function read(s: () => string): string | undefined {
-  try {
-    const v = s();
-    return v ? v : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 const devKeyAllowed = () => {
   const env = appMeta().environment;
   return env.cloud === "local" || env.type === "test";
@@ -47,7 +39,7 @@ const devKeyAllowed = () => {
 let ring: Keyring | null = null;
 function keyring(): Keyring {
   ring ??= keyringFrom({
-    value: read(credentialKey),
+    value: readAppSecret(credentialKey),
     allowDevKey: devKeyAllowed(),
     name: "ProviderCredentialKey",
   });
@@ -57,11 +49,11 @@ function keyring(): Keyring {
 /** Academorix's own provider account for the managed model, or null when not configured here. */
 export function managedCredentials(provider: SmsProviderId): SmsCredentials | null {
   if (provider === "unifonic") {
-    const appSid = read(unifonicAppSid);
-    return appSid ? { appSid, webhookSecret: read(unifonicWebhookSecret) ?? "" } : null;
+    const appSid = readAppSecret(unifonicAppSid);
+    return appSid ? { appSid, webhookSecret: readAppSecret(unifonicWebhookSecret) ?? "" } : null;
   }
-  const accountSid = read(twilioAccountSid);
-  const authToken = read(twilioAuthToken);
+  const accountSid = readAppSecret(twilioAccountSid);
+  const authToken = readAppSecret(twilioAuthToken);
   return accountSid && authToken ? { accountSid, authToken } : null;
 }
 

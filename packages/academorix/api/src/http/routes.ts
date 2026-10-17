@@ -19,6 +19,7 @@ import { ENGAGE_ROUTES } from "./routes-engage";
 import { FINANCE_ROUTES } from "./routes-finance";
 import { COMPETITION_ROUTES } from "./routes-competition";
 import { MONEY_ROUTES } from "./routes-money";
+import { FAMILY_INVITE_ROUTES } from "./routes-family-invites";
 import { FILES_ROUTES } from "./routes-files";
 import { SEARCH_ROUTES } from "./routes-search";
 import { OPS_ROUTES } from "./routes-ops";
@@ -29,6 +30,7 @@ import { STRUCTURE_ROUTES } from "./routes-structure";
 import { STUDIO_ROUTES } from "./routes-studio";
 import { SUPPORT_ROUTES } from "./routes-support";
 import { MARKETING_ROUTES } from "./routes-marketing";
+import { INVITES_ROUTES } from "./routes-invites";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
 
@@ -1198,6 +1200,7 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Operations (BE-2): notifications, safety, medical status, documents + files.
   ...OPS_ROUTES,
+  ...FAMILY_INVITE_ROUTES,
   ...FILES_ROUTES,
   ...SEARCH_ROUTES,
   // Structure, staff + invites, rosters, registers, the coach's teams (BE-2, afternoon).
@@ -1231,6 +1234,7 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Teams › Trials (DEVELOP): the trials board over people.
   ...TRIALS_ROUTES,
+  ...INVITES_ROUTES,
   ...MARKETING_ROUTES,
 
   // Development beyond goals: tests, pathways, scouting, awards, player card extras (DEVELOP).

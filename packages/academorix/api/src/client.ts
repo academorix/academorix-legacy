@@ -101,6 +101,7 @@ import type { StudioApi } from "./studio";
 import type { FinanceApi } from "./finance";
 import type { ArchiveApi } from "./archive";
 import type { HouseholdsApi } from "./households";
+import type { FamilyInvitesApi } from "./invites";
 import type { SettingsApi } from "./settings";
 import type { SettingsFrameworkApi } from "./settings-fw";
 import type { AcademyAdminApi } from "./academy-admin";
@@ -116,6 +117,7 @@ import type { FilesApi } from "./files";
 import type { SearchApi } from "./search";
 import type { MedicalApi } from "./medical";
 import type { PlayerCardApi } from "./player-card";
+import type { FamilyInviteeApi } from "./family-invites";
 import type { SharesApi } from "./shares";
 import type { WearablesClient } from "./wearables";
 import type { ReportsApi } from "./reports";
@@ -283,6 +285,7 @@ export interface AcademorixClient
     AcademyAdminApi,
     ArchiveApi,
     HouseholdsApi,
+    FamilyInvitesApi,
     SafetyApi,
     CommerceApi,
     WearablesClient,
@@ -305,6 +308,7 @@ export interface AcademorixClient
     MedicalApi,
     PlayerCardApi,
     SharesApi,
+    FamilyInviteeApi,
     ConsolePagesApi,
     AssistantApi,
     ActivityApi,

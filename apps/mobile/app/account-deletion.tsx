@@ -46,7 +46,7 @@ export default function AccountDeletionScreen() {
       router.replace("/sign-in");
     } catch (e) {
       const err = e instanceof ApiError ? e : null;
-      setError(err?.message ?? "An error occurred");
+      setError(err?.message ?? t("accountDeletion.error"));
     }
   };
 

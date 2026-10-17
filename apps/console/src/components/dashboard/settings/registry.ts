@@ -24,6 +24,8 @@ import {
   ShieldCheck,
   Star,
   Ticket,
+  Wallet,
+  Gift,
 } from "@gravity-ui/icons";
 
 /*
@@ -190,6 +192,22 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     icon: CreditCard,
     description: "Payment methods, payout account, Stripe status.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["stripe", "payout", "cards"],
+  },
+  {
+    id: "wallets",
+    label: "Wallets", // i18n-ignore: English fallback, catalog key by id
+    level: "scope",
+    icon: Wallet,
+    description: "Payer wallet top-ups, minimums and low-balance alerts.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["wallet", "credit", "top-up", "balance"],
+  },
+  {
+    id: "referrals",
+    label: "Referrals", // i18n-ignore: English fallback, catalog key by id
+    level: "scope",
+    icon: Gift,
+    description: "Reward families for inviting other families.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["invite", "reward", "free month"],
   },
   {
     id: "invoicing",

@@ -1,6 +1,6 @@
 import { IntKeyspace, StructKeyspace, expireInHours } from "encore.dev/storage/cache";
 
-import { cluster } from "../../lib/cache-cluster";
+import { cluster, strictCluster } from "../../lib/cache-cluster";
 
 import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
 import type { RateLimitKey } from "../../lib/rate-limit";
@@ -17,13 +17,13 @@ export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRe
 });
 
 /** Public slug checks and academy creation counters (hashed keys), see lib/rate-limit.ts. */
-export const signupCounters = new IntKeyspace<RateLimitKey>(cluster, {
+export const signupCounters = new IntKeyspace<RateLimitKey>(strictCluster, {
   keyPattern: "tenancy/signup/:bucket/:key/:window",
   defaultExpiry: expireInHours(25),
 });
 
 /** `POST /ops/seed-demo` / `reset-demo` / run status: per-IP attempt counters (hashed keys). */
-export const opsSeedCounters = new IntKeyspace<RateLimitKey>(cluster, {
+export const opsSeedCounters = new IntKeyspace<RateLimitKey>(strictCluster, {
   keyPattern: "tenancy/ops-seed/:bucket/:key/:window",
   defaultExpiry: expireInHours(2),
 });

@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../lib/secrets";
 
 /*
  * Stripe, without the SDK: PaymentIntents and refunds over the REST API, and webhook signature
@@ -28,15 +29,6 @@ const stripeSecretKey = secret("StripeSecretKey");
 const stripeWebhookSecret = secret("StripeWebhookSecret");
 /** The Connect endpoint's signing secret (events on connected accounts arrive on their own endpoint). */
 const stripeConnectWebhookSecret = secret("StripeConnectWebhookSecret");
-
-function read(s: () => string): string | undefined {
-  try {
-    const v = s();
-    return v ? v : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 const env = () => appMeta().environment;
 const isLocal = () => env().cloud === "local" || env().type === "test";
@@ -433,7 +425,7 @@ export { isProduction };
 
 /** The configured provider. Never a live key outside production. */
 export function paymentProvider(): PaymentProvider {
-  const key = read(stripeSecretKey);
+  const key = readAppSecret(stripeSecretKey);
   if (!key) {
     if (isLocal()) return fakeProvider;
     throw APIError.failedPrecondition("card payments are not configured for this environment");
@@ -447,10 +439,10 @@ export function paymentProvider(): PaymentProvider {
 }
 
 /** The webhook signing secret, or undefined (then every webhook is refused). */
-export const webhookSecret = () => read(stripeWebhookSecret);
+export const webhookSecret = () => readAppSecret(stripeWebhookSecret);
 
 /** The Connect webhook endpoint's signing secret, or undefined (then its webhooks are refused). */
-export const connectWebhookSecret = () => read(stripeConnectWebhookSecret);
+export const connectWebhookSecret = () => readAppSecret(stripeConnectWebhookSecret);
 
 export {
   SIGNATURE_TOLERANCE_SECONDS,

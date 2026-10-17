@@ -42,6 +42,10 @@ export interface IdentityClient {
   requestMagicLink(input: { email: string; callbackURL: string }): Promise<void>;
   /** Completes a magic link opened on this device. */
   verifyMagicLink(input: { token: string }): Promise<SignInOutcome>;
+  /** Texts a one-time code (WhatsApp first, SMS fallback; Twilio Verify). Resolves the same for unknown numbers. */
+  requestPhoneCode(input: { phoneNumber: string }): Promise<void>;
+  /** Checks the code and signs in the account that owns the number (E.164). */
+  verifyPhoneCode(input: { phoneNumber: string; code: string }): Promise<SignInOutcome>;
   /** Answers a `two_factor_required` outcome. */
   verify2FA(input: {
     factor: SecondFactor;

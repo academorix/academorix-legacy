@@ -2,6 +2,8 @@ import { existsSync } from "node:fs";
 
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
+import withUaePass from "./plugins/with-uae-pass";
+
 /**
  * `app.json` is the source of truth. This wrapper only changes it for a personal-team device
  * build (a free Apple ID), which can't sign push notifications or associated domains:
@@ -43,7 +45,8 @@ const sentryPlugin: NonNullable<ExpoConfig["plugins"]> = process.env.SENTRY_AUTH
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const app = config as ExpoConfig;
-  const base: ExpoConfig = {
+  // A function plugin is applied directly: ExpoConfig["plugins"] only types string entries.
+  const base: ExpoConfig = withUaePass({
     ...app,
     plugins: [...(app.plugins ?? []), ...sentryPlugin, ...googleSignIn()],
     ios: {
@@ -57,7 +60,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ...app.android,
       googleServicesFile: firebaseFile(process.env.GOOGLE_SERVICES_JSON, "./google-services.json"),
     },
-  };
+  });
   if (process.env.ACADEMORIX_SIGNING !== "personal") return base;
 
   return {

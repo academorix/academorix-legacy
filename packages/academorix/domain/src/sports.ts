@@ -45,6 +45,8 @@ export interface AttributeDef {
   label: string;
   type: AttributeType;
   group: string;
+  /** Development taxonomy bucket; defaults to technical (see `development/skills`). */
+  skillCategory?: "technical" | "tactical" | "physical" | "mental";
   min?: number;
   max?: number;
   unit?: string;
@@ -119,12 +121,12 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
       version: 1,
       card: "rating_card",
       attributes: [
-        rating("pac", "Pace", "Primary"),
+        { ...rating("pac", "Pace", "Primary"), skillCategory: "physical" },
         rating("sho", "Shooting", "Primary"),
         rating("pas", "Passing", "Primary"),
         rating("dri", "Dribbling", "Primary"),
-        rating("def", "Defending", "Primary"),
-        rating("phy", "Physical", "Primary"),
+        { ...rating("def", "Defending", "Primary"), skillCategory: "tactical" },
+        { ...rating("phy", "Physical", "Primary"), skillCategory: "physical" },
         {
           key: "position",
           label: "Position",

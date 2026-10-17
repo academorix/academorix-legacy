@@ -107,6 +107,8 @@ export interface DeskCheckInInput extends Idempotent {
   eventId: Id<"event">;
   athleteIds: readonly Id<"athlete">[];
   stage: DeskStage;
+  /** When the desk saw it (offline replay); the server bounds it to 12 h past / 5 min future. */
+  observedAt?: string;
 }
 
 export interface WalkInMatch {

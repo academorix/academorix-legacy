@@ -281,12 +281,28 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
             {
               id: "stripe",
               label: "Stripe", // i18n-ignore: product name
+              description: t("console.settings.specs.integrations.stripeUnlocks"),
               value: () => t("console.settings.specs.integrations.stripeValue"),
               to: "/settings/payments",
             },
             {
+              id: "sms",
+              label: "Unifonic / Twilio", // i18n-ignore: product names
+              description: t("console.settings.specs.integrations.smsUnlocks"),
+              value: () => t("console.settings.specs.integrations.smsValue"),
+              to: "/marketing/settings",
+            },
+            {
+              id: "calendar",
+              label: t("console.settings.specs.integrations.calendarLabel"),
+              description: t("console.settings.specs.integrations.calendarUnlocks"),
+              value: () => t("console.settings.specs.integrations.calendarValue"),
+              to: "/settings/calendar",
+            },
+            {
               id: "footbar",
               label: "Footbar", // i18n-ignore: product name
+              description: t("console.settings.specs.integrations.footbarUnlocks"),
               value: () => t("console.settings.specs.integrations.footbarValue"),
               to: "/settings/integrations/footbar",
             },
@@ -366,6 +382,67 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               ["apple_pay", "Apple Pay"],
               ["bank_transfer", t("console.settings.specs.payments.bankTransfer")],
               ["cash", t("console.settings.specs.payments.cash")],
+            ]),
+          ],
+        },
+      ],
+    },
+    wallets: {
+      id: "wallets",
+      title: t("console.settings.specs.wallets.title"),
+      description: t("console.settings.specs.wallets.description"),
+      defaults: () => ({ topUp: true, minTopUp: 1000, lowBalance: 0 }),
+      cards: [
+        {
+          id: "rules",
+          title: t("console.settings.specs.wallets.rulesTitle"),
+          fields: () => [
+            toggle(
+              "topUp",
+              t("console.settings.specs.wallets.topUp"),
+              t("console.settings.specs.wallets.topUpHelp"),
+            ),
+            num("minTopUp", t("console.settings.specs.wallets.minTopUp")),
+            num(
+              "lowBalance",
+              t("console.settings.specs.wallets.lowBalance"),
+              0,
+              t("console.settings.specs.wallets.lowBalanceHelp"),
+            ),
+          ],
+        },
+        {
+          id: "merchant",
+          title: t("console.settings.specs.wallets.balances"),
+          flush: true,
+          render: () => <MerchantWalletRows />,
+        },
+      ],
+    },
+    referrals: {
+      id: "referrals",
+      title: t("console.settings.specs.referrals.title"),
+      description: t("console.settings.specs.referrals.description"),
+      defaults: () => ({ enabled: false, months: 1, qualify: "first_payment" }),
+      cards: [
+        {
+          id: "programme",
+          title: t("console.settings.specs.referrals.programTitle"),
+          fields: () => [
+            toggle(
+              "enabled",
+              t("console.settings.specs.referrals.enabled"),
+              t("console.settings.specs.referrals.enabledHelp"),
+            ),
+            num(
+              "months",
+              t("console.settings.specs.referrals.months"),
+              1,
+              t("console.settings.specs.referrals.monthsHelp"),
+            ),
+            pick("qualify", t("console.settings.specs.referrals.qualify"), [
+              ["first_payment", t("console.settings.specs.referrals.onFirstPayment")],
+              ["registration", t("console.settings.specs.referrals.onRegistration")],
             ]),
           ],
         },

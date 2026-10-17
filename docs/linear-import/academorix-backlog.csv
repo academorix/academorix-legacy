@@ -1,0 +1,814 @@
+Title,Description,Status,Priority,Labels,Project
+[0.1] Prod backend has never deployed,"Prod backend has never deployed. Every prod build fails: services/lib/seed/coverage.test.ts (3 full demo-world seeds, 45 min) times out at 900 s inside Encore Cloud's build-time encore test. Fix on branch fix/seed-coverage-opt-in (opt-in via SEED_COVERAGE=1, GitHub CI still runs it) — push + merge (GitHub unreachable at time of writing)
+
+Backlog row 0.1 (docs/BACKLOG.md, section 0. Right now). Owner: Claude → You merge.",Todo,Urgent,"Right now,owner-action",0. Right now
+[0.2] Its second test also failed (a second run is idempotent,"Its second test also failed (a second run is idempotent: one table grew). Re-check once 0.1 runs in GitHub CI; fix the non-idempotent seed step
+
+Backlog row 0.2 (docs/BACKLOG.md, section 0. Right now). Owner: Claude.",Todo,Urgent,Right now,0. Right now
+[0.3] After 0.1: roll out prod,"After 0.1: roll out prod; confirm api.academorix.com answers (today: ""Encore application for custom domain not found"")
+
+Backlog row 0.3 (docs/BACKLOG.md, section 0. Right now). Owner: You (trigger) / Claude (verify).",Todo,Urgent,"Right now,owner-action",0. Right now
+"[0.4] Staging backend is on 72e2972 (pre-042) — /config/bootstrap 404s, so console + mobile show the ""You're offline"" banner","Staging backend is on 72e2972 (pre-042) — /config/bootstrap 404s, so console + mobile show the ""You're offline"" banner. Deploy main to staging (same build fix)
+
+Backlog row 0.4 (docs/BACKLOG.md, section 0. Right now). Owner: Claude.",Todo,Urgent,Right now,0. Right now
+[0.5] ✅ Offline-banner copy,"✅ Offline-banner copy: when the API is unreachable but the device is online, say ""Can't reach Academorix right now"" instead of ""You're offline"" (console config-gate.tsx OfflineBanner; mobile equivalent) — done 2026-10-15 (PR #124)
+
+Backlog row 0.5 (docs/BACKLOG.md, section 0. Right now). Owner: done.",Done,High,Right now,0. Right now
+[0.6] ✅ Console prod + staging redeployed from main (df85b11) — both now have the PR #11 auth layout,"✅ Console prod + staging redeployed from main (df85b11) — both now have the PR #11 auth layout
+
+Backlog row 0.6 (docs/BACKLOG.md, section 0. Right now). Owner: done.",Done,No priority,Right now,0. Right now
+[0.7] Merge PR #18 (ignore .claude/worktrees),"Merge PR #18 (ignore .claude/worktrees)
+
+Backlog row 0.7 (docs/BACKLOG.md, section 0. Right now). Owner: You.",Todo,High,"Right now,owner-action",0. Right now
+[0.8] Run seed-env.sh staging once staging runs main (demo world,"Run seed-env.sh staging once staging runs main (demo world; 213/217 tables covered)
+
+Backlog row 0.8 (docs/BACKLOG.md, section 0. Right now). Owner: Claude.",Todo,Urgent,Right now,0. Right now
+[0.9] Films' Remotion project is gone (scratchpad cleared by the reboot),"Films' Remotion project is gone (scratchpad cleared by the reboot): locate any copies of the rendered MP4s; otherwise rebuild the project
+
+Backlog row 0.9 (docs/BACKLOG.md, section 0. Right now). Owner: You (search) / Claude.",Todo,High,"Right now,owner-action",0. Right now
+[0.10] TestFlight staging build (terminal tab 9) — confirm it uploaded,"TestFlight staging build (terminal tab 9) — confirm it uploaded; add testers to ""Academorix Internal""
+
+Backlog row 0.10 (docs/BACKLOG.md, section 0. Right now). Owner: You.",Todo,High,"Right now,owner-action",0. Right now
+[0.11] Review + commit the finished GLM brief web-lint-shell-footer,"Review + commit the finished GLM brief web-lint-shell-footer
+
+Backlog row 0.11 (docs/BACKLOG.md, section 0. Right now). Owner: Claude.",Backlog,Medium,Right now,0. Right now
+[1.1] Backups + PITR configured,"Backups + PITR configured; one restore tested on staging
+
+Backlog row 1.1 (docs/BACKLOG.md, section 1. Launch blockers). Owner: You + Claude.",Todo,Urgent,"Launch blockers,owner-action",1. Launch blockers
+[1.2] Monitoring,"Monitoring: Better Stack uptime + status.academorix.com, alerts, on-call, incident runbook, one-command rollback
+
+Backlog row 1.2 (docs/BACKLOG.md, section 1. Launch blockers). Owner: You + Claude.",Todo,Urgent,"Launch blockers,owner-action",1. Launch blockers
+"[1.3] Error tracking (Sentry or similar) in console, mobile, landing","Error tracking (Sentry or similar) in console, mobile, landing
+
+Backlog row 1.3 (docs/BACKLOG.md, section 1. Launch blockers). Owner: You (account) + Claude.",Todo,High,"Launch blockers,owner-action",1. Launch blockers
+"[1.4] Staging smoke + e2e journeys green (register→pay, RSVP→attendance, pickup, refund, transfer, payroll, booking, announcem","Staging smoke + e2e journeys green (register→pay, RSVP→attendance, pickup, refund, transfer, payroll, booking, announcement; EN + AR; desktop + phone)
+
+Backlog row 1.4 (docs/BACKLOG.md, section 1. Launch blockers). Owner: Claude.",Todo,Urgent,Launch blockers,1. Launch blockers
+[1.5] ✅ Prove the production console bundle makes no fixture calls (316 KiB fixtures chunk still reported) — done 2026-10-15 (,"✅ Prove the production console bundle makes no fixture calls (316 KiB fixtures chunk still reported) — done 2026-10-15 (PR #125 — build fails on any fixture marker)
+
+Backlog row 1.5 (docs/BACKLOG.md, section 1. Launch blockers). Owner: done.",Done,Urgent,Launch blockers,1. Launch blockers
+[1.6] Tenant isolation tests green for every table,"Tenant isolation tests green for every table; RLS FORCE verified on the staging DB
+
+Backlog row 1.6 (docs/BACKLOG.md, section 1. Launch blockers). Owner: Claude.",Todo,Urgent,Launch blockers,1. Launch blockers
+"[1.7] Fix the 13 remaining RLS-only statements (tenancy ×9, commerce ×1, people ×3 — list in the code sweep)","Fix the 13 remaining RLS-only statements (tenancy ×9, commerce ×1, people ×3 — list in the code sweep)
+
+Backlog row 1.7 (docs/BACKLOG.md, section 1. Launch blockers). Owner: e28ecff follow-up.",Todo,Urgent,Launch blockers,1. Launch blockers
+"[1.8] ✅ Rate limits on landing forms, public registration, every expose","✅ Rate limits on landing forms, public registration, every expose: true public endpoint — done 2026-10-15 (already in code (d0ee7724, d4468497))
+
+Backlog row 1.8 (docs/BACKLOG.md, section 1. Launch blockers). Owner: done.",Done,Urgent,Launch blockers,1. Launch blockers
+[1.9] Legal decision A8 recorded,"Legal decision A8 recorded; terms/privacy/cookies/DPA reviewed by a UAE lawyer (or pilot on ""Pending legal review"" drafts + signed pilot agreement)
+
+Backlog row 1.9 (docs/BACKLOG.md, section 1. Launch blockers). Owner: You + 3rd.",Todo,Urgent,"Launch blockers,owner-action,third-party",1. Launch blockers
+[1.10] Pilot agreement template (incl,"Pilot agreement template (incl. founding-offer clause, expiry, 10-academy cap, logo/quote consent)
+
+Backlog row 1.10 (docs/BACKLOG.md, section 1. Launch blockers). Owner: You + 3rd (Claude drafts).",Todo,Urgent,"Launch blockers,owner-action,third-party",1. Launch blockers
+[1.11] Virus scanning,"Virus scanning: every upload is marked clean today (services/platform/files/api.ts:265) — pick a provider or block uploads
+
+Backlog row 1.11 (docs/BACKLOG.md, section 1. Launch blockers). Owner: You (decide) + Claude.",Todo,Urgent,"Launch blockers,owner-action",1. Launch blockers
+[1.12] ✅ Operator console 2FA is not enforced (operatorFactorSatisfied always true) — done 2026-10-15 (already in code (625aad1,"✅ Operator console 2FA is not enforced (operatorFactorSatisfied always true) — done 2026-10-15 (already in code (625aad12; fails closed))
+
+Backlog row 1.12 (docs/BACKLOG.md, section 1. Launch blockers). Owner: done.",Done,Urgent,Launch blockers,1. Launch blockers
+[1.13] Production secrets,"Production secrets: provider values (Stripe, Google, Microsoft, Apple, Footbar, Expo, Resend prod, Better Auth dash) — today 10 are empty/""off""
+
+Backlog row 1.13 (docs/BACKLOG.md, section 1. Launch blockers). Owner: You.",Backlog,No priority,"Launch blockers,owner-action",1. Launch blockers
+"[1.14] SECRETS-NEEDED.txt misses 9 declared secrets → doctor drift — done 2026-10-13: the doctor lists the declared secret(""…"")","SECRETS-NEEDED.txt misses 9 declared secrets → doctor drift — done 2026-10-13: the doctor lists the declared secret(""…"") names itself (no list file)
+
+Backlog row 1.14 (docs/BACKLOG.md, section 1. Launch blockers). Owner: code sweep.",Done,High,Launch blockers,1. Launch blockers
+[1.15] Resend,"Resend: DMARC record; domain verified for prod
+
+Backlog row 1.15 (docs/BACKLOG.md, section 1. Launch blockers). Owner: EMAILS:129.",Todo,High,Launch blockers,1. Launch blockers
+[2.1] Sample-data engine is a stub — done (front-desk-sample-support),"Sample-data engine is a stub — done (front-desk-sample-support): tenancy.seedSampleTenant / removeSampleData with the sample_records registry
+
+Backlog row 2.1 (docs/BACKLOG.md, section 2. Backend). Owner: Claude.",Done,High,Backend,2. Backend
+[2.2] Stripe Connect beyond the skeleton,"Stripe Connect beyond the skeleton: Express onboarding, payouts, disputes (+ file evidence), live refunds, destination charges with application_fee_amount, PaymentSheet + Apple/Google Pay
+
+Backlog row 2.2 (docs/BACKLOG.md, section 2. Backend). Owner: Claude + You (approval).",Todo,High,"Backend,owner-action",2. Backend
+"[2.3] Academorix's own subscription billing (dunning, proration, limits, trial reminders d10/d14, read-only after d15) — or a","Academorix's own subscription billing (dunning, proration, limits, trial reminders d10/d14, read-only after d15) — or a documented manual process
+
+Backlog row 2.3 (docs/BACKLOG.md, section 2. Backend). Owner: Claude.",Todo,High,Backend,2. Backend
+[2.4] Staff invites,"Staff invites: expose /iam/invites in the client contract; console ""Invite staff"" UI; invite acceptance (044 Req 8) + start personal onboarding on accept
+
+Backlog row 2.4 (docs/BACKLOG.md, section 2. Backend). Owner: Claude.",Todo,High,Backend,2. Backend
+[2.5] Identity,"Identity: /identity/me/security + factorRequirement wiring; academy security policy editor; enrol_only sessions + 2FA grace banner; security emails; challenge lockout
+
+Backlog row 2.5 (docs/BACKLOG.md, section 2. Backend). Owner: Claude.",Todo,High,Backend,2. Backend
+[2.6] Data lifecycle,"Data lifecycle: account deletion (Apple rule), DSAR export, tenant erasure, retention jobs. Account deletion + DSAR + per-service retention are built. Owner decision 2026-10-15: write the tenant-erasure policy (docs/policies/tenant-erasure.md, owner-approved) — triggered by the academy owner (fresh 2FA + typed academy name) or a platform operator (reason, audited); 30-day closing grace (read-only, cancellable, export available); then hard-delete operational/personal data, anonymise financial records kept for statutory retention (default 10 years after the VAT period — Bahrain NBR since 2024; Saudi ZATCA is 6), keep safeguarding records sealed (default: until the child turns 25 or 7 years after the case closes, whichever is later), purge audit after its retention; retention periods are academy settings in the console (Settings → Data & privacy) with platform defaults as floors an academy may lengthen but never shorten below the statutory minimum; Figentra ID persons survive (only the tenant link goes); backups roll off. Then slice 1: tenancy close/cancel endpoints + versioned tenant.erasure.requested event; later slices: per-service handlers
+
+Backlog row 2.6 (docs/BACKLOG.md, section 2. Backend). Owner: Claude.",Todo,High,Backend,2. Backend
+[2.7] Notifications,"Notifications: SMS for digests and leads (both skip today), CHANNEL_INFO.sms.available; WhatsApp (048 Phase 2)
+
+Backlog row 2.7 (docs/BACKLOG.md, section 2. Backend). Owner: Claude.",Backlog,Medium,Backend,2. Backend
+[2.8] Settings migration (049 task 9),"Settings migration (049 task 9): move every service store (tenancy scope_settings, commerce, finance, front-desk, development, facilities, scheduling, safety, documents, notifications, calendar-sync, branding, security) + remove the INTEGRATION(042/043/044/046/049) stand-ins (29 markers; several already stale)
+
+Backlog row 2.8 (docs/BACKLOG.md, section 2. Backend). Owner: GLM (mechanical) + Claude.",Backlog,Medium,"Backend,mechanical",2. Backend
+[2.9] 042: operator UI for /internal/config/; move override tables into settings,"042: operator UI for /internal/config/; move override tables into settings; drop tenancy.tenants.flags
+
+Backlog row 2.9 (docs/BACKLOG.md, section 2. Backend). Owner: Claude.",Backlog,Medium,Backend,2. Backend
+[2.10] Event-wiring gaps (structure/scheduling/commerce/medical/wearables subscribers — TK:1150-1272),"Event-wiring gaps (structure/scheduling/commerce/medical/wearables subscribers — TK:1150-1272)
+
+Backlog row 2.10 (docs/BACKLOG.md, section 2. Backend). Owner: Claude.",Backlog,Medium,Backend,2. Backend
+[2.11] Commerce subscribes to facilities booking events,"Commerce subscribes to facilities booking events
+
+Backlog row 2.11 (docs/BACKLOG.md, section 2. Backend). Owner: Claude.",Backlog,Medium,Backend,2. Backend
+[2.12] Organizations & academies (Stripe-style),"Organizations & academies (Stripe-style): account_members, /me/organizations, create academy, roll-up
+
+Backlog row 2.12 (docs/BACKLOG.md, section 2. Backend). Owner: Claude.",Backlog,Medium,Backend,2. Backend
+[2.13] M8 Staff & HR module (not built,"M8 Staff & HR module (not built; finance + front desk wait on it)
+
+Backlog row 2.13 (docs/BACKLOG.md, section 2. Backend). Owner: Claude.",Backlog,Medium,Backend,2. Backend
+"[2.14] Enrollment notifications (offer, expiry, decision) + public registration page /register/<academy>","Enrollment notifications (offer, expiry, decision) + public registration page /register/<academy>
+
+Backlog row 2.14 (docs/BACKLOG.md, section 2. Backend). Owner: Claude.",Todo,High,Backend,2. Backend
+"[2.15] Messaging realtime (api.streamOut), documents signed PDFs, medical consent window enforcement","Messaging realtime (api.streamOut), documents signed PDFs, medical consent window enforcement
+
+Backlog row 2.15 (docs/BACKLOG.md, section 2. Backend). Owner: Claude.",Backlog,Medium,Backend,2. Backend
+[2.16] Coach scoping on console reads,"Coach scoping on console reads; iam grants API (replace console accessStore, audited)
+
+Backlog row 2.16 (docs/BACKLOG.md, section 2. Backend). Owner: Claude.",Todo,High,Backend,2. Backend
+[2.17] Calendar OAuth live (Google/Microsoft ids + secrets + scope verification),"Calendar OAuth live (Google/Microsoft ids + secrets + scope verification); commit migration 3
+
+Backlog row 2.17 (docs/BACKLOG.md, section 2. Backend). Owner: You + Claude.",Backlog,Medium,"Backend,owner-action",2. Backend
+"[2.18] Footbar live (tier, client id, fixtures from first real response)","Footbar live (tier, client id, fixtures from first real response)
+
+Backlog row 2.18 (docs/BACKLOG.md, section 2. Backend). Owner: You + Claude.",Backlog,Low,"Backend,owner-action",2. Backend
+[2.19] ZATCA Phase 2 + UAE e-invoicing (needs Saudi VAT number),"ZATCA Phase 2 + UAE e-invoicing (needs Saudi VAT number)
+
+Backlog row 2.19 (docs/BACKLOG.md, section 2. Backend). Owner: You + Claude.",Backlog,Low,"Backend,owner-action",2. Backend
+[2.20] Analytics Phase 2 endpoints on services/insights/reports (blocks AI M2–M5),"Analytics Phase 2 endpoints on services/insights/reports (blocks AI M2–M5)
+
+Backlog row 2.20 (docs/BACKLOG.md, section 2. Backend). Owner: Claude.",Backlog,Medium,Backend,2. Backend
+[2.21] Wallet passes service (Apple/Google),"Wallet passes service (Apple/Google)
+
+Backlog row 2.21 (docs/BACKLOG.md, section 2. Backend). Owner: Claude + You (Pass Type ID).",Backlog,Low,"Backend,owner-action",2. Backend
+"[2.22] AI engine (services/platform/ai, M0–M6, 22 engineer-weeks)","AI engine (services/platform/ai, M0–M6, 22 engineer-weeks)
+
+Backlog row 2.22 (docs/BACKLOG.md, section 2. Backend). Owner: Claude.",Backlog,Low,Backend,2. Backend
+[2.23] Test gaps,"Test gaps: person-registry migrations test; presence + studio-sync isolation/migration tests; wiring tests (9/26)
+
+Backlog row 2.23 (docs/BACKLOG.md, section 2. Backend). Owner: GLM.",Todo,High,"Backend,mechanical",2. Backend
+[2.24] Re-measure backend TS errors (docs say 400–520; likely stale) and lint/format debt,"Re-measure backend TS errors (docs say 400–520; likely stale) and lint/format debt
+
+Backlog row 2.24 (docs/BACKLOG.md, section 2. Backend). Owner: Claude.",Todo,High,Backend,2. Backend
+[2.25] ✅ Cash payment,"✅ Cash payment: console says receipt no. optional, API rejects empty — done 2026-10-15 (PR #129)
+
+Backlog row 2.25 (docs/BACKLOG.md, section 2. Backend). Owner: done.",Done,High,Backend,2. Backend
+[2.26] Stale comments to fix,"Stale comments to fix: front-desk/reception.ts:38, settings/operator.ts:4, packages/academorix/api/src/wearables.ts:209, flags.ts staff note; un-fixme the trial-expiry e2e (hook exists)
+
+Backlog row 2.26 (docs/BACKLOG.md, section 2. Backend). Owner: GLM.",Backlog,Medium,"Backend,mechanical",2. Backend
+[2.27] Sign-up and other public rate limits are best-effort,"Sign-up and other public rate limits are best-effort: their counters live in the academorix cache cluster (evictionPolicy allkeys-lru), so memory pressure can evict a counter and reset the count (seen as a flaky tenancy/signup.test.ts in CI). Decide: move strict limits to Postgres or a no-eviction cluster
+
+Backlog row 2.27 (docs/BACKLOG.md, section 2. Backend). Owner: Claude.",Backlog,Medium,Backend,2. Backend
+"[2.28] ✅ Academorix Pay on direct charges, academy pays Stripe fees, application fee tiered by plan (Starter 1.5%, Pro 1%, Busi","✅ Academorix Pay on direct charges, academy pays Stripe fees, application fee tiered by plan (Starter 1.5%, Pro 1%, Business 0.75%, Enterprise = Business's, trial = Pro, read-only / unknown = Starter; owner decision 2026-10-15) — ADR 0006; done 2026-10-15
+
+Backlog row 2.28 (docs/BACKLOG.md, section 2. Backend). Owner: done.",Done,High,Backend,2. Backend
+"[3.1] ✅ Hide or wire fake Settings controls (Billing, Custom domain, Security, Data & privacy, API keys, Stripe row, ID format","✅ Hide or wire fake Settings controls (Billing, Custom domain, Security, Data & privacy, API keys, Stripe row, ID formats, Create academy drawer) — done 2026-10-15 (already in code)
+
+Backlog row 3.1 (docs/BACKLOG.md, section 3. Console). Owner: done.",Done,High,Console,3. Console
+[3.2] Onboarding seams,"Onboarding seams: preferences + colour preset saved to localStorage only; branding step should use PATCH /tenancy/theme; useSecurityStatus hard-coded
+
+Backlog row 3.2 (docs/BACKLOG.md, section 3. Console). Owner: Claude.",Todo,High,Console,3. Console
+[3.3] ✅ Brand logo fil_… refs don't resolve to signed URLs (logo upload) — done 2026-10-15 (PR #128),"✅ Brand logo fil_… refs don't resolve to signed URLs (logo upload) — done 2026-10-15 (PR #128)
+
+Backlog row 3.3 (docs/BACKLOG.md, section 3. Console). Owner: done.",Done,High,Console,3. Console
+"[3.4] Loading/error/empty states, pagination, conflict UI under real latency","Loading/error/empty states, pagination, conflict UI under real latency
+
+Backlog row 3.4 (docs/BACKLOG.md, section 3. Console). Owner: Claude.",Todo,High,Console,3. Console
+[3.5] Disabled Edit on Team and Staff detail,"Disabled Edit on Team and Staff detail; read-only nav items (Organizations, Seasons, Sports, Coaches, Check-in, Progress cards, Assessments)
+
+Backlog row 3.5 (docs/BACKLOG.md, section 3. Console). Owner: Claude.",Backlog,Medium,Console,3. Console
+[3.6] Arabic console for pilot screens,"Arabic console for pilot screens; formatters English-locked; RTL CI check
+
+Backlog row 3.6 (docs/BACKLOG.md, section 3. Console). Owner: Claude + native reviewer.",Todo,High,Console,3. Console
+[3.7] Dark-mode input borders,"Dark-mode input borders
+
+Backlog row 3.7 (docs/BACKLOG.md, section 3. Console). Owner: Claude.",Backlog,Medium,Console,3. Console
+[3.8] Bundle budget decision (1080 KiB initial / 2300 total) + CI check,"Bundle budget decision (1080 KiB initial / 2300 total) + CI check
+
+Backlog row 3.8 (docs/BACKLOG.md, section 3. Console). Owner: You (decide) + Claude.",Backlog,Medium,"Console,owner-action",3. Console
+[3.9] WCAG 2.2 AA audit,"WCAG 2.2 AA audit; nested buttons; audit ""Record"" column raw id; CI a11y checks are warn-only
+
+Backlog row 3.9 (docs/BACKLOG.md, section 3. Console). Owner: Claude.",Backlog,Medium,Console,3. Console
+[3.10] Full click-through QA at desktop + 375 px,"Full click-through QA at desktop + 375 px
+
+Backlog row 3.10 (docs/BACKLOG.md, section 3. Console). Owner: Claude.",Todo,High,Console,3. Console
+[3.11] adminHouseholds API (Families page is N+1),"adminHouseholds API (Families page is N+1)
+
+Backlog row 3.11 (docs/BACKLOG.md, section 3. Console). Owner: Claude.",Backlog,Medium,Console,3. Console
+[3.12] Set VITE_POSTHOG_KEY,"Set VITE_POSTHOG_KEY
+
+Backlog row 3.12 (docs/BACKLOG.md, section 3. Console). Owner: You.",Backlog,Medium,"Console,owner-action",3. Console
+[3.13] Tauri desktop app — expanded into §3D below,"Tauri desktop app — expanded into §3D below
+
+Backlog row 3.13 (docs/BACKLOG.md, section 3. Console). Owner: —.",Backlog,Medium,Console,3. Console
+[3.14] Workspace hosts,"Workspace hosts: decide .app vs .com; wildcard DNS (see 15.22-15.23)
+
+Backlog row 3.14 (docs/BACKLOG.md, section 3. Console). Owner: You.",Backlog,Medium,"Console,owner-action",3. Console
+"[4.1] Security enrolment screens (passkeys, TOTP) — SECURITY_ENROLMENT_READY = false, routes missing","Security enrolment screens (passkeys, TOTP) — SECURITY_ENROLMENT_READY = false, routes missing
+
+Backlog row 4.1 (docs/BACKLOG.md, section 4. Mobile & EAS). Owner: Claude.",Todo,High,Mobile & EAS,4. Mobile & EAS
+[4.2] Mobile passkeys (native module + associated domains) + magic-link landing route,"Mobile passkeys (native module + associated domains) + magic-link landing route
+
+Backlog row 4.2 (docs/BACKLOG.md, section 4. Mobile & EAS). Owner: Claude.",Todo,High,Mobile & EAS,4. Mobile & EAS
+[4.3] ✅ Serve apple-app-site-association + assetlinks.json on academorix.com — done 2026-10-15 (already in code,"✅ Serve apple-app-site-association + assetlinks.json on academorix.com — done 2026-10-15 (already in code; set ANDROID_CERT_SHA256 after the first Play upload)
+
+Backlog row 4.3 (docs/BACKLOG.md, section 4. Mobile & EAS). Owner: done.",Done,High,Mobile & EAS,4. Mobile & EAS
+"[4.4] Push end to end (APNs key assigned ✅; FCM, permission primers, notification icon)","Push end to end (APNs key assigned ✅; FCM, permission primers, notification icon)
+
+Backlog row 4.4 (docs/BACKLOG.md, section 4. Mobile & EAS). Owner: You (FCM) + Claude.",Done,High,"Mobile & EAS,owner-action",4. Mobile & EAS
+[4.5] ✅ In-app account deletion (App Store rule) — blocks store submission — done 2026-10-15 (already in code (identity accoun,"✅ In-app account deletion (App Store rule) — blocks store submission — done 2026-10-15 (already in code (identity account-deletion + mobile screen))
+
+Backlog row 4.5 (docs/BACKLOG.md, section 4. Mobile & EAS). Owner: done.",Done,No priority,Mobile & EAS,4. Mobile & EAS
+"[4.6] Store listing EN/AR, screenshots, privacy labels (children), age rating, support/privacy URLs","Store listing EN/AR, screenshots, privacy labels (children), age rating, support/privacy URLs
+
+Backlog row 4.6 (docs/BACKLOG.md, section 4. Mobile & EAS). Owner: You + Claude.",Todo,High,"Mobile & EAS,owner-action",4. Mobile & EAS
+[4.7] App Store Connect API key (needs an Admin / Account Holder) — or keep the app-specific password,"App Store Connect API key (needs an Admin / Account Holder) — or keep the app-specific password
+
+Backlog row 4.7 (docs/BACKLOG.md, section 4. Mobile & EAS). Owner: You.",Backlog,Medium,"Mobile & EAS,owner-action",4. Mobile & EAS
+[4.8] Android,"Android: Play Console app, first manual upload, service account
+
+Backlog row 4.8 (docs/BACKLOG.md, section 4. Mobile & EAS). Owner: You.",Todo,High,"Mobile & EAS,owner-action",4. Mobile & EAS
+[4.9] Apple team transfer to Figentra (app currently on a third-party team),"Apple team transfer to Figentra (app currently on a third-party team)
+
+Backlog row 4.9 (docs/BACKLOG.md, section 4. Mobile & EAS). Owner: You.",Backlog,Medium,"Mobile & EAS,owner-action",4. Mobile & EAS
+"[4.10] Offline attendance/RSVP queue (SQLite, idempotency, conflict inbox)","Offline attendance/RSVP queue (SQLite, idempotency, conflict inbox)
+
+Backlog row 4.10 (docs/BACKLOG.md, section 4. Mobile & EAS). Owner: Claude.",Backlog,Medium,Mobile & EAS,4. Mobile & EAS
+[4.11] Maestro flows green against staging,"Maestro flows green against staging
+
+Backlog row 4.11 (docs/BACKLOG.md, section 4. Mobile & EAS). Owner: Claude.",Todo,High,Mobile & EAS,4. Mobile & EAS
+"[4.12] Device QA: all personas, VoiceOver, dynamic type, Arabic/RTL (garbled large titles, reverts to English), biometric re-au","Device QA: all personas, VoiceOver, dynamic type, Arabic/RTL (garbled large titles, reverts to English), biometric re-auth
+
+Backlog row 4.12 (docs/BACKLOG.md, section 4. Mobile & EAS). Owner: You + Claude.",Todo,High,"Mobile & EAS,owner-action",4. Mobile & EAS
+"[4.13] Orphan placeholder screens (PrivateSession, MatchDay, SquadDetail) and unused placeholder.tsx — wire or delete","Orphan placeholder screens (PrivateSession, MatchDay, SquadDetail) and unused placeholder.tsx — wire or delete
+
+Backlog row 4.13 (docs/BACKLOG.md, section 4. Mobile & EAS). Owner: GLM.",Backlog,Medium,"Mobile & EAS,mechanical",4. Mobile & EAS
+[4.14] Crash/error tracker,"Crash/error tracker; useMyConfig theme; expo-calendar; expo-local-authentication; Android ML Kit for subject-lift
+
+Backlog row 4.14 (docs/BACKLOG.md, section 4. Mobile & EAS). Owner: Claude.",Backlog,Medium,Mobile & EAS,4. Mobile & EAS
+"[4.15] Mobile presence/live boards (047), Intercom behind consent (046)","Mobile presence/live boards (047), Intercom behind consent (046)
+
+Backlog row 4.15 (docs/BACKLOG.md, section 4. Mobile & EAS). Owner: Claude.",Backlog,Low,Mobile & EAS,4. Mobile & EAS
+[4.16] EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY (prod) + EXPO_PUBLIC_POSTHOG_KEY values,"EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY (prod) + EXPO_PUBLIC_POSTHOG_KEY values
+
+Backlog row 4.16 (docs/BACKLOG.md, section 4. Mobile & EAS). Owner: You.",Todo,High,"Mobile & EAS,owner-action",4. Mobile & EAS
+[5.1] Sanity imports in order (backup → migration → landing --missing → en-replace → ar-full → library → case studies → cleanu,"Sanity imports in order (backup → migration → landing --missing → en-replace → ar-full → library → case studies → cleanups)
+
+Backlog row 5.1 (docs/BACKLOG.md, section 5. Landing, Sanity, SEO). Owner: You (token) + Claude.",Todo,Urgent,"Landing, Sanity, SEO,owner-action","5. Landing, Sanity, SEO"
+[5.2] Revoke the two old Sanity tokens,"Revoke the two old Sanity tokens; read token + revalidate secret per Worker
+
+Backlog row 5.2 (docs/BACKLOG.md, section 5. Landing, Sanity, SEO). Owner: You.",Todo,Urgent,"Landing, Sanity, SEO,owner-action","5. Landing, Sanity, SEO"
+[5.3] Deploy Studio,"Deploy Studio; revalidate webhook; draft mode
+
+Backlog row 5.3 (docs/BACKLOG.md, section 5. Landing, Sanity, SEO). Owner: You + Claude.",Todo,High,"Landing, Sanity, SEO,owner-action","5. Landing, Sanity, SEO"
+"[5.4] ✅ Pricing copy = 15-day trial + AED 249/449/799/2,500+; remove Free plan","✅ Pricing copy = 15-day trial + AED 249/449/799/2,500+; remove Free plan; 36 pricing TODOs — done 2026-10-15 (already in code (academy-plans.ts))
+
+Backlog row 5.4 (docs/BACKLOG.md, section 5. Landing, Sanity, SEO). Owner: done.",Done,Urgent,"Landing, Sanity, SEO","5. Landing, Sanity, SEO"
+[5.5] Make Sanity the only content source (drop local fallbacks),"Make Sanity the only content source (drop local fallbacks)
+
+Backlog row 5.5 (docs/BACKLOG.md, section 5. Landing, Sanity, SEO). Owner: Claude.",Backlog,Medium,"Landing, Sanity, SEO","5. Landing, Sanity, SEO"
+[5.6] ✅ Arabic landing,"✅ Arabic landing: OG images, body copy, clipped ""ORIX"" wordmark, 404 — done 2026-10-15 (PR #130)
+
+Backlog row 5.6 (docs/BACKLOG.md, section 5. Landing, Sanity, SEO). Owner: done.",Done,High,"Landing, Sanity, SEO","5. Landing, Sanity, SEO"
+[5.7] GA4 + PostHog projects/keys,"GA4 + PostHog projects/keys; Search Console
+
+Backlog row 5.7 (docs/BACKLOG.md, section 5. Landing, Sanity, SEO). Owner: You.",Todo,High,"Landing, Sanity, SEO,owner-action","5. Landing, Sanity, SEO"
+"[5.8] ✅ ""Sign in"" falls back to localhost when env unset","✅ ""Sign in"" falls back to localhost when env unset; form errors use role=status — done 2026-10-15 (PR #123)
+
+Backlog row 5.8 (docs/BACKLOG.md, section 5. Landing, Sanity, SEO). Owner: done.",Done,High,"Landing, Sanity, SEO","5. Landing, Sanity, SEO"
+[5.9] Deploy the landing (prod),"Deploy the landing (prod)
+
+Backlog row 5.9 (docs/BACKLOG.md, section 5. Landing, Sanity, SEO). Owner: Claude.",Todo,Urgent,"Landing, Sanity, SEO","5. Landing, Sanity, SEO"
+[6.1] Production region,"Production region: decide Encore Cloud vs AWS me-central-1 (data residency N2)
+
+Backlog row 6.1 (docs/BACKLOG.md, section 6. Infra & CI). Owner: You.",Todo,High,"Infra & CI,owner-action",6. Infra & CI
+[6.2] GitHub environments production/mobile-production with reviewers,"GitHub environments production/mobile-production with reviewers; Turbo remote cache
+
+Backlog row 6.2 (docs/BACKLOG.md, section 6. Infra & CI). Owner: You.",Backlog,Medium,"Infra & CI,owner-action",6. Infra & CI
+"[6.3] Tools scripts point at deleted docs (verify-deployment.sh, validate-production-env.sh) — done","Tools scripts point at deleted docs (verify-deployment.sh, validate-production-env.sh) — done: both unused scripts deleted (repo cleanup, 2026-10-13)
+
+Backlog row 6.3 (docs/BACKLOG.md, section 6. Infra & CI). Owner: done.",Done,Medium,Infra & CI,6. Infra & CI
+[6.4] CI gates,"CI gates: pnpm audit, secrets doctor, licence check, Lighthouse/axe as failing gates (now 
+
+Backlog row 6.4 (docs/BACKLOG.md, section 6. Infra & CI). Owner: Claude.",Backlog,Medium,Infra & CI,6. Infra & CI
+[6.5] Load/perf tests (API p95),"Load/perf tests (API p95)
+
+Backlog row 6.5 (docs/BACKLOG.md, section 6. Infra & CI). Owner: Claude.",Backlog,Medium,Infra & CI,6. Infra & CI
+[6.6] Confirm WebSockets through Cloudflare,"Confirm WebSockets through Cloudflare; CDN caching for /config/bootstrap
+
+Backlog row 6.6 (docs/BACKLOG.md, section 6. Infra & CI). Owner: Claude.",Backlog,Medium,Infra & CI,6. Infra & CI
+[6.7] vitest 3 → 4,"vitest 3 → 4
+
+Backlog row 6.7 (docs/BACKLOG.md, section 6. Infra & CI). Owner: GLM.",Backlog,Low,"Infra & CI,mechanical",6. Infra & CI
+[6.8] Local Docker down since reboot (needed for encore run/tests),"Local Docker down since reboot (needed for encore run/tests)
+
+Backlog row 6.8 (docs/BACKLOG.md, section 6. Infra & CI). Owner: You.",Todo,High,"Infra & CI,owner-action",6. Infra & CI
+"[7.1] Child-data DPIA, UAE/KSA PDPL review, sub-processor list, DPA","Child-data DPIA, UAE/KSA PDPL review, sub-processor list, DPA
+
+Backlog row 7.1 (docs/BACKLOG.md, section 7. Security & compliance). Owner: You + DPO.",Todo,High,"Security & compliance,owner-action",7. Security & compliance
+[7.2] Threat model + external pen test,"Threat model + external pen test
+
+Backlog row 7.2 (docs/BACKLOG.md, section 7. Security & compliance). Owner: 3rd.",Backlog,Medium,"Security & compliance,third-party",7. Security & compliance
+[7.3] Data residency decision,"Data residency decision; encryption/key management confirmation; person registry stays off until then
+
+Backlog row 7.3 (docs/BACKLOG.md, section 7. Security & compliance). Owner: You.",Todo,High,"Security & compliance,owner-action",7. Security & compliance
+[7.4] Privacy notice,"Privacy notice: Intercom region; AI providers if shipped; App Store/Play children's labels
+
+Backlog row 7.4 (docs/BACKLOG.md, section 7. Security & compliance). Owner: You + 3rd.",Todo,High,"Security & compliance,owner-action,third-party",7. Security & compliance
+"[7.5] Marketing consent texts, Arabic STOP keywords, promo opt-in, TDRA sender ID, Meta templates","Marketing consent texts, Arabic STOP keywords, promo opt-in, TDRA sender ID, Meta templates
+
+Backlog row 7.5 (docs/BACKLOG.md, section 7. Security & compliance). Owner: 3rd + You.",Backlog,Medium,"Security & compliance,owner-action,third-party",7. Security & compliance
+[7.6] DPO decisions,"DPO decisions: breach check fail-open/closed; front_desk protected role; support grant durations; Special Allowance; retention floors
+
+Backlog row 7.6 (docs/BACKLOG.md, section 7. Security & compliance). Owner: You + DPO.",Todo,High,"Security & compliance,owner-action",7. Security & compliance
+[7.7] WAF in front of the API,"WAF in front of the API
+
+Backlog row 7.7 (docs/BACKLOG.md, section 7. Security & compliance). Owner: Claude.",Backlog,Medium,Security & compliance,7. Security & compliance
+[7.8] Photography of minors,"Photography of minors: guardian consent before capture/use
+
+Backlog row 7.8 (docs/BACKLOG.md, section 7. Security & compliance). Owner: You.",Todo,High,"Security & compliance,owner-action",7. Security & compliance
+[9.1] Deck v3 Phase B full redesign (Phase A hotfix live),"Deck v3 Phase B full redesign (Phase A hotfix live)
+
+Backlog row 9.1 (docs/BACKLOG.md, section 9. Sales & marketing). Owner: Claude.",Todo,High,Sales & marketing,9. Sales & marketing
+"[9.2] Update deck truth tables now 043/044/048 are merged (brand, 2FA, SMS no longer ""coming soon"")","Update deck truth tables now 043/044/048 are merged (brand, 2FA, SMS no longer ""coming soon"")
+
+Backlog row 9.2 (docs/BACKLOG.md, section 9. Sales & marketing). Owner: Claude.",Todo,High,Sales & marketing,9. Sales & marketing
+[9.3] Regenerate the internal sales-team deck,"Regenerate the internal sales-team deck; capture missing screens (access log, credentials, invoicing, front desk, pickup, pay, attendance)
+
+Backlog row 9.3 (docs/BACKLOG.md, section 9. Sales & marketing). Owner: Claude.",Todo,High,Sales & marketing,9. Sales & marketing
+[9.4] Films,"Films: owner/coach/family EN+AR × 9:16/16:9 + AR overview re-render (after 0.9); 1:1 cuts, 15 s bumpers, subtitles (WebVTT), covers; recreate music licence record
+
+Backlog row 9.4 (docs/BACKLOG.md, section 9. Sales & marketing). Owner: Claude.",Todo,High,Sales & marketing,9. Sales & marketing
+[9.5] Collateral,"Collateral: pricing sheet, child-safety FAQ, demo cheat sheet, import CSV template, case-study template, WhatsApp clips; fill [Contact] in the one-pager
+
+Backlog row 9.5 (docs/BACKLOG.md, section 9. Sales & marketing). Owner: Claude + You (facts).",Todo,High,"Sales & marketing,owner-action",9. Sales & marketing
+[9.6] Business facts for brand kit (215 placeholders,"Business facts for brand kit (215 placeholders: legal name, CR, VAT, IBAN, address, phone, socials)
+
+Backlog row 9.6 (docs/BACKLOG.md, section 9. Sales & marketing). Owner: You.",Todo,High,"Sales & marketing,owner-action",9. Sales & marketing
+"[9.7] Native Arabic review (985 brand-kit strings, i18n catalogs, emails, decks, films)","Native Arabic review (985 brand-kit strings, i18n catalogs, emails, decks, films); Russian review
+
+Backlog row 9.7 (docs/BACKLOG.md, section 9. Sales & marketing). Owner: 3rd.",Todo,High,"Sales & marketing,third-party",9. Sales & marketing
+[9.8] Printer proof of CMYK/Pantone (Volt out of gamut → test PANTONE 802 C),"Printer proof of CMYK/Pantone (Volt out of gamut → test PANTONE 802 C)
+
+Backlog row 9.8 (docs/BACKLOG.md, section 9. Sales & marketing). Owner: 3rd.",Backlog,Low,"Sales & marketing,third-party",9. Sales & marketing
+[9.9] Recruit 3 design-partner academies,"Recruit 3 design-partner academies; train 2 field reps; book 2 tournaments; 3 Instagram posts/week; pipeline + KPI tracking
+
+Backlog row 9.9 (docs/BACKLOG.md, section 9. Sales & marketing). Owner: You.",Todo,High,"Sales & marketing,owner-action",9. Sales & marketing
+[9.10] App Store listing text EN/AR,"App Store listing text EN/AR
+
+Backlog row 9.10 (docs/BACKLOG.md, section 9. Sales & marketing). Owner: Claude.",Todo,High,Sales & marketing,9. Sales & marketing
+[9.11] Real testimonials/logos (case studies are illustrative — never publish as real),"Real testimonials/logos (case studies are illustrative — never publish as real)
+
+Backlog row 9.11 (docs/BACKLOG.md, section 9. Sales & marketing). Owner: You.",Backlog,Medium,"Sales & marketing,owner-action",9. Sales & marketing
+[9.12] Sales demo academy + help-centre content,"Sales demo academy + help-centre content
+
+Backlog row 9.12 (docs/BACKLOG.md, section 9. Sales & marketing). Owner: Claude.",Backlog,Medium,Sales & marketing,9. Sales & marketing
+[10.1] academorix-domain-blueprint.md referenced by AGENTS.md but missing — restore or remove the reference,"academorix-domain-blueprint.md referenced by AGENTS.md but missing — restore or remove the reference
+
+Backlog row 10.1 (docs/BACKLOG.md, section 10. Docs hygiene). Owner: You/Claude.",Backlog,Medium,"Docs hygiene,owner-action",10. Docs hygiene
+"[10.2] STATUS.md, LAUNCH-PLAN.md, root README.md stale (dates, coverage numbers, ""no commits"") — rewrite or point here","STATUS.md, LAUNCH-PLAN.md, root README.md stale (dates, coverage numbers, ""no commits"") — rewrite or point here
+
+Backlog row 10.2 (docs/BACKLOG.md, section 10. Docs hygiene). Owner: Claude.",Backlog,Medium,Docs hygiene,10. Docs hygiene
+"[10.3] PENDING-TASKS stale items (#4 SetupIntent built, #6 SMS built, #54 eas.json, #56 SECRETS-NEEDED exists)","PENDING-TASKS stale items (#4 SetupIntent built, #6 SMS built, #54 eas.json, #56 SECRETS-NEEDED exists)
+
+Backlog row 10.3 (docs/BACKLOG.md, section 10. Docs hygiene). Owner: GLM.",Backlog,Medium,"Docs hygiene,mechanical",10. Docs hygiene
+[10.4] Copy worktree tasks.md for specs 042–049 into .agents/specs/; tick 046/048 to match commits,"Copy worktree tasks.md for specs 042–049 into .agents/specs/; tick 046/048 to match commits
+
+Backlog row 10.4 (docs/BACKLOG.md, section 10. Docs hygiene). Owner: GLM.",Backlog,Medium,"Docs hygiene,mechanical",10. Docs hygiene
+"[10.5] Delete or reconcile stray agent reports (console COMPLETION_SUMMARY vs PRODUCTION_READINESS, mobile FINAL_REPORT vs COMP","Delete or reconcile stray agent reports (console COMPLETION_SUMMARY vs PRODUCTION_READINESS, mobile FINAL_REPORT vs COMPLETION_STATUS, HTTP_COVERAGE_REPORT, services ENTITY_FIX_) — done: deleted (repo cleanup, 2026-10-13)
+
+Backlog row 10.5 (docs/BACKLOG.md, section 10. Docs hygiene). Owner: done.",Done,Low,Docs hygiene,10. Docs hygiene
+[10.6] services/academy/scheduling and apps/pitch have no README,"services/academy/scheduling and apps/pitch have no README
+
+Backlog row 10.6 (docs/BACKLOG.md, section 10. Docs hygiene). Owner: GLM.",Backlog,Low,"Docs hygiene,mechanical",10. Docs hygiene
+[10.7] .agents/specs/001–041 are Stackra/Vellum/Figentra specs — confirm they belong in this repo,".agents/specs/001–041 are Stackra/Vellum/Figentra specs — confirm they belong in this repo
+
+Backlog row 10.7 (docs/BACKLOG.md, section 10. Docs hygiene). Owner: You.",Backlog,Low,"Docs hygiene,owner-action",10. Docs hygiene
+[11.1] Share-surface inventory,"Share-surface inventory: list every shareable URL (landing, academy public page, invite, QR, trial/camp/event, player card, pay link, sign link, app store links) with its audience and what its preview may show
+
+Backlog row 11.1 (docs/BACKLOG.md, section 11. Share, SEO, localization, email). Owner: Claude.",Todo,High,"Share, SEO, localization, email","11. Share, SEO, localization, email"
+[11.2] ✅ No PII in previews,"✅ No PII in previews: crawlers and chat apps fetch OG for invites, QR, pay and sign links — they show the academy brand and a generic title only, never a child's name, amount or document title (test it) — done 2026-10-15 (PR #126)
+
+Backlog row 11.2 (docs/BACKLOG.md, section 11. Share, SEO, localization, email). Owner: done.",Done,High,"Share, SEO, localization, email","11. Share, SEO, localization, email"
+[11.3] OG + Twitter cards everywhere from one factory (defineShareMeta),"OG + Twitter cards everywhere from one factory (defineShareMeta): title, description, locale, canonical, og:image; dynamic OG images (satori on Workers) per academy / event / player card, en + ar (RTL)
+
+Backlog row 11.3 (docs/BACKLOG.md, section 11. Share, SEO, localization, email). Owner: GLM.",Backlog,Medium,"Share, SEO, localization, email,mechanical","11. Share, SEO, localization, email"
+"[11.4] JSON-LD: Organization, WebSite (+SearchAction), SportsOrganization/LocalBusiness per academy, SportsEvent for public ses","JSON-LD: Organization, WebSite (+SearchAction), SportsOrganization/LocalBusiness per academy, SportsEvent for public sessions/camps/trials, Product/Offer for plans, FAQPage, BreadcrumbList, MobileApplication; validated in CI against schema.org
+
+Backlog row 11.4 (docs/BACKLOG.md, section 11. Share, SEO, localization, email). Owner: GLM.",Backlog,Medium,"Share, SEO, localization, email,mechanical","11. Share, SEO, localization, email"
+"[11.5] Technical SEO to 100: sitemap index per locale, hreflang en/ar + x-default, canonical, robots per environment (staging/p","Technical SEO to 100: sitemap index per locale, hreflang en/ar + x-default, canonical, robots per environment (staging/preview noindex), localized 404/500; Lighthouse SEO = 100 as a blocking figentra ci budget; Core Web Vitals budget
+
+Backlog row 11.5 (docs/BACKLOG.md, section 11. Share, SEO, localization, email). Owner: Claude + GLM.",Backlog,Medium,"Share, SEO, localization, email,mechanical","11. Share, SEO, localization, email"
+[11.6] Universal links / App Links,"Universal links / App Links: apple-app-site-association, assetlinks.json, Smart App Banner; every share link opens the app when installed, the web otherwise
+
+Backlog row 11.6 (docs/BACKLOG.md, section 11. Share, SEO, localization, email). Owner: Claude.",Todo,High,"Share, SEO, localization, email","11. Share, SEO, localization, email"
+[11.7] Short links + QR service,"Short links + QR service: signed, expiring, revocable codes; UTM convention; scan analytics without PII; printable QR with academy branding
+
+Backlog row 11.7 (docs/BACKLOG.md, section 11. Share, SEO, localization, email). Owner: Claude.",Backlog,Medium,"Share, SEO, localization, email","11. Share, SEO, localization, email"
+[11.8] Preview test matrix,"Preview test matrix: WhatsApp, iMessage, Telegram, Slack, LinkedIn, X, Facebook — automated OG fetch check + manual pass per release
+
+Backlog row 11.8 (docs/BACKLOG.md, section 11. Share, SEO, localization, email). Owner: GLM.",Backlog,Medium,"Share, SEO, localization, email,mechanical","11. Share, SEO, localization, email"
+[11.9] Console (SPA),"Console (SPA): public routes (sign-in, invite accept, pay, sign) get server-rendered meta; everything else noindex + generic OG
+
+Backlog row 11.9 (docs/BACKLOG.md, section 11. Share, SEO, localization, email). Owner: Claude.",Backlog,Medium,"Share, SEO, localization, email","11. Share, SEO, localization, email"
+[11.10] Per-module localization,"Per-module localization: each package / service / app owns locales/<lang>/<namespace>.json (namespace = package or service); @academorix/i18n becomes the loader + registry (defineMessages, typed keys per namespace, lazy per-namespace load); emails and notifications use the same; scripted migration out of the shared JSON
+
+Backlog row 11.10 (docs/BACKLOG.md, section 11. Share, SEO, localization, email). Owner: Claude (design) + GLM (migration).",Backlog,Medium,"Share, SEO, localization, email,mechanical","11. Share, SEO, localization, email"
+"[11.11] Translation checks in CI: missing / unused keys per namespace, en ↔ ar parity, ICU syntax, no hard-coded strings (lint)","Translation checks in CI: missing / unused keys per namespace, en ↔ ar parity, ICU syntax, no hard-coded strings (lint)
+
+Backlog row 11.11 (docs/BACKLOG.md, section 11. Share, SEO, localization, email). Owner: GLM.",Backlog,Medium,"Share, SEO, localization, email,mechanical","11. Share, SEO, localization, email"
+[11.12] Email markup (Gmail / Outlook),"Email markup (Gmail / Outlook): schema.org JSON-LD — EventReservation (bookings, trials), reminders, ConfirmAction / ViewAction (accept invite, sign, pay, view invoice); requires Google sender registration (SPF, DKIM, DMARC aligned)
+
+Backlog row 11.12 (docs/BACKLOG.md, section 11. Share, SEO, localization, email). Owner: Claude + You (registration).",Backlog,Medium,"Share, SEO, localization, email,owner-action","11. Share, SEO, localization, email"
+[11.13] ✅ One-time codes,"✅ One-time codes: code in subject + first line + plain-text part so Gmail / Apple Mail offer ""copy code""; SMS in domain-bound format (@academorix.com #123456) for iOS / Android autofill and WebOTP — done 2026-10-15 (PR #127)
+
+Backlog row 11.13 (docs/BACKLOG.md, section 11. Share, SEO, localization, email). Owner: done.",Done,High,"Share, SEO, localization, email","11. Share, SEO, localization, email"
+[11.14] Calendar,"Calendar: .ics attachment on every booking / session / reminder; ""Add to Google / Apple / Outlook"" links; per-member calendar feed
+
+Backlog row 11.14 (docs/BACKLOG.md, section 11. Share, SEO, localization, email). Owner: GLM.",Backlog,Medium,"Share, SEO, localization, email,mechanical","11. Share, SEO, localization, email"
+[11.15] Inbox requirements,"Inbox requirements: one-click List-Unsubscribe (RFC 8058) on marketing mail, BIMI logo (+ VMC), DMARC reports + Google Postmaster monitoring
+
+Backlog row 11.15 (docs/BACKLOG.md, section 11. Share, SEO, localization, email). Owner: You + Claude.",Todo,High,"Share, SEO, localization, email,owner-action","11. Share, SEO, localization, email"
+[11.16] Store listings,"Store listings: localized ASO metadata, screenshots en/ar, deep-link previews for app store links
+
+Backlog row 11.16 (docs/BACKLOG.md, section 11. Share, SEO, localization, email). Owner: You + Claude.",Backlog,Medium,"Share, SEO, localization, email,owner-action","11. Share, SEO, localization, email"
+"[11.17] Web app PWA: manifest, icons, theme colour per academy brand, install prompt","Web app PWA: manifest, icons, theme colour per academy brand, install prompt; web push where the app isn't installed
+
+Backlog row 11.17 (docs/BACKLOG.md, section 11. Share, SEO, localization, email). Owner: GLM.",Backlog,Low,"Share, SEO, localization, email,mechanical","11. Share, SEO, localization, email"
+[11.18] Consent mode v2 for GA4 / PostHog on the landing (default denied until consent),"Consent mode v2 for GA4 / PostHog on the landing (default denied until consent)
+
+Backlog row 11.18 (docs/BACKLOG.md, section 11. Share, SEO, localization, email). Owner: Claude.",Todo,High,"Share, SEO, localization, email","11. Share, SEO, localization, email"
+[11.19] Assets,"Assets: AVIF/WebP images, Arabic font subsetting, preload of hero fonts, image CDN sizes per breakpoint
+
+Backlog row 11.19 (docs/BACKLOG.md, section 11. Share, SEO, localization, email). Owner: GLM.",Backlog,Medium,"Share, SEO, localization, email,mechanical","11. Share, SEO, localization, email"
+"[11.20] security.txt, humans.txt, status page link in footer + /.well-known","security.txt, humans.txt, status page link in footer + /.well-known
+
+Backlog row 11.20 (docs/BACKLOG.md, section 11. Share, SEO, localization, email). Owner: GLM.",Backlog,Low,"Share, SEO, localization, email,mechanical","11. Share, SEO, localization, email"
+[12.1] Global entity search,"Global entity search: search endpoint across athletes, guardians, staff, teams, invoices, orders (scoped, permission-filtered, no special-category data) + ⌘K results (spec 051 2.4)
+
+Backlog row 12.1 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: Claude.",Todo,High,Console canonical UX plan — gaps,12. Console canonical UX plan — gaps
+"[12.2] Invoice PDF in English and Arabic (RTL, invoice entity from Settings, VAT/ZATCA fields, brand), download + email attachm","Invoice PDF in English and Arabic (RTL, invoice entity from Settings, VAT/ZATCA fields, brand), download + email attachment. Owner decision 2026-10-15: React components rendered to PDF with @react-pdf/renderer (fontkit shaping; pdf-lib + bidi-js is the fallback if Arabic joining/bidi fails the visual check) in a brand-agnostic packages/figentra/pdf (render fn, page/table/money primitives, fonts passed in as options — no HeroUI: it needs a browser DOM). Follow the brand kit at /Projects/brand-kits/academorix (separate repo — read its README decisions, stationery/{en,ar}/invoice.html + receipt.html are the layouts to reproduce, fonts/ has the OFL WOFF2 files: Tajawal = Arabic body, Changa = Arabic display, Barlow/Barlow Condensed = Latin; Latin digits in both languages; outlined logos from assets/logos/). Copy the font + logo files the PDF needs into the repo with their OFL licence. Invoice template + endpoint in commerce. Verify by rendering EN and AR samples to PNG and looking at them
+
+Backlog row 12.2 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: Claude.",Todo,High,Console canonical UX plan — gaps,12. Console canonical UX plan — gaps
+[12.3] Merchant wallet view,"Merchant wallet view: Stripe Connect balance, settlements, payouts (read model) beside the payer wallets
+
+Backlog row 12.3 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: Claude.",Backlog,Medium,Console canonical UX plan — gaps,12. Console canonical UX plan — gaps
+[12.4] Development skills taxonomy (technical / tactical / physical / mental,"Development skills taxonomy (technical / tactical / physical / mental: current, previous, target, trend, history) + Development overview data
+
+Backlog row 12.4 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: Claude.",Backlog,Medium,Console canonical UX plan — gaps,12. Console canonical UX plan — gaps
+[12.5] Injury lifecycle,"Injury lifecycle: merge or link medical.injuries and safety.incidents; diagnosis, treatment, media, restrictions, recovery timeline
+
+Backlog row 12.5 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: You (decision) + Claude.",Backlog,Medium,"Console canonical UX plan — gaps,owner-action",12. Console canonical UX plan — gaps
+[12.6] Business entity,"Business entity: IBAN/bank, legal document upload, verification status
+
+Backlog row 12.6 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: Claude.",Backlog,Medium,Console canonical UX plan — gaps,12. Console canonical UX plan — gaps
+[12.7] Branding,"Branding: favicon, PDF and portal branding; remove hex from the branding preview
+
+Backlog row 12.7 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: GLM (after 12.6).",Backlog,Medium,"Console canonical UX plan — gaps,mechanical",12. Console canonical UX plan — gaps
+"[12.8] Integrations app directory (cards, install, configure, permissions) and capability unlock in the domain (e.g","Integrations app directory (cards, install, configure, permissions) and capability unlock in the domain (e.g. Unifonic → SMS provider)
+
+Backlog row 12.8 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: Claude.",Backlog,Medium,Console canonical UX plan — gaps,12. Console canonical UX plan — gaps
+[12.9] Settings groups missing,"Settings groups missing: Wallets, Referrals (Developer Tools is settings-lane brief 20) (see 15.25)
+
+Backlog row 12.9 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: Claude.",Backlog,Medium,Console canonical UX plan — gaps,12. Console canonical UX plan — gaps
+[12.10] Security,"Security: login history, security events, trusted devices
+
+Backlog row 12.10 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: Claude.",Backlog,Medium,Console canonical UX plan — gaps,12. Console canonical UX plan — gaps
+[12.11] Coach Studio,"Coach Studio: wire the operation layer (commitBatch, batch audit), formation as a first-class object (X.79), board comments slot (X.76)
+
+Backlog row 12.11 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: Claude.",Backlog,Medium,Console canonical UX plan — gaps,12. Console canonical UX plan — gaps
+[12.12] Studio AI: tool definitions on platform/ai + proposal → preview → apply/reject UI (X.82),"Studio AI: tool definitions on platform/ai + proposal → preview → apply/reject UI (X.82)
+
+Backlog row 12.12 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: Claude.",Backlog,Low,Console canonical UX plan — gaps,12. Console canonical UX plan — gaps
+"[12.13] OCR / document processing service (passport, ID, visa, certificates, invoices, receipts) with confidence + user review","OCR / document processing service (passport, ID, visa, certificates, invoices, receipts) with confidence + user review
+
+Backlog row 12.13 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: Claude.",Backlog,Low,Console canonical UX plan — gaps,12. Console canonical UX plan — gaps
+"[12.14] Journey engine (definitions, conditions, step types, progress, analytics) on top of onboarding runs","Journey engine (definitions, conditions, step types, progress, analytics) on top of onboarding runs
+
+Backlog row 12.14 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: Claude.",Backlog,Low,Console canonical UX plan — gaps,12. Console canonical UX plan — gaps
+[12.15] Shared/default saved views with permissions (spec 051 6.3),"Shared/default saved views with permissions (spec 051 6.3)
+
+Backlog row 12.15 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: Claude.",Backlog,Medium,Console canonical UX plan — gaps,12. Console canonical UX plan — gaps
+[12.16] Front Desk QR scanning (check-in and pickup codes),"Front Desk QR scanning (check-in and pickup codes)
+
+Backlog row 12.16 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: Claude.",Backlog,Medium,Console canonical UX plan — gaps,12. Console canonical UX plan — gaps
+"[12.17] Discounts applicable to registrations and payment plans, not only order kinds","Discounts applicable to registrations and payment plans, not only order kinds
+
+Backlog row 12.17 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: Claude.",Backlog,Low,Console canonical UX plan — gaps,12. Console canonical UX plan — gaps
+[12.18] Reports overview page + exports history,"Reports overview page + exports history
+
+Backlog row 12.18 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: GLM.",Backlog,Medium,"Console canonical UX plan — gaps,mechanical",12. Console canonical UX plan — gaps
+[12.19] Campaign workflow,"Campaign workflow: explicit validation and analytics stages
+
+Backlog row 12.19 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: GLM (comms lane).",Backlog,Medium,"Console canonical UX plan — gaps,mechanical",12. Console canonical UX plan — gaps
+[12.20] Status semantics,"Status semantics: eligibility and attention as separate dimensions
+
+Backlog row 12.20 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: Claude.",Backlog,Low,Console canonical UX plan — gaps,12. Console canonical UX plan — gaps
+[12.21] Forms,"Forms: schema → renderer pipeline; ComboBox for searchable selectors (see 15.24)
+
+Backlog row 12.21 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: Claude.",Backlog,Low,Console canonical UX plan — gaps,12. Console canonical UX plan — gaps
+[12.22] Remaining kit cleanup,"Remaining kit cleanup: hex colours (10 files), dark-mode surface hierarchy, shared skeleton/optimistic primitive, table → card fallback, bundle budget
+
+Backlog row 12.22 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: GLM.",Backlog,Low,"Console canonical UX plan — gaps,mechanical",12. Console canonical UX plan — gaps
+"[12.23] Package structure for domains/UI primitives (packages/domains/, tables/drawers/dashboards) — with ADR 0010 Wave C","Package structure for domains/UI primitives (packages/domains/, tables/drawers/dashboards) — with ADR 0010 Wave C
+
+Backlog row 12.23 (docs/BACKLOG.md, section 12. Console canonical UX plan — gaps). Owner: Claude.",Backlog,Low,Console canonical UX plan — gaps,12. Console canonical UX plan — gaps
+[13.1] Channel router,"Channel router: pick WhatsApp / SMS / email / push per message from the recipient's consent, the message kind (transactional, OTP, marketing) and the country; one decision record per send
+
+Backlog row 13.1 (docs/BACKLOG.md, section 13. Messaging channels and CI/CD resilience). Owner: Claude.",Todo,High,Messaging channels and CI/CD resilience,13. Messaging channels and CI/CD resilience
+[13.2] Fallback,"Fallback: WhatsApp fails or the number has no WhatsApp → SMS (then email); one charge per message, every attempt in the delivery log
+
+Backlog row 13.2 (docs/BACKLOG.md, section 13. Messaging channels and CI/CD resilience). Owner: Claude.",Todo,High,Messaging channels and CI/CD resilience,13. Messaging channels and CI/CD resilience
+"[13.3] OTP over WhatsApp (authentication templates, copy-code button) with SMS fallback","OTP over WhatsApp (authentication templates, copy-code button) with SMS fallback; rate limits and single-use codes unchanged. Owner decision 2026-10-15: phone sign-in + phone verification for families on mobile (staff keep password/passkey + TOTP step-up). Use Twilio Verify (owner has Twilio): Verify issues, rate-limits and checks the code, uses its auto-created WhatsApp Copy-Code authentication templates on the owner's own WhatsApp sender, and falls back to SMS itself. Better Auth phone-number plugin wired to Verify; secrets declared by name only (Verify service SID; existing Twilio account creds) — values set by the owner
+
+Backlog row 13.3 (docs/BACKLOG.md, section 13. Messaging channels and CI/CD resilience). Owner: Claude.",Todo,High,Messaging channels and CI/CD resilience,13. Messaging channels and CI/CD resilience
+[13.4] Unified delivery status,"Unified delivery status: Meta, Twilio, Unifonic and Resend webhooks → one status model (queued, sent, delivered, read, failed + reason) on the delivery log
+
+Backlog row 13.4 (docs/BACKLOG.md, section 13. Messaging channels and CI/CD resilience). Owner: Claude.",Todo,High,Messaging channels and CI/CD resilience,13. Messaging channels and CI/CD resilience
+[13.5] WhatsApp template catalogue,"WhatsApp template catalogue: sync templates and approval status from Meta, map each to the per-module message (link to 11.x email/OTP schemas), en/ar variants
+
+Backlog row 13.5 (docs/BACKLOG.md, section 13. Messaging channels and CI/CD resilience). Owner: GLM (after 13.1).",Backlog,Medium,"Messaging channels and CI/CD resilience,mechanical",13. Messaging channels and CI/CD resilience
+"[13.6] Inbound WhatsApp into messaging threads, keeping the safeguarding rule (guardian copied on every staff ↔ under-18 thread","Inbound WhatsApp into messaging threads, keeping the safeguarding rule (guardian copied on every staff ↔ under-18 thread) and retention
+
+Backlog row 13.6 (docs/BACKLOG.md, section 13. Messaging channels and CI/CD resilience). Owner: Claude.",Backlog,Medium,Messaging channels and CI/CD resilience,13. Messaging channels and CI/CD resilience
+[13.7] Per-academy cost and quota limits for the managed senders,"Per-academy cost and quota limits for the managed senders; usage in Settings → Messaging; BYO stays unlimited
+
+Backlog row 13.7 (docs/BACKLOG.md, section 13. Messaging channels and CI/CD resilience). Owner: Claude.",Backlog,Medium,Messaging channels and CI/CD resilience,13. Messaging channels and CI/CD resilience
+[13.8] Console,"Console: channel preferences, fallback order, template status, test send per channel
+
+Backlog row 13.8 (docs/BACKLOG.md, section 13. Messaging channels and CI/CD resilience). Owner: GLM.",Backlog,Medium,"Messaging channels and CI/CD resilience,mechanical",13. Messaging channels and CI/CD resilience
+[13.9] Twilio account out of trial (trial sends only to verified numbers with a prefix),"Twilio account out of trial (trial sends only to verified numbers with a prefix); UAE alphanumeric sender registration; KSA via Unifonic
+
+Backlog row 13.9 (docs/BACKLOG.md, section 13. Messaging channels and CI/CD resilience). Owner: You.",Todo,High,"Messaging channels and CI/CD resilience,owner-action",13. Messaging channels and CI/CD resilience
+[13.10] Restricted Twilio API key (Messaging → Messages,"Restricted Twilio API key (Messaging → Messages: Create + Read) instead of the auth token; webhook signing keeps the auth token
+
+Backlog row 13.10 (docs/BACKLOG.md, section 13. Messaging channels and CI/CD resilience). Owner: Claude.",Backlog,Low,Messaging channels and CI/CD resilience,13. Messaging channels and CI/CD resilience
+[13.11] Email,"Email: keep React Email rendering internal; send rendered HTML + text via Resend; Resend webhooks → 13.4; no Resend-hosted templates or Broadcasts (marketing consent stays in comms/marketing)
+
+Backlog row 13.11 (docs/BACKLOG.md, section 13. Messaging channels and CI/CD resilience). Owner: Claude.",Backlog,Medium,Messaging channels and CI/CD resilience,13. Messaging channels and CI/CD resilience
+[13.12] CI fallback runbook,"CI fallback runbook: deploy a locally-gated commit when Actions is down (workflow ""deploy only"" input or Encore dashboard deploy by SHA), smoke test, record it
+
+Backlog row 13.12 (docs/BACKLOG.md, section 13. Messaging channels and CI/CD resilience). Owner: Claude.",Todo,High,Messaging channels and CI/CD resilience,13. Messaging channels and CI/CD resilience
+"[13.13] Self-hosted GitHub runner (small VM, not a laptop) so a hosted-minutes or billing block doesn't stop CI","Self-hosted GitHub runner (small VM, not a laptop) so a hosted-minutes or billing block doesn't stop CI
+
+Backlog row 13.13 (docs/BACKLOG.md, section 13. Messaging channels and CI/CD resilience). Owner: You + Claude.",Backlog,Medium,"Messaging channels and CI/CD resilience,owner-action",13. Messaging channels and CI/CD resilience
+[13.14] Fix GitHub org billing / spending limit (Actions startup_failure since 2026-10-14),"Fix GitHub org billing / spending limit (Actions startup_failure since 2026-10-14)
+
+Backlog row 13.14 (docs/BACKLOG.md, section 13. Messaging channels and CI/CD resilience). Owner: You.",Todo,Urgent,"Messaging channels and CI/CD resilience,owner-action",13. Messaging channels and CI/CD resilience
+"[13.15] Figentra CI generates the pipelines (post-launch, with docs/plans/structure-v2.md and the encore-compose plan)","Figentra CI generates the pipelines (post-launch, with docs/plans/structure-v2.md and the encore-compose plan)
+
+Backlog row 13.15 (docs/BACKLOG.md, section 13. Messaging channels and CI/CD resilience). Owner: CI agent.",Backlog,Low,Messaging channels and CI/CD resilience,13. Messaging channels and CI/CD resilience
+[14.1] Hooks generator reads the endpoint registry (14.17),"Hooks generator reads the endpoint registry (14.17): TanStack hooks (useX, useInfiniteX, useXMutation), query keys and typed fixtures for athletes first; same exported names, hand-written file re-exports
+
+Backlog row 14.1 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: Claude.",Backlog,Medium,API data layer and Encore extensions,14. API data layer and Encore extensions
+[14.2] Hooks/Refine generation as a stage of figentra encore compose,"Hooks/Refine generation as a stage of figentra encore compose; its single --check replaces gen:client:check and a separate gen:hooks:check
+
+Backlog row 14.2 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: Claude + CI agent.",Backlog,Medium,API data layer and Encore extensions,14. API data layer and Encore extensions
+[14.3] Generator rules,"Generator rules: idempotency key inside every mutation, declared invalidations, gcTime: 0 for sensitive endpoints, no tenant/scope params, streaming wrappers
+
+Backlog row 14.3 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: Claude.",Backlog,Medium,API data layer and Encore extensions,14. API data layer and Encore extensions
+"[14.4] Move the remaining domains to generated hooks, one brief per domain (56 files)","Move the remaining domains to generated hooks, one brief per domain (56 files)
+
+Backlog row 14.4 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: GLM (after 14.1–14.3).",Backlog,Low,"API data layer and Encore extensions,mechanical",14. API data layer and Encore extensions
+[14.5] Generated Refine data provider from the resource map,"Generated Refine data provider from the resource map; delete the hand-written one and its special cases
+
+Backlog row 14.5 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: Claude.",Backlog,Low,API data layer and Encore extensions,14. API data layer and Encore extensions
+[14.6] Generate the AcademorixClient interface + fixture adapter skeleton,"Generate the AcademorixClient interface + fixture adapter skeleton; delete the duplicates
+
+Backlog row 14.6 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: Claude.",Backlog,Low,API data layer and Encore extensions,14. API data layer and Encore extensions
+[14.7] Lint,"Lint: no hand-written query keys or newIdempotencyKey() outside generated code
+
+Backlog row 14.7 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: GLM.",Backlog,Low,"API data layer and Encore extensions,mechanical",14. API data layer and Encore extensions
+[14.8] Test,"Test: every write endpoint belongs to exactly one resource and declares ≥ 1 invalidation
+
+Backlog row 14.8 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: Claude.",Backlog,Medium,API data layer and Encore extensions,14. API data layer and Encore extensions
+[14.9] Encore partnership scoping,"Encore partnership scoping: ask about an extension API, durable workflows, multi-package app assembly, hook generation and licence terms before building anything upstream
+
+Backlog row 14.9 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: You.",Backlog,Medium,"API data layer and Encore extensions,owner-action",14. API data layer and Encore extensions
+"[14.10] Strip product literals from packages/figentra/ (tenancy, iam, audit, db, backend-kit, settings) so they can be published","Strip product literals from packages/figentra/ (tenancy, iam, audit, db, backend-kit, settings) so they can be published
+
+Backlog row 14.10 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: Claude.",Backlog,Low,API data layer and Encore extensions,14. API data layer and Encore extensions
+"[14.11] Publish tier 1 as @figentra/encore-: tenancy + RLS + isolation test kit, transactional outbox, idempotency, audit, prefi","Publish tier 1 as @figentra/encore-: tenancy + RLS + isolation test kit, transactional outbox, idempotency, audit, prefixed ids + cursor pagination
+
+Backlog row 14.11 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: Claude.",Backlog,Low,API data layer and Encore extensions,14. API data layer and Encore extensions
+"[14.12] Tier 2: authz (check() over the scope tree), MikroORM adapter, webhook intake (verify, dedupe, replay), realtime presenc","Tier 2: authz (check() over the scope tree), MikroORM adapter, webhook intake (verify, dedupe, replay), realtime presence fan-out, vault → Encore secret sync, per-tenant settings, API → MCP tools, privacy ops (export, erasure, retention)
+
+Backlog row 14.12 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: Claude.",Backlog,Low,API data layer and Encore extensions,14. API data layer and Encore extensions
+[14.13] Publish the generator as @figentra/encore-query (TanStack hooks + Refine adapter),"Publish the generator as @figentra/encore-query (TanStack hooks + Refine adapter)
+
+Backlog row 14.13 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: Claude.",Backlog,Low,API data layer and Encore extensions,14. API data layer and Encore extensions
+[14.14] Tier 3 with Encore,"Tier 3 with Encore: durable workflows/sagas, extension hooks (transactions, middleware order), multi-package app assembly (the encore-compose plan), per-tenant data residency
+
+Backlog row 14.14 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: Encore + CI agent.",Backlog,Low,API data layer and Encore extensions,14. API data layer and Encore extensions
+"[14.15] Durable workflows on Encore (docs/plans/workflows.md, Medusa-style","Durable workflows on Encore (docs/plans/workflows.md, Medusa-style; library first, upstream later): transactional outbox (publish only after commit) + defineWorkflow() steps persisted in Postgres, retries with backoff, timers (""wait 10 min, then SMS""), compensation, a sweeper cron and a console view of stuck runs. First users: scope-node provisioning, enrolment → invoice → payment, messaging fallback (13.2), journeys (12.14)
+
+Backlog row 14.15 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: Claude.",Backlog,No priority,API data layer and Encore extensions,14. API data layer and Encore extensions
+[14.16] Provider fakes + seeded previews (docs/plans/provider-fakes.md),"Provider fakes + seeded previews (docs/plans/provider-fakes.md): Laravel-style fakes in encore test (fakeSms() … assertSent, failNext) via an override seam on each provider registry; in PR previews a fake provider per integration with a recorded inbox (test-only endpoint, Mailpit-style), signed webhook replay and a seeded demo academy; fakes refuse to run outside test/preview
+
+Backlog row 14.16 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: Claude (seam, inbox, previews) + GLM (one fake per provider).",Backlog,Medium,"API data layer and Encore extensions,mechanical",14. API data layer and Encore extensions
+"[14.17] defineEndpoint() + endpoint registry on encore-compose (docs/plans/define-app.md, revised)","defineEndpoint() + endpoint registry on encore-compose (docs/plans/define-app.md, revised): endpoint options (method, path, auth) and metadata (resource, invalidates, idempotent, permission, sensitive, audit, MCP tool) in the package; compose emits literal api() wrappers and services/endpoints.json, read by hooks, Refine, permission catalog, MCP tools and ⌘K. Superseded: app.ts / service.def.ts / figentra encore gen / container.ts
+
+Backlog row 14.17 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: Claude + CI agent.",Backlog,Medium,API data layer and Encore extensions,14. API data layer and Encore extensions
+[14.18] Consolidate the 15 hand-rolled service outboxes (e.g,"Consolidate the 15 hand-rolled service outboxes (e.g. GoalOutbox) into the workflow engine's outbox, service by service
+
+Backlog row 14.18 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: Claude (pattern) + GLM.",Backlog,Medium,"API data layer and Encore extensions,mechanical",14. API data layer and Encore extensions
+[14.19] System workflow runs (no tenant),"System workflow runs (no tenant): tenant_id NULL, operator-only, migration-template bypass clause, per-tenant child runs
+
+Backlog row 14.19 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: Claude.",Backlog,No priority,API data layer and Encore extensions,14. API data layer and Encore extensions
+[14.20] Event versioning policy,"Event versioning policy: v1 → v2 dual publish, consumer cut-over, removal; compose validates version and the predecessor
+
+Backlog row 14.20 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: Claude.",Backlog,Medium,API data layer and Encore extensions,14. API data layer and Encore extensions
+[14.21] ADRs on acceptance,"ADRs on acceptance: workflows engine, provider fakes, hooks generator, defineEndpoint + registry (compose has its own)
+
+Backlog row 14.21 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: Claude.",Backlog,Medium,API data layer and Encore extensions,14. API data layer and Encore extensions
+[14.22] Ask the CI agent to add to encore-compose,"Ask the CI agent to add to encore-compose: defineEndpoint options + endpoints.json, presets in kind-encore-app, workflows: true, event version validation (docs/plans/define-app.md → ""Manifest additions"")
+
+Backlog row 14.22 (docs/BACKLOG.md, section 14. API data layer and Encore extensions). Owner: You (hand-off).",Todo,High,"API data layer and Encore extensions,owner-action",14. API data layer and Encore extensions
+[15.1] Prod review academy for Apple/Google,"Prod review academy for Apple/Google: run POST /ops/seed-demo mode review, set demo login, apple.review.phone (store.config.json:88 is empty) and the Play review sign-in
+
+Backlog row 15.1 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKLIST L.3/1.7:33,106; store/CHECKLIST.md:19-26; OWNER-ACTIONS §7.",Todo,Urgent,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.2] Landing,"Landing: 13 integrations marked ""planned"" on solutions pages and 10 ""Benefits in numbers"" blocks with invented figures — build and list, or remove / replace with measured pilot numbers (apps/web/lib/marketing/content/docs/solutions.ts; 9.11 covers case studies only)
+
+Backlog row 15.2 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKLIST S.56, S.57:512-513.",Todo,High,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+"[15.3] Families-policy SDK check (PostHog, Sentry) for an under-13 audience","Families-policy SDK check (PostHog, Sentry) for an under-13 audience; gates the Play target-audience form
+
+Backlog row 15.3 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKLIST L.25/M.7:65,175; mobile-release.md 6.3 #9.",Todo,High,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.4] Mobile release route + credits,"Mobile release route + credits: choose EAS cloud workflows vs scripted local pipeline, restore EAS credits, add CI check that app.json version == store.config.json apple.version and a runtimeVersion policy
+
+Backlog row 15.4 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: runbooks/mobile-release.md 6.3 #11-13; launch-week B4.",Todo,High,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+"[15.5] Family invites, client slice 1: web /join/:token + universal link, mobile accept screen with ""This isn't me"" (backend do","Family invites, client slice 1: web /join/:token + universal link, mobile accept screen with ""This isn't me"" (backend done in services/academy/people/invites.ts; 2.4 is staff invites only)
+
+Backlog row 15.5 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKLIST 4.3-4.4:206-207 (L.22:62); specs/052-athlete-invite/plan.md.",Todo,High,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+"[15.6] Family invites, client slice 2: family checklist per child (4.4) and adult-athlete athlete_self path (4.5)","Family invites, client slice 2: family checklist per child (4.4) and adult-athlete athlete_self path (4.5)
+
+Backlog row 15.6 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKLIST 4.4-4.5:207-208; specs/052-athlete-invite/plan.md.",Todo,High,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+"[15.7] Family invites, console slice","Family invites, console slice: ""Families to chase"" widget + resend / revoke / paper-mode UI (4.6)
+
+Backlog row 15.7 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKLIST 4.6:209; specs/052-athlete-invite/plan.md.",Todo,High,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+"[15.8] Walkthrough stories (spec 053), mobile half","Walkthrough stories (spec 053), mobile half: player (story slide, use-tab-story, a11y mode) and push primer after a story; flag walkthroughs is still dev-only
+
+Backlog row 15.8 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: specs/053-walkthrough-stories/tasks.md:109-249; TASKLIST 5.x:224-226.",Backlog,Medium,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+"[15.9] Walkthrough stories (spec 053), content","Walkthrough stories (spec 053), content: EN/AR/RU copy for 24+14 stories, illustrations, a11y + perf gates, turn the flag on
+
+Backlog row 15.9 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: specs/053-walkthrough-stories/tasks.md:109-249.",Backlog,Medium,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+"[15.10] Mobile staff mode (spec 054) waves 0-1: staff persona + STAFF_MODE_ROLE_KEYS (identity/me.ts), staff tabs (Today / Athle","Mobile staff mode (spec 054) waves 0-1: staff persona + STAFF_MODE_ROLE_KEYS (identity/me.ts), staff tabs (Today / Athletes / Incidents / Inbox); owner decisions OD-1..OD-12 (spec 054) first
+
+Backlog row 15.10 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: specs/054-mobile-staff-mode/tasks.md:32-244; TASKLIST 5.7, 5.14.",Backlog,No priority,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+"[15.11] Mobile staff mode (spec 054) waves 2-3: desk check-in with offline queue lanes + observedAt, pickup scan, take payment","Mobile staff mode (spec 054) waves 2-3: desk check-in with offline queue lanes + observedAt, pickup scan, take payment
+
+Backlog row 15.11 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: specs/054-mobile-staff-mode/tasks.md:32-244.",Backlog,No priority,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+"[15.12] Mobile staff mode (spec 054) wave 4: approvals / expenses / clearance, staff push, Check-in Pass, store readiness","Mobile staff mode (spec 054) wave 4: approvals / expenses / clearance, staff push, Check-in Pass, store readiness
+
+Backlog row 15.12 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: specs/054-mobile-staff-mode/tasks.md:32-244.",Backlog,No priority,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+"[15.13] Mobile E2E gate (spec 050) part 1: check-route-inventory + check-i18n-literals scanners, seed fixes (names, titles, rati","Mobile E2E gate (spec 050) part 1: check-route-inventory + check-i18n-literals scanners, seed fixes (names, titles, ratings, progress), testIDs
+
+Backlog row 15.13 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: specs/050-mobile-e2e/tasks.md:38-491.",Todo,High,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+"[15.14] Mobile E2E gate (spec 050) part 2: mobile-contract Playwright project, J1-J6 run + screenshot baselines, e2e EAS workflo","Mobile E2E gate (spec 050) part 2: mobile-contract Playwright project, J1-J6 run + screenshot baselines, e2e EAS workflow gating production.yml, docs/DEVICE-CHECKLIST.md (4.11/4.12 only say ""Maestro green"" / ""device QA"")
+
+Backlog row 15.14 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: specs/050-mobile-e2e/tasks.md:38-491.",Todo,High,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.15] Mobile K-fixes (spec 050),"Mobile K-fixes (spec 050): list virtualisation, image caching, privacy cover on special-category screens, deep-link resume after sign-in, unregister push device on sign-out (14.2, 16.4, 16.7, 16.8, 16.11-16.13)
+
+Backlog row 15.15 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: specs/050-mobile-e2e/tasks.md:345,399,414,419,434-449.",Todo,High,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.16] Session entitlements + pricing (spec 058) Phase 1a,"Session entitlements + pricing (spec 058) Phase 1a: price book, unit lots, funding engine (E.1-E.33, commerce side; migrations end at 8_zatca_phase2)
+
+Backlog row 15.16 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: specs/058-session-entitlements-billing/tasks.md; TASKLIST §12:698.",Backlog,No priority,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.17] Session entitlements + pricing (spec 058) Phase 1b,"Session entitlements + pricing (spec 058) Phase 1b: session bookings, extras, PAYG, deferred revenue
+
+Backlog row 15.17 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: specs/058-session-entitlements-billing/tasks.md.",Backlog,No priority,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.18] Session entitlements + pricing (spec 058) Phase 1c,"Session entitlements + pricing (spec 058) Phase 1c: mobile wallet + booking sheet, console Pricing / Entitlements / Exceptions; Phase 2 (E.34-41) and 3 (E.42-44) follow
+
+Backlog row 15.18 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: specs/058-session-entitlements-billing/tasks.md.",Backlog,No priority,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+"[15.19] App icons + academy branding (spec 057) part 1: alternate app icons, appIcon setting key, icon art","App icons + academy branding (spec 057) part 1: alternate app icons, appIcon setting key, icon art
+
+Backlog row 15.19 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: specs/057-app-icons-branding-persona-settings/tasks.md; TASKLIST §11:686.",Backlog,No priority,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+"[15.20] App icons + academy branding (spec 057) part 2: brandingFor on email / push / PDF (overlaps 11.14, 11.15, 12.7)","App icons + academy branding (spec 057) part 2: brandingFor on email / push / PDF (overlaps 11.14, 11.15, 12.7)
+
+Backlog row 15.20 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: specs/057-app-icons-branding-persona-settings/tasks.md.",Backlog,No priority,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+"[15.21] App icons + academy branding (spec 057) part 3: persona settings, first-run, MVP recommendations (V.1-V.47)","App icons + academy branding (spec 057) part 3: persona settings, first-run, MVP recommendations (V.1-V.47)
+
+Backlog row 15.21 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: specs/057-app-icons-branding-persona-settings/tasks.md.",Backlog,No priority,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.22] Tenant website apps/sites,"Tenant website apps/sites: subdomain / custom-domain resolution, menus, sections, SEO (3.14 is only the host decision)
+
+Backlog row 15.22 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKLIST X.69:661, S.12:458; STATUS.md:255.",Backlog,Medium,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+"[15.23] Tenant CMS pages (policies, terms) and finish custom-domain serving","Tenant CMS pages (policies, terms) and finish custom-domain serving: host -> tenant lookup + TLS via Cloudflare for SaaS (workspace-host.ts parses only <slug>.CONSOLE_APEX)
+
+Backlog row 15.23 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKLIST X.70:662.",Backlog,Medium,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+"[15.24] Document templates editor (Tiptap, variables, branding, versions, preview, publish) on the existing versioned-template b","Document templates editor (Tiptap, variables, branding, versions, preview, publish) on the existing versioned-template backend in services/care/documents
+
+Backlog row 15.24 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKLIST X.68:660.",Backlog,Medium,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.25] Referral programme,"Referral programme: dashboard, rewards, mobile invite flow, landing join (owner decision: 1 month free both sides; 12.9 lists only the settings group)
+
+Backlog row 15.25 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKLIST X.59:646; OWNER-ACTIONS §16 #10.",Backlog,Medium,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.26] Realtime,"Realtime: record-changed publishers for tenancy, people/athletes, scheduling, attendance (spec 051 X.42)
+
+Backlog row 15.26 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKLIST 3.10:141, X.42:619.",Backlog,Medium,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.27] Staging seed errors,"Staging seed errors: ""pickup people"" and ""inbox"" internal errors; 4 empty tables (notifications.provider_credentials, studio.board_documents, ...); prerequisite for 0.8
+
+Backlog row 15.27 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKLIST 1.6:105.",Todo,High,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.28] Audit health,"Audit health: confirm no audit-append errors on staging/prod after #52/#54
+
+Backlog row 15.28 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKLIST B.2:193.",Todo,High,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.29] Extend the catalog-coverage guard to permissions + flags,"Extend the catalog-coverage guard to permissions + flags
+
+Backlog row 15.29 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKLIST B.3:194.",Backlog,Low,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.30] File uploads everywhere,"File uploads everywhere: wire the remaining surfaces to useFileUpload + FileDropzone (19 planned, 10 files use it)
+
+Backlog row 15.30 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKLIST 3.3:134, X.28, X.66.",Backlog,Medium,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.31] Public brand-assets bucket so the academy logo works before sign-in and in emails (owner accepted 2026-10-11),"Public brand-assets bucket so the academy logo works before sign-in and in emails (owner accepted 2026-10-11); confirm 3.3 (signed URLs, PR #128) has not superseded it
+
+Backlog row 15.31 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKLIST 3.4:135; OWNER-ACTIONS §16 #2.",Backlog,Medium,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.32] Landing fonts self-hosted (drop next/font/google in apps/web/components/site/fonts.ts) so the landing builds offline,"Landing fonts self-hosted (drop next/font/google in apps/web/components/site/fonts.ts) so the landing builds offline
+
+Backlog row 15.32 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKLIST 1.8:107.",Backlog,Medium,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.33] Mobile press latency (HeroUI Button taps late in simulator) + audit other BottomSheet uses on pushed screens (same porta,"Mobile press latency (HeroUI Button taps late in simulator) + audit other BottomSheet uses on pushed screens (same portal bug as reason sheets)
+
+Backlog row 15.33 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKS.md:104-105.",Backlog,Medium,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.34] Player-card follow-ups,"Player-card follow-ups: AdminAthleteDetail.can.assess from the server, past-season enrollments on AthleteDetail, AthleteCardPanel in the athlete drawer, Footbar deltas pre-fill suggested, card-as-image
+
+Backlog row 15.34 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKS.md:574-579; PENDING-TASKS #38.",Backlog,Low,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.35] Dedicated lead-received email template (landing leads reuse announcement) + a shared rate limit for landing forms (check,"Dedicated lead-received email template (landing leads reuse announcement) + a shared rate limit for landing forms (check 1.8)
+
+Backlog row 15.35 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKS.md:777.",Backlog,Medium,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+"[15.36] Per-user server flags for dismissals (onboarding checklist, academy-notice) instead of per-browser localStorage","Per-user server flags for dismissals (onboarding checklist, academy-notice) instead of per-browser localStorage
+
+Backlog row 15.36 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKLIST S.28:474.",Backlog,Medium,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+"[15.37] Console nav items still partial, delivery-log retry disabled reason, refetch","Console nav items still partial, delivery-log retry disabled reason, refetch: () => {} in awards / pathways (3.5 covers only the read-only nav items)
+
+Backlog row 15.37 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKLIST S.4, S.20, S.21:450,466-467.",Backlog,Low,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.38] Resend webhook secret + signature-verified endpoint for bounce / complaint suppression (13.4 covers the status model onl,"Resend webhook secret + signature-verified endpoint for bounce / complaint suppression (13.4 covers the status model only)
+
+Backlog row 15.38 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: EMAILS.md:125-136 #3.",Todo,High,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.39] secrets-doctor compares against encore secret list per env,"secrets-doctor compares against encore secret list per env; provider smoke tests after each staging deploy; Apple client-secret JWT generated in code (no 6-month expiry)
+
+Backlog row 15.39 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: runbooks/integrations-and-secrets.md ""Automate later"".",Backlog,Low,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.40] Spec 051 leftovers,"Spec 051 leftovers: Check-in and credentials page under Attendance, Studio audit task list (3.1), Competition ops workspace (3.4), mobile parity review (6.5), check-platform error mode with empty allow-list (6.6), Phase 1 gate sign-off (1.17)
+
+Backlog row 15.40 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: specs/051-console-canonical-ux-ia/tasks.md:47,61,66,69,88-89.",Backlog,Medium,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+"[15.41] Spec 055 academy community (feed, stories, live streaming)","Spec 055 academy community (feed, stories, live streaming): idea only, no spec dir yet — write the spec before any build
+
+Backlog row 15.41 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKLIST 5.15:232.",Backlog,Low,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.42] Staff head-coach-only console role,"Staff head-coach-only console role: consoleRoleOf returns coach only for the coach grant, so head-coach-only staff get no console role
+
+Backlog row 15.42 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: TASKS.md:1336; `services/platform/identity/me.ts:64`.",Backlog,Medium,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.43] Land lane,"Land lane. Land via review: GLM-written and unreviewed, so review it hard. feat/comms-documents-cms (.claude/worktrees/lane-comms-documents-cms): 13 unpushed commits + 3 uncommitted files (messaging fanout/hub/realtime.test); messaging stream, typing/presence, mentions search, client hooks, console + mobile UI, notification templates, announcement translations, email blocks renderer; 78 files, +6884 (split). Commit any uncommitted worktree files on the branch, merge origin/main, run .agents/bin/worktree-deps.sh, run the checks, push and open a PR; split into several PRs if over 1500 lines.
+
+Backlog row 15.43 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: Branch inventory 2026-10-15.",Todo,High,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.44] Land lane,"Land lane. Land via review: GLM-written and unreviewed, so review it hard. feat/settings-control-plane: 10 unpushed commits; member theme selectors, locale digits, UI dismissals, workspace wildcard routes + by-host client, Cloudflare custom hostnames, settings hero standard, invoicing entity move; 45 files (overlaps 15.23, 15.36). Commit any uncommitted worktree files on the branch, merge origin/main, run .agents/bin/worktree-deps.sh, run the checks, push and open a PR; split into several PRs if over 1500 lines.
+
+Backlog row 15.44 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: Branch inventory 2026-10-15.",Todo,High,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.45] Land lane,"Land lane. Land via review: GLM-written and unreviewed, so review it hard. feat/console-structure-development: 11 unpushed commits + 4 uncommitted files (facility-drawer, i18n en/ar/ru); structure read tree, branch page shell, staff/notes tabs, facility history, teams season drawer, region edit drawer + PATCH /tenancy/regions/:id; 34 files. Commit any uncommitted worktree files on the branch, merge origin/main, run .agents/bin/worktree-deps.sh, run the checks, push and open a PR; split into several PRs if over 1500 lines.
+
+Backlog row 15.45 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: Branch inventory 2026-10-15.",Todo,High,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.46] Land lane,"Land lane. Land via review: GLM-written and unreviewed, so review it hard. feat/backend-privacy-realtime: 2 unpushed commits (wiring tests for files + front desk) + uncommitted iam/api.ts and untracked iam/wiring.test.ts (failed brief 27-wiring-iam, finish or redo); 4 files. Commit any uncommitted worktree files on the branch, merge origin/main, run .agents/bin/worktree-deps.sh, run the checks, push and open a PR; split into several PRs if over 1500 lines.
+
+Backlog row 15.46 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: Branch inventory 2026-10-15.",Todo,High,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.47] Land lane,"Land lane. Land via review: GLM-written and unreviewed, so review it hard. feat/console-kit-adoption: 1 commit, no upstream (tables sortable by default, 2 files). Commit any uncommitted worktree files on the branch, merge origin/main, run .agents/bin/worktree-deps.sh, run the checks, push and open a PR; split into several PRs if over 1500 lines.
+
+Backlog row 15.47 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: Branch inventory 2026-10-15.",Todo,High,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[15.48] Land lane,"Land lane. Land via review: GLM-written and unreviewed, so review it hard. Local branch wip/marketing-template-versions: stray lane brief 13 work found in the main checkout (migration 5_template_versions.up.sql, template-versions.test.ts, wire / entities / api-library, generated client). Never commit the untracked apps/mobile/build-.ipa. Commit any uncommitted worktree files on the branch, merge origin/main, run .agents/bin/worktree-deps.sh, run the checks, push and open a PR; split into several PRs if over 1500 lines.
+
+Backlog row 15.48 (docs/BACKLOG.md, section 15. Found in the 2026-10-15 inventory). Owner: Branch inventory 2026-10-15.",Todo,High,Found in the 2026-10-15 inventory,15. Found in the 2026-10-15 inventory
+[16.1] Onboarding with UAE PASS (private entity),"Onboarding with UAE PASS (private entity): register on the UAE PASS Developer Portal with the trade licence; submit the Authentication questionnaire (+ Data Sharing if 16.7 goes that way), user-journey diagram and UI wireframes (Claude drafts them from 16.2); receive staging credentials; sign the SPA. Phases: Initiation → Development → Assessment → Go-live
+
+Backlog row 16.1 (docs/BACKLOG.md, section 16. UAE PASS sign-in and verified identity). Owner: You (Claude drafts the documents).",Todo,High,"UAE PASS sign-in and verified identity,owner-action",16. UAE PASS sign-in and verified identity
+[16.2] ADR: UAE PASS in identity — placement services/platform/identity (product-agnostic,"ADR: UAE PASS in identity — placement services/platform/identity (product-agnostic: any Figentra product in the UAE needs it); which personas may use it (guardians, adult athletes, coaches, staff, owners — minors never sign in); SOP policy (SOP1 = login only, ""verified"" needs SOP2+); account linking (match on verified email/mobile only after the signed-in user confirms; never auto-merge); idn handling (special PII: encrypted at rest + salted hash for dedupe, never logged, never sent to clients, masked last 4); verified-name source of truth vs. user-edited names; consent text EN/AR; audit events; retention; PII table rows
+
+Backlog row 16.2 (docs/BACKLOG.md, section 16. UAE PASS sign-in and verified identity). Owner: Claude.",Todo,High,UAE PASS sign-in and verified identity,16. UAE PASS sign-in and verified identity
+[16.3] Backend,"Backend: UAE PASS OIDC provider via Better Auth generic OAuth (state, exact redirect URI, back-channel token with Basic auth, userinfo mapping → person verified attributes); secret(""UaePassClientId"")/secret(""UaePassClientSecret"") declared, values set by the owner per environment; logout propagates to /idshub/logout; tests with a fake IdP
+
+Backlog row 16.3 (docs/BACKLOG.md, section 16. UAE PASS sign-in and verified identity). Owner: Claude.",Todo,High,UAE PASS sign-in and verified identity,16. UAE PASS sign-in and verified identity
+[16.4] Console + web,"Console + web: ""Sign in with UAE PASS"" button per the UAE PASS Buttons Guidelines (official assets, EN/AR); link/unlink in Settings → Security; ""Verified with UAE PASS"" badge; sign-out also signs out of UAE PASS
+
+Backlog row 16.4 (docs/BACKLOG.md, section 16. UAE PASS sign-in and verified identity). Owner: Claude.",Todo,High,UAE PASS sign-in and verified identity,16. UAE PASS sign-in and verified identity
+[16.5] Mobile,"Mobile: UAE PASS app-to-app — acr_values …mobileondevice when the UAE PASS app is installed (iOS LSApplicationQueriesSchemes uaepass/uaepassstg, Android package ae.uaepass.mainapp[.stg]), own URI scheme callback, web fallback (…authentication:level:low); Expo config plugin; needs a new store build
+
+Backlog row 16.5 (docs/BACKLOG.md, section 16. UAE PASS sign-in and verified identity). Owner: Claude.",Todo,High,UAE PASS sign-in and verified identity,16. UAE PASS sign-in and verified identity
+[16.6] Verified identity in the product,"Verified identity in the product: verified badge on guardian/staff profiles and the Figentra ID; prefill EN/AR names from UAE PASS; staff onboarding can require a verified identity (academy setting); safeguarding/credential checks can show ""identity verified"" (never the idn)
+
+Backlog row 16.6 (docs/BACKLOG.md, section 16. UAE PASS sign-in and verified identity). Owner: Claude.",Backlog,Medium,UAE PASS sign-in and verified identity,16. UAE PASS sign-in and verified identity
+[16.7] Academy KYB (trade licence) (superseded by section 17),"Academy KYB (trade licence) (superseded by section 17): research and pick the source — UAE PASS corporate account / Data & Document Sharing vs. the emirate's economic-department or Ministry of Economy registry; prefill and verify the academy's legal name, licence number and expiry in Settings → Business entity (also helps Stripe onboarding and ZATCA/VAT data)
+
+Backlog row 16.7 (docs/BACKLOG.md, section 16. UAE PASS sign-in and verified identity). Owner: Claude (research) + You (access).",Backlog,Medium,"UAE PASS sign-in and verified identity,owner-action",16. UAE PASS sign-in and verified identity
+[16.8] UAE PASS assessment and go-live,"UAE PASS assessment and go-live: staging assessment with video recordings of every scenario (checklist from UAE PASS), Go-Live form, production credentials set as secrets, production assessment, service-desk contact recorded in OWNER-ACTIONS
+
+Backlog row 16.8 (docs/BACKLOG.md, section 16. UAE PASS sign-in and verified identity). Owner: You + Claude.",Todo,High,"UAE PASS sign-in and verified identity,owner-action",16. UAE PASS sign-in and verified identity
+[17.1] Phase 0 decisions,"Phase 0 decisions: launch countries + ID types; which roles need document KYC (proposal: coaches/staff working with children, tenant admins; guardians only when policy requires; athletes via guardian, no child biometrics); when KYB is required (proposal: before Academorix Pay / payouts, not at trial); AML off by default
+
+Backlog row 17.1 (docs/BACKLOG.md, section 17. Identity verification — KYC + KYB). Owner: You (decide) + Claude (drafts).",Todo,High,"Identity verification — KYC + KYB,owner-action",17. Identity verification — KYC + KYB
+[17.2] Vendor due diligence,"Vendor due diligence: Didit written answers — UAE mainland + free-zone + KSA KYB coverage matrix and live tests, document support (Emirates ID, GCC IDs, passports), EU-default processing vs residency, DPA, deletion, pricing after 1 Nov 2026; Veriff scorecard
+
+Backlog row 17.2 (docs/BACKLOG.md, section 17. Identity verification — KYC + KYB). Owner: You (contract) + Claude (questions + scorecard).",Todo,High,"Identity verification — KYC + KYB,owner-action",17. Identity verification — KYC + KYB
+[17.3] ADR + domain contract,"ADR + domain contract: verification service placement, provider-neutral IndividualVerificationProvider / BusinessVerificationProvider, normalized statuses + reason codes, policy versioning, events, PII table (no raw IDs/selfies stored; registration numbers restricted)
+
+Backlog row 17.3 (docs/BACKLOG.md, section 17. Identity verification — KYC + KYB). Owner: Claude.",Todo,High,Identity verification — KYC + KYB,17. Identity verification — KYC + KYB
+"[17.4] Backend MVP: cases, attempts, evidence references, consent records, policy engine, Didit KYC + KYB adapters, signed idem","Backend MVP: cases, attempts, evidence references, consent records, policy engine, Didit KYC + KYB adapters, signed idempotent webhooks, KYB parent/linked-person aggregation, retention/deletion jobs, audit, isolation tests
+
+Backlog row 17.4 (docs/BACKLOG.md, section 17. Identity verification — KYC + KYB). Owner: Claude.",Todo,High,Identity verification — KYC + KYB,17. Identity verification — KYC + KYB
+[17.5] Manual review console (platform operators),"Manual review console (platform operators): queue, reason codes, least-privilege reviewer role with MFA, audited decisions, appeal/resubmit
+
+Backlog row 17.5 (docs/BACKLOG.md, section 17. Identity verification — KYC + KYB). Owner: Claude.",Backlog,Medium,Identity verification — KYC + KYB,17. Identity verification — KYC + KYB
+[17.6] Product workflows,"Product workflows: coach/staff onboarding check, guardian step-up, academy KYB before Pay activation (feeds Stripe onboarding + Settings → Business entity), verified badges; ""verified business"" never grants admin rights
+
+Backlog row 17.6 (docs/BACKLOG.md, section 17. Identity verification — KYC + KYB). Owner: Claude.",Backlog,Medium,Identity verification — KYC + KYB,17. Identity verification — KYC + KYB
+[17.7] Pilot + launch gate,"Pilot + launch gate: live UAE (and KSA if in scope) tests, security review of webhooks/tenant isolation/reviewer console, deletion + incident drills, cost dashboard, feature flag + kill switch per provider
+
+Backlog row 17.7 (docs/BACKLOG.md, section 17. Identity verification — KYC + KYB). Owner: You + Claude.",Backlog,Medium,"Identity verification — KYC + KYB,owner-action",17. Identity verification — KYC + KYB

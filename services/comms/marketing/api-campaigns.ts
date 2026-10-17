@@ -47,6 +47,7 @@ import {
   toCampaign,
   type CampaignRecord,
 } from "./campaigns";
+import { campaignReadiness, type ReadinessWire } from "./readiness";
 import { campaignStateChanged } from "./events";
 import { recordChanged } from "../../platform/live/events";
 import { readSettings, type MarketingSettings } from "./settings";
@@ -600,6 +601,26 @@ export const updateCampaign = api(
             return detail(em, a, after);
           }),
       );
+    }),
+);
+
+/** `GET /marketing/campaigns/:campaignId/validation` — the explicit validation stage: a dry run of what scheduling checks. */
+export const validateCampaignReadiness = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/campaigns/:campaignId/validation" },
+  async ({ campaignId }: { campaignId: string }): Promise<ReadinessWire> =>
+    guard(async () => {
+      const a = me();
+      manage(a);
+      return inTenant(a, async (em) => {
+        const c = await mustLoad(em, campaignId);
+        const settings = await readSettings(em);
+        const ev = await evaluate(em, c.audience, c.channels, a);
+        return campaignReadiness({
+          content: c.content,
+          reachable: new Set(ev.pairs.map((p) => p.recipient.userId)).size,
+          approvalThreshold: settings.approvalThreshold,
+        });
+      });
     }),
 );
 

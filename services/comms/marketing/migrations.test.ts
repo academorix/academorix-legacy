@@ -8,7 +8,7 @@ const GLOBAL = ["known_tenants", "website_leads"];
 describe("marketing migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {
     const s = await rlsState(await getOrm());
-    for (const t of [
+    const tenantOwned = [
       "marketing_settings",
       "audiences",
       "templates",
@@ -18,13 +18,20 @@ describe("marketing migrations", () => {
       "automations",
       "automation_enrolments",
       "campaign_conversions",
-    ])
+    ];
+    for (const t of tenantOwned)
       expect(s.get(t), t).toMatchObject({
         enabled: true,
         forced: true,
         has_policy: true,
         has_tenant_id: true,
       });
+    // template_versions is tenant-isolated via template_id FK (no direct tenant_id column)
+    expect(s.get("template_versions"), "template_versions").toMatchObject({
+      enabled: true,
+      forced: true,
+      has_policy: true,
+    });
   });
 
   it("the global-by-design tables are exactly the known list", async () => {

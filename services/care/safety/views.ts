@@ -35,8 +35,8 @@ import {
   sessionRef,
   sessionsBetween,
   today,
+  localDate,
   localTime,
-  DAY,
   type Em,
   type Session,
   type Settings,
@@ -214,12 +214,27 @@ export async function marksFor(em: Em, eventIds: readonly string[]) {
 }
 
 /** Today's sessions for these athletes (from scheduling), newest state first. */
-export async function todaysSessions(): Promise<Session[]> {
-  const start = new Date(`${today()}T00:00:00Z`);
-  return sessionsBetween(
-    new Date(start.getTime() - 6 * 3_600_000),
-    new Date(start.getTime() + DAY),
+/**
+ * Sessions that start today in their own academy's time zone. A wide UTC window is fetched (any
+ * local day lies within 24 h of now), then each session is kept only if its start falls on the
+ * current local date. The old UTC-day window dropped sessions just after UTC midnight, which are
+ * still "today" for academies ahead of UTC (03:40–04:00 in Dubai).
+ */
+export async function todaysSessions(now = new Date()): Promise<Session[]> {
+  const sessions = await sessionsBetween(
+    new Date(now.getTime() - 26 * 3_600_000),
+    new Date(now.getTime() + 26 * 3_600_000),
   );
+  return sessions.filter((s) => startsLocalToday(s.event.startsAt, s.timeZone, now));
+}
+
+/** Whether `startsAt` falls on the same calendar day as `now` in `timeZone`. */
+export function startsLocalToday(
+  startsAt: string,
+  timeZone: string | null | undefined,
+  now = new Date(),
+): boolean {
+  return localDate(startsAt, timeZone) === localDate(now, timeZone);
 }
 
 export async function trackerView(

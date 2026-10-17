@@ -26,6 +26,7 @@ export interface Account {
 
 export type BusinessEntityType = "company" | "individual";
 export type BusinessEntityStatus = "active" | "archived";
+export type BusinessEntityVerification = "unverified" | "pending" | "verified" | "rejected";
 
 export interface BusinessEntity {
   id: BusinessEntityId;
@@ -39,6 +40,11 @@ export interface BusinessEntity {
   /** Commercial registration / trade licence number (companies). */
   crNumber: string | null;
   address: string;
+  bankName?: string | null;
+  bankAccountName?: string | null;
+  /** Masked server-side; the full IBAN is write-only. */
+  ibanMasked?: string | null;
+  verificationStatus?: BusinessEntityVerification;
   status: BusinessEntityStatus;
   /** Scopes (organizations / branches) that invoice through this entity. */
   assignedScopeIds: readonly Id<"scope">[];

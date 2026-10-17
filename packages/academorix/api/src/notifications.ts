@@ -213,6 +213,8 @@ export interface NotificationsApi {
   registerPushDevice(
     input: Idempotent & { platform: "ios" | "android" | "web"; token: string },
   ): Promise<{ devices: number }>;
+  /** Revokes the caller's own push device (sign-out); unknown / foreign tokens are a no-op. */
+  unregisterPushDevice(input: { token: string }): Promise<{ devices: number }>;
 
   // console
   adminNotificationSettings(): Promise<AdminNotificationSettings>;

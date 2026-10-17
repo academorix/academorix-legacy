@@ -216,6 +216,14 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  updateRegion: {
+    service: "tenancy",
+    endpoint: "PATCH /tenancy/regions/:regionId",
+    impl: (c) => (i) => {
+      const { regionId, ...rest } = i;
+      return wire(c.enc.tenancy.updateRegion(regionId, rest));
+    },
+  },
   archiveRegion: {
     service: "tenancy",
     endpoint: "PUT /tenancy/regions/:regionId/archive",
@@ -249,6 +257,22 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
           capacity: i.capacity,
           ...(i.status ? { status: i.status } : {}),
           coaches: i.coaches.map((x) => ({ staffId: x.staffId, role: x.role })),
+        }),
+      ),
+  },
+  branchStaff: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/branches/:branchId/staff",
+    impl: (c) => (i) => wire(c.enc.tenancy.branchStaff(i.branchScopeId)),
+  },
+  saveBranchNotes: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/branches/:branchId/notes",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.saveBranchNotes(i.branchScopeId, {
+          idempotencyKey: i.idempotencyKey,
+          notes: i.notes,
         }),
       ),
   },

@@ -6,7 +6,7 @@
  *   staging      everything on (the full demo world, for testing; owner decision 2026-10-04)
  *   production   the pilot set only
  *
- * `pilot: true` = wired to the real backend and on in production (LAUNCH-PLAN.md §0). Every
+ * `pilot: true` = wired to the real backend and on in production (the pilot set; open work in REMAINING-TASKS.md). Every
  * module is, except the two that wait on an owner decision (globalIds, marketing). A module
  * switched off (here, by env or by the academy's config) is hidden from the nav, ⌘K and the
  * mobile app; a typed console link to it says it is switched off. Never demo data.

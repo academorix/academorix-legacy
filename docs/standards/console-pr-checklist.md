@@ -1,4 +1,4 @@
-# Console screen checklist (plan §98–100)
+# Console screen checklist (spec 051 plan §98–100)
 
 Copy into every console PR body. Tick each item or write why it doesn't apply.
 

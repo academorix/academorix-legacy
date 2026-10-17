@@ -68,14 +68,8 @@ Hosts: web = `academorix.com` (Next.js on Workers, `apps/web`), console = `conso
 Public academy page, trial / camp / event public pages, short links, branded QR, per-member calendar
 feed. 11.3, 11.4, 11.7 and 11.14 must add them and a row here, with the preview rule above.
 
-## Gaps found (feed the open items)
+## Gaps found
 
-1. `/join/*` is claimed by AASA but web has no route: a family invite opened with the app installed
-   works, without it lands on a 404. Needs a real `/join/[token]` page with generic OG (11.6, 11.9);
-   the test in `join-route.test.mjs` already says it must prove og/robots stay generic.
-2. Two invite hosts: email uses `<site>/join/<token>`, the mobile "share academy" sheet uses
-   `<console>/join/<slug>` (not in the AASA or console router). Pick one (11.7).
-3. `/s/<token>` is the only link with personal text in its preview (first name + initial); it is
-   `noindex` and owner-initiated, but it has no automated test like console 11.2 has. Add one under 11.8.
-4. `robots.ts` has no per-environment `noindex` (11.5); `/s/` is not in `Disallow` (relies on meta).
-5. No `/pay` or `/documents/sign` universal-link claim: those open the console web, not the app (11.6).
+The gaps found in this inventory (no `/join/[token]` web route, two invite hosts, no automated `/s/<token>`
+preview test, no `/pay` or `/documents/sign` universal-link claims) are row 11.21 in `REMAINING-TASKS.md`; per-environment
+`noindex` is done (`apps/web/app/robots.ts`, `INDEXABLE`).

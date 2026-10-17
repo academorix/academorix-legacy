@@ -1,0 +1,34 @@
+# Release smoke checklist and go / no-go
+
+Run before every production release (staging first, then prod). Moved from the retired
+`docs/plans/launch-week.md`; the release work itself is `REMAINING-TASKS.md` row 1.16.
+
+## Smoke checklist (staging, then prod)
+
+- Web: `/en`, `/ar` render; `/en/pricing` 200; unknown locale 404; OG image 200; share link `/s/<token>`.
+- Console: sign-up → academy → branch → invite staff; athlete + guardian; schedule a session; attendance;
+  invoice + Stripe **test** payment; medical status (no clinical detail for coaches); safe pickup code;
+  AI panel answers (Bedrock); ⌘K; Arabic RTL pass on 5 key pages; dark mode.
+- Messaging: test SMS (Twilio; staging token: row 18.15) and email (Resend) from the console; delivery log shows both.
+- Mobile (staging build): sign-in, coach today, guardian child view, push received.
+- Realtime: two consoles, one change → the other refreshes.
+
+### Running the smoke suite
+
+`tests/e2e/smoke` runs against deployed environments (no servers started). Set these in your shell
+or CI secrets (names only, never commit values): `SMOKE_WEB_URL`, `SMOKE_CONSOLE_URL`,
+`SMOKE_API_URL`, `SMOKE_USER_EMAIL`, `SMOKE_USER_PASSWORD`, `SMOKE_COACH_EMAIL`,
+`SMOKE_COACH_PASSWORD`. A missing one fails the run at once and names it. Optional: `SMOKE_ACADEMY`
+(academy picker name, default "Smoke").
+
+- Staging, read-only: `pnpm --filter @academorix/e2e smoke:staging`
+- Staging with writes (dedicated smoke tenant only): `SMOKE_ALLOW_WRITES=1 pnpm --filter @academorix/e2e smoke:staging`
+  also runs the `@mutating` spec (sign-up, invoice; Stripe test payment and SMS/email sends are `fixme`).
+- Prod: `pnpm --filter @academorix/e2e smoke:prod` (never runs `@mutating`).
+
+## Go / no-go (signed by the owner before each release)
+
+- Staging + prod on the same green commit; no open P0/P1 findings.
+- Secrets present in prod (names), SMS + email + push verified in prod.
+- Rollback rehearsed (rollout id known); backups present.
+- Stores: TestFlight build available; Play internal track live (or a decision to launch web-first).

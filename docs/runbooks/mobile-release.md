@@ -300,19 +300,9 @@ from Infisical `/ci` (prod) via GitHub OIDC, `expo-github-action` with `EXPO_TOK
 TestFlight group/changelog step, and `--platform all` submit will fail for Android until the Play service account exists.
 GitHub Actions on `figentra` was also blocked by billing (REMAINING-TASKS 18.2), so it has not run. `.eas/workflows/production.yml` is the preferred path.
 
-### 6.3 Ordered TODO list
+### 6.3 Open work
 
-1. Verify the `TODO(verify)` items above, starting with Play app record and TestFlight group.
-2. Rotate the ASC key (REMAINING-TASKS 18.6), re-upload to EAS, regenerate `AppleClientSecret`, revoke the old key.
-3. Obtain Firebase access; upload the FCM V1 key; send a test push to a TestFlight and a Play build.
-4. Build 15 (iOS + Android) with the chosen route; deliver iOS (submit or Transporter); do the **Play first manual upload**.
-5. Create the Play service account, upload to EAS, test `eas submit -p android` on the internal track.
-6. Read the Play app-signing and EAS upload SHA-256, set `ANDROID_CERT_SHA256` on the web deploy, confirm both `.well-known` files on production.
-7. Fix doc drift (section 1) and complete `store.config.json` (`phone`, `demoUsername`); run `eas metadata:lint` and `metadata:push`.
-8. Build/confirm in-app account deletion and the `/legal/delete-account` page.
-9. Capture screenshots (en + ar, all device classes), delete AI shots, upload; submit privacy label, Data safety, content rating, target audience, Families SDK check.
-10. Add `EXPO_PUBLIC_SENTRY_DSN` / `SENTRY_*` / PostHog decisions; set `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` for production only when live cards ship.
-11. Restore EAS credits or pick the permanent route: either EAS workflows (cloud) or a scripted local pipeline (`scripts/release-mobile.sh`: doctor, local build, submit, with `LANG` and `ANDROID_HOME` handled). Wire either behind `release.yml` approval.
-12. Add a CI check that `app.json` `version` equals `store.config.json` `apple.version`, and that `runtimeVersion` policy matches the workflows.
-13. Link GitHub to EAS, then re-enable `preview.yml` triggers only if credits allow.
-14. Transfer the app from the temporary Apple team to Figentra's (REMAINING-TASKS 4.9); redo signing, APNs and the ASC key afterwards; update `X9L33G82W3` in `eas.json`, `store.config.json` and the AASA route.
+The ordered list that was here is in `REMAINING-TASKS.md`: 4.35 (verify the `TODO(verify)` facts, `ANDROID_CERT_SHA256`,
+the permanent build route, EAS ↔ GitHub, the `runtimeVersion` check), 18.6 (ASC key), 18.7 (FCM), 4.18 and 4.8
+(builds, Play first upload, service account), 19.1–19.12 (listing, screenshots, privacy, submit), 15.3 (Families
+SDK check), 1.3 / 4.16 / 4.21 (Sentry, Stripe key, PostHog), 4.9 (team transfer).

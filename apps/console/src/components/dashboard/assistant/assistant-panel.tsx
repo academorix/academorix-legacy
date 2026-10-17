@@ -30,13 +30,13 @@ import { Button, Chip, TextArea } from "@heroui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
+import { useNavigate } from "react-router";
 
 import { notify } from "@/components/platform/notify";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { OverlaySheet } from "../drawer";
 import { AI_FAILURE_KEY, aiFailure, aiFailureOf, type AiFailure } from "./ai-errors";
-import { AiSettingsCard } from "./ai-settings-card";
 import { useAssistant, useCurrentAssistantContext } from "./assistant-context";
 import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "./prompts";
 
@@ -51,8 +51,8 @@ import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "
  *   - Quick drafts run one capability (`assistantRun`) on the record on screen.
  *   - Every answer is labelled AI-generated and can be edited in place before it is copied —
  *     nothing is saved or sent from here.
- *   - The academy's switch lives here too (AiSettingsCard): off until an owner / admin turns
- *     it on; a provider without its secret says which secret to set.
+ *   - The academy's switch, provider and monthly limit live in Settings → AI (owners / admins);
+ *     while AI is off the drawer says so and links there.
  *
  * The thread lives for the browser session (sessionStorage); typed prompts are also saved to
  * the caller's own history ("Recent requests").
@@ -114,6 +114,7 @@ export function AssistantPanel() {
   const { formatLocale, locale } = useI18n();
   const aiLocale = assistantLocale(locale);
   const { isOpen, close, request } = useAssistant();
+  const navigate = useNavigate();
   const ctx = useCurrentAssistantContext();
   const api = useApi();
   const qc = useQueryClient();
@@ -273,6 +274,11 @@ export function AssistantPanel() {
   const actions = quickActions(ctx, t);
   const here = contextLabel(ctx, t);
   const ai = settings.data;
+  // The switch, provider and limit live in Settings → AI; the drawer only chats.
+  const openAiSettings = () => {
+    close();
+    void navigate("/settings/ai");
+  };
 
   return (
     <OverlaySheet
@@ -316,8 +322,25 @@ export function AssistantPanel() {
       <Sheet.Body className="flex min-h-0 flex-1 flex-col overflow-hidden p-0">
         <ChatConversation className="min-h-0 flex-1">
           <ChatConversation.Content className="flex-col gap-6 px-4 py-4">
-            {ai && (!ai.enabled || ai.canManage) ? (
-              <AiSettingsCard key={`${ai.provider}:${ai.monthlyCap}`} settings={ai} />
+            {ai && !ai.enabled ? (
+              <section
+                aria-labelledby="ai-off-title"
+                className="space-y-2 rounded-lg bg-surface-secondary px-4 py-3"
+                data-testid="ai-off"
+              >
+                <h3 className="text-sm font-semibold" id="ai-off-title">
+                  {t("console.assistant.settings.off")}
+                </h3>
+                {ai.canManage ? (
+                  <Button className="min-h-11 sm:min-h-8" size="sm" onPress={openAiSettings}>
+                    {t("console.assistant.settings.open")}
+                  </Button>
+                ) : (
+                  <p className="type-small text-muted">
+                    {t("console.assistant.settings.askAdmin")}
+                  </p>
+                )}
+              </section>
             ) : null}
 
             {/* Quick drafts for the record on screen. */}

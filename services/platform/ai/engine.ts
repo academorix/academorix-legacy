@@ -1,16 +1,16 @@
-import { createAmazonBedrock } from "@ai-sdk/amazon-bedrock";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { generateText, streamText, type LanguageModel } from "ai";
 import { APIError } from "encore.dev/api";
 
 import {
-  BEDROCK_REGION,
+  BEDROCK_BASE_URL,
   MODEL_ID,
   PROVIDER_SECRET,
   isTestEnv,
   providerKey,
   type AiProvider,
 } from "./config";
+import { redactPii } from "./redact";
 
 /*
  * The text engine: one call shape over the Vercel AI SDK core, whichever provider the academy
@@ -43,8 +43,9 @@ const usageOf = (u: { inputTokens?: number; outputTokens?: number } | undefined)
 });
 
 function model(p: AiProvider, apiKey: string): LanguageModel {
+  // Both speak the Anthropic Messages API; Bedrock is the same shape at its Mantle endpoint.
   return p === "bedrock"
-    ? createAmazonBedrock({ region: BEDROCK_REGION, apiKey })(MODEL_ID.bedrock)
+    ? createAnthropic({ apiKey, baseURL: BEDROCK_BASE_URL })(MODEL_ID.bedrock)
     : createAnthropic({ apiKey })(MODEL_ID.anthropic);
 }
 
@@ -72,6 +73,19 @@ function fakeEngine(): TextEngine {
         }),
       };
     },
+  };
+}
+
+/**
+ * A provider failure for the log: the HTTP status (0 when there was none, e.g. a network error)
+ * and the provider's message, redacted and capped. Never the prompt or the output.
+ */
+export function providerFailure(e: unknown): { status: number; message: string } {
+  const code = (e as { statusCode?: unknown } | null)?.statusCode;
+  const raw = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+  return {
+    status: typeof code === "number" ? code : 0,
+    message: redactPii(raw).text.slice(0, 300),
   };
 }
 

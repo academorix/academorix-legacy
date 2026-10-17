@@ -10,8 +10,9 @@ import type { SportKey } from "./sports";
  *
  *   personal  every member, first sign-in, any surface: language → appearance →
  *             notifications → preferences → security → (celebration)
- *   academy   the founder after sign-up, console only: profile → sports → branding →
- *             structure → staff → fees → sample → (celebration)
+ *   academy   the founder after sign-up, console only — the one journey (owner asks
+ *             2026-10-17 §5): security → plan → profile (with language and appearance) →
+ *             sports → branding → structure → staff → fees → sample → (finish page)
  *   arrival   every member after the personal journey, mobile only (spec 057 §6.3): profile,
  *             then the persona steps their roles call for (children, athlete, roster, frontDesk)
  *
@@ -35,10 +36,14 @@ export const PERSONAL_STEPS = [
 export type PersonalStepId = (typeof PERSONAL_STEPS)[number];
 
 /**
- * The essentials, in dependency order: sports before structure (teams need a sport), structure
- * before staff (a coach is invited to teams), fees after the country is known.
+ * The essentials, in dependency order: security first (a passkey / 2FA guards the money moments
+ * later in the journey), the plan the founder came for, then sports before structure (teams need
+ * a sport), structure before staff (a coach is invited to teams), fees after the country is known.
+ * The founder's personal preferences fold into `profile`; their personal run never auto-opens.
  */
 export const ACADEMY_STEPS = [
+  "security",
+  "plan",
   "profile",
   "sports",
   "branding",
@@ -313,6 +318,64 @@ export function onboardingTax(country: SignupCountry | string): {
 } {
   const r = taxRegimeFor(country);
   return { rateBps: r.rateBps, taxNumberRequired: r.rateBps > 0, zatca: r.eInvoicing === "zatca" };
+}
+
+// --- academy: VAT registration (owner asks 2026-10-17 §5) -------------------------------------
+
+/** Whether the academy charges VAT. Only `registered` asks for a number. */
+export const VAT_STATUSES = ["registered", "not_registered", "exempt"] as const;
+export type VatStatus = (typeof VAT_STATUSES)[number];
+export const isVatStatus = (v: unknown): v is VatStatus => VAT_STATUSES.some((s) => s === v);
+
+/**
+ * VAT / tax registration number formats, after `normaliseVatNumber`. Countries without VAT
+ * (QA, KW) have no rule: the step doesn't ask for a number there.
+ *   AE  TRN, 15 digits starting 100      SA  15 digits, first and last digit 3
+ *   BH  15 digits                         EG  9-digit tax registration number
+ *   OM  VATIN, "OM" + 10 digits
+ */
+const VAT_NUMBER_RULES: Readonly<Record<string, RegExp>> = {
+  AE: /^100\d{12}$/,
+  SA: /^3\d{13}3$/,
+  BH: /^\d{15}$/,
+  EG: /^\d{9}$/,
+  OM: /^OM\d{10}$/,
+};
+
+/** Spaces and dashes are presentation; letters compare upper-case. */
+export const normaliseVatNumber = (raw: string): string => raw.replace(/[\s-]/g, "").toUpperCase();
+
+/** True when an academy in `country` can register for VAT (the step offers the status choice). */
+export const vatRegistrable = (country: string): boolean => country in VAT_NUMBER_RULES;
+
+/** A VAT number in the country's format; false for a country without VAT. */
+export function vatNumberValid(country: string, raw: string): boolean {
+  const rule = VAT_NUMBER_RULES[country];
+  return rule ? rule.test(normaliseVatNumber(raw)) : false;
+}
+
+// --- academy: staff invites (owner asks 2026-10-17 §5, Linear-style) ---------------------------
+
+const INVITE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Split pasted text into invite emails: commas, semicolons, spaces and new lines separate;
+ * `Name <a@b.co>` keeps the address; lower-cased and de-duplicated in order. Anything that
+ * isn't an address comes back in `invalid` so the field can show it.
+ */
+export function parseInviteEmails(text: string): { emails: string[]; invalid: string[] } {
+  const emails: string[] = [];
+  const invalid: string[] = [];
+  // `Name <a@b.co>` (a pasted address-book entry) → just the address.
+  const plain = text.replace(/[^,;\n<]*<([^<>]+)>/g, " $1 ");
+  for (const part of plain.split(/[,;\s]+/)) {
+    const raw = part.trim();
+    if (!raw) continue;
+    const email = raw.toLowerCase();
+    if (!INVITE_EMAIL.test(email)) invalid.push(raw);
+    else if (!emails.includes(email)) emails.push(email);
+  }
+  return { emails, invalid };
 }
 
 /** Payment methods the fees step offers (the Payments settings page's own values). */

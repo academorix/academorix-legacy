@@ -1,5 +1,5 @@
-import { ArrowLeft, Check, CloudSlash } from "@gravity-ui/icons";
-import { Button, Card } from "@heroui/react";
+import { ArrowLeft, Check, CircleInfo, CloudSlash } from "@gravity-ui/icons";
+import { Button, Card, Tooltip } from "@heroui/react";
 import { clsx } from "clsx";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -8,6 +8,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type FormEvent,
   type ReactNode,
 } from "react";
@@ -21,6 +22,11 @@ import { useI18n } from "@/lib/i18n";
  * card per step), "Step n of N" with the named steps, one brand illustration per step, 240 ms
  * step transitions (none under reduced motion), focus moved to the step title on every
  * transition, and Back / Skip for now / Finish later / Continue on every step.
+ *
+ * Owner asks 2026-10-17 §5 (row 20.8): a wide two-column step — the form on the left, a context
+ * panel on the right ("why we ask", what changes later, a live preview) tinted with the academy
+ * accent. The frame `style` carries the branding step's draft theme variables, so the whole
+ * journey previews the brand live.
  */
 
 export interface WizardNav {
@@ -57,11 +63,14 @@ export function WizardFrame({
   docTitle,
   nav,
   stepKey,
+  style,
   children,
 }: {
   docTitle: string;
   nav: WizardNav | null;
   stepKey: string;
+  /** CSS variables of a draft theme (the branding step's live preview). */
+  style?: CSSProperties;
   children: ReactNode;
 }) {
   const { t } = useI18n();
@@ -71,12 +80,16 @@ export function WizardFrame({
   return (
     <>
       <title>{docTitle}</title>
-      <main className="relative isolate min-h-dvh bg-background px-4 py-8 sm:py-10" id="main">
+      <main
+        className="relative isolate min-h-dvh bg-background px-4 py-8 sm:py-10"
+        id="main"
+        style={style}
+      >
         <div
           aria-hidden
           className="brand-pattern-programme-field brand-pattern-sides pointer-events-none absolute inset-0 -z-10 opacity-60"
         />
-        <div className="mx-auto w-full max-w-2xl min-w-0 space-y-6">
+        <div className="mx-auto w-full max-w-5xl min-w-0 space-y-6">
           <div className="flex items-center justify-between gap-3">
             <Wordmark className="h-7 text-[28px]" />
             {nav ? (
@@ -158,31 +171,66 @@ function WizardProgress({ nav }: { nav: WizardNav }) {
   );
 }
 
+/** An info button with a tooltip, for the questions that need a word of explanation. */
+export function InfoTip({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Tooltip delay={150}>
+      <Tooltip.Trigger
+        aria-label={label}
+        className="inline-grid size-5 place-items-center rounded-full align-middle text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus"
+      >
+        <CircleInfo aria-hidden className="size-3.5" />
+      </Tooltip.Trigger>
+      <Tooltip.Content className="max-w-xs" placement="top">
+        {children}
+      </Tooltip.Content>
+    </Tooltip>
+  );
+}
+
+/** A "why we ask" block for the context panel. */
+export function ContextNote({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="space-y-1">
+      <p className="font-semibold">{title}</p>
+      <div className="type-small text-muted">{children}</div>
+    </div>
+  );
+}
+
 /**
- * One step: illustration, a focusable title (focus lands here on each transition), the body,
- * and the actions. `onContinue` does the owner writes and completes the step; while it runs the
- * button shows a spinner. An error it throws is shown under the body (the step stays current).
+ * One step: a focusable title (focus lands here on each transition), the body and the actions
+ * on the left; the context panel (illustration on an accent tint, then `context`) on the right.
+ * `onContinue` does the owner writes and completes the step; while it runs the button shows a
+ * spinner. An error it throws is shown under the body (the step stays current). `formless`
+ * drops the step's own `<form>` for a body that holds forms of its own (inline security
+ * enrolment) — forms can't nest.
  */
 export function StepShell({
   title,
   subtitle,
   illustration,
   children,
+  context,
   onContinue,
   continueLabel,
   canContinue = true,
   skippable = true,
   footnote,
+  formless = false,
 }: {
   title: string;
   subtitle?: ReactNode;
   illustration: SpotName;
   children?: ReactNode;
+  /** The context panel: why we ask, what changes later, a live preview. */
+  context?: ReactNode;
   onContinue: () => Promise<void>;
   continueLabel?: string;
   canContinue?: boolean;
   skippable?: boolean;
   footnote?: ReactNode;
+  formless?: boolean;
 }) {
   const { t } = useI18n();
   const nav = useWizardNav();
@@ -206,51 +254,56 @@ export function StepShell({
     }
   }
 
-  function submit(e: FormEvent) {
-    e.preventDefault();
+  function submit(e?: FormEvent) {
+    e?.preventDefault();
     if (canContinue && !busy) void run("continue", onContinue);
   }
 
-  return (
-    <Card className="overflow-hidden p-0">
-      <form noValidate onSubmit={submit}>
-        <div className="grid gap-6 p-5 sm:grid-cols-[1fr_200px] sm:p-6">
-          <div className="min-w-0 space-y-1.5">
-            <h1 ref={titleRef} className="type-h2 outline-none" tabIndex={-1}>
-              {title}
-            </h1>
-            {subtitle ? <p className="type-small text-muted">{subtitle}</p> : null}
-          </div>
-          <SpotIllustration className="hidden max-w-[200px] sm:block" name={illustration} />
-        </div>
-        {children ? <div className="space-y-5 px-5 pb-6 sm:px-6">{children}</div> : null}
-        {error ? (
-          <p
-            className="type-small mx-5 mb-4 rounded-md bg-danger-soft px-3 py-2 text-danger sm:mx-6"
-            role="alert"
-          >
-            {error}
-          </p>
+  const body = (
+    <>
+      <div className="min-w-0 space-y-1.5 p-5 sm:p-6">
+        <h1 ref={titleRef} className="type-h2 outline-none" tabIndex={-1}>
+          {title}
+        </h1>
+        {subtitle ? <p className="type-small text-muted">{subtitle}</p> : null}
+      </div>
+      {children ? <div className="space-y-5 px-5 pb-6 sm:px-6">{children}</div> : null}
+      {error ? (
+        <p
+          className="type-small mx-5 mb-4 rounded-md bg-danger-soft px-3 py-2 text-danger sm:mx-6"
+          role="alert"
+        >
+          {error}
+        </p>
+      ) : null}
+      <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-separator bg-surface-secondary/40 px-5 py-4 sm:px-6">
+        {nav.back ? (
+          <Button isDisabled={Boolean(busy)} variant="ghost" onPress={nav.back}>
+            <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+            {t("console.onb.back")}
+          </Button>
         ) : null}
-        <div className="flex flex-wrap items-center gap-2 border-t border-separator bg-surface-secondary/40 px-5 py-4 sm:px-6">
-          {nav.back ? (
-            <Button isDisabled={Boolean(busy)} variant="ghost" onPress={nav.back}>
-              <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-              {t("console.onb.back")}
-            </Button>
-          ) : null}
-          <span className="flex-1" />
-          {footnote ? <span className="type-caption me-2 text-muted">{footnote}</span> : null}
-          {skippable ? (
-            <Button
-              isDisabled={Boolean(busy)}
-              isPending={busy === "skip"}
-              variant="ghost"
-              onPress={() => void run("skip", nav.skip)}
-            >
-              {t("console.onb.skip")}
-            </Button>
-          ) : null}
+        <span className="flex-1" />
+        {footnote ? <span className="type-caption me-2 text-muted">{footnote}</span> : null}
+        {skippable ? (
+          <Button
+            isDisabled={Boolean(busy)}
+            isPending={busy === "skip"}
+            variant="ghost"
+            onPress={() => void run("skip", nav.skip)}
+          >
+            {t("console.onb.skip")}
+          </Button>
+        ) : null}
+        {formless ? (
+          <Button
+            isDisabled={!canContinue || Boolean(busy)}
+            isPending={busy === "continue"}
+            onPress={() => submit()}
+          >
+            {continueLabel ?? t("console.onb.continue")}
+          </Button>
+        ) : (
           <Button
             isDisabled={!canContinue || Boolean(busy)}
             isPending={busy === "continue"}
@@ -258,8 +311,29 @@ export function StepShell({
           >
             {continueLabel ?? t("console.onb.continue")}
           </Button>
+        )}
+      </div>
+    </>
+  );
+
+  return (
+    <Card className="grid overflow-hidden p-0 lg:grid-cols-[minmax(0,1fr)_320px]">
+      {formless ? (
+        <div className="flex min-w-0 flex-col">{body}</div>
+      ) : (
+        <form noValidate className="flex min-w-0 flex-col" onSubmit={submit}>
+          {body}
+        </form>
+      )}
+      <aside
+        aria-label={t("console.onb.context")}
+        className="space-y-4 border-t border-separator bg-accent-soft/30 p-5 sm:p-6 lg:border-t-0 lg:border-s"
+      >
+        <div className="hidden rounded-lg bg-accent-soft p-3 lg:block">
+          <SpotIllustration name={illustration} />
         </div>
-      </form>
+        {context}
+      </aside>
     </Card>
   );
 }

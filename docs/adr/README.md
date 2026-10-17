@@ -26,3 +26,4 @@ Decision, Consequences, Revival trigger.
 | [0019](0019-define-endpoint-and-registry.md) | `defineEndpoint()` + one endpoint registry (`services/endpoints.json`), emitted by encore-compose | Proposed |
 | [0020](0020-session-entitlements-and-pricing-in-commerce.md) | Session entitlements and pricing inside commerce (pricing + entitlements sub-domains, scheduling → commerce funding call, two-phase hold) | Proposed |
 | [0021](0021-academy-website.md) | Academy website: `apps/sites` on Cloudflare, schema-driven `SiteDocument` in `marketing`, slug and website custom-domain hosts | Proposed |
+| [0022](0022-outbound-webhooks.md) | Outbound webhooks: `services/platform/webhooks` — catalog, endpoints, signing, retries, delivery log + replay | Proposed |

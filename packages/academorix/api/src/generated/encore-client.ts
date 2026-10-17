@@ -69,6 +69,7 @@ export default class Client {
     public readonly support: support.ServiceClient
     public readonly tenancy: tenancy.ServiceClient
     public readonly verification: verification.ServiceClient
+    public readonly webhooks: webhooks.ServiceClient
     private readonly options: ClientOptions
     private readonly target: string
 
@@ -120,6 +121,7 @@ export default class Client {
         this.support = new support.ServiceClient(base)
         this.tenancy = new tenancy.ServiceClient(base)
         this.verification = new verification.ServiceClient(base)
+        this.webhooks = new webhooks.ServiceClient(base)
     }
 
     /**
@@ -22238,6 +22240,21 @@ export namespace notifications {
 
         /**
          * `POST /notifications/admin/test-send` — one test message on one channel, to yourself.
+         * `DELETE /notifications/push-devices/:token` — revoke the caller's push device (sign-out,
+         * spec 050 14.2). Owner-scoped: another user's token is a silent no-op. Naturally idempotent.
+         */
+        public async unregisterPushDevice(token: string): Promise<{
+    devices: number
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/notifications/push-devices/${encodeURIComponent(token)}`)
+            return await resp.json() as {
+    devices: number
+}
+        }
+
+        /**
+         * `PATCH /notifications/admin/settings` — the academy's defaults (notifications.settings.edit).
          */
         public async testNotificationChannel(params: {
     idempotencyKey: string
@@ -26389,6 +26406,223 @@ export namespace verification {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/verification/cases/${encodeURIComponent(id)}/consent`, JSON.stringify(body), {headers})
             return await resp.json() as VerificationCaseWire
+        }
+    }
+}
+
+/**
+ * webhooks — outbound webhooks (BL 20.29, ADR 0022): an academy's endpoints, the public event
+ * catalog, Standard Webhooks signing, retries with backoff and the delivery log with replay.
+ * Fans out from the owners' pub/sub events; payloads carry ids and non-personal facts only.
+ */
+export namespace webhooks {
+    export interface CatalogResponse {
+        events: {
+            type: string
+            group: string
+            version: number
+        }[]
+    }
+
+    export interface CreateEndpointRequest {
+        idempotencyKey: string
+        url: string
+        events: string[]
+        description?: string | null
+    }
+
+    export type DeliveryStatus = "pending" | "retrying" | "succeeded" | "failed"
+
+    export interface EndpointWithSecret {
+        endpoint: WebhookEndpointWire
+        /**
+         * `whsec_…`, shown once. Null when an idempotent retry answered (rotate to get a new one).
+         */
+        secret: string | null
+    }
+
+    export interface ListDeliveriesRequest {
+        endpointId?: string
+        status?: string
+        cursor?: string
+        limit?: number
+    }
+
+    export interface UpdateEndpointRequest {
+        idempotencyKey: string
+        url?: string
+        events?: string[]
+        description?: string | null
+        enabled?: boolean
+    }
+
+    export interface WebhookDeliveryWire {
+        id: string
+        endpointId: string
+        /**
+         * The `webhook-id` the receiver dedupes on.
+         */
+        messageId: string
+
+        eventType: string
+        status: DeliveryStatus
+        attempts: number
+        lastAttemptAt: string | null
+        lastStatusCode: number | null
+        /**
+         * A short code (timeout, network, http_500, endpoint_disabled), never a response body.
+         */
+        lastError: string | null
+
+        durationMs: number | null
+        replayOf: string | null
+        /**
+         * The exact JSON body sent (ids and non-personal facts only).
+         */
+        payload: string
+
+        createdAt: string
+    }
+
+    export interface WebhookEndpointWire {
+        id: string
+        url: string
+        description: string | null
+        events: string[]
+        enabled: boolean
+        createdAt: string
+        updatedAt: string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.catalog = this.catalog.bind(this)
+            this.createEndpoint = this.createEndpoint.bind(this)
+            this.listDeliveries = this.listDeliveries.bind(this)
+            this.listEndpoints = this.listEndpoints.bind(this)
+            this.replayDelivery = this.replayDelivery.bind(this)
+            this.rotateSecret = this.rotateSecret.bind(this)
+            this.sendTest = this.sendTest.bind(this)
+            this.updateEndpoint = this.updateEndpoint.bind(this)
+        }
+
+        public async catalog(): Promise<CatalogResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/webhooks/catalog`)
+            return await resp.json() as CatalogResponse
+        }
+
+        public async createEndpoint(params: CreateEndpointRequest): Promise<EndpointWithSecret> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                description: params.description,
+                events:      params.events,
+                url:         params.url,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/webhooks/endpoints`, JSON.stringify(body), {headers})
+            return await resp.json() as EndpointWithSecret
+        }
+
+        public async listDeliveries(params: ListDeliveriesRequest): Promise<{
+    items: WebhookDeliveryWire[]
+    nextCursor: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor:     params.cursor,
+                endpointId: params.endpointId,
+                limit:      params.limit === undefined ? undefined : String(params.limit),
+                status:     params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/webhooks/deliveries`, undefined, {query})
+            return await resp.json() as {
+    items: WebhookDeliveryWire[]
+    nextCursor: string | null
+}
+        }
+
+        public async listEndpoints(): Promise<{
+    items: WebhookEndpointWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/webhooks/endpoints`)
+            return await resp.json() as {
+    items: WebhookEndpointWire[]
+}
+        }
+
+        public async replayDelivery(id: string, params: {
+    idempotencyKey: string
+}): Promise<WebhookDeliveryWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/webhooks/deliveries/${encodeURIComponent(id)}/replay`, undefined, {headers})
+            return await resp.json() as WebhookDeliveryWire
+        }
+
+        public async rotateSecret(id: string, params: {
+    idempotencyKey: string
+}): Promise<EndpointWithSecret> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/webhooks/endpoints/${encodeURIComponent(id)}/rotate-secret`, undefined, {headers})
+            return await resp.json() as EndpointWithSecret
+        }
+
+        public async sendTest(id: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    deliveryId: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/webhooks/endpoints/${encodeURIComponent(id)}/test`, undefined, {headers})
+            return await resp.json() as {
+    deliveryId: string | null
+}
+        }
+
+        public async updateEndpoint(id: string, params: UpdateEndpointRequest): Promise<WebhookEndpointWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                description: params.description,
+                enabled:     params.enabled,
+                events:      params.events,
+                url:         params.url,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/webhooks/endpoints/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
+            return await resp.json() as WebhookEndpointWire
         }
     }
 }

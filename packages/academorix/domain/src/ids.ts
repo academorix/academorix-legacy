@@ -293,6 +293,13 @@ export const ID_PREFIX = {
   shortLink: "slk",
   /** Marketing: one family referring another (row 15.25). */
   referral: "rfr",
+  // --- outbound webhooks (BL 20.29, ADR 0022) ---
+  /** Webhooks: an academy's endpoint (URL + selected event types + sealed signing secret). */
+  webhookEndpoint: "whe",
+  /** Webhooks: one event sent (or to send) to one endpoint — the delivery log row. */
+  webhookDelivery: "whd",
+  /** Webhooks: the message id an integrator dedupes on (`webhook-id`; same across retries and replays). */
+  webhookMessage: "whm",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

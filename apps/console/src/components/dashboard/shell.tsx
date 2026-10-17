@@ -54,7 +54,15 @@ import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
 import { AssistantPanel, useAssistant } from "./assistant";
 import { useMediaQuery } from "./crud/use-media-query";
 import { OverlaySheet, ResourceDrawer } from "./drawer";
-import { NAV, NAV_ITEMS, currentNavItem, groupOf, type NavEntry, type NavItem } from "./nav";
+import {
+  NAV,
+  NAV_ITEMS,
+  currentNavItem,
+  groupOf,
+  type NavEntry,
+  type NavGroup,
+  type NavItem,
+} from "./nav";
 import { NotificationBell } from "./notifications/bell";
 import { HeaderScopeCombobox } from "./pickers";
 import { Pictogram } from "./pictogram";
@@ -68,8 +76,36 @@ const WIDE = "(min-width: 900px)";
 
 // --- navigation tree ------------------------------------------------------------------
 
-function NavTree() {
+/** The collapsed rail's hover/focus card for a group: each item's title + one-line description. */
+function GroupPeek({ group }: { group: NavGroup }) {
+  const t = useT();
+  const label = useLabel();
+  return (
+    <div className="flex max-w-72 flex-col gap-2 py-1 text-start">
+      <p className="type-small font-semibold">{label("nav.group", group.id, group.label)}</p>
+      <ul className="flex flex-col gap-2">
+        {group.items.map((i) => (
+          <li key={i.id} className="flex items-start gap-2">
+            <Pictogram name={i.pictogram} size={16} />
+            <span className="min-w-0">
+              <span className="type-small block font-medium">
+                {label("nav.item", i.id, i.label)}
+              </span>
+              <span className="type-caption block text-muted">
+                {t.dynamic(`nav.desc.${i.id}`, "")}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function NavTree({ rail = false }: { rail?: boolean }) {
   const track = useTrack();
+  const navigate = useNavigate();
+  const wide = useMediaQuery(WIDE);
   const { pathname } = useLocation();
   const current = currentNavItem(pathname);
   const t = useT();
@@ -98,13 +134,20 @@ function NavTree() {
     [canOpen],
   );
 
-  const toggle = (id: string) =>
-    setExpanded((s) => {
-      const n = new Set(s);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
-      return n;
-    });
+  // Wide sidebar: a group header opens its group and its first page (owner ask 2026-10-17 §9);
+  // the chevron still toggles it. The phone sheet closes on navigation, so there it only toggles.
+  const openGroup = (id: string, first: NavItem) => {
+    if (!wide)
+      return setExpanded((s) => {
+        const n = new Set(s);
+        if (n.has(id)) n.delete(id);
+        else n.add(id);
+        return n;
+      });
+    setExpanded((s) => (s.has(id) ? s : new Set(s).add(id)));
+    track("click", { target: `nav.${first.id}`, area: "sidebar", href: first.href });
+    void navigate(first.href);
+  };
 
   if (entries.length === 0) return null;
 
@@ -136,12 +179,34 @@ function NavTree() {
       {entries.map((e) =>
         e.kind === "link" ? (
           leaf(e)
+        ) : rail ? (
+          // Icon rail: the group is a link to its first page; hover/focus shows its items.
+          <Sidebar.MenuItem
+            key={e.id}
+            href={e.items[0]!.href}
+            id={e.id}
+            isCurrent={e.items.some((i) => i.id === current?.id)}
+            onAction={() =>
+              track("click", {
+                target: `nav.${e.items[0]!.id}`,
+                area: "sidebar",
+                href: e.items[0]!.href,
+              })
+            }
+            textValue={label("nav.group", e.id, e.label)}
+            tooltip={<GroupPeek group={e} />}
+          >
+            <Sidebar.MenuIcon>
+              <Pictogram name={e.pictogram} size={16} />
+            </Sidebar.MenuIcon>
+            <Sidebar.MenuLabel>{label("nav.group", e.id, e.label)}</Sidebar.MenuLabel>
+          </Sidebar.MenuItem>
         ) : (
           <Sidebar.MenuItem
             key={e.id}
             id={e.id}
             textValue={label("nav.group", e.id, e.label)}
-            onAction={() => toggle(e.id)}
+            onAction={() => openGroup(e.id, e.items[0]!)}
           >
             <Sidebar.MenuIcon>
               <Pictogram name={e.pictogram} size={16} />
@@ -262,7 +327,7 @@ function NavPanel({
       </Sidebar.Header>
       <Sidebar.Content>
         <Sidebar.Group className="py-2">
-          <NavTree />
+          <NavTree rail={rail} />
         </Sidebar.Group>
       </Sidebar.Content>
       {rail ? null : (

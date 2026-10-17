@@ -153,6 +153,27 @@ function RootStack() {
               headerShown: false,
             }}
           />
+          {/* Welcome's "I have an invite" and "Find my academy" (spec 057 V.32). */}
+          <Stack.Screen
+            name="have-invite"
+            options={{
+              title: t("mobile.haveInvite.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.6, 0.9],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="find-academy"
+            options={{
+              title: t("mobile.findAcademy.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.7, 0.9],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={has("coach")}>
           <Stack.Screen name="coach" options={{ headerShown: false, animation: "fade" }} />

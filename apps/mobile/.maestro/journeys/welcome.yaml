@@ -15,6 +15,11 @@ appId: app.academorix.mobile
     timeout: 60000
 - assertVisible:
     id: "welcome.page.1"
+# Spec 057 V.32: the invite and find-my-academy entries sit under the carousel.
+- assertVisible:
+    id: "welcome.haveInvite"
+- assertVisible:
+    id: "welcome.findAcademy"
 - tapOn:
     id: "welcome.next"
 - assertVisible:
@@ -23,10 +28,6 @@ appId: app.academorix.mobile
     id: "welcome.next"
 - assertVisible:
     id: "welcome.page.3"
-- tapOn:
-    id: "welcome.next"
-- assertVisible:
-    id: "welcome.page.4"
 # Last page: the same button reads "Get started".
 - tapOn:
     id: "welcome.next"

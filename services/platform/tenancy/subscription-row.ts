@@ -14,13 +14,18 @@ export type SubscriptionRow = {
   trial_end: Date | null;
   last_payment_failed_at: Date | null;
   provider_event_at: Date | null;
+  /** The pinned price-book quote (row 20.17); null until first quoted. */
+  billing_country: string | null;
+  price_book: string | null;
+  price_book_version: number | null;
+  currency: string | null;
 };
 
 export async function subscriptionRow(em: EntityManager): Promise<SubscriptionRow | null> {
   const rows = await em.execute<SubscriptionRow[]>(
     `SELECT customer_ref, subscription_ref, item_ref, plan, billing_interval, status,
             current_period_end, cancel_at_period_end, trial_end, last_payment_failed_at,
-            provider_event_at
+            provider_event_at, billing_country, price_book, price_book_version, currency
        FROM tenant_subscriptions
       WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
   );

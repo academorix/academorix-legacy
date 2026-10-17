@@ -6,12 +6,11 @@ import {
   useAiSettings,
 } from "@academorix/api/react";
 import {
-  academyPlanPeriodPriceMinor,
   aiCreditAllowance,
   formatMoney,
   isAcademyPlanId,
   money,
-  ACADEMY_PLAN_CURRENCY,
+  quotedPeriodMinor,
 } from "@academorix/domain";
 import { CircleCheck, CircleExclamation, CircleInfo } from "@gravity-ui/icons";
 import { Button, Label, Link, ProgressBar } from "@heroui/react";
@@ -24,6 +23,7 @@ import { useI18n } from "@/lib/i18n";
 import { useDaysLabel } from "../plan/plan-banner";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { SettingsRow, SettingsRows } from "./kit";
+import { pricingQuote } from "./plan-page";
 
 /*
  * Settings → Billing (S.10, L.39): how the academy pays Academorix. The plan record
@@ -70,13 +70,11 @@ export function SubscriptionRows() {
   const date = (iso: string) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(iso));
   const interval = sub?.interval ?? "month";
-  const price =
+  const minor =
     v.plan !== null && isAcademyPlanId(v.plan) && v.plan !== "enterprise"
-      ? formatMoney(
-          money(academyPlanPeriodPriceMinor(v.plan, interval), ACADEMY_PLAN_CURRENCY),
-          locale,
-        )
+      ? quotedPeriodMinor(pricingQuote(v), v.plan, interval)
       : null;
+  const price = minor === null ? null : formatMoney(money(minor, v.pricing.currency), locale);
   const status =
     v.status === "trialing"
       ? t("console.plan.page.statusTrialing", { days: days(v.daysLeft ?? 0) })

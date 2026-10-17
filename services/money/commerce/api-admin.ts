@@ -89,6 +89,7 @@ import {
 } from "./present";
 import { iam, tenancy } from "~encore/clients";
 import { caseWire, disputeWire, planWire, productWire, returnWire } from "./views";
+import { checkRegionPrices, type RegionPriceJson } from "./region-price";
 import type {
   BulkResultWire,
   CaseOutcomeWire,
@@ -1775,6 +1776,8 @@ export interface PlanWire {
   name: string;
   cadence: string;
   price: { amountMinor: number; currency: string };
+  /** The price per commercial region (row 20.18); a region not listed pays `price`. */
+  regionPrices: { regionId: string; price: { amountMinor: number; currency: string } }[];
   teamId: string | null;
   description: string;
   active: boolean;
@@ -1785,6 +1788,10 @@ export const planOut = (p: Plan): PlanWire => ({
   name: p.name,
   cadence: p.cadence,
   price: money(p.priceMinor, p.currency),
+  regionPrices: (p.regionPrices ?? []).map((r) => ({
+    regionId: r.regionId,
+    price: money(r.priceMinor, r.currency),
+  })),
   teamId: p.teamId ?? null,
   description: p.description,
   active: p.active,
@@ -1814,6 +1821,8 @@ interface UpsertPlanRequest extends Idem {
   cadence: "monthly" | "termly" | "annual";
   priceMinor: number;
   currency: string;
+  /** Price per commercial region (reg_…), in that region's currency; omitted = keep as is. */
+  regionPrices?: RegionPriceJson[];
   teamId?: string | null;
   description: string;
   active: boolean;
@@ -1833,6 +1842,7 @@ export const upsertPlan = api(
         throw APIError.invalidArgument("Price must be whole minor units");
       if (!/^[A-Z]{3}$/.test(req.currency))
         throw APIError.invalidArgument("Currency is an ISO 4217 code");
+      const regionPrices = req.regionPrices ? checkRegionPrices(req.regionPrices) : null;
       return writeOp(
         userActor(a),
         { op: "upsertPlan", key: req.idempotencyKey, request: req },
@@ -1848,19 +1858,25 @@ export const upsertPlan = api(
           };
           let p = req.id ? await tx.em.findOne(PlanRow, { id: req.id as never }) : null;
           if (req.id && !p) throw APIError.notFound("plan not found");
-          if (p) Object.assign(p, fields);
+          if (p) Object.assign(p, fields, regionPrices ? { regionPrices } : {});
           else
             p = tx.em.create(PlanRow, {
               id: newPublicId("plan"),
               tenantId: tx.tenantID as never,
               createdAt: tx.now,
+              regionPrices: regionPrices ?? [],
               ...fields,
             });
           await tx.audit({
             action: "settings.updated",
             scopePath: await tenantRoot(tx),
             target: { type: "settings", id: p.id, label: p.name },
-            changes: [{ field: "priceMinor", after: p.priceMinor, class: "public" }],
+            changes: [
+              { field: "priceMinor", after: p.priceMinor, class: "public" },
+              ...(regionPrices
+                ? [{ field: "regionPrices", after: regionPrices.length, class: "public" as const }]
+                : []),
+            ],
           });
           return planOut(p);
         },

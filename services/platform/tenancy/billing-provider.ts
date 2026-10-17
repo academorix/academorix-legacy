@@ -12,8 +12,8 @@ import { readAppSecret } from "../../lib/secrets";
  *   StripeSecretKey             the platform API key (shared with commerce); outside production
  *                               only a test key (sk_test_ / rk_test_) is accepted
  *   StripeBillingWebhookSecret  the signing secret (whsec_…) of `POST /webhooks/stripe/billing`
- * Prices are found by `lookup_key` (`academorix_<plan>_<interval>_<currency>_<amount>`) and
- * created on first use from `ACADEMY_PLANS`, so a price-list change makes new prices and never
+ * Prices are found by `lookup_key` (`academorix_<plan>_<interval>_<book>_v<version>_<currency>_<amount>`)
+ * and created on first use from the regional price books (@academorix/domain `price-books`), so a price-list change makes new prices and never
  * edits a live one. With no key in local / test a fake provider answers (deterministic ids,
  * checkout completes at once); elsewhere billing reports "not configured".
  */
@@ -44,11 +44,16 @@ export interface ProviderInvoice {
 
 export interface BillingProvider {
   readonly name: "stripe" | "fake";
-  /** The recurring price of a plan per interval (found by lookup key, created on first use). */
+  /**
+   * The recurring price of a plan per interval on a price book version (found by lookup key,
+   * created on first use; a new version or amount makes a new Price, a live one is never edited).
+   */
   price(p: {
     plan: AcademyPlanId;
     planName: string;
     interval: BillingInterval;
+    book: string;
+    version: number;
     amountMinor: number;
     currency: string;
   }): Promise<string>;
@@ -91,7 +96,10 @@ const DAY_MS = 86_400_000;
 export const fakeBillingProvider: BillingProvider = {
   name: "fake",
   async price(p) {
-    return fakeId("price", `${p.plan}:${p.interval}:${p.currency}:${p.amountMinor}`);
+    return fakeId(
+      "price",
+      `${p.plan}:${p.interval}:${p.book}:${p.version}:${p.currency}:${p.amountMinor}`,
+    );
   },
   async createCustomer(p) {
     return fakeId("cus", `billing:${p.tenantId}`);
@@ -224,7 +232,7 @@ function stripeBilling(key: string): BillingProvider {
   return {
     name: "stripe",
     async price(p) {
-      const lookup = `academorix_${p.plan}_${p.interval}_${p.currency.toLowerCase()}_${p.amountMinor}`;
+      const lookup = `academorix_${p.plan}_${p.interval}_${p.book}_v${p.version}_${p.currency.toLowerCase()}_${p.amountMinor}`;
       const found = await req<{ data: { id: string }[] }>(
         "GET",
         `prices?active=true&limit=1&lookup_keys[]=${encodeURIComponent(lookup)}`,
@@ -241,6 +249,8 @@ function stripeBilling(key: string): BillingProvider {
           "product_data[metadata][plan]": p.plan,
           lookup_key: lookup,
           "metadata[plan]": p.plan,
+          "metadata[price_book]": p.book,
+          "metadata[price_book_version]": p.version,
         },
         `price:${lookup}`,
       );

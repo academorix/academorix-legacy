@@ -15834,6 +15834,17 @@ export namespace commerce {
             amountMinor: number
             currency: string
         }
+        /**
+         * The price per commercial region (row 20.18); a region not listed pays `price`.
+         */
+        regionPrices: {
+            regionId: string
+            price: {
+                amountMinor: number
+                currency: string
+            }
+        }[]
+
         teamId: string | null
         description: string
         active: boolean
@@ -15920,6 +15931,12 @@ export namespace commerce {
          * `reissued_to_wallet`: the wallet refund made instead.
          */
         reissuedRefundId: string | null
+    }
+
+    export interface RegionPriceJson {
+        regionId: string
+        priceMinor: number
+        currency: string
     }
 
     export interface RequestRefundRequest {
@@ -16045,6 +16062,11 @@ export namespace commerce {
         cadence: "monthly" | "termly" | "annual"
         priceMinor: number
         currency: string
+        /**
+         * Price per commercial region (reg_…), in that region's currency; omitted = keep as is.
+         */
+        regionPrices?: RegionPriceJson[]
+
         teamId?: string | null
         description: string
         active: boolean
@@ -18033,14 +18055,15 @@ export namespace commerce {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                active:      params.active,
-                cadence:     params.cadence,
-                currency:    params.currency,
-                description: params.description,
-                id:          params.id,
-                name:        params.name,
-                priceMinor:  params.priceMinor,
-                teamId:      params.teamId,
+                active:       params.active,
+                cadence:      params.cadence,
+                currency:     params.currency,
+                description:  params.description,
+                id:           params.id,
+                name:         params.name,
+                priceMinor:   params.priceMinor,
+                regionPrices: params.regionPrices,
+                teamId:       params.teamId,
             }
 
             // Now make the actual call to the API
@@ -23752,6 +23775,18 @@ export namespace tenancy {
          * the console warns); null before the academy subscribed.
          */
         billingStatus: string | null
+
+        /**
+         * The regional price book the academy is priced on (row 20.17): book, version and currency
+         * (pinned once subscribed), and the billing country it follows. Prices per plan come from
+         * `quotedPeriodMinor` in @academorix/domain.
+         */
+        pricing: {
+            billingCountry: string | null
+            priceBook: src.PriceBookId
+            version: number
+            currency: string
+        }
     }
 
     export interface AdminSeasonRowWire {
@@ -27110,6 +27145,8 @@ export namespace src {
         name: string
         colour: number
     }
+
+    export type PriceBookId = "high" | "low"
 
     export type RunStatus = "not_started" | "in_progress" | "complete"
 

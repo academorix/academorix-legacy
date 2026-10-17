@@ -114,8 +114,11 @@ Secrets declared here: `SeedKey` (`secrets.ts`). Runbook: `docs/staging.md`; acc
 
 **Subscription billing** (ADR 0006, `billing.ts`, `billing-provider.ts`, `tenant_subscriptions`,
 RLS ENABLE + FORCE, migration 10): Stripe Billing on the platform account. Prices are found by
-`lookup_key` (`academorix_<plan>_<interval>_aed_<amount>`) and created from `ACADEMY_PLANS` on first
-use. Dunning → plan status via `planStatusForSubscription`: active / trialing → active, past_due keeps
+`lookup_key` (`academorix_<plan>_<interval>_<book>_v<version>_<currency>_<amount>`) and created on
+first use from the regional price books (`@academorix/domain` `price-books.ts`, row 20.17): the
+academy's billing country (its sign-up country, never the visitor's IP) picks the book and currency;
+the quote is pinned on `tenant_subscriptions` (migration 15) so later price-book versions never
+reprice it (grandfathering), and `GET /tenancy/plan` returns it as `pricing`. Dunning → plan status via `planStatusForSubscription`: active / trialing → active, past_due keeps
 working (`billingStatus` on `GET /tenancy/plan`, console banner), unpaid / canceled → read_only. An
 older webhook event never overwrites a newer state (`provider_event_at`). Local / test: a fake
 provider (checkout completes at once); elsewhere without `StripeSecretKey` billing reports

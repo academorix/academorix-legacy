@@ -31,7 +31,11 @@
   // Workspace hosts `<slug>.academorix.com` (rows 20.15 / 20.27, ADR 0014 §1–2): one wildcard
   // route on the zone. It needs a proxied `*` DNS record (owner action, docs/runbooks/domains.md);
   // hosts with their own Custom Domain (www, api, staging …) take precedence over this route.
+  // ADR 0014 §1 (row 20.37): `app.` (no academy chosen), `auth.` (every sign-in screen) and
+  // `console.` (kept only to 301 to `app.`, worker/hosts.ts) are Custom Domains of this Worker.
   "routes": [
+    { "pattern": "app.academorix.com", "custom_domain": true },
+    { "pattern": "auth.academorix.com", "custom_domain": true },
     { "pattern": "console.academorix.com", "custom_domain": true },
     { "pattern": "*.academorix.com/*", "zone_name": "academorix.com" },
   ],

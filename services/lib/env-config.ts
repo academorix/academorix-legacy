@@ -29,8 +29,16 @@ export interface EnvConfig {
    * and emailed links all use it.
    */
   readonly apiBaseUrl: string;
-  /** The console web app's origin (calendar connect returns here). */
+  /** The console web app's origin (calendar connect returns here): `app.` in production (ADR 0014). */
   readonly consoleUrl: string;
+  /** Where every sign-in screen lives (ADR 0014 §1): reset-password links open here. */
+  readonly authUrl: string;
+  /**
+   * The session cookie's `Domain` (ADR 0014 §4): `academorix.com` in production so `auth.`, `app.`
+   * and every `<slug>.` host share one sign-in. "" = host-only — staging shares the registrable
+   * domain with production until it has its own (§3), so its cookie must never widen.
+   */
+  readonly sessionCookieDomain: string;
   /** The public landing's origin, which serves `/s/<token>` share pages. */
   readonly siteUrl: string;
   /**
@@ -187,14 +195,25 @@ const CUSTOM_DOMAIN_TARGET = {
 const CLOUDFLARE_ZONE_ID = { local: "", staging: "", production: "" } as const;
 
 const ORIGINS = {
-  local: { consoleUrl: "http://localhost:3200", siteUrl: "http://localhost:3000" },
+  local: {
+    consoleUrl: "http://localhost:3200",
+    authUrl: "http://localhost:3200",
+    siteUrl: "http://localhost:3000",
+    sessionCookieDomain: "",
+  },
+  // ADR 0014 §3: staging keeps today's hosts until it has its own domain (academorix.dev).
   staging: {
     consoleUrl: "https://staging.console.academorix.com",
+    authUrl: "https://staging.console.academorix.com",
     siteUrl: "https://staging.academorix.com",
+    sessionCookieDomain: "",
   },
+  // ADR 0014 §1: `console.` 301s to `app.`; every sign-in screen lives on `auth.`.
   production: {
-    consoleUrl: "https://console.academorix.com",
+    consoleUrl: "https://app.academorix.com",
+    authUrl: "https://auth.academorix.com",
     siteUrl: "https://academorix.com",
+    sessionCookieDomain: "academorix.com",
   },
 } as const;
 
@@ -232,6 +251,8 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
     name,
     apiBaseUrl: api,
     consoleUrl: origins.consoleUrl,
+    authUrl: origins.authUrl,
+    sessionCookieDomain: origins.sessionCookieDomain,
     siteUrl: origins.siteUrl,
     passkeyRpId: sandbox ? "localhost" : "academorix.com",
     passkeyNativeOrigins: [

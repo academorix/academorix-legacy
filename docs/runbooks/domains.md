@@ -20,6 +20,19 @@ record, then it is changed in the Cloudflare dashboard (or API) and ticked off b
 - Staging gets no workspace hosts until it has its own domain (`academorix.dev`, ADR 0014 §3); it
   uses `?workspace=<slug>`.
 
+## 1b. Host map `app.` / `auth.` / `console.` (row 20.37)
+
+- `app.academorix.com` and `auth.academorix.com` are Worker Custom Domains in
+  `apps/console/wrangler.jsonc`: the first production deploy creates their DNS records and
+  certificates. `console.academorix.com` stays attached only so the Worker can 301 it to `app.`
+  (`apps/console/worker/hosts.ts`).
+- The backend then sends invitations to `app.` and reset links to `auth.`
+  (`services/lib/env-config.ts`), and production's session cookie becomes
+  `Domain=academorix.com` (`sessionCookieDomain`) — so deploy the console **before** the backend.
+- Encore CORS (`services/encore.app`, edited by the owner): `allow_origins_with_credentials` must
+  include `https://app.academorix.com`, `https://auth.academorix.com` and
+  `https://*.academorix.com`; add `X-Tenant-Hint` to `allow_headers` (row 20.38).
+
 ## 2. Academy custom domains — Cloudflare for SaaS (row 20.27)
 
 1. Enable **SSL for SaaS / Custom Hostnames** on the `academorix.com` zone.

@@ -20,6 +20,7 @@ import {
   lastUpdateNotice,
   markUpdateNotice,
   setLiveMember,
+  setHostAcademy,
   setMaintenance,
   storeBootstrap,
   storeMember,
@@ -115,6 +116,8 @@ export function ConfigGate({ children }: { children: ReactNode }) {
   // With nothing live, a cache older than 7 days is not used (defaults instead).
   const config = live || source.source === "cache" ? q.data : undefined;
   setMaintenance(config?.status ?? null);
+  // An invite's academy is not this tab's: only a host (or ?workspace=) hint names it.
+  setHostAcademy(input.hint?.invite ? null : (config?.academy?.id ?? null));
 
   const tracked = useRef<string | null>(null);
   useEffect(() => {

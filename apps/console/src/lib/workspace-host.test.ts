@@ -1,31 +1,41 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
-import { customDomainFromLocation, workspaceFromLocation } from "./workspace-host";
+import { afterSignInUrl, customDomainFromLocation, workspaceFromLocation } from "./workspace-host";
 
-/* Rows 20.15 / 20.27, ADR 0014: one-level workspace hosts and custom-domain hints. */
+/* Rows 20.15 / 20.27 / 20.37, ADR 0014: one-level workspace hosts and custom-domain hints. */
 
 describe("workspaceFromLocation", () => {
   it("reads one label under the apex, never a reserved or nested one", () => {
-    expect(workspaceFromLocation("kouta.academorix.com", "", "academorix.com")).toBe("kouta");
-    expect(workspaceFromLocation("Kouta.academorix.com:443", "", "academorix.com")).toBe("kouta");
+    assert.equal(workspaceFromLocation("kouta.academorix.com", "", "academorix.com"), "kouta");
+    assert.equal(workspaceFromLocation("Kouta.academorix.com:443", "", "academorix.com"), "kouta");
     for (const h of ["app.academorix.com", "auth.academorix.com", "a.b.academorix.com"])
-      expect(workspaceFromLocation(h, "", "academorix.com")).toBeNull();
-    expect(workspaceFromLocation("kouta-sandbox.academorix.com", "", "academorix.com")).toBeNull();
+      assert.equal(workspaceFromLocation(h, "", "academorix.com"), null);
+    assert.equal(workspaceFromLocation("kouta-sandbox.academorix.com", "", "academorix.com"), null);
   });
 
   it("falls back to ?workspace=, and offers no hosts without an apex", () => {
-    expect(workspaceFromLocation("localhost:3200", "?workspace=elite", "academorix.com")).toBe(
+    assert.equal(
+      workspaceFromLocation("localhost:3200", "?workspace=elite", "academorix.com"),
       "elite",
     );
-    expect(workspaceFromLocation("kouta.academorix.com", "", "")).toBeNull();
-    expect(workspaceFromLocation("x", "?workspace=admin", "")).toBeNull();
+    assert.equal(workspaceFromLocation("kouta.academorix.com", "", ""), null);
+    assert.equal(workspaceFromLocation("x", "?workspace=admin", ""), null);
+  });
+});
+
+describe("afterSignInUrl", () => {
+  it("leaves the sign-in host for app. (or the hinted academy); elsewhere stays put", () => {
+    assert.equal(afterSignInUrl("/teams", "auth.academorix.com"), "https://app.academorix.com/teams");
+    assert.equal(afterSignInUrl("/teams", "app.academorix.com"), null);
+    assert.equal(afterSignInUrl("/", "localhost"), null);
   });
 });
 
 describe("customDomainFromLocation", () => {
   it("is the host only when it isn't ours or local", () => {
-    expect(customDomainFromLocation("Portal.EliteFC.ae")).toBe("portal.elitefc.ae");
-    expect(customDomainFromLocation("academy.figentra.com:443")).toBe("academy.figentra.com");
+    assert.equal(customDomainFromLocation("Portal.EliteFC.ae"), "portal.elitefc.ae");
+    assert.equal(customDomainFromLocation("academy.figentra.com:443"), "academy.figentra.com");
     for (const h of [
       "app.academorix.com",
       "academorix.com",
@@ -35,6 +45,6 @@ describe("customDomainFromLocation", () => {
       "127.0.0.1:3200",
       "[::1]:3200",
     ])
-      expect(customDomainFromLocation(h)).toBeNull();
+      assert.equal(customDomainFromLocation(h), null);
   });
 });

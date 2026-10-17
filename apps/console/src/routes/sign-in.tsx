@@ -30,7 +30,7 @@ import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { isNetworkFailure } from "@/lib/network-error";
 import { lookupWorkspaces, markWorkspaceActive, type Workspace } from "@/lib/workspace-directory";
-import { currentWorkspaceHint } from "@/lib/workspace-host";
+import { afterSignInUrl, currentWorkspaceHint } from "@/lib/workspace-host";
 
 /*
  * Workspace-style sign-in (identifier first), in the Auth Frame (spec 044):
@@ -153,9 +153,19 @@ export default function SignInPage() {
       has_academy_context: Boolean(academy),
     });
 
+  /** Into the console: on the sign-in host (`auth.`), across to the academy host or `app.`. */
+  const proceed = () => {
+    const away = afterSignInUrl(next);
+    if (away) window.location.replace(away);
+    else void navigate(next, { replace: true });
+  };
+
   // Already signed in (and not mid-flow): go straight in.
   useEffect(() => {
-    if (status === "ready" && step.kind === "identify") void navigate(next, { replace: true });
+    if (status !== "ready" || step.kind !== "identify") return;
+    const away = afterSignInUrl(next);
+    if (away) window.location.replace(away);
+    else void navigate(next, { replace: true });
   }, [status, step.kind, next, navigate]);
 
   // Spec 044, 10.2: an error moves focus to the field it is about.
@@ -241,7 +251,7 @@ export default function SignInPage() {
       setStep({ kind: "passkey-offer" });
       return;
     }
-    void navigate(next, { replace: true });
+    proceed();
   }
 
   /** Every method ends here: create the session (or ask for the second factor). */
@@ -407,7 +417,7 @@ export default function SignInPage() {
   );
 
   if (step.kind === "passkey-offer")
-    return frame(<PasskeyOffer onDone={() => void navigate(next, { replace: true })} />);
+    return frame(<PasskeyOffer onDone={proceed} />);
 
   if (step.kind === "find")
     return frame(

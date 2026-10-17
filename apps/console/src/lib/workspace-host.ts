@@ -1,5 +1,7 @@
 import { workspaceSlugProblem } from "@academorix/domain";
 
+import { afterSignInOrigin, AUTH_HOST } from "../../worker/hosts";
+
 /*
  * Workspace hint from the URL: `<slug>.<apex>`, `?workspace=<slug>` in dev, or a verified
  * custom domain the academy connected (Settings → Domains).
@@ -23,9 +25,10 @@ const DEFAULT_APEX: Record<string, string> = {
 
 /** The apex workspaces live under; "" = this environment offers no workspace hosts. */
 export const CONSOLE_APEX: string = (
-  (import.meta.env.VITE_CONSOLE_APEX as string | undefined) ||
-  DEFAULT_APEX[(import.meta.env.VITE_APP_ENV as string | undefined) ?? "development"] ??
-  DEFAULT_APEX.development!
+  (import.meta.env?.VITE_CONSOLE_APEX as string | undefined) ||
+  // `??`, not `||`: staging's "" means "no workspace hosts", not "use the default".
+  (DEFAULT_APEX[(import.meta.env?.VITE_APP_ENV as string | undefined) ?? "development"] ??
+    DEFAULT_APEX.development!)
 ).toLowerCase();
 
 /** The workspace address for a slug (`elite.academorix.com`), or null without workspace hosts. */
@@ -74,6 +77,19 @@ export function currentWorkspaceHint(): string | null {
   if (typeof window === "undefined") return null;
   return workspaceFromLocation(window.location.host, window.location.search);
 }
+
+/**
+ * Where a finished sign-in continues (ADR 0014 §1): on the sign-in host it is the academy host
+ * the person came from (`?workspace=`, already a validated slug) or `app.`; elsewhere null —
+ * stay on this host. `next` is a same-origin path (`safeNext`).
+ */
+export function afterSignInUrl(next: string, host = currentHost()): string | null {
+  if (host !== AUTH_HOST) return null;
+  return `${afterSignInOrigin(currentWorkspaceHint())}${next}`;
+}
+
+const currentHost = () =>
+  typeof window === "undefined" ? "" : window.location.hostname.toLowerCase();
 
 /** The custom-domain hint for the current page (browser only). */
 export function currentCustomDomainHint(): string | null {

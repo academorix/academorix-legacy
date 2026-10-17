@@ -27,7 +27,10 @@ const MAX_TOKEN_LEN: usize = 4096;
 const AUTHORIZE_PATH: &str = "/desktop/authorize";
 /// Hosts the console is served from; a workspace host is `<slug>.<apex>`. A build for another
 /// domain sets `ACADEMORIX_CONSOLE_APEXES` (comma separated) at compile time.
+/// `console.` stays for old builds and links (it 301s to `app.`); staging keeps its hosts (ADR 0014 §3).
 const DEFAULT_APEXES: [&str; 2] = ["console.academorix.com", "staging.console.academorix.com"];
+/// Production hosts are one label under this domain: `app.`, `auth.`, `<slug>.` (ADR 0014 §1–2).
+const TENANT_APEX: &str = "academorix.com";
 
 /// The token for this run: read once from the keychain, so the OS isn't asked on every request,
 /// and the only copy when the keychain can't be written (no Secret Service on a headless Linux).
@@ -90,10 +93,16 @@ fn extra_apexes() -> impl Iterator<Item = &'static str> {
 
 /// Whether `host` is the console (or one of its workspace hosts).
 fn console_host(host: &str) -> bool {
-  DEFAULT_APEXES
-    .into_iter()
-    .chain(extra_apexes())
-    .any(|apex| host == apex || host.strip_suffix(apex).is_some_and(|p| p.ends_with('.')))
+  // ADR 0014 §1–2: `app.`, `auth.` and `<slug>.` are one label under the registrable domain.
+  let one_label = host
+    .strip_suffix(TENANT_APEX)
+    .and_then(|p| p.strip_suffix('.'))
+    .is_some_and(|label| !label.is_empty() && !label.contains('.'));
+  one_label
+    || DEFAULT_APEXES
+      .into_iter()
+      .chain(extra_apexes())
+      .any(|apex| host == apex || host.strip_suffix(apex).is_some_and(|p| p.ends_with('.')))
 }
 
 fn is_challenge(v: &str) -> bool {
@@ -219,11 +228,16 @@ mod tests {
     assert!(authorize_url(&staging, false).is_ok());
     let workspace = ok.replace("console.academorix.com", "elite.console.academorix.com");
     assert!(authorize_url(&workspace, false).is_ok());
+    for host in ["app.academorix.com", "auth.academorix.com", "elite.academorix.com"] {
+      assert!(authorize_url(&ok.replace("console.academorix.com", host), false).is_ok(), "{host}");
+    }
     for bad in [
+      ok.replace("console.academorix.com", "academorix.com"),
+      ok.replace("console.academorix.com", "a.b.c.academorix.com.evil.example"),
+      ok.replace("console.academorix.com", "evilacademorix.com"),
       ok.replace("https", "http"),
       ok.replace("console.academorix.com", "evil.example"),
       ok.replace("console.academorix.com", "console.academorix.com.evil.example"),
-      ok.replace("console.academorix.com", "notconsole.academorix.com"),
       ok.replace("/desktop/authorize", "/anything"),
       format!("{ok}#frag"),
       format!("{ok}&extra=1"),

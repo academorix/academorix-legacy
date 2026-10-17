@@ -52,6 +52,11 @@ export interface HttpClientOptions {
   fetch?: typeof fetch;
   /** The active scope's ltree path, sent as `X-Scope-Path` (null / undefined = "All"). */
   scopePath?: () => string | null | undefined;
+  /**
+   * This tab's academy (`ten_…`, from its host), sent as `X-Tenant-Hint` (ADR 0014 §5). The
+   * server uses it only for an academy the caller belongs to; otherwise the session default.
+   */
+  tenantHint?: () => string | null | undefined;
   retry?: RetryOptions;
   /** Clock for date-relative reads (default `Date.now`); the contract test pins it. */
   now?: () => number;
@@ -143,11 +148,20 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
 
   const retrying = retryingFetch(authFetch, opts.retry);
   /** The generated client calls `fetcher(url, init)`; any other input shape is normalised. */
-  const fetcher: typeof fetch = (input, init) =>
-    retrying(
+  const fetcher: typeof fetch = (input, init) => {
+    const hint = opts.tenantHint?.();
+    // Added here, not as an auth param: it travels on every call, signed in or not.
+    const sent = hint
+      ? {
+          ...init,
+          headers: { ...Object.fromEntries(new Headers(init?.headers)), "x-tenant-hint": hint },
+        }
+      : init;
+    return retrying(
       typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
-      init,
+      sent,
     );
+  };
 
   const enc = new Client(opts.baseURL.replace(/\/$/, ""), {
     fetcher,

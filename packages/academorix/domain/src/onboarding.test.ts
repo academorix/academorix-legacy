@@ -11,6 +11,7 @@ import {
   journeySteps,
   newRun,
   onboardingNotificationDefaults,
+  parseStructureDraft,
   PERSONAL_STEPS,
   pickDraft,
   reduceRun,
@@ -251,5 +252,34 @@ describe("defaults", () => {
     const k = stepWriteKey("onr_01JQ", "structure", "team:football/U10");
     expect(k).toBe(stepWriteKey("onr_01JQ", "structure", "team:football/U10"));
     expect(k).toMatch(/^[A-Za-z0-9_.:-]{8,128}$/);
+  });
+});
+
+describe("parseStructureDraft (row 20.10)", () => {
+  it("keeps known sports, their own age groups in template order and distinct branches", () => {
+    const d = parseStructureDraft(
+      'Sure: {"branches":["Jumeirah"," jumeirah ","Al Barsha"],"seasonName":"2026/27",' +
+        '"sports":[{"sport":"Football","ageGroups":["u12","U8","U99"]},{"sport":"generic","ageGroups":["U8"]},' +
+        '{"sport":"chess","ageGroups":["U8"]},{"sport":"football","ageGroups":["U14"]}]}',
+    );
+    expect(d).toEqual({
+      branches: ["Jumeirah", "Al Barsha"],
+      seasonName: "2026/27",
+      sports: [{ sport: "football", ageGroups: ["U8", "U12"] }],
+    });
+  });
+
+  it("returns null for broken or empty answers", () => {
+    expect(parseStructureDraft("no json here")).toBeNull();
+    expect(parseStructureDraft("{not json}")).toBeNull();
+    expect(parseStructureDraft('{"branches":[],"sports":[{"sport":"chess"}]}')).toBeNull();
+  });
+
+  it("caps branch count and name length", () => {
+    const many = Array.from({ length: 15 }, (_, i) => `B${i} ${"x".repeat(100)}`);
+    const d = parseStructureDraft(JSON.stringify({ branches: many, seasonName: null, sports: [] }));
+    expect(d?.branches).toHaveLength(10);
+    expect(d?.branches[0]).toHaveLength(80);
+    expect(d?.seasonName).toBeNull();
   });
 });

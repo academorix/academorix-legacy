@@ -6,11 +6,15 @@ import type {
   StandingRowView,
 } from "@academorix/api";
 import {
+  useAddCompetitionEntry,
   useAdminTeams,
+  useArchiveCompetition,
+  useCancelFixture,
   useCompetition,
   useCompetitions,
   useCreateCompetition,
   useEnterFixtureResult,
+  useWithdrawCompetitionEntry,
   useFixture,
   useFixtures,
   useSessionStudio,
@@ -27,7 +31,7 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import { ArrowUpRightFromSquare, Plus } from "@gravity-ui/icons";
-import { Button, Card, Chip, Input, TextField } from "@heroui/react";
+import { Button, Card, Chip, Description, Input, Label, TextField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -41,6 +45,7 @@ import {
   RouteDrawer,
   RouteOverlayForm,
 } from "../drawer";
+import { ConfirmDialog } from "../crud/confirm-dialog";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { ALL, FilterSelect } from "../filters";
 import { formatDate, formatTime } from "../format";
@@ -65,6 +70,12 @@ const whenLabel = (iso: string) => `${formatDate(iso.slice(0, 10))} · ${formatT
 
 function OutcomeChip({ f }: { f: Pick<FixtureView, "outcome" | "status"> }) {
   const t = useT();
+  if (f.status === "cancelled")
+    return (
+      <Chip size="sm" variant="soft">
+        <Chip.Label>{t("console.rest.competition.cancelled")}</Chip.Label>
+      </Chip>
+    );
   if (f.status === "postponed")
     return (
       <Chip color="warning" size="sm" variant="soft">
@@ -86,8 +97,14 @@ function OutcomeChip({ f }: { f: Pick<FixtureView, "outcome" | "status"> }) {
   );
 }
 
-function Side({ name, ours }: { name: string; ours: boolean }) {
-  return <span className={clsx(ours && "font-semibold")}>{name}</span>;
+function Side({ name, ours, withdrawn }: { name: string; ours: boolean; withdrawn?: boolean }) {
+  const t = useT();
+  return (
+    <span className={clsx(ours && "font-semibold", withdrawn && "text-muted")}>
+      {name}
+      {withdrawn ? ` · ${t("console.rest.competition.withdrawn")}` : null}
+    </span>
+  );
 }
 
 // --- competitions list ---------------------------------------------------------------------------
@@ -261,8 +278,21 @@ function CompetitionDetailBody({ d }: { d: CompetitionDetail }) {
   const t = useT();
   const c = d.competition;
   const [tab, setTab] = useState<string>(d.standings ? "table" : "rounds");
+  const archive = useArchiveCompetition();
+  const [archiving, setArchiving] = useState(false);
   return (
     <ResourceDrawer
+      secondary={
+        c.canManage && c.status !== "archived"
+          ? [
+              {
+                label: t("console.rest.competition.archive"),
+                variant: "danger-soft",
+                onPress: () => setArchiving(true),
+              },
+            ]
+          : undefined
+      }
       cancelLabel={t("console.rest.common.close")}
       meta={
         <>
@@ -305,22 +335,117 @@ function CompetitionDetailBody({ d }: { d: CompetitionDetail }) {
           {c.format === "cup" ? <Bracket d={d} /> : <Rounds d={d} />}
         </PageTabs.Panel>
         <PageTabs.Panel className="pt-4" id="entries">
-          <ul className="divide-y divide-separator">
-            {d.entries.map((e) => (
-              <li key={e.id} className="flex items-center gap-2 py-2 text-sm">
-                <span className="w-6 text-muted tabular-nums">{e.seed}</span>
-                <Side name={e.name} ours={e.ours} />
-                {e.ours ? (
-                  <Chip color="accent" size="sm" variant="soft">
-                    <Chip.Label>{t("console.rest.competition.ourTeam")}</Chip.Label>
-                  </Chip>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <Entries d={d} />
         </PageTabs.Panel>
       </PageTabs>
+      <ConfirmDialog
+        isOpen={archiving}
+        spec={{
+          title: t("console.rest.competition.archiveTitle", { name: c.name }),
+          body: t("console.rest.competition.archiveBody"),
+          confirmLabel: t("console.rest.competition.archive"),
+        }}
+        onConfirm={async () => {
+          try {
+            await archive.mutateAsync({ id: c.id });
+            notify.success(t("console.rest.competition.archived"));
+          } catch (e) {
+            notify.apiError(e);
+          }
+        }}
+        onOpenChange={setArchiving}
+      />
     </ResourceDrawer>
+  );
+}
+
+/** Entries; managers add one to a running league / tournament / gala, or withdraw one. */
+function Entries({ d }: { d: CompetitionDetail }) {
+  const t = useT();
+  const c = d.competition;
+  const add = useAddCompetitionEntry();
+  const withdraw = useWithdrawCompetitionEntry();
+  const [name, setName] = useState("");
+  const [leaving, setLeaving] = useState<CompetitionDetail["entries"][number] | null>(null);
+  const editable = c.canManage && c.status === "active" && c.format !== "cup";
+  const submit = async () => {
+    try {
+      await add.mutateAsync({ id: c.id, name: name.trim(), teamId: null });
+      setName("");
+      notify.success(t("console.rest.competition.entryAdded"));
+    } catch (e) {
+      notify.apiError(e);
+    }
+  };
+  return (
+    <div className="space-y-4">
+      <ul className="divide-y divide-separator">
+        {d.entries.map((e) => (
+          <li key={e.id} className="flex items-center gap-2 py-2 text-sm">
+            <span className="w-6 text-muted tabular-nums">{e.seed}</span>
+            <span className="min-w-0 flex-1">
+              <Side name={e.name} ours={e.ours} withdrawn={e.withdrawn} />
+            </span>
+            {e.ours ? (
+              <Chip color="accent" size="sm" variant="soft">
+                <Chip.Label>{t("console.rest.competition.ourTeam")}</Chip.Label>
+              </Chip>
+            ) : null}
+            {editable && !e.withdrawn ? (
+              <Button size="sm" variant="ghost" onPress={() => setLeaving(e)}>
+                {t("console.rest.competition.withdraw")}
+              </Button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {editable ? (
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            if (name.trim()) void submit();
+          }}
+        >
+          <TextField className="min-w-0 flex-1" value={name} onChange={setName}>
+            <Label>{t("console.rest.competition.entryName")}</Label>
+            <Input />
+            <Description>{t("console.rest.competition.addEntryHint")}</Description>
+          </TextField>
+          <Button
+            isDisabled={!name.trim()}
+            isPending={add.isPending}
+            type="submit"
+            variant="secondary"
+          >
+            <Plus aria-hidden />
+            {t("console.rest.competition.addEntry")}
+          </Button>
+        </form>
+      ) : null}
+      <ConfirmDialog
+        isOpen={leaving !== null}
+        spec={
+          leaving
+            ? {
+                title: t("console.rest.competition.withdrawTitle", { name: leaving.name }),
+                body: t("console.rest.competition.withdrawBody"),
+                confirmLabel: t("console.rest.competition.withdraw"),
+              }
+            : null
+        }
+        onConfirm={async () => {
+          if (!leaving) return;
+          try {
+            await withdraw.mutateAsync({ id: c.id, entryId: leaving.id });
+            notify.success(t("console.rest.competition.withdrawnToast"));
+          } catch (e) {
+            notify.apiError(e);
+          }
+        }}
+        onOpenChange={(open) => !open && setLeaving(null)}
+      />
+    </div>
   );
 }
 
@@ -449,7 +574,9 @@ function StandingsTable({ d }: { d: CompetitionDetail }) {
         {
           id: "team",
           header: t("console.rest.competition.col.team"),
-          cell: (r: StandingRowView) => <Side name={r.name} ours={r.ours} />,
+          cell: (r: StandingRowView) => (
+            <Side name={r.name} ours={r.ours} withdrawn={r.withdrawn} />
+          ),
         },
         {
           id: "swims",
@@ -484,7 +611,9 @@ function StandingsTable({ d }: { d: CompetitionDetail }) {
         {
           id: "team",
           header: t("console.rest.competition.col.team"),
-          cell: (r: StandingRowView) => <Side name={r.name} ours={r.ours} />,
+          cell: (r: StandingRowView) => (
+            <Side name={r.name} ours={r.ours} withdrawn={r.withdrawn} />
+          ),
         },
         {
           id: "p",
@@ -829,6 +958,8 @@ const num = (s: string) => (s.trim() === "" ? NaN : Number(s));
 function FixtureBody({ f }: { f: FixtureDetail }) {
   const t = useT();
   const enter = useEnterFixtureResult();
+  const cancel = useCancelFixture();
+  const [cancelling, setCancelling] = useState(false);
   const studio = useSessionStudio(f.eventId);
   const gala = f.format === "gala";
   const sets = sport(f.sportKey).competition.result === "sets";
@@ -948,6 +1079,18 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
 
   return (
     <ResourceDrawer
+      secondary={
+        // A cup tie is decided by its result, so it can't be cancelled (the server agrees).
+        f.canManage && f.format !== "cup" && (f.status === "scheduled" || f.status === "postponed")
+          ? [
+              {
+                label: t("console.rest.competition.cancelFixture"),
+                variant: "danger-soft",
+                onPress: () => setCancelling(true),
+              },
+            ]
+          : undefined
+      }
       cancelLabel={t("console.rest.common.close")}
       meta={
         <>
@@ -978,6 +1121,23 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
           : `${f.competitionName} — ${f.roundLabel}`
       }
     >
+      <ConfirmDialog
+        isOpen={cancelling}
+        spec={{
+          title: t("console.rest.competition.cancelFixtureTitle"),
+          body: t("console.rest.competition.cancelFixtureBody"),
+          confirmLabel: t("console.rest.competition.cancelFixture"),
+        }}
+        onConfirm={async () => {
+          try {
+            await cancel.mutateAsync({ fixtureId: f.id });
+            notify.success(t("console.rest.competition.fixtureCancelled"));
+          } catch (e) {
+            notify.apiError(e);
+          }
+        }}
+        onOpenChange={setCancelling}
+      />
       {/* Enter doesn't save: the primary button is the only submit. */}
       <RouteOverlayForm
         className="space-y-6"

@@ -823,6 +823,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "competition.saved": a("Competition saved", "development", "competition", "update"),
   "fixture.scheduled": a("Fixture scheduled / moved", "development", "fixture", "update"),
   "fixture.result_entered": a("Fixture result entered", "development", "fixture", "update"),
+  "competition.archived": a("Competition archived", "development", "competition", "transition"),
+  "competition.entry_added": a("Competition entry added", "development", "competition", "update"),
+  "competition.entry_withdrawn": a(
+    "Competition entry withdrawn",
+    "development",
+    "competition",
+    "transition",
+  ),
+  "fixture.cancelled": a("Fixture cancelled", "development", "fixture", "transition"),
   // reports & analytics
   "report.exported": a("Report exported (CSV)", "reports", "report", "export", "access"),
   "report.saved": a("Saved report changed", "reports", "report", "update"),

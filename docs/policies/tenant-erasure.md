@@ -1,6 +1,6 @@
 # Tenant erasure policy
 
-Status: owner-approved 2026-10-15 (BACKLOG 2.6). Implementation: slices 1–2 shipped (`services/platform/tenancy/erasure.ts`: `closing`, and the hourly sweep that publishes `due`); per-service handlers follow.
+Status: owner-approved 2026-10-15 (BACKLOG 2.6). Implementation: slices 1–3 shipped (`services/platform/tenancy/erasure.ts`: `closing`, and the hourly sweep that publishes `due`; `services/platform/settings/erasure.ts`: the first per-service handler); the other services' handlers follow.
 
 An academy (tenant) is the isolation boundary. Closing it removes its data in a defined order, with a grace period, an audit trail and statutory carve-outs.
 

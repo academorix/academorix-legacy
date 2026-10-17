@@ -9,3 +9,7 @@ import { diditKyc } from "./didit";
 const didit = diditKyc(diditCredentials);
 
 export const kycProvider = (): IndividualVerificationProvider => didit;
+
+/** The adapter that holds a stored row's evidence (by its `provider` key); null when unknown. */
+export const providerByKey = (key: string): IndividualVerificationProvider | null =>
+  key === didit.key ? didit : null;

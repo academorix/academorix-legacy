@@ -12,7 +12,8 @@ import type {
 } from "../domain";
 
 /*
- * Didit KYC adapter (POC provider, 17.2 pending). Assumes Didit's v2 session API and the
+ * Didit KYC adapter (POC provider, 17.2 pending). Assumes Didit's v2 session API (create, and
+ * `DELETE /v2/session/{id}/delete/` for retention) and the
  * `X-Signature-Simple` webhook signature (HMAC-SHA256 hex over `timestamp:session_id:status:
  * webhook_type`, 5-minute replay window). Re-check both against Didit's current docs and the
  * written answers from 17.2 before the first live call: nothing outside this file knows them.
@@ -50,7 +51,10 @@ interface DiditWebhook {
   timestamp?: number;
 }
 
-export function diditSignature(secret: string, w: Required<Pick<DiditWebhook, "session_id" | "status" | "webhook_type" | "timestamp">>): string {
+export function diditSignature(
+  secret: string,
+  w: Required<Pick<DiditWebhook, "session_id" | "status" | "webhook_type" | "timestamp">>,
+): string {
   return createHmac("sha256", secret)
     .update(`${w.timestamp}:${w.session_id}:${w.status}:${w.webhook_type}`)
     .digest("hex");
@@ -80,6 +84,18 @@ export function diditKyc(
       const b = (await res.json()) as { session_id?: string; url?: string };
       if (!b.session_id || !b.url) throw new Error("didit session response incomplete");
       return { sessionId: b.session_id, launchUrl: b.url };
+    },
+
+    async deleteEvidence(sessionId: string): Promise<"deleted" | "not_found"> {
+      const c = creds();
+      if (!c.apiKey) throw new Error("didit is not configured");
+      const res = await fetchFn(`${BASE}/v2/session/${encodeURIComponent(sessionId)}/delete/`, {
+        method: "DELETE",
+        headers: { "x-api-key": c.apiKey },
+      });
+      if (res.status === 404) return "not_found";
+      if (!res.ok) throw new Error(`didit delete failed: ${res.status}`);
+      return "deleted";
     },
 
     verifyWebhook(headers, rawBody, now = new Date()): VerifiedProviderEvent | null {

@@ -1,6 +1,7 @@
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { IncomingMessage } from "node:http";
 
+import { isAuditAction } from "@academorix/audit";
 import { api } from "encore.dev/api";
 import { error } from "encore.dev/log";
 
@@ -17,6 +18,7 @@ import {
   VerificationEvidenceRow,
   WebhookEventRow,
 } from "./entities";
+import { caseDecided } from "./events";
 import { getOrm } from "./orm";
 import { kycProvider } from "./providers/registry";
 
@@ -32,7 +34,8 @@ import { kycProvider } from "./providers/registry";
  * the ledger is global, everything else runs inside `withTenant`.
  *
  * Retention of provider-held evidence: a terminal result records an evidence *reference* with a
- * deletion deadline; the deletion job is the next slice (17.4 remainder).
+ * deletion deadline; `retention.ts` deletes it at the provider when the deadline passes. A terminal
+ * result is also published as `verification.case-decided` v1 for the product services.
  */
 
 interface WebhookResult {
@@ -61,7 +64,10 @@ async function readBody(req: IncomingMessage): Promise<string> {
 
 const lowerHeaders = (req: IncomingMessage): Record<string, string> =>
   Object.fromEntries(
-    Object.entries(req.headers).map(([k, v]) => [k.toLowerCase(), Array.isArray(v) ? v[0]! : (v ?? "")]),
+    Object.entries(req.headers).map(([k, v]) => [
+      k.toLowerCase(),
+      Array.isArray(v) ? v[0]! : (v ?? ""),
+    ]),
   );
 
 /** Default retention of provider-held evidence; the real value is an open decision (17.1 / 17.2). */
@@ -126,12 +132,22 @@ export async function handleVerificationWebhook(
         });
     }
     await em.flush();
-    return moved ? { from, rootPath: c.rootPath } : null;
+    return moved
+      ? {
+          from,
+          rootPath: c.rootPath,
+          subjectUserId: (c.subjectUserId as string | null) ?? null,
+          purpose: c.purpose,
+        }
+      : null;
   });
 
-  if (changed)
+  // Every reachable status is in the audit catalogue (domain.test.ts); an unknown action would
+  // make the audit subscriber retry forever, so it is skipped rather than published.
+  const action = `verification_case.${ev.status}`;
+  if (changed && isAuditAction(action))
     await recordSystemAudit(tenantId!, "Verification provider", {
-      action: `verification_case.${ev.status}`,
+      action,
       scopePath: changed.rootPath,
       target: { type: "verification_case", id: caseId! },
       changes: [
@@ -139,6 +155,18 @@ export async function handleVerificationWebhook(
         ...(ev.reason ? [{ field: "reason", after: ev.reason, class: "public" }] : []),
       ],
       dedupeKey: `verification:${provider.key}:${ev.eventKey}`,
+    });
+
+  if (changed && isTerminal(ev.status))
+    await caseDecided.publish({
+      version: 1,
+      tenantId: tenantId!,
+      caseId: caseId!,
+      subjectUserId: changed.subjectUserId,
+      purpose: changed.purpose,
+      status: ev.status,
+      reason: ev.reason,
+      occurredAt: ev.occurredAt.toISOString(),
     });
 
   await withGlobal(orm, (em) =>

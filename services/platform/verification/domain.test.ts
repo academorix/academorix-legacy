@@ -1,6 +1,7 @@
+import { isAuditAction } from "@academorix/audit";
 import { describe, expect, it } from "vitest";
 
-import { canTransition, evaluatePolicy, POLICY_VERSION } from "./domain";
+import { CASE_STATUSES, canTransition, evaluatePolicy, POLICY_VERSION } from "./domain";
 import { diditKyc, diditSignature, mapDiditStatus } from "./providers/didit";
 
 describe("policy engine", () => {
@@ -77,7 +78,9 @@ describe("didit adapter", () => {
     expect(e).toMatchObject({ sessionId: "s1", status: "verified", correlation: "ten_x:vcs_y" });
   });
   it("rejects a bad signature, a tampered body, a stale timestamp and a missing header", () => {
-    expect(provider.verifyWebhook({ "x-signature-simple": "00" }, body("Approved"), now)).toBeNull();
+    expect(
+      provider.verifyWebhook({ "x-signature-simple": "00" }, body("Approved"), now),
+    ).toBeNull();
     expect(
       provider.verifyWebhook({ "x-signature-simple": sig("Declined") }, body("Approved"), now),
     ).toBeNull();
@@ -89,5 +92,38 @@ describe("didit adapter", () => {
       ),
     ).toBeNull();
     expect(provider.verifyWebhook({}, body("Approved"), now)).toBeNull();
+  });
+});
+
+describe("audit catalogue", () => {
+  it("knows every status a case can move to", () => {
+    const reachable = CASE_STATUSES.filter((s) => canTransition("not_started", s));
+    expect(reachable.filter((s) => !isAuditAction(`verification_case.${s}`))).toEqual([]);
+  });
+});
+
+describe("didit evidence deletion", () => {
+  const calls: { url: string; method?: string }[] = [];
+  const fakeFetch = (status: number) =>
+    (async (url: string, init?: RequestInit) => {
+      calls.push({ url, method: init?.method });
+      return new Response(null, { status });
+    }) as unknown as typeof fetch;
+  const creds = () => ({
+    apiKey: "test-only-key",
+    webhookSecret: undefined,
+    kycWorkflowId: undefined,
+  });
+
+  it("deletes the session's evidence and treats a missing session as done", async () => {
+    await expect(diditKyc(creds, fakeFetch(200)).deleteEvidence("s 1")).resolves.toBe("deleted");
+    expect(calls.at(-1)).toEqual({
+      url: "https://verification.didit.me/v2/session/s%201/delete/",
+      method: "DELETE",
+    });
+    await expect(diditKyc(creds, fakeFetch(404)).deleteEvidence("s1")).resolves.toBe("not_found");
+  });
+  it("throws on a provider failure so the sweep retries", async () => {
+    await expect(diditKyc(creds, fakeFetch(500)).deleteEvidence("s1")).rejects.toThrow(/500/);
   });
 });

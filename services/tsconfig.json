@@ -20,6 +20,7 @@
       // Wave D: tsc already resolves backend-kit through `academorix-source`; this entry stays until
       // Encore's bundler is shown to honour the condition (or dist/ is built before Encore Cloud builds).
       "@academorix/backend-kit/*": ["../packages/figentra/backend-kit/src/core/*.ts"],
+      "@academorix/settings/codegen": ["../packages/figentra/settings/src/codegen/index.ts"],
       "@academorix/theming/*": ["../packages/figentra/theming/src/*/index.ts"],
       "@academorix/*": [
         "../packages/figentra/*/src/index.ts",

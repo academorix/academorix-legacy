@@ -264,7 +264,25 @@ export interface AiSettingsWire {
   provider: string | null;
   monthlyCap: number | null;
   providers: { id: string; configured: boolean; secretName: string }[];
-  usage: { since: string; calls: number; inputTokens: number; outputTokens: number } | null;
+  usage: {
+    since: string;
+    calls: number;
+    inputTokens: number;
+    outputTokens: number;
+    /** This month's answered calls per capability (Billing → AI credits), most used first. */
+    byCapability: { capability: string; calls: number }[];
+  } | null;
+}
+
+/** Calls per capability, most used first (ties by name, so the order is stable). */
+export function callsByCapability(
+  rows: readonly { capability: string }[],
+): { capability: string; calls: number }[] {
+  const n = new Map<string, number>();
+  for (const r of rows) n.set(r.capability, (n.get(r.capability) ?? 0) + 1);
+  return [...n]
+    .map(([capability, calls]) => ({ capability, calls }))
+    .sort((x, y) => y.calls - x.calls || x.capability.localeCompare(y.capability));
 }
 
 async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSettingsWire> {
@@ -290,6 +308,7 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
         calls: rows.length,
         inputTokens: rows.reduce((n, r) => n + r.inputTokens, 0),
         outputTokens: rows.reduce((n, r) => n + r.outputTokens, 0),
+        byCapability: callsByCapability(rows),
       },
     };
   });

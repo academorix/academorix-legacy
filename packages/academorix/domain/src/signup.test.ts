@@ -5,6 +5,7 @@ import {
   TRIAL_DAYS,
   TRIAL_PLAN,
   academyPlanAnnualMonthlyPrice,
+  aiCreditAllowance,
   academyPlanLimits,
   academyPlanMonthlyPrice,
   academyPlanPeriodPriceMinor,
@@ -140,5 +141,19 @@ describe("subscription billing", () => {
     expect(planStatusForSubscription("incomplete")).toBeNull();
     for (const s of ["unpaid", "canceled", "incomplete_expired", "paused"])
       expect(planStatusForSubscription(s)).toBe("read_only");
+  });
+});
+
+describe("aiCreditAllowance (row 20.32)", () => {
+  it("grows with the plan and is unlimited on Enterprise", () => {
+    const [s, p, b] = (["starter", "pro", "business"] as const).map(aiCreditAllowance);
+    expect(s).toBeLessThan(p!);
+    expect(p).toBeLessThan(b!);
+    expect(aiCreditAllowance("enterprise")).toBeNull();
+  });
+
+  it("gives a trial or unknown plan the trial plan's allowance", () => {
+    expect(aiCreditAllowance(null)).toBe(ACADEMY_PLANS[TRIAL_PLAN].aiCreditsPerMonth);
+    expect(aiCreditAllowance("nope")).toBe(ACADEMY_PLANS[TRIAL_PLAN].aiCreditsPerMonth);
   });
 });

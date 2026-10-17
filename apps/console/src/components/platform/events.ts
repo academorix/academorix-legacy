@@ -2,7 +2,8 @@
 
 /**
  * Ask the help panel (HelpButton) to open, wherever it is mounted. The optional `detail`
- * `{ category }` says where the request came from (default "panel"; "story" from a tour).
+ * `{ category }` says where the request came from (default "panel"; "story" from a tour);
+ * `{ contact }` opens straight on Contact support with that ticket category ("billing").
  */
 export const OPEN_HELP_EVENT = "academorix:open-help";
 

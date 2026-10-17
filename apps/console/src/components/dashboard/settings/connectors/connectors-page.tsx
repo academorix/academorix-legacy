@@ -30,8 +30,7 @@ import { pathEnabled } from "@/lib/modules";
 import { AuditEventDrawer } from "../../audit";
 import { actionLabel, changeSummary, formatWhen, roleLabel } from "../../audit/kit";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../../ui";
-import { ApiKeysRows } from "../api-keys-card";
-import { SettingsCard, SettingsPage } from "../kit";
+import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../kit";
 import {
   calendarStatus,
   CONNECTORS,
@@ -155,7 +154,14 @@ export function ConnectorsPage() {
         helper={t("console.settings.apiKeys.helper")}
         title={t("console.settings.specs.integrations.apiTitle")}
       >
-        <ApiKeysRows />
+        {/* The keys table + create drawer live under Users & access (row 20.33). */}
+        <SettingsRows>
+          <SettingsRow
+            description={t("console.settings.apiKeys.manageHint")}
+            label={t("console.settings.apiKeys.manage")}
+            to="/settings/users?tab=api-keys"
+          />
+        </SettingsRows>
       </SettingsCard>
     </SettingsPage>
   );

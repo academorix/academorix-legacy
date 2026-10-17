@@ -1,0 +1,85 @@
+import { randomBytes } from "node:crypto";
+
+import { appMeta } from "encore.dev";
+import { api } from "encore.dev/api";
+import { warn } from "encore.dev/log";
+
+import { careFiles } from "./bucket";
+import { uploadSlots, type UploadSlot } from "./cache";
+
+/*
+ * Row 20.2: a browser can't PUT to a signed GCS URL — the Encore-managed bucket has no CORS rule
+ * for our origins (Encore exposes none), so the preflight fails and only server-side uploads ever
+ * worked (prod traces: `requestUpload` answered, `completeUpload` never came). The bytes come to
+ * our own API host instead, whose gateway already answers CORS, authorised by a single-use
+ * 32-byte token that `requestUpload` mints for that one object key.
+ */
+
+const MAX_BYTES = 10 * 1024 * 1024;
+const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+
+/** Mint the upload URL for one pending file (15 minutes, single use). */
+export async function issueUploadUrl(slot: UploadSlot): Promise<string> {
+  const token = randomBytes(32).toString("base64url");
+  await uploadSlots.set({ token }, slot);
+  return `${appMeta().apiBaseUrl.replace(/\/$/, "")}/file-uploads/${token}`;
+}
+
+export interface UploadResult {
+  status: number;
+  message?: string;
+}
+
+/** The core of `PUT /file-uploads/:token` (exported for tests). */
+export async function storeUpload(
+  token: string,
+  contentType: string | undefined,
+  body: Buffer | null,
+): Promise<UploadResult> {
+  const slot = TOKEN.test(token) ? await uploadSlots.get({ token }) : undefined;
+  if (!slot) return { status: 404, message: "This upload link has expired — try again" };
+  if ((contentType ?? "").split(";")[0]!.trim().toLowerCase() !== slot.mime)
+    return { status: 415, message: "The file type doesn't match what was declared" };
+  if (!body || body.length !== slot.sizeBytes)
+    return { status: 400, message: "The uploaded file doesn't match what was declared" };
+  await careFiles.upload(slot.objectKey, body, { contentType: slot.mime });
+  await uploadSlots.delete({ token });
+  return { status: 200 };
+}
+
+/** The request body, or null as soon as it passes `max` bytes (never buffers more). */
+export async function readCapped(
+  chunks: AsyncIterable<Buffer | string>,
+  max: number,
+): Promise<Buffer | null> {
+  const parts: Buffer[] = [];
+  let n = 0;
+  for await (const c of chunks) {
+    const b = typeof c === "string" ? Buffer.from(c) : c;
+    n += b.length;
+    if (n > max) return null;
+    parts.push(b);
+  }
+  return Buffer.concat(parts);
+}
+
+/**
+ * `PUT /file-uploads/:token` — PUBLIC by design: the token is the authorisation (single use,
+ * 15 minutes, one object key), exactly like the signed bucket URL it replaces. No cookie is read.
+ */
+export const uploadContent = api.raw(
+  { expose: true, auth: false, method: "PUT", path: "/file-uploads/:token" },
+  async (req, resp) => {
+    const token = decodeURIComponent((req.url ?? "").split("?")[0]!.split("/").pop() ?? "");
+    let out: UploadResult;
+    try {
+      out = await storeUpload(token, req.headers["content-type"], await readCapped(req, MAX_BYTES));
+    } catch (e) {
+      warn("files: upload body failed", { error: e instanceof Error ? e.message : "unknown" });
+      out = { status: 503, message: "The upload didn't go through — try again" };
+    }
+    resp.statusCode = out.status;
+    resp.setHeader("content-type", "application/json");
+    resp.end(JSON.stringify(out.message ? { message: out.message } : { ok: true }));
+  },
+);

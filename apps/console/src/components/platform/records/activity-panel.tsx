@@ -154,10 +154,12 @@ export function ActivityPanel({
         </span>
         {history ? (
           <Switch isSelected={withHistory} size="sm" onChange={setWithHistory}>
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
-            <Label className="type-small">{t("console.activity.showHistory")}</Label>
+            <Switch.Content>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+              <Label className="type-small">{t("console.activity.showHistory")}</Label>
+            </Switch.Content>
           </Switch>
         ) : null}
       </div>

@@ -1,16 +1,21 @@
 import type { AcademyBillingInvoice } from "@academorix/api";
-import { useAcademyBilling, useAcademyBillingPortal, useAcademyPlan } from "@academorix/api/react";
 import {
-  academyPlanPeriodPriceMinor,
+  useAcademyBilling,
+  useAcademyBillingPortal,
+  useAcademyPlan,
+  useAiSettings,
+} from "@academorix/api/react";
+import {
+  aiCreditAllowance,
   formatMoney,
   isAcademyPlanId,
   money,
-  ACADEMY_PLAN_CURRENCY,
+  quotedPeriodMinor,
 } from "@academorix/domain";
 import { CircleCheck, CircleExclamation, CircleInfo } from "@gravity-ui/icons";
-import { Button, Link } from "@heroui/react";
+import { Button, Label, Link, ProgressBar } from "@heroui/react";
 
-import { ContactSupportForm } from "@/components/help/contact-form";
+import { OPEN_HELP_EVENT } from "@/components/platform/events";
 import { notify } from "@/components/platform/notify";
 import { StatusChip, type StatusTone } from "@/components/platform/status";
 import { useI18n } from "@/lib/i18n";
@@ -18,6 +23,7 @@ import { useI18n } from "@/lib/i18n";
 import { useDaysLabel } from "../plan/plan-banner";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { SettingsRow, SettingsRows } from "./kit";
+import { pricingQuote } from "./plan-page";
 
 /*
  * Settings → Billing (S.10, L.39): how the academy pays Academorix. The plan record
@@ -25,7 +31,9 @@ import { SettingsRow, SettingsRows } from "./kit";
  * interval, status (trial, active, payment failed, cancelled), next renewal, the invoices Stripe
  * issued (hosted page + PDF), and the card — changed in Stripe's hosted portal
  * (`POST /tenancy/billing/portal`). Plans are chosen / changed on Settings → Plan. Where an
- * environment has no Stripe key the card says so and billing questions go to the billing team.
+ * environment has no Stripe key the card says so. Row 20.32: entitlements with usage meters,
+ * the month's AI credits (plan allowance, used, per-feature breakdown), and "Contact billing",
+ * which opens a support case with category Billing in the help panel.
  */
 
 const SUB_TONE: Record<string, StatusTone> = {
@@ -62,13 +70,11 @@ export function SubscriptionRows() {
   const date = (iso: string) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(iso));
   const interval = sub?.interval ?? "month";
-  const price =
+  const minor =
     v.plan !== null && isAcademyPlanId(v.plan) && v.plan !== "enterprise"
-      ? formatMoney(
-          money(academyPlanPeriodPriceMinor(v.plan, interval), ACADEMY_PLAN_CURRENCY),
-          locale,
-        )
+      ? quotedPeriodMinor(pricingQuote(v), v.plan, interval)
       : null;
+  const price = minor === null ? null : formatMoney(money(minor, v.pricing.currency), locale);
   const status =
     v.status === "trialing"
       ? t("console.plan.page.statusTrialing", { days: days(v.daysLeft ?? 0) })
@@ -189,6 +195,150 @@ export function SubscriptionRows() {
           value={t("console.settings.billing.noSubscription")}
         />
       )}
+      <SettingsRow
+        description={t("console.settings.billing.contactBody")}
+        label={t("console.settings.billing.contact")}
+        trailing={
+          <Button
+            size="sm"
+            variant="secondary"
+            onPress={() =>
+              window.dispatchEvent(
+                new CustomEvent(OPEN_HELP_EVENT, { detail: { contact: "billing" } }),
+              )
+            }
+          >
+            {t("console.settings.billing.contactAction")}
+          </Button>
+        }
+      />
+    </SettingsRows>
+  );
+}
+
+/**
+ * One entitlement: `used` of `limit`. `limit` null = unlimited, undefined = the plan sets none
+ * (custom); `used` null = not counted yet. A bar shows only when there is a number to fill.
+ */
+function MeterRow({
+  label,
+  used,
+  limit,
+}: {
+  label: string;
+  used: number | null;
+  limit: number | null | undefined;
+}) {
+  const { t } = useI18n();
+  const text =
+    used === null
+      ? t("console.plan.page.notCounted")
+      : limit === undefined
+        ? t("console.plan.page.usedOnly", { used })
+        : limit === null
+          ? `${used} · ${t("console.plan.page.unlimited")}`
+          : t("console.plan.page.of", { used, limit });
+  const pct = used !== null && limit ? Math.min(100, Math.round((used / limit) * 100)) : null;
+  return (
+    <li className="border-t border-separator px-4 py-3 first:border-t-0 sm:px-5">
+      {pct === null ? (
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-medium">{label}</span>
+          <span className="text-sm text-muted">{text}</span>
+        </div>
+      ) : (
+        <ProgressBar
+          className="space-y-2"
+          color={pct >= 100 ? "danger" : pct >= 80 ? "warning" : "default"}
+          value={pct}
+          valueLabel={text}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <Label className="font-medium">{label}</Label>
+            <ProgressBar.Output className="text-sm text-muted" />
+          </div>
+          <ProgressBar.Track>
+            <ProgressBar.Fill />
+          </ProgressBar.Track>
+        </ProgressBar>
+      )}
+    </li>
+  );
+}
+
+/** What the plan includes and what the academy uses today (`GET /tenancy/plan`). */
+export function UsageRows() {
+  const { t } = useI18n();
+  const plan = useAcademyPlan();
+  if (plan.isPending)
+    return (
+      <div className="p-4">
+        <RowsSkeleton label={t("console.settings.loading")} rows={3} />
+      </div>
+    );
+  if (plan.isError) return <ErrorNote error={plan.error} onRetry={() => void plan.refetch()} />;
+  const { usage, limits } = plan.data;
+  return (
+    <SettingsRows>
+      <MeterRow
+        label={t("console.plan.page.athletes")}
+        limit={limits?.athletes}
+        used={usage.athletes}
+      />
+      <MeterRow
+        label={t("console.plan.page.branches")}
+        limit={limits?.branches}
+        used={usage.branches}
+      />
+      <MeterRow
+        label={t("console.plan.page.staff")}
+        limit={limits?.staffLogins}
+        used={usage.staffLogins}
+      />
+    </SettingsRows>
+  );
+}
+
+/** This month's AI credits: the plan's allowance, what was used, and by which feature. */
+export function AiCreditRows() {
+  const { t, locale } = useI18n();
+  const plan = useAcademyPlan();
+  const ai = useAiSettings();
+  if (plan.isPending || ai.isPending)
+    return (
+      <div className="p-4">
+        <RowsSkeleton label={t("console.settings.loading")} rows={2} />
+      </div>
+    );
+  if (plan.isError) return <ErrorNote error={plan.error} onRetry={() => void plan.refetch()} />;
+  if (ai.isError) return <ErrorNote error={ai.error} onRetry={() => void ai.refetch()} />;
+  const usage = ai.data.usage;
+  if (!usage)
+    return <p className="type-small px-4 py-4 text-muted sm:px-5">{t("console.plan.ownerOnly")}</p>;
+  // The allowance renews on the 1st of next month (UTC), like the server's month start.
+  const renews = new Date(usage.since);
+  renews.setUTCMonth(renews.getUTCMonth() + 1, 1);
+  const resets = new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(renews);
+  const v = plan.data;
+  return (
+    <SettingsRows>
+      <MeterRow
+        label={t("console.settings.billing.ai.used")}
+        limit={v.plan === null ? undefined : aiCreditAllowance(v.plan)}
+        used={usage.calls}
+      />
+      <SettingsRow
+        description={ai.data.enabled ? undefined : t("console.settings.billing.ai.offBody")}
+        label={t("console.settings.billing.ai.resets")}
+        value={resets}
+      />
+      {usage.byCapability.map((c) => (
+        <SettingsRow
+          key={c.capability}
+          label={t.dynamic(`console.settings.billing.ai.capability.${c.capability}`, c.capability)}
+          value={t("console.settings.billing.ai.calls", { count: c.calls })}
+        />
+      ))}
     </SettingsRows>
   );
 }
@@ -279,13 +429,5 @@ function InvoiceRow({ invoice: i, locale }: { invoice: AcademyBillingInvoice; lo
         </span>
       }
     />
-  );
-}
-
-export function BillingRequest() {
-  return (
-    <div className="px-4 py-4 sm:px-5">
-      <ContactSupportForm initialCategory="billing" />
-    </div>
   );
 }

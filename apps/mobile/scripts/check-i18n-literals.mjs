@@ -2,7 +2,7 @@
 /**
  * Hard-coded UI string scanner (spec 050, task 3.3). AST-scans `app/**` and `components/**` for JSX
  * text, string literals in `title|label|accessibilityLabel|placeholder|...` props and `Alert.alert`
- * string args. Prints a count per file; `--max N` fails when the total exceeds N (ratchet: only down).
+ * string args (a line marked `i18n-ignore` is skipped). Prints a count per file; `--max N` fails when the total exceeds N (ratchet: only down).
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -41,7 +41,12 @@ function count(file) {
     ts.ScriptKind.TSX,
   );
   let n = 0;
+  // Same opt-out as @academorix/i18n's check: a line carrying `i18n-ignore` is skipped.
+  const lines = sf.text.split("\n");
+  const ignored = (node) =>
+    lines[sf.getLineAndCharacterOfPosition(node.getStart()).line].includes("i18n-ignore");
   const visit = (node) => {
+    if (ignored(node)) return ts.forEachChild(node, visit);
     if (ts.isJsxText(node) && visible(node.text.trim())) n++;
     else if (
       ts.isJsxAttribute(node) &&

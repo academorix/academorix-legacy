@@ -22,6 +22,10 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
   over the threshold (default AED 500) or requested by a family they wait for a second person
   (four eyes: never the staff requester). Processing issues a credit note reversing revenue + VAT at
   the invoice's effective rate.
+- **Regional plan prices** (row 20.18, `region-price.ts`, migration 10): a membership plan may carry
+  `regionPrices` (one per commercial region `reg_…`, in that region's currency). A registration
+  takes the price of the branch's region (tenancy's `invoicingEntity` returns `regionId`) only when
+  its currency is the invoice's; otherwise, and for an unlisted region, the base price applies.
 
 ## Endpoints
 

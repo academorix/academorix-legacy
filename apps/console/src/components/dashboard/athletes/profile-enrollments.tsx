@@ -113,10 +113,10 @@ function EnrollEligibility({ values, data, set }: StepRenderProps<EnrollValues, 
       {blocked ? <StepNote tone={canOverride ? "warning" : "danger"}>{blocked}</StepNote> : null}
       {canOverride ? (
         <Switch isSelected={values.ageOverride} onChange={(on) => set("ageOverride", on)}>
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
           <Switch.Content>
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
             <Label>{t("console.athletes.register.ageOverride")}</Label>
             <Description>{t("console.athletes.enrollments.ownersAdminsOnly")}</Description>
           </Switch.Content>

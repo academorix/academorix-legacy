@@ -9,7 +9,7 @@
 # "Mark all present", "Submit attendance" (app/attendance/[eventId].tsx), "Session safety: ratio,
 # check-in, pickup, incidents" (components/event/coach-panel.tsx accessibilityLabel), "Staff on
 # duty", "Roster · <n>", "Verify pickup" (app/safety/session/[eventId].tsx), "Six-digit pickup
-# code", "Verify code" (app/safety/verify/[eventId].tsx). Missing testIDs → task 5.5.
+# code", "Verify code" (app/safety/verify/[eventId].tsx). Interactions now use `id:` testIDs (spec 050 design § Selectors); tabs and native alerts stay text.
 #
 # Prerequisites: Lina has a session today whose register is open (opens 30 min before start,
 # server-enforced) — seed expectation, task 4.4.
@@ -21,8 +21,8 @@ tags: [journey, coach, smoke, safety]
     file: ../subflows/sign-in-persona.yaml
     env:
       NAME: Lina Park
-      EMAIL: '${typeof EMAIL_LINA !== "undefined" ? EMAIL_LINA : ""}'
-      DEMO_PASSWORD: ${DEMO_PASSWORD}
+      EMAIL: '${typeof EMAIL_LINA !== "undefined" ? EMAIL_LINA : typeof MAESTRO_EMAIL_LINA !== "undefined" ? MAESTRO_EMAIL_LINA : ""}'
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
 - extendedWaitUntil:
     visible: "Today"
     timeout: 30000
@@ -31,44 +31,57 @@ tags: [journey, coach, smoke, safety]
 - assertNotVisible: "Today's session"
 
 - scrollUntilVisible:
-    element: "Take attendance for .*"
+    element:
+      id: 'today\.takeAttendance\..*'
     direction: DOWN
     timeout: 30000
     label: "No register open for Lina today (seed expectation, task 4.4)"
-- tapOn: "Take attendance for .*"
+- tapOn:
+    id: 'today\.takeAttendance\..*'
 - extendedWaitUntil:
-    visible: "Mark all present"
+    visible:
+      id: "attendance.markAllPresent"
     timeout: 20000
 - takeScreenshot: j3-02-register
-- tapOn: "Mark all present"
+- tapOn:
+    id: "attendance.markAllPresent"
 - scrollUntilVisible:
-    element: "Submit attendance"
+    element:
+      id: "attendance.submit"
     direction: DOWN
-- tapOn: "Submit attendance"
+- tapOn:
+    id: "attendance.submit"
 - extendedWaitUntil:
-    visible: "Submitted.*|Attendance submitted.*|Confirmed.*"
+    visible:
+      id: 'attendance\.(submitted|confirmed)'
     timeout: 20000
 - takeScreenshot: j3-03-register-submitted
 - back
 
 - scrollUntilVisible:
-    element: "Session safety.*"
+    element:
+      id: 'today\.sessionSafety\..*'
     direction: DOWN
     timeout: 20000
-- tapOn: "Session safety.*"
+- tapOn:
+    id: 'today\.sessionSafety\..*'
 - extendedWaitUntil:
-    visible: "Staff on duty"
+    visible:
+      id: "sessionSafety.staff"
     timeout: 20000
 - assertVisible: "Roster.*"
 - assertVisible: "In ratio.*|Below ratio.*"
 - takeScreenshot: j3-04-session-safety
 
 - scrollUntilVisible:
-    element: "Verify pickup"
+    element:
+      id: "sessionSafety.verifyPickup"
     direction: DOWN
-- tapOn: "Verify pickup"
+- tapOn:
+    id: "sessionSafety.verifyPickup"
 - extendedWaitUntil:
-    visible: "Six-digit pickup code"
+    visible:
+      id: "verifyPickup.codeInput"
     timeout: 15000
 - assertVisible: "Verify code"
 - takeScreenshot: j3-05-verify-pickup

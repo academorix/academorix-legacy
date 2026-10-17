@@ -10,10 +10,11 @@ import {
 import { ACADEMORIX_SCOPE_TYPES, type Id } from "@academorix/domain";
 import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { notify } from "@/components/platform/notify";
+import { Pencil } from "@gravity-ui/icons";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
 
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
@@ -81,6 +82,8 @@ export function RegionsView() {
   const label = data?.label ?? t("console.regions.regions.regionFallback");
   const pluralLabel = data?.pluralLabel ?? t("console.regions.regions.regionsFallback");
 
+  const countryName = useCallback((c: string) => t.dynamic(`console.signup.country.${c}`, c), [t]);
+
   const columns = useMemo<ResourceColumn<RegionRow>[]>(
     () => [
       {
@@ -127,11 +130,18 @@ export function RegionsView() {
           ),
       },
       {
+        id: "country",
+        header: t("console.settings.organization.country"),
+        card: "field",
+        value: (r) => countryName(r.country),
+        cell: (r) => countryName(r.country) || <span className="text-muted">—</span>,
+      },
+      {
         id: "currency",
         header: t("console.commerce.discounts.field.currency"),
         card: "field",
-        value: (r) => r.currencies.join(", "),
-        cell: (r) => r.currencies.join(", ") || <span className="text-muted">—</span>,
+        value: (r) => r.currency,
+        cell: (r) => r.currency || <span className="text-muted">—</span>,
       },
       {
         id: "status",
@@ -146,7 +156,7 @@ export function RegionsView() {
           ),
       },
     ],
-    [label, t],
+    [label, t, countryName],
   );
 
   const active = (data?.regions ?? []).filter((r) => r.node.status !== "archived");
@@ -224,6 +234,18 @@ export function RegionsView() {
             search={(r) => `${r.node.name} ${r.branches.map((b) => b.name).join(" ")}`}
             searchPlaceholder={t("console.regions.regions.labelOrBranch", { label })}
             selectable={false}
+            rowActions={
+              data?.canManage
+                ? [
+                    {
+                      id: "edit",
+                      label: t("console.regions.edit.title"),
+                      icon: <Pencil aria-hidden className="size-4" />,
+                      onAction: (r) => void navigate(`${r.node.id}/edit`),
+                    },
+                  ]
+                : []
+            }
             onView={(r) => void navigate(r.node.id)}
           />
           {data.unassigned.length ? (

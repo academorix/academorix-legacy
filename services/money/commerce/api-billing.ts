@@ -32,7 +32,7 @@ import { resolveIssuer } from "./issuer";
 import { renderInvoicePdf, type InvoiceLang, type InvoicePdfData } from "./pdf/invoice-pdf";
 import { invoicePayments, post } from "./ledger";
 import { loadNames, type Names } from "./names";
-import { userActor, writeOp } from "./op";
+import { systemActor, userActor, writeOp, type Actor } from "./op";
 import { loadSettings } from "./settings";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
 import { paymentProvider } from "./stripe";
@@ -581,46 +581,81 @@ export const invoicePdf = api(
         if (!inv.athleteId || !kids.includes(inv.athleteId))
           throw APIError.notFound("invoice not found");
       }
-      const [issuer, names] = await Promise.all([
-        resolveIssuer(userActor(a), inv.scopeId, inv.currency),
-        loadNames([inv.athleteId], [inv.payerUserId]),
-      ]);
-      const data: InvoicePdfData = {
-        number: inv.number,
-        status: inv.status,
-        issuedOn: inv.issuedOn,
-        dueOn: inv.dueOn,
-        currency: inv.currency,
-        lines: wire.lines.map((l) => ({
-          description: l.description,
-          quantity: l.quantity,
-          unitMinor: l.unit.amountMinor,
-          totalMinor: l.total.amountMinor,
-        })),
-        subtotalMinor: inv.subtotalMinor,
-        discountMinor: inv.discountMinor,
-        taxMinor: inv.taxMinor,
-        totalMinor: inv.totalMinor,
-        amountDueMinor: wire.amountDue.amountMinor,
-        rateBps: inv.rateBps,
-        notes: inv.notes ?? null,
-        payerName: names.payer(inv.payerUserId).name,
-        athleteName: inv.athleteId ? names.athleteName(inv.athleteId) : null,
-        issuer: issuer.entity && {
-          legalName: issuer.entity.legalName,
-          address: issuer.entity.address,
-          vatNumber: issuer.entity.vatNumber,
-          crNumber: issuer.entity.crNumber,
-        },
-      };
-      const bytes = await renderInvoicePdf(data, lang);
-      return {
-        filename: `${inv.number}-${lang}.pdf`,
-        contentType: "application/pdf",
-        content: Buffer.from(bytes).toString("base64"),
-      };
+      return invoiceFile(userActor(a), inv, wire, lang);
     }),
 );
+
+/**
+ * Internal (expose: false): the invoice PDF that notifications attaches to the
+ * `payments.invoice_issued` e-mail. The caller is the tenant's system identity (no person), so
+ * there is no per-person check; the tenant comes from AuthData and RLS bounds the row.
+ */
+export const invoicePdfAttachment = api(
+  { expose: false, method: "POST", path: "/commerce/internal/invoices/pdf" },
+  async (req: { invoiceId: string; lang: InvoiceLang }): Promise<InvoiceFileWire> =>
+    guard(async () => {
+      const a = me();
+      fromPublicId("invoice", req.invoiceId);
+      const got = await read(a, async (em) => {
+        const inv = await em.findOne(
+          InvoiceRow,
+          { id: req.invoiceId as never },
+          { filters: { scope: false } },
+        );
+        return inv && { inv, wire: await invoiceWire(em, inv) };
+      });
+      if (!got) throw APIError.notFound("invoice not found");
+      const lang: InvoiceLang = req.lang === "ar" ? "ar" : "en";
+      return invoiceFile(systemActor(a.tenantID, "notifications"), got.inv, got.wire, lang);
+    }),
+);
+
+/** One invoice row rendered to its PDF file (issuer entity, names, lines) in `lang`. */
+async function invoiceFile(
+  actor: Actor,
+  inv: Invoice,
+  wire: InvoiceWire,
+  lang: InvoiceLang,
+): Promise<InvoiceFileWire> {
+  const [issuer, names] = await Promise.all([
+    resolveIssuer(actor, inv.scopeId, inv.currency),
+    loadNames([inv.athleteId], [inv.payerUserId]),
+  ]);
+  const data: InvoicePdfData = {
+    number: inv.number,
+    status: inv.status,
+    issuedOn: inv.issuedOn,
+    dueOn: inv.dueOn,
+    currency: inv.currency,
+    lines: wire.lines.map((l) => ({
+      description: l.description,
+      quantity: l.quantity,
+      unitMinor: l.unit.amountMinor,
+      totalMinor: l.total.amountMinor,
+    })),
+    subtotalMinor: inv.subtotalMinor,
+    discountMinor: inv.discountMinor,
+    taxMinor: inv.taxMinor,
+    totalMinor: inv.totalMinor,
+    amountDueMinor: wire.amountDue.amountMinor,
+    rateBps: inv.rateBps,
+    notes: inv.notes ?? null,
+    payerName: names.payer(inv.payerUserId).name,
+    athleteName: inv.athleteId ? names.athleteName(inv.athleteId) : null,
+    issuer: issuer.entity && {
+      legalName: issuer.entity.legalName,
+      address: issuer.entity.address,
+      vatNumber: issuer.entity.vatNumber,
+      crNumber: issuer.entity.crNumber,
+    },
+  };
+  const bytes = await renderInvoicePdf(data, lang);
+  return {
+    filename: `${inv.number}-${lang}.pdf`,
+    contentType: "application/pdf",
+    content: Buffer.from(bytes).toString("base64"),
+  };
+}
 
 // --- Finance › Invoices --------------------------------------------------------------------------
 

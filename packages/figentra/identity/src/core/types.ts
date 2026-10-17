@@ -13,7 +13,15 @@ export type AuthMethod = "session_cookie" | "bearer" | "jwt" | "api_key";
 export type SignInMethod = "password" | "passkey" | "magic_link" | "phone" | "social";
 
 /** Social providers the server may enable. Each one's client secret is an application secret. */
-export type SocialProvider = "google" | "apple" | "microsoft";
+export type SocialProvider = "google" | "apple" | "microsoft" | "uaepass";
+
+/** A sign-in method linked to the account (Better Auth `account` row; `credential` = password). */
+export interface LinkedAccount {
+  /** Better Auth's account id: what `unlinkAccount` takes. */
+  id: string;
+  provider: string;
+  createdAt: string;
+}
 
 /** Second factors the 2FA challenge can accept. */
 export type SecondFactor = "totp" | "otp" | "backup_code";

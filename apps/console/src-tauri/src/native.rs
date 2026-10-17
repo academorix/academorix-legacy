@@ -11,6 +11,13 @@
 //! * `desktop_menu_text` — the page sends the translated label (and enabled flag) of every item
 //!   it knows, because the menu is built before the page has loaded. It follows the language
 //!   and the person's permissions (a role that can't register an athlete gets that item greyed).
+//!   It also sends each item's accelerator from the console's one shortcut table
+//!   (`src/components/platform/command-center/shortcuts.ts`, 3D.17); the defaults below are the
+//!   same values (`scripts/shortcuts.test.mjs` checks they agree) so the menu is right before
+//!   the page loads.
+//!
+//! Labels carry `&` mnemonics (Alt+F opens File on Windows); muda turns them into `_` on Linux
+//! and drops them on macOS.
 //! * `desktop_set_attention` — pending approvals: dock / taskbar badge, tray tooltip and title,
 //!   the tray's approvals item.
 //! * `desktop_notify` — a native notification (the page decides what and when; the text never
@@ -87,7 +94,7 @@ fn submenu(
 /// Preferences and Quit. Custom shortcuts: ⌘/Ctrl+K palette, ⇧+⌘/Ctrl+F search, ⌘/Ctrl+N new
 /// athlete, ⌘/Ctrl+, preferences.
 fn build_menu(h: &AppHandle, inner: &mut Inner) -> tauri::Result<Menu<Wry>> {
-  let preferences = item(h, inner, "preferences", "Preferences…", Some("CmdOrCtrl+,"))?;
+  let preferences = item(h, inner, "preferences", "&Preferences…", Some("CmdOrCtrl+,"))?;
 
   let app_menu = if cfg!(target_os = "macos") {
     submenu(
@@ -119,13 +126,13 @@ fn build_menu(h: &AppHandle, inner: &mut Inner) -> tauri::Result<Menu<Wry>> {
     )?
   };
 
-  let new_athlete = item(h, inner, "new-athlete", "New Athlete", Some("CmdOrCtrl+N"))?;
-  let sign_out = item(h, inner, "sign-out", "Sign Out", None)?;
+  let new_athlete = item(h, inner, "new-athlete", "&New Athlete", Some("CmdOrCtrl+N"))?;
+  let sign_out = item(h, inner, "sign-out", "Sign &Out", None)?;
   let file = submenu(
     h,
     inner,
     "menu-file",
-    "File",
+    "&File",
     &[
       &new_athlete,
       &sep(h)?,
@@ -139,7 +146,7 @@ fn build_menu(h: &AppHandle, inner: &mut Inner) -> tauri::Result<Menu<Wry>> {
     h,
     inner,
     "menu-edit",
-    "Edit",
+    "&Edit",
     &[
       &PredefinedMenuItem::undo(h, None)?,
       &PredefinedMenuItem::redo(h, None)?,
@@ -151,34 +158,34 @@ fn build_menu(h: &AppHandle, inner: &mut Inner) -> tauri::Result<Menu<Wry>> {
     ],
   )?;
 
-  let palette = item(h, inner, "palette", "Command Palette", Some("CmdOrCtrl+K"))?;
-  let search = item(h, inner, "search", "Search", Some("CmdOrCtrl+Shift+F"))?;
+  let palette = item(h, inner, "palette", "&Command Palette", Some("CmdOrCtrl+K"))?;
+  let search = item(h, inner, "search", "&Search", Some("CmdOrCtrl+Shift+F"))?;
   let approvals = item(h, inner, "tray-approvals-menu", "Approvals", None)?;
   approvals.set_enabled(false)?;
   let go = submenu(
     h,
     inner,
     "menu-go",
-    "Go",
+    "&Go",
     &[&palette, &search, &sep(h)?, &approvals],
   )?;
 
-  let view = submenu(h, inner, "menu-view", "View", &[&PredefinedMenuItem::fullscreen(h, None)?])?;
+  let view = submenu(h, inner, "menu-view", "&View", &[&PredefinedMenuItem::fullscreen(h, None)?])?;
 
   let window = submenu(
     h,
     inner,
     "menu-window",
-    "Window",
+    "&Window",
     &[
       &PredefinedMenuItem::minimize(h, None)?,
       &PredefinedMenuItem::maximize(h, None)?,
     ],
   )?;
 
-  let shortcuts = item(h, inner, "shortcuts", "Keyboard Shortcuts", None)?;
-  let help_item = item(h, inner, "help", "Help", None)?;
-  let help = submenu(h, inner, "menu-help", "Help", &[&shortcuts, &help_item])?;
+  let shortcuts = item(h, inner, "shortcuts", "&Keyboard Shortcuts", None)?;
+  let help_item = item(h, inner, "help", "&Help", None)?;
+  let help = submenu(h, inner, "menu-help", "&Help", &[&shortcuts, &help_item])?;
 
   Menu::with_items(h, &[&app_menu, &file, &edit, &go, &view, &window, &help])
 }
@@ -238,13 +245,24 @@ pub struct MenuEntry {
   id: String,
   label: Option<String>,
   enabled: Option<bool>,
+  /// A Tauri accelerator (`CmdOrCtrl+Shift+F`).
+  accelerator: Option<String>,
+}
+
+const MAX_ACCELERATOR: usize = 40;
+
+/// Only what an accelerator can spell; anything else is dropped rather than parsed.
+fn accelerator_ok(a: &str) -> bool {
+  !a.is_empty()
+    && a.len() <= MAX_ACCELERATOR
+    && a.chars().all(|c| c.is_ascii_alphanumeric() || "+,./;'[]\\-=`".contains(c))
 }
 
 fn clean(s: &str, max: usize) -> String {
   s.chars().filter(|c| !c.is_control()).take(max).collect::<String>().trim().to_string()
 }
 
-/// Relabel / enable items. Unknown ids and empty labels are ignored.
+/// Relabel / enable / re-key items. Unknown ids, empty labels and odd accelerators are ignored.
 #[tauri::command]
 pub fn desktop_menu_text(native: State<'_, Native>, entries: Vec<MenuEntry>) {
   let inner = native.lock();
@@ -256,6 +274,9 @@ pub fn desktop_menu_text(native: State<'_, Native>, entries: Vec<MenuEntry>) {
       }
       if let Some(on) = e.enabled {
         let _ = it.set_enabled(on);
+      }
+      if let Some(a) = e.accelerator.as_deref().filter(|a| accelerator_ok(a)) {
+        let _ = it.set_accelerator(Some(a));
       }
     } else if let (Some(s), Some(l)) = (inner.submenus.get(&e.id), &label) {
       let _ = s.set_text(l);

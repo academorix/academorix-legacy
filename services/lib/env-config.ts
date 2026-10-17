@@ -29,8 +29,16 @@ export interface EnvConfig {
    * and emailed links all use it.
    */
   readonly apiBaseUrl: string;
-  /** The console web app's origin (calendar connect returns here). */
+  /** The console web app's origin (calendar connect returns here): `app.` in production (ADR 0014). */
   readonly consoleUrl: string;
+  /** Where every sign-in screen lives (ADR 0014 §1): reset-password links open here. */
+  readonly authUrl: string;
+  /**
+   * The session cookie's `Domain` (ADR 0014 §4): `academorix.com` in production so `auth.`, `app.`
+   * and every `<slug>.` host share one sign-in. "" = host-only — staging shares the registrable
+   * domain with production until it has its own (§3), so its cookie must never widen.
+   */
+  readonly sessionCookieDomain: string;
   /** The public landing's origin, which serves `/s/<token>` share pages. */
   readonly siteUrl: string;
   /**
@@ -84,10 +92,15 @@ export interface EnvConfig {
     readonly templateLanguages: readonly string[];
   };
   /**
-   * The host an academy's custom domain points its CNAME at (Settings → Domains, TASKLIST 3.6:
-   * workspaces live under the console's host, custom domains land on the same edge).
+   * The host an academy's custom domain points its CNAME at (Settings → Domains, ADR 0014 §7:
+   * the Cloudflare for SaaS fallback origin, so custom domains land on the console's edge).
    */
   readonly customDomainTarget: string;
+  /**
+   * The Cloudflare zone holding Custom Hostnames (Cloudflare for SaaS, ADR 0014 §7) — an id,
+   * not a secret. "" = not enabled: domains stop at "DNS verified" and no certificate is ordered.
+   */
+  readonly cloudflareZoneId: string;
 }
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -172,20 +185,35 @@ const PERSON_REGISTRY_ENABLED = false;
 
 /** CNAME target of academy custom domains, per environment (Settings → Domains). */
 const CUSTOM_DOMAIN_TARGET = {
-  local: "domains.console.academorix.test",
-  staging: "domains.staging.console.academorix.com",
-  production: "domains.console.academorix.com",
+  local: "tenants.academorix.test",
+  // ADR 0014 §3: staging moves to its own domain (academorix.dev) once the owner buys it.
+  staging: "tenants.staging.academorix.com",
+  production: "tenants.academorix.com",
 } as const;
 
+/** The academorix.com zone id per environment (owner fills it once Cloudflare for SaaS is on). */
+const CLOUDFLARE_ZONE_ID = { local: "", staging: "", production: "" } as const;
+
 const ORIGINS = {
-  local: { consoleUrl: "http://localhost:3200", siteUrl: "http://localhost:3000" },
+  local: {
+    consoleUrl: "http://localhost:3200",
+    authUrl: "http://localhost:3200",
+    siteUrl: "http://localhost:3000",
+    sessionCookieDomain: "",
+  },
+  // ADR 0014 §3: staging keeps today's hosts until it has its own domain (academorix.dev).
   staging: {
     consoleUrl: "https://staging.console.academorix.com",
+    authUrl: "https://staging.console.academorix.com",
     siteUrl: "https://staging.academorix.com",
+    sessionCookieDomain: "",
   },
+  // ADR 0014 §1: `console.` 301s to `app.`; every sign-in screen lives on `auth.`.
   production: {
-    consoleUrl: "https://console.academorix.com",
+    consoleUrl: "https://app.academorix.com",
+    authUrl: "https://auth.academorix.com",
     siteUrl: "https://academorix.com",
+    sessionCookieDomain: "academorix.com",
   },
 } as const;
 
@@ -223,6 +251,8 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
     name,
     apiBaseUrl: api,
     consoleUrl: origins.consoleUrl,
+    authUrl: origins.authUrl,
+    sessionCookieDomain: origins.sessionCookieDomain,
     siteUrl: origins.siteUrl,
     passkeyRpId: sandbox ? "localhost" : "academorix.com",
     passkeyNativeOrigins: [
@@ -267,6 +297,7 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
       templateLanguages: WHATSAPP_TEMPLATE.languages,
     },
     customDomainTarget: CUSTOM_DOMAIN_TARGET[name === "test" ? "local" : name],
+    cloudflareZoneId: CLOUDFLARE_ZONE_ID[name === "test" ? "local" : name],
   };
 }
 

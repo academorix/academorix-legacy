@@ -1,6 +1,11 @@
 import { passkeyClient } from "@better-auth/passkey/client";
 import { createAuthClient } from "better-auth/client";
-import { jwtClient, magicLinkClient, phoneNumberClient, twoFactorClient } from "better-auth/client/plugins";
+import {
+  jwtClient,
+  magicLinkClient,
+  phoneNumberClient,
+  twoFactorClient,
+} from "better-auth/client/plugins";
 
 import type { IdentityClient, TokenStore } from "../core/client";
 import { IdentityError, type IdentityErrorCode } from "../core/errors";
@@ -8,6 +13,7 @@ import { normalizeEmail } from "../core/policy";
 import type {
   AuthMethod,
   IdentitySession,
+  LinkedAccount,
   LookupResult,
   PasskeySummary,
   SessionSummary,
@@ -94,6 +100,14 @@ export interface BetterAuthClientLike {
     deletePasskey(input: { id: string }): Result<Loose>;
   };
   signOut(): Result<Loose>;
+  listAccounts(): Result<Loose[]>;
+  linkSocial(input: {
+    provider: string;
+    callbackURL: string;
+    errorCallbackURL?: string;
+    disableRedirect?: boolean;
+  }): Result<Loose>;
+  unlinkAccount(input: { accountId: string }): Result<Loose>;
   getSession(): Result<{ session: Loose; user: Loose }>;
   listSessions(): Result<Loose[]>;
   revokeSession(input: { token: string }): Result<Loose>;
@@ -301,6 +315,27 @@ export function fromBetterAuthClient(
       return s;
     },
 
+    async listLinkedAccounts() {
+      return ((await unwrap(ba.listAccounts())) ?? []).map((r): LinkedAccount => ({
+        id: str(r["id"]) ?? "",
+        provider: str(r["providerId"]) ?? "",
+        createdAt: str(r["createdAt"]) ?? "",
+      }));
+    },
+
+    async linkSocial({ provider, callbackURL, errorCallbackURL }) {
+      const r = await unwrap(
+        ba.linkSocial({ provider, callbackURL, errorCallbackURL, disableRedirect: true }),
+      );
+      const url = r?.["url"];
+      if (typeof url !== "string") throw new IdentityError("unknown", "No link URL returned.");
+      return { url };
+    },
+
+    async unlinkAccount(id) {
+      await unwrap(ba.unlinkAccount({ accountId: id }));
+    },
+
     async listSessions() {
       const [rows, cur] = await Promise.all([unwrap(ba.listSessions()), currentSession()]);
       return (rows ?? []).map((r): SessionSummary => ({
@@ -396,7 +431,13 @@ export function createBetterAuthClient(opts: BetterAuthIdentityOptions) {
   const bearer = opts.bearer;
   return createAuthClient({
     baseURL: opts.baseURL,
-    plugins: [passkeyClient(), twoFactorClient(), magicLinkClient(), phoneNumberClient(), jwtClient()],
+    plugins: [
+      passkeyClient(),
+      twoFactorClient(),
+      magicLinkClient(),
+      phoneNumberClient(),
+      jwtClient(),
+    ],
     fetchOptions: {
       ...(opts.fetch ? { customFetchImpl: opts.fetch } : {}),
       ...(bearer

@@ -20,21 +20,25 @@ tags: [journey, rtl, i18n]
     file: ../subflows/sign-in-persona.yaml
     env:
       NAME: Zain Rahman
-      EMAIL: '${typeof EMAIL_ZAIN !== "undefined" ? EMAIL_ZAIN : ""}'
-      DEMO_PASSWORD: ${DEMO_PASSWORD}
+      EMAIL: '${typeof EMAIL_ZAIN !== "undefined" ? EMAIL_ZAIN : typeof MAESTRO_EMAIL_ZAIN !== "undefined" ? MAESTRO_EMAIL_ZAIN : ""}'
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
 - extendedWaitUntil:
     visible: "Home"
     timeout: 30000
 - tapOn: "Me"
 - scrollUntilVisible:
-    element: "Settings"
+    element:
+      id: "me.settings"
     direction: DOWN
-- tapOn: "Settings"
+- tapOn:
+    id: "me.settings"
 - scrollUntilVisible:
-    element: "العربية.*"
+    element:
+      id: "settings.language.ar"
     direction: DOWN
     timeout: 20000
-- tapOn: "العربية.*"
+- tapOn:
+    id: "settings.language.ar"
 # The restart prompt speaks the NEW language.
 - extendedWaitUntil:
     visible: "إعادة التشغيل الآن|أغلق التطبيق وافتحه مجددًا"
@@ -62,17 +66,21 @@ tags: [journey, rtl, i18n]
 - takeScreenshot: j6-02-me-ar
 # The Settings row is a literal "Settings" today (K5); after task 3.4 it is "الإعدادات".
 - scrollUntilVisible:
-    element: "الإعدادات|Settings"
+    element:
+      id: "me.settings"
     direction: DOWN
-- tapOn: "الإعدادات|Settings"
+- tapOn:
+    id: "me.settings"
 - takeScreenshot: j6-03-settings-ar
 
 # Back to English.
 - scrollUntilVisible:
-    element: "English.*"
+    element:
+      id: "settings.language.en"
     direction: DOWN
     timeout: 20000
-- tapOn: "English.*"
+- tapOn:
+    id: "settings.language.en"
 - extendedWaitUntil:
     visible: "Restart now|Close and reopen the app"
     timeout: 15000

@@ -13,7 +13,7 @@ import { authRateLimitStorage, CLIENT_IP_HEADER, emailRateLimitPlugin } from "./
 import { signupAttempts } from "./cache";
 import { db } from "./db";
 import { activatePendingMemberships } from "./membership-store";
-import { consolePage, pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
+import { pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
 import { authSecret, dashApiKey, isLocal, socialSecrets, twilioVerify, uaePassCredentials } from "./secrets";
 import { uaePassOAuth } from "./uae-pass";
 import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
@@ -38,6 +38,7 @@ const LOCAL_ORIGINS = [
   "http://localhost:4200", // e2e: console `vite preview` (tests/e2e)
   "http://localhost:4201", // e2e: console `vite dev` (E2E_CONSOLE_DEV=1)
   "http://localhost:3000",
+  "http://localhost:3300", // ops console dev server (apps/operator, ADR-0015)
   "http://localhost:8081",
 ];
 
@@ -96,10 +97,10 @@ export function isTrustedCallbackURL(url: string): boolean {
   });
 }
 
-/** The console's password-reset page — where a reset link lands (always the console origin). */
+/** The password-reset page on the sign-in host (ADR 0014 §1: `auth.` in production). */
 export function resetPageURL(): string {
-  const url = consolePage("/reset-password");
-  if (!isTrustedCallbackURL(url)) throw new Error("the console origin is not a trusted origin");
+  const url = new URL("/reset-password", envConfig().authUrl).toString();
+  if (!isTrustedCallbackURL(url)) throw new Error("the sign-in origin is not a trusted origin");
   return url;
 }
 
@@ -142,8 +143,11 @@ function socialProviders() {
 }
 
 /** The providers that are fully configured (id + secret): what the sign-in screen may offer. */
-export function enabledSocialProviders(): ("google" | "apple" | "microsoft")[] {
-  return Object.keys(socialProviders()) as ("google" | "apple" | "microsoft")[];
+export function enabledSocialProviders(): ("google" | "apple" | "microsoft" | "uaepass")[] {
+  const out = Object.keys(socialProviders()) as ("google" | "apple" | "microsoft" | "uaepass")[];
+  // UAE PASS is a generic-OAuth provider (backlog 16.4); on where both its secrets are set.
+  if (uaePassOAuth(uaePassCredentials())) out.push("uaepass");
+  return out;
 }
 
 function create() {
@@ -173,6 +177,18 @@ function create() {
         const url = new URL(resetPageURL());
         url.searchParams.set("token", token);
         await sendAuthEmail({ to: user.email, kind: "reset_password", url: url.toString() });
+      },
+      // Security alert: the reset link was used. The mailer swallows delivery failures, so the
+      // reset itself never fails on email.
+      onPasswordReset: async ({ user }) => {
+        const at = new Date();
+        await sendAuthEmail({
+          to: user.email,
+          kind: "password_changed",
+          at,
+          firstName: user.name.trim().split(/\s+/)[0] || null,
+          dedupe: `${user.id}:${at.getTime()}`,
+        });
       },
     },
     // Self-serve sign-up (POST /signup/account): the verification email is sent on sign-up;
@@ -240,6 +256,9 @@ function create() {
       },
     },
     socialProviders: socialProviders(),
+    // Explicit linking from a signed-in session (Settings → Security, ADR 0011 §5) may carry a
+    // different email: a UAE PASS profile often has a personal one. Sign-in never uses this.
+    account: { accountLinking: { allowDifferentEmails: true } },
     // Counted in the shared cache, per client address (auth-rate-limit.ts): Better Auth's
     // default memory store is per instance and would key every caller into one bucket.
     rateLimit: {
@@ -252,6 +271,14 @@ function create() {
       database: { generateId: () => uuidv7() },
       // Stamped by the /auth/* handler (identity/api.ts); a client-sent value is overwritten.
       ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
+      // ADR 0014 §4: production's session cookie is `Domain=academorix.com` (Secure, HttpOnly,
+      // Lax, `__Secure-`), shared by `auth.`, `app.` and `<slug>.`; elsewhere it stays host-only.
+      ...(envConfig().sessionCookieDomain
+        ? {
+            useSecureCookies: true,
+            crossSubDomainCookies: { enabled: true, domain: envConfig().sessionCookieDomain },
+          }
+        : {}),
     },
     plugins: [
       // Spec 044: the layered password rule on every route that sets a password.

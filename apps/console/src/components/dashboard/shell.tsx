@@ -12,7 +12,7 @@ import {
   Sliders,
   Sparkles,
 } from "@gravity-ui/icons";
-import { Breadcrumbs, Button, Dropdown, Kbd, Label, SearchField, Skeleton } from "@heroui/react";
+import { Breadcrumbs, Button, Dropdown, Kbd, Label, Skeleton } from "@heroui/react";
 import { AppLayout } from "@heroui-pro/react/app-layout";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Sidebar } from "@heroui-pro/react/sidebar";
@@ -31,11 +31,17 @@ import {
   LanguageMenu,
   OPEN_PALETTE_EVENT,
   OPEN_PREFERENCES_EVENT,
+  OPEN_SHORTCUTS_EVENT,
   PreferencesDrawer,
   resolveSidebarOpen,
+  SHORTCUTS,
+  ShortcutKbd,
   StoryProvider,
+  type ShortcutBinding,
   type SidebarMode,
+  usePageCommandGroups,
   usePreferences,
+  useShortcuts,
 } from "@/components/platform";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy } from "@/components/appearance/powered-by";
@@ -55,12 +61,12 @@ import { AssistantPanel, useAssistant } from "./assistant";
 import { useMediaQuery } from "./crud/use-media-query";
 import { OverlaySheet, ResourceDrawer } from "./drawer";
 import {
-  MODULES,
   NAV,
   NAV_ITEMS,
   currentNavItem,
   groupOf,
   type NavEntry,
+  type NavGroup,
   type NavItem,
 } from "./nav";
 import { NotificationBell } from "./notifications/bell";
@@ -74,19 +80,40 @@ import { Wordmark } from "./wordmark";
 /** Below this width the sidebar folds into the top bar + a nav sheet (brand rule). */
 const WIDE = "(min-width: 900px)";
 
-/** Matches the translated label and the English label + keywords (people search in both). */
-const matches = (item: NavItem, q: string, label: string) =>
-  !q ||
-  [label, item.label, ...(item.keywords ?? [])].some((s) => s.toLowerCase().includes(q)) ||
-  MODULES[item.module].name.toLowerCase().includes(q);
-
 // --- navigation tree ------------------------------------------------------------------
 
-function NavTree({ filter }: { filter: string }) {
+/** The collapsed rail's hover/focus card for a group: each item's title + one-line description. */
+function GroupPeek({ group }: { group: NavGroup }) {
+  const t = useT();
+  const label = useLabel();
+  return (
+    <div className="flex max-w-72 flex-col gap-2 py-1 text-start">
+      <p className="type-small font-semibold">{label("nav.group", group.id, group.label)}</p>
+      <ul className="flex flex-col gap-2">
+        {group.items.map((i) => (
+          <li key={i.id} className="flex items-start gap-2">
+            <Pictogram name={i.pictogram} size={16} />
+            <span className="min-w-0">
+              <span className="type-small block font-medium">
+                {label("nav.item", i.id, i.label)}
+              </span>
+              <span className="type-caption block text-muted">
+                {t.dynamic(`nav.desc.${i.id}`, "")}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function NavTree({ rail = false }: { rail?: boolean }) {
   const track = useTrack();
+  const navigate = useNavigate();
+  const wide = useMediaQuery(WIDE);
   const { pathname } = useLocation();
   const current = currentNavItem(pathname);
-  const q = filter.trim().toLowerCase();
   const t = useT();
   const label = useLabel();
   const canOpen = useCanOpen();
@@ -106,39 +133,29 @@ function NavTree({ filter }: { filter: string }) {
     () =>
       NAV.flatMap<NavEntry>((e) => {
         // A role sees only the areas it may open (a coach: their teams' areas).
-        if (e.kind === "link")
-          return canOpen(e.href) && matches(e, q, label("nav.item", e.id, e.label)) ? [e] : [];
-        const allowed = e.items.filter((i) => canOpen(i.href));
-        const groupHit =
-          q &&
-          [label("nav.group", e.id, e.label), e.label].some((s) => s.toLowerCase().includes(q));
-        const items = groupHit
-          ? allowed
-          : allowed.filter((i) => matches(i, q, label("nav.item", i.id, i.label)));
+        if (e.kind === "link") return canOpen(e.href) ? [e] : [];
+        const items = e.items.filter((i) => canOpen(i.href));
         return items.length ? [{ ...e, items }] : [];
       }),
-    [q, label, canOpen],
+    [canOpen],
   );
 
-  // While searching, every group with a hit is open.
-  const expandedKeys = q
-    ? new Set(entries.filter((e) => e.kind === "group").map((e) => e.id))
-    : expanded;
+  // Wide sidebar: a group header opens its group and its first page (owner ask 2026-10-17 §9);
+  // the chevron still toggles it. The phone sheet closes on navigation, so there it only toggles.
+  const openGroup = (id: string, first: NavItem) => {
+    if (!wide)
+      return setExpanded((s) => {
+        const n = new Set(s);
+        if (n.has(id)) n.delete(id);
+        else n.add(id);
+        return n;
+      });
+    setExpanded((s) => (s.has(id) ? s : new Set(s).add(id)));
+    track("click", { target: `nav.${first.id}`, area: "sidebar", href: first.href });
+    void navigate(first.href);
+  };
 
-  const toggle = (id: string) =>
-    setExpanded((s) => {
-      const n = new Set(s);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
-      return n;
-    });
-
-  if (entries.length === 0)
-    return (
-      <p className="type-small px-3 py-4 text-muted">
-        {t("console.shell.noSectionsMatch", { filter })}
-      </p>
-    );
+  if (entries.length === 0) return null;
 
   const leaf = (item: NavItem) => (
     <Sidebar.MenuItem
@@ -161,19 +178,41 @@ function NavTree({ filter }: { filter: string }) {
   return (
     <Sidebar.Menu
       aria-label={t("console.shell.consoleSections")}
-      expandedKeys={expandedKeys}
+      expandedKeys={expanded}
       showGuideLines="hover"
-      onExpandedChange={(keys) => !q && setExpanded(new Set([...keys].map(String)))}
+      onExpandedChange={(keys) => setExpanded(new Set([...keys].map(String)))}
     >
       {entries.map((e) =>
         e.kind === "link" ? (
           leaf(e)
+        ) : rail ? (
+          // Icon rail: the group is a link to its first page; hover/focus shows its items.
+          <Sidebar.MenuItem
+            key={e.id}
+            href={e.items[0]!.href}
+            id={e.id}
+            isCurrent={e.items.some((i) => i.id === current?.id)}
+            onAction={() =>
+              track("click", {
+                target: `nav.${e.items[0]!.id}`,
+                area: "sidebar",
+                href: e.items[0]!.href,
+              })
+            }
+            textValue={label("nav.group", e.id, e.label)}
+            tooltip={<GroupPeek group={e} />}
+          >
+            <Sidebar.MenuIcon>
+              <Pictogram name={e.pictogram} size={16} />
+            </Sidebar.MenuIcon>
+            <Sidebar.MenuLabel>{label("nav.group", e.id, e.label)}</Sidebar.MenuLabel>
+          </Sidebar.MenuItem>
         ) : (
           <Sidebar.MenuItem
             key={e.id}
             id={e.id}
             textValue={label("nav.group", e.id, e.label)}
-            onAction={() => toggle(e.id)}
+            onAction={() => openGroup(e.id, e.items[0]!)}
           >
             <Sidebar.MenuIcon>
               <Pictogram name={e.pictogram} size={16} />
@@ -190,21 +229,27 @@ function NavTree({ filter }: { filter: string }) {
   );
 }
 
-function NavSearch({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+/**
+ * The sidebar's search field opens the command center (spec 051 2.4): one search for sections,
+ * commands and records (athletes, guardians, staff, teams, invoices) instead of a nav-only filter.
+ */
+function NavSearch({ onPress }: { onPress: () => void }) {
   const t = useT();
   return (
-    <SearchField
-      aria-label={t("console.shell.filterSections")}
-      className="w-full"
-      value={value}
-      onChange={onChange}
+    <Button
+      aria-label={t("console.shell.jumpLabel")}
+      className="w-full justify-start text-muted"
+      size="sm"
+      variant="secondary"
+      onPress={onPress}
     >
-      <SearchField.Group>
-        <SearchField.SearchIcon />
-        <SearchField.Input placeholder={t("console.shell.filterSections")} />
-        <SearchField.ClearButton />
-      </SearchField.Group>
-    </SearchField>
+      <Magnifier aria-hidden className="size-4" />
+      <span className="flex-1 text-start">{t("console.shell.jumpTo")}</span>
+      <Kbd className="ms-auto">
+        <Kbd.Abbr keyValue="command" />
+        <Kbd.Content>K</Kbd.Content>
+      </Kbd>
+    </Button>
   );
 }
 
@@ -262,12 +307,11 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
 }
 
 function NavPanel({
-  filter,
-  onFilter,
+  onSearch,
   rail = false,
 }: {
-  filter: string;
-  onFilter: (v: string) => void;
+  /** Opens the command center. */
+  onSearch: () => void;
   /** Icon rail (inside Settings): icons + tooltips only. */
   rail?: boolean;
 }) {
@@ -283,13 +327,13 @@ function NavPanel({
           <div className="flex flex-col gap-4 px-2 pt-2 pb-2">
             <Wordmark className="h-5 text-xl" />
             <AcademyHeader />
-            <NavSearch value={filter} onChange={onFilter} />
+            <NavSearch onPress={onSearch} />
           </div>
         )}
       </Sidebar.Header>
       <Sidebar.Content>
         <Sidebar.Group className="py-2">
-          <NavTree filter={filter} />
+          <NavTree rail={rail} />
         </Sidebar.Group>
       </Sidebar.Content>
       {rail ? null : (
@@ -495,6 +539,9 @@ function HeaderBreadcrumb({ pathname }: { pathname: string }) {
   );
 }
 
+/** Where ⌘N (and the desktop File > New Athlete item) goes. */
+const NEW_ATHLETE = "/people/athletes/new";
+
 /**
  * Console app shell. ≥900px: a nested, searchable HeroUI Pro sidebar. Below 900px the
  * sidebar folds into the top bar; its menu button opens the same nav in a Sheet. ⌘K (or
@@ -504,6 +551,7 @@ function HeaderBreadcrumb({ pathname }: { pathname: string }) {
  */
 export function ConsoleShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
+  const canOpenRoute = useCanOpen();
   const { pathname, search } = useLocation();
   const wide = useMediaQuery(WIDE);
   // Header tiers: phone (< 640) · compact (640–1023) · full (≥ 1024).
@@ -535,7 +583,6 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(OPEN_PREFERENCES_EVENT, open);
   }, []);
   useEffect(() => rememberRoute(pathname, search), [pathname, search]);
-  const [filter, setFilter] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -585,26 +632,34 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   useEffect(() => listenMenu((to) => void navigate(to)), [navigate]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setPaletteOpen((o) => !o);
-      }
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
-        e.preventDefault();
-        toggleAssistant();
-      }
-      // "?" lists the shortcuts, except while typing.
-      const el = e.target instanceof HTMLElement ? e.target : null;
-      const typing = !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
-      if (e.key === "?" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault();
-        setShortcutsOpen(true);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [toggleAssistant]);
+    const open = () => setShortcutsOpen(true);
+    window.addEventListener(OPEN_SHORTCUTS_EVENT, open);
+    return () => window.removeEventListener(OPEN_SHORTCUTS_EVENT, open);
+  }, []);
+
+  // One keyboard map (3D.17): the open page's own command shortcuts first, then the shell's,
+  // every key from the shared table (ShortcutsSheet and the desktop menu read it too).
+  const pageGroups = usePageCommandGroups();
+  const canCreate = canOpenRoute(NEW_ATHLETE);
+  // Rebuilt each render on purpose: useShortcuts reads the latest list through a ref.
+  const own: [keyof typeof SHORTCUTS, () => void][] = [
+    ["palette", () => setPaletteOpen((o) => !o)],
+    ["search", () => setPaletteOpen(true)],
+    ["quickSearch", () => setPaletteOpen(true)],
+    ["assistant", toggleAssistant],
+    ["sidebar", toggleSidebar],
+    ["preferences", () => setPrefsOpen(true)],
+    ["shortcuts", () => setShortcutsOpen(true)],
+  ];
+  if (canCreate) own.push(["create", () => void navigate(NEW_ATHLETE)]);
+  useShortcuts([
+    ...pageGroups.flatMap((g) =>
+      g.commands.flatMap((c) =>
+        c.shortcut ? [{ id: c.id, shortcut: c.shortcut, run: c.run }] : [],
+      ),
+    ),
+    ...own.map(([id, run]): ShortcutBinding => ({ id, shortcut: SHORTCUTS[id], run })),
+  ]);
 
   return (
     <TenantLabels>
@@ -691,10 +746,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                     {lg ? (
                       <>
                         <span className="flex-1 text-start">{t("console.shell.jumpTo")}</span>
-                        <Kbd className="ms-auto">
-                          <Kbd.Abbr keyValue="command" />
-                          <Kbd.Content>K</Kbd.Content>
-                        </Kbd>
+                        <ShortcutKbd className="ms-auto" shortcut={SHORTCUTS.palette} />
                       </>
                     ) : null}
                   </Button>
@@ -721,7 +773,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                 aria-label={t("console.shell.consoleNavigation")}
                 className="max-[899px]:!hidden"
               >
-                <NavPanel filter={railed ? "" : filter} rail={railed} onFilter={setFilter} />
+                <NavPanel rail={railed} onSearch={() => setPaletteOpen(true)} />
               </Sidebar>
             }
             sidebarCollapsible="icon"
@@ -781,7 +833,12 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                         </div>
                       ) : null}
                       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[env(safe-area-inset-bottom)]">
-                        <NavPanel filter={filter} onFilter={setFilter} />
+                        <NavPanel
+                          onSearch={() => {
+                            setSheetOpen(false);
+                            setPaletteOpen(true);
+                          }}
+                        />
                       </div>
                     </Sheet.Body>
                   </Sheet.Dialog>

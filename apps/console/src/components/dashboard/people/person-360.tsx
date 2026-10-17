@@ -1,5 +1,6 @@
 import { Sheet } from "@heroui-pro/react/sheet";
-import { Tabs } from "@heroui/react";
+import { Ellipsis, type Pencil } from "@gravity-ui/icons";
+import { Button, Description, Dropdown, Label, Tabs } from "@heroui/react";
 import type { ReactNode } from "react";
 
 import { CopyId } from "@/components/platform/copy-id";
@@ -28,6 +29,65 @@ export interface PersonTab {
   badge?: number;
 }
 
+export interface Person360Action {
+  id: string;
+  label: string;
+  icon: typeof Pencil;
+  danger?: boolean;
+  /** Why it is unavailable — shown under the label and disables the item. */
+  blockedReason?: string;
+}
+
+/**
+ * The ••• menu from a list of actions with icons. What is allowed comes from the server; a
+ * blocked action stays visible with its reason. Renders nothing when the list is empty.
+ */
+export function Person360Actions({
+  name,
+  actions,
+  onAction,
+}: {
+  name: string;
+  actions: readonly Person360Action[];
+  onAction: (id: string) => void;
+}) {
+  const t = useT();
+  if (!actions.length) return null;
+  const label = t("console.people360.actions", { name });
+  return (
+    <Dropdown>
+      <Button isIconOnly aria-label={label} size="sm" variant="ghost">
+        <Ellipsis aria-hidden className="size-4" />
+      </Button>
+      <Dropdown.Popover className="min-w-[240px]" placement="bottom end">
+        <Dropdown.Menu
+          aria-label={label}
+          disabledKeys={actions.filter((a) => a.blockedReason).map((a) => a.id)}
+          onAction={(k) => onAction(String(k))}
+        >
+          {actions.map((a) => {
+            const I = a.icon;
+            return (
+              <Dropdown.Item
+                key={a.id}
+                id={a.id}
+                textValue={a.label}
+                variant={a.danger ? "danger" : undefined}
+              >
+                <I aria-hidden className="size-4 shrink-0" />
+                <div className="flex flex-col">
+                  <Label>{a.label}</Label>
+                  {a.blockedReason ? <Description>{a.blockedReason}</Description> : null}
+                </div>
+              </Dropdown.Item>
+            );
+          })}
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
+  );
+}
+
 export interface Person360Props {
   name: string;
   /** Round photo; initials when absent. */
@@ -37,7 +97,7 @@ export interface Person360Props {
   coverUrl?: string | null;
   /** Lifecycle / eligibility / attention chips beside the name. */
   chips?: ReactNode;
-  /** The ••• menu (a Dropdown). */
+  /** The ••• menu — usually `<Person360Actions>`. */
   actions?: ReactNode;
   /** Public id (copyable), role word and organisation — the "ID · Role · Org" line. */
   publicId: string;

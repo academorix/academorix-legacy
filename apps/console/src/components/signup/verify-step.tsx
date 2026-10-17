@@ -1,3 +1,4 @@
+import { useTrack } from "@academorix/analytics/react";
 import { isApiError } from "@academorix/api";
 import { useResendVerification, useSignupOutbox, useSignupStatus } from "@academorix/api/react";
 import { isIdentityError } from "@academorix/identity";
@@ -177,6 +178,7 @@ function useAutoContinue(
 ): { state: AutoState } {
   const status = useSignupStatus(pending.claim, pending.issuedAt);
   const [state, setState] = useState<AutoState>("waiting");
+  const track = useTrack();
   const started = useRef(false);
   const take = useRef(takePassword);
   const done = useRef(onSignedIn);
@@ -189,6 +191,7 @@ function useAutoContinue(
   useEffect(() => {
     if (!verified || started.current) return;
     started.current = true;
+    track("funnel_step", { step: "email_verified", surface: "console" });
     let live = true;
     void (async () => {
       setState("signing_in");
@@ -208,7 +211,7 @@ function useAutoContinue(
     return () => {
       live = false;
     };
-  }, [verified, pending.email, pending.method]);
+  }, [verified, pending.email, pending.method, track]);
 
   return { state };
 }

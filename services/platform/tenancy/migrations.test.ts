@@ -36,7 +36,10 @@ describe("tenancy migrations", () => {
       .filter((t) => !t.enabled)
       .map((t) => t.table)
       .sort();
-    expect(global).toEqual(["account_members", "accounts", "tenants"].sort());
+    // custom_domain_index: hostname → tenant routing data only (rows 20.15 / 20.27).
+    expect(global).toEqual(
+      ["account_members", "accounts", "custom_domain_index", "tenants"].sort(),
+    );
   });
 
   it("entities and migrations agree", async () => {

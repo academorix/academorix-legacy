@@ -115,6 +115,26 @@ describe("disputes", () => {
     );
     expect(again.evidence).toHaveLength(1);
 
+    // Text evidence is kept for Stripe but never returned; an unknown kind is refused.
+    const withText = await commerce.addDisputeEvidence(
+      {
+        idempotencyKey: idem(),
+        id: d.id,
+        kind: "attendance_record",
+        name: "Register",
+        text: "Attended 4 of 4 sessions",
+      },
+      { authData: W.finance },
+    );
+    expect(withText.evidence).toHaveLength(2);
+    expect(JSON.stringify(withText)).not.toContain("Attended 4 of 4");
+    await expect(
+      commerce.addDisputeEvidence(
+        { idempotencyKey: idem(), id: d.id, kind: "selfie", name: "x" },
+        { authData: W.finance },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+
     const sent = await commerce.submitDisputeEvidence(
       { idempotencyKey: idem(), id: d.id },
       { authData: W.finance },

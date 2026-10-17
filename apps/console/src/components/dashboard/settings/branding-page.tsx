@@ -336,10 +336,10 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
             isSelected={draft.allowUserMode}
             onChange={(allowUserMode) => set({ allowUserMode })}
           >
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
             <Switch.Content>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
               <Label>{t("theming.branding.allowUserMode")}</Label>
               <Description>{t("theming.branding.allowUserMode.description")}</Description>
             </Switch.Content>

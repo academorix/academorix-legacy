@@ -1,4 +1,15 @@
-import { OPEN_PALETTE_EVENT, OPEN_PREFERENCES_EVENT } from "@/components/platform/events";
+import {
+  isShortcutEcho,
+  markShortcutFired,
+  MENU_SHORTCUTS,
+  menuAccelerators,
+} from "@/components/platform/command-center/shortcuts";
+import {
+  OPEN_HELP_EVENT,
+  OPEN_PALETTE_EVENT,
+  OPEN_PREFERENCES_EVENT,
+  OPEN_SHORTCUTS_EVENT,
+} from "@/components/platform/events";
 
 /**
  * Desktop (Tauri) bridge. `withGlobalTauri` exposes the API on `window.__TAURI__`, so the web
@@ -19,24 +30,39 @@ const tauri = (): TauriGlobal | undefined => (globalThis as { __TAURI__?: TauriG
 
 export const isDesktop = (): boolean => tauri() !== undefined;
 
-/** Native menu item id -> what the console does (ids are defined in src-tauri/src/lib.rs). */
+/** Native menu item id -> what the console does (ids are defined in src-tauri/src/native.rs). */
 export function runMenuAction(id: string, navigate: (to: string) => void): void {
+  // The page's own keydown may already have run this shortcut (3D.17).
+  const shortcut = MENU_SHORTCUTS[id];
+  if (shortcut) {
+    if (isShortcutEcho(shortcut)) return;
+    markShortcutFired(shortcut);
+  }
   if (id === "palette" || id === "search") window.dispatchEvent(new Event(OPEN_PALETTE_EVENT));
   else if (id === "preferences") window.dispatchEvent(new Event(OPEN_PREFERENCES_EVENT));
+  else if (id === "shortcuts") window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT));
+  else if (id === "help") window.dispatchEvent(new Event(OPEN_HELP_EVENT));
   else if (id === "new-athlete") navigate("/people/athletes/new");
 }
 
-/** Listen for native menu clicks; returns the unlisten function (a no-op in a browser). */
+/**
+ * Listen for native menu clicks (event `desktop:menu`, src-tauri/src/native.rs) and give the
+ * menu its accelerators from the shortcut table; returns the unlisten function (a no-op in a
+ * browser).
+ */
 export function listenMenu(navigate: (to: string) => void): () => void {
   const t = tauri();
   if (!t) return () => {};
-  const un = t.event.listen("desktop-menu", (e) => runMenuAction(e.payload, navigate));
+  void t.core?.invoke?.("desktop_menu_text", { entries: menuAccelerators() });
+  const un = t.event.listen("desktop:menu", (e) => runMenuAction(e.payload, navigate));
   return () => void un.then((f) => f());
 }
 
 /** Dock / taskbar badge, e.g. pending approvals; 0 clears it. */
 export function setDesktopBadge(count: number): void {
-  void tauri()?.window.getCurrentWindow().setBadgeCount(count > 0 ? count : undefined);
+  void tauri()
+    ?.window.getCurrentWindow()
+    .setBadgeCount(count > 0 ? count : undefined);
 }
 
 /** Native notification for approvals, check-ins and messages; asks permission once. */

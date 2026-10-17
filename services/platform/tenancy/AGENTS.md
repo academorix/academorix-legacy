@@ -3,6 +3,8 @@
 - Wiring only; rules live in `@academorix/domain` (scopes, structure, entities). Add a rule
   there, not here.
 - `accounts` and `tenants` are the global registry (no RLS): a tenant row IS the tenant.
+  `custom_domain_index` (hostname → tenant) is global routing data too; every read of it is
+  confirmed against the tenant-owned `custom_domains` row under withTenant.
   Every other table is tenant-owned (RLS ENABLE + FORCE). `business_entities` is account-owned:
   its policy admits every academy of the same account.
 - A node's path never changes on rename; it changes only on a move or a level migration, and
@@ -18,6 +20,7 @@
 | Academorix subscription: Stripe customer / subscription ids, status, period and trial dates, last payment failure time | `tenant_subscriptions` | internal | ids and dates only — no card or bank data (the card lives on Stripe, changed in its hosted portal); owners / `settings.billing.manage` |
 | Academy theme (logo refs, colours, radius, font id, default mode) — spec 043 | `tenants.theme` | public | any member reads (`GET /tenancy/theme`); `settings.tenant.edit` writes; audited; no personal data |
 | Academy country, starting language, plan        | `tenants.country`, `tenants.default_locale`, `tenant_plans` | internal                                                              | owners / admins; the plan is tenant-owned (RLS)                              |
+| Custom domains: hostname, TXT token, DNS / certificate status, Cloudflare hostname id (rows 20.15 / 20.27) | `custom_domains` (RLS), `custom_domain_index` (global: hostname → tenant only) | public / internal | owners / admins (`settings.tenant.edit`) manage; the index answers signed-out branding by host and the 10-min re-check; `CloudflareApiToken` value set by a human |
 | Scope node names                                | `scopes`                                                    | public                                                                |                                                                              |
 | Staff name, title, work e-mail, login id        | `structure_staff`                                           | pii                                                                   | published on `staff-changed` (safety, calendar-sync, scheduling, reports)    |
 | Team profiles, seasons, settings pages          | `structure_teams`, `structure_seasons`, `scope_settings`    | public / internal                                                     | coach names travel in `team-changed` snapshots                               |

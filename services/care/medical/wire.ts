@@ -113,6 +113,17 @@ export interface InjuryWire {
   recordedBy: string;
 }
 
+export interface InjuryEntryWire {
+  id: string;
+  injuryId: string;
+  kind: string;
+  body: string;
+  fileId: string | null;
+  enteredOn: string;
+  recordedBy: string;
+  recordedAt: string;
+}
+
 export interface MedicalProfileViewWire {
   athleteId: string;
   athleteName: string;
@@ -122,6 +133,8 @@ export interface MedicalProfileViewWire {
   clearance: string;
   clearances: ClearanceViewWire[];
   injuries: InjuryWire[];
+  /** Recovery timeline, oldest first; clinical kinds only for clinical viewers. */
+  injuryEntries: InjuryEntryWire[];
   canEditProfile: boolean;
   canManageClearances: boolean;
 }

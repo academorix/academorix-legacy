@@ -77,6 +77,10 @@ const regionsPage = () => import("@/components/dashboard/regions/regions-view");
 const Regions = named(regionsPage, "RegionsView");
 const RegionCreate = named(regionsPage, "RegionCreateRoute");
 const RegionDetail = named(regionsPage, "RegionRoute");
+const RegionEdit = named(
+  () => import("@/components/dashboard/regions/region-edit-drawer"),
+  "RegionEditRoute",
+);
 const rostersPage = () => import("@/components/dashboard/rosters/rosters-view");
 const Rosters = named(rostersPage, "RostersView");
 const RosterAdd = named(rostersPage, "RosterAddRoute");
@@ -116,6 +120,10 @@ const Payments = named(() => import("@/components/dashboard/finance-view"), "Pay
 const InvoiceCreate = named(
   () => import("@/components/dashboard/commerce/invoice-actions"),
   "InvoiceCreateRoute",
+);
+const ImportOpeningBalances = named(
+  () => import("@/components/dashboard/commerce/opening-balances-import"),
+  "ImportOpeningBalancesRoute",
 );
 // Finance ops (expenses, payroll, P&L overview).
 const expensesPage = () => import("@/components/dashboard/finance-ops/expenses-view");
@@ -180,8 +188,8 @@ const Offers = named(() => import("@/components/dashboard/enrollment/offers-view
 
 const structure = () => import("@/routes/structure");
 const BranchCreate = named(structure, "BranchCreateRoute");
-const BranchDetail = named(structure, "BranchDetailRoute");
 const BranchEdit = named(structure, "BranchEditRoute");
+const BranchPage = named(() => import("@/components/dashboard/branch/branch-page"), "BranchPage");
 
 const seasons = () => import("@/routes/seasons");
 const SeasonCreate = named(seasons, "SeasonCreateRoute");
@@ -200,6 +208,7 @@ const GeneralSettings = named(settings, "GeneralSettingsPage");
 const UsersSettings = named(settings, "UsersSettingsPage");
 const NumberingDrawer = named(settings, "NumberingDrawerRoute");
 const PlanSettings = named(settings, "PlanSettingsPage");
+const AiSettings = named(settings, "AiSettingsPage");
 const BrandingSettings = named(settings, "BrandingSettingsPage");
 const StructureSettings = named(settings, "StructureSettingsPage");
 const SportsSettings = named(settings, "SportsInSettings");
@@ -209,6 +218,8 @@ const SpecRow = named(settings, "SpecRowDrawer");
 const AuditSettings = named(() => import("@/components/dashboard/audit"), "AuditLogSettingsPage");
 const footbar = () => import("@/components/dashboard/footbar");
 const FootbarSettings = named(footbar, "FootbarSettingsPage");
+const Connectors = named(settings, "ConnectorsPage");
+const ConnectorDetail = named(settings, "ConnectorDetailPage");
 const TeamLoad = named(footbar, "TeamLoadView");
 const FootbarSuggestions = named(footbar, "SuggestionsView");
 const athletes = () => import("@/routes/athletes");
@@ -482,14 +493,12 @@ export const routes: RouteObject[] = [
           {
             path: "academy/organizations",
             element: page("settings.item.structure", <Structure />),
-            children: [
-              { path: "branches/new", element: <BranchCreate /> },
-              {
-                path: "branches/:id",
-                element: <BranchDetail />,
-                children: [{ path: "edit", element: <BranchEdit /> }],
-              },
-            ],
+            children: [{ path: "branches/new", element: <BranchCreate /> }],
+          },
+          {
+            path: "academy/organizations/branches/:id",
+            element: page("settings.item.structure", <BranchPage />),
+            children: [{ path: "edit", element: <BranchEdit /> }],
           },
           {
             path: "academy/seasons",
@@ -535,6 +544,7 @@ export const routes: RouteObject[] = [
                 children: [{ path: "invite", element: <StaffInvite returnTo="/settings/users" /> }],
               },
               { path: "plan", element: <PlanSettings /> },
+              { path: "ai", element: <AiSettings /> },
               { path: "branding", element: <BrandingSettings /> },
               { path: "structure", element: <StructureSettings /> },
               {
@@ -544,7 +554,9 @@ export const routes: RouteObject[] = [
               },
               { path: "notifications", element: <NotificationSettings /> },
               { path: "calendar", element: <CalendarSync /> },
-              { path: "integrations/footbar", element: <FootbarSettings /> },
+              { path: "integrations", element: <Connectors /> },
+              { path: "integrations/footbar/settings", element: <FootbarSettings /> },
+              { path: "integrations/:connectorId", element: <ConnectorDetail /> },
               { path: "invoicing", element: <InvoicingSettings /> },
               { path: "audit", element: <AuditSettings /> },
               // Settings framework pages (spec 049): rendered from the generated Form Metadata.
@@ -733,6 +745,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: "new", element: <RegionCreate /> },
               { path: ":regionId", element: <RegionDetail /> },
+              { path: ":regionId/edit", element: <RegionEdit /> },
             ],
           },
           {
@@ -743,7 +756,10 @@ export const routes: RouteObject[] = [
           {
             path: "finance/invoices",
             element: page("nav.item.invoices", <Finance />),
-            children: [{ path: "new", element: <InvoiceCreate /> }],
+            children: [
+              { path: "new", element: <InvoiceCreate /> },
+              { path: "import", element: <ImportOpeningBalances /> },
+            ],
           },
           {
             path: "finance/payments",

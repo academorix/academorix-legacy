@@ -9,7 +9,7 @@ tags: [journey, coach]
     file: ../subflows/sign-in-live.yaml
     env:
       NAME: Lina Park
-      DEMO_PASSWORD: ${DEMO_PASSWORD}
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
 - extendedWaitUntil:
     visible: "Today"
     timeout: 30000
@@ -55,4 +55,4 @@ tags: [journey, coach]
     visible: ".*swim cap.*"
     timeout: 20000
 - takeScreenshot: coach-message-sent
-- runFlow: ../subflows/sign-out.yaml
+- runFlow: ../subflows/sign-out-persona.yaml

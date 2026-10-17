@@ -9,10 +9,11 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Description, FieldError, Input, Label, TextField, useToast } from "heroui-native";
+import { Button, Description, FieldError, Input, Label, TextField } from "heroui-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { DOCUMENT_TYPE_OPTIONS } from "@/components/athlete-profile/labels";
 import { PhotoField } from "@/components/shared/photo-field";
 import { rememberPendingUpload } from "@/lib/media";

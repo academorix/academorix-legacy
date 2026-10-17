@@ -110,7 +110,8 @@ export type PolicyDecision =
   | { allowed: false; version: string; code: "minor_subject" | "not_required" | "country" };
 
 /**
- * Launch countries and per-role requirements are open decisions (17.1): `null` = any country.
+ * Launch countries and per-role requirements are open decisions (17.1, drafted in
+ * docs/plans/kyc-phase-0-decisions.md): `null` = any country.
  * shortcut: staff/admin roles are matched by key, not by a configurable per-tenant rule;
  * move to tenant settings when 17.6 needs per-academy requirements.
  */
@@ -168,4 +169,9 @@ export interface IndividualVerificationProvider {
     rawBody: string,
     now?: Date,
   ): VerifiedProviderEvent | null;
+  /**
+   * Deletes the provider-held evidence of one session (retention). `not_found` counts as done:
+   * the provider no longer holds it. Throws on any other failure so the sweep retries.
+   */
+  deleteEvidence(providerRef: string): Promise<"deleted" | "not_found">;
 }

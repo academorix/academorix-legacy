@@ -9,7 +9,13 @@ import { iam, tenancy } from "~encore/clients";
 import type { ActingFor, AuthData, AuthMethod, SecondFactor } from "../../lib/auth-data";
 import { toIamGrants } from "../../lib/grants";
 import { SESSION_ENDED } from "../../lib/support-access";
-import { API_KEY_PREFIX, resolveApiKey, type ApiKeyAccess } from "./api-key-lookup";
+import {
+  API_KEY_PREFIX,
+  grantsForKey,
+  resolveApiKey,
+  type ApiKeyAccess,
+  type ResolvedApiKey,
+} from "./api-key-lookup";
 import { getAuth } from "./better-auth";
 import { factorEnrolmentDue } from "./factor-enforcement";
 import { impersonationContextCached, isOperatorCached } from "./impersonation";
@@ -23,13 +29,17 @@ import { sessionMaxAgeHoursFor } from "./security-settings";
  * academy API key (`Bearer amx_…`, identity/api-keys.ts) becomes AuthData. The tenant is the session's `activeTenantId` (or the JWT's claim) and is
  * re-checked against an active membership; grants come from iam (cached per user × tenant),
  * and whether the academy is read-only (trial ended, no plan) from tenancy.
- * The only client header read besides credentials is X-Scope-Path, kept only inside a grant.
+ * The only client headers read besides credentials are X-Scope-Path, kept only inside a grant,
+ * and X-Tenant-Hint (ADR 0014 §5: the console tab's academy, from its host), used only when the
+ * caller holds an active membership there — otherwise the session default applies, so a foreign
+ * tenant's rows answer not_found exactly as they would without the header.
  */
 
 export interface AuthParams {
   authorization?: Header<"Authorization">;
   cookie?: Header<"Cookie">;
   scopePath?: Header<"X-Scope-Path">;
+  tenantHint?: Header<"X-Tenant-Hint">;
 }
 
 interface Identified {
@@ -45,6 +55,8 @@ interface Identified {
   secondFactor?: SecondFactor | null;
   /** An API key's access (read-only keys have every write refused). */
   apiKeyAccess?: ApiKeyAccess;
+  /** A scoped key's scope and permission groups (row 20.30): its creator's grants are narrowed. */
+  apiKeyScope?: Pick<ResolvedApiKey, "scopePath" | "permissions">;
 }
 
 const JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -63,6 +75,7 @@ async function identify(p: AuthParams): Promise<Identified | null> {
       sessionID: null,
       activeTenantId: toPublicId("tenant", k.tenantUuid),
       apiKeyAccess: k.access,
+      apiKeyScope: { scopePath: k.scopePath, permissions: k.permissions },
     };
   }
   if (bearer && JWT.test(bearer)) {
@@ -117,15 +130,26 @@ export async function sessionTooOld(userUuid: string, createdAt: Date | string, 
 }
 
 /** Build AuthData for a known user (also used by switch-tenant and the dev seed). */
-export async function authDataFor(id: Identified, scopeHeader: string | null): Promise<AuthData> {
+export async function authDataFor(
+  id: Identified,
+  scopeHeader: string | null,
+  tenantHint: string | null = null,
+): Promise<AuthData> {
   const userID = toPublicId("user", id.userUuid);
   const support = await supportAccessOf(userID, id.impersonationId);
   const { actingFor, pinnedTenantId } = support;
   const apiKey = id.method === "api_key";
   const operator = apiKey ? false : support.operator;
+  // A per-tab hint never moves an API key or a support session off its pinned academy.
+  const hint =
+    !apiKey && !pinnedTenantId && tenantHint && tenantHint !== id.activeTenantId
+      ? tenantHint
+      : null;
+  const hinted =
+    hint && tryFromPublicId("tenant", hint) && (await membershipOf(userID, hint)) ? hint : null;
   const wantedTenant = pinnedTenantId ?? id.activeTenantId;
-  let tenantID: string | null = null;
-  if (wantedTenant && tryFromPublicId("tenant", wantedTenant)) {
+  let tenantID: string | null = hinted;
+  if (!tenantID && wantedTenant && tryFromPublicId("tenant", wantedTenant)) {
     const m = await membershipOf(userID, wantedTenant);
     tenantID = m ? wantedTenant : null;
   }
@@ -153,10 +177,17 @@ export async function authDataFor(id: Identified, scopeHeader: string | null): P
       permissions: [],
       grantsVersion: 0,
     };
-  const [r, plan] = await Promise.all([
+  const [resolved, plan] = await Promise.all([
     iam.resolve({ userID, tenantID }),
     tenancy.planState({ tenantId: tenantID }),
   ]);
+  // A scoped API key never holds more than its creator, and only inside its scope and groups.
+  const r = id.apiKeyScope
+    ? {
+        ...resolved,
+        ...grantsForKey(userID, resolved.grants, resolved.grantedPaths, id.apiKeyScope),
+      }
+    : resolved;
   // BL 3.1: past the academy's grace period without a second factor, the member keeps the
   // session but no academy access until they enrol (factor-enforcement.ts).
   if (
@@ -229,7 +260,7 @@ export async function resolveAuth(p: AuthParams): Promise<AuthData> {
     id = null;
   }
   if (!id) throw APIError.unauthenticated("invalid or missing credentials");
-  return authDataFor(id, p.scopePath?.trim() || null);
+  return authDataFor(id, p.scopePath?.trim() || null, p.tenantHint?.trim() || null);
 }
 
 export const auth = authHandler<AuthParams, AuthData>(resolveAuth);

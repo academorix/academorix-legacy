@@ -1,0 +1,46 @@
+# Console UI polish audit (row 3.17)
+
+One section per domain. Each pass checks the items below against `docs/standards/ui.md` and adds a
+before/after screenshot pair (light + dark, LTR + RTL) under `docs/audits/console-ui-polish/<domain>/`.
+
+## Console-wide baseline (in place)
+
+Set once in `apps/console/src/styles.css`, guarded by `apps/console/scripts/polish-baseline.test.mjs`:
+
+| Item | Where | Status |
+| --- | --- | --- |
+| Reduced motion: every transition/animation lands at once; spinners and progress keep turning slowly | `@media (prefers-reduced-motion: reduce)` global rule; brand `tokens.css` zeroes the motion tokens | done |
+| Visible focus ring on bare keyboard stops (links, row buttons, `tabIndex` cards) at zero specificity | `:where(…):focus-visible` | done |
+| Tabular numerals in table cells and description lists | `:is(.table__cell, dd)`; inline figures use `type-data` | done |
+| RTL mirrored directional icons | `ci/scripts/check-rtl.mjs` (lint gate) | done |
+| Pending press feedback (spinner on `isPending` buttons) | `.button[data-pending]` | done |
+| Surface hover / selected hierarchy, light + dark | `--surface-hover`, `--surface-selected` | done |
+| Toast tone, start-edge bar, reachable close | `.toast--*` | done |
+
+## Per-domain checklist
+
+For every page and drawer in the domain:
+
+- [ ] Concentric radii (inner radius = outer radius − padding) and optical alignment of icons with text
+- [ ] Surface depth: card on page, elevated overlay on card; dark mode keeps the same order
+- [ ] Hover, press and focus states on every interactive element
+- [ ] Skeleton while loading, `EmptyState` (what · why · action), `ErrorState` with a next step
+- [ ] Type scale from `type-*` utilities only; money and counts in `type-data` / table cells
+- [ ] Keyboard order follows the reading order; focus ring visible on every stop
+- [ ] RTL: layout mirrors, directional icons flip, Latin data stays isolated
+- [ ] Before/after screenshots attached
+
+| Domain | Pages + drawers checked | Screenshots | Status |
+| --- | --- | --- | --- |
+| Athletes and families | | | open |
+| Teams, sessions and scheduling | | | open |
+| Attendance | | | open |
+| Development and player cards | | | open |
+| Safety, medical and documents | | | open |
+| Messaging and notifications | | | open |
+| Money (invoices, payments, payroll, expenses) | | | open |
+| Marketing and CRM | | | open |
+| Reports and analytics | | | open |
+| Settings and appearance | | | open |
+| Studio | | | open |
+| Auth and onboarding | | | open |

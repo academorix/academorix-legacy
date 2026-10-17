@@ -13,11 +13,12 @@ import { FileRow, type FileEntity } from "./entities";
 import { fileUploaded, type FileUploadedV1 } from "./events";
 import { getOrm } from "./orm";
 import { dequeueScan, enqueueScan } from "./scan";
+import { issueUploadUrl } from "./upload";
 
 /*
  * Uploads: `requestUpload` checks type (PDF / images) and size (≤ 10 MB) against the domain rule,
- * records a pending row and returns a signed PUT URL (15 minutes). The client uploads straight
- * to the bucket, then calls `completeUpload`: the object must exist with the declared size; the
+ * records a pending row and returns a single-use PUT URL on our own API (15 minutes, `upload.ts`;
+ * not a signed bucket URL — the bucket has no browser CORS). The client PUTs the bytes, then calls `completeUpload`: the object must exist with the declared size; the
  * file moves to `scanning`, joins the scan queue and `file-uploaded` goes out. The scanner
  * (`scan.ts`: local EICAR check, or GuardDuty Malware Protection for S3 via a scan-staging
  * copy) marks it `clean`, or quarantines it (`infected` / `unscannable`: object removed,
@@ -128,10 +129,14 @@ export const requestUpload = api(
               scannedAt: null,
             }),
           );
-          const signed = await careFiles.signedUploadUrl(key, { ttl: UPLOAD_TTL_S });
+          const uploadUrl = await issueUploadUrl({
+            objectKey: key,
+            mime: req.mime,
+            sizeBytes: req.sizeBytes,
+          });
           return {
             file: fileWire(f),
-            uploadUrl: signed.url,
+            uploadUrl,
             expiresAt: new Date(Date.now() + UPLOAD_TTL_S * 1000).toISOString(),
           };
         },

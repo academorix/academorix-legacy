@@ -11,8 +11,15 @@
 #
 # Secrets by NAME only, from the Infisical vault /ci via OIDC (3D.11 — a human sets the values):
 #   TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD  (updater signing; the matching public
-#   key goes in tauri.conf.json plugins.updater.pubkey), APPLE_* / WINDOWS_* (OS code signing, later).
-# While TAURI_SIGNING_PRIVATE_KEY is absent every build step is skipped.
+#   key is the repository variable ACADEMORIX_UPDATER_PUBKEY, compiled in by src-tauri/src/lib.rs).
+# OS code signing (apps/console/scripts/desktop-signing.mjs lists the names per OS):
+#   macOS   APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY, APPLE_ID,
+#           APPLE_PASSWORD, APPLE_TEAM_ID (Developer ID + notarytool, run by the Tauri CLI)
+#   Windows AZURE_CLIENT_ID, AZURE_CLIENT_SECRET, AZURE_TENANT_ID + variables AZURE_TRUSTED_SIGNING_
+#           ENDPOINT / _ACCOUNT / _PROFILE (Azure Trusted Signing via trusted-signing-cli)
+#   Linux   LINUX_GPG_PRIVATE_KEY, LINUX_GPG_PASSPHRASE + variable LINUX_GPG_KEY_ID (AppImage signature)
+# While TAURI_SIGNING_PRIVATE_KEY is absent every build step is skipped. A production build missing any
+# OS signing value fails; staging builds unsigned with a warning.
 name: desktop-release
 
 on:
@@ -40,12 +47,15 @@ jobs:
       matrix:
         include:
           - os: macos-latest
+            sign-os: macos
             args: --target universal-apple-darwin
             rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
           - os: windows-latest
+            sign-os: windows
             args: ""
             rust-targets: ""
           - os: ubuntu-22.04
+            sign-os: linux
             args: ""
             rust-targets: ""
     runs-on: ${{ matrix.os }}
@@ -56,6 +66,12 @@ jobs:
       id-token: write # vault OIDC
     env:
       CHANNEL: ${{ inputs.channel || 'production' }}
+      # Repository variables, not secrets (public key, signing account names).
+      ACADEMORIX_UPDATER_PUBKEY: ${{ vars.ACADEMORIX_UPDATER_PUBKEY }}
+      AZURE_TRUSTED_SIGNING_ENDPOINT: ${{ vars.AZURE_TRUSTED_SIGNING_ENDPOINT }}
+      AZURE_TRUSTED_SIGNING_ACCOUNT: ${{ vars.AZURE_TRUSTED_SIGNING_ACCOUNT }}
+      AZURE_TRUSTED_SIGNING_PROFILE: ${{ vars.AZURE_TRUSTED_SIGNING_PROFILE }}
+      LINUX_GPG_KEY_ID: ${{ vars.LINUX_GPG_KEY_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/vault-secrets
@@ -109,6 +125,22 @@ jobs:
         with:
           workspaces: apps/console/src-tauri
       - if: steps.guard.outputs.ok == 'true'
+        name: Plan OS code signing (3D.11)
+        id: sign
+        shell: bash
+        working-directory: apps/console
+        run: node scripts/desktop-signing.mjs ${{ matrix.sign-os }} "$CHANNEL"
+      - if: steps.guard.outputs.ok == 'true' && steps.sign.outputs.signed == 'true' && matrix.sign-os == 'windows'
+        name: Install trusted-signing-cli
+        shell: bash
+        run: cargo install trusted-signing-cli --locked
+      - if: steps.guard.outputs.ok == 'true' && steps.sign.outputs.signed == 'true' && matrix.sign-os == 'linux'
+        name: Import the release GPG key (AppImage signature)
+        shell: bash
+        run: |
+          printf '%s' "$LINUX_GPG_PRIVATE_KEY" | gpg --batch --import
+          { echo "SIGN=1"; echo "SIGN_KEY=$LINUX_GPG_KEY_ID"; echo "APPIMAGETOOL_SIGN_PASSPHRASE=$LINUX_GPG_PASSPHRASE"; } >> "$GITHUB_ENV"
+      - if: steps.guard.outputs.ok == 'true'
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -124,4 +156,5 @@ jobs:
           releaseDraft: false
           prerelease: ${{ env.CHANNEL == 'staging' }}
           uploadUpdaterJson: true
-          args: ${{ matrix.args }} ${{ env.CHANNEL == 'staging' && '--config src-tauri/tauri.staging.conf.json' || '' }}
+          # tauri.release.conf.json turns on the updater artifacts (.sig + latest.json).
+          args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json ${{ env.CHANNEL == 'staging' && '--config src-tauri/tauri.staging.conf.json' || '' }} ${{ steps.sign.outputs.args }}

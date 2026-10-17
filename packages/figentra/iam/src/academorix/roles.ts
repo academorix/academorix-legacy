@@ -315,6 +315,19 @@ export const CONSOLE_ROLE_KEYS = [
  */
 export const TEAM_SCOPED_CONSOLE_ROLES = ["coach"] as const satisfies readonly AcademorixRole[];
 
+/**
+ * Console roles that also get the mobile staff persona (spec 054 D1). `coach` / `head_coach` keep
+ * the coach persona; `dsl` and `viewer` alone stay console-only (OD-10).
+ */
+export const STAFF_MODE_ROLE_KEYS = [
+  "owner",
+  "admin",
+  "branch_manager",
+  "front_desk",
+  "finance",
+  "medical",
+] as const satisfies readonly AcademorixRole[];
+
 /** Roles staff can be given in the console's "Users & access" (not family roles). */
 export const STAFF_ROLE_KEYS = [
   ...CONSOLE_ROLE_KEYS,

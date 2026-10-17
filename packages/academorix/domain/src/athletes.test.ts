@@ -28,6 +28,8 @@ import {
   transferKind,
   validateAthleteDraft,
   importDisplayIds,
+  ATHLETE_IMPORT_TEMPLATE_CSV,
+  IMPORT_COLUMNS,
   validateAthleteImport,
   validateCommunicationPrefs,
   validateDocumentDraft,
@@ -679,6 +681,13 @@ describe("CSV import", () => {
     expect(rel("Grandmother").relationship).toBe("grandparent");
     expect(rel("other-relative").relationship).toBe("other_relative");
     expect(rel("Carer").relationship).toBe("carer");
+  });
+  it("ships a template whose example rows all import cleanly", () => {
+    const r = validateAthleteImport(ATHLETE_IMPORT_TEMPLATE_CSV, { ...ctx, existing: [] });
+    expect(r.columns).toEqual([...IMPORT_COLUMNS]);
+    expect(r.fileErrors).toEqual([]);
+    expect(r.rows.flatMap((x) => [...x.errors, ...x.warnings])).toEqual([]);
+    expect(r.valid).toBe(r.total);
   });
 });
 

@@ -1,0 +1,149 @@
+/*
+ * Regional price books (row 20.17, owner asks 2026-10-17 §3) — what an ACADEMY pays Academorix in
+ * its market. Countries map to a price book (`high` for the Gulf, `low` for e.g. Egypt); each book
+ * carries prices AUTHORED per currency (never FX-derived), and the whole set is versioned with an
+ * effective date. A subscription is pinned to the book / version / currency it was quoted on
+ * (grandfathering): a later version only applies to new subscriptions.
+ *
+ * What an academy is charged follows its BILLING country (the country it signed up in), never the
+ * visitor's IP; the landing's `CF-IPCountry` only picks what it displays.
+ *
+ * A book or currency with no authored prices yet falls back to the default book's first currency,
+ * so an unauthored market is charged the current AED list rather than nothing.
+ */
+
+import {
+  ACADEMY_PLANS,
+  ACADEMY_PLAN_IDS,
+  ANNUAL_MONTHS_CHARGED,
+  type AcademyPlanId,
+  type BillingInterval,
+} from "./academy-plans";
+import { currencyExponent } from "./billing";
+
+export type PriceBookId = "high" | "low";
+
+export const PRICE_BOOK_IDS: readonly PriceBookId[] = ["high", "low"];
+
+export const DEFAULT_PRICE_BOOK: PriceBookId = "high";
+
+/** Market → price book. A country not listed bills on the default book. */
+export const PRICE_BOOK_MARKETS: Readonly<Record<string, PriceBookId>> = {
+  AE: "high",
+  SA: "high",
+  QA: "high",
+  KW: "high",
+  BH: "high",
+  OM: "high",
+  EG: "low",
+};
+
+/** The local billing currency of each market country. */
+export const MARKET_CURRENCY: Readonly<Record<string, string>> = {
+  AE: "AED",
+  SA: "SAR",
+  QA: "QAR",
+  KW: "KWD",
+  BH: "BHD",
+  OM: "OMR",
+  EG: "EGP",
+};
+
+/** Monthly price per plan, in the currency's minor units. */
+export type PlanPriceList = Readonly<Partial<Record<AcademyPlanId, number>>>;
+
+export interface PriceBookVersion {
+  version: number;
+  /** ISO date (UTC) from which new subscriptions are quoted on this version. */
+  effectiveFrom: string;
+  /** book → currency → monthly prices. The first currency of a book is its fallback. */
+  books: Readonly<Record<PriceBookId, Readonly<Record<string, PlanPriceList>>>>;
+}
+
+const aedList: PlanPriceList = Object.fromEntries(
+  ACADEMY_PLAN_IDS.map((id) => [id, ACADEMY_PLANS[id].monthlyPriceMinor]),
+);
+
+/**
+ * Every version, oldest first. Never edit a published version — add a new one with a later
+ * `effectiveFrom` (existing subscriptions keep theirs). Version 1 is the 2026-10-03 list: AED from
+ * `ACADEMY_PLANS`, SAR on the same numbers (as the pricing page already shows). The `low` book's
+ * EGP prices are the owner's to author (row 20.17); until then Egypt bills on `high`.
+ */
+export const PRICE_BOOK_VERSIONS: readonly PriceBookVersion[] = [
+  {
+    version: 1,
+    effectiveFrom: "2026-10-03",
+    books: { high: { AED: aedList, SAR: aedList }, low: {} },
+  },
+];
+
+/** What a subscription is quoted (and pinned) on. */
+export interface PriceQuote {
+  book: PriceBookId;
+  version: number;
+  currency: string;
+}
+
+export function isPriceBookId(v: unknown): v is PriceBookId {
+  return v === "high" || v === "low";
+}
+
+/** The version in force at `at`: the latest whose `effectiveFrom` has passed. */
+export function priceBookVersionAt(at: Date): PriceBookVersion {
+  const day = at.toISOString().slice(0, 10);
+  return (
+    [...PRICE_BOOK_VERSIONS].reverse().find((v) => v.effectiveFrom <= day) ??
+    PRICE_BOOK_VERSIONS[0]!
+  );
+}
+
+/** Book of a market country (unknown or missing → the default book). */
+export function priceBookForCountry(country: string | null | undefined): PriceBookId {
+  return PRICE_BOOK_MARKETS[(country ?? "").toUpperCase()] ?? DEFAULT_PRICE_BOOK;
+}
+
+/**
+ * The quote for a billing country at `at`. `pinned` (the subscription's stored quote) wins while
+ * its version still exists — that is grandfathering.
+ */
+export function priceQuote(
+  billingCountry: string | null | undefined,
+  at: Date,
+  pinned?: Partial<PriceQuote> | null,
+): PriceQuote {
+  if (pinned?.book && pinned.version && pinned.currency) {
+    const v = PRICE_BOOK_VERSIONS.find((x) => x.version === pinned.version);
+    if (v?.books[pinned.book]?.[pinned.currency])
+      return { book: pinned.book, version: pinned.version, currency: pinned.currency };
+  }
+  const v = priceBookVersionAt(at);
+  const market = priceBookForCountry(billingCountry);
+  const book = Object.keys(v.books[market]).length ? market : DEFAULT_PRICE_BOOK;
+  const local = MARKET_CURRENCY[(billingCountry ?? "").toUpperCase()];
+  const currencies = Object.keys(v.books[book]);
+  const currency = local && currencies.includes(local) ? local : currencies[0]!;
+  return { book, version: v.version, currency };
+}
+
+/** The monthly price of `plan` on a quote, in minor units; null when the book has none for it. */
+export function quotedMonthlyMinor(q: PriceQuote, plan: AcademyPlanId): number | null {
+  const v = PRICE_BOOK_VERSIONS.find((x) => x.version === q.version);
+  return v?.books[q.book]?.[q.currency]?.[plan] ?? null;
+}
+
+/**
+ * What one billing period costs on a quote: a month, or a year of "ten months for twelve" with
+ * the per-month price rounded down to a whole currency unit (the AED rule, per currency).
+ */
+export function quotedPeriodMinor(
+  q: PriceQuote,
+  plan: AcademyPlanId,
+  interval: BillingInterval,
+): number | null {
+  const monthly = quotedMonthlyMinor(q, plan);
+  if (monthly === null || interval === "month") return monthly;
+  const unit = 10 ** currencyExponent(q.currency);
+  const perMonth = Math.floor((monthly * ANNUAL_MONTHS_CHARGED) / 12);
+  return Math.floor(perMonth / unit) * unit * 12;
+}

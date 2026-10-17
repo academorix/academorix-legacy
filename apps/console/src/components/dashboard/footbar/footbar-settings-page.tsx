@@ -17,7 +17,7 @@ import { ConnectionChip } from "./chips";
 import { TIER_LABEL } from "./epts";
 
 /*
- * /settings/integrations/footbar — the academy's Footbar integration. One Academorix
+ * /settings/integrations/footbar/settings — the academy's Footbar integration. One Academorix
  * Footbar app serves every academy with the `read_from_trackers` scope (the academy
  * fleet). Read-only: status, fleet, connected players, the weekly request budget, the
  * webhook (placeholder until the backend), the EPTS price and the suggestion queue.

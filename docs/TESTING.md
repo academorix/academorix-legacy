@@ -75,6 +75,14 @@ pnpm --filter @academorix/backend seed:dev
 Today → attendance → message a parent), `athlete-profile` (Zain), `sign-out`. Details and prerequisites in that
 folder's `README.md`.
 
+**CI (spec 050).** `apps/mobile/.eas/workflows/e2e.yml` runs these journeys on a Release simulator
+build against staging, on an iPhone 17 Pro and an iPad Pro 13": the `smoke` tag on PRs, every
+journey in `en` then `ar` on `main`. Sign-in values come from the EAS `preview` environment
+(`MAESTRO_DEMO_PASSWORD`, `MAESTRO_EMAIL_*`, secrets) — the flows accept both the plain `-e` names
+and the `MAESTRO_` ones. Fallback: the manual GitHub workflow `mobile-e2e` (`macos-15`, values
+from Infisical `/ci`). `production.yml` needs a green `e2e` run on the same commit, and a release
+also needs a signed [`docs/standards/device-checklist.md`](standards/device-checklist.md).
+
 ### Still manual or not yet automated
 
 Per-persona journeys not written yet: medical staff (profile, clearance), DSL (open and add a note to a case), pickup

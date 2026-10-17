@@ -1,7 +1,9 @@
+import { fromPublicId } from "@academorix/db";
 import { describe, expect, it } from "vitest";
-import { identity } from "~encore/clients";
+import { identity, settings } from "~encore/clients";
 
 import { authAs, idem, testSlug } from "../../lib/testing";
+import { db } from "./db";
 
 /*
  * Spec 043, requirement 8.7: a member's Appearance Preference is stored per user (a new device
@@ -78,5 +80,35 @@ describe("appearance preference", () => {
     );
     expect(replay).toEqual(first);
     expect((await identity.myAppearance(me)).appearance?.preset).toBe("sky");
+  });
+});
+
+describe("appearance preference — stored as settings keys (spec 049)", () => {
+  it("moves a former user_preferences row on first read, then drops it", async () => {
+    const me = await user("apg");
+    const uid = fromPublicId("user", me.authData.userID);
+    await db.exec`
+      INSERT INTO user_preferences (user_id, mode, preset, text_size, updated_at)
+      VALUES (${uid}, 'dark', 'mint', 'lg', now())`;
+    const r = await identity.myAppearance(me);
+    expect(r.appearance).toMatchObject({ mode: "dark", preset: "mint", textSize: "lg" });
+    expect(
+      await db.queryRow`SELECT 1 AS one FROM user_preferences WHERE user_id = ${uid}`,
+    ).toBeNull();
+    // A second read is served from settings alone.
+    expect((await identity.myAppearance(me)).appearance).toMatchObject({ preset: "mint" });
+  });
+
+  it("stores each saved field as the caller's own user-scope value", async () => {
+    const me = await user("aph");
+    await identity.saveMyAppearance({ idempotencyKey: idem(), preset: "coral" }, me);
+    const { entries } = await settings.userValuesInternal(
+      { keys: ["appearance.mode", "appearance.preset"] },
+      me,
+    );
+    expect(entries).toMatchObject([
+      { key: "appearance.mode", value: "system", stored: false },
+      { key: "appearance.preset", value: "coral", stored: true },
+    ]);
   });
 });

@@ -16,9 +16,11 @@ export function Section({
   pictogram,
   action,
   onAction,
+  actionTestID,
   children,
   className = "",
 }: {
+  actionTestID?: string;
   title: string;
   pictogram?: PictoName;
   action?: string;
@@ -36,7 +38,12 @@ export function Section({
           <Eyebrow accessibilityRole="header">{title}</Eyebrow>
         </View>
         {action && onAction ? (
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={onAction}>
+          <Pressable
+            testID={actionTestID}
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={onAction}
+          >
             <Text className="font-body-semibold text-sm text-link">{action}</Text>
           </Pressable>
         ) : null}

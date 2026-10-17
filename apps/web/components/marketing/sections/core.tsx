@@ -44,6 +44,7 @@ import { SmartLink } from "../smart-link";
 import { MarkedTitle, SectionShell, TONE, cardCls, textLinkCls } from "./shell";
 import type { SectionProps, SectionRenderers } from "./types";
 import { fill } from "@/lib/marketing/copy";
+import { faqLd } from "@/lib/marketing/ld";
 
 const COLS: Record<2 | 3 | 4, string> = {
   2: "md:grid-cols-2",
@@ -251,17 +252,7 @@ function FaqBlock({ section }: SectionProps<FaqSection>) {
     <SectionShell section={section}>
       <Faq items={section.items} />
       {section.structuredData ? (
-        <JsonLd
-          data={{
-            "@context": "https://schema.org",
-            "@type": "FAQPage",
-            mainEntity: section.items.map((i) => ({
-              "@type": "Question",
-              name: i.q,
-              acceptedAnswer: { "@type": "Answer", text: i.a },
-            })),
-          }}
-        />
+        <JsonLd data={faqLd(section.items)} />
       ) : null}
     </SectionShell>
   );

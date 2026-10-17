@@ -14,7 +14,6 @@ import { useEffect, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-import { AssistantButton } from "@/components/ai/assistant-button";
 import { AssistantProvider } from "@/components/ai/assistant";
 import {
   LimitedModeNotice,
@@ -27,9 +26,11 @@ import { SupportFrame } from "@/components/impersonation-banner";
 import { FactorGraceBanner } from "@/components/security/factor-grace-banner";
 import { PasskeyNudge } from "@/components/auth/passkey-nudge";
 import { FirstRunPrompts } from "@/components/onboarding/first-run-prompts";
+import { useAssistantToolbar } from "@/components/header-toolbar";
 import { FONT } from "@/components/tab-stack";
 import { AppAnalytics } from "@/lib/analytics";
 import { BiometricLock } from "@/lib/biometrics";
+import { NotificationTaps, PrivacyCover, useSettlePendingLink } from "@/lib/deep-link-runtime";
 import { api } from "@/lib/api";
 import { withErrorReporting } from "@/lib/error-reporting";
 import { applyStoredAppearance } from "@/lib/appearance";
@@ -44,6 +45,7 @@ import { SessionProvider, useSession } from "@/lib/session";
 import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT } from "@/lib/i18n";
 import { AppTenancy } from "@/lib/tenancy";
 import { ThemeRuntime } from "@/lib/theme-runtime";
+import { BODY_MAX_FONT_SCALE } from "@/components/ui/typography";
 import { APP_FONTS } from "@/lib/typography";
 import { MutationQueueProvider } from "@/lib/queue-runtime";
 
@@ -57,12 +59,14 @@ applyStoredAppearance();
 applyStoredDirection();
 
 const heroConfig: HeroUINativeConfigRaw = {
-  textProps: { maxFontSizeMultiplier: 1.4 },
+  // HeroUI body text follows components/ui/typography.tsx: up to 2× at accessibility sizes.
+  textProps: { maxFontSizeMultiplier: BODY_MAX_FONT_SCALE },
   devInfo: { stylingPrinciples: false },
 };
 
 function RootStack() {
   const t = useT();
+  const assistantToolbar = useAssistantToolbar();
   const [foreground, background] = useThemeColor(["foreground", "background"]);
   const { status, me, signOut } = useSession();
   // Barlow / Barlow Condensed and the Arabic faces (Tajawal, Changa) — lib/typography.ts.
@@ -76,6 +80,7 @@ function RootStack() {
   // from the Member Config re-renders this stack (and its coming-soon redirect) without a reload.
   useLiveModulesVersion();
   const gate = useConfigGate();
+  useSettlePendingLink(status === "signedIn");
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
@@ -164,22 +169,18 @@ function RootStack() {
           <Stack.Screen name="athlete" options={{ headerShown: false, animation: "fade" }} />
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
-          <Stack.Screen
-            name="events/[id]"
-            options={{ title: "", headerRight: () => <AssistantButton /> }}
-          />
-          <Stack.Screen
-            name="teams/[id]"
-            options={{ title: "", headerRight: () => <AssistantButton /> }}
-          />
-          <Stack.Screen
-            name="players/[id]"
-            options={{ title: "", headerRight: () => <AssistantButton /> }}
-          />
-          <Stack.Screen
-            name="goals/[id]"
-            options={{ title: "", headerRight: () => <AssistantButton /> }}
-          />
+          <Stack.Screen name="events/[id]" options={{ title: "" }}>
+            {assistantToolbar}
+          </Stack.Screen>
+          <Stack.Screen name="teams/[id]" options={{ title: "" }}>
+            {assistantToolbar}
+          </Stack.Screen>
+          <Stack.Screen name="players/[id]" options={{ title: "" }}>
+            {assistantToolbar}
+          </Stack.Screen>
+          <Stack.Screen name="goals/[id]" options={{ title: "" }}>
+            {assistantToolbar}
+          </Stack.Screen>
           <Stack.Screen name="goals/team" options={{ title: t("mobile.goals.team.title") }} />
           <Stack.Screen
             name="attendance/[eventId]"
@@ -681,6 +682,10 @@ function RootStack() {
       </SupportFrame>
       {/* HeroUI sheets / dialogs render here: inside every app provider, under the lock cover. */}
       <PortalHost />
+      {/* Push taps open their screen (or Coming soon); signed out, they wait for sign-in. */}
+      <NotificationTaps status={status} />
+      {/* Hides medical / pickup / safeguarding screens (all, with the lock on) in the app switcher. */}
+      <PrivacyCover signedIn={signedIn} />
     </BiometricLock>
   );
 }

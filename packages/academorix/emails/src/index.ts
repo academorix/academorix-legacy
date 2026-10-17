@@ -48,6 +48,10 @@ import PasswordBreachedEmail, {
   subject as passwordBreachedSubject,
   type PasswordBreachedEmailProps,
 } from "./emails/password-breached";
+import PasswordChangedEmail, {
+  subject as passwordChangedSubject,
+  type PasswordChangedEmailProps,
+} from "./emails/password-changed";
 import FactorChangedEmail, {
   subject as factorChangedSubject,
   type FactorChangedEmailProps,
@@ -119,6 +123,7 @@ export type {
   MarketingCampaignEmailProps,
   NewSignInEmailProps,
   PasswordBreachedEmailProps,
+  PasswordChangedEmailProps,
   PaymentDueEmailProps,
   PaymentFailedEmailProps,
   PaymentReceiptEmailProps,
@@ -144,6 +149,7 @@ export {
   MarketingCampaignEmail,
   NewSignInEmail,
   PasswordBreachedEmail,
+  PasswordChangedEmail,
   PaymentDueEmail,
   PaymentFailedEmail,
   PaymentReceiptEmail,
@@ -181,6 +187,7 @@ export interface EmailTemplates {
   "new-sign-in": NewSignInEmailProps;
   "factor-changed": FactorChangedEmailProps;
   "password-breached": PasswordBreachedEmailProps;
+  "password-changed": PasswordChangedEmailProps;
   "trial-reminder": TrialReminderEmailProps;
 }
 export type EmailTemplateName = keyof EmailTemplates;
@@ -211,6 +218,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "new-sign-in": NewSignInEmail,
   "factor-changed": FactorChangedEmail,
   "password-breached": PasswordBreachedEmail,
+  "password-changed": PasswordChangedEmail,
   "trial-reminder": TrialReminderEmail,
 };
 
@@ -238,6 +246,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "new-sign-in": newSignInSubject,
   "factor-changed": factorChangedSubject,
   "password-breached": passwordBreachedSubject,
+  "password-changed": passwordChangedSubject,
   "trial-reminder": trialReminderSubject,
 };
 

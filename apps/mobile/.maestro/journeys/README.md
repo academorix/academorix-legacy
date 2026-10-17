@@ -1,9 +1,13 @@
 # Maestro journeys — real backend
 
-End-to-end flows for the iPhone 17 Pro simulator against the **real local backend**. The
-fixture-era smoke flows one folder up (`family.yaml`, `coach.yaml`, `athlete.yaml`,
-`complete-qa.yaml`, `subflows/launch.yaml`, `subflows/sign-in.yaml`) sign in through a fixture
-list that no longer exists; use these instead. Plan and persona list: `docs/TESTING.md`.
+End-to-end flows for the iPhone 17 Pro simulator against the **real local backend**. These are
+the only flows `../config.yaml` runs; the fixture-era smoke flows were deleted (their native
+checks live in `docs/standards/device-checklist.md`). Plan and persona list: `docs/TESTING.md`.
+
+**Selectors:** `id:` (the app's `testID`s, convention `<route>.<element>[.<entity-id>]`, listed in
+`docs/specs/050-mobile-e2e/design.md` § Selectors). Tabs (`NativeTabs.Trigger` takes no testID) and
+native alerts stay addressed by their English text. On a failure, `state.error` / `state.notFound`
+/ `state.notAvailable` / `comingSoon.root` say which state the screen fell into.
 
 | Flow | Persona | What it proves |
 | --- | --- | --- |
@@ -21,7 +25,7 @@ They sign in through `subflows/sign-in-persona.yaml`: the dev account list when 
 (development), typed e-mail when it is set (staging / Release builds: `-e EMAIL_SARA=… -e
 EMAIL_LINA=… -e EMAIL_ZAIN=…`, values from Infisical `/ci`, never in a file). They sign out through
 `subflows/sign-out-persona.yaml`, which also works for the family tab set (its account tab is
-"Family", not "Me" — the reason `sign-out.yaml` above cannot pass yet).
+"Family", not "Me"); every flow here signs out through it.
 
 | Flow | Persona | What it proves |
 | --- | --- | --- |
@@ -31,9 +35,10 @@ EMAIL_LINA=… -e EMAIL_ZAIN=…`, values from Infisical `/ci`, never in a file)
 | `athlete-progress-goals.yaml` (J4) | Zain (or Maya) | Progress card not empty → Goals → propose sheet → Me |
 | `session-isolation.yaml` (J5) | Sara → Zain → Sara | no data of the previous person after sign-out on a warm app (**expected red** until spec 050 tasks 14.1–14.3) |
 | `locale-arabic-rtl.yaml` (J6) | Zain | Settings → العربية → restart → mirrored Arabic tabs → back to English |
+| `push-tap.yaml` | any signed-in | a simulator push of `../push/schedule-changed.apns` (names no child; custom data under `body`, where expo-notifications reads it) with the app closed → tap → the linked screen opens; commands in the flow's header |
 
 Shared steps live in `../subflows/`: `launch-live.yaml` (clean launch + Metro), `sign-in-live.yaml`
-(pick a seeded account from the sign-in screen's list, type the password), `sign-out.yaml`.
+(pick a seeded account from the sign-in screen's list, type the password), `sign-out-persona.yaml`.
 
 ## Run
 
@@ -58,6 +63,20 @@ once). The account is chosen from the list on the sign-in screen, which the back
 local-only `GET /dev/demo-accounts`, so a changed seed email does not break a flow; a changed
 display name does (edit `NAME:` in the flow).
 
+## CI
+
+- **EAS (primary):** `apps/mobile/.eas/workflows/e2e.yml` — PR: `--include-tags smoke` on an
+  iPhone 17 Pro and an iPad Pro 13" simulator, English; `main` / manual: every journey except the
+  `android` tag, English then Arabic. Values come from the EAS `preview` environment as
+  `MAESTRO_DEMO_PASSWORD` and `MAESTRO_EMAIL_SARA` / `_LINA` / `_ZAIN` / `_HESSA` (secrets, set by a
+  human). The job cannot pass `-e`, so every flow reads `X` when given with `-e` and falls back to
+  `MAESTRO_X`. Keep that pattern in new flows.
+- **GitHub (fallback):** `.github/workflows/mobile-e2e.yml`, manual, `macos-15`; the plain names
+  from Infisical `/ci` are passed with `-e`. Reports, screenshots and diffs are uploaded.
+- **Release gate:** `production.yml` stops unless an `e2e.yml` run on the same commit is green,
+  and a release also needs a signed [`docs/standards/device-checklist.md`](../../../../docs/standards/device-checklist.md).
+- Tag a journey `smoke` to run it on every PR; keep the smoke set short.
+
 ## Prerequisites per flow
 
 - **All:** simulator language English, "Face ID" under Features **not enrolled** (the payment
@@ -73,8 +92,13 @@ display name does (edit `NAME:` in the flow).
 
 ## Gaps and cautions
 
-- No **adult** athlete account is seeded (Zain is 15), so `athlete-profile` covers the athlete
-  persona only. Needs a seeded adult athlete to cover "adult athlete".
+- The **adult** athlete is Maya Khoury (19, `maya@elite.academy`); Zain is 15. The account a
+  deletion journey may delete is Rami Saab (`rami@elite.academy`, a parent with no children) —
+  re-seed to bring it back.
+- What every journey needs from the seed is listed in
+  `tests/e2e/mobile-contract/seed-expectations.ts`; run
+  `pnpm --filter @academorix/e2e test:mobile-journeys-setup` first — it fails naming the missing
+  data instead of a flow timing out on an empty screen.
 - The PaymentSheet is Stripe's native UI; the card entry relies on its auto-advance (number →
   expiry → CVC). If Stripe changes the sheet, adjust the three `inputText` lines in
   `parent-pay-invoice.yaml`.

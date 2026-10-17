@@ -38,3 +38,16 @@ export function mobileAppLd(o: {
     ...(installUrl ? { installUrl } : {}),
   };
 }
+
+/** FAQPage from question/answer pairs (Google requires `name` and `acceptedAnswer.text`). */
+export function faqLd(items: { q: string; a: string }[]) {
+  return {
+    "@context": CONTEXT,
+    "@type": "FAQPage",
+    mainEntity: items.map((i) => ({
+      "@type": "Question",
+      name: i.q,
+      acceptedAnswer: { "@type": "Answer", text: i.a },
+    })),
+  };
+}

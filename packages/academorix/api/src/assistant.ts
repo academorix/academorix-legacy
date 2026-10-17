@@ -114,7 +114,14 @@ export interface AiSettings {
   provider: string | null;
   monthlyCap: number | null;
   providers: readonly { id: string; configured: boolean; secretName: string }[];
-  usage: { since: Iso; calls: number; inputTokens: number; outputTokens: number } | null;
+  usage: {
+    since: Iso;
+    calls: number;
+    inputTokens: number;
+    outputTokens: number;
+    /** This month's answered calls per capability, most used first. */
+    byCapability: readonly { capability: string; calls: number }[];
+  } | null;
 }
 
 export interface UpdateAiSettingsInput {

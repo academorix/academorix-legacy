@@ -591,6 +591,8 @@ The first production release should not be considered complete until:
 
 The architecture can proceed with defaults, but the following must be confirmed before setting live policies:
 
+The launch-scope answers (countries, ID types, roles, KYB timing, AML) are drafted for sign-off in `docs/plans/kyc-phase-0-decisions.md` (row 17.1).
+
 - Initial launch country/countries and the exact identity documents to support.
 - Which Academy roles genuinely require document-and-selfie KYC, versus email/phone or guardian consent only.
 - Whether Academy must verify every organization tenant, or only businesses before activation of higher-trust capabilities (payments, marketplace, sponsorship, vendor access, or other functions).

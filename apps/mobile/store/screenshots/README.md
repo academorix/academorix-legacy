@@ -35,6 +35,9 @@ store/screenshots/
 | android-tablet-7   | 9:16 ratio, 1080–7680 long side| —              | 7" Android tablet              |
 | android-tablet-10  | 9:16 ratio, 1080–7680 long side| —              | 10" Android tablet             |
 
+**Russian (`ru`)**: no own set yet; App Store Connect and Play show the English (`en-US`) set for
+the Russian listing. Capture a `ru` set once the Maestro flow matches Russian labels.
+
 **Android tablets**: any resolution within 1080–7680 px on the long side and a 9:16 aspect ratio (within 0.01 tolerance).
 
 ## Command

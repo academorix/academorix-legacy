@@ -37,6 +37,19 @@
 }
 
 /*
+ * The Academorix product mark (row 20.4): fixed brand colours, never the academy's. `--mark` is
+ * tenant-owned (the academy accent), so the wordmark reads this instead: brand primitives from
+ * @academorix/brand/tokens.css, which the tenant runtime never rewrites.
+ */
+:root {
+  --brand-mark: var(--grass-volt);
+}
+.dark,
+[data-theme="dark"] {
+  --brand-mark: var(--volt);
+}
+
+/*
  * Fonts are self-hosted through @fontsource (imported in src/main.tsx) under their family
  * names; point the brand's font variables at them. Everything else (colours, radius,
  * motion, elevation) comes from the brand tokens unchanged.
@@ -117,11 +130,25 @@ body {
   font: var(--display);
   letter-spacing: var(--display-letter-spacing);
   text-transform: uppercase;
+  /* Arabic: the display face (Changa via --font-display) upright — no case, no tracking, a taller line. */
+  &:lang(ar) {
+    font-style: normal;
+    line-height: 1.3;
+    text-transform: none;
+    letter-spacing: 0;
+  }
 }
 @utility type-title {
   font: var(--title);
   letter-spacing: var(--title-letter-spacing);
   text-transform: uppercase;
+  /* Arabic: the display face (Changa via --font-display) upright — no case, no tracking, a taller line. */
+  &:lang(ar) {
+    font-style: normal;
+    line-height: 1.3;
+    text-transform: none;
+    letter-spacing: 0;
+  }
 }
 @utility type-h1 {
   font: var(--h1);
@@ -477,6 +504,26 @@ body {
   --color-surface-hover: var(--surface-hover);
   --color-surface-selected: var(--surface-selected);
 }
+
+/*
+ * Settings domain accents (spec 056): the 4px bar on a settings page hero. Decorative only;
+ * the page title carries the meaning.
+ */
+:root {
+  --settings-accent-account: var(--volt);
+  --settings-accent-people: var(--grass-volt);
+  --settings-accent-money: var(--amber);
+  --settings-accent-communication: var(--ink);
+  --settings-accent-safety: var(--signal);
+  --settings-accent-data: var(--graphite);
+}
+.dark,
+[data-theme="dark"] {
+  /* ink and graphite vanish on a dark surface. */
+  --settings-accent-communication: var(--chalk);
+  --settings-accent-data: var(--chalk);
+}
+
 /* HeroUI paints hover at 50% default and selected at 10% surface — selection was invisible. */
 .table-root--secondary .table__row {
   @media (hover: hover) {
@@ -556,4 +603,54 @@ body {
 }
 .loading-delayed {
   animation: loading-delayed-in 100ms ease-out 150ms both;
+}
+
+/*
+ * Polish baseline (row 3.17), set once for the whole console.
+ *
+ * Reduced motion: HeroUI's own components honour `motion-reduce`, but the console's Tailwind
+ * `transition-*` / `animate-*` utilities and its own keyframes do not. Under the OS setting every
+ * drawer, toast, hover and skeleton change lands at once; progress indicators keep turning
+ * (slowly), because a frozen spinner reads as a hang.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  :is(.spinner, .spinner *, [role="progressbar"] *, .button[data-pending]::before) {
+    animation-duration: 2s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/*
+ * Visible focus for every keyboard stop HeroUI does not style itself (plain links, row buttons,
+ * `tabIndex` cards). `:where` keeps it at zero specificity, so a component's own focus ring
+ * always wins and only the bare ones fall back to this one.
+ */
+@layer base {
+  :where(
+      a[href],
+      button,
+      summary,
+      [role="button"],
+      [role="link"],
+      [tabindex]:not([tabindex="-1"])
+    ):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+/* Figures line up: digits in table cells and description lists take equal widths, so amounts,
+   counts and times align down a column (`type-data` does the same for inline figures). */
+@layer base {
+  :is(.table__cell, dd) {
+    font-variant-numeric: tabular-nums;
+  }
 }

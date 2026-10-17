@@ -1,8 +1,9 @@
-import { withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
 import { TrialCandidateRow, TrialSlotRow } from "../entities";
+import { applyTrialSession } from "../internal";
 import { getOrm } from "../orm";
 import { buildTestWorld, idem, letters, type TestWorld } from "../testing";
 
@@ -201,10 +202,54 @@ describe("trials board", () => {
     });
   });
 
+  it("shows enrollment's lead-linked bookings, the same rows the lead carries", async () => {
+    const lead = await people.createLead(
+      {
+        idempotencyKey: idem(),
+        source: "walk_in",
+        contact: { firstName: "Laila", lastName: `Hamdan${letters(3)}` },
+        child: { firstName: "Omar", dateOfBirth: "2017-01-01" },
+        marketingConsent: false,
+      } as never,
+      { authData: A.frontDesk },
+    );
+    const sessionId = newPublicId("event");
+    await applyTrialSession(A.tenantId, {
+      id: sessionId,
+      scopeId: A.teams.u10.scopeId,
+      scopePath: A.teams.u10.scopePath,
+      teamId: A.teams.u10.id,
+      title: "Trial · U10",
+      sportKey: "football",
+      branchName: "Downtown",
+      venue: "Pitch 2",
+      startsAt: new Date(Date.now() + 2 * 24 * HOUR).toISOString(),
+      endsAt: new Date(Date.now() + 2 * 24 * HOUR + HOUR).toISOString(),
+      capacity: 8,
+      status: "scheduled",
+    });
+    const booked = await people.bookTrial(
+      { idempotencyKey: idem(), id: lead.id, sessionId },
+      { authData: A.frontDesk },
+    );
+    const board = await people.trialBoard({ authData: A.frontDesk });
+    const row = board.leadBookings.find((b) => b.id === booked.trial!.id)!;
+    expect(row).toMatchObject({
+      leadId: lead.id,
+      status: "booked",
+      childName: booked.trial!.childName,
+    });
+    expect(row.session).toMatchObject({ id: sessionId, teamName: "U10 Boys" });
+    // Tenant B never sees A's lead bookings.
+    const other = await people.trialBoard({ authData: B.owner });
+    expect(other.leadBookings.map((b) => b.id)).not.toContain(booked.trial!.id);
+  });
+
   it("isolation: tenant B sees none of A's trials and gets not_found on A's ids", async () => {
     const board = await people.trialBoard({ authData: B.owner });
     expect(board.slots.map((s) => s.id)).not.toContain(slotId);
     expect(board.candidates).toEqual([]);
+    expect(board.leadBookings).toEqual([]);
     await expect(
       people.inviteTrialCandidate(
         { idempotencyKey: idem(), slotId: otherTeamSlotId, child: child(), guardian: guardian() },

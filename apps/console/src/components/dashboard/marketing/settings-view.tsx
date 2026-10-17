@@ -444,10 +444,10 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
             <Label>{t("marketing.sms.provider")}</Label>
             {SMS_PROVIDERS.map((p) => (
               <Radio key={p} value={p}>
-                <Radio.Control>
-                  <Radio.Indicator />
-                </Radio.Control>
                 <Radio.Content>
+                  <Radio.Control>
+                    <Radio.Indicator />
+                  </Radio.Control>
                   <Label>{t(`marketing.sms.providerName.${p}`)}</Label>
                 </Radio.Content>
               </Radio>
@@ -461,10 +461,10 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
             <Label>{t("marketing.sms.accountModel")}</Label>
             {ACCOUNT_MODELS.map((m) => (
               <Radio key={m} value={m}>
-                <Radio.Control>
-                  <Radio.Indicator />
-                </Radio.Control>
                 <Radio.Content>
+                  <Radio.Control>
+                    <Radio.Indicator />
+                  </Radio.Control>
                   <Label>{t(`marketing.sms.model.${m}`)}</Label>
                   <Description>{t(`marketing.sms.model.${m}.hint`)}</Description>
                 </Radio.Content>

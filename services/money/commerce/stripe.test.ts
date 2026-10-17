@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { stripeProvider } from "./stripe";
+import { disputeEvidenceFields, stripeProvider } from "./stripe";
 
 /*
  * Request shapes of the REST provider for direct charges (ADR 0006), with `fetch` stubbed — no
@@ -130,5 +130,40 @@ describe("Stripe REST provider: direct charges", () => {
     ).toEqual({ feeMinor: 575, currency: "AED" });
     expect(calls[0]!.headers["stripe-account"]).toBe("acct_academy");
     expect(calls[0]!.url).toContain("expand[]=latest_charge.balance_transaction");
+  });
+});
+
+describe("dispute evidence (row 2.2)", () => {
+  it("maps kinds to Stripe text fields and joins entries sharing a field", () => {
+    expect(
+      disputeEvidenceFields([
+        { kind: "attendance_record", name: "Register", text: "Attended 4 of 4" },
+        { kind: "receipt", name: "INV-1" },
+        { kind: "customer_communication", name: "Email", text: "Thanks!" },
+      ]),
+    ).toEqual({
+      access_activity_log: "Register\nAttended 4 of 4",
+      uncategorized_text: "INV-1\n\nEmail\nThanks!",
+    });
+  });
+
+  it("caps each field at Stripe's limit", () => {
+    const out = disputeEvidenceFields([{ kind: "other", name: "x", text: "a".repeat(30_000) }]);
+    expect(out.uncategorized_text).toHaveLength(20_000);
+  });
+
+  it("submits on the connected account the charge was made on", async () => {
+    const calls = stub({ id: "dp_1", status: "under_review" });
+    const out = await stripeProvider(KEY).submitDisputeEvidence({
+      disputeRef: "dp_1",
+      accountRef: "acct_academy",
+      evidence: { uncategorized_text: "INV-1" },
+      idempotencyKey: "k9",
+    });
+    expect(out.status).toBe("under_review");
+    expect(calls[0]!.url).toBe("https://api.stripe.com/v1/disputes/dp_1");
+    expect(calls[0]!.headers["stripe-account"]).toBe("acct_academy");
+    expect(calls[0]!.body.get("evidence[uncategorized_text]")).toBe("INV-1");
+    expect(calls[0]!.body.get("submit")).toBe("true");
   });
 });

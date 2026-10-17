@@ -6,13 +6,17 @@ import {
   effectivePlanStatus,
   isAcademyPlanId,
   isAcademyPlanStatus,
+  isPriceBookId,
   isSelfServePlan,
   parseId,
+  priceQuote,
   trialDay,
   trialDaysLeft,
   trialEndsAt,
   type AcademyPlanId,
   type AcademyPlanStatus,
+  type PriceBookId,
+  type PriceQuote,
 } from "@academorix/domain";
 import { TENANT_FILTER, withGlobal, withTenant, type TenantFilterArgs } from "@academorix/db";
 import { appMeta } from "encore.dev";
@@ -30,7 +34,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { ScopeRow, TenantPlanRow, TenantRow } from "./entities";
 import { trialReminder } from "./events";
-import { subscriptionRow } from "./subscription-row";
+import { subscriptionRow, type SubscriptionRow } from "./subscription-row";
 import { billingProvider } from "./billing-provider";
 import { getOrm } from "./orm";
 
@@ -114,6 +118,42 @@ export function newTrial(now: Date) {
   };
 }
 
+/** The quote an academy is priced on, and the billing country it is bound to. */
+export type PricingQuote = PriceQuote & { billingCountry: string | null };
+
+/**
+ * The price-book quote of the tenant `em` is bound to (row 20.17): the one pinned on its
+ * subscription (grandfathered), else the quote for its billing country — the country it signed
+ * up in, never anything the client sends — at `now`.
+ */
+export async function pricingQuoteOf(
+  em: EntityManager,
+  row?: SubscriptionRow | null,
+  now = new Date(),
+): Promise<PricingQuote> {
+  const r = row === undefined ? await subscriptionRow(em) : row;
+  const billingCountry =
+    r?.billing_country ??
+    (
+      await em.execute<{ country: string | null }[]>(
+        `SELECT country FROM tenants WHERE id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+      )
+    )[0]?.country ??
+    null;
+  // A subscription from before price books was priced on the AED list: version 1 of `high`.
+  const pinned =
+    !r?.price_book && r?.subscription_ref
+      ? { book: "high" as const, version: 1, currency: "AED" }
+      : r && isPriceBookId(r.price_book)
+        ? {
+            book: r.price_book,
+            version: r.price_book_version ?? undefined,
+            currency: r.currency ?? undefined,
+          }
+        : null;
+  return { ...priceQuote(billingCountry, now, pinned), billingCountry };
+}
+
 export interface AcademyPlanWire {
   plan: string | null;
   name: string;
@@ -135,12 +175,25 @@ export interface AcademyPlanWire {
    * the console warns); null before the academy subscribed.
    */
   billingStatus: string | null;
+  /**
+   * The regional price book the academy is priced on (row 20.17): book, version and currency
+   * (pinned once subscribed), and the billing country it follows. Prices per plan come from
+   * `quotedPeriodMinor` in @academorix/domain.
+   */
+  pricing: {
+    billingCountry: string | null;
+    priceBook: PriceBookId;
+    version: number;
+    currency: string;
+  };
 }
 
 export async function planView(em: EntityManager, now = new Date()): Promise<AcademyPlanWire> {
   const s = await planOf(em, now);
   const def = s ? ACADEMY_PLANS[s.plan] : null;
   const trialing = s?.status === "trialing";
+  const sub = await subscriptionRow(em);
+  const quote = await pricingQuoteOf(em, sub, now);
   return {
     plan: s?.plan ?? null,
     name: def?.name ?? "Custom",
@@ -149,7 +202,13 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
     daysLeft: trialing && s.trialEndsAt ? trialDaysLeft(s.trialEndsAt, now) : null,
     limits: def ? { ...def.limits, athletesHardCap: trialing || def.limits.athletesHardCap } : null,
     usage: { branches: await liveBranchCount(em), ...(await planUsageCounts(em)) },
-    billingStatus: (await subscriptionRow(em))?.status ?? null,
+    billingStatus: sub?.status ?? null,
+    pricing: {
+      billingCountry: quote.billingCountry,
+      priceBook: quote.book,
+      version: quote.version,
+      currency: quote.currency,
+    },
   };
 }
 
@@ -262,8 +321,11 @@ export const planState = api(
         { tenantID: req.tenantId },
         async (em) => [
           await planOf(em),
-          // A closing academy is read-only for its whole grace period (tenant-erasure policy).
-          (await em.findOne(TenantRow, { id: req.tenantId as never }))?.status === "closing",
+          // A closing academy is read-only for its whole grace period, and stays so while
+          // erasing (tenant-erasure policy).
+          ["closing", "erasing"].includes(
+            (await em.findOne(TenantRow, { id: req.tenantId as never }))?.status ?? "",
+          ),
         ],
       );
       return { readOnly: closing || s?.status === "read_only" };

@@ -15,13 +15,16 @@ appId: app.academorix.mobile
 name: J5 session — no data survives a sign-out
 tags: [journey, session]
 ---
+# CI (EAS) only passes MAESTRO_-prefixed variables; resolve each e-mail once.
+- evalScript: '${output.zain = typeof EMAIL_ZAIN !== "undefined" ? EMAIL_ZAIN : typeof MAESTRO_EMAIL_ZAIN !== "undefined" ? MAESTRO_EMAIL_ZAIN : ""}'
+- evalScript: '${output.sara = typeof EMAIL_SARA !== "undefined" ? EMAIL_SARA : typeof MAESTRO_EMAIL_SARA !== "undefined" ? MAESTRO_EMAIL_SARA : ""}'
 # 1. Sara
 - runFlow:
     file: ../subflows/sign-in-persona.yaml
     env:
       NAME: Sara Al Mansoori
-      EMAIL: '${typeof EMAIL_SARA !== "undefined" ? EMAIL_SARA : ""}'
-      DEMO_PASSWORD: ${DEMO_PASSWORD}
+      EMAIL: '${typeof EMAIL_SARA !== "undefined" ? EMAIL_SARA : typeof MAESTRO_EMAIL_SARA !== "undefined" ? MAESTRO_EMAIL_SARA : ""}'
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
 - extendedWaitUntil:
     visible: "Home"
     timeout: 30000
@@ -37,7 +40,7 @@ tags: [journey, session]
 #    the bug — so sign in in place on the form that sign-out left open.
 - runFlow:
     when:
-      true: ${typeof EMAIL_ZAIN === "undefined" || EMAIL_ZAIN === ""}
+      true: ${output.zain === ""}
     commands:
       - scrollUntilVisible:
           element: "Use Zain Rahman.*"
@@ -46,12 +49,12 @@ tags: [journey, session]
       - tapOn: "Use Zain Rahman.*"
 - runFlow:
     when:
-      true: ${typeof EMAIL_ZAIN !== "undefined" && EMAIL_ZAIN !== ""}
+      true: ${output.zain !== ""}
     commands:
       - tapOn:
           id: "signIn.email"
       - eraseText
-      - inputText: ${EMAIL_ZAIN}
+      - inputText: ${output.zain}
       - tapOn:
           id: "signIn.continue"
 - runFlow: ../subflows/password-step.yaml
@@ -74,7 +77,7 @@ tags: [journey, session]
 # 3. Sara again: her own data, fetched for her session.
 - runFlow:
     when:
-      true: ${typeof EMAIL_SARA === "undefined" || EMAIL_SARA === ""}
+      true: ${output.sara === ""}
     commands:
       - scrollUntilVisible:
           element: "Use Sara Al Mansoori.*"
@@ -83,12 +86,12 @@ tags: [journey, session]
       - tapOn: "Use Sara Al Mansoori.*"
 - runFlow:
     when:
-      true: ${typeof EMAIL_SARA !== "undefined" && EMAIL_SARA !== ""}
+      true: ${output.sara !== ""}
     commands:
       - tapOn:
           id: "signIn.email"
       - eraseText
-      - inputText: ${EMAIL_SARA}
+      - inputText: ${output.sara}
       - tapOn:
           id: "signIn.continue"
 - runFlow: ../subflows/password-step.yaml

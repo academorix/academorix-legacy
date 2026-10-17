@@ -8,7 +8,7 @@ uploader, and never `fetch` a bucket URL from a screen.
 ## Flow (services/platform/files)
 
 `requestUpload` (`POST /files/uploads`, Idempotency-Key, purpose, name, mime, size, SHA-256)
-→ signed PUT straight to the private bucket (XMLHttpRequest, so there is progress and abort)
+→ PUT to the single-use `uploadUrl` on our API, which writes the private bucket (XMLHttpRequest, so there is progress and abort; never a bucket URL — the bucket has no browser CORS)
 → `completeUpload` (`PUT /files/:fileId/complete`) → `scanning` → the virus scan (GuardDuty in the
 cloud, an EICAR check locally) marks it `clean`, `infected` or `unscannable`. Files are private. The form keeps **FileRefs** and nothing else
 (`{ id, name, mime, sizeBytes, status }`). The owning service attaches them to its record. A

@@ -132,6 +132,7 @@ function ChildSafety({ child: c }: { child: FamilySafetyChild }) {
           onPress={() => router.push({ pathname: "/safety/tracker/[athleteId]", params })}
         />
         <LinkRow
+          testID={`safety.child.${c.athleteId}.pickup`}
           icon={KeyRound}
           title={t("mobile.safety.hub.pickupRow")}
           detail={

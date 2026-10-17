@@ -195,10 +195,10 @@ export function StructureLevelsCard() {
                         setEnabled((e) => (v ? [...e, l.key] : e.filter((k) => k !== l.key)))
                       }
                     >
-                      <Switch.Control>
-                        <Switch.Thumb />
-                      </Switch.Control>
                       <Switch.Content className="text-sm">
+                        <Switch.Control>
+                          <Switch.Thumb />
+                        </Switch.Control>
                         {on
                           ? t("console.settings.structure.on")
                           : t("console.settings.structure.off")}

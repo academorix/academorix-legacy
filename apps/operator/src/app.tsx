@@ -1,0 +1,153 @@
+import { ApiProvider, useSupportSession } from "@academorix/api/react";
+import { CircleInfo, ShieldKeyhole } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createBrowserRouter, Navigate, NavLink, Outlet, RouterProvider } from "react-router";
+
+import { api, identity } from "./lib/backend";
+import { OPS_LOCALES, OpsI18n, useI18n } from "./lib/i18n";
+import { SignIn } from "./screens/sign-in";
+import { SubscriptionsScreen } from "./screens/subscriptions";
+import { TenantsScreen } from "./screens/tenants";
+import { Loading } from "./ui";
+
+/*
+ * The ops console shell (ADR-0015): signed in → operator gate (the server's Operator Flag + second
+ * factor, `GET /support/session`) → the modules. Only shipped modules appear in the nav.
+ */
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
+});
+
+const MODULES = [
+  { to: "/tenants", key: "ops.nav.tenants", element: <TenantsScreen /> },
+  { to: "/subscriptions", key: "ops.nav.subscriptions", element: <SubscriptionsScreen /> },
+] as const;
+
+const router = createBrowserRouter([
+  {
+    element: <Shell />,
+    children: [
+      { index: true, element: <Navigate replace to="/tenants" /> },
+      ...MODULES.map((m) => ({ path: m.to, element: m.element })),
+      { path: "*", element: <Navigate replace to="/tenants" /> },
+    ],
+  },
+]);
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ApiProvider client={api}>
+        <OpsI18n>
+          <RouterProvider router={router} />
+        </OpsI18n>
+      </ApiProvider>
+    </QueryClientProvider>
+  );
+}
+
+const SESSION_KEY = ["ops", "identity"] as const;
+
+function Shell() {
+  const qc = useQueryClient();
+  const session = useQuery({ queryKey: SESSION_KEY, queryFn: () => identity.session() });
+  if (session.isPending) return <Loading />;
+  if (!session.data) return <SignIn onSignedIn={() => void qc.invalidateQueries()} />;
+  return <OperatorGate />;
+}
+
+function OperatorGate() {
+  const { t } = useI18n();
+  const support = useSupportSession();
+  if (support.isPending) return <Loading />;
+  const operator = support.data?.operator === true && !support.data.actingFor;
+  const factor = operator && support.data?.operatorFactor === true;
+  return (
+    <Frame>
+      {!operator ? (
+        <Notice
+          icon={<CircleInfo aria-hidden className="size-5 text-muted" />}
+          title={t("ops.gate.notOperator")}
+        />
+      ) : !factor ? (
+        <Notice
+          body={t("ops.gate.factorBody")}
+          icon={<ShieldKeyhole aria-hidden className="size-5 text-warning" />}
+          title={t("ops.gate.factorRequired")}
+        />
+      ) : (
+        <Outlet />
+      )}
+    </Frame>
+  );
+}
+
+function Frame({ children }: { children: React.ReactNode }) {
+  const { t, locale, setLocale } = useI18n();
+  const qc = useQueryClient();
+  async function signOut() {
+    await identity.signOut().catch(() => undefined);
+    qc.clear();
+    void qc.invalidateQueries({ queryKey: SESSION_KEY });
+  }
+  return (
+    <div className="min-h-screen">
+      <header className="border-b border-separator">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-3">
+          <span className="font-heading text-lg font-extrabold uppercase">
+            {t("ops.app.title")}
+          </span>
+          <nav aria-label={t("ops.nav.label")} className="flex gap-1">
+            {MODULES.map((m) => (
+              <NavLink
+                key={m.to}
+                className={({ isActive }) =>
+                  `rounded px-3 py-1.5 text-sm ${isActive ? "bg-accent-soft font-semibold" : "text-muted hover:text-foreground"}`
+                }
+                to={m.to}
+              >
+                {t(m.key)}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="ms-auto flex items-center gap-1">
+            <div aria-label={t("ops.language")} className="flex gap-1" role="group">
+              {OPS_LOCALES.map((l) => (
+                <Button
+                  key={l}
+                  aria-pressed={locale === l}
+                  size="sm"
+                  variant={locale === l ? "secondary" : "ghost"}
+                  onPress={() => setLocale(l)}
+                >
+                  {t(`ops.language.${l}`)}
+                </Button>
+              ))}
+            </div>
+            <Button size="sm" variant="tertiary" onPress={() => void signOut()}>
+              {t("ops.signOut")}
+            </Button>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-7xl px-4 py-6">{children}</main>
+    </div>
+  );
+}
+
+function Notice({ icon, title, body }: { icon: React.ReactNode; title: string; body?: string }) {
+  return (
+    <div
+      className="mx-auto flex max-w-2xl items-start gap-3 rounded-lg border border-separator px-4 py-4"
+      role="status"
+    >
+      {icon}
+      <div className="space-y-1">
+        <p className="text-sm font-semibold">{title}</p>
+        {body ? <p className="text-sm text-muted">{body}</p> : null}
+      </div>
+    </div>
+  );
+}

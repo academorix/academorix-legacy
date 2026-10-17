@@ -2,6 +2,7 @@ import {
   PLAN_LIMIT_FIELD,
   PLAN_STATUS_FIELD,
   type AcademyPlanId,
+  type PriceBookId,
   type AcademyPlanLimits,
   type AcademyPlanStatus,
   type BillingInterval,
@@ -124,6 +125,16 @@ export interface AcademyPlanView {
    * null before the academy subscribed.
    */
   billingStatus: string | null;
+  /**
+   * The regional price book the academy is priced on (row 20.17), pinned once subscribed, and
+   * the billing country it follows. Prices: `quotedPeriodMinor` in @academorix/domain.
+   */
+  pricing: {
+    billingCountry: string | null;
+    priceBook: PriceBookId;
+    version: number;
+    currency: string;
+  };
 }
 
 /** The academy's Academorix subscription (Stripe Billing on the platform account). */

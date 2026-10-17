@@ -9,10 +9,11 @@ import {
 } from "@academorix/forms/schemas";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, TextField, useToast } from "heroui-native";
+import { Button, FieldError, TextField } from "heroui-native";
 import { useEffect, useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { LocalizedFormField } from "@/components/shared/localized-form-field";
 import { NativeDateField } from "@/components/shared/native-date-field";

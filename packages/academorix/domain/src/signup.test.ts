@@ -5,6 +5,7 @@ import {
   TRIAL_DAYS,
   TRIAL_PLAN,
   academyPlanAnnualMonthlyPrice,
+  aiCreditAllowance,
   academyPlanLimits,
   academyPlanMonthlyPrice,
   academyPlanPeriodPriceMinor,
@@ -24,17 +25,19 @@ describe("workspace slugs", () => {
   it("accepts lowercase letters, digits and single hyphens", () => {
     expect(workspaceSlugProblem("al-noor-fc")).toBeNull();
     expect(workspaceSlugProblem("ace2")).toBeNull();
+    expect(workspaceSlugProblem("a".repeat(32))).toBeNull();
   });
 
   it("rejects bad formats", () => {
-    for (const s of ["ab", "Elite", "-elite", "elite-", "el--ite", "9ers", "el ite", "é-lite"])
+    for (const s of ["ab", "abc", "Elite", "-elite", "elite-", "el--ite", "9ers", "el ite", "é-lite"])
       expect(workspaceSlugProblem(s)).toBe("invalid");
-    expect(workspaceSlugProblem("a".repeat(41))).toBe("invalid");
+    expect(workspaceSlugProblem("a".repeat(33))).toBe("invalid");
   });
 
   it("blocks reserved words", () => {
-    for (const s of ["admin", "api", "app", "www", "academorix", "sign-in"])
+    for (const s of ["admin", "api", "app", "www", "academorix", "sign-in", "ops", "tenants"])
       expect(workspaceSlugProblem(s)).toBe("reserved");
+    expect(workspaceSlugProblem("kouta-sandbox")).toBe("reserved");
   });
 
   it("suggests a slug from a name", () => {
@@ -140,5 +143,19 @@ describe("subscription billing", () => {
     expect(planStatusForSubscription("incomplete")).toBeNull();
     for (const s of ["unpaid", "canceled", "incomplete_expired", "paused"])
       expect(planStatusForSubscription(s)).toBe("read_only");
+  });
+});
+
+describe("aiCreditAllowance (row 20.32)", () => {
+  it("grows with the plan and is unlimited on Enterprise", () => {
+    const [s, p, b] = (["starter", "pro", "business"] as const).map(aiCreditAllowance);
+    expect(s).toBeLessThan(p!);
+    expect(p).toBeLessThan(b!);
+    expect(aiCreditAllowance("enterprise")).toBeNull();
+  });
+
+  it("gives a trial or unknown plan the trial plan's allowance", () => {
+    expect(aiCreditAllowance(null)).toBe(ACADEMY_PLANS[TRIAL_PLAN].aiCreditsPerMonth);
+    expect(aiCreditAllowance("nope")).toBe(ACADEMY_PLANS[TRIAL_PLAN].aiCreditsPerMonth);
   });
 });

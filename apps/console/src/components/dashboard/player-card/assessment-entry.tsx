@@ -368,10 +368,12 @@ function Field({
     case "boolean":
       return (
         <Switch isDisabled={disabled} isSelected={value === true} onChange={(v) => onChange(v)}>
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
-          <Switch.Content className="text-sm">{def.label}</Switch.Content>
+          <Switch.Content className="text-sm">
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            {def.label}
+          </Switch.Content>
         </Switch>
       );
   }

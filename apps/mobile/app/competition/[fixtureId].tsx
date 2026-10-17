@@ -4,11 +4,12 @@ import { useEnterFixtureResult, useFixture } from "@academorix/api/react";
 import { parseSwimTime, type GalaSwim, type Id } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button, useToast } from "heroui-native";
+import { Button } from "heroui-native";
 import { Minus, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { MatchShare } from "@/components/competition/match-share";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";

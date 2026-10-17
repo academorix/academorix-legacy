@@ -1,7 +1,10 @@
 // Console Worker (backlog 11.9): serves the SPA assets and rewrites only the head meta of the
 // public routes from a fixed table. Never reads the URL's query/token or any per-link data, so
 // nothing about a child, amount or document can reach og:*. Everything else keeps index.html's
-// noindex + generic card.
+// noindex + generic card. Before that it applies the production host map and adds the security
+// headers (hosts.ts, ADR 0014 §1 / §9).
+import { hostRedirect, SECURITY_HEADERS } from "./hosts";
+
 interface Env {
   ASSETS: { fetch(req: Request): Promise<Response> };
 }
@@ -25,20 +28,34 @@ export function metaFor(pathname: string): PublicMeta | undefined {
   return PUBLIC_META[pathname.replace(/\/+$/, "") || "/"];
 }
 
+function secured(res: Response): Response {
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
+  return out;
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
-    const res = await env.ASSETS.fetch(req);
-    const meta = metaFor(new URL(req.url).pathname);
-    if (!meta || !res.headers.get("content-type")?.includes("text/html")) return res;
-    const content = (v: string) => ({ element: (e: Element) => void e.setAttribute("content", v) });
-    return new HTMLRewriter()
-      .on("title", { element: (e) => void e.setInnerContent(meta.title) })
-      .on('meta[name="description"]', content(meta.description))
-      .on('meta[property="og:title"]', content(meta.title))
-      .on('meta[name="twitter:title"]', content(meta.title))
-      .on('meta[property="og:description"]', content(meta.description))
-      .on('meta[name="twitter:description"]', content(meta.description))
-      .on('meta[name="robots"]', content(meta.index ? "index, follow" : "noindex, nofollow"))
-      .transform(res);
+    const url = new URL(req.url);
+    const moved = hostRedirect(url);
+    if (moved) return secured(Response.redirect(moved.location, moved.status));
+    return secured(await page(req, env, url));
   },
 };
+
+/** The asset, with the public routes' head meta rewritten. */
+async function page(req: Request, env: Env, url: URL): Promise<Response> {
+  const res = await env.ASSETS.fetch(req);
+  const meta = metaFor(url.pathname);
+  if (!meta || !res.headers.get("content-type")?.includes("text/html")) return res;
+  const content = (v: string) => ({ element: (e: Element) => void e.setAttribute("content", v) });
+  return new HTMLRewriter()
+    .on("title", { element: (e) => void e.setInnerContent(meta.title) })
+    .on('meta[name="description"]', content(meta.description))
+    .on('meta[property="og:title"]', content(meta.title))
+    .on('meta[name="twitter:title"]', content(meta.title))
+    .on('meta[property="og:description"]', content(meta.description))
+    .on('meta[name="twitter:description"]', content(meta.description))
+    .on('meta[name="robots"]', content(meta.index ? "index, follow" : "noindex, nofollow"))
+    .transform(res);
+}

@@ -202,6 +202,8 @@ export const siteSettings = defineType({
           "analyticsDescription",
           "replay",
           "replayDescription",
+          "advertising",
+          "advertisingDescription",
           "save",
           "acceptAll",
           "rejectAll",
@@ -210,7 +212,13 @@ export const siteSettings = defineType({
           "close",
         ],
         {},
-        ["body", "necessaryDescription", "analyticsDescription", "replayDescription"],
+        [
+          "body",
+          "necessaryDescription",
+          "analyticsDescription",
+          "replayDescription",
+          "advertisingDescription",
+        ],
       ),
       {
         title: "Consent banner",

@@ -15,7 +15,7 @@ import { useI18n } from "@/lib/i18n";
  */
 
 /** Every variable for a mode — baseline included, so the preview never inherits :root. */
-function frameVars(output: ThemeOutput, mode: "light" | "dark"): CSSProperties {
+export function frameVars(output: ThemeOutput, mode: "light" | "dark"): CSSProperties {
   const vars: Record<string, string> = {};
   for (const n of TOKEN_NAMES) vars[`--${n}`] = output[mode][n];
   vars["--radius"] = output.radius.radius;

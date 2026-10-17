@@ -5,9 +5,9 @@
  *   revalidation (`/api/revalidate`) and a one-hour safety net.
  * - Draft mode (Presentation tool) reads drafts with the viewer token and stega-encodes prose
  *   for click-to-edit — only when `SANITY_API_READ_TOKEN` is set *and* draft mode is on.
- * - Any failure (offline build, outage, Sanity disabled) resolves to `undefined` so the caller
- *   serves the local TS content. After a failure Sanity is skipped for a minute, so an offline
- *   build doesn't wait out one timeout per page.
+ * - Sanity is the only content source: a failure throws. At build time the build fails; at
+ *   runtime Next keeps serving the last good cached page. Offline builds and tests set
+ *   `SANITY_DISABLED=1`, and the loader never calls this then.
  */
 import type { QueryParams } from "next-sanity";
 import { draftMode } from "next/headers";
@@ -53,8 +53,6 @@ const PROSE_FIELDS = new Set([
   "features",
 ]);
 
-let unreachableUntil = 0;
-
 async function isDraft(): Promise<boolean> {
   if (!readToken()) return false;
   try {
@@ -73,38 +71,30 @@ export async function sanityFetch<T>({
   query: string;
   params?: QueryParams;
   tags?: string[];
-}): Promise<T | undefined> {
-  if (sanityDisabled || Date.now() < unreachableUntil) return undefined;
-  try {
-    if (await isDraft()) {
-      return await client
-        .withConfig({
-          token: readToken(),
-          perspective: "drafts",
-          useCdn: false,
-          stega: {
-            enabled: true,
-            studioUrl,
-            filter: (props) => {
-              const field = [...props.sourcePath].reverse().find((s) => typeof s === "string");
-              return (
-                typeof field === "string" && PROSE_FIELDS.has(field) && props.filterDefault(props)
-              );
-            },
+}): Promise<T> {
+  if (sanityDisabled) throw new Error("[sanity] read while SANITY_DISABLED=1");
+  if (await isDraft()) {
+    return client
+      .withConfig({
+        token: readToken(),
+        perspective: "drafts",
+        useCdn: false,
+        stega: {
+          enabled: true,
+          studioUrl,
+          filter: (props) => {
+            const field = [...props.sourcePath].reverse().find((s) => typeof s === "string");
+            return (
+              typeof field === "string" && PROSE_FIELDS.has(field) && props.filterDefault(props)
+            );
           },
-        })
-        .fetch<T>(query, params, { cache: "no-store" });
-    }
-    return await client.fetch<T>(query, params, {
-      next: { revalidate: 3600, tags: [SANITY_TAG, ...tags] },
-    });
-  } catch (error) {
-    unreachableUntil = Date.now() + 60_000;
-    console.warn(
-      `[sanity] ${error instanceof Error ? error.message : String(error)} — serving the local content for a minute.`,
-    );
-    return undefined;
+        },
+      })
+      .fetch<T>(query, params, { cache: "no-store" });
   }
+  return client.fetch<T>(query, params, {
+    next: { revalidate: 3600, tags: [SANITY_TAG, ...tags] },
+  });
 }
 
 /** Whether visual editing should mount (draft mode on and a read token configured). */

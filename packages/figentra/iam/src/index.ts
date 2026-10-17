@@ -48,6 +48,16 @@ export {
 
 // --- Academorix ------------------------------------------------------------------------------
 export {
+  aboveCeiling,
+  API_KEY_GROUPS,
+  apiKeyCeiling,
+  apiKeyGrants,
+  apiKeyGroupId,
+  isReadPermission,
+  keyAllows,
+  validateApiKeyPermissions,
+  type ApiKeyLevel,
+  type ApiKeyPermissions,
   ACADEMORIX_CONDITIONS,
   ACADEMORIX_PERMISSIONS,
   ACADEMORIX_ROLES,

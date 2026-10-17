@@ -34,7 +34,12 @@ import { ConfirmDialog } from "../crud/confirm-dialog";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { formatDate } from "../format";
 import { useUrlView } from "../layout";
-import { Person360, type Person360Action, type Person360Tab } from "../people360/person-360";
+import {
+  Person360,
+  Person360Actions,
+  type Person360Action,
+  type PersonTab,
+} from "../people/person-360";
 import { SportTag } from "../programme";
 import { CredentialChip, useSafetyLabels } from "../safety/kit";
 import { ToneChip } from "../tone-chip";
@@ -157,7 +162,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
 
   const name = row.staff.displayName;
   const alerts = f.expiries.filter((x) => x.status === "expiring" || x.status === "expired").length;
-  const all: Record<TabId, Person360Tab<TabId> & { show: boolean }> = {
+  const all: Record<TabId, PersonTab & { id: TabId; show: boolean }> = {
     overview: { id: "overview", label: t("console.staff.tab.overview"), show: true },
     teams: {
       id: "teams",
@@ -220,10 +225,15 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
 
   return (
     <Person360
-      actions={actions}
-      displayId={row.staff.id}
-      initials={initialsOf(name)}
-      meta={
+      actions={
+        <Person360Actions
+          actions={actions}
+          name={name}
+          onAction={(a) => (a === "expense" ? recordExpense() : child(a))}
+        />
+      }
+      cancelLabel={t("console.people360.close")}
+      chips={
         <>
           <ToneChip label={l.title(row.staff.title)} tone="default" />
           {row.staff.sports.map((k) => (
@@ -237,14 +247,16 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
           ) : null}
         </>
       }
+      initials={initialsOf(name)}
       name={name}
       organization={tenant?.name ?? null}
       photoUrl={photo.data?.url ?? null}
+      publicId={row.staff.id}
       role={l.title(row.staff.title)}
       tab={tabs.some((x) => x.id === tab) ? tab : "overview"}
       tabs={tabs}
-      onAction={(a) => (a === "expense" ? recordExpense() : child(a))}
-      onTabChange={setTab}
+      tabsLabel={t("console.people360.sections", { name })}
+      onTabChange={(id) => setTab(id as TabId)}
     >
       <Tabs.Panel id="overview">
         {coaches ? (

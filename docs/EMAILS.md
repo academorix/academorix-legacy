@@ -59,6 +59,7 @@ Every email is a React Email template in `packages/academorix/emails/src/emails/
 | `reset-password` | Academorix | mailer (`reset_password`) ← Better Auth `sendResetPassword` | "Forgot password?" link → console `/reset-password?token=…` |
 | `new-sign-in` | Academorix | mailer (`new_sign_in`) ← `identity/sign-in-alert.ts` | security alert: a new browser / device |
 | `password-breached` | Academorix | mailer (`password_breached`) ← `identity/breach-check.ts` (hourly re-check) | a password accepted while the breach lookup was down was later found breached (spec 044, 5.4) |
+| `password-changed` | Academorix | mailer (`password_changed`) ← Better Auth `onPasswordReset` | security alert: the password was set from a reset link (other sessions signed out) |
 | `trial-reminder` | Academorix | `emailFor()` ← `account.trial_reminder` | the academy's free trial is ending |
 | `staff-invite` | academy | `iam/invites.ts` | invite a coach / head coach / front desk (academy's language) |
 | `announcement` | academy | `emailFor()` fallback, console announcements, landing lead forms | free-form news |
@@ -124,6 +125,6 @@ Every email is a React Email template in `packages/academorix/emails/src/emails/
 
 ## Open
 
-Open work: `REMAINING-TASKS.md` rows 2.36 (`account.password_changed`, `marketing.promotion`, lead reply-to + unsubscribe),
+Open work: `REMAINING-TASKS.md` rows 2.36 (`marketing.promotion`, lead reply-to + unsubscribe; a signed-in `/change-password` alert),
 1.15 and 11.15 (DMARC, one-click unsubscribe, inbox placement), 15.38 and 18.4 (Resend webhook secret + endpoint,
 production key), 9.7 (native Arabic review).

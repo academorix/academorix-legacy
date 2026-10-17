@@ -343,7 +343,8 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         c.enc.iam.createStaffInvite({
           idempotencyKey: i.idempotencyKey,
           email: i.email,
-          name: i.name,
+          // Optional since onboarding invites by email only; the server treats "" as none.
+          name: i.name ?? "",
           role: i.role,
           ...(i.teamIds ? { teamIds: [...i.teamIds] } : {}),
         }),

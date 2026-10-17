@@ -4,7 +4,7 @@ import { ai, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { AI_CAP_REACHED, AI_OFF } from "./api";
+import { AI_CAP_REACHED, AI_OFF, callsByCapability } from "./api";
 import { FAKE_PREFIX } from "./engine";
 import { AiUsageRow } from "./entities";
 import { getOrm } from "./orm";
@@ -96,6 +96,7 @@ describe("ai engine", () => {
     expect(r.id).toMatch(/^aic_/);
     const s = await ai.aiSettings({ authData: A.owner });
     expect(s.usage?.calls).toBe(1);
+    expect(s.usage?.byCapability).toEqual([{ capability: "coach.brief", calls: 1 }]);
   });
 
   it("validates the request", async () => {
@@ -115,6 +116,18 @@ describe("ai engine", () => {
     });
     await set(A.owner, { monthlyCap: null });
     await expect(gen(A.coach)).resolves.toMatchObject({ aiGenerated: true });
+  });
+});
+
+describe("callsByCapability", () => {
+  it("counts per capability, most used first, ties by name", () => {
+    const rows = ["b", "a", "c", "c", "a", "c"].map((capability) => ({ capability }));
+    expect(callsByCapability(rows)).toEqual([
+      { capability: "c", calls: 3 },
+      { capability: "a", calls: 2 },
+      { capability: "b", calls: 1 },
+    ]);
+    expect(callsByCapability([])).toEqual([]);
   });
 });
 

@@ -133,6 +133,11 @@ export interface AcademyPlanDefinition {
    * Order Form" (custom), so until a contract says otherwise it is charged at Business's rate.
    */
   payFeeBps: number;
+  /**
+   * AI credits included each calendar month (one credit = one assistant answer, the unit
+   * `platform/ai` meters); `null` = unlimited. Row 20.32 — defaults until the owner prices them.
+   */
+  aiCreditsPerMonth: number | null;
 }
 
 export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition>> = {
@@ -143,6 +148,7 @@ export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition
     monthlyPriceMinor: 24_900,
     priceFrom: false,
     payFeeBps: 150,
+    aiCreditsPerMonth: 100,
   },
   pro: {
     id: "pro",
@@ -151,6 +157,7 @@ export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition
     monthlyPriceMinor: 44_900,
     priceFrom: false,
     payFeeBps: 100,
+    aiCreditsPerMonth: 500,
   },
   business: {
     id: "business",
@@ -159,6 +166,7 @@ export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition
     monthlyPriceMinor: 79_900,
     priceFrom: false,
     payFeeBps: 75,
+    aiCreditsPerMonth: 2_000,
   },
   enterprise: {
     id: "enterprise",
@@ -167,6 +175,7 @@ export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition
     monthlyPriceMinor: 250_000,
     priceFrom: true,
     payFeeBps: 75,
+    aiCreditsPerMonth: null,
   },
 };
 
@@ -251,6 +260,12 @@ export function isSelfServePlan(v: unknown): v is AcademyPlanId {
 /** The limits of a plan (an unknown id gets the trial's Pro limits). */
 export function academyPlanLimits(plan: string): AcademyPlanLimits {
   return (isAcademyPlanId(plan) ? ACADEMY_PLANS[plan] : ACADEMY_PLANS[TRIAL_PLAN]).limits;
+}
+
+/** A plan's monthly AI credits (an unknown id or no plan gets the trial's Pro allowance). */
+export function aiCreditAllowance(plan: string | null): number | null {
+  return (isAcademyPlanId(plan) ? ACADEMY_PLANS[plan] : ACADEMY_PLANS[TRIAL_PLAN])
+    .aiCreditsPerMonth;
 }
 
 export type PlanLimitKind = "athletes" | "branches" | "staffLogins";

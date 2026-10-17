@@ -10,11 +10,12 @@ import {
   isId,
 } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
-import { Button, Description, Input, Label, TextField, useToast } from "heroui-native";
+import { Button, Description, Input, Label, TextField } from "heroui-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 
+import { useToast } from "@/lib/toast";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { SPECIAL_CARD_KEY, SPECIAL_PROMPT_KEY } from "@/lib/domain-labels";

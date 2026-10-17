@@ -21,6 +21,7 @@ import { authErrors } from "@/components/auth/field-errors";
 import { GOOGLE_CLIENT_ID, useGoogleOneTap } from "@/components/auth/google-one-tap";
 import { OtpField } from "@/components/auth/otp-field";
 import { AppleMark, GoogleMark } from "@/components/auth/social-icons";
+import { UaePassButton } from "@/components/auth/uae-pass-button";
 import { WorkspaceLogo, WorkspacePicker } from "@/components/dashboard/workspace/workspace-picker";
 import { PasswordField } from "@/components/password-field";
 import { useAuthAcademy } from "@/lib/auth-branding";
@@ -29,8 +30,9 @@ import { useTheme } from "@/lib/theme";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { isNetworkFailure } from "@/lib/network-error";
+import { markUaePassSession } from "@/lib/uae-pass-session";
 import { lookupWorkspaces, markWorkspaceActive, type Workspace } from "@/lib/workspace-directory";
-import { currentWorkspaceHint } from "@/lib/workspace-host";
+import { afterSignInUrl, currentWorkspaceHint } from "@/lib/workspace-host";
 
 /*
  * Workspace-style sign-in (identifier first), in the Auth Frame (spec 044):
@@ -153,9 +155,19 @@ export default function SignInPage() {
       has_academy_context: Boolean(academy),
     });
 
+  /** Into the console: on the sign-in host (`auth.`), across to the academy host or `app.`. */
+  const proceed = () => {
+    const away = afterSignInUrl(next);
+    if (away) window.location.replace(away);
+    else void navigate(next, { replace: true });
+  };
+
   // Already signed in (and not mid-flow): go straight in.
   useEffect(() => {
-    if (status === "ready" && step.kind === "identify") void navigate(next, { replace: true });
+    if (status !== "ready" || step.kind !== "identify") return;
+    const away = afterSignInUrl(next);
+    if (away) window.location.replace(away);
+    else void navigate(next, { replace: true });
   }, [status, step.kind, next, navigate]);
 
   // Spec 044, 10.2: an error moves focus to the field it is about.
@@ -172,7 +184,9 @@ export default function SignInPage() {
     try {
       const result = await lookupWorkspaces(address);
       const workspaces = result.workspaces;
-      setProviders(result.socialProviders.filter((p) => p === "google" || p === "apple"));
+      setProviders(
+        result.socialProviders.filter((p) => p === "google" || p === "apple" || p === "uaepass"),
+      );
       setMethods(result.methods);
       const route = routeLookup(result, { surface: "console", hint });
       step$("email", "none", "success");
@@ -241,7 +255,7 @@ export default function SignInPage() {
       setStep({ kind: "passkey-offer" });
       return;
     }
-    void navigate(next, { replace: true });
+    proceed();
   }
 
   /** Every method ends here: create the session (or ask for the second factor). */
@@ -334,6 +348,8 @@ export default function SignInPage() {
       });
       if (r.status !== "redirect") throw new Error("no redirect");
       step$("method", "social", "shown");
+      // Sign-out then also ends the UAE PASS session (ADR 0011 §9).
+      if (provider === "uaepass") markUaePassSession();
       window.location.assign(r.url);
     } catch (e) {
       step$("method", "social", "failure");
@@ -407,7 +423,7 @@ export default function SignInPage() {
   );
 
   if (step.kind === "passkey-offer")
-    return frame(<PasskeyOffer onDone={() => void navigate(next, { replace: true })} />);
+    return frame(<PasskeyOffer onDone={proceed} />);
 
   if (step.kind === "find")
     return frame(
@@ -622,22 +638,29 @@ export default function SignInPage() {
                   {t("auth.signIn.magicLink")}
                 </Button>
               ) : null}
-              {providers.map((p) => (
-                <Button
-                  fullWidth
-                  key={p}
-                  isPending={busy === p}
-                  variant="secondary"
-                  onPress={() => void signInSocial(p)}
-                >
-                  {p === "google" ? (
-                    <GoogleMark className="size-4" />
-                  ) : (
-                    <AppleMark className="size-4" />
-                  )}
-                  {t(p === "google" ? "auth.signIn.google" : "auth.signIn.apple")}
-                </Button>
-              ))}
+              {providers.map((p) =>
+                p === "uaepass" ? (
+                  <div className="space-y-1" key={p}>
+                    <UaePassButton isPending={busy === p} onPress={() => void signInSocial(p)} />
+                    <p className="type-caption text-muted">{t("identity.uaePass.consent")}</p>
+                  </div>
+                ) : (
+                  <Button
+                    fullWidth
+                    key={p}
+                    isPending={busy === p}
+                    variant="secondary"
+                    onPress={() => void signInSocial(p)}
+                  >
+                    {p === "google" ? (
+                      <GoogleMark className="size-4" />
+                    ) : (
+                      <AppleMark className="size-4" />
+                    )}
+                    {t(p === "google" ? "auth.signIn.google" : "auth.signIn.apple")}
+                  </Button>
+                ),
+              )}
             </div>
           </>
         )}

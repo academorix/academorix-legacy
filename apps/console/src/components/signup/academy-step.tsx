@@ -1,3 +1,4 @@
+import { useTrack } from "@academorix/analytics/react";
 import { isApiError, newIdempotencyKey, type WorkspaceSlugAvailability } from "@academorix/api";
 import { useCreateAcademy, useWorkspaceSlugAvailability } from "@academorix/api/react";
 import {
@@ -55,6 +56,7 @@ function useDebounced<T>(value: T, ms: number): T {
 export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }) {
   const { t, locale } = useI18n();
   const create = useCreateAcademy();
+  const track = useTrack();
   const [name, setName] = useState("");
   const [sports, setSports] = useState<SportKey[]>([]);
   const [country, setCountry] = useState<SignupCountry | null>(null);
@@ -120,6 +122,7 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
     if (attempt.current?.sig !== sig) attempt.current = { sig, key: newIdempotencyKey() };
     try {
       const r = await create.mutateAsync({ ...input, idempotencyKey: attempt.current.key });
+      track("funnel_step", { step: "academy_created", surface: "console" });
       onCreated(r.name);
     } catch (err) {
       if (isApiError(err) && err.details.some((d) => d.field === "slug")) {

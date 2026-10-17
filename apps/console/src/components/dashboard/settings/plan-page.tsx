@@ -1,3 +1,4 @@
+import { useTrack } from "@academorix/analytics/react";
 import { isApiError, type AcademyPlanView } from "@academorix/api";
 import {
   useAcademyBilling,
@@ -9,11 +10,10 @@ import {
   ACADEMY_PLANS,
   MOST_POPULAR_PLAN,
   SELF_SERVE_PLANS,
-  ACADEMY_PLAN_CURRENCY,
   academyPlanMonthlyPrice,
-  academyPlanPeriodPriceMinor,
   formatMoney,
   money,
+  quotedPeriodMinor,
   type AcademyPlanId,
   type BillingInterval,
 } from "@academorix/domain";
@@ -148,10 +148,18 @@ function PlanBody({ view }: { view: AcademyPlanView }) {
 
 const LIVE = new Set(["active", "trialing", "past_due"]);
 
+/** The view's price-book quote, in the shape `quotedPeriodMinor` takes. */
+export const pricingQuote = (v: AcademyPlanView) => ({
+  book: v.pricing.priceBook,
+  version: v.pricing.version,
+  currency: v.pricing.currency,
+});
+
 function ChoosePlan({ view }: { view: AcademyPlanView }) {
   const { t, locale } = useI18n();
   const choose = useChooseAcademyPlan();
   const subscribe = useSubscribeAcademyPlan();
+  const track = useTrack();
   const billing = useAcademyBilling();
   const sub = billing.data?.subscription ?? null;
   const live = !!sub?.status && LIVE.has(sub.status);
@@ -186,24 +194,25 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
       },
       {
         onSuccess: (r) => {
-          if (r.checkoutUrl) window.location.assign(r.checkoutUrl);
-          else notify.success(t("console.plan.page.chosen", { plan: r.plan.name }));
+          if (r.checkoutUrl) {
+            track("funnel_step", { step: "checkout_started", surface: "console" });
+            window.location.assign(r.checkoutUrl);
+          } else notify.success(t("console.plan.page.chosen", { plan: r.plan.name }));
         },
         onError: failed,
       },
     );
   };
-  const priceOf = (id: AcademyPlanId) =>
-    interval === "year"
-      ? t("console.plan.page.perYear", {
-          price: formatMoney(
-            money(academyPlanPeriodPriceMinor(id, "year"), ACADEMY_PLAN_CURRENCY),
-            locale,
-          ),
-        })
-      : t("console.plan.page.perMonth", {
-          price: formatMoney(academyPlanMonthlyPrice(id), locale),
-        });
+  // The academy's regional price book (row 20.17): its billing country's book and currency.
+  const quote = pricingQuote(view);
+  const priceOf = (id: AcademyPlanId) => {
+    const minor = quotedPeriodMinor(quote, id, interval);
+    if (minor === null) return "—";
+    const price = formatMoney(money(minor, quote.currency), locale);
+    return interval === "year"
+      ? t("console.plan.page.perYear", { price })
+      : t("console.plan.page.perMonth", { price });
+  };
   const limitsOf = (id: AcademyPlanId) => {
     const l = ACADEMY_PLANS[id].limits;
     return t("console.plan.page.limits", {

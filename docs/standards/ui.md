@@ -38,8 +38,9 @@ component docs). A screen that invents its own style is a review BLOCK, even if 
 
 Fixed choices: lists → `ResourceTable`; fixed small tables → `SummaryTable`; create/edit → `CreateFlow`
 + drawers (`sm md lg xl full`); toasts → `notify`; status → `LifecycleChip` / `EligibilityChip` /
-`AttentionChip`; empty/error → `EmptyState` / `ErrorState`; confirm → `ConfirmDialog`; shortcuts → `Kbd`
-from one shortcut registry; colour input → HeroUI Pro colour picker; files → HeroUI Pro dropzone via
+`AttentionChip`; empty/error → `EmptyState` / `ErrorState`; confirm → `ConfirmDialog`; shortcuts →
+`ShortcutKbd` from one shortcut table (`SHORTCUTS`, bound once by `useShortcuts` in the shell); right-click
+/ long-press → `ContextMenu` with the same actions as the visible `•••` menu; colour input → HeroUI Pro colour picker; files → HeroUI Pro dropzone via
 `useFileUpload`; settings rows → the settings registry row components (title, description, control,
 inherited/override badge).
 
@@ -60,7 +61,9 @@ inherited/override badge).
   libraries, no emoji as icons, no stock illustration packs.
 - **Layout.** `PageShell` + one `PageHeader` per page; settings pages use the centred settings column;
   wide two-column steps (form + context panel) for onboarding and focus flows.
-- **Motion** from tokens; respect reduced motion.
+- **Motion** from tokens; respect reduced motion. The console sets the reduced-motion, fallback
+  focus-ring and tabular-figure baseline once in `apps/console/src/styles.css` (audit:
+  `docs/audits/console-ui-polish.md`); screens never re-implement it.
 
 ## 5. Behaviour every screen has
 

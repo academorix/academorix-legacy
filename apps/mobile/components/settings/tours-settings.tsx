@@ -3,9 +3,10 @@ import { isApiError } from "@academorix/api";
 import { useSetToursAutoplay, useDeviceTours } from "@academorix/api/react";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { ListGroup, Switch, useToast } from "heroui-native";
+import { ListGroup, Switch } from "heroui-native";
 import { Alert, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { Eyebrow } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import { useStories } from "@/walkthroughs/use-stories";

@@ -98,9 +98,10 @@ export interface StaffApi {
   createStaffInvite(
     input: Idempotent & {
       email: string;
-      name: string;
+      /** Optional: the invitee sets their own; the server falls back to the address. */
+      name?: string;
       role: StaffInviteRole;
-      /** Required for coaches; ignored for front desk. */
+      /** Coaches' teams; none = academy-wide. Ignored for front desk. */
       teamIds?: readonly Id<"team">[];
     },
   ): Promise<StaffInviteView>;

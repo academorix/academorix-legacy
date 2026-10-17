@@ -2,11 +2,12 @@ import type { CaseView } from "@academorix/api";
 import { useReplyToCase, useResolutionCase } from "@academorix/api/react";
 import { formatMoney, type CaseId } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button, TextArea, useToast } from "heroui-native";
+import { Button, TextArea } from "heroui-native";
 import { CircleCheck, Clock, ShoppingBag } from "lucide-react-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { CASE_STATUS } from "@/components/commerce/labels";
 import { NavRow } from "@/components/commerce/rows";

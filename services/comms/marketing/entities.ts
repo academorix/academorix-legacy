@@ -235,6 +235,49 @@ export const WebsiteLeadRow = defineEntity({
   },
 });
 
+/** Short links (short-links.ts). */
+export const ShortLinkRow = defineEntity({
+  name: "ShortLinkRow",
+  tableName: "short_links",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("shortLink"),
+    ...tenantColumns(),
+    code: p.text().unique(),
+    label: p.text(),
+    targetUrl: p.text(),
+    expiresAt: tsNull(),
+    revokedAt: tsNull(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+  },
+});
+
+/** Per-day scan counters: nothing that could identify a scanner. */
+export const ShortLinkScanRow = defineEntity({
+  name: "ShortLinkScanRow",
+  tableName: "short_link_scans",
+  filters: tenantFilters(),
+  uniques: [{ properties: ["linkId", "day"], name: "short_link_scans_link_day_key" }],
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    linkId: publicIdRef("shortLink"),
+    day: p.date(),
+    scans: p.integer().default(0),
+  },
+});
+
+/** The public resolver's code -> tenant index. Global by design: no RLS, no personal data. */
+export const ShortLinkCodeRow = defineEntity({
+  name: "ShortLinkCodeRow",
+  tableName: "short_link_codes",
+  properties: {
+    code: p.text().primary(),
+    tenantId: publicIdRef("tenant"),
+  },
+});
+
 export const ENTITIES = [
   SettingsRow,
   AudienceRow,
@@ -248,4 +291,7 @@ export const ENTITIES = [
   ConversionRow,
   KnownTenantRow,
   WebsiteLeadRow,
+  ShortLinkRow,
+  ShortLinkScanRow,
+  ShortLinkCodeRow,
 ];

@@ -1,5 +1,6 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
 
 import { can, tenantCaller } from "../../lib/authz";
@@ -16,7 +17,7 @@ import {
   providerConfigured,
   type AiProvider,
 } from "./config";
-import { engineFor, type EngineUsage } from "./engine";
+import { engineFor, providerFailure, type EngineUsage } from "./engine";
 import { AiSettingsRow, AiUsageRow } from "./entities";
 import { getOrm } from "./orm";
 import { redactPii } from "./redact";
@@ -176,6 +177,15 @@ async function meter(
 
 const PROVIDER_FAILED = "The AI provider didn't answer; try again in a moment";
 
+/** Why the provider failed, for the trace (status + its message); the caller sees PROVIDER_FAILED. */
+const logFailure = (e: unknown, engine: { provider: string; model: string }, capability: string) =>
+  warn("ai provider call failed", {
+    provider: engine.provider,
+    model: engine.model,
+    capability,
+    ...providerFailure(e),
+  });
+
 export const generate = api(
   { expose: false, auth: true },
   async (req: GenerateRequest): Promise<GenerateResult> =>
@@ -185,7 +195,8 @@ export const generate = api(
       let res: Awaited<ReturnType<typeof engine.generate>>;
       try {
         res = await engine.generate(x);
-      } catch {
+      } catch (e) {
+        logFailure(e, engine, req.capability);
         await meter(x, req, engine, { inputTokens: 0, outputTokens: 0 }, "error");
         throw APIError.unavailable(PROVIDER_FAILED);
       }
@@ -229,7 +240,8 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
         const out = engine.stream(x);
         try {
           for await (const d of out.deltas) await s.send({ t: "delta", text: d });
-        } catch {
+        } catch (e) {
+          logFailure(e, engine, req.capability);
           await meter(x, req, engine, { inputTokens: 0, outputTokens: 0 }, "error");
           await trySend(() =>
             s.send({ t: "error", code: "unavailable", message: PROVIDER_FAILED }),
@@ -264,7 +276,25 @@ export interface AiSettingsWire {
   provider: string | null;
   monthlyCap: number | null;
   providers: { id: string; configured: boolean; secretName: string }[];
-  usage: { since: string; calls: number; inputTokens: number; outputTokens: number } | null;
+  usage: {
+    since: string;
+    calls: number;
+    inputTokens: number;
+    outputTokens: number;
+    /** This month's answered calls per capability (Billing → AI credits), most used first. */
+    byCapability: { capability: string; calls: number }[];
+  } | null;
+}
+
+/** Calls per capability, most used first (ties by name, so the order is stable). */
+export function callsByCapability(
+  rows: readonly { capability: string }[],
+): { capability: string; calls: number }[] {
+  const n = new Map<string, number>();
+  for (const r of rows) n.set(r.capability, (n.get(r.capability) ?? 0) + 1);
+  return [...n]
+    .map(([capability, calls]) => ({ capability, calls }))
+    .sort((x, y) => y.calls - x.calls || x.capability.localeCompare(y.capability));
 }
 
 async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSettingsWire> {
@@ -290,6 +320,7 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
         calls: rows.length,
         inputTokens: rows.reduce((n, r) => n + r.inputTokens, 0),
         outputTokens: rows.reduce((n, r) => n + r.outputTokens, 0),
+        byCapability: callsByCapability(rows),
       },
     };
   });

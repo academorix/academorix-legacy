@@ -1,5 +1,10 @@
 import { useImportAthletes } from "@academorix/api/react";
-import { IMPORT_COLUMNS, MAX_IMPORT_ROWS, REQUIRED_IMPORT_COLUMNS } from "@academorix/domain";
+import {
+  ATHLETE_IMPORT_TEMPLATE_CSV,
+  IMPORT_COLUMNS,
+  MAX_IMPORT_ROWS,
+  REQUIRED_IMPORT_COLUMNS,
+} from "@academorix/domain";
 import { useMemo } from "react";
 
 import { ImportDrawer, type ImportCheck } from "@/components/platform/import-drawer";
@@ -10,11 +15,6 @@ import { useT } from "@/lib/i18n";
  * over the athlete importer: the Validate step is the server dry run, Confirm creates only the
  * valid rows. One idempotency key per import.
  */
-
-const TEMPLATE = [
-  IMPORT_COLUMNS.join(","),
-  "Omar,Haddad,2014-03-09,male,Rania,Haddad,rania.haddad@example.com,+971500000001,mother,U12 Boys,7,",
-].join("\r\n");
 
 export function ImportAthletesRoute() {
   const t = useT();
@@ -85,7 +85,7 @@ export function ImportAthletesRoute() {
       description={t("console.athletes.import.description")}
       fields={fields}
       maxRows={MAX_IMPORT_ROWS}
-      template={{ filename: "athletes-template", csv: TEMPLATE }}
+      template={{ filename: "athletes-template", csv: ATHLETE_IMPORT_TEMPLATE_CSV }}
       title={t("console.athletes.import.title")}
     />
   );

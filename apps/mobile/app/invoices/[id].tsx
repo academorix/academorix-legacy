@@ -129,6 +129,7 @@ export default function InvoiceDetail() {
                   <View className="gap-2">
                     {cardsReady ? (
                       <Button
+                        testID="invoice.pay"
                         size="lg"
                         variant={overdue ? "danger" : "primary"}
                         onPress={() =>
@@ -146,7 +147,9 @@ export default function InvoiceDetail() {
                         </Button.Label>
                       </Button>
                     ) : (
-                      <PayOfflineNote what="invoice" />
+                      <View testID="invoice.howToPay">
+                        <PayOfflineNote what="invoice" />
+                      </View>
                     )}
                     <WalletPayButton invoiceId={inv.id} />
                   </View>

@@ -17,6 +17,7 @@ export const supportKeys = {
   help: (route: string, locale?: string) => ["support", "help", route, locale ?? ""] as const,
   intercom: (locale?: string) => ["support", "intercom", locale ?? ""] as const,
   operatorTenants: ["support", "operator", "tenants"] as const,
+  operatorSubscriptions: ["support", "operator", "subscriptions"] as const,
   operatorGrants: ["support", "operator", "grants"] as const,
 };
 
@@ -117,6 +118,16 @@ export const useOperatorTenants = (opts: { enabled?: boolean } = {}) => {
     queryKey: supportKeys.operatorTenants,
     queryFn: () => api.operatorTenants(),
     staleTime: 30_000,
+    enabled: opts.enabled ?? true,
+  });
+};
+
+export const useOperatorSubscriptions = (opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorSubscriptions,
+    queryFn: () => api.operatorSubscriptions(),
+    staleTime: 60_000,
     enabled: opts.enabled ?? true,
   });
 };

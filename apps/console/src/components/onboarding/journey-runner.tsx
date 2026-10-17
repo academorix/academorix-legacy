@@ -3,7 +3,7 @@ import type { Answers } from "@academorix/api";
 import { useJourney, type UseJourney } from "@academorix/api/react";
 import { stepWriteKey, type JourneyId, type StepId } from "@academorix/domain";
 import { Spinner } from "@heroui/react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
@@ -55,11 +55,14 @@ export function JourneyRunner({
   docTitle,
   steps,
   celebrate,
+  frameStyle,
 }: {
   journey: JourneyId;
   docTitle: string;
   steps: readonly StepDefinition[];
   celebrate: (j: UseJourney) => ReactNode;
+  /** Draft theme variables for the whole frame (the branding step's live preview). */
+  frameStyle?: CSSProperties;
 }) {
   const { t } = useI18n();
   const { me } = useConsoleSession();
@@ -173,7 +176,7 @@ export function JourneyRunner({
 
   return (
     <WizardNavProvider value={nav}>
-      <WizardFrame docTitle={docTitle} nav={nav} stepKey={String(view.step)}>
+      <WizardFrame docTitle={docTitle} nav={nav} stepKey={String(view.step)} style={frameStyle}>
         {ctx && def ? def.render(ctx) : celebrate(j)}
       </WizardFrame>
     </WizardNavProvider>

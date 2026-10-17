@@ -2,10 +2,11 @@ import { isApiError, type ConsentSummary } from "@academorix/api";
 import { useSetConsents } from "@academorix/api/react";
 import type { ConsentKind, Id } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
-import { ListGroup, Switch, useToast } from "heroui-native";
+import { ListGroup, Switch } from "heroui-native";
 import { X } from "lucide-react-native";
 import { Alert, Text } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { Pill } from "@/components/ui/pill";
 import { Section } from "@/components/ui/section";
 import { shortDate } from "@/lib/format";

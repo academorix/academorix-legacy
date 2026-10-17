@@ -119,6 +119,8 @@ export const ID_PREFIX = {
   clearance: "mcl",
   /** Medical (M11): an injury on the medical record (open until return-to-play clearance). */
   injury: "inj",
+  /** Medical (12.5): one step on an injury's recovery timeline. */
+  injuryEntry: "ine",
   // --- money services (agent-be-money): prefixes match the commerce / finance id types ---
   /** Commerce: an order (one checkout). */
   order: "ord",
@@ -211,6 +213,8 @@ export const ID_PREFIX = {
   onboardingRun: "onr",
   /** Onboarding (045): one "start with sample data" load and its removal. */
   sampleLoad: "sml",
+  /** Notifications (20.14): one background job (sample data, import, export, bulk send). */
+  backgroundJob: "bgj",
   /** Athletes: one lifecycle change (suspend / reactivate / archive), append-only. */
   athleteStatusChange: "asc",
   // --- growth services (agent-be-growth) ---
@@ -279,6 +283,10 @@ export const ID_PREFIX = {
   customDomain: "cdo",
   /** Marketing: a signup or payment attributed to a campaign send. */
   marketingConversion: "mcv",
+  /** Workflows (BL 14.15): one durable workflow run, kept in the owning service's database. */
+  workflowRun: "wfr",
+  /** Marketing: a signed, expiring, revocable short link (backlog 11.7). */
+  shortLink: "slk",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

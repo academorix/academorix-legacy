@@ -1,7 +1,7 @@
 import { useTenantContext } from "@academorix/api/react";
 import * as Haptics from "expo-haptics";
 import { router, usePathname, type Href } from "expo-router";
-import { ListGroup, Skeleton, useToast } from "heroui-native";
+import { ListGroup, Skeleton } from "heroui-native";
 import {
   ArrowLeftRight,
   ChevronRight,
@@ -14,6 +14,7 @@ import {
 import type { ReactNode } from "react";
 import { Alert, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { Crest } from "@/components/brand/crest";
 import { CareLinks } from "@/components/care/care-links";
 import { AcademySetupCard, SampleDataBanner } from "@/components/onboarding/onboarding-cards";
@@ -137,7 +138,12 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
       <CareLinks />
 
       <ListGroup className="rounded-md">
-        <Row icon={Settings} title={t("mobile.header.settings")} href="/settings" />
+        <Row
+          testID="me.settings"
+          icon={Settings}
+          title={t("mobile.header.settings")}
+          href="/settings"
+        />
         <Row icon={Megaphone} title={t("mobile.header.announcements")} href="/announcements" />
         {/* Help & support (spec 046, 6.1): help for this profile screen. */}
         <Row
@@ -149,6 +155,7 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
 
       <ListGroup className="rounded-md">
         <ListGroup.Item
+          testID="me.signOut"
           accessibilityRole="button"
           accessibilityLabel={t("mobile.me.signOut")}
           onPress={confirmSignOut}
@@ -173,7 +180,9 @@ function Row({
   description,
   href,
   onPress,
+  testID,
 }: {
+  testID?: string;
   icon: LucideIcon;
   title: string;
   description?: string;
@@ -182,6 +191,7 @@ function Row({
 }) {
   return (
     <ListGroup.Item
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={description ? `${title}, ${description}` : title}
       onPress={onPress ?? (href ? () => router.push(href) : undefined)}

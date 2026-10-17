@@ -404,6 +404,8 @@ export const useSampleData = (enabled = true) => {
     queryFn: () => api.onboardingSample(),
     enabled,
     staleTime: 60_000,
+    // Rows 20.3 / 20.14: a load runs in the background — follow it until it settles.
+    refetchInterval: (query) => (query.state.data?.status === "loading" ? 3_000 : false),
   });
 };
 
@@ -425,7 +427,12 @@ export const useLoadSampleData = () => {
         idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
       }),
     onSuccess: (s) => qc.setQueryData(onboardingKeys.sample, s),
-    onSettled: () => invalidateSample(qc),
+    onSettled: () =>
+      Promise.all([
+        invalidateSample(qc),
+        // The queued load shows up in the bell's "Running" group at once.
+        qc.invalidateQueries({ queryKey: ["notifications", "jobs"] }),
+      ]),
   });
 };
 

@@ -1,7 +1,7 @@
 import { useUpdateAttributes } from "@academorix/api/react";
 import { type AttributeDef, type AttributeValues, type Enrollment } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
-import { Button, Spinner, useToast } from "heroui-native";
+import { Button, Spinner } from "heroui-native";
 import { Minus, Plus, TriangleAlert, X } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import {
@@ -15,6 +15,7 @@ import {
   View,
 } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { AiAssessSuggest } from "@/components/ai/ai-assess-suggest";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { ButtonSpinner } from "@/components/ui/button-spinner";

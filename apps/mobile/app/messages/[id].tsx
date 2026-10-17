@@ -9,10 +9,11 @@ import {
 import { formatFileSize, type FileDraft, type Id } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button, TextArea, TextField, useToast } from "heroui-native";
+import { Button, TextArea, TextField } from "heroui-native";
 import { Check, CheckCheck, Flag, Paperclip, Send, ShieldCheck } from "lucide-react-native";
 import { useState } from "react";
 
+import { useToast } from "@/lib/toast";
 import { useI18n } from "@/lib/i18n";
 import {
   ActionSheetIOS,

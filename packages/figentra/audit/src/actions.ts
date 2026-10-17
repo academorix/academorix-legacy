@@ -47,6 +47,8 @@ export type AuditTargetType =
   // Settings → Integrations & API and Domains (BL 3.1)
   | "api_key"
   | "custom_domain"
+  | "verification_case"
+  | "verification_evidence"
   // AI engine (services/platform/ai): one generation, the academy's AI settings
   | "ai_call"
   | "ai_settings"
@@ -165,6 +167,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   setting: "Setting",
   api_key: "API key",
   custom_domain: "Custom domain",
+  verification_case: "Identity check",
+  verification_evidence: "Identity check evidence",
   ai_call: "AI draft",
   ai_settings: "AI settings",
   medical_card: "Medical card",
@@ -596,6 +600,57 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "safeguarding",
   ),
   "credential.saved": a("Staff credential saved", "safety", "credential", "update"),
+  // identity verification (services/platform/verification): ids, statuses and reason codes only
+  "verification_case.opened": a("Identity check opened", "safety", "verification_case", "create"),
+  "verification_case.session_created": a(
+    "Identity check started",
+    "safety",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.in_progress": a(
+    "Identity check in progress",
+    "safety",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.submitted": a(
+    "Identity check submitted",
+    "safety",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.needs_review": a(
+    "Identity check needs review",
+    "safety",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.verified": a("Identity verified", "safety", "verification_case", "transition"),
+  "verification_case.rejected": a(
+    "Identity check rejected",
+    "safety",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.expired": a(
+    "Identity check expired",
+    "safety",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.cancelled": a(
+    "Identity check cancelled",
+    "safety",
+    "verification_case",
+    "transition",
+  ),
+  "verification_evidence.deleted": a(
+    "Identity check evidence deleted (retention)",
+    "safety",
+    "verification_evidence",
+    "delete",
+  ),
   "emergency.sent": a("Emergency broadcast sent", "safety", "emergency", "create", "safeguarding"),
   // settings
   "settings.updated": a("Settings changed", "settings", "settings", "update"),
@@ -814,6 +869,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "medical_profile.updated": a("Medical profile updated", "medical", "medical_profile", "update"),
   "clearance.recorded": a("Medical clearance recorded", "medical", "clearance", "create"),
   "injury.recorded": a("Injury recorded", "medical", "injury", "create"),
+  "injury.updated": a("Injury timeline updated", "medical", "injury", "update"),
   // scheduling + attendance (agent-be-ops)
   "session.created": a("Session scheduled", "scheduling", "session", "create"),
   "session.moved": a("Session moved / resized", "scheduling", "session", "update"),

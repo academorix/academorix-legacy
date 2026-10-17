@@ -179,6 +179,34 @@ describe("academy journey", () => {
   });
 });
 
+describe("journey analytics (row 12.14)", () => {
+  it("owner sees the per-step funnel of this academy only; others are refused", async () => {
+    const B = await academy("onb-an");
+    await start(B.as("coach"), "personal");
+    await start(B.as("parent_guardian"), "personal");
+    await start(A.as("coach"), "personal");
+
+    const owner = B.as("owner");
+    const f = await onboarding.onboardingAnalytics({ journey: "personal" }, { authData: owner });
+    expect(f).toMatchObject({ journey: "personal", runs: 2, notStarted: 2, complete: 0 });
+    expect(f.steps.map((s) => s.stepId)).toEqual([
+      "language",
+      "appearance",
+      "notifications",
+      "preferences",
+      "security",
+    ]);
+    expect(JSON.stringify(f)).not.toContain("usr_");
+
+    await expect(
+      onboarding.onboardingAnalytics({ journey: "personal" }, { authData: B.as("coach") }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+    await expect(
+      onboarding.onboardingAnalytics({ journey: "nope" }, { authData: owner }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+});
+
 describe("arrival journey (spec 057 §6.3)", () => {
   it("auto-opens before the first run; only the caller's persona steps count", async () => {
     const me = A.as("coach");

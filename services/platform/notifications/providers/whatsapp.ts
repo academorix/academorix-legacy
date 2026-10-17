@@ -1,5 +1,7 @@
 import { createHmac } from "node:crypto";
 
+import { appMeta } from "encore.dev";
+
 import { safeEqual } from "@academorix/backend-kit/token-crypto";
 import { header, ProviderError, providerFetch, type WebhookRequest } from "./sms";
 
@@ -256,6 +258,18 @@ export async function listTemplates(
 }
 
 export type WhatsAppProvider = typeof whatsappCloud;
+
+let override: Pick<WhatsAppProvider, "send"> | null = null;
+
+/** The test seam (provider-fakes brief): swap `send` for a fake. Refuses outside `test`. */
+export function overrideWhatsAppSend(impl: Pick<WhatsAppProvider, "send"> | null) {
+  if (impl && appMeta().environment.type !== "test")
+    throw new Error("overrideWhatsAppSend is for tests only");
+  override = impl;
+}
+
+/** Sends go through here so `fakeWhatsApp()` can record them; webhooks stay on `whatsappCloud`. */
+export const whatsappSender = (): Pick<WhatsAppProvider, "send"> => override ?? whatsappCloud;
 
 /** Hex HMAC-SHA256 of the raw body (exported for tests). */
 export const whatsappSignature = (appSecret: string, rawBody: string) =>

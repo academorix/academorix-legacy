@@ -1,7 +1,7 @@
 import { isAuditAction } from "@academorix/audit";
 import { describe, expect, it } from "vitest";
 
-import { CASE_STATUSES, canTransition, evaluatePolicy, POLICY_VERSION } from "./domain";
+import { badgeOf, CASE_STATUSES, canTransition, evaluatePolicy, POLICY_VERSION } from "./domain";
 import { diditKyc, diditSignature, mapDiditStatus } from "./providers/didit";
 
 describe("policy engine", () => {
@@ -125,5 +125,33 @@ describe("didit evidence deletion", () => {
   });
   it("throws on a provider failure so the sweep retries", async () => {
     await expect(diditKyc(creds, fakeFetch(500)).deleteEvidence("s1")).rejects.toThrow(/500/);
+  });
+});
+
+describe("verified badge", () => {
+  const now = new Date("2026-10-17T00:00:00Z");
+  const d = (s: string) => new Date(s);
+  it("is the latest unexpired verified case", () => {
+    expect(
+      badgeOf(
+        [
+          { status: "verified", verifiedAt: d("2026-01-01"), expiresAt: null },
+          { status: "verified", verifiedAt: d("2026-05-01"), expiresAt: d("2027-01-01") },
+          { status: "rejected", verifiedAt: null, expiresAt: null },
+        ],
+        now,
+      ),
+    ).toEqual(d("2026-05-01"));
+  });
+  it("ignores expired and unfinished cases", () => {
+    expect(
+      badgeOf(
+        [
+          { status: "verified", verifiedAt: d("2025-01-01"), expiresAt: d("2026-01-01") },
+          { status: "in_progress", verifiedAt: null, expiresAt: null },
+        ],
+        now,
+      ),
+    ).toBeNull();
   });
 });

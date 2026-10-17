@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { useT } from "@/lib/i18n";
 import type { AttendanceAnalytics } from "@academorix/api";
 import {
@@ -24,7 +25,7 @@ import { ModuleChip } from "../crud";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { formatDate, formatShortDate } from "../format";
 import { PageShell, ViewSwitcher } from "../layout";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import {
   ChartWithTable,
   ExportButtons,
@@ -65,9 +66,10 @@ export function AttendanceAnalyticsView() {
   if (!can.view)
     return (
       <PageShell title={t("console.ops.reports.chart.attendanceLink")} variant="list">
-        <EmptyNote title={t("console.reports.attendanceAnalytics.yourRoleCanTSee")}>
-          {t("console.reports.attendanceAnalytics.askAnOwnerAdminOr")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.reports.attendanceAnalytics.yourRoleCanTSee")}
+          why={t("console.reports.attendanceAnalytics.askAnOwnerAdminOr")}
+        />
       </PageShell>
     );
 
@@ -203,7 +205,7 @@ export function AttendanceAnalyticsView() {
               title={t("console.reports.attendanceAnalytics.breakdown")}
             >
               {a.groups.length === 0 ? (
-                <EmptyNote
+                <EmptyState
                   illustration="attendance"
                   title={t("console.reports.attendanceAnalytics.noConfirmedRegistersForThese")}
                 />
@@ -298,7 +300,7 @@ function MixChart({ a }: { a: AttendanceAnalytics }) {
   ];
   if (s.marks === 0)
     return (
-      <EmptyNote
+      <EmptyState
         illustration="attendance"
         title={t("console.reports.attendanceAnalytics.noMarksYet")}
       />
@@ -392,7 +394,7 @@ function GroupChart({ a }: { a: AttendanceAnalytics }) {
 function RiskList({ risk }: { risk: readonly DropoutRisk[] }) {
   const t = useT();
   if (risk.length === 0)
-    return <EmptyNote title={t("console.reports.attendanceAnalytics.nobodyIsShowingDropOut")} />;
+    return <EmptyState title={t("console.reports.attendanceAnalytics.nobodyIsShowingDropOut")} />;
   return (
     <ul className="divide-y divide-separator">
       {risk.map((r) => (

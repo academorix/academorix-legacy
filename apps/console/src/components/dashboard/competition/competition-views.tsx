@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform";
 import type {
   CompetitionDetail,
@@ -45,19 +46,21 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { ALL, FilterSelect } from "../filters";
 import { formatDate, formatTime } from "../format";
 import { PageShell, PageTabs, ViewSegment } from "../layout";
-import { DetailSkeleton, EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { DetailSkeleton, ErrorNote, RowsSkeleton } from "../ui";
 import { PickSelect } from "../development/kit";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { useT } from "@/lib/i18n";
 
 /*
  * Competition
- *   /competition                     competitions (league / cup / gala / tournament) · New competition
- *   /competition/new                 stepped create (focus flow): details → teams → schedule → review
- *   /competition/:competitionId      rounds, table / bracket, entries (drawer xl)
+ *   /competition/competitions        competitions (league / cup / gala / tournament) · New competition
+ *   /competition/competitions/new    stepped create (focus flow): details → teams → schedule → review
+ *   /competition/competitions/:id    rounds, table / bracket, entries (drawer xl)
  *   /competition/fixtures            fixtures & results (filters: competition, team, when)
  *   /competition/fixtures/:fixtureId fixture drawer: result entry (score + scorers, sets, gala swims), lineup
  *   /competition/standings           tables with the sport's points rule and tie-breakers; cups as a bracket
+ *   /competition/history             analytics & history (competition-history.tsx)
+ * The old "/competition", "/competition/new" and "/competition/:id" redirect (lib/legacy-routes.ts).
  * Our fixtures are match events on the schedule; lineups come from Coach Studio.
  */
 
@@ -209,7 +212,7 @@ export function CompetitionsView() {
           <RowsSkeleton label={t("console.rest.competition.loadingList")} rows={4} />
         ) : rows.length === 0 ? (
           <Card>
-            <EmptyNote title={t("console.rest.competition.empty")} />
+            <EmptyState title={t("console.rest.competition.empty")} />
           </Card>
         ) : (
           <ResourceTable
@@ -764,7 +767,7 @@ export function FixturesView() {
           <RowsSkeleton label={t("console.rest.competition.loadingFixtures")} rows={8} />
         ) : rows.length === 0 ? (
           <Card>
-            <EmptyNote
+            <EmptyState
               title={
                 when === "upcoming"
                   ? t("console.rest.competition.noUpcoming")
@@ -1549,7 +1552,7 @@ export function CompetitionCreateRoute() {
             count: d.competition.fixtures,
           }),
         });
-        return { to: `/competition/${d.competition.id}` };
+        return { to: `/competition/competitions/${d.competition.id}` };
       }}
     />
   );

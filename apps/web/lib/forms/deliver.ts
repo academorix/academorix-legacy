@@ -26,14 +26,14 @@ const SUBJECT: Record<FormKind, string> = {
   beta: "Mobile beta sign-up",
 };
 
-function lines(kind: FormKind, v: FormValues<FormKind>): string {
-  const rows: [string, unknown][] = Object.entries(v).filter(
-    ([k]) => k !== "website" && k !== "consent",
-  );
-  const body = rows
-    .map(([k, val]) => `${k}: ${Array.isArray(val) ? val.join(", ") : String(val ?? "")}`)
-    .join("\n");
-  return `${SUBJECT[kind]} from the website.\n\n${body}\n\nConsent to contact: yes`;
+/** The visitor's fields as label/value rows (honeypot and consent flag dropped). */
+function fields(v: FormValues<FormKind>): { name: string; value: string }[] {
+  return Object.entries(v)
+    .filter(([k]) => k !== "website" && k !== "consent")
+    .map(([name, val]) => ({
+      name,
+      value: Array.isArray(val) ? val.join(", ") : String(val ?? ""),
+    }));
 }
 
 export async function deliver<K extends FormKind>(
@@ -53,13 +53,11 @@ export async function deliver<K extends FormKind>(
     return "unconfigured";
   }
 
-  const email = await renderEmail("announcement", {
-    academy: { name: "Academorix" },
-    title: `${SUBJECT[kind]} · ${ref}`,
-    body: lines(kind, values),
-    author: "academorix.com",
-    url: "https://academorix.com",
-    preferencesUrl: "https://academorix.com",
+  const email = await renderEmail("lead-received", {
+    form: SUBJECT[kind],
+    reference: ref,
+    fields: fields(values),
+    replyTo: values.email,
   });
 
   try {
@@ -75,7 +73,7 @@ export async function deliver<K extends FormKind>(
         from: FROM,
         to: [TO],
         reply_to: values.email,
-        subject: `${SUBJECT[kind]} · ${ref}`,
+        subject: email.subject,
         html: email.html,
         text: email.text,
         tags: [{ name: "form", value: kind }],

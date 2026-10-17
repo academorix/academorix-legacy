@@ -43,7 +43,7 @@ export function fromWithName(name: string): string {
 
 const redact = (s: string) => `…${createHash("sha256").update(s).digest("hex").slice(0, 8)}`;
 
-export async function sendEmail(input: {
+export interface EmailInput {
   to: string;
   subject: string;
   html: string;
@@ -61,7 +61,19 @@ export async function sendEmail(input: {
   tags?: Record<string, string>;
   /** Resend attachments: `content` is base64 (e.g. the `.ics` of a session). */
   attachments?: { filename: string; content: string; content_type?: string }[];
-}): Promise<SendOutcome> {
+}
+
+type EmailSender = (input: EmailInput) => Promise<SendOutcome>;
+let emailOverride: EmailSender | null = null;
+
+/** The test seam (provider-fakes brief): `fakeEmail()` records instead of calling Resend. */
+export function overrideEmailSender(impl: EmailSender | null) {
+  if (impl && !isTest()) throw new Error("overrideEmailSender is for tests only");
+  emailOverride = impl;
+}
+
+export async function sendEmail(input: EmailInput): Promise<SendOutcome> {
+  if (emailOverride) return emailOverride(input);
   const key = readAppSecret(resendApiKey);
   if (!key) {
     // Local dev without a key: hand the email to the Mailpit container instead, so it can be

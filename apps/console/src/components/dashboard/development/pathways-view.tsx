@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { notify, ResourceKpis, ToolbarToggle } from "@/components/platform";
 import type {
   PathwayBoard,
@@ -19,6 +20,7 @@ import {
 } from "@academorix/api/react";
 import {
   PERFORMANCE_TESTS,
+  promotionConfidence,
   sport,
   REGISTRY_SPORTS,
   type Id,
@@ -57,7 +59,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { PageShell, PageTabs } from "../layout";
 import { NAV } from "../nav";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { PickSelect } from "./kit";
 import { FromTo } from "../from-to";
 
@@ -235,9 +237,10 @@ function Board({ board }: { board: PathwayBoard }) {
       </div>
       {rows.length === 0 ? (
         <Card>
-          <EmptyNote title={t("console.development.pathways.noCandidates")}>
-            {t("console.development.pathways.noCandidatesBody")}
-          </EmptyNote>
+          <EmptyState
+            title={t("console.development.pathways.noCandidates")}
+            why={t("console.development.pathways.noCandidatesBody")}
+          />
         </Card>
       ) : (
         <ul className="space-y-2">
@@ -297,6 +300,7 @@ function CandidateRow({
                 </li>
               ))}
             </ul>
+            <ConfidenceNote evaluation={c.evaluation} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {c.evaluation.eligible ? (
@@ -703,7 +707,7 @@ function ScoutingBody({
             <WatchListCard key={w.id} canWrite={o.can.write} w={w} />
           ))}
           {o.watchLists.length === 0 ? (
-            <EmptyNote title={t("console.development.pathways.noWatchLists")} />
+            <EmptyState title={t("console.development.pathways.noWatchLists")} />
           ) : null}
         </div>
       </section>
@@ -856,7 +860,7 @@ export function ScoutingSubjectRoute() {
         ) : q.isPending ? (
           <RowsSkeleton label={t("console.development.pathways.loadingNotes")} rows={4} />
         ) : q.data.length === 0 ? (
-          <EmptyNote title={t("console.development.pathways.noNotes")} />
+          <EmptyState title={t("console.development.pathways.noNotes")} />
         ) : (
           <div className="space-y-4">
             {q.data.map((n) => (
@@ -1193,5 +1197,30 @@ export function TrialInviteRoute() {
         return { to: "/development/pathways?tab=scouting" };
       }}
     />
+  );
+}
+
+const CONFIDENCE_TONE = { high: "success", medium: "warning", low: "default" } as const;
+
+/** Plan §32: a recommendation says how sure it is and why (which criteria still lack data). */
+function ConfidenceNote({ evaluation }: { evaluation: Parameters<typeof promotionConfidence>[0] }) {
+  const t = useT();
+  const c = promotionConfidence(evaluation);
+  if (c.total === 0) return null;
+  return (
+    <p className="type-small mt-2 flex flex-wrap items-center gap-2 text-muted">
+      <Chip color={CONFIDENCE_TONE[c.level]} size="sm" variant="soft">
+        <Chip.Label>{t(`console.development.pathways.confidence.${c.level}`)}</Chip.Label>
+      </Chip>
+      <span>
+        {c.missing.length === 0
+          ? t("console.development.pathways.confidence.allData")
+          : t("console.development.pathways.confidence.missing", {
+              evidence: c.evidence,
+              total: c.total,
+              list: c.missing.join(", "),
+            })}
+      </span>
+    </p>
   );
 }

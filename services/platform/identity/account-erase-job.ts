@@ -4,6 +4,7 @@ import { error } from "encore.dev/log";
 
 import { db } from "./db";
 import { accountErased } from "./events";
+import { UAE_PASS_PROVIDER_ID } from "./uae-pass";
 
 /** Days between a deletion request and the erasure (the grace period to change one's mind). */
 export const ERASE_AFTER_DAYS = 30;
@@ -54,6 +55,10 @@ export const eraseDeletedAccounts = api(
           await tx.rollback(); // a concurrent run erased it first
           continue;
         }
+        // UAE PASS level + verified names go with the account (ADR 0011 §11).
+        await tx.exec`
+          DELETE FROM uae_pass_links WHERE uuid IN (
+            SELECT "accountId" FROM "account" WHERE "userId" = ${id} AND "providerId" = ${UAE_PASS_PROVIDER_ID})`;
         await tx.exec`DELETE FROM "account" WHERE "userId" = ${id}`;
         await tx.exec`DELETE FROM "passkey" WHERE "userId" = ${id}`;
         await tx.exec`DELETE FROM "twoFactor" WHERE "userId" = ${id}`;

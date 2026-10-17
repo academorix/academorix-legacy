@@ -51,6 +51,11 @@ export const STUDIO_ROUTES: HttpRoutes = {
     endpoint: "POST /studio/boards",
     impl: (c) => (i) => wire(c.enc.studio.saveStudioBoard(w(i))),
   },
+  proposeStudioBoardChanges: {
+    service: "studio",
+    endpoint: "POST /studio/ai/proposals",
+    impl: (c) => (i) => wire(c.enc.studio.proposeStudioBoardChanges(w(i))),
+  },
 
   // --- drills ------------------------------------------------------------------------------
   studioDrills: {

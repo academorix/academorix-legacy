@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { WearableSessionRow } from "@academorix/api";
 import {
   useAttributeSuggestions,
@@ -14,7 +15,7 @@ import { useT } from "@/lib/i18n";
 import { TabHeader } from "../athletes/profile-kit";
 import { DrawerFacts, DrawerSection } from "../drawer";
 import { formatDate, formatShortDate, formatTime } from "../format";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { ConnectionChip, EptsChip } from "./chips";
 import { ACTIVITY_LABEL, WearableSessionDrawer } from "./session-drawer";
 import { useUnitFormat } from "./use-units";
@@ -180,9 +181,10 @@ export function AthleteFootbarTab({ athleteId }: { athleteId: Id<"athlete"> }) {
 
           <DrawerSection title={t("console.development.footbar.tab.recentSessions")}>
             {rows.length === 0 ? (
-              <EmptyNote title={t("console.development.footbar.tab.emptyTitle")}>
-                {t("console.development.footbar.tab.emptyBody")}
-              </EmptyNote>
+              <EmptyState
+                title={t("console.development.footbar.tab.emptyTitle")}
+                why={t("console.development.footbar.tab.emptyBody")}
+              />
             ) : (
               <ul className="divide-y divide-separator overflow-hidden rounded-md border border-separator">
                 {rows.slice(0, 20).map((r) => (

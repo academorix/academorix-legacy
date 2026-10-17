@@ -21,7 +21,25 @@ export interface MySecurity {
   accepted: ("totp" | "passkey")[];
 }
 
+/** One of the member's own sign-ins (BL 12.10). */
+export interface SignInEvent {
+  /** ISO time of the sign-in. */
+  at: string;
+  /** Coarse labels only ("Chrome", "macOS"); never a user agent or IP. */
+  browser: string | null;
+  os: string | null;
+  /** First time this device signed in to the account. */
+  newDevice: boolean;
+}
+
+export interface SignInHistoryPage {
+  items: SignInEvent[];
+  nextCursor: string | null;
+}
+
 export interface SecurityApi {
   /** `GET /identity/me/security` — the caller's factors and the active academy's requirement. */
   mySecurity(): Promise<MySecurity>;
+  /** `GET /identity/me/security/history` — the caller's recent sign-ins, newest first. */
+  mySignInHistory(q?: { cursor?: string; limit?: number }): Promise<SignInHistoryPage>;
 }

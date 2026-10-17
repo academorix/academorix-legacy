@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { OperatorGrant, OperatorTenant } from "@academorix/api";
 import {
   useEnterSupportGrant,
@@ -15,7 +16,7 @@ import { SupportConfirmDialog } from "@/components/help/confirm-dialog";
 import { notify } from "@/components/platform/notify";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { ToneChip } from "@/components/dashboard/tone-chip";
-import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "@/components/dashboard/ui";
+import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "@/components/dashboard/ui";
 import { useI18n } from "@/lib/i18n";
 import { beginSupportSession, takeSupportEndedNotice } from "@/lib/support-session";
 
@@ -155,7 +156,7 @@ function TenantsPanel() {
         </div>
       ) : q.data.length === 0 ? (
         <div className="px-4 pb-4">
-          <EmptyNote title={t("support.operator.tenants")} />
+          <EmptyState title={t("support.operator.tenants")} />
         </div>
       ) : (
         <SummaryTable
@@ -257,7 +258,7 @@ function GrantsPanel() {
         </div>
       ) : q.data.length === 0 ? (
         <div className="px-4 pb-4">
-          <EmptyNote title={t("support.operator.noGrants")} />
+          <EmptyState title={t("support.operator.noGrants")} />
         </div>
       ) : (
         <SummaryTable

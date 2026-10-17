@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { useFrontDeskToday, useReceptionBoard } from "@academorix/api/react";
 import { Link } from "react-router";
 
@@ -6,7 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import { useAssistantContext } from "../assistant";
 import { formatTime, formatWeekday } from "../format";
 import { FamiliesToChase } from "../families/families-to-chase";
-import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
+import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
 import { KpiStrip, KpiStripSkeleton } from "./kpi-strip";
 import { MetricKpi } from "./metric-kpi";
 
@@ -121,7 +122,7 @@ export function FrontDeskDashboard() {
             ))}
           </ul>
         ) : (
-          <EmptyNote
+          <EmptyState
             illustration="empty-schedule"
             title={t("console.analytics.overview.noSessions")}
           />

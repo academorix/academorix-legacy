@@ -5,9 +5,17 @@ import type { StricterKind } from "./define";
  * true when `child` would loosen `parent` — the write is refused, or (when the parent moved)
  * the child is clamped to the parent during resolution.
  */
-export function lessStrict(kind: StricterKind, child: unknown, parent: unknown): boolean {
+export function lessStrict(
+  kind: StricterKind,
+  child: unknown,
+  parent: unknown,
+  /** `rank` only: the enum's option ids, strictest first. */
+  rank: readonly string[] = [],
+): boolean {
   if (parent === null || parent === undefined) return false;
   switch (kind) {
+    case "rank":
+      return rank.indexOf(String(child)) > rank.indexOf(String(parent));
     case "min":
       return typeof child === "number" && typeof parent === "number" && child < parent;
     case "max":
@@ -32,6 +40,8 @@ export function describeBound(kind: StricterKind, parent: unknown): string {
       return `at most ${String(parent)}`;
     case "true":
       return "on";
+    case "rank":
+      return `${String(parent)} or stricter`;
     case "superset":
       return `include ${Array.isArray(parent) ? parent.join(", ") : String(parent)}`;
   }

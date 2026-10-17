@@ -14,6 +14,7 @@ import {
   returnWindowEnd,
   siblingDiscountBps,
   type Discount,
+  type DiscountTarget,
   type OrderKind,
   type OrderStatus,
 } from "@academorix/domain";
@@ -87,7 +88,7 @@ export function discountDomain(d: DiscountE, redemptions: number): Discount {
     kind: d.kind as Discount["kind"],
     value: d.value,
     currency: d.currency ?? null,
-    appliesTo: [...d.appliesTo] as OrderKind[],
+    appliesTo: [...d.appliesTo] as DiscountTarget[],
     validFrom: d.validFrom ?? null,
     validUntil: d.validUntil ?? null,
     maxRedemptions: d.maxRedemptions ?? null,
@@ -120,6 +121,56 @@ export async function redemptionCount(em: EntityManager, discountId: string, pay
 }
 
 const uuid = (id: string, kind: Parameters<typeof fromPublicId>[0]) => fromPublicId(kind, id);
+
+/**
+ * A promo code on the first membership invoice of an accepted registration (row 12.17): the
+ * discount (minor units, off `eligibleMinor`) when the code exists and targets `registration`,
+ * else why it doesn't apply. A bad code never blocks the registration itself.
+ */
+export async function registrationPromo(
+  em: EntityManager,
+  input: {
+    code: string;
+    payerUserId: string;
+    eligibleMinor: number;
+    currency: string;
+    today: string;
+  },
+): Promise<{ discountId: string; code: string; amountMinor: number } | { blocked: string }> {
+  const code = normalizePromoCode(input.code);
+  const disc = await em.findOne(DiscountRow, { code });
+  if (!disc) return { blocked: "Unknown code" };
+  const why = discountBlocker(discountDomain(disc, await redemptionCount(em, disc.id)), {
+    today: input.today,
+    kinds: ["registration"],
+    subtotalMinor: input.eligibleMinor,
+    currency: input.currency,
+    payerRedemptions: await redemptionCount(em, disc.id, input.payerUserId),
+  });
+  if (why) return { blocked: why };
+  return {
+    discountId: disc.id,
+    code,
+    amountMinor: discountAmount(discountDomain(disc, 0), input.eligibleMinor),
+  };
+}
+
+/** One redemption of a discount on a membership's first invoice (the registration). */
+export async function recordMembershipRedemption(
+  em: EntityManager,
+  r: { discountId: string; payerUserId: string; membershipId: string },
+): Promise<void> {
+  await em.execute(
+    `INSERT INTO discount_redemptions (id, tenant_id, discount_id, payer_user_id, membership_id, at)
+     VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, now())`,
+    [
+      uuid(newPublicId("event"), "event"),
+      uuid(r.discountId, "discount"),
+      uuid(r.payerUserId, "user"),
+      uuid(r.membershipId, "membership"),
+    ],
+  );
+}
 
 export async function priceDraft(
   em: EntityManager,

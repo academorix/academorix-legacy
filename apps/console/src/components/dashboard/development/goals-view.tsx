@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { GoalView } from "@academorix/api";
 import { useAdminTeams, useTeamGoals } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
@@ -12,7 +13,7 @@ import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytic
 import { ALL } from "../filters";
 import { PageShell } from "../layout";
 import { TeamCombobox } from "../pickers";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { GoalDetailDrawer, GoalRow } from "./goals-kit";
 
 /*
@@ -169,7 +170,7 @@ function GoalList({
   return (
     <Panel bodyClassName="px-0 pb-0" description={description} title={title}>
       {goals.length === 0 ? (
-        <EmptyNote title={empty} />
+        <EmptyState title={empty} />
       ) : (
         <ul className="divide-y divide-separator border-t border-separator">
           {goals.map((g) => (

@@ -9,15 +9,45 @@ KYC orchestration (backlog 17.4, first slice). Didit is the first provider behin
 | `GET /verification/cases/:id` | status and safe next step |
 | `POST /verification/cases/:id/consent` | record the notice accepted (required before a session) |
 | `POST /verification/cases/:id/sessions` | start a provider session, returns the launch URL |
+| `POST /verification/requests` | owner / admin asks a member to verify (staff onboarding, guardian step-up; 17.6) |
+| `GET /verification/badges?userIds=` | verified yes / no + when, for members (display only, never grants access) |
+| `POST /verification/cases/:id/appeal` | the subject asks for another look at a rejection (once, 30 days) |
 | `POST /verification/webhooks/didit` | public, signed; moves the case forward, audited; a terminal result publishes `verification-case-decided` v1 |
+| `GET /verification/review/queue` | reviewer: cases awaiting review, all academies, oldest first (17.5) |
+| `GET /verification/review/cases/:id` | reviewer: case, attempts, decision history; the read is audited |
+| `POST /verification/review/cases/:id/decision` | reviewer: approve / reject / request_resubmission / escalate / provider_issue + reason code; audited |
 
 Jobs: `verification-evidence-retention` (daily) deletes provider-held evidence past `delete_after`
 at the provider, then marks the reference and audits `verification_evidence.deleted`.
 
+Reviewers (17.5) are platform operators with the roster capability `verification_review` (support's
+`operator_roster`; `support` does not imply it) who signed in with a second factor. Everyone else gets
+`not_found`. Decisions are append-only (`verification_reviews`).
+
 Not built yet (rest of 17.4): Didit KYB adapter and parent / linked-person aggregation,
-guardian-led and admin-initiated cases (17.6), reviewer decisions (17.5). The retention period
-(`EVIDENCE_RETENTION_DAYS`, 30) is a default pending 17.1 / 17.2. The Didit webhook signature scheme and endpoints must be
+guardian-led cases for a minor and the console / mobile UI for requests and badges (17.6), academy
+KYB before Pay activation (needs the KYB adapter), the console screen for the review queue (17.5).
+The retention period (`EVIDENCE_RETENTION_DAYS`, 30) is a default pending 17.1 / 17.2. The Didit webhook signature scheme and endpoints must be
 re-checked against Didit's current docs before the first live call (17.2).
 
 Owner: set `DiditApiKey`, `DiditWebhookSecret`, `DiditKycWorkflowId` per environment, and register
 `https://api.academorix.com/verification/webhooks/didit` in the Didit console.
+
+## Kill switch and launch gate (17.7)
+
+Each provider has a global capability flag, `verification.provider.<key>` (catalogue:
+`packages/academorix/api/src/flags.ts`). With it off, `POST /verification/cases/:id/sessions`
+answers `failed_precondition` before any provider call; webhooks for sessions already started
+still land. Defaults: on in development / staging, **off in production**. A Platform Operator
+flips it without a deploy: `POST /internal/config/overrides` `{ layer: "global", key:
+"verification.provider.didit", value: true | false }` (audited, history kept). A config outage
+fails closed (no new session).
+
+Turn it on in production only after every gate item is ticked:
+
+- [ ] Live UAE test (KSA if in scope): pass, reject, resubmit and expired paths on real documents, in en / ar.
+- [ ] Security review: webhook signature + replay window against Didit's current docs, tenant
+      isolation (`isolation.test.ts` green), reviewer console (17.5) least privilege + MFA.
+- [ ] Deletion drill: a case's evidence reference reaches its deadline and the provider copy is deleted.
+- [ ] Incident drill: flip the kill switch off in staging, confirm new sessions stop and in-flight results still land, flip it back.
+- [ ] Cost: per-check price and monthly volume agreed; Didit console spend alert set (in-product cost dashboard not built yet).

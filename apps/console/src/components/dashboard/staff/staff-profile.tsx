@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { AdminStaffRow, StaffFile, StaffFileSection } from "@academorix/api";
 import {
   useAdminStaff,
@@ -43,7 +44,7 @@ import {
 import { SportTag } from "../programme";
 import { CredentialChip, useSafetyLabels } from "../safety/kit";
 import { ToneChip } from "../tone-chip";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { initialsOf } from "../labels";
 import { CareerTimeline } from "./career-timeline";
 import {
@@ -143,9 +144,11 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
         {error ? (
           <ErrorNote error={error} onRetry={() => void (staff.refetch(), file.refetch())} />
         ) : (
-          <EmptyNote illustration="error" title={t("console.staff.profile.notFound")}>
-            {t("console.staff.profile.notFoundBody")}
-          </EmptyNote>
+          <EmptyState
+            illustration="error"
+            title={t("console.staff.profile.notFound")}
+            why={t("console.staff.profile.notFoundBody")}
+          />
         )}
       </ResourceDrawer>
     );
@@ -572,9 +575,10 @@ function DocumentsTab({ file: f, onChild }: { file: StaffFile; onChild: OnChild 
           ))}
         </ul>
       ) : (
-        <EmptyNote title={t("console.staff.file.document.empty")}>
-          {t("console.staff.file.document.emptyBody")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.staff.file.document.empty")}
+          why={t("console.staff.file.document.emptyBody")}
+        />
       )}
     </div>
   );
@@ -694,9 +698,10 @@ function ExperienceTab({ file: f, onChild }: { file: StaffFile; onChild: OnChild
           ))}
         </ul>
       ) : (
-        <EmptyNote title={t("console.staff.file.experience.empty")}>
-          {t("console.staff.file.experience.emptyBody")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.staff.file.experience.empty")}
+          why={t("console.staff.file.experience.emptyBody")}
+        />
       )}
     </div>
   );
@@ -750,9 +755,10 @@ function AchievementsTab({ file: f, onChild }: { file: StaffFile; onChild: OnChi
           ))}
         </ul>
       ) : (
-        <EmptyNote title={t("console.staff.file.achievement.empty")}>
-          {t("console.staff.file.achievement.emptyBody")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.staff.file.achievement.empty")}
+          why={t("console.staff.file.achievement.emptyBody")}
+        />
       )}
     </div>
   );
@@ -863,9 +869,10 @@ function CompensationTab({ file: f, onChild }: { file: StaffFile; onChild: OnChi
           />
         </>
       ) : (
-        <EmptyNote title={t("console.staff.compensation.empty")}>
-          {t("console.staff.compensation.emptyBody")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.staff.compensation.empty")}
+          why={t("console.staff.compensation.emptyBody")}
+        />
       )}
       <SectionHeader
         action={
@@ -920,9 +927,10 @@ function CompensationTab({ file: f, onChild }: { file: StaffFile; onChild: OnChi
           ))}
         </ul>
       ) : (
-        <EmptyNote title={t("console.staff.file.benefit.empty")}>
-          {t("console.staff.file.benefit.emptyBody")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.staff.file.benefit.empty")}
+          why={t("console.staff.file.benefit.emptyBody")}
+        />
       )}
     </div>
   );
@@ -975,9 +983,10 @@ function PayrollTab({ file: f }: { file: StaffFile }) {
           ))}
         </ul>
       ) : (
-        <EmptyNote title={t("console.staff.payroll.empty")}>
-          {t("console.staff.payroll.emptyBody")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.staff.payroll.empty")}
+          why={t("console.staff.payroll.emptyBody")}
+        />
       )}
     </div>
   );
@@ -1048,9 +1057,10 @@ function ExpensesTab({ file: f, onRecord }: { file: StaffFile; onRecord: () => v
           ))}
         </ul>
       ) : (
-        <EmptyNote title={t("console.staff.expenses.empty")}>
-          {t("console.staff.expenses.emptyBody")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.staff.expenses.empty")}
+          why={t("console.staff.expenses.emptyBody")}
+        />
       )}
     </div>
   );

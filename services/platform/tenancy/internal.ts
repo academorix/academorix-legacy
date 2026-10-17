@@ -14,6 +14,7 @@ import { AccountRow, ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { countryTimezone } from "./console";
 import { tenantByCustomHost } from "./domains";
+import { siteHostQuery } from "./site-host";
 import { themeWire } from "./theme";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { activateNode, publishScope } from "./tree";
@@ -80,6 +81,8 @@ export interface TenantSummary {
   defaultLocale: string | null;
   /** Spec 043: the academy's Tenant Theme Input (null = Academorix baseline). Email uses it. */
   theme: TenantThemeInputWire | null;
+  /** A sandbox academy (tenancy/sandbox.ts): its external notifications reach staff only. */
+  sandbox: boolean;
 }
 
 /** Public-facing summaries of academies (switcher, workspace hints). The registry is global. */
@@ -101,6 +104,7 @@ export const tenantSummaries = api(
             status: t.status,
             defaultLocale: t.defaultLocale ?? null,
             theme: themeWire(t.theme),
+            sandbox: t.sandboxOf != null,
           })),
         };
       });
@@ -114,6 +118,11 @@ export interface AcademyProfileRequest {
   host?: string;
   /** … or the session's membership-checked tenant (`ten_…`), never client input. */
   tenantId?: string;
+  /**
+   * … or a public website host (ADR-0021): `<slug>.<sites apex>` or a verified website custom
+   * domain (site-host.ts). Unknown hosts answer null.
+   */
+  siteHost?: string;
 }
 
 export interface AcademyProfile {
@@ -143,10 +152,17 @@ export const academyProfile = api(
   { expose: false, method: "POST", path: "/internal/tenancy/academy-profile" },
   async (req: AcademyProfileRequest): Promise<{ academy: AcademyProfile | null }> =>
     guard(async () => {
-      const slug = req.slug?.trim().toLowerCase();
-      const tenantId = slug
-        ? undefined
-        : (req.tenantId ?? (req.host ? await tenantByCustomHost(req.host) : null));
+      // A public website host resolves to a slug or a tenant; the zone stays member payload only.
+      const site = req.siteHost !== undefined ? await siteHostQuery(req.siteHost) : null;
+      if (req.siteHost !== undefined && !site) return { academy: null };
+      const slug = (site && "slug" in site ? site.slug : req.slug)?.trim().toLowerCase();
+      const tenantId = site
+        ? "tenantId" in site
+          ? site.tenantId
+          : undefined
+        : slug
+          ? undefined
+          : (req.tenantId ?? (req.host ? await tenantByCustomHost(req.host) : null));
       if (!slug && !tenantId) return { academy: null };
       const orm = await getOrm();
       const t = await withGlobal(orm, (em) =>
@@ -166,7 +182,7 @@ export const academyProfile = api(
           defaultLocale: t.defaultLocale ?? null,
           reportingCurrency: t.reportingCurrency,
           theme: themeWire(t.theme),
-          timezone: req.tenantId ? await academyTimezone(orm, t.id, t.country) : null,
+          timezone: !site && req.tenantId ? await academyTimezone(orm, t.id, t.country) : null,
         },
       };
     }),
@@ -212,7 +228,18 @@ export interface ProvisionTenantRequest {
   defaultLocale?: string | null;
   /** The App Store review academy only (`tenants.is_demo`; tenancy/review-run.ts). */
   isDemo?: boolean;
+  /** Data residency (row 20.35); defaults to the one environment we run today. */
+  dataRegion?: DataRegion;
+  /** A sandbox academy: the live academy it belongs to (tenancy/sandbox.ts). */
+  sandboxOf?: string | null;
 }
+
+/**
+ * Data regions an academy can live in (row 20.35). One production environment today; a second
+ * value arrives with its environment after decision 6.1 (widen migration 17's CHECK with it).
+ */
+export type DataRegion = "primary"; // a literal union: Encore's parser cannot read `typeof X[number]`
+export const DATA_REGIONS: readonly DataRegion[] = ["primary"];
 
 export interface ProvisionedTenant {
   accountId: string;
@@ -233,6 +260,8 @@ export const provisionTenant = api(
         throw APIError.invalidArgument("unknown business type");
       if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(req.slug))
         throw APIError.invalidArgument("invalid slug");
+      if (req.dataRegion !== undefined && !DATA_REGIONS.includes(req.dataRegion))
+        throw APIError.invalidArgument("unknown data region");
       const orm = await getOrm();
       const now = new Date();
       const { accountId, tenantId } = await withGlobal(orm, async (em) => {
@@ -261,6 +290,8 @@ export const provisionTenant = api(
           sports: req.sports,
           flags: req.flags,
           isDemo: req.isDemo ?? false,
+          dataRegion: req.dataRegion ?? "primary",
+          sandboxOf: (req.sandboxOf ?? null) as never,
           status: "active",
           country: req.country ?? null,
           defaultLocale: req.defaultLocale ?? null,

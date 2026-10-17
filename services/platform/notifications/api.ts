@@ -31,6 +31,7 @@ import { idempotencyStore } from "./cache";
 import {
   channelAvailability,
   defaultsFrom,
+  FALLBACK_CHANNELS,
   deliverIntent,
   dispatchDue,
   forEachTenant,
@@ -39,6 +40,7 @@ import {
   rememberTenant,
   sendDigests,
   type AcademyDefaults,
+  type FallbackChannel,
 } from "./core";
 import {
   AnnouncementRow,
@@ -50,6 +52,7 @@ import {
 } from "./entities";
 import { getOrm } from "./orm";
 import { ANNOUNCEMENT_PERSONA_LABELS, NOTIFICATION_TEMPLATES } from "./templates";
+import { templateStatus, type TemplateReadiness } from "./whatsapp-templates";
 
 /*
  * Inbox, preferences, push devices, academy defaults, announcements, the delivery log — plus the
@@ -510,6 +513,16 @@ export const unregisterPushDevice = api(
     }),
 );
 
+/** A fallback order names each known hop at most once (13.8); an empty list turns fallback off. */
+export function checkFallback(order: readonly string[] | undefined) {
+  if (!order) return;
+  if (new Set(order).size !== order.length)
+    throw APIError.invalidArgument("Each fallback channel can appear once");
+  for (const c of order)
+    if (!(FALLBACK_CHANNELS as readonly string[]).includes(c))
+      throw APIError.invalidArgument(`unknown fallback channel ${c}`);
+}
+
 // --- academy defaults (console) --------------------------------------------------------------------------
 
 export interface NotificationTemplateWire {
@@ -533,6 +546,10 @@ export interface AdminSettingsWire {
   timezone: string;
   categories: CategoryViewWire[];
   channels: { channel: string; label: string; available: boolean }[];
+  /** Backlog 13.8: the hops after a failed WhatsApp send, in order (empty = no fallback). */
+  fallback: FallbackChannel[];
+  /** The WhatsApp template notifications send and Meta's approval status per language. */
+  whatsappTemplate: { name: string; languages: TemplateReadiness[] };
   canEdit: boolean;
 }
 
@@ -553,6 +570,7 @@ const adminView = (
   canEdit: boolean,
   sent: Map<string, number>,
   avail: Partial<Record<string, boolean>>,
+  whatsappTemplate: AdminSettingsWire["whatsappTemplate"],
 ): AdminSettingsWire => ({
   templates: NOTIFICATION_TEMPLATES.map((t) => ({
     ...t,
@@ -569,6 +587,8 @@ const adminView = (
   timezone: d.timezone,
   categories: categoryViews(),
   channels: channelViews(avail),
+  fallback: d.fallback,
+  whatsappTemplate,
   canEdit,
 });
 
@@ -586,6 +606,7 @@ export const adminNotificationSettings = api(
           can(a, "notifications.settings.edit", null),
           await sentByTemplate(em, tenantUuid),
           await channelAvailability(em),
+          await templateStatus(em),
         );
       });
     }),
@@ -594,11 +615,14 @@ export const adminNotificationSettings = api(
 /** `PATCH /notifications/admin/settings` — the academy's defaults (notifications.settings.edit). */
 export const updateNotificationDefaults = api(
   { expose: true, auth: true, method: "PATCH", path: "/notifications/admin/settings" },
-  async (req: Idem & PreferencePatchWire): Promise<AdminSettingsWire> =>
+  async (
+    req: Idem & PreferencePatchWire & { fallback?: FallbackChannel[] },
+  ): Promise<AdminSettingsWire> =>
     guard(async () => {
       const a = me();
       requirePermission(a, "notifications.settings.edit", null);
       checkPatch(req);
+      checkFallback(req.fallback);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "updateDefaults", key: req.idempotencyKey },
@@ -616,6 +640,7 @@ export const updateNotificationDefaults = api(
               quietHours: req.quietHours ?? cur.quietHours,
               digestAt: req.digestAt ?? cur.digestAt,
               timezone: req.timezone ?? cur.timezone,
+              fallback: req.fallback ?? cur.fallback,
             });
             await em.execute(
               `INSERT INTO academy_defaults (tenant_id, settings, updated_at) VALUES (?, ?::jsonb, now())
@@ -626,6 +651,7 @@ export const updateNotificationDefaults = api(
               d,
               sent: await sentByTemplate(em, tenantUuid),
               avail: await channelAvailability(em),
+              wa: await templateStatus(em),
             };
           });
           await recordAudit(a, a.tenantID, {
@@ -641,7 +667,7 @@ export const updateNotificationDefaults = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
-          return adminView(next.d, true, next.sent, next.avail);
+          return adminView(next.d, true, next.sent, next.avail, next.wa);
         },
       );
     }),

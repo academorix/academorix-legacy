@@ -1,0 +1,112 @@
+# J-story coach (spec 053 task 5.7) - Lina Park (head coach): Today's walkthrough story opens on
+# the first visit; Skip records it, so a relaunch does not show it again; Settings -> Replay tours
+# plays it to the end (Done).
+# SCAFFOLD - written, not yet run (release CI). Needs the `walkthroughs` flag on (development
+# default) and the demo world seeded. Selectors as listed in story-family.yaml.
+appId: app.academorix.mobile
+name: J-story coach - Today story, skip kept across a relaunch, replay to Done
+tags: [journey, coach, stories]
+---
+- runFlow:
+    file: ../subflows/sign-in-persona.yaml
+    env:
+      NAME: Lina Park
+      EMAIL: '${typeof EMAIL_LINA !== "undefined" ? EMAIL_LINA : ""}'
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+- extendedWaitUntil:
+    visible: "Today"
+    timeout: 30000
+# Clean slate: put away an unseen story, then reset every tour.
+- extendedWaitUntil:
+    visible:
+      id: "story.root"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "story.root"
+    commands:
+      - tapOn:
+          id: "story.skip"
+- tapOn: "Me"
+- scrollUntilVisible:
+    element: "Settings"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element:
+      id: "settings.tours.reset"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "settings.tours.reset"
+- tapOn: "Reset"
+- assertVisible: "Tours reset"
+- back
+- tapOn: "Today"
+
+# First visit: the Today story opens; Skip records it.
+- extendedWaitUntil:
+    visible:
+      id: "story.root"
+    timeout: 15000
+- assertVisible: "Your day, in order"
+- takeScreenshot: story-coach-01-first
+- tapOn:
+    id: "story.skip"
+- assertNotVisible:
+    id: "story.root"
+
+# Relaunch (same install, still signed in): not again.
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "Today"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "story.root"
+    timeout: 6000
+    optional: true
+- assertNotVisible:
+    id: "story.root"
+
+# Settings -> Replay tours -> Today, played to the end (4 slides).
+- tapOn: "Me"
+- scrollUntilVisible:
+    element: "Settings"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element:
+      id: "settings.tours.replay"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "settings.tours.replay"
+- scrollUntilVisible:
+    element:
+      id: "tours.play.mobile.coach.today"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "tours.play.mobile.coach.today"
+- extendedWaitUntil:
+    visible:
+      id: "story.root"
+    timeout: 10000
+- tapOn:
+    id: "story.next"
+- tapOn:
+    id: "story.next"
+- tapOn:
+    id: "story.next"
+- assertVisible: "See today's sessions"
+- tapOn:
+    id: "story.done"
+- assertNotVisible:
+    id: "story.root"
+- takeScreenshot: story-coach-02-replayed

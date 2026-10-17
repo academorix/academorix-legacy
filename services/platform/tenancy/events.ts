@@ -235,14 +235,15 @@ export const tenantUpdated = new Topic<TenantUpdatedV1>("tenant-updated", {
 /**
  * `tenancy.tenant-erasure-requested` v1: an academy entered its 30-day `closing` grace period,
  * or left it. Nothing is deleted on `requested`; per-service erasure handlers subscribe and act
- * only once a later `due` event arrives (a later slice). `cancelled` tells them to stand down.
+ * only on `due` (the grace period ended; the academy is now `erasing` and can't be cancelled).
+ * `cancelled` tells them to stand down.
  */
 export interface TenantErasureRequestedV1 {
   version: 1;
   /** `erasure:<tenantId>:<closingAt>:<kind>`. */
   dedupeKey: string;
   tenantId: string;
-  kind: "requested" | "cancelled";
+  kind: "requested" | "cancelled" | "due";
   /** owner | operator. */
   source: string;
   /** Earliest start of erasure (closing_at + 30 days); null on `cancelled`. */

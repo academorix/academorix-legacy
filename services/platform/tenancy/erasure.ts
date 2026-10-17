@@ -1,4 +1,5 @@
 import { withGlobal, withTenant } from "@academorix/db";
+import { LockMode } from "@mikro-orm/core";
 import { api, APIError, type Header } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
@@ -13,12 +14,14 @@ import { getOrm } from "./orm";
 /*
  * Closing an academy (docs/policies/tenant-erasure.md). Slice 1: the `closing` state and its
  * versioned event — nothing is deleted here. The 30-day grace period is read-only (planState
- * reports it, so lib/read-only.ts refuses writes) and cancellable; per-service erasure
- * handlers are later slices.
+ * reports it, so lib/read-only.ts refuses writes) and cancellable. Once it ends, the hourly
+ * erasureSweep moves the academy to `erasing` (no way back) and publishes `due`; per-service
+ * erasure handlers subscribe to that (later slices).
  *
  *   POST /tenancy/close                      the owner (settings.ownership.transfer) types the academy name
  *   POST /tenancy/close/cancel               the owner brings it back (works while read-only)
  *   POST /internal/tenancy/erasure/request   a platform operator, with a reason (support checks the roster)
+ *   POST /internal/tenancy/erasure/sweep     cron (jobs.ts): closing → erasing + `due` after the grace period
  *
  * INTEGRATION(fresh 2FA): the policy also wants a fresh second factor on the owner path; no
  * step-up primitive exists yet (AuthData.secondFactor is sign-in time only), so it is a later slice.
@@ -133,7 +136,12 @@ export const cancelClosing = api(
         async () => {
           const orm = await getOrm();
           const { t, closingAt } = await withGlobal(orm, async (em) => {
-            const row = await em.findOne(TenantRow, { id: a.tenantID as never });
+            // Locked so a concurrent erasureSweep can't flip it to `erasing` underneath us.
+            const row = await em.findOne(
+              TenantRow,
+              { id: a.tenantID as never },
+              { lockMode: LockMode.PESSIMISTIC_WRITE },
+            );
             if (!row) throw APIError.notFound("academy not found");
             if (row.status !== "closing") return { t: row, closingAt: null };
             const was = row.closingAt;
@@ -178,5 +186,46 @@ export const operatorRequestErasure = api(
       const reason = req.reason?.trim();
       if (!reason) throw APIError.invalidArgument("a reason is required");
       return (await beginClosing(req.tenantId, "operator", reason)).closure;
+    }),
+);
+
+/** Whether a closing academy's grace period has ended. */
+export const erasureDue = (t: Pick<Tenant, "status" | "eraseAfter">, now: Date): boolean =>
+  t.status === "closing" && !!t.eraseAfter && t.eraseAfter.getTime() <= now.getTime();
+
+/**
+ * Cron (jobs.ts): every closing academy past `eraseAfter` becomes `erasing` and `due` is
+ * published. The rows are locked FOR UPDATE (a concurrent cancel waits) and `due` is published
+ * before the status commits: a failed publish rolls the flip back and the next run retries; a
+ * failed commit after a publish republishes the same `dedupeKey`, which handlers dedupe on.
+ */
+export const erasureSweep = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/erasure/sweep" },
+  async (): Promise<{ due: number }> =>
+    guard(async () => {
+      const now = new Date();
+      return withGlobal(await getOrm(), async (em) => {
+        const rows = (
+          await em.find(
+            TenantRow,
+            { status: "closing", eraseAfter: { $lte: now } },
+            { lockMode: LockMode.PESSIMISTIC_WRITE },
+          )
+        ).filter((t) => erasureDue(t, now));
+        for (const t of rows) {
+          await tenantErasureRequested.publish({
+            version: 1,
+            dedupeKey: `erasure:${t.id}:${t.closingAt?.toISOString() ?? "unknown"}:due`,
+            tenantId: t.id as string,
+            kind: "due",
+            source: t.closureSource ?? "owner",
+            eraseAfter: t.eraseAfter!.toISOString(),
+            occurredAt: now.toISOString(),
+          });
+          t.status = "erasing";
+        }
+        await em.flush();
+        return { due: rows.length };
+      });
     }),
 );

@@ -1,7 +1,11 @@
+import { withGlobal } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { TenantRow } from "./entities";
+import { erasureDue } from "./erasure";
+import { getOrm } from "./orm";
 
 /* Closing an academy: owner-only, typed name, read-only grace period, cancellable. */
 
@@ -76,5 +80,49 @@ describe("tenant closure", () => {
       reason: "Chargeback abuse",
     });
     expect(r.status).toBe("closing");
+  });
+});
+
+describe("erasure due", () => {
+  it("is due only for a closing academy past eraseAfter", () => {
+    const now = new Date("2026-11-01T00:00:00Z");
+    const past = new Date("2026-10-31T00:00:00Z");
+    const future = new Date("2026-11-02T00:00:00Z");
+    expect(erasureDue({ status: "closing", eraseAfter: past }, now)).toBe(true);
+    expect(erasureDue({ status: "closing", eraseAfter: now }, now)).toBe(true);
+    expect(erasureDue({ status: "closing", eraseAfter: future }, now)).toBe(false);
+    expect(erasureDue({ status: "closing", eraseAfter: null }, now)).toBe(false);
+    expect(erasureDue({ status: "active", eraseAfter: past }, now)).toBe(false);
+  });
+
+  it("the sweep moves a lapsed closure to erasing once; it stays read-only and can't be cancelled", async () => {
+    const A = await academy("erasedue");
+    const B = await academy("erasewait");
+    for (const X of [A, B])
+      await tenancy.closeAcademy(
+        { idempotencyKey: idem(), academyName: X.name },
+        { authData: X.owner },
+      );
+    await withGlobal(await getOrm(), async (em) => {
+      const row = await em.findOneOrFail(TenantRow, { id: A.tenantId as never });
+      row.eraseAfter = new Date(Date.now() - 60_000);
+      await em.flush();
+    });
+    const status = async (id: string) =>
+      withGlobal(
+        await getOrm(),
+        async (em) => (await em.findOneOrFail(TenantRow, { id: id as never })).status,
+      );
+
+    expect((await tenancy.erasureSweep()).due).toBeGreaterThanOrEqual(1);
+    expect(await status(A.tenantId)).toBe("erasing");
+    expect(await status(B.tenantId)).toBe("closing");
+    expect(await tenancy.planState({ tenantId: A.tenantId })).toEqual({ readOnly: true });
+
+    const back = await tenancy.cancelClosing({ idempotencyKey: idem() }, { authData: A.owner });
+    expect(back.status).toBe("erasing");
+
+    await tenancy.erasureSweep();
+    expect(await status(A.tenantId)).toBe("erasing");
   });
 });

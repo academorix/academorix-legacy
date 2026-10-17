@@ -43,4 +43,5 @@ export * from "./onboarding";
 export * from "./marketing";
 export * from "./walkthroughs";
 export * from "./table-layouts";
+export * from "./dismissals";
 export * from "./short-links";

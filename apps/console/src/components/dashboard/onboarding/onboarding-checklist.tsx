@@ -4,13 +4,14 @@ import {
   useAcademyPlan,
   useAdminHouseholds,
   useAdminTeams,
+  useDismissals,
 } from "@academorix/api/react";
 import { roleCan } from "@academorix/iam";
 import { ArrowRight, CircleCheckFill, Circle, Xmark } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
@@ -22,25 +23,8 @@ import { useI18n } from "@/lib/i18n";
  * the demo academy (provisioned by us, no plan record) is left uncluttered. Done states come
  * from reads the console already makes (teams, the plan's athlete / staff-login usage,
  * households); payments are "Later" until Stripe onboarding exists in the console.
- * Dismissible per academy (localStorage, per browser).
+ * Dismissible per academy, remembered for the person on every device (`ui.dismissals`).
  */
-
-const DISMISS_PREFIX = "academorix.console.onboarding-dismissed.";
-
-function readDismissed(tenantId: string): boolean {
-  try {
-    return window.localStorage.getItem(DISMISS_PREFIX + tenantId) === "1";
-  } catch {
-    return false;
-  }
-}
-function writeDismissed(tenantId: string) {
-  try {
-    window.localStorage.setItem(DISMISS_PREFIX + tenantId, "1");
-  } catch {
-    /* blocked storage — hidden for this visit only */
-  }
-}
 
 type ItemId = "team" | "coach" | "athletes" | "payments" | "families";
 interface Item {
@@ -57,7 +41,8 @@ export function OnboardingChecklist() {
   const tenantId = me?.activeTenantId ?? "";
   const canManage = roleCan(me?.consoleRole ?? null, "settings.tenant.edit");
   const plan = useAcademyPlan(canManage);
-  const [dismissed, setDismissed] = useState(() => readDismissed(tenantId));
+  const dismissals = useDismissals();
+  const dismissId = `onboarding:${tenantId}`;
 
   // Usage moves with every athlete / staff write elsewhere in the console: re-read on arrival.
   const qc = useQueryClient();
@@ -67,15 +52,13 @@ export function OnboardingChecklist() {
 
   // A self-served academy is on its 15-day trial (sales-provisioned ones have no plan record).
   const selfServed = plan.data?.status === "trialing";
-  if (!canManage || !(selfServed || welcome) || dismissed || !tenantId) return null;
+  if (!canManage || !(selfServed || welcome) || !tenantId) return null;
+  if (!dismissals.ready || dismissals.isDismissed(dismissId)) return null;
   return (
     <Checklist
       plan={plan.data ?? null}
       welcome={welcome}
-      onDismiss={() => {
-        writeDismissed(tenantId);
-        setDismissed(true);
-      }}
+      onDismiss={() => void dismissals.dismiss(dismissId)}
     />
   );
 }

@@ -1,8 +1,10 @@
 import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
 import {
+  EMPTY_DISMISSALS,
   EMPTY_SHARED_TABLE_VIEWS,
   EMPTY_TABLE_LAYOUTS,
   EMPTY_TOURS,
+  validateDismissals,
   validateSharedTableViews,
   validateTableLayouts,
   validateToursValue,
@@ -353,6 +355,21 @@ export default defineSettings("identity", {
     order: 2,
     ui: { customPage: "tours" },
     surfaces: ["console", "mobile"],
+  },
+  // Row 15.36: notices this person closed (onboarding checklist, academy notice), every device.
+  "ui.dismissals": {
+    type: "json",
+    default: EMPTY_DISMISSALS,
+    scopes: ["user"],
+    permission: {},
+    validate: validateDismissals,
+    sensitivity: "public",
+    i18n: { label: "setting.ui.dismissals" },
+    page: "appearance",
+    group: "notices",
+    order: 1,
+    ui: { customPage: "notices" },
+    surfaces: ["console"],
   },
   // Spec 056: table layouts (page size, columns, views) per person, across devices.
   "tables.layouts": {

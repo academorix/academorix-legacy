@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "sfl529";
+export const SETTINGS_REGISTRY_FINGERPRINT = "8hu2td";
 
 export type SettingKey =
   | "appearance.density"
@@ -91,6 +91,7 @@ export type SettingKey =
   | "tables.sharedViews"
   | "tours.autoplay"
   | "tours.seen"
+  | "ui.dismissals"
   | "units.system";
 
 export interface SettingValues {
@@ -176,6 +177,7 @@ export interface SettingValues {
   "tables.sharedViews": unknown;
   "tours.autoplay": boolean;
   "tours.seen": unknown;
+  "ui.dismissals": unknown;
   "units.system": "metric" | "imperial";
 }
 
@@ -3221,6 +3223,39 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "ui.dismissals": {
+    "key": "ui.dismissals",
+    "module": "identity",
+    "type": "json",
+    "default": {
+      "v": 1,
+      "ids": []
+    },
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ui.dismissals",
+    "description": null,
+    "keywords": [],
+    "page": "appearance",
+    "group": "notices",
+    "order": 1,
+    "control": "custom",
+    "customPage": "notices",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "units.system": {
     "key": "units.system",
     "module": "tenancy",
@@ -3292,6 +3327,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "appearance.density",
           "appearance.sidebar"
+        ]
+      },
+      {
+        "id": "notices",
+        "keys": [
+          "ui.dismissals"
         ]
       },
       {
@@ -3618,6 +3659,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.tours.autoplay",
   "setting.tours.autoplay.description",
   "setting.tours.seen",
+  "setting.ui.dismissals",
   "setting.unit.days",
   "setting.unit.hours",
   "setting.units.system",

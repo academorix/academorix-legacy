@@ -30,6 +30,13 @@ export {
   type TimeFormat,
 } from "./preferences";
 export { PreferencesDrawer } from "./preferences-drawer";
+export {
+  ChoiceCards,
+  DensityPreview,
+  ModePreview,
+  SidebarPreview,
+  type ChoiceCardOption,
+} from "./choice-cards";
 export { OPEN_PREFERENCES_EVENT } from "./events";
 export {
   AttentionChip,

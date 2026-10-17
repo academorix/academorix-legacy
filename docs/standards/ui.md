@@ -41,7 +41,8 @@ Fixed choices: lists → `ResourceTable`; fixed small tables → `SummaryTable`;
 `AttentionChip`; empty/error → `EmptyState` / `ErrorState`; confirm → `ConfirmDialog`; shortcuts → `Kbd`
 from one shortcut registry; colour input → HeroUI Pro colour picker; files → HeroUI Pro dropzone via
 `useFileUpload`; settings rows → the settings registry row components (title, description, control,
-inherited/override badge).
+inherited/override badge); visual choices (theme, density, layout, sidebar) → `ChoiceCards` with a
+token-drawn preview (`components/platform/choice-cards`), never a bare segmented control.
 
 ## 4. Visual rules
 

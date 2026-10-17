@@ -1,0 +1,89 @@
+import { withGlobal, withTenant } from "@academorix/db";
+import { describe, expect, it } from "vitest";
+import { tenancy } from "~encore/clients";
+
+import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { getOrm } from "./orm";
+import { parseSiteHost } from "./site-host";
+
+/*
+ * Website hosts (ADR-0021, row 15.22): `<slug>.<apex>` and verified *website* custom domains
+ * resolve to an academy; pending and console domains never do; the lookup policy only opens
+ * verified rows inside its own transaction.
+ */
+
+describe("parseSiteHost", () => {
+  const apex = "sites.academorix.test";
+
+  it("reads one-label slugs under the apex", () => {
+    expect(parseSiteHost("Falcons.sites.academorix.test:443", apex)).toEqual({ slug: "falcons" });
+    expect(parseSiteHost("a.b.sites.academorix.test", apex)).toBeNull();
+    expect(parseSiteHost("www.sites.academorix.test", apex)).toBeNull(); // reserved
+  });
+
+  it("treats other hosts as custom domains, never our own", () => {
+    expect(parseSiteHost("www.falcons.example.", apex)).toEqual({
+      hostname: "www.falcons.example",
+    });
+    expect(parseSiteHost("kouta.academorix.com", apex)).toBeNull();
+    expect(parseSiteHost("10.0.0.1", apex)).toBeNull();
+  });
+
+  it("with no apex configured, slug hosts are custom-domain candidates only", () => {
+    expect(parseSiteHost("falcons.sites.academorix.test", "")).toEqual({
+      hostname: "falcons.sites.academorix.test",
+    });
+  });
+});
+
+describe("academyProfile by host", () => {
+  it("resolves a slug host and only verified website domains", async () => {
+    const slug = testSlug("site");
+    const t = await tenancy.provisionTenant({
+      accountId: null,
+      accountName: "site group",
+      slug,
+      name: "Site academy",
+      businessType: "academy",
+      brandColor: "#123456",
+      reportingCurrency: "AED",
+      sports: [],
+      flags: {},
+      scopeConfig: { enabled: ["academy", "team"] },
+    });
+    const owner = {
+      authData: authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] }),
+    };
+
+    const bySlug = await tenancy.academyProfile({ siteHost: `${slug}.sites.academorix.test` });
+    expect(bySlug.academy).toMatchObject({ id: t.tenantId, slug, timezone: null });
+
+    const site = `${testSlug("www")}.example.test`;
+    const consoleHost = `${testSlug("portal")}.example.test`;
+    await tenancy.addCustomDomain(
+      { idempotencyKey: idem(), hostname: site, purpose: "website" },
+      owner,
+    );
+    await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: consoleHost }, owner);
+    // Pending: not yet.
+    expect((await tenancy.academyProfile({ siteHost: site })).academy).toBeNull();
+
+    const orm = await getOrm();
+    await withTenant(orm, owner.authData, (em) =>
+      em.execute(`UPDATE custom_domains SET status = 'verified' WHERE hostname IN (?, ?)`, [
+        site,
+        consoleHost,
+      ]),
+    );
+    expect((await tenancy.academyProfile({ siteHost: site })).academy?.id).toBe(t.tenantId);
+    // A console domain never serves the website.
+    expect((await tenancy.academyProfile({ siteHost: consoleHost })).academy).toBeNull();
+    expect((await tenancy.academyProfile({ siteHost: "nobody.example.test" })).academy).toBeNull();
+
+    // Fail-closed: without the lookup flag, a global transaction sees no domain rows at all.
+    const rows = await withGlobal(orm, (em) =>
+      em.execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM custom_domains`),
+    );
+    expect(rows[0]!.n).toBe(0);
+  });
+});

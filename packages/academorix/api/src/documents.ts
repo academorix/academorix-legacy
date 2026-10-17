@@ -73,6 +73,18 @@ export interface TemplateView extends DocumentTemplate {
   canEdit: boolean;
 }
 
+/** One saved version of a template — the exact text requests on it were signed against. */
+export interface TemplateVersionView {
+  version: number;
+  title: string;
+  body: string;
+  validForMonths: number | null;
+  requiredForRegistration: boolean;
+  createdAt: Iso;
+  sent: number;
+  signed: number;
+}
+
 export interface SignatureRequestView extends Omit<SignatureRequest, "signature"> {
   templateTitle: string;
   templateKind: DocumentTemplate["kind"];
@@ -122,6 +134,8 @@ export interface DocumentsApi {
   runExpiryReminders(input: Idempotent): Promise<{ sent: number; documents: number }>;
 
   documentTemplates(query?: { includeArchived?: boolean }): Promise<readonly TemplateView[]>;
+  /** Version history, newest first (`documents.templates.manage`). */
+  documentTemplateVersions(id: Id<"documentTemplate">): Promise<readonly TemplateVersionView[]>;
   /** Create, or save a new version of, a template (signed requests keep their version). */
   saveDocumentTemplate(
     input: Idempotent &

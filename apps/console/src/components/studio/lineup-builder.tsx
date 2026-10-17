@@ -123,7 +123,7 @@ function SlotTarget({
             ? "border-foreground bg-accent text-accent-foreground"
             : "border-dashed border-white/80 bg-black/25 text-white",
           drop.isOver && "ring-4 ring-white/70",
-          warn && "outline-2 outline-offset-2 outline-[#ffb020] outline-dashed",
+          warn && "outline-2 outline-offset-2 outline-warning outline-dashed",
           player && !readOnly && "cursor-grab",
           drag.isDragging && "opacity-40",
         )}

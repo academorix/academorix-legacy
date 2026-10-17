@@ -57,6 +57,10 @@ export const returnLoan = defineEndpoint(
 );
 ```
 
+- **Shipped (package half):** `@academorix/backend-kit/endpoint` exports `defineEndpoint`, `createDefineEndpoint(context)`
+  (a service's own `defineEndpoint` whose handlers get e.g. `ctx.auth`), `isEndpoint`, `encoreApiOptions` (the literal
+  `api()` options), `validateEndpoint` (the lint rules below) and `buildEndpointRegistry` (the `endpoints.json`
+  content; throws on any broken rule or duplicate route). Emitting the files is compose's job (CI agent).
 - Request/response types come from the handler signature (compose's spike checks Encore accepts types imported
   from a workspace package).
 - Options must be literal-evaluable (no runtime values); compose rejects anything it can't serialise.
@@ -112,7 +116,7 @@ figentra.yaml (app + services) + defineEndpoint()  ──►  figentra encore co
 2. `kind-encore-app` holds service **defaults/presets**: middlewares, the idempotency store, rate limits, event
    delivery guarantee — applied to every generated service (replaces the old `defineApp({ defaults })`).
 3. `kind-encore-service.encore.workflows: true` adds the workflow tick topic + cron (14.15).
-4. Validation: event types carry `version`; a v2 topic must declare its v1 predecessor (14.20).
+4. Validation: event types carry `version`; a v2 topic must declare its v1 predecessor (14.20 — the policy and the interim check: `docs/standards/event-versioning.md`).
 5. The gateway / CORS stays in the app manifest → generated `encore.app` (one gateway per product).
 
 ## Delivery (post-launch, after compose ships)

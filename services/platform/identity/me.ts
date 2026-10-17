@@ -8,6 +8,7 @@ import { caller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { db } from "./db";
 import { activeMembershipsOf } from "./membership-store";
+import { verifiedIdentitiesOf } from "./uae-pass-verification";
 
 /*
  * `GET /identity/me` — the bootstrap payload the apps' `me()` maps to (`Me` in
@@ -80,6 +81,11 @@ export interface MeWire {
     locale: "en" | "ar" | "ru";
     /** false until the address is verified; the app offers a soft, skippable prompt. */
     emailVerified: boolean;
+    /**
+     * UAE PASS (16.6): null until linked. `verified` = SOP2/3; the EN / AR names prefill empty
+     * name fields and are never editable. The Emirates ID number is never returned.
+     */
+    verifiedIdentity: { verified: boolean; nameEn: string | null; nameAr: string | null } | null;
   };
   memberships: {
     tenant: { id: string; name: string; slug: string; logoUrl: string | null; brandColor: string };
@@ -99,6 +105,7 @@ export const me = api(
   async (): Promise<MeWire> =>
     guard(async () => {
       const a = caller();
+      const internalUserId = fromPublicId("user", a.userID);
       const user = await db.queryRow<{
         name: string;
         email: string;
@@ -106,7 +113,8 @@ export const me = api(
         locale: string | null;
         emailVerified: boolean;
       }>`
-        SELECT name, email, image, locale, "emailVerified" FROM "user" WHERE id = ${fromPublicId("user", a.userID)}`;
+        SELECT name, email, image, locale, "emailVerified" FROM "user" WHERE id = ${internalUserId}`;
+      const verified = await verifiedIdentitiesOf([internalUserId]);
       const [first, ...rest] = (user?.name ?? a.displayName).trim().split(/\s+/);
       const rows = await activeMembershipsOf(a.userID);
       const summaries = rows.length
@@ -166,6 +174,7 @@ export const me = api(
           avatarUrl: user?.image ?? null,
           locale: user?.locale === "ar" ? "ar" : user?.locale === "ru" ? "ru" : "en",
           emailVerified: user?.emailVerified ?? false,
+          verifiedIdentity: verified.get(internalUserId) ?? null,
         },
         memberships,
         activeTenantId: active ? a.tenantID : null,

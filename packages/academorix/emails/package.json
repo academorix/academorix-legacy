@@ -29,6 +29,6 @@
     "@types/react-dom": "19.3.0",
     "react-email": "^6.11.0",
     "typescript": "~6.0.3",
-    "vitest": "^3.2.7"
+    "vitest": "^4.1.11"
   }
 }

@@ -7,7 +7,7 @@ import { useMemo, useState, type ComponentType, type SVGProps } from "react";
 import { Link } from "react-router";
 
 import { useT } from "@/lib/i18n";
-import { EmptyNote } from "./ui";
+import { EmptyState } from "@/components/platform/empty-state";
 
 /*
  * StructureTree — read-only hierarchy (organization → branches → sports → teams → age groups)
@@ -168,17 +168,16 @@ export function StructureTree({ structure }: { structure: AdminStructure }) {
 
   if (tree.length === 0) {
     return (
-      <EmptyNote
+      <EmptyState
         illustration="onboarding"
         title={t("console.structure.view.noneYet", {
           branches: structure.terminology.branches.toLowerCase(),
         })}
-      >
-        {t("console.structure.view.addToPlace", {
+        why={t("console.structure.view.addToPlace", {
           branch: structure.terminology.branch.toLowerCase(),
           org: structure.tenant.name,
         })}
-      </EmptyNote>
+      />
     );
   }
 

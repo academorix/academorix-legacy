@@ -19,7 +19,7 @@ import {
   validateDiscount,
   walletAccount,
   type CreditSource,
-  type OrderKind,
+  type DiscountTarget,
 } from "@academorix/domain";
 import { decodeCursor, encodeCursor, fromPublicId, newPublicId, pageLimit } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
@@ -1385,7 +1385,7 @@ export const upsertDiscount = api(
         kind: req.kind,
         value: req.value,
         currency: req.currency,
-        appliesTo: req.appliesTo as OrderKind[],
+        appliesTo: req.appliesTo as DiscountTarget[],
         validFrom: req.validFrom,
         validUntil: req.validUntil,
         maxRedemptions: req.maxRedemptions,

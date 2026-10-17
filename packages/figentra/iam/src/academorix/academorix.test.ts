@@ -13,6 +13,7 @@ import {
   resolvePermissions,
   roleCan,
   STAFF_MODE_ROLE_KEYS,
+  roleMayHave,
   subjectFromMe,
   tenancyPermissionCheck,
   type AcademorixGrant,
@@ -93,6 +94,13 @@ describe("the Academorix catalog and roles", () => {
       readonly string[],
     ][])
       expect([p, consoleRolesWith(p)]).toEqual([p, roles]);
+  });
+
+  it("lets the head coach, not a coach, correct a submitted register (spec 058 §10)", () => {
+    expect(roleMayHave("head_coach", "attendance.correct")).toBe(true);
+    expect(roleMayHave("coach", "attendance.correct")).toBe(false);
+    expect(roleMayHave("coach", "attendance.take")).toBe(true);
+    expect(consoleRolesWith("attendance.correct")).toEqual(["owner", "admin"]);
   });
 
   it("maps domain roles (parent_guardian → guardian)", () => {

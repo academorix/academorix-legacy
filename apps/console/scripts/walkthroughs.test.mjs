@@ -49,6 +49,11 @@ test("every story is on a nav section, a known module and known roles", () => {
   }
 });
 
+test("every illustration is the story's own nav section (the snippet renders it)", () => {
+  for (const s of DEFS)
+    for (const slide of s.slides) assert.equal(slide.illustration, s.surface, s.id);
+});
+
 test("every key exists in en, ar and ru; ar and ru are translated", () => {
   for (const s of DEFS)
     for (const slide of s.slides)

@@ -47,8 +47,11 @@ const allowed = {
   // academy's chosen brand colour, a palette preview, a swatch. That's content, not chrome.
   // hex: colour values as data/content
   hex: [
-    // why: Studio canvas and chart rendering
-    "src/components/studio/",
+    // why: the Studio canvas draws pitch, kit and paint colours as content (board, surface,
+    // paint swatches); the rest of the Studio chrome uses tokens like every other screen.
+    "src/components/studio/board-canvas.tsx",
+    "src/components/studio/board-toolbar.tsx",
+    "src/components/studio/surface-svg.tsx",
     // why: branding/theming settings
     "src/components/dashboard/settings/branding-page.tsx",
     "src/components/dashboard/settings/branding-preview.tsx",

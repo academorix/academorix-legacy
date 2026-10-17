@@ -18,6 +18,7 @@ import {
   parseTestValue,
   percentileFor,
   PERFORMANCE_TESTS,
+  promotionConfidence,
   rateAgainstNorm,
   shareableCertificate,
   sport,
@@ -230,6 +231,12 @@ describe("pathways and scouting", () => {
     });
     expect(missing.eligible).toBe(false);
     expect(missing.checks.filter((c) => c.met === null)).toHaveLength(2);
+    // Confidence explains the gaps: all four criteria have data → high; two of four → medium.
+    expect(promotionConfidence(ok)).toMatchObject({ level: "high", evidence: 4, missing: [] });
+    const mid = promotionConfidence(missing);
+    expect(mid.level).toBe("medium");
+    expect(mid.missing).toHaveLength(2);
+    expect(promotionConfidence({ eligible: false, checks: [], metCount: 0 }).level).toBe("low");
   });
 
   it("restricts scouting notes and watch lists", () => {

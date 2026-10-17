@@ -293,6 +293,7 @@ describe("development isolation", () => {
       "goal_check_ins",
       "goal_cheers",
       "dev_settings",
+      "card_settings",
       "shares",
       "special_cards",
       "card_photos",

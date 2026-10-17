@@ -196,6 +196,18 @@ export interface TemplateWire {
   canEdit: boolean;
 }
 
+export interface TemplateVersionWire {
+  version: number;
+  title: string;
+  body: string;
+  validForMonths: number | null;
+  requiredForRegistration: boolean;
+  createdAt: string;
+  /** Requests sent on this version / signed. */
+  sent: number;
+  signed: number;
+}
+
 export interface SignatureWire {
   signerName: string;
   typedName: string;
@@ -804,6 +816,42 @@ export const saveDocumentTemplate = api(
         ),
       );
       return out;
+    }),
+);
+
+/** A template's version history, newest first (editors only) — the text each request signed. */
+export const documentTemplateVersions = api(
+  { expose: true, auth: true, method: "GET", path: "/documents/templates/:id/versions" },
+  async ({ id }: { id: string }): Promise<{ versions: TemplateVersionWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "documents.templates.manage", null);
+      fromPublicId("documentTemplate", id);
+      return withTenant(await getOrm(), a, async (em) => {
+        const t = await em.findOne(TemplateRow, { id: id as never });
+        if (!t) throw APIError.notFound("template not found");
+        const versions = await em.find(
+          VersionRow,
+          { templateId: t.id as never },
+          { orderBy: { version: "desc" } },
+        );
+        const reqs = await em.find(RequestRow, { templateId: t.id as never });
+        return {
+          versions: versions.map((v) => {
+            const mine = reqs.filter((r) => r.templateVersion === v.version);
+            return {
+              version: v.version,
+              title: v.title,
+              body: v.body,
+              validForMonths: v.validForMonths ?? null,
+              requiredForRegistration: v.requiredForRegistration,
+              createdAt: iso(v.createdAt)!,
+              sent: mine.length,
+              signed: mine.filter((r) => r.status === "signed").length,
+            };
+          }),
+        };
+      });
     }),
 );
 

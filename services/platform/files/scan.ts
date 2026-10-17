@@ -11,6 +11,7 @@ import { iam } from "~encore/clients";
 import { envConfig, type EnvName } from "../../lib/env-config";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordSystemAudit } from "./audit-publish";
+import { publishBrandAsset } from "./brand-assets";
 import { careFiles } from "./bucket";
 import { FileRow, type FileEntity } from "./entities";
 import { fileQuarantined, fileUploaded, type FileUploadedV1 } from "./events";
@@ -201,6 +202,8 @@ async function settle(
 ): Promise<void> {
   if (f && isVerdict(f.status)) {
     const verdict = f.status;
+    // A clean academy logo already attached to its academy goes to the public bucket.
+    if (verdict === "clean") await publishBrandAsset(f);
     if (verdict !== "clean")
       await careFiles
         .remove(f.objectKey)

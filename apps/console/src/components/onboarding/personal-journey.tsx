@@ -25,15 +25,14 @@ import {
   Fingerprint,
   Key,
   Lock,
-  Moon,
   ShieldCheck,
-  Sun,
 } from "@gravity-ui/icons";
 import { Button, Chip, Input, Label, Radio, RadioGroup, Switch, TextField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
+import { ChoiceCards, ModePreview } from "@/components/platform/choice-cards";
 import { useConsoleSession } from "@/lib/console-session";
 import { useDigitsPreference, useI18n } from "@/lib/i18n";
 import { useTheme, type Theme } from "@/lib/theme";
@@ -212,28 +211,29 @@ function AppearanceStep({ ctx }: { ctx: StepContext }) {
     >
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">{t("console.onb.appearance.mode")}</legend>
-        <RadioGroup
-          aria-label={t("console.onb.appearance.mode")}
-          className="grid gap-2 sm:grid-cols-2"
+        <ChoiceCards<"light" | "dark">
+          ariaLabel={t("console.onb.appearance.mode")}
+          className="grid-cols-2"
+          options={[
+            {
+              id: "light",
+              label: t("console.onb.appearance.light"),
+              description: t("console.onb.appearance.lightHint"),
+              preview: <ModePreview mode="light" />,
+            },
+            {
+              id: "dark",
+              label: t("console.onb.appearance.dark"),
+              description: t("console.onb.appearance.darkHint"),
+              preview: <ModePreview mode="dark" />,
+            },
+          ]}
           value={theme}
           onChange={(v) => {
-            setTheme(v as Theme);
-            save({ mode: v as Theme });
+            setTheme(v);
+            save({ mode: v });
           }}
-        >
-          <ChoiceCard
-            description={t("console.onb.appearance.lightHint")}
-            leading={<Sun aria-hidden className="size-4" />}
-            title={t("console.onb.appearance.light")}
-            value="light"
-          />
-          <ChoiceCard
-            description={t("console.onb.appearance.darkHint")}
-            leading={<Moon aria-hidden className="size-4" />}
-            title={t("console.onb.appearance.dark")}
-            value="dark"
-          />
-        </RadioGroup>
+        />
       </fieldset>
 
       <fieldset className="space-y-2">

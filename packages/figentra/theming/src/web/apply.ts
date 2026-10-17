@@ -3,6 +3,7 @@
  * with a 240 ms colour transition unless the OS asks for reduced motion.
  */
 
+import { toHex, toOklch } from "../core/color";
 import type { ThemeOutput } from "../core/compute";
 import type { ColorMode } from "../core/tokens";
 import { cssVariables, MANAGED_VARS, rootFontSize } from "./vars";
@@ -70,4 +71,20 @@ export function applyTheme(root: RootLike, output: ThemeOutput, o: ApplyOptions)
     }, THEME_TRANSITION_MS + 40);
   }
   return animated;
+}
+
+/**
+ * The browser-chrome colour (`<meta name="theme-color">`, the installed PWA's title bar) for a
+ * mode: the academy's `background` token as hex — browsers read hex reliably, not `oklch()`.
+ */
+export function themeColor(output: ThemeOutput, mode: ColorMode): string {
+  return toHex(toOklch(output[mode].background));
+}
+
+/**
+ * Point every `theme-color` meta at one colour. The static tags follow the OS media query; the
+ * runtime follows the member's chosen mode, so both get the applied mode's colour.
+ */
+export function applyThemeColor(doc: Pick<Document, "querySelectorAll">, hex: string): void {
+  for (const m of doc.querySelectorAll('meta[name="theme-color"]')) m.setAttribute("content", hex);
 }

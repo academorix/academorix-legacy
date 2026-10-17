@@ -17,6 +17,8 @@ export const developmentKeys = {
   session: (id: string) => ["development", "session", id] as const,
   board: (teamId: string) => ["development", "board", teamId] as const,
   athlete: (athleteId: string) => ["development", "athlete", athleteId] as const,
+  /** Under "athlete" too, so saving a card (`useUpdateAttributes`) refreshes it. */
+  assessments: (athleteId: string) => ["athlete", athleteId, "assessments"] as const,
   norms: (testKey: string) => ["development", "norms", testKey] as const,
   pbSuggestions: (q?: object) => ["development", "pbSuggestions", q ?? {}] as const,
   pathways: ["development", "pathways"] as const,
@@ -98,6 +100,14 @@ export const useAthletePerformance = (athleteId: Id<"athlete"> | null | undefine
     enabled: !!athleteId,
   });
 };
+export const useAthleteAssessments = (athleteId: Id<"athlete"> | null | undefined) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: developmentKeys.assessments(athleteId ?? ""),
+    queryFn: () => api.athleteAssessments(athleteId!),
+    enabled: !!athleteId,
+  });
+};
 export const useNormTable = (testKey: string | null | undefined) => {
   const api = useApi();
   return useQuery({
@@ -106,6 +116,8 @@ export const useNormTable = (testKey: string | null | undefined) => {
     enabled: !!testKey,
   });
 };
+/** Owners / admins: save (or, with no rows, reset) the academy's norms for one test. */
+export const useSaveNormTable = () => useDevelopmentWrite("saveNormTable");
 export const usePbSuggestions = (
   q?: { status?: SuggestionStatus; athleteId?: Id<"athlete"> },
   enabled = true,

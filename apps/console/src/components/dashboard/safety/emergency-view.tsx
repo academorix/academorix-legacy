@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { type EmergencyBroadcastView, type EmergencyCandidate } from "@academorix/api";
 import {
   useCloseEmergencyBroadcast,
@@ -29,7 +30,7 @@ import { useT } from "@/lib/i18n";
 import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatTimeRange } from "../format";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { ProgressMeter, ToneChip, formatWhen, useSafetyLabels } from "./kit";
 import { fieldHelp } from "../help/registry";
 type Translate = ReturnType<typeof useT>;
@@ -106,9 +107,10 @@ export function EmergencyView() {
         </Card>
       ) : q.data.length === 0 ? (
         <Card>
-          <EmptyNote title={t("console.care.safety.emergency.noAlerts")}>
-            {t("console.care.safety.emergency.noAlertsHint")}
-          </EmptyNote>
+          <EmptyState
+            title={t("console.care.safety.emergency.noAlerts")}
+            why={t("console.care.safety.emergency.noAlertsHint")}
+          />
         </Card>
       ) : (
         <>

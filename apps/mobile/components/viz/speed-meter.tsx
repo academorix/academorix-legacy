@@ -34,7 +34,8 @@ export function SpeedMeter({
   const [width, setWidth] = useState(0);
   const track = useThemeColor("surface-tertiary");
   const mark = useCSSVariable("--color-mark");
-  const fill = color ?? (typeof mark === "string" ? mark : "#B5FF56");
+  const accent = useThemeColor("accent");
+  const fill = color ?? (typeof mark === "string" ? mark : accent);
   const v = Math.max(0, Math.min(1, value));
   const d = height * LEAN;
   const end = v <= 0 ? 0 : d + (width - d) * v;

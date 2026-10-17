@@ -14,4 +14,7 @@ export * from "./tax";
 export * from "./notifications";
 export * from "./memberships";
 export * from "./opening-balances";
+export * from "./price-book";
+export * from "./entitlements";
+export * from "./booking-policy";
 export * from "./entitlement-lifecycle";

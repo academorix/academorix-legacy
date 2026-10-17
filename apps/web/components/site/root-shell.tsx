@@ -13,7 +13,6 @@ import { organizationLd } from "@/lib/marketing/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/marketing/site";
 import { visualEditingEnabled } from "@/lib/sanity/fetch";
 
-import { fontClasses } from "./fonts";
 import { SiteCopyProvider } from "./site-copy";
 
 /**
@@ -30,12 +29,7 @@ export async function RootShell({ locale, children }: { locale: Locale; children
   ]);
   const meta = LOCALE_META[locale];
   return (
-    <html
-      suppressHydrationWarning
-      className={fontClasses(locale)}
-      dir={meta.dir}
-      lang={meta.htmlLang}
-    >
+    <html suppressHydrationWarning dir={meta.dir} lang={meta.htmlLang}>
       {/* Browser extensions (Grammarly and similar) add attributes to <body> before React
           hydrates; this only silences attribute mismatches on this one element. */}
       <body

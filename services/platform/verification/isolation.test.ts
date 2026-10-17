@@ -1,6 +1,6 @@
 import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { identity, tenancy, verification } from "~encore/clients";
+import { iam, identity, tenancy, verification } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
@@ -31,6 +31,13 @@ async function coachIn(prefix: string): Promise<AuthData> {
     givenName: "Coach",
     familyName: "Carter",
   });
+  const owner = authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] });
+  // A real grant in iam: requestCheck evaluates the member's own grants from iam.
+  await iam.createGrant(
+    { idempotencyKey: idem(), subjectUserId: u.userId, role: "coach", scopeId: t.rootScopeId },
+    { authData: owner },
+  );
+  owners.set(t.tenantId, owner);
   return authAs({
     tenantID: t.tenantId,
     userID: u.userId,
@@ -38,6 +45,8 @@ async function coachIn(prefix: string): Promise<AuthData> {
     grants: [grant("coach", t.rootPath)],
   });
 }
+
+const owners = new Map<string, AuthData>();
 
 describe("verification isolation", () => {
   let A: AuthData;
@@ -87,6 +96,27 @@ describe("verification isolation", () => {
         { authData: A },
       ),
     ).rejects.toMatchObject({ code: "failed_precondition" });
+  });
+
+  it("requestCheck: only owner / admin, and only for a member of their academy (17.6)", async () => {
+    const req = { idempotencyKey: idem(), subjectUserId: A.userID, purpose: "staff_onboarding" };
+    await expect(verification.requestCheck(req, { authData: A })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    // The coach in A already has an open staff_onboarding case: reused, not duplicated.
+    const ownerA = owners.get(A.tenantID!)!;
+    expect((await verification.requestCheck(req, { authData: ownerA })).id).toBe(caseA);
+    const ownerB = owners.get(B.tenantID!)!;
+    await expect(
+      verification.requestCheck({ ...req, idempotencyKey: idem() }, { authData: ownerB }),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("badges: no case = not verified; another academy's members read as not verified", async () => {
+    const mine = await verification.badges({ userIds: A.userID }, { authData: A });
+    expect(mine.items).toEqual([{ userId: A.userID, verified: false, verifiedAt: null }]);
+    const other = await verification.badges({ userIds: A.userID }, { authData: B });
+    expect(other.items[0]!.verified).toBe(false);
   });
 
   it("direct query: withTenant(A) sees the case, withTenant(B) none", async () => {

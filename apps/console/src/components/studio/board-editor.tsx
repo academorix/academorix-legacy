@@ -10,6 +10,7 @@ import {
 import { useTrack } from "@academorix/analytics/react";
 import { participantsBucket, roomId } from "@academorix/collaboration";
 import {
+  applyAiOps,
   applyFormation,
   bringToFront,
   canRedo,
@@ -70,6 +71,7 @@ import {
   FloppyDisk,
   PauseFill,
   PlayFill,
+  Sparkles,
 } from "@gravity-ui/icons";
 import { Button, Card, Chip, Dropdown } from "@heroui/react";
 import { clsx } from "clsx";
@@ -81,6 +83,7 @@ import { Link, useBlocker, useParams } from "react-router";
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
 import { useDiscardSpec } from "@/components/dashboard/drawer";
 import { notify } from "@/components/platform/notify";
+import { ActivityPanel } from "@/components/platform/records/activity-panel";
 import { ConflictDialog } from "@/components/dashboard/presence/conflict-dialog";
 import { PresenceLiveRegion } from "@/components/dashboard/presence/live-region";
 import { PresenceAvatars } from "@/components/dashboard/presence/presence-avatars";
@@ -109,6 +112,7 @@ import { CoachStudioShell, useStudioMode } from "./studio-shell";
 import { BoardToolbar, buildToolGroups } from "./board-toolbar";
 import { useStudioCommands } from "./use-studio-commands";
 import { ShareMenu } from "./share-menu";
+import { StudioAiBar } from "./studio-ai";
 
 /** Route: /studio/boards/:id — lazy chunk; the only place Konva is loaded. */
 export function BoardEditorRoute() {
@@ -238,8 +242,13 @@ function BoardEditor({
   const lastPointerRef = useRef<Point | null>(null);
   const [zoomPercent, setZoomPercent] = useState<number>(100);
   const [mode, setMode] = useStudioMode();
+  // Studio AI: while a proposal is previewed the canvas draws it (read-only); the document,
+  // history and live sync keep the real board until the coach applies it.
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiPreview, setAiPreview] = useState<BoardContent | null>(null);
 
   const content = history.present;
+  const view = aiPreview ?? content;
 
   // --- collaboration (spec 047) -------------------------------------------------------------
   // Live Boards on: co-editing over Yjs, cursors, content persisted by the server. Off (or the
@@ -292,24 +301,24 @@ function BoardEditor({
   const save = useSaveStudioBoard();
 
   // --- positions for the current view ------------------------------------------------------
-  const keys = useMemo(() => resolveKeyframes(content), [content]);
-  const patchKeys = useMemo(() => resolvePatches(content), [content]);
-  const total = totalDuration(content);
+  const keys = useMemo(() => resolveKeyframes(view), [view]);
+  const patchKeys = useMemo(() => resolvePatches(view), [view]);
+  const total = totalDuration(view);
   const activePatches = useMemo(
     () => patchKeys[Math.min(active, patchKeys.length - 1)] ?? new Map(),
     [patchKeys, active],
   );
   const play = useMemo(
-    () => (preview ? positionsAt(content, time, undefined, keys) : null),
-    [preview, content, time, keys],
+    () => (preview ? positionsAt(view, time, undefined, keys) : null),
+    [preview, view, time, keys],
   );
   const positions = play ? play.positions : (keys[Math.min(active, keys.length - 1)] ?? keys[0]!);
-  const patches = play ? patchesAt(content, time, undefined, patchKeys) : activePatches;
+  const patches = play ? patchesAt(view, time, undefined, patchKeys) : activePatches;
   const shownKeyframe = play ? play.keyframe + (play.progress > 0 ? 1 : 0) : active;
   const anchors = useMemo<Point[]>(() => {
-    const fm = formationOf(content.formationId);
-    return fm && content.surfaceId ? placeFormation(fm, content.surfaceId) : [];
-  }, [content.formationId, content.surfaceId]);
+    const fm = formationOf(view.formationId);
+    return fm && view.surfaceId ? placeFormation(fm, view.surfaceId) : [];
+  }, [view.formationId, view.surfaceId]);
 
   // --- commands ----------------------------------------------------------------------------
   const exec = useCallback(
@@ -1131,7 +1140,7 @@ function BoardEditor({
       <Link
         aria-label={tr("console.studio.common.back")}
         className="rounded-md p-1 text-muted hover:bg-surface-secondary"
-        to={board.drillId ? "/studio/drills" : "/studio"}
+        to={board.drillId ? "/development/drills" : "/studio"}
       >
         <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
       </Link>
@@ -1195,6 +1204,20 @@ function BoardEditor({
   );
   const headerActions = (
     <div className="flex flex-wrap items-center gap-1.5">
+      {content.mode === "field" && !readOnly ? (
+        <Button
+          aria-pressed={aiOpen}
+          size="sm"
+          variant={aiOpen ? "primary" : "secondary"}
+          onPress={() => {
+            if (aiOpen) setAiPreview(null);
+            setAiOpen(!aiOpen);
+          }}
+        >
+          <Sparkles aria-hidden className="size-4" />
+          {tr("console.studio.ai.open")}
+        </Button>
+      ) : null}
       {content.mode === "field" ? (
         <Dropdown>
           <Button size="sm" variant="secondary">
@@ -1514,6 +1537,7 @@ function BoardEditor({
       onDragStart={onDragStart}
     >
       <CoachStudioShell
+        comments={<ActivityPanel id={board.id} type="board" />}
         headerActions={headerActions}
         mode={mode}
         panel={panel}
@@ -1555,6 +1579,14 @@ function BoardEditor({
           <title>{tr("console.studio.board.documentTitle", { title })}</title>
           {collabNotices}
           {conflictDialog}
+          {aiOpen && !readOnly ? (
+            <StudioAiBar
+              content={content}
+              onApply={(ops) => exec({ type: "replace", content: applyAiOps(content, ops).content })}
+              onClose={() => setAiOpen(false)}
+              onPreview={setAiPreview}
+            />
+          ) : null}
           {showKeys ? (
             <Card className="p-3">
               <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -1592,14 +1624,14 @@ function BoardEditor({
                 <BoardCanvas
                   ref={canvas}
                   anchors={anchors}
-                  content={content}
+                  content={view}
                   grid={grid}
                   keyframe={shownKeyframe}
                   panHeld={panHeld}
                   patches={patches}
                   playing={preview}
                   positions={positions}
-                  readOnly={readOnly || preview || mode === "presentation"}
+                  readOnly={readOnly || preview || !!aiPreview || mode === "presentation"}
                   selection={selection}
                   squad={squad}
                   tool={mode === "presentation" ? "select" : tool}
@@ -1680,7 +1712,7 @@ function BoardEditor({
       {createPortal(
         <DragOverlay dropAnimation={null}>
           {dragging ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#c6f432] px-3 py-1 text-sm font-semibold text-[#141612] shadow-lg">
+            <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-sm font-semibold text-accent-foreground shadow-lg">
               {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
             </span>
           ) : null}

@@ -45,6 +45,9 @@ const OWN_SUFFIXES = ["academorix.com", "academorix.app", "academorix.dev"];
 const RECHECK_HOURS = 72;
 
 export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed";
+/** What a domain serves: the academy's console (ADR-0014) or its public website (ADR-0021). */
+export type DomainPurpose = "console" | "website";
+
 export type DomainStage = "added" | "dns_verified" | "certificate_issued" | "live";
 
 /** One DNS record the academy adds, with what the last check found for it. */
@@ -60,6 +63,7 @@ export interface CustomDomainView {
   /** cdo_… */
   id: string;
   hostname: string;
+  purpose: DomainPurpose;
   status: "pending" | "verified";
   /** The TXT record to add: name and value. */
   txtName: string;
@@ -80,14 +84,17 @@ export interface CustomDomainView {
 
 export interface CustomDomainList {
   domains: CustomDomainView[];
-  /** The CNAME target every custom domain points at. */
+  /** The CNAME target every console domain points at. */
   target: string;
+  /** The CNAME target website domains point at ("" = website domains not offered here). */
+  siteTarget: string;
   canManage: boolean;
 }
 
 interface Row {
   id: string;
   hostname: string;
+  purpose: DomainPurpose;
   verification_token: string;
   status: "pending" | "verified";
   last_problem: DomainProblem | null;
@@ -137,6 +144,7 @@ export function recordsOf(
 const view = (r: Row, target = envConfig().customDomainTarget): CustomDomainView => ({
   id: toPublicId("customDomain", r.id),
   hostname: r.hostname,
+  purpose: r.purpose,
   status: r.status,
   txtName: txtNameOf(r.hostname),
   txtValue: txtValueOf(r.verification_token),
@@ -217,7 +225,11 @@ function manager() {
   return a;
 }
 
-const SELECT = `SELECT id, hostname, verification_token, status, last_problem, last_checked_at,
+/** The CNAME a domain of this purpose must point at. */
+const targetOf = (purpose: DomainPurpose) =>
+  purpose === "website" ? envConfig().sites.domainTarget : envConfig().customDomainTarget;
+
+const SELECT = `SELECT id, hostname, purpose, verification_token, status, last_problem, last_checked_at,
   verified_at, created_at, cf_hostname_id, cf_error, certificate_issued_at, live_at
   FROM custom_domains`;
 
@@ -290,7 +302,7 @@ export async function refreshDomain(
   const problem = await checkDomain(
     before.hostname,
     before.verification_token,
-    deps.target,
+    before.purpose === "website" ? targetOf("website") : deps.target,
     deps.resolver,
   );
   const status = problem ? "pending" : "verified";
@@ -330,13 +342,19 @@ export const customDomains = api(
       const a = tenantCaller();
       const canManage = can(a, "settings.tenant.edit", rootOf(a));
       const target = envConfig().customDomainTarget;
-      if (!canManage) return { domains: [], target, canManage };
+      const siteTarget = envConfig().sites.domainTarget;
+      if (!canManage) return { domains: [], target, siteTarget, canManage };
       const rows = await withTenant(await getOrm(), a, (em) =>
         em.execute<Row[]>(`${SELECT} WHERE tenant_id = ?::uuid ORDER BY created_at`, [
           fromPublicId("tenant", a.tenantID),
         ]),
       );
-      return { domains: rows.map((r) => view(r, target)), target, canManage };
+      return {
+        domains: rows.map((r) => view(r, r.purpose === "website" ? siteTarget : target)),
+        target,
+        siteTarget,
+        canManage,
+      };
     }),
 );
 
@@ -346,9 +364,16 @@ export const addCustomDomain = api(
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     hostname: string;
+    /** Defaults to `console`. */
+    purpose?: DomainPurpose;
   }): Promise<CustomDomainView> =>
     guard(async () => {
       const a = manager();
+      const purpose: DomainPurpose = req.purpose ?? "console";
+      if (purpose !== "console" && purpose !== "website")
+        throw APIError.invalidArgument("purpose must be console or website");
+      if (purpose === "website" && !targetOf("website"))
+        throw APIError.failedPrecondition("Website domains aren't available yet");
       const hostname = normaliseHostname(req.hostname ?? "");
       if (!hostname)
         throw APIError.invalidArgument(
@@ -375,11 +400,17 @@ export const addCustomDomain = api(
               );
             try {
               await em.execute(
-                `INSERT INTO custom_domains (id, tenant_id, hostname, verification_token, status,
-                   created_by)
-                 VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?,
+                `INSERT INTO custom_domains (id, tenant_id, hostname, purpose, verification_token,
+                   status, created_by)
+                 VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?,
                    'pending', ?)`,
-                [id, hostname, randomBytes(16).toString("hex"), fromPublicId("user", a.userID)],
+                [
+                  id,
+                  hostname,
+                  purpose,
+                  randomBytes(16).toString("hex"),
+                  fromPublicId("user", a.userID),
+                ],
               );
             } catch (e) {
               if (String((e as { code?: string }).code) === "23505")
@@ -505,7 +536,7 @@ export async function tenantByCustomHost(input: string): Promise<string | null> 
     const tenantID = toPublicId("tenant", c.tenant_id);
     const [hit] = await withTenant(orm, { tenantID }, (em) =>
       em.execute<{ id: string }[]>(
-        `SELECT id FROM custom_domains WHERE id = ? AND status = 'verified'`,
+        `SELECT id FROM custom_domains WHERE id = ? AND status = 'verified' AND purpose = 'console'`,
         [c.domain_id],
       ),
     );

@@ -2,6 +2,33 @@
 
 `src/lib.rs` wires the plugins; `src/shell.rs` owns links and the updater, `src/native.rs` the menu, tray, badge and notifications (see the console README, "Native shell"), `src/files.rs` the save and print dialogs (README, "Files and printing"); the SPA in `../src` is unchanged and runs the same in a browser.
 
+## Develop
+
+Prerequisites: Rust stable (`rustup`), the [Tauri 2 system packages](https://v2.tauri.app/start/prerequisites/)
+for your OS (Linux also `libdbus-1-dev`, see below), and the workspace installed (`pnpm install`).
+
+```bash
+pnpm --filter @academorix/console tauri:dev   # Vite on :3200 (dev:desktop) + the app window, hot reload
+```
+
+`tauri dev` runs `beforeDevCommand` (`pnpm dev:desktop` = the console's `vite --port 3200`) and loads
+`devUrl`. The development CSP allows the local API on `:4000`; point the console at another API through
+the console's usual `VITE_*` env. Rust logs go to stdout; the webview has devtools (right-click → Inspect).
+Development runs register the `academorix://` scheme at start, so deep links work without an installer.
+
+## Build locally
+
+```bash
+VITE_API_URL=https://staging.api.academorix.com pnpm --filter @academorix/console tauri:build:staging
+VITE_API_URL=https://api.academorix.com pnpm --filter @academorix/console tauri:build
+```
+
+`tauri build` runs `beforeBuildCommand` (`pnpm build:desktop` = the console's `vite build` with the
+channel's `VITE_APP_ENV`) and bundles `../dist`. `scripts/tauri-config.mjs` adds a CSP that allows only
+`VITE_API_URL` (required, https). The staging script also applies `tauri.staging.conf.json` (own app
+id, installs next to production). Local builds are unsigned and have no updater: no signing key or
+`ACADEMORIX_UPDATER_PUBKEY` is needed. Installers land in `target/release/bundle/<format>/`.
+
 ## Plugins
 
 | Plugin | What it does here |
@@ -173,6 +200,7 @@ on the Windows and Linux legs of `desktop-release.yml`; run it locally with
 Window geometry (`window-state`, per window label) and log files (scheme-only link logs, update
 status), plus one entry in the OS keychain under the app identifier: the session token (`session-token`).
 The check-in station's lock verifier (a salted PIN hash, the idle timeout and a miss counter) sits in the
-webview's storage for that member and academy; no personal data. Nothing else is written: no API
+webview's storage for that member and academy; the printer chosen per paper kind (3D.16) sits in
+`localStorage`; no personal data. Nothing else is written: no API
 response, no name, no copy of an exported file. See the PII table in the root `AGENTS.md`,
 [ADR-0023](../../../docs/adr/0023-desktop-sign-in.md) and [ADR-0025](../../../docs/adr/0025-desktop-connectivity-telemetry-and-release.md).

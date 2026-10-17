@@ -9565,6 +9565,15 @@ export namespace development {
         test: PerformanceTestDefWire
         source: string
         rows: NormRowWire[]
+        /**
+         * The academy replaced some rows of the coded norms for this test.
+         */
+        custom: boolean
+
+        /**
+         * Owners / admins (`settings.tenant.edit`) may edit or reset the table.
+         */
+        canEdit: boolean
     }
 
     export interface PathwayBoardWire {
@@ -9790,6 +9799,14 @@ export namespace development {
     export interface SaveGoalSettingsRequest {
         idempotencyKey: string
         goalLimit: number
+    }
+
+    export interface SaveNormTableRequest {
+        idempotencyKey: string
+        /**
+         * The rows that differ from the coded norms; empty resets the test to the coded norms.
+         */
+        rows: NormRowWire[]
     }
 
     export interface SavePathwayRequest {
@@ -10127,6 +10144,7 @@ export namespace development {
             this.saveAssessment = this.saveAssessment.bind(this)
             this.saveAwardTemplate = this.saveAwardTemplate.bind(this)
             this.saveGoalSettings = this.saveGoalSettings.bind(this)
+            this.saveNormTable = this.saveNormTable.bind(this)
             this.savePathway = this.savePathway.bind(this)
             this.savePlayerCardSettings = this.savePlayerCardSettings.bind(this)
             this.saveProspect = this.saveProspect.bind(this)
@@ -10522,7 +10540,7 @@ export namespace development {
         }
 
         /**
-         * The coded reference norms for one test (any signed-in member).
+         * The norms for one test — the academy's own rows where set, else the coded reference.
          */
         public async normTable(testKey: string): Promise<NormTableViewWire> {
             // Now make the actual call to the API
@@ -10768,6 +10786,27 @@ export namespace development {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/development/settings/goals`, JSON.stringify(body), {headers})
             return await resp.json() as GoalSettingsViewWire
+        }
+
+        /**
+         * Owners and admins (`settings.tenant.edit`) replace a test's norm rows with the academy's own.
+         * Percentiles and bands everywhere (test boards, PB suggestions, pathways) follow at once;
+         * stored results are never rewritten.
+         */
+        public async saveNormTable(testKey: string, params: SaveNormTableRequest): Promise<NormTableViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                rows: params.rows,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/development/norms/${encodeURIComponent(testKey)}`, JSON.stringify(body), {headers})
+            return await resp.json() as NormTableViewWire
         }
 
         public async savePathway(params: SavePathwayRequest): Promise<PathwayViewWire> {

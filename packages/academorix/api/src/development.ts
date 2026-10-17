@@ -178,6 +178,10 @@ export interface NormTableView {
   test: PerformanceTestDef;
   source: string;
   rows: readonly NormRow[];
+  /** The academy replaced some rows of the coded norms for this test. */
+  custom: boolean;
+  /** Owners / admins may edit or reset the table. */
+  canEdit: boolean;
 }
 
 // --- pathways & scouting -----------------------------------------------------------------------
@@ -355,6 +359,10 @@ export interface DevelopmentApi {
   /** Every saved assessment of an athlete, newest first (same readers as the athlete). */
   athleteAssessments(athleteId: Id<"athlete">): Promise<readonly AthleteAssessment[]>;
   normTable(testKey: string): Promise<NormTableView>;
+  /** Owners / admins: the academy's own rows for a test; empty rows reset it to the coded norms. */
+  saveNormTable(
+    input: Idempotent & { testKey: string; rows: readonly NormRow[] },
+  ): Promise<NormTableView>;
   pbSuggestions(query?: {
     status?: SuggestionStatus;
     athleteId?: Id<"athlete">;

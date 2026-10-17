@@ -116,6 +116,8 @@ export const useNormTable = (testKey: string | null | undefined) => {
     enabled: !!testKey,
   });
 };
+/** Owners / admins: save (or, with no rows, reset) the academy's norms for one test. */
+export const useSaveNormTable = () => useDevelopmentWrite("saveNormTable");
 export const usePbSuggestions = (
   q?: { status?: SuggestionStatus; athleteId?: Id<"athlete"> },
   enabled = true,

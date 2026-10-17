@@ -1,4 +1,5 @@
 import {
+  GOAL_LIMIT_DEFAULT,
   NORM_SOURCE,
   ageFromAgeGroup,
   ageOn,
@@ -6,22 +7,28 @@ import {
   formatTestValue,
   isPerformanceTestKey,
   normFor,
+  normOverrides,
   normTable as domainNormTable,
   performanceTest,
   PERFORMANCE_TESTS,
   sport,
   trendOf,
+  validateNormRows,
+  type NormRow,
+  type PerformanceTestKey,
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
-import { tenantCaller } from "../../lib/authz";
+import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { settleAfterWrite } from "./api-goals";
+import { rootOf } from "./api-pathways";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
+  DevSettingsRow,
   DevTeamRow,
   SuggestionRow,
   TestResultRow,
@@ -41,7 +48,9 @@ import {
   canSeeAthlete,
   genderOf,
   isStaffView,
+  loadNormOverrides,
   loadViewer,
+  mayHave,
   nameOf,
   numericValue,
   resultView,
@@ -59,6 +68,7 @@ import { getOrm } from "./orm";
 import { storeResults } from "./results";
 import type {
   AthletePerformanceWire,
+  NormRowWire,
   NormTableViewWire,
   PbSuggestionViewWire,
   RecordTestResultsOutcomeWire,
@@ -123,11 +133,12 @@ async function sessionDetail(em: Em, a: Caller, s: TestSession): Promise<TestSes
     em,
     results.map((r) => r.athleteId),
   );
+  const norms = await loadNormOverrides(em);
   return {
     ...row!,
     tests: [...keys].map((k) => testDefWire(performanceTest(k))),
     roster: roster.map((r) => rosterRow(r.athlete)),
-    results: results.map((r) => resultView(r, athletes.get(r.athleteId))),
+    results: results.map((r) => resultView(r, athletes.get(r.athleteId), norms)),
     canRecord: canOnTeam(a, "development.tests.record", team),
   };
 }
@@ -353,6 +364,7 @@ export const teamTestBoard = api(
               { orderBy: { recordedAt: "asc" } },
             )
           : [];
+        const norms = await loadNormOverrides(em);
         return {
           team: teamRef(team),
           tests: tests.map(testDefWire),
@@ -363,7 +375,7 @@ export const teamTestBoard = api(
                 (r) => r.athleteId === athlete.id && r.testKey === test.key,
               );
               const last = mine[mine.length - 1];
-              const view = last ? resultView(last, athlete) : null;
+              const view = last ? resultView(last, athlete, norms) : null;
               cells[test.key] = {
                 latest: last?.value ?? null,
                 formatted: formatTestValue(test, last?.value),
@@ -411,6 +423,7 @@ export const athletePerformance = api(
         const keys = new Set<string>();
         for (const t of teams.values()) for (const d of batteryOf(t)) keys.add(d.key);
         for (const r of mine) keys.add(r.testKey);
+        const norms = await loadNormOverrides(em);
         return {
           athleteId: athlete.id,
           athleteName: nameOf(athlete),
@@ -428,7 +441,7 @@ export const athletePerformance = api(
             );
             return {
               test: testDefWire(test),
-              latest: last ? resultView(last, athlete) : null,
+              latest: last ? resultView(last, athlete, norms) : null,
               best,
               bestFormatted: formatTestValue(test, best),
               history: rs.map((r) => ({
@@ -446,7 +459,7 @@ export const athletePerformance = api(
               ),
               median:
                 isPerformanceTestKey(key) && athlete.gender
-                  ? formatTestValue(test, normFor(key, genderOf(athlete), age).p50)
+                  ? formatTestValue(test, normFor(key, genderOf(athlete), age, norms).p50)
                   : null,
             };
           }),
@@ -454,24 +467,114 @@ export const athletePerformance = api(
             .filter((r) => r.pb)
             .reverse()
             .slice(0, 10)
-            .map((r) => resultView(r, athlete)),
+            .map((r) => resultView(r, athlete, norms)),
         };
       });
     }),
 );
 
-/** The coded reference norms for one test (any signed-in member). */
+const ACADEMY_NORM_SOURCE = "Academy norms (edited by the academy)";
+
+function normTableView(a: Caller, testKey: PerformanceTestKey, own: readonly NormRow[]) {
+  return {
+    test: testDefWire(PERFORMANCE_TESTS[testKey]),
+    source: own.length ? ACADEMY_NORM_SOURCE : NORM_SOURCE,
+    rows: domainNormTable(testKey, normOverrides({ [testKey]: own })).map((r) => ({ ...r })),
+    custom: own.length > 0,
+    canEdit: mayHave(a, "settings.tenant.edit"),
+  };
+}
+
+/** The norms for one test — the academy's own rows where set, else the coded reference. */
 export const normTable = api(
   { expose: true, auth: true, method: "GET", path: "/development/norms/:testKey" },
   async ({ testKey }: { testKey: string }): Promise<NormTableViewWire> =>
     guard(async () => {
-      tenantCaller();
+      const a = tenantCaller();
       if (!isPerformanceTestKey(testKey)) throw APIError.notFound("test not found");
-      return {
-        test: testDefWire(PERFORMANCE_TESTS[testKey]),
-        source: NORM_SOURCE,
-        rows: domainNormTable(testKey).map((r) => ({ ...r })),
-      };
+      const orm = await getOrm();
+      const own = await withTenant(
+        orm,
+        a,
+        async (em) => (await em.findOne(DevSettingsRow, {}))?.normTables?.[testKey] ?? [],
+      );
+      return normTableView(a, testKey, own);
+    }),
+);
+
+interface SaveNormTableRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  testKey: string;
+  /** The rows that differ from the coded norms; empty resets the test to the coded norms. */
+  rows: NormRowWire[];
+}
+
+/**
+ * Owners and admins (`settings.tenant.edit`) replace a test's norm rows with the academy's own.
+ * Percentiles and bands everywhere (test boards, PB suggestions, pathways) follow at once;
+ * stored results are never rewritten.
+ */
+export const saveNormTable = api(
+  { expose: true, auth: true, method: "PUT", path: "/development/norms/:testKey" },
+  async (req: SaveNormTableRequest): Promise<NormTableViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "settings.tenant.edit", null);
+      const testKey = req.testKey;
+      if (!isPerformanceTestKey(testKey)) throw APIError.notFound("test not found");
+      const rows: NormRow[] = req.rows.map((r) => ({
+        testKey,
+        gender: r.gender as NormRow["gender"],
+        age: r.age,
+        p10: r.p10,
+        p25: r.p25,
+        p50: r.p50,
+        p75: r.p75,
+        p90: r.p90,
+      }));
+      if (req.rows.some((r) => r.testKey !== testKey))
+        throw APIError.invalidArgument("Every row must belong to this test");
+      const why = validateNormRows(testKey, rows);
+      if (why) throw APIError.invalidArgument(why);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "saveNormTable", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const before = await withTenant(orm, a, async (em) => {
+            const row = await em.findOne(DevSettingsRow, {});
+            const prev = row?.normTables?.[testKey]?.length ?? 0;
+            const next = { ...row?.normTables };
+            if (rows.length) next[testKey] = rows;
+            else delete next[testKey];
+            if (row) {
+              row.normTables = next;
+              row.updatedAt = new Date();
+            } else
+              em.create(DevSettingsRow, {
+                tenantId: a.tenantID as never,
+                goalLimit: GOAL_LIMIT_DEFAULT,
+                hideNumbersUnderAge: null,
+                normTables: next,
+                updatedAt: new Date(),
+              });
+            await em.flush();
+            return prev;
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "norm_table.updated",
+            scopePath: rootOf(a),
+            target: {
+              type: "settings",
+              id: `norms:${testKey}`,
+              label: PERFORMANCE_TESTS[testKey].label,
+            },
+            changes: [{ field: "customRows", before, after: rows.length, class: "internal" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return normTableView(a, testKey, rows);
+        },
+      );
     }),
 );
 

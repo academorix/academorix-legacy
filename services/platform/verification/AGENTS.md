@@ -6,6 +6,7 @@ Product-agnostic: it returns a result, the domain service decides what it permit
 - Tenant, subject and academy root come from `AuthData` only. Case tables: `withTenant` + RLS ENABLE + FORCE.
 - Provider status names never leave `providers/<name>.ts`; the domain speaks `domain.ts` statuses and reasons.
 - Webhooks: signature over the raw body + replay window, ledger keyed by provider event, forward-only status.
+- Kill switch: new sessions only start while `verification.provider.<key>` is on (`activeKycProvider()`); webhooks use `kycProvider()` so in-flight results still land.
 - Secrets: `DiditApiKey`, `DiditWebhookSecret`, `DiditKycWorkflowId` (`secrets.ts`); values set by a human.
 - Retention: `retention.ts` (cron in `jobs.ts`) is the only cross-academy read (bypass clause); provider delete first, then mark.
 - Events: `verification-case-decided` v1 (`events.ts`) on terminal results — ids, status, reason code only.

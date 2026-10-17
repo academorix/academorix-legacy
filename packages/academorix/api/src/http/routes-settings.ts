@@ -71,7 +71,9 @@ export const SETTINGS_ROUTES: Routes = {
         c.enc.identity.createApiKey({
           idempotencyKey: i.idempotencyKey,
           name: i.name,
-          access: i.access,
+          scopePath: i.scopePath,
+          permissions: i.permissions,
+          expiresAt: i.expiresAt,
         }),
       ),
   },

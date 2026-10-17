@@ -14,13 +14,22 @@ interface Idempotent {
 }
 
 export type ApiKeyAccess = "read" | "write";
+/** A key's level on one permission group (row 20.30); a group left out is none. */
+export type ApiKeyLevel = "full" | "read";
 
 export interface ApiKeyView {
   id: Id<"apiKey">;
   name: string;
   /** The key's first characters, to recognise it — never enough to use it. */
   prefix: string;
+  /** "write" when any group is Full (derived on the server). */
   access: ApiKeyAccess;
+  /** The node the key acts within; null = the whole academy. */
+  scopePath: string | null;
+  /** Permission group id -> level; null = an older key acting with all its creator's grants. */
+  permissions: Readonly<Record<string, ApiKeyLevel>> | null;
+  /** After this the key stops working; null = no expiry. */
+  expiresAt: string | null;
   createdAt: string;
   createdByName: string;
   lastUsedAt: string | null;
@@ -31,6 +40,15 @@ export interface ApiKeyList {
   keys: readonly ApiKeyView[];
   /** The caller may create and revoke keys (`settings.tenant.edit`). */
   canManage: boolean;
+}
+
+export interface CreateApiKeyInput {
+  name: string;
+  /** A node the creator holds; null = the whole academy. */
+  scopePath: string | null;
+  /** At least one group; each capped by the creator's own grants (the server refuses more). */
+  permissions: Record<string, ApiKeyLevel>;
+  expiresAt: string | null;
 }
 
 export interface CreatedApiKey {
@@ -74,7 +92,7 @@ export interface AthleteDataExport {
 
 export interface AcademyAdminApi {
   apiKeys(): Promise<ApiKeyList>;
-  createApiKey(input: Idempotent & { name: string; access: ApiKeyAccess }): Promise<CreatedApiKey>;
+  createApiKey(input: Idempotent & CreateApiKeyInput): Promise<CreatedApiKey>;
   revokeApiKey(input: Idempotent & { keyId: Id<"apiKey"> }): Promise<ApiKeyView>;
   customDomains(): Promise<CustomDomainList>;
   addCustomDomain(input: Idempotent & { hostname: string }): Promise<CustomDomainView>;

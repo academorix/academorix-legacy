@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Id } from "@academorix/domain";
 
-import type { ApiKeyAccess } from "../academy-admin";
+import type { CreateApiKeyInput } from "../academy-admin";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
 
@@ -25,7 +25,7 @@ export const useCreateApiKey = () => {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { name: string; access: ApiKeyAccess; idempotencyKey?: string }) =>
+    mutationFn: (input: CreateApiKeyInput & { idempotencyKey?: string }) =>
       api.createApiKey({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
     onSettled: () => qc.invalidateQueries({ queryKey: academyAdminKeys.apiKeys }),
   });

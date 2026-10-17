@@ -8,7 +8,6 @@ import type { useT } from "@/lib/i18n";
 import { workspaceHost } from "@/lib/workspace-host";
 
 import type { SettingsScope } from "./scope";
-import { ApiKeysRows } from "./api-keys-card";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
 import { MerchantWalletRows, PayoutRows, StripeConnectRows } from "./connect-card";
 import { CustomDomainsBody } from "./domains-card";
@@ -319,8 +318,15 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           id: "api",
           title: t("console.settings.specs.integrations.apiTitle"),
           helper: t("console.settings.apiKeys.helper"),
-          flush: true,
-          render: () => <ApiKeysRows />,
+          // The keys table + create drawer live under Users & access (row 20.33).
+          rows: () => [
+            {
+              id: "api-keys",
+              label: t("console.settings.apiKeys.manage"),
+              description: t("console.settings.apiKeys.manageHint"),
+              to: "/settings/users?tab=api-keys",
+            },
+          ],
         },
       ],
     },

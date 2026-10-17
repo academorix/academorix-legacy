@@ -20594,6 +20594,21 @@ export namespace identity {
         prefix: string
 
         access: ApiKeyAccess
+        /**
+         * The node the key acts within; null = the whole academy.
+         */
+        scopePath: string | null
+
+        /**
+         * Permission group -> level; null = an older key acting with all its creator's grants.
+         */
+        permissions: { [key: string]: "full" | "read" } | null
+
+        /**
+         * After this instant the key no longer works; null = no expiry.
+         */
+        expiresAt: string | null
+
         createdAt: string
         createdByName: string
         lastUsedAt: string | null
@@ -20609,7 +20624,20 @@ export namespace identity {
     export interface CreateApiKeyRequest {
         idempotencyKey: string
         name: string
-        access: ApiKeyAccess
+        /**
+         * The node the key acts within (one the creator holds); null / absent = the whole academy.
+         */
+        scopePath?: string | null
+
+        /**
+         * Permission group id -> "full" | "read"; a group left out is none. At least one.
+         */
+        permissions: { [key: string]: "full" | "read" }
+
+        /**
+         * ISO instant the key stops working; absent = no expiry.
+         */
+        expiresAt?: string | null
     }
 
     export interface DemoAccountWire {
@@ -21080,8 +21108,10 @@ export namespace identity {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                access: params.access,
-                name:   params.name,
+                expiresAt:   params.expiresAt,
+                name:        params.name,
+                permissions: params.permissions,
+                scopePath:   params.scopePath,
             }
 
             // Now make the actual call to the API

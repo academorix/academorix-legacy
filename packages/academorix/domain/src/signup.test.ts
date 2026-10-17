@@ -33,8 +33,9 @@ describe("workspace slugs", () => {
   });
 
   it("blocks reserved words", () => {
-    for (const s of ["admin", "api", "app", "www", "academorix", "sign-in"])
+    for (const s of ["admin", "api", "app", "www", "academorix", "sign-in", "ops", "tenants"])
       expect(workspaceSlugProblem(s)).toBe("reserved");
+    expect(workspaceSlugProblem("kouta-sandbox")).toBe("reserved");
   });
 
   it("suggests a slug from a name", () => {

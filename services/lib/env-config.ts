@@ -84,10 +84,15 @@ export interface EnvConfig {
     readonly templateLanguages: readonly string[];
   };
   /**
-   * The host an academy's custom domain points its CNAME at (Settings → Domains, TASKLIST 3.6:
-   * workspaces live under the console's host, custom domains land on the same edge).
+   * The host an academy's custom domain points its CNAME at (Settings → Domains, ADR 0014 §7:
+   * the Cloudflare for SaaS fallback origin, so custom domains land on the console's edge).
    */
   readonly customDomainTarget: string;
+  /**
+   * The Cloudflare zone holding Custom Hostnames (Cloudflare for SaaS, ADR 0014 §7) — an id,
+   * not a secret. "" = not enabled: domains stop at "DNS verified" and no certificate is ordered.
+   */
+  readonly cloudflareZoneId: string;
 }
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -172,10 +177,14 @@ const PERSON_REGISTRY_ENABLED = false;
 
 /** CNAME target of academy custom domains, per environment (Settings → Domains). */
 const CUSTOM_DOMAIN_TARGET = {
-  local: "domains.console.academorix.test",
-  staging: "domains.staging.console.academorix.com",
-  production: "domains.console.academorix.com",
+  local: "tenants.academorix.test",
+  // ADR 0014 §3: staging moves to its own domain (academorix.dev) once the owner buys it.
+  staging: "tenants.staging.academorix.com",
+  production: "tenants.academorix.com",
 } as const;
+
+/** The academorix.com zone id per environment (owner fills it once Cloudflare for SaaS is on). */
+const CLOUDFLARE_ZONE_ID = { local: "", staging: "", production: "" } as const;
 
 const ORIGINS = {
   local: { consoleUrl: "http://localhost:3200", siteUrl: "http://localhost:3000" },
@@ -267,6 +276,7 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
       templateLanguages: WHATSAPP_TEMPLATE.languages,
     },
     customDomainTarget: CUSTOM_DOMAIN_TARGET[name === "test" ? "local" : name],
+    cloudflareZoneId: CLOUDFLARE_ZONE_ID[name === "test" ? "local" : name],
   };
 }
 

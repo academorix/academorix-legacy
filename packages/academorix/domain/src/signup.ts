@@ -42,11 +42,22 @@ export const WORKSPACE_SLUG_MAX = 40;
 
 /**
  * Slugs nobody can claim: our own hosts and products, auth and app paths, and words that
- * would let a workspace impersonate Academorix (`<slug>.academorix.app`).
+ * would let a workspace impersonate Academorix. A slug is a host (`<slug>.academorix.com`,
+ * ADR 0014 §2), so every host of the domain map is here too.
  */
 export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "academorix",
   "figentra",
+  "email",
+  "files",
+  "go",
+  "oauth",
+  "ops",
+  "sandbox",
+  "sso",
+  "tenants",
+  "webhooks",
+  "ws",
   "admin",
   "administrator",
   "api",
@@ -106,7 +117,8 @@ export function normalizeWorkspaceSlug(input: string): string {
 export function workspaceSlugProblem(slug: string): WorkspaceSlugProblem | null {
   if (slug.length < WORKSPACE_SLUG_MIN || slug.length > WORKSPACE_SLUG_MAX) return "invalid";
   if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug)) return "invalid";
-  if (RESERVED_WORKSPACE_SLUGS.has(slug)) return "reserved";
+  // `<slug>-sandbox` is the sandbox host of `<slug>` (ADR 0014 §2), never a workspace of its own.
+  if (RESERVED_WORKSPACE_SLUGS.has(slug) || slug.endsWith("-sandbox")) return "reserved";
   return null;
 }
 

@@ -1,0 +1,51 @@
+# Domains runbook (ADR 0014)
+
+Owner-approved DNS changes for `academorix.com` and the Cloudflare for SaaS setup behind academy
+custom domains. Rows 20.15 and 20.27. Nothing here is applied by an agent: the owner approves each
+record, then it is changed in the Cloudflare dashboard (or API) and ticked off below.
+
+## 1. Workspace hosts `<slug>.academorix.com` (row 20.15)
+
+| Record | Name | Content | Proxy |
+| --- | --- | --- | --- |
+| `AAAA` | `*` | `100::` (Workers placeholder) | proxied (orange) |
+
+- The console Worker claims `*.academorix.com/*` (`apps/console/wrangler.jsonc`). Hosts with their
+  own Worker Custom Domain (`www`, `console`, `staging`, `staging.console`) take precedence over the
+  route. Check that `api.` and `staging.api.` (Encore) are **DNS only** (grey) or have their own
+  records: an explicit record always wins over the wildcard, and a grey record never reaches a Worker.
+- The free Universal SSL certificate covers `academorix.com` and `*.academorix.com` (one level).
+- Encore CORS: add `https://*.academorix.com` to `allow_origins_with_credentials` in
+  `services/encore.app` (identity's trusted origins already include it).
+- Staging gets no workspace hosts until it has its own domain (`academorix.dev`, ADR 0014 §3); it
+  uses `?workspace=<slug>`.
+
+## 2. Academy custom domains — Cloudflare for SaaS (row 20.27)
+
+1. Enable **SSL for SaaS / Custom Hostnames** on the `academorix.com` zone.
+2. Create the fallback origin record and set it as the zone's fallback origin:
+
+   | Record | Name | Content | Proxy |
+   | --- | --- | --- | --- |
+   | `AAAA` | `tenants` | `100::` | proxied |
+
+   Academies point their CNAME at `tenants.academorix.com` (`CUSTOM_DOMAIN_TARGET` in
+   `services/lib/env-config.ts`).
+3. Route custom hostnames to the console Worker: in Workers Routes add `*/*` → `academorix-console`
+   only after confirming no other proxied host on the zone needs to bypass it (a route on `*/*`
+   matches every proxied hostname that has no more specific route or Custom Domain).
+4. Create an API token scoped to **Zone → SSL and Certificates → Edit** on `academorix.com` only and
+   set it: `encore secret set --type production CloudflareApiToken` (value never in a file or chat).
+5. Put the zone id (not a secret) in `CLOUDFLARE_ZONE_ID.production` in
+   `services/lib/env-config.ts`.
+
+Until 4 and 5 are done, academies can add and DNS-verify a domain, and it waits at
+"DNS verified" (no certificate is ordered).
+
+## How a domain goes live
+
+Added → **DNS verified** (TXT `_academorix.<host>` + CNAME to `tenants.academorix.com`, checked by
+tenancy) → tenancy creates the Cloudflare custom hostname (HTTP DV, through the customer's CNAME) →
+**Certificate issued** → **Live**. A cron re-checks every domain that is not live every 10 minutes
+for its first 72 hours; "Check DNS" checks on demand. Removing a domain deletes the Cloudflare
+custom hostname first.

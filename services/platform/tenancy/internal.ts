@@ -13,6 +13,7 @@ import { guard } from "../../lib/errors";
 import { AccountRow, ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { countryTimezone } from "./console";
+import { tenantByCustomHost } from "./domains";
 import { themeWire } from "./theme";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { activateNode, publishScope } from "./tree";
@@ -109,6 +110,8 @@ export const tenantSummaries = api(
 export interface AcademyProfileRequest {
   /** A workspace slug (a public hint, spec 042) … */
   slug?: string;
+  /** … or a verified custom domain's hostname (a public hint, rows 20.15 / 20.27) … */
+  host?: string;
   /** … or the session's membership-checked tenant (`ten_…`), never client input. */
   tenantId?: string;
 }
@@ -141,12 +144,15 @@ export const academyProfile = api(
   async (req: AcademyProfileRequest): Promise<{ academy: AcademyProfile | null }> =>
     guard(async () => {
       const slug = req.slug?.trim().toLowerCase();
-      if (!slug && !req.tenantId) return { academy: null };
+      const tenantId = slug
+        ? undefined
+        : (req.tenantId ?? (req.host ? await tenantByCustomHost(req.host) : null));
+      if (!slug && !tenantId) return { academy: null };
       const orm = await getOrm();
       const t = await withGlobal(orm, (em) =>
         em.findOne(
           TenantRow,
-          slug ? { slug, status: "active" } : { id: req.tenantId as never, status: "active" },
+          slug ? { slug, status: "active" } : { id: tenantId as never, status: "active" },
         ),
       );
       if (!t) return { academy: null };

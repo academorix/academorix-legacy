@@ -28,7 +28,13 @@
   },
   // The console's custom domain. Cloudflare creates the DNS record and certificate on the
   // first deploy (the academorix.com zone must be on this account).
-  "routes": [{ "pattern": "console.academorix.com", "custom_domain": true }],
+  // Workspace hosts `<slug>.academorix.com` (rows 20.15 / 20.27, ADR 0014 §1–2): one wildcard
+  // route on the zone. It needs a proxied `*` DNS record (owner action, docs/runbooks/domains.md);
+  // hosts with their own Custom Domain (www, api, staging …) take precedence over this route.
+  "routes": [
+    { "pattern": "console.academorix.com", "custom_domain": true },
+    { "pattern": "*.academorix.com/*", "zone_name": "academorix.com" },
+  ],
 
   // Staging (test data only): `wrangler deploy --env staging` after a VITE_APP_ENV=staging build.
   "env": {

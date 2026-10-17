@@ -81,7 +81,9 @@ export const ACADEMORIX_AUTH_SERVER = defineAuthServerConfig({
   // Workspace console hosts (TASKLIST 3.6, recommended option): `<slug>.console.academorix.com`
   // and `<slug>.staging.console.academorix.com`; `*.academorix.app` stays trusted while old links
   // still point there. The host is only ever a hint.
+  // ADR 0014: workspaces move to one label under the apex, `<slug>.academorix.com`.
   trustedOrigins: [
+    "https://*.academorix.com",
     "https://console.academorix.com",
     "https://staging.console.academorix.com",
     "https://*.console.academorix.com",

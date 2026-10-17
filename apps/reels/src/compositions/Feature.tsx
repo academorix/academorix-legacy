@@ -153,8 +153,8 @@ export function FeatureReel({ feature, lang, media = [], voice, music }: Feature
         <Audio
           src={staticFile(music)}
           loop
-          volume={(f) =>
-            bedVolume(f, t.total, words ? msToFrames(words[words.length - 1]!.endMs) : t.endAt)
+          volume={(frame) =>
+            bedVolume(frame, t.total, words ? msToFrames(words[words.length - 1]!.endMs) : t.endAt)
           }
         />
       ) : null}

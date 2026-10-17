@@ -2,6 +2,7 @@ import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
+import type { AuthData } from "../../lib/auth-data";
 import { AthleteRow } from "./entities";
 import { getOrm } from "./orm";
 import { buildTestWorld, draft, idem, type TestWorld } from "./testing";
@@ -134,5 +135,22 @@ describe("people isolation", () => {
     const orm = await getOrm();
     const all = await withTenant(orm, { tenantID: A.tenantId }, (em) => em.find(AthleteRow, {}));
     expect(all.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("presence admission (row 2.65): read relation only, per tenant and branch", async () => {
+    const access = (id: string, authData: AuthData) =>
+      people.athleteRecordAccess({ id }, { authData }).then((r) => r.readable);
+    const other = await people.createAthlete(draft(A.teams.u10b.id), { authData: A.frontDesk });
+    // Two admins on the same athlete are both admitted.
+    expect(await access(athleteId, A.owner)).toBe(true);
+    expect(await access(athleteId, A.frontDesk)).toBe(true);
+    // The linked guardian reads it; a guardian of no child here does not.
+    expect(await access(athleteId, A.guardianAuth(guardianUserId))).toBe(true);
+    expect(await access(athleteId, A.guardianAuth("usr_01JNOTAGUARDIAN"))).toBe(false);
+    // A branch-limited manager is refused another branch's athlete; another tenant sees nothing.
+    expect(await access(athleteId, A.branchManager)).toBe(true);
+    expect(await access(other.athlete.id, A.branchManager)).toBe(false);
+    expect(await access(athleteId, B.owner)).toBe(false);
+    expect(await access("ath_malformed", A.owner)).toBe(false);
   });
 });

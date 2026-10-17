@@ -19,6 +19,7 @@ import { useConsoleList, type InvoiceRecord } from "../refine";
 
 import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
+import { RecordPresence } from "../presence/record-presence";
 import { ReasonDialog } from "../reason-dialog";
 import { Bound, fieldErrors, money, useCommerceToasts } from "./kit";
 import { fieldHelp } from "../help/registry";
@@ -289,6 +290,7 @@ function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
         isDirty={isDirty}
         onSubmit={() => void submit()}
       >
+        <RecordPresence editing={isDirty} id={invoice.id} type="invoice" />
         <p className="type-small text-muted">{t("console.commerce.invoices.record.intro")}</p>
         <Bound
           error={errors.method}

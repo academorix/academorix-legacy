@@ -466,7 +466,30 @@ export interface CommerceSettings {
   makeUpCreditExpiryDays: number | null;
   /** Document number prefixes (`INV-00042`): 2–6 capital letters or digits each. */
   numbering: { invoicePrefix: string; creditNotePrefix: string; orderPrefix: string };
+  /** Spec 058 E.44: suggest a cheaper plan or pack from attendance. Off by default. */
+  planRecommendations: boolean;
   can: { edit: boolean };
+}
+
+/** Value-only reasons (numbers, no names) the client words in en/ar/ru. */
+export type PlanRecommendationReason =
+  | { code: "typical_attendance"; sessionsPerMonth: number; months: number }
+  | { code: "monthly_cost"; currentMinor: number; offerMinor: number; currency: string }
+  | { code: "saving"; savingMinor: number; savingBps: number; currency: string };
+
+export interface MembershipRecommendation {
+  membershipId: string;
+  /** False while the academy has recommendations off — show nothing. */
+  enabled: boolean;
+  recommendation: {
+    offerId: string;
+    kind: "plan" | "pack";
+    offerName: string;
+    currency: string;
+    monthlyMinor: number;
+    savingMinor: number;
+    reasons: readonly PlanRecommendationReason[];
+  } | null;
 }
 
 export interface ZatcaProfile {
@@ -805,6 +828,9 @@ export interface CommerceApi {
     input: Idempotent & { planIds: readonly PaymentPlanId[] },
   ): Promise<CommerceBulkResult>;
   adminDunning(): Promise<readonly DunningRow[]>;
+
+  /** Spec 058 E.44: a cheaper plan or pack for how the child attends (payer or finance staff). */
+  membershipRecommendation(membershipId: string): Promise<MembershipRecommendation>;
 
   // console: settings (Invoicing & tax · Memberships & discounts)
   commerceSettings(): Promise<CommerceSettings>;

@@ -156,6 +156,24 @@ export interface NotificationPayloads {
       title: string;
       reason?: string;
     };
+    /** Competition: a fixture of the recipient's team was played (score from our side). */
+    fixture_result: {
+      fixtureId: string;
+      teamName: string;
+      opponent?: string;
+      ours: number;
+      theirs: number;
+      outcome: string;
+    };
+    /** Competition: a fixture of the recipient's team moved. */
+    fixture_moved: {
+      fixtureId: string;
+      teamName: string;
+      startsAt: Iso;
+      endsAt?: Iso;
+      venue?: string;
+      opponent?: string;
+    };
   };
   rsvp: {
     rsvp_reminder: { eventId: string; startsAt: Iso; title: string; respondBy?: Iso };
@@ -793,6 +811,14 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "schedule.session_cancelled": (d) => ({
     mobile: `/events/${s(d.eventId)}`,
     console: `/schedule/events/${s(d.eventId)}`,
+  }),
+  "schedule.fixture_result": (d) => ({
+    mobile: `/competition/${s(d.fixtureId)}`,
+    console: `/competition/fixtures/${s(d.fixtureId)}`,
+  }),
+  "schedule.fixture_moved": (d) => ({
+    mobile: `/competition/${s(d.fixtureId)}`,
+    console: `/competition/fixtures/${s(d.fixtureId)}`,
   }),
   "rsvp.rsvp_reminder": (d) => ({
     mobile: `/events/${s(d.eventId)}`,

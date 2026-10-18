@@ -10,6 +10,8 @@ Update it when the state changes, and keep the date line current.
 
 ## 0. Start here: OpenCode takeover (18 Oct 2026, evening)
 
+**Paste-ready prompts** for working through every Linear issue (In Review, In Progress, Backlog, by phase) are in **`docs/OPENCODE-PROMPTS.md`**.
+
 Claude stopped all its background work so OpenCode can take over, to save credit. Nothing is running for Academorix except the scheduled Buffer queue (Mon 05:00 GST). Old run 4 may still be going: the owner stops `implement-run4` in the Claude app.
 
 **Always delegate:** the main OpenCode session never does the work itself. Every task goes to a subagent with a self-contained brief, and the main session only plans, reviews and reports. See `.opencode/rules/coordination.md`.

@@ -16023,6 +16023,27 @@ export namespace commerce {
         history: OrderStatusChangeWire[]
     }
 
+    export interface PayLinkIntentWire {
+        clientSecret: string | null
+        /**
+         * The academy's connected account (`acct_…`) the Payment Element must use; null = platform.
+         */
+        stripeAccountId: string | null
+
+        amount: Money
+    }
+
+    export interface PayLinkViewWire {
+        invoiceNumber: string
+        amountDue: Money
+        dueOn: string
+        academy: {
+            name: string | null
+            logoUrl: string | null
+            defaultLocale: string | null
+        }
+    }
+
     export interface PayRequest {
         idempotencyKey: string
         invoiceId?: string
@@ -16060,6 +16081,12 @@ export namespace commerce {
         userId: string
         name: string
         email: string
+    }
+
+    export interface PaymentLinkWire {
+        url: string
+        expiresAt: string
+        tokenHint: string
     }
 
     export interface PlanOutWire {
@@ -16571,6 +16598,7 @@ export namespace commerce {
             this.connectStatus = this.connectStatus.bind(this)
             this.createCardSetup = this.createCardSetup.bind(this)
             this.createCase = this.createCase.bind(this)
+            this.createInvoicePaymentLink = this.createInvoicePaymentLink.bind(this)
             this.createOrderEndpoint = this.createOrderEndpoint.bind(this)
             this.createPaymentPlan = this.createPaymentPlan.bind(this)
             this.decideRefunds = this.decideRefunds.bind(this)
@@ -16592,6 +16620,8 @@ export namespace commerce {
             this.onboardZatca = this.onboardZatca.bind(this)
             this.openCase = this.openCase.bind(this)
             this.order = this.order.bind(this)
+            this.payLinkIntent = this.payLinkIntent.bind(this)
+            this.payLinkView = this.payLinkView.bind(this)
             this.payWithSplit = this.payWithSplit.bind(this)
             this.payerUpdateMembership = this.payerUpdateMembership.bind(this)
             this.paymentQuote = this.paymentQuote.bind(this)
@@ -17217,6 +17247,24 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/invoices/:id/payment-link` — mint a link for one open invoice
+         * (finance.manage or payments.record_desk). Any earlier link for the invoice is revoked. The URL
+         * is returned once and never stored, so a replayed Idempotency-Key is refused (create a new link).
+         */
+        public async createInvoicePaymentLink(id: string, params: {
+    idempotencyKey: string
+}): Promise<PaymentLinkWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/invoices/${encodeURIComponent(id)}/payment-link`, undefined, {headers})
+            return await resp.json() as PaymentLinkWire
+        }
+
+        /**
          * `POST /commerce/admin/orders` — `submit: true` issues the invoice (→ pending_payment).
          */
         public async createOrderEndpoint(params: {
@@ -17603,6 +17651,35 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/orders/${encodeURIComponent(id)}`)
             return await resp.json() as OrderViewOutWire
+        }
+
+        /**
+         * PUBLIC BY DESIGN (see payLinkView) — a PaymentIntent for the full amount due, on the academy's
+         * connected account, for the web Payment Element. An open intent for the same amount is reused,
+         * so reloading the page never piles up intents. Settled only by the signed webhook.
+         */
+        public async payLinkIntent(token: string, params: {
+    idempotencyKey: string
+}): Promise<PayLinkIntentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/pay-links/${encodeURIComponent(token)}/intent`, undefined, {headers})
+            return await resp.json() as PayLinkIntentWire
+        }
+
+        /**
+         * PUBLIC BY DESIGN — a guardian without the app opens the emailed link. The token in the path is
+         * the credential (hashed at rest, single invoice, expiring, revoked by a newer link, dead once the
+         * invoice is paid or void). Shows the amount and the academy only — no names, no lines.
+         */
+        public async payLinkView(token: string): Promise<PayLinkViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/pay-links/${encodeURIComponent(token)}`)
+            return await resp.json() as PayLinkViewWire
         }
 
         /**

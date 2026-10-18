@@ -286,6 +286,12 @@ export const athleteEventMap = api(
       );
       const visible = readableRows(a, rows, isFamily);
       if (!visible.length && rows.length) throw APIError.notFound("athlete not found");
+      // No tags yet: only an athlete of this academy answers (an empty list); another
+      // academy's id is not_found, like every other cross-tenant read.
+      if (!rows.length && !isFamily) {
+        const { athletes } = await people.athleteSummaries({ ids: [q.athleteId] });
+        if (!athletes.length) throw APIError.notFound("athlete not found");
+      }
       // Family never sees voided (undone) tags.
       return { maps: buildMaps(isFamily ? visible.filter((r) => !r.voidedAt) : visible) };
     }),

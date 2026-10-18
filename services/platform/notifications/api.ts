@@ -444,6 +444,8 @@ export const updateNotificationPreferences = api(
     }),
 );
 
+const EXPO_TOKEN = /^(ExponentPushToken|ExpoPushToken)\[[A-Za-z0-9_-]{10,}\]$/;
+
 /** `POST /notifications/push-devices` — register an Expo push token for the caller. */
 export const registerPushDevice = api(
   { expose: true, auth: true, method: "POST", path: "/notifications/push-devices" },
@@ -452,8 +454,7 @@ export const registerPushDevice = api(
   ): Promise<{ devices: number }> =>
     guard(async () => {
       const a = me();
-      if (!/^(ExponentPushToken|ExpoPushToken)\[[A-Za-z0-9_-]{10,}\]$/.test(req.token))
-        throw APIError.invalidArgument("Not an Expo push token");
+      if (!EXPO_TOKEN.test(req.token)) throw APIError.invalidArgument("Not an Expo push token");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "registerPushDevice", key: req.idempotencyKey },
@@ -495,6 +496,7 @@ export const unregisterPushDevice = api(
   { expose: true, auth: true, method: "DELETE", path: "/notifications/push-devices/:token" },
   async (req: { token: string }): Promise<{ devices: number }> =>
     guard(async () => {
+      if (!EXPO_TOKEN.test(req.token)) throw APIError.invalidArgument("Not an Expo push token");
       const a = me();
       return read(a, async (em) => {
         const row = await em.findOne(PushDeviceRow, {

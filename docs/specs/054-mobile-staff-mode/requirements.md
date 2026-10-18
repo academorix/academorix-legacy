@@ -277,7 +277,7 @@ console at the same place, so that I'm not hunting for it.
 2. THE console path map SHALL be checked in CI against `apps/console/src/app/router.tsx` (and the spec 051 D1 redirects), failing when a target path doesn't resolve.
 3. WHEN a signed-in console session opens a URL whose Workspace Hint names another academy the person belongs to, THE Console SHALL ask "Switch to <academy>?" and switch through `identity.switchTenant`; IF the person isn't a member, THEN THE Console SHALL ignore the hint and open the path in the current academy, without saying whether the academy exists.
 4. WHEN signed out, THE Console SHALL keep the target path through sign-in and land on it.
-5. THE Mobile App SHALL open console links per decisions.md OD-4, and SHALL never put a token, a name or any personal data in the URL.
+5. THE Mobile App SHALL open console links per decisions.md OD-4 (one-time handoff token, plain link as fallback), and SHALL never put a token in a URL's path or query, nor a name or any personal data anywhere in the URL; the handoff token travels only in the fragment.
 
 ### Requirement 10: Notify staff about alerts and approvals
 

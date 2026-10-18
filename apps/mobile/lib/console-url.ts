@@ -61,12 +61,27 @@ export const CONSOLE_PATHS: Record<ConsoleTargetKind, string> = {
   event: "/schedule/events/:id",
 };
 
+/** The console path for a record, `:id` filled and encoded. */
+export const consolePath = (target: ConsoleTarget): string =>
+  CONSOLE_PATHS[target.kind].replace(":id", encodeURIComponent(target.id));
+
+/**
+ * The console's `/handoff` page for a one-time token (spec 054 OD-4, row 4.39). Token and
+ * destination ride in the fragment: a browser never sends it to a server, a log or a Referer.
+ */
+export function handoffLink(target: ConsoleTarget, token: string): string | null {
+  const url = consoleUrl("/handoff");
+  if (!url) return null;
+  const hash = new URLSearchParams({ token, to: consolePath(target) });
+  return `${url}#${hash.toString()}`;
+}
+
 /**
  * The console URL for a record plus `?workspace=<slug>`, so the console opens the same academy.
  * The workspace is only a hint: the console checks it against the person's memberships.
  */
 export function consoleLink(target: ConsoleTarget, workspaceSlug: string): string | null {
-  const url = consoleUrl(CONSOLE_PATHS[target.kind].replace(":id", encodeURIComponent(target.id)));
+  const url = consoleUrl(consolePath(target));
   if (!url) return null;
   const u = new URL(url);
   u.searchParams.set("workspace", workspaceSlug);

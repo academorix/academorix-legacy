@@ -144,6 +144,8 @@
   "auth.security.twoFactorOn": "Двухфакторная аутентификация включена",
   "auth.security.unknownDevice": "Неизвестное устройство",
   "auth.security.wrongPassword": "Неверный пароль.",
+  "auth.handoff.docTitle": "Открытие · Консоль Academorix",
+  "auth.handoff.opening": "Открываем в консоли…",
   "auth.sessionExpired.body": "В целях безопасности вы вышли из аккаунта. Войдите снова, чтобы продолжить с того же места.",
   "auth.sessionExpired.docTitle": "Сеанс завершён · Консоль Academorix",
   "auth.sessionExpired.signIn": "Войти снова",

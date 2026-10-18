@@ -144,6 +144,8 @@
   "auth.security.twoFactorOn": "Two-step verification is on",
   "auth.security.unknownDevice": "Unknown device",
   "auth.security.wrongPassword": "That password isn't right.",
+  "auth.handoff.docTitle": "Opening · Academorix Console",
+  "auth.handoff.opening": "Opening it in the console…",
   "auth.sessionExpired.body": "For your security you were signed out. Sign in again to carry on where you were.",
   "auth.sessionExpired.docTitle": "Session ended · Academorix Console",
   "auth.sessionExpired.signIn": "Sign in again",

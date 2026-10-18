@@ -16,6 +16,7 @@ const ORG = "figentra";
 const PRODUCTS = ["academorix", "figentra", "retail-os", "legal-os"];
 const keyOf = (p) => p.toUpperCase().replaceAll("-", "_");
 
+const log = (m) => process.stdout.write(`${m}\n`);
 const fail = (m) => {
   console.error(`register: ${m}`);
   process.exit(1);
@@ -43,7 +44,7 @@ function store(name, value) {
     } catch {}
     rmSync(dir, { recursive: true, force: true });
   }
-  console.log(`stored ${name}`);
+  log(`stored ${name}`);
 }
 
 function readSecret(name) {
@@ -85,10 +86,8 @@ async function github(path, { method = "GET", token } = {}) {
 
 /** Poll the app's installations until the org installs it (15 min), then store the id. */
 async function storeInstallation(product, appId, pem, slug) {
-  console.log(
-    `install ${slug} on the ${product} repos: https://github.com/apps/${slug}/installations/new`,
-  );
-  console.log(
+  log(`install ${slug} on the ${product} repos: https://github.com/apps/${slug}/installations/new`);
+  log(
     "waiting for the installation (Ctrl-C to stop; rerun: tools/bots/register.sh github-install " +
       product +
       ")",
@@ -161,7 +160,7 @@ if (mode === "github") {
       })
       .catch((e) => fail(e.message));
   });
-  console.log(`open http://localhost:${PORT}/ and click Create for: ${[...wanted].join(", ")}`);
+  log(`open http://localhost:${PORT}/ and click Create for: ${[...wanted].join(", ")}`);
 } else if (mode === "github-install") {
   const [product] = args;
   if (!PRODUCTS.includes(product))
@@ -216,13 +215,13 @@ if (mode === "github") {
     }
     store("FIGBOT_LINEAR_TOKEN", j.access_token);
     if (j.expires_in)
-      console.log(
+      log(
         `note: Linear says this token expires in ${Math.round(j.expires_in / 3600)} h — rerun register.sh linear then`,
       );
     page(res, 200, "Linear: stored. You can close this tab.");
     server.close();
   });
-  console.log(`open this URL and approve "Figentra Bot" for the workspace:\n${authorize}`);
+  log(`open this URL and approve "Figentra Bot" for the workspace:\n${authorize}`);
 } else {
   fail("usage: register.sh github [product…] | github-install <product> | linear");
 }

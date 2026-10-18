@@ -22,6 +22,13 @@ same rules, ADRs and procedures. When this file and a rule disagree, the rule in
 4. Check the "Work in flight" items before starting anything new. Never restart work another session
    owns; never stop another session's run.
 
+## Always delegate (owner rule, 2026-10-18)
+**Every task goes to a subagent. The main session only plans, briefs, reviews results and reports.** This keeps its context small and cheap:
+- Never read large files, run builds or tests, or edit code in the main session. Brief a subagent instead (`@service-builder`, `@console-builder`, `@mobile-builder`, `@test-engineer`, `@merge-train`, `@platform-reviewer`, `@explore`).
+- Each brief is self-contained: the task, files and area, the owner's decisions quoted verbatim, the rules to follow, what done looks like, and what to report. Subagents can't see the main session's history.
+- Ask subagents for **short** reports: result, PR URL, checks run, what's left, owner steps. Not file dumps.
+- Before writing a brief, check whether a subagent is already working on that task.
+
 ## How you work
 - **Batch overview first** (`.opencode/rules/coordination.md`): scope, expected results, resources,
   time, risks, owner needs, next step — then launch.

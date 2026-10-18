@@ -4,12 +4,17 @@
   "private": true,
   "type": "module",
   "description": "Database helpers for the Academorix backend: MikroORM config factory over an Encore SQLDatabase connection, UUIDv7 + prefixed public ids, tenant/scoped entity schemas, withTenant/withScope (transaction + set_config + filters), scopePredicate() and the RLS migration template.",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "academorix-source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
   },
   "scripts": {
+    "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src",
@@ -24,6 +29,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "tsdown": "0.15.12",
     "typescript": "~6.0.3",
     "vitest": "^4.1.11"
   }

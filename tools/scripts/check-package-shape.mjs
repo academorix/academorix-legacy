@@ -75,7 +75,9 @@ for (const dir of packageDirs()) {
   if (!pkg.exports) add("package.json", "no exports map");
   for (const s of REQUIRED_SCRIPTS) if (!pkg.scripts?.[s]) add("scripts", `missing script ${s}`);
   for (const [k, v] of Object.entries(pkg.exports ?? {})) {
-    const target = typeof v === "string" ? v : (v?.import ?? v?.default ?? v?.types);
+    // Hybrid exports (Wave D): dist/ is a build output, so check the source target.
+    const target =
+      typeof v === "string" ? v : (v?.["academorix-source"] ?? v?.import ?? v?.default ?? v?.types);
     if (typeof target === "string" && !target.includes("*") && !existsSync(join(dir, target)))
       add("exports", `${k} → ${target} does not exist`);
   }

@@ -6,11 +6,16 @@ import { registerHooks } from "node:module";
 import { fileURLToPath } from "node:url";
 
 registerHooks({
-  resolve(specifier, context, next) {
+  resolve(specifier, ctx, next) {
+    // Structure Wave D: workspace packages with hybrid exports resolve to src/, not an unbuilt dist/.
+    const context = { ...ctx, conditions: ["academorix-source", ...(ctx.conditions ?? [])] };
     // Bundler-style `import x from "./a.json"` (no `with { type: "json" }`) — add the attribute Node needs.
     if (specifier.endsWith(".json") && !context.importAttributes?.type) {
       const attrs = { ...context.importAttributes, type: "json" };
-      return { ...next(specifier, { ...context, importAttributes: attrs }), importAttributes: attrs };
+      return {
+        ...next(specifier, { ...context, importAttributes: attrs }),
+        importAttributes: attrs,
+      };
     }
     if ((specifier.startsWith(".") || specifier.startsWith("/")) && context.parentURL) {
       const base = new URL(specifier, context.parentURL);

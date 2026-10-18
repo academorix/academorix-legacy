@@ -44,7 +44,7 @@ import { deleteObject, objectTags, putObject, type S3Target } from "./s3";
 export type Verdict = "clean" | "infected" | "unscannable";
 
 export interface ScanProvider {
-  readonly name: "local" | "guardduty";
+  readonly name: "local" | "guardduty" | "fake";
   /** A verdict now, or null while it is pending (GuardDuty: submitted, tag not written yet). */
   scan(objectKey: string): Promise<Verdict | null>;
 }
@@ -143,7 +143,17 @@ export function guardDutyProvider(
   };
 }
 
+let scanOverride: ScanProvider | null = null;
+
+/** The test seam (provider-fakes brief): `fakeScan()` swaps the provider. Refuses outside `test`. */
+export function overrideScanProvider(impl: ScanProvider | null) {
+  if (impl && envConfig().name !== "test")
+    throw new Error("overrideScanProvider is for tests only");
+  scanOverride = impl;
+}
+
 export function scanProvider(): ScanProvider {
+  if (scanOverride) return scanOverride;
   const env = envConfig().name;
   return env === "local" || env === "test" ? localProvider : guardDutyProvider();
 }

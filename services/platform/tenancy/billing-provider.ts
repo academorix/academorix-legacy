@@ -335,11 +335,21 @@ function stripeBilling(key: string): BillingProvider {
   };
 }
 
+let billingOverride: BillingProvider | null = null;
+
+/** The test seam (provider-fakes brief): `fakeStripeBilling()` swaps the provider. Refuses outside `test`. */
+export function overrideBillingProvider(impl: BillingProvider | null) {
+  if (impl && appMeta().environment.type !== "test")
+    throw new Error("overrideBillingProvider is for tests only");
+  billingOverride = impl;
+}
+
 /**
  * The configured billing provider, or null when this environment has none (no key outside
  * local / test). A live key is refused outside production.
  */
 export function billingProvider(): BillingProvider | null {
+  if (billingOverride) return billingOverride;
   const env = appMeta().environment;
   const key = readAppSecret(stripeSecretKey);
   if (!key) return env.cloud === "local" || env.type === "test" ? fakeBillingProvider : null;

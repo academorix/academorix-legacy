@@ -1,5 +1,6 @@
+import { fakeRecorder } from "@academorix/backend-kit/fake-recorder";
+
 import { setWhatsAppForTests } from "../whatsapp-send";
-import { fakeRecorder } from "./fake-recorder";
 import { ProviderError, type ProviderErrorCode } from "./sms";
 import { overrideWhatsAppSend, type WhatsAppSendInput } from "./whatsapp";
 

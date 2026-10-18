@@ -247,7 +247,7 @@ export function ConnectorDetailPage() {
           </ul>
         </SettingsCard>
       ) : null}
-      {c.auditTarget ?<ConnectorActivity connector={c} /> : null}
+      {c.auditTarget ? <ConnectorActivity connector={c} /> : null}
     </SettingsPage>
   );
 }

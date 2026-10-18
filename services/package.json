@@ -39,6 +39,7 @@
     "@mikro-orm/core": "6.6.16",
     "@mikro-orm/postgresql": "6.6.16",
     "@react-email/components": "^1.0.12",
+    "@react-pdf/renderer": "4.9.0",
     "ai": "7.0.116",
     "better-auth": "^1.7.6",
     "encore.dev": "^1.58.6",

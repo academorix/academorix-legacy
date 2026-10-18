@@ -120,7 +120,13 @@ cancelled unpaid), its own `invoice-changed` (paid → `facilities.confirmBookin
 
 `commerce-outbox-relay` (1 min), `commerce-dunning` (05:00 UTC: membership billing, overdue,
 reminders, autopay retries, final notice, suspension; each step once via `dunning_steps`),
-`commerce-credit-expiry` (00:15 UTC: breakage for expired wallet credit).
+`commerce-credit-expiry` (00:15 UTC: breakage for expired wallet credit),
+`commerce-reconcile` (04:30 UTC, `POST /internal/commerce/reconcile`, row 2.46: each connected
+account's Stripe balance (available + pending) against the ledger's `cash` minus payouts in
+transit, plus unbooked payouts and intents / card refunds with no posting; one
+`reconciliation_runs` row per day × currency; drift ≠ 0 is audited (`connect.drift_detected`) and
+logged as `commerce.reconcile_drift`; `GET …/connect/balance` shows `lastReconciledAt` /
+`driftMinor`).
 
 ## Stripe
 

@@ -315,6 +315,10 @@ export interface MerchantBalance {
   stripeFeesMinor: number;
   refundedMinor: number;
   paidOutMinor: number;
+  /** Last daily Stripe ↔ ledger reconciliation for this currency (null / absent: never). */
+  lastReconciledAt?: Iso | null;
+  /** Stripe's balance minus the ledger's at that run; 0 = reconciled. */
+  driftMinor?: number | null;
 }
 
 /** Finance › Invoices: a one-off charge (tax is added by the branch's regime). */

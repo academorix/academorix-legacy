@@ -600,6 +600,12 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "staff.updated": a("Staff member updated", "structure", "staff", "update"),
   "staff.photo_set": a("Staff photo set", "structure", "staff", "update"),
   "staff.photo_removed": a("Staff photo removed", "structure", "staff", "update"),
+  "staff.assigned": a("Staff assigned to a branch", "structure", "staff", "create"),
+  "staff_transfer.requested": a("Staff transfer requested", "structure", "staff", "create"),
+  "staff_transfer.approved": a("Staff transfer approved", "structure", "staff", "transition"),
+  "staff_transfer.rejected": a("Staff transfer rejected", "structure", "staff", "transition"),
+  "staff_transfer.cancelled": a("Staff transfer cancelled", "structure", "staff", "transition"),
+  "staff_transfer.completed": a("Staff transfer completed", "structure", "staff", "transition"),
   "branch.archived": a("Branch archived", "structure", "branch", "transition"),
   "staff_invite.created": a("Staff invited", "access", "staff_invite", "create", "security"),
   "staff_invite.revoked": a(

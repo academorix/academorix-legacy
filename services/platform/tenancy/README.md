@@ -87,6 +87,22 @@ RLS ENABLE + FORCE. Seasons, registration windows, age rules and the rollover li
 Fixed: moving a scope node (`saveNode`) failed with "invalid positions" (ltree `subpath` on the
 node itself).
 
+## Staff assignments and transfers (row 2.13, M8, gap audit G4) — `staff-assignments.ts`
+
+`GET /tenancy/staff/:staffId/assignments` (structure.view: branch history newest first, transfers,
+the current branch) · `POST /tenancy/staff/:staffId/assignments` (first branch + role; refused while
+one is open) · `POST /tenancy/staff/:staffId/transfers` (request a move; structure.edit on the target
+branch; one open transfer per staff member) · `PUT /tenancy/staff-transfers/:transferId/decision`
+(`approve` / `reject` with a note on the target branch; `cancel` by the requester or either branch;
+a repeat is a no-op). Rules are the domain's `staff-assignments.ts`. Completing closes the old
+assignment the day before the effective date and opens the new one — history is never rewritten.
+A transfer already due completes on approval; later ones are completed by the
+`tenancy-staff-transfer-sweep` cron (1 h) from `staff_transfer_schedule` (global: tenant ids + due
+dates only). Tables `staff_assignments`, `staff_transfers`: RLS ENABLE + FORCE. Audited
+`staff.assigned`, `staff_transfer.{requested,approved,rejected,cancelled,completed}` (the sweep's
+completions are not audited yet). Not yet: front-desk approvals inbox, coach grants re-pointed on
+completion, the D3 clash check, the People 360 timeline and the console screen (row 2.13).
+
 ## Tenant context, archive, invoicing map (OPS, 2026-10-03) — `tenant-context.ts`
 
 | Method                  | Verb | Path                                  | Notes                                                        |

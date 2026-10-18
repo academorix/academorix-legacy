@@ -21,6 +21,7 @@ import {
   PaymentIntentRow,
   PaymentMethodRow,
   PaymentPlanRow,
+  PlanRow,
 } from "./entities";
 import { resolveIssuer } from "./issuer";
 import { post, transactions, type LedgerTxnRow } from "./ledger";
@@ -35,6 +36,7 @@ import { customerRefOf } from "./stripe-customers";
 import { paymentProvider } from "./stripe";
 import { planWire } from "./views";
 import { reconcileTenant } from "./reconcile";
+import { regionalPlanPrice } from "./region-price";
 import { expireCredit } from "./wallet";
 import { submitDue } from "./zatca/einvoice";
 import type { MembershipWire } from "./wire";
@@ -289,6 +291,49 @@ export async function billMemberships(tenantId: string, day: string): Promise<nu
       async (tx) => {
         const row = await tx.em.findOne(MembershipRow, { id: m.id as never });
         if (!row || !row.nextBillOn || row.nextBillOn > day) return;
+        // A plan change scheduled for the period end (adminUpdateMembership) takes effect now,
+        // so this renewal invoice already bills the new plan at the branch's regional price.
+        const pending = row.pendingPlanId
+          ? await tx.em.findOne(PlanRow, { id: row.pendingPlanId as never })
+          : null;
+        if (row.pendingPlanId) {
+          const from = { planId: row.planId ?? null, priceMinor: row.priceMinor };
+          if (pending) {
+            row.planId = pending.id as never;
+            row.planName = pending.name;
+            row.cadence = pending.cadence;
+            row.priceMinor = regionalPlanPrice(
+              pending,
+              issuer.regionId,
+              issuer.currency,
+            ).priceMinor;
+          }
+          row.pendingPlanId = null;
+          await tx.audit({
+            action: "membership.plan_changed",
+            scopePath: row.scopePath,
+            target: {
+              type: "membership",
+              id: row.id,
+              label: row.planName,
+              athleteId: row.athleteId,
+              parent: { type: "athlete", id: row.athleteId },
+            },
+            changes: [
+              { field: "planId", before: from.planId, after: row.planId ?? null, class: "public" },
+              {
+                field: "priceMinor",
+                before: from.priceMinor,
+                after: row.priceMinor,
+                class: "public",
+              },
+            ],
+            // A plan deleted since the change was scheduled: keep the current plan.
+            reason: pending
+              ? "Scheduled plan change applied at renewal"
+              : "Scheduled plan no longer exists",
+          });
+        }
         const months = PERIOD_MONTHS[row.cadence as keyof typeof PERIOD_MONTHS] ?? 1;
         const start = row.nextBillOn;
         const next = addMonthsIso(start, months);

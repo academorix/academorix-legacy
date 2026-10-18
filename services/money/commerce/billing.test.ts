@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
+import { billMemberships } from "./internal";
 import { getOrm } from "./orm";
 import { signStripePayload } from "./stripe";
 import { makeWorld, type World } from "./test-world";
@@ -329,6 +330,37 @@ describe("Finance › Memberships", () => {
         { authData: W.family2 },
       ),
     ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("applies a plan change scheduled for the period end at the renewal invoice", async () => {
+    const m = await commerce.startMembership(
+      {
+        athleteId: W.athleteId,
+        payerUserId: W.family.userID,
+        scopeId: W.dubai.id,
+        planId,
+        planName: "Monthly squad",
+        priceMinor: 45_000,
+        cadence: "monthly",
+        startsOn: new Date().toISOString().slice(0, 10),
+        sourceKey: `bil-${randomBytes(6).toString("hex")}`,
+      },
+      { authData: W.owner },
+    );
+    await commerce.adminUpdateMembership(
+      { id: m.id, idempotencyKey: idem(), kind: "change_plan", planId: otherPlanId },
+      { authData: W.admin },
+    );
+    await billMemberships(W.owner.tenantID!, m.nextBillOn!);
+    const row = (await commerce.adminMemberships({}, { authData: W.admin })).rows.find(
+      (r) => r.membership.id === m.id,
+    )!;
+    expect(row.plan.id).toBe(otherPlanId);
+    expect(row.membership.price.amountMinor).toBe(60_000);
+    expect(row.pendingPlan).toBeNull();
+    const { invoices } = await commerce.adminInvoices({}, { authData: W.finance });
+    const renewal = invoices.filter((i) => i.membershipId === m.id);
+    expect(renewal).toHaveLength(2); // the first period + the renewal on the new plan
   });
 });
 

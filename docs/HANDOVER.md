@@ -8,6 +8,48 @@ Update it when the state changes, and keep the date line current.
 
 ---
 
+## 0. Start here: OpenCode takeover (18 Oct 2026, evening)
+
+Claude stopped all its background work so OpenCode can take over, to save credit. Nothing is running for Academorix except the scheduled Buffer queue (Mon 05:00 GST). Old run 4 may still be going: the owner stops `implement-run4` in the Claude app.
+
+**Work this queue in order, one item at a time.** Use `/state` first, then `/implement-row` or a plain task. Tests go through `/ci-test`, which runs on ci-box.
+
+1. **Staging seed crash.** Branch `fix/seed-staging-oom` (WIP commit `4220179f`, unreviewed).
+   - **Symptom:** `seed-env.sh staging --reset` failed twice. About 70–126 s in, every internal RPC from the tenancy `demo-seed-worker` got `tcp connect error 127.0.0.1:<port>`, meaning the staging App Run instance restarted mid-seed (likely memory or CPU under the parallel RPC burst). The run status lived in the cache and was lost, hence the CLI's 404s.
+   - **The WIP so far:** a DB-backed run store (`demo-run-store.ts`, migration `23_demo_seed_runs`), with changes in `demo-run.ts`, `demo-purge.ts`, `lib/seed/purge-all.ts` and `tenant-data.ts`.
+   - **To finish:**
+     - bounded concurrency in the seed;
+     - the run status read from the DB;
+     - renumber the migration if 23 is taken;
+     - typecheck;
+     - `encore test` for tenancy and seed on ci-box;
+     - open a PR and merge it.
+   - **Then the owner** redeploys staging and runs `bash tools/scripts/seed-env.sh staging --reset` once more, which must end `coverage: N/N`. Check Encore metrics for memory: if the instance is the cause, recommend a bigger staging instance to the owner.
+2. **API e2e fixes: PR #627** (`fix/phase2-api-e2e-2`, ready, not merged).
+   - **The fixes:** coach enrolments are stored under the coach's team; dev-seed coaches get credentials; the series test moves to 05:30.
+   - **To finish:** run the API e2e on ci-box. If green, merge with `--admin`. Then fix the remaining scenario drift among the 21 failures.
+3. **Console e2e:** re-run with the tours-off fix (#617) on ci-box (the HeroUI token is on the boxes). Fix the failures.
+4. **`act`:** re-run the API e2e job. The backend-tests job can't run Encore inside act; it's documented as covered by the direct `encore test`. Once at least 95% is green, re-enable the GitHub workflows (§5.3).
+5. **Store screenshots.** These need the staging seed (item 1).
+   - **The command** (owner-run; the demo passwords stay in their shell): `export EMAIL_SARA=… EMAIL_LINA=… DEMO_PASSWORD=…` then `~/.local/bin/exclusive.sh "academorix screenshots" bash apps/mobile/scripts/store-screenshots-all.sh`, from `~/Projects/academorix/.claude/worktrees/mobile-release`.
+   - **Targets:** the simulators `academorix-shots-phone` and `academorix-shots-ipad` are ready; build `9ad80ddb` points at staging.
+   - **Upload:** `apps/mobile/store/screenshots/play/{en,ar}` goes to the Play listing drafts (en, ar, ru are saved).
+6. **Settings slices.** Branch `bl/settings-1-keys` (WIP commit `413b0e38`, unreviewed) holds slice 1, the 24 v1.0 keys, partly done.
+   - **To finish:** complete slice 1, then slices 2 → 3–6 → 7 → 8–13 per `docs/plans/settings-magento-audit-2026-10-18.md` §6, on stacked branches `bl/settings-<n>-<name>`.
+   - **Defaults:** VAT-inclusive is the confirmed default. Slice 2 (numbering) changes invoice numbering in the money tables: careful review, idempotent backfill, never renumber issued documents.
+7. **Frontend deploys** (owner-run): `deploy-frontends.sh staging`, then the CORS edit (row 20.37), then `deploy-frontends.sh prod all`. The checks are in `docs/releases/v1.0.0.md`.
+8. **Mobile release:**
+   - check that the EAS production build of `8e5d5495` succeeded;
+   - upload the `.aab` to Play Internal testing by hand;
+   - iOS submit needs the owner's Apple **Admin** role.
+9. **Post-launch batches** (§4): train the run-4 v1.1 drafts, then the v1.1 implementation run. Use one item per agent and quote the owner's decisions in every brief.
+
+**Models:** coordinator and builders on Kimi K3 (Global, Bedrock); reviewer and merge-train on GLM-5.3. Never use the free models.
+
+**Working copy:** OpenCode works in `~/Projects/academorix-opencode` (branch `opencode/work`, fast-forward to origin/main before each task). Builders cut their own branches from fresh origin/main. **Never use the main checkout `~/Projects/academorix`:** it's on the old branch `bl/2-48` with the owner's uncommitted edits.
+
+---
+
 ## 1. Snapshot
 
 | What | State |

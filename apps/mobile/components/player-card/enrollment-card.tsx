@@ -37,7 +37,7 @@ type EnrollmentOf<D extends AthleteDetail> = D["enrollments"][number];
 
 function seasonLabel(e: EnrollmentOf<AthleteDetail>): string {
   const named = (e as { seasonName?: string }).seasonName;
-  return named ?? `${e.team.name} · ${e.startedOn.slice(0, 4)}`;
+  return named || `${e.team.name} · ${e.startedOn.slice(0, 4)}`;
 }
 
 /**
@@ -142,7 +142,8 @@ function Loaded({
 
   const history = useMemo(() => {
     const bySeason = new Map<string, EnrollmentOf<AthleteDetail>>();
-    for (const e of detail.enrollments)
+    // Past seasons first so the current season's own enrollment wins its season slot.
+    for (const e of [...detail.pastEnrollments, ...detail.enrollments])
       if (
         e.sportKey === enrollment.sportKey &&
         (!bySeason.has(e.seasonId) || e.id === enrollment.id)
@@ -161,7 +162,7 @@ function Loaded({
       sources,
     );
     return hide ? entries.map((e) => ({ ...e, card: hideCardNumbers(e.card) })) : entries;
-  }, [detail.enrollments, enrollment.sportKey, enrollment.id, a.firstName, a.lastName, hide]);
+  }, [detail.enrollments, detail.pastEnrollments, enrollment.sportKey, enrollment.id, a.firstName, a.lastName, hide]);
 
   // Awards is its own module (off in production): no "Award card" where it is off.
   const awardsOn = useModuleOn("awards");

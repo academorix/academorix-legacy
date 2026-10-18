@@ -282,6 +282,8 @@ export interface AthleteProfileWire {
   athlete: AthleteWire;
   age: number;
   enrollments: (EnrollmentWire & { team: TeamRefWire })[];
+  /** Ended enrollments (past seasons), oldest first — the player card's season history. */
+  pastEnrollments: (EnrollmentWire & { team: TeamRefWire; seasonName: string })[];
   guardians: GuardianViewWire[];
   consents: ConsentSummaryWire;
   documents: DocumentViewWire[];

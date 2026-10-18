@@ -2673,6 +2673,26 @@ export namespace people {
             attributes: { [key: string]: number | string | boolean }
             team: TeamRefWire
         }[]
+        /**
+         * Ended enrollments (past seasons), oldest first — the player card's season history.
+         */
+        pastEnrollments: {
+            id: string
+            athleteId: string
+            teamId: string
+            seasonId: string
+            sportKey: string
+            squadRole: string
+            jerseyNumber: number | null
+            startedOn: string
+            endedOn: string | null
+            endReason: string | null
+            transferId: string | null
+            attributeSetVersion: number
+            attributes: { [key: string]: number | string | boolean }
+            team: TeamRefWire
+            seasonName: string
+        }[]
         guardians: GuardianViewWire[]
         consents: ConsentSummaryWire
         documents: DocumentViewWire[]

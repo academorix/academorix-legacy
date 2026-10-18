@@ -15955,5 +15955,16 @@
   "setting.pricing.residents.discounts": "Скидка для резидентов по тарифам",
   "setting.pricing.residents.discounts.description": "Для каждого абонемента — процент или фиксированная сумма. Скидка прекращается со следующего счёта, когда документ истекает или отзывается.",
   "setting.pricing.residents.proof": "Допустимые подтверждения резидентства",
-  "setting.pricing.residents.proof.description": "Типы документов, проверенные вашими сотрудниками и действующие, которые подтверждают резидентство (национальное удостоверение, паспорт)."
+  "setting.pricing.residents.proof.description": "Типы документов, проверенные вашими сотрудниками и действующие, которые подтверждают резидентство (национальное удостоверение, паспорт).",
+  "console.analytics.overview.attendanceTitle": "Посещаемость · {period}",
+  "console.analytics.overview.attendanceSummaryPeriod": "Еженедельная посещаемость за {period} изменилась с {from} до {to}.",
+  "console.analytics.overview.revenueTitle": "Выручка · {period}",
+  "console.analytics.overview.revenueSummaryPeriod": "Получено {collected} из {invoiced} выставленных за {period}.",
+  "console.analytics.overview.revenueWidget": "Выручка",
+  "console.studio.period": "Период: {widget}",
+  "console.studio.weeks.4": "4 недели",
+  "console.studio.weeks.8": "8 недель",
+  "console.studio.weeks.12": "12 недель",
+  "console.studio.months.3": "3 месяца",
+  "console.studio.months.6": "6 месяцев"
 }

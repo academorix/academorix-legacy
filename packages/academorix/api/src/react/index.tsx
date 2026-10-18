@@ -481,6 +481,7 @@ export * from "./academy-admin";
 export * from "./tours-device";
 export * from "./theming";
 export * from "./security";
+export * from "./verification";
 export * from "./onboarding";
 
 // Identity (account deletion)

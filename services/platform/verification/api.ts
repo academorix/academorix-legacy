@@ -7,7 +7,7 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { iam } from "~encore/clients";
+import { iam, identity } from "~encore/clients";
 
 import {
   badgeOf,
@@ -284,7 +284,8 @@ export interface VerificationBadgeWire {
 }
 
 /**
- * Verified badges for members of the caller's academy (17.6). Only yes / no + when: no purpose,
+ * Verified badges for members of the caller's academy (17.6; 16.6 adds UAE PASS SOP2/3, whose
+ * `verifiedAt` is null). Only yes / no + when: no purpose,
  * reason or provider detail. Display only — a badge never grants access.
  */
 export const badges = api(
@@ -301,6 +302,9 @@ export const badges = api(
           throw APIError.invalidArgument("not a user id");
         }
       if (ids.length === 0) return { items: [] };
+      // 16.6: a UAE PASS-verified identity (SOP2/3) earns the same badge; ids only, never the idn.
+      const uaePass = new Set((await identity.verifiedUsers({ userIds: ids, tenantId: a.tenantID }))
+        .verifiedUserIds);
       return withTenant(await getOrm(), a, async (em) => {
         const rows = await em.find(VerificationCaseRow, {
           subjectKind: "individual",
@@ -314,7 +318,11 @@ export const badges = api(
               rows.filter((r) => (r.subjectUserId as string | null) === userId),
               now,
             );
-            return { userId, verified: at !== null, verifiedAt: at?.toISOString() ?? null };
+            return {
+              userId,
+              verified: at !== null || uaePass.has(userId),
+              verifiedAt: at?.toISOString() ?? null,
+            };
           }),
         };
       });

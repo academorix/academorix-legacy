@@ -1,9 +1,11 @@
-import { fromPublicId, toPublicId } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
 import { guard } from "../../lib/errors";
 import { db } from "./db";
+import { MembershipRow } from "./entities";
+import { getOrm } from "./orm";
 import {
   isVerifiedLevel,
   UAE_PASS_PROVIDER_ID,
@@ -69,6 +71,8 @@ export async function verifiedIdentitiesOf(
 interface VerifiedUsersRequest {
   /** Public user ids (usr_…). */
   userIds: string[];
+  /** The caller's academy (ten_…, from its AuthData): only its active members are answered. */
+  tenantId: string;
 }
 interface VerifiedUsersResponse {
   /** The subset of the requested users whose identity is verified with UAE PASS. */
@@ -81,11 +85,21 @@ interface VerifiedUsersResponse {
  */
 export const verifiedUsers = api(
   { expose: false, method: "POST", path: "/internal/identity/verified-users" },
-  async ({ userIds }: VerifiedUsersRequest): Promise<VerifiedUsersResponse> =>
+  async ({ userIds, tenantId }: VerifiedUsersRequest): Promise<VerifiedUsersResponse> =>
     guard(async () => {
       if (userIds.length > 500) throw APIError.invalidArgument("at most 500 user ids per call");
-      const ids = [...new Set(userIds)].map((id) => fromPublicId("user", id));
-      const found = await verifiedIdentitiesOf(ids);
+      fromPublicId("tenant", tenantId);
+      // A member's badge only: no probing whether an outsider linked UAE PASS.
+      const members = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+        em.find(MembershipRow, {
+          tenantId: tenantId as never,
+          userId: { $in: [...new Set(userIds)] as never[] },
+          status: "active",
+        }),
+      );
+      const found = await verifiedIdentitiesOf(
+        members.map((m) => fromPublicId("user", m.userId as string)),
+      );
       return {
         verifiedUserIds: [...found]
           .filter(([, v]) => v.verified)

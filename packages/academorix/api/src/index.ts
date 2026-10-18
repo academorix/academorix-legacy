@@ -10,6 +10,7 @@ export * from "./academy-admin";
 export * from "./generated/settings";
 export * from "./theming";
 export * from "./security";
+export * from "./verification";
 export * from "./archive";
 export * from "./households";
 export * from "./invites";

@@ -84,7 +84,12 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
           </Text>
           <Text className="font-body text-sm text-muted">{me.user.email}</Text>
         </View>
-        <Pill label={t(PERSONAS[persona].labelKey)} tone="accent" />
+        <View className="flex-row flex-wrap justify-center gap-2">
+          <Pill label={t(PERSONAS[persona].labelKey)} tone="accent" />
+          {me.user.verifiedIdentity?.verified ? (
+            <Pill label={t("mobile.me.uaePassVerified")} tone="success" />
+          ) : null}
+        </View>
       </View>
 
       {/* Spec 045: sample-data notice and the academy setup (owners finish it in the console). */}

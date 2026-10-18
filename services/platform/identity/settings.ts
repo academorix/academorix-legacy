@@ -146,6 +146,24 @@ export default defineSettings("identity", {
     ui: { min: 1, max: PLATFORM_MAX_SESSION_HOURS, unit: "setting.unit.hours" },
     surfaces: ["console"],
   },
+  /** 16.6: a staff invite is accepted only by an account verified with UAE PASS (SOP2/3); iam enforces it. */
+  "security.staff.requireVerifiedIdentity": {
+    type: "boolean",
+    default: false,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    stricterOnly: { kind: "true" },
+    i18n: {
+      label: "setting.security.staff.requireVerifiedIdentity",
+      description: "setting.security.staff.requireVerifiedIdentity.description",
+    },
+    keywords: ["uae pass", "emirates id", "verified", "onboarding"],
+    page: "security",
+    group: "staffIdentity",
+    order: 1,
+    surfaces: ["console"],
+  },
   "appearance.digits": {
     type: "enum",
     default: "latn",

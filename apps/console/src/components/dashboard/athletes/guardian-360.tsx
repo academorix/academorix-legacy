@@ -26,6 +26,7 @@ import { useT } from "@/lib/i18n";
 import { DrawerFacts, DrawerSection, useOverlayLayer, useStackedOverlay } from "../drawer";
 import { CreateFlow } from "../flows/create-flow";
 import { Person360 } from "../people/person-360";
+import { VerifiedChip } from "../people/verified-chip";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { InvoiceKpis, InvoiceRows } from "./billing-panel";
 import { NoteDialog, type NoteDialogSpec } from "./note-dialog";
@@ -86,6 +87,7 @@ export function GuardianBadges({ guardian: g }: { guardian: GuardianView }) {
           <Chip.Label>{t("console.athletes.guardians.paysMembership")}</Chip.Label>
         </Chip>
       ) : null}
+      <VerifiedChip userId={g.userId} />
     </span>
   );
 }

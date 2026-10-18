@@ -3,7 +3,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
-import type { AudiencePreviewInput, CampaignQuery, MarketingReportQuery } from "../marketing";
+import type {
+  AudiencePreviewInput,
+  CampaignQuery,
+  MarketingReportQuery,
+  ReferralQuery,
+} from "../marketing";
 import { useApi } from "./api-context";
 
 /*
@@ -29,6 +34,8 @@ export const marketingKeys = {
   myConsent: ["marketing", "my-consent"] as const,
   sms: ["marketing", "sms-provider"] as const,
   site: ["marketing", "site"] as const,
+  referrals: (q?: ReferralQuery) => ["marketing", "referrals", q ?? {}] as const,
+  myReferral: ["marketing", "my-referral"] as const,
 };
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -172,6 +179,18 @@ export const useSmsProvider = (opts: { enabled?: boolean } = {}) => {
   });
 };
 
+/** The Referrals dashboard (row 15.25): one page of referrals plus programme totals. */
+export const useReferrals = (q?: ReferralQuery) => {
+  const api = useApi();
+  return useQuery({ queryKey: marketingKeys.referrals(q), queryFn: () => api.referrals(q) });
+};
+
+/** The caller's own invite code and counts (mobile invite screen). */
+export const useMyReferral = () => {
+  const api = useApi();
+  return useQuery({ queryKey: marketingKeys.myReferral, queryFn: () => api.myReferral() });
+};
+
 // --- writes --------------------------------------------------------------------------------------
 
 export const useCreateCampaign = () => useMarketingWrite("createCampaign");
@@ -205,6 +224,7 @@ export const useSetMyMarketingConsent = () => useMarketingWrite("setMyMarketingC
 export const useUpdateSmsProvider = () => useMarketingWrite("updateSmsProvider");
 export const useSetSmsCredentials = () => useMarketingWrite("setSmsCredentials");
 export const useVerifySmsProvider = () => useMarketingWrite("verifySmsProvider");
+export const useApplyReferralReward = () => useMarketingWrite("applyReferralReward");
 
 /** CSV export (5.3): a one-shot read, not cached. */
 export const useMarketingReportCsv = () => {

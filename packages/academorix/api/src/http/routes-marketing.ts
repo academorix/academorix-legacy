@@ -136,6 +136,28 @@ export const MARKETING_ROUTES: HttpRoutes = {
     endpoint: "GET /marketing/reports/export",
     impl: (c) => (q) => wire(c.enc.marketing.marketingReportCsv({ from: q?.from, to: q?.to })),
   },
+  referrals: {
+    service: "marketing",
+    endpoint: "GET /marketing/referrals",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.marketing.referrals({
+          status: q?.status,
+          cursor: q?.cursor,
+          limit: q?.limit === undefined ? undefined : String(q.limit),
+        }),
+      ),
+  },
+  applyReferralReward: {
+    service: "marketing",
+    endpoint: "PUT /marketing/referrals/:referralId/reward",
+    impl: (c) => (i) => wire(c.enc.marketing.applyReferralReward(i.referralId, w(i))),
+  },
+  myReferral: {
+    service: "marketing",
+    endpoint: "GET /me/referral",
+    impl: (c) => () => wire(c.enc.marketing.myReferral()),
+  },
   marketingSettings: {
     service: "marketing",
     endpoint: "GET /marketing/settings",

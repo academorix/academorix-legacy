@@ -945,6 +945,15 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["opens", "clicks", "unsubscribes", "csv", "sms units"],
       },
       {
+        id: "marketing-referrals",
+        label: "Referrals", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/marketing/referrals`,
+        pictogram: "guardian",
+        module: "M10",
+        status: "live",
+        keywords: ["referral", "invite", "refer a friend", "free month", "reward"],
+      },
+      {
         id: "marketing-settings",
         label: "Settings", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/marketing/settings`,

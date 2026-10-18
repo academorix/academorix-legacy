@@ -28,6 +28,7 @@
     "@academorix/domain": "workspace:^",
     "@academorix/emails": "workspace:^",
     "@academorix/footbar": "workspace:^",
+    "@academorix/forms": "workspace:^",
     "@academorix/iam": "workspace:^",
     "@academorix/identity": "workspace:^",
     "@academorix/pdf": "workspace:^",

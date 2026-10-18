@@ -325,6 +325,9 @@ export const ID_PREFIX = {
   // --- OCR / document processing (row 12.13, ADR 0024) ---
   /** OCR: one document read (a clean platform/files upload), reviewed by a person before use. */
   ocrJob: "ocj",
+  // --- tenant form builder (row 12.37, ADR 0027) ---
+  /** Forms: one version (draft or published) of an academy-authored form. */
+  formDefinition: "fdf",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

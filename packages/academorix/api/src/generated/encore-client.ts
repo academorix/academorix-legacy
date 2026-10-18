@@ -7448,6 +7448,32 @@ export namespace scheduling {
  * organization/branch/region registry; seasons, windows and age rules are tenancy's (row 2.40).
  */
 export namespace structure {
+    /**
+     * Wire shape (plain strings for Encore).
+     */
+    export interface CustomAttributeWire {
+        id: string
+        key: string
+        entityType: string
+        sportKey: string | null
+        type: string
+        label: {
+            en: string
+            ar?: string
+            ru?: string
+        }
+        validation: {
+            required?: boolean
+            min?: number
+            max?: number
+            maxLength?: number
+            options?: string[]
+        }
+        version: number
+        archived: boolean
+        updatedAt: string
+    }
+
     export interface OrganizationWire {
         scopeId: string
         name: string
@@ -7470,6 +7496,10 @@ export namespace structure {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.adminStructure = this.adminStructure.bind(this)
+            this.archiveCustomAttribute = this.archiveCustomAttribute.bind(this)
+            this.createCustomAttribute = this.createCustomAttribute.bind(this)
+            this.listCustomAttributes = this.listCustomAttributes.bind(this)
+            this.updateCustomAttribute = this.updateCustomAttribute.bind(this)
         }
 
         /**
@@ -7485,6 +7515,126 @@ export namespace structure {
     organizations: OrganizationWire[]
     regions: RegionWire[]
 }
+        }
+
+        /**
+         * `PUT /structure/custom-attributes/:id/archive` — hide a field from new forms. Idempotent: a
+         * second call is a no-op. Stored values are kept and keep rendering.
+         */
+        public async archiveCustomAttribute(id: string, params: {
+    idempotencyKey: string
+}): Promise<CustomAttributeWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/structure/custom-attributes/${encodeURIComponent(id)}/archive`, undefined, {headers})
+            return await resp.json() as CustomAttributeWire
+        }
+
+        /**
+         * `POST /structure/custom-attributes` — add a field.
+         */
+        public async createCustomAttribute(params: {
+    idempotencyKey: string
+    key: string
+    entityType: string
+    sportKey: string | null
+    type: string
+    label: {
+        en: string
+        ar?: string
+        ru?: string
+    }
+    validation: {
+        required?: boolean
+        min?: number
+        max?: number
+        maxLength?: number
+        options?: string[]
+    }
+}): Promise<CustomAttributeWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                entityType: params.entityType,
+                key:        params.key,
+                label:      params.label,
+                sportKey:   params.sportKey,
+                type:       params.type,
+                validation: params.validation,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/structure/custom-attributes`, JSON.stringify(body), {headers})
+            return await resp.json() as CustomAttributeWire
+        }
+
+        /**
+         * `GET /structure/custom-attributes` — the academy's fields (bounded by MAX_CUSTOM_ATTRIBUTES).
+         */
+        public async listCustomAttributes(params: {
+    entityType?: string
+    includeArchived?: boolean
+}): Promise<{
+    items: CustomAttributeWire[]
+    canManage: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                entityType:      params.entityType,
+                includeArchived: params.includeArchived === undefined ? undefined : String(params.includeArchived),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/structure/custom-attributes`, undefined, {query})
+            return await resp.json() as {
+    items: CustomAttributeWire[]
+    canManage: boolean
+}
+        }
+
+        /**
+         * `PATCH /structure/custom-attributes/:id` — change the label, type or rules. The key, record
+         * type and sport stay fixed; a change that could reject a stored value bumps `version`.
+         */
+        public async updateCustomAttribute(id: string, params: {
+    idempotencyKey: string
+    type?: string
+    label?: {
+        en: string
+        ar?: string
+        ru?: string
+    }
+    validation?: {
+        required?: boolean
+        min?: number
+        max?: number
+        maxLength?: number
+        options?: string[]
+    }
+}): Promise<CustomAttributeWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                label:      params.label,
+                type:       params.type,
+                validation: params.validation,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/structure/custom-attributes/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
+            return await resp.json() as CustomAttributeWire
         }
     }
 }

@@ -168,6 +168,8 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "activity",
   // Verified badges (16.6 / 17.6) + an admin's verification request (routes-verification.ts).
   "verification",
+  // Custom fields (row 2.52b): list / create / update / archive (routes-structure.ts).
+  "structure",
 ];
 
 export const HTTP_ROUTES: HttpRoutes = {

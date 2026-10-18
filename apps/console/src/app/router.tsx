@@ -206,6 +206,7 @@ const WindowForm = named(seasons, "WindowRoute");
 const AgeRuleForm = named(seasons, "AgeRuleRoute");
 
 const SportTerms = named(() => import("@/routes/settings"), "SportTermsRoute");
+const CustomField = named(() => import("@/components/dashboard/custom-fields"), "CustomFieldRoute");
 
 const settings = () => import("@/components/dashboard/settings");
 const SettingsLayout = named(settings, "SettingsLayout");
@@ -570,7 +571,11 @@ export const routes: RouteObject[] = [
               {
                 path: "sports",
                 element: <SportsSettings />,
-                children: [{ path: ":sportKey", element: <SportTerms /> }],
+                children: [
+                  { path: "fields/new", element: <CustomField /> },
+                  { path: "fields/:fieldId", element: <CustomField /> },
+                  { path: ":sportKey", element: <SportTerms /> },
+                ],
               },
               { path: "notifications", element: <NotificationSettings /> },
               { path: "calendar", element: <CalendarSync /> },

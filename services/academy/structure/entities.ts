@@ -6,6 +6,7 @@ import {
   tenantColumns,
   tenantFilters,
 } from "@academorix/db";
+import type { CustomAttributeLabel, CustomAttributeValidation } from "@academorix/domain";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /**
@@ -93,7 +94,32 @@ export const TeamProfileRow = defineEntity({
   },
 });
 
+/**
+ * An academy-defined custom field (row 2.52b). Values live in the record's `attributes` JSONB;
+ * the row is archived, never deleted, so stored values keep a definition.
+ */
+export const CustomAttributeRow = defineEntity({
+  name: "CustomAttributeRow",
+  tableName: "structure_custom_attributes",
+  filters: tenantFilters(),
+  properties: {
+    ...tenantColumns(),
+    id: publicIdPk("customAttribute"),
+    key: p.text(),
+    entityType: p.text().fieldName("entity_type"),
+    sportKey: p.text().nullable().fieldName("sport_key"),
+    type: p.text(),
+    label: p.json<CustomAttributeLabel>(),
+    validation: p.json<CustomAttributeValidation>().defaultRaw("'{}'"),
+    version: p.integer().default(1),
+    archivedAt: p.datetime().columnType("timestamptz").nullable().fieldName("archived_at"),
+    createdAt: p.datetime().columnType("timestamptz"),
+    updatedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
 export type Organization = InferEntity<typeof OrganizationRow>;
 export type Branch = InferEntity<typeof BranchRow>;
 export type Region = InferEntity<typeof RegionRow>;
 export type TeamProfile = InferEntity<typeof TeamProfileRow>;
+export type CustomAttribute = InferEntity<typeof CustomAttributeRow>;

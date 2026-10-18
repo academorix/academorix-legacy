@@ -466,6 +466,7 @@ export * from "./medical";
 export * from "./player-card";
 // --- console pages: regions, rosters, trials, private sessions, registers, memberships ----
 export * from "./regions";
+export * from "./custom-attributes";
 export * from "./rosters";
 export * from "./staff";
 export * from "./trials";

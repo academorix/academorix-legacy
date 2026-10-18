@@ -19,6 +19,7 @@ scheduling event (`scheduling.setSessionStudio`, internal). Rules come from
 | `forkStudioDrill`                                     | POST             | `/studio/drills/:id/fork`              | copies the drill (and its diagram) into the caller's own                |
 | `studioPlans` / `studioPlan` / `saveStudioPlan`       | GET / GET / POST | `/studio/plans…`                       | optimistic lock                                                         |
 | `studioLineups` / `studioLineup` / `saveStudioLineup` | GET / GET / POST | `/studio/lineups…`                     | squad members only, no duplicates; links its match                      |
+| `studioFormations` / `createStudioFormation` / `updateStudioFormation` | GET / POST / PATCH | `/studio/formations[/:id]` | academy formations (row 2.67): slot count fills the format; an edit is a new version, lineups pin theirs |
 | `archiveStudioItem`                                   | PUT              | `/studio/items/:kind/:id/archive`      | never a hard delete; detaches from the session                          |
 | `attachToSession`                                     | POST             | `/studio/attach`                       | one plan / lineup per session; `eventId: null` detaches                 |
 | `sessionStudio`                                       | GET              | `/studio/sessions/:eventId`            | what's attached + what could be                                         |
@@ -41,7 +42,7 @@ Known gaps: jersey numbers, positions, eligibility and team `level` aren't in sc
 team read model yet (shown as null / empty).
 
 Tests: `studio.test.ts` (access, squad + medical, boards, drills, plans / lineups / sessions,
-my role, isolation), `migrations.test.ts`.
+my role, isolation), `formations.test.ts` (academy formations + version pinning), `migrations.test.ts`.
 
 **Collaboration (spec 047).** Board / plan / lineup saves publish `studio-record-changed` v1
 (`events.ts`: id, new version, editor's display name — no content); presence turns it into

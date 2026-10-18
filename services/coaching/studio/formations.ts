@@ -1,0 +1,226 @@
+import {
+  checkFormationDraft,
+  formation as builtIn,
+  type Formation,
+  type FormationDraft,
+} from "@academorix/domain";
+import { newPublicId, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+
+import type { AuthData } from "../../lib/auth-data";
+import { tenantCaller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import { FormationRow, type FormationEntity, type FormationShape } from "./entities";
+import { getOrm } from "./orm";
+import { checkVersion, isAcademyEditor, requireStaff } from "./shared";
+import type { FormationSlotWire, StudioFormationWire } from "./wire";
+
+/*
+ * Academy formations (row 2.67): a tenant's own shapes beside the built-in library.
+ *
+ *   read    any Studio user (`studio.use`)
+ *   create  any Studio user — "Save as formation" from a board
+ *   edit    its creator, or an academy editor (`studio.academy.edit`)
+ *
+ * An edit bumps `version` and keeps the previous shape in `history`; lineups pin the version
+ * they were picked against, so an older lineup keeps rendering its original shape.
+ */
+
+const canEditFormation = (a: AuthData, f: FormationEntity) =>
+  f.ownerUserId === a.userID || isAcademyEditor(a);
+
+/** The formation at `version` (default: current), or null when that version never existed. */
+export function formationWire(
+  a: AuthData,
+  f: FormationEntity,
+  version: number = f.version,
+): StudioFormationWire | null {
+  const shape: FormationShape | undefined =
+    version === f.version
+      ? { version: f.version, name: f.name, area: f.area, slots: f.slots }
+      : f.history.find((h) => h.version === version);
+  if (!shape) return null;
+  return {
+    id: f.id,
+    sportKey: f.sportKey,
+    format: f.format,
+    name: shape.name,
+    area: shape.area,
+    phase: f.phase,
+    slots: shape.slots,
+    version: shape.version,
+    ownerUserId: f.ownerUserId,
+    updatedAt: f.updatedAt.toISOString(),
+    canEdit: canEditFormation(a, f),
+  };
+}
+
+/** The wire shape as the domain's `Formation` (for `formation(id, custom)` and placement). */
+export const asFormation = (w: StudioFormationWire): Formation => w as unknown as Formation;
+
+/**
+ * Resolves a lineup's formation: a built-in by id, or an academy formation at the pinned
+ * version (default: its current one). `custom` is null for built-ins.
+ */
+export async function resolveLineupFormation(
+  em: EntityManager,
+  a: AuthData,
+  id: string,
+  version: number | null | undefined,
+): Promise<{ fm: Formation; custom: StudioFormationWire | null } | null> {
+  const b = builtIn(id);
+  if (b) return { fm: b, custom: null };
+  if (!id.startsWith("fmn_")) return null;
+  const row = await em.findOne(FormationRow, { id: id as never });
+  const w = row ? formationWire(a, row, version ?? row.version) : null;
+  return w ? { fm: asFormation(w), custom: w } : null;
+}
+
+interface FormationFields {
+  name: string;
+  area: string;
+  phase: string;
+  slots: FormationSlotWire[];
+}
+
+function validDraft(sportKey: string, format: string, req: FormationFields): FormationDraft {
+  const d = {
+    sportKey,
+    format,
+    name: req.name.trim(),
+    area: req.area,
+    phase: req.phase,
+    slots: req.slots.map((s) => ({ ...s, role: s.role.trim() })),
+  } as FormationDraft;
+  const problem = checkFormationDraft(d);
+  if (problem) throw APIError.invalidArgument(problem);
+  return d;
+}
+
+/** The academy's formations for a sport (all sports when omitted). */
+export const studioFormations = api(
+  { expose: true, auth: true, method: "GET", path: "/studio/formations" },
+  async (q: { sportKey?: Query<"sportKey"> }): Promise<{ formations: StudioFormationWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requireStaff(a);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const rows = await em.find(FormationRow, q.sportKey ? { sportKey: q.sportKey } : {}, {
+          orderBy: { name: "asc" },
+          limit: 200,
+        });
+        return { formations: rows.map((f) => formationWire(a, f)!) };
+      });
+    }),
+);
+
+interface CreateFormationRequest extends FormationFields {
+  idempotencyKey: Header<"Idempotency-Key">;
+  sportKey: string;
+  format: string;
+}
+
+/** Save a new academy formation (e.g. "Save as formation" from a board). */
+export const createStudioFormation = api(
+  { expose: true, auth: true, method: "POST", path: "/studio/formations" },
+  async (req: CreateFormationRequest): Promise<StudioFormationWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requireStaff(a);
+      const d = validDraft(req.sportKey, req.format, req);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "createStudioFormation", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const f = await withTenant(orm, a, async (em) => {
+            const row = em.create(FormationRow, {
+              id: newPublicId("studioFormation"),
+              tenantId: a.tenantID as never,
+              sportKey: d.sportKey,
+              format: d.format,
+              name: d.name,
+              area: d.area,
+              phase: d.phase,
+              slots: [...d.slots],
+              history: [],
+              ownerUserId: a.userID as never,
+              version: 1,
+              updatedAt: new Date(),
+            });
+            await em.flush();
+            return row;
+          });
+          await audit(a, f, req.idempotencyKey);
+          return formationWire(a, f)!;
+        },
+      );
+    }),
+);
+
+interface UpdateFormationRequest extends FormationFields {
+  idempotencyKey: Header<"Idempotency-Key">;
+  id: string;
+  version: number;
+}
+
+/** Edit an academy formation: a new version; earlier versions stay for pinned lineups. */
+export const updateStudioFormation = api(
+  { expose: true, auth: true, method: "PATCH", path: "/studio/formations/:id" },
+  async (req: UpdateFormationRequest): Promise<StudioFormationWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requireStaff(a);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "updateStudioFormation", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const f = await withTenant(orm, a, async (em) => {
+            const row = await em.findOne(FormationRow, { id: req.id as never });
+            if (!row) throw APIError.notFound("formation not found");
+            if (!canEditFormation(a, row))
+              throw APIError.permissionDenied("only its creator or an academy admin edits it");
+            checkVersion(row, req.version, "formation");
+            // Format and sport stay: a lineup pinned to v1 must still fit its surface.
+            const d = validDraft(row.sportKey, row.format, req);
+            Object.assign(row, {
+              history: [
+                ...row.history,
+                { version: row.version, name: row.name, area: row.area, slots: row.slots },
+              ],
+              name: d.name,
+              area: d.area,
+              phase: d.phase,
+              slots: [...d.slots],
+              version: row.version + 1,
+              updatedAt: new Date(),
+            });
+            await em.flush();
+            return row;
+          });
+          await audit(a, f, req.idempotencyKey);
+          return formationWire(a, f)!;
+        },
+      );
+    }),
+);
+
+async function audit(
+  a: ReturnType<typeof tenantCaller>,
+  f: FormationEntity,
+  idempotencyKey: string,
+): Promise<void> {
+  await recordAudit(a, a.tenantID, {
+    action: "studio_formation.saved",
+    scopePath: a.grantedPaths[0] ?? "root",
+    target: { type: "studio_formation", id: f.id, label: f.name },
+    changes: [{ field: "version", after: f.version, class: "public" }],
+    idempotencyKey,
+  });
+}

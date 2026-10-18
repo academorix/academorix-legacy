@@ -1,7 +1,9 @@
+import { useMessageInbox } from "@academorix/api/react";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { useThemeColor } from "heroui-native";
 
 import { TAB_ICON } from "@/components/brand/tab-icons";
+import { composeAccessory } from "@/components/compose-accessory";
 import { NATIVE_TABS_DIRECTION, useScript, useT } from "@/lib/i18n";
 import { nativeTabsLabelStyle } from "@/lib/typography";
 import { useModuleOn } from "@/lib/modules";
@@ -20,6 +22,8 @@ export default function CoachTabs() {
   const t = useT();
   const script = useScript();
   const studioOn = useModuleOn("studio");
+  // The server's answer decides who may compose (row 4.23 bottom accessory, iOS 26+).
+  const canCompose = useMessageInbox().data?.canCompose ?? false;
   return (
     <NativeTabs
       // Tab order follows the app language (Arabic: first tab on the right), not the device.
@@ -32,6 +36,7 @@ export default function CoachTabs() {
       // Arabic labels in the brand's Arabic face, sized so five fit (lib/typography.ts).
       labelStyle={nativeTabsLabelStyle(script)}
     >
+      {composeAccessory(canCompose)}
       <NativeTabs.Trigger name="(today)">
         <NativeTabs.Trigger.Icon src={TAB_ICON.home} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.today")}</NativeTabs.Trigger.Label>

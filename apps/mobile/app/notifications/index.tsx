@@ -14,7 +14,7 @@ import { router, Stack } from "expo-router";
 import { Segment } from "heroui-native-pro";
 import { Archive, BellOff, Inbox, Settings2 } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Platform, ScrollView, Text, View } from "react-native";
 
 import { FilterChip } from "@/components/coach/filter-chip";
 import { CATEGORY_SHORT } from "@/components/notifications/labels";
@@ -41,6 +41,19 @@ export default function NotificationsInbox() {
   const prefs = useNotificationPreferences();
   const mark = useMarkNotifications();
   const counts = q.data?.counts;
+  const folderLabel = (f: (typeof FOLDERS)[number]) =>
+    f.value === "unread" && counts?.unread
+      ? t("mobile.notifications.inbox.folderUnreadCount", { count: counts.unread })
+      : t(f.labelKey);
+  const categoryLabel = (c: NotificationCategory) => {
+    const unread = counts?.unreadByCategory[c] ?? 0;
+    return unread
+      ? t("mobile.notifications.inbox.chipCount", { label: t(CATEGORY_SHORT[c]), count: unread })
+      : t(CATEGORY_SHORT[c]);
+  };
+  // iOS: folder + category filters live in the bottom toolbar (row 4.23); Android keeps them inline.
+  const bottomToolbar = Platform.OS === "ios";
+  const currentFolder = FOLDERS.find((f) => f.value === folder) ?? FOLDERS[0]!;
 
   const childNames = useMemo(() => {
     const m = new Map<string, string>();
@@ -72,55 +85,87 @@ export default function NotificationsInbox() {
           onPress: () => router.push("/notifications/preferences"),
         })}
       </Stack.Toolbar>
+      {bottomToolbar ? (
+        <Stack.Toolbar placement="bottom">
+          <Stack.Toolbar.Menu
+            icon="tray"
+            title={t("mobile.notifications.inbox.folder")}
+            accessibilityLabel={t("mobile.notifications.inbox.folder")}
+          >
+            <Stack.Toolbar.Label>{folderLabel(currentFolder)}</Stack.Toolbar.Label>
+            {FOLDERS.map((f) => (
+              <Stack.Toolbar.MenuAction
+                key={f.value}
+                isOn={folder === f.value}
+                onPress={() => setFolder(f.value)}
+              >
+                {folderLabel(f)}
+              </Stack.Toolbar.MenuAction>
+            ))}
+          </Stack.Toolbar.Menu>
+          <Stack.Toolbar.Spacer />
+          <Stack.Toolbar.Menu
+            icon="line.3.horizontal.decrease.circle"
+            title={t("mobile.notifications.inbox.category")}
+            accessibilityLabel={t("mobile.notifications.inbox.category")}
+          >
+            <Stack.Toolbar.Label>
+              {category ? t(CATEGORY_SHORT[category]) : t("mobile.notifications.inbox.everything")}
+            </Stack.Toolbar.Label>
+            <Stack.Toolbar.MenuAction isOn={category === null} onPress={() => setCategory(null)}>
+              {t("mobile.notifications.inbox.everything")}
+            </Stack.Toolbar.MenuAction>
+            {NOTIFICATION_CATEGORIES.map((c) => (
+              <Stack.Toolbar.MenuAction
+                key={c}
+                isOn={category === c}
+                onPress={() => setCategory(c)}
+              >
+                {categoryLabel(c)}
+              </Stack.Toolbar.MenuAction>
+            ))}
+          </Stack.Toolbar.Menu>
+        </Stack.Toolbar>
+      ) : null}
       <Screen onRefresh={() => q.refetch()} contentClassName="gap-4">
         <PushPrimerCard />
 
-        <Segment value={folder} onValueChange={(v: string) => setFolder(v as InboxFolder)}>
-          <Segment.Group>
-            <Segment.ScrollView>
-              <Segment.Indicator />
-              {FOLDERS.map((f) => (
-                <Segment.Item key={f.value} value={f.value}>
-                  <Segment.Label className="font-body-semibold">
-                    {f.value === "unread" && counts?.unread
-                      ? t("mobile.notifications.inbox.folderUnreadCount", { count: counts.unread })
-                      : t(f.labelKey)}
-                  </Segment.Label>
-                </Segment.Item>
-              ))}
-            </Segment.ScrollView>
-          </Segment.Group>
-        </Segment>
+        {bottomToolbar ? null : (
+          <>
+            <Segment value={folder} onValueChange={(v: string) => setFolder(v as InboxFolder)}>
+              <Segment.Group>
+                <Segment.ScrollView>
+                  <Segment.Indicator />
+                  {FOLDERS.map((f) => (
+                    <Segment.Item key={f.value} value={f.value}>
+                      <Segment.Label className="font-body-semibold">{folderLabel(f)}</Segment.Label>
+                    </Segment.Item>
+                  ))}
+                </Segment.ScrollView>
+              </Segment.Group>
+            </Segment>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerClassName="gap-2 pe-4"
-        >
-          <FilterChip
-            label={t("mobile.notifications.inbox.everything")}
-            selected={category === null}
-            onPress={() => setCategory(null)}
-          />
-          {NOTIFICATION_CATEGORIES.map((c) => {
-            const unread = counts?.unreadByCategory[c] ?? 0;
-            return (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerClassName="gap-2 pe-4"
+            >
               <FilterChip
-                key={c}
-                label={
-                  unread
-                    ? t("mobile.notifications.inbox.chipCount", {
-                        label: t(CATEGORY_SHORT[c]),
-                        count: unread,
-                      })
-                    : t(CATEGORY_SHORT[c])
-                }
-                selected={category === c}
-                onPress={() => setCategory(category === c ? null : c)}
+                label={t("mobile.notifications.inbox.everything")}
+                selected={category === null}
+                onPress={() => setCategory(null)}
               />
-            );
-          })}
-        </ScrollView>
+              {NOTIFICATION_CATEGORIES.map((c) => (
+                <FilterChip
+                  key={c}
+                  label={categoryLabel(c)}
+                  selected={category === c}
+                  onPress={() => setCategory(category === c ? null : c)}
+                />
+              ))}
+            </ScrollView>
+          </>
+        )}
 
         <QueryState query={q}>
           {(page) =>

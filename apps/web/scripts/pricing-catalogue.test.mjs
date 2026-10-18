@@ -54,3 +54,31 @@ for (const plan of plans) {
     }
   });
 }
+
+// Row 5.11: AI ships as a beta with credits per plan; the page and the pricing table agree with
+// the credits `platform/ai` meters (`aiCreditsPerMonth`).
+const { AI_PLAN_CREDITS_ANSWER } = await import("../lib/marketing/content/docs/ai.ts");
+const shownCredits = (id) => {
+  const n = ACADEMY_PLANS[id].aiCreditsPerMonth;
+  return n === null ? null : n.toLocaleString("en-US");
+};
+
+test("the AI credits row in the comparison matches the catalogue", () => {
+  const compare = PRICING_PAGES.flatMap((p) => p.sections).find((s) => s.planIds);
+  const row = compare.groups.flatMap((g) => g.rows).find((r) => r.feature.startsWith("AI credits"));
+  assert.ok(row, "the comparison has an AI credits row");
+  assert.deepEqual(
+    row.values,
+    compare.planIds.map((id) => ({ text: shownCredits(id) ?? "Unlimited" })),
+  );
+});
+
+test("the AI page's plan answer names every plan's credits", () => {
+  for (const id of ACADEMY_PLAN_IDS) {
+    const credits = shownCredits(id) ?? "unlimited";
+    assert.ok(
+      AI_PLAN_CREDITS_ANSWER.includes(`${ACADEMY_PLANS[id].name} ${credits}`),
+      `${id}: ${credits}`,
+    );
+  }
+});

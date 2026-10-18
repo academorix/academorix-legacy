@@ -53,6 +53,12 @@ const storageGb = (plan: AcademyPlanId): number | null => {
   return bytes === null ? null : bytes / 1024 ** 3;
 };
 
+/** A plan's monthly AI credits from the platform price list ("2,000", "Unlimited"). */
+const aiCredits = (plan: AcademyPlanId): string => {
+  const n = ACADEMY_PLANS[plan].aiCreditsPerMonth;
+  return n === null ? "Unlimited" : n.toLocaleString("en-US");
+};
+
 /** "1 branch" / "2 branches". */
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -157,7 +163,7 @@ export const PRICING_PAGES: PageDoc[] = [
               "Memberships & payment plans",
               "Coach Studio (tactics)",
               "Your crest & colours in the apps",
-              "AI assistants",
+              "AI assistants (beta)",
               "Email support",
             ],
             cta: { label: "Start free trial", href: `${START_TRIAL_HREF}?plan=starter` },
@@ -295,7 +301,10 @@ export const PRICING_PAGES: PageDoc[] = [
             rows: [
               row("Trials, leads & waitlist", false, true, true, true),
               row("Private sessions", false, true, true, true),
-              row("AI assistants", true, true, true, true),
+              row(
+                "AI credits a month (beta)",
+                ...(["starter", "pro", "business", "enterprise"] as const).map(aiCredits),
+              ),
               row("Reports", "Basic", "Full", "Full + export", "Custom"),
               row("Footbar & wearables", false, "Add-on", "Add-on", true),
             ],

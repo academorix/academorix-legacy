@@ -173,7 +173,7 @@ export const STRINGS: Record<string, string> = {
     "ИИ в консоли и приложениях Academorix, который превращает то, что ваша академия уже записывает, в сводки, резюме и рекомендации, которые проверяет человек. Редактируемые черновики, источники видны, решают люди.",
   "Academorix AI reads what your academy already records and turns it into briefs, summaries and suggestions. Every answer is an editable draft that shows the record it came from, and a person decides what happens next.":
     "Academorix AI читает то, что ваша академия уже записывает, и превращает это в сводки, резюме и рекомендации. Каждый ответ — редактируемый черновик, который показывает запись, из которой он взят, а человек решает, что делать дальше.",
-  "Academorix AI · On every plan": "Academorix AI · на всех тарифах",
+  "Academorix AI · Beta · On every plan": "Academorix AI · Бета · на всех тарифах",
   "Follow one request through the engine: what it may read, what is removed before anything leaves Academorix, and the checks that run before a draft reaches a person.":
     "Проследите путь одного запроса через движок: что он может читать, что удаляется до того, как что-либо покинет Academorix, и какие проверки проходят, прежде чем черновик попадёт к человеку.",
   "Diagram of the Academorix AI engine: a stack of layers, from the records it reads at the top to the checked draft at the bottom. The layer for the current phase is highlighted.":
@@ -224,20 +224,21 @@ export const STRINGS: Record<string, string> = {
     "Academorix AI остаётся выключенным, пока владелец или администратор не включит его, и они могут установить месячный лимит. Ограничения на человека и на академию делают использование предсказуемым.",
   "Off until an owner or admin switches it on":
     "Выключен, пока владелец или администратор не включит его",
-  "An optional monthly allowance per academy": "Необязательный месячный лимит для академии",
+  "Monthly AI credits by plan, and an optional lower cap per academy":
+    "Ежемесячные ИИ-кредиты по тарифу и необязательный более низкий лимит для академии",
   "Up to 20 requests a minute per person": "До 20 запросов в минуту на человека",
   "These hold in every phase and on every plan. An academy can switch AI off at any time, and everything else keeps working.":
     "Это действует на каждом этапе и на всех тарифах. Академия может выключить ИИ в любой момент, и всё остальное продолжит работать.",
-  "Processed in the EU; AI providers listed as sub-processors":
-    "Обработка в ЕС; поставщики ИИ указаны как субобработчики",
+  "AI inference runs in the EU; AI providers listed as sub-processors":
+    "ИИ-обработка выполняется в ЕС; поставщики ИИ указаны как субобработчики",
   "Not used to train AI models": "Не используется для обучения моделей ИИ",
   "Every use recorded in the audit log, with counts and never the text":
     "Каждое использование записывается в журнал аудита, с количеством, но без текста",
   "What owners, coaches and families ask us most about Academorix AI.":
     "Что владельцы, тренеры и семьи чаще всего спрашивают о Academorix AI.",
   "Is Academorix AI available now?": "Academorix AI уже доступен?",
-  "Yes. It is in the console and the apps today. An owner or admin turns it on in the academy's settings, and it stays off until they do.":
-    "Да. Он уже в консоли и приложениях. Владелец или администратор включает его в настройках академии, и он остаётся выключенным, пока они это сделают.",
+  "Yes, as a beta. It is in the console and the apps today, and we are still improving it. An owner or admin turns it on in the academy's settings, and it stays off until they do.":
+    "Да, в бета-версии. Он уже в консоли и приложениях, и мы продолжаем его улучшать. Владелец или администратор включает его в настройках академии, и он остаётся выключенным, пока они это не сделают.",
   "No. It never selects, rates or grades a child on its own. It drafts and suggests, shows its source, and a coach or owner decides.":
     "Нет. Он никогда самостоятельно не отбирает, не оценивает и не аттестует ребёнка. Он готовит черновики и предложения, показывает источники, а решает тренер или владелец.",
   "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance, assessments and messages. It never reads safeguarding or medical records.":
@@ -252,8 +253,8 @@ export const STRINGS: Record<string, string> = {
   "Yes. An owner or admin can turn it off at any time, and every other part of Academorix keeps working as before.":
     "Да. Владелец или администратор может выключить его в любой момент, и все остальные части Academorix продолжат работать как раньше.",
   "Which plans include it?": "Какие тарифы его включают?",
-  "Every plan: Starter, Pro, Business and Enterprise, and the free trial. An academy can set a monthly allowance to keep usage in check.":
-    "Все тарифы: Starter, Pro, Business и Enterprise, а также бесплатный пробный период. Академия может установить месячный лимит, чтобы контролировать использование.",
+  "Every plan, with monthly AI credits: Starter 100, Pro 500, Business 2,000 and Enterprise unlimited. The free trial gets Pro's credits. One credit is one answer, and an academy can set a lower monthly cap.":
+    "Все тарифы, с ежемесячными ИИ-кредитами: Starter 100, Pro 500, Business 2,000 и Enterprise без ограничений. В пробном периоде действуют кредиты тарифа Pro. Один кредит — один ответ, и академия может установить более низкий месячный лимит.",
   "Seven kinds of output, each an editable draft that shows its source and that a person checks.":
     "Семь видов вывода, каждый — редактируемый черновик, который показывает источник и который проверяет человек.",
   "Before the day's sessions: what's on, where, which replies are still pending and one thing to plan for this week.":
@@ -276,8 +277,8 @@ export const STRINGS: Record<string, string> = {
   "A question about the record on screen, answered from that record, or a pointer to where in the app to look.":
     "Вопрос о записи на экране, на который отвечает сама запись, или указание, где в приложении посмотреть.",
   Everyone: "Все",
-  "Every output is a draft labelled as AI-generated.":
-    "Каждый вывод — черновик, помеченный как созданный ИИ.",
+  "Academorix AI is in beta. Every output is a draft labelled as AI-generated, and AI inference runs in the EU.":
+    "Academorix AI в бета-версии. Каждый вывод — черновик, помеченный как созданный ИИ, а ИИ-обработка выполняется в ЕС.",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

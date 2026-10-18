@@ -37,6 +37,7 @@ import { smsProvider } from "./providers/registry";
 import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
 import { overQuota, managedUsed } from "./quota";
 import { MESSAGE_LINK_DAYS, shorten } from "./short-links";
+import { renderCopy } from "./copy";
 import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 import {
   DeliveryRow,
@@ -734,15 +735,25 @@ async function attemptOn(
   n: NotificationE,
   now: Date,
 ): Promise<SendOutcome> {
+  // 2.47: the recipient's language + academy name, looked up only when an override exists.
+  const context = async () => {
+    const academy = await academyOf(tenantId);
+    const c = await emailRecipient(tenantId, dl.recipientUserId, academy).catch(() => null);
+    return {
+      locale: c?.locale ?? emailLocale(academy.defaultLocale),
+      academyName: academy.name,
+    };
+  };
   if (channel === "push") {
     const devices = await em.find(PushDeviceRow, {
       userId: dl.recipientUserId as never,
       revokedAt: null,
     });
+    const copy = await renderCopy(em, n, "push", context);
     const out = await sendPush({
       tokens: devices.map((x) => x.token),
-      title: n.title,
-      body: n.body,
+      title: copy.title,
+      body: copy.body,
       data: { notificationId: n.id, deepLink: n.deepLink?.mobile ?? null },
     });
     for (const x of devices) if (out.deadTokens.includes(x.token)) x.revokedAt = now;
@@ -755,7 +766,25 @@ async function attemptOn(
       return { status: "bounced", error: "no email address for the recipient in this academy" };
     const suppressed = await emailSuppressed(em, c.email, n.category);
     if (suppressed) return { status: "bounced", error: `suppressed: ${suppressed}` };
-    const mail = await emailFor(n, academy, c);
+    const copy = await renderCopy(em, n, "email", async () => ({
+      locale: c.locale,
+      academyName: academy.name,
+    }));
+    // An academy's own email copy goes out in the announcement frame (headline + intro) instead
+    // of the kind's built-in layout; attachments (calendar invite, invoice PDF) are unchanged.
+    const mail = await emailFor(
+      copy.overridden
+        ? {
+            ...n,
+            category: "announcements",
+            kind: "announcement",
+            title: copy.title,
+            body: copy.body,
+          }
+        : n,
+      academy,
+      c,
+    );
     const d = n.data as Record<string, unknown>;
     const unsubscribe = n.category === "marketing" ? str(d.unsubscribeUrl) : null;
     return sendEmail({
@@ -785,11 +814,11 @@ async function attemptOn(
       tags: { tenant: tenantId, delivery: dl.id },
     });
   }
-  // Lazy: the short link is made only once a send is really going out.
+  // Lazy: the academy's copy and the short link are made only once a send is really going out.
   if (channel === "sms")
-    return attemptSms(em, tenantId, dl, () => messageText(em, n, "sms"), dl.id);
+    return attemptSms(em, tenantId, dl, () => messageText(em, n, "sms", context), dl.id);
   if (channel === "whatsapp")
-    return attemptWhatsApp(em, tenantId, dl, () => messageText(em, n, "whatsapp"));
+    return attemptWhatsApp(em, tenantId, dl, () => messageText(em, n, "whatsapp", context));
   return { status: "sent", providerRef: n.id };
 }
 
@@ -801,20 +830,22 @@ async function messageText(
   em: EntityManager,
   n: NotificationE,
   channel: "sms" | "whatsapp",
+  context: Parameters<typeof renderCopy>[3],
 ): Promise<string> {
-  if (!n.deepLink) return n.body;
+  const { body } = await renderCopy(em, n, channel, context);
+  if (!n.deepLink) return body;
   try {
     const link = await shorten(em, {
       target: `${APP_URL}${n.deepLink.mobile}`,
       channel,
       expiresAt: new Date(Date.now() + MESSAGE_LINK_DAYS * 86_400_000),
     });
-    return withShortLink(n.body, link);
+    return withShortLink(body, link);
   } catch (e) {
     warn("short link failed; sending without it", {
       error: e instanceof Error ? e.message : "unknown",
     });
-    return n.body;
+    return body;
   }
 }
 

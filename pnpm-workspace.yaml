@@ -23,15 +23,17 @@ catalog:
 
 # Packages allowed to run install scripts (security approval — same set as drs-lounge + esbuild for vitest).
 onlyBuiltDependencies:
-  - "@heroui-pro/react"
   - "@shopify/react-native-skia"
   - esbuild
-  - heroui-native-pro
 
 # uniwind-pro's installer needs a licence (keyring or UNIWIND_AUTH_TOKEN) and fails the whole
 # install on Encore's Linux build image. apps/mobile runs it itself, only where it can work
 # (apps/mobile/scripts/uniwind-pro-install.mjs).
+# HeroUI Pro's installers fall back to an interactive sign-in without HEROUI_AUTH_TOKEN and hang
+# Encore's build; each app runs them via tools/scripts/heroui-pro-install.mjs instead.
 ignoredBuiltDependencies:
+  - "@heroui-pro/react"
+  - heroui-native-pro
   - uniwind-pro
 
 # Security overrides for `pnpm audit` findings in transitive build tooling (owner-approved 2026-09-29).

@@ -19,13 +19,18 @@ export type SubscriptionRow = {
   price_book: string | null;
   price_book_version: number | null;
   currency: string | null;
+  /** Row 2.71: the first failed renewal still unpaid, the stage the sweep applied, an operator hold. */
+  unpaid_since: Date | null;
+  dunning_stage: "read_only" | "suspended" | null;
+  dunning_hold_until: Date | null;
 };
 
 export async function subscriptionRow(em: EntityManager): Promise<SubscriptionRow | null> {
   const rows = await em.execute<SubscriptionRow[]>(
     `SELECT customer_ref, subscription_ref, item_ref, plan, billing_interval, status,
             current_period_end, cancel_at_period_end, trial_end, last_payment_failed_at,
-            provider_event_at, billing_country, price_book, price_book_version, currency
+            provider_event_at, billing_country, price_book, price_book_version, currency,
+            unpaid_since, dunning_stage, dunning_hold_until
        FROM tenant_subscriptions
       WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
   );

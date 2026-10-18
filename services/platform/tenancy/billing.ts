@@ -54,7 +54,8 @@ import { subscriptionRow, type SubscriptionRow as Row } from "./subscription-row
  * Dunning → tenant status (`planStatusForSubscription`): active / trialing → active; past_due
  * stays active while Stripe retries (the console warns, `billingStatus`); unpaid / canceled →
  * read_only until a plan is paid again. Subscribe and portal stay open while read-only: they are
- * the way out.
+ * the way out. On top of that, the unpaid clock (`unpaid_since`, row 2.71) drives the automatic
+ * stages in dunning.ts: read-only for staff after 14 days, suspended after 30.
  */
 
 const LIVE = new Set(["active", "trialing", "past_due"]);
@@ -470,10 +471,19 @@ export async function handleBillingWebhook(
     // The customer must be this academy's own (metadata alone never moves another academy).
     if (!row || !obj.customer || row.customer_ref !== obj.customer) return "ignored" as const;
     if (isInvoice) {
+      // Row 2.71: a failure starts the unpaid clock once (retries keep it); a paid invoice stops
+      // it and lifts any automatic stage at once — planState reads the cleared stage next call.
       await em.execute(
-        `UPDATE tenant_subscriptions SET last_payment_failed_at = ?, updated_at = now()
-          WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
-        [event.type === "invoice.payment_failed" ? now.toISOString() : null],
+        event.type === "invoice.payment_failed"
+          ? `UPDATE tenant_subscriptions
+                SET last_payment_failed_at = ?, unpaid_since = COALESCE(unpaid_since, ?),
+                    updated_at = now()
+              WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`
+          : `UPDATE tenant_subscriptions
+                SET last_payment_failed_at = NULL, unpaid_since = NULL, dunning_stage = NULL,
+                    dunning_hold_until = NULL, updated_at = now()
+              WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+        event.type === "invoice.payment_failed" ? [now.toISOString(), now.toISOString()] : [],
       );
       return { outcome: "applied" as const, change: null };
     }

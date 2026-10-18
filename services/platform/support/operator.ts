@@ -213,6 +213,57 @@ export const reinstateTenant = api(
     guard(() => changeTenantStatus(req, false)),
 );
 
+/*
+ * Operator override of the automatic suspension stages (row 2.71, D-10): hold an unpaid academy
+ * open until a date (lifts read-only / suspended now), or end the hold (`until: null`; the next
+ * hourly sweep re-applies the stage). Same gate and audit as suspend / reinstate.
+ */
+interface DunningHoldRequest extends TenantStatusRequest {
+  /** ISO time the hold ends; null ends it now. */
+  until: string | null;
+}
+
+export const holdDunning = api(
+  { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/dunning-hold" },
+  async (req: DunningHoldRequest): Promise<{ holdUntil: string | null; stage: string | null }> =>
+    guard(async () => {
+      const a = caller();
+      requireOperatorFlag(a);
+      const roster = await rosterOf(a.userID);
+      if (!roster?.capabilities.includes("support")) throw APIError.notFound("not found");
+      const reason = req.reason?.trim();
+      if (!reason) throw APIError.invalidArgument("a reason is required");
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: `dunningHold:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        async () => {
+          const r = await tenancy.opsDunningHold({ id: req.id, until: req.until ?? null, reason });
+          await recordAudit(a, req.id, {
+            action: "plan.changed",
+            scopePath: "root",
+            target: { type: "settings", id: `${req.id}:dunning`, label: "Unpaid subscription" },
+            changes: [
+              {
+                field: "dunning_hold_until",
+                before: null,
+                after: r.holdUntil ?? "none",
+                class: "public",
+              },
+            ],
+            reason,
+            idempotencyKey: req.idempotencyKey,
+          });
+          info("support: operator changed dunning hold", {
+            operator: a.userID,
+            tenant: req.id,
+            holdUntil: r.holdUntil,
+          });
+          return r;
+        },
+      );
+    }),
+);
+
 interface EnterRequest {
   id: string;
   idempotencyKey: Header<"Idempotency-Key">;

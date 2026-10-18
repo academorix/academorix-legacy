@@ -70,6 +70,17 @@ read-only before that). Read-only is enforced centrally: identity's authHandler 
 reads are untouched; `choosePlan` is exempt. Nothing is deleted. Migration 6 moved academies on
 the retired Free plan to a fresh 15-day Pro trial counted from the migration.
 
+**Automatic suspension stages** (row 2.71, owner decision D-10, migration 20, `dunning.ts`): the
+billing webhook starts `unpaid_since` on the first failed renewal and clears it, the stage and any
+hold on `invoice.paid` (access returns on the next call). The hourly `tenancy-dunning-sweep` turns
+unpaid days into a stage — `read_only` at `billing.dunning.readOnlyDays` (14) and `suspended` at
+`billing.dunning.suspendDays` (30); platform settings an operator may override per academy —
+audits each change and publishes `dunning-stage` v1 (notifications → `account.subscription_unpaid`,
+in-app + email, to `settings.billing.manage` holders). `planState` answers `staffReadOnly` (the
+authHandler applies it to staff roles only, so families are unaffected) or `suspended`. The
+operator override is `opsDunningHold` (`PUT /internal/ops/tenancy/:id/dunning-hold`, via support's
+`PUT /support/operator/tenants/:id/dunning-hold`): hold until a date, or end the hold.
+
 ## Console structure (BE-2, 2026-09-30) — `console.ts`
 
 `GET /tenancy/structure` · `GET|POST /tenancy/seasons` · `GET /tenancy/seasons/:id` ·

@@ -14271,6 +14271,20 @@ export namespace messaging {
         detail: string
     }
 
+    export interface MessageSearchResponse {
+        items: MessageSearchResult[]
+        nextCursor: string | null
+    }
+
+    export interface MessageSearchResult {
+        messageId: string
+        threadId: string
+        subject: string
+        senderName: string
+        snippet: string
+        sentAt: string
+    }
+
     export interface MessageWire {
         id: string
         threadId: string
@@ -14282,6 +14296,7 @@ export namespace messaging {
         mine: boolean
         body: string
         attachments: AttachmentJson[]
+        mentions: string[]
         sentAt: string
         receipts: {
             userId: string
@@ -14377,6 +14392,7 @@ export namespace messaging {
             this.previewThread = this.previewThread.bind(this)
             this.replyPrivately = this.replyPrivately.bind(this)
             this.reportMessage = this.reportMessage.bind(this)
+            this.searchMessages = this.searchMessages.bind(this)
             this.sendBroadcast = this.sendBroadcast.bind(this)
             this.sendMessage = this.sendMessage.bind(this)
             this.startThread = this.startThread.bind(this)
@@ -14526,6 +14542,37 @@ export namespace messaging {
 }
         }
 
+        /**
+         * Full-text search across messages in threads the caller belongs to.
+         */
+        public async searchMessages(params: {
+    /**
+     * Search query (2–80 chars).
+     */
+    q: string
+
+    /**
+     * Max results (default 20, max 50).
+     */
+    limit?: number
+
+    /**
+     * Opaque cursor from a previous page.
+     */
+    cursor?: string
+}): Promise<MessageSearchResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor: params.cursor,
+                limit:  params.limit === undefined ? undefined : String(params.limit),
+                q:      params.q,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messages/search`, undefined, {query})
+            return await resp.json() as MessageSearchResponse
+        }
+
         public async sendBroadcast(params: {
     idempotencyKey: string
     subject: string
@@ -14555,6 +14602,10 @@ export namespace messaging {
     idempotencyKey: string
     body: string
     fileIds?: string[]
+    /**
+     * Public user ids to mention (thread members only, max 20, validated).
+     */
+    mentions?: string[]
 }): Promise<MessageWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -14563,8 +14614,9 @@ export namespace messaging {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                body:    params.body,
-                fileIds: params.fileIds,
+                body:     params.body,
+                fileIds:  params.fileIds,
+                mentions: params.mentions,
             }
 
             // Now make the actual call to the API
@@ -14582,6 +14634,11 @@ export namespace messaging {
      * Files already uploaded to the files service.
      */
     fileIds?: string[]
+
+    /**
+     * Public user ids to mention (thread members only, max 20, validated).
+     */
+    mentions?: string[]
 }): Promise<ThreadDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -14593,6 +14650,7 @@ export namespace messaging {
                 athleteId: params.athleteId,
                 body:      params.body,
                 fileIds:   params.fileIds,
+                mentions:  params.mentions,
                 subject:   params.subject,
                 userIds:   params.userIds,
             }

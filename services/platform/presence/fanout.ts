@@ -1,6 +1,6 @@
 import { roomId } from "@academorix/collaboration";
 import { Subscription } from "encore.dev/pubsub";
-import { commerce, people, scheduling, studio } from "~encore/clients";
+import { commerce, messaging, people, scheduling, studio } from "~encore/clients";
 
 import { RoomRelay } from "../../lib/realtime/relay";
 import { recordChanged } from "../../coaching/studio/events";
@@ -15,9 +15,10 @@ import { PresenceHub, type RoomEvent } from "./hub";
  *   presence-fanout          materialise each event into the room log every instance tails
  *   studio-record-changed    an owner's committed write → `record_changed` in the record's Room
  *
- * Admission asks the record's owner (an internal `*RecordAccess` endpoint) as the connection's
- * Member: the call runs inside the stream handler, so the Member's AuthData rides along. Studio
- * documents, athletes, invoices and sessions are admitted today (`admission.ts`).
+ * Admission asks the record's owner (an internal `*RecordAccess` endpoint; `messaging.threadAccess`
+ * for threads) as the connection's Member: the call runs inside the stream handler, so the
+ * Member's AuthData rides along. Studio documents, athletes, invoices, sessions and threads are
+ * admitted today (`admission.ts`).
  */
 
 let hubRef: PresenceHub | null = null;
@@ -39,6 +40,7 @@ export const hub = new PresenceHub({
     athlete: (id) => people.athleteRecordAccess({ id }),
     invoice: (id) => commerce.invoiceRecordAccess({ id }),
     session: (id) => scheduling.sessionRecordAccess({ id }),
+    thread: (id) => messaging.threadAccess({ threadId: id }),
   }),
 });
 hubRef = hub;

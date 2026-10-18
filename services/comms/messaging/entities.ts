@@ -72,6 +72,7 @@ export const MessageRow = defineEntity({
     senderName: p.text(),
     body: p.text(),
     attachments: p.json<AttachmentJson[]>().defaultRaw("'[]'"),
+    mentions: p.array().columnType("uuid[]").defaultRaw("'{}'"),
     sentAt: ts(),
     retainUntil: ts(),
   },

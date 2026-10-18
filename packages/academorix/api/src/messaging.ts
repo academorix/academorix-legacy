@@ -70,6 +70,8 @@ export interface MessageView {
   mine: boolean;
   body: string;
   attachments: readonly StoredFile[];
+  /** Public user ids mentioned (thread members only, visible to members only). */
+  mentions: readonly Id<"user">[];
   sentAt: Iso;
   /** Only on the caller's own messages. */
   receipts: readonly Receipt[];
@@ -120,6 +122,20 @@ export interface ThreadPreview {
   members: readonly ThreadMemberView[];
 }
 
+export interface MessageSearchResult {
+  messageId: Id<"message">;
+  threadId: Id<"thread">;
+  subject: string;
+  senderName: string;
+  snippet: string;
+  sentAt: Iso;
+}
+
+export interface MessageSearchResponse {
+  items: readonly MessageSearchResult[];
+  nextCursor: string | null;
+}
+
 export interface MessagingApi {
   messageInbox(query?: {
     folder?: "all" | "unread";
@@ -140,6 +156,8 @@ export interface MessagingApi {
       athleteId?: Id<"athlete"> | null;
       body: string;
       attachments?: readonly FileDraft[];
+      /** Public user ids to mention (thread members only, max 20). */
+      mentions?: readonly Id<"user">[];
     },
   ): Promise<ThreadDetail>;
   sendBroadcast(
@@ -155,6 +173,8 @@ export interface MessagingApi {
       threadId: Id<"thread">;
       body: string;
       attachments?: readonly FileDraft[];
+      /** Public user ids to mention (thread members only, max 20). */
+      mentions?: readonly Id<"user">[];
     },
   ): Promise<MessageView>;
   /** A broadcast recipient answers the sender only (a new direct thread, guardian rules apply). */
@@ -176,4 +196,13 @@ export interface MessagingApi {
       athleteId?: Id<"athlete">;
     },
   ): Promise<{ concernRef: string; message: string }>;
+  /** Full-text search across messages in threads the caller belongs to. */
+  searchMessages(query: {
+    /** Search query (2–80 chars). */
+    q: string;
+    /** Max results (default 20, max 50). */
+    limit?: number;
+    /** Opaque cursor from a previous page. */
+    cursor?: string;
+  }): Promise<MessageSearchResponse>;
 }

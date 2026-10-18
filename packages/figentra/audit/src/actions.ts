@@ -43,6 +43,7 @@ export type AuditTargetType =
   | "staff_invite"
   | "grant"
   | "sport"
+  | "custom_attribute"
   | "settings"
   // Settings → Integrations & API and Domains (BL 3.1)
   | "api_key"
@@ -181,6 +182,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   staff_invite: "Staff invite",
   grant: "Access grant",
   sport: "Sport",
+  custom_attribute: "Custom field",
   settings: "Settings",
   setting: "Setting",
   api_key: "API key",
@@ -757,6 +759,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "policy.updated": a("Policy changed", "settings", "policy", "update"),
   "sport.terminology_changed": a("Sport terminology changed", "settings", "sport", "update"),
   "sport.attributes_changed": a("Sport attributes changed", "settings", "sport", "update"),
+  "custom_attribute.created": a("Custom field added", "settings", "custom_attribute", "create"),
+  "custom_attribute.updated": a("Custom field changed", "settings", "custom_attribute", "update"),
+  "custom_attribute.archived": a(
+    "Custom field archived",
+    "settings",
+    "custom_attribute",
+    "transition",
+  ),
   // enrollment & CRM (M4)
   "lead.created": a("Lead added", "enrollment", "lead", "create"),
   "lead.updated": a("Lead updated", "enrollment", "lead", "update"),

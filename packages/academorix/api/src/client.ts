@@ -69,6 +69,12 @@ import type {
   TransferKind,
   TransferStatus,
   AttendanceStatus,
+  CustomAttributeDef,
+  CustomAttributeDraft,
+  CustomAttributeEntity,
+  CustomAttributeLabel,
+  CustomAttributeType,
+  CustomAttributeValidation,
 } from "@academorix/domain";
 import type {
   CalendarFeedCreated,
@@ -510,6 +516,29 @@ export interface AcademorixClient
   setSportAttributes(
     input: Idempotent & { sportKey: SportKey; activeAttributeKeys: readonly string[] },
   ): Promise<TenantSport>;
+  /**
+   * The academy's custom fields (row 2.52b). Any member may read them (forms render them);
+   * archived ones only with `includeArchived` (to label values stored under them).
+   */
+  customAttributes(query?: {
+    entityType?: CustomAttributeEntity;
+    includeArchived?: boolean;
+  }): Promise<CustomAttributeList>;
+  /** Adds a custom field; the key is fixed from here on. `structure.edit`. */
+  createCustomAttribute(input: Idempotent & CustomAttributeDraft): Promise<CustomAttributeField>;
+  /** Changes a field's label, type or rules; a change that could reject a stored value bumps `version`. */
+  updateCustomAttribute(
+    input: Idempotent & {
+      id: Id<"customAttribute">;
+      type?: CustomAttributeType;
+      label?: CustomAttributeLabel;
+      validation?: CustomAttributeValidation;
+    },
+  ): Promise<CustomAttributeField>;
+  /** Hides a field from new forms (never deleted: stored values keep rendering). Idempotent. */
+  archiveCustomAttribute(
+    input: Idempotent & { id: Id<"customAttribute"> },
+  ): Promise<CustomAttributeField>;
   /** Creates (no `scopeId`) or edits a branch. */
   upsertBranch(input: Idempotent & BranchDraft & { scopeId?: Id<"scope"> }): Promise<Branch>;
 
@@ -884,6 +913,18 @@ export interface AdminSportRow {
 
 export interface AdminSports {
   sports: readonly AdminSportRow[];
+  canManage: boolean;
+}
+
+/** One academy-defined custom field (row 2.52b). */
+export interface CustomAttributeField extends CustomAttributeDef {
+  id: Id<"customAttribute">;
+  updatedAt: string;
+}
+
+export interface CustomAttributeList {
+  items: readonly CustomAttributeField[];
+  /** `structure.edit`: may add, change and archive fields. */
   canManage: boolean;
 }
 

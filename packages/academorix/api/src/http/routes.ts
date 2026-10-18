@@ -174,6 +174,8 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "wallet",
   // Outbound webhooks (20.29 + 2.35): endpoints, catalog, delivery log, replay (routes-webhooks.ts).
   "webhooks",
+  // Custom fields (row 2.52b): list / create / update / archive (routes-structure.ts).
+  "structure",
 ];
 
 export const HTTP_ROUTES: HttpRoutes = {

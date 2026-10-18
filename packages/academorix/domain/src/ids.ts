@@ -336,6 +336,8 @@ export const ID_PREFIX = {
   // --- tenant form builder (row 12.37, ADR 0027) ---
   /** Forms: one version (draft or published) of an academy-authored form. */
   formDefinition: "fdf",
+  /** Structure: an academy-defined custom field on an enrollment (row 2.52b). */
+  customAttribute: "caf",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

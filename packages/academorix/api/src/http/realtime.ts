@@ -1,6 +1,6 @@
 import {
-  LiveDocSession,
   PresenceSession,
+  type LiveDocSession,
   type OpenSocket,
   type SocketHandlers,
   type SocketOpener,
@@ -41,7 +41,8 @@ export interface Realtime {
   /** The app's one presence connection (opened on the first Room join). */
   presence(): PresenceSession;
   /** A Live Board connection; the caller closes it. */
-  liveDoc(boardId: string): LiveDocSession;
+  /** Loaded on demand: Yjs (the doc session) stays out of the apps' first load. */
+  liveDoc(boardId: string): Promise<LiveDocSession>;
   /** The live-tables feed `/live/changes` (`api.streamOut`, `live-changes.ts`). */
   changes(): ChangeFeed;
   /** The messaging stream `/messaging/stream` (`messaging-stream.ts`). */
@@ -128,7 +129,8 @@ export function createRealtime(opts: RealtimeOptions): Realtime {
     changes: () => (feed ??= createChangeFeed(open)),
     messaging: () => (messaging ??= createMessagingFeed(open)),
     assistantChat: () => createAssistantChat(open),
-    liveDoc(boardId: string) {
+    async liveDoc(boardId: string) {
+      const { LiveDocSession } = await import("@academorix/collaboration/doc-session");
       const s = new LiveDocSession(open, `/studio/sync/${encodeURIComponent(boardId)}`);
       docs.add(s);
       const close = s.close.bind(s);

@@ -15,9 +15,9 @@ import type { AdminHouseholdPageWire } from "./wire";
 /*
  * `GET /people/households` — the console's Families page in one read (it used to fetch the
  * athlete list and then every athlete's page). Households are the connected components over
- * guardian ↔ athlete links (`buildHouseholds`, ./household-grouping.ts). Editors only (owner
- * decision 2026-10-18, `householdReach`): the athletes homed where the caller holds
- * `athletes.edit`; coaches and `athletes.view`-only roles (finance, medical) are denied. Balances are commerce's (sum of what is still due on payable invoices), fetched
+ * guardian ↔ athlete links (`buildHouseholds`, ./household-grouping.ts). Needs `households.view`
+ * (owner decisions 2026-10-18, `householdReach`): owner, admin, branch manager, front desk, on
+ * the athletes homed in their scope; coaches and `athletes.view`-only roles (finance, medical) are denied. Balances are commerce's (sum of what is still due on payable invoices), fetched
  * best effort: if commerce can't answer, balances are null and the page still loads.
  */
 

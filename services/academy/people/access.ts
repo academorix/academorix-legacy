@@ -137,13 +137,13 @@ export function athleteReach(a: Caller): StaffReadScope {
 }
 
 /**
- * The Families read (`/people/households`): addresses and family links are for editors only
- * (owner decision 2026-10-18). Reach is where the caller holds `athletes.edit` unconditionally;
- * coach reach and `athletes.view` alone (finance, medical) answer `permission_denied`.
+ * The Families read (`/people/households`): addresses and family links need `households.view`
+ * (owner, admin, branch manager, front desk — owner decisions 2026-10-18), held unconditionally.
+ * Coach reach and `athletes.view` alone (finance, medical) answer `permission_denied`.
  */
 export function householdReach(a: Caller): StaffReadScope {
-  const r = staffReadScope(a, "athletes.edit");
-  if (!r.staff.length) throw APIError.permissionDenied("missing permission athletes.edit");
+  const r = staffReadScope(a, "households.view");
+  if (!r.staff.length) throw APIError.permissionDenied("missing permission households.view");
   const inStaff = (p: string) => r.staff.some((s) => isWithin(p, s));
   return { staff: r.staff, coach: [], paths: r.paths.filter(inStaff) };
 }

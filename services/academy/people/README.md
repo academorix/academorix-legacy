@@ -39,9 +39,9 @@ Placements: `POST /people/enrollments`, `PUT /people/enrollments/:id/end`,
 Households (console Families): `GET /people/households` — paginated (`q`, `branchScopeId`, `owing`,
 `missingConsents`, `cursor`, `limit`), grouped by shared guardians (`buildHouseholds` in
 `household-grouping.ts`), balances from commerce's internal `athleteBalances` (best effort).
-Households are editors only (owner decision 2026-10-18): `householdReach` (`access.ts`) — athletes
-homed under a path with `athletes.edit` unconditionally; coaches and `athletes.view`-only roles
-(finance, medical, branch manager) get `permission_denied`.
+Households need `households.view` (owner decisions 2026-10-18: owner, admin, branch manager, front
+desk): `householdReach` (`access.ts`) — athletes homed under a path where the caller holds it
+unconditionally; coaches and `athletes.view`-only roles (finance, medical) get `permission_denied`.
 Visibility on the athlete list / page is `athleteReach` (`access.ts`): athletes
 homed under a path with `athletes.view` unconditionally, plus athletes placed on a team the
 caller holds a `coach` / `head_coach` grant on (`lib/coach-scope.ts`).

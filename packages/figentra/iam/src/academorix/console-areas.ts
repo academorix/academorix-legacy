@@ -153,8 +153,9 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/people/staff", "/people/coaches"],
     anyOf: ["structure.view", "iam.grants.view"],
   },
-  // Household details (addresses, family links) are for editors only (owner decision 2026-10-18).
-  { id: "families", what: "families", paths: ["/people/guardians"], anyOf: ["athletes.edit"] },
+  // Household details (addresses, family links): owner, admin, branch manager, front desk only
+  // (owner decisions 2026-10-18); finance and medical lose Families.
+  { id: "families", what: "families", paths: ["/people/guardians"], anyOf: ["households.view"] },
   {
     id: "global-id",
     what: "Figentra ID",

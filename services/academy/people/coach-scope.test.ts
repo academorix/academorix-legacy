@@ -132,9 +132,13 @@ describe("people · coach scoping", () => {
     expect(branch2.items.flatMap((h) => h.children.map((c) => c.athleteId))).toEqual([onMarina]);
   });
 
-  // Owner decision 2026-10-18: household details are for athlete editors only.
-  it("households are for editors only: coaches, finance and branch managers are denied", async () => {
-    for (const authData of [W.coach, headCoach, W.finance, W.branchManager])
+  // Owner decisions 2026-10-18: Families need households.view (editors and branch managers).
+  it("households: coaches and finance are denied; branch managers keep their branch", async () => {
+    const bm = await people.households({ limit: 100 }, { authData: W.branchManager });
+    expect(
+      bm.items.flatMap((h) => h.children.map((c) => c.athleteId)).sort(),
+    ).toEqual([onU10, onU12, sibling].sort());
+    for (const authData of [W.coach, headCoach, W.finance])
       await expect(people.households({}, { authData })).rejects.toMatchObject({
         code: "permission_denied",
       });

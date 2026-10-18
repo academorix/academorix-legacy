@@ -193,6 +193,28 @@ export const trialReminder = new Topic<TrialReminderV1>("trial-reminder", {
   deliveryGuarantee: "at-least-once",
 });
 
+/**
+ * `tenancy.dunning-stage` v1 (row 2.71, owner decision D-10) — an unpaid academy reached an
+ * automatic stage: `read_only` (staff view / export only) or `suspended` (data kept). notifications
+ * tells each recipient (the academy's `settings.billing.manage` holders). Emitted once per stage
+ * change by the hourly dunning sweep; a paid invoice lifts the stage without an event.
+ */
+export interface DunningStageV1 {
+  version: 1;
+  tenantId: string;
+  stage: "read_only" | "suspended";
+  /** When the first unpaid renewal failed. */
+  unpaidSince: string;
+  /** While read-only: the unpaid day count at which the academy is suspended; null once suspended. */
+  suspendsAfterDays: number | null;
+  recipientUserIds: string[];
+  occurredAt: string;
+}
+
+export const dunningStageReached = new Topic<DunningStageV1>("dunning-stage", {
+  deliveryGuarantee: "at-least-once",
+});
+
 // --- demo world (staging ops) ---------------------------------------------------------------------
 //
 // `POST /ops/seed-demo` / `POST /ops/reset-demo` (tenancy/demo-ops.ts) only queue a run: the

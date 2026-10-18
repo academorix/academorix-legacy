@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1fgzq1s";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1xw6gyq";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -18,6 +18,8 @@ export type SettingKey =
   | "appearance.sidebar"
   | "appearance.textSize"
   | "attendance.absenceAlertAfter"
+  | "billing.dunning.readOnlyDays"
+  | "billing.dunning.suspendDays"
   | "branding.email.fromName"
   | "branding.fallback"
   | "branding.push.academyName"
@@ -139,6 +141,8 @@ export interface SettingValues {
   "appearance.sidebar": "auto" | "expanded" | "collapsed";
   "appearance.textSize": string;
   "attendance.absenceAlertAfter": number;
+  "billing.dunning.readOnlyDays": number;
+  "billing.dunning.suspendDays": number;
   "branding.email.fromName": string;
   "branding.fallback": boolean;
   "branding.push.academyName": boolean;
@@ -661,6 +665,78 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "billing.dunning.readOnlyDays": {
+    "key": "billing.dunning.readOnlyDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 14,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.billing.dunning.readOnlyDays",
+    "description": "setting.billing.dunning.readOnlyDays.description",
+    "keywords": [
+      "billing",
+      "unpaid",
+      "read-only",
+      "dunning"
+    ],
+    "page": "platform",
+    "group": "billing",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "billing.dunning.suspendDays": {
+    "key": "billing.dunning.suspendDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.billing.dunning.suspendDays",
+    "description": "setting.billing.dunning.suspendDays.description",
+    "keywords": [
+      "billing",
+      "unpaid",
+      "suspend",
+      "dunning"
+    ],
+    "page": "platform",
+    "group": "billing",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "branding.email.fromName": {
     "key": "branding.email.fromName",
@@ -5005,6 +5081,13 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     "id": "platform",
     "groups": [
       {
+        "id": "billing",
+        "keys": [
+          "billing.dunning.readOnlyDays",
+          "billing.dunning.suspendDays"
+        ]
+      },
+      {
         "id": "release",
         "keys": [
           "platform.release.policy"
@@ -5172,6 +5255,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.appearance.textSize.description",
   "setting.attendance.absenceAlertAfter",
   "setting.attendance.absenceAlertAfter.description",
+  "setting.billing.dunning.readOnlyDays",
+  "setting.billing.dunning.readOnlyDays.description",
+  "setting.billing.dunning.suspendDays",
+  "setting.billing.dunning.suspendDays.description",
   "setting.branding.email.fromName",
   "setting.branding.email.fromName.description",
   "setting.branding.fallback",

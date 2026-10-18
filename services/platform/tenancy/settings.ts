@@ -69,6 +69,47 @@ export default defineSettings("tenancy", {
     order: 1,
     surfaces: ["console"],
   },
+  // Row 2.71 (owner decision D-10): days an Academorix renewal may stay unpaid before the academy
+  // turns read-only for staff, and before it is suspended (dunning.ts). Platform settings an
+  // operator may override per academy; never the academy's own to change.
+  "billing.dunning.readOnlyDays": {
+    type: "integer",
+    default: 14,
+    scopes: ["platform", "tenant"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 90 ? null : "Choose 1 to 90 days",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.billing.dunning.readOnlyDays",
+      description: "setting.billing.dunning.readOnlyDays.description",
+    },
+    keywords: ["billing", "unpaid", "read-only", "dunning"],
+    page: "platform",
+    group: "billing",
+    order: 1,
+    surfaces: ["console"],
+  },
+  "billing.dunning.suspendDays": {
+    type: "integer",
+    default: 30,
+    scopes: ["platform", "tenant"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 180 ? null : "Choose 1 to 180 days",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.billing.dunning.suspendDays",
+      description: "setting.billing.dunning.suspendDays.description",
+    },
+    keywords: ["billing", "unpaid", "suspend", "dunning"],
+    page: "platform",
+    group: "billing",
+    order: 2,
+    surfaces: ["console"],
+  },
   "branding.fallback": {
     type: "boolean",
     default: false,

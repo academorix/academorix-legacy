@@ -31,12 +31,14 @@ applies. Consequences are listed under §5.
 
 - Email: `hello@academorix.com`; category: **All other app types** (not a game).
 - Violence, fear, sexuality, language, controlled substances, crude humour, gambling: **No**.
-- **Users can interact or exchange content?** No in v1.0 (messaging `messages` is off in production).
-  Change to Yes when messaging ships.
+- **Users can interact or exchange content?** **Yes**: in-app messaging (`messages: pilot true` in
+  `packages/academorix/api/src/flags.ts`) is on for pilot academies, the same answer as the App Store
+  age rating (`store/APP-PRIVACY.md`, Messaging and chat). Threads are moderated by the academy
+  (staff ↔ under-18 threads always copy a guardian; members can report a message).
 - Shares user's current physical location with other users: **No**.
 - Allows users to purchase digital goods: **No** (fees are for real-world coaching).
 - Unrestricted internet / web browser: **No**.
-- Expected result: Everyone / PEGI 3 / 4+.
+- Expected result: Everyone / PEGI 3 / 4+, with the interactive element "Users Interact".
 
 ## 5. Target audience and content
 

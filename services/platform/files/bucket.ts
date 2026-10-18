@@ -12,3 +12,6 @@ export const careFiles = new Bucket("care-files", { public: false, versioned: fa
  * here only once it is a `clean` `brand_logo` attached to its academy (`brand-assets.ts`).
  */
 export const brandAssets = new Bucket("brand-assets", { public: true, versioned: false });
+
+/** Where a derived image variant of an object lives (`derive.ts`), in the same bucket as it. */
+export const variantKey = (objectKey: string, size: string) => `${objectKey}/v/${size}`;

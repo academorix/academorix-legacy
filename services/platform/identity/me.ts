@@ -1,4 +1,4 @@
-import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
+import { CONSOLE_ROLE_KEYS, STAFF_MODE_ROLE_KEYS } from "@academorix/iam";
 import { fromPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -68,6 +68,16 @@ export function consoleRoleOf(roles: readonly (string | null)[]): DomainRole | n
   );
   const key = CONSOLE_ROLE_KEYS.find((k) => held.has(k));
   return key ? domainRole(key) : null;
+}
+
+/**
+ * The mobile staff persona (spec 054 D1): held iff a grant in the active tenant carries a staff
+ * mode role. Derived on every `me`, never written to `memberships.personas`, so revoking the role
+ * removes it. `dsl` / `viewer` alone stay console-only (OD-10).
+ */
+export function staffPersona(grants: readonly { role: string | null }[]): boolean {
+  const keys: readonly string[] = STAFF_MODE_ROLE_KEYS;
+  return grants.some((g) => !!g.role && keys.includes(g.role));
 }
 
 export interface MeWire {
@@ -180,7 +190,12 @@ export const me = api(
         },
         memberships,
         activeTenantId: active ? a.tenantID : null,
-        personas: active ? [...active.personas] : [],
+        personas: active
+          ? [
+              ...active.personas.filter((p) => p !== "staff"),
+              ...(staffPersona(a.grants) ? ["staff"] : []),
+            ]
+          : [],
         grants,
         athleteId,
         staffId,

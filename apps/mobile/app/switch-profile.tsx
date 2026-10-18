@@ -19,6 +19,7 @@ const PERSONA_PICTOGRAM: Record<Persona, PictoName> = {
   coach: "coach",
   family: "guardian",
   athlete: "athlete",
+  staff: "report",
 };
 
 /** Role switcher (within the academy) + academy list (workspace switcher) + sign out. */

@@ -12682,6 +12682,8 @@
   "mobile.labels.persona.coach.label": "Тренер",
   "mobile.labels.persona.family.description": "Ваши дети, расписание и платежи",
   "mobile.labels.persona.family.label": "Семья",
+  "mobile.labels.persona.staff.description": "Сегодня в академии, спортсмены и оповещения",
+  "mobile.labels.persona.staff.label": "Персонал",
   "mobile.labels.pickupRelation.driver": "Водитель",
   "mobile.labels.pickupRelation.familyFriend": "Друг семьи",
   "mobile.labels.pickupRelation.nanny": "Няня",

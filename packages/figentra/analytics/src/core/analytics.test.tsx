@@ -104,6 +104,38 @@ describe("no child PII — redaction", () => {
     ).toEqual({});
   });
 
+  it("staff mode events keep enums and counts only (spec 054 Req 11)", () => {
+    const task = sanitizeProps(ACADEMORIX_EVENTS.staff_task_completed, {
+      task: "pickup_verified",
+      profile: "desk",
+      offline: true,
+      duration_ms: 4200,
+      athlete_id: "ath_adam",
+      guardian_name: "Sara",
+    });
+    expect(task.props).toEqual({
+      task: "pickup_verified",
+      profile: "desk",
+      offline: true,
+      duration_ms: 4200,
+    });
+    expect(task.dropped.sort()).toEqual(["athlete_id", "guardian_name"]);
+    expect(
+      sanitizeProps(ACADEMORIX_EVENTS.staff_task_completed, { task: "released Adam" }).props,
+    ).toEqual({});
+
+    const handoff = sanitizeProps(ACADEMORIX_EVENTS.staff_console_handoff, {
+      target_kind: "invoice",
+      from: "/staff/athletes/ath_adam?invoice=inv_77",
+    });
+    expect(handoff.props).toEqual({ target_kind: "invoice", from: "/staff/athletes/:id" });
+
+    expect(
+      sanitizeProps(ACADEMORIX_EVENTS.desk_queue_replayed, { sent: 3, conflicts: 1, ids: "x" })
+        .props,
+    ).toEqual({ sent: 3, conflicts: 1 });
+  });
+
   it("never lets a person id through, even into an id property", () => {
     const spec = { thing: p.id() };
     expect(sanitizeProps(spec, { thing: "ath_adam" }).props.thing).toBe(REDACTED);

@@ -27,7 +27,7 @@ export interface Grant {
  * The experience a user is in. One app, one account; the persona picks the
  * tab set. Derived from grants — it never widens what the server allows.
  */
-export type Persona = "coach" | "family" | "athlete";
+export type Persona = "coach" | "family" | "athlete" | "staff";
 
 export interface User {
   id: Id<"user">;

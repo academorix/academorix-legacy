@@ -207,6 +207,43 @@ export const ACADEMORIX_EVENTS = defineEvents({
     source: p.enum(["console", "family", "import"]),
   },
 
+  // --- mobile staff mode (spec 054 Req 11.1): enums and counts only, never who or which child --
+  staff_task_completed: {
+    task: p.enum([
+      "check_in",
+      "pickup_verified",
+      "pickup_blocked",
+      "payment_recorded",
+      "athlete_registered",
+      "approval_decided",
+      "expense_decided",
+      "clearance_recorded",
+      "incident_reported",
+    ]),
+    profile: p.enum(["manager", "desk", "back_office"]),
+    offline: p.boolean(),
+    duration_ms: p.number(),
+  },
+  staff_console_handoff: {
+    target_kind: p.enum([
+      "athlete",
+      "family",
+      "invoice",
+      "order",
+      "refund",
+      "expense",
+      "incident",
+      "medical",
+      "registration",
+      "approval",
+      "transfer",
+      "event",
+    ]),
+    /** The phone screen it left from; ids become `:id`. */
+    from: p.path(),
+  },
+  desk_queue_replayed: { sent: p.number(), conflicts: p.number() },
+
   // --- authentication (spec 044, Requirement 11.3 / 11.4): enums and a boolean only -------
   auth_step: {
     screen: p.enum([

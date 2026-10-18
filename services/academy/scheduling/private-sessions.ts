@@ -1,14 +1,16 @@
 import {
   availabilityProblems,
+  PRIVATE_SESSION_CANCEL_HOURS_DEFAULT,
   PRIVATE_SESSION_DURATIONS,
   PRIVATE_SESSION_MAX_ATHLETES,
+  privateCancelWindow,
   privateSessionPrice,
   withinAvailability,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
-import { commerce, people, safety, tenancy } from "~encore/clients";
+import { commerce, people, safety, settings, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -32,6 +34,7 @@ import {
   type PrivateOrderJson,
   type Team,
 } from "./entities";
+import { privateBookingChanged, type PrivateBookingChangedV1 } from "./events";
 import { callerLinks, loadCalendar } from "./model";
 import { getOrm } from "./orm";
 
@@ -43,7 +46,12 @@ import { getOrm } from "./orm";
  *   GET  /private-sessions                   the board: coaches (team coaches; availability and
  *                                            rate from private_coach_profiles) and bookings
  *   POST /private-sessions/bookings          book (facilities.book on the coach's branch)
- *   PUT  /private-sessions/bookings/:id/cancel
+ *   PUT  /private-sessions/bookings/:id/cancel   staff, or the paying guardian (§13.4: free up to
+ *                                            `privateSessions.cancelHoursBefore`; later is a late
+ *                                            cancel — reason recorded, commerce keeps the order)
+ *   PUT  /private-sessions/bookings/:id/no-show  the coach (his own) or staff, once it has started;
+ *                                            `privateSessions.noShowFee` keeps (`full`) or
+ *                                            cancels (`none`) the orders
  *   PUT  /private-sessions/coaches/:staffId  availability + hourly rate (facilities.book)
  *
  * Money is commerce's: a priced booking asks commerce to place one order per athlete for the
@@ -51,7 +59,8 @@ import { getOrm } from "./orm";
  * ref `private:<booking>:<athlete>` — idempotent, so a retried create resumes. Cancelling asks
  * commerce to cancel those orders (an unpaid invoice is voided; a paid one stays for a refund).
  * Nothing here charges. Staff with `facilities.book` see the payment column; a coach sees only
- * his own availability and bookings, never payment.
+ * his own availability and bookings, never payment. Every booking, cancel and no-show publishes
+ * `private-booking-changed` v1 for commerce / finance.
  */
 
 type Caller = ReturnType<typeof tenantCaller>;
@@ -85,7 +94,7 @@ export interface PrivateBookingViewWire {
   startsAt: string;
   endsAt: string;
   venue: string;
-  status: "booked" | "completed" | "cancelled";
+  status: "booked" | "completed" | "cancelled" | "no_show";
   price: MoneyWire | null;
   payment: {
     status: "free" | "unpaid" | "overdue" | "paid" | "void";
@@ -100,7 +109,9 @@ export interface PrivateBookingViewWire {
   } | null;
   note: string | null;
   cancelReason: string | null;
-  can: { cancel: boolean };
+  /** The payer cancelled after the academy's cutoff: the order stands in commerce. */
+  lateCancel: boolean;
+  can: { cancel: boolean; markNoShow: boolean };
 }
 
 export interface PrivateSessionsBoardWire {
@@ -176,6 +187,7 @@ const payStatus = (s: string): PayStatus =>
 
 function statusOf(b: PrivateBooking, now: Date): PrivateBookingViewWire["status"] {
   if (b.status === "cancelled") return "cancelled";
+  if (b.status === "no_show") return "no_show";
   return b.endsAt <= now ? "completed" : "booked";
 }
 
@@ -196,6 +208,7 @@ async function bookingViews(
   rows: readonly PrivateBooking[],
   coaches: ReadonlyMap<string, CoachRef>,
   staff: boolean,
+  own: ReadonlySet<string> = new Set(),
 ): Promise<PrivateBookingViewWire[]> {
   const names = await athleteNames(rows.flatMap((b) => b.athleteIds));
   const refs = rows.flatMap((b) => b.orders.map((o) => o.externalRef));
@@ -209,7 +222,11 @@ async function bookingViews(
         )
       : new Map<string, never>();
   const now = new Date();
-  const mayCancel = (b: PrivateBooking) => staff && can(a, "facilities.book", b.scopePath);
+  const staffOn = (b: PrivateBooking) => staff && can(a, "facilities.book", b.scopePath);
+  // The paying guardian may cancel his own (§13.4); the window decides whether it is late.
+  const isPayer = (b: PrivateBooking) =>
+    b.orders.some((o) => o.payerUserId === a.userID) ||
+    b.athleteIds.some((x) => names.get(x)?.payer === a.userID);
   return rows.map((b) => {
     const st = statusOf(b, now);
     const invoices = b.orders.flatMap((o) => {
@@ -246,7 +263,16 @@ async function bookingViews(
       payment: staff ? { status: pay, invoices } : null,
       note: b.note ?? null,
       cancelReason: b.cancelReason ?? null,
-      can: { cancel: st === "booked" && mayCancel(b) },
+      lateCancel: b.lateCancel ?? false,
+      can: {
+        cancel:
+          st === "booked" && (staffOn(b) || (isPayer(b) && b.startsAt.getTime() > now.getTime())),
+        markNoShow:
+          st !== "cancelled" &&
+          st !== "no_show" &&
+          b.startsAt.getTime() <= now.getTime() &&
+          (staffOn(b) || own.has(b.staffId)),
+      },
     };
   });
 }
@@ -284,6 +310,43 @@ function coachView(
 
 async function reportingCurrency(): Promise<string> {
   return (await tenancy.context()).tenant.reportingCurrency;
+}
+
+/** The academy's private-session policy (spec 049 `privateSessions.*`, defaults where unset). */
+async function policy(tenantId: string) {
+  const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "privateSessions." });
+  const v = (key: string) => entries.find((e) => e.key === key)?.value;
+  const hours = v("privateSessions.cancelHoursBefore");
+  return {
+    cancelHoursBefore:
+      typeof hours === "number" && hours >= 0 ? hours : PRIVATE_SESSION_CANCEL_HOURS_DEFAULT,
+    noShowFee: v("privateSessions.noShowFee") === "none" ? ("none" as const) : ("full" as const),
+  };
+}
+
+async function publishPrivate(
+  a: Caller,
+  b: PrivateBooking,
+  kind: PrivateBookingChangedV1["kind"],
+  ordersKept: boolean,
+): Promise<void> {
+  await privateBookingChanged.publish({
+    version: 1,
+    dedupeKey: `private-booking.${kind}:${b.id}`,
+    tenantId: a.tenantID,
+    bookingId: b.id,
+    scopePath: b.scopePath,
+    staffId: b.staffId,
+    athleteIds: [...b.athleteIds],
+    kind,
+    startsAt: b.startsAt.toISOString(),
+    endsAt: b.endsAt.toISOString(),
+    lateCancel: b.lateCancel ?? false,
+    ordersKept,
+    orderRefs: b.orders.map((o) => o.externalRef),
+    actorUserId: a.userID,
+    occurredAt: new Date().toISOString(),
+  });
 }
 
 // --- the board ----------------------------------------------------------------------------------
@@ -330,7 +393,7 @@ export const privateSessions = api(
         coaches: visibleCoaches.map((c) =>
           coachView(c, byStaff.get(c.staffId), rows, currency, !blocked.has(c.staffId)),
         ),
-        bookings: await bookingViews(a, rows, coaches, v.staff),
+        bookings: await bookingViews(a, rows, coaches, v.staff, v.own),
         can: { book: v.staff, seePayments: v.staff },
       };
     }),
@@ -517,6 +580,7 @@ export const createPrivateBooking = api(
             idempotencyKey: req.idempotencyKey,
             dedupeKey: `private-session.created:${b.id}`,
           });
+          await publishPrivate(a, b, "booked", true);
           const [view] = await bookingViews(a, [b], made.coaches, true);
           return view!;
         },
@@ -527,8 +591,17 @@ export const createPrivateBooking = api(
 // --- cancel -------------------------------------------------------------------------------------
 
 /**
- * `PUT /private-sessions/bookings/:id/cancel` — before it starts; a reason is required. Unpaid
- * orders are cancelled in commerce (invoice voided); a paid one stays for a refund there.
+ * `PUT /private-sessions/bookings/:id/cancel` — a reason is required.
+ *
+ *   staff (`facilities.book` on the branch)  until it ends; unpaid orders are cancelled in
+ *                                            commerce (invoice voided), a paid one stays for a
+ *                                            refund there
+ *   the paying guardian                      before it starts; up to the academy's
+ *                                            `privateSessions.cancelHoursBefore` the orders are
+ *                                            cancelled as above, later it is a late cancel: the
+ *                                            reason is recorded and commerce keeps the order
+ *
+ * Anyone else gets `not_found` (no existence leak).
  */
 export const cancelPrivateBooking = api(
   { expose: true, auth: true, method: "PUT", path: "/private-sessions/bookings/:id/cancel" },
@@ -543,26 +616,47 @@ export const cancelPrivateBooking = api(
         { tenant: a.tenantID, op: "cancelPrivateBooking", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const out = await withScope(orm, a, async (em) => {
-            const b = await em.findOne(PrivateBookingRow, { id: req.id });
-            if (!b) throw APIError.notFound("booking not found");
-            requirePermission(a, "facilities.book", b.scopePath);
+          const found = await withTenant(orm, a, (em) =>
+            em.findOne(PrivateBookingRow, { id: req.id }, { filters: { scope: false } }),
+          );
+          if (!found) throw APIError.notFound("booking not found");
+          const staff = can(a, "facilities.book", found.scopePath);
+          if (!staff) {
+            const names = await athleteNames(found.athleteIds);
+            const payer =
+              found.orders.some((o) => o.payerUserId === a.userID) ||
+              found.athleteIds.some((x) => names.get(x)?.payer === a.userID);
+            if (!payer) throw APIError.notFound("booking not found");
+          }
+          const hoursBefore = staff ? 0 : (await policy(a.tenantID)).cancelHoursBefore;
+          const out = await withTenant(orm, a, async (em) => {
+            const b = await em.findOneOrFail(
+              PrivateBookingRow,
+              { id: req.id },
+              { filters: { scope: false } },
+            );
             const coaches = coachesOf(await allTeams(em));
             if (b.status === "cancelled") return { b, coaches, changed: false };
-            if (statusOf(b, new Date()) !== "booked")
+            const now = new Date();
+            if (statusOf(b, now) !== "booked")
               throw APIError.failedPrecondition("A session that has happened can't be cancelled");
+            const window = staff ? "free" : privateCancelWindow(b.startsAt, now, hoursBefore);
+            if (window === "started")
+              throw APIError.failedPrecondition("A session that has started can't be cancelled");
             b.status = "cancelled";
             b.cancelReason = reason;
-            b.updatedAt = new Date();
+            b.lateCancel = window === "late";
+            b.updatedAt = now;
             await em.flush();
             return { b, coaches, changed: true };
           });
           if (out.changed) {
-            for (const o of out.b.orders)
-              await commerce.cancelExternalOrder({
-                externalRef: o.externalRef,
-                reason: `Private session ${out.b.id} cancelled`,
-              });
+            if (!out.b.lateCancel)
+              for (const o of out.b.orders)
+                await commerce.cancelExternalOrder({
+                  externalRef: o.externalRef,
+                  reason: `Private session ${out.b.id} cancelled`,
+                });
             await recordAudit(a, a.tenantID, {
               action: "session.cancelled",
               scopePath: out.b.scopePath,
@@ -571,13 +665,92 @@ export const cancelPrivateBooking = api(
                 id: out.b.id,
                 label: `Private session · ${out.b.startsAt.toISOString().slice(0, 10)}`,
               },
-              changes: [{ field: "status", before: "booked", after: "cancelled", class: "public" }],
+              changes: [
+                { field: "status", before: "booked", after: "cancelled", class: "public" },
+                { field: "lateCancel", after: out.b.lateCancel, class: "public" },
+              ],
               reason,
               idempotencyKey: req.idempotencyKey,
               dedupeKey: `private-session.cancelled:${out.b.id}`,
             });
+            await publishPrivate(a, out.b, "cancelled", out.b.lateCancel);
           }
-          const [view] = await bookingViews(a, [out.b], out.coaches, true);
+          const [view] = await bookingViews(a, [out.b], out.coaches, staff);
+          return view!;
+        },
+      );
+    }),
+);
+
+// --- no-show ------------------------------------------------------------------------------------
+
+/**
+ * `PUT /private-sessions/bookings/:id/no-show` — the athlete(s) did not come. The session's coach
+ * (his own) or staff with `facilities.book` on the branch, once it has started. The academy's
+ * `privateSessions.noShowFee` decides the money: `full` keeps the orders, `none` cancels them.
+ * Marking twice is a no-op.
+ */
+export const markPrivateNoShow = api(
+  { expose: true, auth: true, method: "PUT", path: "/private-sessions/bookings/:id/no-show" },
+  async (req: Idem & { id: string }): Promise<PrivateBookingViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("privateBooking", req.id);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "markPrivateNoShow", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const pol = await policy(a.tenantID);
+          const out = await withTenant(orm, a, async (em) => {
+            const b = await em.findOne(
+              PrivateBookingRow,
+              { id: req.id },
+              { filters: { scope: false } },
+            );
+            if (!b) throw APIError.notFound("booking not found");
+            const staff = can(a, "facilities.book", b.scopePath);
+            const own = new Set(staff ? [] : (await callerLinks(em, a)).staffIds);
+            if (!staff && !own.has(b.staffId)) throw APIError.notFound("booking not found");
+            const coaches = coachesOf(await allTeams(em));
+            if (b.status === "no_show") return { b, coaches, staff, own, changed: false };
+            if (b.status === "cancelled")
+              throw APIError.failedPrecondition("A cancelled session can't be a no-show");
+            const now = new Date();
+            if (b.startsAt.getTime() > now.getTime())
+              throw APIError.failedPrecondition("Mark a no-show once the session has started");
+            b.status = "no_show";
+            b.noShowBy = a.userID;
+            b.updatedAt = now;
+            await em.flush();
+            return { b, coaches, staff, own, changed: true };
+          });
+          if (out.changed) {
+            const keep = pol.noShowFee === "full";
+            if (!keep)
+              for (const o of out.b.orders)
+                await commerce.cancelExternalOrder({
+                  externalRef: o.externalRef,
+                  reason: `Private session ${out.b.id} no-show, no charge`,
+                });
+            await recordAudit(a, a.tenantID, {
+              action: "session.no_show",
+              scopePath: out.b.scopePath,
+              target: {
+                type: "session",
+                id: out.b.id,
+                label: `Private session · ${out.b.startsAt.toISOString().slice(0, 10)}`,
+              },
+              changes: [
+                { field: "status", before: "booked", after: "no_show", class: "public" },
+                { field: "ordersKept", after: keep, class: "internal" },
+              ],
+              idempotencyKey: req.idempotencyKey,
+              dedupeKey: `private-session.no_show:${out.b.id}`,
+            });
+            await publishPrivate(a, out.b, "no_show", keep);
+          }
+          const [view] = await bookingViews(a, [out.b], out.coaches, out.staff, out.own);
           return view!;
         },
       );

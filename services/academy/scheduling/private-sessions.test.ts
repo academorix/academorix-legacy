@@ -1,6 +1,6 @@
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { commerce, people, scheduling } from "~encore/clients";
+import { commerce, people, scheduling, settings } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
 import { clearStaff } from "../../care/safety/testing";
@@ -314,6 +314,139 @@ describe("vetting gate (row 2.56)", () => {
     expect(b.status).toBe("booked");
     const after = await scheduling.privateSessions({ authData: P.owner });
     expect(after.coaches.find((c) => c.staffId === otherStaff)?.cleared).toBe(true);
+  });
+});
+
+describe("policy (§13.4): payer cancel window + no-show", () => {
+  const book = (days: number, hhmm: string) =>
+    scheduling.createPrivateBooking(
+      {
+        idempotencyKey: idem(),
+        staffId,
+        athleteIds: [a1],
+        startsAt: at(days, hhmm).toISOString(),
+        durationMinutes: 30,
+      },
+      { authData: P.owner },
+    );
+  const payerOf = async (id: string) => {
+    const orm = await getOrm();
+    const row = await withTenant(orm, { tenantID: P.tenantId }, (em) =>
+      em.findOneOrFail(PrivateBookingRow, { id }, { filters: { scope: false } }),
+    );
+    return authAs({
+      tenantID: P.tenantId,
+      userID: row.orders[0]!.payerUserId,
+      grants: [],
+      name: "Mona Nasser",
+    });
+  };
+  /** Move a booking into the past (a create refuses past times). */
+  const started = async (id: string) => {
+    const orm = await getOrm();
+    await withTenant(orm, { tenantID: P.tenantId }, (em) =>
+      em.nativeUpdate(
+        PrivateBookingRow,
+        { id },
+        { startsAt: new Date(Date.now() - 3_600_000), endsAt: new Date(Date.now() - 1_800_000) },
+      ),
+    );
+  };
+  const putSetting = (key: string, value: unknown) =>
+    settings.putValue(
+      { idempotencyKey: idem(), scope: "tenant", key, value },
+      { authData: P.owner },
+    );
+
+  it("the payer cancels inside the window (default 24 h): orders cancelled, not late", async () => {
+    const b = await book(3, "08:00");
+    const payer = await payerOf(b.id);
+    const c = await scheduling.cancelPrivateBooking(
+      { idempotencyKey: idem(), id: b.id, reason: "Away that weekend" },
+      { authData: payer },
+    );
+    expect(c).toMatchObject({ status: "cancelled", lateCancel: false });
+    const staffView = (await scheduling.privateSessions({ authData: P.owner })).bookings.find(
+      (x) => x.id === b.id,
+    );
+    expect(staffView?.payment?.status).toBe("void");
+  });
+
+  it("after the cutoff it is a late cancel: reason recorded, commerce keeps the order", async () => {
+    await putSetting("privateSessions.cancelHoursBefore", 168);
+    const b = await book(4, "08:00");
+    const payer = await payerOf(b.id);
+    const c = await scheduling.cancelPrivateBooking(
+      { idempotencyKey: idem(), id: b.id, reason: "Changed plans" },
+      { authData: payer },
+    );
+    expect(c).toMatchObject({
+      status: "cancelled",
+      lateCancel: true,
+      cancelReason: "Changed plans",
+    });
+    const staffView = (await scheduling.privateSessions({ authData: P.owner })).bookings.find(
+      (x) => x.id === b.id,
+    );
+    expect(staffView?.payment?.status).toBe("unpaid");
+  });
+
+  it("someone who is neither staff nor the payer gets not_found", async () => {
+    const b = await book(5, "08:00");
+    const stranger = authAs({
+      tenantID: P.tenantId,
+      userID: newPublicId("user"),
+      grants: [],
+      name: "Stranger",
+    });
+    await expect(
+      scheduling.cancelPrivateBooking(
+        { idempotencyKey: idem(), id: b.id, reason: "x" },
+        { authData: stranger },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("no-show: refused before the start; the coach marks it after; fee `full` keeps orders", async () => {
+    const b = await book(5, "09:00");
+    await expect(
+      scheduling.markPrivateNoShow({ idempotencyKey: idem(), id: b.id }, { authData: coachAuth }),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+    await started(b.id);
+    const n = await scheduling.markPrivateNoShow(
+      { idempotencyKey: idem(), id: b.id },
+      { authData: coachAuth },
+    );
+    expect(n).toMatchObject({ status: "no_show", payment: null });
+    const again = await scheduling.markPrivateNoShow(
+      { idempotencyKey: idem(), id: b.id },
+      { authData: coachAuth },
+    );
+    expect(again.status).toBe("no_show");
+    const coachBoard = await scheduling.privateSessions({ authData: coachAuth });
+    expect(coachBoard.bookings.find((x) => x.id === b.id)?.status).toBe("no_show");
+    const staffView = (await scheduling.privateSessions({ authData: P.owner })).bookings.find(
+      (x) => x.id === b.id,
+    );
+    expect(staffView?.payment?.status).toBe("unpaid");
+    await expect(
+      scheduling.cancelPrivateBooking(
+        { idempotencyKey: idem(), id: b.id, reason: "late" },
+        { authData: P.owner },
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+  });
+
+  it("no-show with fee `none` cancels the orders", async () => {
+    await putSetting("privateSessions.noShowFee", "none");
+    const b = await book(6, "08:00");
+    await started(b.id);
+    const n = await scheduling.markPrivateNoShow(
+      { idempotencyKey: idem(), id: b.id },
+      { authData: P.owner },
+    );
+    expect(n.status).toBe("no_show");
+    expect(n.payment?.status).toBe("void");
   });
 });
 

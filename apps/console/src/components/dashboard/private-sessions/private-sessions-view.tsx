@@ -11,6 +11,7 @@ import {
   useAdminAthletes,
   useCancelPrivateBooking,
   useCreatePrivateBooking,
+  useMarkPrivateNoShow,
   usePrivateSessions,
 } from "@academorix/api/react";
 import { formatMoney, sport, type Id } from "@academorix/domain";
@@ -64,6 +65,7 @@ const STATUS_TONE: Record<PrivateBookingView["status"], ChipTone> = {
   booked: "accent",
   completed: "success",
   cancelled: "default",
+  no_show: "warning",
 };
 
 /** Payment and booking status chips (tone + icon + word) in the UI language. */
@@ -81,6 +83,7 @@ function useChips() {
       booked: t("console.enrollment.privateSessions.status.booked"),
       completed: t("console.enrollment.privateSessions.status.completed"),
       cancelled: t("console.enrollment.privateSessions.status.cancelled"),
+      no_show: t("console.enrollment.privateSessions.status.noShow"),
     };
     return {
       pay: (s: PrivatePaymentStatus) => ({ ...PAY_STYLE[s], label: payLabel[s] }),
@@ -108,6 +111,7 @@ export function PrivateSessionsView() {
   );
   const [cancelling, setCancelling] = useState<PrivateBookingView | null>(null);
   const cancel = useCancelPrivateBooking();
+  const noShow = useMarkPrivateNoShow();
 
   const resource = useResource<PrivateBookingView>({
     noun: "booking",
@@ -337,21 +341,33 @@ export function PrivateSessionsView() {
           ]}
           getRowId={(b) => b.id}
           resource={resource}
-          rowActions={
-            board?.can.book
+          rowActions={[
+            ...(board?.can.book
               ? [
                   {
                     id: "cancel",
                     label: t("console.enrollment.privateSessions.cancelSession"),
-                    tone: "danger",
-                    onAction: (b) =>
+                    tone: "danger" as const,
+                    onAction: (b: PrivateBookingView) =>
                       b.can.cancel
                         ? setCancelling(b)
                         : void notify.info(t("console.enrollment.privateSessions.onlyUpcoming")),
                   },
                 ]
-              : []
-          }
+              : []),
+            {
+              id: "noShow",
+              label: t("console.enrollment.privateSessions.markNoShow"),
+              isAvailable: (b) => b.can.markNoShow,
+              onAction: (b) =>
+                noShow
+                  .mutateAsync({ bookingId: b.id })
+                  .then(
+                    () => notify.success(t("console.enrollment.privateSessions.noShowMarked")),
+                    notify.apiError,
+                  ),
+            },
+          ]}
           search={(b) => `${b.coach.name} ${b.athletes.map((a) => a.name).join(" ")} ${b.venue}`}
           searchPlaceholder={t("console.enrollment.privateSessions.searchPlaceholder")}
           selectable={false}
@@ -474,6 +490,7 @@ export function PrivateBookingRoute() {
   const chips = useChips();
   const q = usePrivateSessions();
   const cancel = useCancelPrivateBooking();
+  const noShow = useMarkPrivateNoShow();
   const [cancelling, setCancelling] = useState<PrivateBookingView | null>(null);
   const b = q.data?.bookings.find((x) => x.id === bookingId);
   return (
@@ -499,17 +516,34 @@ export function PrivateBookingRoute() {
         <ResourceDrawer
           cancelLabel={t("console.enrollment.privateSessions.close")}
           meta={<ToneChip {...chips.status(b.status)} />}
-          secondary={
-            b.can.cancel
+          secondary={[
+            ...(b.can.markNoShow
+              ? [
+                  {
+                    label: t("console.enrollment.privateSessions.markNoShow"),
+                    variant: "secondary" as const,
+                    isPending: noShow.isPending,
+                    onPress: () =>
+                      void noShow
+                        .mutateAsync({ bookingId: b.id })
+                        .then(
+                          () =>
+                            notify.success(t("console.enrollment.privateSessions.noShowMarked")),
+                          notify.apiError,
+                        ),
+                  },
+                ]
+              : []),
+            ...(b.can.cancel
               ? [
                   {
                     label: t("console.enrollment.privateSessions.cancelSession"),
-                    variant: "danger-soft",
+                    variant: "danger-soft" as const,
                     onPress: () => setCancelling(b),
                   },
                 ]
-              : []
-          }
+              : []),
+          ]}
           subtitle={`${when(b)} · ${b.venue}`}
           title={
             b.kind === "one_to_one"
@@ -528,6 +562,14 @@ export function PrivateBookingRoute() {
                   label: t("console.enrollment.privateSessions.time"),
                   value: formatTimeRange(b.startsAt, b.endsAt),
                 },
+                ...(b.lateCancel
+                  ? [
+                      {
+                        label: t("console.enrollment.privateSessions.statusHeader"),
+                        value: t("console.enrollment.privateSessions.lateCancel"),
+                      },
+                    ]
+                  : []),
                 ...(b.price && b.payment
                   ? [
                       {

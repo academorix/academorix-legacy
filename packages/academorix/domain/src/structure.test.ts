@@ -17,6 +17,7 @@ import {
   planRollover,
   REGISTRY_SPORTS,
   registrationOpen,
+  rolloverTeamMap,
   registrationSpan,
   registrationState,
   scopeLabel,
@@ -308,6 +309,27 @@ describe("rollover", () => {
       /different organizations/,
     );
     expect(checkRollover(to, { ...from, status: "upcoming" })).toMatch(/later year/);
+  });
+  it("maps each source team to its created or existing target team", () => {
+    const plan = planRollover(teams, from, to, [
+      { name: "U11 Boys", sportKey: "football", branchScopeId: "scp_downtown" },
+    ]);
+    const target = [
+      { id: "tea_u11_old", name: "u11 boys", sportKey: "football", branchScopeId: "scp_downtown" },
+      {
+        id: "tea_swim2",
+        name: "Advanced Swim Squad",
+        sportKey: "swimming",
+        branchScopeId: "scp_marina",
+      },
+      // same name, other branch: not a match
+      { id: "tea_x", name: "Adults Open", sportKey: "football", branchScopeId: "scp_marina" },
+    ];
+    expect(rolloverTeamMap(plan, target)).toEqual([
+      { fromTeamId: "tea_u10", toTeamId: "tea_u11_old" },
+      { fromTeamId: "tea_swim", toTeamId: "tea_swim2" },
+    ]);
+    expect(rolloverTeamMap(plan, [])).toEqual([]);
   });
 });
 

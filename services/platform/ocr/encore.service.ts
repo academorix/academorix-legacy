@@ -1,6 +1,6 @@
 import { Service } from "encore.dev/service";
 
-import { humanOnly } from "../../lib/read-only";
+import { humanOnly, suspendedGuard } from "../../lib/read-only";
 
 /**
  * ocr — document processing (row 12.13, ADR 0024): reads a clean platform/files upload (passport,
@@ -10,4 +10,4 @@ import { humanOnly } from "../../lib/read-only";
  *
  * Product-agnostic (placement test). `humanOnly`: submitting and reviewing are a person's acts.
  */
-export default new Service("ocr", { middlewares: [humanOnly] });
+export default new Service("ocr", { middlewares: [humanOnly, suspendedGuard] });

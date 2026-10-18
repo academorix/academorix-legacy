@@ -16,7 +16,7 @@
     "budget:console": "node ci/scripts/console-bundle-budget.mjs",
     "ci:local": "node tools/ci/ci-local.mjs",
     "changeset": "changeset",
-    "version-packages": "changeset version",
+    "version-packages": "changeset version && node ci/scripts/console-bundle-budget.mjs --ratchet",
     "prepare": "lefthook install || true",
     "mobile": "turbo run dev --filter=@academorix/mobile",
     "e2e": "pnpm --filter @academorix/e2e e2e",

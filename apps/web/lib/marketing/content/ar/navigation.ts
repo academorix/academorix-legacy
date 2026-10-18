@@ -166,6 +166,10 @@ export const STRINGS: Record<string, string> = {
   "Academorix AI is live": "Academorix AI متاح الآن",
   "Briefs, summaries and suggestions in the console and apps, on every plan.":
     "موجزات وملخّصات واقتراحات في لوحة التحكم والتطبيقات، على كل خطة.",
+  // Academorix AI beta (row 5.11)
+  "Academorix AI is in beta": "Academorix AI في مرحلة تجريبية",
+  "Briefs, summaries and suggestions in the console and apps, with monthly AI credits on every plan.":
+    "موجزات وملخّصات واقتراحات في لوحة التحكم والتطبيقات، مع رصيد شهري من نقاط الذكاء الاصطناعي على كل خطة.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

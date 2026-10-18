@@ -103,3 +103,20 @@ export const readOnlyGuard = middleware(
     return next(req);
   },
 );
+
+/**
+ * Suspension only, for tenant-data services that don't mount `readOnlyGuard` (realtime streams,
+ * wallet, OCR, verification): a suspended academy's calls are refused there too, nothing else.
+ */
+export const suspendedGuard = middleware(
+  { target: { expose: true, auth: true } },
+  async (req, next) => {
+    const meta = req.requestMeta;
+    if (
+      meta?.type === "api-call" &&
+      refusedWhileSuspended({ tags: meta.api.tags, tenantStatus: getAuthData()?.tenantStatus })
+    )
+      throw suspendedError();
+    return next(req);
+  },
+);

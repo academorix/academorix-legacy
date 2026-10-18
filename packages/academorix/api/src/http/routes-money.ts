@@ -352,6 +352,12 @@ export const MONEY_ROUTES: HttpRoutes = {
       return wire(c.enc.commerce.adminOrder(i.orderId));
     },
   },
+  createInvoicePaymentLink: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/invoices/:id/payment-link",
+    impl: (c) => (i) =>
+      c.enc.commerce.createInvoicePaymentLink(i.invoiceId, { idempotencyKey: i.idempotencyKey }),
+  },
 
   // --- console: refunds & returns -----------------------------------------------------------------
   adminRefunds: {

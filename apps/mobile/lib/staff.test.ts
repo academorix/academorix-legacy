@@ -1,0 +1,80 @@
+import type { ModuleKey } from "@academorix/api";
+import type { Role } from "@academorix/domain";
+import { describe, expect, it } from "vitest";
+
+import { staffTabs, workspaceProfiles } from "./staff";
+
+const STAFF_ROLES: Role[] = [
+  "owner",
+  "admin",
+  "branch_manager",
+  "front_desk",
+  "finance",
+  "medical",
+];
+const MANAGER: Role[] = ["owner", "admin", "branch_manager"];
+
+/** Every non-empty subset of the six Staff Mode Roles (2⁶ − 1; the empty set is tested apart). */
+const combos: Role[][] = Array.from({ length: (1 << STAFF_ROLES.length) - 1 }, (_, i) =>
+  STAFF_ROLES.filter((_role, bit) => (i + 1) & (1 << bit)),
+);
+
+const grantsOf = (roles: Role[]) => ({ grants: roles.map((role) => ({ role })) });
+
+describe("workspaceProfiles", () => {
+  it("maps each staff role to its profile and ignores the rest", () => {
+    expect([...workspaceProfiles(grantsOf(["owner", "finance"]))].sort()).toEqual([
+      "back_office",
+      "manager",
+    ]);
+    expect(
+      workspaceProfiles(grantsOf(["coach", "head_coach", "viewer", "parent_guardian"])).size,
+    ).toBe(0);
+  });
+});
+
+describe("staffTabs", () => {
+  const moduleSets: [string, (k: ModuleKey) => boolean][] = [
+    ["all on", () => true],
+    ["all off", () => false],
+    ["frontDesk off", (k) => k !== "frontDesk"],
+    ["incidents off", (k) => k !== "incidents"],
+    ["athletes off", (k) => k !== "athletes"],
+  ];
+
+  it("gives no tabs without a staff profile", () => {
+    expect(
+      staffTabs(
+        workspaceProfiles(grantsOf(["coach"])),
+        () => true,
+        () => true,
+      ),
+    ).toEqual([]);
+  });
+
+  for (const roles of combos) {
+    for (const [label, moduleOn] of moduleSets) {
+      for (const clearance of [true, false]) {
+        it(`${roles.join("+") || "none"} · ${label} · clearance=${clearance}`, () => {
+          const tabs = staffTabs(
+            workspaceProfiles(grantsOf(roles)),
+            (p) => clearance && p === "medical.clearance.manage",
+            moduleOn,
+          );
+          const manager = roles.some((r) => MANAGER.includes(r));
+          const desk = roles.includes("front_desk");
+          const backOffice = roles.includes("finance") || roles.includes("medical");
+
+          expect(tabs[0]).toBe("today");
+          expect(tabs.slice(-2)).toEqual(["inbox", "me"]);
+          expect(tabs.includes("desk")).toBe(desk && moduleOn("frontDesk"));
+          expect(tabs.includes("incidents")).toBe(manager && moduleOn("incidents"));
+          expect(tabs.includes("athletes")).toBe(
+            (manager || desk || (backOffice && clearance)) && moduleOn("athletes"),
+          );
+          expect(new Set(tabs).size).toBe(tabs.length);
+        });
+      }
+    }
+  }
+});

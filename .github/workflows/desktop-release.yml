@@ -1,5 +1,6 @@
-# desktop-release — builds the Tauri console app on macOS (universal), Windows and Linux and
-# publishes the installers + the updater manifest (latest.json) to GitHub Releases (R2/S3 not allowed).
+# desktop-release — builds the Tauri console app on macOS (universal) and Windows (x64 + arm64) and
+# (owner decision 3D.1, ADR-0013: direct download only, no app stores; Linux later — its signing
+# steps below stay ready but no matrix entry builds it) publishes the installers + the updater manifest (latest.json) to GitHub Releases (R2/S3 not allowed).
 #
 #   production: push a tag `desktop-v<version>` (or dispatch with channel=production) →
 #               release `desktop-v<version>`; the app's updater reads releases/latest/download/latest.json.
@@ -48,16 +49,20 @@ jobs:
         include:
           - os: macos-latest
             sign-os: macos
+            sums: macos
             args: --target universal-apple-darwin
             rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
           - os: windows-latest
             sign-os: windows
+            sums: windows-x64
             args: ""
             rust-targets: ""
-          - os: ubuntu-22.04
-            sign-os: linux
-            args: ""
-            rust-targets: ""
+          # Cross-compiled on the x64 runner; installers are named `_arm64` (`_arm64-setup.exe`, `_arm64_en-US.msi`).
+          - os: windows-latest
+            sign-os: windows
+            sums: windows-arm64
+            args: --target aarch64-pc-windows-msvc
+            rust-targets: aarch64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     environment: ${{ (inputs.channel || 'production') == 'production' && 'desktop-production' || 'desktop-staging' }}
@@ -166,7 +171,7 @@ jobs:
           uploadUpdaterJson: true
           # tauri.release.conf.json turns on the updater artifacts (.sig + latest.json).
           args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json ${{ env.CHANNEL == 'staging' && '--config src-tauri/tauri.staging.conf.json' || '' }} ${{ steps.sign.outputs.args }}
-      # 3D.13: SHA-256 of this OS's installers as SHA256SUMS-<os>.txt on the release; the landing's
+      # 3D.13: SHA-256 of this build's installers as SHA256SUMS-<os[-arch]>.txt on the release; the landing's
       # /download shows them. Names use "." for spaces, as GitHub stores the uploaded assets.
       - if: steps.guard.outputs.ok == 'true'
         name: Publish SHA-256 checksums
@@ -174,7 +179,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ARTIFACTS: ${{ steps.tauri.outputs.artifactPaths }}
-          SUMS: SHA256SUMS-${{ matrix.sign-os }}.txt
+          SUMS: SHA256SUMS-${{ matrix.sums }}.txt
           TAG: ${{ steps.ver.outputs.tag }}
         run: |
           node -e '

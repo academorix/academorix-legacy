@@ -294,27 +294,103 @@ export function goalEntry(
   return null;
 }
 
-/** The metrics a performance goal can target: the performance tests (results feed `current`). */
+/**
+ * The metrics a performance goal can target: the performance tests (results feed `current`)
+ * and the wearable metrics (each imported wearable session records a reading).
+ */
 export interface GoalMetric {
   key: string;
   label: string;
   unit: string;
   direction: GoalDirection;
   decimals: number;
+  /** Where readings come from: a recorded performance test, or a wearable session. */
+  source: "test" | "wearable";
 }
 
-export const GOAL_METRICS: readonly GoalMetric[] = (
-  Object.keys(PERFORMANCE_TESTS) as PerformanceTestKey[]
-).map((k) => {
-  const t = PERFORMANCE_TESTS[k];
-  return {
-    key: t.key,
-    label: t.label,
-    unit: t.unit,
-    direction: t.lowerIsBetter ? "lower" : "higher",
-    decimals: t.decimals,
+/** Wearable (Footbar) metrics a performance goal can target, per session. */
+export const WEARABLE_GOAL_METRICS: readonly GoalMetric[] = [
+  {
+    key: "wearable.top_sprint_speed",
+    label: "Top sprint speed (wearable)",
+    unit: "km/h",
+    direction: "higher",
+    decimals: 1,
+    source: "wearable",
+  },
+  {
+    key: "wearable.acceleration",
+    label: "Time to 18 km/h (wearable)",
+    unit: "s",
+    direction: "lower",
+    decimals: 2,
+    source: "wearable",
+  },
+  {
+    key: "wearable.top_shot_speed",
+    label: "Top shot speed (wearable)",
+    unit: "km/h",
+    direction: "higher",
+    decimals: 1,
+    source: "wearable",
+  },
+  {
+    key: "wearable.shots",
+    label: "Shots in a session (wearable)",
+    unit: "",
+    direction: "higher",
+    decimals: 0,
+    source: "wearable",
+  },
+];
+
+export const GOAL_METRICS: readonly GoalMetric[] = [
+  ...(Object.keys(PERFORMANCE_TESTS) as PerformanceTestKey[]).map((k): GoalMetric => {
+    const t = PERFORMANCE_TESTS[k];
+    return {
+      key: t.key,
+      label: t.label,
+      unit: t.unit,
+      direction: t.lowerIsBetter ? "lower" : "higher",
+      decimals: t.decimals,
+      source: "test",
+    };
+  }),
+  ...WEARABLE_GOAL_METRICS,
+];
+
+/** The per-session numbers a wearable import carries (speeds in m/s, as the provider sends). */
+export interface WearableSessionNumbers {
+  maxSprintSpeedMps: number | null;
+  accelerationS: number | null;
+  maxShotSpeedMps: number | null;
+  shotCount: number;
+}
+
+/**
+ * One wearable session → its goal-metric readings, in each metric's unit. Missing / zero
+ * measurements give no reading (a session without the ball records no shot speed).
+ */
+export function wearableGoalReadings(
+  s: WearableSessionNumbers,
+): { metricKey: string; value: number }[] {
+  const kmh = (mps: number | null) =>
+    mps !== null && Number.isFinite(mps) && mps > 0 ? Math.round(mps * 36) / 10 : null;
+  const out: { metricKey: string; value: number }[] = [];
+  const push = (metricKey: string, value: number | null) => {
+    if (value !== null && Number.isFinite(value)) out.push({ metricKey, value });
   };
-});
+  push("wearable.top_sprint_speed", kmh(s.maxSprintSpeedMps));
+  push(
+    "wearable.acceleration",
+    s.accelerationS !== null && s.accelerationS > 0
+      ? Math.round(s.accelerationS * 100) / 100
+      : null,
+  );
+  push("wearable.top_shot_speed", kmh(s.maxShotSpeedMps));
+  push("wearable.shots", s.shotCount > 0 ? s.shotCount : null);
+  return out;
+}
 
 export const goalMetric = (key: string | null | undefined) =>
   GOAL_METRICS.find((m) => m.key === key) ?? null;

@@ -9,6 +9,7 @@ import { ModuleChip } from "../crud";
 import { ArrivalsBoard } from "../front-desk/reception-view";
 import { useDeskCan } from "../front-desk/kit";
 import { PageShell } from "../layout";
+import { CredentialsPanel } from "./credentials-panel";
 import { Panel } from "../ui";
 import { useT } from "@/lib/i18n";
 
@@ -16,7 +17,8 @@ import { useT } from "@/lib/i18n";
  * /attendance/check-in — Check-in & credentials (spec 051 plan §7). Attendance's view of
  * today's arrivals: the same board and check-in actions as Reception (one data source,
  * `useReceptionBoard`), without the desk's visitors, day passes and approvals. Credentials
- * today are pickup codes and QR passes verified at the desk; gate / NFC readers are not built.
+ * are the bands, cards and QR passes tapped at a gate (`CredentialsPanel`); pickup codes stay
+ * under the pickup rules.
  */
 export function CheckInView() {
   const t = useT();
@@ -68,7 +70,7 @@ export function CheckInView() {
           description={t("console.attendance.checkIn.credentialsDescription")}
           title={t("console.attendance.checkIn.credentialsTitle")}
         >
-          <p className="type-small text-muted">{t("console.attendance.checkIn.gateNotBuilt")}</p>
+          <CredentialsPanel />
         </Panel>
       </div>
     </PageShell>

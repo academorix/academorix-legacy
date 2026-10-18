@@ -315,6 +315,14 @@ export function fromBetterAuthClient(
       return s;
     },
 
+    consoleHandoff: () =>
+      api<{ token: string; expiresAt: string }>("/identity/console-handoff", {}),
+
+    async redeemConsoleHandoff(token) {
+      // A Better Auth plugin route (identity console-handoff.ts): its answer sets the cookie.
+      await api("/auth/console-handoff/redeem", { token });
+    },
+
     async listLinkedAccounts() {
       return ((await unwrap(ba.listAccounts())) ?? []).map((r): LinkedAccount => ({
         id: str(r["id"]) ?? "",

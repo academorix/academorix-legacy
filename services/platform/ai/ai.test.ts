@@ -4,7 +4,7 @@ import { ai, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { AI_CAP_REACHED, AI_OFF, callsByCapability } from "./api";
+import { AI_CAP_REACHED, AI_OFF, callsByCapability, monthlyLimit } from "./api";
 import { FAKE_PREFIX } from "./engine";
 
 /*
@@ -124,5 +124,21 @@ describe("callsByCapability", () => {
       { capability: "b", calls: 1 },
     ]);
     expect(callsByCapability([])).toEqual([]);
+  });
+});
+
+describe("monthlyLimit (row 20.32)", () => {
+  it("is the plan's credits, lowered by the admin cap", () => {
+    expect(monthlyLimit("starter", null)).toBe(100);
+    expect(monthlyLimit("starter", 40)).toBe(40);
+    expect(monthlyLimit("starter", 500)).toBe(100);
+  });
+  it("Enterprise is unlimited unless the admin caps it", () => {
+    expect(monthlyLimit("enterprise", null)).toBeNull();
+    expect(monthlyLimit("enterprise", 10)).toBe(10);
+  });
+  it("no plan record never limits beyond the admin cap", () => {
+    expect(monthlyLimit(null, null)).toBeNull();
+    expect(monthlyLimit(null, 0)).toBe(0);
   });
 });

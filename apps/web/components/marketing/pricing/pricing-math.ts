@@ -14,8 +14,10 @@ import type {
 
 export type Billing = "monthly" | "annual";
 
+/** The amount in `currency`; a table without it (an older Studio entry) shows the USD amount. */
 export function priceIn(table: PriceTable, currency: PricingCurrency): Money {
-  return money(table[currency], currency);
+  const amount = table[currency];
+  return amount === undefined ? money(table.USD, "USD") : money(amount, currency);
 }
 
 /** Months saved by yearly billing, e.g. 2 when ten months are charged for twelve. */
@@ -37,8 +39,8 @@ export function billed(plan: PricingPlan, billing: Billing, currency: PricingCur
   const perMonth = priceIn(plan.yearly, currency);
   return {
     perMonth,
-    year: money(perMonth.amountMinor * 12, currency),
-    saving: money((monthly.amountMinor - perMonth.amountMinor) * 12, currency),
+    year: money(perMonth.amountMinor * 12, perMonth.currency),
+    saving: money((monthly.amountMinor - perMonth.amountMinor) * 12, perMonth.currency),
   };
 }
 
@@ -81,9 +83,11 @@ export function quote(
       plan.includedAthletes === null ? 0 : Math.max(0, athletes - plan.includedAthletes);
     const extraAthletePrice = plan.overage ? priceIn(plan.overage, currency) : null;
     if (extraAthletes > 0 && !extraAthletePrice) continue;
+    // A partly authored Studio table can fall back to USD for one of the two; never add across currencies.
+    if (extraAthletes > 0 && extraAthletePrice?.currency !== price.perMonth.currency) continue;
     const total = money(
       price.perMonth.amountMinor + extraAthletes * (extraAthletePrice?.amountMinor ?? 0),
-      currency,
+      price.perMonth.currency,
     );
     if (!best || total.amountMinor < best.total.amountMinor) {
       best = { plan, planPrice: price.perMonth, extraAthletes, extraAthletePrice, total };

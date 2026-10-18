@@ -21,6 +21,7 @@ import {
   nextOccurrence,
   payRunApprovalBlocker,
   payrollAccrualEntries,
+  payrollCostByBranch,
   payrollPaymentEntries,
   payslipsByBranch,
   profitAndLoss,
@@ -648,6 +649,27 @@ describe("payroll cost allocation per delivered session", () => {
     });
     expect([...payslipsByBranch([legacy]).keys()]).toEqual(["scp_marina"]);
     expect(payslipsByBranch([legacy]).get("scp_marina")?.[0]?.netMinor).toBe(200_00);
+  });
+
+  it("totals a run's cost per branch, counting a split person in each branch", () => {
+    const split = calculatePayslip({
+      profile: profile({ perSessionMinor: 100_00 }),
+      period: SEPT,
+      delivered: [session(1), session(2), session(3), session(4, "scp_jumeirah")],
+      sales: [],
+      adjustments: [],
+    });
+    const salaried = calculatePayslip({
+      profile: profile({ staffId: "stf_admin", salaryMonthlyMinor: 9_000_00, perSessionMinor: 0 }),
+      period: SEPT,
+      delivered: [],
+      sales: [],
+      adjustments: [],
+    });
+    expect(payrollCostByBranch([split, salaried])).toEqual([
+      { branchScopeId: "scp_marina", headcount: 2, grossMinor: 9_300_00, netMinor: 9_300_00 },
+      { branchScopeId: "scp_jumeirah", headcount: 1, grossMinor: 100_00, netMinor: 100_00 },
+    ]);
   });
 
   it("carries the event's branch onto the delivered session", () => {

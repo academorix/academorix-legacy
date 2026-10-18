@@ -242,6 +242,24 @@ export interface PayslipView {
   bank: MaskedBank | null;
   /** Adjustments on this run for this person (removable while draft). */
   adjustments: readonly PayAdjustmentView[];
+  /** Where this pay is costed: sessions to the branch delivered in, salary to the profile branch. */
+  costSplit: readonly PayslipCostShare[];
+}
+
+export interface PayslipCostShare {
+  branch: FinanceRef;
+  /** 0..1 share of gross. */
+  ratio: number;
+  gross: Money;
+  net: Money;
+}
+
+/** One branch's share of a run's payroll cost (= its accrual / payment ledger postings). */
+export interface PayRunBranchCost {
+  branch: FinanceRef;
+  headcount: number;
+  gross: Money;
+  net: Money;
 }
 
 export interface PayAdjustmentView {
@@ -284,6 +302,8 @@ export interface PayRunView extends PayRunSummary {
   };
   /** Why the WPS file can't be produced yet (empty = ready). */
   wpsProblems: readonly string[];
+  /** Payroll cost per branch (cost centre), as posted to the ledger. */
+  branchCosts: readonly PayRunBranchCost[];
 }
 
 export type PayrollExportFormat = "bank_csv" | "wps_sif";

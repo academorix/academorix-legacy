@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
+import { businessTypeOf } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { emailLocale, renderEmail, type EmailLocale } from "@academorix/emails";
 import { appMeta } from "encore.dev";
@@ -192,6 +193,11 @@ export const createStaffInvite = api(
         async () => {
           const root = await tenancy.rootScope();
           requirePermission(a, "iam.grants.manage", root.path);
+          // The academy's business type sets the grantable roles (decision D-1): a gym has no
+          // head coach. The tenant comes from AuthData, never the request.
+          const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
+          if (!businessTypeOf(profile?.businessType ?? "academy").defaultRoles.includes(role))
+            throw APIError.invalidArgument("This role isn't available for your type of business");
           // No team chosen (the team is optional): the role is held academy-wide until an
           // admin narrows it to teams, the same scope front desk gets.
           const scopes =

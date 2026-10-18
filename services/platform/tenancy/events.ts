@@ -255,3 +255,20 @@ export const tenantErasureRequested = new Topic<TenantErasureRequestedV1>(
   "tenant-erasure-requested",
   { deliveryGuarantee: "at-least-once" },
 );
+
+// --- custom domains (domains.ts, ADR-0014 §4 / §7) ----------------------------------------------
+
+/**
+ * `tenancy.custom-domain-removed` v1: an academy removed a custom domain. identity revokes every
+ * session signed in on that host (ADR-0014 §7).
+ */
+export interface CustomDomainRemovedV1 {
+  version: 1;
+  tenantId: string;
+  hostname: string;
+  occurredAt: string;
+}
+
+export const customDomainRemoved = new Topic<CustomDomainRemovedV1>("custom-domain-removed", {
+  deliveryGuarantee: "at-least-once",
+});

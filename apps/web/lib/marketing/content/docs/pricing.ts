@@ -7,18 +7,14 @@
  * is "2 months free" shown per month, with per-athlete overage above each plan's allowance and
  * an online payment fee per plan.
  *
- * Every amount is integer minor units, per currency (not FX-converted at runtime). AED comes from
- * the platform price list in `@academorix/domain` (`ACADEMY_PLANS`); SAR uses the same numbers;
- * USD is authored from the AED peg (÷ 3.6725, whole dollars; yearly = monthly × 10 ÷ 12, rounded
- * down). QAR / KWD / BHD / OMR (`GULF`, owner decision 2026-10-18, row 5.16) are authored from the AED
- * list at the 2026-10-18 rates (USD pegs QAR 3.64, BHD 0.376, OMR 0.3845; KWD 0.307), rounded to
- * clean local price points: QAR on the AED numbers (−0.9 %, the 9-ending points), the three-decimal
- * dinars / rial to whole units, Enterprise "from" to the nearest 10; yearly per month follows the
- * same ten-for-twelve rule rounded down to a whole unit. Display only: what an academy is charged
- * follows its billing country's price book (`@academorix/domain` `priceQuote`). All are editable in
- * the Studio (`priceTable`). Plan names and limits (athletes, branches, staff logins), the trial length and the trial
- * plan come from the same module, so the landing cannot drift from what the backend enforces; so do
- * the payment fee and storage (row 20.40, `scripts/pricing-catalogue.test.mjs` checks it). The
+ * Every amount is integer minor units, per currency (not FX-converted at runtime). AED, SAR and
+ * the Gulf currencies (QAR / KWD / BHD / OMR, owner decision 2026-10-18) come from the price book
+ * version in force in `@academorix/domain` (`PRICE_BOOK_VERSIONS`), the same list academies are
+ * billed on; USD is authored from the AED peg (÷ 3.6725, whole dollars; yearly = monthly × 10 ÷
+ * 12, rounded down). Plan names and limits (athletes, branches, staff logins), the trial length
+ * and the trial plan come from the same module, so the landing cannot drift from what the backend
+ * enforces; so do the payment fee and storage (row 20.40, `scripts/pricing-catalogue.test.mjs`
+ * checks it). The
  * overage rate is a landing-only commercial term, authored here.
  *
  * Figentra Technologies FZ-LLC is not VAT-registered: wherever prices are shown, the copy says
@@ -30,58 +26,49 @@ import {
   MOST_POPULAR_PLAN,
   TRIAL_DAYS,
   TRIAL_PLAN,
-  academyPlanAnnualMonthlyPrice,
-  academyPlanMonthlyPrice,
-  currencyExponent,
+  priceBookVersionAt,
+  quotedMonthlyMinor,
+  quotedPeriodMinor,
   type AcademyPlanId,
+  type PriceQuote,
 } from "@academorix/domain";
 
 import { START_TRIAL_HREF } from "../../site";
 import type { PageDoc, PriceTable, PricingCell } from "../schema";
 
-/** The authored Gulf price points beside AED / SAR, in minor units (three decimals for KWD / BHD / OMR). */
-type Gulf = Pick<PriceTable, "QAR" | "KWD" | "BHD" | "OMR">;
+/** The currencies the price book carries for the Gulf (`high`) book, in the page's order. */
+const BOOK_CURRENCIES = ["AED", "SAR", "QAR", "KWD", "BHD", "OMR"] as const;
 
-/** Minor units per currency: AED (= SAR), the Gulf points and USD, e.g. AED 3 / … / USD 1. */
-const p = (aed: number, gulf: Gulf, USD: number): PriceTable => ({
-  AED: aed,
-  SAR: aed,
-  ...gulf,
-  USD,
-});
+/** The price book version in force when the page is built. */
+const BOOK_VERSION = priceBookVersionAt(new Date()).version;
 
-/** Monthly Gulf price points per plan (Enterprise: the "from" price). */
-export const GULF: Record<AcademyPlanId, Gulf> = {
-  starter: { QAR: 249_00, KWD: 21_000, BHD: 25_000, OMR: 26_000 },
-  pro: { QAR: 449_00, KWD: 38_000, BHD: 46_000, OMR: 47_000 },
-  business: { QAR: 799_00, KWD: 67_000, BHD: 82_000, OMR: 84_000 },
-  enterprise: { QAR: 2_500_00, KWD: 210_000, BHD: 260_000, OMR: 260_000 },
+/** A price table from the price book (`amount` per quote) plus the authored `usd` in cents. */
+const fromBook = (usd: number, amount: (q: PriceQuote) => number | null): PriceTable => {
+  const table: PriceTable = { AED: 0, SAR: 0, USD: usd };
+  for (const currency of BOOK_CURRENCIES) {
+    const minor = amount({ book: "high", version: BOOK_VERSION, currency });
+    if (minor === null) throw new Error(`price book v${BOOK_VERSION} has no ${currency} price`);
+    table[currency] = minor;
+  }
+  return table;
 };
 
-/** Ten months over twelve, rounded down to a whole unit of each currency (the AED rule). */
-export function yearlyPerMonth(monthlyMinor: number, currency: string): number {
-  const unit = 10 ** currencyExponent(currency);
-  return Math.floor(Math.floor((monthlyMinor * ANNUAL_MONTHS_CHARGED) / 12) / unit) * unit;
-}
-
-/** A plan's monthly price: AED (and SAR) from the platform price list, Gulf points, `usd` in cents. */
+/** A plan's monthly price from the price book, `usd` in cents. */
 const monthly = (plan: AcademyPlanId, usd: number): PriceTable =>
-  p(academyPlanMonthlyPrice(plan).amountMinor, GULF[plan], usd);
+  fromBook(usd, (q) => quotedMonthlyMinor(q, plan));
 
-/** A plan's per-month price on yearly billing: AED (and SAR) from the price list, `usd` in cents. */
-const yearly = (plan: AcademyPlanId, usd: number): PriceTable => {
-  const g = GULF[plan];
-  return p(
-    academyPlanAnnualMonthlyPrice(plan).amountMinor,
-    {
-      QAR: yearlyPerMonth(g.QAR, "QAR"),
-      KWD: yearlyPerMonth(g.KWD, "KWD"),
-      BHD: yearlyPerMonth(g.BHD, "BHD"),
-      OMR: yearlyPerMonth(g.OMR, "OMR"),
-    },
-    usd,
-  );
-};
+/** A plan's per-month price on yearly billing (a year of the book's price / 12), `usd` in cents. */
+const yearly = (plan: AcademyPlanId, usd: number): PriceTable =>
+  fromBook(usd, (q) => {
+    const year = quotedPeriodMinor(q, plan, "year");
+    return year === null ? null : year / 12;
+  });
+
+/** Gulf overage points beside AED / SAR, in minor units (three decimals for KWD / BHD / OMR). */
+type Gulf = Pick<Required<PriceTable>, "QAR" | "KWD" | "BHD" | "OMR">;
+
+/** Per-athlete overage, a landing-only commercial term: AED (= SAR), the Gulf points (row 5.16) and USD. */
+const p = (aed: number, gulf: Gulf, USD: number): PriceTable => ({ AED: aed, SAR: aed, ...gulf, USD });
 
 /** A plan's file storage in GB from the platform price list (null = unlimited). */
 const storageGb = (plan: AcademyPlanId): number | null => {
@@ -455,7 +442,7 @@ export const PRICING_PAGES: PageDoc[] = [
           },
           {
             q: "Which currency will we be billed in, and is VAT included?",
-            a: `Academies in the UAE are billed in AED, in Saudi Arabia in SAR, and elsewhere in USD. ${VAT_NOTE}`,
+            a: `Academies are billed in their local currency in the UAE (AED), Saudi Arabia (SAR), Qatar (QAR), Kuwait (KWD), Bahrain (BHD) and Oman (OMR), and elsewhere in USD. ${VAT_NOTE}`,
           },
           {
             q: "Is there a setup fee?",

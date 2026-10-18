@@ -1,6 +1,6 @@
 /**
  * Guardrail (row 20.40): the pricing document (seeded to Sanity) agrees with the plan catalogue the
- * backend enforces — plan ids, limits, storage, payment fee and the AED / SAR amounts of the price
+ * backend enforces — plan ids, limits, storage, payment fee and the AED / SAR / Gulf amounts of the price
  * book version in force (`PRICE_BOOK_VERSIONS`). USD is authored on the page (AED peg), not checked.
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -37,8 +37,8 @@ for (const plan of plans) {
     if (plan.paymentFeeBps !== null) assert.equal(plan.paymentFeeBps, def.payFeeBps);
   });
 
-  test(`${plan.id}: AED and SAR amounts match price book version ${book.version}`, () => {
-    for (const currency of ["AED", "SAR"]) {
+  test(`${plan.id}: price-book amounts match price book version ${book.version}`, () => {
+    for (const currency of ["AED", "SAR", "QAR", "KWD", "BHD", "OMR"]) {
       const listed = book.books.high[currency]?.[plan.id];
       assert.ok(listed !== undefined, `${currency} ${plan.id} is in the price book`);
       const shown = def.priceFrom ? plan.fromPrice : plan.monthly;
@@ -132,4 +132,11 @@ test("the AI page's plan answer names every plan's credits", () => {
       `${id}: ${credits}`,
     );
   }
+});
+
+test("a Studio table without a Gulf amount shows USD, never a converted or zero price", async () => {
+  const { priceIn } = await import("../components/marketing/pricing/pricing-math.ts");
+  const table = { AED: 249_00, SAR: 249_00, USD: 68_00 };
+  assert.deepEqual(priceIn(table, "BHD"), priceIn(table, "USD"));
+  assert.equal(priceIn({ ...table, BHD: 25_000 }, "BHD").amountMinor, 25_000);
 });

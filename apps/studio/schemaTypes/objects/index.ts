@@ -9,6 +9,7 @@ import { bool, iconField, num, pictogramField, str, text } from "../helpers";
 import {
   CTA_VARIANTS,
   CURRENCIES,
+  REQUIRED_CURRENCIES,
   NAV_PREVIEW_KINDS,
   PATTERNS,
   PERSONAS,
@@ -109,8 +110,10 @@ export const priceTable = defineType({
   title: "Price (minor units)",
   type: "object",
   description:
-    "Integer minor units: 14900 = 149.00 (BHD / KWD / OMR: 25000 = 25.000). Authored per region, never FX-converted.",
-  fields: CURRENCIES.map((c) => num(c, { required: true, integer: true, min: 0 })),
+    "Integer minor units: 14900 = 149.00 (KWD / BHD / OMR have 3 decimals: 25000 = 25.000). Authored per region, never FX-converted.",
+  fields: CURRENCIES.map((c) =>
+    num(c, { required: REQUIRED_CURRENCIES.includes(c), integer: true, min: 0 }),
+  ),
   options: { columns: 3 },
 });
 

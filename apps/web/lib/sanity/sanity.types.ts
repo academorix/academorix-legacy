@@ -2444,6 +2444,10 @@ export type PriceTable = {
   BHD: number;
   OMR: number;
   USD: number;
+  QAR?: number;
+  KWD?: number;
+  BHD?: number;
+  OMR?: number;
 };
 
 export type SafetyPoint = {

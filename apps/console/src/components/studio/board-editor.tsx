@@ -3,7 +3,9 @@ import {
   useLiveBoardsEnabled,
   usePresenceRoom,
   useSaveStudioBoard,
+  useSaveStudioFormation,
   useStudioBoard,
+  useStudioFormations,
   useStudioSquad,
   useStudioTeams,
 } from "@academorix/api/react";
@@ -22,7 +24,9 @@ import {
   dropAthlete,
   execute,
   findElement,
-  formation as formationOf,
+  checkFormationDraft,
+  formation as findFormation,
+  formationDraftFromBoard,
   formationTokenIds,
   nextElementId,
   nextMarkerLabel,
@@ -35,6 +39,7 @@ import {
   resolveKeyframes,
   resolvePatches,
   reverseArrow,
+  sidePlayers,
   seal,
   sendToBack,
   sport,
@@ -292,7 +297,17 @@ function BoardEditor({
     if (liveOn) live.setAwareness(pointerRef.current, selection);
   }, [selection, liveOn]);
   const s = content.surfaceId ? surfaceOf(content.surfaceId) : null;
-  const placedFormations = useMemo(() => boardFormations(content), [content]);
+  // The academy's own formations (row 2.67) sit beside the built-in library everywhere.
+  const formationsQ = useStudioFormations(board.sportKey, !readOnly);
+  const academyFormations = useMemo(() => formationsQ.data ?? [], [formationsQ.data]);
+  const formationOf = useCallback(
+    (id: string | null | undefined) => findFormation(id, academyFormations),
+    [academyFormations],
+  );
+  const placedFormations = useMemo(
+    () => boardFormations(content, academyFormations),
+    [content, academyFormations],
+  );
 
   const squadQ = useStudioSquad(teamId, eventId);
   const players = useMemo(() => squadQ.data?.players ?? [], [squadQ.data]);
@@ -322,7 +337,7 @@ function BoardEditor({
   const anchors = useMemo<Point[]>(() => {
     const fm = formationOf(view.formationId);
     return fm && view.surfaceId ? placeFormation(fm, view.surfaceId) : [];
-  }, [view.formationId, view.surfaceId]);
+  }, [view.formationId, view.surfaceId, formationOf]);
 
   // --- commands ----------------------------------------------------------------------------
   const exec = useCallback(
@@ -728,7 +743,10 @@ function BoardEditor({
   };
 
   const applyShape = (f: Formation, side: "home" | "away") => {
-    exec({ type: "replace", content: applyFormation(content, f.id, side) });
+    exec({
+      type: "replace",
+      content: applyFormation(content, f.id, side, [f, ...academyFormations]),
+    });
     notify.success(
       side === "home"
         ? tr("console.studio.board.formationApplied", { name: f.name })
@@ -1288,7 +1306,7 @@ function BoardEditor({
                 ...content,
                 surfaceId: id,
                 formationId: keep ? content.formationId : null,
-                formations: boardFormations({ ...content, surfaceId: id }),
+                formations: boardFormations({ ...content, surfaceId: id }, academyFormations),
               },
             });
           }}
@@ -1471,10 +1489,19 @@ function BoardEditor({
           <div className="space-y-3">
             <FormationPicker
               disabled={readOnly}
+              custom={academyFormations}
               surfaceId={s.id}
               value={content.formationId}
               onPick={(f) => applyShape(f, "home")}
             />
+            {!readOnly ? (
+              <SaveAsFormation
+                content={content}
+                custom={academyFormations}
+                sportKey={board.sportKey}
+                onSaved={(f) => applyShape(f, "home")}
+              />
+            ) : null}
             {content.formationId &&
             formationOf(content.formationId)?.area === "full" &&
             !readOnly ? (
@@ -1514,7 +1541,10 @@ function BoardEditor({
                           size="sm"
                           variant="ghost"
                           onPress={() => {
-                            exec({ type: "replace", content: ungroupFormation(content, side) });
+                            exec({
+                              type: "replace",
+                              content: ungroupFormation(content, side, academyFormations),
+                            });
                             notify.success(tr("console.studio.board.formationUngrouped", { name }));
                           }}
                         >
@@ -1781,5 +1811,60 @@ function BoardEditor({
         />
       ) : null}
     </DndContext>
+  );
+}
+
+/** "Save as formation" (row 2.67): the board's own players become an academy formation. */
+function SaveAsFormation({
+  content,
+  custom,
+  sportKey,
+  onSaved,
+}: {
+  content: BoardContent;
+  custom: readonly Formation[];
+  sportKey: string;
+  onSaved: (f: Formation) => void;
+}) {
+  const tr = useT();
+  const [name, setName] = useState("");
+  const save = useSaveStudioFormation();
+  const draft = formationDraftFromBoard(content, { sportKey, name, custom });
+  if (!draft) return null;
+  const problem = name.trim() ? checkFormationDraft(draft) : null;
+  const side = sidePlayers(draft.format);
+  return (
+    <section className="space-y-2" aria-label={tr("console.studio.board.saveFormation")}>
+      <TextInput
+        label={tr("console.studio.board.saveFormationName")}
+        maxLength={40}
+        value={name}
+        onChange={setName}
+      />
+      {problem ? (
+        <p className="type-small text-muted" role="status">
+          {side !== null && draft.slots.length !== side
+            ? tr("console.studio.board.saveFormationNeeds", { count: side })
+            : tr("console.studio.board.saveFormationInvalid")}
+        </p>
+      ) : null}
+      <Button
+        isDisabled={!name.trim() || !!problem || save.isPending}
+        size="sm"
+        variant="secondary"
+        onPress={() =>
+          save.mutate(draft, {
+            onSuccess: (f) => {
+              setName("");
+              notify.success(tr("console.studio.board.formationSaved", { name: f.name }));
+              onSaved(f);
+            },
+            onError: (e) => toastError(tr("console.studio.board.saveFormationFailed"), e),
+          })
+        }
+      >
+        {tr("console.studio.board.saveFormation")}
+      </Button>
+    </section>
   );
 }

@@ -3,6 +3,7 @@ import type { StudioLineupView, StudioPlayer } from "@academorix/api";
 import {
   useArchiveStudioItem,
   useSaveStudioLineup,
+  useStudioFormations,
   useStudioLineup,
   useStudioSquad,
 } from "@academorix/api/react";
@@ -11,7 +12,7 @@ import {
   changeFormation,
   checkLineup,
   emptyBoardContent,
-  formation as formationOf,
+  formation as findFormation,
   moveToBench,
   placeFormation,
   removeFromLineup,
@@ -208,6 +209,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
   const [shared, setShared] = useState(lineup.sharedWithAthletes);
   const [l, setL] = useState<LineupContent>({
     formationId: lineup.formationId,
+    formationVersion: lineup.formationVersion ?? null,
     slots: lineup.slots,
     bench: lineup.bench,
     captainId: lineup.captainId,
@@ -231,6 +233,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
       shared: lineup.sharedWithAthletes,
       l: {
         formationId: lineup.formationId,
+        formationVersion: lineup.formationVersion ?? null,
         slots: lineup.slots,
         bench: lineup.bench,
         captainId: lineup.captainId,
@@ -243,6 +246,20 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
   // Leaving the page (links, sidebar, Back, tab close) with unsaved edits asks first.
   const leave = useLeaveGuard(dirty && !readOnly);
 
+  // The academy's own formations (row 2.67). The lineup's pinned version comes first so a lineup
+  // picked against v1 still draws v1 after the formation moves on; re-picking takes the latest.
+  const academyQ = useStudioFormations(lineup.sportKey, !readOnly);
+  const academy = useMemo(() => academyQ.data ?? [], [academyQ.data]);
+  const pinned = lineup.formation ?? null;
+  const pickable = useMemo(
+    () => (pinned && !academy.some((f) => f.id === pinned.id) ? [...academy, pinned] : academy),
+    [academy, pinned],
+  );
+  const formationOf = (id: string | null | undefined) =>
+    findFormation(
+      id,
+      pinned && l.formationVersion === pinned.version ? [pinned, ...academy] : academy,
+    );
   const s = surfaceOf(surfaceId);
   const fm = formationOf(l.formationId);
   const placed = fm ? placeFormation(fm, surfaceId) : [];
@@ -517,9 +534,10 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
                 />
                 <FormationPicker
                   disabled={readOnly}
+                  custom={pickable}
                   surfaceId={surfaceId}
                   value={l.formationId}
-                  onPick={(f) => setL(changeFormation(l, f.id))}
+                  onPick={(f) => setL(changeFormation(l, f.id, [f]))}
                 />
               </div>
             </Panel>

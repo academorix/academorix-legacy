@@ -843,6 +843,8 @@ export interface CommerceApi {
       firstDueOn: IsoDate;
       interval: "monthly" | "biweekly";
       autopay: boolean;
+      /** A promo code for a discount that targets payment plans; comes off before the split. */
+      promoCode?: string;
     },
   ): Promise<PaymentPlanView>;
   cancelPaymentPlans(

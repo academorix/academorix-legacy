@@ -19341,6 +19341,10 @@ export namespace commerce {
     firstDueOn: string
     interval: "monthly" | "biweekly"
     autopay: boolean
+    /**
+     * A promo code for a discount that targets payment plans (row 12.17).
+     */
+    promoCode?: string | null
 }): Promise<PlanOutWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -19354,6 +19358,7 @@ export namespace commerce {
                 firstDueOn: params.firstDueOn,
                 interval:   params.interval,
                 invoiceId:  params.invoiceId,
+                promoCode:  params.promoCode,
             }
 
             // Now make the actual call to the API

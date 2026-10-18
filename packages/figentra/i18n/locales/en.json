@@ -14776,6 +14776,8 @@
   "setting.locale.timezone.description": "Times are shown in this zone. \"academy\" follows your academy's region.",
   "setting.minor.messaging.guardianCopy": "Copy guardians on messages with children",
   "setting.minor.messaging.guardianCopy.description": "A guardian is always included when staff message a child under 18. This safeguarding rule can't be turned off.",
+  "setting.messaging.editWindowMinutes": "Edit window for messages",
+  "setting.messaging.editWindowMinutes.description": "How many minutes after sending someone can edit their message. Set 0 to turn editing off. The original wording is always kept for safeguarding.",
   "setting.minor.messaging.peers": "Messages between children",
   "setting.minor.messaging.peers.description": "Let athletes under 18 message other athletes directly.",
   "setting.minor.ownLogin.minAge": "Own login from age",

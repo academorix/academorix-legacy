@@ -927,6 +927,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "safeguarding",
   ),
+  "message.edited": a(
+    "Message edited (original kept)",
+    "communication",
+    "message",
+    "update",
+    "safeguarding",
+  ),
   "message.reported": a(
     "Message reported to safeguarding",
     "communication",

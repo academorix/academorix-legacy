@@ -15076,6 +15076,27 @@ export namespace messaging {
         attachments: AttachmentJson[]
         mentions: string[]
         sentAt: string
+        /**
+         * The message this one answers; null when none, or the original is gone / hidden for me.
+         */
+        replyTo: ReplyQuote | null
+
+        reactions: ReactionSummary[]
+        /**
+         * `body` is the newest revision; the original and every revision are kept.
+         */
+        edited: boolean
+
+        editedAt: string | null
+        canEdit: boolean
+        /**
+         * Oversight only: the original then each revision, oldest first. Empty otherwise.
+         */
+        revisions: {
+            body: string
+            at: string
+        }[]
+
         receipts: {
             userId: string
             name: string
@@ -15090,13 +15111,26 @@ export namespace messaging {
 
     export interface MessagingFrame {
         /**
-         * `hello` on connect, `message` or `read` per thread event, `ping` as a keep-alive.
+         * `hello` on connect, `message` / `read` / `update` per thread event, `ping` as a keep-alive.
          */
-        t: "hello" | "message" | "read" | "ping"
+        t: "hello" | "message" | "read" | "update" | "ping"
 
         threadId?: string
         messageId?: string
         at?: string
+    }
+
+    export interface ReactionSummary {
+        emoji: string
+        count: number
+        mine: boolean
+        names: string[]
+    }
+
+    export interface ReplyQuote {
+        messageId: string
+        senderName: string
+        preview: string
     }
 
     export interface ThreadDetailWire {
@@ -15137,6 +15171,13 @@ export namespace messaging {
          * False for the guardian copy on a staff ↔ minor thread (and for oversight readers).
          */
         canMute: boolean
+
+        /**
+         * The caller's own view only (2.70).
+         */
+        pinned: boolean
+
+        archived: boolean
     }
 
     export interface ThreadSummaryWire {
@@ -15175,6 +15216,13 @@ export namespace messaging {
          * False for the guardian copy on a staff ↔ minor thread (and for oversight readers).
          */
         canMute: boolean
+
+        /**
+         * The caller's own view only (2.70).
+         */
+        pinned: boolean
+
+        archived: boolean
     }
 
     export class ServiceClient {
@@ -15182,13 +15230,17 @@ export namespace messaging {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.archiveThread = this.archiveThread.bind(this)
+            this.editMessage = this.editMessage.bind(this)
             this.hideMessage = this.hideMessage.bind(this)
             this.markThreadRead = this.markThreadRead.bind(this)
             this.messageContacts = this.messageContacts.bind(this)
             this.messageInbox = this.messageInbox.bind(this)
             this.messageThread = this.messageThread.bind(this)
             this.muteThread = this.muteThread.bind(this)
+            this.pinThread = this.pinThread.bind(this)
             this.previewThread = this.previewThread.bind(this)
+            this.reactToMessage = this.reactToMessage.bind(this)
             this.replyPrivately = this.replyPrivately.bind(this)
             this.reportMessage = this.reportMessage.bind(this)
             this.searchMessages = this.searchMessages.bind(this)
@@ -15196,6 +15248,55 @@ export namespace messaging {
             this.sendMessage = this.sendMessage.bind(this)
             this.startThread = this.startThread.bind(this)
             this.stream = this.stream.bind(this)
+        }
+
+        /**
+         * Archived threads leave the inbox (still searchable, still notified unless muted).
+         */
+        public async archiveThread(threadId: string, params: {
+    idempotencyKey: string
+    on: boolean
+}): Promise<{
+    on: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                on: params.on,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/messages/threads/${encodeURIComponent(threadId)}/archive`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    on: boolean
+}
+        }
+
+        /**
+         * The sender rewrites their message inside the academy's edit window. Nothing is overwritten:
+         * the original stays on the message and each edit is a new revision (safeguarding evidence).
+         */
+        public async editMessage(messageId: string, params: {
+    idempotencyKey: string
+    body: string
+}): Promise<MessageWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body: params.body,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/messages/${encodeURIComponent(messageId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as MessageWire
         }
 
         /**
@@ -15299,6 +15400,29 @@ export namespace messaging {
 }
         }
 
+        public async pinThread(threadId: string, params: {
+    idempotencyKey: string
+    on: boolean
+}): Promise<{
+    on: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                on: params.on,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/messages/threads/${encodeURIComponent(threadId)}/pin`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    on: boolean
+}
+        }
+
         public async previewThread(params: {
     userIds: string[]
 }): Promise<{
@@ -15314,6 +15438,34 @@ export namespace messaging {
     reason: string | null
     notice: string | null
     members: MemberWire[]
+}
+        }
+
+        /**
+         * Adds (`on: true`) or removes the caller's reaction; a repeat is a no-op.
+         */
+        public async reactToMessage(messageId: string, params: {
+    idempotencyKey: string
+    emoji: string
+    on: boolean
+}): Promise<{
+    reactions: ReactionSummary[]
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                emoji: params.emoji,
+                on:    params.on,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/messages/${encodeURIComponent(messageId)}/reactions`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    reactions: ReactionSummary[]
 }
         }
 
@@ -15433,6 +15585,11 @@ export namespace messaging {
      * Public user ids to mention (thread members only, max 20, validated).
      */
     mentions?: string[]
+
+    /**
+     * The message in this thread being answered (2.70).
+     */
+    replyToMessageId?: string | null
 }): Promise<MessageWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -15441,9 +15598,10 @@ export namespace messaging {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                body:     params.body,
-                fileIds:  params.fileIds,
-                mentions: params.mentions,
+                body:             params.body,
+                fileIds:          params.fileIds,
+                mentions:         params.mentions,
+                replyToMessageId: params.replyToMessageId,
             }
 
             // Now make the actual call to the API

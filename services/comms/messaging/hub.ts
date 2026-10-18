@@ -8,7 +8,8 @@
  */
 
 export interface ThreadEvent {
-  kind: "message" | "read";
+  /** `update`: a reaction or an edit on an existing message (2.70). */
+  kind: "message" | "read" | "update";
   threadId: string;
   messageId?: string;
   recipientUserIds: string[];
@@ -16,8 +17,8 @@ export interface ThreadEvent {
 }
 
 export interface MessagingFrame {
-  /** `hello` on connect, `message` or `read` per thread event, `ping` as a keep-alive. */
-  t: "hello" | "message" | "read" | "ping";
+  /** `hello` on connect, `message` / `read` / `update` per thread event, `ping` as a keep-alive. */
+  t: "hello" | "message" | "read" | "update" | "ping";
   threadId?: string;
   messageId?: string;
   at?: string;
@@ -99,7 +100,7 @@ function isThreadEvent(e: unknown): e is ThreadEvent {
   if (typeof e !== "object" || e === null) return false;
   const obj = e as Partial<ThreadEvent>;
   return (
-    (obj.kind === "message" || obj.kind === "read") &&
+    (obj.kind === "message" || obj.kind === "read" || obj.kind === "update") &&
     typeof obj.threadId === "string" &&
     obj.threadId.length > 0 &&
     Array.isArray(obj.recipientUserIds) &&
@@ -113,8 +114,8 @@ function toFrame(e: ThreadEvent): MessagingFrame | null {
     threadId: e.threadId,
     at: e.at,
   };
-  // Only include messageId for message events (read events must not have it)
-  if (e.kind === "message" && e.messageId !== undefined) {
+  // Only message / update events carry a messageId (read events must not have it)
+  if (e.kind !== "read" && e.messageId !== undefined) {
     frame.messageId = e.messageId;
   }
   return frame;

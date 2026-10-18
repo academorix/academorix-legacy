@@ -7,6 +7,10 @@ import { defineSettings } from "@academorix/settings";
  * `minor.messaging.guardianCopy` codifies the safeguarding rule already enforced in threads: a
  * guardian is copied on every staff ↔ under-18 thread. Platform scope only and it can never be
  * turned off — the key exists so the console can show the rule, not to change it.
+ *
+ * `messaging.editWindowMinutes` (2.70): how long after sending the sender may edit a message
+ * (0–1440, default 15; 0 turns editing off). The original and every revision are kept as
+ * evidence either way. Read at runtime through `./settings-read.ts`.
  */
 
 export default defineSettings("messaging", {
@@ -42,6 +46,25 @@ export default defineSettings("messaging", {
     page: "privacy",
     group: "minors",
     order: 3,
+    surfaces: ["console"],
+  },
+  "messaging.editWindowMinutes": {
+    type: "integer",
+    default: 15,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 0 && Number(v) <= 1440 ? null : "Choose 0 to 1440",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.messaging.editWindowMinutes",
+      description: "setting.messaging.editWindowMinutes.description",
+    },
+    keywords: ["message", "edit", "chat"],
+    page: "general",
+    group: "messaging",
+    order: 1,
+    ui: { min: 0, max: 1440, unit: "setting.unit.minutes" },
     surfaces: ["console"],
   },
 });

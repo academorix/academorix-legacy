@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1fgzq1s";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1n921xr";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -39,6 +39,7 @@ export type SettingKey =
   | "marketing.referralRewardMonths"
   | "marketing.referralsEnabled"
   | "marketing.timezone"
+  | "messaging.editWindowMinutes"
   | "minor.messaging.guardianCopy"
   | "minor.messaging.peers"
   | "minor.ownLogin.minAge"
@@ -160,6 +161,7 @@ export interface SettingValues {
   "marketing.referralRewardMonths": number;
   "marketing.referralsEnabled": boolean;
   "marketing.timezone": string;
+  "messaging.editWindowMinutes": number;
   "minor.messaging.guardianCopy": boolean;
   "minor.messaging.peers": boolean;
   "minor.ownLogin.minAge": number;
@@ -1403,6 +1405,40 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": true
+  },
+  "messaging.editWindowMinutes": {
+    "key": "messaging.editWindowMinutes",
+    "module": "messaging",
+    "type": "integer",
+    "default": 15,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.messaging.editWindowMinutes",
+    "description": "setting.messaging.editWindowMinutes.description",
+    "keywords": [
+      "message",
+      "edit",
+      "chat"
+    ],
+    "page": "general",
+    "group": "messaging",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 1440,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
   },
   "minor.messaging.guardianCopy": {
     "key": "minor.messaging.guardianCopy",
@@ -4859,6 +4895,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "messaging",
+        "keys": [
+          "messaging.editWindowMinutes"
+        ]
+      },
+      {
         "id": "units",
         "keys": [
           "units.system"
@@ -5191,6 +5233,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.locale.timeFormat.description",
   "setting.locale.timezone",
   "setting.locale.timezone.description",
+  "setting.messaging.editWindowMinutes",
+  "setting.messaging.editWindowMinutes.description",
   "setting.minor.messaging.guardianCopy",
   "setting.minor.messaging.guardianCopy.description",
   "setting.minor.messaging.peers",

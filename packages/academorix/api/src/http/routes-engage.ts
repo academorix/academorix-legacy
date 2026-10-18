@@ -111,9 +111,48 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           idempotencyKey: i.idempotencyKey,
           body: i.body,
           ...(fileIds ? { fileIds } : {}),
+          ...(i.mentions?.length ? { mentions: [...i.mentions] } : {}),
+          ...(i.replyToMessageId ? { replyToMessageId: i.replyToMessageId } : {}),
         }),
       );
     },
+  },
+  reactToMessage: {
+    service: "messaging",
+    endpoint: "PUT /messages/:messageId/reactions",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.messaging.reactToMessage(i.messageId, {
+          idempotencyKey: i.idempotencyKey,
+          emoji: i.emoji,
+          on: i.on,
+        }),
+      ),
+  },
+  editMessage: {
+    service: "messaging",
+    endpoint: "PATCH /messages/:messageId",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.messaging.editMessage(i.messageId, {
+          idempotencyKey: i.idempotencyKey,
+          body: i.body,
+        }),
+      ),
+  },
+  pinThread: {
+    service: "messaging",
+    endpoint: "PUT /messages/threads/:threadId/pin",
+    impl: (c) => (i) =>
+      wire(c.enc.messaging.pinThread(i.threadId, { idempotencyKey: i.idempotencyKey, on: i.on })),
+  },
+  archiveThread: {
+    service: "messaging",
+    endpoint: "PUT /messages/threads/:threadId/archive",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.messaging.archiveThread(i.threadId, { idempotencyKey: i.idempotencyKey, on: i.on }),
+      ),
   },
   replyPrivately: {
     service: "messaging",

@@ -43,6 +43,7 @@ import {
   GoalCheckInRow,
   GoalCheerRow,
   GoalRow,
+  MetricReadingRow,
   TestResultRow,
   type GoalRec,
 } from "./entities";
@@ -220,8 +221,17 @@ export const goalOptions = api(
           { athleteId: ctx.athlete.id as never },
           { orderBy: { recordedAt: "asc" } },
         );
+        // Wearable metrics are offered once the athlete has a reading (a connected wearable).
+        const readings = await em.find(
+          MetricReadingRow,
+          { athleteId: ctx.athlete.id as never },
+          { orderBy: { measuredAt: "asc" } },
+        );
+        for (const r of readings) tests.add(r.metricKey);
         const latest = (key: string) =>
-          results.filter((r) => r.testKey === key).at(-1)?.value ?? null;
+          key.startsWith("wearable.")
+            ? (readings.filter((r) => r.metricKey === key).at(-1)?.value ?? null)
+            : (results.filter((r) => r.testKey === key).at(-1)?.value ?? null);
         return {
           athleteId: ctx.athlete.id,
           sport: sportKey,
@@ -373,14 +383,21 @@ export const createGoal = api(
               target.baseline = typeof val === "number" ? val : null;
             }
             if (type === "performance" && target.baseline === null && target.metricKey)
-              target.baseline =
-                (
-                  await em.find(
-                    TestResultRow,
-                    { athleteId: ctx.athlete.id as never, testKey: target.metricKey },
-                    { orderBy: { recordedAt: "desc" }, limit: 1 },
-                  )
-                )[0]?.value ?? null;
+              target.baseline = target.metricKey.startsWith("wearable.")
+                ? ((
+                    await em.find(
+                      MetricReadingRow,
+                      { athleteId: ctx.athlete.id as never, metricKey: target.metricKey },
+                      { orderBy: { measuredAt: "desc" }, limit: 1 },
+                    )
+                  )[0]?.value ?? null)
+                : ((
+                    await em.find(
+                      TestResultRow,
+                      { athleteId: ctx.athlete.id as never, testKey: target.metricKey },
+                      { orderBy: { recordedAt: "desc" }, limit: 1 },
+                    )
+                  )[0]?.value ?? null);
             const dueDate = req.dueDate ?? defaultGoalDueDate(team?.seasonEndsOn ?? null, today());
             const errors = validateGoalDraft(
               {

@@ -15151,5 +15151,21 @@
   "tours.reset.title": "إعادة عرض كل الجولات؟",
   "tours.skip": "تخطَّ الجولة",
   "tours.slide.label": "الشريحة {n} من {total}",
-  "tours.slide.role": "شريحة"
+  "tours.slide.role": "شريحة",
+  "whatsNew.changelog": "سجل التغييرات الكامل",
+  "whatsNew.console.commandCenter.body": "ابدأ يومك بالأرقام التي تهمّك، والخطوة التالية على بُعد نقرة واحدة.",
+  "whatsNew.console.commandCenter.title": "مركز قيادة يناسب دورك",
+  "whatsNew.console.people.body": "افتح عرضاً شاملاً لأي رياضي أو فرد من العائلة أو مدرّب أو موظف.",
+  "whatsNew.console.people.title": "الجميع في مكان واحد",
+  "whatsNew.console.tables.body": "اختر الأعمدة التي تراها وصفِّ أي قائمة. يتبعك تخطيطك على كل أجهزتك.",
+  "whatsNew.console.tables.title": "جداول كما تريد",
+  "whatsNew.done": "حسناً",
+  "whatsNew.mobile.offline.body": "تنتظر كشوف الحضور وإجراءات الموظفين الأخرى في قائمة وتُرسل عند عودة الاتصال.",
+  "whatsNew.mobile.offline.title": "يعمل عند انقطاع الاتصال",
+  "whatsNew.mobile.pickup.body": "استلم الطفل برمز يُستخدم مرة واحدة ومع أشخاص الاستلام الذين وافقت عليهم.",
+  "whatsNew.mobile.pickup.title": "استلام آمن",
+  "whatsNew.mobile.share.body": "شارك البطاقات والجوائز والأهداف والنتائج من قائمة المشاركة.",
+  "whatsNew.mobile.share.title": "شارك اللحظات",
+  "whatsNew.subtitle": "الإصدار {version}",
+  "whatsNew.title": "ما الجديد"
 }

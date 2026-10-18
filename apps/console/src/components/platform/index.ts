@@ -75,6 +75,7 @@ export { ColumnCustomizer, type CustomizableColumn } from "./column-customizer";
 export { ResourceKpis, type KpiSpec } from "./resource-kpis";
 export { StoryProvider, useStories, type StoryTrigger } from "./story-host";
 export { StoryInfoButton } from "./story-info-button";
+export { WhatsNewHost } from "./whats-new";
 // Record identity + Activity (spec 056 §14, §16): Copy ID / QR, the Activity timeline.
 export { ActivityPanel } from "./records/activity-panel";
 export { DisplayId } from "./records/display-id";

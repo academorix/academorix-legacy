@@ -40,6 +40,7 @@ import {
   ShortcutKbd,
   StoryProvider,
   type ShortcutBinding,
+  WhatsNewHost,
   type SidebarMode,
   usePageCommandGroups,
   usePreferences,
@@ -871,6 +872,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             <ShortcutsSheet isOpen={shortcutsOpen} onOpenChange={setShortcutsOpen} />
             <AssistantPanel />
             <PreferencesDrawer isOpen={prefsOpen} onOpenChange={setPrefsOpen} />
+            <WhatsNewHost />
           </AppLayout>
         </ShellLayoutProvider>
       </StoryProvider>

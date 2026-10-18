@@ -15151,5 +15151,21 @@
   "tours.reset.title": "Показать все обзоры заново?",
   "tours.skip": "Пропустить обзор",
   "tours.slide.label": "Слайд {n} из {total}",
-  "tours.slide.role": "слайд"
+  "tours.slide.role": "слайд",
+  "whatsNew.changelog": "Полный список изменений",
+  "whatsNew.console.commandCenter.body": "Начинайте день с важных для вас показателей — следующий шаг в один клик.",
+  "whatsNew.console.commandCenter.title": "Командный центр для вашей роли",
+  "whatsNew.console.people.body": "Откройте полный профиль любого спортсмена, члена семьи, тренера или сотрудника.",
+  "whatsNew.console.people.title": "Все в одном месте",
+  "whatsNew.console.tables.body": "Выбирайте нужные столбцы и фильтруйте любой список. Настройки сохраняются на всех устройствах.",
+  "whatsNew.console.tables.title": "Таблицы под вас",
+  "whatsNew.done": "Понятно",
+  "whatsNew.mobile.offline.body": "Отметки посещаемости и другие действия сотрудников ждут в очереди и отправляются, когда связь вернётся.",
+  "whatsNew.mobile.offline.title": "Работает без связи",
+  "whatsNew.mobile.pickup.body": "Забирайте ребёнка по одноразовому коду и только с одобренными вами людьми.",
+  "whatsNew.mobile.pickup.title": "Безопасная передача ребёнка",
+  "whatsNew.mobile.share.body": "Делитесь карточками, наградами, целями и результатами через меню «Поделиться».",
+  "whatsNew.mobile.share.title": "Делитесь моментами",
+  "whatsNew.subtitle": "Версия {version}",
+  "whatsNew.title": "Что нового"
 }

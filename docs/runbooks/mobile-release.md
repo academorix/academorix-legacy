@@ -196,11 +196,11 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `REMAINING
   is set in production. Open items there: push token as Device ID, DOB category, Sentry rows (stale), PostHog key.
 - **Data safety (Play).** Manual, answers in `store/PLAY-CONSOLE.md` section 6; encrypted in
   transit; deletion URL `https://academorix.com/legal/delete-account` (the page was added on the
-  landing per session notes; `TODO(verify)` live). Target audience includes under-13, so the **Families policy** applies (section 5/5a there; SDK
-  self-certification checks for PostHog, Sentry, Stripe, FCM, Google Sign-In are all still PENDING).
+  landing per session notes; `TODO(verify)` live). Target audience: owner picks 13+ (recommended, row 19.12)
+  or include under-13 (decision 2026-10-04, then the **Families policy** applies: section 5/5a there).
 - **Age / content rating.** iOS: advisory in config; newer Apple questions answered by hand (Messaging
   No, UGC No, Ads No, parental controls No, age assurance No); expected 4+. Play: IARC questionnaire
-  (All other app types; interaction No while messaging is off), expected Everyone / PEGI 3.
+  (Reference, News, or Educational; users interact **Yes**, messaging is on), expected Everyone / PEGI 3.
 - **Review notes and demo account.** Notes are in `apple.review.notes`. Demo guardian account on
   **production** in a dedicated review academy (seeded; also `review-coach@academorix.com` for the
   coach tabs). Username `review@academorix.com` (in `PLAY-CONSOLE.md`; `apple.review.demoUsername`

@@ -141,7 +141,8 @@ export type AuditTargetType =
   | "region"
   | "short_link"
   | "site"
-  | "webhook_endpoint";
+  | "webhook_endpoint"
+  | "form_definition";
 
 export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   support_grant: "Support access",
@@ -265,6 +266,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   short_link: "Short link",
   site: "Website",
   webhook_endpoint: "Webhook endpoint",
+  form_definition: "Form",
 };
 
 /** Which area of the product an action belongs to (the viewer's module filter). */
@@ -1251,6 +1253,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "webhook_endpoint",
     "transition",
   ),
+  // Forms (services/platform/forms): key, version and counts only, never a submission value
+  "form_definition.draft_saved": a("Form draft saved", "settings", "form_definition", "update"),
+  "form_definition.published": a("Form published", "settings", "form_definition", "transition"),
 });
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

@@ -1,0 +1,45 @@
+import { storedFormSchema, type StoredForm } from "@academorix/forms/stored";
+
+/*
+ * Pure rules of the forms service (row 12.37, ADR 0027): which submission targets exist, and how
+ * an editor's document becomes the stored one. No I/O here; api.ts owns storage.
+ */
+
+/** Where a submission can go. The target's owner checks it again on arrival (decision D-5). */
+export const FORM_SUBMIT_TARGETS = ["people.registration", "enrollment.application"] as const;
+export type FormSubmitTarget = (typeof FORM_SUBMIT_TARGETS)[number];
+
+/** Form keys share the document's key rule. */
+export const FORM_KEY = /^[a-z][a-zA-Z0-9_]{0,63}$/;
+
+export type PrepareResult =
+  | { ok: true; document: StoredForm }
+  | { ok: false; issues: { path: string; message: string }[] };
+
+/**
+ * Validate an editor's document for `key` at `version`. The URL key and the server-chosen version
+ * win over whatever the client sent, so a draft can't claim another form or a used version.
+ */
+export function prepareDocument(input: unknown, key: string, version: number): PrepareResult {
+  const doc = input && typeof input === "object" ? { ...(input as object), key, version } : input;
+  const r = storedFormSchema.safeParse(doc);
+  if (!r.success)
+    return {
+      ok: false,
+      issues: r.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
+    };
+  if (!(FORM_SUBMIT_TARGETS as readonly string[]).includes(r.data.submit.target))
+    return {
+      ok: false,
+      issues: [{ path: "submit.target", message: "Choose where this form's answers go." }],
+    };
+  return { ok: true, document: r.data };
+}
+
+/** The version a new draft gets: one past the highest published (or 1). */
+export const nextVersion = (publishedVersions: readonly number[]): number =>
+  Math.max(0, ...publishedVersions) + 1;
+
+/** Field count of a document, for the audit record (never the content). */
+export const fieldCount = (doc: StoredForm): number =>
+  doc.sections.reduce((n, s) => n + s.fields.length, 0);

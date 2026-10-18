@@ -1298,6 +1298,9 @@ importers:
       '@academorix/footbar':
         specifier: workspace:^
         version: link:../packages/academorix/footbar
+      '@academorix/forms':
+        specifier: workspace:^
+        version: link:../packages/figentra/forms
       '@academorix/iam':
         specifier: workspace:^
         version: link:../packages/figentra/iam

@@ -448,7 +448,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "team-load",
-        label: "Team load (Footbar)", // i18n-ignore: English fallback, catalog key by id
+        label: "Team load", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/development/team-load`,
         pictogram: "report",
         module: "M11",
@@ -1052,6 +1052,32 @@ export function groupOf(itemId: string): string | null {
   for (const e of NAV) if (e.kind === "group" && e.items.some((i) => i.id === itemId)) return e.id;
   return null;
 }
+
+/**
+ * Page-type classification (spec 051 §2): not every nav item is a CRUD page.
+ *   crud           Header → KPI group → ActionBar → table → drawer detail (the default)
+ *   workspace      operational surfaces with richer interaction (calendar, registers, front desk)
+ *   focused        a full application in focused mode (Coach Studio)
+ *   control-plane  platform capabilities, not business CRUD (settings, reports, logs)
+ */
+export type PageType = "crud" | "workspace" | "focused" | "control-plane";
+
+/** Every nav id that is NOT a CRUD page; anything unlisted is `crud`. */
+export const PAGE_TYPES: Readonly<Record<string, Exclude<PageType, "crud">>> = {
+  overview: "workspace",
+  calendar: "workspace",
+  registers: "workspace",
+  fixtures: "workspace",
+  "finance-overview": "workspace",
+  reception: "workspace",
+  studio: "focused",
+  reports: "control-plane",
+  settings: "control-plane",
+  "access-log": "control-plane",
+  "delivery-log": "control-plane",
+};
+
+export const pageTypeOf = (navId: string): PageType => PAGE_TYPES[navId] ?? "crud";
 
 export const moduleLabel = (m: ModuleId) => MODULES[m].label;
 /** Tooltip copy for a gated write: "Available in M4". */

@@ -143,7 +143,7 @@ Claude stopped all its background work so OpenCode can take over, to save credit
 4. **v1.2:** the P2 rows. **Later:** the P3 rows.
 5. **Linear sync** after every train (create, link and move issues; never move one backwards).
 
-Agent budget: the default is one builder agent per session, and workflows use 4–5 lanes. Before each batch, post the overview (scope, expected results, cost, risks). Don't fan out widely without telling the owner.
+Agent budget: up to 5 builder agents per session (owner, 2026-10-18; 10 later), and workflows use 4–5 lanes. Before each batch, post the overview (scope, expected results, cost, risks). Don't fan out widely without telling the owner.
 
 ---
 

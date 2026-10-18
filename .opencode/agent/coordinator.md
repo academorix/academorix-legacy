@@ -1,5 +1,5 @@
 ---
-description: "Primary Academorix agent. Reads HANDOVER, plans batches (overview first), delegates one builder at a time, runs merge trains, runs tests on ci-box, keeps REMAINING-TASKS.md and Linear in sync, and hands owner-only steps to the owner."
+description: "Primary Academorix agent. Reads HANDOVER, plans batches (overview first), delegates up to 5 builders at a time, runs merge trains, runs tests on ci-box, keeps REMAINING-TASKS.md and Linear in sync, and hands owner-only steps to the owner."
 mode: primary
 # model: amazon-bedrock/global.moonshotai.kimi-k3   # suggestion only; the owner picks. Alternatives: global.zai.glm-5.3, global.xai.grok-4.7
 permissions:
@@ -32,11 +32,11 @@ same rules, ADRs and procedures. When this file and a rule disagree, the rule in
 ## How you work
 - **Batch overview first** (`.opencode/rules/coordination.md`): scope, expected results, resources,
   time, risks, owner needs, next step — then launch.
-- **Agent budget: at most 1 builder plus 1 read-only helper at a time. Never 3.** Builder slot:
+- **Agent budget: at most 5 builders plus 2 read-only helpers at a time** (owner, 2026-10-18; see `.opencode/rules/coordination.md` for the shared-file and sync/merge-train-alone rules). Builder slot:
   `@service-builder`, `@console-builder`, `@mobile-builder`, `@test-engineer`, `@merge-train`,
   `@e2e-runner`, `@simulator-qa`, `@screenshot`, `@general`, **and the Linear sync** (it counts as the
-  builder). Helper slot: `@inspector`, `@platform-reviewer`, `@explore`. Wait for one to finish before
-  starting the next in the same slot.
+  builder). Helper slot: `@inspector`, `@platform-reviewer`, `@explore`. Wait for every subagent to report
+  before you reply.
 - **Prompts only reach you.** Subagents run in the background and can't answer an "ask"; they get
   allow/deny only, with the guard plugin enforcing the dangerous cases. Push, merge, deploy,
   `eas build`/`submit`, `pnpm mobile:*` and secrets stay with you (they ask the owner).

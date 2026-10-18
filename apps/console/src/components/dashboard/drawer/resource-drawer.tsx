@@ -5,6 +5,12 @@ import { useCan } from "@refinedev/core";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
+import {
+  ariaKeyShortcuts,
+  SHORTCUTS,
+  ShortcutKbd,
+  useShortcut,
+} from "@/components/platform";
 import { useT } from "@/lib/i18n";
 import { useOverlayLayer } from "./layer";
 
@@ -77,19 +83,25 @@ function ActionButton({ action, primary }: { action: DrawerAction; primary?: boo
   const variant = primary ? "primary" : (action.variant ?? "secondary");
   const denied =
     action.access && can.data && !can.data.can ? (can.data.reason ?? "Not allowed") : null;
+  const disabled = action.isDisabled || (Boolean(action.access) && can.isPending);
   if (denied)
     return (
-      <DisabledWithReason
-        icon={action.icon}
-        label={action.label}
-        reason={denied}
-        variant={variant}
-      />
+      <>
+        {/* Still claims ⌘↵, so it can't reach the page's Add underneath. */}
+        {primary ? <PrimaryClaim /> : null}
+        <DisabledWithReason
+          icon={action.icon}
+          label={action.label}
+          reason={denied}
+          variant={variant}
+        />
+      </>
     );
   return (
     <Button
+      aria-keyshortcuts={primary ? ariaKeyShortcuts(SHORTCUTS.primary) : undefined}
       form={action.form}
-      isDisabled={action.isDisabled || (Boolean(action.access) && can.isPending)}
+      isDisabled={disabled}
       isPending={action.isPending}
       type={action.form ? "submit" : "button"}
       variant={variant}
@@ -97,8 +109,35 @@ function ActionButton({ action, primary }: { action: DrawerAction; primary?: boo
     >
       {action.icon}
       {action.label}
+      {primary ? (
+        <PrimaryShortcut action={action} enabled={!disabled && !action.isPending} />
+      ) : null}
     </Button>
   );
+}
+
+/**
+ * ⌘↵ / Ctrl+↵ presses the drawer's one primary (a form action submits its form). Rendered only
+ * for the primary, inside the open sheet, so the innermost open drawer owns the key.
+ */
+function PrimaryShortcut({ action, enabled }: { action: DrawerAction; enabled: boolean }) {
+  useShortcut(
+    SHORTCUTS.primary,
+    () => {
+      if (action.form) {
+        const form = document.getElementById(action.form);
+        if (form instanceof HTMLFormElement) form.requestSubmit();
+      } else action.onPress?.();
+    },
+    enabled,
+  );
+  return <ShortcutKbd className="ms-1" shortcut={SHORTCUTS.primary} />;
+}
+
+/** A denied primary: holds ⌘↵ (does nothing) and draws no hint. */
+function PrimaryClaim() {
+  useShortcut(SHORTCUTS.primary, () => undefined, false);
+  return null;
 }
 
 export function ResourceDrawer({

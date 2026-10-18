@@ -8306,6 +8306,7 @@
   "console.shortcuts.help": "عرض هذه القائمة",
   "console.shortcuts.palette": "فتح مركز الأوامر",
   "console.shortcuts.preferences": "فتح التفضيلات",
+  "console.shortcuts.primary": "تنفيذ الإجراء الرئيسي (إضافة، حفظ، تأكيد)",
   "console.shortcuts.search": "بحث",
   "console.shortcuts.sidebar": "طي الشريط الجانبي أو توسيعه",
   "console.shortcuts.title": "اختصارات لوحة المفاتيح",

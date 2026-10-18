@@ -8306,6 +8306,7 @@
   "console.shortcuts.help": "Показать этот список",
   "console.shortcuts.palette": "Открыть командный центр",
   "console.shortcuts.preferences": "Открыть настройки",
+  "console.shortcuts.primary": "Выполнить основное действие (Добавить, Сохранить, Подтвердить)",
   "console.shortcuts.search": "Поиск",
   "console.shortcuts.sidebar": "Свернуть или развернуть боковую панель",
   "console.shortcuts.title": "Сочетания клавиш",

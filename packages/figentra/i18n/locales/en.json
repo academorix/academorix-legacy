@@ -8306,6 +8306,7 @@
   "console.shortcuts.help": "Show this list",
   "console.shortcuts.palette": "Open the command center",
   "console.shortcuts.preferences": "Open preferences",
+  "console.shortcuts.primary": "Run the main action (Add, Save, Confirm)",
   "console.shortcuts.search": "Search",
   "console.shortcuts.sidebar": "Collapse or expand the sidebar",
   "console.shortcuts.title": "Keyboard shortcuts",

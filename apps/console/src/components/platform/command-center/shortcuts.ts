@@ -15,6 +15,8 @@ export const SHORTCUTS = {
   sidebar: { mod: true, key: "B" },
   preferences: { mod: true, key: "," },
   shortcuts: { key: "?" },
+  /** The view's one primary action: Add on a list page, Save / Create in a drawer, Confirm in a dialog (20.31). */
+  primary: { mod: true, key: "Enter", whileTyping: true },
 } as const satisfies Record<string, CommandShortcut>;
 
 export type ShortcutId = keyof typeof SHORTCUTS;
@@ -95,6 +97,12 @@ export function menuAccelerators(): { id: string; accelerator: string }[] {
     const accelerator = toAccelerator(SHORTCUTS[sc]);
     return accelerator ? [{ id, accelerator }] : [];
   });
+}
+
+/** `aria-keyshortcuts` for a button that a shortcut also presses (`Meta+Enter Control+Enter`). */
+export function ariaKeyShortcuts(s: CommandShortcut): string {
+  const base = `${s.shift ? "Shift+" : ""}${s.key.length === 1 ? s.key.toUpperCase() : s.key}`;
+  return s.mod ? `Meta+${base} Control+${base}` : base;
 }
 
 /** Ctrl-style label for Windows / Linux (`Ctrl+Shift+F`); macOS draws ⌘ ⇧ glyphs instead. */

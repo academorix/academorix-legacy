@@ -23,7 +23,11 @@ export function ShortcutKbd({
     <Kbd className={className}>
       {shortcut.mod ? <Kbd.Abbr keyValue="command" /> : null}
       {shortcut.shift ? <Kbd.Abbr keyValue="shift" /> : null}
-      <Kbd.Content>{shortcut.key}</Kbd.Content>
+      {shortcut.key === "Enter" ? (
+        <Kbd.Abbr keyValue="enter" />
+      ) : (
+        <Kbd.Content>{shortcut.key}</Kbd.Content>
+      )}
     </Kbd>
   );
 }

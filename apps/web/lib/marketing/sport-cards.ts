@@ -2,20 +2,19 @@
  * Player-card demo data per sport, for the marketing previews.
  *
  * The card *shape* — layout, stat keys and abbreviations, pictogram, surface pattern, tier
- * labels — comes from the shared registry: `CARD_CONFIGS` / `ROADMAP_SPORTS` (`SportConfig.card`)
+ * labels — comes from the shared registry: `CARD_CONFIGS` (`SportConfig.card`)
  * and `TIER_LABEL` in `@academorix/domain`, swim-time formatting from `formatSwimTime`, and the
  * pattern drawings from `@academorix/brand/sport-patterns` (see `sport-pattern.tsx`). This file
  * keeps only the illustrative demo values (athlete, season, numbers).
  *
- * Labels for registry sports come from `sport(key).attributeSet`; roadmap sports (not yet in
- * the registry) take theirs from `ROADMAP_SPORTS` and are flagged `inRegistry: false`.
+ * Labels come from `sport(key).attributeSet`. Every sport here is in the registry (row 2.66
+ * promoted gymnastics and athletics), so each is flagged `inRegistry: true`.
  *
  * Every athlete here is invented. Cards show a first name only, never a school or location
  * (the sharing rule for minors).
  */
 import {
   CARD_CONFIGS,
-  ROADMAP_SPORTS,
   SPORTS,
   overallRating,
   ratingTier,
@@ -160,18 +159,18 @@ function swimPbs(values: Record<string, [number, number]>) {
   }));
 }
 
-/** Gymnastics apparatus from the roadmap card config, with illustrative passes. */
+/** Gymnastics apparatus from the registry card config, with illustrative passes. */
 function apparatus(passed: Record<string, number>) {
-  return ROADMAP_SPORTS.gymnastics.card.stats.map((s) => ({
+  return CARD_CONFIGS.gymnastics.stats.map((s) => ({
     label: s.label ?? s.abbr,
     passed: passed[s.key] ?? 0,
     total: s.total ?? 0,
   }));
 }
 
-/** Athletics events from the roadmap card config, with illustrative bests. */
+/** Athletics events from the registry card config, with illustrative bests. */
 function pbEvents(values: Record<string, { pb: string; seasonBest: string; improved: boolean }>) {
-  return ROADMAP_SPORTS.athletics.card.stats
+  return CARD_CONFIGS.athletics.stats
     .filter((s) => values[s.key])
     .map((s) => ({ event: s.label ?? s.abbr, ...values[s.key]! }));
 }
@@ -275,9 +274,9 @@ export const SPORT_CARDS: readonly SportCard[] = [
   },
   {
     slug: "gymnastics",
-    name: ROADMAP_SPORTS.gymnastics.name,
-    ...visual(ROADMAP_SPORTS.gymnastics.card, "level"),
-    inRegistry: false,
+    name: SPORTS.gymnastics.name,
+    ...visual(CARD_CONFIGS.gymnastics, "level"),
+    inRegistry: true,
     athlete: { firstName: "Sara", group: "Level squad" },
     season: "This term",
     level: 4,
@@ -286,9 +285,9 @@ export const SPORT_CARDS: readonly SportCard[] = [
   },
   {
     slug: "athletics",
-    name: ROADMAP_SPORTS.athletics.name,
-    ...visual(ROADMAP_SPORTS.athletics.card, "pbBoard"),
-    inRegistry: false,
+    name: SPORTS.athletics.name,
+    ...visual(CARD_CONFIGS.athletics, "pbBoard"),
+    inRegistry: true,
     athlete: { firstName: "Khalid", group: "Sprint group" },
     season: "Outdoor season",
     best: "100m",

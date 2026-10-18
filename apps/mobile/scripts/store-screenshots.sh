@@ -17,6 +17,9 @@
 # Environment variables (must be set in the calling shell):
 #   EMAIL_SARA, EMAIL_LINA, DEMO_PASSWORD
 #
+# Optional: SHOTS_ROOT (default store/screenshots) is where <locale>/<size>/ is written; store-screenshots-all.sh
+# points it at a scratch folder and exports the store sets from there.
+#
 # The shared dev simulator UDID BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1 is refused (exit 2).
 # The script never builds, installs, starts Metro, or boots a device.
 
@@ -100,7 +103,7 @@ fi
 
 # === Prepare output directory ===
 cd "$(dirname "$0")/.."
-out_dir="store/screenshots/$locale_folder/$size"
+out_dir="${SHOTS_ROOT:-store/screenshots}/$locale_folder/$size"
 mkdir -p "$out_dir"
 
 echo "Capturing screenshots to: $out_dir"

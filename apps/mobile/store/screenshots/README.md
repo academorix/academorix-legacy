@@ -9,11 +9,11 @@ store/screenshots/
 ├── en-US/                      # English (US) locale
 │   ├── iphone-6.9/             # iPhone 16/17 Pro Max
 │   │   ├── 01-home.png
-│   │   ├── 02-schedule.png
-│   │   ├── 03-payments.png
-│   │   ├── 04-today.png
-│   │   ├── 05-register.png
-│   │   └── 06-progress.png
+│   │   ├── 02-pickup-code.png
+│   │   ├── 03-register.png
+│   │   ├── 04-schedule.png
+│   │   ├── 05-invoices.png
+│   │   └── 06-documents.png
 │   ├── iphone-6.5/             # Older Pro Max models
 │   ├── ipad-13/                # iPad Pro 12.9"
 │   ├── android-phone/
@@ -48,7 +48,6 @@ From `apps/mobile`:
 # Set the environment (password from your shell; never in a file)
 export EMAIL_SARA="sara@example.com"
 export EMAIL_LINA="lina@example.com"
-export EMAIL_ZAIN="zain@example.com"
 export DEMO_PASSWORD="your-demo-password"
 
 # iOS (dedicated simulator, NOT the shared dev one)
@@ -73,14 +72,21 @@ The script:
 
 ## Screenshots (6 per locale, production modules only)
 
-1. **Family Home** — next session card, upcoming schedule.
-2. **Family Schedule** — week view.
-3. **Family Payments** — invoice list.
-4. **Coach Today** — today's sessions.
-5. **Coach Register** — attendance screen for a session.
-6. **Athlete Progress** — player card.
+The file number is the store order (row 19.6); upload in that order.
 
-No Studio, Footbar, AI, messaging, medical, or unreleased features.
+1. **Family Home** (Sara): next session card.
+2. **Safe pickup code** (Sara): Safety → pickup people & codes → "Code for me". Issues one real
+   code in the demo academy; it expires on its own.
+3. **Coach Register** (Lina): attendance for a session.
+4. **Family Schedule** (Sara).
+5. **Invoices** (Sara): the Payments tab list only, never a checkout or Pay screen.
+6. **Documents / sign** (Sara): forms waiting for a signature.
+
+No Studio, Footbar, AI, messaging, medical profile or unreleased features. Fictional demo world
+only (staging seed or the review academy): no real child's name or face.
+
+iPhone 6.9" and iPad 13" are both required (`supportsTablet: true`); 6.5" only if no 6.9" set
+is uploaded. Plain device captures, no caption frames: there is no compositor in the repo.
 
 ## Who uploads
 

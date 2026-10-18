@@ -14,6 +14,8 @@ import { CoachDashboard } from "./coach-dashboard";
  * open the report behind them (ANALYTICS.md, "Placement map"):
  *   coach → their teams · front desk → today · finance → money · medical → squad health ·
  *   owner / admin / branch manager (and anyone else with reports) → the academy overview.
+ * Each is a Dashboard Studio dashboard (own id: coach · desk · finance · medical · overview),
+ * so every role can show, hide, reorder and resize its widgets.
  */
 export function OverviewView() {
   const teamScoped = useIsTeamScoped();

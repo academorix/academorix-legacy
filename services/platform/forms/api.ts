@@ -1,5 +1,5 @@
 import { newPublicId, withTenant } from "@academorix/db";
-import type { StoredForm } from "@academorix/forms/stored";
+import type { StoredForm } from "@academorix/forms";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";

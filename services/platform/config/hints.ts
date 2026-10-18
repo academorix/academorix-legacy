@@ -8,7 +8,7 @@ import { hit, type RateLimitKey, type RateLimitRule } from "../../lib/rate-limit
 
 /*
  * Branding Hints (Requirement 3). Before sign-in a client may name an academy by an invite token
- * or a workspace slug (`<slug>.academorix.app`, `?workspace=`). A hint only chooses which public
+ * or a workspace slug (`<slug>.academorix.com`, `?workspace=`, a verified custom domain). A hint only chooses which public
  * branding to show — it never selects a tenant for anything else.
  *
  *   - at most one hint applies; an invite wins over a workspace slug (3.4);

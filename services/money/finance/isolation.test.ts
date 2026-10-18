@@ -107,6 +107,38 @@ describe("finance isolation", () => {
     ).rejects.toMatchObject({ code: expect.stringMatching(/not_found|invalid_argument/) });
   });
 
+  it("budgets: B sees none of A's, and B's save into A's branch is not_found", async () => {
+    const mine = await finance.saveBudget(
+      {
+        idempotencyKey: idem(),
+        branchScopeId: A.dubai.id,
+        categoryId: catA,
+        period: "2026-10",
+        amountMinor: 100,
+      },
+      { authData: A.owner },
+    );
+    expect((await finance.budgets({}, { authData: B.owner })).items.map((b) => b.id)).not.toContain(
+      mine.id,
+    );
+    await expect(
+      finance.saveBudget(
+        {
+          idempotencyKey: idem(),
+          branchScopeId: A.dubai.id,
+          categoryId: catA,
+          period: "2026-10",
+          amountMinor: 1,
+        },
+        { authData: B.owner },
+      ),
+    ).rejects.toMatchObject({ code: expect.stringMatching(/not_found|invalid_argument/) });
+    const r = await withGlobal(await getOrm(), (em) =>
+      em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM budgets`),
+    );
+    expect(r[0]!.n).toBe("0");
+  });
+
   it("get: B reading A's expense is not_found", async () => {
     await expect(finance.expense({ id: expenseA }, { authData: B.owner })).rejects.toMatchObject({
       code: "not_found",

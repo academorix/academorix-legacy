@@ -184,9 +184,9 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `REMAINING
 - **Screenshots.** Not uploaded by EAS. Capture with `apps/mobile/scripts/store-screenshots.sh` (Maestro,
   dedicated simulator/emulator, Release build, never the shared dev simulator). Layout and sizes in
   `store/screenshots/README.md`: iPhone 6.9" 1320x2868, 6.5" 1284x2778, iPad 13" 2064x2752 (required:
-  `supportsTablet: true`); Android phone 1080x1920, tablets 7"/10" 9:16. Six shots per locale (en-US, ar-SA RTL):
-  family home, schedule, payments, coach today, register, athlete progress. No AI, Studio, Footbar,
-  messaging or medical screens. Current repo state: `store/screenshots/en` only; the five `*ai*.png` files must be deleted.
+  `supportsTablet: true`); Android phone 1080x1920, tablets 7"/10" 9:16. Six shots per locale (en-US, ar-SA RTL), in store order:
+  family home, safe pickup code, coach register, schedule, invoices, documents / sign. No AI, Studio, Footbar,
+  messaging or medical screens. No captured set is in the repo yet.
 - **Play graphics.** `node apps/mobile/store/graphics/generate.mjs` (needs `rsvg-convert` and
   ImageMagick) writes `icon-512.png` (opaque RGB) and `feature-graphic-{en,ar}.png` (1024x500) from brand assets.
 - **App Privacy (iOS).** Manual in App Store Connect, answers in `store/APP-PRIVACY.md`: tracking No;
@@ -196,11 +196,11 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `REMAINING
   is set in production. Open items there: push token as Device ID, DOB category, Sentry rows (stale), PostHog key.
 - **Data safety (Play).** Manual, answers in `store/PLAY-CONSOLE.md` section 6; encrypted in
   transit; deletion URL `https://academorix.com/legal/delete-account` (the page was added on the
-  landing per session notes; `TODO(verify)` live). Target audience includes under-13, so the **Families policy** applies (section 5/5a there; SDK
-  self-certification checks for PostHog, Sentry, Stripe, FCM, Google Sign-In are all still PENDING).
+  landing per session notes; `TODO(verify)` live). Target audience: owner picks 13+ (recommended, row 19.12)
+  or include under-13 (decision 2026-10-04, then the **Families policy** applies: section 5/5a there).
 - **Age / content rating.** iOS: advisory in config; newer Apple questions answered by hand (Messaging
   No, UGC No, Ads No, parental controls No, age assurance No); expected 4+. Play: IARC questionnaire
-  (All other app types; interaction No while messaging is off), expected Everyone / PEGI 3.
+  (Reference, News, or Educational; users interact **Yes**, messaging is on), expected Everyone / PEGI 3.
 - **Review notes and demo account.** Notes are in `apple.review.notes`. Demo guardian account on
   **production** in a dedicated review academy (seeded; also `review-coach@academorix.com` for the
   coach tabs). Username `review@academorix.com` (in `PLAY-CONSOLE.md`; `apple.review.demoUsername`

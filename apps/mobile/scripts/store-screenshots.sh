@@ -15,7 +15,7 @@
 #   android-tablet-10:  9:16 ratio between 1080–7680 px on long side
 #
 # Environment variables (must be set in the calling shell):
-#   EMAIL_SARA, EMAIL_LINA, EMAIL_ZAIN, DEMO_PASSWORD
+#   EMAIL_SARA, EMAIL_LINA, DEMO_PASSWORD
 #
 # The shared dev simulator UDID BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1 is refused (exit 2).
 # The script never builds, installs, starts Metro, or boots a device.
@@ -68,7 +68,7 @@ fi
 
 # Check required environment variables
 missing=()
-for var in EMAIL_SARA EMAIL_LINA EMAIL_ZAIN DEMO_PASSWORD; do
+for var in EMAIL_SARA EMAIL_LINA DEMO_PASSWORD; do
   if [[ -z "${!var:-}" ]]; then
     missing+=("$var")
   fi
@@ -116,19 +116,21 @@ maestro --device "$device" test .maestro/store-screenshots.yaml \
   -e OUT="$out_dir" \
   -e EMAIL_SARA="$EMAIL_SARA" \
   -e EMAIL_LINA="$EMAIL_LINA" \
-  -e EMAIL_ZAIN="$EMAIL_ZAIN" \
   -e DEMO_PASSWORD="$DEMO_PASSWORD"
 
 # === Verify PNG sizes ===
 echo
 echo "Verifying screenshot sizes..."
 
-declare -A expected_sizes=(
-  ["iphone-6.9"]="1320x2868 1290x2796"
-  ["iphone-6.5"]="1284x2778 1242x2688"
-  ["ipad-13"]="2064x2752 2048x2732"
-  ["android-phone"]="1080x1920"
-)
+# A case, not `declare -A`: macOS ships bash 3.2, which has no associative arrays.
+expected_sizes() {
+  case "$1" in
+    iphone-6.9) echo "1320x2868 1290x2796" ;;
+    iphone-6.5) echo "1284x2778 1242x2688" ;;
+    ipad-13) echo "2064x2752 2048x2732" ;;
+    android-phone) echo "1080x1920" ;;
+  esac
+}
 
 errors=()
 for png in "$out_dir"/*.png; do
@@ -150,17 +152,17 @@ for png in "$out_dir"/*.png; do
           errors+=("$(basename "$png"): $actual (expected 9:16 ratio, got ${ratio})")
         fi
       fi
-    elif [[ -n "${expected_sizes[$size]:-}" ]]; then
+    elif [[ -n "$(expected_sizes "$size")" ]]; then
       # Check against specific sizes
       found_match=0
-      for exp in ${expected_sizes[$size]}; do
+      for exp in $(expected_sizes "$size"); do
         if [[ "$actual" == "$exp" ]]; then
           found_match=1
           break
         fi
       done
       if [[ $found_match -eq 0 ]]; then
-        errors+=("$(basename "$png"): $actual (expected ${expected_sizes[$size]})")
+        errors+=("$(basename "$png"): $actual (expected $(expected_sizes "$size"))")
       fi
     fi
   fi

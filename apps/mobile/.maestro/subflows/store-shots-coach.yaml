@@ -1,16 +1,13 @@
-# Capture store screenshots for the coach persona.
-# Called by store-screenshots.yaml with EMAIL set (Release build).
-# Takes 2 shots: Today, Register (attendance).
+# Capture store screenshots for the coach persona (row 19.6 order).
+# Called by store-screenshots.yaml (Release build, staging or the review academy).
+# Takes 1 shot: 03 Register (attendance for a session).
 #
-# env: EMAIL (from parent), OUT (output path), DEMO_PASSWORD (from parent).
-# The app must be signed in before this runs; sign-out is done by the parent.
+# env: OUT (output path). The app must be signed in; sign-out is done by the parent.
 appId: app.academorix.mobile
 ---
-# Today tab
 - assertVisible: "Today|اليوم"
 - tapOn: "Today|اليوم"
-- takeScreenshot: ${OUT}/04-today
 # Open the register (attendance screen) for a session
 - tapOn: ".*register.*|.*سجل.*"
-- takeScreenshot: ${OUT}/05-register
+- takeScreenshot: ${OUT}/03-register
 - back

@@ -20634,6 +20634,24 @@ export namespace commerce {
  * ledger (commerce). Money postings go to commerce's ledger through its internal postLedger.
  */
 export namespace finance {
+    export interface BudgetWire {
+        id: string
+        branchScopeId: string
+        categoryId: string
+        /**
+         * Ledger account the actuals come from: `expense:<code>`.
+         */
+        account: string
+
+        /**
+         * "YYYY-MM".
+         */
+        period: string
+
+        amountMinor: number
+        currency: string
+    }
+
     export interface BulkResultWire {
         ok: string[]
         failed: {
@@ -20730,6 +20748,16 @@ export namespace finance {
         vatInput: MoneyWire
         pendingApproval: number
         awaitingPayment: number
+        /**
+         * Budget vs actual per budgeted expense category for the period (row 2.60b).
+         */
+        budgets: {
+            account: string
+            budgetMinor: number
+            actualMinor: number
+            varianceMinor: number
+            over: boolean
+        }[]
     }
 
     export interface FinanceRefWire {
@@ -20972,6 +21000,14 @@ export namespace finance {
         nextOn: string | null
         generated: number
         active: boolean
+    }
+
+    export interface SaveBudgetRequest {
+        idempotencyKey: string
+        branchScopeId: string
+        categoryId: string
+        period: string
+        amountMinor: number
     }
 
     export interface SavePayProfileRequest {
@@ -21281,6 +21317,7 @@ export namespace finance {
             this.adjustPayRun = this.adjustPayRun.bind(this)
             this.approvePayRun = this.approvePayRun.bind(this)
             this.archiveStaffFileEntry = this.archiveStaffFileEntry.bind(this)
+            this.budgets = this.budgets.bind(this)
             this.categories = this.categories.bind(this)
             this.decideExpenses = this.decideExpenses.bind(this)
             this.expense = this.expense.bind(this)
@@ -21299,6 +21336,7 @@ export namespace finance {
             this.pnl = this.pnl.bind(this)
             this.preparePayRun = this.preparePayRun.bind(this)
             this.recurringExpenses = this.recurringExpenses.bind(this)
+            this.saveBudget = this.saveBudget.bind(this)
             this.saveCategory = this.saveCategory.bind(this)
             this.savePayProfile = this.savePayProfile.bind(this)
             this.saveRecurringExpense = this.saveRecurringExpense.bind(this)
@@ -21379,6 +21417,26 @@ export namespace finance {
             const resp = await this.baseClient.callTypedAPI("PUT", `/finance/staff/${encodeURIComponent(staffId)}/file/${encodeURIComponent(section)}/${encodeURIComponent(entryId)}/archive`, undefined, {headers})
             return await resp.json() as {
     archived: boolean
+}
+        }
+
+        /**
+         * `GET /finance/budgets?period` — the budgets under the caller's scopes, one month or all.
+         */
+        public async budgets(params: {
+    period?: string
+}): Promise<{
+    items: BudgetWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                period: params.period,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/finance/budgets`, undefined, {query})
+            return await resp.json() as {
+    items: BudgetWire[]
 }
         }
 
@@ -21734,6 +21792,28 @@ export namespace finance {
             return await resp.json() as {
     items: RecurringExpenseViewWire[]
 }
+        }
+
+        /**
+         * `POST /finance/budgets` — set one branch × category × month cell (expenses.manage there).
+         */
+        public async saveBudget(params: SaveBudgetRequest): Promise<BudgetWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                amountMinor:   params.amountMinor,
+                branchScopeId: params.branchScopeId,
+                categoryId:    params.categoryId,
+                period:        params.period,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/finance/budgets`, JSON.stringify(body), {headers})
+            return await resp.json() as BudgetWire
         }
 
         /**

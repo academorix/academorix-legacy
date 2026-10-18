@@ -13191,6 +13191,7 @@
   "mobile.refund.whatHappened": "What happened?",
   "mobile.reports.snapshot.attendance": "Attendance · 30d",
   "mobile.reports.snapshot.attendanceDetail": "{delta, select, none {} other {{delta} pts · }}{atRisk, plural, =0 {nobody at risk} other {# at drop-out risk}}",
+  "mobile.reports.snapshot.deltaPts": "{delta} pts",
   "mobile.reports.snapshot.collected": "Collected · month",
   "mobile.reports.snapshot.collectedDetail": "of {amount} invoiced",
   "mobile.reports.snapshot.footer": "Full reports and exports are in the console.",

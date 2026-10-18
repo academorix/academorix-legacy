@@ -13191,6 +13191,7 @@
   "mobile.refund.whatHappened": "ماذا حدث؟",
   "mobile.reports.snapshot.attendance": "الحضور · 30 يومًا",
   "mobile.reports.snapshot.attendanceDetail": "{delta, select, none {} other {{delta} نقطة · }}{atRisk, plural, =0 {لا أحد معرّض للانقطاع} one {لاعب واحد معرّض للانقطاع} two {لاعبان معرّضان للانقطاع} few {# لاعبين معرّضين للانقطاع} many {# لاعبًا معرّضًا للانقطاع} other {# لاعب معرّض للانقطاع}}",
+  "mobile.reports.snapshot.deltaPts": "{delta} نقطة",
   "mobile.reports.snapshot.collected": "المحصّل · الشهر",
   "mobile.reports.snapshot.collectedDetail": "من أصل {amount} مفوتر",
   "mobile.reports.snapshot.footer": "التقارير الكاملة والتصدير متاحة في لوحة التحكم.",

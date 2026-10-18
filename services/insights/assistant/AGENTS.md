@@ -26,3 +26,4 @@
 | Launch-list membership                        | `assistant_waitlist` | internal | the user's own flag                                         |
 | Capability context (first names, ages, teams, attendance, attributes, sessions, thread bodies) | memory only | personal | allow-listed per capability; sent to `ai` (redacted there); never stored |
 | Chat history                                  | the client           | personal | sent per question; never stored server-side                 |
+| Onboarding guide message (`onboarding.guide`, row 20.20) | memory only | internal | founder's description of the academy; context is the step's field allow-list only (no tenant records); proposals validated by `parseGuideAnswer`; owner / `settings.tenant.edit` only; never stored |

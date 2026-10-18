@@ -1,8 +1,13 @@
-import { ASSISTANT_MAX_PROMPT, parseStructureDraft } from "@academorix/domain";
+import {
+  ASSISTANT_MAX_PROMPT,
+  encodeGuideValue,
+  parseGuideAnswer,
+  parseStructureDraft,
+} from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
 import { ai } from "~encore/clients";
 
-import { tenantCaller } from "../../lib/authz";
+import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
@@ -92,8 +97,11 @@ export const assistantRun = api(
       const subjectId = req.subjectId?.trim() || null;
       if (subjectId && subjectId.length > 64)
         throw APIError.invalidArgument("subjectId is too long");
-      if (capability === "assistant.ask" && !text)
+      if ((capability === "assistant.ask" || capability === "onboarding.guide") && !text)
         throw APIError.invalidArgument("Ask a question first");
+      // The guide serves the academy journey only, which needs the same permission.
+      if (capability === "onboarding.guide" && !can(a, "settings.tenant.edit", null))
+        throw APIError.permissionDenied("only people who set the academy up can use the guide");
       const def = capability === "assistant.ask" ? null : capabilityDef(capability);
       return idempotent(
         idempotencyStore,
@@ -136,6 +144,16 @@ export const assistantRun = api(
           const structure =
             capability === "onboarding.structure" ? parseStructureDraft(res.text) : null;
           if (structure) out = "";
+          if (capability === "onboarding.guide") {
+            // Proposals only: the console asks the founder to accept each one (lists as JSON).
+            const parsed = parseGuideAnswer(res.text, subjectId ?? "");
+            suggestions = parsed.proposals.map((p) => ({
+              key: p.key,
+              label: p.key,
+              value: encodeGuideValue(p.value),
+            }));
+            out = parsed.reply;
+          }
           return {
             id: res.id,
             capability,

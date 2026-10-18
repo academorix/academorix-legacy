@@ -46,6 +46,7 @@ export * from "./assistant";
 export * from "./records";
 export * from "./onboarding";
 export * from "./journey-engine";
+export * from "./onboarding-guide";
 export * from "./marketing";
 export * from "./site";
 export * from "./referrals";

@@ -471,6 +471,13 @@ export interface Preference {
   children: Record<string, ChildPreference>;
 }
 
+/** The one quiet-hours default (spec 057 V.23): onboarding, the domain and the 049 key share it. */
+export const DEFAULT_QUIET_HOURS: Readonly<QuietHours> = {
+  enabled: true,
+  start: "22:00",
+  end: "07:00",
+};
+
 /** Category defaults (console "Settings → Notifications" edits the academy's copy). */
 export function defaultMatrix(): ChannelMatrix {
   const on = (push: boolean, email: boolean): Record<NotificationChannel, boolean> => ({
@@ -505,7 +512,7 @@ export function defaultPreference(userId: string, timezone = "Asia/Dubai"): Pref
     userId,
     timezone,
     matrix: defaultMatrix(),
-    quietHours: { enabled: true, start: "22:00", end: "07:00" },
+    quietHours: { ...DEFAULT_QUIET_HOURS },
     mode,
     digestAt: "18:00",
     children: {},

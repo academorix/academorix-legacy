@@ -1,5 +1,9 @@
 import { taxRegimeFor } from "./commerce/tax";
-import type { NotificationCategory, NotificationChannel } from "./notifications";
+import {
+  DEFAULT_QUIET_HOURS,
+  type NotificationCategory,
+  type NotificationChannel,
+} from "./notifications";
 import type { Role } from "./people";
 import type { SignupCountry } from "./signup";
 import type { SportKey } from "./sports";
@@ -273,7 +277,7 @@ export function onboardingNotificationDefaults(): Record<
   ) as Record<NotificationCategory, Partial<Record<NotificationChannel, boolean>>>;
 }
 
-export const ONBOARDING_QUIET_HOURS = { enabled: true, start: "21:00", end: "07:00" } as const;
+export const ONBOARDING_QUIET_HOURS = DEFAULT_QUIET_HOURS;
 
 // --- personal: appearance ------------------------------------------------------------------
 

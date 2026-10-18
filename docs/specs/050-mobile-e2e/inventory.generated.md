@@ -118,7 +118,7 @@
 | `/share-academy` | — | — | — |
 | `/sign-in` | BootstrapConfig, DemoAccounts, LogoUrl | — | — |
 | `/story/[id]` | NotificationPreferences | — | RegisterPushDevice |
-| `/studio/board/[id]` | LiveBoardsEnabled, LiveDoc, PresenceRoom, StudioBoard, StudioSquad | studio | SaveStudioBoard |
+| `/studio/board/[id]` | LiveBoardsEnabled, LiveDoc, PresenceRoom, ProposeStudioBoardChanges, StudioBoard, StudioSquad | studio | SaveStudioBoard |
 | `/studio/lineup/[id]` | PresenceRoom, StudioLineup, StudioSquad | studio | — |
 | `/studio/plan/[id]` | PresenceRoom, StudioPlan | studio | — |
 | `/support/enter` | — | — | — |

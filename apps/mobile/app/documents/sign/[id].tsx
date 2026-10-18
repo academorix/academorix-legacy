@@ -164,6 +164,9 @@ export default function SignForm() {
                   <Pressable
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: agreed }}
+                    accessibilityLabel={t("mobile.documents.signForm.agree", {
+                      athlete: doc.athleteName,
+                    })}
                     onPress={() => setAgreed((x) => !x)}
                     className="flex-row items-start gap-3"
                   >

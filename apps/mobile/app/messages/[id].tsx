@@ -313,6 +313,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
               {files.map((f, i) => (
                 <Pressable
                   key={`${f.name}-${i}`}
+                  accessibilityRole="button"
                   accessibilityLabel={tr("mobile.messages.removeFile", { name: f.name })}
                   onPress={() => setFiles((xs) => xs.filter((_, j) => j !== i))}
                   className="rounded-full bg-surface-secondary px-3 py-1.5"

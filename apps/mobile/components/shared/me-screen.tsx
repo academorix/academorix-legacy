@@ -161,7 +161,7 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
           onPress={confirmSignOut}
         >
           <ListGroup.ItemPrefix>
-            <Icon as={LogOut} size={20} color="danger" />
+            <Icon as={LogOut} mirror size={20} color="danger" />
           </ListGroup.ItemPrefix>
           <ListGroup.ItemContent>
             <ListGroup.ItemTitle className="font-body-semibold text-danger">

@@ -74,29 +74,21 @@ interface LeadRow {
 
 const conn = async () => (await getOrm()).em.fork().getConnection();
 
-function body(kind: LeadKind, fields: WebsiteLeadField[]): string {
-  const rows = fields.map((f) => `${f.name}: ${f.value}`).join("\n");
-  return `${SUBJECT[kind]} from the website.\n\n${rows}\n\nConsent to contact: yes`;
-}
-
 /** One send attempt. Deletes the row on success; otherwise schedules the next try. */
 export async function attempt(row: LeadRow): Promise<boolean> {
   const db = await conn();
-  const subject = `${SUBJECT[row.kind]} · ${row.ref.slice(0, 8)}`;
   let status = "failed";
   try {
-    const email = await renderEmail("announcement", {
-      academy: { name: "Academorix" },
-      title: subject,
-      body: body(row.kind, row.fields),
-      author: "academorix.com",
-      url: "https://academorix.com",
-      preferencesUrl: "https://academorix.com",
+    const email = await renderEmail("lead-received", {
+      form: SUBJECT[row.kind],
+      reference: row.ref.slice(0, 8),
+      fields: row.fields,
+      replyTo: row.reply_to,
     });
     status = (
       await notifications.sendTransactionalEmail({
         to: TEAM_INBOX,
-        subject,
+        subject: email.subject,
         html: email.html,
         text: email.text,
         replyTo: row.reply_to,

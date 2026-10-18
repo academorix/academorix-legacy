@@ -190,7 +190,7 @@ export function emitSettingsModule(reg: Registry): string {
     '  surfaces: readonly ("console" | "mobile")[];',
     "  planGate: string | null;",
     "  lockable: boolean;",
-    '  stricterOnly: "min" | "max" | "superset" | "true" | null;',
+    '  stricterOnly: "min" | "max" | "superset" | "true" | "rank" | null;',
     "  perTenantUser: boolean;",
     "  operatorOnly: boolean;",
     "}",

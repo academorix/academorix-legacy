@@ -28,6 +28,9 @@ const COACH_ALLOWED = [
   "/studio",
   "/studio/boards/brd_1",
   "/studio/drills",
+  "/development/drills",
+  "/development/progress",
+  "/development/assessments/ath_adam",
   "/communication/messages",
   "/me",
   "/ai",
@@ -77,6 +80,10 @@ const COACH_DENIED = [
   "/enrollment/waitlist",
   "/enrollment/offers",
   "/front-desk",
+  // notification system (spec 051 §52): templates follow the notification settings area
+  "/communication/notifications/templates",
+  "/communication/notifications/log",
+  "/attendance/check-in",
   // academy-wide admin
   "/academy/organizations",
   "/people/staff",
@@ -126,6 +133,7 @@ describe("the coach console", () => {
     expect(consoleRoleCanOpen("front_desk", "/settings/payments")).toBe(false);
     expect(consoleRoleCanOpen("front_desk", "/settings/general")).toBe(true);
     expect(consoleRoleCanOpen("front_desk", "/front-desk")).toBe(true);
+    expect(consoleRoleCanOpen("front_desk", "/attendance/check-in")).toBe(true);
     expect(consoleRoleCanOpen("finance", "/health/medical")).toBe(false);
     expect(consoleRoleCanOpen("medical", "/health/medical")).toBe(true);
     expect(consoleRoleCanOpen("medical", "/finance")).toBe(false);
@@ -137,6 +145,9 @@ describe("the coach console", () => {
   });
 
   it("matches the most specific area", () => {
+    expect(consoleAreaFor("/communication/notifications/templates")?.id).toBe(
+      "settings-notifications",
+    );
     expect(consoleAreaFor("/schedule/facility-bookings")?.id).toBe("bookings");
     expect(consoleAreaFor("/schedule/calendar/new")?.id).toBe("schedule");
     expect(consoleAreaFor("/people/athletes/ath_1/transfer")?.id).toBe("athletes-admin");

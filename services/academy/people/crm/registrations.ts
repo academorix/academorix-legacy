@@ -1,6 +1,7 @@
 import {
   checkJoinWaitlist,
   checkRegistrationDecision,
+  normalizeReferralCode,
   registrationStatusAfter,
   sport,
   validateRegistrationRequest,
@@ -169,6 +170,8 @@ export interface SubmitRequest {
   marketingConsent: boolean;
   acceptTerms?: boolean;
   message?: string | null;
+  /** Row 15.25: a referral code (`?ref=` on the join link). An unusable one is dropped, never an error. */
+  referralCode?: string | null;
 }
 
 export async function submit(
@@ -271,6 +274,8 @@ export async function submit(
     windowId: req.windowId ?? null,
     marketingConsent: req.marketingConsent,
     message: req.message?.trim() || null,
+    // A family the academy already knows isn't a referral.
+    referralCode: own ? null : normalizeReferralCode(req.referralCode),
     leadId: (lead?.id ?? null) as never,
     decidedAt: null,
     decidedByUserId: null,
@@ -472,6 +477,8 @@ interface DecideRegistrationRequest {
   decision: string;
   teamId?: string;
   planId?: string;
+  /** Accept only: a promo code for the first invoice (a discount targeting registrations). */
+  promoCode?: string;
   reason?: string;
   ageOverride?: boolean;
 }
@@ -509,6 +516,8 @@ export const decideRegistration = api(
       const decision = req.decision as RegistrationDecision;
       if (req.teamId) fromPublicId("team", req.teamId);
       if (req.planId) fromPublicId("plan", req.planId);
+      if (req.promoCode && req.promoCode.length > 40)
+        throw APIError.invalidArgument("promo code is too long");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "decideRegistration", key: req.idempotencyKey },
@@ -566,9 +575,11 @@ export const decideRegistration = api(
                   child: r.child,
                   guardian,
                   planId: req.planId ?? null,
+                  promoCode: req.promoCode ?? null,
                   ageOverride: req.ageOverride,
                   source: "registration",
                   sourceId: r.id,
+                  referralCode: r.referralCode ?? null,
                 },
                 by,
               );

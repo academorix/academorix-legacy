@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { joinPathOf } from "./join-link";
+import { inviteRouteOf, joinPathOf } from "./join-link";
 
 describe("joinPathOf", () => {
   it("maps universal links in every locale to the join route", () => {
@@ -12,5 +12,17 @@ describe("joinPathOf", () => {
     expect(joinPathOf("/join")).toBeNull();
     expect(joinPathOf("/join/a/b")).toBeNull();
     expect(joinPathOf("/s/abc")).toBeNull();
+  });
+});
+
+describe("inviteRouteOf", () => {
+  it("accepts the pasted link or the code alone", () => {
+    expect(inviteRouteOf(" https://academorix.com/ar/join/abc_DEF-123 ")).toBe("/join/abc_DEF-123");
+    expect(inviteRouteOf("abc_DEF-123")).toBe("/join/abc_DEF-123");
+  });
+  it("refuses anything else", () => {
+    expect(inviteRouteOf("")).toBeNull();
+    expect(inviteRouteOf("short")).toBeNull();
+    expect(inviteRouteOf("https://academorix.com/s/abcdefgh")).toBeNull();
   });
 });

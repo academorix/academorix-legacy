@@ -296,10 +296,19 @@ describe("goals: automatic achievement", () => {
 describe("goals: junior privacy, cheers, team overview", () => {
   it("strips raw numbers for family viewers under the card's age, not for coaches", async () => {
     const athleteId = w.u10.athletes[0]!;
-    await development.saveGoalSettings(
-      { idempotencyKey: idem(), goalLimit: 3, hideNumbersUnderAge: 10 },
+    // The card setting lives in card_settings; goals read the same row.
+    await development.savePlayerCardSettings(
+      { idempotencyKey: idem(), settings: { hideNumbersUnderAge: 10 } },
       { authData: w.owner },
     );
+    // Saving the goal limit afterwards leaves the card setting alone.
+    await development.saveGoalSettings(
+      { idempotencyKey: idem(), goalLimit: 3 },
+      { authData: w.owner },
+    );
+    expect((await development.playerCardSettings({ authData: w.owner })).settings).toEqual({
+      hideNumbersUnderAge: 10,
+    });
     const g = await create(w.coach, {
       athleteId,
       type: "skill",

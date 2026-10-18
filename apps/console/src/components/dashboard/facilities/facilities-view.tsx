@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { FacilityView, OccupancyItem } from "@academorix/api";
 import {
   useFacilities,
@@ -28,7 +29,7 @@ import { DateNav, PageShell, ViewSwitcher } from "../layout";
 import { LazyVenueMap, type VenuePin } from "../map";
 import { SummaryTable } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { FacilityDrawer } from "./facility-drawer";
 import { minor, percentOf, useIamCan } from "./kit";
 import { useI18n, useT } from "@/lib/i18n";
@@ -64,9 +65,10 @@ export function FacilitiesView() {
   if (!view.can)
     return (
       <PageShell title={t("console.rest.facilities.title")} variant="list">
-        <EmptyNote title={t("console.rest.facilities.noAccess")}>
-          {t("console.rest.facilities.noAccessHint")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.rest.facilities.noAccess")}
+          why={t("console.rest.facilities.noAccessHint")}
+        />
       </PageShell>
     );
 
@@ -632,9 +634,10 @@ function FacilitiesMap({
   if (!data) return <RowsSkeleton />;
   if (!pins.length)
     return (
-      <EmptyNote title={t("console.rest.facilities.noLocations")}>
-        {t("console.rest.facilities.noLocationsHint")}
-      </EmptyNote>
+      <EmptyState
+        title={t("console.rest.facilities.noLocations")}
+        why={t("console.rest.facilities.noLocationsHint")}
+      />
     );
   return (
     <Card className="h-[28rem] overflow-hidden p-0">

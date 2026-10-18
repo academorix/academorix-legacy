@@ -1,4 +1,10 @@
-import type { MessageContact, MessageView, ThreadDetail, ThreadSummary } from "@academorix/api";
+import type {
+  FileRef,
+  MessageContact,
+  MessageView,
+  ThreadDetail,
+  ThreadSummary,
+} from "@academorix/api";
 import {
   useMessageContacts,
   useMessageInbox,
@@ -9,12 +15,13 @@ import {
   useStartThread,
   useThreadPreview,
 } from "@academorix/api/react";
-import { formatFileSize, type FileDraft, type Id } from "@academorix/domain";
+import { formatFileSize, type Id } from "@academorix/domain";
 import { Flag, Megaphone, Paperclip, ShieldCheck } from "@gravity-ui/icons";
 import { Button, Chip, TextArea } from "@heroui/react";
+import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { clsx } from "clsx";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { SummariseChip, useAssistantContext } from "../assistant";
 import { useSearchParams } from "react-router";
@@ -25,7 +32,7 @@ import { Bound, NotePrompt } from "../commerce/kit";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { PageShell, ViewSwitcher } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";
-import { fileToDraft, formatWhen } from "./kit";
+import { formatWhen } from "./kit";
 
 /*
  * /messages (M10) — the staff inbox. Threads with families and adult athletes; a guardian is
@@ -207,9 +214,11 @@ function Conversation({ t }: { t: ThreadDetail }) {
   const send = useSendMessage();
   const report = useReportMessage();
   const [body, setBody] = useState("");
-  const [files, setFiles] = useState<FileDraft[]>([]);
+  // Attachments upload through the files service as they are dropped; only their refs are sent.
+  const [files, setFiles] = useState<FileRef[]>([]);
+  const [attaching, setAttaching] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [reporting, setReporting] = useState<MessageView | null>(null);
-  const input = useRef<HTMLInputElement | null>(null);
   // The assistant may summarise the thread — never one read through safeguarding oversight.
   useAssistantContext(t.oversight ? null : { kind: "thread", recordId: t.id, label: t.subject });
   const submit = async () => {
@@ -217,6 +226,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
       await send.mutateAsync({ threadId: t.id, body, attachments: files });
       setBody("");
       setFiles([]);
+      setAttaching(false);
     } catch (e) {
       notify.danger(errorSentence(e));
     }
@@ -304,44 +314,23 @@ function Conversation({ t }: { t: ThreadDetail }) {
       </ol>
       {t.postBlocked === null ? (
         <footer className="space-y-2 border-t border-border px-5 py-3">
-          {files.length ? (
-            <div className="flex flex-wrap gap-1.5">
-              {files.map((f, i) => (
-                <Chip key={`${f.name}-${i}`} size="sm" variant="soft">
-                  <Chip.Label>{f.name}</Chip.Label>
-                  <button
-                    aria-label={tr("console.care.care.messages.remove", { name: f.name })}
-                    className="ms-1"
-                    type="button"
-                    onClick={() => setFiles((xs) => xs.filter((_, j) => j !== i))}
-                  >
-                    ×
-                  </button>
-                </Chip>
-              ))}
-            </div>
+          {attaching ? (
+            <FileDropzone
+              multiple
+              purpose="message"
+              value={files}
+              onBusyChange={setUploading}
+              onChange={setFiles}
+            />
           ) : null}
           <div className="flex items-end gap-2">
-            <input
-              ref={input}
-              accept="application/pdf,image/*"
-              className="hidden"
-              type="file"
-              onChange={async (e) => {
-                const f = e.target.files?.[0];
-                if (f) {
-                  const d = await fileToDraft(f);
-                  setFiles((xs) => [...xs, d]);
-                }
-                e.target.value = "";
-              }}
-            />
             <Button
               isIconOnly
+              aria-expanded={attaching}
               aria-label={tr("console.care.care.messages.attachFile")}
               size="sm"
               variant="ghost"
-              onPress={() => input.current?.click()}
+              onPress={() => setAttaching((v) => !v)}
             >
               <Paperclip aria-hidden className="size-4" />
             </Button>
@@ -354,7 +343,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
               onChange={(e) => setBody(e.target.value)}
             />
             <Button
-              isDisabled={send.isPending || (!body.trim() && !files.length)}
+              isDisabled={send.isPending || uploading || (!body.trim() && !files.length)}
               variant="primary"
               onPress={() => void submit()}
             >

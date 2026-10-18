@@ -45,13 +45,19 @@ interface Call {
   url: string;
   method: string;
   body: string;
+  authorization: string;
 }
 let calls: Call[] = [];
 let answer: (c: Call) => Response = () => new Response("{}", { status: 200 });
 function fake() {
   calls = [];
   setProviderFetchForTests(async (url, init) => {
-    const c = { url, method: String(init.method ?? "GET"), body: String(init.body ?? "") };
+    const c = {
+      url,
+      method: String(init.method ?? "GET"),
+      body: String(init.body ?? ""),
+      authorization: String((init.headers as Record<string, string> | undefined)?.authorization),
+    };
     calls.push(c);
     return answer(c);
   });
@@ -171,6 +177,32 @@ describe("adapters", () => {
     });
   });
 
+  it("twilio: calls authenticate with the restricted API key, else the auth token (13.10)", async () => {
+    fake();
+    answer = twilioOk;
+    const input = {
+      to: "+971501112222",
+      from: SENDER,
+      body: "x",
+      idempotencyKey: "k",
+      statusCallbackUrl: null,
+    };
+    const basic = (u: string, p: string) => `Basic ${Buffer.from(`${u}:${p}`).toString("base64")}`;
+    const keyed = { accountSid: "AC1", apiKeySid: "SK1", apiKeySecret: "ks", authToken: TOKEN };
+    await twilio.verifyCredentials(keyed);
+    await twilio.send(input, keyed);
+    // Messages: Read proves a restricted key; the Account resource would 401 for one.
+    expect(calls[0]!.url).toContain("/Accounts/AC1/Messages.json");
+    expect(calls.map((c) => c.authorization)).toEqual([basic("SK1", "ks"), basic("SK1", "ks")]);
+    await twilio.send(input, { accountSid: "AC1", authToken: TOKEN });
+    expect(calls[2]!.authorization).toBe(basic("AC1", TOKEN));
+    expect(
+      await twilio
+        .send(input, { accountSid: "AC1", apiKeySid: "SK1" })
+        .catch((e: { code: string }) => e.code),
+    ).toBe("AUTH");
+  });
+
   it("maps a provider authentication failure to AUTH", async () => {
     fake();
     answer = () => new Response(JSON.stringify({ code: 20003 }), { status: 401 });
@@ -227,7 +259,12 @@ describe("provider config and credentials (Property 7; 7.1–7.4)", () => {
       {
         idempotencyKey: idem(),
         provider: "twilio",
-        values: { accountSid: "AC123", authToken: TOKEN },
+        values: {
+          accountSid: "AC123",
+          apiKeySid: "SK123",
+          apiKeySecret: "key-secret-test",
+          authToken: TOKEN,
+        },
       },
       { authData: W.owner },
     );

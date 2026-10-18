@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { EventSummary } from "@academorix/api";
 import {
   useAttendanceStats,
@@ -31,7 +32,7 @@ import {
 } from "./analytics";
 import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
 
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "./ui";
+import { ErrorNote, Panel, RowsSkeleton } from "./ui";
 
 /*
  * The coach's dashboard: one strip (today's sessions, my teams' attendance, registers due,
@@ -187,17 +188,18 @@ export function CoachDashboard() {
                 ))}
               </div>
             ) : (
-              <EmptyNote
+              <EmptyState
                 illustration="empty-schedule"
                 title={t("console.studio.dashboard.noSessionsToday")}
-              >
-                {today.data.upcoming[0]
-                  ? t("console.studio.dashboard.next", {
-                      team: today.data.upcoming[0].team.name,
-                      date: formatShortDate(today.data.upcoming[0].event.startsAt),
-                    })
-                  : t("console.studio.dashboard.nothingScheduled")}
-              </EmptyNote>
+                why={
+                  today.data.upcoming[0]
+                    ? t("console.studio.dashboard.next", {
+                        team: today.data.upcoming[0].team.name,
+                        date: formatShortDate(today.data.upcoming[0].event.startsAt),
+                      })
+                    : t("console.studio.dashboard.nothingScheduled")
+                }
+              />
             )}
           </Panel>
 
@@ -231,7 +233,7 @@ export function CoachDashboard() {
                 ))}
               </ul>
             ) : (
-              <EmptyNote
+              <EmptyState
                 illustration="pennant-win"
                 title={t("console.studio.dashboard.allRegistersIn")}
               />
@@ -268,9 +270,10 @@ export function CoachDashboard() {
                 ))}
               </ul>
             ) : (
-              <EmptyNote title={t("console.studio.dashboard.nothingDue")}>
-                {t("console.studio.dashboard.nothingDueBody")}
-              </EmptyNote>
+              <EmptyState
+                title={t("console.studio.dashboard.nothingDue")}
+                why={t("console.studio.dashboard.nothingDueBody")}
+              />
             )}
           </Panel>
 

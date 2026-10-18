@@ -37,6 +37,13 @@ export {
 export { PreferencesDrawer } from "./preferences-drawer";
 export { OPEN_PREFERENCES_EVENT, OPEN_SHORTCUTS_EVENT } from "./events";
 export {
+  ChoiceCards,
+  DensityPreview,
+  ModePreview,
+  SidebarPreview,
+  type ChoiceCardOption,
+} from "./choice-cards";
+export {
   AttentionChip,
   EligibilityChip,
   LifecycleChip,

@@ -22,6 +22,7 @@ for the console build (initial load, total tripwire, largest chunk; each a measu
 decision 2026-09-29, numbers and their history in the script). Chained onto the console `build` script,
 so the CI `build` check fails when the initial load goes over.
 `scripts/console-no-fixtures.mjs` — scans `apps/console/dist` for fixture/demo markers; chained onto the console `build` script, so every build (and the CI `build` check) fails on a hit.
+`scripts/check-query-keys.mjs` — ratchet against hand-written query keys (`queryKey: [...]`, `get/setQueryData([...])`) and `newIdempotencyKey()` outside `generated/` (row 14.7); today's sites are frozen in `scripts/query-keys-baseline.json`, which may only shrink (`--write` after moving a file onto generated hooks). Part of the api, console, mobile and operator `lint`.
 
 **App-owned vs manifest-owned config.** A file the tool also reads outside CI stays in the app and the
 platform only validates it: `wrangler.jsonc`, `open-next.config.ts`, `tests/e2e/playwright.config.ts`

@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { ArrowUpRightFromSquare } from "@gravity-ui/icons";
 import { Widget } from "@heroui-pro/react/widget";
 import { Skeleton } from "@heroui/react";
@@ -7,7 +8,7 @@ import { Link } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
-import { EmptyNote, ErrorNote } from "../ui";
+import { ErrorNote } from "../ui";
 
 /*
  * The frame every analytics chart sits in (a HeroUI Pro Widget): title, legend, the drill-down
@@ -100,7 +101,7 @@ export function ChartCard({
             <Skeleton className="h-full w-full rounded-md" />
           </div>
         ) : isEmpty ? (
-          <EmptyNote title={emptyTitle ?? t("console.analytics.empty")}>{emptyHint}</EmptyNote>
+          <EmptyState title={emptyTitle ?? t("console.analytics.empty")} why={emptyHint} />
         ) : (
           <figure className="m-0 min-w-0">
             {summary ? <figcaption className="sr-only">{summary}</figcaption> : null}

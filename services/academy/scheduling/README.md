@@ -1,0 +1,52 @@
+# scheduling
+
+Resources, recurring series (RFC 5545 RRULE, DST-safe in the branch's time zone) and sessions;
+the conflict engine (resources, coaches, busy blocks, staff leave, facilities' occupancy and
+safety's ratio guard) run before every write inside the tenant advisory lock; RSVPs; ICS
+calendar feeds; free / busy; the season calendar and breaks; and private (1:1) sessions booked
+inside a coach's weekly availability. Attendance is a separate service. Agent notes and the PII
+table: [`AGENTS.md`](./AGENTS.md).
+
+| Endpoint               | Method | Path                                      | Auth     | Notes                                                                                     |
+| ---------------------- | ------ | ----------------------------------------- | -------- | ----------------------------------------------------------------------------------------- |
+| `scheduleBoard`        | GET    | `/schedule/board`                         | yes      | the week board for the active scope                                                       |
+| `previewSessionMove`   | POST   | `/schedule/move/preview`                  | yes      | conflicts of a move, no write                                                             |
+| `moveSession`          | POST   | `/schedule/move`                          | yes      | conflict check, then `session-changed`                                                    |
+| `cancelSession`        | POST   | `/schedule/cancel`                        | yes      | one occurrence or the series from here                                                    |
+| `previewSessionDraft`  | POST   | `/schedule/sessions/preview`              | yes      | expands the RRULE and reports conflicts                                                   |
+| `createSessions`       | POST   | `/schedule/sessions`                      | yes      | creates a session or series; conflicts are `failed_precondition`                          |
+| `events`               | GET    | `/events`                                 | yes      | the caller's sessions, matches and trials (families: their children's)                    |
+| `event`                | GET    | `/events/:id`                             | yes      | one event with RSVPs                                                                      |
+| `respondRsvp`          | POST   | `/events/:id/rsvp`                        | yes      | guardian / athlete answer                                                                 |
+| `chaseRsvps`           | POST   | `/events/:id/chase`                       | yes      | coach nudges the families who haven't answered                                            |
+| `resources`            | GET    | `/schedule/resources`                     | yes      | pitches, courts, rooms                                                                    |
+| `saveResource`         | POST   | `/schedule/resources`                     | yes      | create / edit a resource                                                                  |
+| `scheduleCalendar`     | GET    | `/schedule/calendar`                      | yes      | season, breaks, time zone                                                                 |
+| `setScheduleCalendar`  | PUT    | `/schedule/calendar`                      | yes      | idempotent replace                                                                        |
+| `freeBusy`             | GET    | `/schedule/free-busy`                     | yes      | busy windows for coaches / resources                                                      |
+| `privateSessions`      | GET    | `/private-sessions`                       | yes      | coaches' availability and bookings                                                        |
+| `createPrivateBooking` | POST   | `/private-sessions/bookings`              | yes      | priced bookings place orders via `commerce.placeExternalOrder`; never charges here        |
+| `cancelPrivateBooking` | PUT    | `/private-sessions/bookings/:id/cancel`   | yes      | calls `commerce.cancelExternalOrder`                                                      |
+| `savePrivateCoach`     | PUT    | `/private-sessions/coaches/:staffId`      | yes      | weekly windows (branch-local) and hourly rate in minor units                              |
+| `calendarFeeds`        | GET    | `/calendar/feeds`                         | yes      | the caller's feeds (last 4 of the token only)                                             |
+| `createCalendarFeed`   | POST   | `/calendar/feeds`                         | yes      | the token is shown once; only its hash is stored                                          |
+| `revokeCalendarFeed`   | PUT    | `/calendar/feeds/:id/revoke`              | yes      | idempotent                                                                                |
+| `calendarFeedIcs`      | GET    | `/feeds/:feedId/:file`                    | token    | public `api.raw` ICS download, authorised by the feed token in the URL                    |
+| `sync*`, `*Info`, …    | POST   | `/internal/scheduling/*`                  | internal | read-model backfill, busy blocks, leave, occupancy, session info for other services       |
+
+**Events.** Publishes `session-changed` v1 after every write (notifications, calendar-sync and
+insights/reports subscribe), `trial-session-changed`, `roster-changed`, `record-changed` and
+`audit-recorded`. Subscribes to people (`team-changed`, `staff-changed`, `guardian-linked`,
+`athlete-registered`, `enrollment-changed`), medical's `medical-status-changed` (eligibility),
+competition's `fixture-changed` (becomes a `match` event), facilities'
+`facility-occupancy-changed` and tenancy's `scope-changed`.
+
+**Data.** One `SQLDatabase` (`scheduling`), MikroORM entities in `entities.ts`, migrations in
+`migrations/`. Every tenant-owned table has RLS `ENABLE` + `FORCE`; queries run inside
+`withTenant` / `withScope` (`isolation.test.ts`).
+
+## Tests
+
+```bash
+cd services && encore test ./academy/scheduling/...
+```

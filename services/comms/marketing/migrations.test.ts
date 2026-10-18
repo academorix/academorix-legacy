@@ -20,6 +20,9 @@ describe("marketing migrations", () => {
       "campaign_conversions",
       "short_links",
       "short_link_scans",
+      "site_documents",
+      "referral_codes",
+      "referrals",
     ];
     for (const t of tenantOwned)
       expect(s.get(t), t).toMatchObject({

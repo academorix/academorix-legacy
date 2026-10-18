@@ -105,6 +105,7 @@ export interface FootbarWebhookReceived {
   eventTime: string;
 }
 
+/** @internal-job — only this service publishes and subscribes; exempt from event versioning. */
 export const footbarWebhookReceived = new Topic<FootbarWebhookReceived>(
   "footbar-webhook-received",
   {
@@ -118,6 +119,7 @@ export interface EptsJob {
   eptsRequestId: string;
 }
 
+/** @internal-job — only this service publishes and subscribes; exempt from event versioning. */
 export const eptsJobRequested = new Topic<EptsJob>("epts-job-requested", {
   deliveryGuarantee: "at-least-once",
 });

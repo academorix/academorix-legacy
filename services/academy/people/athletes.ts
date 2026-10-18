@@ -41,6 +41,7 @@ import {
 } from "./access";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import type { AthleteRegisteredV1 } from "./events";
 import {
   actorOf,
   activeGuardiansOf,
@@ -649,12 +650,13 @@ export async function afterCreate(
   enrollment: EnrollmentEntity | null,
   guardians: readonly ResolvedGuardian[],
   o: {
-    membership: { planId: string; payerUserId: string } | null;
+    membership: AthleteRegisteredV1["membership"];
     source: "create" | "import" | "registration" | "offer";
     sourceId: string | null;
     idempotencyKey?: string | null;
     tenantId?: string;
     audit?: boolean;
+    referralCode?: string | null;
   },
 ): Promise<void> {
   const tenantId = a?.tenantID ?? o.tenantId!;
@@ -691,6 +693,7 @@ export async function afterCreate(
     source: o.source,
     sourceId: o.sourceId,
     actorUserId: a?.userID ?? null,
+    referralCode: o.referralCode ?? null,
   });
   if (enrollment) await publishEnrollment(tenantId, enrollment, "started");
   await publishAthleteUpdated(tenantId, athlete.id);

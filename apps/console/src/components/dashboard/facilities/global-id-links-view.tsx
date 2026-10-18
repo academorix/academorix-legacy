@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { useT } from "@/lib/i18n";
 import { isNotAvailable, type PersonLinkView } from "@academorix/api";
 import {
@@ -34,7 +35,6 @@ import {
 import { formatDate, formatDateTime } from "../format";
 import { PageShell, ViewSwitcher } from "../layout";
 import { notify } from "@/components/platform/notify";
-import { EmptyNote } from "../ui";
 import { LinkStatusPill, LINK_PILL, useIamCan } from "./kit";
 
 /*
@@ -80,9 +80,10 @@ export function GlobalIdLinksView() {
   if (!view.can)
     return (
       <PageShell title={t("nav.item.global-ids")} variant="list">
-        <EmptyNote title={t("console.rest.facilities.noAccess")}>
-          {t("console.facilities.globalIdLinks.yourRoleCanTSee")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.rest.facilities.noAccess")}
+          why={t("console.facilities.globalIdLinks.yourRoleCanTSee")}
+        />
       </PageShell>
     );
 
@@ -91,9 +92,10 @@ export function GlobalIdLinksView() {
   if (isNotAvailable(q.error))
     return (
       <PageShell title={t("nav.item.global-ids")} variant="list">
-        <EmptyNote title={t("console.facilities.globalIdLinks.academorixIdLinksArenT")}>
-          {t("console.facilities.globalIdLinks.switchedOff")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.facilities.globalIdLinks.academorixIdLinksArenT")}
+          why={t("console.facilities.globalIdLinks.switchedOff")}
+        />
       </PageShell>
     );
 

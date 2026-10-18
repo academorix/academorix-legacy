@@ -1,10 +1,11 @@
 import { TEXT_SIZES, type ModePreference, type TextSize } from "@academorix/theming";
 import { Description, Label, Modal } from "@heroui/react";
-import { Check, Display, Moon, Sun } from "@gravity-ui/icons";
+import { Check } from "@gravity-ui/icons";
 import { clsx } from "clsx";
 import { Radio, RadioGroup } from "react-aria-components";
 
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
+import { ChoiceCards, ModePreview } from "@/components/platform/choice-cards";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { THEME_DEFS } from "@/lib/theme-defs";
@@ -29,19 +30,14 @@ export function AppearanceEditor() {
         <p className="text-sm font-semibold" id="appearance-mode">
           {t("theming.mode.label")}
         </p>
-        <ViewSegment<ModePreference>
-          fullWidth
+        <ChoiceCards<ModePreference>
           ariaLabel={t("theming.mode.label")}
-          options={[
-            { id: "light", label: t("theming.mode.light"), icon: Sun, isDisabled: modeLocked },
-            { id: "dark", label: t("theming.mode.dark"), icon: Moon, isDisabled: modeLocked },
-            {
-              id: "system",
-              label: t("theming.mode.system"),
-              icon: Display,
-              isDisabled: modeLocked,
-            },
-          ]}
+          isDisabled={modeLocked}
+          options={(["light", "dark", "system"] as const).map((id) => ({
+            id,
+            label: t(`theming.mode.${id}`),
+            preview: <ModePreview mode={id} />,
+          }))}
           value={output.mode}
           onChange={(mode) => setAppearance({ mode })}
         />

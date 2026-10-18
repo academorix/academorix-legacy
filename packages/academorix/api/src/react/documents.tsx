@@ -15,6 +15,7 @@ export const documentsKeys = {
     ["documents", "queue", state, expiring, athleteId] as const,
   mine: () => ["documents", "mine"] as const,
   templates: (archived = false) => ["documents", "templates", archived] as const,
+  versions: (templateId: string) => ["documents", "templates", "versions", templateId] as const,
   requests: (status = "all", athleteId = "", templateId = "") =>
     ["documents", "requests", status, athleteId, templateId] as const,
   request: (id: string) => ["documents", "request", id] as const,
@@ -74,6 +75,14 @@ export const useDocumentTemplates = (includeArchived = false, enabled = true) =>
     queryKey: documentsKeys.templates(includeArchived),
     queryFn: () => api.documentTemplates({ includeArchived }),
     enabled,
+  });
+};
+export const useDocumentTemplateVersions = (templateId: Id<"documentTemplate"> | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: documentsKeys.versions(templateId ?? ""),
+    queryFn: () => api.documentTemplateVersions(templateId!),
+    enabled: !!templateId,
   });
 };
 export const useSignatureRequests = (

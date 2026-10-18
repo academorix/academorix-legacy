@@ -9,7 +9,7 @@ import type { SendOutcome } from "./channels";
 import { ProviderError } from "./providers/sms";
 import {
   WINDOW_CLOSED,
-  whatsappCloud,
+  whatsappSender,
   type WhatsAppCredentials,
   type WhatsAppMessage,
 } from "./providers/whatsapp";
@@ -135,7 +135,7 @@ export async function sendWhatsApp(
     contact?.last_inbound_at != null &&
     now.getTime() - new Date(contact.last_inbound_at).getTime() < SESSION_WINDOW_MS;
   const send = (message: WhatsAppMessage) =>
-    whatsappCloud.send({ to: input.to, message, callbackData: input.callbackData }, creds);
+    whatsappSender().send({ to: input.to, message, callbackData: input.callbackData }, creds);
   try {
     let r: { providerMessageId: string };
     try {

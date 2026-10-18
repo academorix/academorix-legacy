@@ -8,6 +8,7 @@ import {
 } from "@academorix/db";
 import type {
   GoalTarget,
+  NormRow,
   PathwayStage,
   SuggestionEvidence,
   WatchListEntry,
@@ -474,7 +475,20 @@ export const DevSettingsRow = defineEntity({
   properties: {
     tenantId: publicIdPk("tenant").fieldName("tenant_id"),
     goalLimit: p.integer(),
-    /** The player card's `hideNumbersUnderAge`, applied to goals for athlete / family viewers. */
+    /** The academy's own norm rows by test key (`saveNormTable`); null / missing = coded norms. */
+    normTables: p.json<Record<string, NormRow[]>>().nullable(),
+    updatedAt: ts(),
+  },
+});
+
+/** The academy's player-card settings (one row per tenant; absent = never hide numbers). */
+export const CardSettingsRow = defineEntity({
+  name: "CardSettingsRow",
+  tableName: "card_settings",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    /** Hide card (and goal) numbers for athlete / family viewers under this age. */
     hideNumbersUnderAge: p.integer().nullable(),
     updatedAt: ts(),
   },
@@ -596,6 +610,7 @@ export const ENTITIES = [
   GoalCheckInRow,
   GoalCheerRow,
   DevSettingsRow,
+  CardSettingsRow,
   ShareRow,
   ShareTokenRow,
   SpecialCardRow,

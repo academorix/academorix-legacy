@@ -33,6 +33,7 @@ import {
   validateAthleteImport,
   validateCommunicationPrefs,
   validateDocumentDraft,
+  eligibilityDimensions,
   worstEligibility,
   type AthleteDraft,
   type AthleteTransfer,
@@ -327,6 +328,18 @@ describe("eligibility", () => {
     expect(worstEligibility(["eligible", "action_needed"])).toBe("action_needed");
     expect(worstEligibility(["eligible", "ineligible", "action_needed"])).toBe("ineligible");
     expect(worstEligibility([])).toBeNull();
+  });
+  it("splits eligibility and attention into separate dimensions", () => {
+    expect(eligibilityDimensions("eligible")).toEqual({ eligibility: "eligible", attention: null });
+    expect(eligibilityDimensions("action_needed")).toEqual({
+      eligibility: "partial",
+      attention: "action_required",
+    });
+    expect(eligibilityDimensions("ineligible")).toEqual({
+      eligibility: "ineligible",
+      attention: "blocked",
+    });
+    expect(eligibilityDimensions(null)).toEqual({ eligibility: "unknown", attention: null });
   });
 });
 

@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { StudioBoardSummary } from "@academorix/api";
 import {
   useSaveStudioBoard,
@@ -26,7 +27,7 @@ import { Link, useNavigate } from "react-router";
 
 import { ALL, FilterSelect } from "@/components/dashboard/filters";
 import { formatShortDate } from "@/components/dashboard/format";
-import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "@/components/dashboard/ui";
+import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "@/components/dashboard/ui";
 import { useT } from "@/lib/i18n";
 
 import {
@@ -314,9 +315,10 @@ export function StudioHome() {
         ) : boards.error ? (
           <ErrorNote error={boards.error} onRetry={() => void boards.refetch()} />
         ) : !boards.data?.length ? (
-          <EmptyNote title={t("console.studio.home.noBoards")}>
-            {t("console.studio.home.noBoardsBody")}
-          </EmptyNote>
+          <EmptyState
+            title={t("console.studio.home.noBoards")}
+            why={t("console.studio.home.noBoardsBody")}
+          />
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {boards.data.map((b) => (
@@ -333,9 +335,10 @@ export function StudioHome() {
           ) : plans.error ? (
             <ErrorNote error={plans.error} onRetry={() => void plans.refetch()} />
           ) : !plans.data?.length ? (
-            <EmptyNote title={t("console.studio.home.noPlans")}>
-              {t("console.studio.home.noPlansBody")}
-            </EmptyNote>
+            <EmptyState
+              title={t("console.studio.home.noPlans")}
+              why={t("console.studio.home.noPlansBody")}
+            />
           ) : (
             <ul className="divide-y divide-border">
               {plans.data.map((p) => (
@@ -369,9 +372,10 @@ export function StudioHome() {
           ) : lineups.error ? (
             <ErrorNote error={lineups.error} onRetry={() => void lineups.refetch()} />
           ) : !lineups.data?.length ? (
-            <EmptyNote title={t("console.studio.home.noLineups")}>
-              {t("console.studio.home.noLineupsBody")}
-            </EmptyNote>
+            <EmptyState
+              title={t("console.studio.home.noLineups")}
+              why={t("console.studio.home.noLineupsBody")}
+            />
           ) : (
             <ul className="divide-y divide-border">
               {lineups.data.map((l) => (

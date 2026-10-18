@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  defaultFlags,
+  FLAG_CATALOGUE,
   isStrictEnv,
   MODULE_FLAGS,
   MODULE_KEYS,
   moduleEnabled,
   moduleFlags,
+  overrideRefusal,
   resolveAppEnv,
 } from "./flags";
 
@@ -46,5 +49,17 @@ describe("module flags", () => {
     expect(flag("marketing")).toBe(true);
     expect(flag("payroll")).toBe(false);
     expect(flag("globalIds")).toBe(false);
+  });
+});
+
+describe("verification provider kill switch", () => {
+  it("is off in production until the launch gate, on elsewhere, and global only", () => {
+    expect(defaultFlags("production")["verification.provider.didit"]).toBe(false);
+    expect(defaultFlags("staging")["verification.provider.didit"]).toBe(true);
+    expect(defaultFlags("development")["verification.provider.didit"]).toBe(true);
+    expect(overrideRefusal(FLAG_CATALOGUE, "verification.provider.didit", "global", false)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "verification.provider.didit", "tenant", true)).toBe(
+      "not_overridable",
+    );
   });
 });

@@ -32,6 +32,10 @@ import LeadMessageEmail, {
   subject as leadMessageSubject,
   type LeadMessageEmailProps,
 } from "./emails/lead-message";
+import LeadReceivedEmail, {
+  subject as leadReceivedSubject,
+  type LeadReceivedEmailProps,
+} from "./emails/lead-received";
 import MarketingCampaignEmail, {
   subject as marketingCampaignSubject,
   type MarketingCampaignEmailProps,
@@ -119,6 +123,7 @@ export type {
   FamilyInviteEmailProps,
   IncidentReportEmailProps,
   LeadMessageEmailProps,
+  LeadReceivedEmailProps,
   MagicLinkEmailProps,
   MarketingCampaignEmailProps,
   NewSignInEmailProps,
@@ -145,6 +150,7 @@ export {
   FamilyInviteEmail,
   IncidentReportEmail,
   LeadMessageEmail,
+  LeadReceivedEmail,
   MagicLinkEmail,
   MarketingCampaignEmail,
   NewSignInEmail,
@@ -189,6 +195,8 @@ export interface EmailTemplates {
   "password-breached": PasswordBreachedEmailProps;
   "password-changed": PasswordChangedEmailProps;
   "trial-reminder": TrialReminderEmailProps;
+  // Website → the Academorix team inbox
+  "lead-received": LeadReceivedEmailProps;
 }
 export type EmailTemplateName = keyof EmailTemplates;
 
@@ -220,6 +228,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "password-breached": PasswordBreachedEmail,
   "password-changed": PasswordChangedEmail,
   "trial-reminder": TrialReminderEmail,
+  "lead-received": LeadReceivedEmail,
 };
 
 /** Subject line per template, in the template's locale. */
@@ -248,6 +257,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "password-breached": passwordBreachedSubject,
   "password-changed": passwordChangedSubject,
   "trial-reminder": trialReminderSubject,
+  "lead-received": leadReceivedSubject,
 };
 
 export interface RenderedEmail {

@@ -11,20 +11,21 @@ import {
   shouldDeliver,
   toNotification,
   TRIAL_DAYS,
+  withShortLink,
   type DeliveryRecord,
   type DeliveryStatus,
   type NotificationIntent,
   type Preference,
 } from "@academorix/domain";
-import { academyEmailPalette } from "@academorix/backend-kit/academy-email-palette";
 import type { EmailPalette } from "@academorix/theming/email";
 import { emailLocale, renderEmail, type EmailLocale, type RenderedEmail } from "@academorix/emails";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { error, warn } from "encore.dev/log";
-import { commerce, identity, people, tenancy } from "~encore/clients";
+import { commerce, iam, identity, people, tenancy } from "~encore/clients";
 
+import { consoleRoleOf } from "../../lib/audit";
 import { envConfig } from "../../lib/env-config";
 import { authAs } from "../../lib/synthetic-auth";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
@@ -35,6 +36,7 @@ import { ProviderError } from "./providers/sms";
 import { smsProvider } from "./providers/registry";
 import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
 import { overQuota, managedUsed } from "./quota";
+import { MESSAGE_LINK_DAYS, shorten } from "./short-links";
 import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 import {
   DeliveryRow,
@@ -67,6 +69,20 @@ export interface AcademyDefaults {
   quietHours: Preference["quietHours"];
   digestAt: string;
   timezone: string;
+  /** Backlog 13.8: the hops after a failed WhatsApp send, in order (empty = no fallback). */
+  fallback: FallbackChannel[];
+}
+
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type FallbackChannel = "sms" | "email";
+export const FALLBACK_CHANNELS = ["sms", "email"] as const satisfies readonly FallbackChannel[];
+
+/** A stored or requested fallback order, cleaned: known hops only, each once; missing ⇒ the default. */
+export function fallbackOrder(v: unknown): FallbackChannel[] {
+  if (!Array.isArray(v)) return [...FALLBACK_CHANNELS];
+  return [...new Set(v)].filter((c): c is FallbackChannel =>
+    (FALLBACK_CHANNELS as readonly unknown[]).includes(c),
+  );
 }
 
 export function defaultsFrom(stored: Partial<AcademyDefaults> | null): AcademyDefaults {
@@ -80,6 +96,7 @@ export function defaultsFrom(stored: Partial<AcademyDefaults> | null): AcademyDe
     quietHours: stored?.quietHours ?? base.quietHours,
     digestAt: stored?.digestAt ?? base.digestAt,
     timezone: stored?.timezone ?? base.timezone,
+    fallback: fallbackOrder(stored?.fallback),
   };
 }
 
@@ -140,6 +157,16 @@ export interface DeliverResult {
   decisions: { channel: string; action: string; reason: string }[];
 }
 
+/**
+ * A sandbox academy (tenancy/sandbox.ts, row 20.28) sends outside the inbox only to its staff —
+ * a recipient holding a console role there. A live academy answers false without asking iam.
+ */
+async function sandboxNonStaffRecipient(tenantId: string, userId: string): Promise<boolean> {
+  const t = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
+  if (!t?.sandbox) return false;
+  return consoleRoleOf(await iam.resolve({ userID: userId, tenantID: tenantId })) === null;
+}
+
 /** Record an intent for its recipient (inbox + delivery rows) and dispatch what is due now. */
 export async function deliverIntent(
   tenantId: string,
@@ -147,6 +174,7 @@ export async function deliverIntent(
   now = new Date(),
 ): Promise<DeliverResult> {
   fromPublicId("user", intent.recipientUserId);
+  const sandboxNonStaff = await sandboxNonStaffRecipient(tenantId, intent.recipientUserId);
   const orm = await getOrm();
   const r = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     await rememberTenant(em, tenantId);
@@ -162,6 +190,7 @@ export async function deliverIntent(
         intent.category === "marketing"
           ? await marketingConsentOf(em, intent.recipientUserId)
           : undefined,
+      sandboxNonStaff,
     });
     const inApp = plan.decisions.find((d) => d.channel === "in_app");
     const n = toNotification(intent, newPublicId("notification"));
@@ -243,19 +272,32 @@ export interface AcademyInfo {
   palette?: EmailPalette | null;
   /** The academy's working language (en | ar), the fallback for its emails. */
   defaultLocale: string | null;
+  /** Spec 057 V.13: the From display name for academy mail (null = plain Academorix). */
+  fromName?: string | null;
 }
+
+const FALLBACK_ACADEMY: AcademyInfo = { name: "Your academy", logoUrl: null, defaultLocale: null };
+/** Spec 057 §4.2: branding that doesn't answer in time gives the Academorix frame; the send goes on. */
+const BRANDING_DEADLINE_MS = 2_000;
 
 export async function academyOf(tenantId: string): Promise<AcademyInfo> {
   try {
-    const t = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
+    const { branding: b } = await Promise.race([
+      tenancy.brandingFor({ tenantId }),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("branding deadline")), BRANDING_DEADLINE_MS).unref(),
+      ),
+    ]);
+    if (!b) return FALLBACK_ACADEMY;
     return {
-      name: t?.name ?? "Your academy",
-      logoUrl: t?.logoUrl ?? null,
-      defaultLocale: t?.defaultLocale ?? null,
-      palette: academyEmailPalette(t?.theme ?? null),
+      name: b.academy.name,
+      logoUrl: b.logoUrl,
+      defaultLocale: b.defaultLocale,
+      palette: b.palette,
+      fromName: b.email.fromName,
     };
   } catch {
-    return { name: "Your academy", logoUrl: null, defaultLocale: null };
+    return FALLBACK_ACADEMY;
   }
 }
 
@@ -589,7 +631,7 @@ type FallbackRow = Pick<
 
 /**
  * Backlog 13.2: a WhatsApp send that fails or bounces (no WhatsApp on the number) falls back to
- * SMS, then email — transactional only (a marketing fallback would skip that channel's consent).
+ * SMS, then email (the academy can reorder or drop hops, 13.8) — transactional only (a marketing fallback would skip that channel's consent).
  * Runs in order until one is sent; the first success ends the chain, so one message is charged
  * once. Each failed hop is a line in the delivery log's attempts, tagged with its channel, and the
  * row's channel always names the hop that last ran (so SMS receipts and STOP replies find it).
@@ -599,22 +641,24 @@ export async function withFallback(
   category: string,
   now: Date,
   run: (channel: string) => Promise<SendOutcome>,
+  order: readonly FallbackChannel[] = FALLBACK_CHANNELS,
 ): Promise<SendOutcome> {
   const out = await run(dl.channel);
   if (dl.channel !== "whatsapp" || category === "marketing") return out;
-  return continueFallback(dl, now, run, out);
+  return continueFallback(dl, now, run, out, order);
 }
 
-/** The SMS → email hops after a failed WhatsApp outcome (also used by the async status webhook). */
+/** The fallback hops after a failed WhatsApp outcome (also used by the async status webhook). */
 async function continueFallback(
   dl: FallbackRow,
   now: Date,
   run: (channel: string) => Promise<SendOutcome>,
   first: SendOutcome,
+  order: readonly FallbackChannel[],
 ): Promise<SendOutcome> {
   let out = first;
   let from = dl.channel;
-  for (const next of ["sms", "email"]) {
+  for (const next of order) {
     // WhatsApp itself only falls back on failed/bounced; a hop that is merely unconfigured (skipped) moves on.
     if (out.status === "sent" || (out.status === "skipped" && from === "whatsapp")) break;
     dl.attempts = [
@@ -657,6 +701,7 @@ export async function fallbackAfterAsyncFailure(
         status: "failed",
         error: reason,
       },
+      (await loadDefaults(em)).fallback,
     );
   } catch (e) {
     out = { status: "failed", error: e instanceof Error ? e.message.slice(0, 120) : "error" };
@@ -665,8 +710,21 @@ export async function fallbackAfterAsyncFailure(
   return out;
 }
 
-const attempt = (em: EntityManager, tenantId: string, dl: DeliveryE, n: NotificationE, now: Date) =>
-  withFallback(dl, n.category, now, (channel) => attemptOn(channel, em, tenantId, dl, n, now));
+const attempt = async (
+  em: EntityManager,
+  tenantId: string,
+  dl: DeliveryE,
+  n: NotificationE,
+  now: Date,
+) =>
+  withFallback(
+    dl,
+    n.category,
+    now,
+    (channel) => attemptOn(channel, em, tenantId, dl, n, now),
+    // Only a WhatsApp send can fall back, so only then read the academy's order.
+    dl.channel === "whatsapp" ? (await loadDefaults(em)).fallback : FALLBACK_CHANNELS,
+  );
 
 async function attemptOn(
   channel: string,
@@ -707,7 +765,14 @@ async function attemptOn(
       attachments: [sessionIcs(n, now), await invoicePdfAttachment(tenantId, n, c.locale)].flatMap(
         (a) => (a ? [a] : []),
       ),
-      fromName: n.category === "marketing" ? (str(d.fromName) ?? academy.name) : null,
+      // Academy mail carries the academy's From name (V.13); the trial reminder is Academorix
+      // billing the academy, so it stays Academorix-framed.
+      fromName:
+        n.category === "marketing"
+          ? (str(d.fromName) ?? academy.name)
+          : `${n.category}.${n.kind}` === "account.trial_reminder"
+            ? null
+            : (academy.fromName ?? null),
       replyTo: n.category === "marketing" ? str(d.replyTo) : null,
       // RFC 8058 one-click unsubscribe on every marketing email (6.2).
       headers: unsubscribe
@@ -720,13 +785,44 @@ async function attemptOn(
       tags: { tenant: tenantId, delivery: dl.id },
     });
   }
-  if (channel === "sms") return attemptSms(em, tenantId, dl, n.body, dl.id);
-  if (channel === "whatsapp") return attemptWhatsApp(em, tenantId, dl, n.body);
+  // Lazy: the short link is made only once a send is really going out.
+  if (channel === "sms")
+    return attemptSms(em, tenantId, dl, () => messageText(em, n, "sms"), dl.id);
+  if (channel === "whatsapp")
+    return attemptWhatsApp(em, tenantId, dl, () => messageText(em, n, "whatsapp"));
   return { status: "sent", providerRef: n.id };
 }
 
+/**
+ * SMS / WhatsApp text: the body plus a go.academorix.com short link to the notification's
+ * screen (row 20.21). Email keeps its full branded links. A failed shorten sends the body alone.
+ */
+async function messageText(
+  em: EntityManager,
+  n: NotificationE,
+  channel: "sms" | "whatsapp",
+): Promise<string> {
+  if (!n.deepLink) return n.body;
+  try {
+    const link = await shorten(em, {
+      target: `${APP_URL}${n.deepLink.mobile}`,
+      channel,
+      expiresAt: new Date(Date.now() + MESSAGE_LINK_DAYS * 86_400_000),
+    });
+    return withShortLink(n.body, link);
+  } catch (e) {
+    warn("short link failed; sending without it", {
+      error: e instanceof Error ? e.message : "unknown",
+    });
+    return n.body;
+  }
+}
+
+type Text = string | (() => Promise<string>);
+const textOf = (t: Text) => (typeof t === "string" ? t : t());
+
 /** A recipient's mobile number in this academy (people), used to send and never stored. */
-async function phoneOf(tenantId: string, userId: string): Promise<string | null> {
+export async function phoneOf(tenantId: string, userId: string): Promise<string | null> {
   try {
     const r = await people.contactPhones({ userIds: [userId] }, { authData: system(tenantId) });
     return r.phones[0]?.phone ?? null;
@@ -748,7 +844,7 @@ async function attemptSms(
   em: EntityManager,
   tenantId: string,
   dl: DeliveryE,
-  body: string,
+  body: Text,
   idempotencyKey: string,
 ): Promise<SendOutcome> {
   const cfg = await loadSmsConfig(em);
@@ -770,7 +866,7 @@ async function attemptSms(
       {
         to,
         from: cfg.sender,
-        body,
+        body: await textOf(body),
         idempotencyKey,
         statusCallbackUrl: smsCallbackUrl(cfg.provider, tenantId),
       },
@@ -794,7 +890,7 @@ async function attemptWhatsApp(
   em: EntityManager,
   tenantId: string,
   dl: DeliveryE,
-  text: string,
+  text: Text,
 ): Promise<SendOutcome> {
   if (overQuota(await managedUsed(em, "whatsapp"), "whatsapp"))
     return { status: "skipped", error: "monthly managed whatsapp limit reached" };
@@ -804,7 +900,7 @@ async function attemptWhatsApp(
   const academy = await academyOf(tenantId);
   const r = await sendWhatsApp(em, {
     to,
-    text,
+    text: await textOf(text),
     academyName: academy.name,
     locale: academy.defaultLocale,
     callbackData: callbackDataFor(tenantId, dl.id),
@@ -1050,6 +1146,7 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
             to: c.email,
             ...mail,
             idempotencyKey: `digest:${batch.recipientUserId}:${batch.sendAt}`,
+            fromName: academy.fromName ?? null,
           });
         }
       } else if (batch.channel === "push") {

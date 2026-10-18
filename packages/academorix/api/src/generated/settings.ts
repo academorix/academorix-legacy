@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1fgzq1s";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1gmibvk";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -18,6 +18,9 @@ export type SettingKey =
   | "appearance.sidebar"
   | "appearance.textSize"
   | "attendance.absenceAlertAfter"
+  | "billing.credits.ai.academyCap"
+  | "billing.credits.sms.academyCap"
+  | "billing.credits.whatsapp.academyCap"
   | "branding.email.fromName"
   | "branding.fallback"
   | "branding.push.academyName"
@@ -139,6 +142,9 @@ export interface SettingValues {
   "appearance.sidebar": "auto" | "expanded" | "collapsed";
   "appearance.textSize": string;
   "attendance.absenceAlertAfter": number;
+  "billing.credits.ai.academyCap": number;
+  "billing.credits.sms.academyCap": number;
+  "billing.credits.whatsapp.academyCap": number;
   "branding.email.fromName": string;
   "branding.fallback": boolean;
   "branding.push.academyName": boolean;
@@ -653,6 +659,114 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "min": 2,
     "max": 10,
     "unit": "setting.unit.sessions",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "billing.credits.ai.academyCap": {
+    "key": "billing.credits.ai.academyCap",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 0,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.billing.credits.ai.academyCap",
+    "description": "setting.billing.credits.academyCap.description",
+    "keywords": [
+      "credits",
+      "cap",
+      "limit",
+      "organization",
+      "ai"
+    ],
+    "page": "billing",
+    "group": "credits",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "billing.credits.sms.academyCap": {
+    "key": "billing.credits.sms.academyCap",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 0,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.billing.credits.sms.academyCap",
+    "description": "setting.billing.credits.academyCap.description",
+    "keywords": [
+      "credits",
+      "cap",
+      "limit",
+      "organization",
+      "sms"
+    ],
+    "page": "billing",
+    "group": "credits",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "billing.credits.whatsapp.academyCap": {
+    "key": "billing.credits.whatsapp.academyCap",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 0,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.billing.credits.whatsapp.academyCap",
+    "description": "setting.billing.credits.academyCap.description",
+    "keywords": [
+      "credits",
+      "cap",
+      "limit",
+      "organization",
+      "whatsapp"
+    ],
+    "page": "billing",
+    "group": "credits",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": null,
+    "unit": null,
     "surfaces": [
       "console"
     ],
@@ -4808,6 +4922,19 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "billing",
+    "groups": [
+      {
+        "id": "credits",
+        "keys": [
+          "billing.credits.ai.academyCap",
+          "billing.credits.sms.academyCap",
+          "billing.credits.whatsapp.academyCap"
+        ]
+      }
+    ]
+  },
+  {
     "id": "branding",
     "groups": [
       {
@@ -5172,6 +5299,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.appearance.textSize.description",
   "setting.attendance.absenceAlertAfter",
   "setting.attendance.absenceAlertAfter.description",
+  "setting.billing.credits.academyCap.description",
+  "setting.billing.credits.ai.academyCap",
+  "setting.billing.credits.sms.academyCap",
+  "setting.billing.credits.whatsapp.academyCap",
   "setting.branding.email.fromName",
   "setting.branding.email.fromName.description",
   "setting.branding.fallback",

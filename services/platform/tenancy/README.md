@@ -11,6 +11,7 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `setScopeLevels`            | POST   | `/tenancy/scope-levels`                    | yes      | `dryRun` preview or commit; `Idempotency-Key`                                                        |
 | `account`                   | GET    | `/account`                                 | yes      | `settings.tenant.view`                                                                               |
 | `accountAcademies`          | GET    | `/account/academies`                       | yes      |                                                                                                      |
+| `organizationBilling`       | GET    | `/account/billing`                         | yes      | `settings.billing.manage` + organization owner / admin; usage vs plan, add-on seats and quote, invoice preview (row 2.72) |
 | `businessEntities`          | GET    | `/account/entities`                        | yes      |                                                                                                      |
 | `createBusinessEntity`      | POST   | `/account/entities`                        | yes      | `settings.tenant.edit`; `Idempotency-Key`                                                            |
 | `updateBusinessEntity`      | PATCH  | `/account/entities/:id`                    | yes      | `Idempotency-Key`                                                                                    |

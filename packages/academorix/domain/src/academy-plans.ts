@@ -170,6 +170,18 @@ export interface AcademyPlanDefinition {
    * shortcut: 1,000 on every plan (the old platform-wide default) until the owner prices them.
    */
   managedMessagesPerMonth: number | null;
+  /**
+   * The organization side of the plan (row 2.72, owner decision 8.13, 2026-10-18): one
+   * subscription per organization; the plan's athlete / branch / staff limits apply across all its
+   * academies, `academies` is how many academies the subscription includes (`null` = unlimited),
+   * and every academy or branch past the allowance is an add-on seat billed per month at
+   * `addOnMonthlyMinor` (fils). `null` add-ons = none sold (Enterprise: agreed in the Order Form).
+   * shortcut: add-on prices are placeholders on the AED list until the owner prices them.
+   */
+  organization: {
+    academies: number | null;
+    addOnMonthlyMinor: { academy: number; branch: number } | null;
+  };
 }
 
 export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition>> = {
@@ -184,6 +196,7 @@ export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition
     features: ["academyBranding"],
     storageBytes: 10 * GB,
     managedMessagesPerMonth: 1_000,
+    organization: { academies: 1, addOnMonthlyMinor: { academy: 24_900, branch: 9_900 } },
   },
   pro: {
     id: "pro",
@@ -196,6 +209,7 @@ export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition
     features: ["academyBranding"],
     storageBytes: 50 * GB,
     managedMessagesPerMonth: 1_000,
+    organization: { academies: 1, addOnMonthlyMinor: { academy: 24_900, branch: 9_900 } },
   },
   business: {
     id: "business",
@@ -208,6 +222,7 @@ export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition
     features: ["academyBranding", "customDomains"],
     storageBytes: 200 * GB,
     managedMessagesPerMonth: 1_000,
+    organization: { academies: 3, addOnMonthlyMinor: { academy: 24_900, branch: 9_900 } },
   },
   enterprise: {
     id: "enterprise",
@@ -220,6 +235,7 @@ export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition
     features: ["academyBranding", "customDomains"],
     storageBytes: null,
     managedMessagesPerMonth: 1_000,
+    organization: { academies: null, addOnMonthlyMinor: null },
   },
 };
 

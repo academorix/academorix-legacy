@@ -15955,5 +15955,10 @@
   "setting.pricing.residents.discounts": "Resident discount per plan",
   "setting.pricing.residents.discounts.description": "For each membership plan, a percent or a fixed amount off. The discount stops at the next invoice when the proof expires or is revoked.",
   "setting.pricing.residents.proof": "Accepted proof of residency",
-  "setting.pricing.residents.proof.description": "The identity document types, verified by your staff and in date, that count as proof (national ID, passport)."
+  "setting.pricing.residents.proof.description": "The identity document types, verified by your staff and in date, that count as proof (national ID, passport).",
+  "mobile.privateSessions.cancelTitle": "Cancel this session?",
+  "mobile.privateSessions.cancelFreeUntil": "Free to cancel until {time}.",
+  "mobile.privateSessions.cancelLateFee": "It's past the free cancellation time, so the {fee} invoice stays to pay.",
+  "mobile.privateSessions.cancelLate": "It's past the free cancellation time.",
+  "mobile.privateSessions.keep": "Keep session"
 }

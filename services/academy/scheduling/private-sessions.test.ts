@@ -400,6 +400,26 @@ describe("policy (§13.4): payer cancel window + no-show", () => {
     expect(staffView?.payment?.status).toBe("void");
   });
 
+  it("quotes the payer's cancel: free before the cutoff, the kept fee after it", async () => {
+    const b = await book(3, "09:00");
+    const payer = await payerOf(b.id);
+    const quoteOf = async () =>
+      (await scheduling.privateSessions({ authData: payer })).bookings.find((x) => x.id === b.id)
+        ?.cancelQuote;
+    expect(await quoteOf()).toMatchObject({
+      late: false,
+      freeUntil: new Date(Date.parse(b.startsAt) - 24 * 3_600_000).toISOString(),
+      fee: b.price,
+    });
+    await putSetting("privateSessions.cancelHoursBefore", 168);
+    expect(await quoteOf()).toMatchObject({ late: true, fee: b.price });
+    // Staff cancel freely: no quote.
+    const staffView = (await scheduling.privateSessions({ authData: P.owner })).bookings.find(
+      (x) => x.id === b.id,
+    );
+    expect(staffView?.cancelQuote).toBeNull();
+  });
+
   it("after the cutoff it is a late cancel: reason recorded, commerce keeps the order", async () => {
     await putSetting("privateSessions.cancelHoursBefore", 168);
     const b = await book(4, "08:00");

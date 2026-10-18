@@ -197,6 +197,45 @@ export interface SupportTicket {
   status: string;
 }
 
+/** Ticket lifecycle (row 2.50): open → waiting_on_member → resolved → closed (final). */
+export const SUPPORT_TICKET_STATUSES = ["open", "waiting_on_member", "resolved", "closed"] as const;
+export type SupportTicketStatus = (typeof SUPPORT_TICKET_STATUSES)[number];
+/** Server limit on one reply. */
+export const SUPPORT_TICKET_MESSAGE_MAX = 5000;
+
+/** A ticket in "My requests" (own; owners / admins also see the academy's). */
+export interface SupportTicketSummary {
+  id: string;
+  status: SupportTicketStatus;
+  category: SupportTicketCategory;
+  surface: string;
+  route: string;
+  /** First 120 characters of the opening message. */
+  preview: string;
+  createdAt: Iso;
+  updatedAt: Iso;
+  closedAt: Iso | null;
+  mine: boolean;
+  /** The server's answer — never recomputed on the client. */
+  can: { reply: boolean; close: boolean };
+}
+
+export interface SupportTicketMessage {
+  id: string;
+  authorKind: "member" | "operator";
+  authorName: string;
+  body: string;
+  /** platform/files ids, never URLs. */
+  fileRefs: readonly string[];
+  createdAt: Iso;
+}
+
+export interface SupportTicketDetail {
+  ticket: SupportTicketSummary;
+  /** Oldest first; the opening message is the first entry. */
+  messages: readonly SupportTicketMessage[];
+}
+
 /** The only attributes Intercom ever receives (criterion 6.9). */
 export const INTERCOM_ATTRIBUTE_KEYS = [
   "user_id",
@@ -252,5 +291,21 @@ export interface SupportApi {
   }): Promise<{ status: string }>;
   helpForRoute(q: { route: string; locale?: string }): Promise<HelpForRoute>;
   createSupportTicket(input: SupportTicketInput): Promise<SupportTicket>;
+  /** `GET /support/tickets` — "My requests", newest activity first. */
+  supportTickets(q?: {
+    status?: SupportTicketStatus;
+    cursor?: string;
+    limit?: number;
+  }): Promise<{ items: readonly SupportTicketSummary[]; nextCursor: string | null }>;
+  /** `GET /support/tickets/:id` — the ticket and its thread; another academy's is `not_found`. */
+  supportTicket(id: string): Promise<SupportTicketDetail>;
+  /** `POST /support/tickets/:id/messages` — a closed ticket answers `failed_precondition`. */
+  postSupportTicketMessage(input: {
+    idempotencyKey: string;
+    id: string;
+    body: string;
+  }): Promise<SupportTicketMessage>;
+  /** `PUT /support/tickets/:id/close` — idempotent. */
+  closeSupportTicket(input: { idempotencyKey: string; id: string }): Promise<SupportTicketSummary>;
   intercomIdentity(q?: { locale?: string }): Promise<IntercomIdentity>;
 }

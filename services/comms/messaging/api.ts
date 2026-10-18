@@ -1,17 +1,23 @@
 import {
   broadcastRecipients,
   checkCanHide,
+  checkCanMute,
   checkCanPost,
+  isMuted,
+  MUTE_CHOICES,
   messageIntents,
   messageRetainUntil,
+  muteUntil,
   planDirectThread,
   readReceipts,
   receiptSummary,
   reportConcernSummary,
+  unmutedIntents,
   unreadIn,
   validateMessage,
   validateReport,
   validateSubject,
+  type MuteChoice,
   type NotificationIntent,
   type ParticipantKind,
   type ThreadCandidate,
@@ -82,6 +88,11 @@ export interface ThreadSummaryWire {
   replyToThreadId: string | null;
   retainUntil: string;
   oversight: boolean;
+  /** The caller muted this thread's push / email / SMS until `mutedUntil`. */
+  muted: boolean;
+  mutedUntil: string | null;
+  /** False for the guardian copy on a staff ↔ minor thread (and for oversight readers). */
+  canMute: boolean;
 }
 
 export interface MessageWire {
@@ -420,28 +431,33 @@ async function post(
     ],
     idempotencyKey: key,
   });
-  const intents = messageIntents({
-    thread: {
-      id: t.id as never,
-      subject: t.subject,
-      members: members.map((x) => ({
-        userId: x.userId as never,
-        kind: x.kind as ParticipantKind,
-        name: x.name,
-        addedBy: x.addedBy as never,
-        minor: x.minor,
-      })),
-      athleteIds: t.athleteIds as never,
-    },
-    message: {
-      id: m.id as never,
-      senderUserId: a.userID as never,
-      body: m.body,
-      attachments: attachments as never,
-      sentAt: at.toISOString(),
-    },
-    senderName: a.displayName,
-  });
+  // A muted member still gets the message and the stream frame, just no push / email / SMS.
+  const intents = unmutedIntents(
+    messageIntents({
+      thread: {
+        id: t.id as never,
+        subject: t.subject,
+        members: members.map((x) => ({
+          userId: x.userId as never,
+          kind: x.kind as ParticipantKind,
+          name: x.name,
+          addedBy: x.addedBy as never,
+          minor: x.minor,
+        })),
+        athleteIds: t.athleteIds as never,
+      },
+      message: {
+        id: m.id as never,
+        senderUserId: a.userID as never,
+        body: m.body,
+        attachments: attachments as never,
+        sentAt: at.toISOString(),
+      },
+      senderName: a.displayName,
+    }),
+    members,
+    at,
+  );
   return { m, intents };
 }
 
@@ -582,6 +598,10 @@ async function detail(
     replyToThreadId: t.replyToThreadId ?? null,
     retainUntil: t.retainUntil.toISOString(),
     oversight: oversight && !member,
+    muted: !!member && isMuted(member, new Date()),
+    mutedUntil:
+      member && isMuted(member, new Date()) ? (member.mutedUntil?.toISOString() ?? null) : null,
+    canMute: !!member && checkCanMute(member) === null,
   };
   if (!withMessages) return summary;
   const marks = Object.fromEntries(
@@ -1103,6 +1123,42 @@ export const markThreadRead = api(
         });
         return { unread: 0 };
       });
+    }),
+);
+
+/** The caller mutes (8 h / 1 week / forever) or unmutes one thread; a repeat is a no-op. */
+export const muteThread = api(
+  { expose: true, auth: true, method: "PUT", path: "/messages/threads/:threadId/mute" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    threadId: string;
+    until: string;
+  }): Promise<{ muted: boolean; mutedUntil: string | null }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("thread", req.threadId);
+      if (!(MUTE_CHOICES as readonly string[]).includes(req.until))
+        throw APIError.invalidArgument("until must be 8h, 1w, forever or off");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "muteThread", key: req.idempotencyKey },
+        async () =>
+          withTenant(await getOrm(), a, async (em) => {
+            const me = await em.findOne(MemberRow, {
+              threadId: req.threadId as never,
+              userId: a.userID as never,
+            });
+            if (!me) throw APIError.notFound("conversation not found");
+            const why = checkCanMute(me);
+            if (why) throw APIError.failedPrecondition(why);
+            me.mutedUntil = muteUntil(req.until as MuteChoice, new Date());
+            await em.flush();
+            return {
+              muted: me.mutedUntil !== null,
+              mutedUntil: me.mutedUntil?.toISOString() ?? null,
+            };
+          }),
+      );
     }),
 );
 

@@ -1,15 +1,55 @@
 import type { Id } from "@academorix/domain";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 
 import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
+import type { MessagingEvent } from "../http/messaging-stream";
 import { useApi } from "./api-context";
+import { useRealtime } from "./collaboration";
 
 /*
  * Messaging (M10) hooks. Reads sit under "messages"; a write refreshes messages, the
- * notification inbox (new message badges) and the audit log. Threads poll while open so a
- * reply shows up without a refresh (the backend will push over a stream instead).
+ * notification inbox (new message badges) and the audit log. The inbox and an open thread
+ * follow `/messaging/stream` (a `message` / `read` frame refetches them); while that socket is
+ * down — or there is no realtime connection (fixture builds) — they poll every 60 s instead.
  */
+
+const FALLBACK_POLL_MS = 60_000;
+
+/**
+ * Follow the messaging stream while mounted: `onEvent` per frame, and once more (with null)
+ * on every (re)connect, since frames sent while the socket was down were missed. Returns
+ * whether the socket is open; callers poll while it isn't.
+ */
+export function useMessagingStream(onEvent: (e: MessagingEvent | null) => void): boolean {
+  const realtime = useRealtime();
+  const [live, setLive] = useState(false);
+  const handler = useRef(onEvent);
+  useEffect(() => {
+    handler.current = onEvent;
+  });
+  useEffect(() => {
+    if (!realtime) return;
+    let off: () => void = () => undefined;
+    try {
+      off = realtime.messaging().subscribe({
+        event: (e) => handler.current(e),
+        live: (open) => {
+          setLive(open);
+          if (open) handler.current(null);
+        },
+      });
+    } catch {
+      // no stream on this build: the hooks poll
+    }
+    return () => {
+      off();
+      setLive(false);
+    };
+  }, [realtime]);
+  return live;
+}
 
 export const messagingKeys = {
   inbox: (scope: "mine" | "oversight" = "mine", folder: "all" | "unread" = "all", q = "") =>
@@ -58,24 +98,33 @@ export const useMessageInbox = (
   } = {},
 ) => {
   const api = useApi();
+  const qc = useQueryClient();
   const { scope = "mine", folder = "all", q = "", enabled = true } = opts;
+  const live = useMessagingStream(
+    () => void qc.invalidateQueries({ queryKey: ["messages", "inbox"] }),
+  );
   return useQuery({
     queryKey: messagingKeys.inbox(scope, folder, q),
     queryFn: () => api.messageInbox({ scope, folder, ...(q.trim() ? { q } : {}) }),
     placeholderData: keepPreviousData,
-    refetchInterval: 30_000,
+    refetchInterval: live ? false : FALLBACK_POLL_MS,
     enabled,
   });
 };
 
-/** Opening a thread marks it read; polls while mounted. */
+/** Opening a thread marks it read; a reply in it arrives over the stream. */
 export const useMessageThread = (id: Id<"thread"> | null | undefined) => {
   const api = useApi();
+  const qc = useQueryClient();
+  const live = useMessagingStream((e) => {
+    if (id && (!e || e.threadId === id))
+      void qc.invalidateQueries({ queryKey: messagingKeys.thread(id) });
+  });
   return useQuery({
     queryKey: messagingKeys.thread(id ?? ""),
     queryFn: () => api.messageThread(id!),
     enabled: !!id,
-    refetchInterval: 15_000,
+    refetchInterval: live ? false : FALLBACK_POLL_MS,
   });
 };
 
@@ -105,6 +154,8 @@ export const useSendBroadcast = () => useMessagingWrite("sendBroadcast");
 export const useSendMessage = () => useMessagingWrite("sendMessage");
 export const useReplyPrivately = () => useMessagingWrite("replyPrivately");
 export const useHideMessage = () => useMessagingWrite("hideMessage");
+/** Mute push / email / SMS for one thread (`until`: 8h / 1w / forever / off). */
+export const useMuteThread = () => useMessagingWrite("muteThread");
 /** Raises a safeguarding concern; also refreshes safety's reads. */
 export const useReportMessage = () => {
   const m = useMessagingWrite("reportMessage");

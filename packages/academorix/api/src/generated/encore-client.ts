@@ -13688,6 +13688,16 @@ export namespace messaging {
         replyToThreadId: string | null
         retainUntil: string
         oversight: boolean
+        /**
+         * The caller muted this thread's push / email / SMS until `mutedUntil`.
+         */
+        muted: boolean
+
+        mutedUntil: string | null
+        /**
+         * False for the guardian copy on a staff ↔ minor thread (and for oversight readers).
+         */
+        canMute: boolean
     }
 
     export interface ThreadSummaryWire {
@@ -13716,6 +13726,16 @@ export namespace messaging {
         replyToThreadId: string | null
         retainUntil: string
         oversight: boolean
+        /**
+         * The caller muted this thread's push / email / SMS until `mutedUntil`.
+         */
+        muted: boolean
+
+        mutedUntil: string | null
+        /**
+         * False for the guardian copy on a staff ↔ minor thread (and for oversight readers).
+         */
+        canMute: boolean
     }
 
     export class ServiceClient {
@@ -13728,6 +13748,7 @@ export namespace messaging {
             this.messageContacts = this.messageContacts.bind(this)
             this.messageInbox = this.messageInbox.bind(this)
             this.messageThread = this.messageThread.bind(this)
+            this.muteThread = this.muteThread.bind(this)
             this.previewThread = this.previewThread.bind(this)
             this.replyPrivately = this.replyPrivately.bind(this)
             this.reportMessage = this.reportMessage.bind(this)
@@ -13808,6 +13829,34 @@ export namespace messaging {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/messages/threads/${encodeURIComponent(threadId)}`)
             return await resp.json() as ThreadDetailWire
+        }
+
+        /**
+         * The caller mutes (8 h / 1 week / forever) or unmutes one thread; a repeat is a no-op.
+         */
+        public async muteThread(threadId: string, params: {
+    idempotencyKey: string
+    until: string
+}): Promise<{
+    muted: boolean
+    mutedUntil: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                until: params.until,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/messages/threads/${encodeURIComponent(threadId)}/mute`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    muted: boolean
+    mutedUntil: string | null
+}
         }
 
         public async previewThread(params: {

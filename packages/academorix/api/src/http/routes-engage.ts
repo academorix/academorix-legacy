@@ -131,6 +131,17 @@ export const ENGAGE_ROUTES: HttpRoutes = {
     endpoint: "PUT /messages/threads/:threadId/read",
     impl: (c) => (i) => wire(c.enc.messaging.markThreadRead(i.threadId)),
   },
+  muteThread: {
+    service: "messaging",
+    endpoint: "PUT /messages/threads/:threadId/mute",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.messaging.muteThread(i.threadId, {
+          idempotencyKey: i.idempotencyKey,
+          until: i.until,
+        }),
+      ),
+  },
   hideMessage: {
     service: "messaging",
     endpoint: "PUT /messages/:messageId/hide",

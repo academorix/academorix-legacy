@@ -21,6 +21,7 @@ export * from "./wearables";
 export * from "./studio";
 export * from "./audit";
 export * from "./front-desk";
+export * from "./gate-credentials";
 export * from "./enrollment";
 export * from "./development";
 export * from "./goals";

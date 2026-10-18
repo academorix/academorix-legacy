@@ -112,6 +112,8 @@ export const useSignatureRequest = (id: Id<"signatureRequest"> | null | undefine
 
 export const useRejectDocument = () => useDocumentsWrite("rejectDocument");
 export const useAttachDocumentFile = () => useDocumentsWrite("attachDocumentFile");
+/** New copy of an expired / rejected record; attach the scan to the returned record. */
+export const useReplaceDocument = () => useDocumentsWrite("replaceDocument");
 export const useRunExpiryReminders = () => useDocumentsWrite("runExpiryReminders");
 export const useSaveDocumentTemplate = () => useDocumentsWrite("saveDocumentTemplate");
 export const useSendForSignature = () => useDocumentsWrite("sendForSignature");

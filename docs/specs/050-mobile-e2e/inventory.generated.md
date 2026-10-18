@@ -35,7 +35,7 @@
 | `/consent` | — | — | — |
 | `/contact-preferences/[athleteId]` | Athlete | — | SetGuardianPreferences |
 | `/development/[athleteId]` | Athlete, AthletePerformance, Awards | performance | — |
-| `/documents/new` | Athlete | documents | AddDocument |
+| `/documents/new` | Athlete, ReplaceDocument | documents | AddDocument |
 | `/documents/sign/[id]` | DeclineSignature | documents | SignDocument, SignatureRequest |
 | `/documents` | AttachDocumentFile, MyDocuments | documents | — |
 | `/enrollment/offer/[id]` | FamilyEnrollment, RespondOffer | enrollment | — |

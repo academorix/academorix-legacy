@@ -164,6 +164,7 @@ export const ROUTE_FITS = {
   upsertGuardianLink:
     fits<Fits<Out<"upsertGuardianLink">, Wire<"people", "upsertGuardianLink">>>(true),
   archiveDocument: fits<Fits<Out<"archiveDocument">, Wire<"people", "archiveDocument">>>(true),
+  replaceDocument: fits<Fits<Out<"replaceDocument">, Wire<"people", "replaceDocument">>>(true),
   deleteDocument: fits<Fits<Out<"deleteDocument">, Wire<"people", "deleteDocument">>>(true),
   verifyDocument: fits<Fits<Out<"verifyDocument">, Wire<"people", "verifyDocument">>>(true),
   wallet: fits<Fits<Out<"wallet">, Wire<"commerce", "wallet">>>(true),

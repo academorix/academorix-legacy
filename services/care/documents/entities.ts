@@ -37,6 +37,7 @@ export const DocRow = defineEntity({
     verifiedByName: p.text().nullable(),
     verifiedAt: ts().nullable(),
     numberMasked: p.text().nullable(),
+    replacedById: publicIdRef("document").nullable(),
   },
 });
 

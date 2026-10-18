@@ -185,6 +185,8 @@ export const DocumentRow = defineEntity({
     rejectedAt: p.datetime().columnType("timestamptz").nullable(),
     rejectionReason: p.text().nullable(),
     archivedAt: p.datetime().columnType("timestamptz").nullable(),
+    /** Set when a new copy replaced this record (it is archived at the same time). */
+    replacedById: publicIdRef("document").nullable(),
     updatedAt: p.datetime().columnType("timestamptz"),
   },
 });

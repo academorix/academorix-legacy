@@ -253,6 +253,7 @@ export default function Settings() {
                         ) : null}
                       </ListGroup.ItemContent>
                       <ListGroup.ItemSuffix>
+                        {l.beta ? <Pill label={t("common.languageBeta")} icon={null} /> : null}
                         {current ? (
                           <Pill label={t("common.languageCurrent")} tone="success" />
                         ) : null}

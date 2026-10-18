@@ -263,6 +263,7 @@
   "common.digits.hint": "الأرقام الغربية هي الافتراضية. الأرقام الهندية العربية بانتظار تأكيد المالك.",
   "common.digits.latn": "غربية (0123)",
   "common.language": "اللغة",
+  "common.languageBeta": "تجريبية",
   "common.languageCurrent": "الحالية",
   "common.ok": "حسنًا",
   "common.onb.category.announcements": "الإعلانات",

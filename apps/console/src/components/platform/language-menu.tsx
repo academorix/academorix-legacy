@@ -1,6 +1,6 @@
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import { Globe } from "@gravity-ui/icons";
-import { Button, Dropdown, Label } from "@heroui/react";
+import { Button, Chip, Dropdown, Label } from "@heroui/react";
 
 import { SHOW_QA_LOCALES, useI18n } from "@/lib/i18n";
 
@@ -38,6 +38,11 @@ export function LanguageMenu({ className }: { className?: string }) {
             <Dropdown.Item key={l.code} id={l.code} textValue={`${l.nativeLabel} ${l.label}`}>
               <Dropdown.ItemIndicator />
               <Label lang={l.pseudo ? undefined : l.code}>{l.nativeLabel}</Label>
+              {l.beta ? (
+                <Chip size="sm" variant="soft">
+                  {t("common.languageBeta")}
+                </Chip>
+              ) : null}
             </Dropdown.Item>
           ))}
         </Dropdown.Menu>

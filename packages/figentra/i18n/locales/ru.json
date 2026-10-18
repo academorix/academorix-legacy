@@ -263,6 +263,7 @@
   "common.digits.hint": "По умолчанию используются западные цифры. Арабо-индийские цифры ожидают подтверждения владельца.",
   "common.digits.latn": "Западные (0123)",
   "common.language": "Язык",
+  "common.languageBeta": "Бета",
   "common.languageCurrent": "Текущий",
   "common.ok": "ОК",
   "common.onb.category.announcements": "Объявления",

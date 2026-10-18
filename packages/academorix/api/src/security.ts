@@ -37,9 +37,23 @@ export interface SignInHistoryPage {
   nextCursor: string | null;
 }
 
+/** A sign-in by one of the active academy's members (row 12.33). */
+export interface AcademySignIn extends SignInEvent {
+  /** The member (`usr_…`) and their display name. */
+  userId: string;
+  name: string;
+}
+
+export interface AcademySignInsPage {
+  items: AcademySignIn[];
+  nextCursor: string | null;
+}
+
 export interface SecurityApi {
   /** `GET /identity/me/security` — the caller's factors and the active academy's requirement. */
   mySecurity(): Promise<MySecurity>;
   /** `GET /identity/me/security/history` — the caller's recent sign-ins, newest first. */
   mySignInHistory(q?: { cursor?: string; limit?: number }): Promise<SignInHistoryPage>;
+  /** `GET /identity/security/sign-ins` — the academy's members' sign-ins (`audit.view`). */
+  academySignIns(q?: { cursor?: string; limit?: number }): Promise<AcademySignInsPage>;
 }

@@ -7,13 +7,13 @@ const { CONSOLE_PATHS, consoleLink } = await import("./console-url");
 describe("consoleLink", () => {
   it("puts the id in the path and appends the workspace hint", () => {
     expect(consoleLink({ kind: "athlete", id: "ath_01" }, "falcons")).toBe(
-      "https://console.academorix.com/people/athletes/ath_01?workspace=falcons",
+      "https://app.academorix.com/people/athletes/ath_01?workspace=falcons",
     );
   });
 
   it("keeps a path's own query next to the workspace hint", () => {
     expect(consoleLink({ kind: "invoice", id: "inv_9" }, "falcons")).toBe(
-      "https://console.academorix.com/finance/invoices?invoice=inv_9&workspace=falcons",
+      "https://app.academorix.com/finance/invoices?invoice=inv_9&workspace=falcons",
     );
   });
 

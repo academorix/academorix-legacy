@@ -31,6 +31,7 @@ import { settleAfterWrite } from "./api-goals";
 import { DevEnrollmentRow } from "./entities";
 import { getOrm } from "./orm";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
+import { rebaseParams, rebaseSql } from "../../lib/ltree";
 
 /*
  * development follows its owners' events into its read models. Every handler is an upsert
@@ -125,9 +126,9 @@ export const _scopeMoves = new Subscription(scopeChanged, "development-follow-sc
     await inTenant(msg.tenantId, async (em) => {
       for (const t of ["dev_teams", "dev_enrollments"])
         await em.execute(
-          `UPDATE ${t} SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
+          `UPDATE ${t} SET scope_path = ${rebaseSql("scope_path")}
             WHERE scope_path <@ ?::ltree`,
-          [msg.path, msg.oldPath, msg.oldPath],
+          [...rebaseParams(msg.oldPath!, msg.path), msg.oldPath],
         );
     });
   },

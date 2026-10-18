@@ -178,6 +178,17 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  setSportAttributes: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/sports/:sportKey/attributes",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.setSportAttributes(i.sportKey, {
+          idempotencyKey: i.idempotencyKey,
+          activeAttributeKeys: [...i.activeAttributeKeys],
+        }),
+      ),
+  },
   upsertBranch: {
     service: "tenancy",
     endpoint: "POST /tenancy/branches",
@@ -259,6 +270,11 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
           coaches: i.coaches.map((x) => ({ staffId: x.staffId, role: x.role })),
         }),
       ),
+  },
+  importTeams: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/teams/import",
+    impl: (c) => (i) => wire(c.enc.tenancy.importTeams(w(i))),
   },
   branchStaff: {
     service: "tenancy",
@@ -459,6 +475,7 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
           submittedAt: (reg?.submittedAt ?? null) as RegisterRow["submittedAt"],
           submittedByName: reg?.submittedBy ? (byUser.get(reg.submittedBy) ?? null) : null,
           coachNames: coachesOf(e.teamId),
+          rejectReason: reg?.state === "draft" ? (reg.rejectReason ?? null) : null,
         });
       }
       return rows.sort((p, q2) =>

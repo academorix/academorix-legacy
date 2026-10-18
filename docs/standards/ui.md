@@ -39,8 +39,8 @@ component docs). A screen that invents its own style is a review BLOCK, even if 
 Fixed choices: lists → `ResourceTable`; fixed small tables → `SummaryTable`; create/edit → `CreateFlow`
 + drawers (`sm md lg xl full`); toasts → `notify`; status → `LifecycleChip` / `EligibilityChip` /
 `AttentionChip`; dashboards → `DashboardStudio` (widget registry + grid + customiser, layouts in the
-`dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → `ConfirmDialog`; shortcuts →
-`ShortcutKbd` from one shortcut table (`SHORTCUTS`, bound once by `useShortcuts` in the shell); right-click
+`dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → `ConfirmDialog`; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →
+`ShortcutKbd` from one shortcut table (`SHORTCUTS`, global ones bound once by `useShortcuts` in the shell; ⌘↵ on a page / drawer / dialog primary by `useShortcut`, innermost wins); right-click
 / long-press → `ContextMenu` with the same actions as the visible `•••` menu; colour input → HeroUI Pro colour picker; files → HeroUI Pro dropzone via
 `useFileUpload`; settings rows → the settings registry row components (title, description, control,
 inherited/override badge); visual choices (theme, density, layout, sidebar) → `ChoiceCards` with a
@@ -74,6 +74,8 @@ area; destructive actions confirmed and set apart; keyboard path with visible fo
 every pressable; colour never the only signal; works in light + dark, LTR + RTL (logical `ms-`/`pe-`
 classes), phone width (sheet nav, card lists, full-screen drawers); every string through i18n (en, ar,
 ru). Toggles, checkboxes and radio cards use the shared control so one click always toggles once.
+A write that should answer at once (mark read, a toggle, an appearance change) patches the cache with
+`optimisticUpdate` from `@academorix/api/react`, which rolls back on error; never hand-roll `onMutate`.
 
 ## 6. Copy
 

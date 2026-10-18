@@ -57,7 +57,9 @@ export function createMessageRegistry(): MessageRegistry {
             const loader = sources.get(ns)?.[catalog];
             if (!loader) throw new Error(`no "${catalog}" messages registered for "${ns}"`);
             const loading: Promise<Catalog> = loader().then((m) => {
-              const messages = ("default" in m && typeof m.default === "object" ? m.default : m) as Catalog;
+              const messages = (
+                "default" in m && typeof m.default === "object" ? m.default : m
+              ) as Catalog;
               done.set(catalog, { ...done.get(catalog), [ns]: messages });
               return messages;
             });

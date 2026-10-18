@@ -112,6 +112,7 @@ export interface CompetitionEntryViewWire {
   group: string | null;
   ours: boolean;
   team: TeamRefWire | null;
+  withdrawn: boolean;
 }
 
 export interface StandingRowViewWire {
@@ -132,6 +133,7 @@ export interface StandingRowViewWire {
   tied: boolean;
   name: string;
   ours: boolean;
+  withdrawn: boolean;
 }
 
 export interface GalaEventWire {
@@ -161,6 +163,8 @@ export interface FixtureDetailWire extends FixtureViewWire {
   scorerLabel: string | null;
   decider: string | null;
   lineupId: string | null;
+  /** The caller may cancel or move this fixture (`competitions.manage`). */
+  canManage: boolean;
 }
 
 export interface RecordedPersonalBestWire {

@@ -53,56 +53,6 @@ export interface TeamSummaryWireAPI {
   status: string;
 }
 
-// --- Seasons ---
-
-export interface SeasonWireAPI {
-  id: string;
-  organizationScopeId: string;
-  name: string;
-  status: string;
-  startsOn: string;
-  endsOn: string;
-  ageCutoff: string;
-  canManage: boolean;
-}
-
-export interface SeasonDetailWireAPI extends SeasonWireAPI {
-  windows: RegistrationWindowWireAPI[];
-  ageRules: AgeRuleWireAPI[];
-  teams: TeamSummaryWireAPI[];
-  allowedTransitions: string[];
-  blockedReasons: Record<string, string | null>;
-}
-
-// --- Registration windows ---
-
-export interface RegistrationWindowWireAPI {
-  id: string;
-  seasonId: string;
-  teamId: string | null;
-  name: string;
-  opensAt: string;
-  closesAt: string;
-  capacity: number | null;
-  registered: number;
-  scope: string;
-  state: string; // scheduled | open | full | closed
-  canManage: boolean;
-  blockedReason: string | null;
-}
-
-// --- Age rules ---
-
-export interface AgeRuleWireAPI {
-  id: string;
-  seasonId: string;
-  ageGroup: string;
-  cutoff: string;
-  minAge: number | null;
-  maxAge: number;
-  canManage: boolean;
-}
-
 // --- Structure tree ---
 
 export interface StructureNodeWireAPI {

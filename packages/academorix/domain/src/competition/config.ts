@@ -14,8 +14,12 @@ export const COMPETITION_FORMAT_LABEL: Readonly<Record<CompetitionFormat, string
   tournament: "Tournament (groups)",
 };
 
-/** `score` = goals / points per side; `sets` = tennis-style sets; `times` = swim times. */
-export type ResultShape = "score" | "sets" | "times";
+/**
+ * Head-to-head: `score` = goals / points per side; `sets` = tennis-style sets.
+ * Per competitor: `times` = swim / run times; `measure` = a distance or height in metres;
+ * `judge_score` = a judged panel score (difficulty + execution).
+ */
+export type ResultShape = "score" | "sets" | "times" | "measure" | "judge_score";
 
 export interface PointsRule {
   win: number;
@@ -118,6 +122,62 @@ export const COMPETITION_CONFIG = {
     forLabel: "PF",
     againstLabel: "PA",
     knockoutDecider: "Hantei (judges' decision)",
+  },
+  volleyball: {
+    formats: ["league", "cup", "tournament"],
+    result: "sets",
+    // Simplified FIVB: no draws; a 3-2 win is not split into 2 / 1 points yet.
+    points: { win: 3, draw: null, loss: 0 },
+    tieBreakers: ["points", "wins", "sets_ratio", "games_ratio"],
+    placingPoints: [],
+    scorerLabel: "Points",
+    forLabel: "SW",
+    againstLabel: "SL",
+    knockoutDecider: null,
+  },
+  handball: {
+    formats: ["league", "cup", "tournament"],
+    result: "score",
+    points: { win: 2, draw: 1, loss: 0 },
+    tieBreakers: ["points", "head_to_head", "score_difference", "score_for"],
+    placingPoints: [],
+    scorerLabel: "Goals",
+    forLabel: "GF",
+    againstLabel: "GA",
+    knockoutDecider: "7-metre throws",
+  },
+  padel: {
+    formats: ["tournament", "cup", "league"],
+    result: "sets",
+    points: { win: 1, draw: null, loss: 0 },
+    tieBreakers: ["wins", "head_to_head", "sets_ratio", "games_ratio"],
+    placingPoints: [],
+    scorerLabel: null,
+    forLabel: "SW",
+    againstLabel: "SL",
+    knockoutDecider: null,
+  },
+  athletics: {
+    formats: ["gala", "league"],
+    result: "times",
+    points: { win: 0, draw: null, loss: 0 },
+    tieBreakers: ["points", "first_places"],
+    placingPoints: [8, 7, 6, 5, 4, 3, 2, 1],
+    scorerLabel: null,
+    forLabel: "Pts",
+    againstLabel: "",
+    knockoutDecider: null,
+  },
+  gymnastics: {
+    formats: ["gala"],
+    result: "judge_score",
+    points: { win: 0, draw: null, loss: 0 },
+    tieBreakers: ["points", "first_places"],
+    placingPoints: [9, 7, 6, 5, 4, 3, 2, 1],
+    scorerLabel: null,
+    forLabel: "Pts",
+    againstLabel: "",
+    knockoutDecider: null,
   },
   generic: {
     formats: ["league", "cup", "tournament"],

@@ -70,6 +70,11 @@ export type AssistantCapability =
   | "family.translate"
   /** Onboarding "Describe it": `text` is the description → `structure`. */
   | "onboarding.structure"
+  /**
+   * The academy journey's guide (row 20.20): `subjectId` is the step, `text` what the founder
+   * said; `suggestions` are proposed answers (lists JSON-encoded, `decodeGuideValue`).
+   */
+  | "onboarding.guide"
   /** A free question about the record on screen (`text`, with `subjectKind` + `subjectId`). */
   | "assistant.ask";
 

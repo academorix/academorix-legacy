@@ -3,7 +3,12 @@ import { emailLocale, renderEmail } from "@academorix/emails";
 import { fromPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 
-import { awardIssued, type AwardIssuedV1 } from "../../coaching/development/events";
+import {
+  awardIssued,
+  coachNoteShared,
+  type AwardIssuedV1,
+  type CoachNoteSharedV1,
+} from "../../coaching/development/events";
 import { fileQuarantined, type FileQuarantinedV1 } from "../files/events";
 import { reportDigestRequested, type ReportDigestRequestedV1 } from "../../insights/reports/events";
 import {
@@ -21,6 +26,8 @@ import { guardiansOf } from "./subscriptions";
  *   wearables.wearable-connection-changed  progress.wearable_reconnect → whoever connected it
  *                                          (needs_reconnect / revoked; `connected` is silent)
  *   development.award-issued               progress.award_issued → the athlete's guardians
+ *   development.coach-note-shared          progress.note_shared → the athlete's guardians
+ *                                          (≤ 90-char preview, no child name)
  *   reports.report-digest-requested        the `report-digest` e-mail to the recipient
  *                                          (permissions were re-checked by reports at send)
  *   files.file-quarantined                 account.file_quarantined → the uploader and the
@@ -90,6 +97,24 @@ export async function onAward(m: AwardIssuedV1): Promise<void> {
     );
 }
 
+export async function onCoachNoteShared(m: CoachNoteSharedV1): Promise<void> {
+  if (m.version !== 1) return;
+  const guardians = (await guardiansOf(m.tenantId, [m.athleteId])).get(m.athleteId) ?? [];
+  for (const userId of guardians)
+    await deliverIntent(
+      m.tenantId,
+      notificationIntent("progress", "note_shared", {
+        recipientUserId: userId,
+        athleteId: m.athleteId,
+        createdAt: m.occurredAt,
+        dedupeKey: `note_shared:${m.dedupeKey}:${userId}`,
+        title: `A note from ${m.authorName}`,
+        body: m.preview.slice(0, 90),
+        data: { noteId: m.noteId, athleteId: m.athleteId },
+      }),
+    );
+}
+
 export async function onReportDigest(m: ReportDigestRequestedV1): Promise<SendOutcome | null> {
   if (m.version !== 1) return null;
   const orm = await getOrm();
@@ -154,6 +179,9 @@ export const _wearableConnections = new Subscription(
   },
 );
 export const _awards = new Subscription(awardIssued, "notifications-awards", { handler: onAward });
+export const _coachNotes = new Subscription(coachNoteShared, "notifications-coach-notes", {
+  handler: onCoachNoteShared,
+});
 export const _fileQuarantined = new Subscription(
   fileQuarantined,
   "notifications-file-quarantined",

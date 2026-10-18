@@ -24,7 +24,12 @@ export function Wordmark({
       className={clsx("inline-flex items-center gap-[0.3em] text-foreground", className)}
       role="img"
     >
-      <svg aria-hidden className="h-full w-auto shrink-0" fill="var(--brand-mark)" viewBox="0 0 64 64">
+      <svg
+        aria-hidden
+        className="h-full w-auto shrink-0"
+        fill="var(--brand-mark)"
+        viewBox="0 0 64 64"
+      >
         <path d="M4 56 L26 8 H38 L16 56 Z" />
         <path d="M26 8 H38 L50 56 H38 Z" />
         <path d="M0 42 L3.21 35 H40 V42 Z" />

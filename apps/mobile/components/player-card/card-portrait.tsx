@@ -5,6 +5,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
+import { cachedImageSource } from "@/lib/image-cache";
+
 /**
  * The card's portrait slot, over the tier ground:
  * - avatar: the stylised full-body render (transparent PNG), drawn like a cut-out;
@@ -43,7 +45,7 @@ export function CardPortrait({
     >
       {portrait.kind === "cutout" || portrait.kind === "avatar" ? (
         <Image
-          source={{ uri: portrait.uri }}
+          source={cachedImageSource(portrait.uri)}
           style={{ width: w, height: h }}
           contentFit="contain"
           contentPosition="bottom"
@@ -51,7 +53,7 @@ export function CardPortrait({
       ) : portrait.kind === "photo" ? (
         <View className="overflow-hidden rounded-sm" style={{ width: w, height: h }}>
           <Image
-            source={{ uri: portrait.uri }}
+            source={cachedImageSource(portrait.uri)}
             style={{ width: w, height: h }}
             contentFit="cover"
             contentPosition="top"

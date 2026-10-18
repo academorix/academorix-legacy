@@ -71,8 +71,7 @@ export async function noteSignIn(session: {
       RETURNING (xmax = 0) AS inserted`;
     const isNew = row?.inserted === true;
     // History row (BL 12.10); a failed write must not hide the alert below.
-    await db
-      .exec`INSERT INTO sign_in_events (user_id, occurred_at, browser, os, new_device, session_id)
+    await db.exec`INSERT INTO sign_in_events (user_id, occurred_at, browser, os, new_device, session_id)
         VALUES (${session.userId}, ${session.createdAt ?? new Date()}, ${label.browser}, ${label.os}, ${isNew}, ${session.id})`.catch(
       (e) => warn("sign-in history write failed", { error: String(e) }),
     );

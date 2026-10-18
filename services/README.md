@@ -106,6 +106,15 @@ true)` from AuthData. `withScope` adds the scope predicate over `grantedPaths` (
 Tenant and scope come only from AuthData. The one client header read, `X-Scope-Path`, is kept
 only inside a granted path.
 
+**Query guard.** An endpoint file (`**/api*.ts`) never queries through the global `orm.em`;
+`tools/scripts/guard-queries.mjs` (run by the services lint, `pnpm queries:check`) fails on it.
+A table that is global by design (`known_tenants`, a cron index) is marked
+`// guard-queries: global <reason>` on the line or up to two lines above.
+
+**Logs.** Log through `requestLog(log, "<service>", auth)` from
+`@academorix/backend-kit/request-log`: it stamps `service`, `tenantID` and `activeScopePath`
+from AuthData (never request input). Example: `care/documents/api.ts`.
+
 **Coach scoping.** A console / staff read covers the paths where the caller holds its permission
 unconditionally plus the team nodes of their `coach` / `head_coach` grants (`lib/coach-scope.ts`,
 `staffReadScope`) — never every granted path, so a coach who is also a parent (a tenant-wide
@@ -161,6 +170,7 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 | `CalendarTokenEncryptionKey`    | calendar-sync | outside local / test | calendar token keyring                                                                                                            |
 | `SettingsEnvelopeKey`           | settings      | outside local / test | keyring `<kid>:<base64 32 bytes>[,…]` that seals each academy's data key for `secret` settings (spec 049)                         |
 | `IntercomIdentitySecret`                  | support       | optional (chat)      | Intercom Messenger API secret: signs `intercom_user_jwt` (HS256, 1 h; spec 046); unset = no Messenger                            |
+| `SlackOpsWebhook` | support | optional (ops) | Slack incoming-webhook URL: tenant lifecycle posts (sign-up, plan change, suspension, dispute, failed payout; ids only, row 20.41); unset = no posts |
 | `DiditApiKey` | verification | before KYC goes live | Didit API key: creates verification sessions (backlog 17.4) |
 | `DiditWebhookSecret` | verification | before KYC goes live | verifies Didit's signed webhook; unset = every webhook answers 401 |
 | `DiditKycWorkflowId` | verification | before KYC goes live | the Didit workflow id that runs the KYC checks |

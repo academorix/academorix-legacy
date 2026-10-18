@@ -142,6 +142,7 @@ import {
   useSaveAppearanceChoice,
   useSaveUserSettings,
 } from "./integrations";
+import { GuidePanel } from "./guide-panel";
 import { JourneyRunner, type StepContext, type StepDefinition } from "./journey-runner";
 import { readPlanIntent } from "./plan-intent";
 import { ContextNote, InfoTip, StepShell } from "./wizard-frame";
@@ -200,6 +201,7 @@ export function AcademyJourneyPage() {
   return (
     <BrandDraft.Provider value={{ draft, setDraft }}>
       <JourneyRunner
+        assist={(stepId, apply) => <GuidePanel key={stepId} stepId={stepId} onApply={apply} />}
         celebrate={(j) => <AcademyFinish j={j} />}
         docTitle={t("console.onb.academy.docTitle")}
         frameStyle={frameStyle}
@@ -982,7 +984,7 @@ function BrandPreview({
       <div className="overflow-hidden rounded-lg border border-separator bg-surface">
         <div className="flex items-center gap-2 bg-accent px-3 py-2 text-accent-foreground">
           {logoUrl ? (
-            <img alt="" className="size-5 rounded-sm bg-white/90 object-contain" src={logoUrl} />
+            <img alt="" className="size-5 rounded-sm bg-surface object-contain" src={logoUrl} />
           ) : (
             <span className="size-5 rounded-full bg-accent-foreground/80" />
           )}

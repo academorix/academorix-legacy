@@ -58,7 +58,8 @@ export function shareAccentOf(sportKey: SportKey | null): ShareAccentKey {
   if (!sportKey) return "volt";
   const s: SportConfig = sport(sportKey);
   if (s.scoring === "BELT") return "combat";
-  if (s.scoring === "TIME") return "aquatic";
+  // The lane card is the pool's; athletics is timed too but is not aquatic.
+  if (s.card.layout === "lane") return "aquatic";
   if (s.requiresOpponent && (s.teamSize ?? 0) > 1) return "team";
   if (s.requiresOpponent) return "individual";
   return "volt";
@@ -71,6 +72,11 @@ const SPORT_NAME_AR: Readonly<Record<SportKey, string>> = {
   tennis: "التنس",
   basketball: "كرة السلة",
   karate: "الكاراتيه",
+  volleyball: "الكرة الطائرة",
+  handball: "كرة اليد",
+  padel: "البادل",
+  athletics: "ألعاب القوى",
+  gymnastics: "الجمباز",
   generic: "الرياضة",
 };
 
@@ -81,6 +87,11 @@ const SPORT_NAME_RU: Readonly<Record<SportKey, string>> = {
   tennis: "Теннис",
   basketball: "Баскетбол",
   karate: "Карате",
+  volleyball: "Волейбол",
+  handball: "Гандбол",
+  padel: "Падел",
+  athletics: "Лёгкая атлетика",
+  gymnastics: "Гимнастика",
   generic: "Спорт",
 };
 

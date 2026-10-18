@@ -12,6 +12,7 @@ import { participantsBucket, roomId } from "@academorix/collaboration";
 import {
   applyAiOps,
   applyFormation,
+  boardFormations,
   bringToFront,
   canRedo,
   canUndo,
@@ -22,6 +23,7 @@ import {
   execute,
   findElement,
   formation as formationOf,
+  formationTokenIds,
   nextElementId,
   nextMarkerLabel,
   patchesAt,
@@ -40,6 +42,7 @@ import {
   toggleLayerLock,
   totalDuration,
   undo,
+  ungroupFormation,
   type ArrowType,
   type BoardCommand,
   type BoardContent,
@@ -289,6 +292,7 @@ function BoardEditor({
     if (liveOn) live.setAwareness(pointerRef.current, selection);
   }, [selection, liveOn]);
   const s = content.surfaceId ? surfaceOf(content.surfaceId) : null;
+  const placedFormations = useMemo(() => boardFormations(content), [content]);
 
   const squadQ = useStudioSquad(teamId, eventId);
   const players = useMemo(() => squadQ.data?.players ?? [], [squadQ.data]);
@@ -1284,6 +1288,7 @@ function BoardEditor({
                 ...content,
                 surfaceId: id,
                 formationId: keep ? content.formationId : null,
+                formations: boardFormations({ ...content, surfaceId: id }),
               },
             });
           }}
@@ -1481,6 +1486,46 @@ function BoardEditor({
                 {tr("console.studio.board.mirror")}
               </Button>
             ) : null}
+            {placedFormations.length ? (
+              <section
+                className="space-y-2"
+                aria-label={tr("console.studio.board.formationOnBoard")}
+              >
+                <p className="type-small font-medium">
+                  {tr("console.studio.board.formationOnBoard")}
+                </p>
+                {placedFormations.map(({ side, formationId }) => {
+                  const name = formationOf(formationId)?.name ?? formationId;
+                  return (
+                    <div key={side} className="flex flex-wrap items-center gap-2">
+                      <span className="type-small flex-1">
+                        {tr(`console.studio.board.formationSide.${side}`, { name })}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        aria-label={tr("console.studio.board.formationSelect", { name })}
+                        onPress={() => setSelection(formationTokenIds(content, side))}
+                      >
+                        {tr("console.studio.board.group.select")}
+                      </Button>
+                      {!readOnly ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onPress={() => {
+                            exec({ type: "replace", content: ungroupFormation(content, side) });
+                            notify.success(tr("console.studio.board.formationUngrouped", { name }));
+                          }}
+                        >
+                          {tr("console.studio.board.formationUngroup", { name })}
+                        </Button>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </section>
+            ) : null}
             <p className="type-small text-muted">{tr("console.studio.board.formationHint")}</p>
           </div>
         ) : tab === "layers" ? (
@@ -1582,7 +1627,9 @@ function BoardEditor({
           {aiOpen && !readOnly ? (
             <StudioAiBar
               content={content}
-              onApply={(ops) => exec({ type: "replace", content: applyAiOps(content, ops).content })}
+              onApply={(ops) =>
+                exec({ type: "replace", content: applyAiOps(content, ops).content })
+              }
               onClose={() => setAiOpen(false)}
               onPreview={setAiPreview}
             />

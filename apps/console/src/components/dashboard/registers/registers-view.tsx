@@ -5,6 +5,7 @@ import { CircleCheck, CircleInfo, Clock, TriangleExclamation } from "@gravity-ui
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
+import { FocusModeButton, FocusModeShell, registerFocus } from "@/components/platform/focus-mode";
 import { useIsTeamScoped } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
@@ -65,6 +66,7 @@ export function RegistersView() {
   const [open, setOpen] = useState<EventSummary | null>(null);
   const [status, setStatus] = useState<string>(ALL);
   const toggle = filterToggle(status, setStatus);
+  const [focus, setFocus] = useState(false);
 
   const resource = useResource<RegisterRow>({
     noun: "register",
@@ -126,7 +128,18 @@ export function RegistersView() {
         card: "status",
         sortable: true,
         value: (r) => t(STATUS_KEY[r.status]),
-        cell: (r) => <ToneChip {...STATUS_TONE[r.status]} label={t(STATUS_KEY[r.status])} />,
+        cell: (r) =>
+          r.rejectReason ? (
+            <span title={r.rejectReason}>
+              <ToneChip
+                icon={TriangleExclamation}
+                label={t("console.registers.status.needsCorrection")}
+                tone="danger"
+              />
+            </span>
+          ) : (
+            <ToneChip {...STATUS_TONE[r.status]} label={t(STATUS_KEY[r.status])} />
+          ),
       },
       {
         id: "marked",
@@ -183,6 +196,7 @@ export function RegistersView() {
         }
         module="M5"
         status="live"
+        secondary={<FocusModeButton onPress={() => setFocus(true)} />}
         title={t("nav.item.registers")}
       >
         <ViewSegment
@@ -271,6 +285,13 @@ export function RegistersView() {
         selectable={false}
         onView={(r) => setOpen(r.session)}
       />
+      <RegistersFocus
+        isOpen={focus}
+        late={count("late")}
+        rows={rows}
+        updatedAt={registers.dataUpdatedAt}
+        onClose={() => setFocus(false)}
+      />
       <AttendanceRegisterDrawer
         session={open}
         onClose={() => {
@@ -279,5 +300,59 @@ export function RegistersView() {
         }}
       />
     </div>
+  );
+}
+
+/** Attendance → registers in Focus Mode: today's present / absent, one bar per session. */
+function RegistersFocus({
+  isOpen,
+  rows,
+  late,
+  updatedAt,
+  onClose,
+}: {
+  isOpen: boolean;
+  rows: readonly RegisterRow[];
+  late: number;
+  updatedAt: number;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const f = useMemo(() => registerFocus(rows, isoDay(new Date())), [rows]);
+  return (
+    <FocusModeShell
+      empty={<p className="type-small text-muted">{t("console.focus.registers.empty")}</p>}
+      isOpen={isOpen}
+      kpis={
+        <KpiStrip label={t("console.focus.registers.title")}>
+          <MetricKpi
+            detail={t("console.focus.ofExpected", { expected: f.expected })}
+            label={t("console.athletes.attendance.present")}
+            progress={f.expected ? f.present / f.expected : null}
+            size="lg"
+            tone="success"
+            value={f.present}
+          />
+          <MetricKpi label={t("console.athletes.attendance.absent")} size="lg" value={f.absent} />
+          <MetricKpi
+            label={t("console.athletes.attendance.notMarked")}
+            size="lg"
+            tone={f.unmarked ? "warning" : undefined}
+            value={f.unmarked}
+          />
+          <MetricKpi
+            label={t(STATUS_KEY.late)}
+            size="lg"
+            tone={late ? "danger" : undefined}
+            value={late}
+          />
+        </KpiStrip>
+      }
+      progress={f.progress}
+      progressLabel={t("console.focus.registers.sessions")}
+      title={t("console.focus.registers.title")}
+      updatedAt={updatedAt}
+      onClose={onClose}
+    />
   );
 }

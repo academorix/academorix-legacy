@@ -422,8 +422,7 @@ export default function SignInPage() {
     </AuthFrame>
   );
 
-  if (step.kind === "passkey-offer")
-    return frame(<PasskeyOffer onDone={proceed} />);
+  if (step.kind === "passkey-offer") return frame(<PasskeyOffer onDone={proceed} />);
 
   if (step.kind === "find")
     return frame(

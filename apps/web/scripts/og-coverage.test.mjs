@@ -76,15 +76,23 @@ for (const { page, dir, src } of routes) {
 }
 
 test("metadata helpers emit a description and a large Twitter card", () => {
+  // Both helpers build their tags with defineShareMeta (behaviour: share-meta.test.mjs).
   const seo = read(join(WEB, "lib", "marketing", "seo.ts"));
   const fn = seo.slice(seo.indexOf("export function pathMetadata"));
-  assert.match(fn, /\bdescription,/, "pathMetadata sets no description");
-  assert.match(fn, /card: "summary_large_image"/);
-  assert.match(fn, /canonical: url, languages: languageAlternates\(base\)/);
+  assert.match(
+    fn,
+    /defineShareMeta\(\{[\s\S]*?description: stegaClean\(seo\.description\)/,
+    "pathMetadata sets no description",
+  );
+  assert.match(fn, /alternates: true/);
+  const meta = read(join(WEB, "lib", "marketing", "share-meta.ts"));
+  assert.match(meta, /card: "summary_large_image"/);
   const share = read(join(WEB, "components", "share", "share-route.tsx"));
-  assert.match(share, /description,/);
-  assert.match(share, /card: "summary_large_image"/);
-  assert.match(share, /index: false/, "share pages must stay out of search");
+  assert.match(
+    share,
+    /defineShareMeta\(\{.*description.*noIndex: true/,
+    "share pages must stay out of search",
+  );
 });
 
 test("og:locale is en_AE / ar_AE / ru_RU", () => {

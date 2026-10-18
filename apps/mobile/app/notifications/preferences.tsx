@@ -89,6 +89,10 @@ function Editor({ view }: { view: PreferencesView }) {
 
   const childPref = child ? pref.children[child] : undefined;
   const childName = view.children.find((c) => c.athleteId === child)?.name.split(" ")[0];
+  const pushLabel =
+    view.pushDevices > 0
+      ? t("mobile.notifications.prefs.pushOn", { count: view.pushDevices })
+      : t("mobile.notifications.prefs.turnOnPush");
 
   return (
     <>
@@ -284,14 +288,11 @@ function Editor({ view }: { view: PreferencesView }) {
 
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={pushLabel}
         onPress={() => router.push("/notifications/push")}
         className="px-1"
       >
-        <Text className="font-body-semibold text-sm text-link">
-          {view.pushDevices > 0
-            ? t("mobile.notifications.prefs.pushOn", { count: view.pushDevices })
-            : t("mobile.notifications.prefs.turnOnPush")}
-        </Text>
+        <Text className="font-body-semibold text-sm text-link">{pushLabel}</Text>
       </Pressable>
     </>
   );

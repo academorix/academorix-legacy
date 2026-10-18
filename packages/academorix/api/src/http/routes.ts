@@ -33,6 +33,7 @@ import { MARKETING_ROUTES } from "./routes-marketing";
 import { INVITES_ROUTES } from "./routes-invites";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
+import { VERIFICATION_ROUTES } from "./routes-verification";
 
 /*
  * The method map: which contract methods are served by an Encore endpoint. A method listed
@@ -165,6 +166,8 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   // Record identity + Activity (spec 056 §14, §16): display ids, QR tokens, comments
   // (routes-activity.ts).
   "activity",
+  // Verified badges (16.6 / 17.6) + an admin's verification request (routes-verification.ts).
+  "verification",
 ];
 
 export const HTTP_ROUTES: HttpRoutes = {
@@ -383,10 +386,21 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /identity/me/security",
     impl: (c) => () => wire(c.enc.identity.mySecurity()),
   },
+  // --- verified badges (services/platform/verification, 16.6 / 17.6) -----------------------------
+  verificationBadges: {
+    service: "verification",
+    endpoint: "GET /verification/badges",
+    impl: (c) => (userIds) => wire(c.enc.verification.badges({ userIds: userIds.join(",") })),
+  },
   mySignInHistory: {
     service: "identity",
     endpoint: "GET /identity/me/security/history",
     impl: (c) => (q) => wire(c.enc.identity.mySignInHistory({ ...q })),
+  },
+  academySignIns: {
+    service: "identity",
+    endpoint: "GET /identity/security/sign-ins",
+    impl: (c) => (q) => wire(c.enc.identity.academySignIns({ ...q })),
   },
   // --- account + business entities (services/platform/tenancy/account.ts) ------------------------
   account: {
@@ -777,6 +791,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "PUT /people/documents/:documentId/archive",
     impl: (c) => (i) => wire(c.enc.people.archiveDocument(i.documentId, w(i))),
   },
+  replaceDocument: {
+    service: "people",
+    endpoint: "POST /people/documents/:documentId/replace",
+    impl: (c) => (i) => wire(c.enc.people.replaceDocument(i.documentId, w(i))),
+  },
   deleteDocument: {
     service: "people",
     endpoint: "DELETE /people/documents/:documentId",
@@ -881,6 +900,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "people",
     endpoint: "POST /people/athletes",
     impl: (c) => (i) => wire(c.enc.people.createAthlete(w(i) as never)),
+  },
+  quickAddAthlete: {
+    service: "people",
+    endpoint: "POST /people/athletes/quick-add",
+    impl: (c) => (i) => wire(c.enc.people.quickAddAthlete(w(i))),
   },
   adminTransfers: {
     service: "people",
@@ -1099,6 +1123,17 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  rejectAttendance: {
+    service: "attendance",
+    endpoint: "PUT /attendance/:eventId/reject",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.attendance.rejectAttendance(i.eventId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
   markAttendance: {
     service: "attendance",
     endpoint: "POST /attendance/:eventId/marks",
@@ -1265,6 +1300,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...SETTINGS_ROUTES,
   // Record identity + Activity (spec 056): display ids, QR tokens, comments, reactions.
   ...ACTIVITY_ROUTES,
+  ...VERIFICATION_ROUTES,
 };
 
 const DAY_MS = 86_400_000;

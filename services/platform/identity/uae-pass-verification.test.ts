@@ -1,7 +1,8 @@
-import { toPublicId, uuidv7 } from "@academorix/db";
+import { newPublicId, toPublicId, uuidv7 } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
 import { testSlug } from "../../lib/testing";
+import { addMembership } from "./api";
 import { db } from "./db";
 import { recordUaePassProfile, verifiedIdentitiesOf, verifiedUsers } from "./uae-pass-verification";
 
@@ -56,9 +57,19 @@ describe("uae pass verification (16.6)", () => {
     await recordUaePassProfile({ uuid, userType: "SOP3" });
     // A verification recorded for a uuid no account links to verifies nobody.
     await recordUaePassProfile({ uuid: testSlug("orphan"), userType: "SOP3" });
+    const tenantId = newPublicId("tenant");
+    for (const u of [verified, unlinked])
+      await addMembership({ userId: toPublicId("user", u), tenantId, personas: [] });
     const res = await verifiedUsers({
       userIds: [toPublicId("user", verified), toPublicId("user", unlinked)],
+      tenantId,
     });
     expect(res.verifiedUserIds).toEqual([toPublicId("user", verified)]);
+    // Another academy's caller learns nothing about these users.
+    const other = await verifiedUsers({
+      userIds: [toPublicId("user", verified)],
+      tenantId: newPublicId("tenant"),
+    });
+    expect(other.verifiedUserIds).toEqual([]);
   });
 });

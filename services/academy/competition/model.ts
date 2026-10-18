@@ -140,8 +140,22 @@ export const canSee = (ctx: Ctx, b: Bundle) =>
   ctx.teams === "all" ||
   b.entries.some((e) => e.teamId && (ctx.teams as Set<string>).has(e.teamId));
 
+/** A cup bye: no opponent, completed on creation, never on the schedule. */
+export const isBye = (b: Bundle, f: FixtureRec) => f.awayEntryId === null && b.c.format !== "gala";
+
+/**
+ * League / gala / tournament end when every fixture is completed or cancelled (a cup ends with
+ * its final, in `advanceKnockout`).
+ */
+export function settleCompetition(b: Bundle) {
+  if (b.c.format === "cup" || b.c.status !== "active") return;
+  const real = b.fixtures.filter((f) => !isBye(b, f));
+  if (real.length && real.every((f) => f.status === "completed" || f.status === "cancelled"))
+    b.c.status = "completed";
+}
+
 export function canEnterResult(ctx: Ctx, b: Bundle, f: FixtureRec): boolean {
-  if (f.awayEntryId === null && b.c.format !== "gala") return false; // a bye
+  if (isBye(b, f)) return false;
   if (!f.teamId) return canManage(ctx.a);
   const t = ctx.teamRows.get(f.teamId);
   if (!t) return canManage(ctx.a);
@@ -258,7 +272,7 @@ export function standingsOf(b: Bundle): StandingRowViewWire[] | null {
         );
   return rows.map((r) => {
     const e = b.entries.find((x) => x.id === r.entryId)!;
-    return { ...r, form: [...r.form], name: e.name, ours: !!e.teamId };
+    return { ...r, form: [...r.form], name: e.name, ours: !!e.teamId, withdrawn: !!e.withdrawnAt };
   });
 }
 
@@ -326,6 +340,7 @@ export function detail(ctx: Ctx, b: Bundle): CompetitionDetailWire {
         group: e.groupName ?? null,
         ours: !!e.teamId,
         team: t ? teamRef(t) : null,
+        withdrawn: !!e.withdrawnAt,
       };
     }),
     rounds,
@@ -392,6 +407,7 @@ export async function fixtureDetail(
     scorerLabel: cfg.scorerLabel,
     decider: b.c.format === "cup" ? cfg.knockoutDecider : null,
     lineupId: f.lineupId ?? null,
+    canManage: canManage(ctx.a),
   };
 }
 

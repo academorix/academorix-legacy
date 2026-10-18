@@ -4,7 +4,10 @@ import { buildCsp } from "./tauri-config.mjs";
 
 test("CSP carries only the build's API origin", () => {
   const csp = buildCsp("https://staging.api.academorix.com/");
-  assert.match(csp, /connect-src 'self' https:\/\/staging\.api\.academorix\.com wss:\/\/staging\.api\.academorix\.com;/);
+  assert.match(
+    csp,
+    /connect-src 'self' https:\/\/staging\.api\.academorix\.com wss:\/\/staging\.api\.academorix\.com;/,
+  );
   assert.doesNotMatch(csp, /https:\/\/api\.academorix\.com/);
 });
 test("rejects missing or insecure origins", () => {

@@ -310,7 +310,9 @@ describe("WhatsApp Cloud API port (S.70)", () => {
                 statuses: [
                   { id: "wamid.9", status: "read", biz_opaque_callback_data: "ten_1:dlv_1" },
                 ],
-                messages: [{ id: "wamid.in1", from: "971500000001", type: "text", text: { body: "STOP" } }],
+                messages: [
+                  { id: "wamid.in1", from: "971500000001", type: "text", text: { body: "STOP" } },
+                ],
               },
             },
           ],

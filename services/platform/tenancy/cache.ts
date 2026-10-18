@@ -1,4 +1,9 @@
-import { IntKeyspace, StructKeyspace, expireInHours } from "encore.dev/storage/cache";
+import {
+  IntKeyspace,
+  StructKeyspace,
+  expireInHours,
+  expireInMinutes,
+} from "encore.dev/storage/cache";
 
 import { cluster, strictCluster } from "../../lib/cache-cluster";
 
@@ -38,4 +43,19 @@ export const demoSeedRuns = new StructKeyspace<DemoSeedRunKey, DemoSeedRunRecord
 export const demoSeedLock = new StructKeyspace<DemoSeedLockKey, DemoSeedLockRecord>(cluster, {
   keyPattern: "tenancy/demo-seed/lock/:lock",
   defaultExpiry: expireInHours(1),
+});
+
+export interface BrandingCacheKey {
+  tenant: string;
+}
+
+export interface BrandingCacheEntry {
+  /** JSON of AcademyBranding (branding.ts). */
+  branding: string;
+}
+
+/** Spec 057 §4.2: `brandingFor` answers for 5 min; `tenant-updated` deletes the academy's entry. */
+export const brandingCache = new StructKeyspace<BrandingCacheKey, BrandingCacheEntry>(cluster, {
+  keyPattern: "tenancy-runtime/branding/:tenant",
+  defaultExpiry: expireInMinutes(5),
 });

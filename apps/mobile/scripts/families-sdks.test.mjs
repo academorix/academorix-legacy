@@ -13,7 +13,11 @@ describe("checkFamiliesSdks", () => {
   });
 
   it("rejects ads, attribution and device-id SDKs", () => {
-    const deps = ["react-native-google-mobile-ads", "react-native-appsflyer", "react-native-device-info"];
+    const deps = [
+      "react-native-google-mobile-ads",
+      "react-native-appsflyer",
+      "react-native-device-info",
+    ];
     expect(checkFamiliesSdks({ deps, sources: goodSources })).toHaveLength(3);
   });
 

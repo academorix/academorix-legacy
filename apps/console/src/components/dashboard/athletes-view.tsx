@@ -26,6 +26,7 @@ import {
   Ellipsis,
   Envelope,
   Funnel,
+  PersonPlus,
 } from "@gravity-ui/icons";
 import { Button, Card, Checkbox, Dropdown, Label, Skeleton } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
@@ -756,15 +757,29 @@ export function AthletesView() {
             : undefined
         }
         secondary={
-          canImport ? (
-            <Button
-              className="max-sm:flex-1"
-              variant="secondary"
-              onPress={() => void navigate("import")}
-            >
-              <ArrowUpFromLine aria-hidden className="size-4" />
-              {t("console.athletes.list.importCsv")}
-            </Button>
+          canCreate || canImport ? (
+            <>
+              {canCreate ? (
+                <Button
+                  className="max-sm:flex-1"
+                  variant="secondary"
+                  onPress={() => void navigate("quick-add")}
+                >
+                  <PersonPlus aria-hidden className="size-4" />
+                  {t("console.athletes.quickAdd.title")}
+                </Button>
+              ) : null}
+              {canImport ? (
+                <Button
+                  className="max-sm:flex-1"
+                  variant="secondary"
+                  onPress={() => void navigate("import")}
+                >
+                  <ArrowUpFromLine aria-hidden className="size-4" />
+                  {t("console.athletes.list.importCsv")}
+                </Button>
+              ) : null}
+            </>
           ) : undefined
         }
         status="live"

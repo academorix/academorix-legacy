@@ -8,6 +8,7 @@ export interface TenantSportWire {
   sportKey: string;
   enabled: boolean;
   terminology?: Record<string, string>;
+  activeAttributeKeys?: string[];
 }
 
 export interface TenantWire {
@@ -131,6 +132,8 @@ export interface OrganizationWire {
 /** The Tenant Theme Input on the wire (@academorix/theming TenantThemeInput, unions widened). */
 export interface TenantThemeInputWire {
   logo: { light: string | null; dark: string | null };
+  /** Browser-tab icon (`fil_…` or https); missing/null = the product icon. */
+  favicon?: string | null;
   /** oklch() after a save (hex accepted on input). */
   primary: string | null;
   accent: string | null;

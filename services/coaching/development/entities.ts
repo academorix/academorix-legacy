@@ -467,6 +467,27 @@ export const GoalCheerRow = defineEntity({
   },
 });
 
+/** A coach's note on an athlete: `coach_only` (team staff) or `family` (also guardians + athlete). */
+export const CoachNoteRow = defineEntity({
+  name: "CoachNoteRow",
+  tableName: "coach_notes",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("coachNote"),
+    ...tenantColumns(),
+    athleteId: publicIdRef("athlete"),
+    teamId: publicIdRef("team"),
+    authorUserId: publicIdRef("user"),
+    authorName: p.text(),
+    body: p.text(),
+    visibility: p.text(),
+    period: p.text().nullable(),
+    sharedAt: ts().nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
 /** The academy's development settings (one row per tenant; absent = defaults). */
 export const DevSettingsRow = defineEntity({
   name: "DevSettingsRow",
@@ -609,6 +630,7 @@ export const ENTITIES = [
   GoalRow,
   GoalCheckInRow,
   GoalCheerRow,
+  CoachNoteRow,
   DevSettingsRow,
   CardSettingsRow,
   ShareRow,
@@ -634,5 +656,6 @@ export type AwardRec = InferEntity<typeof AwardRow>;
 export type GoalRec = InferEntity<typeof GoalRow>;
 export type GoalCheckInRec = InferEntity<typeof GoalCheckInRow>;
 export type GoalCheerRec = InferEntity<typeof GoalCheerRow>;
+export type CoachNoteRec = InferEntity<typeof CoachNoteRow>;
 export type ShareRec = InferEntity<typeof ShareRow>;
 export type SpecialCardRec = InferEntity<typeof SpecialCardRow>;

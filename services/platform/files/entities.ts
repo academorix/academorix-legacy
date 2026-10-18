@@ -20,6 +20,8 @@ export const FileRow = defineEntity({
     status: p.text(),
     uploadedBy: publicIdRef("user"),
     readers: p.array().columnType("text[]").defaultRaw("'{}'"),
+    /** Derived image sizes written under `<objectKey>/v/<size>` (`derive.ts`). */
+    variants: p.array().columnType("text[]").defaultRaw("'{}'"),
     createdAt: ts(),
     uploadedAt: ts().nullable(),
     scannedAt: ts().nullable(),

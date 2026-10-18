@@ -18,7 +18,10 @@ export default function ComingSoon() {
       ? t.dynamic(`setting.modules.${module}`, MODULE_FLAGS[module].label)
       : t("common.comingSoon");
   return (
-    <View testID="comingSoon.root" className="flex-1 items-center justify-center gap-3 bg-background px-8">
+    <View
+      testID="comingSoon.root"
+      className="flex-1 items-center justify-center gap-3 bg-background px-8"
+    >
       <Text
         testID={module && isModuleKey(module) ? `comingSoon.module.${module}` : undefined}
         className="text-center text-2xl font-bold text-foreground"

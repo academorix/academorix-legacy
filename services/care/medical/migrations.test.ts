@@ -13,6 +13,7 @@ describe("medical migrations", () => {
       "injuries",
       "injury_entries",
       "clearances",
+      "clearance_reminders",
     ])
       expect(s.get(t), t).toMatchObject({
         enabled: true,

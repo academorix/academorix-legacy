@@ -15,7 +15,12 @@ describe("whatsapp template catalogue", () => {
             category: "UTILITY",
             rejected_reason: "NONE",
           },
-          { name: "x", language: "en_US", status: "REJECTED", rejected_reason: "INCORRECT_CATEGORY" },
+          {
+            name: "x",
+            language: "en_US",
+            status: "REJECTED",
+            rejected_reason: "INCORRECT_CATEGORY",
+          },
           { name: "broken" },
         ],
       }),

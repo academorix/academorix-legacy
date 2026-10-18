@@ -1,8 +1,10 @@
 import {
-  businessType,
+  businessTypeTerms,
   checkSeasonTransition,
+  activeAttributes,
   checkSportDisable,
   nextSeasonStatuses,
+  normalizeActiveAttributeKeys,
   registrationState,
   normalizeTerminologyOverrides,
   REGISTRY_SPORTS,
@@ -10,8 +12,8 @@ import {
   terminology as sportTerminology,
   validateBranch,
   validateSeason,
+  validateActiveAttributeKeys,
   validateTerminologyOverrides,
-  type BusinessType,
   type SeasonStatus,
   type SportKey,
   type TenantSport,
@@ -20,12 +22,13 @@ import {
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { files, iam, people, tenancy } from "~encore/clients";
+import { files, iam, people, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { blockedAudit, requireStaffCleared } from "../../lib/staff-clearance";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../live/events";
 import { recordAudit } from "./audit-publish";
@@ -253,7 +256,7 @@ const nearest = (nodes: readonly Scope[], path: string, type: string): Scope | n
     )
     .sort((a, b) => b.path.length - a.path.length)[0] ?? null;
 
-async function loadAcademy(em: EntityManager, tenantId: string): Promise<Academy> {
+export async function loadAcademy(em: EntityManager, tenantId: string): Promise<Academy> {
   const t = await em.findOne(TenantRow, { id: tenantId as never });
   if (!t) throw APIError.notFound("academy not found");
   const nodes = await em.find(ScopeRow, {}, { orderBy: { createdAt: "asc" } });
@@ -447,12 +450,7 @@ export const needView = (a: Caller) => requirePermission(a, "structure.view", nu
 // --- structure -------------------------------------------------------------------------------------
 
 function levelTerms(x: Academy) {
-  const base =
-    businessType(
-      (x.tenant.businessType in { academy: 1, multi_sport: 1 }
-        ? x.tenant.businessType
-        : "academy") as BusinessType,
-    )?.terminology ?? businessType("academy" as BusinessType).terminology;
+  const base = businessTypeTerms(x.tenant.businessType);
   const l = x.labels;
   return {
     ...base,
@@ -852,6 +850,10 @@ export interface AdminSportRowWire {
   teamCount: number;
   branches: string[];
   disableBlockedReason: string | null;
+  /** The sport's attribute set, in registry order. */
+  attributes: { key: string; label: string; type: string; group: string }[];
+  /** Keys switched on for new assessments (every key when the academy keeps the whole set). */
+  activeAttributeKeys: string[];
 }
 
 /** `GET /tenancy/sports` — the registry with the academy's overlay. */
@@ -888,6 +890,13 @@ export const adminSports = api(
           teamCount: x.teams.filter((t) => t.sportKey === key && t.status === "active").length,
           branches: x.branches.filter((b) => b.sports.includes(key)).map((b) => b.name),
           disableBlockedReason: enabled ? checkSportDisable(key, active) : null,
+          attributes: cfg.attributeSet.attributes.map((d) => ({
+            key: d.key,
+            label: d.label,
+            type: d.type,
+            group: d.group,
+          })),
+          activeAttributeKeys: activeAttributes(key, overlay).map((d) => d.key),
         };
       }).sort((p, q) => Number(q.enabled) - Number(p.enabled) || p.name.localeCompare(q.name));
       return { sports, canManage: canManage(a) };
@@ -974,9 +983,10 @@ export const setSportTerminology = api(
             req.sportKey as SportKey,
             req.terminology as Partial<Terminology>,
           );
-          const row: TenantSport = {
+          const { terminology: _old, ...row }: TenantSport = {
+            enabled: false,
+            ...current,
             sportKey: req.sportKey as SportKey,
-            enabled: current?.enabled ?? false,
           };
           const out = await setOverlay(
             a,
@@ -987,6 +997,55 @@ export const setSportTerminology = api(
             scopePath: x.root.path,
             target: { type: "sport", id: req.sportKey, label: sport(req.sportKey).name },
             changes: [{ field: "terminology", after: Object.keys(overrides), class: "public" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return out;
+        },
+      );
+    }),
+);
+
+/**
+ * `PUT /tenancy/sports/:sportKey/attributes` — the academy's active attribute subset. New
+ * assessments show only these; historic values keep rendering by their set version. Sending
+ * every key clears the subset.
+ */
+export const setSportAttributes = api(
+  { expose: true, auth: true, method: "PUT", path: "/tenancy/sports/:sportKey/attributes" },
+  async (req: Idem & { sportKey: string; activeAttributeKeys: string[] }): Promise<TenantSport> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "structure.edit", null);
+      if (!(REGISTRY_SPORTS as readonly string[]).includes(req.sportKey))
+        throw APIError.invalidArgument(`"${req.sportKey}" is not a registry sport`);
+      const key = req.sportKey as SportKey;
+      const why = validateActiveAttributeKeys(key, req.activeAttributeKeys);
+      if (why) throw APIError.invalidArgument(why);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "setSportAttributes", key: req.idempotencyKey },
+        async () => {
+          const x = await read(a, (_em, x) => x);
+          const current = x.tenantSports.find((o) => o.sportKey === key);
+          const keys = normalizeActiveAttributeKeys(key, req.activeAttributeKeys);
+          const { activeAttributeKeys: _old, ...row }: TenantSport = {
+            enabled: false,
+            ...current,
+            sportKey: key,
+          };
+          const out = await setOverlay(a, keys ? { ...row, activeAttributeKeys: keys } : row);
+          await recordAudit(a, a.tenantID, {
+            action: "sport.attributes_changed",
+            scopePath: x.root.path,
+            target: { type: "sport", id: key, label: sport(key).name },
+            changes: [
+              {
+                field: "activeAttributeKeys",
+                before: activeAttributes(key, x.tenantSports).map((d) => d.key),
+                after: keys ?? sport(key).attributeSet.attributes.map((d) => d.key),
+                class: "public",
+              },
+            ],
             idempotencyKey: req.idempotencyKey,
           });
           return out;
@@ -1519,131 +1578,156 @@ export const adminTeams = api(
  */
 export const upsertTeam = api(
   { expose: true, auth: true, method: "POST", path: "/tenancy/teams" },
-  async (
-    req: Idem & {
-      teamId?: string;
-      branchScopeId: string;
-      seasonId: string | null;
-      name: string;
-      sportKey: string;
-      ageGroup: string;
-      level: string;
-      capacity: number;
-      status?: "active" | "archived";
-      coaches: { staffId: string; role: "head_coach" | "assistant" }[];
-    },
-  ): Promise<TeamWire> =>
+  async (req: Idem & TeamSaveInput): Promise<TeamWire> =>
     guard(async () => {
       const a = tenantCaller();
-      fromPublicId("scope", req.branchScopeId);
-      if (req.teamId) fromPublicId("team", req.teamId);
-      if (req.seasonId) fromPublicId("season", req.seasonId);
-      if (!(REGISTRY_SPORTS as readonly string[]).includes(req.sportKey))
-        throw APIError.invalidArgument(`"${req.sportKey}" is not a registry sport`);
-      if (!["foundation", "development", "advanced", "elite"].includes(req.level))
-        throw APIError.invalidArgument("level is foundation, development, advanced or elite");
-      if (!req.ageGroup.trim()) throw APIError.invalidArgument("a team needs an age group");
-      if (req.coaches.filter((c) => c.role === "head_coach").length > 1)
-        throw APIError.invalidArgument("one head coach per team");
+      checkTeamInput(req);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "upsertTeam", key: req.idempotencyKey },
-        async () => {
-          const orm = await getOrm();
-          const prep = await withTenant(orm, a, async (em) => {
-            const x = await loadAcademy(em, a.tenantID);
-            const branch = x.branches.find((b) => b.scopeId === req.branchScopeId);
-            if (!branch) throw APIError.notFound("branch not found");
-            if (!can(a, "teams.create", branch.path) && !can(a, "structure.edit", branch.path))
-              throw APIError.permissionDenied("missing permission teams.create");
-            if (req.seasonId && !x.seasons.some((s) => s.id === req.seasonId))
-              throw APIError.notFound("season not found");
-            for (const c of req.coaches)
-              if (!x.staff.some((s) => s.staffId === c.staffId && s.status === "active"))
-                throw APIError.invalidArgument("a coach isn't on the staff list");
-            const existing = req.teamId ? x.teams.find((t) => t.id === req.teamId) : undefined;
-            if (req.teamId && !existing) throw APIError.notFound("team not found");
-            let teamId = existing?.id;
-            if (!existing) {
-              const saved = await saveNode(em, a.tenantID, {
-                type: "team",
-                parentId: branch.scopeId,
-                name: req.name,
-              });
-              const node = (await activateNode(em, saved.node.id)) ?? saved.node;
-              teamId = toPublicId("team", fromPublicId("scope", node.id));
-              return { node, teamId, existing: null };
-            }
-            if (existing.name !== req.name.trim()) {
-              const saved = await saveNode(em, a.tenantID, {
-                id: existing.scopeId,
-                type: "team",
-                parentId: x.nodes.find((n) => n.id === existing.scopeId)?.parentId ?? null,
-                name: req.name,
-              });
-              return { node: saved.node, teamId: teamId!, existing };
-            }
-            return { node: null, teamId: teamId!, existing };
-          });
-          if (prep.node) {
-            await publishScope(a.tenantID, prep.node, prep.existing ? "renamed" : "created");
-            if (!prep.existing) await publishScope(a.tenantID, prep.node, "activated");
-          }
-          const snap = await tenancy.saveTeam({
-            teamId: prep.teamId,
-            name: req.name.trim(),
-            sportKey: req.sportKey,
-            ageGroup: req.ageGroup.trim(),
-            level: req.level,
-            capacity: req.capacity,
-            status: req.status ?? "active",
-            seasonId: req.seasonId,
-            ageRule: (prep.existing?.input.ageRule ?? null) as never,
-            registrationWindow: (prep.existing?.input.registrationWindow ?? null) as never,
-            plan: (prep.existing?.input.plan ?? null) as never,
-            coaches: req.coaches.map((c) => ({
-              staffId: c.staffId,
-              role: c.role === "head_coach" ? "head_coach" : "assistant",
-            })),
-          });
-          await announce(
-            recordChanged.publish(
-              recordChange(
-                a.tenantID,
-                snap.scopePath,
-                "team",
-                snap.teamId,
-                prep.existing ? "update" : "create",
-              ),
-            ),
-          );
-          await recordAudit(a, a.tenantID, {
-            action: prep.existing ? "team.updated" : "team.created",
-            scopePath: snap.scopePath,
-            target: { type: "team", id: snap.teamId, label: snap.name },
-            changes: [
-              { field: "sportKey", after: req.sportKey, class: "public" },
-              { field: "coaches", after: req.coaches.length, class: "public" },
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
-          return {
-            id: snap.teamId,
-            scopeId: snap.scopeId,
-            scopePath: snap.scopePath,
-            branchScopeId: snap.branch?.scopeId ?? req.branchScopeId,
-            seasonId: req.seasonId ?? "",
-            name: snap.name,
-            sportKey: snap.sportKey,
-            ageGroup: snap.ageGroup,
-            level: snap.level,
-            capacity: snap.capacity,
-            status: snap.status as "active" | "archived",
-          };
-        },
+        () => saveTeamAs(a, req, req.idempotencyKey),
       );
     }),
 );
+
+export interface TeamSaveInput {
+  teamId?: string;
+  branchScopeId: string;
+  seasonId: string | null;
+  name: string;
+  sportKey: string;
+  ageGroup: string;
+  level: string;
+  capacity: number;
+  status?: "active" | "archived";
+  coaches: { staffId: string; role: "head_coach" | "assistant" }[];
+}
+
+/** Shape checks shared by `upsertTeam` and the team import (row 12.28). */
+export function checkTeamInput(req: TeamSaveInput): void {
+  fromPublicId("scope", req.branchScopeId);
+  if (req.teamId) fromPublicId("team", req.teamId);
+  if (req.seasonId) fromPublicId("season", req.seasonId);
+  if (!(REGISTRY_SPORTS as readonly string[]).includes(req.sportKey))
+    throw APIError.invalidArgument(`"${req.sportKey}" is not a registry sport`);
+  if (!["foundation", "development", "advanced", "elite"].includes(req.level))
+    throw APIError.invalidArgument("level is foundation, development, advanced or elite");
+  if (!req.ageGroup.trim()) throw APIError.invalidArgument("a team needs an age group");
+  if (req.coaches.filter((c) => c.role === "head_coach").length > 1)
+    throw APIError.invalidArgument("one head coach per team");
+}
+
+/**
+ * Creates or edits one team for the caller (permission checked on the branch). Not idempotent
+ * by itself: the caller wraps it (`upsertTeam`) or makes retries safe (the import refuses a
+ * name already in the branch). `auditKey` ties the audit entry to the request.
+ */
+export async function saveTeamAs(
+  a: AuthData & { tenantID: string },
+  req: TeamSaveInput,
+  auditKey: string,
+): Promise<TeamWire> {
+  const orm = await getOrm();
+  const prep = await withTenant(orm, a, async (em) => {
+    const x = await loadAcademy(em, a.tenantID);
+    const branch = x.branches.find((b) => b.scopeId === req.branchScopeId);
+    if (!branch) throw APIError.notFound("branch not found");
+    if (!can(a, "teams.create", branch.path) && !can(a, "structure.edit", branch.path))
+      throw APIError.permissionDenied("missing permission teams.create");
+    if (req.seasonId && !x.seasons.some((s) => s.id === req.seasonId))
+      throw APIError.notFound("season not found");
+    for (const c of req.coaches)
+      if (!x.staff.some((s) => s.staffId === c.staffId && s.status === "active"))
+        throw APIError.invalidArgument("a coach isn't on the staff list");
+    const existing = req.teamId ? x.teams.find((t) => t.id === req.teamId) : undefined;
+    if (req.teamId && !existing) throw APIError.notFound("team not found");
+    // Only coaches newly put on the team pass the vetting gate (§14.6).
+    await requireStaffCleared(
+      req.coaches
+        .map((c) => c.staffId)
+        .filter((id) => !existing?.coaches.some((c) => c.staffId === id)),
+      (r) => safety.staffClearance(r),
+      (b) =>
+        recordAudit(a, a.tenantID, blockedAudit(existing?.scopePath ?? branch.path, "team", b)),
+    );
+    let teamId = existing?.id;
+    if (!existing) {
+      const saved = await saveNode(em, a.tenantID, {
+        type: "team",
+        parentId: branch.scopeId,
+        name: req.name,
+      });
+      const node = (await activateNode(em, saved.node.id)) ?? saved.node;
+      teamId = toPublicId("team", fromPublicId("scope", node.id));
+      return { node, teamId, existing: null };
+    }
+    if (existing.name !== req.name.trim()) {
+      const saved = await saveNode(em, a.tenantID, {
+        id: existing.scopeId,
+        type: "team",
+        parentId: x.nodes.find((n) => n.id === existing.scopeId)?.parentId ?? null,
+        name: req.name,
+      });
+      return { node: saved.node, teamId: teamId!, existing };
+    }
+    return { node: null, teamId: teamId!, existing };
+  });
+  if (prep.node) {
+    await publishScope(a.tenantID, prep.node, prep.existing ? "renamed" : "created");
+    if (!prep.existing) await publishScope(a.tenantID, prep.node, "activated");
+  }
+  const snap = await tenancy.saveTeam({
+    teamId: prep.teamId,
+    name: req.name.trim(),
+    sportKey: req.sportKey,
+    ageGroup: req.ageGroup.trim(),
+    level: req.level,
+    capacity: req.capacity,
+    status: req.status ?? "active",
+    seasonId: req.seasonId,
+    ageRule: (prep.existing?.input.ageRule ?? null) as never,
+    registrationWindow: (prep.existing?.input.registrationWindow ?? null) as never,
+    plan: (prep.existing?.input.plan ?? null) as never,
+    coaches: req.coaches.map((c) => ({
+      staffId: c.staffId,
+      role: c.role === "head_coach" ? "head_coach" : "assistant",
+    })),
+  });
+  await announce(
+    recordChanged.publish(
+      recordChange(
+        a.tenantID,
+        snap.scopePath,
+        "team",
+        snap.teamId,
+        prep.existing ? "update" : "create",
+      ),
+    ),
+  );
+  await recordAudit(a, a.tenantID, {
+    action: prep.existing ? "team.updated" : "team.created",
+    scopePath: snap.scopePath,
+    target: { type: "team", id: snap.teamId, label: snap.name },
+    changes: [
+      { field: "sportKey", after: req.sportKey, class: "public" },
+      { field: "coaches", after: req.coaches.length, class: "public" },
+    ],
+    idempotencyKey: auditKey,
+  });
+  return {
+    id: snap.teamId,
+    scopeId: snap.scopeId,
+    scopePath: snap.scopePath,
+    branchScopeId: snap.branch?.scopeId ?? req.branchScopeId,
+    seasonId: req.seasonId ?? "",
+    name: snap.name,
+    sportKey: snap.sportKey,
+    ageGroup: snap.ageGroup,
+    level: snap.level,
+    capacity: snap.capacity,
+    status: snap.status as "active" | "archived",
+  };
+}
 
 // --- staff -----------------------------------------------------------------------------------------
 

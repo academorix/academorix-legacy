@@ -172,6 +172,27 @@ export function businessType(key: BusinessType): BusinessTypeConfig {
   return BUSINESS_TYPES[key];
 }
 
+/** A stored business type's wording; an unknown key reads as an academy. */
+export function businessTypeTerms(key: string): StructureTerminology {
+  return (BUSINESS_TYPES[key as BusinessType] ?? BUSINESS_TYPES.academy).terminology;
+}
+
+type ScopeLabels = Record<string, { label?: string; pluralLabel?: string }>;
+
+/**
+ * Scope-level labels for a tenant: its business type's wording (a gym's branch is a
+ * "Location") under the owner's own per-level labels, which win whole-entry. Organization is
+ * left to the level default: the terminology has no plural for it.
+ */
+export function scopeLabelsFor(key: string, owner: ScopeLabels = {}): ScopeLabels {
+  const t = businessTypeTerms(key);
+  return {
+    branch: { label: t.branch, pluralLabel: t.branches },
+    team: { label: t.team, pluralLabel: t.teams },
+    ...owner,
+  };
+}
+
 // --- organizations, branches, regions ----------------------------------------------
 
 /** The organization every tenant has; there is always exactly one. */

@@ -7,7 +7,7 @@ import {
   useTenantContext,
 } from "@academorix/api/react";
 import { sport } from "@academorix/domain";
-import { Archive, Bell, Eye, Pencil, PersonPlus } from "@gravity-ui/icons";
+import { Archive, ArrowUpFromLine, Bell, Eye, Pencil, PersonPlus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
@@ -335,6 +335,18 @@ export function TeamsView() {
                 onPress: () => void navigate("/teams/new"),
               }
             : undefined
+        }
+        secondary={
+          canEdit ? (
+            <Button
+              className="max-sm:flex-1"
+              variant="secondary"
+              onPress={() => void navigate("/teams/import")}
+            >
+              <ArrowUpFromLine aria-hidden className="size-4" />
+              {t("console.teams.import.action")}
+            </Button>
+          ) : undefined
         }
         status="live"
         title={t("console.teams.title")}

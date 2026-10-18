@@ -1,6 +1,7 @@
 import {
   isApiError,
   newIdempotencyKey,
+  type CustomDomainPurpose,
   type CustomDomainStage,
   type CustomDomainView,
 } from "@academorix/api";
@@ -11,7 +12,16 @@ import {
   useVerifyCustomDomain,
 } from "@academorix/api/react";
 import { CircleCheck, CircleDashed, Clock } from "@gravity-ui/icons";
-import { Button, Description, FieldError, Input, Label, TextField } from "@heroui/react";
+import {
+  Button,
+  Description,
+  FieldError,
+  Input,
+  Label,
+  Radio,
+  RadioGroup,
+  TextField,
+} from "@heroui/react";
 import { useState } from "react";
 
 import {
@@ -33,10 +43,16 @@ import { ErrorNote, RowsSkeleton } from "../ui";
  * — a TXT record proving ownership and a CNAME to Academorix — each with its own status, then
  * "Check DNS" (`PUT …/verify`); the server also re-checks in the background. The timeline shows
  * Added → DNS verified → Certificate issued → Live. Remove it any time (`DELETE`). Owners and
- * admins (`settings.tenant.edit`) manage domains.
+ * admins (`settings.tenant.edit`) manage domains. A domain serves the console or the academy
+ * website (ADR-0021 §4); each purpose has its own CNAME target, shown in its records.
  */
 
-const STAGES: readonly CustomDomainStage[] = ["added", "dns_verified", "certificate_issued", "live"];
+const STAGES: readonly CustomDomainStage[] = [
+  "added",
+  "dns_verified",
+  "certificate_issued",
+  "live",
+];
 
 function StageChip({ stage }: { stage: CustomDomainStage }) {
   const { t } = useI18n();
@@ -44,9 +60,7 @@ function StageChip({ stage }: { stage: CustomDomainStage }) {
     return <LifecycleChip label={t("console.settings.domains.status.live")} status="active" />;
   if (stage === "added")
     return <LifecycleChip label={t("console.settings.domains.status.pending")} status="pending" />;
-  return (
-    <LifecycleChip label={t("console.settings.domains.status.issuing")} status="processing" />
-  );
+  return <LifecycleChip label={t("console.settings.domains.status.issuing")} status="processing" />;
 }
 
 function DomainTimeline({ d, format }: { d: CustomDomainView; format: (iso: string) => string }) {
@@ -84,6 +98,7 @@ export function CustomDomainsBody() {
   const verify = useVerifyCustomDomain();
   const remove = useRemoveCustomDomain();
   const [hostname, setHostname] = useState("");
+  const [purpose, setPurpose] = useState<CustomDomainPurpose>("console");
   const [hostError, setHostError] = useState<string | null>(null);
   const [idem, setIdem] = useState(newIdempotencyKey);
   const [confirm, setConfirm] = useState<CustomDomainView | null>(null);
@@ -104,7 +119,12 @@ export function CustomDomainsBody() {
 
   const submit = async () => {
     try {
-      await add.mutateAsync({ hostname: hostname.trim(), idempotencyKey: idem });
+      await add.mutateAsync({
+        hostname: hostname.trim(),
+        purpose,
+        // One key per purpose: switching the choice after a failed add is a different request.
+        idempotencyKey: `${idem}:${purpose}`,
+      });
       setHostname("");
       setIdem(newIdempotencyKey());
     } catch (e) {
@@ -125,7 +145,8 @@ export function CustomDomainsBody() {
   const check = async (d: CustomDomainView) => {
     try {
       const r = await verify.mutateAsync({ domainId: d.id });
-      if (r.stage === "live") notify.success(t("console.settings.domains.live", { host: r.hostname }));
+      if (r.stage === "live")
+        notify.success(t("console.settings.domains.live", { host: r.hostname }));
       else if (r.status === "verified")
         notify.success(t("console.settings.domains.verified", { host: r.hostname }));
       else
@@ -152,6 +173,9 @@ export function CustomDomainsBody() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="min-w-0 flex-1 truncate font-medium" dir="ltr">
                 {d.hostname}
+              </span>
+              <span className="type-small text-muted">
+                {t.dynamic(`console.settings.domains.serves.${d.purpose}`, d.purpose)}
               </span>
               <StageChip stage={d.stage} />
             </div>
@@ -182,7 +206,10 @@ export function CustomDomainsBody() {
                         />
                       </div>
                       <div className="grid gap-3 sm:grid-cols-2">
-                        <CopyValue label={t("console.settings.domains.recordName")} value={r.name} />
+                        <CopyValue
+                          label={t("console.settings.domains.recordName")}
+                          value={r.name}
+                        />
                         <CopyValue
                           label={t("console.settings.domains.recordValue")}
                           value={r.value}
@@ -250,6 +277,26 @@ export function CustomDomainsBody() {
           if (hostname.trim()) void submit();
         }}
       >
+        <RadioGroup
+          className="sm:col-span-2"
+          value={purpose}
+          onChange={(v) => setPurpose(v === "website" ? "website" : "console")}
+        >
+          <Label>{t("console.settings.domains.purposeLabel")}</Label>
+          {(["console", "website"] as const).map((k) => (
+            <Radio key={k} value={k}>
+              <Radio.Content>
+                <Radio.Control>
+                  <Radio.Indicator />
+                </Radio.Control>
+                <Label>{t.dynamic(`console.settings.domains.serves.${k}`, k)}</Label>
+                <Description>
+                  {t.dynamic(`console.settings.domains.servesHelp.${k}`, k)}
+                </Description>
+              </Radio.Content>
+            </Radio>
+          ))}
+        </RadioGroup>
         <TextField
           isRequired
           isInvalid={hostError !== null}

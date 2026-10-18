@@ -462,6 +462,7 @@ Each method once (423), with its endpoint as `packages/academorix/api/src/http/r
 | `marketingSettings` | `GET /marketing/settings` | `services/comms/marketing/api-library.ts` | wired |
 | `marketingTemplates` | `GET /marketing/templates` | `services/comms/marketing/api-library.ts` | wired |
 | `markPayRunPaid` | `PUT /finance/pay-runs/:id/paid` | `services/money/finance/api.ts` | wired |
+| `markPrivateNoShow` | `PUT /private-sessions/bookings/:id/no-show` | `services/academy/scheduling/private-sessions.ts` | wired |
 | `me` | `GET /identity/me` | `services/platform/identity/me.ts` | wired |
 | `medicalProfile` | `GET /medical/profiles/:athleteId` | `services/care/medical/api.ts` | wired |
 | `medicalRoster` | `GET /medical/roster` | `services/care/medical/api.ts` | wired |

@@ -28,6 +28,7 @@ export type AuthEmailKind =
   | "account_exists"
   | "reset_password"
   | "new_sign_in"
+  | "sign_in_attempts"
   | "password_breached"
   | "password_changed"
   | "factor_added"
@@ -47,6 +48,16 @@ export type AuthEmail =
       at: Date;
       firstName?: string | null;
       /** Dedupes provider retries of this alert (e.g. the device hash + session id). */
+      dedupe: string;
+    }
+  | {
+      /** Repeated wrong passwords paused password sign-in (sign-in-lockout.ts). */
+      kind: "sign_in_attempts";
+      to: string;
+      attempts: number;
+      minutes: number;
+      firstName?: string | null;
+      /** Dedupes retries: the lockout window. */
       dedupe: string;
     }
   | {
@@ -172,6 +183,15 @@ export function renderAuthEmail(input: AuthEmail, locale: EmailLocale): Promise<
         device: formatDevice(input.device, locale),
         at: formatAt(input.at, locale),
         reviewUrl: consolePage("/me/security"),
+        resetUrl: consolePage("/forgot-password"),
+        locale,
+      });
+    case "sign_in_attempts":
+      return renderEmail("sign-in-attempts", {
+        firstName: input.firstName,
+        attempts: input.attempts,
+        minutes: input.minutes,
+        signInUrl: new URL("/sign-in", envConfig().authUrl).toString(),
         resetUrl: consolePage("/forgot-password"),
         locale,
       });

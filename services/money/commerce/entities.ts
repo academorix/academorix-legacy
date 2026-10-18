@@ -85,7 +85,7 @@ export const PlanRow = defineEntity({
     priceMinor: minor(),
     currency: p.text(),
     /** Price per commercial region (row 20.18); empty = the base price everywhere. */
-    regionPrices: p.json<RegionPriceJson[]>(),
+    regionPrices: p.json<RegionPriceJson[]>().defaultRaw("'[]'::jsonb"),
     teamId: publicIdRef("team").nullable(),
     description: p.text(),
     active: p.boolean(),
@@ -309,6 +309,8 @@ export interface EvidenceJson {
   addedByUserId: string;
   /** Staff-written evidence text, sent to Stripe on submit; never returned to a client. */
   text?: string;
+  /** A `dispute_evidence` upload attached to the dispute (platform files). */
+  fileId?: string;
 }
 
 export const DisputeRow = defineEntity({

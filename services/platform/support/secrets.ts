@@ -14,3 +14,13 @@ const intercomIdentitySecret = secret("IntercomIdentitySecret");
 export function intercomSecret(): string | undefined {
   return readAppSecret(intercomIdentitySecret);
 }
+
+/**
+ * Slack incoming-webhook URL for ops lifecycle posts (row 20.41, `ops-slack.ts`). Unset = no posts
+ * (local / test / any environment the owner leaves blank).
+ */
+const slackOpsWebhookSecret = secret("SlackOpsWebhook");
+
+export function slackOpsWebhook(): string | undefined {
+  return readAppSecret(slackOpsWebhookSecret);
+}

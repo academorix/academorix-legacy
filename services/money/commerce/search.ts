@@ -1,3 +1,4 @@
+import { likePattern, parseSearchRequest } from "@academorix/domain";
 import { api, APIError, type Query } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";
@@ -10,6 +11,7 @@ import { holds, me, readScoped } from "./shared";
  * `GET /people/search`. Only the number and status leave — no names, amounts or payer ids.
  */
 
+/** The search contract's hit (`SearchHitBase` in @academorix/domain), spelled out for Encore. */
 export interface CommerceSearchHitWire {
   kind: "invoice" | "order";
   id: string;
@@ -27,19 +29,12 @@ export const searchCommerce = api(
   }): Promise<{ items: CommerceSearchHitWire[] }> =>
     guard(async () => {
       const a = me();
-      const needle = req.q?.trim() ?? "";
-      if (needle.length < 2) throw APIError.invalidArgument("q needs 2+ characters");
-      if (needle.length > 80) throw APIError.invalidArgument("q is too long");
-      if (
-        req.limit !== undefined &&
-        (!Number.isInteger(req.limit) || req.limit < 1 || req.limit > 10)
-      )
-        throw APIError.invalidArgument("limit is 1–10");
-      const limit = req.limit ?? 5;
+      const parsed = parseSearchRequest(req.q, req.limit);
+      if ("error" in parsed) throw APIError.invalidArgument(parsed.error);
+      const { term, limit } = parsed;
       const [invoices, orders] = [holds(a, "finance.manage"), holds(a, "orders.manage")];
       if (!invoices && !orders) return { items: [] };
-      // Escape LIKE wildcards: the needle is literal text.
-      const like = `%${needle.replace(/[\\%_]/g, "\\$&")}%`;
+      const like = likePattern(term);
       return readScoped(a, async (em) => {
         const items: CommerceSearchHitWire[] = [];
         if (invoices)

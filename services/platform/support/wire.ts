@@ -166,6 +166,51 @@ export interface SupportTicketWire {
   status: string;
 }
 
+/** A ticket in a list ("My requests" / the operator queue). */
+export interface SupportTicketSummaryWire {
+  /** `stk_…` */
+  id: string;
+  /** open | waiting_on_member | resolved | closed */
+  status: string;
+  category: string;
+  surface: string;
+  route: string;
+  /** First 120 characters of the opening message. */
+  preview: string;
+  createdAt: string;
+  updatedAt: string;
+  closedAt: string | null;
+  /** Whether the caller filed it (owners / admins also see the academy's other tickets). */
+  mine: boolean;
+  /** What the caller may do now (server's answer; the client never recomputes it). */
+  can: { reply: boolean; close: boolean };
+}
+
+export interface SupportTicketMessageWire {
+  /** `stm_…`, or the ticket id for the opening message. */
+  id: string;
+  authorKind: "member" | "operator";
+  authorName: string;
+  body: string;
+  /** `fil_…` platform/files ids, never URLs. */
+  fileRefs: string[];
+  createdAt: string;
+}
+
+export interface SupportTicketDetailWire {
+  ticket: SupportTicketSummaryWire;
+  /** Oldest first; the opening message is the first entry. */
+  messages: SupportTicketMessageWire[];
+}
+
+/** The operator queue's row: the summary plus the academy it belongs to. */
+export interface OperatorTicketWire extends SupportTicketSummaryWire {
+  tenantId: string;
+  userId: string;
+  appVersion: string;
+  locale: string;
+}
+
 export interface IntercomIdentityWire {
   /** False = do not load the Messenger (flag off, not staff, inside a session, not configured). */
   enabled: boolean;

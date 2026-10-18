@@ -2,7 +2,15 @@ import { useDeclineSignature, useSignatureRequest, useSignDocument } from "@acad
 import { validateSignature, type Id } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Checkbox, FieldError, Input, Label, TextField, useThemeColor } from "heroui-native";
+import {
+  Button,
+  Checkbox,
+  FieldError,
+  Input,
+  Label,
+  TextField,
+  useThemeColor,
+} from "heroui-native";
 import { FileCheck2 } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
@@ -164,6 +172,9 @@ export default function SignForm() {
                   <Pressable
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: agreed }}
+                    accessibilityLabel={t("mobile.documents.signForm.agree", {
+                      athlete: doc.athleteName,
+                    })}
                     onPress={() => setAgreed((x) => !x)}
                     className="flex-row items-start gap-3"
                   >

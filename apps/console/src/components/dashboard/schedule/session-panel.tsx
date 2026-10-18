@@ -7,6 +7,7 @@ import { DisplayId } from "@/components/platform/records/display-id";
 import { useIsTeamScoped } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
+import { RecordPresence } from "../presence/record-presence";
 import { colorOf } from "./agenda-board";
 import { ConflictList } from "./move-dialog";
 import { formatClockRange, formatDay } from "./time";
@@ -49,6 +50,7 @@ export function SessionPanel({
           <h2 className="type-h3 truncate">{session.teamName}</h2>
           <p className="text-sm text-muted">{session.title}</p>
           <DisplayId className="mt-1" publicId={session.eventId} />
+          <RecordPresence className="mt-2" id={session.eventId} type="session" />
         </div>
         <Button
           isIconOnly

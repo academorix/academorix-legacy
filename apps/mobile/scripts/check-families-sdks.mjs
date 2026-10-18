@@ -18,7 +18,9 @@ const sources = Object.fromEntries(
 
 const errors = checkFamiliesSdks({ deps, sources });
 if (errors.length) {
-  console.error(`Families SDK check failed (store/PLAY-CONSOLE.md 5a):\n  - ${errors.join("\n  - ")}`);
+  console.error(
+    `Families SDK check failed (store/PLAY-CONSOLE.md 5a):\n  - ${errors.join("\n  - ")}`,
+  );
   process.exit(1);
 }
 console.log(`families sdks ok (${deps.length} deps, none denied)`);

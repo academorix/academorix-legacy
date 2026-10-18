@@ -40,6 +40,7 @@ import { KpiStrip, MetricKpi } from "../analytics";
 import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow, type FlowValues } from "../flows";
 import { Panel } from "../ui";
+import { DayPassQrButton, DeskScanner } from "./desk-scan";
 import { timeOf, useDeskCan, VisitorFlagPill, VisitorStatusPill } from "./kit";
 import { useT } from "@/lib/i18n";
 import { fieldHelp } from "../help/registry";
@@ -330,6 +331,11 @@ function DayPasses({ canSell }: { canSell: boolean }) {
       description={t("console.rest.visitors.passesDescription")}
       title={t("console.rest.visitors.passesToday")}
     >
+      {canSell ? (
+        <div className="mb-4">
+          <DeskScanner />
+        </div>
+      ) : null}
       {venues.data?.length ? (
         <KpiStrip label={t("console.rest.visitors.passesToday")}>
           {venues.data.map((v) => (
@@ -368,6 +374,9 @@ function DayPasses({ canSell }: { canSell: boolean }) {
                     ? t("console.rest.visitors.void")
                     : t("console.rest.visitors.valid")}
               </span>
+              {p.status === "valid" ? (
+                <DayPassQrButton holderName={p.holderName} id={p.id} />
+              ) : null}
               {canSell && p.status === "valid" ? (
                 <Button
                   isPending={redeem.isPending}

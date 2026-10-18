@@ -17,11 +17,31 @@ export interface PublicMeta {
 
 // Sign-in and sign-up are the only indexable console pages; token links stay noindex.
 export const PUBLIC_META: Record<string, PublicMeta> = {
-  "/sign-in": { title: "Sign in | Academorix", description: "Sign in to your academy console.", index: true },
-  "/sign-up": { title: "Create your academy | Academorix", description: "Set up your academy on Academorix.", index: true },
-  "/forgot-password": { title: "Reset your password | Academorix", description: "Request a password reset link.", index: false },
-  "/reset-password": { title: "Set a new password | Academorix", description: "Choose a new password.", index: false },
-  "/invite/accept": { title: "Accept your invitation | Academorix", description: "Join your academy on Academorix.", index: false },
+  "/sign-in": {
+    title: "Sign in | Academorix",
+    description: "Sign in to your academy console.",
+    index: true,
+  },
+  "/sign-up": {
+    title: "Create your academy | Academorix",
+    description: "Set up your academy on Academorix.",
+    index: true,
+  },
+  "/forgot-password": {
+    title: "Reset your password | Academorix",
+    description: "Request a password reset link.",
+    index: false,
+  },
+  "/reset-password": {
+    title: "Set a new password | Academorix",
+    description: "Choose a new password.",
+    index: false,
+  },
+  "/invite/accept": {
+    title: "Accept your invitation | Academorix",
+    description: "Join your academy on Academorix.",
+    index: false,
+  },
 };
 
 export function metaFor(pathname: string): PublicMeta | undefined {

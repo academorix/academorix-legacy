@@ -156,6 +156,24 @@ export interface NotificationPayloads {
       title: string;
       reason?: string;
     };
+    /** Competition: a fixture of the recipient's team was played (score from our side). */
+    fixture_result: {
+      fixtureId: string;
+      teamName: string;
+      opponent?: string;
+      ours: number;
+      theirs: number;
+      outcome: string;
+    };
+    /** Competition: a fixture of the recipient's team moved. */
+    fixture_moved: {
+      fixtureId: string;
+      teamName: string;
+      startsAt: Iso;
+      endsAt?: Iso;
+      venue?: string;
+      opponent?: string;
+    };
   };
   rsvp: {
     rsvp_reminder: { eventId: string; startsAt: Iso; title: string; respondBy?: Iso };
@@ -164,12 +182,18 @@ export interface NotificationPayloads {
     marked_absent: { eventId: string; title: string };
     marked_late: { eventId: string; title: string };
     checked_in: { eventId: string; title: string; at: Iso };
+    /** Staff: a register you submitted was sent back for correction (2.61). */
+    register_rejected: { eventId: string; title: string; reason: string };
+    /** N unexcused absences in a row (2.61). Count + team only — no session or note. */
+    absence_streak: { athleteId: string; teamId: string; teamName: string; count: number };
     /** Live session tracker stage (safety): arrived / running / ended. */
     session_update: { eventId: string; athleteId: string; stage: string; at: Iso };
   };
   progress: {
     assessment_published: { assessmentId: string; athleteId: string };
     goal_updated: { goalId: string; athleteId: string };
+    /** Development: a coach shared a note with the family. */
+    note_shared: { noteId: string; athleteId: string };
     report_ready: { reportId: string; athleteId: string };
     /** Development: an award / certificate was issued to the athlete. */
     award_issued: { awardId: string; athleteId: string; level: string };
@@ -226,6 +250,11 @@ export interface NotificationPayloads {
       athleteFirstName?: string;
       documentLabel?: string;
     };
+    /**
+     * A child's pre-participation medical clearance expires today (row 2.55). Ids and the date
+     * only — never an outcome, restriction or diagnosis; the copy carries no child's name.
+     */
+    clearance_expiring: { athleteId: string; clearanceId: string; expiresOn: string };
     /** Staff returned a document — a new copy is needed. */
     document_rejected: {
       documentId: string;
@@ -244,6 +273,7 @@ export interface NotificationPayloads {
   };
   messages: {
     message: { threadId: string; fromName: string };
+    mention: { threadId: string; fromName: string };
   };
   /**
    * Staff push (spec 054 B5): something needs a staff member's decision. Payloads carry ids only
@@ -287,6 +317,8 @@ export interface NotificationPayloads {
     provider_paused: { channel: string; provider: string };
     /** An upload failed the virus scan (or couldn't be scanned) and was quarantined (S.62). */
     file_quarantined: { fileId: string; purpose: string; verdict: "infected" | "unscannable" };
+    /** An Academorix operator replied to the member's support request (row 2.50); no body. */
+    support_ticket_replied: { ticketId: string };
   };
   marketing: {
     /** One campaign send (spec 048): `sendId` ties delivery results back to marketing. */
@@ -440,6 +472,13 @@ export interface Preference {
   children: Record<string, ChildPreference>;
 }
 
+/** The one quiet-hours default (spec 057 V.23): onboarding, the domain and the 049 key share it. */
+export const DEFAULT_QUIET_HOURS: Readonly<QuietHours> = {
+  enabled: true,
+  start: "22:00",
+  end: "07:00",
+};
+
 /** Category defaults (console "Settings → Notifications" edits the academy's copy). */
 export function defaultMatrix(): ChannelMatrix {
   const on = (push: boolean, email: boolean): Record<NotificationChannel, boolean> => ({
@@ -474,7 +513,7 @@ export function defaultPreference(userId: string, timezone = "Asia/Dubai"): Pref
     userId,
     timezone,
     matrix: defaultMatrix(),
-    quietHours: { enabled: true, start: "22:00", end: "07:00" },
+    quietHours: { ...DEFAULT_QUIET_HOURS },
     mode,
     digestAt: "18:00",
     children: {},
@@ -794,6 +833,14 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: `/events/${s(d.eventId)}`,
     console: `/schedule/events/${s(d.eventId)}`,
   }),
+  "schedule.fixture_result": (d) => ({
+    mobile: `/competition/${s(d.fixtureId)}`,
+    console: `/competition/fixtures/${s(d.fixtureId)}`,
+  }),
+  "schedule.fixture_moved": (d) => ({
+    mobile: `/competition/${s(d.fixtureId)}`,
+    console: `/competition/fixtures/${s(d.fixtureId)}`,
+  }),
   "rsvp.rsvp_reminder": (d) => ({
     mobile: `/events/${s(d.eventId)}`,
     console: `/schedule/events/${s(d.eventId)}`,
@@ -806,6 +853,14 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: `/events/${s(d.eventId)}`,
     console: `/schedule/events/${s(d.eventId)}`,
   }),
+  "attendance.register_rejected": (d) => ({
+    mobile: `/attendance/${s(d.eventId)}`,
+    console: `/attendance/registers`,
+  }),
+  "attendance.absence_streak": (d) => ({
+    mobile: `/players/${s(d.athleteId)}`,
+    console: `/people/athletes/${s(d.athleteId)}`,
+  }),
   "attendance.checked_in": (d) => ({
     mobile: `/events/${s(d.eventId)}`,
     console: `/schedule/events/${s(d.eventId)}`,
@@ -815,6 +870,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     console: `/people/athletes/${s(d.athleteId)}`,
   }),
   "progress.goal_updated": (d) => ({
+    mobile: `/players/${s(d.athleteId)}`,
+    console: `/people/athletes/${s(d.athleteId)}`,
+  }),
+  "progress.note_shared": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,
     console: `/people/athletes/${s(d.athleteId)}`,
   }),
@@ -872,9 +931,17 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: `/messages/${s(d.threadId)}`,
     console: `/messages?thread=${s(d.threadId)}`,
   }),
+  "messages.mention": (d) => ({
+    mobile: `/messages/${s(d.threadId)}`,
+    console: `/communication/messages?thread=${s(d.threadId)}`,
+  }),
   "documents.document_expiring": () => ({
     mobile: "/documents",
     console: "/people/documents?tab=expiring",
+  }),
+  "documents.clearance_expiring": (d) => ({
+    mobile: `/medical/${s(d.athleteId)}`,
+    console: "/health",
   }),
   "documents.document_rejected": () => ({ mobile: "/documents", console: "/people/documents" }),
   "documents.signature_requested": (d) => ({
@@ -897,6 +964,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "account.trial_reminder": () => ({ mobile: "/settings", console: "/settings/plan" }),
   // Support access (spec 046): granted / entered / revoked / expired — the grants list.
   "account.support_access": () => ({ mobile: "/help", console: "/help/support-access" }),
+  "account.support_ticket_replied": (d) => ({
+    mobile: "/help",
+    console: `/help?ticket=${s(d.ticketId)}`,
+  }),
   "account.provider_paused": () => ({ mobile: "/settings", console: "/marketing/settings" }),
   // A background job finished: open what it made (its console path), else the inbox.
   "account.job_finished": (d) => ({ mobile: "/notifications", console: jobLink(d.link) }),

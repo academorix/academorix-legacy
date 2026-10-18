@@ -1,5 +1,10 @@
 import { useTrack } from "@academorix/analytics/react";
-import { useMemberAppearance, useMemberTheme, useSaveMyAppearance } from "@academorix/api/react";
+import {
+  useLogoUrl,
+  useMemberAppearance,
+  useMemberTheme,
+  useSaveMyAppearance,
+} from "@academorix/api/react";
 import { readAppearance, readTenantTheme, type AppearancePreference } from "@academorix/theming";
 import { useEffect } from "react";
 
@@ -17,11 +22,23 @@ export function ThemeSync() {
   const save = useSaveMyAppearance();
   const track = useTrack();
   const { mutate } = save;
+  const favicon = useLogoUrl(tenant?.theme?.favicon);
 
   useEffect(() => {
     if (!tenant) return;
     feed({ tenantId: tenant.tenantId, tenantInput: readTenantTheme(tenant.theme) });
   }, [tenant, feed]);
+
+  // The academy's tab icon (row 12.33): appended last so it wins over index.html's product icons;
+  // removed again when the academy has none or the member signs out (ThemeSync unmounts).
+  useEffect(() => {
+    if (!favicon) return;
+    const link = document.createElement("link");
+    link.rel = "icon";
+    link.href = favicon;
+    document.head.appendChild(link);
+    return () => link.remove();
+  }, [favicon]);
 
   useEffect(() => {
     if (!mine) return;

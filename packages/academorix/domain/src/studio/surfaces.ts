@@ -40,6 +40,7 @@ export const SURFACE_IDS = [
   "tennis",
   "handball",
   "volleyball",
+  "padel",
   "generic-field",
 ] as const;
 
@@ -395,6 +396,23 @@ export const SURFACES: Readonly<Record<SurfaceId, Surface>> = {
       { kind: "line", points: [12, 0, 12, 9] },
     ],
     playersPerSide: 6,
+  },
+  // 20 × 10 m; service lines 6.95 m from the net, centre service line between them.
+  padel: {
+    id: "padel",
+    label: "Padel court",
+    format: "tennis-doubles",
+    ground: "hard",
+    field: { x: 0, y: 0, w: 20, h: 10 },
+    viewBox: { x: -1.5, y: -1.5, w: 23, h: 13 },
+    markings: [
+      { kind: "rect", x: 0, y: 0, w: 20, h: 10 },
+      { kind: "line", points: [10, -0.5, 10, 10.5] },
+      { kind: "line", points: [3.05, 0, 3.05, 10] },
+      { kind: "line", points: [16.95, 0, 16.95, 10] },
+      { kind: "line", points: [3.05, 5, 16.95, 5] },
+    ],
+    playersPerSide: 2,
   },
   "generic-field": {
     id: "generic-field",

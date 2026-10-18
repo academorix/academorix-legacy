@@ -116,6 +116,8 @@ export interface PaymentProvider {
   retrieveAccount(ref: string): Promise<ConnectAccountState>;
   /** Recent payouts of the connected account to its bank. */
   listPayouts(accountRef: string, limit: number): Promise<ConnectPayout[]>;
+  /** The connected account's Stripe balance per currency (available + pending), for reconciliation. */
+  retrieveBalance(accountRef: string): Promise<ConnectBalanceLine[]>;
   /**
    * Answers a dispute with text evidence (`evidence[…]`) on the account it was charged on, and
    * submits it to the bank (final, once).
@@ -150,6 +152,12 @@ export interface ConnectPayout {
   createdAt: string;
 }
 
+export interface ConnectBalanceLine {
+  currency: string;
+  availableMinor: number;
+  pendingMinor: number;
+}
+
 export interface CardDetails {
   brand: string;
   last4: string | null;
@@ -159,6 +167,15 @@ export interface CardDetails {
 
 const fakeId = (prefix: string, key: string) =>
   `${prefix}_fake_${createHash("sha256").update(key).digest("hex").slice(0, 24)}`;
+
+/**
+ * What the fake "Stripe" holds per connected account — set by reconciliation tests (a dashboard
+ * refund, a failed payout); empty otherwise.
+ */
+export const fakeStripeState = {
+  balances: new Map<string, ConnectBalanceLine[]>(),
+  payouts: new Map<string, ConnectPayout[]>(),
+};
 
 /** Test double: no network, deterministic ids, intents wait for a (signed) webhook to settle. */
 export const fakeProvider: PaymentProvider = {
@@ -210,8 +227,11 @@ export const fakeProvider: PaymentProvider = {
       currentlyDue: ["external_account", "business_profile.url"],
     };
   },
-  async listPayouts() {
-    return [];
+  async listPayouts(accountRef) {
+    return fakeStripeState.payouts.get(accountRef) ?? [];
+  },
+  async retrieveBalance(accountRef) {
+    return fakeStripeState.balances.get(accountRef) ?? [];
   },
   async submitDisputeEvidence() {
     return { status: "under_review" };
@@ -436,6 +456,22 @@ export function stripeProvider(key: string): PaymentProvider {
         createdAt: new Date(x.created * 1000).toISOString(),
       }));
     },
+    async retrieveBalance(accountRef) {
+      const b = await get<{
+        available: { amount: number; currency: string }[];
+        pending: { amount: number; currency: string }[];
+      }>("balance", accountRef);
+      const by = new Map<string, ConnectBalanceLine>();
+      const line = (c: string) => {
+        const cur = c.toUpperCase();
+        const l = by.get(cur) ?? { currency: cur, availableMinor: 0, pendingMinor: 0 };
+        by.set(cur, l);
+        return l;
+      };
+      for (const x of b.available ?? []) line(x.currency).availableMinor += x.amount;
+      for (const x of b.pending ?? []) line(x.currency).pendingMinor += x.amount;
+      return [...by.values()];
+    },
     async processingFee(p) {
       const pi = await get<{
         latest_charge?: {
@@ -471,8 +507,17 @@ export function stripeProvider(key: string): PaymentProvider {
 
 export { isProduction };
 
+let providerOverride: PaymentProvider | null = null;
+
+/** The test seam (provider-fakes brief): `fakeStripe()` swaps the provider. Refuses outside `test`. */
+export function overridePaymentProvider(impl: PaymentProvider | null) {
+  if (impl && env().type !== "test") throw new Error("overridePaymentProvider is for tests only");
+  providerOverride = impl;
+}
+
 /** The configured provider. Never a live key outside production. */
 export function paymentProvider(): PaymentProvider {
+  if (providerOverride) return providerOverride;
   const key = readAppSecret(stripeSecretKey);
   if (!key) {
     if (isLocal()) return fakeProvider;

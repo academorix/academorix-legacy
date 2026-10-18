@@ -112,6 +112,7 @@ export function TwoFactorStep({ onBack }: { onBack: () => void }) {
       <Pressable
         testID="twoFactor.switch"
         accessibilityRole="button"
+        accessibilityLabel={t(totp ? "auth.twoFactor.useBackup" : "auth.twoFactor.useApp")}
         className="min-h-11 items-center justify-center"
         hitSlop={8}
         onPress={() => {

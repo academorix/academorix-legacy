@@ -1,4 +1,4 @@
-import type { SportKey } from "./sports";
+import { REGISTRY_SPORTS, type SportKey } from "./sports";
 
 /*
  * Self-serve sign-up rules shared by the backend (tenancy's sign-up endpoints), the fixture
@@ -24,13 +24,7 @@ export const SIGNUP_LANGUAGES = ["en", "ar", "ru"] as const;
 export type SignupLanguage = (typeof SIGNUP_LANGUAGES)[number];
 
 /** Sports an academy can pick at sign-up (the registry's real sports; not `generic`). */
-export const SIGNUP_SPORTS: readonly SportKey[] = [
-  "football",
-  "swimming",
-  "tennis",
-  "basketball",
-  "karate",
-];
+export const SIGNUP_SPORTS: readonly SportKey[] = REGISTRY_SPORTS;
 
 export const isSignupCountry = (v: unknown): v is SignupCountry =>
   typeof v === "string" && (SIGNUP_COUNTRIES as readonly string[]).includes(v);
@@ -116,10 +110,12 @@ export function normalizeWorkspaceSlug(input: string): string {
  * starting with a letter and not ending with a hyphen.
  */
 export function workspaceSlugProblem(slug: string): WorkspaceSlugProblem | null {
+  // Reserved words first, so a short one ("api", "ops") says "reserved", not "invalid".
+  if (RESERVED_WORKSPACE_SLUGS.has(slug)) return "reserved";
   if (slug.length < WORKSPACE_SLUG_MIN || slug.length > WORKSPACE_SLUG_MAX) return "invalid";
   if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug)) return "invalid";
   // `<slug>-sandbox` is the sandbox host of `<slug>` (ADR 0014 §2), never a workspace of its own.
-  if (RESERVED_WORKSPACE_SLUGS.has(slug) || slug.endsWith("-sandbox")) return "reserved";
+  if (slug.endsWith("-sandbox")) return "reserved";
   return null;
 }
 
@@ -165,7 +161,7 @@ export function validateAcademySignup(d: AcademySignupDraft): SignupFieldError[]
   if (problem === "invalid")
     out.push({
       field: "slug",
-      message: "3–40 lowercase letters, numbers and hyphens, starting with a letter",
+      message: `${WORKSPACE_SLUG_MIN}–${WORKSPACE_SLUG_MAX} lowercase letters, numbers and hyphens, starting with a letter`,
     });
   if (problem === "reserved") out.push({ field: "slug", message: "That address is reserved" });
   return out;

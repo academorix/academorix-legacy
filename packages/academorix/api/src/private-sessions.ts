@@ -20,7 +20,8 @@ interface Idempotent {
 }
 
 export type PrivateBookingId = `pvb_${string}`;
-export type PrivateBookingStatus = "booked" | "completed" | "cancelled";
+/** `no_show` — the coach / desk marked that the athlete(s) did not come (§13.4). */
+export type PrivateBookingStatus = "booked" | "completed" | "cancelled" | "no_show";
 /** `free` — nothing to pay; `unpaid` — invoiced, open; `overdue`; `paid`; `void` — cancelled. */
 export type PrivatePaymentStatus = "free" | "unpaid" | "overdue" | "paid" | "void";
 
@@ -42,6 +43,8 @@ export interface PrivateCoachView {
   hourlyRate: Money;
   /** Upcoming booked minutes this week. */
   bookedMinutesThisWeek: number;
+  /** Safety's vetting gate: required credentials valid + verified today. Not cleared = not bookable. */
+  cleared: boolean;
 }
 
 export interface PrivateBookingView {
@@ -71,7 +74,13 @@ export interface PrivateBookingView {
   } | null;
   note: string | null;
   cancelReason: string | null;
-  can: { cancel: boolean };
+  /** The payer cancelled after the academy's cutoff (`privateSessions.cancelHoursBefore`): the order stands. */
+  lateCancel: boolean;
+  /**
+   * The server's answer: `cancel` for staff and for the paying guardian before the start;
+   * `markNoShow` for the session's coach or staff once it has started.
+   */
+  can: { cancel: boolean; markNoShow: boolean };
 }
 
 export interface PrivateSessionsBoard {
@@ -81,7 +90,11 @@ export interface PrivateSessionsBoard {
 }
 
 export interface PrivateSessionsApi {
-  /** `GET /private-sessions` — coaches with availability and every booking (a coach: his own). */
+  /**
+   * `GET /private-sessions` — coaches with availability and every booking (a coach: his own; a
+   * family: the coaches who offer sessions and its own athletes' bookings, with the invoices it
+   * pays).
+   */
   privateSessions(): Promise<PrivateSessionsBoard>;
   /**
    * Books 1–4 athletes with a coach, inside his availability and clear of his other bookings.
@@ -101,6 +114,13 @@ export interface PrivateSessionsApi {
   ): Promise<PrivateBookingView>;
   cancelPrivateBooking(
     input: Idempotent & { bookingId: PrivateBookingId; reason: string },
+  ): Promise<PrivateBookingView>;
+  /**
+   * The athlete(s) did not come — the coach (his own) or staff, after the start. The academy's
+   * `privateSessions.noShowFee` keeps (`full`) or cancels (`none`) the orders.
+   */
+  markPrivateNoShow(
+    input: Idempotent & { bookingId: PrivateBookingId },
   ): Promise<PrivateBookingView>;
   /**
    * Set a coach's weekly availability (branch-local windows, no overlaps on a day) and hourly

@@ -1,5 +1,6 @@
 export * from "./surfaces";
 export * from "./formations";
+export * from "./custom-formations";
 export * from "./schema";
 export * from "./commands";
 export * from "./snap";

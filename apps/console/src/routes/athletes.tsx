@@ -11,6 +11,7 @@ import { useMemo, useRef } from "react";
 import { AthleteProfileRoute } from "@/components/dashboard/athletes/athlete-profile";
 import { notify } from "@/components/platform/notify";
 import { ImportAthletesRoute } from "@/components/dashboard/athletes/import-flow";
+import { QuickAddAthleteRoute } from "@/components/dashboard/athletes/quick-add-flow";
 import { buildRegisterFlow, toDraft } from "@/components/dashboard/athletes/register-flow";
 import { TransferRoute } from "@/components/dashboard/athletes/transfer-flow";
 import { CreateFlow } from "@/components/dashboard/flows";
@@ -19,12 +20,13 @@ import { useT } from "@/lib/i18n";
 /*
  * M2 athlete routes (children of /athletes, rendered over the list):
  *   new                 Register athlete — RouteFocusSheet, stepped (register-flow.tsx)
+ *   quick-add           Quick add (name + DOB + guardian email) — drawer (quick-add-flow.tsx)
  *   import              CSV import — RouteFocusSheet: upload → dry run → confirm
  *   :id                 the athlete profile — RouteDrawer xl with tabs
  *   :id/transfer        the stepped transfer flow, nested over the profile
  */
 
-export { AthleteProfileRoute, ImportAthletesRoute, TransferRoute };
+export { AthleteProfileRoute, ImportAthletesRoute, QuickAddAthleteRoute, TransferRoute };
 
 export function RegisterAthleteRoute() {
   const teams = useAdminTeams();

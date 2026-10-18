@@ -1,6 +1,7 @@
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 import { readAppSecret } from "../../lib/secrets";
+import type { AppleSignInKey } from "./apple-client-secret";
 
 /*
  * Application secrets — names only. A human sets each value per environment:
@@ -10,6 +11,13 @@ import { readAppSecret } from "../../lib/secrets";
 const betterAuthSecret = secret("BetterAuthSecret");
 const googleClientSecret = secret("GoogleClientSecret");
 const appleClientSecret = secret("AppleClientSecret");
+/**
+ * Sign in with Apple key (.p8 PEM), its key id and the team id. When all three are set the client
+ * secret JWT is minted in code (apple-client-secret.ts) and AppleClientSecret is only a fallback.
+ */
+const appleSignInPrivateKey = secret("AppleSignInPrivateKey");
+const appleSignInKeyId = secret("AppleSignInKeyId");
+const appleTeamId = secret("AppleTeamId");
 const microsoftClientSecret = secret("MicrosoftClientSecret");
 const uaePassClientId = secret("UaePassClientId");
 const uaePassClientSecret = secret("UaePassClientSecret");
@@ -54,6 +62,14 @@ export function socialSecrets() {
   };
 }
 
+/** The Sign in with Apple key, or undefined when any of its three secrets is unset. */
+export function appleSignInKey(): AppleSignInKey | undefined {
+  const privateKey = readAppSecret(appleSignInPrivateKey);
+  const keyId = readAppSecret(appleSignInKeyId);
+  const teamId = readAppSecret(appleTeamId);
+  return privateKey && keyId && teamId ? { privateKey, keyId, teamId } : undefined;
+}
+
 /**
  * The Better Auth dashboard key (owner decision 2026-10-03: dashboard on). Optional: when it is
  * empty the `dash()` plugin is not mounted, so local / test and any environment without a key
@@ -81,5 +97,8 @@ export function twilioVerify():
 
 /** UAE PASS credentials (backlog 16.3); a human sets both per environment. Unset = provider off. */
 export function uaePassCredentials(): { clientId?: string; clientSecret?: string } {
-  return { clientId: readAppSecret(uaePassClientId), clientSecret: readAppSecret(uaePassClientSecret) };
+  return {
+    clientId: readAppSecret(uaePassClientId),
+    clientSecret: readAppSecret(uaePassClientSecret),
+  };
 }

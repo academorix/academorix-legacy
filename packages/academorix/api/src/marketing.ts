@@ -25,6 +25,10 @@ import type {
   MarketingLocale,
   MarketingSendStatus,
   ProviderStatus,
+  ReferralProgramme,
+  ReferralRewardState,
+  ReferralStatus,
+  SiteDocument,
   SmsProviderId,
 } from "@academorix/domain";
 
@@ -480,6 +484,76 @@ export interface SmsVerifyResult {
   message: string;
 }
 
+/** The academy website in the editor (Settings → Website, ADR-0021, row 15.22). */
+export interface SiteEditorView {
+  draft: SiteDocument;
+  /** What visitors see now; null = the site isn't live yet. */
+  published: SiteDocument | null;
+  /** The draft differs from what is live. */
+  unpublishedChanges: boolean;
+  /** 0 = never saved (the draft is the starter site). Send it back on save / publish. */
+  version: number;
+  updatedAt: Iso | null;
+  publishedAt: Iso | null;
+  canEdit: boolean;
+}
+
+export interface SaveSiteInput extends Idempotent {
+  /** The version the editor loaded; a stale one answers `aborted` (reload). */
+  version: number;
+  draft: SiteDocument;
+}
+
+// ───────────────────────────── referrals (row 15.25) ─────────────────────────────
+
+export interface ReferralView {
+  id: Id<"referral">;
+  referrerUserId: Id<"user">;
+  referrerName: string;
+  refereeUserId: Id<"user">;
+  refereeName: string;
+  status: ReferralStatus;
+  rewardMonths: number;
+  /** null until the referral qualifies, then owed → applied. */
+  referrerReward: ReferralRewardState | null;
+  refereeReward: ReferralRewardState | null;
+  createdAt: Iso;
+  qualifiedAt: Iso | null;
+  version: number;
+}
+
+export interface ReferralQuery {
+  /** pending · qualified · owed (a reward still to give) */
+  status?: "pending" | "qualified" | "owed";
+  cursor?: string;
+  limit?: number;
+}
+
+export interface ReferralPage {
+  programme: ReferralProgramme;
+  items: readonly ReferralView[];
+  nextCursor: string | null;
+  totals: { pending: number; qualified: number; rewardsOwed: number; rewardsApplied: number };
+}
+
+export interface ApplyReferralRewardInput extends Idempotent {
+  referralId: Id<"referral">;
+  side: "referrer" | "referee";
+  version: number;
+}
+
+/** The caller's own invite: code (null while the programme is off) and counts. */
+export interface MyReferral {
+  enabled: boolean;
+  code: string | null;
+  rewardMonths: number;
+  qualify: ReferralProgramme["qualify"];
+  invited: number;
+  qualified: number;
+  rewardsOwed: number;
+  rewardsApplied: number;
+}
+
 export interface MarketingApi {
   // overview
   marketingOverview(): Promise<MarketingOverview>;
@@ -531,9 +605,17 @@ export interface MarketingApi {
   recordMarketingConsent(input: ConsentCaptureInput): Promise<PersonConsentView>;
   myMarketingConsent(): Promise<MyMarketingConsent>;
   setMyMarketingConsent(input: MyMarketingConsentInput): Promise<MyMarketingConsent>;
+  // academy website (ADR-0021)
+  siteEditor(): Promise<SiteEditorView>;
+  saveSite(input: SaveSiteInput): Promise<SiteEditorView>;
+  publishSite(input: Idempotent & { version: number }): Promise<SiteEditorView>;
   // SMS provider (notifications)
   smsProvider(): Promise<SmsProviderView>;
   updateSmsProvider(input: SmsProviderInput): Promise<SmsProviderView>;
   setSmsCredentials(input: SmsCredentialsInput): Promise<SmsProviderView>;
   verifySmsProvider(input: SmsVerifyInput): Promise<SmsVerifyResult>;
+  // referrals (row 15.25)
+  referrals(q?: ReferralQuery): Promise<ReferralPage>;
+  applyReferralReward(input: ApplyReferralRewardInput): Promise<ReferralView>;
+  myReferral(): Promise<MyReferral>;
 }

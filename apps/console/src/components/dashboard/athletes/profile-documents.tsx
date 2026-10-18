@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { errorSentence, notify } from "@/components/platform/notify";
 import type { AdminAthleteDetail, DocumentView, FileRef } from "@academorix/api";
 import {
@@ -7,6 +8,7 @@ import {
   useDeleteDocument,
   useDocumentQueue,
   useFileDownloadUrl,
+  useReplaceDocument,
   useUpdateDocument,
   useVerifyDocument,
 } from "@academorix/api/react";
@@ -32,7 +34,8 @@ import { Button, Dropdown, Label, Modal, Switch } from "@heroui/react";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
@@ -50,7 +53,8 @@ import { today, toDocumentDraft } from "./register-flow";
 /*
  * Profile tab: Documents (spec 056 §12). Expired and expiring first, with days left; numbers
  * are masked by the server (last 4). Per record: view the scan (PDF or image), edit the
- * details, replace the scan (the new copy must be in date, so the status becomes valid again),
+ * details, replace it with a new copy (a new record that must be in date; the old one is archived
+ * with its scan and points at the new one),
  * verify, archive / restore (staff) and delete (staff, or the guardian who added it until it
  * is verified). The drop zone sits in the add / edit / replace drawer.
  */
@@ -298,6 +302,7 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
   const stack = useStackedOverlay();
   const add = useAddDocument();
   const update = useUpdateDocument();
+  const replace = useReplaceDocument();
   const verify = useVerifyDocument();
   const attach = useAttachDocumentFile();
   const archive = useArchiveDocument();
@@ -338,6 +343,23 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
     setEditing((e) => ({ doc, replace, session: e.session + 1 }));
     stack.setIsOpen("profile-document", true);
   };
+
+  // `?replace=<document id>` (from the documents queue) opens the replace drawer once.
+  const [params, setParams] = useSearchParams();
+  const replaceId = params.get("replace");
+  useEffect(() => {
+    if (!replaceId) return;
+    const doc = detail.documents.find((d) => d.id === replaceId && !d.archivedAt);
+    if (doc?.canEdit) open(doc, true);
+    setParams(
+      (p) => {
+        p.delete("replace");
+        return p;
+      },
+      { replace: true },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per id
+  }, [replaceId]);
 
   const attachScan = async (documentId: DocumentView["id"], file: FileRef, type: string) => {
     try {
@@ -561,9 +583,12 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
       ) : null}
 
       {docs.length === 0 && !missing.length ? (
-        <p className="type-small rounded-md bg-surface-secondary px-3 py-3 text-muted">
-          {t("console.athletes.documents.empty")}
-        </p>
+        <EmptyState
+          className="py-6"
+          pictogram="report"
+          title={t("console.athletes.documents.empty")}
+          why={t("console.athletes.documents.emptyWhy")}
+        />
       ) : (
         <ul className="space-y-2">{docs.map(row)}</ul>
       )}
@@ -607,7 +632,21 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
         size="md"
         onSubmit={async (v) => {
           const draft = toDraft(v);
-          if (editing.doc) {
+          if (editing.doc && editing.replace) {
+            // A new record: the old one is archived and keeps its scan (row 2.62).
+            const created = await replace.mutateAsync({
+              documentId: editing.doc.id,
+              type: draft.type,
+              label: draft.label,
+              issuedOn: draft.issuedOn as IsoDate | null,
+              expiresOn: draft.expiresOn as IsoDate | null,
+              ...(draft.number ? { number: draft.number } : {}),
+            });
+            if (v.scan) await attachScan(created.id, v.scan, created.typeLabel);
+            notify.success(
+              t("console.athletes.documents.replaced", { type: editing.doc.typeLabel }),
+            );
+          } else if (editing.doc) {
             await update.mutateAsync({
               documentId: editing.doc.id,
               type: draft.type,
@@ -618,12 +657,7 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
             });
             if (v.scan) await attachScan(editing.doc.id, v.scan, editing.doc.typeLabel);
             notify.success(
-              t(
-                editing.replace
-                  ? "console.athletes.documents.replaced"
-                  : "console.athletes.documents.updated",
-                { type: editing.doc.typeLabel },
-              ),
+              t("console.athletes.documents.updated", { type: editing.doc.typeLabel }),
             );
           } else {
             const created = await add.mutateAsync({ athleteId: detail.athlete.id, ...draft });

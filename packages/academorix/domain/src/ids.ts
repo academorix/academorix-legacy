@@ -61,6 +61,10 @@ export const ID_PREFIX = {
   sessionPlan: "spl",
   /** Coach Studio: a match-day lineup + bench. */
   lineup: "lnp",
+  /** Coach Studio: an academy formation (its own shape beside the built-in library). */
+  studioFormation: "fmn",
+  /** Coach Studio: one tagged shot / event on an event map (row 12.24). */
+  mapEvent: "mev",
   /** Facilities: a booking of a space — an internal hold or an external hire. */
   facilityBooking: "fbk",
   /** Facilities: a blackout date range or maintenance window on a space. */
@@ -89,6 +93,8 @@ export const ID_PREFIX = {
   goalCheckIn: "gck",
   /** Development: a guardian's cheer (short encouragement) on a goal. */
   goalCheer: "gch",
+  /** Development: a coach's note on an athlete (coach-only, or shared with the family). */
+  coachNote: "cno",
   /** Development: a public share link to a snapshot (the token itself is never an id). */
   shareLink: "shl",
   /** Development: a coach-awarded special player card (Player of the Match, Graduate…). */
@@ -211,6 +217,10 @@ export const ID_PREFIX = {
   assistantRequest: "air",
   /** AI engine (services/platform/ai): one metered model call (usage + audit; never its text). */
   aiCall: "aic",
+  /** Assistant (docs/AI.md §2.10): one AI draft and its output-check results. */
+  aiDraft: "aid",
+  /** Assistant: one verdict on an AI draft (useful / wrong / not needed / tone). */
+  aiFeedback: "aif",
   /** Onboarding (045): one member's (or one academy's) progress through a journey. */
   onboardingRun: "onr",
   /** Onboarding (045): one "start with sample data" load and its removal. */
@@ -252,6 +262,8 @@ export const ID_PREFIX = {
   impersonationSession: "ims",
   /** Support: a contact-support ticket. */
   supportTicket: "stk",
+  /** Support: one message in a ticket's thread (member or operator). */
+  supportTicketMessage: "stm",
   // --- identity verification (backlog 17) ---
   /** Verification: a KYC / KYB case for one subject and purpose. */
   verificationCase: "vcs",
@@ -303,6 +315,16 @@ export const ID_PREFIX = {
   webhookDelivery: "whd",
   /** Webhooks: the message id an integrator dedupes on (`webhook-id`; same across retries and replays). */
   webhookMessage: "whm",
+  // --- attendance gate check-in (blueprint §13.7) ---
+  /** Attendance: a wristband / card / QR a member taps at a gate (only the UID hash is stored). */
+  accessCredential: "acr",
+  /** Attendance: a check-in gate (reader) on a branch. */
+  gate: "gte",
+  /** Attendance: one tap at a gate (append-only). */
+  checkinLog: "cil",
+  // --- OCR / document processing (row 12.13, ADR 0024) ---
+  /** OCR: one document read (a clean platform/files upload), reviewed by a person before use. */
+  ocrJob: "ocj",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

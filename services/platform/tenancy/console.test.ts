@@ -4,6 +4,7 @@ import { commerce, iam, identity, reports, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { clearStaff } from "../../care/safety/testing";
 import { getOrm } from "./orm";
 
 /*
@@ -75,6 +76,7 @@ beforeAll(async () => {
     as,
   );
   staffId = s.staffId;
+  await clearStaff([staffId], as);
   const season = await tenancy.createSeason(
     {
       idempotencyKey: idem(),
@@ -168,6 +170,32 @@ describe("console structure", () => {
         ),
       ),
     ).toBe("permission_denied");
+  });
+
+  it("sports: the attribute subset is validated, kept across relabels, and clears when full", async () => {
+    const set = (keys: string[], authData = A.owner) =>
+      tenancy.setSportAttributes(
+        { idempotencyKey: idem(), sportKey: "football", activeAttributeKeys: keys },
+        { authData },
+      );
+    expect(await code(set(["free50"]))).toBe("invalid_argument");
+    expect(await code(set([]))).toBe("invalid_argument");
+    expect(await code(set(["pac"], coach))).toBe("permission_denied");
+
+    expect(await set(["sho", "pac"])).toMatchObject({ activeAttributeKeys: ["pac", "sho"] });
+    await tenancy.setSportTerminology(
+      { idempotencyKey: idem(), sportKey: "football", terminology: { event: "Fixture" } },
+      { authData: A.owner },
+    );
+    const row = (await tenancy.adminSports({ authData: A.owner })).sports.find(
+      (s) => s.sportKey === "football",
+    )!;
+    expect(row.activeAttributeKeys).toEqual(["pac", "sho"]);
+    expect(row.attributes.length).toBeGreaterThan(2);
+
+    const all = await set(row.attributes.map((a) => a.key));
+    expect(all.activeAttributeKeys).toBeUndefined();
+    expect(all.terminology).toMatchObject({ event: "Fixture" });
   });
 
   it("teams + staff: rows with branch and head coach; the coach sees their team", async () => {
@@ -740,5 +768,35 @@ describe("branch staff and notes", () => {
         ),
       ),
     ).toBe("not_found");
+  });
+});
+
+describe("vetting gate on team coaches (row 2.56)", () => {
+  it("refuses a coach safety hasn't cleared; clearing the credentials lets them on", async () => {
+    const as = { authData: A.owner };
+    const fresh = await tenancy.saveStaff(
+      { userId: null, name: "Nadia New", title: "Coach", email: "nadia@example.test" },
+      as,
+    );
+    const team = {
+      teamId,
+      branchScopeId: branchId,
+      seasonId,
+      name: "U10 Lions",
+      sportKey: "football",
+      ageGroup: "U10",
+      level: "development",
+      capacity: 18,
+      coaches: [
+        { staffId, role: "head_coach" as const },
+        { staffId: fresh.staffId, role: "assistant" as const },
+      ],
+    };
+    expect(await code(tenancy.upsertTeam({ idempotencyKey: idem(), ...team }, as))).toBe(
+      "failed_precondition",
+    );
+    await clearStaff([fresh.staffId], as);
+    const saved = await tenancy.upsertTeam({ idempotencyKey: idem(), ...team }, as);
+    expect(saved.id).toBe(teamId);
   });
 });

@@ -207,7 +207,7 @@ describe("trials board", () => {
       {
         idempotencyKey: idem(),
         source: "walk_in",
-        contact: { firstName: "Laila", lastName: `Hamdan${letters(3)}` },
+        contact: { firstName: "Laila", lastName: `Hamdan${letters(3)}`, phone: "+971 50 000 0001" },
         child: { firstName: "Omar", dateOfBirth: "2017-01-01" },
         marketingConsent: false,
       } as never,

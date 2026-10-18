@@ -6,7 +6,7 @@ import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { identity, notifications, onboarding, tenancy } from "~encore/clients";
+import { identity, notifications, onboarding, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, caller, requirePermission, tenantCaller } from "../../lib/authz";
@@ -109,6 +109,16 @@ export function devInviteToken(email: string): string | null {
 
 /** Invitations open on the no-academy console host (`app.` in production, ADR 0014 §1). */
 const consoleUrl = (): string => envConfig().consoleUrl;
+
+/** The stable refusal the apps map to "verify with UAE PASS first" (16.6). */
+export const VERIFIED_IDENTITY_REQUIRED = "verified identity required";
+const REQUIRE_VERIFIED_KEY = "security.staff.requireVerifiedIdentity";
+
+/** The academy's "staff need a verified identity" setting; an unreachable Settings Service fails the accept (retryable). */
+async function requiresVerifiedIdentity(tenantId: string): Promise<boolean> {
+  const r = await settings.tenantValues({ tenantIds: [tenantId], keys: [REQUIRE_VERIFIED_KEY] });
+  return r.tenants[0]?.values[REQUIRE_VERIFIED_KEY] === true;
+}
 
 async function pendingCount(em: EntityManager, tenantUuid: string) {
   const rows = await em.execute<{ n: number }[]>(
@@ -384,6 +394,9 @@ export const acceptStaffInvite = api(
           });
           if (!inv || normEmail(me.user.email) !== inv.email)
             throw APIError.notFound("invite not found");
+          // 16.6: the academy may require a UAE PASS-verified identity; the invite stays pending.
+          if (!me.user.verifiedIdentity?.verified && (await requiresVerifiedIdentity(tenantId)))
+            throw APIError.failedPrecondition(VERIFIED_IDENTITY_REQUIRED);
 
           const joined = await identity.addMembership({
             userId: a.userID,

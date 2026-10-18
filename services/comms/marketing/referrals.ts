@@ -51,7 +51,7 @@ export async function readProgramme(em: EntityManager): Promise<ReferralProgramm
   const tenantId = toPublicId("tenant", tid(em));
   const { entries } = await settings.tenantValuesInternal({
     tenantId,
-    prefix: "marketing.referral",
+    prefix: "marketing.", // the endpoint takes a module prefix; keys are matched below
   });
   const v = <T>(key: string, d: T): T => {
     const e = entries.find((x) => x.key === key);

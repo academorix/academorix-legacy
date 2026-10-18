@@ -649,5 +649,8 @@ export const SPORT_DOCS: SportDoc[] = [
   ...REGISTRY_SPORTS.map((k) => COPY.find((c) => c.slug === k)).filter((c): c is SportCopy =>
     Boolean(c),
   ),
-  ...COPY.filter((c) => c.status === "roadmap"),
+  // A sport can be in the registry while its copy still says "planned" (gymnastics, athletics).
+  ...COPY.filter(
+    (c) => c.status === "roadmap" && !(REGISTRY_SPORTS as readonly string[]).includes(c.slug),
+  ),
 ].map(toDoc);

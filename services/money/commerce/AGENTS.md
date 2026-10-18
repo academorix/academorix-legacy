@@ -37,6 +37,7 @@
 | Case notes, return / refund notes                | `cases.notes`, `returns.note`, `refunds.note` | internal / may contain PII | internal case notes never reach the family                   |
 | Business entity VAT / CR numbers (via tenancy)   | `invoices.zatca`                              | public on the invoice      | masked in settings views                                     |
 | Stripe event ids                                 | `stripe_events`                               | none                       | ids + type only; no payload stored                           |
+| Invoice payment-link tokens (row 2.59)           | `invoice_pay_links` (global, ids only)        | secret-ish                 | SHA-256 + last 4 only; the URL is returned once at creation and never stored, logged or audited; dead once revoked / expired / the invoice is paid or void; the public view shows amount + academy only |
 | Stripe Customer ref per payer × Stripe account (`cus_…`) | `stripe_customers`                     | internal                   | ids only; created by `createCardSetup` on the academy's account |
 | Connect account ref + flags (`acct_…`)           | `connect_accounts`                            | internal                   | ids, capability flags, requirement keys — no bank / KYC data |
 | Connected account + application fee of a direct charge | `payment_intents.account_ref`, `application_fee_minor`, `payment_methods.account_ref` | internal | `acct_…` id and an amount; returned to the payer's device as `stripeAccountId` (the SDK needs it); payouts are ledger rows (`po_…` in the memo) |
@@ -45,3 +46,5 @@
 | Invoice payer note, void reason                  | `invoices.notes`, `invoices.void_reason`      | internal / may contain PII | staff-entered free text                                      |
 | ZATCA EGS private key + CSID secret              | `zatca_credentials`                           | secret (sealed AES-256-GCM) | `ZatcaCredentialKey`; never leaves the service unsealed      |
 | Signed / cleared invoice XML (seller + payer-free lines) | `zatca_submissions`                    | internal                   | the tax document ZATCA receives; no payer name on B2C        |
+| Attendance read model (athlete id × session × month, attended yes/no) | `attendance_marks` | internal | from `attendance.attendance-submitted`; statuses only, no names or notes; feeds plan recommendations (spec 058 E.44, off by default) whose reasons are numbers only |
+| Reconciliation runs (`acct_…`, amounts, unmatched `pi_` / `re_` / `po_` refs) | `reconciliation_runs` | internal | ids and amounts only; finance staff see the latest drift on the merchant wallet |

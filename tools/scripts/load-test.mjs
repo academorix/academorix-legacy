@@ -12,7 +12,9 @@
 import { pathToFileURL } from "node:url";
 
 export const percentile = (sorted, p) =>
-  sorted.length ? sorted[Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)] : NaN;
+  sorted.length
+    ? sorted[Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)]
+    : NaN;
 
 async function run(base, path, { seconds, concurrency, token }) {
   const lat = [];
@@ -22,7 +24,9 @@ async function run(base, path, { seconds, concurrency, token }) {
     while (Date.now() < end) {
       const t = performance.now();
       try {
-        const res = await fetch(base + path, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+        const res = await fetch(base + path, {
+          headers: token ? { authorization: `Bearer ${token}` } : {},
+        });
         await res.arrayBuffer();
         if (res.status >= 400) errors++;
       } catch {
@@ -33,7 +37,14 @@ async function run(base, path, { seconds, concurrency, token }) {
   };
   await Promise.all(Array.from({ length: concurrency }, worker));
   lat.sort((a, b) => a - b);
-  return { path, n: lat.length, errors, p50: percentile(lat, 50), p95: percentile(lat, 95), p99: percentile(lat, 99) };
+  return {
+    path,
+    n: lat.length,
+    errors,
+    p50: percentile(lat, 50),
+    p95: percentile(lat, 95),
+    p99: percentile(lat, 99),
+  };
 }
 
 async function main() {
@@ -44,7 +55,11 @@ async function main() {
     process.exit(2);
   }
   const num = (k, d) => Number(process.env[k] ?? d);
-  const opts = { seconds: num("LOAD_DURATION_S", 10), concurrency: num("LOAD_CONCURRENCY", 10), token: process.env.LOAD_TOKEN };
+  const opts = {
+    seconds: num("LOAD_DURATION_S", 10),
+    concurrency: num("LOAD_CONCURRENCY", 10),
+    token: process.env.LOAD_TOKEN,
+  };
   const budget = num("LOAD_P95_MS", 500);
   const maxErr = num("LOAD_MAX_ERROR_RATE", 0.01);
   const paths = process.argv.slice(2);

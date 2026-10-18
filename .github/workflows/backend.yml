@@ -142,3 +142,11 @@ jobs:
             sleep 10
           done
           echo "::error::Encore rollout $rollout still running after 40 minutes"; exit 1
+      # Provider smoke test (row 15.39): the API answers and the sign-in providers listed in the
+      # SMOKE_PROVIDERS repo variable (e.g. google,apple) are enabled, i.e. their secrets are set.
+      - if: steps.guard.outputs.ok == 'true' && env.ENCORE_ENV == 'staging'
+        name: Provider smoke test (staging)
+        env:
+          API_URL: https://staging.api.academorix.com
+          SMOKE_PROVIDERS: ${{ vars.SMOKE_PROVIDERS }}
+        run: node tools/scripts/provider-smoke.mjs

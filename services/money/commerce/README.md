@@ -13,6 +13,12 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 - **Every transaction balances** (Σ = 0, one currency, ≥ 2 entries): checked with the domain's
   `assertBalanced` and again by a deferred constraint trigger at COMMIT. The ledger tables are
   append-only by trigger; a mistake is reversed by a new posting (e.g. voiding an invoice).
+- **Session units are a second ledger** (spec 058, ADR 0020, migration 12): `entitlement_grants`
+  / `entitlement_txns` / `entitlement_entries` move units between per-grant buckets; balances are
+  `SUM`s, each txn sums to zero and no bucket but `issued` goes negative (deferred trigger at
+  COMMIT); every txn key is unique per tenant. `price_versions`, `credit_rules` and
+  `policy_versions` are append-only (archive once, never edit); `booking_fundings` locks the
+  quoted terms on a booking.
 - **One transaction per financial operation** (`op.ts` `writeOp`): the ledger posting, the record
   change, the durable idempotency row (`financial_idempotency`, keyed on tenant + op +
   Idempotency-Key; a key reused for another request is refused) and the staged audit event
@@ -120,7 +126,13 @@ cancelled unpaid), its own `invoice-changed` (paid → `facilities.confirmBookin
 
 `commerce-outbox-relay` (1 min), `commerce-dunning` (05:00 UTC: membership billing, overdue,
 reminders, autopay retries, final notice, suspension; each step once via `dunning_steps`),
-`commerce-credit-expiry` (00:15 UTC: breakage for expired wallet credit).
+`commerce-credit-expiry` (00:15 UTC: breakage for expired wallet credit),
+`commerce-reconcile` (04:30 UTC, `POST /internal/commerce/reconcile`, row 2.46: each connected
+account's Stripe balance (available + pending) against the ledger's `cash` minus payouts in
+transit, plus unbooked payouts and intents / card refunds with no posting; one
+`reconciliation_runs` row per day × currency; drift ≠ 0 is audited (`connect.drift_detected`) and
+logged as `commerce.reconcile_drift`; `GET …/connect/balance` shows `lastReconciledAt` /
+`driftMinor`).
 
 ## Stripe
 

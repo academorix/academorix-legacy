@@ -54,6 +54,15 @@ export const COMPETITION_ROUTE_SERVES = {
   fixture: fits<Serves<Wire<"competition", "fixture">, Out<"fixture">>>(true),
   rescheduleFixture:
     fits<Serves<Wire<"competition", "rescheduleFixture">, Out<"rescheduleFixture">>>(true),
+  cancelFixture: fits<Serves<Wire<"competition", "cancelFixture">, Out<"cancelFixture">>>(true),
+  archiveCompetition:
+    fits<Serves<Wire<"competition", "archiveCompetition">, Out<"archiveCompetition">>>(true),
+  addCompetitionEntry:
+    fits<Serves<Wire<"competition", "addCompetitionEntry">, Out<"addCompetitionEntry">>>(true),
+  withdrawCompetitionEntry:
+    fits<Serves<Wire<"competition", "withdrawCompetitionEntry">, Out<"withdrawCompetitionEntry">>>(
+      true,
+    ),
   enterFixtureResult:
     fits<Serves<Wire<"competition", "enterFixtureResult">, Out<"enterFixtureResult">>>(true),
 };

@@ -164,6 +164,8 @@ describe("academy journey", () => {
     const owner = A.as("owner");
     const run = await start(owner, "academy");
     expect(run.steps).toEqual([
+      "security",
+      "plan",
       "profile",
       "sports",
       "branding",
@@ -175,7 +177,7 @@ describe("academy journey", () => {
     const coOwner = A.as("owner");
     expect((await start(coOwner, "academy")).id).toBe(run.id);
     const summary = await onboarding.onboardingSummary({ authData: owner });
-    expect(summary.academy).toMatchObject({ runId: run.id, autoOpen: true, total: 7 });
+    expect(summary.academy).toMatchObject({ runId: run.id, autoOpen: true, total: 9 });
   });
 });
 

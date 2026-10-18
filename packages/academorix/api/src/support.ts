@@ -235,6 +235,18 @@ export interface SupportApi {
   }>;
   enterSupportGrant(input: { idempotencyKey: string; id: string }): Promise<EnteredSupportSession>;
   exitSupportSession(id: string): Promise<{ ended: boolean }>;
+  /** `PUT /support/operator/tenants/:id/suspend` — every call into the academy is refused. */
+  suspendAcademy(input: {
+    idempotencyKey: string;
+    id: string;
+    reason: string;
+  }): Promise<{ status: string }>;
+  /** `PUT /support/operator/tenants/:id/reinstate` — back to active. */
+  reinstateAcademy(input: {
+    idempotencyKey: string;
+    id: string;
+    reason: string;
+  }): Promise<{ status: string }>;
   helpForRoute(q: { route: string; locale?: string }): Promise<HelpForRoute>;
   createSupportTicket(input: SupportTicketInput): Promise<SupportTicket>;
   intercomIdentity(q?: { locale?: string }): Promise<IntercomIdentity>;

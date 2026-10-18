@@ -1,6 +1,6 @@
 import { formatBps } from "@/components/dashboard/format";
 import type { AdminStructure, CapabilityKey, SettingsValues } from "@academorix/api";
-import { BUSINESS_TYPES, sport, type BusinessType } from "@academorix/domain";
+import { BUSINESS_TYPES, type BusinessType } from "@academorix/domain";
 import type { ReactNode } from "react";
 
 import type { FormField, FormValues } from "../crud/types";
@@ -11,6 +11,7 @@ import type { SettingsScope } from "./scope";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
 import { MerchantWalletRows, PayoutRows, StripeConnectRows } from "./connect-card";
 import { CustomDomainsBody } from "./domains-card";
+import { WebsiteEditorBody } from "./website-editor";
 import { SandboxBody } from "./sandbox-card";
 import { DataExportBody, RetentionRows } from "./privacy-cards";
 
@@ -385,35 +386,6 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
         },
       ],
     },
-    referrals: {
-      id: "referrals",
-      title: t("console.settings.specs.referrals.title"),
-      description: t("console.settings.specs.referrals.description"),
-      defaults: () => ({ enabled: false, months: 1, qualify: "first_payment" }),
-      cards: [
-        {
-          id: "programme",
-          title: t("console.settings.specs.referrals.programTitle"),
-          fields: () => [
-            toggle(
-              "enabled",
-              t("console.settings.specs.referrals.enabled"),
-              t("console.settings.specs.referrals.enabledHelp"),
-            ),
-            num(
-              "months",
-              t("console.settings.specs.referrals.months"),
-              1,
-              t("console.settings.specs.referrals.monthsHelp"),
-            ),
-            pick("qualify", t("console.settings.specs.referrals.qualify"), [
-              ["first_payment", t("console.settings.specs.referrals.onFirstPayment")],
-              ["registration", t("console.settings.specs.referrals.onRegistration")],
-            ]),
-          ],
-        },
-      ],
-    },
     invoicing: {
       id: "invoicing",
       title: t("console.settings.specs.invoicing.title"),
@@ -691,27 +663,8 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           id: "site",
           title: t("console.settings.specs.website.siteTitle"),
           helper: t("console.settings.specs.website.siteHelper"),
-          rows: ({ structure }) => [
-            {
-              id: "studio",
-              label: t("console.settings.specs.website.studio"),
-              value: () => t("console.settings.specs.website.studioValue"),
-            },
-            {
-              id: "programmes",
-              label: t("console.settings.specs.website.programmes"),
-              value: () =>
-                [
-                  ...new Set(
-                    (structure?.organizations ?? []).flatMap((o) =>
-                      o.branches.flatMap((b) => b.branch.sports),
-                    ),
-                  ),
-                ]
-                  .map((k) => sport(k).name)
-                  .join(", "),
-            },
-          ],
+          flush: true,
+          render: () => <WebsiteEditorBody />,
         },
       ],
     },

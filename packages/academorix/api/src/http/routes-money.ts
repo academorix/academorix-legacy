@@ -135,6 +135,11 @@ export const MONEY_ROUTES: HttpRoutes = {
   },
 
   // --- family: wallet & saved cards (Stripe SetupIntent) ------------------------------------------
+  membershipRecommendation: {
+    service: "commerce",
+    endpoint: "GET /commerce/memberships/:id/recommendation",
+    impl: (c) => (id) => wire(c.enc.commerce.membershipRecommendation(id)),
+  },
   wallet: {
     service: "commerce",
     endpoint: "GET /commerce/wallet",

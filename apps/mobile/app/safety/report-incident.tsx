@@ -9,7 +9,16 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Description, FieldError, Input, Label, Switch, TextArea, TextField } from "heroui-native";
+import {
+  Button,
+  Description,
+  FieldError,
+  Input,
+  Label,
+  Switch,
+  TextArea,
+  TextField,
+} from "heroui-native";
 import { CircleCheck } from "lucide-react-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";

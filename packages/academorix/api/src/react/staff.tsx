@@ -37,6 +37,25 @@ export const useSaveTeam = () => {
   });
 };
 
+/** Team CSV import (row 12.28): the dry run and the commit; a commit refreshes the team lists. */
+export const useImportTeams = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      input: WithKey<{ csv: string; dryRun: boolean }>,
+    ): ReturnType<StaffApi["importTeams"]> =>
+      api.importTeams({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
+    onSettled: (_r, _e, input) =>
+      input.dryRun
+        ? undefined
+        : Promise.all([
+            qc.invalidateQueries({ queryKey: ["admin"] }),
+            qc.invalidateQueries({ queryKey: ["myTeams"] }),
+          ]),
+  });
+};
+
 export const useBranchStaff = (branchScopeId: Id<"scope">) => {
   const api = useApi();
   return useQuery({

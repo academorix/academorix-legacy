@@ -7,6 +7,7 @@ import {
   useNormTable,
   usePbSuggestions,
   useRecordTestResults,
+  useSaveNormTable,
   useTeamTestBoard,
   useTestSession,
   useTestSessions,
@@ -18,6 +19,8 @@ import {
   sport,
   validateTestValue,
   type Id,
+  type NormRow,
+  type PerformanceTestKey,
 } from "@academorix/domain";
 import { CircleCheck, CircleXmark, Plus } from "@gravity-ui/icons";
 import { Button, Card, Chip, Input, TextField } from "@heroui/react";
@@ -38,7 +41,15 @@ import { ErrorNote, RowsSkeleton } from "../ui";
 import { TeamCombobox, type TeamPickerTeam } from "../pickers";
 import { BandChip, PickSelect, Sparkline, TrendMark } from "./kit";
 import { FromTo } from "../from-to";
-import { ResourceTable, useResource, type ResourceColumn } from "../crud";
+import { ConfirmDialog, ResourceTable, useResource, type ResourceColumn } from "../crud";
+import {
+  draftFromRows,
+  draftKey,
+  NORM_ANCHORS,
+  rowsFromDraft,
+  type NormAnchor,
+  type NormDraft,
+} from "./norm-draft";
 
 /*
  * Development → Performance tests
@@ -672,9 +683,62 @@ function SuggestionRow({ s }: { s: PbSuggestionView }) {
 
 function Norms() {
   const tr = useT();
-  const [testKey, setTestKey] = useState<string>("sprint_20m");
+  const [testKey, setTestKey] = useState<PerformanceTestKey>("sprint_20m");
   const q = useNormTable(testKey);
+  const save = useSaveNormTable();
   const [gender, setGender] = useState<"male" | "female">("male");
+  // null = viewing; otherwise the editor's cells (both genders, so switching keeps edits).
+  const [draft, setDraft] = useState<NormDraft | null>(null);
+  const [bad, setBad] = useState<readonly string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  const submit = async (rows: NormRow[], message: string) => {
+    try {
+      await save.mutateAsync({ testKey, rows });
+      notify.success(message);
+      setDraft(null);
+      setBad([]);
+      setError(null);
+    } catch (e) {
+      notify.danger(
+        e instanceof Error ? e.message : tr("console.development.performance.saveFailed"),
+      );
+    }
+  };
+
+  const onSave = async () => {
+    if (!draft || !q.data) return;
+    const out = rowsFromDraft(testKey, q.data.test, draft);
+    setBad(out.bad);
+    setError(out.bad.length ? tr("console.development.performance.normsFixCells") : out.error);
+    if (out.bad.length || out.error) return;
+    await submit(out.rows, tr("console.development.performance.normsSaved"));
+  };
+
+  const anchorColumn = (a: NormAnchor) => ({
+    id: a,
+    header: a.toUpperCase(),
+    cell: (r: NormRow) => {
+      if (!q.data) return null;
+      if (!draft) return <span className="tabular-nums">{formatTestValue(q.data.test, r[a])}</span>;
+      const k = draftKey(r.gender, r.age, a);
+      return (
+        <TextField
+          aria-label={tr("console.development.performance.normCellAria", {
+            anchor: a.toUpperCase(),
+            age: r.age,
+          })}
+          isInvalid={bad.includes(k)}
+          value={draft[k] ?? ""}
+          onChange={(v) => setDraft({ ...draft, [k]: v })}
+        >
+          <Input className="w-24 tabular-nums" inputMode="decimal" />
+        </TextField>
+      );
+    },
+  });
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
@@ -682,7 +746,12 @@ function Norms() {
           label={tr("console.development.performance.test")}
           options={Object.values(PERFORMANCE_TESTS).map((t) => ({ id: t.key, label: t.label }))}
           value={testKey}
-          onChange={setTestKey}
+          onChange={(v) => {
+            setTestKey(v as PerformanceTestKey);
+            setDraft(null);
+            setBad([]);
+            setError(null);
+          }}
         />
         <PickSelect
           className="w-full sm:w-40"
@@ -694,6 +763,34 @@ function Norms() {
           value={gender}
           onChange={(v) => setGender(v as "male" | "female")}
         />
+        {q.data?.canEdit ? (
+          <div className="ms-auto flex flex-wrap gap-2">
+            {draft ? (
+              <>
+                <Button variant="tertiary" onPress={() => setDraft(null)}>
+                  {tr("console.drawer.cancel")}
+                </Button>
+                <Button isPending={save.isPending} onPress={() => void onSave()}>
+                  {tr("console.development.performance.saveNorms")}
+                </Button>
+              </>
+            ) : (
+              <>
+                {q.data.custom ? (
+                  <Button variant="danger-soft" onPress={() => setConfirmReset(true)}>
+                    {tr("console.development.performance.resetNorms")}
+                  </Button>
+                ) : null}
+                <Button
+                  variant="secondary"
+                  onPress={() => setDraft(draftFromRows(q.data.test, q.data.rows))}
+                >
+                  {tr("console.development.performance.editNorms")}
+                </Button>
+              </>
+            )}
+          </div>
+        ) : null}
       </div>
       {q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
@@ -706,7 +803,22 @@ function Norms() {
             {q.data.test.lowerIsBetter
               ? tr("console.development.performance.percentilesLower")
               : tr("console.development.performance.percentiles")}
+            {draft ? (
+              <>
+                {" "}
+                {q.data.test.format === "swim_time"
+                  ? tr("console.development.performance.normsEditHintSwim")
+                  : tr("console.development.performance.normsEditHint", {
+                      unit: q.data.test.unit,
+                    })}
+              </>
+            ) : null}
           </p>
+          {error ? (
+            <p className="type-small text-danger" role="alert">
+              {error}
+            </p>
+          ) : null}
           <SummaryTable
             caption={tr("console.development.performance.normsAria", { test: q.data.test.label })}
             getRowId={(r) => String(r.age)}
@@ -717,45 +829,21 @@ function Norms() {
                 header: tr("console.development.performance.age"),
                 cell: (r) => <span className="tabular-nums">{r.age}</span>,
               },
-              {
-                id: "p10",
-                header: "P10",
-                cell: (r) => (
-                  <span className="tabular-nums">{formatTestValue(q.data.test, r.p10)}</span>
-                ),
-              },
-              {
-                id: "p25",
-                header: "P25",
-                cell: (r) => (
-                  <span className="tabular-nums">{formatTestValue(q.data.test, r.p25)}</span>
-                ),
-              },
-              {
-                id: "p50",
-                header: "P50",
-                cell: (r) => (
-                  <span className="tabular-nums">{formatTestValue(q.data.test, r.p50)}</span>
-                ),
-              },
-              {
-                id: "p75",
-                header: "P75",
-                cell: (r) => (
-                  <span className="tabular-nums">{formatTestValue(q.data.test, r.p75)}</span>
-                ),
-              },
-              {
-                id: "p90",
-                header: "P90",
-                cell: (r) => (
-                  <span className="tabular-nums">{formatTestValue(q.data.test, r.p90)}</span>
-                ),
-              },
+              ...NORM_ANCHORS.map(anchorColumn),
             ]}
           />
         </>
       )}
+      <ConfirmDialog
+        isOpen={confirmReset}
+        spec={{
+          title: tr("console.development.performance.resetNormsTitle"),
+          body: tr("console.development.performance.resetNormsBody"),
+          confirmLabel: tr("console.development.performance.resetNorms"),
+        }}
+        onConfirm={() => submit([], tr("console.development.performance.normsReset"))}
+        onOpenChange={setConfirmReset}
+      />
     </div>
   );
 }

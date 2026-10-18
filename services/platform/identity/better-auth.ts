@@ -14,13 +14,23 @@ import { signupAttempts } from "./cache";
 import { db } from "./db";
 import { activatePendingMemberships } from "./membership-store";
 import { pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
-import { authSecret, dashApiKey, isLocal, socialSecrets, twilioVerify, uaePassCredentials } from "./secrets";
+import { mintAppleClientSecret } from "./apple-client-secret";
+import {
+  appleSignInKey,
+  authSecret,
+  dashApiKey,
+  isLocal,
+  socialSecrets,
+  twilioVerify,
+  uaePassCredentials,
+} from "./secrets";
 import { uaePassOAuth } from "./uae-pass";
 import { recordUaePassProfile } from "./uae-pass-verification";
 import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { noteSignIn } from "./sign-in-alert";
+import { signInLockoutPlugin } from "./sign-in-lockout";
 import { refuseDeletedAccount } from "./account-deleted-check";
 
 /*
@@ -125,10 +135,15 @@ function socialProviders() {
   const ids = envConfig().signIn;
   if (s.google && ids.google)
     out.google = { clientId: ids.google, clientSecret: s.google, disableImplicitSignUp: true };
-  if (s.apple && ids.apple)
+  // Prefer the JWT minted from the .p8 key; a hand-made AppleClientSecret is the fallback.
+  // shortcut: minted once per process (Better Auth takes a string) and valid 150 days; a process
+  // that lives longer than that needs a timed re-mint.
+  const appleKey = appleSignInKey();
+  const appleSecret = appleKey && ids.apple ? mintAppleClientSecret(appleKey, ids.apple) : s.apple;
+  if (appleSecret && ids.apple)
     out.apple = {
       clientId: ids.apple,
-      clientSecret: s.apple,
+      clientSecret: appleSecret,
       disableImplicitSignUp: true,
       // Native Sign in with Apple (the iOS app) mints ID tokens for the bundle id; the web
       // flow's are for the Services ID. Both are accepted as the token audience.
@@ -286,6 +301,8 @@ function create() {
       passwordPolicyPlugin(),
       // L.6: per-address limits on the email routes (`rateLimit` above is the per-network one).
       emailRateLimitPlugin(signupAttempts, !isLocal()),
+      // 7.13: per-account lockout after repeated wrong passwords (magic link / passkey still work).
+      signInLockoutPlugin(signupAttempts, !isLocal()),
       bearer(),
       jwt({
         jwt: {

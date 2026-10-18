@@ -16,7 +16,8 @@ export {
 } from "./command-center/registry";
 export { ShortcutsSheet } from "./command-center/shortcuts-sheet";
 export { ShortcutKbd } from "./command-center/shortcut-kbd";
-export { SHORTCUTS, type ShortcutId } from "./command-center/shortcuts";
+export { ariaKeyShortcuts, SHORTCUTS, type ShortcutId } from "./command-center/shortcuts";
+export { useShortcut } from "./command-center/use-shortcut";
 export { useShortcuts, type ShortcutBinding } from "./command-center/use-shortcuts";
 export { usePageCommandGroups } from "./command-center/registry";
 export { ContextMenu, type ContextMenuAction, type ContextMenuSpec } from "./context-menu";
@@ -75,6 +76,7 @@ export { ColumnCustomizer, type CustomizableColumn } from "./column-customizer";
 export { ResourceKpis, type KpiSpec } from "./resource-kpis";
 export { StoryProvider, useStories, type StoryTrigger } from "./story-host";
 export { StoryInfoButton } from "./story-info-button";
+export { WhatsNewHost } from "./whats-new";
 // Record identity + Activity (spec 056 §14, §16): Copy ID / QR, the Activity timeline.
 export { ActivityPanel } from "./records/activity-panel";
 export { DisplayId } from "./records/display-id";

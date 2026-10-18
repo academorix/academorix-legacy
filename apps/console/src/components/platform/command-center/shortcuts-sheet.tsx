@@ -13,6 +13,7 @@ const ROWS = [
   ["assistant", "console.shortcuts.assistant"],
   ["sidebar", "console.shortcuts.sidebar"],
   ["preferences", "console.shortcuts.preferences"],
+  ["primary", "console.shortcuts.primary"],
   ["shortcuts", "console.shortcuts.help"],
 ] as const satisfies readonly (readonly [ShortcutId, string])[];
 

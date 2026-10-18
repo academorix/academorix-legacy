@@ -22,7 +22,8 @@ export function defineShareMeta(i: ShareMetaInput): Metadata {
   const url = absoluteUrl(localePath(i.path, i.locale));
   const languages: Record<string, string> = {};
   if (i.alternates) {
-    for (const l of LOCALES) languages[LOCALE_META[l].htmlLang] = absoluteUrl(localePath(i.path, l));
+    for (const l of LOCALES)
+      languages[LOCALE_META[l].htmlLang] = absoluteUrl(localePath(i.path, l));
     languages["x-default"] = absoluteUrl(i.path);
   }
   return {

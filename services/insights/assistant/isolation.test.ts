@@ -1,10 +1,10 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { assistant, tenancy } from "~encore/clients";
+import { ai, assistant, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { AssistantRequestRow } from "./entities";
+import { AiDraftRow, AiFeedbackRow, AssistantRequestRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
@@ -129,5 +129,101 @@ describe("isolation", () => {
       em.count(AssistantRequestRow, {}),
     );
     expect(mine).toBeGreaterThan(0);
+  });
+});
+
+describe("AI drafts", () => {
+  const runAsk = (who: AuthData) =>
+    assistant.assistantRun(
+      { idempotencyKey: idem(), capability: "assistant.ask", locale: "en", text: "Plan next week" },
+      { authData: who },
+    );
+  const feedback = (who: AuthData, id: string, verdict: string, note?: string) =>
+    assistant.assistantDraftFeedback(
+      { idempotencyKey: idem(), id, verdict, note },
+      { authData: who },
+    );
+
+  it("stores each answer with its check results; only the asker reads it or leaves feedback", async () => {
+    await ai.updateAiSettings(
+      { idempotencyKey: idem(), enabled: true, provider: "bedrock", monthlyCap: null },
+      { authData: A.owner },
+    );
+    const r = await runAsk(A.owner);
+    expect(r.draftId).toMatch(/^aid_/);
+    const d = await assistant.assistantDraft({ id: r.draftId }, { authData: A.owner });
+    expect(d).toMatchObject({
+      id: r.draftId,
+      capability: "assistant.ask",
+      locale: "en",
+      status: "generated",
+      checks: {
+        pass: true,
+        attempts: 1,
+        leak: { pass: true, terms: [] },
+        ratings: { pass: true, phrases: [] },
+        language: { pass: true, expected: "en" },
+      },
+      feedback: null,
+    });
+    expect(d.content).toContain("Plan next week");
+
+    await expect(
+      assistant.assistantDraft({ id: r.draftId }, { authData: A.coach }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(feedback(A.coach, r.draftId, "useful")).rejects.toMatchObject({
+      code: "not_found",
+    });
+    await expect(feedback(A.owner, r.draftId, "great")).rejects.toMatchObject({
+      code: "invalid_argument",
+    });
+    await expect(feedback(A.owner, r.draftId, "wrong", "x".repeat(501))).rejects.toMatchObject({
+      code: "invalid_argument",
+    });
+    await expect(
+      assistant.assistantDraft({ id: "air_nope" }, { authData: A.owner }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+
+    await feedback(A.owner, r.draftId, "wrong", "Missed the Friday session");
+    await feedback(A.owner, r.draftId, "tone"); // a second verdict replaces the first
+    const again = await assistant.assistantDraft({ id: r.draftId }, { authData: A.owner });
+    expect(again.feedback).toEqual({ verdict: "tone", note: "" });
+  });
+
+  it("another academy can't see a draft; RLS fails closed; drafts go after 90 days", async () => {
+    const r = await runAsk(A.owner);
+    await feedback(A.owner, r.draftId, "useful");
+    const other = authAs({
+      tenantID: B.tenantId,
+      userID: A.owner.userID,
+      grants: [grant("owner", B.rootPath)],
+    });
+    await expect(
+      assistant.assistantDraft({ id: r.draftId }, { authData: other }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(feedback(other, r.draftId, "useful")).rejects.toMatchObject({
+      code: "not_found",
+    });
+
+    const orm = await getOrm();
+    for (const table of ["ai_drafts", "ai_feedback"]) {
+      const rows = await orm.em
+        .fork()
+        .getConnection()
+        .execute<{ n: string }[]>(`SELECT count(*)::text AS n FROM ${table}`);
+      expect(rows[0]!.n).toBe("0");
+    }
+    const count = () =>
+      withTenant(orm, { tenantID: A.tenantId }, async (em) => ({
+        drafts: await em.count(AiDraftRow, {}),
+        feedback: await em.count(AiFeedbackRow, {}),
+      }));
+    expect((await count()).drafts).toBeGreaterThan(0);
+
+    const day = 86_400_000;
+    await assistant.purgeOldDrafts({ at: new Date(Date.now() + 89 * day).toISOString() });
+    expect((await count()).drafts).toBeGreaterThan(0);
+    await assistant.purgeOldDrafts({ at: new Date(Date.now() + 91 * day).toISOString() });
+    expect(await count()).toEqual({ drafts: 0, feedback: 0 });
   });
 });

@@ -119,7 +119,9 @@ const MAX_TOOLS = 8;
 const MAX_TOOL_SCHEMA = 16_000;
 
 /** Validates product tool definitions and parses their schemas (exported for the test). */
-export function parseTools(tools: readonly AiToolDefinition[] | undefined): EngineTool[] | undefined {
+export function parseTools(
+  tools: readonly AiToolDefinition[] | undefined,
+): EngineTool[] | undefined {
   if (!tools?.length) return undefined;
   if (tools.length > MAX_TOOLS) throw APIError.invalidArgument(`at most ${MAX_TOOLS} tools`);
   const seen = new Set<string>();

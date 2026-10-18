@@ -225,8 +225,8 @@ export const demoSeedRequested = new Topic<DemoSeedRequestedV1>("demo-seed-reque
 
 /**
  * `tenancy.tenant-updated` v1: an academy-level public field changed (today: its theme).
- * INTEGRATION(042): the config service subscribes and bumps the member/bootstrap ETag, so
- * clients pick the new theme up on their next check.
+ * Config needs no subscription: `/me/config` and the bootstrap read the theme per request and
+ * their ETag is a hash of the payload, so clients pick the new theme up on their next check.
  */
 export interface TenantUpdatedV1 {
   version: 1;
@@ -265,3 +265,20 @@ export const tenantErasureRequested = new Topic<TenantErasureRequestedV1>(
   "tenant-erasure-requested",
   { deliveryGuarantee: "at-least-once" },
 );
+
+// --- custom domains (domains.ts, ADR-0014 §4 / §7) ----------------------------------------------
+
+/**
+ * `tenancy.custom-domain-removed` v1: an academy removed a custom domain. identity revokes every
+ * session signed in on that host (ADR-0014 §7).
+ */
+export interface CustomDomainRemovedV1 {
+  version: 1;
+  tenantId: string;
+  hostname: string;
+  occurredAt: string;
+}
+
+export const customDomainRemoved = new Topic<CustomDomainRemovedV1>("custom-domain-removed", {
+  deliveryGuarantee: "at-least-once",
+});

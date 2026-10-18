@@ -19,6 +19,8 @@
  * maps its own routes to these keys (they know their paths, this package does not).
  */
 
+import { plansWithFeature } from "@academorix/domain";
+
 export type AppEnv = "development" | "staging" | "production";
 
 /** `production` / `staging` from an app's `…_APP_ENV`; anything else is `development`. */
@@ -250,12 +252,14 @@ const MODULE_FLAG_DEFINITIONS = Object.fromEntries(
 export const CAPABILITY_FLAGS = {
   /**
    * The academy's own logo and colours on its console, app and emails (spec 043). Owner
-   * decision 2026-10-04: on every plan for now, gatable later by listing `plans`.
+   * decision 2026-10-04: on every plan. The plans come from the plan catalogue's features
+   * (`ACADEMY_PLANS` in @academorix/domain, row 20.40), so the two cannot drift.
    */
   academyBranding: {
     label: "Academy branding",
     kind: "capability",
     type: "boolean",
+    plans: plansWithFeature("academyBranding"),
     default: { development: true, staging: true, production: true },
     tenantOverridable: true,
     userOverridable: false,

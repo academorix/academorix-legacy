@@ -194,6 +194,8 @@ export function DeliveryLogView() {
                   id: "retry",
                   label: t("console.ops.notifications.log.retryNow"),
                   icon: <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />,
+                  // The server decides which deliveries can be retried (only `failed` today).
+                  isAvailable: (r) => r.canRetry,
                   onAction: (r) =>
                     runWithToast(
                       () => retry.mutateAsync({ deliveryId: r.id }),

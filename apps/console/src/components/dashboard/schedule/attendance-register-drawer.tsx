@@ -1,5 +1,10 @@
 import type { EventSummary } from "@academorix/api";
-import { useAttendance, useSaveAttendance, useTeam } from "@academorix/api/react";
+import {
+  useAttendance,
+  useRejectAttendance,
+  useSaveAttendance,
+  useTeam,
+} from "@academorix/api/react";
 import { fullName, type AttendanceMark, type AttendanceStatus } from "@academorix/domain";
 import { Button } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
@@ -11,6 +16,7 @@ import { useT } from "@/lib/i18n";
 import { SummariseChip, useAssistantContext } from "../assistant";
 import { errorText } from "../commerce/kit";
 import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
+import { ReasonDialog } from "../reason-dialog";
 import { formatShortDate, formatTimeRange } from "../format";
 import { useHolds } from "@/lib/access";
 import { ErrorNote, RowsSkeleton } from "../ui";
@@ -78,6 +84,8 @@ function Register({ session }: { session: EventSummary }) {
   const sheet = useAttendance(session.event.id);
   const team = useTeam(session.team.id);
   const save = useSaveAttendance();
+  const reject = useRejectAttendance();
+  const [sendingBack, setSendingBack] = useState(false);
   // Conditions allowed: a coach takes his own teams' registers (the server checks the team).
   const canTake = useHolds()("attendance.take");
   const layer = useOverlayLayer();
@@ -106,6 +114,9 @@ function Register({ session }: { session: EventSummary }) {
   const roster = team.data?.roster ?? [];
   const submitted = sheet.data?.state === "submitted" || sheet.data?.state === "confirmed";
   const done = roster.filter((r) => marks[r.athlete.id]).length;
+  // The server decides who may send a register back (head coach / manager), only from submitted.
+  const canSendBack = sheet.data?.state === "submitted" && sheet.data.canConfirm === true;
+  const sentBackNote = sheet.data?.state === "draft" ? (sheet.data.rejectReason ?? null) : null;
 
   const write = (submit: boolean) => {
     if (!sheet.data) return;
@@ -155,8 +166,8 @@ function Register({ session }: { session: EventSummary }) {
             }
           : undefined
       }
-      secondary={
-        canTake
+      secondary={[
+        ...(canTake
           ? [
               {
                 label: t("console.ops.schedule.attendance.saveDraft"),
@@ -164,8 +175,17 @@ function Register({ session }: { session: EventSummary }) {
                 isDisabled: submitted || save.isPending,
               },
             ]
-          : undefined
-      }
+          : []),
+        ...(canSendBack
+          ? [
+              {
+                label: t("console.ops.schedule.attendance.sendBack"),
+                variant: "danger-soft" as const,
+                onPress: () => setSendingBack(true),
+              },
+            ]
+          : []),
+      ]}
       subtitle={`${formatShortDate(session.event.startsAt)} · ${formatTimeRange(session.event.startsAt, session.event.endsAt)} · ${t("console.ops.schedule.attendance.marked", { done, total: roster.length })}`}
       title={t("console.ops.schedule.attendance.title", { team: session.team.name })}
     >
@@ -175,6 +195,14 @@ function Register({ session }: { session: EventSummary }) {
         <RowsSkeleton label={t("console.ops.schedule.attendance.loading")} rows={6} />
       ) : (
         <div className="space-y-3">
+          {sentBackNote ? (
+            <p
+              className="type-small rounded-md bg-danger-soft px-3 py-2 text-danger-soft-foreground"
+              role="status"
+            >
+              {t("console.ops.schedule.attendance.needsCorrection", { reason: sentBackNote })}
+            </p>
+          ) : null}
           {submitted ? (
             <p className="type-small rounded-md bg-surface-secondary px-3 py-2">
               {t("console.ops.schedule.attendance.locked")}
@@ -241,6 +269,22 @@ function Register({ session }: { session: EventSummary }) {
           </ul>
         </div>
       )}
+      <ReasonDialog
+        body={t("console.ops.schedule.attendance.sendBackBody")}
+        confirmLabel={t("console.ops.schedule.attendance.sendBack")}
+        isOpen={sendingBack}
+        reasonLabel={t("console.ops.schedule.attendance.sendBackReason")}
+        title={t("console.ops.schedule.attendance.sendBackTitle")}
+        onConfirm={async (reason) => {
+          await reject.mutateAsync({
+            idempotencyKey: crypto.randomUUID(),
+            eventId: session.event.id,
+            reason,
+          });
+          notify.success(t("console.ops.schedule.attendance.sentBack"));
+        }}
+        onOpenChange={setSendingBack}
+      />
     </ResourceDrawer>
   );
 }

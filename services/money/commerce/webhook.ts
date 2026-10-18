@@ -160,6 +160,8 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
           if (!invoiceId) return "ignored";
           const inv = await em.findOne(InvoiceRow, { id: invoiceId as never });
           if (!inv) return "ignored";
+          // Another delivery of an intent already settled (a new event id, same intent): no-op.
+          if (pi?.status === "succeeded" || inv.status === "paid") return "ignored";
           const amount = obj.amount ?? pi?.amountMinor ?? 0;
           if (pi) {
             pi.status = "succeeded";
@@ -232,6 +234,20 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
             memo: `Payout ${obj.id} failed`,
             entries: payoutEntries(obj.amount, currency, true),
             key: `payout_failed:${obj.id}`,
+          });
+          await tx.audit({
+            action: "connect.payout_failed",
+            scopePath: await tenantRoot(tx),
+            target: {
+              type: "connect_account",
+              id: event.account,
+              label: `acct_…${event.account.slice(-4)}`,
+            },
+            changes: [
+              { field: "amountMinor", after: obj.amount, class: "public" },
+              { field: "currency", after: currency, class: "public" },
+            ],
+            dedupeKey: `connect.payout_failed:${obj.id}`,
           });
           return "applied";
         }

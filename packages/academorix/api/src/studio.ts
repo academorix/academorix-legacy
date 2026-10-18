@@ -14,6 +14,7 @@ import type {
   BoardContent,
   Drill,
   DrillCategory,
+  Formation,
   DrillDraft,
   DrillSource,
   EligibilityStatus,
@@ -135,10 +136,21 @@ export interface StudioLineupSummary {
   updatedAt: Iso;
 }
 
+/** An academy formation (row 2.67): pass a list of these as `custom` to `formation()`. */
+export interface StudioFormation extends Formation {
+  sportKey: SportKey;
+  version: number;
+  ownerUserId: Id<"user">;
+  updatedAt: Iso;
+  canEdit: boolean;
+}
+
 export interface StudioLineupView extends Lineup {
   team: TeamRef;
   canEdit: boolean;
   session: StudioSessionRef | null;
+  /** The academy formation at the lineup's pinned version (absent for a built-in). */
+  formation?: StudioFormation | null;
 }
 
 export interface StudioDrillView extends Drill {

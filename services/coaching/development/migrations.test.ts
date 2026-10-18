@@ -26,6 +26,7 @@ const TENANT_TABLES = [
   "goals",
   "goal_check_ins",
   "goal_cheers",
+  "coach_notes",
   "dev_settings",
   "card_settings",
   "shares",

@@ -2,7 +2,7 @@ import { DOCUMENT_TYPES, LIBRARY_SUPPORT_TYPES, NAVIGATION_TYPES } from "./docum
 import { SUPPORT_TYPES } from "./objects";
 import { SECTION_TYPES } from "./sections";
 
-export { LIBRARY_TYPES, PAGE_BUILDER_TYPES, SINGLETON_TYPES } from "./documents";
+export { HELP_TYPES, LIBRARY_TYPES, PAGE_BUILDER_TYPES, SINGLETON_TYPES } from "./documents";
 
 /** Every schema type the Studio registers. */
 export const schemaTypes = [

@@ -80,7 +80,10 @@ export default function PhoneSignIn() {
   return (
     <AuthFrame>
       <View className="gap-4 pt-10" testID="phoneSignIn.screen">
-        <Text accessibilityRole="header" className="font-display text-3xl uppercase text-foreground">
+        <Text
+          accessibilityRole="header"
+          className="font-display text-3xl uppercase text-foreground"
+        >
           {sent ? t("mobile.auth.phone.codeTitle") : t("mobile.auth.phone.title")}
         </Text>
         <Text className="font-body text-base leading-6 text-muted">

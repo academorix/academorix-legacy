@@ -12,7 +12,8 @@ native alerts stay addressed by their English text. On a failure, `state.error` 
 | Flow | Persona | What it proves |
 | --- | --- | --- |
 | `parent-pay-invoice.yaml` | Sara Al Mansoori (parent) | sign in → Home → Payments → open invoice → pay with the Stripe **test** card 4242… → invoice shows Paid |
-| `coach-attendance-message.yaml` | Lina Park (head coach) | Today → take attendance → submit → message a parent |
+| `coach-message-parent.yaml` (E2, `dev-only`) | Lina Park (head coach) | compose → add a guardian → send → the thread shows it (attendance is J3) |
+| `account-delete.yaml` (`dev-only`) | Rami Saab (parent, no children) | Settings → Delete account → DELETE → signed out; **deletes the account**, re-seed after |
 | `athlete-profile.yaml` | Zain Rahman (athlete, 15) | Progress/player card → Me profile → sign out |
 | `sign-out.yaml` | Sara | sign out, relaunch without clearing state, still signed out |
 
@@ -55,7 +56,7 @@ pnpm mobile                       # Metro on :8082, EXPO_PUBLIC_APP_ENV=developm
 maestro --device BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1 test \
   -e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD" \
   apps/mobile/.maestro/journeys
-# one flow:  …test -e DEMO_PASSWORD=… apps/mobile/.maestro/journeys/coach-attendance-message.yaml
+# one flow:  …test -e DEMO_PASSWORD=… apps/mobile/.maestro/journeys/coach-message-parent.yaml
 ```
 
 The dev client must already be installed on the simulator (`pnpm --filter @academorix/mobile ios`
@@ -87,8 +88,22 @@ display name does (edit `NAME:` in the flow).
   in the Metro shell, and `stripe listen --forward-to localhost:4000/webhooks/stripe` so the signed
   webhook settles the invoice. Without them the Pay screen says "Card payments aren't set up" and
   the flow fails there on purpose. Apple Pay and real cards are **not** automated.
-- **coach-attendance-message:** the seed has a session for Lina today and the Al Mansoori family
-  in her squad. The deep link shows iOS's "Open in Academorix?" prompt; the flow taps through it.
+- **coach-message-parent:** the seed has the Al Mansoori family in Lina's squad. The deep link
+  shows iOS's "Open in Academorix?" prompt; the flow taps through it.
+- **`dev-only` flows** (`coach-message-parent`, `account-delete`) write real data; CI runs with
+  `--exclude-tags dev-only`. A local `maestro test …/journeys` runs them — add the same flag to skip.
+
+## Generated: coming-soon sweep and screenshot tours
+
+`../generated/` is written by `pnpm --filter @academorix/mobile maestro:tours` from the route
+inventory (`docs/specs/050-mobile-e2e/inventory.generated.md`) and `MODULE_FLAGS`; `lint` fails
+when it is stale. Not part of `config.yaml`; run by hand:
+
+- `coming-soon-sweep.yaml` — against a **production-flag** build: every deep-linkable route of a
+  module with `pilot: false` must show `comingSoon.module.<key>`.
+- `tour-family.yaml` / `tour-coach.yaml` / `tour-athlete.yaml` — deep-link every parameterless
+  route of the persona's tab set and the shared routes, screenshot `tour-<persona>-<route>`; a
+  screen on `state.error` is a warning. Routes with an id (`[param]`) are not toured yet.
 
 ## Gaps and cautions
 

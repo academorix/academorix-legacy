@@ -40,6 +40,7 @@ import {
   ShortcutKbd,
   StoryProvider,
   type ShortcutBinding,
+  WhatsNewHost,
   type SidebarMode,
   usePageCommandGroups,
   usePreferences,
@@ -53,6 +54,7 @@ import { AcademyNotice } from "@/components/help/academy-notice";
 import { HelpButton } from "@/components/help/help-panel";
 import { ImpersonationBanner } from "@/components/impersonation-banner";
 
+import { SuspendedGate } from "./plan/academy-suspended";
 import { PlanBanner } from "./plan/plan-banner";
 import { FactorBanner, FactorGate } from "./security/factor-gate";
 import { SampleBanner } from "@/components/onboarding/sample-banner";
@@ -805,7 +807,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               <AcademyNotice />
               {inSettings ? (
                 // The settings shell brings its own secondary sidebar and centred column.
-                <FactorGate>{children}</FactorGate>
+                <SuspendedGate>
+                  <FactorGate>{children}</FactorGate>
+                </SuspendedGate>
               ) : (
                 <div
                   className={
@@ -817,7 +821,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                   }
                   data-shell-chrome={layout.chrome}
                 >
-                  <FactorGate>{children}</FactorGate>
+                  <SuspendedGate>
+                    <FactorGate>{children}</FactorGate>
+                  </SuspendedGate>
                 </div>
               )}
             </div>
@@ -871,6 +877,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             <ShortcutsSheet isOpen={shortcutsOpen} onOpenChange={setShortcutsOpen} />
             <AssistantPanel />
             <PreferencesDrawer isOpen={prefsOpen} onOpenChange={setPrefsOpen} />
+            <WhatsNewHost />
           </AppLayout>
         </ShellLayoutProvider>
       </StoryProvider>

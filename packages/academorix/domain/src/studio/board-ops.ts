@@ -11,9 +11,10 @@ import {
   nextElementId,
   type BoardArrow,
   type BoardContent,
+  type BoardFormation,
   type BoardToken,
 } from "./schema";
-import type { SurfaceId } from "./surfaces";
+import { surface as surfaceOf, type SurfaceId } from "./surfaces";
 
 export interface StudioBoard {
   id: Id<"board">;
@@ -122,7 +123,41 @@ export function applyFormation(
   // Tokens that had a slot but found none this time keep their place, slot cleared.
   const orphans = old.filter((t) => !used.has(t.id)).map((t) => ({ ...t, slotId: null }));
   work = { ...work, tokens: [...work.tokens, ...created, ...orphans] };
-  return side === "home" ? { ...work, formationId } : work;
+  const formations = [...boardFormations(b).filter((f) => f.side !== side), { side, formationId }];
+  return side === "home" ? { ...work, formationId, formations } : { ...work, formations };
+}
+
+const sideKind = (side: BoardFormation["side"]): BoardToken["kind"] =>
+  side === "home" ? "player" : "opponent";
+
+/** The token ids a placed formation groups: that side's tokens still in a slot. */
+export function formationTokenIds(b: BoardContent, side: BoardFormation["side"]): string[] {
+  return b.tokens.filter((t) => t.kind === sideKind(side) && t.slotId).map((t) => t.id);
+}
+
+/**
+ * The formations placed on a board, as objects. Boards saved before `formations` existed
+ * read their home `formationId`; a formation whose surface changed format or whose tokens
+ * were all deleted or ungrouped is not listed.
+ */
+export function boardFormations(b: BoardContent): BoardFormation[] {
+  const list: BoardFormation[] =
+    b.formations ?? (b.formationId ? [{ side: "home", formationId: b.formationId }] : []);
+  const format = b.surfaceId ? surfaceOf(b.surfaceId).format : null;
+  return list.filter(
+    (f) => formation(f.formationId)?.format === format && formationTokenIds(b, f.side).length > 0,
+  );
+}
+
+/** Ungroups a placed formation: its tokens stay where they are as free tokens. */
+export function ungroupFormation(b: BoardContent, side: BoardFormation["side"]): BoardContent {
+  const kind = sideKind(side);
+  return {
+    ...b,
+    formationId: side === "home" ? null : b.formationId,
+    formations: boardFormations(b).filter((f) => f.side !== side),
+    tokens: b.tokens.map((t) => (t.kind === kind && t.slotId ? { ...t, slotId: null } : t)),
+  };
 }
 
 /** A lineup drawn as a (read-only) board: starters in their slots. */

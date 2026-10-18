@@ -27,7 +27,7 @@ export interface DocShape {
 /** Coach Studio boards (`BoardContent` in `@academorix/domain`, schemaVersion 1). */
 export const BOARD_SHAPE: DocShape = {
   collections: ["layers", "tokens", "arrows", "zones", "equipment", "notes", "frames"],
-  fields: ["schemaVersion", "mode", "surfaceId", "formationId", "swim", "sequence"],
+  fields: ["schemaVersion", "mode", "surfaceId", "formationId", "formations", "swim", "sequence"],
 };
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };

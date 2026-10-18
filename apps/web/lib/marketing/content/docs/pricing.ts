@@ -10,7 +10,13 @@
  * Every amount is integer minor units, per currency (not FX-converted at runtime). AED comes from
  * the platform price list in `@academorix/domain` (`ACADEMY_PLANS`); SAR uses the same numbers;
  * USD is authored from the AED peg (÷ 3.6725, whole dollars; yearly = monthly × 10 ÷ 12, rounded
- * down). Plan names and limits (athletes, branches, staff logins), the trial length and the trial
+ * down). QAR / KWD / BHD / OMR (`GULF`, owner decision 2026-10-18, row 5.16) are authored from the AED
+ * list at the 2026-10-18 rates (USD pegs QAR 3.64, BHD 0.376, OMR 0.3845; KWD 0.307), rounded to
+ * clean local price points: QAR on the AED numbers (−0.9 %, the 9-ending points), the three-decimal
+ * dinars / rial to whole units, Enterprise "from" to the nearest 10; yearly per month follows the
+ * same ten-for-twelve rule rounded down to a whole unit. Display only: what an academy is charged
+ * follows its billing country's price book (`@academorix/domain` `priceQuote`). All are editable in
+ * the Studio (`priceTable`). Plan names and limits (athletes, branches, staff logins), the trial length and the trial
  * plan come from the same module, so the landing cannot drift from what the backend enforces; so do
  * the payment fee and storage (row 20.40, `scripts/pricing-catalogue.test.mjs` checks it). The
  * overage rate is a landing-only commercial term, authored here.
@@ -26,25 +32,55 @@ import {
   TRIAL_PLAN,
   academyPlanAnnualMonthlyPrice,
   academyPlanMonthlyPrice,
+  currencyExponent,
   type AcademyPlanId,
 } from "@academorix/domain";
 
 import { START_TRIAL_HREF } from "../../site";
 import type { PageDoc, PriceTable, PricingCell } from "../schema";
 
-/** Minor units per currency, e.g. `p(3_00, 3_00, 1_00)` = AED 3 / SAR 3 / USD 1. */
-const p = (AED: number, SAR: number, USD: number): PriceTable => ({ AED, SAR, USD });
+/** The authored Gulf price points beside AED / SAR, in minor units (three decimals for KWD / BHD / OMR). */
+type Gulf = Pick<PriceTable, "QAR" | "KWD" | "BHD" | "OMR">;
 
-/** A plan's monthly price: AED (and SAR) from the platform price list, `usd` in cents. */
-const monthly = (plan: AcademyPlanId, usd: number): PriceTable => {
-  const aed = academyPlanMonthlyPrice(plan).amountMinor;
-  return p(aed, aed, usd);
+/** Minor units per currency: AED (= SAR), the Gulf points and USD, e.g. AED 3 / … / USD 1. */
+const p = (aed: number, gulf: Gulf, USD: number): PriceTable => ({
+  AED: aed,
+  SAR: aed,
+  ...gulf,
+  USD,
+});
+
+/** Monthly Gulf price points per plan (Enterprise: the "from" price). */
+export const GULF: Record<AcademyPlanId, Gulf> = {
+  starter: { QAR: 249_00, KWD: 21_000, BHD: 25_000, OMR: 26_000 },
+  pro: { QAR: 449_00, KWD: 38_000, BHD: 46_000, OMR: 47_000 },
+  business: { QAR: 799_00, KWD: 67_000, BHD: 82_000, OMR: 84_000 },
+  enterprise: { QAR: 2_500_00, KWD: 210_000, BHD: 260_000, OMR: 260_000 },
 };
+
+/** Ten months over twelve, rounded down to a whole unit of each currency (the AED rule). */
+export function yearlyPerMonth(monthlyMinor: number, currency: string): number {
+  const unit = 10 ** currencyExponent(currency);
+  return Math.floor(Math.floor((monthlyMinor * ANNUAL_MONTHS_CHARGED) / 12) / unit) * unit;
+}
+
+/** A plan's monthly price: AED (and SAR) from the platform price list, Gulf points, `usd` in cents. */
+const monthly = (plan: AcademyPlanId, usd: number): PriceTable =>
+  p(academyPlanMonthlyPrice(plan).amountMinor, GULF[plan], usd);
 
 /** A plan's per-month price on yearly billing: AED (and SAR) from the price list, `usd` in cents. */
 const yearly = (plan: AcademyPlanId, usd: number): PriceTable => {
-  const aed = academyPlanAnnualMonthlyPrice(plan).amountMinor;
-  return p(aed, aed, usd);
+  const g = GULF[plan];
+  return p(
+    academyPlanAnnualMonthlyPrice(plan).amountMinor,
+    {
+      QAR: yearlyPerMonth(g.QAR, "QAR"),
+      KWD: yearlyPerMonth(g.KWD, "KWD"),
+      BHD: yearlyPerMonth(g.BHD, "BHD"),
+      OMR: yearlyPerMonth(g.OMR, "OMR"),
+    },
+    usd,
+  );
 };
 
 /** A plan's file storage in GB from the platform price list (null = unlimited). */
@@ -103,7 +139,7 @@ export const PRICING_PAGES: PageDoc[] = [
     title: "Pricing",
     seo: {
       title: "Pricing",
-      description: `Four plans for sports academies, Starter to Enterprise, in AED, SAR or USD, and a ${TRIAL_DAYS}-day free trial. Coach, family and athlete apps in every plan.`,
+      description: `Four plans for sports academies, Starter to Enterprise, in Gulf currencies or USD, and a ${TRIAL_DAYS}-day free trial. Coach, family and athlete apps in every plan.`,
     },
     sections: [
       {
@@ -131,6 +167,30 @@ export const PRICING_PAGES: PageDoc[] = [
             taxNote: "Prices in Saudi riyals.",
           },
           {
+            currency: "QAR",
+            label: "QAR",
+            region: "Qatar",
+            taxNote: "Prices in Qatari riyals.",
+          },
+          {
+            currency: "KWD",
+            label: "KWD",
+            region: "Kuwait",
+            taxNote: "Prices in Kuwaiti dinars.",
+          },
+          {
+            currency: "BHD",
+            label: "BHD",
+            region: "Bahrain",
+            taxNote: "Prices in Bahraini dinars.",
+          },
+          {
+            currency: "OMR",
+            label: "OMR",
+            region: "Oman",
+            taxNote: "Prices in Omani rials.",
+          },
+          {
             currency: "USD",
             label: "USD",
             region: "Other regions",
@@ -145,7 +205,7 @@ export const PRICING_PAGES: PageDoc[] = [
             monthly: monthly("starter", 68_00),
             yearly: yearly("starter", 56_00),
             ...limits("starter"),
-            overage: p(3_00, 3_00, 1_00),
+            overage: p(3_00, { QAR: 3_00, KWD: 250, BHD: 310, OMR: 310 }, 1_00),
             paymentFeeBps: ACADEMY_PLANS.starter.payFeeBps,
             storageGb: storageGb("starter"),
             features: [
@@ -169,7 +229,7 @@ export const PRICING_PAGES: PageDoc[] = [
             monthly: monthly("pro", 122_00),
             yearly: yearly("pro", 101_00),
             ...limits("pro"),
-            overage: p(2_00, 2_00, 50),
+            overage: p(2_00, { QAR: 2_00, KWD: 170, BHD: 200, OMR: 210 }, 50),
             paymentFeeBps: ACADEMY_PLANS.pro.payFeeBps,
             storageGb: storageGb("pro"),
             features: [
@@ -192,7 +252,7 @@ export const PRICING_PAGES: PageDoc[] = [
             monthly: monthly("business", 218_00),
             yearly: yearly("business", 181_00),
             ...limits("business"),
-            overage: p(1_50, 1_50, 40),
+            overage: p(1_50, { QAR: 1_50, KWD: 130, BHD: 150, OMR: 160 }, 40),
             paymentFeeBps: ACADEMY_PLANS.business.payFeeBps,
             storageGb: storageGb("business"),
             features: [

@@ -73,7 +73,7 @@ export const ROADMAP_STATUSES = [
   { title: "In preparation", value: "inPreparation" },
 ];
 export const INTEGRATION_STATUSES = ["live"];
-export const CURRENCIES = ["AED", "SAR", "USD"];
+export const CURRENCIES = ["AED", "SAR", "QAR", "KWD", "BHD", "OMR", "USD"];
 
 export const SOLUTION_MOCKUPS = [
   "arrearsBoard",

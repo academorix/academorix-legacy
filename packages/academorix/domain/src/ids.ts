@@ -192,6 +192,8 @@ export const ID_PREFIX = {
   cashierSession: "csh",
   /** Front desk (X.71): one till movement — cash in / out, or a desk payment with its receipt. */
   tillMovement: "tmv",
+  /** Commerce (spec 058 E.8): a published booking-policy version (append-only). */
+  policyVersion: "plv",
   // --- people service (agent-be-people): M4 prefixes match enrollment/ids.ts ---
   /** Enrollment & CRM: a lead in the acquisition pipeline. */
   lead: "led",

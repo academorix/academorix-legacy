@@ -241,6 +241,34 @@ describe("booking", () => {
     ).rejects.toMatchObject({ code: "permission_denied" });
   });
 
+  it("a family sees its own athlete's booking and the offer list, never other children", async () => {
+    const parentUser = newPublicId("user");
+    await scheduling.syncPersonLinks(
+      { userId: parentUser, links: [{ relation: "guardian", targetId: a1 }] },
+      { authData: P.owner },
+    );
+    const parent = authAs({ tenantID: P.tenantId, userID: parentUser, grants: [], name: "Mona" });
+    const board = await scheduling.privateSessions({ authData: parent });
+    expect(board.can).toEqual({ book: false, seePayments: false });
+    // Only coaches with availability are offered (otherStaff has none).
+    expect(board.coaches.map((c) => c.staffId)).toEqual([staffId]);
+    const mine = board.bookings.find((x) => x.id === bookingId);
+    expect(mine?.athletes.map((x) => x.id)).toEqual([a1]);
+    // Not the payer of record: no invoice lines, and no staff cancel.
+    expect(mine?.payment).toBeNull();
+    expect(mine?.can.cancel).toBe(false);
+
+    const stranger = authAs({
+      tenantID: P.tenantId,
+      userID: newPublicId("user"),
+      grants: [],
+      name: "Nobody",
+    });
+    await expect(scheduling.privateSessions({ authData: stranger })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+  });
+
   it("cancels with a reason: unpaid invoices are voided; again is a no-op", async () => {
     await expect(
       scheduling.cancelPrivateBooking(

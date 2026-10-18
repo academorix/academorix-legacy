@@ -90,7 +90,11 @@ export interface PrivateSessionsBoard {
 }
 
 export interface PrivateSessionsApi {
-  /** `GET /private-sessions` — coaches with availability and every booking (a coach: his own). */
+  /**
+   * `GET /private-sessions` — coaches with availability and every booking (a coach: his own; a
+   * family: the coaches who offer sessions and its own athletes' bookings, with the invoices it
+   * pays).
+   */
   privateSessions(): Promise<PrivateSessionsBoard>;
   /**
    * Books 1–4 athletes with a coach, inside his availability and clear of his other bookings.

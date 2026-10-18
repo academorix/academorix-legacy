@@ -49,3 +49,9 @@ my role, isolation), `formations.test.ts` (academy formations + version pinning)
 `record_changed` in the record's Room. `board_documents` holds a Live Board's Yjs state
 (`2_board_documents.up.sql`, RLS ENABLE + FORCE); `content` stays the readable projection every
 other reader uses, and a single-editor save is folded into the document on the next live open.
+
+**Shot & event maps (row 12.24).** `event-map.ts`: `tagMapEvent` (two-tap tagging, idempotent),
+`voidMapEvent` (undo / redo — sets or clears `voided_at`, nothing deleted), `teamEventMap` and
+`athleteEventMap` (events + zone %, per-session trend, heat grid from `@academorix/domain`'s
+`sport(key).studio.eventMap`). Table `map_events` (`3_map_events.up.sql`, RLS ENABLE + FORCE).
+Tests: `event-map.test.ts`.

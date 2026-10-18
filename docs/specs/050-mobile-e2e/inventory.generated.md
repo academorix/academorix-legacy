@@ -47,7 +47,7 @@
 | `/family/payments` | Family, Invoices, MyCases, MyOrders, Wallet | — | — |
 | `/family/progress` | Athlete, AthleteGoals, AthletePerformance, Awards, Family, Fixtures, FootbarStatus, PlayerCardExtras | — | DisconnectFootbar, SetCardPhoto |
 | `/family/schedule` | Events, Family | — | — |
-| `/family` | Announcements, Family, FamilyEnrollment, FamilySafety, LogoUrl, NotificationCounts, NotificationPreferences, OnboardingSummary | — | — |
+| `/family` | Announcements, Family, FamilyEnrollment, FamilySafety, LogoUrl, MyDocuments, NotificationCounts, NotificationPreferences, OnboardingSummary | — | — |
 | `/find-academy` | BootstrapConfig | — | — |
 | `/footbar/connect/[athleteId]` | FootbarStatus | wearables | ConfirmFootbarConnect, ConnectFootbar |
 | `/footbar/session/[id]` | WearableSession | wearables | — |

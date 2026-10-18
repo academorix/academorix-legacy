@@ -7,6 +7,7 @@ import { ListGroup, Switch } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { Platform, Text, View } from "react-native";
 
+import { SharedDeskSettings } from "@/components/settings/shared-desk-settings";
 import { ToursSettings } from "@/components/settings/tours-settings";
 import { UserSettings } from "@/components/settings/user-settings";
 import { Pill } from "@/components/ui/pill";
@@ -93,6 +94,9 @@ export default function Settings() {
           </ListGroup.Item>
         </ListGroup>
       </View>
+
+      {/* Row 4.40: register this device as the academy's shared desk (admins; server decides). */}
+      {staff ? <SharedDeskSettings /> : null}
 
       <View className="gap-3">
         <Eyebrow className="px-1">{t("mobile.settings.security")}</Eyebrow>

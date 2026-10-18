@@ -8,6 +8,32 @@ import { defineSettings } from "@academorix/settings";
 
 const EDIT = { tenant: "settings.tenant.edit", node: "settings.tenant.edit" } as const;
 
+/** The desk actions a shared-desk device may offer (row 4.40, OD-7). */
+export const SHARED_DESK_ACTIONS = [
+  "checkIn",
+  "pickupRelease",
+  "payments",
+  "visitors",
+  "incidents",
+] as const;
+
+/** The registered device list: `id` is the app's random install id, `name` the device's name. */
+export function validateDeskDevices(v: unknown): string | null {
+  if (!Array.isArray(v)) return "must be a list of devices";
+  if (v.length > 100) return "has too many devices";
+  const ids = new Set<string>();
+  for (const d of v) {
+    if (typeof d !== "object" || d === null) return "each device must be an object";
+    const { id, name, sharedDesk } = d as Record<string, unknown>;
+    if (typeof id !== "string" || !/^[A-Za-z0-9-]{8,64}$/.test(id)) return "a device id is invalid";
+    if (typeof name !== "string" || name.length > 80) return "a device name is invalid";
+    if (typeof sharedDesk !== "boolean") return "sharedDesk must be true or false";
+    if (ids.has(id)) return "a device is listed twice";
+    ids.add(id);
+  }
+  return null;
+}
+
 export default defineSettings("frontdesk", {
   // "" = the first branch the member is granted.
   "frontDesk.defaultBranch": {
@@ -110,5 +136,143 @@ export default defineSettings("frontdesk", {
     group: "kiosk",
     order: 2,
     surfaces: ["console"],
+  },
+  // Shared-desk mode (row 4.40, owner decision OD-7 of 2026-10-18): every value is the
+  // academy's; the defaults are the decision. The mobile app applies them on a device the
+  // academy has registered as a shared desk.
+  "frontDesk.sharedDesk.devices": {
+    type: "json",
+    default: [],
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    validate: validateDeskDevices,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.frontDesk.sharedDesk.devices",
+      description: "setting.frontDesk.sharedDesk.devices.description",
+    },
+    keywords: ["shared desk", "device", "tablet", "reception"],
+    page: "frontDesk",
+    group: "sharedDesk",
+    order: 1,
+    surfaces: ["console", "mobile"],
+  },
+  "frontDesk.sharedDesk.idleRelockMinutes": {
+    type: "integer",
+    default: 2,
+    scopes: ["tenant", "node"],
+    permission: EDIT,
+    lockable: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.frontDesk.sharedDesk.idleRelockMinutes",
+      description: "setting.frontDesk.sharedDesk.idleRelockMinutes.description",
+    },
+    keywords: ["shared desk", "lock", "idle", "timeout"],
+    page: "frontDesk",
+    group: "sharedDesk",
+    order: 2,
+    ui: { min: 1, max: 60, unit: "setting.unit.minutes" },
+    surfaces: ["console", "mobile"],
+  },
+  "frontDesk.sharedDesk.unlock": {
+    type: "enum",
+    default: "biometricOrPasscode",
+    scopes: ["tenant", "node"],
+    permission: EDIT,
+    lockable: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.frontDesk.sharedDesk.unlock",
+      description: "setting.frontDesk.sharedDesk.unlock.description",
+    },
+    keywords: ["shared desk", "unlock", "face id", "passcode"],
+    page: "frontDesk",
+    group: "sharedDesk",
+    order: 3,
+    ui: {
+      options: [
+        { id: "biometricOrPasscode", i18n: "setting.option.sharedDeskUnlock.biometricOrPasscode" },
+        { id: "biometricOnly", i18n: "setting.option.sharedDeskUnlock.biometricOnly" },
+      ],
+    },
+    surfaces: ["console", "mobile"],
+  },
+  "frontDesk.sharedDesk.privacyCover": {
+    type: "boolean",
+    default: true,
+    scopes: ["tenant", "node"],
+    permission: EDIT,
+    lockable: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.frontDesk.sharedDesk.privacyCover",
+      description: "setting.frontDesk.sharedDesk.privacyCover.description",
+    },
+    keywords: ["shared desk", "privacy", "names", "photos"],
+    page: "frontDesk",
+    group: "sharedDesk",
+    order: 4,
+    surfaces: ["console", "mobile"],
+  },
+  // "" = no automatic end-of-shift sign-out; otherwise the device's local HH:MM.
+  "frontDesk.sharedDesk.shiftEndSignOut": {
+    type: "string",
+    default: "",
+    scopes: ["tenant", "node"],
+    permission: EDIT,
+    lockable: true,
+    validate: (v) =>
+      v === "" || /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v)) ? null : "must be HH:MM or empty",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.frontDesk.sharedDesk.shiftEndSignOut",
+      description: "setting.frontDesk.sharedDesk.shiftEndSignOut.description",
+    },
+    keywords: ["shared desk", "shift", "sign out", "end of day"],
+    page: "frontDesk",
+    group: "sharedDesk",
+    order: 5,
+    surfaces: ["console", "mobile"],
+  },
+  "frontDesk.sharedDesk.allowedActions": {
+    type: "string[]",
+    default: [...SHARED_DESK_ACTIONS],
+    scopes: ["tenant", "node"],
+    permission: EDIT,
+    lockable: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.frontDesk.sharedDesk.allowedActions",
+      description: "setting.frontDesk.sharedDesk.allowedActions.description",
+    },
+    keywords: ["shared desk", "actions", "allow"],
+    page: "frontDesk",
+    group: "sharedDesk",
+    order: 6,
+    ui: {
+      options: SHARED_DESK_ACTIONS.map((id) => ({
+        id,
+        i18n: `setting.option.sharedDeskAction.${id}`,
+      })),
+    },
+    surfaces: ["console", "mobile"],
+  },
+  "frontDesk.sharedDesk.guidedAccess": {
+    type: "boolean",
+    default: false,
+    scopes: ["tenant", "node"],
+    permission: EDIT,
+    lockable: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.frontDesk.sharedDesk.guidedAccess",
+      description: "setting.frontDesk.sharedDesk.guidedAccess.description",
+    },
+    keywords: ["shared desk", "guided access", "kiosk", "pinning"],
+    page: "frontDesk",
+    group: "sharedDesk",
+    order: 7,
+    surfaces: ["console", "mobile"],
   },
 });

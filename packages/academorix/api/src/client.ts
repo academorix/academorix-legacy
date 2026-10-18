@@ -367,6 +367,10 @@ export interface AcademorixClient
       submit: boolean;
     },
   ): Promise<AttendanceSheet>;
+  /** Send a submitted register back for correction (head coach / manager); note required. */
+  rejectAttendance(
+    input: Idempotent & { eventId: Id<"event">; reason: string },
+  ): Promise<AttendanceSheet>;
   /** One athlete's mark; no version, last write wins. The offline queue's unit. */
   markAttendance(
     input: Idempotent & { eventId: Id<"event">; mark: AttendanceMark },

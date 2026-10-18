@@ -108,6 +108,8 @@ function Register({
   }, [sheet.marks, queuedMarks]);
 
   const readOnly = sheet.state === "confirmed" || event.status === "cancelled";
+  // Sent back by the head coach / a manager (2.61); cleared by the server on resubmit.
+  const sentBackNote = sheet.state === "draft" ? (sheet.rejectReason ?? null) : null;
   const notOpen = !attendanceOpen(event.startsAt, now);
   const hasQueued = queuedMarks.length > 0;
 
@@ -244,8 +246,20 @@ function Register({
             {event.status === "cancelled" ? (
               <Pill label={t("mobile.labels.state.cancelled")} tone="danger" />
             ) : null}
+            {sentBackNote ? (
+              <Pill label={t("mobile.attendance.needsCorrection")} tone="danger" />
+            ) : null}
           </View>
         </View>
+
+        {sentBackNote ? (
+          <Card className="flex-row items-center gap-3 border-danger/40">
+            <Icon as={TriangleAlert} size={18} color="danger" />
+            <Text className="flex-1 font-body text-sm text-foreground">
+              {t("mobile.attendance.sentBackNotice", { reason: sentBackNote })}
+            </Text>
+          </Card>
+        ) : null}
 
         {readOnly ? (
           <Card className="flex-row items-center gap-3">

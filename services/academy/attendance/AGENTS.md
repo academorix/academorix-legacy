@@ -4,7 +4,7 @@
 - RSVP state machine: pending → confirmed/declined.
 - Check-in methods: manual (coach), qr, nfc, self (adult athlete).
 - Optimistic locking via version field; stale updates are `aborted`.
-- Publish `attendance-submitted`, `rsvp-changed`, `checked-in` events.
+- Publish `attendance-submitted`, `attendance-rejected` (send-back, 2.61), `consecutive-absence-detected` (unexcused streak at `attendance.absenceAlertAfter`, count + team only), `rsvp-changed`, `checked-in` events.
 - Consumes `session-changed` from scheduling to create/update sheets.
 
 ## PII

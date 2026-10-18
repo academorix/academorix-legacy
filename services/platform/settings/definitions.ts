@@ -1,5 +1,6 @@
 import type { DefinitionsFile } from "@academorix/settings";
 
+import attendance from "../../academy/attendance/settings-definitions";
 import commerce from "../../money/commerce/settings-definitions";
 import config from "../config/settings";
 import frontdesk from "../../academy/front-desk/settings-definitions";
@@ -30,4 +31,5 @@ export const DEFINITION_FILES: readonly DefinitionsFile[] = [
   messaging,
   frontdesk,
   scheduling,
+  attendance,
 ];

@@ -470,6 +470,7 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
           submittedAt: (reg?.submittedAt ?? null) as RegisterRow["submittedAt"],
           submittedByName: reg?.submittedBy ? (byUser.get(reg.submittedBy) ?? null) : null,
           coachNames: coachesOf(e.teamId),
+          rejectReason: reg?.state === "draft" ? (reg.rejectReason ?? null) : null,
         });
       }
       return rows.sort((p, q2) =>

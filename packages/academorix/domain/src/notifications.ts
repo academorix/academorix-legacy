@@ -182,6 +182,10 @@ export interface NotificationPayloads {
     marked_absent: { eventId: string; title: string };
     marked_late: { eventId: string; title: string };
     checked_in: { eventId: string; title: string; at: Iso };
+    /** Staff: a register you submitted was sent back for correction (2.61). */
+    register_rejected: { eventId: string; title: string; reason: string };
+    /** N unexcused absences in a row (2.61). Count + team only — no session or note. */
+    absence_streak: { athleteId: string; teamId: string; teamName: string; count: number };
     /** Live session tracker stage (safety): arrived / running / ended. */
     session_update: { eventId: string; athleteId: string; stage: string; at: Iso };
   };
@@ -840,6 +844,14 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "attendance.marked_late": (d) => ({
     mobile: `/events/${s(d.eventId)}`,
     console: `/schedule/events/${s(d.eventId)}`,
+  }),
+  "attendance.register_rejected": (d) => ({
+    mobile: `/attendance/${s(d.eventId)}`,
+    console: `/attendance/registers`,
+  }),
+  "attendance.absence_streak": (d) => ({
+    mobile: `/players/${s(d.athleteId)}`,
+    console: `/people/athletes/${s(d.athleteId)}`,
   }),
   "attendance.checked_in": (d) => ({
     mobile: `/events/${s(d.eventId)}`,

@@ -1109,6 +1109,17 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  rejectAttendance: {
+    service: "attendance",
+    endpoint: "PUT /attendance/:eventId/reject",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.attendance.rejectAttendance(i.eventId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
   markAttendance: {
     service: "attendance",
     endpoint: "POST /attendance/:eventId/marks",

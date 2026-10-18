@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "g6y6gl";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1crz7t";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -17,6 +17,7 @@ export type SettingKey =
   | "appearance.preset"
   | "appearance.sidebar"
   | "appearance.textSize"
+  | "attendance.absenceAlertAfter"
   | "dashboard.layouts"
   | "frontDesk.defaultBranch"
   | "frontDesk.kiosk.autoSignOutMinutes"
@@ -95,8 +96,6 @@ export type SettingKey =
   | "privacy.analytics"
   | "privacy.leaderboards"
   | "privacy.profile.visibility"
-  | "privateSessions.cancelHoursBefore"
-  | "privateSessions.noShowFee"
   | "reception.checkin.requireCode"
   | "security.factor.graceDays"
   | "security.factor.requireFor"
@@ -127,6 +126,7 @@ export interface SettingValues {
   "appearance.preset": string;
   "appearance.sidebar": "auto" | "expanded" | "collapsed";
   "appearance.textSize": string;
+  "attendance.absenceAlertAfter": number;
   "dashboard.layouts": unknown;
   "frontDesk.defaultBranch": string;
   "frontDesk.kiosk.autoSignOutMinutes": number;
@@ -205,8 +205,6 @@ export interface SettingValues {
   "privacy.analytics": "unset" | "granted" | "denied";
   "privacy.leaderboards": boolean;
   "privacy.profile.visibility": "private" | "team" | "academy";
-  "privateSessions.cancelHoursBefore": number;
-  "privateSessions.noShowFee": "full" | "none";
   "reception.checkin.requireCode": boolean;
   "security.factor.graceDays": number;
   "security.factor.requireFor": ("owner" | "admin" | "branch_manager" | "front_desk" | "finance" | "medical" | "coach")[];
@@ -598,6 +596,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "surfaces": [
       "console",
       "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "attendance.absenceAlertAfter": {
+    "key": "attendance.absenceAlertAfter",
+    "module": "attendance",
+    "type": "integer",
+    "default": 2,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.attendance.absenceAlertAfter",
+    "description": "setting.attendance.absenceAlertAfter.description",
+    "keywords": [
+      "absence",
+      "attendance",
+      "alert",
+      "missed"
+    ],
+    "page": "general",
+    "group": "attendance",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 2,
+    "max": 10,
+    "unit": "setting.unit.sessions",
+    "surfaces": [
+      "console"
     ],
     "planGate": null,
     "lockable": false,
@@ -3424,85 +3457,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": true,
     "operatorOnly": false
   },
-  "privateSessions.cancelHoursBefore": {
-    "key": "privateSessions.cancelHoursBefore",
-    "module": "scheduling",
-    "type": "integer",
-    "default": 24,
-    "scopes": [
-      "tenant"
-    ],
-    "sensitivity": "public",
-    "label": "setting.privateSessions.cancelHoursBefore",
-    "description": "setting.privateSessions.cancelHoursBefore.description",
-    "keywords": [
-      "private session",
-      "cancel",
-      "cutoff",
-      "late"
-    ],
-    "page": "privateSessions",
-    "group": "policy",
-    "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
-    "min": 0,
-    "max": 168,
-    "unit": "setting.unit.hours",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "privateSessions.noShowFee": {
-    "key": "privateSessions.noShowFee",
-    "module": "scheduling",
-    "type": "enum",
-    "default": "full",
-    "scopes": [
-      "tenant"
-    ],
-    "sensitivity": "public",
-    "label": "setting.privateSessions.noShowFee",
-    "description": "setting.privateSessions.noShowFee.description",
-    "keywords": [
-      "private session",
-      "no-show",
-      "fee",
-      "charge"
-    ],
-    "page": "privateSessions",
-    "group": "policy",
-    "order": 2,
-    "control": "select",
-    "customPage": null,
-    "options": [
-      {
-        "id": "full",
-        "i18n": "setting.option.noShowFee.full"
-      },
-      {
-        "id": "none",
-        "i18n": "setting.option.noShowFee.none"
-      }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
   "reception.checkin.requireCode": {
     "key": "reception.checkin.requireCode",
     "module": "frontdesk",
@@ -4323,6 +4277,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     "id": "general",
     "groups": [
       {
+        "id": "attendance",
+        "keys": [
+          "attendance.absenceAlertAfter"
+        ]
+      },
+      {
         "id": "units",
         "keys": [
           "units.system"
@@ -4479,18 +4439,6 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
-    "id": "privateSessions",
-    "groups": [
-      {
-        "id": "policy",
-        "keys": [
-          "privateSessions.cancelHoursBefore",
-          "privateSessions.noShowFee"
-        ]
-      }
-    ]
-  },
-  {
     "id": "referrals",
     "groups": [
       {
@@ -4597,6 +4545,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.appearance.sidebar.description",
   "setting.appearance.textSize",
   "setting.appearance.textSize.description",
+  "setting.attendance.absenceAlertAfter",
+  "setting.attendance.absenceAlertAfter.description",
   "setting.dashboard.layouts",
   "setting.frontDesk.defaultBranch",
   "setting.frontDesk.defaultBranch.description",
@@ -4684,8 +4634,6 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.locale.ar",
   "setting.option.locale.en",
   "setting.option.locale.ru",
-  "setting.option.noShowFee.full",
-  "setting.option.noShowFee.none",
   "setting.option.platformStatus.maintenance",
   "setting.option.platformStatus.operational",
   "setting.option.role.admin",
@@ -4725,10 +4673,6 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.privacy.leaderboards.description",
   "setting.privacy.profile.visibility",
   "setting.privacy.profile.visibility.description",
-  "setting.privateSessions.cancelHoursBefore",
-  "setting.privateSessions.cancelHoursBefore.description",
-  "setting.privateSessions.noShowFee",
-  "setting.privateSessions.noShowFee.description",
   "setting.reception.checkin.requireCode",
   "setting.reception.checkin.requireCode.description",
   "setting.security.factor.graceDays",
@@ -4760,6 +4704,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.unit.days",
   "setting.unit.hours",
   "setting.unit.minutes",
+  "setting.unit.sessions",
   "setting.unit.years",
   "setting.units.system",
   "setting.units.system.description"

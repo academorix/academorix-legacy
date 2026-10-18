@@ -960,6 +960,12 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "attendance_register",
     "transition",
   ),
+  "attendance_register.rejected": a(
+    "Attendance sent back for correction",
+    "scheduling",
+    "attendance_register",
+    "transition",
+  ),
   // Coach Studio
   "studio_board.saved": a("Studio board saved", "development", "studio_board", "update"),
   "studio_board.archived": a("Studio board archived", "development", "studio_board", "delete"),

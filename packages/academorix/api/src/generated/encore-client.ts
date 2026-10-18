@@ -25901,6 +25901,18 @@ export namespace support {
         memberName: string
     }
 
+    /**
+     * * Resolve a billing-country review (row 20.17): clear the flag, re-quote back to the billing
+     * * country's own price book, or correct the pinned billing country. A reason is required and the
+     * * action is audited in the academy's log.
+     */
+    export interface BillingReviewRequest {
+        idempotencyKey: string
+        action: "clear" | "requote" | "set_country"
+        country?: string
+        reason: string
+    }
+
     export interface CreateGrantRequest {
         idempotencyKey: string
         scope: GrantScope
@@ -26057,6 +26069,12 @@ export namespace support {
         currentPeriodEnd: string | null
         cancelAtPeriodEnd: boolean
         lastPaymentFailedAt: string | null
+        /**
+         * `country_mismatch` while ops must review the billing country (row 20.17).
+         */
+        reviewFlag?: string | null
+
+        reviewNote?: string | null
     }
 
     export interface OperatorTenantWire {
@@ -26369,6 +26387,7 @@ export namespace support {
             this.operatorTickets = this.operatorTickets.bind(this)
             this.postTicketMessage = this.postTicketMessage.bind(this)
             this.reinstateTenant = this.reinstateTenant.bind(this)
+            this.resolveCountryReview = this.resolveCountryReview.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
             this.supportSession = this.supportSession.bind(this)
             this.suspendTenant = this.suspendTenant.bind(this)
@@ -26684,6 +26703,28 @@ export namespace support {
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/tenants/${encodeURIComponent(id)}/reinstate`, JSON.stringify(body), {headers})
             return await resp.json() as {
     status: string
+}
+        }
+
+        public async resolveCountryReview(id: string, params: BillingReviewRequest): Promise<{
+    priceBook: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                action:  params.action,
+                country: params.country,
+                reason:  params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(id)}/billing-review`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    priceBook: string | null
 }
         }
 

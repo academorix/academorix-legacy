@@ -24,6 +24,7 @@ import { idempotent } from "../../lib/idempotency";
 import { verifyStripeSignature } from "@academorix/backend-kit/stripe-signature";
 import { systemAuditMessage } from "../../lib/system-audit";
 import { recordAudit } from "./audit-publish";
+import { applyCountryGuard } from "./country-guard";
 import {
   billingProvider,
   billingWebhookSecret,
@@ -308,7 +309,12 @@ export const subscribeAcademyPlan = api(
           } else {
             const customerRef =
               row?.customer_ref ??
-              (await p.createCustomer({ tenantId: a.tenantID, name: academyName }));
+              (await p.createCustomer({
+                tenantId: a.tenantID,
+                name: academyName,
+                priceBook: quote.book,
+                billingCountry: quote.billingCountry,
+              }));
             if (!row)
               await withTenant(orm, a, (em) =>
                 em.execute(
@@ -334,6 +340,8 @@ export const subscribeAcademyPlan = api(
               tenantId: a.tenantID,
               plan,
               interval,
+              priceBook: quote.book,
+              billingCountry: quote.billingCountry,
               trialEnd,
               successUrl,
               cancelUrl,
@@ -417,12 +425,20 @@ interface BillingObject {
   cancel_at_period_end?: boolean;
   current_period_end?: number | null;
   trial_end?: number | null;
+  /** On a payment_method event: the attached card. */
+  card?: { country?: string | null } | null;
   items?: { data?: { id: string; current_period_end?: number | null }[] };
 }
 
 export type BillingWebhookOutcome =
   | { status: 400 | 503; error: string }
   | { status: 200; outcome: "applied" | "ignored" | "stale" | "unknown_tenant" };
+
+const COUNTRY_GUARD_EVENTS = new Set([
+  "checkout.session.completed",
+  "payment_method.attached",
+  "customer.updated",
+]);
 
 /** Our tenant id from the verified object's own metadata (set by us at checkout). */
 function tenantOf(o: BillingObject): string | null {
@@ -457,6 +473,25 @@ export async function handleBillingWebhook(
   }
   const obj = event.data?.object;
   if (!event.id || !event.type || !obj?.id) return { status: 400, error: "not an event" };
+  const guardOnly = COUNTRY_GUARD_EVENTS.has(event.type);
+  if (guardOnly) {
+    // checkout.session.completed / payment_method.attached / customer.updated (default card):
+    // re-read where the payer is (row 20.17). A payment method carries no tenant metadata, so
+    // its tenant comes from the Customer's.
+    const p = billingProvider();
+    const customerRef = obj.object === "customer" ? obj.id : obj.customer;
+    if (!p || !customerRef) return { status: 200, outcome: "ignored" };
+    const tenantId = tenantOf(obj) ?? (await p.chargeEvidence({ customerRef })).tenantId;
+    if (!tenantId) return { status: 200, outcome: "unknown_tenant" };
+    const out = await applyCountryGuard(p, {
+      tenantId,
+      customerRef,
+      subscriptionRef: obj.object === "checkout.session" ? obj.subscription : null,
+      extraCountries: [obj.card?.country],
+      eventId: event.id,
+    });
+    return { status: 200, outcome: out === "none" ? "ignored" : "applied" };
+  }
   const tenantId = tenantOf(obj);
   if (!tenantId) return { status: 200, outcome: "unknown_tenant" };
 
@@ -506,6 +541,14 @@ export async function handleBillingWebhook(
     };
   });
   if (typeof res === "string") return { status: 200, outcome: res };
+  const guardProvider = event.type === "customer.subscription.created" ? billingProvider() : null;
+  if (guardProvider && obj.customer)
+    await applyCountryGuard(guardProvider, {
+      tenantId,
+      customerRef: obj.customer,
+      subscriptionRef: obj.id,
+      eventId: event.id,
+    });
   if (res.change && "root" in res) {
     const input: AuditInput = {
       action: "plan.changed",

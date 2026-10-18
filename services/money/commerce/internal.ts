@@ -23,6 +23,7 @@ import {
   PaymentPlanRow,
 } from "./entities";
 import { resolveIssuer } from "./issuer";
+import { RESIDENT_PRICE_LABEL, residentPriceFor } from "./resident-pricing";
 import { post, transactions, type LedgerTxnRow } from "./ledger";
 import { systemActor, userActor, writeOp, type Actor, type Tx } from "./op";
 import { getOrm } from "./orm";
@@ -199,6 +200,12 @@ export async function startMembershipCore(
       if (promo && "blocked" in promo)
         warn("registration promo code not applied", { reason: promo.blocked });
       const applied = promo && !("blocked" in promo) ? promo : null;
+      const resident = await residentPriceFor({
+        tenantId: tx.tenantID,
+        athleteId: req.athleteId,
+        planId: req.planId ?? null,
+        priceMinor: req.priceMinor,
+      });
       await issueInvoice(tx, {
         issuer,
         scopeId: req.scopeId,
@@ -209,10 +216,10 @@ export async function startMembershipCore(
         settings: s,
         lines: [
           {
-            description: `${req.planName} · ${req.startsOn} → ${periodEnd}`,
+            description: `${req.planName} · ${req.startsOn} → ${periodEnd}${resident.resident ? ` · ${RESIDENT_PRICE_LABEL}` : ""}`,
             quantity: 1,
             unitMinor: req.priceMinor,
-            discountMinor: sibling + (applied?.amountMinor ?? 0),
+            discountMinor: sibling + (applied?.amountMinor ?? 0) + resident.discountMinor,
           },
         ],
       });
@@ -295,6 +302,13 @@ export async function billMemberships(tenantId: string, day: string): Promise<nu
         const end = new Date(Date.parse(`${next}T00:00:00Z`) - 86_400_000)
           .toISOString()
           .slice(0, 10);
+        // Checked for every invoice: proof that lapsed or was revoked ends the discount here.
+        const resident = await residentPriceFor({
+          tenantId,
+          athleteId: row.athleteId,
+          planId: row.planId ?? null,
+          priceMinor: row.priceMinor,
+        });
         await issueInvoice(tx, {
           issuer,
           scopeId: row.scopeId,
@@ -305,10 +319,12 @@ export async function billMemberships(tenantId: string, day: string): Promise<nu
           settings: s,
           lines: [
             {
-              description: `${row.planName} · ${start} → ${end}`,
+              description: `${row.planName} · ${start} → ${end}${resident.resident ? ` · ${RESIDENT_PRICE_LABEL}` : ""}`,
               quantity: 1,
               unitMinor: row.priceMinor,
-              discountMinor: Math.round((row.priceMinor * row.siblingDiscountBps) / 10_000),
+              discountMinor:
+                Math.round((row.priceMinor * row.siblingDiscountBps) / 10_000) +
+                resident.discountMinor,
             },
           ],
         });

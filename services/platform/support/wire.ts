@@ -116,6 +116,9 @@ export interface OperatorSubscriptionWire {
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
   lastPaymentFailedAt: string | null;
+  /** `country_mismatch` while ops must review the billing country (row 20.17). */
+  reviewFlag?: string | null;
+  reviewNote?: string | null;
 }
 
 /** Customer academies only (demo academies excluded). Money in minor units of `currency`. */

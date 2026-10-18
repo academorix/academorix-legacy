@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1fgzq1s";
+export const SETTINGS_REGISTRY_FINGERPRINT = "143pfp";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -102,6 +102,9 @@ export type SettingKey =
   | "platform.release.policy"
   | "platform.status"
   | "platform.status.message"
+  | "pricing.residents.discounts"
+  | "pricing.residents.enabled"
+  | "pricing.residents.proof"
   | "privacy.analytics"
   | "privacy.leaderboards"
   | "privacy.profile.visibility"
@@ -223,6 +226,9 @@ export interface SettingValues {
   "platform.release.policy": unknown;
   "platform.status": "operational" | "maintenance";
   "platform.status.message": string;
+  "pricing.residents.discounts": unknown;
+  "pricing.residents.enabled": boolean;
+  "pricing.residents.proof": unknown;
   "privacy.analytics": "unset" | "granted" | "denied";
   "privacy.leaderboards": boolean;
   "privacy.profile.visibility": "private" | "team" | "academy";
@@ -3762,6 +3768,113 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "pricing.residents.discounts": {
+    "key": "pricing.residents.discounts",
+    "module": "commerce",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pricing.residents.discounts",
+    "description": "setting.pricing.residents.discounts.description",
+    "keywords": [
+      "resident",
+      "discount",
+      "percent",
+      "plan"
+    ],
+    "page": "payments",
+    "group": "residents",
+    "order": 2,
+    "control": "custom",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pricing.residents.enabled": {
+    "key": "pricing.residents.enabled",
+    "module": "commerce",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pricing.residents.enabled",
+    "description": "setting.pricing.residents.enabled.description",
+    "keywords": [
+      "resident",
+      "discount",
+      "emirates id",
+      "local"
+    ],
+    "page": "payments",
+    "group": "residents",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pricing.residents.proof": {
+    "key": "pricing.residents.proof",
+    "module": "commerce",
+    "type": "json",
+    "default": [
+      "national_id"
+    ],
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pricing.residents.proof",
+    "description": "setting.pricing.residents.proof.description",
+    "keywords": [
+      "resident",
+      "proof",
+      "id",
+      "document"
+    ],
+    "page": "payments",
+    "group": "residents",
+    "order": 3,
+    "control": "custom",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "privacy.analytics": {
     "key": "privacy.analytics",
     "module": "identity",
@@ -4998,6 +5111,14 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "payments.receipts.email"
         ]
+      },
+      {
+        "id": "residents",
+        "keys": [
+          "pricing.residents.enabled",
+          "pricing.residents.discounts",
+          "pricing.residents.proof"
+        ]
       }
     ]
   },
@@ -5313,6 +5434,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.platform.release.policy",
   "setting.platform.status",
   "setting.platform.status.message",
+  "setting.pricing.residents.discounts",
+  "setting.pricing.residents.discounts.description",
+  "setting.pricing.residents.enabled",
+  "setting.pricing.residents.enabled.description",
+  "setting.pricing.residents.proof",
+  "setting.pricing.residents.proof.description",
   "setting.privacy.analytics",
   "setting.privacy.analytics.description",
   "setting.privacy.leaderboards",

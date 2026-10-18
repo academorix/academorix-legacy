@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { academyPlanPeriodPriceMinor } from "./academy-plans";
 import {
+  LOW_TIER_COUNTRIES,
   PRICE_BOOK_VERSIONS,
+  evidenceBooks,
+  quoteOnBook,
+  resolveChargeBook,
   priceBookForCountry,
   priceBookVersionAt,
   priceQuote,
@@ -46,5 +50,26 @@ describe("price books", () => {
       expect(quotedPeriodMinor(q, "pro", interval)).toBe(
         academyPlanPeriodPriceMinor("pro", interval),
       );
+  });
+});
+
+describe("charge book (a VPN gains nothing)", () => {
+  it("charges the most expensive of the pinned book and the evidence", () => {
+    expect(resolveChargeBook("low", evidenceBooks(["AE"]))).toBe("high"); // EG sign-up, AE card
+    expect(resolveChargeBook("high", evidenceBooks(["AE", "AE"]))).toBe("high");
+    expect(resolveChargeBook("high", evidenceBooks(["EG"]))).toBe("high"); // cheaper never applies
+    expect(resolveChargeBook("low", evidenceBooks(["EG", null, "", undefined]))).toBe("low");
+    expect(resolveChargeBook("low", [])).toBe("low");
+    expect(resolveChargeBook("low", evidenceBooks(["EG", "EG", "SA"]))).toBe("high");
+  });
+
+  it("requotes on another book only where it has prices", () => {
+    const from = { book: "high" as const, version: 1, currency: "SAR" };
+    expect(quoteOnBook("high", from)).toEqual(from);
+    expect(quoteOnBook("low", from)).toBeNull(); // low is unauthored in v1
+  });
+
+  it("lists the low-book countries for the Radar value list", () => {
+    expect(LOW_TIER_COUNTRIES).toEqual(["EG"]);
   });
 });

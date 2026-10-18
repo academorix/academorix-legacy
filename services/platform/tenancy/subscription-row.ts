@@ -19,13 +19,17 @@ export type SubscriptionRow = {
   price_book: string | null;
   price_book_version: number | null;
   currency: string | null;
+  /** Ops review (row 20.17): `country_mismatch` until an operator resolves it. */
+  review_flag: "country_mismatch" | null;
+  review_note: string | null;
 };
 
 export async function subscriptionRow(em: EntityManager): Promise<SubscriptionRow | null> {
   const rows = await em.execute<SubscriptionRow[]>(
     `SELECT customer_ref, subscription_ref, item_ref, plan, billing_interval, status,
             current_period_end, cancel_at_period_end, trial_end, last_payment_failed_at,
-            provider_event_at, billing_country, price_book, price_book_version, currency
+            provider_event_at, billing_country, price_book, price_book_version, currency,
+            review_flag, review_note
        FROM tenant_subscriptions
       WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
   );

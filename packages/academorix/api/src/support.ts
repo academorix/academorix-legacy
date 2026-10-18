@@ -117,6 +117,9 @@ export interface OperatorSubscription {
   currentPeriodEnd: Iso | null;
   cancelAtPeriodEnd: boolean;
   lastPaymentFailedAt: Iso | null;
+  /** `country_mismatch` while ops must review the billing country (row 20.17). */
+  reviewFlag?: string | null;
+  reviewNote?: string | null;
 }
 
 /** Revenue tiles over customer academies; money in minor units of `currency` (base plan price only). */

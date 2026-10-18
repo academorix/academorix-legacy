@@ -213,6 +213,75 @@ export const reinstateTenant = api(
     guard(() => changeTenantStatus(req, false)),
 );
 
+/*
+ * Resolve a billing-country review (row 20.17): clear the flag, re-quote back to the billing
+ * country's own price book, or correct the pinned billing country. A reason is required and the
+ * action is audited in the academy's log.
+ */
+interface BillingReviewRequest {
+  id: string;
+  idempotencyKey: Header<"Idempotency-Key">;
+  action: "clear" | "requote" | "set_country";
+  country?: string;
+  reason: string;
+}
+
+export const resolveCountryReview = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/tenants/:id/billing-review",
+  },
+  async (req: BillingReviewRequest): Promise<{ priceBook: string | null }> =>
+    guard(async () => {
+      const a = caller();
+      requireOperatorFlag(a);
+      const roster = await rosterOf(a.userID);
+      if (!roster?.capabilities.includes("support")) throw APIError.notFound("not found");
+      const reason = req.reason?.trim();
+      if (!reason) throw APIError.invalidArgument("a reason is required");
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: null,
+          op: `resolveCountryReview:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const r = await tenancy.opsResolveCountryReview({
+            id: req.id,
+            action: req.action,
+            country: req.country,
+            reason,
+            key: req.idempotencyKey,
+          });
+          await recordAudit(a, req.id, {
+            action: `billing.country_review.${req.action}`,
+            scopePath: "root",
+            target: { type: "settings", id: `${req.id}:billing`, label: "Billing" },
+            changes: [
+              {
+                field: "price_book",
+                before: null,
+                after: r.priceBook,
+                class: "public",
+              },
+            ],
+            reason,
+            idempotencyKey: req.idempotencyKey,
+          });
+          info("support: operator resolved a billing country review", {
+            operator: a.userID,
+            tenant: req.id,
+            action: req.action,
+          });
+          return { priceBook: r.priceBook };
+        },
+      );
+    }),
+);
+
 interface EnterRequest {
   id: string;
   idempotencyKey: Header<"Idempotency-Key">;

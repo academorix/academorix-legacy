@@ -11,7 +11,7 @@ import {
   useTillState,
 } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
-import { ArrowDownToLine, ArrowUpFromLine, LockOpen, Lock } from "@gravity-ui/icons";
+import { ArrowDownToLine, ArrowUpFromLine, LockOpen, Lock, Receipt } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
@@ -21,6 +21,7 @@ import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../d
 import { ErrorNote, Panel } from "../ui";
 import { timeOf, useDeskCan } from "./kit";
 import { needsReview, tillPhase } from "./till-model";
+import { ReceiptSheet, ZReportPanel } from "./till-print";
 import { useT } from "@/lib/i18n";
 
 /*
@@ -38,6 +39,7 @@ export function TillPanel() {
   const reads = [useDeskCan("payments.record_desk").can, useDeskCan("finance.manage").can];
   const state = useTillState(reads.some(Boolean));
   const [action, setAction] = useState<Action | null>(null);
+  const [zReport, setZReport] = useState(false);
 
   if (!reads.some(Boolean)) return null;
   if (state.isError)
@@ -66,6 +68,9 @@ export function TillPanel() {
             ) : (
               <LifecycleChip label={t("console.rest.till.status.closed")} status="inactive" />
             )}
+            <Button size="sm" variant="ghost" onPress={() => setZReport((v) => !v)}>
+              {t("console.rest.till.zReport")}
+            </Button>
             {phase === "closed" && st.can.run ? (
               <Button size="sm" variant="primary" onPress={() => setAction("open")}>
                 <LockOpen aria-hidden className="size-4" />
@@ -106,6 +111,7 @@ export function TillPanel() {
           />
         )}
       </Panel>
+      {zReport ? <ZReportPanel onClose={() => setZReport(false)} /> : null}
       {st.can.review && st.awaitingReview > 0 ? <ReviewQueue /> : null}
       <TillSheet action={action} state={st} onClose={() => setAction(null)} />
     </>
@@ -115,6 +121,7 @@ export function TillPanel() {
 function TillBody({ s }: { s: TillSession }) {
   const t = useT();
   const c = s.currency;
+  const [receipt, setReceipt] = useState<string | null>(null);
   return (
     <div className="space-y-4">
       <KpiStrip label={t("console.rest.till.title")}>
@@ -180,12 +187,24 @@ function TillBody({ s }: { s: TillSession }) {
                 {m.kind === "cash_out" ? "−" : ""}
                 {formatMoney(m.amount)}
               </span>
+              {m.receiptNumber ? (
+                <Button
+                  isIconOnly
+                  aria-label={t("console.rest.till.receiptTitle", { number: m.receiptNumber })}
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => setReceipt(m.id)}
+                >
+                  <Receipt aria-hidden className="size-4" />
+                </Button>
+              ) : null}
             </li>
           ))}
         </ul>
       ) : (
         <p className="type-small text-muted">{t("console.rest.till.noMovements")}</p>
       )}
+      <ReceiptSheet movementId={receipt} onClose={() => setReceipt(null)} />
     </div>
   );
 }

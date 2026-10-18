@@ -12,7 +12,13 @@ import {
   scheduleConflictView,
   sortApprovals,
 } from "./approvals";
-import { checkDayPassSale, checkDayPassUse, dayPassRemaining } from "./day-passes";
+import {
+  checkDayPassSale,
+  checkDayPassUse,
+  dayPassQrPayload,
+  dayPassRemaining,
+  parseDayPassQr,
+} from "./day-passes";
 import {
   arrivalState,
   countArrivals,
@@ -346,5 +352,17 @@ describe("coach clash across branches (D3)", () => {
     const other = scheduleConflictView(row, ["acad.marina.u10"]);
     expect(other).toEqual({ summary: row.publicSummary, requestedByName: "Another branch" });
     expect(JSON.stringify(other)).not.toMatch(/Sam|cup|Jo Coach/);
+  });
+});
+
+describe("day pass QR", () => {
+  it("round-trips the pass id and accepts a bare id from a typed scanner", () => {
+    expect(parseDayPassQr(dayPassQrPayload("dps_01JQABC"))).toBe("dps_01JQABC");
+    expect(parseDayPassQr(" dps_01JQABC ")).toBe("dps_01JQABC");
+  });
+  it("rejects anything that is not a day pass", () => {
+    expect(parseDayPassQr("academorix://pickup?code=123456")).toBeNull();
+    expect(parseDayPassQr("ath_01JQABC")).toBeNull();
+    expect(parseDayPassQr("academorix://day-pass?id=dps_1;drop")).toBeNull();
   });
 });

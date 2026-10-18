@@ -1498,16 +1498,9 @@ test.describe("guardians, families and consents", () => {
     for (const p of PERSONA_KEYS) {
       const c = await as(p);
       const r = await c.get("/people/households");
+      // Household details are for editors only (owner decision 2026-10-18).
       if (STAFF_EDIT.includes(p)) verdict(r, p, "2xx", `households as ${p}`);
-      else verdict(r, p, [200, 403, 404], `households as ${p}`);
-      if (!STAFF_EDIT.includes(p) && r.ok)
-        flag(
-          r,
-          p,
-          "isolation",
-          `${p} sees an unrelated household`,
-          !r.text.includes(a.guardianEmail),
-        );
+      else verdict(r, p, [403], `households as ${p} (editors only)`);
     }
     // the family view is the caller's own children only
     const fam = await step(

@@ -261,6 +261,7 @@
   "common.digits.hint": "Western digits are the default. Arabic-Indic digits are pending the owner's confirmation.",
   "common.digits.latn": "Western (0123)",
   "common.language": "Language",
+  "common.languageBeta": "Beta",
   "common.languageCurrent": "Current",
   "common.ok": "OK",
   "common.onb.category.announcements": "Announcements",

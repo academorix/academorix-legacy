@@ -217,6 +217,10 @@ export const ID_PREFIX = {
   assistantRequest: "air",
   /** AI engine (services/platform/ai): one metered model call (usage + audit; never its text). */
   aiCall: "aic",
+  /** Assistant (docs/AI.md §2.10): one AI draft and its output-check results. */
+  aiDraft: "aid",
+  /** Assistant: one verdict on an AI draft (useful / wrong / not needed / tone). */
+  aiFeedback: "aif",
   /** Onboarding (045): one member's (or one academy's) progress through a journey. */
   onboardingRun: "onr",
   /** Onboarding (045): one "start with sample data" load and its removal. */

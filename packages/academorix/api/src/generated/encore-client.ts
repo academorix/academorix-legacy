@@ -14620,6 +14620,34 @@ export namespace messaging {
  * and the caller's saved prompts. It never receives safeguarding or medical records.
  */
 export namespace assistant {
+    export interface AiDraftWire {
+        id: string
+        capability: string
+        subjectKind: string | null
+        subjectId: string | null
+        locale: string
+        /**
+         * generated | held
+         */
+        status: string
+
+        /**
+         * The model's answer; empty when held.
+         */
+        content: string
+
+        checks: DraftChecks
+        model: string
+        createdAt: string
+        /**
+         * The caller's own verdict, if they left one.
+         */
+        feedback: {
+            verdict: string
+            note: string
+        } | null
+    }
+
     export interface AssistantInterestWire {
         id: string
         savedAt: string
@@ -14631,6 +14659,11 @@ export namespace assistant {
          * The metered engine call (`aic_…`).
          */
         id: string
+
+        /**
+         * The stored draft (`aid_…`) with its check results; feedback goes to `/assistant/drafts/:id/feedback`.
+         */
+        draftId: string
 
         capability: string
         text: string
@@ -14691,6 +14724,59 @@ export namespace assistant {
         model?: string
         code?: string
         message?: string
+    }
+
+    /**
+     * What is stored on the draft row (`ai_drafts.checks`) so a reviewer can see why it was held.
+     */
+    export interface DraftChecks {
+        /**
+         * Every check passed; false means the draft was held.
+         */
+        pass: boolean
+
+        /**
+         * Generations tried: 1, or 2 when the first answer was held.
+         */
+        attempts: number
+
+        /**
+         * §2.6.3 mechanical leakage scan of the last answer: the stems it introduced (none = pass).
+         */
+        leak: {
+            pass: boolean
+            terms: string[]
+        }
+
+        /**
+         * §2.6.4 grading / ranking phrases the model introduced (none = pass).
+         */
+        ratings: {
+            pass: boolean
+            phrases: string[]
+        }
+
+        /**
+         * §2.6.6 the answer is in the requested locale (no word list kept: it may hold names).
+         */
+        language: {
+            pass: boolean
+            expected: string
+            foreignWords: number
+        }
+    }
+
+    export interface FeedbackRequest {
+        idempotencyKey: string
+        /**
+         * useful | wrong | not_needed | tone
+         */
+        verdict: string
+
+        /**
+         * Optional, ≤ 500 characters.
+         */
+        note?: string | null
     }
 
     export interface InterestRequest {
@@ -14754,6 +14840,8 @@ export namespace assistant {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.assistantChat = this.assistantChat.bind(this)
+            this.assistantDraft = this.assistantDraft.bind(this)
+            this.assistantDraftFeedback = this.assistantDraftFeedback.bind(this)
             this.assistantInterest = this.assistantInterest.bind(this)
             this.assistantRequests = this.assistantRequests.bind(this)
             this.assistantRun = this.assistantRun.bind(this)
@@ -14762,6 +14850,41 @@ export namespace assistant {
 
         public async assistantChat(): Promise<StreamInOut<ChatInFrame, ChatOutFrame>> {
             return await this.baseClient.createStreamInOut(`/assistant/chat`)
+        }
+
+        /**
+         * GET /assistant/drafts/:id — the asker reopens their draft and sees its check results.
+         */
+        public async assistantDraft(id: string): Promise<AiDraftWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/drafts/${encodeURIComponent(id)}`)
+            return await resp.json() as AiDraftWire
+        }
+
+        /**
+         * POST /assistant/drafts/:id/feedback — the asker's verdict; a second one replaces the first.
+         */
+        public async assistantDraftFeedback(id: string, params: FeedbackRequest): Promise<{
+    id: string
+    verdict: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                note:    params.note,
+                verdict: params.verdict,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/drafts/${encodeURIComponent(id)}/feedback`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    id: string
+    verdict: string
+}
         }
 
         public async assistantInterest(params: InterestRequest): Promise<AssistantInterestWire> {

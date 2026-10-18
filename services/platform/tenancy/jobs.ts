@@ -4,6 +4,7 @@ import { sweepCustomDomains } from "./domains";
 import { dunningSweep } from "./dunning";
 import { erasureSweep } from "./erasure";
 import { trialSweep } from "./plans";
+import { staffTransferSweep } from "./staff-assignments";
 
 /** Trial reminders (day 10, day 14) and the switch to read-only once a trial has ended. */
 export const _trialSweep = new CronJob("tenancy-trial-sweep", {
@@ -31,4 +32,11 @@ export const _customDomainSweep = new CronJob("tenancy-custom-domain-sweep", {
   title: "Re-check custom domains that aren't live yet",
   every: "10m",
   endpoint: sweepCustomDomains,
+});
+
+/** Approved staff transfers whose effective date has come (row 2.13). */
+export const _staffTransferSweep = new CronJob("tenancy-staff-transfer-sweep", {
+  title: "Complete approved staff transfers on their effective date",
+  every: "1h",
+  endpoint: staffTransferSweep,
 });

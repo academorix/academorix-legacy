@@ -178,6 +178,10 @@ export const ID_PREFIX = {
   staffBenefit: "sbf",
   /** Finance › staff file: an achievement or milestone. */
   staffAchievement: "sac",
+  /** Tenancy › staff: one effective-dated branch assignment (M8, G4). */
+  staffAssignment: "sas",
+  /** Tenancy › staff: a branch-to-branch transfer request (M8, G4). */
+  staffTransfer: "stx",
   /** Notifications: a registered push device (Expo push token). */
   pushDevice: "pdv",
   /** Front desk (M9): one visitor-log entry (name redacted after retention). */

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "3pm4ir";
+export const SETTINGS_REGISTRY_FINGERPRINT = "4c3owt";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -17,6 +17,9 @@ export type SettingKey =
   | "appearance.preset"
   | "appearance.sidebar"
   | "appearance.textSize"
+  | "branding.email.fromName"
+  | "branding.fallback"
+  | "branding.push.academyName"
   | "dashboard.layouts"
   | "frontDesk.defaultBranch"
   | "frontDesk.kiosk.autoSignOutMinutes"
@@ -125,6 +128,9 @@ export interface SettingValues {
   "appearance.preset": string;
   "appearance.sidebar": "auto" | "expanded" | "collapsed";
   "appearance.textSize": string;
+  "branding.email.fromName": string;
+  "branding.fallback": boolean;
+  "branding.push.academyName": boolean;
   "dashboard.layouts": unknown;
   "frontDesk.defaultBranch": string;
   "frontDesk.kiosk.autoSignOutMinutes": number;
@@ -594,6 +600,109 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "surfaces": [
       "console",
       "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "branding.email.fromName": {
+    "key": "branding.email.fromName",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.email.fromName",
+    "description": "setting.branding.email.fromName.description",
+    "keywords": [
+      "email",
+      "sender",
+      "from",
+      "name"
+    ],
+    "page": "branding",
+    "group": "email",
+    "order": 1,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "branding.fallback": {
+    "key": "branding.fallback",
+    "module": "tenancy",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.fallback",
+    "description": "setting.branding.fallback.description",
+    "keywords": [
+      "branding",
+      "incident",
+      "kill switch"
+    ],
+    "page": "branding",
+    "group": "platform",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "branding.push.academyName": {
+    "key": "branding.push.academyName",
+    "module": "tenancy",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.push.academyName",
+    "description": "setting.branding.push.academyName.description",
+    "keywords": [
+      "push",
+      "notification",
+      "short name"
+    ],
+    "page": "branding",
+    "group": "push",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
     ],
     "planGate": null,
     "lockable": false,
@@ -4218,6 +4327,29 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "branding",
+    "groups": [
+      {
+        "id": "email",
+        "keys": [
+          "branding.email.fromName"
+        ]
+      },
+      {
+        "id": "platform",
+        "keys": [
+          "branding.fallback"
+        ]
+      },
+      {
+        "id": "push",
+        "keys": [
+          "branding.push.academyName"
+        ]
+      }
+    ]
+  },
+  {
     "id": "frontDesk",
     "groups": [
       {
@@ -4502,6 +4634,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.appearance.sidebar.description",
   "setting.appearance.textSize",
   "setting.appearance.textSize.description",
+  "setting.branding.email.fromName",
+  "setting.branding.email.fromName.description",
+  "setting.branding.fallback",
+  "setting.branding.fallback.description",
+  "setting.branding.push.academyName",
+  "setting.branding.push.academyName.description",
   "setting.dashboard.layouts",
   "setting.frontDesk.defaultBranch",
   "setting.frontDesk.defaultBranch.description",

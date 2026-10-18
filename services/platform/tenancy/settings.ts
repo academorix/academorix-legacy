@@ -1,5 +1,7 @@
 import { defineSettings } from "@academorix/settings";
 
+import { sanitiseFromName } from "./branding-name";
+
 /*
  * tenancy's settings (spec 049 Definitions File — data only, never an Encore primitive; the
  * Settings Service and `pnpm settings:gen` import it).
@@ -27,6 +29,61 @@ export default defineSettings("tenancy", {
         { id: "imperial", i18n: "setting.option.units.imperial" },
       ],
     },
+    surfaces: ["console"],
+  },
+  // Spec 057 §4.7 (V.7). `brandingFor` applies the `academyBranding` plan gate to all three, so
+  // no `planGate` here (the Settings Service's gate ranks plans, not capabilities).
+  "branding.email.fromName": {
+    type: "string",
+    default: "", // "" = the academy name
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    validate: (v) =>
+      String(v) === "" || sanitiseFromName(String(v)) === String(v).trim()
+        ? null
+        : "Use a plain name: no addresses, links or quotes, at most 64 characters, and not Academorix or a mail provider",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.branding.email.fromName",
+      description: "setting.branding.email.fromName.description",
+    },
+    keywords: ["email", "sender", "from", "name"],
+    page: "branding",
+    group: "email",
+    order: 1,
+    surfaces: ["console"],
+  },
+  "branding.push.academyName": {
+    type: "boolean",
+    default: true,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.branding.push.academyName",
+      description: "setting.branding.push.academyName.description",
+    },
+    keywords: ["push", "notification", "short name"],
+    page: "branding",
+    group: "push",
+    order: 1,
+    surfaces: ["console"],
+  },
+  "branding.fallback": {
+    type: "boolean",
+    default: false,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.branding.fallback",
+      description: "setting.branding.fallback.description",
+    },
+    keywords: ["branding", "incident", "kill switch"],
+    page: "branding",
+    group: "platform",
+    order: 1,
     surfaces: ["console"],
   },
 });

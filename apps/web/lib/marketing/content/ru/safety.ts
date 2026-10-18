@@ -371,20 +371,14 @@ export const STRINGS: Record<string, string> = {
     "Мы уведомим клиентов, прежде чем добавить или заменить субпроцессора.",
   "Certification roadmap": "План сертификации",
   "Where we're heading": "Куда мы движемся",
-  "We don't hold these certifications today. This is the order we plan to pursue them in, and we'll update this page as each one moves.":
-    "Сейчас у нас нет этих сертификатов. Это порядок, в котором мы планируем их получать, и мы будем обновлять страницу по мере продвижения.",
+  "We don't hold a security certification today. SOC 2 Type I is the one we plan to pursue, and we'll update this page when it moves.":
+    "Сейчас у нас нет сертификатов безопасности. Мы планируем получить SOC 2 Type I и обновим эту страницу, когда дело сдвинется.",
   "Independent penetration test": "Независимый тест на проникновение",
   "A third-party test of the web apps and API before general availability, with a summary for customers.":
     "Тестирование веб-приложений и API сторонней компанией до общего запуска, с отчётом для клиентов.",
   "SOC 2 Type I": "SOC 2 Type I",
   "Controls design reviewed by an independent auditor.":
     "Проверка дизайна средств контроля независимым аудитором.",
-  "ISO/IEC 27001": "ISO/IEC 27001",
-  "An information security management system, certified by an accredited body.":
-    "Система управления информационной безопасностью, сертифицированная аккредитованным органом.",
-  "SOC 2 Type II": "SOC 2 Type II",
-  "Controls operating effectively over an observation period.":
-    "Эффективная работа средств контроля на протяжении периода наблюдения.",
   "Roadmap only. Nothing on this list is certified or complete.":
     "Только план. Ничто из этого списка пока не сертифицировано и не завершено.",
   "Request our DPA": "Запросите наше DPA",

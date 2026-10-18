@@ -362,19 +362,13 @@ export const STRINGS: Record<string, string> = {
     "سنُبلغ العملاء قبل إضافة أي معالِج فرعي أو استبداله.",
   "Certification roadmap": "خارطة طريق الشهادات",
   "Where we're heading": "إلى أين نتجه",
-  "We don't hold these certifications today. This is the order we plan to pursue them in, and we'll update this page as each one moves.":
-    "لا نحمل هذه الشهادات اليوم. هذا هو الترتيب الذي نخطط للسعي إليها به، وسنحدّث هذه الصفحة مع تقدّم كل منها.",
+  "We don't hold a security certification today. SOC 2 Type I is the one we plan to pursue, and we'll update this page when it moves.":
+    "لا نحمل أي شهادة أمنية اليوم. شهادة SOC 2 Type I هي التي نخطط للسعي إليها، وسنحدّث هذه الصفحة عند تقدّمها.",
   "Independent penetration test": "اختبار اختراق مستقل",
   "A third-party test of the web apps and API before general availability, with a summary for customers.":
     "اختبار من طرف ثالث لتطبيقات الويب وواجهة البرمجة قبل الإتاحة العامة، مع ملخّص للعملاء.",
   "SOC 2 Type I": "SOC 2 Type I",
   "Controls design reviewed by an independent auditor.": "مراجعة تصميم الضوابط من مدقّق مستقل.",
-  "ISO/IEC 27001": "ISO/IEC 27001",
-  "An information security management system, certified by an accredited body.":
-    "نظام لإدارة أمن المعلومات، معتمد من جهة اعتماد معترف بها.",
-  "SOC 2 Type II": "SOC 2 Type II",
-  "Controls operating effectively over an observation period.":
-    "ضوابط تعمل بفعالية خلال فترة مراقبة.",
   "Roadmap only. Nothing on this list is certified or complete.":
     "خارطة طريق فقط. لا شيء في هذه القائمة معتمد أو مكتمل.",
   "Request our DPA": "اطلب اتفاقية معالجة البيانات الخاصة بنا",

@@ -737,7 +737,7 @@ const TRUST: PageDoc = {
       eyebrow: "Certification roadmap",
       title: "Where we're heading",
       titleMark: "heading",
-      lede: "We don't hold these certifications today. This is the order we plan to pursue them in, and we'll update this page as each one moves.",
+      lede: "We don't hold a security certification today. SOC 2 Type I is the one we plan to pursue, and we'll update this page when it moves.",
       items: [
         {
           name: "Independent penetration test",
@@ -748,16 +748,6 @@ const TRUST: PageDoc = {
           name: "SOC 2 Type I",
           status: "planned",
           body: "Controls design reviewed by an independent auditor.",
-        },
-        {
-          name: "ISO/IEC 27001",
-          status: "planned",
-          body: "An information security management system, certified by an accredited body.",
-        },
-        {
-          name: "SOC 2 Type II",
-          status: "planned",
-          body: "Controls operating effectively over an observation period.",
         },
       ],
       note: "Roadmap only. Nothing on this list is certified or complete.",

@@ -6,6 +6,8 @@
 #   push to main → test → deploy staging    (the commit that passed, by SHA)
 #   manual run   → test → deploy staging    (or deploy only: skip-tests input, for a redeploy of a
 #                                            commit that already passed)
+#   rollback     → deploy only `sha`         (tools/scripts/rollback-backend.sh: a commit on main that
+#                                            already passed; docs/runbooks/incident.md §3)
 #
 # Production is not rolled out from here (no production environment yet); release.yml will call
 # the same API with env prod.
@@ -42,6 +44,10 @@ on:
         type: choice
         options: [staging, prod]
         default: staging
+      sha:
+        description: Roll out this full commit SHA from main instead of the branch HEAD (rollback; tests are skipped)
+        type: string
+        default: ""
 
 concurrency:
   # One backend run per ref; a newer push to main supersedes a queued older one.
@@ -57,7 +63,7 @@ env:
 
 jobs:
   test:
-    if: github.event_name != 'workflow_dispatch' || !inputs.skip-tests
+    if: github.event_name != 'workflow_dispatch' || (!inputs.skip-tests && inputs.sha == '')
     name: encore test
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 90
@@ -86,7 +92,7 @@ jobs:
     # Deploy after a green test run on main, or on a manual run (tests passed or deliberately skipped).
     if: >-
       always() &&
-      (needs.test.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.skip-tests)) &&
+      (needs.test.result == 'success' || (github.event_name == 'workflow_dispatch' && (inputs.skip-tests || inputs.sha != ''))) &&
       (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 45
@@ -99,6 +105,15 @@ jobs:
       id-token: write # OIDC → vault
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the rollback guard checks the target is on main
+      - name: Check the rollback target
+        if: inputs.sha != ''
+        env:
+          TARGET: ${{ inputs.sha }}
+        run: |
+          [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha must be a full 40-character commit SHA"; exit 1; }
+          git merge-base --is-ancestor "$TARGET" origin/main || { echo "::error::$TARGET is not on main"; exit 1; }
       - uses: ./.github/actions/vault-secrets
         with:
           identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
@@ -114,9 +129,9 @@ jobs:
             echo "ok=false" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.guard.outputs.ok == 'true'
-        name: Roll out ${{ github.sha }} to Encore ${{ env.ENCORE_ENV }}
+        name: Roll out ${{ inputs.sha || github.sha }} to Encore ${{ env.ENCORE_ENV }}
         env:
-          SHA: ${{ github.sha }}
+          SHA: ${{ inputs.sha || github.sha }}
         run: |
           set -euo pipefail
           api=https://api.encore.dev

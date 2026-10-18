@@ -42,3 +42,4 @@
 | Requests served in a session (method, path, outcome)        | `impersonation_requests`                   | internal | paths can carry record ids; special-category routes are redacted in the activity view          |
 | Operator roster (user ids, capabilities) and its change log | `operator_roster`, `operator_roster_changes` | internal | Academorix staff only                                                                          |
 | Intercom identity                                           | none (computed per request)                | pii      | user id, role, academy id + name, plan, locale only; `intercom_user_jwt` from `IntercomIdentitySecret` |
+| Ops Slack posts (`ops-slack.ts`, row 20.41)                 | none (sent to `SlackOpsWebhook`)           | none     | ids, action, plan / status / country / amount only — never a name, label, actor or free text   |

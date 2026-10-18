@@ -233,6 +233,20 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
             entries: payoutEntries(obj.amount, currency, true),
             key: `payout_failed:${obj.id}`,
           });
+          await tx.audit({
+            action: "connect.payout_failed",
+            scopePath: await tenantRoot(tx),
+            target: {
+              type: "connect_account",
+              id: event.account,
+              label: `acct_…${event.account.slice(-4)}`,
+            },
+            changes: [
+              { field: "amountMinor", after: obj.amount, class: "public" },
+              { field: "currency", after: currency, class: "public" },
+            ],
+            dedupeKey: `connect.payout_failed:${obj.id}`,
+          });
           return "applied";
         }
         case "payment_intent.payment_failed": {

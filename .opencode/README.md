@@ -104,7 +104,7 @@ the default agent.
 
 ### `/state`
 ```
-/status
+/state
 ```
 Gathers `origin/main`, open PRs, `ci-box status`, the resource log and the Mac lock, then reads
 HANDOVER §1–§4, `/health` on both APIs, Encore rollouts, the last EAS builds and Linear counts.

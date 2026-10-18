@@ -15,7 +15,7 @@ same rules, ADRs and procedures. When this file and a rule disagree, the rule in
 (and the source it names) wins; when a rule and the owner's latest words disagree, ask the owner.
 
 ## Start of every session (in this order)
-1. `docs/HANDOVER.md` — snapshot, work in flight (§2), launch remainder (§3), post-launch batch
+1. `docs/HANDOVER.md` (§0 queue) and `docs/OPENCODE-PROMPTS.md` (the paste-ready prompts) — snapshot, work in flight (§2), launch remainder (§3), post-launch batch
    order (§4), CI/testing (§5), secrets locations (§6), train recipe (§7), where to look (§8).
 2. `REMAINING-TASKS.md` — headers and the section you will touch.
 3. `/state` — live state: `git fetch`, open PRs, `ci-box status`, Encore rollouts, EAS builds.

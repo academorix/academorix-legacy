@@ -10,14 +10,13 @@ import { useTenant } from "@academorix/tenancy";
 import {
   CircleCheck,
   CircleXmark,
-  Ellipsis,
   Envelope,
   Fingerprint,
   Handset,
   Pencil,
   TrashBin,
 } from "@gravity-ui/icons";
-import { Button, Chip, Dropdown, Label, Tabs } from "@heroui/react";
+import { Chip, Tabs } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
@@ -264,81 +263,54 @@ export function GuardianProfile({
   return (
     <>
       <Person360
-        actions={
-          can ? (
-            <Dropdown>
-              <Button
-                isIconOnly
-                aria-label={t("console.athletes.profile.statusActions", { name })}
-                className="bg-background/70 backdrop-blur"
-                size="sm"
-                variant="ghost"
-              >
-                <Ellipsis aria-hidden className="size-4" />
-              </Button>
-              <Dropdown.Popover className="min-w-[220px]" placement="bottom end">
-                <Dropdown.Menu
-                  aria-label={t("console.athletes.profile.statusActions", { name })}
-                  onAction={(k) => {
-                    if (k === "edit") edit();
-                    else if (k === "verify") verify.run(name);
-                    else if (k === "primary")
-                      upsert
-                        .mutateAsync({
-                          athleteId,
-                          guardian: { userId: g.userId },
-                          relationship: g.relationship,
-                          isPrimary: true,
-                        })
-                        .then(() =>
-                          notify.success(t("console.athletes.guardians.nowPrimary", { name })),
-                        )
-                        .catch((e: unknown) => notify.danger(errorSentence(e)));
-                    else if (k === "remove")
-                      setConfirm({
-                        title: t("console.athletes.guardians.removeTitle", { name }),
-                        body: t("console.athletes.guardians.removeBody"),
-                        confirmLabel: t("console.athletes.guardians.remove"),
-                        tone: "danger",
-                        run: async () => {
-                          await remove.mutateAsync({ athleteId, userId: g.userId });
-                          layer.forceClose();
-                        },
-                      });
-                  }}
-                >
-                  <Dropdown.Item id="edit" textValue={t("console.athletes.guardian.edit")}>
-                    <Pencil aria-hidden className="size-4 text-muted" />
-                    <Label>{t("console.athletes.guardian.edit")}</Label>
-                  </Dropdown.Item>
-                  {!g.isPrimary ? (
-                    <Dropdown.Item
-                      id="primary"
-                      textValue={t("console.athletes.guardians.makePrimary")}
-                    >
-                      <CircleCheck aria-hidden className="size-4 text-muted" />
-                      <Label>{t("console.athletes.guardians.makePrimary")}</Label>
-                    </Dropdown.Item>
-                  ) : null}
-                  {verify.show ? (
-                    <Dropdown.Item id="verify" textValue={verify.label}>
-                      <Fingerprint aria-hidden className="size-4 text-muted" />
-                      <Label>{verify.label}</Label>
-                    </Dropdown.Item>
-                  ) : null}
-                  <Dropdown.Item
-                    id="remove"
-                    textValue={t("console.athletes.guardians.remove")}
-                    variant="danger"
-                  >
-                    <TrashBin aria-hidden className="size-4" />
-                    <Label>{t("console.athletes.guardians.remove")}</Label>
-                  </Dropdown.Item>
-                </Dropdown.Menu>
-              </Dropdown.Popover>
-            </Dropdown>
-          ) : null
-        }
+        menu={{
+          actions: can
+            ? [
+                { id: "edit", label: t("console.athletes.guardian.edit"), icon: Pencil },
+                ...(!g.isPrimary
+                  ? [
+                      {
+                        id: "primary",
+                        label: t("console.athletes.guardians.makePrimary"),
+                        icon: CircleCheck,
+                      },
+                    ]
+                  : []),
+                ...(verify.show ? [{ id: "verify", label: verify.label, icon: Fingerprint }] : []),
+                {
+                  id: "remove",
+                  label: t("console.athletes.guardians.remove"),
+                  icon: TrashBin,
+                  danger: true,
+                },
+              ]
+            : [],
+          onAction: (k) => {
+            if (k === "edit") edit();
+            else if (k === "verify") verify.run(name);
+            else if (k === "primary")
+              upsert
+                .mutateAsync({
+                  athleteId,
+                  guardian: { userId: g.userId },
+                  relationship: g.relationship,
+                  isPrimary: true,
+                })
+                .then(() => notify.success(t("console.athletes.guardians.nowPrimary", { name })))
+                .catch((e: unknown) => notify.danger(errorSentence(e)));
+            else if (k === "remove")
+              setConfirm({
+                title: t("console.athletes.guardians.removeTitle", { name }),
+                body: t("console.athletes.guardians.removeBody"),
+                confirmLabel: t("console.athletes.guardians.remove"),
+                tone: "danger",
+                run: async () => {
+                  await remove.mutateAsync({ athleteId, userId: g.userId });
+                  layer.forceClose();
+                },
+              });
+          },
+        }}
         cancelLabel={t("console.athletes.common.close")}
         chips={<GuardianBadges guardian={g} />}
         facts={g.user.email}

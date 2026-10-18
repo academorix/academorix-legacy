@@ -32,7 +32,6 @@ import {
   CirclePause,
   CirclePlay,
   ClockArrowRotateLeft,
-  Ellipsis,
   Envelope,
   FileText,
   Pencil,
@@ -41,7 +40,7 @@ import {
   Receipt,
   Star,
 } from "@gravity-ui/icons";
-import { Button, Dropdown, Description, Label, Tabs } from "@heroui/react";
+import { Button, Tabs } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, Outlet, useNavigate, useParams } from "react-router";
 
@@ -68,7 +67,7 @@ import { HistoryTab as AuditHistory } from "../audit";
 import { AthleteFootbarTab } from "../footbar/athlete-footbar-tab";
 import { AthleteCardPanel } from "../player-card";
 import { useFootbarSuggestedValues } from "../footbar/use-suggested-values";
-import { Person360 } from "../people/person-360";
+import { Person360, type Person360Action } from "../people/person-360";
 import { RecordPresence } from "../presence/record-presence";
 import { MembershipChip } from "../status";
 import { ErrorNote, DetailSkeleton, RowsSkeleton } from "../ui";
@@ -313,70 +312,39 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
     ...(coach ? [] : [{ id: "activity" as const, label: tr("console.activity.title") }]),
   ];
 
-  const hasMenu = d.can.edit || d.can.requestTransfer || allowed.length > 0;
+  const menuActions: Person360Action[] = [
+    ...(d.can.edit
+      ? [{ id: "edit", label: tr("console.athletes.profile.edit.title"), icon: Pencil }]
+      : []),
+    ...(d.can.requestTransfer && active.length > 0
+      ? [
+          {
+            id: "transfer",
+            label: tr("console.athletes.enrollments.requestTransfer"),
+            icon: ArrowRightArrowLeft,
+          },
+        ]
+      : []),
+    ...allowed.map((a) => ({
+      id: a.action,
+      label: `${tr(STATUS_ACTION_LABEL[a.action])}…`,
+      icon: ACTION_ICON[a.action],
+      danger: a.action === "archive",
+      blockedReason: a.blockedReason ?? undefined,
+    })),
+  ];
 
   return (
     <>
       <Person360
-        actions={
-          hasMenu ? (
-            <Dropdown>
-              <Button
-                isIconOnly
-                aria-label={tr("console.athletes.profile.statusActions", { name })}
-                className="bg-background/70 backdrop-blur"
-                size="sm"
-                variant="ghost"
-              >
-                <Ellipsis aria-hidden className="size-4" />
-              </Button>
-              <Dropdown.Popover className="min-w-[240px]" placement="bottom end">
-                <Dropdown.Menu
-                  aria-label={tr("console.athletes.profile.statusActions", { name })}
-                  disabledKeys={allowed.filter((a) => a.blockedReason).map((a) => a.action)}
-                  onAction={(k) => {
-                    if (k === "edit") openEdit();
-                    else if (k === "transfer") void navigate("transfer");
-                    else setStatusAction(k as AthleteStatusAction);
-                  }}
-                >
-                  {d.can.edit ? (
-                    <Dropdown.Item id="edit" textValue={tr("console.athletes.profile.edit.title")}>
-                      <Pencil aria-hidden className="size-4 text-muted" />
-                      <Label>{tr("console.athletes.profile.edit.title")}</Label>
-                    </Dropdown.Item>
-                  ) : null}
-                  {d.can.requestTransfer && active.length > 0 ? (
-                    <Dropdown.Item
-                      id="transfer"
-                      textValue={tr("console.athletes.enrollments.requestTransfer")}
-                    >
-                      <ArrowRightArrowLeft aria-hidden className="size-4 text-muted" />
-                      <Label>{tr("console.athletes.enrollments.requestTransfer")}</Label>
-                    </Dropdown.Item>
-                  ) : null}
-                  {allowed.map((a) => {
-                    const I = ACTION_ICON[a.action];
-                    return (
-                      <Dropdown.Item
-                        key={a.action}
-                        id={a.action}
-                        textValue={tr(STATUS_ACTION_LABEL[a.action])}
-                        variant={a.action === "archive" ? "danger" : undefined}
-                      >
-                        <I aria-hidden className="size-4" />
-                        <div className="flex flex-col">
-                          <Label>{tr(STATUS_ACTION_LABEL[a.action])}…</Label>
-                          {a.blockedReason ? <Description>{a.blockedReason}</Description> : null}
-                        </div>
-                      </Dropdown.Item>
-                    );
-                  })}
-                </Dropdown.Menu>
-              </Dropdown.Popover>
-            </Dropdown>
-          ) : null
-        }
+        menu={{
+          actions: menuActions,
+          onAction: (k) => {
+            if (k === "edit") openEdit();
+            else if (k === "transfer") void navigate("transfer");
+            else setStatusAction(k as AthleteStatusAction);
+          },
+        }}
         cancelLabel={tr("console.athletes.common.close")}
         chips={
           <>

@@ -16918,6 +16918,12 @@ export namespace commerce {
          */
         planRecommendations: boolean
 
+        /**
+         * FX decision D-2: the currency reports convert into (ISO 4217); null = `currency`. Each
+         * invoice / payment freezes its rate at transaction time, so a change applies from then on.
+         */
+        reportingCurrency: string | null
+
         can: {
             edit: boolean
         }
@@ -19975,6 +19981,7 @@ export namespace commerce {
             orderPrefix: string
         }
         planRecommendations?: boolean
+        reportingCurrency?: string | null
     }
 }): Promise<CommerceSettingsWire> {
             // Convert our params into the objects we need for the request

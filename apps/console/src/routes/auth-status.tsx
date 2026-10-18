@@ -1,8 +1,8 @@
 import { useAcceptStaffInvite, useSwitchTenant } from "@academorix/api/react";
 import { ArrowRight, CircleCheck, Clock } from "@gravity-ui/icons";
-import { Button, Card } from "@heroui/react";
+import { Button, Card, Spinner } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { AuthFrame } from "@/components/auth/auth-frame";
@@ -11,6 +11,7 @@ import { useAuthAcademy } from "@/lib/auth-branding";
 import { expiredSessionEmail, safeNext } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
+import { readHandoff } from "@/lib/console-handoff";
 import { forgetInvite, invitePath, rememberInvite } from "@/lib/invite-flow";
 
 /*
@@ -166,6 +167,38 @@ export function InviteAcceptPage() {
             </Button>
           </>
         )}
+      </Card>
+    </AuthFrame>
+  );
+}
+
+/*
+ * Row 4.39 — "Open in console" from the mobile app (spec 054 OD-4). `/handoff#token=…&to=…`
+ * redeems the one-time token for this browser's session cookie, then loads the record with a
+ * full page load so the console starts from the new session. A used or expired token, or a
+ * browser signed in as someone else, still lands on the path: the current session, or sign-in
+ * (which keeps the path), takes it from there.
+ */
+export function HandoffPage() {
+  const { t } = useI18n();
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const { token, to } = readHandoff(window.location.hash);
+    // The token leaves the address bar and history before anything else.
+    window.history.replaceState(null, "", window.location.pathname);
+    const go = () => window.location.replace(to);
+    if (!token) return go();
+    void identity.redeemConsoleHandoff(token).then(go, go);
+  }, []);
+  return (
+    <AuthFrame context="signin" docTitle={t("auth.handoff.docTitle")}>
+      <Card className="flex-row items-center gap-3 p-5" data-testid="console-handoff">
+        <Spinner size="sm" />
+        <p className="type-small" role="status">
+          {t("auth.handoff.opening")}
+        </p>
       </Card>
     </AuthFrame>
   );

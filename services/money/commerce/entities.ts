@@ -309,6 +309,8 @@ export interface EvidenceJson {
   addedByUserId: string;
   /** Staff-written evidence text, sent to Stripe on submit; never returned to a client. */
   text?: string;
+  /** A `dispute_evidence` upload attached to the dispute (platform files). */
+  fileId?: string;
 }
 
 export const DisputeRow = defineEntity({

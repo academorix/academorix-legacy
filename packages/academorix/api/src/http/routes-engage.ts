@@ -381,6 +381,26 @@ export const ENGAGE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  checkInGates: {
+    service: "attendance",
+    endpoint: "GET /attendance/gates",
+    impl: (c) => async () =>
+      (await c.enc.attendance.listGates()).gates
+        .filter((g) => g.status === "active")
+        .map((g) => ({ id: g.id, label: g.label, scopePath: g.scopePath })),
+  },
+  gateCheckIn: {
+    service: "attendance",
+    endpoint: "POST /attendance/check-in",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.attendance.checkIn({
+          idempotencyKey: i.idempotencyKey,
+          uid: i.uid,
+          gateId: i.gateId,
+        }),
+      ),
+  },
   deskVerifyPickup: {
     service: "frontdesk",
     endpoint: "POST /front-desk/pickup",

@@ -22,12 +22,14 @@ import {
   payRunApprovalBlocker,
   payrollAccrualEntries,
   payrollPaymentEntries,
+  payslipsByBranch,
   profitAndLoss,
   validateExpenseDraft,
   validatePayProfile,
   vatReclaim,
   wpsProblems,
   wpsSif,
+  type DeliveredSession,
   type Expense,
   type PayProfile,
   type Payslip,
@@ -545,6 +547,119 @@ describe("pay run approval and ledger", () => {
     expect(tb.get("wages_payable:stf_a")).toBe(0);
     expect(tb.get("bank")).toBe(-7_800_00);
     expect(sumsToZero([accrual, pay])).toBe(0);
+  });
+});
+
+// --- cost allocation by branch (2.58) ------------------------------------------------------------
+
+describe("payroll cost allocation per delivered session", () => {
+  const session = (i: number, branch?: string): DeliveredSession => ({
+    eventId: `evt_${i}` as never,
+    teamId: "tea_u10" as never,
+    kind: "training",
+    on: "2026-09-10",
+    role: "head_coach",
+    evidence: "completed",
+    ...(branch ? { branchScopeId: branch as never } : {}),
+  });
+
+  it("splits a coach 3:1 across two branches into two payroll_paid postings summing to net", () => {
+    const s = calculatePayslip({
+      profile: profile({ perSessionMinor: 100_00 }),
+      period: SEPT,
+      delivered: [session(1), session(2), session(3), session(4, "scp_jumeirah")],
+      sales: [],
+      adjustments: [
+        {
+          id: "pad_f",
+          staffId: "stf_coach",
+          kind: "deduction",
+          label: "Fine",
+          amountMinor: 10_00,
+          addedBy: "usr_f",
+          addedAt: "",
+        },
+      ],
+    });
+    expect(s.netMinor).toBe(390_00);
+    expect(s.branchAllocations).toEqual([
+      { branchScopeId: "scp_marina", ratio: 0.75, grossMinor: 300_00, amountMinor: 292_50 },
+      { branchScopeId: "scp_jumeirah", ratio: 0.25, grossMinor: 100_00, amountMinor: 97_50 },
+    ]);
+    const byBranch = payslipsByBranch([s]);
+    const postings = [...byBranch].map(([, slips]) =>
+      txn("payroll_paid", payrollPaymentEntries(slips, "AED")),
+    );
+    expect(postings).toHaveLength(2);
+    const accruals = [...byBranch].map(([, slips]) =>
+      txn("payroll_accrued", payrollAccrualEntries(slips, "AED")),
+    );
+    const tb = trialBalance([...accruals, ...postings]);
+    expect(tb.get("bank")).toBe(-390_00);
+    expect(tb.get("payroll_expense")).toBe(400_00);
+    expect(tb.get("payroll_withholdings")).toBe(-10_00);
+    expect(tb.get("wages_payable:stf_coach")).toBe(0);
+  });
+
+  it("keeps a salaried coach with no sessions 100% on the profile branch", () => {
+    const s = calculatePayslip({
+      profile: profile({ salaryMonthlyMinor: 9_000_00, perSessionMinor: 0 }),
+      period: SEPT,
+      delivered: [],
+      sales: [],
+      adjustments: [],
+    });
+    expect(s.branchAllocations).toEqual([
+      { branchScopeId: "scp_marina", ratio: 1, grossMinor: 9_000_00, amountMinor: 9_000_00 },
+    ]);
+    expect([...payslipsByBranch([s]).keys()]).toEqual(["scp_marina"]);
+  });
+
+  it("books commission to the branch the private session was sold in", () => {
+    const s = calculatePayslip({
+      profile: profile({ perSessionMinor: 0, commissionBps: 1_000 }),
+      period: SEPT,
+      delivered: [],
+      sales: [
+        {
+          id: "pss_j" as never,
+          staffId: "stf_coach",
+          branchScopeId: "scp_jumeirah",
+          deliveredOn: "2026-09-12",
+          netMinor: 500_00,
+          currency: "AED",
+          label: "1:1",
+        },
+      ],
+      adjustments: [],
+    });
+    expect(s.branchAllocations).toEqual([
+      { branchScopeId: "scp_jumeirah", ratio: 1, grossMinor: 50_00, amountMinor: 50_00 },
+    ]);
+  });
+
+  it("treats a slip without allocations (older runs) as 100% its profile branch", () => {
+    const { branchAllocations: _drop, ...legacy } = calculatePayslip({
+      profile: profile({ perSessionMinor: 100_00 }),
+      period: SEPT,
+      delivered: [session(1), session(2, "scp_jumeirah")],
+      sales: [],
+      adjustments: [],
+    });
+    expect([...payslipsByBranch([legacy]).keys()]).toEqual(["scp_marina"]);
+    expect(payslipsByBranch([legacy]).get("scp_marina")?.[0]?.netMinor).toBe(200_00);
+  });
+
+  it("carries the event's branch onto the delivered session", () => {
+    const got = deliveredSessions({
+      staffId: "stf_coach",
+      period: SEPT,
+      now: "2026-09-28T12:00:00.000Z",
+      events: events.map((e) => ({ ...e, branchScopeId: "scp_jumeirah" as never })),
+      assignments,
+      attendance: (id) => sheets.get(id),
+    });
+    expect(got.delivered.every((d) => d.branchScopeId === "scp_jumeirah")).toBe(true);
   });
 });
 

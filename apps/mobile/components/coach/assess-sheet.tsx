@@ -6,8 +6,9 @@ import {
   type Enrollment,
 } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
-import { Button, Spinner } from "heroui-native";
-import { Minus, Plus, TriangleAlert, X } from "lucide-react-native";
+import { Button } from "heroui-native";
+import { NumberStepper } from "heroui-native-pro";
+import { TriangleAlert, X } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -19,10 +20,12 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 
 import { useToast } from "@/lib/toast";
 import { AiAssessSuggest } from "@/components/ai/ai-assess-suggest";
 import { FilterChip } from "@/components/coach/filter-chip";
+import { nextRating } from "@/components/coach/rating-step";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Card } from "@/components/ui/section";
@@ -349,51 +352,49 @@ function RatingStepper({
   onChange: (v: number) => void;
 }) {
   const { t } = useI18n();
-  const bump = (delta: number) => {
-    const base = value ?? Math.round((min + max) / 2);
-    const next = Math.max(min, Math.min(max, base + (value === null ? 0 : delta)));
-    if (next !== value) {
+  const reduceMotion = useReducedMotion();
+  const set = (proposed: number) => {
+    const next = nextRating(value, proposed, min, max);
+    if (next !== null) {
       void Haptics.selectionAsync();
       onChange(next);
     }
   };
-  const btn = (delta: number, icon: typeof Plus, disabled: boolean) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t(
-        delta > 0 ? "mobile.coach.assess.increase" : "mobile.coach.assess.decrease",
-        { label },
-      )}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      hitSlop={6}
-      onPress={() => bump(delta)}
-      onLongPress={() => bump(delta * 5)}
-      accessibilityHint={t("mobile.coach.assess.longPressHint")}
-      className={`size-9 items-center justify-center rounded-full bg-surface-secondary ${disabled ? "opacity-40" : ""}`}
-    >
-      <Icon as={icon} size={16} />
-    </Pressable>
-  );
+  // Unrated shows "—" but the stepper still needs a number; the first press lands on the midpoint.
+  const shown = value ?? Math.round((min + max) / 2);
+  const button = (delta: number) => ({
+    accessibilityLabel: t(
+      delta > 0 ? "mobile.coach.assess.increase" : "mobile.coach.assess.decrease",
+      { label },
+    ),
+    accessibilityHint: t("mobile.coach.assess.longPressHint"),
+    hitSlop: 6,
+    keepActiveAtBoundary: value === null,
+    onLongPress: () => set(shown + delta * 5),
+  });
   return (
-    <View
+    <NumberStepper
+      value={shown}
+      onValueChange={set}
+      minValue={min}
+      maxValue={max}
       accessible={false}
       accessibilityLabel={
         value === null
           ? t("mobile.coach.assess.notRated", { label })
           : t("mobile.coach.assess.rated", { label, value })
       }
-      className="flex-row items-center gap-2"
+      animation={reduceMotion ? "disable-all" : undefined}
     >
-      {btn(-1, Minus, value !== null && value <= min)}
-      <Text
+      <NumberStepper.DecrementButton {...button(-1)} />
+      <NumberStepper.Value
         accessibilityLiveRegion="polite"
         className={`w-10 text-center font-body-semibold text-xl ${value === null ? "text-muted" : "text-foreground"}`}
         style={{ fontVariant: ["tabular-nums"] }}
       >
-        {value ?? "—"}
-      </Text>
-      {btn(1, Plus, value !== null && value >= max)}
-    </View>
+        {value === null ? "—" : undefined}
+      </NumberStepper.Value>
+      <NumberStepper.IncrementButton {...button(1)} />
+    </NumberStepper>
   );
 }

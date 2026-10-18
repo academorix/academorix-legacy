@@ -12907,6 +12907,8 @@
   "mobile.labels.document.expiring": "قارب على الانتهاء",
   "mobile.labels.document.valid": "ساري",
   "mobile.labels.documentType.birthCertificate": "شهادة الميلاد",
+  "mobile.labels.documentType.emiratesId": "الهوية الإماراتية",
+  "mobile.labels.documentType.gccId": "الهوية الخليجية",
   "mobile.labels.documentType.medicalForm": "النموذج الطبي",
   "mobile.labels.documentType.nationalId": "الهوية الوطنية",
   "mobile.labels.documentType.other": "أخرى",
@@ -15955,5 +15957,5 @@
   "setting.pricing.residents.discounts": "خصم المقيمين لكل خطة",
   "setting.pricing.residents.discounts.description": "لكل خطة عضوية، نسبة مئوية أو مبلغ ثابت. يتوقف الخصم من الفاتورة التالية عند انتهاء الإثبات أو إلغائه.",
   "setting.pricing.residents.proof": "إثبات الإقامة المقبول",
-  "setting.pricing.residents.proof.description": "أنواع وثائق الهوية التي تحقق منها فريقكم وما زالت سارية، والتي تُعدّ إثباتًا (الهوية الوطنية، جواز السفر)."
+  "setting.pricing.residents.proof.description": "أنواع وثائق الهوية التي تحقق منها فريقكم وما زالت سارية، والتي تُعدّ إثباتًا (الهوية الإماراتية، الهوية الخليجية، الهوية الوطنية، جواز السفر)."
 }

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1fgzq1s";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1tahfga";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -22,6 +22,8 @@ export type SettingKey =
   | "branding.fallback"
   | "branding.push.academyName"
   | "dashboard.layouts"
+  | "facilities.currency"
+  | "facilities.publicBooking.enabled"
   | "frontDesk.defaultBranch"
   | "frontDesk.kiosk.autoSignOutMinutes"
   | "frontDesk.scanner.feedback"
@@ -143,6 +145,8 @@ export interface SettingValues {
   "branding.fallback": boolean;
   "branding.push.academyName": boolean;
   "dashboard.layouts": unknown;
+  "facilities.currency": string;
+  "facilities.publicBooking.enabled": boolean;
   "frontDesk.defaultBranch": string;
   "frontDesk.kiosk.autoSignOutMinutes": number;
   "frontDesk.scanner.feedback": "soundHaptic" | "sound" | "haptic" | "off";
@@ -786,6 +790,75 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "order": 5,
     "control": "custom",
     "customPage": "dashboards",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "facilities.currency": {
+    "key": "facilities.currency",
+    "module": "facilities",
+    "type": "string",
+    "default": "AED",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.facilities.currency",
+    "description": "setting.facilities.currency.description",
+    "keywords": [
+      "currency",
+      "price",
+      "hire"
+    ],
+    "page": "facilities",
+    "group": "booking",
+    "order": 2,
+    "control": "custom",
+    "customPage": "facilities",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "facilities.publicBooking.enabled": {
+    "key": "facilities.publicBooking.enabled",
+    "module": "facilities",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.facilities.publicBooking.enabled",
+    "description": "setting.facilities.publicBooking.enabled.description",
+    "keywords": [
+      "booking",
+      "hire",
+      "venue",
+      "app"
+    ],
+    "page": "facilities",
+    "group": "booking",
+    "order": 1,
+    "control": "custom",
+    "customPage": "facilities",
     "options": [],
     "min": null,
     "max": null,
@@ -4831,6 +4904,18 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "facilities",
+    "groups": [
+      {
+        "id": "booking",
+        "keys": [
+          "facilities.publicBooking.enabled",
+          "facilities.currency"
+        ]
+      }
+    ]
+  },
+  {
     "id": "frontDesk",
     "groups": [
       {
@@ -5179,6 +5264,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.branding.push.academyName",
   "setting.branding.push.academyName.description",
   "setting.dashboard.layouts",
+  "setting.facilities.currency",
+  "setting.facilities.currency.description",
+  "setting.facilities.publicBooking.enabled",
+  "setting.facilities.publicBooking.enabled.description",
   "setting.frontDesk.defaultBranch",
   "setting.frontDesk.defaultBranch.description",
   "setting.frontDesk.kiosk.autoSignOutMinutes",

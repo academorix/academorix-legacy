@@ -1,10 +1,4 @@
-import {
-  publicIdPk,
-  publicIdRef,
-  scopedColumns,
-  scopedFilters,
-  tenantFilters,
-} from "@academorix/db";
+import { publicIdPk, publicIdRef, scopedColumns, scopedFilters } from "@academorix/db";
 import type {
   FacilityPricing,
   FacilityQuote,
@@ -89,21 +83,9 @@ export const BookingRow = defineEntity({
   },
 });
 
-/** The academy switch for app booking, and the billing currency prices must use. */
-export const SettingsRow = defineEntity({
-  name: "SettingsRow",
-  tableName: "facility_settings",
-  filters: tenantFilters(),
-  properties: {
-    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
-    publicBookingEnabled: p.boolean(),
-    currency: p.text(),
-    version: p.integer(),
-    updatedAt: ts(),
-  },
-});
+// The former `facility_settings` row moved to the Settings Service (./settings.ts, row 2.8).
 
-export const ENTITIES = [ProfileRow, BlockRow, BookingRow, SettingsRow];
+export const ENTITIES = [ProfileRow, BlockRow, BookingRow];
 export type Profile = InferEntity<typeof ProfileRow>;
 export type Block = InferEntity<typeof BlockRow>;
 export type Booking = InferEntity<typeof BookingRow>;

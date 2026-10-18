@@ -119,6 +119,7 @@ export type AuditTargetType =
   // support access (spec 046)
   | "support_grant"
   | "support_session"
+  | "support_ticket"
   // marketing (spec 048)
   | "campaign"
   | "audience"
@@ -133,6 +134,7 @@ export type AuditTargetType =
 export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   support_grant: "Support access",
   support_session: "Support session",
+  support_ticket: "Support request",
   athlete: "Athlete",
   message_thread: "Message thread",
   message: "Message",
@@ -1109,6 +1111,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "support_session",
     "view",
     "security",
+  ),
+  // support tickets (row 2.50): ids and counts only — a message body never enters the audit log
+  "support_ticket.closed": a("Support request closed", "access", "support_ticket", "transition"),
+  "support_ticket.resolved": a(
+    "Support request resolved",
+    "access",
+    "support_ticket",
+    "transition",
   ),
   // activity (spec 056 §14): ids only — a comment body never enters the audit log
   "comment.created": a("Comment added", "communication", "comment", "create"),

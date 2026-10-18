@@ -14,6 +14,7 @@ import { PERSONAS } from "@/lib/persona";
 import { useSignedIn } from "@/lib/session";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
+import { useLeaveGuard } from "@/lib/leave-guard";
 
 const PERSONA_PICTOGRAM: Record<Persona, PictoName> = {
   coach: "coach",
@@ -26,6 +27,7 @@ const PERSONA_PICTOGRAM: Record<Persona, PictoName> = {
 export default function SwitchProfile() {
   const { t } = useI18n();
   const { me, persona, setPersona, signOut } = useSignedIn();
+  const leaveGuard = useLeaveGuard();
 
   const choose = async (p: Persona) => {
     void Haptics.selectionAsync();
@@ -35,6 +37,15 @@ export default function SwitchProfile() {
   };
 
   const confirmSignOut = () => {
+    // Unsent offline entries: the queue warning is the confirmation (spec 054 11.6).
+    if (leaveGuard.unsent > 0) {
+      void leaveGuard.confirmLeave().then((ok) => {
+        if (!ok) return;
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        void signOut();
+      });
+      return;
+    }
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     Alert.alert(t("mobile.switch.profile.signOutTitle"), t("mobile.switch.profile.signOutBody"), [
       { text: t("mobile.switch.profile.cancel"), style: "cancel" },

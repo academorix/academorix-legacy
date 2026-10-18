@@ -163,6 +163,10 @@ export const STRINGS: Record<string, string> = {
   "Academorix AI is live": "Academorix AI запущен",
   "Briefs, summaries and suggestions in the console and apps, on every plan.":
     "Сводки, резюме и рекомендации в консоли и приложениях — на всех тарифах.",
+  // Academorix AI beta (row 5.11)
+  "Academorix AI is in beta": "Academorix AI в бета-версии",
+  "Briefs, summaries and suggestions in the console and apps, with monthly AI credits on every plan.":
+    "Сводки, резюме и рекомендации в консоли и приложениях — с ежемесячными ИИ-кредитами на всех тарифах.",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

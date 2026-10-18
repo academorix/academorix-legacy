@@ -196,6 +196,7 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | nav      | marketing-audiences     | /marketing/audiences                   | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | nav      | marketing-templates     | /marketing/templates                   | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | nav      | marketing-reports       | /marketing/reports                     | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | marketing-referrals     | /marketing/referrals                   | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | nav      | marketing-settings      | /marketing/settings                    | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | nav      | reports                 | /reports                               | ✓     | ✓     | ·          | ·     | ·       | ✓       |
 | nav      | settings                | /settings                              | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |

@@ -21,6 +21,18 @@ tags: [tour, coach]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-coach-announcements
+- openLink: academorix://app-icon-offer
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-app-icon-offer
 - openLink: academorix://calendar-subscribe
 - runFlow:
     when:
@@ -453,6 +465,18 @@ tags: [tour, coach]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-coach-player-card-award-special
+- openLink: academorix://private-sessions
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-private-sessions
 - openLink: academorix://rsvp-reason
 - runFlow:
     when:
@@ -621,6 +645,18 @@ tags: [tour, coach]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-coach-share-academy
+- openLink: academorix://suspended
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-suspended
 - openLink: academorix://switch-academy
 - runFlow:
     when:
@@ -693,4 +729,16 @@ tags: [tour, coach]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-coach-wallet
+- openLink: academorix://whats-new
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-whats-new
 - runFlow: ../subflows/sign-out-persona.yaml

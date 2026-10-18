@@ -21,6 +21,18 @@ tags: [tour, athlete]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-athlete-announcements
+- openLink: academorix://app-icon-offer
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-app-icon-offer
 - openLink: academorix://athlete/goals
 - runFlow:
     when:
@@ -441,6 +453,18 @@ tags: [tour, athlete]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-athlete-player-card-award-special
+- openLink: academorix://private-sessions
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-private-sessions
 - openLink: academorix://rsvp-reason
 - runFlow:
     when:
@@ -609,6 +633,18 @@ tags: [tour, athlete]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-athlete-share-academy
+- openLink: academorix://suspended
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-suspended
 - openLink: academorix://switch-academy
 - runFlow:
     when:
@@ -681,4 +717,16 @@ tags: [tour, athlete]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-athlete-wallet
+- openLink: academorix://whats-new
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-whats-new
 - runFlow: ../subflows/sign-out-persona.yaml

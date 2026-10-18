@@ -10,6 +10,10 @@ import { DataNum } from "@/components/ui/typography";
 import { deciderLabel, pointsRuleLabel, roundLabel, tieBreakerLabel } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
 
+/** Numbers sit at the end edge (right in LTR, left in RTL). */
+const END_EDGE = "text-end";
+const NUMERIC_COLUMN = { label: END_EDGE };
+
 /**
  * A competition's table (league / gala) on HeroUI Pro `Table`, or its knockout rounds (cup),
  * read-only. Our row stays highlighted; Table follows layout direction, so RTL mirrors columns.
@@ -41,17 +45,17 @@ export default function CompetitionTable() {
                       <Table.Column minWidth={120}>
                         {t("mobile.competition.table.team")}
                       </Table.Column>
-                      <Table.Column width={44} classNames={{ label: "text-right" }}>
+                      <Table.Column width={44} classNames={NUMERIC_COLUMN}>
                         {gala
                           ? t("mobile.competition.table.first")
                           : t("mobile.competition.table.played")}
                       </Table.Column>
                       {!gala ? (
-                        <Table.Column width={52} classNames={{ label: "text-right" }}>
+                        <Table.Column width={52} classNames={NUMERIC_COLUMN}>
                           +/−
                         </Table.Column>
                       ) : null}
-                      <Table.Column width={52} classNames={{ label: "text-right" }}>
+                      <Table.Column width={52} classNames={NUMERIC_COLUMN}>
                         {t("mobile.competition.table.points")}
                       </Table.Column>
                     </Table.Header>

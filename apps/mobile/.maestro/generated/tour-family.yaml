@@ -21,6 +21,18 @@ tags: [tour, family]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-family-announcements
+- openLink: academorix://app-icon-offer
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-app-icon-offer
 - openLink: academorix://calendar-subscribe
 - runFlow:
     when:
@@ -441,6 +453,18 @@ tags: [tour, family]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-family-player-card-award-special
+- openLink: academorix://private-sessions
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-private-sessions
 - openLink: academorix://rsvp-reason
 - runFlow:
     when:
@@ -609,6 +633,18 @@ tags: [tour, family]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-family-share-academy
+- openLink: academorix://suspended
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-suspended
 - openLink: academorix://switch-academy
 - runFlow:
     when:
@@ -681,4 +717,16 @@ tags: [tour, family]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-family-wallet
+- openLink: academorix://whats-new
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-whats-new
 - runFlow: ../subflows/sign-out-persona.yaml

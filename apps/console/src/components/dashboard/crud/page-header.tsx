@@ -5,12 +5,9 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router";
 
-import {
-  ariaKeyShortcuts,
-  SHORTCUTS,
-  ShortcutKbd,
-  useShortcut,
-} from "@/components/platform";
+import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
+import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-center/shortcuts";
+import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 
 import { useShellChrome } from "../layout/shell-layout";
 

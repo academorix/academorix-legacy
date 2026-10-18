@@ -5,12 +5,9 @@ import { useCan } from "@refinedev/core";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
-import {
-  ariaKeyShortcuts,
-  SHORTCUTS,
-  ShortcutKbd,
-  useShortcut,
-} from "@/components/platform";
+import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
+import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-center/shortcuts";
+import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 import { useT } from "@/lib/i18n";
 import { useOverlayLayer } from "./layer";
 

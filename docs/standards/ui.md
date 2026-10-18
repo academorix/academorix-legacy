@@ -74,6 +74,8 @@ area; destructive actions confirmed and set apart; keyboard path with visible fo
 every pressable; colour never the only signal; works in light + dark, LTR + RTL (logical `ms-`/`pe-`
 classes), phone width (sheet nav, card lists, full-screen drawers); every string through i18n (en, ar,
 ru). Toggles, checkboxes and radio cards use the shared control so one click always toggles once.
+A write that should answer at once (mark read, a toggle, an appearance change) patches the cache with
+`optimisticUpdate` from `@academorix/api/react`, which rolls back on error; never hand-roll `onMutate`.
 
 ## 6. Copy
 

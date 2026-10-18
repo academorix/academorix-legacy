@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Fail when app.json `version` and store.config.json `apple.version` differ, runtimeVersion policy is
- * not `appVersion`, or an EAS workflow matches builds to updates another way (scripts/runtime-policy.mjs).
+ * not `appVersion`, the production profile does not pin EXPO_PUBLIC_APP_ENV=production, or an EAS workflow matches builds to updates another way (scripts/runtime-policy.mjs).
  */
 import { readdirSync, readFileSync } from "fs";
 import { join } from "path";
@@ -22,6 +22,13 @@ if (expo.version !== store.apple?.version)
 if (expo.runtimeVersion?.policy !== "appVersion")
   errors.push(
     `runtimeVersion.policy must be "appVersion", got ${JSON.stringify(expo.runtimeVersion)}`,
+  );
+
+// A store build without EXPO_PUBLIC_APP_ENV falls back to development: every module on, local API.
+const prodEnv = read("eas.json").build?.production?.env?.EXPO_PUBLIC_APP_ENV;
+if (prodEnv !== "production")
+  errors.push(
+    `eas.json build.production.env.EXPO_PUBLIC_APP_ENV must be "production", got ${prodEnv}`,
   );
 
 const wfDir = join(root, ".eas", "workflows");

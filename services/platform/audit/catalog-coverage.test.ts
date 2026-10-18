@@ -11,7 +11,9 @@ import { describe, expect, it } from "vitest";
  * instead of in production.
  */
 const SERVICES = join(__dirname, "../..");
-const ACTION = /action:\s*"([a-z_]+\.[a-z_.]+)"/g;
+// Also catches a ternary (`action: cond ? "a.b" : "a.c"`), which hid four uncatalogued actions.
+const ACTION =
+  /action:\s*(?:[\w.!]+\s*\?\s*)?"([a-z_]+\.[a-z_.]+)"(?:\s*:\s*"([a-z_]+\.[a-z_.]+)")?/g;
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -30,7 +32,8 @@ describe("audit catalogue coverage", () => {
     for (const file of sources(SERVICES)) {
       const src = readFileSync(file, "utf8");
       if (!/recordAudit|recordSystemAudit|auditRecorded|systemAuditMessage/.test(src)) continue;
-      for (const m of src.matchAll(ACTION)) if (!known.has(m[1]!)) missing.add(m[1]!);
+      for (const m of src.matchAll(ACTION))
+        for (const action of [m[1], m[2]]) if (action && !known.has(action)) missing.add(action);
     }
     expect([...missing].sort()).toEqual([]);
   });

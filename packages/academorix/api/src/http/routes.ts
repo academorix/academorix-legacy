@@ -35,6 +35,7 @@ import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
 import { VERIFICATION_ROUTES } from "./routes-verification";
 import { WALLET_ROUTES } from "./routes-wallet";
+import { WEBHOOKS_ROUTES } from "./routes-webhooks";
 
 /*
  * The method map: which contract methods are served by an Encore endpoint. A method listed
@@ -171,6 +172,8 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "verification",
   // Wallet passes (row 2.21): list / issue / revoke (routes-wallet.ts).
   "wallet",
+  // Outbound webhooks (20.29 + 2.35): endpoints, catalog, delivery log, replay (routes-webhooks.ts).
+  "webhooks",
 ];
 
 export const HTTP_ROUTES: HttpRoutes = {
@@ -1329,6 +1332,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...ACTIVITY_ROUTES,
   ...VERIFICATION_ROUTES,
   ...WALLET_ROUTES,
+  ...WEBHOOKS_ROUTES,
 };
 
 const DAY_MS = 86_400_000;

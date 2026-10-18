@@ -24,6 +24,7 @@ import { Captions, timeLines } from "../components/Captions";
 import { CtaButton, EndCard, SpeedBar } from "../components/Cards";
 import { DeviceFrame } from "../components/DeviceFrame";
 import { KineticHeadline } from "../components/KineticHeadline";
+import { MusicBed } from "../components/MusicBed";
 import { CutSweeps } from "../components/Sweep";
 import { type BeatMedia, FEATURES, featureKey, resolveMedia, resolveMusic, resolveVoice } from "../content/load";
 import type { Feature, WordTiming } from "../content/schema";
@@ -173,6 +174,7 @@ export function FeatureStory({ feature, lang, media = [] }: FeatureProps) {
   const m = media.find((x) => x) ?? null;
   return (
     <Stage lang={lang}>
+      <MusicBed />
       <Sequence durationInFrames={F}>
         <HookScene text={copy.hook} format={format} pattern="lanes" />
       </Sequence>

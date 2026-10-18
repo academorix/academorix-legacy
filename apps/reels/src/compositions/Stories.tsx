@@ -14,6 +14,7 @@ import { FPS } from "../brand/motion";
 import { bodyType, C, type Lang, Stage, useLang } from "../brand/theme";
 import { Anim, SpeedBar } from "../components/Cards";
 import { KineticHeadline } from "../components/KineticHeadline";
+import { MusicBed } from "../components/MusicBed";
 import { CutSweeps } from "../components/Sweep";
 import { FEATURES, STORY_SETS, TEASER_REEL, TEXT_POSTS } from "../content/load";
 
@@ -49,6 +50,7 @@ export function StoryFrame({ set, n, lang }: { set: string; n: number; lang: Lan
   const long = frame.onScreen.length > DISPLAY_MAX;
   return (
     <Stage lang={lang} theme={paper ? "light" : "dark"}>
+      <MusicBed />
       <Pattern kind={paper ? "tick-rows" : "lanes"} opacity={0.6} drift={12} fade="bottom" />
       <AbsoluteFill
         style={{
@@ -117,6 +119,7 @@ export function TeaserReel({ lang }: { lang: Lang }) {
   const cuts = lines.map((_, i) => i * LINE).slice(1);
   return (
     <Stage lang={lang}>
+      <MusicBed />
       <Pattern kind="slash-field" drift={30} />
       {lines.map((text, i) => {
         const last = i === lines.length - 1;

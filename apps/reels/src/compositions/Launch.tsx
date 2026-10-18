@@ -6,7 +6,8 @@
  * Owner: docs-governance
  * Secrets: forbidden
  */
-import { AbsoluteFill, type CalculateMetadataFunction, Sequence } from "remotion";
+import { Audio } from "@remotion/media";
+import { AbsoluteFill, type CalculateMetadataFunction, Sequence, staticFile } from "remotion";
 import { FORMATS, type FormatId } from "../brand/formats";
 import { Lockup, Pattern } from "../brand/marks";
 import { FPS } from "../brand/motion";
@@ -15,12 +16,25 @@ import { Countdown as CountdownNumber, FeatureCallout, PricingCard } from "../co
 import { Anim, EndCard, TitleCard } from "../components/Cards";
 import { KineticHeadline } from "../components/KineticHeadline";
 import { LogoReveal } from "../components/LogoReveal";
+import { MusicBed } from "../components/MusicBed";
 import { CutSweeps } from "../components/Sweep";
-import { type BeatMedia, FEATURES, LAUNCH_CONTENT, resolveMedia } from "../content/load";
+import {
+  type BeatMedia,
+  FEATURES,
+  LAUNCH_CONTENT,
+  resolveFilmVoice,
+  resolveMedia,
+} from "../content/load";
 import { STRINGS } from "../content/strings";
 import { BeatScene } from "./scenes";
 
-export type LaunchProps = { lang: Lang; format: FormatId; heroMedia?: (BeatMedia | null)[] };
+export type LaunchProps = {
+  lang: Lang;
+  format: FormatId;
+  heroMedia?: (BeatMedia | null)[];
+  /** Voice clip per film section (scripts/voice.mjs `film`), keyed like FILM_AT. */
+  filmVoice?: Record<string, string>;
+};
 
 /** LaunchFilm timeline (frames @30, 60 s). */
 const T = {
@@ -34,16 +48,28 @@ const T = {
   total: 1800,
 } as const;
 
+/** Where each film voice section starts; scripts/voice.mjs FILM_SECTIONS says which script lines it reads. */
+const FILM_AT: Record<string, number> = {
+  problem: T.problem,
+  doors: T.doors,
+  hero1: T.heroes,
+  hero2: T.heroes + T.heroLen,
+  hero3: T.heroes + 2 * T.heroLen,
+  hero4: T.heroes + 3 * T.heroLen,
+  close: T.close, // runs on through the end card
+};
+
 export const launchMetadata: CalculateMetadataFunction<LaunchProps> = async ({
   props,
   abortSignal,
 }) => {
   const heroMedia = await resolveMedia(LAUNCH_CONTENT.heroClips, props.lang, 4, abortSignal);
-  return { props: { ...props, heroMedia } };
+  const filmVoice = await resolveFilmVoice(props.lang, Object.keys(FILM_AT), abortSignal);
+  return { props: { ...props, heroMedia, filmVoice } };
 };
 
 /** LaunchFilm — logo reveal → the problem → five doors → four hero features → trial CTA. */
-export function LaunchFilm({ lang, format: formatId, heroMedia = [] }: LaunchProps) {
+export function LaunchFilm({ lang, format: formatId, heroMedia = [], filmVoice = {} }: LaunchProps) {
   const format = FORMATS[formatId];
   const c = LAUNCH_CONTENT[lang];
   const wide = formatId === "16x9";
@@ -120,6 +146,12 @@ export function LaunchFilm({ lang, format: formatId, heroMedia = [] }: LaunchPro
         />
       </Sequence>
       <CutSweeps cuts={[...problemCuts, T.doors, T.heroes, ...heroCuts, T.close, T.cta]} />
+      {Object.entries(filmVoice).map(([section, src]) => (
+        <Sequence key={section} from={FILM_AT[section]! + 6}>
+          <Audio src={staticFile(src)} />
+        </Sequence>
+      ))}
+      <MusicBed level={Object.keys(filmVoice).length ? 0.25 : 1} />
     </Stage>
   );
 }
@@ -176,6 +208,7 @@ export function Teaser({ lang }: { lang: Lang }) {
   const { safe, width } = format;
   return (
     <Stage lang={lang}>
+      <MusicBed />
       <Pattern kind="slash-field" drift={30} />
       <Sequence from={89} premountFor={FPS}>
         <AbsoluteFill
@@ -224,6 +257,7 @@ export function CountdownStory({ lang, days }: { lang: Lang; days: number }) {
   const { safe } = format;
   return (
     <Stage lang={lang}>
+      <MusicBed />
       <Pattern kind="lanes" opacity={0.7} drift={14} fade="bottom" />
       <AbsoluteFill
         style={{

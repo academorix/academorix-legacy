@@ -34,17 +34,20 @@ const serveUrl = await bundle({
   entryPoint: join(root, "src/index.ts"),
   publicDir: join(root, "public"),
 });
-const comps = await getCompositions(serveUrl);
+// A busy Mac (other sessions' e2e/CI) can push metadata past Remotion's 30 s default.
+const TIMEOUT = 120_000;
+const comps = await getCompositions(serveUrl, { timeoutInMilliseconds: TIMEOUT });
 
 /** Renders one composition (by id) to its out/ path. */
 async function render(id) {
-  const composition = await selectComposition({ serveUrl, id });
+  const composition = await selectComposition({ serveUrl, id, timeoutInMilliseconds: TIMEOUT });
   const file = outputPath(root, composition);
   mkdirSync(dirname(file), { recursive: true });
   if (composition.durationInFrames === 1) {
-    await renderStill({ serveUrl, composition, output: file, imageFormat: "png" });
+    await renderStill({ serveUrl, composition, timeoutInMilliseconds: TIMEOUT, output: file, imageFormat: "png" });
   } else {
     await renderMedia({
+      timeoutInMilliseconds: TIMEOUT,
       serveUrl,
       composition,
       codec: "h264",
@@ -61,22 +64,22 @@ if (mode === "qa") {
   const re = new RegExp(args[0] ?? ".");
   mkdirSync(join(root, "out/_frames"), { recursive: true });
   for (const { id } of comps.filter((c) => re.test(c.id))) {
-    const composition = await selectComposition({ serveUrl, id });
+    const composition = await selectComposition({ serveUrl, id, timeoutInMilliseconds: TIMEOUT });
     const n = composition.durationInFrames;
     const picks = n === 1 ? [0] : [Math.min(20, n - 1), Math.floor(n / 2), n - 6];
     for (const frame of picks) {
       const output = join(root, "out/_frames", `${id}@${frame}.png`);
-      await renderStill({ serveUrl, composition, frame, output, imageFormat: "png" });
+      await renderStill({ serveUrl, composition, timeoutInMilliseconds: TIMEOUT, frame, output, imageFormat: "png" });
     }
     console.warn(`✓ ${id} @ ${picks.join(",")}`);
   }
 } else if (mode === "frames") {
   const [id, list = "0"] = args;
-  const composition = await selectComposition({ serveUrl, id });
+  const composition = await selectComposition({ serveUrl, id, timeoutInMilliseconds: TIMEOUT });
   mkdirSync(join(root, "out/_frames"), { recursive: true });
   for (const frame of list.split(",").map(Number)) {
     const output = join(root, "out/_frames", `${id}@${frame}.png`);
-    await renderStill({ serveUrl, composition, frame, output, imageFormat: "png" });
+    await renderStill({ serveUrl, composition, timeoutInMilliseconds: TIMEOUT, frame, output, imageFormat: "png" });
     console.warn(`✓ ${output}`);
   }
 } else {

@@ -137,6 +137,20 @@ export async function resolveVoice(
   return { src, words, durationMs };
 }
 
+/** Launch-film voice clips that exist: section → `audio/<lang>/film-<section>.mp3`. */
+export async function resolveFilmVoice(
+  lang: Lang,
+  sections: string[],
+  signal?: AbortSignal,
+): Promise<Record<string, string>> {
+  const found: Record<string, string> = {};
+  for (const s of sections) {
+    const src = `audio/${lang}/film-${s}.mp3`;
+    if (await exists(src, signal)) found[s] = src;
+  }
+  return found;
+}
+
 /** The music bed (public/music/bed.mp3, written by `voice --music`), or `null` when absent. */
 export async function resolveMusic(signal?: AbortSignal): Promise<string | null> {
   return (await exists("music/bed.mp3", signal)) ? "music/bed.mp3" : null;

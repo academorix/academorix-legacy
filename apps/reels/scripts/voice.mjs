@@ -155,4 +155,37 @@ for (const f of features) {
     made++;
   }
 }
+// Launch film: one clip per section of the LaunchFilm timeline (FILM_AT in Launch.tsx), read from the script's shots.
+const FILM_SECTIONS = {
+  problem: [1, 2],
+  doors: [3, 8, 9],
+  hero1: [4],
+  hero2: [5],
+  hero3: [6],
+  hero4: [7],
+  close: [10, 11], // the close card and end card together: the Arabic CTA line outruns the 6 s end card alone
+};
+if (!ids.length || ids.includes("film")) {
+  const film = JSON.parse(readFileSync(join(root, "content/launch-film.json"), "utf8"));
+  for (const lang of ["en", "ar"]) {
+    if (onlyLang && lang !== onlyLang) continue;
+    const voice = voices[lang].formal;
+    for (const [section, shots] of Object.entries(FILM_SECTIONS)) {
+      const mp3 = join(root, "public/audio", lang, `film-${section}.mp3`);
+      if (existsSync(mp3) && !force) continue;
+      const text = shots.map((n) => film.shots.find((s) => s.n === n)[lang].voiceover).join(" ");
+      const tmp = mkdtempSync(join(tmpdir(), "reels-voice-"));
+      try {
+        const raw = join(tmp, "raw.mp3");
+        polly(voice, text, "mp3", raw);
+        mkdirSync(dirname(mp3), { recursive: true });
+        master(raw, mp3, -15);
+      } finally {
+        rmSync(tmp, { recursive: true, force: true });
+      }
+      made++;
+    }
+    console.warn(`voice: ${lang} launch film (${Object.keys(FILM_SECTIONS).length} sections)`);
+  }
+}
 console.warn(`voice: ${made} file(s) written to public/audio/`);

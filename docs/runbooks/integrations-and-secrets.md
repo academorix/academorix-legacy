@@ -95,7 +95,7 @@ Set in staging and prod; **not** in local/development (by design).
 
 ### Email — Resend: `ResendApiKey`, `ResendWebhookSecret`
 1. resend.com → Domains → add `academorix.com` (or a subdomain like `mail.academorix.com`) → add the SPF, DKIM
-   and return-path DNS records in Cloudflare → Verify. Add a DMARC record (`_dmarc`, start with `p=none; rua=…`).
+   and return-path DNS records in Cloudflare → Verify. Add a DMARC record (`_dmarc`, start with `p=none; rua=…`); reports, Postmaster and BIMI: `email-deliverability.md`.
 2. API Keys → Create (permission: Sending access, domain-restricted) → `ResendApiKey`.
 3. Webhooks → Add endpoint `{API}/notifications/webhooks/resend`, events: delivered, bounced, complained,
    delivery_delayed → copy the **signing secret** → `ResendWebhookSecret` (set in staging and prod only).

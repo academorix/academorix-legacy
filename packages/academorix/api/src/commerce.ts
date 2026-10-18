@@ -270,6 +270,13 @@ export interface PaymentResult {
  * Stripe directly (the card number never reaches us); the webhook then saves the card.
  * `provider: "fake"` on a local backend without a Stripe key.
  */
+/** A hosted invoice pay link (the URL carries its one-time token; never stored server-side). */
+export interface PayLink {
+  url: string;
+  expiresAt: string;
+  tokenHint: string;
+}
+
 export interface CardSetupIntent {
   provider: "stripe" | "fake";
   setupIntentRef: string;
@@ -722,6 +729,12 @@ export interface CommerceApi {
   recordDeskPayment(
     input: Idempotent & { orderId: OrderId; method: DeskPaymentMethod; reference: string },
   ): Promise<OrderView>;
+  /**
+   * A hosted pay link for one open invoice (`finance.manage` or `payments.record_desk`): shown at
+   * the desk as a QR to scan, or sent. A newer link revokes the older one; it expires in 14 days.
+   * The URL is returned once — a replayed key is refused, so mint with a fresh key each time.
+   */
+  createInvoicePaymentLink(input: Idempotent & { invoiceId: Id<"invoice"> }): Promise<PayLink>;
 
   // console: refunds (approval queue)
   adminRefunds(query?: { status?: Refund["status"] }): Promise<readonly RefundView[]>;

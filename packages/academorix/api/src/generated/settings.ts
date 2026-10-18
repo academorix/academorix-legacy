@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1fgzq1s";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1j1j1tr";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -25,6 +25,7 @@ export type SettingKey =
   | "frontDesk.defaultBranch"
   | "frontDesk.kiosk.autoSignOutMinutes"
   | "frontDesk.scanner.feedback"
+  | "frontDesk.till.varianceReviewMinor"
   | "locale.dateFormat"
   | "locale.timeFormat"
   | "locale.timezone"
@@ -146,6 +147,7 @@ export interface SettingValues {
   "frontDesk.defaultBranch": string;
   "frontDesk.kiosk.autoSignOutMinutes": number;
   "frontDesk.scanner.feedback": "soundHaptic" | "sound" | "haptic" | "off";
+  "frontDesk.till.varianceReviewMinor": number;
   "locale.dateFormat": "locale" | "dmy" | "mdy" | "ymd";
   "locale.timeFormat": "locale" | "h12" | "h24";
   "locale.timezone": string;
@@ -917,6 +919,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "planGate": null,
     "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "frontDesk.till.varianceReviewMinor": {
+    "key": "frontDesk.till.varianceReviewMinor",
+    "module": "frontdesk",
+    "type": "integer",
+    "default": 1000,
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.frontDesk.till.varianceReviewMinor",
+    "description": "setting.frontDesk.till.varianceReviewMinor.description",
+    "keywords": [
+      "till",
+      "cash",
+      "variance",
+      "drawer",
+      "four eyes"
+    ],
+    "page": "frontDesk",
+    "group": "till",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 10000000,
+    "unit": "setting.unit.minorUnits",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": true,
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
@@ -4846,6 +4885,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "frontDesk.kiosk.autoSignOutMinutes",
           "reception.checkin.requireCode"
         ]
+      },
+      {
+        "id": "till",
+        "keys": [
+          "frontDesk.till.varianceReviewMinor"
+        ]
       }
     ]
   },
@@ -5185,6 +5230,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.frontDesk.kiosk.autoSignOutMinutes.description",
   "setting.frontDesk.scanner.feedback",
   "setting.frontDesk.scanner.feedback.description",
+  "setting.frontDesk.till.varianceReviewMinor",
+  "setting.frontDesk.till.varianceReviewMinor.description",
   "setting.locale.dateFormat",
   "setting.locale.dateFormat.description",
   "setting.locale.timeFormat",
@@ -5355,6 +5402,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.ui.supportNotice.dismissed",
   "setting.unit.days",
   "setting.unit.hours",
+  "setting.unit.minorUnits",
   "setting.unit.minutes",
   "setting.unit.sessions",
   "setting.unit.years",

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1k7ohbk";
+export const SETTINGS_REGISTRY_FINGERPRINT = "13uq8h8";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -5127,7 +5127,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "key": "security.factor.requireFor",
     "module": "identity",
     "type": "string[]",
-    "default": [],
+    "default": [
+      "owner",
+      "admin",
+      "finance"
+    ],
     "scopes": [
       "platform",
       "tenant"

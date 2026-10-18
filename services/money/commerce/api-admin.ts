@@ -57,7 +57,13 @@ import {
 } from "./orders";
 import { createRefund, decideRefund, refundView, targetOf } from "./refunds";
 import { loadSettings, nextNumber, saveSettings } from "./settings";
-import { disputeEvidenceFields, paymentProvider } from "./stripe";
+import {
+  disputeEvidenceFields,
+  disputeEvidenceFileSlots,
+  EVIDENCE_FILE_MAX_BYTES,
+  EVIDENCE_FILE_MIMES,
+  paymentProvider,
+} from "./stripe";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
 import {
   activityNames,
@@ -810,6 +816,11 @@ export const addDisputeEvidence = api(
               ? "This file failed the virus scan"
               : "The file is still being checked; try again in a moment",
           );
+        // Stripe's limits for dispute evidence files, checked here so submit can't fail on them.
+        if (!EVIDENCE_FILE_MIMES.has(f.mime))
+          throw APIError.invalidArgument("Evidence files must be PDF, JPEG or PNG");
+        if (f.sizeBytes > EVIDENCE_FILE_MAX_BYTES)
+          throw APIError.invalidArgument("Evidence files are limited to 5 MB");
       }
       const done = await writeOp(
         userActor(a),
@@ -875,10 +886,25 @@ export const submitDisputeEvidence = api(
                 { orderBy: { createdAt: "desc" } },
               )
             : null;
+          const accountRef = pi?.accountRef ?? null;
+          // Each attached file goes to Stripe Files on the same account, then into its field.
+          const fileFields: Record<string, string> = {};
+          for (const [field, fileId] of Object.entries(disputeEvidenceFileSlots(d.evidence))) {
+            const e = d.evidence.find((x) => x.fileId === fileId)!;
+            const content = await files.fileContent({ fileId, uploadedBy: e.addedByUserId });
+            const up = await paymentProvider().uploadDisputeFile({
+              accountRef,
+              name: e.name,
+              mime: content.mime,
+              bytes: Buffer.from(content.base64, "base64"),
+              idempotencyKey: `${tx.tenantID}:dispute:${d.id}:file:${fileId}`,
+            });
+            fileFields[field] = up.id;
+          }
           await paymentProvider().submitDisputeEvidence({
             disputeRef: d.providerRef,
-            accountRef: pi?.accountRef ?? null,
-            evidence: disputeEvidenceFields(d.evidence),
+            accountRef,
+            evidence: { ...disputeEvidenceFields(d.evidence), ...fileFields },
             idempotencyKey: `${tx.tenantID}:dispute:${d.id}:submit`,
           });
           d.status = "under_review";

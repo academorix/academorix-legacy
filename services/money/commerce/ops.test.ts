@@ -7,7 +7,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
 import { careFiles } from "../../platform/files/bucket";
 import { onFileUploaded } from "../../platform/files/scan";
-import { signStripePayload } from "./stripe";
+import { fakeStripeState, signStripePayload } from "./stripe";
 import { makeWorld, type World } from "./test-world";
 import { handleStripeWebhook } from "./webhook";
 
@@ -195,6 +195,18 @@ describe("disputes", () => {
     // Attached to the dispute: finance (disputes.manage) may now download it.
     const url = await files.downloadUrl({ fileId }, { authData: W.finance });
     expect(url.url).toBeTruthy();
+
+    // A type Stripe won't take is refused up front.
+    await expect(
+      add(await upload(W.finance, "dispute_evidence", true, "image/webp")),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+
+    // Submit forwards the file to Stripe Files and names it in the receipt field.
+    await commerce.submitDisputeEvidence(
+      { idempotencyKey: idem(), id: d.id },
+      { authData: W.finance },
+    );
+    expect(fakeStripeState.disputeEvidence.get(ref)?.receipt).toMatch(/^file_/);
   });
 
   it("is staff-only", async () => {
@@ -347,13 +359,13 @@ describe("payment plans", () => {
 });
 
 /** A real upload by `by`; `scanned` runs the scan verdict so the file is clean. */
-async function upload(by: AuthData, purpose: string, scanned = true) {
+async function upload(by: AuthData, purpose: string, scanned = true, mime = "application/pdf") {
   const up = await files.requestUpload(
-    { idempotencyKey: idem(), purpose, name: "receipt.pdf", mime: "application/pdf", sizeBytes: 5 },
+    { idempotencyKey: idem(), purpose, name: "receipt.pdf", mime, sizeBytes: 5 },
     { authData: by },
   );
   const key = `${fromPublicId("tenant", W.tenantId)}/${fromPublicId("file", up.file.id)}`;
-  await careFiles.upload(key, Buffer.from("12345"), { contentType: "application/pdf" });
+  await careFiles.upload(key, Buffer.from("12345"), { contentType: mime });
   await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: by });
   if (scanned)
     await onFileUploaded({
@@ -363,7 +375,7 @@ async function upload(by: AuthData, purpose: string, scanned = true) {
       fileId: up.file.id,
       purpose,
       ownerId: null,
-      mime: "application/pdf",
+      mime,
       sizeBytes: 5,
       occurredAt: new Date().toISOString(),
     });

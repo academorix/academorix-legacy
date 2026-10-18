@@ -2248,7 +2248,7 @@
   "console.commerce.disputes.field.text": "Что должен прочитать банк",
   "console.commerce.disputes.field.textHint": "Необязательно. Отправляется в платёжную систему вместе с ответом; до 20 000 символов.",
   "console.commerce.disputes.field.file": "Прикрепить файл",
-  "console.commerce.disputes.field.fileHint": "Необязательно. PDF или фото хранится вместе с этим спором для вашей команды.",
+  "console.commerce.disputes.field.fileHint": "Необязательно. PDF, JPEG или PNG до 5 МБ, отправляется в банк вместе с доказательствами.",
   "console.commerce.disputes.viewFile": "Открыть файл",
   "console.commerce.disputes.viewFileNamed": "Открыть файл «{name}»",
   "console.commerce.disputes.filter.allStatuses": "Все статусы",

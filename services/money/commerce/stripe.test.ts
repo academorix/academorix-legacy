@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { disputeEvidenceFields, stripeProvider } from "./stripe";
+import { disputeEvidenceFields, disputeEvidenceFileSlots, stripeProvider } from "./stripe";
 
 /*
  * Request shapes of the REST provider for direct charges (ADR 0006), with `fetch` stubbed — no
@@ -165,5 +165,42 @@ describe("dispute evidence (row 2.2)", () => {
     expect(calls[0]!.headers["stripe-account"]).toBe("acct_academy");
     expect(calls[0]!.body.get("evidence[uncategorized_text]")).toBe("INV-1");
     expect(calls[0]!.body.get("submit")).toBe("true");
+  });
+
+  it("puts one file per Stripe field, overflowing once into uncategorized_file", () => {
+    expect(
+      disputeEvidenceFileSlots([
+        { kind: "receipt", fileId: "fil_1" },
+        { kind: "receipt", fileId: "fil_2" },
+        { kind: "attendance_record", fileId: "fil_3" },
+        { kind: "receipt", fileId: "fil_4" },
+        { kind: "other", fileId: null },
+      ]),
+    ).toEqual({ receipt: "fil_1", uncategorized_file: "fil_2", service_documentation: "fil_3" });
+  });
+
+  it("uploads an evidence file to Stripe Files on the connected account", async () => {
+    const calls: { url: string; headers: Record<string, string>; body: FormData }[] = [];
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      calls.push({
+        url,
+        headers: (init?.headers ?? {}) as Record<string, string>,
+        body: init?.body as FormData,
+      });
+      return new Response(JSON.stringify({ id: "file_1" }), { status: 200 });
+    });
+    const out = await stripeProvider(KEY).uploadDisputeFile({
+      accountRef: "acct_academy",
+      name: "receipt.pdf",
+      mime: "application/pdf",
+      bytes: new Uint8Array([1, 2, 3]),
+      idempotencyKey: "k10",
+    });
+    expect(out.id).toBe("file_1");
+    expect(calls[0]!.url).toBe("https://files.stripe.com/v1/files");
+    expect(calls[0]!.headers["stripe-account"]).toBe("acct_academy");
+    expect(calls[0]!.headers["idempotency-key"]).toBe("k10");
+    expect(calls[0]!.body.get("purpose")).toBe("dispute_evidence");
+    expect((calls[0]!.body.get("file") as File).name).toBe("receipt.pdf");
   });
 });

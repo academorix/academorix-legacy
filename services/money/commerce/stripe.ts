@@ -128,6 +128,17 @@ export interface PaymentProvider {
     evidence: Record<string, string>;
     idempotencyKey: string;
   }): Promise<{ status: string }>;
+  /**
+   * Uploads one evidence file to Stripe Files (`purpose=dispute_evidence`) on the account the
+   * dispute lives on; the returned `file_…` id goes into an `evidence[…]` file field.
+   */
+  uploadDisputeFile(p: {
+    accountRef: string | null;
+    name: string;
+    mime: string;
+    bytes: Uint8Array;
+    idempotencyKey: string;
+  }): Promise<{ id: string }>;
 }
 
 export interface ChargeAccount {
@@ -175,6 +186,8 @@ const fakeId = (prefix: string, key: string) =>
 export const fakeStripeState = {
   balances: new Map<string, ConnectBalanceLine[]>(),
   payouts: new Map<string, ConnectPayout[]>(),
+  /** The last evidence submitted per dispute ref (tests read it). */
+  disputeEvidence: new Map<string, Record<string, string>>(),
 };
 
 /** Test double: no network, deterministic ids, intents wait for a (signed) webhook to settle. */
@@ -233,8 +246,12 @@ export const fakeProvider: PaymentProvider = {
   async retrieveBalance(accountRef) {
     return fakeStripeState.balances.get(accountRef) ?? [];
   },
-  async submitDisputeEvidence() {
+  async submitDisputeEvidence(p) {
+    fakeStripeState.disputeEvidence.set(p.disputeRef, p.evidence);
     return { status: "under_review" };
+  },
+  async uploadDisputeFile(p) {
+    return { id: fakeId("file", p.idempotencyKey) };
   },
 };
 
@@ -249,7 +266,7 @@ const EVIDENCE_FIELD_MAX = 20_000;
 
 /**
  * The dispute's evidence list → Stripe's `evidence[…]` text fields. Entries sharing a field are
- * joined (name, then text) so none overwrites another. Files (Stripe Files) are a later slice.
+ * joined (name, then text) so none overwrites another. Files go through `disputeEvidenceFileSlots`.
  */
 export function disputeEvidenceFields(
   evidence: readonly { kind: string; name: string; text?: string }[],
@@ -261,6 +278,42 @@ export function disputeEvidenceFields(
     out[field] = out[field] ? `${out[field]}\n\n${block}` : block;
   }
   for (const k of Object.keys(out)) out[k] = out[k]!.slice(0, EVIDENCE_FIELD_MAX);
+  return out;
+}
+
+/** Our evidence kinds → Stripe's dispute file fields (each holds one file). */
+const EVIDENCE_FILE_FIELD: Record<string, string> = {
+  receipt: "receipt",
+  customer_communication: "customer_communication",
+  cancellation_policy: "cancellation_policy",
+  service_documentation: "service_documentation",
+  attendance_record: "service_documentation",
+};
+
+/** File types and size Stripe accepts as dispute evidence. */
+export const EVIDENCE_FILE_MIMES: ReadonlySet<string> = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+]);
+export const EVIDENCE_FILE_MAX_BYTES = 5 * 1024 * 1024;
+
+/**
+ * Which attached file goes into which Stripe file field. Stripe takes one file per field: the
+ * first file of a kind wins its field, a later one falls back to `uncategorized_file` while that
+ * is free, and anything beyond is left out (its name still reaches the bank in the text fields).
+ * shortcut: no PDF merging of extra files; add it if academies hit the one-file-per-field limit.
+ */
+export function disputeEvidenceFileSlots(
+  evidence: readonly { kind: string; fileId?: string | null }[],
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const e of evidence) {
+    if (!e.fileId) continue;
+    const field = EVIDENCE_FILE_FIELD[e.kind] ?? "uncategorized_file";
+    if (!out[field]) out[field] = e.fileId;
+    else if (!out.uncategorized_file) out.uncategorized_file = e.fileId;
+  }
   return out;
 }
 
@@ -435,6 +488,23 @@ export function stripeProvider(key: string): PaymentProvider {
         p.accountRef,
       );
       return { status: d.status };
+    },
+    async uploadDisputeFile(p) {
+      const body = new FormData();
+      body.append("purpose", "dispute_evidence");
+      body.append("file", new Blob([p.bytes], { type: p.mime }), p.name);
+      const r = await fetch("https://files.stripe.com/v1/files", {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${key}`,
+          "idempotency-key": p.idempotencyKey,
+          ...(p.accountRef ? { "stripe-account": p.accountRef } : {}),
+        },
+        body,
+      });
+      const json = (await r.json()) as { id: string; error?: { code?: string } };
+      if (!r.ok) throw APIError.unavailable(`card provider: ${json.error?.code ?? r.status}`);
+      return { id: json.id };
     },
     async listPayouts(accountRef, limit) {
       const r = await get<{

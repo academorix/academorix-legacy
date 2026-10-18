@@ -8,6 +8,7 @@
   "apps/console/src/components/dashboard/commerce/order-create.tsx": 1,
   "apps/console/src/components/dashboard/commerce/payment-plans-view.tsx": 1,
   "apps/console/src/components/dashboard/commerce/refund-flow.tsx": 1,
+  "apps/console/src/components/dashboard/commerce/take-payment.tsx": 1,
   "apps/console/src/components/dashboard/commerce/wallets-view.tsx": 1,
   "apps/console/src/components/dashboard/families/families-view.tsx": 2,
   "apps/console/src/components/dashboard/families/households.ts": 1,

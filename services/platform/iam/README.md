@@ -28,6 +28,18 @@ Publishes `audit-recorded` (`grant.given`, `grant.changed`, `grant.revoked`).
 
 `scope-predicate.explain.test.ts` pins the plan of the scope predicate (BitmapOr over GiST).
 
+## Team coaches (row 2.38, 2026-10-17) — `team-coaches.ts`
+
+The team page's coach list (tenancy `upsertTeam` → `team-changed` v1) is the **single source of
+truth** for `coach` / `head_coach` grants on a team node; coach-scope reads (`lib/coach-scope.ts`
+in people, scheduling, attendance) only ever see grants. Subscription `iam-team-coaches`: a listed
+coach with a login gets a grant on the team node (head coach → `head_coach`, assistant → `coach`);
+a coach removed from the list loses every coach-role grant on that node (an invite's too); an
+archived team revokes them all. A grant for someone the list never named (an invite's team grant)
+is left alone. Ordered by snapshot `revision` in `team_coach_sync` (RLS ENABLE + FORCE), applied in
+one transaction with the grants, so redeliveries and stale snapshots are no-ops. Coaches without a
+login are skipped until the next team save.
+
 ## Staff invites (BE-2, 2026-09-30) — `invites.ts`
 
 `GET /iam/invites` · `POST /iam/invites` · `PUT /iam/invites/:inviteId/revoke` ·

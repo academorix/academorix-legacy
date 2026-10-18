@@ -32,6 +32,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { useI18n } from "@/lib/i18n";
 import { isNetworkFailure } from "@/lib/network-error";
+import { workspaceHost } from "@/lib/workspace-host";
 
 /*
  * Sign-up step 3 — the academy: name, sports (chips), country (UAE / KSA / the rest of the
@@ -42,7 +43,6 @@ import { isNetworkFailure } from "@/lib/network-error";
  */
 
 type FieldName = SignupFieldError["field"];
-const WORKSPACE_HOST = "academorix.app";
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
@@ -232,7 +232,7 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
             <p className="type-small text-muted">
               {t("console.signup.academy.preview")}{" "}
               <bdi className="font-semibold text-foreground" dir="ltr">
-                {effectiveSlug}.{WORKSPACE_HOST}
+                {workspaceHost(effectiveSlug) ?? effectiveSlug}
               </bdi>
             </p>
           ) : null}

@@ -71,6 +71,29 @@ export default defineSettings("frontdesk", {
     ui: { min: 1, max: 240, unit: "setting.unit.minutes" },
     surfaces: ["console"],
   },
+  // Owner decision 2026-10-18 (OD-6): the till's four-eyes threshold is an academy policy.
+  "frontDesk.till.varianceReviewMinor": {
+    type: "integer",
+    default: 1_000,
+    scopes: ["tenant", "node"],
+    permission: EDIT,
+    lockable: true,
+    validate: (v) =>
+      Number.isSafeInteger(v) && (v as number) >= 0 && (v as number) <= 10_000_000
+        ? null
+        : "Enter a whole amount in minor units",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.frontDesk.till.varianceReviewMinor",
+      description: "setting.frontDesk.till.varianceReviewMinor.description",
+    },
+    keywords: ["till", "cash", "variance", "drawer", "four eyes"],
+    page: "frontDesk",
+    group: "till",
+    order: 1,
+    ui: { min: 0, max: 10_000_000, unit: "setting.unit.minorUnits" },
+    surfaces: ["console"],
+  },
   "reception.checkin.requireCode": {
     type: "boolean",
     default: false,

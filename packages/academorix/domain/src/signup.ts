@@ -110,10 +110,11 @@ export function normalizeWorkspaceSlug(input: string): string {
  * starting with a letter and not ending with a hyphen.
  */
 export function workspaceSlugProblem(slug: string): WorkspaceSlugProblem | null {
-  if (slug.length < WORKSPACE_SLUG_MIN || slug.length > WORKSPACE_SLUG_MAX) return "invalid";
-  if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug)) return "invalid";
+  // Reserved first, so a short reserved word ("api", "ops") says "reserved", not "invalid".
   // `<slug>-sandbox` is the sandbox host of `<slug>` (ADR 0014 §2), never a workspace of its own.
   if (RESERVED_WORKSPACE_SLUGS.has(slug) || slug.endsWith("-sandbox")) return "reserved";
+  if (slug.length < WORKSPACE_SLUG_MIN || slug.length > WORKSPACE_SLUG_MAX) return "invalid";
+  if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug)) return "invalid";
   return null;
 }
 
@@ -159,7 +160,7 @@ export function validateAcademySignup(d: AcademySignupDraft): SignupFieldError[]
   if (problem === "invalid")
     out.push({
       field: "slug",
-      message: "3–40 lowercase letters, numbers and hyphens, starting with a letter",
+      message: `${WORKSPACE_SLUG_MIN}–${WORKSPACE_SLUG_MAX} lowercase letters, numbers and hyphens, starting with a letter`,
     });
   if (problem === "reserved") out.push({ field: "slug", message: "That address is reserved" });
   return out;

@@ -9,7 +9,7 @@ import { useUniwind } from "uniwind";
  * A symbol and slash take the baseline `mark` (grass-volt on paper, volt on night), the name
  * takes the ambient foreground. The name is live text in Barlow Condensed 900 italic
  * rather than an SVG <text>, so it uses the loaded font. Minimum width 96px (LOGO.md).
- * Row 20.4: the baseline value, not `--color-mark` — the tenant runtime rewrites that one
+ * Row 20.4: the baseline value, not the theme's runtime mark variable — the tenant runtime rewrites that one
  * with the academy accent, and the product logo never takes an academy's brand.
  */
 export function Wordmark({ height = 32 }: { height?: number }) {

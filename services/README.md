@@ -106,6 +106,15 @@ true)` from AuthData. `withScope` adds the scope predicate over `grantedPaths` (
 Tenant and scope come only from AuthData. The one client header read, `X-Scope-Path`, is kept
 only inside a granted path.
 
+**Query guard.** An endpoint file (`**/api*.ts`) never queries through the global `orm.em`;
+`tools/scripts/guard-queries.mjs` (run by the services lint, `pnpm queries:check`) fails on it.
+A table that is global by design (`known_tenants`, a cron index) is marked
+`// guard-queries: global <reason>` on the line or up to two lines above.
+
+**Logs.** Log through `requestLog(log, "<service>", auth)` from
+`@academorix/backend-kit/request-log`: it stamps `service`, `tenantID` and `activeScopePath`
+from AuthData (never request input). Example: `care/documents/api.ts`.
+
 **Coach scoping.** A console / staff read covers the paths where the caller holds its permission
 unconditionally plus the team nodes of their `coach` / `head_coach` grants (`lib/coach-scope.ts`,
 `staffReadScope`) — never every granted path, so a coach who is also a parent (a tenant-wide

@@ -1341,6 +1341,7 @@ export const purgeDaily = api(
   { expose: false, method: "POST", path: "/internal/messaging/retention/daily" },
   async (): Promise<{ tenants: number; messages: number }> => {
     const orm = await getOrm();
+    // guard-queries: global known_tenants lists every tenant for the cron
     const rows = await orm.em
       .fork()
       .getConnection()

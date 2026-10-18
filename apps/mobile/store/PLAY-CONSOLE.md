@@ -37,12 +37,14 @@ declared Android permissions.
 - Email: `hello@academorix.com`.
 - Violence, fear, sexuality, language, controlled substances, crude humour, gambling: **No**.
 - Category: **Reference, News, or Educational** (utility); not a game.
-- **Users can interact or exchange content?** **Yes**: in-app staff ↔ family messaging (`messages` on);
-  a guardian is copied on every staff ↔ under-18 thread, staff cannot delete, the DSL can oversee.
+- **Users can interact or exchange content?** **Yes**: in-app messaging (`messages: pilot true` in
+  `packages/academorix/api/src/flags.ts`) is on for pilot academies, the same answer as the App Store
+  age rating (`store/APP-PRIVACY.md`, Messaging and chat). Threads are moderated by the academy
+  (staff ↔ under-18 threads always copy a guardian; members can report a message).
 - Shares user's current physical location with other users: **No**.
 - Allows users to purchase digital goods: **No** (fees are for real-world coaching).
 - Unrestricted internet / web browser: **No**.
-- Expected result: Everyone / PEGI 3 with an "Users Interact" interactive element.
+- Expected result: Everyone / PEGI 3 / 4+, with the interactive element "Users Interact".
 
 ## 5. Target audience and content
 

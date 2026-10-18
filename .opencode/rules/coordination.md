@@ -14,10 +14,11 @@ Then launch (owner is often away — away mode 2026-10-18). Stop only for what i
 secret values, prod deploy, spending money, legal sign-off.
 
 ## Agent budget (one shared Mac)
-- **At most 1 builder plus 1 read-only helper at a time, per session. Never 3.** The Linear sync counts
-  as the builder slot. Read-only helpers: `@inspector`, `@platform-reviewer`, `@explore`. (2026-10-18:
-  a session ran sync + explore + builder at once; that is the drift this rule stops.) Hard ceiling: Academorix ≤ 8 concurrent agents across all
-  sessions; drop to 6 when another project announces a Playwright/simulator window.
+- **At most 5 builders plus 2 read-only helpers at a time, per session** (owner, 2026-10-18; rises to 10 only on the owner's word after a clean merge train). Each builder owns one issue, its own worktree and branch; spread them across areas (services / console / mobile) and never give two concurrent builders the same migration folder, i18n locale file, settings registry or generated client — queue those. The Linear sync and `@merge-train` each run **alone** (no builders at the same time). Read-only helpers: `@inspector`, `@platform-reviewer`, `@explore`.
+  Hard ceiling: Academorix ≤ 8 concurrent agents across all sessions; drop to 6 when another project
+  announces a Playwright/simulator window. Pause new builders on `HIGH-LOAD` / `LOW-MEM`.
+- **Wait before you report.** A stage or batch is finished only when every subagent you started has
+  reported; never reply "done" with one still running in the background.
 - Every typecheck/lint through heavy.sh. Watch `/tmp/figentra-resources.log` (`HIGH-LOAD`, `LOW-MEM`,
   `LOW-DISK`); prune clean worktrees when free disk < 15 GB (never `mkt-*`).
 - Route by risk: tenancy/security/money/medical/merge decisions → the strongest model (coordinator);

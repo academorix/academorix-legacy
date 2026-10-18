@@ -17,7 +17,7 @@ Implement row **$1** of `REMAINING-TASKS.md`. Extra notes from the caller: $ARGU
    `BASE_OK` check (`git -C .claude/worktrees/bl-$1 merge-base --is-ancestor origin/main HEAD && echo BASE_OK`).
    Install deps with `/Users/akouta/Projects/academorix/.agents/bin/worktree-deps.sh` if present,
    else `pnpm install --ignore-scripts` (the licensed HeroUI links come from worktree-deps).
-4. **Brief** the right subagent — exactly one at a time:
+4. **Brief** the right subagent — one per issue (the coordinator may run up to 5 rows in parallel, each in its own worktree):
    `services/**` → @service-builder; `apps/console/**` → @console-builder; `apps/mobile/**` →
    @mobile-builder; tests only → @test-engineer. A row spanning backend + UI is two sequential briefs
    (backend first). The brief has: Goal (the row text), the worktree path, Read first (relevant

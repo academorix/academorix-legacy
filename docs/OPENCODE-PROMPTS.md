@@ -42,7 +42,7 @@ Use "v1.0 Launch (pilot)" first, then "v1.1", "v1.2" and "Later".
 
 ## P3. Finish everything In Review (PR already open)
 ```
-For each ACA issue in project "<PROJECT>" with state In Review, one at a time, delegate to @platform-reviewer and then to the right builder:
+For each ACA issue in project "<PROJECT>" with state In Review, up to 5 in parallel (distinct areas, per coordination.md), delegate to @platform-reviewer and then to the right builder:
 1. @platform-reviewer reviews the linked PR against the issue, AGENTS.md and .opencode/rules. It reports PASS or BLOCK with findings.
 2. On BLOCK, the matching builder (@service-builder, @console-builder or @mobile-builder) fixes the findings on the same branch.
 3. @test-engineer runs the touched suites on ci-box (/ci-test). Never on the Mac.
@@ -53,7 +53,7 @@ Report after every 5 issues: done, blocked (with why), and next. Stop after 10 i
 
 ## P4. Finish everything In Progress (partly done)
 ```
-For each ACA issue in project "<PROJECT>" with state In Progress, one at a time:
+For each ACA issue in project "<PROJECT>" with state In Progress, up to 5 in parallel (distinct areas, per coordination.md):
 1. Delegate to @explore: read the issue, its comments (the "remaining" part), the linked PRs and branches, and its REMAINING-TASKS.md row. Report what exactly is left, in 5 lines.
 2. If what's left is owner-only, assign the issue to the owner, post the steps as a comment, and move on.
 3. Otherwise run /implement-row <row-id> with ONE builder. Branch bl/<row>-<slice> from fresh origin/main, or continue the issue's existing branch after merging origin/main. Quote any owner decision from docs/runbooks/owner-decisions-2026-10-18.md verbatim in the brief. Typecheck and lint via heavy.sh; tests via /ci-test on ci-box. Open a draft PR and link it on the issue.
@@ -63,7 +63,7 @@ Report after every 5 issues. Stop after 10 and wait for me.
 
 ## P5. Implement Todo/Backlog
 ```
-Take the next 5 issues from docs/plans/worklist-<project>-<date>.md with state Todo/Backlog that aren't owner-only. For each, one at a time, run /implement-row with ONE builder subagent.
+Take the next 5 issues from docs/plans/worklist-<project>-<date>.md with state Todo/Backlog that aren't owner-only. Run them in parallel, up to 5 builders (one per issue, distinct areas, per coordination.md).
 - Size L: the builder ships the first slice (2,000 lines or fewer) and creates a follow-up issue for the rest.
 - Size S or M: one PR.
 - Every brief: the issue text, the files and area, the owner decisions quoted verbatim, the rules (two-layer tenancy, idempotency, i18n in en/ar/ru, sport-agnostic, ui.md, no secrets, a test for any new logic), and what done looks like (draft PR, typecheck and lint green, tests green on ci-box).

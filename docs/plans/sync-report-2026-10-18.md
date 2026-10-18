@@ -32,11 +32,11 @@ Merged PRs for many rows are slices ("Slice landed; the rest is open" in Linear)
 
 ## Remote branches without a PR and not in main (not deleted)
 
-, , , , , , , , , , , , , , , , , , 
+`bl-2-23-merge`, `bl-2-23-work`, `bl-2-6-wt`, `bl/19-12`, `bl/19-9`, `bl/3-2`, `chore/infra-from-platform`, `feat/coach-studio`, `feat/comms-documents-cms`, `feat/settings-control-plane`, `run/1.2`, `run/1.3`, `run/12.11`, `run/16.3`, `run/17.3`, `run/17.4`, `run/2.2`, `run/integration`, `run/leftovers`
 
 ## Merged PR, but branch head is not in main (squash or rebase merge; not deleted)
 
-, , , , , 
+`bl/2-56`, `bl/2-58`, `bl/2-59`, `bl/2-60`, `bl/2-64`, `bl/2-69`
 
 ## Deleted remote branches (merged PR, head in origin/main)
 

@@ -6,6 +6,10 @@
 - Calendar feeds carry revocable tokens (hash + last 4 stored; token shown once at creation).
 - Publish `session-changed` after every write; attendance and notifications subscribe.
 - Season calendar, breaks and the branch's time zone live here.
+- Session coaches (`createSessions`, `moveSession` with `coachStaffIds`): a coach who isn't one of
+  the team's coaches (and wasn't already on the session) passes safety's vetting gate
+  (`lib/staff-clearance.ts`, row 2.56) — refused `failed_precondition`, audited as
+  `staff.assignment_blocked` with assignment `session`. Team coaches passed it in tenancy.
 - Private sessions (`private-sessions.ts`): bookings inside the coach's weekly availability,
   clear of his bookings / sessions / busy blocks. Priced bookings place commerce orders through
   `commerce.placeExternalOrder` (one per paying family; payer = people's registration payer,

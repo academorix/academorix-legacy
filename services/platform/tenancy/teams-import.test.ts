@@ -1,0 +1,87 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { tenancy } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { authAs, grant, idem, testSlug } from "../../lib/testing";
+
+/*
+ * Team CSV import (teams-import.ts, row 12.28): dry run creates nothing, a commit creates the
+ * valid rows once (same key = same answer), a retry with a new key skips what already exists,
+ * and a coach without teams.create is refused.
+ */
+
+let owner: AuthData;
+let coach: AuthData;
+
+const CSV =
+  "name,branch,sport,age_group,level,capacity\nU9 Owls,,football,U9,,16\nBad,,curling,U9,,";
+
+beforeAll(async () => {
+  const t = await tenancy.provisionTenant({
+    accountId: null,
+    accountName: "imp group",
+    slug: testSlug("timp"),
+    name: "imp academy",
+    businessType: "academy",
+    brandColor: "#123456",
+    reportingCurrency: "AED",
+    sports: [{ sportKey: "football", enabled: true }],
+    flags: {},
+    scopeConfig: { enabled: ["academy", "region", "branch", "team"] },
+  });
+  owner = authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)], name: "Olivia" });
+  coach = authAs({ tenantID: t.tenantId, grants: [grant("head_coach", t.rootPath)], name: "Cora" });
+  const s = await tenancy.adminStructure({ authData: owner });
+  await tenancy.upsertBranch(
+    {
+      idempotencyKey: idem(),
+      organizationScopeId: s.organizations[0]!.organization.scopeId,
+      regionId: s.regions[0]!.id,
+      name: "Marina",
+      address: "Marina Walk",
+      city: "Dubai",
+      sports: ["football"],
+      capacity: 100,
+      facilities: [],
+    },
+    { authData: owner },
+  );
+});
+
+describe("importTeams", () => {
+  it("dry run reports rows and creates nothing", async () => {
+    const r = await tenancy.importTeams(
+      { idempotencyKey: idem(), csv: CSV, dryRun: true },
+      { authData: owner },
+    );
+    expect([r.valid, r.invalid, r.created.length]).toEqual([1, 1, 0]);
+    expect(r.rows[1]!.errors[0]!.field).toBe("sport");
+    const teams = await tenancy.adminTeams({ authData: owner });
+    expect(teams.teams.some((x) => x.team.name === "U9 Owls")).toBe(false);
+  });
+
+  it("commits the valid rows once and a retry skips them", async () => {
+    const key = idem();
+    const first = await tenancy.importTeams(
+      { idempotencyKey: key, csv: CSV, dryRun: false },
+      { authData: owner },
+    );
+    expect(first.created).toHaveLength(1);
+    const replay = await tenancy.importTeams(
+      { idempotencyKey: key, csv: CSV, dryRun: false },
+      { authData: owner },
+    );
+    expect(replay.created).toEqual(first.created);
+    const again = await tenancy.importTeams(
+      { idempotencyKey: idem(), csv: CSV, dryRun: true },
+      { authData: owner },
+    );
+    expect(again.valid).toBe(0);
+  });
+
+  it("refuses a caller who can't create teams", async () => {
+    await expect(
+      tenancy.importTeams({ idempotencyKey: idem(), csv: CSV, dryRun: true }, { authData: coach }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+  });
+});

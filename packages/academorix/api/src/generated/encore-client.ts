@@ -25191,6 +25191,12 @@ export namespace tenancy {
         idempotencyKey: string
     }
 
+    export interface ImportTeamsRequest {
+        idempotencyKey: string
+        csv: string
+        dryRun: boolean
+    }
+
     export interface OpsResetRequest {
         /**
          * Must equal this environment's name (e.g. "staging"): the reset wipes EVERY app table.
@@ -25513,6 +25519,29 @@ export namespace tenancy {
         paymentFailed: boolean
     }
 
+    export interface TeamImportResultWire {
+        dryRun: boolean
+        total: number
+        valid: number
+        invalid: number
+        fileErrors: string[]
+        ignoredColumns: string[]
+        rows: TeamImportRowWire[]
+        /**
+         * Public team ids created by a commit (empty on a dry run).
+         */
+        created: string[]
+    }
+
+    export interface TeamImportRowWire {
+        line: number
+        raw: { [key: string]: string }
+        errors: {
+            field: string
+            message: string
+        }[]
+    }
+
     export interface TeamWire {
         id: string
         scopeId: string
@@ -25611,6 +25640,7 @@ export namespace tenancy {
             this.createSeason = this.createSeason.bind(this)
             this.customDomains = this.customDomains.bind(this)
             this.devExpireTrial = this.devExpireTrial.bind(this)
+            this.importTeams = this.importTeams.bind(this)
             this.moveBranchToRegion = this.moveBranchToRegion.bind(this)
             this.myOrganizations = this.myOrganizations.bind(this)
             this.myTeams = this.myTeams.bind(this)
@@ -26312,6 +26342,23 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/dev/expire-trial`)
             return await resp.json() as AcademyPlanWire
+        }
+
+        public async importTeams(params: ImportTeamsRequest): Promise<TeamImportResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                csv:    params.csv,
+                dryRun: params.dryRun,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/teams/import`, JSON.stringify(body), {headers})
+            return await resp.json() as TeamImportResultWire
         }
 
         /**

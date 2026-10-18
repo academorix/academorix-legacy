@@ -1,0 +1,104 @@
+# EAS uploads use this file INSTEAD of .gitignore, so it repeats every .gitignore rule, then cuts
+# what a mobile build and the workspace install never read. Keep the first block in sync with .gitignore.
+# Still uploaded on purpose: root package.json, pnpm-lock.yaml, pnpm-workspace.yaml, packages/**,
+# services (workspace member), tools/scripts (postinstall), apps/mobile.
+
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+.turbo/
+dist/
+dist-ios/
+.expo/
+.next/
+.next-e2e/
+ios/
+android/
+.open-next/
+*.tsbuildinfo
+
+# Environment files (CRITICAL: ALL .env files contain secrets)
+.env
+.env.*
+.env.secrets
+.env.local
+.env.*.local
+
+# IDE and editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Testing
+.nyc_output/
+coverage/
+
+# Cache and temp
+.sanity/
+.wrangler/
+*.log
+.cache/
+
+# Secrets (never commit these)
+*.pem
+*.key
+*.p8
+*.p12
+secrets.json
+.encore/secrets.json
+
+# Sanity dataset exports (backups)
+*.tar.gz
+
+# Generated files
+*.generated.ts
+*.generated.tsx
+# …except the theming baseline: source the services and apps import (spec 043; `pnpm --filter @academorix/theming build:tokens`)
+!packages/figentra/theming/src/core/baseline.generated.ts
+
+# Local config (may contain secrets)
+.infisical.json
+.mcp.json
+
+# Agent worktrees and local tooling output (also keeps them out of EAS uploads)
+.claude/worktrees/
+.playwright-mcp/
+
+# Lighthouse CI run output (lhci autorun)
+.lighthouseci/
+
+# Screenshot directories
+.screens/
+
+
+# figentra collect output (derived, platform-owned)
+infrastructure/.generated/
+
+# Platform gate outputs (figentra ci verify: licenses, sbom), written into each member
+licenses.json
+sbom.cdx.json
+
+# Local Expo modules keep their native sources in git (the generated app dirs above stay ignored)
+!apps/mobile/modules/*/ios/
+!apps/mobile/modules/*/android/
+
+# --- EAS-only exclusions ---
+*.ipa
+*.apk
+*.aab
+/docs/
+/apps/web/
+/apps/console/
+/apps/operator/
+/apps/studio/
+/apps/pitch/
+/tests/e2e/
+/.claude/
+/.agents/
+/.github/
+/.changeset/

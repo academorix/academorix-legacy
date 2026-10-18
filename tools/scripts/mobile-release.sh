@@ -42,11 +42,24 @@ sha=$(git -C "$wt" rev-parse --short HEAD)
 msg=$(git -C "$wt" log -1 --format=%s)
 rm -f "$wt/app.json" "$wt/eas.json" # stray root configs from wrong-folder runs
 
+# EAS evaluates apps/mobile/app.config.ts locally, which needs the workspace deps. Install them
+# once, scripts off (the licensed postinstalls are not needed to read config; EAS builds remotely).
+if [ ! -d "$wt/node_modules" ]; then
+  echo "Installing workspace dependencies in the release worktree (first run only)..."
+  (cd "$wt" && pnpm install --frozen-lockfile --ignore-scripts --filter "@academorix/mobile..." >/dev/null)
+fi
+
 echo "Mobile $cmd · platform=$platform · profile=$profile"
 echo "Commit: $sha  $msg  (origin/main)"
 case "$cmd" in
   build|release) echo "Cost: each EAS build is billed (~\$2 iOS, ~\$1 Android) on the pay-as-you-go plan." ;;
-  submit) echo "Submits the latest finished $profile build(s) to the store(s)." ;;
+  submit)
+    echo "Submits the NEWEST finished $profile build per platform (not this checkout):"
+    for p in $([ "$platform" = all ] && echo "ios android" || echo "$platform"); do
+      (cd "$wt/apps/mobile" && npx -y eas-cli build:list --platform "$p" --status finished --buildProfile "$profile" --limit 1 --json --non-interactive 2>/dev/null) \
+        | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const b=JSON.parse(s)[0];console.log(`  ${b.platform}: build ${b.appBuildVersion}, commit ${String(b.gitCommitHash).slice(0,8)}, finished ${b.completedAt}`)}catch{console.log("  (could not read the latest build)")}})'
+    done
+    echo "If that commit is old, cancel and run: pnpm mobile:build $platform" ;;
   *) echo "unknown command: $cmd" >&2; exit 1 ;;
 esac
 read -r -p "Type yes to continue: " ok

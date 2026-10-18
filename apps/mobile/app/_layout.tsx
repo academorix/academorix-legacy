@@ -25,6 +25,7 @@ import {
 import { SupportFrame } from "@/components/impersonation-banner";
 import { FactorGraceBanner } from "@/components/security/factor-grace-banner";
 import { PasskeyNudge } from "@/components/auth/passkey-nudge";
+import { AppIconOfferWatcher } from "@/components/appearance/app-icon-offer";
 import { FirstRunPrompts } from "@/components/onboarding/first-run-prompts";
 import { useAssistantToolbar } from "@/components/header-toolbar";
 import { FONT } from "@/components/tab-stack";
@@ -121,6 +122,7 @@ function RootStack() {
       <StatusBar />
       {signedIn ? <MemberConfigSync /> : null}
       {signedIn ? <FirstRunPrompts /> : null}
+      {signedIn ? <AppIconOfferWatcher /> : null}
       {signedIn ? <PasskeyNudge /> : null}
       {gate.limited ? <LimitedModeNotice /> : null}
       {signedIn ? <FactorGraceBanner /> : null}
@@ -400,6 +402,16 @@ function RootStack() {
               title: t("mobile.shareAcademy.title"),
               presentation: "formSheet",
               sheetAllowedDetents: [0.5, 0.8],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="app-icon-offer"
+            options={{
+              title: t("setting.appearance.appIcon"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.45],
               sheetGrabberVisible: true,
               headerShown: false,
             }}

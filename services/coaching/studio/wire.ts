@@ -13,6 +13,7 @@ export interface BoardContentWire {
   mode: string;
   surfaceId: string | null;
   formationId: string | null;
+  formations?: JsonObject[];
   layers: JsonObject[];
   tokens: JsonObject[];
   arrows: JsonObject[];

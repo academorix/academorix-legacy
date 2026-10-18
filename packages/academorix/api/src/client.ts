@@ -95,6 +95,7 @@ import type { GoalsApi } from "./goals";
 import type { MarketingApi } from "./marketing";
 import type { CompetitionApi } from "./competition";
 import type { FrontDeskApi } from "./front-desk";
+import type { GateCredentialsApi } from "./gate-credentials";
 import type { NotificationsApi } from "./notifications";
 import type { CommerceApi } from "./commerce";
 import type { SafetyApi } from "./safety";
@@ -296,6 +297,7 @@ export interface AcademorixClient
     StudioApi,
     AuditApi,
     FrontDeskApi,
+    GateCredentialsApi,
     EnrollmentApi,
     DevelopmentApi,
     GoalsApi,

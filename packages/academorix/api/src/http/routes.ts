@@ -1149,6 +1149,30 @@ export const HTTP_ROUTES: HttpRoutes = {
       ),
   },
 
+  // --- gate check-in credentials (blueprint §13.7) — `services/academy/attendance/credentials.ts`
+  accessCredentials: {
+    service: "attendance",
+    endpoint: "GET /attendance/credentials",
+    impl: (c) => async (q) =>
+      wire((await c.enc.attendance.listCredentials({ holderId: q?.holderId })).credentials),
+  },
+  reportAccessCredentialLost: {
+    service: "attendance",
+    endpoint: "PUT /attendance/credentials/:id/report-lost",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.attendance.reportCredentialLost(i.credentialId, {
+          idempotencyKey: i.idempotencyKey,
+        }),
+      ),
+  },
+  revokeAccessCredential: {
+    service: "attendance",
+    endpoint: "PUT /attendance/credentials/:id/revoke",
+    impl: (c) => (i) =>
+      wire(c.enc.attendance.revokeCredential(i.credentialId, { idempotencyKey: i.idempotencyKey })),
+  },
+
   // --- goals (services/coaching/development) — goals' reads and writes are all mapped --------------
   athleteGoals: {
     service: "development",

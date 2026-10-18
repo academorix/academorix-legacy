@@ -15,6 +15,8 @@
  *   profile permission is restricted. Every read is audited by the caller.
  */
 import type { MedicalClearance } from "../athletes";
+import { dueExpiryReminder } from "../documents/reminders";
+import { notificationIntent, staffIntents, type NotificationIntent } from "../notifications";
 import type { Id, Iso, IsoDate } from "../ids";
 import type { Role } from "../people";
 import {
@@ -265,6 +267,63 @@ export function eligibilityClearance(
   if (pre.outcome === "not_cleared") return "expired";
   if (pre.expiresOn && pre.expiresOn < today) return "expired";
   return "valid";
+}
+
+/** A step of the pre-participation clearance lifecycle: a reminder threshold, or the lapse. */
+export type ClearanceStep = 30 | 14 | 7 | 0 | "lapsed";
+
+/**
+ * What the daily clearance cron owes an athlete today (row 2.55): a reminder 30 / 14 / 7 / 0
+ * days before the latest pre-participation clearance expires (once each; a missed run sends only
+ * the tightest threshold), then "lapsed" once on the first day it reads `expired`, so the status
+ * is republished without a write. `sent` are the steps already handled. A superseded or
+ * not-cleared clearance owes nothing.
+ */
+export function dueClearanceStep(
+  clearances: readonly Clearance[],
+  today: IsoDate,
+  sent: readonly string[],
+): ClearanceStep | null {
+  const pre = latest(clearances.filter((c) => c.kind === "pre_participation"));
+  if (!pre?.expiresOn || pre.outcome === "not_cleared") return null;
+  if (pre.expiresOn < today) return sent.includes("lapsed") ? null : "lapsed";
+  return dueExpiryReminder(pre.expiresOn, today, sent.map(Number));
+}
+
+/**
+ * The reminder intents for one threshold: medical staff every time (kind-only copy), the family
+ * on the expiry day. No outcome, restriction, diagnosis or child's name — ids and the date only.
+ */
+export function clearanceReminderIntents(input: {
+  clearanceId: string;
+  athleteId: string;
+  expiresOn: IsoDate;
+  step: Exclude<ClearanceStep, "lapsed">;
+  staffUserIds: readonly string[];
+  familyUserIds: readonly string[];
+  at: Iso;
+}): NotificationIntent[] {
+  const data = { athleteId: input.athleteId, clearanceId: input.clearanceId };
+  const staff = staffIntents({
+    kind: "clearance_due",
+    recordId: `${input.clearanceId}:${input.step}`,
+    data,
+    recipientUserIds: input.staffUserIds,
+    at: input.at,
+  });
+  if (input.step !== 0) return staff;
+  const family = [...new Set(input.familyUserIds)].map((recipientUserId) =>
+    notificationIntent("documents", "clearance_expiring", {
+      dedupeKey: `clearance_expiring:${input.clearanceId}:${recipientUserId}`,
+      recipientUserId,
+      athleteId: input.athleteId,
+      title: "A medical clearance expires today",
+      body: "Book a renewal check so training isn't interrupted.",
+      createdAt: input.at,
+      data: { ...data, expiresOn: input.expiresOn },
+    }),
+  );
+  return [...staff, ...family];
 }
 
 export type InjuryStatus = "available" | "injured" | "cleared";

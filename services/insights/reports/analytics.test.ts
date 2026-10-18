@@ -252,3 +252,62 @@ describe("multi-currency (row 2.48): a second-region branch billing in SAR", () 
     expect(b1.otherCurrencies).toEqual([]);
   });
 });
+
+describe("multi-currency (row 2.48): AED + SAR branches with frozen reporting amounts", () => {
+  // 500.00 SAR at 0.97933333 → 489.67 AED, frozen by commerce when the invoice was issued.
+  const fx = { currency: "AED", rate: 0.97933333, source: "ecb", fetchedAt: isoDay(-1) };
+
+  it("adds the SAR branch's money into the AED totals at the frozen rate", async () => {
+    const x = await reportsWorld("rptfx");
+    const before = await reports.financeStats({}, { authData: x.finance });
+    const invoiceId = newPublicId("invoice");
+    const sar = (kind: "issued" | "paid", due: number, dueAed: number) =>
+      reports.ingestInvoice({
+        version: 1,
+        dedupeKey: `sarfx:${invoiceId}:${kind}`,
+        tenantId: x.tenantId,
+        kind,
+        invoiceId,
+        number: "INV-SAR-FX",
+        payerUserId: x.payerUserId,
+        athleteId: x.marina.athletes[0]!,
+        scopePath: x.branch2.path,
+        total: { amountMinor: 50_000, currency: "SAR" },
+        amountDue: { amountMinor: due, currency: "SAR" },
+        dueOn: isoDay(10),
+        dayOffset: 0,
+        reporting: { ...fx, totalMinor: 48_967, amountDueMinor: dueAed },
+        occurredAt: new Date().toISOString(),
+      });
+    await sar("issued", 50_000, 48_967);
+    await sar("paid", 20_000, 19_587); // 300.00 SAR in = 293.80 AED
+
+    const f = await reports.financeStats({}, { authData: x.finance });
+    expect(f.currency).toBe("AED");
+    expect(f.invoiced.value).toBe((before.invoiced.value ?? 0) + 48_967);
+    expect(f.collected.value).toBe((before.collected.value ?? 0) + 29_380);
+    expect(f.otherCurrencies).toEqual(before.otherCurrencies);
+  });
+
+  it("a refund frozen into AED counts in the AED refunds", async () => {
+    const x = await reportsWorld("rptfy");
+    const before = await reports.financeStats({}, { authData: x.finance });
+    const refundId = newPublicId("refund");
+    await onRefundChanged({
+      version: 1,
+      dedupeKey: `refund-processed:${refundId}`,
+      tenantId: x.tenantId,
+      kind: "processed",
+      refundId,
+      orderId: null,
+      invoiceId: x.invoiceIds["INV-1"]!,
+      payerUserId: x.payerUserId,
+      amount: { amountMinor: 10_000, currency: "SAR" },
+      destination: "card",
+      reporting: { ...fx, amountMinor: 9_793 },
+      occurredAt: new Date().toISOString(),
+    });
+    const f = await reports.financeStats({}, { authData: x.finance });
+    expect(f.refunds.amountMinor.value).toBe((before.refunds.amountMinor.value ?? 0) + 9_793);
+  });
+});

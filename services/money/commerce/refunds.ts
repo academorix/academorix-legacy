@@ -1,6 +1,7 @@
 import {
   buildZatcaQr,
   checkRefundAmount,
+  convertMinor,
   refundAwaitsResolution,
   statusAfterRefundFailed,
   zatcaAmount,
@@ -20,7 +21,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { applyTransition, money, zatcaFor } from "./billing";
+import { applyTransition, money, reportingOf, zatcaFor } from "./billing";
 import {
   CreditNoteRow,
   DebitNoteRow,
@@ -33,6 +34,7 @@ import {
   type Order,
   type Refund,
 } from "./entities";
+import { freezeReporting } from "./fx";
 import { resolveIssuer } from "./issuer";
 import { invoicePayments, post } from "./ledger";
 import { actorUserId, type Tx } from "./op";
@@ -219,6 +221,13 @@ export async function createRefund(
     processedAt: null,
     creditNoteId: null,
     providerRef: null,
+    ...(await freezeReporting(
+      em,
+      input.amountMinor,
+      o?.currency ?? inv!.currency,
+      settings.currency,
+      tx.now,
+    )),
   });
   await em.flush();
   const needsApproval =
@@ -269,6 +278,9 @@ export function refundEvent(
     payerUserId: r.payerUserId,
     amount: money(r.amountMinor, r.currency),
     destination: r.destination as "card" | "wallet",
+    reporting: reportingOf(r, (rc, rate) => ({
+      amountMinor: r.reportingAmountMinor ?? convertMinor(r.amountMinor, r.currency, rc, rate),
+    })),
     occurredAt: tx.now.toISOString(),
   };
 }
@@ -553,6 +565,13 @@ export async function applyProviderRefund(
     processedAt: null,
     creditNoteId: null,
     providerRef: null,
+    ...(await freezeReporting(
+      em,
+      re.amountMinor,
+      inv.currency,
+      (await loadSettings(em)).currency,
+      tx.now,
+    )),
   });
   await em.flush();
   await processRefund(tx, r, o, inv, re.id);

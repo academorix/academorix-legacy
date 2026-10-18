@@ -227,6 +227,11 @@ export async function applyInvoiceChanged(em: Em, m: InvoiceChangedV1) {
   const row = await em.findOne(RptInvoiceRow, { invoiceId: m.invoiceId as never });
   const previousDue = row?.amountDueMinor ?? m.total.amountMinor;
   const due = m.amountDue.amountMinor;
+  const fx = m.reporting ?? null;
+  // A row stored before conversion existed has no reporting due: its collections stay unconverted.
+  const previousReportingDue = row
+    ? (row.reportingAmountDueMinor ?? null)
+    : (fx?.totalMinor ?? null);
   const status =
     m.kind === "voided"
       ? "void"
@@ -255,6 +260,9 @@ export async function applyInvoiceChanged(em: Em, m: InvoiceChangedV1) {
       dueOn: m.dueOn,
       status,
       updatedAt: new Date(),
+      reportingCurrency: fx?.currency ?? null,
+      reportingTotalMinor: fx?.totalMinor ?? null,
+      reportingAmountDueMinor: fx?.amountDueMinor ?? null,
     },
   );
   // What came in = the drop in the amount due (a payment, a credit).
@@ -271,6 +279,9 @@ export async function applyInvoiceChanged(em: Em, m: InvoiceChangedV1) {
       amountMinor: previousDue - due,
       currency: m.amountDue.currency,
       at: new Date(m.occurredAt),
+      reportingCurrency: fx && previousReportingDue !== null ? fx.currency : null,
+      reportingAmountMinor:
+        fx && previousReportingDue !== null ? previousReportingDue - fx.amountDueMinor : null,
     });
   await em.flush();
 }
@@ -293,6 +304,8 @@ export async function applyRefundChanged(em: Em, m: RefundChangedV1) {
       status: m.kind,
       processedAt: m.kind === "processed" ? new Date(m.occurredAt) : (row?.processedAt ?? null),
       updatedAt: new Date(),
+      reportingCurrency: m.reporting?.currency ?? null,
+      reportingAmountMinor: m.reporting?.amountMinor ?? null,
     },
   );
   await em.flush();

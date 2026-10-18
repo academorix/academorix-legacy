@@ -11,6 +11,19 @@ export interface MoneyV1 {
   currency: string;
 }
 
+/**
+ * The conversion into the academy's reporting currency frozen when the invoice / refund was
+ * written (row 2.48): never recomputed. Absent / null on events from before it, or when no rate
+ * existed — subscribers then keep the money in its own currency.
+ */
+export interface ReportingFxV1 {
+  currency: string;
+  /** Reporting major units per 1 major unit of the document's currency. */
+  rate: number;
+  source: string;
+  fetchedAt: string;
+}
+
 export interface InvoiceChangedV1 {
   version: 1;
   dedupeKey: string;
@@ -26,6 +39,8 @@ export interface InvoiceChangedV1 {
   dueOn: string;
   /** Dunning: days relative to the due date (reminder / overdue); 0 otherwise. */
   dayOffset: number;
+  /** `total` and `amountDue` in the reporting currency at the invoice's frozen rate. */
+  reporting?: (ReportingFxV1 & { totalMinor: number; amountDueMinor: number }) | null;
   occurredAt: string;
 }
 
@@ -45,6 +60,8 @@ export interface RefundChangedV1 {
   payerUserId: string;
   amount: MoneyV1;
   destination: "card" | "wallet";
+  /** `amount` in the reporting currency at the refund's frozen rate. */
+  reporting?: (ReportingFxV1 & { amountMinor: number }) | null;
   occurredAt: string;
 }
 

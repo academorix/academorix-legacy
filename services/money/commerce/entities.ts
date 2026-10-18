@@ -21,6 +21,17 @@ const ts = () => p.datetime().columnType("timestamptz");
 const tsNull = () => p.datetime().columnType("timestamptz").nullable();
 const minor = () => p.bigint("number");
 const textArray = () => p.array().columnType("text[]");
+/** double precision read back as a JS number (MikroORM defaults doubles to strings). */
+const num = () => p.double().$type<number>().runtimeType("number");
+
+/** The conversion into the reporting currency frozen at transaction time (row 2.48). */
+const reportingColumns = () => ({
+  reportingCurrency: p.text().nullable(),
+  fxRateToReporting: num().nullable(),
+  reportingAmountMinor: minor().nullable(),
+  fxRateSource: p.text().nullable(),
+  fxFetchedAt: tsNull(),
+});
 
 export interface InvoiceLineJson {
   description: string;
@@ -152,6 +163,7 @@ export const InvoiceRow = defineEntity({
     notes: p.text().nullable(),
     createdAt: ts(),
     updatedAt: ts(),
+    ...reportingColumns(),
   },
 });
 
@@ -213,6 +225,7 @@ export const RefundRow = defineEntity({
     debitNoteId: publicIdRef("debitNote").nullable(),
     resolution: p.text().nullable(),
     reissuedRefundId: publicIdRef("refund").nullable(),
+    ...reportingColumns(),
   },
 });
 

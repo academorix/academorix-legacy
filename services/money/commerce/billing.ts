@@ -4,6 +4,7 @@ import {
   buildZatcaInvoice,
   cardPaymentEntries,
   computeTax,
+  convertMinor,
   deskPaymentEntries,
   invoiceIssuedEntries,
   manualPaymentEntries,
@@ -30,10 +31,12 @@ import {
   type Order,
 } from "./entities";
 import type { Issuer } from "./issuer";
+import { freezeReporting } from "./fx";
 import { invoicePayments, post } from "./ledger";
 import { actorUserId, type Tx } from "./op";
 import { nextNumber, type Settings } from "./settings";
 import { stamp } from "./zatca/einvoice";
+import type { ReportingFxV1 } from "./events";
 import type { InvoiceWire, Money } from "./wire";
 
 export const money = (amountMinor: number, currency: string): Money => ({ amountMinor, currency });
@@ -112,6 +115,7 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
     notes: input.notes ?? null,
     createdAt: tx.now,
     updatedAt: tx.now,
+    ...(await freezeReporting(em, tax.total, currency, input.settings.currency, tx.now)),
   });
   if (!input.openingBalance && input.issuer.regime.eInvoicing === "zatca" && input.issuer.entity)
     row.zatca = (await zatcaFor(
@@ -180,7 +184,32 @@ export function invoiceEvent(
     amountDue: money(amountDueMinor, inv.currency),
     dueOn: inv.dueOn,
     dayOffset,
+    reporting: reportingOf(inv, (rc, rate) => ({
+      totalMinor: inv.reportingAmountMinor ?? convertMinor(inv.totalMinor, inv.currency, rc, rate),
+      amountDueMinor: convertMinor(amountDueMinor, inv.currency, rc, rate),
+    })),
     occurredAt: tx.now.toISOString(),
+  };
+}
+
+/** The frozen reporting conversion of an invoice / refund for its events (null: none frozen). */
+export function reportingOf<T extends object>(
+  row: {
+    reportingCurrency?: string | null;
+    fxRateToReporting?: number | null;
+    fxRateSource?: string | null;
+    fxFetchedAt?: Date | null;
+  },
+  amounts: (currency: string, rate: number) => T,
+): (ReportingFxV1 & T) | null {
+  const { reportingCurrency: rc, fxRateToReporting: rate } = row;
+  if (!rc || rate == null) return null;
+  return {
+    currency: rc,
+    rate,
+    source: row.fxRateSource ?? "ecb",
+    fetchedAt: (row.fxFetchedAt ?? new Date(0)).toISOString(),
+    ...amounts(rc, rate),
   };
 }
 

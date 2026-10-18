@@ -5,9 +5,9 @@ import {
   nextKnockoutPairings,
   roundLabel,
   roundRobin,
+  scoringStrategy,
   sport,
   validateCompetitionDraft,
-  validateResult,
   validateScorers,
   type CompetitionFormat,
   type GalaSwim,
@@ -542,7 +542,11 @@ export const enterFixtureResult = api(
               throw APIError.invalidArgument("Swims are entered on a gala, not this competition");
             if (!req.result) throw APIError.invalidArgument("Enter the result");
             const result = resultFromWire(req.result);
-            const why = validateResult(cfg, b.c.format as CompetitionFormat, result);
+            const why = scoringStrategy(sport(b.c.sportKey).scoring).validateResult(
+              cfg,
+              b.c.format as CompetitionFormat,
+              result,
+            );
             if (why) throw APIError.invalidArgument(why);
             const scorers = req.scorers ?? [];
             if (scorers.length) {

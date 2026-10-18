@@ -14,8 +14,12 @@ export const COMPETITION_FORMAT_LABEL: Readonly<Record<CompetitionFormat, string
   tournament: "Tournament (groups)",
 };
 
-/** `score` = goals / points per side; `sets` = tennis-style sets; `times` = swim times. */
-export type ResultShape = "score" | "sets" | "times";
+/**
+ * Head-to-head: `score` = goals / points per side; `sets` = tennis-style sets.
+ * Per competitor: `times` = swim / run times; `measure` = a distance or height in metres;
+ * `judge_score` = a judged panel score (difficulty + execution).
+ */
+export type ResultShape = "score" | "sets" | "times" | "measure" | "judge_score";
 
 export interface PointsRule {
   win: number;

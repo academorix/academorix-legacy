@@ -23,7 +23,19 @@ export type Capability =
   | "BELT_PROGRESSION"
   | "TIME_TRIALS";
 
-export type ScoringType = "GOALS" | "POINTS" | "SETS" | "TIME" | "BELT";
+/**
+ * How a sport decides results — each value has one strategy in `competition/scoring.ts`.
+ * DISTANCE / HEIGHT / APPARATUS are individual (athletics field events, gymnastics).
+ */
+export type ScoringType =
+  | "GOALS"
+  | "POINTS"
+  | "SETS"
+  | "TIME"
+  | "BELT"
+  | "DISTANCE"
+  | "HEIGHT"
+  | "APPARATUS";
 
 /** The words a screen uses for this sport. Every key is required — the registry self-validates. */
 export interface Terminology {

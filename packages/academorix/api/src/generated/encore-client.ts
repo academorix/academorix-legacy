@@ -656,6 +656,12 @@ export namespace calendar_sync {
  * through the `fixture-changed` event (scheduling owns the event).
  */
 export namespace competition {
+    export interface AddEntryRequest {
+        idempotencyKey: string
+        name: string
+        teamId: string | null
+    }
+
     export interface CompetitionDetailWire {
         competition: CompetitionRowWire
         entries: CompetitionEntryViewWire[]
@@ -682,6 +688,7 @@ export namespace competition {
         group: string | null
         ours: boolean
         team: TeamRefWire | null
+        withdrawn: boolean
     }
 
     export interface CompetitionRowWire {
@@ -767,6 +774,11 @@ export namespace competition {
         scorerLabel: string | null
         decider: string | null
         lineupId: string | null
+        /**
+         * The caller may cancel or move this fixture (`competitions.manage`).
+         */
+        canManage: boolean
+
         id: string
         competitionId: string
         round: number
@@ -902,6 +914,7 @@ export namespace competition {
         tied: boolean
         name: string
         ours: boolean
+        withdrawn: boolean
     }
 
     export interface TeamRefWire {
@@ -917,6 +930,9 @@ export namespace competition {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.addCompetitionEntry = this.addCompetitionEntry.bind(this)
+            this.archiveCompetition = this.archiveCompetition.bind(this)
+            this.cancelFixture = this.cancelFixture.bind(this)
             this.competition = this.competition.bind(this)
             this.competitions = this.competitions.bind(this)
             this.createCompetition = this.createCompetition.bind(this)
@@ -924,6 +940,62 @@ export namespace competition {
             this.fixture = this.fixture.bind(this)
             this.fixtures = this.fixtures.bind(this)
             this.rescheduleFixture = this.rescheduleFixture.bind(this)
+            this.withdrawCompetitionEntry = this.withdrawCompetitionEntry.bind(this)
+        }
+
+        /**
+         * Adds an entry to a running league / tournament / gala. A league or tournament entry plays
+         * every active entry in rounds appended after the last one (home and away for a double round
+         * robin); a gala entry just swims. A cup's bracket is fixed once drawn.
+         */
+        public async addCompetitionEntry(id: string, params: AddEntryRequest): Promise<CompetitionDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                name:   params.name,
+                teamId: params.teamId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/competition/competitions/${encodeURIComponent(id)}/entries`, JSON.stringify(body), {headers})
+            return await resp.json() as CompetitionDetailWire
+        }
+
+        /**
+         * Archives a competition (hidden from lists); unplayed fixtures are cancelled. Idempotent.
+         */
+        public async archiveCompetition(id: string, params: {
+    idempotencyKey: string
+}): Promise<CompetitionDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/competition/competitions/${encodeURIComponent(id)}/archive`, undefined, {headers})
+            return await resp.json() as CompetitionDetailWire
+        }
+
+        /**
+         * Cancels an unplayed league / tournament / gala fixture (scheduling drops our match event);
+         * the competition completes once nothing is left to play. A cup tie can't be cancelled.
+         */
+        public async cancelFixture(fixtureId: string, params: {
+    idempotencyKey: string
+}): Promise<FixtureDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/competition/fixtures/${encodeURIComponent(fixtureId)}/cancel`, undefined, {headers})
+            return await resp.json() as FixtureDetailWire
         }
 
         public async competition(id: string): Promise<CompetitionDetailWire> {
@@ -1056,6 +1128,24 @@ export namespace competition {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/competition/fixtures/${encodeURIComponent(fixtureId)}/schedule`, JSON.stringify(body), {headers})
             return await resp.json() as FixtureDetailWire
+        }
+
+        /**
+         * Withdraws an entry while none of its fixtures has been played: its remaining fixtures are
+         * cancelled and the table marks it. Not for a cup (a tie is decided by its result — enter a
+         * walkover). Idempotent.
+         */
+        public async withdrawCompetitionEntry(id: string, entryId: string, params: {
+    idempotencyKey: string
+}): Promise<CompetitionDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/competition/competitions/${encodeURIComponent(id)}/entries/${encodeURIComponent(entryId)}/withdraw`, undefined, {headers})
+            return await resp.json() as CompetitionDetailWire
         }
     }
 }

@@ -29,7 +29,7 @@
 | `/coach/schedule` | Events, MyTeams | — | — |
 | `/coach` | CoachToday, Event, EventLoad, Fixtures, LogoUrl, NotificationCounts, NotificationPreferences, OnboardingSummary, OwnerSnapshot, ReceptionBoard | — | CancelEvent, ChaseRsvps |
 | `/coming-soon` | — | — | — |
-| `/competition/[fixtureId]` | Athlete, EnterFixtureResult, Fixture | competition | CreateShareLink |
+| `/competition/[fixtureId]` | Athlete, EnterFixtureResult, Fixture | competition | CancelFixture, CreateShareLink |
 | `/competition/table/[competitionId]` | Competition | competition | — |
 | `/competition` | Competitions, Fixtures | competition | — |
 | `/consent` | — | — | — |

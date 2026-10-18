@@ -29,6 +29,7 @@ const COACH_ALLOWED = [
   "/studio/boards/brd_1",
   "/studio/drills",
   "/development/drills",
+  "/development/overview",
   "/development/progress",
   "/development/assessments/ath_adam",
   "/communication/messages",

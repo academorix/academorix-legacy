@@ -342,6 +342,7 @@ const Goals = named(development, "GoalsView");
 const Progress = named(development, "ProgressView");
 const AthleteProgress = named(development, "AthleteProgressRoute");
 const Assessments = named(development, "AssessmentsView");
+const DevelopmentOverview = named(development, "DevelopmentOverviewView");
 const AthleteAssessments = named(development, "AthleteAssessmentsRoute");
 const competition = () => import("@/components/dashboard/competition");
 const Competitions = named(competition, "CompetitionsView");
@@ -652,6 +653,10 @@ export const routes: RouteObject[] = [
                 ],
               },
             ],
+          },
+          {
+            path: "development/overview",
+            element: page("nav.item.development-overview", <DevelopmentOverview />, "kpi"),
           },
           {
             path: "development/team-load",

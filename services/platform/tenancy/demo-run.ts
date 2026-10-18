@@ -53,6 +53,7 @@ import type {
   DemoRunStep,
 } from "./demo-run-types";
 import { isDemoTenantRow, seedDemoTenancy, type DemoPasswordSource } from "./dev-seed";
+import { DEMO_RUN_TABLE } from "./demo-run-store";
 import { demoSeedContext, type DemoAreaSeed } from "./demo-world-context";
 import { seedCare } from "./demo-world-care";
 import { seedDevelopment } from "./demo-world-development";
@@ -345,7 +346,7 @@ async function purgeEverything(): Promise<DemoPurgeSummary> {
   const req = { tenantIds };
   for (const s of SERVICES) add(await s.purgeAll(req));
   add(await person_registry.purgeAll(req));
-  add(await purgeAllRows("tenancy", orm, req));
+  add(await purgeAllRows("tenancy", orm, req, { keepGlobal: [DEMO_RUN_TABLE] }));
   return out;
 }
 

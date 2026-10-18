@@ -91,7 +91,8 @@ export async function purgeAllRows(
     for (const t of r.retained) retained.add(t);
   }
   const state = await orm.em.fork().getConnection().execute<RlsRow[]>(RLS_STATE_SQL);
-  const globals = state.filter((r) => !r.enabled).map((r) => r.table);
+  const keep = new Set(opts.keepGlobal);
+  const globals = state.filter((r) => !r.enabled && !keep.has(r.table)).map((r) => r.table);
   const g = await withGlobal(orm, (em) => deleteAll(em, globals));
   out.deleted += g.deleted;
   for (const t of g.retained) retained.add(t);

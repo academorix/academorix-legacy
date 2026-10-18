@@ -414,6 +414,7 @@ export * from "./wearables";
 // --- gate check-in credentials (bands / cards / QR at a gate, row 2.42) ---------------
 export * from "./gate-credentials";
 export * from "./verification";
+export * from "./wallet-passes";
 
 // --- Coach Studio (boards, drills, session plans, lineups, my role) -------------------
 export * from "./studio";

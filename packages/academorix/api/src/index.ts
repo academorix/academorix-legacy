@@ -11,6 +11,7 @@ export * from "./generated/settings";
 export * from "./theming";
 export * from "./security";
 export * from "./verification";
+export * from "./wallet-passes";
 export * from "./archive";
 export * from "./households";
 export * from "./invites";

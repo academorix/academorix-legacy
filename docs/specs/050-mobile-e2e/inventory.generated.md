@@ -113,7 +113,7 @@
 | `/security/two-factor` | MySecurity | — | — |
 | `/settings` | DeviceTours, EffectiveSettings, LogoUrl, MySecurity, OnboardingSummary, SampleData | — | SaveSetting, SetToursAutoplay |
 | `/share-academy` | — | — | — |
-| `/sign-in` | DemoAccounts, LogoUrl | — | — |
+| `/sign-in` | BootstrapConfig, DemoAccounts, LogoUrl | — | — |
 | `/story/[id]` | NotificationPreferences | — | RegisterPushDevice |
 | `/studio/board/[id]` | LiveBoardsEnabled, LiveDoc, PresenceRoom, StudioBoard, StudioSquad | studio | SaveStudioBoard |
 | `/studio/lineup/[id]` | PresenceRoom, StudioLineup, StudioSquad | studio | — |

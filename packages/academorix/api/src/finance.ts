@@ -11,6 +11,7 @@
  */
 import type {
   Allowance,
+  BudgetLine,
   ExpenseCategory,
   ExpenseCategoryId,
   ExpenseId,
@@ -319,6 +320,8 @@ export interface FinanceOverview {
   /** Expenses waiting for approval / payment. */
   pendingApproval: number;
   awaitingPayment: number;
+  /** Budget vs actual per budgeted expense category for the period (row 2.60b). */
+  budgets?: readonly BudgetLine[];
 }
 
 // --- the staff file (spec 056 §13: Staff 360 / Coach 360) ------------------------------------

@@ -1037,6 +1037,11 @@ export namespace competition {
             teamId: string | null
         }[]
         galaEvents?: string[]
+        /**
+         * Tournament group stage: entries are drawn into this many groups (absent or 1 = one table).
+         */
+        groups?: number
+
         firstFixtureAt: string
         intervalDays: number
         durationMin: number
@@ -1333,7 +1338,8 @@ export namespace competition {
 
         /**
          * Creates the competition, its entries (seeded in the order given) and the generated fixtures:
-         * round robin for a league / tournament, a seeded bracket for a cup, one session for a gala.
+         * round robin for a league / tournament (within each group when a tournament has a group
+         * stage — seeds drawn in snake order), a seeded bracket for a cup, one session for a gala.
          * Ours are published as `fixture-changed` so scheduling adds them as match events.
          */
         public async createCompetition(params: CreateCompetitionRequest): Promise<CompetitionDetailWire> {
@@ -1352,6 +1358,7 @@ export namespace competition {
                 firstFixtureAt:   params.firstFixtureAt,
                 format:           params.format,
                 galaEvents:       params.galaEvents,
+                groups:           params.groups,
                 intervalDays:     params.intervalDays,
                 name:             params.name,
                 organiser:        params.organiser,

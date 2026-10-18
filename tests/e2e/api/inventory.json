@@ -32182,7 +32182,7 @@
     ],
     "name": "CompetitionDetailWire"
    },
-   "source": "services/academy/competition/api.ts:770"
+   "source": "services/academy/competition/api.ts:783"
   },
   {
    "service": "competition",
@@ -33030,7 +33030,7 @@
     ],
     "name": "CompetitionDetailWire"
    },
-   "source": "services/academy/competition/api.ts:874"
+   "source": "services/academy/competition/api.ts:890"
   },
   {
    "service": "competition",
@@ -33887,7 +33887,7 @@
     ],
     "name": "CompetitionDetailWire"
    },
-   "source": "services/academy/competition/api.ts:801"
+   "source": "services/academy/competition/api.ts:814"
   },
   {
    "service": "competition",
@@ -34716,7 +34716,7 @@
     ],
     "name": "CompetitionDetailWire"
    },
-   "source": "services/academy/competition/api.ts:192"
+   "source": "services/academy/competition/api.ts:194"
   },
   {
    "service": "competition",
@@ -35099,7 +35099,7 @@
      "competitions"
     ]
    },
-   "source": "services/academy/competition/api.ts:168"
+   "source": "services/academy/competition/api.ts:170"
   },
   {
    "service": "competition",
@@ -35233,6 +35233,15 @@
       "items": {
        "type": "string"
       }
+     }
+    },
+    {
+     "name": "groups",
+     "wireName": "groups",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "number"
      }
     },
     {
@@ -36072,7 +36081,7 @@
     ],
     "name": "CompetitionDetailWire"
    },
-   "source": "services/academy/competition/api.ts:230"
+   "source": "services/academy/competition/api.ts:235"
   },
   {
    "service": "competition",
@@ -36491,7 +36500,7 @@
     ],
     "name": "FixtureDetailWire"
    },
-   "source": "services/academy/competition/api.ts:924"
+   "source": "services/academy/competition/api.ts:940"
   },
   {
    "service": "competition",
@@ -37112,7 +37121,7 @@
     ],
     "name": "EnterResultOutcomeWire"
    },
-   "source": "services/academy/competition/api.ts:464"
+   "source": "services/academy/competition/api.ts:477"
   },
   {
    "service": "competition",
@@ -37549,7 +37558,7 @@
     ],
     "name": "FixtureDetailWire"
    },
-   "source": "services/academy/competition/api.ts:655"
+   "source": "services/academy/competition/api.ts:668"
   },
   {
    "service": "competition",
@@ -37959,7 +37968,7 @@
     ],
     "name": "FixtureDetailWire"
    },
-   "source": "services/academy/competition/api.ts:436"
+   "source": "services/academy/competition/api.ts:449"
   },
   {
    "service": "competition",
@@ -38258,7 +38267,7 @@
      "fixtures"
     ]
    },
-   "source": "services/academy/competition/api.ts:395"
+   "source": "services/academy/competition/api.ts:408"
   },
   {
    "service": "competition",
@@ -106840,7 +106849,7 @@
      "announcements"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1211"
+   "source": "services/platform/notifications/api.ts:1213"
   },
   {
    "service": "notifications",
@@ -107124,7 +107133,7 @@
      "digests"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1247"
+   "source": "services/platform/notifications/api.ts:1249"
   },
   {
    "service": "notifications",
@@ -107238,7 +107247,7 @@
      "duplicates"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1187"
+   "source": "services/platform/notifications/api.ts:1189"
   },
   {
    "service": "notifications",
@@ -108263,7 +108272,7 @@
      "sendAt"
     ]
    },
-   "source": "services/platform/notifications/api.ts:887"
+   "source": "services/platform/notifications/api.ts:889"
   },
   {
    "service": "notifications",
@@ -108369,7 +108378,7 @@
     ],
     "name": "AudienceOptionsWire"
    },
-   "source": "services/platform/notifications/api.ts:750"
+   "source": "services/platform/notifications/api.ts:752"
   },
   {
    "service": "notifications",
@@ -108452,7 +108461,7 @@
      "sample"
     ]
    },
-   "source": "services/platform/notifications/api.ts:827"
+   "source": "services/platform/notifications/api.ts:829"
   },
   {
    "service": "notifications",
@@ -108583,7 +108592,7 @@
     ],
     "name": "DeliveryLogRowWire"
    },
-   "source": "services/platform/notifications/api.ts:1136"
+   "source": "services/platform/notifications/api.ts:1138"
   },
   {
    "service": "notifications",
@@ -108771,7 +108780,7 @@
      "totals"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1060"
+   "source": "services/platform/notifications/api.ts:1062"
   },
   {
    "service": "notifications",
@@ -109681,7 +109690,7 @@
     ],
     "name": "AdminSettingsWire"
    },
-   "source": "services/platform/notifications/api.ts:596"
+   "source": "services/platform/notifications/api.ts:598"
   },
   {
    "service": "notifications",
@@ -110040,7 +110049,7 @@
     ],
     "name": "AdminSettingsWire"
    },
-   "source": "services/platform/notifications/api.ts:616"
+   "source": "services/platform/notifications/api.ts:618"
   },
   {
    "service": "notifications",
@@ -110599,7 +110608,7 @@
      "items"
     ]
    },
-   "source": "services/platform/notifications/api.ts:981"
+   "source": "services/platform/notifications/api.ts:983"
   },
   {
    "service": "notifications",
@@ -111312,7 +111321,7 @@
      "devices"
     ]
    },
-   "source": "services/platform/notifications/api.ts:494"
+   "source": "services/platform/notifications/api.ts:495"
   },
   {
    "service": "notifications",
@@ -111373,7 +111382,7 @@
      "devices"
     ]
    },
-   "source": "services/platform/notifications/api.ts:448"
+   "source": "services/platform/notifications/api.ts:450"
   },
   {
    "service": "notifications",

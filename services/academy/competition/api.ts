@@ -1,5 +1,7 @@
 import {
+  drawGroups,
   GALA_EVENTS,
+  groupForLateEntry,
   knockoutFirstRound,
   knockoutRounds,
   nextKnockoutPairings,
@@ -216,6 +218,8 @@ interface CreateCompetitionRequest {
   doubleRoundRobin: boolean;
   entries: { name: string; teamId: string | null }[];
   galaEvents?: string[];
+  /** Tournament group stage: entries are drawn into this many groups (absent or 1 = one table). */
+  groups?: number;
   firstFixtureAt: string;
   intervalDays: number;
   durationMin: number;
@@ -224,7 +228,8 @@ interface CreateCompetitionRequest {
 
 /**
  * Creates the competition, its entries (seeded in the order given) and the generated fixtures:
- * round robin for a league / tournament, a seeded bracket for a cup, one session for a gala.
+ * round robin for a league / tournament (within each group when a tournament has a group
+ * stage — seeds drawn in snake order), a seeded bracket for a cup, one session for a gala.
  * Ours are published as `fixture-changed` so scheduling adds them as match events.
  */
 export const createCompetition = api(
@@ -293,6 +298,10 @@ export const createCompetition = api(
               updatedAt: new Date(),
             });
             const b: Bundle = { c, entries: [], fixtures: [] };
+            const groups = drawGroups(
+              req.entries.length,
+              format === "tournament" ? (req.groups ?? 1) : 1,
+            );
             req.entries.forEach((e, i) =>
               b.entries.push(
                 em.create(EntryRow, {
@@ -302,7 +311,7 @@ export const createCompetition = api(
                   name: e.name.trim(),
                   teamId: (e.teamId ?? null) as never,
                   seed: i + 1,
-                  groupName: null,
+                  groupName: groups[i] ?? null,
                 }),
               ),
             );
@@ -314,9 +323,13 @@ export const createCompetition = api(
             };
             const pending: Pending[] = [];
             if (format === "league" || format === "tournament") {
-              const pairs = roundRobin(
-                b.entries.map((e) => e.id as string),
-                { double: c.doubleRoundRobin },
+              // One round robin per group (a single one without a group stage); groups share
+              // matchdays, so round n of every group falls on the same date.
+              const pairs = [...new Set(b.entries.map((e) => e.groupName ?? null))].flatMap((g) =>
+                roundRobin(
+                  b.entries.filter((e) => (e.groupName ?? null) === g).map((e) => e.id as string),
+                  { double: c.doubleRoundRobin },
+                ),
               );
               const total = Math.max(...pairs.map((p) => p.round));
               for (const p of pairs) {
@@ -820,7 +833,10 @@ export const addCompetitionEntry = api(
           if (b.entries.some((e) => e.teamId === req.teamId))
             throw APIError.invalidArgument(`${t.name} is already entered`);
         }
-        const opponents = b.entries.filter((e) => !e.withdrawnAt);
+        const active = b.entries.filter((e) => !e.withdrawnAt);
+        // In a group stage the late entry joins the smallest group and plays only that group.
+        const group = groupForLateEntry(active.map((e) => e.groupName ?? null));
+        const opponents = active.filter((e) => (e.groupName ?? null) === group);
         const entry = ctx.em.create(EntryRow, {
           id: newPublicId("competitionEntry"),
           tenantId: ctx.a.tenantID as never,
@@ -828,7 +844,7 @@ export const addCompetitionEntry = api(
           name,
           teamId: (req.teamId ?? null) as never,
           seed: b.entries.length + 1,
-          groupName: null,
+          groupName: group,
           withdrawnAt: null,
         });
         b.entries.push(entry);

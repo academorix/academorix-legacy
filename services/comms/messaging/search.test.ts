@@ -101,7 +101,9 @@ describe("message search", () => {
     // Only one "Saturday" message exists, so there is no second page.
     expect(r1.nextCursor).toBeNull();
     expect(
-      await code(messaging.searchMessages({ q: "Saturday", cursor: "nope" }, { authData: w.guardian })),
+      await code(
+        messaging.searchMessages({ q: "Saturday", cursor: "nope" }, { authData: w.guardian }),
+      ),
     ).toBe("invalid_argument");
   });
 });

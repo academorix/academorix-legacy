@@ -237,7 +237,10 @@ export const voidMapEvent = api(
 /** A team's map (optionally one session) — coaches and console staff. */
 export const teamEventMap = api(
   { expose: true, auth: true, method: "GET", path: "/studio/teams/:teamId/event-map" },
-  async (q: { teamId: string; sessionId?: Query<"sessionId"> }): Promise<{ maps: EventMapWire[] }> =>
+  async (q: {
+    teamId: string;
+    sessionId?: Query<"sessionId">;
+  }): Promise<{ maps: EventMapWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
       requireStaff(a);

@@ -303,8 +303,12 @@ export function CoachStudioShell({
                   <Tabs.Tab id="props">{t("console.studio.shell.tab.props")}</Tabs.Tab>
                   <Tabs.Tab id="comments">{t("console.studio.shell.tab.comments")}</Tabs.Tab>
                 </Tabs.List>
-                <Tabs.Panel className="p-3" id="props">{panel}</Tabs.Panel>
-                <Tabs.Panel className="p-3" id="comments">{comments}</Tabs.Panel>
+                <Tabs.Panel className="p-3" id="props">
+                  {panel}
+                </Tabs.Panel>
+                <Tabs.Panel className="p-3" id="comments">
+                  {comments}
+                </Tabs.Panel>
               </Tabs>
             ) : (
               <div className="p-3">{panel}</div>

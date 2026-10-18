@@ -65,8 +65,7 @@ const clampLimit = (n?: number) => Math.min(Math.max(n ?? 50, 1), 100);
 
 function mayShare(a: Caller, n: CoachNoteRec, team: DevTeam): boolean {
   return (
-    canReadTeam(a, team) &&
-    (n.authorUserId === a.userID || canOnTeam(a, "playercard.assess", team))
+    canReadTeam(a, team) && (n.authorUserId === a.userID || canOnTeam(a, "playercard.assess", team))
   );
 }
 

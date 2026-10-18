@@ -74,7 +74,8 @@ export function EnrollmentCard({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("mobile.playerCard.enrollment.retry")}
-          onPress={() => void extras.refetch()}>
+          onPress={() => void extras.refetch()}
+        >
           <Text className="font-body-semibold text-sm text-foreground">
             {t("mobile.playerCard.enrollment.retry")}
           </Text>
@@ -165,7 +166,15 @@ function Loaded({
       sources,
     );
     return hide ? entries.map((e) => ({ ...e, card: hideCardNumbers(e.card) })) : entries;
-  }, [detail.enrollments, detail.pastEnrollments, enrollment.sportKey, enrollment.id, a.firstName, a.lastName, hide]);
+  }, [
+    detail.enrollments,
+    detail.pastEnrollments,
+    enrollment.sportKey,
+    enrollment.id,
+    a.firstName,
+    a.lastName,
+    hide,
+  ]);
 
   // Awards is its own module (off in production): no "Award card" where it is off.
   const awardsOn = useModuleOn("awards");

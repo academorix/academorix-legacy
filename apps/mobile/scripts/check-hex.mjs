@@ -12,7 +12,8 @@ const walk = (d) => {
   for (const n of readdirSync(d)) {
     const p = join(d, n);
     if (statSync(p).isDirectory()) walk(p);
-    else if (n.endsWith(".tsx")) files[relative(root, p).split(sep).join("/")] = readFileSync(p, "utf8");
+    else if (n.endsWith(".tsx"))
+      files[relative(root, p).split(sep).join("/")] = readFileSync(p, "utf8");
   }
 };
 for (const d of ["app", "components", "lib"]) walk(join(root, d));

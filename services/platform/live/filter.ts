@@ -91,7 +91,9 @@ export function hasFamilyGrant(
   grants: readonly { role: string | null; scopePath: string }[],
   grantedPaths: readonly string[],
 ): boolean {
-  return grants.some((g) => !!g.role && FAMILY_ROLES.has(g.role) && grantedPaths.includes(g.scopePath));
+  return grants.some(
+    (g) => !!g.role && FAMILY_ROLES.has(g.role) && grantedPaths.includes(g.scopePath),
+  );
 }
 
 const within = (paths: readonly string[] | undefined, path: string) =>

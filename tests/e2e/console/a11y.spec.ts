@@ -44,7 +44,9 @@ test.describe("accessibility scan", () => {
         await page.waitForLoadState("networkidle");
         const summary = await scanA11y(page, testInfo, p.path === "/" ? "overview" : p.path);
         if (!REPORT_ONLY) {
-          expect(summary.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual([]);
+          expect(
+            summary.violations.filter((v) => v.impact === "critical" || v.impact === "serious"),
+          ).toEqual([]);
         }
       });
     });

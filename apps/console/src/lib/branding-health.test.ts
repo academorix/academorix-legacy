@@ -41,8 +41,11 @@ describe("brandingHealth", () => {
   });
 
   it("skips the email checks when the email identity is unreadable", () => {
-    const ids = brandingHealth({ logo: { light: null, dark: null }, findingCodes: [], email: null })
-      .map((c) => c.id);
+    const ids = brandingHealth({
+      logo: { light: null, dark: null },
+      findingCodes: [],
+      email: null,
+    }).map((c) => c.id);
     assert.deepEqual(ids, ["logo", "darkLogo", "contrast"]);
   });
 });

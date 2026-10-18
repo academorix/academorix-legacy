@@ -166,7 +166,9 @@ export const importOpeningBalances = api(
           for (const r of rows) {
             if (!r.post) continue;
             const issuer = issuers.get(r.post.scopeId)!;
-            const description = r.post.note ? `Opening balance — ${r.post.note}` : "Opening balance";
+            const description = r.post.note
+              ? `Opening balance — ${r.post.note}`
+              : "Opening balance";
             if (r.post.minor > 0) {
               await issueInvoice(tx, {
                 issuer,
@@ -178,9 +180,7 @@ export const importOpeningBalances = api(
                 settings: await loadSettings(tx.em),
                 dueOn: r.dueOn!,
                 notes: null,
-                lines: [
-                  { description, quantity: 1, unitMinor: r.post.minor, discountMinor: 0 },
-                ],
+                lines: [{ description, quantity: 1, unitMinor: r.post.minor, discountMinor: 0 }],
                 openingBalance: true,
               });
               invoices++;

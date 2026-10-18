@@ -22,7 +22,12 @@ describe("applyAiOps", () => {
       { op: "instruct", id: lw.id, note: "Stay wide, attack the back post" },
     ]);
     const t = r.content.tokens.find((x) => x.id === lw.id)!;
-    expect([t.x, t.y, t.label, t.note]).toEqual([70, 3, "Winger", "Stay wide, attack the back post"]);
+    expect([t.x, t.y, t.label, t.note]).toEqual([
+      70,
+      3,
+      "Winger",
+      "Stay wide, attack the back post",
+    ]);
     expect(r.applied).toHaveLength(3);
     expect(r.skipped).toBe(0);
   });
@@ -49,7 +54,14 @@ describe("applyAiOps", () => {
     const [a, c] = [b.tokens[1]!, b.tokens[2]!];
     const r = applyAiOps(b, [
       { op: "add_arrow", type: "pass", fromTokenId: a.id, toTokenId: c.id },
-      { op: "add_step", label: "Overlap", moves: [{ id: a.id, x: 40, y: 20 }, { id: "ghost", x: 1, y: 1 }] },
+      {
+        op: "add_step",
+        label: "Overlap",
+        moves: [
+          { id: a.id, x: 40, y: 20 },
+          { id: "ghost", x: 1, y: 1 },
+        ],
+      },
       { op: "remove", id: c.id },
     ]);
     expect(r.applied).toHaveLength(3);

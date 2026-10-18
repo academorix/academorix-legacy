@@ -1647,7 +1647,8 @@ export async function saveTeamAs(
         .map((c) => c.staffId)
         .filter((id) => !existing?.coaches.some((c) => c.staffId === id)),
       (r) => safety.staffClearance(r),
-      (b) => recordAudit(a, a.tenantID, blockedAudit(existing?.scopePath ?? branch.path, "team", b)),
+      (b) =>
+        recordAudit(a, a.tenantID, blockedAudit(existing?.scopePath ?? branch.path, "team", b)),
     );
     let teamId = existing?.id;
     if (!existing) {

@@ -6,11 +6,13 @@ describe("unlabelledPressableLines", () => {
   it("names what is missing", () => {
     expect(unlabelledPressableLines("<Pressable onPress={go}>")).toEqual(["1 role+label"]);
     expect(
-      unlabelledPressableLines('a\n<Pressable\n  accessibilityRole="button"\n  onPress={() => go()}\n>'),
+      unlabelledPressableLines(
+        'a\n<Pressable\n  accessibilityRole="button"\n  onPress={() => go()}\n>',
+      ),
     ).toEqual(["2 label"]);
-    expect(unlabelledPressableLines("<Pressable accessibilityLabel={x} onPress={close} />")).toEqual([
-      "1 role",
-    ]);
+    expect(
+      unlabelledPressableLines("<Pressable accessibilityLabel={x} onPress={close} />"),
+    ).toEqual(["1 role"]);
   });
 
   it("accepts a labelled pressable, aria props and spread props", () => {
@@ -19,7 +21,9 @@ describe("unlabelledPressableLines", () => {
         '<Pressable accessibilityRole="button" accessibilityLabel={l} onPress={() => go()}>',
       ),
     ).toEqual([]);
-    expect(unlabelledPressableLines('<PressableFeedback role="button" aria-label={l}>')).toEqual([]);
+    expect(unlabelledPressableLines('<PressableFeedback role="button" aria-label={l}>')).toEqual(
+      [],
+    );
     expect(unlabelledPressableLines("<Pressable {...rest}>")).toEqual([]);
   });
 

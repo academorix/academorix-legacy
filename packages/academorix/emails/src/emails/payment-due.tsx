@@ -69,7 +69,11 @@ export default function PaymentDueEmail(p: PaymentDueEmailProps) {
       locale={p.locale}
       preferencesUrl={p.preferencesUrl}
       eyebrow={{ label: t.eyebrow, tone: "neutral" }}
-      markup={emailMarkup(t.preview(p), { type: "ViewAction", name: t.cta(p.amount), url: p.payUrl })}
+      markup={emailMarkup(t.preview(p), {
+        type: "ViewAction",
+        name: t.cta(p.amount),
+        url: p.payUrl,
+      })}
     >
       <Title>{t.title(p.invoiceNumber)}</Title>
       <Paragraph>{t.body(p)}</Paragraph>

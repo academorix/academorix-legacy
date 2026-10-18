@@ -587,7 +587,12 @@ export function payslipsByBranch(slips: readonly Payslip[]): Map<string, Payslip
   const out = new Map<string, Payslip[]>();
   for (const s of slips)
     for (const a of s.branchAllocations ?? [
-      { branchScopeId: s.branchScopeId, ratio: 1, grossMinor: s.grossMinor, amountMinor: s.netMinor },
+      {
+        branchScopeId: s.branchScopeId,
+        ratio: 1,
+        grossMinor: s.grossMinor,
+        amountMinor: s.netMinor,
+      },
     ]) {
       const slice: Payslip = {
         ...s,

@@ -26,7 +26,10 @@ describe("workspaceFromLocation", () => {
 
 describe("afterSignInUrl", () => {
   it("leaves the sign-in host for app. (or the hinted academy); elsewhere stays put", () => {
-    assert.equal(afterSignInUrl("/teams", "auth.academorix.com"), "https://app.academorix.com/teams");
+    assert.equal(
+      afterSignInUrl("/teams", "auth.academorix.com"),
+      "https://app.academorix.com/teams",
+    );
     assert.equal(afterSignInUrl("/teams", "app.academorix.com"), null);
     assert.equal(afterSignInUrl("/", "localhost"), null);
   });

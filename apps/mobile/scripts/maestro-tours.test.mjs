@@ -48,6 +48,10 @@ describe("sweepFlow", () => {
 
 describe("tourRoutes", () => {
   it("keeps the persona's own and shared routes, drops other personas, entry and off modules", () => {
-    expect(tourRoutes(parseInventory(inventory), parsePilot(flags), coach)).toEqual(["/coach/roster", "/help", "/messages"]);
+    expect(tourRoutes(parseInventory(inventory), parsePilot(flags), coach)).toEqual([
+      "/coach/roster",
+      "/help",
+      "/messages",
+    ]);
   });
 });

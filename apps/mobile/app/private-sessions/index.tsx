@@ -108,7 +108,8 @@ function BookingRow({ b, first }: { b: PrivateBookingView; first: boolean }) {
                       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                       toastSuccess(toast, t("mobile.privateSessions.cancelled"));
                     },
-                    (e: unknown) => toastFailure(toast, t("mobile.privateSessions.couldntCancel"), e),
+                    (e: unknown) =>
+                      toastFailure(toast, t("mobile.privateSessions.couldntCancel"), e),
                   ),
             },
           ]

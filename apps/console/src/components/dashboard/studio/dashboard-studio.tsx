@@ -176,8 +176,7 @@ function Customizer({
   ]);
   const labelOf = (id: unknown) => widgets.find((w) => w.id === id)?.label ?? String(id);
   const layout = draft.filter((d) => d.visible).map(({ id, span }) => ({ id, span }));
-  const hasOwn =
-    !!userValue && !!(userValue as DashboardLayoutsValue).dashboards?.[dashboardId];
+  const hasOwn = !!userValue && !!(userValue as DashboardLayoutsValue).dashboards?.[dashboardId];
 
   const write = (
     scope: "user" | "tenant",

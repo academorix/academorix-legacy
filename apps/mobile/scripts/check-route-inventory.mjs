@@ -12,7 +12,8 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const out = join(root, "../../docs/specs/050-mobile-e2e/inventory.generated.md");
 // shortcut: mutation = verb-prefixed hook name; upgrade to the api package's own hook kind if it exports one.
-const MUTATION = /^use(Save|Create|Update|Delete|Cancel|Submit|Send|Mark|Set|Add|Remove|Request|Accept|Reject|Approve|Chase|Pay|Sign|Switch|Register|Revoke|Resend|Verify|Confirm|Upload|Apply|Archive|Join|Leave|Invite|Refund|Retry|Dismiss|Connect|Disconnect|Link|Unlink|Report)/;
+const MUTATION =
+  /^use(Save|Create|Update|Delete|Cancel|Submit|Send|Mark|Set|Add|Remove|Request|Accept|Reject|Approve|Chase|Pay|Sign|Switch|Register|Revoke|Resend|Verify|Confirm|Upload|Apply|Archive|Join|Leave|Invite|Refund|Retry|Dismiss|Connect|Disconnect|Link|Unlink|Report)/;
 
 const walk = (dir) =>
   readdirSync(dir).flatMap((n) => {
@@ -22,7 +23,9 @@ const walk = (dir) =>
 
 const resolveImport = (spec) => {
   const base = join(root, spec.slice(2));
-  return [`${base}.tsx`, `${base}.ts`, join(base, "index.tsx"), join(base, "index.ts")].find(existsSync);
+  return [`${base}.tsx`, `${base}.ts`, join(base, "index.tsx"), join(base, "index.ts")].find(
+    existsSync,
+  );
 };
 
 function hooksOf(file, depth, seen) {
@@ -43,21 +46,40 @@ function hooksOf(file, depth, seen) {
   return found;
 }
 
-const modules = [...readFileSync(join(root, "lib/route-modules.ts"), "utf8").matchAll(/\["(\/[^"]*)",\s*"(\w+)"\]/g)].map(
-  (m) => [m[1], m[2]],
-);
-const moduleFor = (path) => modules.find(([p]) => path === p || path.startsWith(`${p}/`))?.[1] ?? "—";
+const modules = [
+  ...readFileSync(join(root, "lib/route-modules.ts"), "utf8").matchAll(
+    /\["(\/[^"]*)",\s*"(\w+)"\]/g,
+  ),
+].map((m) => [m[1], m[2]]);
+const moduleFor = (path) =>
+  modules.find(([p]) => path === p || path.startsWith(`${p}/`))?.[1] ?? "—";
 
 const appDir = join(root, "app");
 const rows = walk(appDir)
-  .filter((f) => /\.tsx?$/.test(f) && !/(^|\/)(_layout|\+[^/]*)\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+  .filter(
+    (f) =>
+      /\.tsx?$/.test(f) && !/(^|\/)(_layout|\+[^/]*)\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f),
+  )
   .map((f) => {
-    const segs = relative(appDir, f).replace(/\.tsx?$/, "").split("/").filter((s) => !/^\(.*\)$/.test(s));
+    const segs = relative(appDir, f)
+      .replace(/\.tsx?$/, "")
+      .split("/")
+      .filter((s) => !/^\(.*\)$/.test(s));
     if (segs.at(-1) === "index") segs.pop();
     const path = `/${segs.join("/")}`;
     const hooks = [...new Set(hooksOf(f, 0, new Set()))].sort();
     const strip = (h) => h.replace(/^use/, "");
-    return `| \`${path}\` | ${hooks.filter((h) => !MUTATION.test(h)).map(strip).join(", ") || "—"} | ${moduleFor(path)} | ${hooks.filter((h) => MUTATION.test(h)).map(strip).join(", ") || "—"} |`;
+    return `| \`${path}\` | ${
+      hooks
+        .filter((h) => !MUTATION.test(h))
+        .map(strip)
+        .join(", ") || "—"
+    } | ${moduleFor(path)} | ${
+      hooks
+        .filter((h) => MUTATION.test(h))
+        .map(strip)
+        .join(", ") || "—"
+    } |`;
   })
   .sort();
 
@@ -76,8 +98,13 @@ if (process.argv.includes("--check")) {
   if (have !== text) {
     const a = new Set(have.split("\n"));
     const b = new Set(text.split("\n"));
-    const diff = [...[...b].filter((l) => !a.has(l)).map((l) => `+ ${l}`), ...[...a].filter((l) => !b.has(l)).map((l) => `- ${l}`)];
-    console.error(`route inventory is stale; run \`pnpm --filter @academorix/mobile inventory\`\n${diff.slice(0, 20).join("\n")}`);
+    const diff = [
+      ...[...b].filter((l) => !a.has(l)).map((l) => `+ ${l}`),
+      ...[...a].filter((l) => !b.has(l)).map((l) => `- ${l}`),
+    ];
+    console.error(
+      `route inventory is stale; run \`pnpm --filter @academorix/mobile inventory\`\n${diff.slice(0, 20).join("\n")}`,
+    );
     process.exit(1);
   }
   console.log(`route inventory up to date (${rows.length} routes)`);

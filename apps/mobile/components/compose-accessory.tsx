@@ -29,9 +29,7 @@ function ComposeButton() {
     >
       <Icon as={SquarePen} size={20} />
       {/* Inline (tab bar minimised) leaves room for the glyph only. */}
-      {inline ? null : (
-        <Text className="font-body-semibold text-sm text-foreground">{label}</Text>
-      )}
+      {inline ? null : <Text className="font-body-semibold text-sm text-foreground">{label}</Text>}
     </Pressable>
   );
 }

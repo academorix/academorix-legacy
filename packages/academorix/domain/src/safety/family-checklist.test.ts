@@ -9,7 +9,13 @@ const base: FamilyChecklistInput = {
   pickupPeople: 0,
   pendingSignatures: 2,
   documents: [],
-  consents: { photo: none, video: none, medical_sharing: none, data_sharing: none, marketing: none },
+  consents: {
+    photo: none,
+    video: none,
+    medical_sharing: none,
+    data_sharing: none,
+    marketing: none,
+  },
 };
 
 describe("familyChecklist", () => {

@@ -18,7 +18,8 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "
 import { join, relative, resolve } from "node:path";
 
 const repo = resolve(new URL("../..", import.meta.url).pathname);
-const baselinePath = process.env.QUERY_KEYS_BASELINE ?? join(repo, "ci/scripts/query-keys-baseline.json");
+const baselinePath =
+  process.env.QUERY_KEYS_BASELINE ?? join(repo, "ci/scripts/query-keys-baseline.json");
 const args = process.argv.slice(2);
 const write = args.includes("--write");
 const dirs = args.filter((a) => a !== "--write").map((d) => resolve(d));
@@ -27,7 +28,16 @@ if (!dirs.length) {
   process.exit(2);
 }
 
-const SKIP_DIRS = new Set(["node_modules", "dist", ".next", ".expo", ".turbo", "build", "coverage", "generated"]);
+const SKIP_DIRS = new Set([
+  "node_modules",
+  "dist",
+  ".next",
+  ".expo",
+  ".turbo",
+  "build",
+  "coverage",
+  "generated",
+]);
 const EXT = /\.(tsx|ts|jsx|mjs|js)$/;
 const EXEMPT_FILE = /(\.(test|spec)\.[cm]?[jt]sx?$)|(^|\/)idempotency\.ts$/;
 const PATTERNS = [
@@ -70,7 +80,9 @@ if (write) {
   }
   const sorted = Object.fromEntries(Object.entries(next).sort(([a], [b]) => a.localeCompare(b)));
   writeFileSync(baselinePath, JSON.stringify(sorted, null, 2) + "\n");
-  console.log(`query-keys: baseline written (${Object.keys(counts).length} files under the scanned dirs)`);
+  console.log(
+    `query-keys: baseline written (${Object.keys(counts).length} files under the scanned dirs)`,
+  );
   process.exit(0);
 }
 
@@ -84,7 +96,9 @@ for (const [p, n] of Object.entries(counts)) {
 }
 for (const [p, allowed] of Object.entries(baseline)) {
   if (scanned(p) && (counts[p] ?? 0) < allowed)
-    problems.push(`${p}: ${counts[p] ?? 0} site(s), baseline ${allowed} — lower the baseline (rerun with --write)`);
+    problems.push(
+      `${p}: ${counts[p] ?? 0} site(s), baseline ${allowed} — lower the baseline (rerun with --write)`,
+    );
 }
 
 if (problems.length) {

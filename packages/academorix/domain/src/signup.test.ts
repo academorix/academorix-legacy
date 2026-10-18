@@ -29,7 +29,17 @@ describe("workspace slugs", () => {
   });
 
   it("rejects bad formats", () => {
-    for (const s of ["ab", "abc", "Elite", "-elite", "elite-", "el--ite", "9ers", "el ite", "é-lite"])
+    for (const s of [
+      "ab",
+      "abc",
+      "Elite",
+      "-elite",
+      "elite-",
+      "el--ite",
+      "9ers",
+      "el ite",
+      "é-lite",
+    ])
       expect(workspaceSlugProblem(s)).toBe("invalid");
     expect(workspaceSlugProblem("a".repeat(33))).toBe("invalid");
   });

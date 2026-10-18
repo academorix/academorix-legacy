@@ -226,15 +226,14 @@ async function bookingViews(
   const refs = rows.flatMap((b) =>
     b.orders.filter((o) => staff || (family !== null && mine(o))).map((o) => o.externalRef),
   );
-  const orders =
-    refs.length
-      ? new Map(
-          (await commerce.externalOrders({ externalRefs: refs })).orders.map((o) => [
-            o.externalRef,
-            o,
-          ]),
-        )
-      : new Map<string, never>();
+  const orders = refs.length
+    ? new Map(
+        (await commerce.externalOrders({ externalRefs: refs })).orders.map((o) => [
+          o.externalRef,
+          o,
+        ]),
+      )
+    : new Map<string, never>();
   const now = new Date();
   const staffOn = (b: PrivateBooking) => staff && can(a, "facilities.book", b.scopePath);
   // The paying guardian may cancel his own (§13.4); the window decides whether it is late.

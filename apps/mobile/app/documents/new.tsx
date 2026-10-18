@@ -35,7 +35,11 @@ import { validationMessage } from "@/lib/validation-messages";
  */
 export default function NewDocument() {
   const { t } = useI18n();
-  const { athleteId, replaces, type: replacedType } = useLocalSearchParams<{
+  const {
+    athleteId,
+    replaces,
+    type: replacedType,
+  } = useLocalSearchParams<{
     athleteId: Id<"athlete">;
     replaces?: Id<"document">;
     type?: DocumentType;

@@ -196,7 +196,10 @@ function Register({ session }: { session: EventSummary }) {
       ) : (
         <div className="space-y-3">
           {sentBackNote ? (
-            <p className="type-small rounded-md bg-danger-soft px-3 py-2 text-danger-soft-foreground" role="status">
+            <p
+              className="type-small rounded-md bg-danger-soft px-3 py-2 text-danger-soft-foreground"
+              role="status"
+            >
               {t("console.ops.schedule.attendance.needsCorrection", { reason: sentBackNote })}
             </p>
           ) : null}

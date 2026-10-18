@@ -44,7 +44,10 @@ export function hostRedirect(url: URL): Redirect | null {
   const q = new URLSearchParams(url.search);
   if (host !== APP_HOST) q.set("workspace", label);
   const search = q.toString();
-  return { status: 302, location: `https://${AUTH_HOST}${url.pathname}${search ? `?${search}` : ""}` };
+  return {
+    status: 302,
+    location: `https://${AUTH_HOST}${url.pathname}${search ? `?${search}` : ""}`,
+  };
 }
 
 /** Where a sign-in on the auth host continues: the academy host it came from, else `app.`. */

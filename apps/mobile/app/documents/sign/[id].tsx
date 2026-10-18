@@ -2,7 +2,15 @@ import { useDeclineSignature, useSignatureRequest, useSignDocument } from "@acad
 import { validateSignature, type Id } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Checkbox, FieldError, Input, Label, TextField, useThemeColor } from "heroui-native";
+import {
+  Button,
+  Checkbox,
+  FieldError,
+  Input,
+  Label,
+  TextField,
+  useThemeColor,
+} from "heroui-native";
 import { FileCheck2 } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";

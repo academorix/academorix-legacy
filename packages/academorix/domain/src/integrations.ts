@@ -99,7 +99,8 @@ export function footbarIntegrationState(o: {
 /** Capabilities unlocked by the connected integrations, in catalogue order, without repeats. */
 export function unlockedCapabilities(states: IntegrationStates): IntegrationCapability[] {
   const out = new Set<IntegrationCapability>();
-  for (const i of INTEGRATIONS) if (states[i.id] === "connected") i.unlocks.forEach((c) => out.add(c));
+  for (const i of INTEGRATIONS)
+    if (states[i.id] === "connected") i.unlocks.forEach((c) => out.add(c));
   return [...out];
 }
 

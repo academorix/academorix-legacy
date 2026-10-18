@@ -124,9 +124,7 @@ function AiEngine({ section, site }: SectionProps<AiEngineSection>) {
         </div>
       </section>
 
-      {section.faqs.length ? (
-        <JsonLd data={faqLd(section.faqs)} />
-      ) : null}
+      {section.faqs.length ? <JsonLd data={faqLd(section.faqs)} /> : null}
     </div>
   );
 }

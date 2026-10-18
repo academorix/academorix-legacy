@@ -22,7 +22,13 @@ test("public page: canonical, hreflang, twitter card, ar locale", () => {
 });
 
 test("personal share: noindex, no hreflang", () => {
-  const m = defineShareMeta({ path: "/s/abc", locale: "en", title: "T", description: "D", noIndex: true });
+  const m = defineShareMeta({
+    path: "/s/abc",
+    locale: "en",
+    title: "T",
+    description: "D",
+    noIndex: true,
+  });
   assert.equal(m.robots.index, false);
   assert.equal(m.alternates.languages, undefined);
 });

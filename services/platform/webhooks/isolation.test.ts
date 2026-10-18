@@ -138,8 +138,9 @@ describe("webhooks isolation", () => {
   });
 
   it("the retention purge deletes deliveries older than 30 days and keeps newer ones", async () => {
-    const old = (await webhooks.sendTest({ id: endpointA, idempotencyKey: idem() }, { authData: A }))
-      .deliveryId!;
+    const old = (
+      await webhooks.sendTest({ id: endpointA, idempotencyKey: idem() }, { authData: A })
+    ).deliveryId!;
     const fresh = (
       await webhooks.sendTest({ id: endpointA, idempotencyKey: idem() }, { authData: A })
     ).deliveryId!;

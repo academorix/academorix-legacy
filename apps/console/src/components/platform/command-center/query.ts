@@ -1,5 +1,5 @@
 /*
- * Query parsing for the command center (spec 056 X.5, 5/2.4): @athlete, @staff, @team, @doc, @invoice, @branch
+ * Query parsing for the command center (spec 056 X.5, 5/2.4): @athlete, @staff, @team, @doc, @invoice, @session, @lead, @branch
  * narrow entity search to one kind. A prefix must be @ + letters, matching a kind word exactly or as a unique
  * prefix of length >= 2. Unknown @word or no prefix → plain text search.
  */
@@ -12,6 +12,8 @@ export type EntityKind =
   | "staff"
   | "invoice"
   | "order"
+  | "session"
+  | "lead"
   | "branch";
 
 export const KIND_PREFIX: Record<EntityKind, string> = {
@@ -22,6 +24,8 @@ export const KIND_PREFIX: Record<EntityKind, string> = {
   staff: "@staff",
   invoice: "@invoice",
   order: "@order",
+  session: "@session",
+  lead: "@lead",
   branch: "@branch",
 };
 
@@ -34,6 +38,8 @@ const KIND_WORDS: Record<string, EntityKind> = {
   staff: "staff",
   invoice: "invoice",
   order: "order",
+  session: "session",
+  lead: "lead",
   branch: "branch",
 };
 

@@ -341,6 +341,24 @@ export async function seedDemoWorld(opts: {
     }
   }
 
+  // 5a. Demo families have claimed their invites (spec 052): a staff-typed guardian link waits
+  //     in pending_claim until the guardian accepts, and only an active link reads the child.
+  for (const userId of new Set(
+    world.guardians.map((g) => userIds.get(g.userId)).filter((u): u is string => Boolean(u)),
+  )) {
+    const family = { authData: authAs({ tenantID: tenantId, userID: userId, grants: [] }) };
+    try {
+      const { invites } = await people.myFamilyInvites(family);
+      for (const inv of invites.filter((i) => i.tenantId === tenantId))
+        await people.acceptFamilyInvite(
+          { idempotencyKey: key("accept", inv.inviteId), id: inv.inviteId },
+          family,
+        );
+    } catch (e) {
+      out.skipped.push(`family invite ${userId}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
   // 5b. The bookable spaces (pitches, courts, the pool) before any session is booked, so every
   //     session names its space instead of "To be confirmed". Found by name on a rerun.
   const resourceIds = new Map<string, string>();

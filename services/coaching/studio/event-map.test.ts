@@ -147,11 +147,10 @@ describe("event maps: tagging and team aggregations", () => {
         ),
       ),
     ).toBe("not_found");
-    const theirs = await studio.athleteEventMap(
-      { athleteId: w.u10.athletes[0]! },
-      { authData: B.owner },
-    );
-    expect(theirs.maps).toEqual([]);
+    // Another academy's athlete is not_found, not an empty map (cross-tenant misses are 404).
+    expect(
+      await code(studio.athleteEventMap({ athleteId: w.u10.athletes[0]! }, { authData: B.owner })),
+    ).toBe("not_found");
   });
 
   it("staff without Studio access can't read a team map", async () => {

@@ -882,6 +882,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /people/athletes",
     impl: (c) => (i) => wire(c.enc.people.createAthlete(w(i) as never)),
   },
+  quickAddAthlete: {
+    service: "people",
+    endpoint: "POST /people/athletes/quick-add",
+    impl: (c) => (i) => wire(c.enc.people.quickAddAthlete(w(i))),
+  },
   adminTransfers: {
     service: "people",
     endpoint: "GET /people/transfers",

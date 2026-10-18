@@ -229,6 +229,7 @@ const FootbarSuggestions = named(footbar, "SuggestionsView");
 const athletes = () => import("@/routes/athletes");
 const RegisterAthlete = named(athletes, "RegisterAthleteRoute");
 const ImportAthletes = named(athletes, "ImportAthletesRoute");
+const QuickAddAthlete = named(athletes, "QuickAddAthleteRoute");
 const AthleteProfile = named(athletes, "AthleteProfileRoute");
 const AthleteTransfer = named(athletes, "TransferRoute");
 const SignIn = named(() => import("@/routes/sign-in"), "default");
@@ -584,6 +585,7 @@ export const routes: RouteObject[] = [
             element: page("nav.item.athletes", <Athletes />),
             children: [
               { path: "new", element: <RegisterAthlete /> },
+              { path: "quick-add", element: <QuickAddAthlete /> },
               { path: "import", element: <ImportAthletes /> },
               {
                 path: ":id",

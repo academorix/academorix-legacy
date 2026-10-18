@@ -365,6 +365,9 @@ const PLACEMENT_ROOTS = () => [
 ];
 export const useCreateAthlete = () =>
   useWrite("createAthlete", () => [...PLACEMENT_ROOTS(), "invoices"]);
+/** Quick-add: name + DOB + one guardian email; the family invite goes out (spec 052). */
+export const useQuickAddAthlete = () =>
+  useWrite("quickAddAthlete", () => [...PLACEMENT_ROOTS(), "invites"]);
 export const useUpdateAthlete = () => useWrite("updateAthlete", PLACEMENT_ROOTS);
 export const useSetAthleteStatus = () => useWrite("setAthleteStatus", PLACEMENT_ROOTS);
 export const useBulkUpdateAthletes = () => useWrite("bulkUpdateAthletes", PLACEMENT_ROOTS);

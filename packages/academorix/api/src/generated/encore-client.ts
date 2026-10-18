@@ -3379,6 +3379,29 @@ export namespace people {
         price: MoneyWire
     }
 
+    export interface QuickAddRequest {
+        idempotencyKey: string
+        athlete: {
+            firstName: string
+            lastName: string
+            dateOfBirth: string
+            gender: string
+        }
+        guardian: {
+            email: string
+            /**
+             * Optional: until typed, the contact is the address's name part + the child's surname.
+             */
+            firstName?: string
+
+            lastName?: string
+            /**
+             * Defaults to `guardian`.
+             */
+            relationship?: string
+        }
+    }
+
     export interface RegistrationDetailWire {
         registration: RegistrationViewWire
         placements: PlacementOptionWire[]
@@ -3938,6 +3961,7 @@ export namespace people {
             this.myFamilyInvites = this.myFamilyInvites.bind(this)
             this.previewFamilyInvite = this.previewFamilyInvite.bind(this)
             this.publicRegistrationOptions = this.publicRegistrationOptions.bind(this)
+            this.quickAddAthlete = this.quickAddAthlete.bind(this)
             this.reactivateGuardianLink = this.reactivateGuardianLink.bind(this)
             this.recordTrial = this.recordTrial.bind(this)
             this.recordTrialAttendance = this.recordTrialAttendance.bind(this)
@@ -4885,6 +4909,29 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/people/public/${encodeURIComponent(tenantId)}/registration-options`)
             return await resp.json() as RegistrationOptionsWire
+        }
+
+        /**
+         * `POST /people/athletes/quick-add` — child name + DOB + one guardian email: the athlete at the
+         * caller's home scope, a `pending_claim` link and the family invite. The full create flow runs
+         * underneath (`athletes.create`, plan limit, duplicate check, audit `athlete.created` +
+         * `family_invite.sent`); the family fills in the rest once they claim.
+         */
+        public async quickAddAthlete(params: QuickAddRequest): Promise<CreateAthleteResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athlete:  params.athlete,
+                guardian: params.guardian,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/athletes/quick-add`, JSON.stringify(body), {headers})
+            return await resp.json() as CreateAthleteResultWire
         }
 
         /**

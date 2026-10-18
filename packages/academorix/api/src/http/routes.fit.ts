@@ -240,6 +240,7 @@ export const ROUTE_SERVES = {
   >(true),
   adminHouseholds: fits<Serves<Wire<"people", "households">, Out<"adminHouseholds">>>(true),
   createAthlete: fits<Serves<Wire<"people", "createAthlete">, Out<"createAthlete">>>(true),
+  quickAddAthlete: fits<Serves<Wire<"people", "quickAddAthlete">, Out<"quickAddAthlete">>>(true),
   adminTransfers:
     fits<Serves<Wire<"people", "listTransfers">["transfers"], Out<"adminTransfers">>>(true),
   adminEligibilityPreview:

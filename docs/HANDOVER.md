@@ -12,6 +12,8 @@ Update it when the state changes, and keep the date line current.
 
 Claude stopped all its background work so OpenCode can take over, to save credit. Nothing is running for Academorix except the scheduled Buffer queue (Mon 05:00 GST). Old run 4 may still be going: the owner stops `implement-run4` in the Claude app.
 
+**Always delegate:** the main OpenCode session never does the work itself. Every task goes to a subagent with a self-contained brief, and the main session only plans, reviews and reports. See `.opencode/rules/coordination.md`.
+
 **Work this queue in order, one item at a time.** Use `/state` first, then `/implement-row` or a plain task. Tests go through `/ci-test`, which runs on ci-box.
 
 1. **Staging seed crash.** Branch `fix/seed-staging-oom` (WIP commit `4220179f`, unreviewed).

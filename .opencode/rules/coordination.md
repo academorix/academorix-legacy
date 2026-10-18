@@ -44,3 +44,10 @@ docs/runbooks/owner-decisions-2026-10-18.md). Never invent or paraphrase an auth
 ## Never
 Set/read secrets; deploy prod without the gates; start paid EAS builds unasked; stop or edit another
 session's work; touch `mkt/*`.
+
+## Always delegate (owner rule, 2026-10-18)
+**Every task goes to a subagent. The main session only plans, briefs, reviews results and reports.** This keeps its context small and cheap:
+- Never read large files, run builds or tests, or edit code in the main session. Brief a subagent instead (`@service-builder`, `@console-builder`, `@mobile-builder`, `@test-engineer`, `@merge-train`, `@platform-reviewer`, `@explore`).
+- Each brief is self-contained: the task, files and area, the owner's decisions quoted verbatim, the rules to follow, what done looks like, and what to report. Subagents can't see the main session's history.
+- Ask subagents for **short** reports: result, PR URL, checks run, what's left, owner steps. Not file dumps.
+- Before writing a brief, check whether a subagent is already working on that task.

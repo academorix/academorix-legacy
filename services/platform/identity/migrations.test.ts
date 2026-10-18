@@ -25,6 +25,7 @@ describe("identity migrations", () => {
       [
         "account",
         "breach_rechecks",
+        "custom_host_codes",
         "jwks",
         "known_devices",
         "sign_in_events",

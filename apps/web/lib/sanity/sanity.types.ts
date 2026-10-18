@@ -2439,10 +2439,6 @@ export type PriceTable = {
   _type: "priceTable";
   AED: number;
   SAR: number;
-  QAR: number;
-  KWD: number;
-  BHD: number;
-  OMR: number;
   USD: number;
   QAR?: number;
   KWD?: number;

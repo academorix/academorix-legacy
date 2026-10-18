@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   ageGroupFor,
   BUSINESS_TYPES,
+  businessTypeTerms,
   canTransitionSeason,
   checkRollover,
   checkSeasonTransition,
@@ -19,6 +20,7 @@ import {
   registrationSpan,
   registrationState,
   scopeLabel,
+  scopeLabelsFor,
   SEASON_TRANSITIONS,
   shiftAgeGroupLabel,
   terminology,
@@ -405,5 +407,18 @@ describe("structure", () => {
     }
     expect(BUSINESS_TYPES.gym.terminology.branch).toBe("Location");
     expect(BUSINESS_TYPES.academy.terminology.branch).toBe("Branch");
+  });
+  it("every business type's wording reaches the scope labels; owner labels win", () => {
+    for (const [key, cfg] of Object.entries(BUSINESS_TYPES)) {
+      const l = scopeLabelsFor(key);
+      expect(businessTypeTerms(key)).toBe(cfg.terminology);
+      expect(l.branch).toEqual({ label: cfg.terminology.branch, pluralLabel: cfg.terminology.branches });
+      expect(l.team).toEqual({ label: cfg.terminology.team, pluralLabel: cfg.terminology.teams });
+      expect(l.organization).toBeUndefined();
+    }
+    expect(scopeLabelsFor("gym").branch?.label).toBe("Location");
+    expect(scopeLabelsFor("club").team?.pluralLabel).toBe("Squads");
+    expect(scopeLabelsFor("unknown")).toEqual(scopeLabelsFor("academy"));
+    expect(scopeLabelsFor("gym", { team: { label: "Squad" } }).team).toEqual({ label: "Squad" });
   });
 });

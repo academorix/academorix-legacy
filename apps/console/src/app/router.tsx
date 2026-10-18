@@ -67,6 +67,10 @@ const TeamCreate = named(
   () => import("@/components/dashboard/teams/team-create-flow"),
   "TeamCreateRoute",
 );
+const TeamImport = named(
+  () => import("@/components/dashboard/teams/team-import"),
+  "ImportTeamsRoute",
+);
 const TeamEdit = named(
   () => import("@/components/dashboard/teams/team-create-flow"),
   "TeamEditRoute",
@@ -94,6 +98,7 @@ const privateSessionsPage = () =>
 const PrivateSessions = named(privateSessionsPage, "PrivateSessionsView");
 const PrivateBookingCreate = named(privateSessionsPage, "PrivateBookingCreateRoute");
 const PrivateBooking = named(privateSessionsPage, "PrivateBookingRoute");
+const PrivateCoach = named(privateSessionsPage, "PrivateCoachRoute");
 const Registers = named(
   () => import("@/components/dashboard/registers/registers-view"),
   "RegistersView",
@@ -229,6 +234,7 @@ const FootbarSuggestions = named(footbar, "SuggestionsView");
 const athletes = () => import("@/routes/athletes");
 const RegisterAthlete = named(athletes, "RegisterAthleteRoute");
 const ImportAthletes = named(athletes, "ImportAthletesRoute");
+const QuickAddAthlete = named(athletes, "QuickAddAthleteRoute");
 const AthleteProfile = named(athletes, "AthleteProfileRoute");
 const AthleteTransfer = named(athletes, "TransferRoute");
 const SignIn = named(() => import("@/routes/sign-in"), "default");
@@ -412,6 +418,10 @@ const MarketingReports = named(
   () => import("@/components/dashboard/marketing/reports-view"),
   "MarketingReportsView",
 );
+const MarketingReferrals = named(
+  () => import("@/components/dashboard/marketing/referrals-view"),
+  "MarketingReferralsView",
+);
 const MarketingSettings = named(
   () => import("@/components/dashboard/marketing/settings-view"),
   "MarketingSettingsPage",
@@ -572,6 +582,7 @@ export const routes: RouteObject[] = [
               // Settings framework pages (spec 049): rendered from the generated Form Metadata.
               { path: "security", element: <FrameworkSettings page="security" /> },
               { path: "appearance", element: <FrameworkSettings page="appearance" /> },
+              { path: "referrals", element: <FrameworkSettings page="referrals" /> },
               {
                 path: ":page",
                 element: <SpecSettings />,
@@ -584,6 +595,7 @@ export const routes: RouteObject[] = [
             element: page("nav.item.athletes", <Athletes />),
             children: [
               { path: "new", element: <RegisterAthlete /> },
+              { path: "quick-add", element: <QuickAddAthlete /> },
               { path: "import", element: <ImportAthletes /> },
               {
                 path: ":id",
@@ -732,6 +744,7 @@ export const routes: RouteObject[] = [
             element: page("scope.team.other", <Teams />),
             children: [
               { path: "new", element: <TeamCreate /> },
+              { path: "import", element: <TeamImport /> },
               { path: ":teamId/edit", element: <TeamEdit /> },
             ],
           },
@@ -754,6 +767,7 @@ export const routes: RouteObject[] = [
             element: page("nav.item.private-sessions", <PrivateSessions />),
             children: [
               { path: "new", element: <PrivateBookingCreate /> },
+              { path: "coaches/:staffId", element: <PrivateCoach /> },
               { path: ":bookingId", element: <PrivateBooking /> },
             ],
           },
@@ -954,6 +968,10 @@ export const routes: RouteObject[] = [
           {
             path: "marketing/reports",
             element: page("marketing.report.pageTitle", <MarketingReports />),
+          },
+          {
+            path: "marketing/referrals",
+            element: page("marketing.referrals.pageTitle", <MarketingReferrals />),
           },
           {
             path: "marketing/settings",

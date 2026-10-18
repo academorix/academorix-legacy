@@ -27,7 +27,7 @@ export interface Grant {
  * The experience a user is in. One app, one account; the persona picks the
  * tab set. Derived from grants — it never widens what the server allows.
  */
-export type Persona = "coach" | "family" | "athlete";
+export type Persona = "coach" | "family" | "athlete" | "staff";
 
 export interface User {
   id: Id<"user">;
@@ -63,6 +63,8 @@ export interface Me {
   staffId: Id<"staff"> | null;
   /** Set for academy staff who may open the web console (owner, admin, …). */
   consoleRole: Role | null;
+  /** A platform operator suspended the active academy: show "Suspended — contact support". */
+  academySuspended?: boolean;
 }
 
 export type Gender = "male" | "female";

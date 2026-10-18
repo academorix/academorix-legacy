@@ -64,6 +64,10 @@ import NewSignInEmail, {
   subject as newSignInSubject,
   type NewSignInEmailProps,
 } from "./emails/new-sign-in";
+import SignInAttemptsEmail, {
+  subject as signInAttemptsSubject,
+  type SignInAttemptsEmailProps,
+} from "./emails/sign-in-attempts";
 import PaymentDueEmail, {
   subject as paymentDueSubject,
   type PaymentDueEmailProps,
@@ -136,6 +140,7 @@ export type {
   ReportDigestEmailProps,
   ResetPasswordEmailProps,
   SessionChangeEmailProps,
+  SignInAttemptsEmailProps,
   StaffInviteEmailProps,
   StaffInviteRole,
   TrialReminderEmailProps,
@@ -163,6 +168,7 @@ export {
   ReportDigestEmail,
   ResetPasswordEmail,
   SessionChangeEmail,
+  SignInAttemptsEmail,
   StaffInviteEmail,
   TrialReminderEmail,
   VerifyEmail,
@@ -191,6 +197,7 @@ export interface EmailTemplates {
   "account-exists": AccountExistsEmailProps;
   "reset-password": ResetPasswordEmailProps;
   "new-sign-in": NewSignInEmailProps;
+  "sign-in-attempts": SignInAttemptsEmailProps;
   "factor-changed": FactorChangedEmailProps;
   "password-breached": PasswordBreachedEmailProps;
   "password-changed": PasswordChangedEmailProps;
@@ -224,6 +231,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "account-exists": AccountExistsEmail,
   "reset-password": ResetPasswordEmail,
   "new-sign-in": NewSignInEmail,
+  "sign-in-attempts": SignInAttemptsEmail,
   "factor-changed": FactorChangedEmail,
   "password-breached": PasswordBreachedEmail,
   "password-changed": PasswordChangedEmail,
@@ -253,6 +261,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "account-exists": accountExistsSubject,
   "reset-password": resetPasswordSubject,
   "new-sign-in": newSignInSubject,
+  "sign-in-attempts": signInAttemptsSubject,
   "factor-changed": factorChangedSubject,
   "password-breached": passwordBreachedSubject,
   "password-changed": passwordChangedSubject,

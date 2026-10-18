@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "3pm4ir";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1fgzq1s";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -17,6 +17,10 @@ export type SettingKey =
   | "appearance.preset"
   | "appearance.sidebar"
   | "appearance.textSize"
+  | "attendance.absenceAlertAfter"
+  | "branding.email.fromName"
+  | "branding.fallback"
+  | "branding.push.academyName"
   | "dashboard.layouts"
   | "frontDesk.defaultBranch"
   | "frontDesk.kiosk.autoSignOutMinutes"
@@ -86,6 +90,12 @@ export type SettingKey =
   | "modules.teams"
   | "modules.trials"
   | "modules.wearables"
+  | "notifications.delivery"
+  | "notifications.digestAt"
+  | "notifications.preferences"
+  | "notifications.providers.sms.twilio.credentials"
+  | "notifications.providers.sms.unifonic.credentials"
+  | "notifications.quietHours"
   | "payments.autopay.allowed"
   | "payments.autopay.enabled"
   | "payments.receipts.email"
@@ -95,12 +105,15 @@ export type SettingKey =
   | "privacy.analytics"
   | "privacy.leaderboards"
   | "privacy.profile.visibility"
+  | "privateSessions.cancelHoursBefore"
+  | "privateSessions.noShowFee"
   | "reception.checkin.requireCode"
   | "security.factor.graceDays"
   | "security.factor.requireFor"
   | "security.password.breachCheck"
   | "security.password.minLength"
   | "security.session.maxAgeHours"
+  | "security.staff.requireVerifiedIdentity"
   | "support.chat.enabled"
   | "support.chat.mobile"
   | "support.helpCentre.url"
@@ -125,6 +138,10 @@ export interface SettingValues {
   "appearance.preset": string;
   "appearance.sidebar": "auto" | "expanded" | "collapsed";
   "appearance.textSize": string;
+  "attendance.absenceAlertAfter": number;
+  "branding.email.fromName": string;
+  "branding.fallback": boolean;
+  "branding.push.academyName": boolean;
   "dashboard.layouts": unknown;
   "frontDesk.defaultBranch": string;
   "frontDesk.kiosk.autoSignOutMinutes": number;
@@ -194,6 +211,12 @@ export interface SettingValues {
   "modules.teams": boolean;
   "modules.trials": boolean;
   "modules.wearables": boolean;
+  "notifications.delivery": "instant" | "digest";
+  "notifications.digestAt": string;
+  "notifications.preferences": unknown;
+  "notifications.providers.sms.twilio.credentials": string | null;
+  "notifications.providers.sms.unifonic.credentials": string | null;
+  "notifications.quietHours": unknown;
   "payments.autopay.allowed": boolean;
   "payments.autopay.enabled": boolean;
   "payments.receipts.email": boolean;
@@ -203,12 +226,15 @@ export interface SettingValues {
   "privacy.analytics": "unset" | "granted" | "denied";
   "privacy.leaderboards": boolean;
   "privacy.profile.visibility": "private" | "team" | "academy";
+  "privateSessions.cancelHoursBefore": number;
+  "privateSessions.noShowFee": "full" | "none";
   "reception.checkin.requireCode": boolean;
   "security.factor.graceDays": number;
   "security.factor.requireFor": ("owner" | "admin" | "branch_manager" | "front_desk" | "finance" | "medical" | "coach")[];
   "security.password.breachCheck": boolean;
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
+  "security.staff.requireVerifiedIdentity": boolean;
   "support.chat.enabled": boolean;
   "support.chat.mobile": boolean;
   "support.helpCentre.url": string;
@@ -594,6 +620,144 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "surfaces": [
       "console",
       "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "attendance.absenceAlertAfter": {
+    "key": "attendance.absenceAlertAfter",
+    "module": "attendance",
+    "type": "integer",
+    "default": 2,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.attendance.absenceAlertAfter",
+    "description": "setting.attendance.absenceAlertAfter.description",
+    "keywords": [
+      "absence",
+      "attendance",
+      "alert",
+      "missed"
+    ],
+    "page": "general",
+    "group": "attendance",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 2,
+    "max": 10,
+    "unit": "setting.unit.sessions",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "branding.email.fromName": {
+    "key": "branding.email.fromName",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.email.fromName",
+    "description": "setting.branding.email.fromName.description",
+    "keywords": [
+      "email",
+      "sender",
+      "from",
+      "name"
+    ],
+    "page": "branding",
+    "group": "email",
+    "order": 1,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "branding.fallback": {
+    "key": "branding.fallback",
+    "module": "tenancy",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.fallback",
+    "description": "setting.branding.fallback.description",
+    "keywords": [
+      "branding",
+      "incident",
+      "kill switch"
+    ],
+    "page": "branding",
+    "group": "platform",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "branding.push.academyName": {
+    "key": "branding.push.academyName",
+    "module": "tenancy",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.push.academyName",
+    "description": "setting.branding.push.academyName.description",
+    "keywords": [
+      "push",
+      "notification",
+      "short name"
+    ],
+    "page": "branding",
+    "group": "push",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
     ],
     "planGate": null,
     "lockable": false,
@@ -3073,6 +3237,317 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "notifications.delivery": {
+    "key": "notifications.delivery",
+    "module": "notifications",
+    "type": "enum",
+    "default": "instant",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.delivery",
+    "description": "setting.notifications.delivery.description",
+    "keywords": [
+      "digest",
+      "summary",
+      "instant"
+    ],
+    "page": "notifications",
+    "group": "delivery",
+    "order": 2,
+    "control": "custom",
+    "customPage": "notifications",
+    "options": [
+      {
+        "id": "instant",
+        "i18n": "setting.option.notifications.delivery.instant"
+      },
+      {
+        "id": "digest",
+        "i18n": "setting.option.notifications.delivery.digest"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": true
+  },
+  "notifications.digestAt": {
+    "key": "notifications.digestAt",
+    "module": "notifications",
+    "type": "time",
+    "default": "18:00",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.digestAt",
+    "description": "setting.notifications.digestAt.description",
+    "keywords": [
+      "digest",
+      "summary",
+      "time"
+    ],
+    "page": "notifications",
+    "group": "delivery",
+    "order": 3,
+    "control": "custom",
+    "customPage": "notifications",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": true
+  },
+  "notifications.preferences": {
+    "key": "notifications.preferences",
+    "module": "notifications",
+    "type": "json",
+    "default": {
+      "schedule": {
+        "in_app": true,
+        "push": true,
+        "email": true,
+        "sms": false,
+        "whatsapp": false
+      },
+      "rsvp": {
+        "in_app": true,
+        "push": true,
+        "email": false,
+        "sms": false,
+        "whatsapp": false
+      },
+      "attendance": {
+        "in_app": true,
+        "push": true,
+        "email": false,
+        "sms": false,
+        "whatsapp": false
+      },
+      "progress": {
+        "in_app": true,
+        "push": true,
+        "email": false,
+        "sms": false,
+        "whatsapp": false
+      },
+      "payments": {
+        "in_app": true,
+        "push": true,
+        "email": true,
+        "sms": false,
+        "whatsapp": false
+      },
+      "announcements": {
+        "in_app": true,
+        "push": true,
+        "email": true,
+        "sms": false,
+        "whatsapp": false
+      },
+      "documents": {
+        "in_app": true,
+        "push": true,
+        "email": true,
+        "sms": false,
+        "whatsapp": false
+      },
+      "messages": {
+        "in_app": true,
+        "push": true,
+        "email": false,
+        "sms": false,
+        "whatsapp": false
+      },
+      "staff": {
+        "in_app": true,
+        "push": true,
+        "email": false,
+        "sms": false,
+        "whatsapp": false
+      },
+      "safeguarding": {
+        "in_app": true,
+        "push": true,
+        "email": true,
+        "sms": false,
+        "whatsapp": false
+      },
+      "account": {
+        "in_app": true,
+        "push": true,
+        "email": true,
+        "sms": false,
+        "whatsapp": false
+      },
+      "marketing": {
+        "in_app": true,
+        "push": false,
+        "email": false,
+        "sms": false,
+        "whatsapp": false
+      }
+    },
+    "scopes": [
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.preferences",
+    "description": "setting.notifications.preferences.description",
+    "keywords": [
+      "push",
+      "email",
+      "sms",
+      "whatsapp",
+      "alerts"
+    ],
+    "page": "notifications",
+    "group": "channels",
+    "order": 1,
+    "control": "custom",
+    "customPage": "notifications",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": true
+  },
+  "notifications.providers.sms.twilio.credentials": {
+    "key": "notifications.providers.sms.twilio.credentials",
+    "module": "notifications",
+    "type": "string",
+    "default": null,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "secret",
+    "label": "setting.notifications.smsCredentials.twilio",
+    "description": "setting.notifications.smsCredentials.description",
+    "keywords": [
+      "sms",
+      "twilio",
+      "provider"
+    ],
+    "page": "messaging",
+    "group": "sms",
+    "order": 2,
+    "control": "custom",
+    "customPage": "smsProvider",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "notifications.providers.sms.unifonic.credentials": {
+    "key": "notifications.providers.sms.unifonic.credentials",
+    "module": "notifications",
+    "type": "string",
+    "default": null,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "secret",
+    "label": "setting.notifications.smsCredentials.unifonic",
+    "description": "setting.notifications.smsCredentials.description",
+    "keywords": [
+      "sms",
+      "unifonic",
+      "provider"
+    ],
+    "page": "messaging",
+    "group": "sms",
+    "order": 1,
+    "control": "custom",
+    "customPage": "smsProvider",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "notifications.quietHours": {
+    "key": "notifications.quietHours",
+    "module": "notifications",
+    "type": "json",
+    "default": {
+      "enabled": true,
+      "start": "22:00",
+      "end": "07:00"
+    },
+    "scopes": [
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.quietHours",
+    "description": "setting.notifications.quietHours.description",
+    "keywords": [
+      "quiet",
+      "night",
+      "silent",
+      "do not disturb"
+    ],
+    "page": "notifications",
+    "group": "delivery",
+    "order": 1,
+    "control": "custom",
+    "customPage": "notifications",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": true
+  },
   "payments.autopay.allowed": {
     "key": "payments.autopay.allowed",
     "module": "commerce",
@@ -3420,6 +3895,85 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": true,
     "operatorOnly": false
   },
+  "privateSessions.cancelHoursBefore": {
+    "key": "privateSessions.cancelHoursBefore",
+    "module": "scheduling",
+    "type": "integer",
+    "default": 24,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.privateSessions.cancelHoursBefore",
+    "description": "setting.privateSessions.cancelHoursBefore.description",
+    "keywords": [
+      "private session",
+      "cancel",
+      "cutoff",
+      "late"
+    ],
+    "page": "privateSessions",
+    "group": "policy",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 168,
+    "unit": "setting.unit.hours",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "privateSessions.noShowFee": {
+    "key": "privateSessions.noShowFee",
+    "module": "scheduling",
+    "type": "enum",
+    "default": "full",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.privateSessions.noShowFee",
+    "description": "setting.privateSessions.noShowFee.description",
+    "keywords": [
+      "private session",
+      "no-show",
+      "fee",
+      "charge"
+    ],
+    "page": "privateSessions",
+    "group": "policy",
+    "order": 2,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "full",
+        "i18n": "setting.option.noShowFee.full"
+      },
+      {
+        "id": "none",
+        "i18n": "setting.option.noShowFee.none"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "reception.checkin.requireCode": {
     "key": "reception.checkin.requireCode",
     "module": "frontdesk",
@@ -3651,6 +4205,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "planGate": null,
     "lockable": false,
     "stricterOnly": "max",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "security.staff.requireVerifiedIdentity": {
+    "key": "security.staff.requireVerifiedIdentity",
+    "module": "identity",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.staff.requireVerifiedIdentity",
+    "description": "setting.security.staff.requireVerifiedIdentity.description",
+    "keywords": [
+      "uae pass",
+      "emirates id",
+      "verified",
+      "onboarding"
+    ],
+    "page": "security",
+    "group": "staffIdentity",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "true",
     "perTenantUser": false,
     "operatorOnly": false
   },
@@ -4218,6 +4808,29 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "branding",
+    "groups": [
+      {
+        "id": "email",
+        "keys": [
+          "branding.email.fromName"
+        ]
+      },
+      {
+        "id": "platform",
+        "keys": [
+          "branding.fallback"
+        ]
+      },
+      {
+        "id": "push",
+        "keys": [
+          "branding.push.academyName"
+        ]
+      }
+    ]
+  },
+  {
     "id": "frontDesk",
     "groups": [
       {
@@ -4239,6 +4852,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
   {
     "id": "general",
     "groups": [
+      {
+        "id": "attendance",
+        "keys": [
+          "attendance.absenceAlertAfter"
+        ]
+      },
       {
         "id": "units",
         "keys": [
@@ -4271,6 +4890,18 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "marketing.emailFromName",
           "marketing.emailReplyTo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "messaging",
+    "groups": [
+      {
+        "id": "sms",
+        "keys": [
+          "notifications.providers.sms.unifonic.credentials",
+          "notifications.providers.sms.twilio.credentials"
         ]
       }
     ]
@@ -4329,6 +4960,25 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "modules.teams",
           "modules.trials",
           "modules.wearables"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "notifications",
+    "groups": [
+      {
+        "id": "channels",
+        "keys": [
+          "notifications.preferences"
+        ]
+      },
+      {
+        "id": "delivery",
+        "keys": [
+          "notifications.quietHours",
+          "notifications.delivery",
+          "notifications.digestAt"
         ]
       }
     ]
@@ -4396,6 +5046,18 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "privateSessions",
+    "groups": [
+      {
+        "id": "policy",
+        "keys": [
+          "privateSessions.cancelHoursBefore",
+          "privateSessions.noShowFee"
+        ]
+      }
+    ]
+  },
+  {
     "id": "referrals",
     "groups": [
       {
@@ -4429,6 +5091,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "session",
         "keys": [
           "security.session.maxAgeHours"
+        ]
+      },
+      {
+        "id": "staffIdentity",
+        "keys": [
+          "security.staff.requireVerifiedIdentity"
         ]
       }
     ]
@@ -4502,6 +5170,14 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.appearance.sidebar.description",
   "setting.appearance.textSize",
   "setting.appearance.textSize.description",
+  "setting.attendance.absenceAlertAfter",
+  "setting.attendance.absenceAlertAfter.description",
+  "setting.branding.email.fromName",
+  "setting.branding.email.fromName.description",
+  "setting.branding.fallback",
+  "setting.branding.fallback.description",
+  "setting.branding.push.academyName",
+  "setting.branding.push.academyName.description",
   "setting.dashboard.layouts",
   "setting.frontDesk.defaultBranch",
   "setting.frontDesk.defaultBranch.description",
@@ -4569,6 +5245,17 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.modules.teams",
   "setting.modules.trials",
   "setting.modules.wearables",
+  "setting.notifications.delivery",
+  "setting.notifications.delivery.description",
+  "setting.notifications.digestAt",
+  "setting.notifications.digestAt.description",
+  "setting.notifications.preferences",
+  "setting.notifications.preferences.description",
+  "setting.notifications.quietHours",
+  "setting.notifications.quietHours.description",
+  "setting.notifications.smsCredentials.description",
+  "setting.notifications.smsCredentials.twilio",
+  "setting.notifications.smsCredentials.unifonic",
   "setting.option.analytics.denied",
   "setting.option.analytics.granted",
   "setting.option.analytics.unset",
@@ -4589,6 +5276,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.locale.ar",
   "setting.option.locale.en",
   "setting.option.locale.ru",
+  "setting.option.noShowFee.full",
+  "setting.option.noShowFee.none",
+  "setting.option.notifications.delivery.digest",
+  "setting.option.notifications.delivery.instant",
   "setting.option.platformStatus.maintenance",
   "setting.option.platformStatus.operational",
   "setting.option.role.admin",
@@ -4628,6 +5319,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.privacy.leaderboards.description",
   "setting.privacy.profile.visibility",
   "setting.privacy.profile.visibility.description",
+  "setting.privateSessions.cancelHoursBefore",
+  "setting.privateSessions.cancelHoursBefore.description",
+  "setting.privateSessions.noShowFee",
+  "setting.privateSessions.noShowFee.description",
   "setting.reception.checkin.requireCode",
   "setting.reception.checkin.requireCode.description",
   "setting.security.factor.graceDays",
@@ -4640,6 +5335,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.password.minLength.description",
   "setting.security.session.maxAgeHours",
   "setting.security.session.maxAgeHours.description",
+  "setting.security.staff.requireVerifiedIdentity",
+  "setting.security.staff.requireVerifiedIdentity.description",
   "setting.support.chat.enabled",
   "setting.support.chat.enabled.description",
   "setting.support.chat.mobile",
@@ -4659,6 +5356,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.unit.days",
   "setting.unit.hours",
   "setting.unit.minutes",
+  "setting.unit.sessions",
   "setting.unit.years",
   "setting.units.system",
   "setting.units.system.description"

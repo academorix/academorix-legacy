@@ -364,6 +364,8 @@ export const PrivateBookingRow = defineEntity({
     orders: p.json<PrivateOrderJson[]>().defaultRaw("'[]'"),
     note: p.text().nullable(),
     cancelReason: p.text().nullable(),
+    lateCancel: p.boolean().default(false),
+    noShowBy: publicIdRef("user").nullable(),
     idempotencyKey: p.text(),
     createdBy: publicIdRef("user"),
     createdAt: ts(),

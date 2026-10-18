@@ -90,6 +90,7 @@ import type {
 import type { AuditApi } from "./audit";
 import type { EnrollmentApi } from "./enrollment";
 import type { DevelopmentApi } from "./development";
+import type { CoachNotesApi } from "./coach-notes";
 import type { GoalsApi } from "./goals";
 import type { MarketingApi } from "./marketing";
 import type { CompetitionApi } from "./competition";
@@ -127,6 +128,7 @@ import type { ConfigApi } from "./config";
 import type { OnboardingApi } from "./onboarding";
 import type { AccessApi } from "./access";
 import type { SecurityApi } from "./security";
+import type { VerificationApi } from "./verification";
 import type { ThemingApi } from "./theming";
 
 /*
@@ -201,6 +203,8 @@ export interface AthleteDetail {
   athlete: Athlete;
   age: number;
   enrollments: readonly (Enrollment & { team: TeamRef })[];
+  /** Ended enrollments (past seasons), oldest first — the player card's season history. */
+  pastEnrollments: readonly (Enrollment & { team: TeamRef; seasonName: string })[];
   /** Primary first, then contact order. */
   guardians: readonly GuardianView[];
   attendanceRate: number | null;
@@ -295,6 +299,7 @@ export interface AcademorixClient
     EnrollmentApi,
     DevelopmentApi,
     GoalsApi,
+    CoachNotesApi,
     MarketingApi,
     CompetitionApi,
     FinanceApi,
@@ -318,6 +323,7 @@ export interface AcademorixClient
     ConfigApi,
     ThemingApi,
     SecurityApi,
+    VerificationApi,
     OnboardingApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;
@@ -362,6 +368,10 @@ export interface AcademorixClient
       version: number;
       submit: boolean;
     },
+  ): Promise<AttendanceSheet>;
+  /** Send a submitted register back for correction (head coach / manager); note required. */
+  rejectAttendance(
+    input: Idempotent & { eventId: Id<"event">; reason: string },
   ): Promise<AttendanceSheet>;
   /** One athlete's mark; no version, last write wins. The offline queue's unit. */
   markAttendance(
@@ -490,6 +500,10 @@ export interface AcademorixClient
   setSportTerminology(
     input: Idempotent & { sportKey: SportKey; terminology: Partial<Terminology> },
   ): Promise<TenantSport>;
+  /** Sets the active attribute subset for new assessments; every key clears it. */
+  setSportAttributes(
+    input: Idempotent & { sportKey: SportKey; activeAttributeKeys: readonly string[] },
+  ): Promise<TenantSport>;
   /** Creates (no `scopeId`) or edits a branch. */
   upsertBranch(input: Idempotent & BranchDraft & { scopeId?: Id<"scope"> }): Promise<Branch>;
 
@@ -524,6 +538,16 @@ export interface AcademorixClient
    */
   createAthlete(
     input: Idempotent & AthleteDraft & { ageOverride?: boolean },
+  ): Promise<CreateAthleteResult>;
+  /**
+   * Quick-add (spec 052): child name + DOB + one guardian email → athlete at the caller's home
+   * scope, a `pending_claim` link and the family invite. Same checks as `createAthlete`.
+   */
+  quickAddAthlete(
+    input: Idempotent & {
+      athlete: { firstName: string; lastName: string; dateOfBirth: string; gender: string };
+      guardian: { email: string; firstName?: string; lastName?: string; relationship?: string };
+    },
   ): Promise<CreateAthleteResult>;
   updateAthlete(
     input: Idempotent & {
@@ -581,6 +605,13 @@ export interface AcademorixClient
   /** Archive keeps the record in the history but out of eligibility, alerts and the review queue. */
   archiveDocument(
     input: Idempotent & { documentId: Id<"document">; archived: boolean },
+  ): Promise<DocumentView>;
+  /**
+   * A new copy of an expired / rejected record: the old one is archived and points at it; attach
+   * the scan to the returned record. A guardian for their child, or staff.
+   */
+  replaceDocument(
+    input: Idempotent & Partial<DocumentDraft> & { documentId: Id<"document"> },
   ): Promise<DocumentView>;
   /** Staff, or the guardian who added it until it is verified. */
   deleteDocument(input: Idempotent & { documentId: Id<"document"> }): Promise<{ deleted: true }>;
@@ -839,6 +870,10 @@ export interface AdminSportRow {
   branches: readonly string[];
   /** Why the sport can't be switched off right now, or null. */
   disableBlockedReason: string | null;
+  /** The sport's attribute set, in registry order. */
+  attributes: readonly { key: string; label: string; type: string; group: string }[];
+  /** Keys new assessments show (every key when the academy keeps the whole set). */
+  activeAttributeKeys: readonly string[];
 }
 
 export interface AdminSports {
@@ -882,6 +917,8 @@ export interface DocumentView extends Omit<AthleteDocument, "number"> {
   verifiedByName: string | null;
   /** When it was archived; null while it counts. */
   archivedAt: string | null;
+  /** The record that replaced this one; null while it is current. */
+  replacedById: Id<"document"> | null;
   /** The caller may edit this record (staff; or the guardian who added it, until verified). */
   canEdit: boolean;
 }

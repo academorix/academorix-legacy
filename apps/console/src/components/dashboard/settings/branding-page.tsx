@@ -1,6 +1,11 @@
 import { useTrack } from "@academorix/analytics/react";
 import { isApiError, type FileRef, type TenantThemeInputWire } from "@academorix/api";
-import { useFlag, useSaveTenantTheme, useTenantTheme } from "@academorix/api/react";
+import {
+  useFlag,
+  useMarketingSettings,
+  useSaveTenantTheme,
+  useTenantTheme,
+} from "@academorix/api/react";
 import {
   EMPTY_TENANT_THEME,
   missingScripts,
@@ -32,10 +37,11 @@ import {
 } from "@heroui/react";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
-import { ArrowRotateLeft } from "@gravity-ui/icons";
+import { ArrowRotateLeft, CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
 import { motion, useReducedMotion } from "motion/react";
 import { useDeferredValue, useMemo, useState } from "react";
 
+import { brandingHealth } from "@/lib/branding-health";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { THEME_DEFS } from "@/lib/theme-defs";
@@ -61,6 +67,7 @@ import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsPage } from "./k
 
 const toWire = (t: TenantThemeInput): TenantThemeInputWire => ({
   logo: { ...t.logo },
+  favicon: t.favicon,
   primary: t.primary,
   accent: t.accent,
   radius: t.radius,
@@ -74,7 +81,7 @@ const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 function controlOf(
   f: Pick<Finding, "subject">,
-): "primary" | "accent" | "fontId" | "radius" | "defaultMode" | "logo" {
+): "primary" | "accent" | "fontId" | "radius" | "defaultMode" | "logo" | "favicon" {
   const s = f.subject;
   if (
     s === "primary" ||
@@ -82,7 +89,8 @@ function controlOf(
     s === "fontId" ||
     s === "radius" ||
     s === "defaultMode" ||
-    s === "logo"
+    s === "logo" ||
+    s === "favicon"
   )
     return s;
   // Contrast findings name a token pair: the academy-accent family, links and keylines come
@@ -126,9 +134,10 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
     Pick<Finding, "code" | "subject" | "expected">[]
   >([]);
   const [confirmReset, setConfirmReset] = useState(false);
-  const [uploads, setUploads] = useState<Record<"light" | "dark", FileRef | null>>({
+  const [uploads, setUploads] = useState<Record<"light" | "dark" | "favicon", FileRef | null>>({
     light: null,
     dark: null,
+    favicon: null,
   });
   const reduce = useReducedMotion();
 
@@ -205,6 +214,8 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
     <div className="space-y-5">
       {!canEdit ? <ReadOnlyNote>{t("theming.branding.readOnly")}</ReadOnlyNote> : null}
 
+      <BrandingHealthCard findingCodes={output.findings.map((f) => f.code)} logo={draft.logo} />
+
       <SettingsCard
         helper={t("theming.branding.preview.helper")}
         title={t("theming.branding.preview.title")}
@@ -260,6 +271,37 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
           ))}
         </div>
         <FindingList findings={at("logo")} />
+      </SettingsCard>
+
+      <SettingsCard
+        helper={t("theming.branding.favicon.helper")}
+        title={t("theming.branding.favicon.title")}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          {/* Same upload purpose as the logo: attached to the academy and published once clean. */}
+          <FileDropzone
+            accept={LOGO_TYPES}
+            isDisabled={!canEdit}
+            label={t("theming.branding.favicon.title")}
+            purpose="brand_logo"
+            value={uploads.favicon}
+            onChange={(f) => {
+              setUploads((u) => ({ ...u, favicon: f }));
+              set({ favicon: f?.id ?? null });
+            }}
+          />
+          <TextField
+            isDisabled={!canEdit}
+            isInvalid={at("favicon").length > 0}
+            value={draft.favicon?.startsWith("fil_") ? "" : (draft.favicon ?? "")}
+            onChange={(v) => set({ favicon: v.trim() || null })}
+          >
+            <Label>{t("theming.branding.logo.or")}</Label>
+            <Input dir="ltr" inputMode="url" placeholder="https://" /* i18n-ignore: URL scheme */ />
+            <Description>{t("theming.branding.favicon.hint")}</Description>
+          </TextField>
+        </div>
+        <FindingList findings={at("favicon")} />
       </SettingsCard>
 
       <SettingsCard
@@ -387,6 +429,53 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
         onSave={onSave}
       />
     </div>
+  );
+}
+
+/** V.46 / spec 057 O2: what still stops the academy looking like itself; icon + text, never colour alone. */
+function BrandingHealthCard({
+  logo,
+  findingCodes,
+}: {
+  logo: TenantThemeInput["logo"];
+  findingCodes: readonly string[];
+}) {
+  const { t } = useI18n();
+  // The email identity lives in marketing settings; without access the email checks are skipped.
+  const marketing = useMarketingSettings();
+  const checks = brandingHealth({
+    logo,
+    findingCodes,
+    email: marketing.data
+      ? { fromName: marketing.data.emailFromName, replyTo: marketing.data.emailReplyTo }
+      : null,
+  });
+  const open = checks.filter((c) => !c.ok).length;
+  return (
+    <SettingsCard
+      helper={
+        open ? t("theming.health.helper.open", { count: open }) : t("theming.health.helper.done")
+      }
+      title={t("theming.health.title")}
+    >
+      <ul className="space-y-2" data-testid="branding-health">
+        {checks.map((c) => (
+          <li key={c.id} className="flex items-start gap-2 text-sm">
+            {c.ok ? (
+              <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+            ) : (
+              <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+            )}
+            <span>
+              <span className="sr-only">
+                {c.ok ? t("theming.health.status.ok") : t("theming.health.status.todo")}
+              </span>{" "}
+              {t(`theming.health.${c.id}.${c.ok ? "ok" : "todo"}`)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </SettingsCard>
   );
 }
 

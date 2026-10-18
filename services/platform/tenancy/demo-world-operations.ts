@@ -801,58 +801,68 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
     return "sandbox calendar";
   });
 
-  // --- 10. private coaching ------------------------------------------------------------------
-  await block("private coaching", async () => {
-    const swim = team("Advanced Swim Squad");
-    const lina = staffOf("lina@elite.academy");
-    const board = await scheduling.privateSessions(owner);
-    if (board.bookings.length) return null;
-    const coach = board.coaches.find((c) => c.staffId === lina.id);
-    if (!coach?.availability.length)
-      await scheduling.savePrivateCoach(
+  if (failures.length) throw new Error(failures.join("; "));
+  return `operations: ${done.join(", ") || "already seeded"}`;
+};
+
+/**
+ * Private coaching (Schedule › Private sessions): Lina's availability, rate and one booking. Its
+ * own area after care, because the booking passes safety's vetting gate (row 2.56) and care is
+ * the area that records the coaches' credentials.
+ */
+export const seedPrivateCoaching: DemoAreaSeed = async (ctx) => {
+  const owner = ctx.as("reem@elite.academy", [["owner", ctx.rootPath]]);
+  const { teams } = await tenancy.structureTeams(owner);
+  const swim = teams.find((x) => x.name === "Advanced Swim Squad" && x.status === "active");
+  if (!swim) throw new Error('no active team "Advanced Swim Squad"');
+  const { staff } = await tenancy.adminStaff(owner);
+  const linaStaff = staff.find((x) => x.email.toLowerCase() === "lina@elite.academy");
+  if (!linaStaff) throw new Error("no staff record for lina@elite.academy");
+  const lina = linaStaff.staff;
+  const board = await scheduling.privateSessions(owner);
+  if (board.bookings.length) return "private coaching: already seeded";
+  const coach = board.coaches.find((c) => c.staffId === lina.id);
+  if (!coach?.availability.length)
+    await scheduling.savePrivateCoach(
+      {
+        idempotencyKey: ctx.key("ops-private-coach", "lina"),
+        staffId: lina.id,
+        availability: [
+          { weekday: 3, from: "06:00", to: "08:00" },
+          { weekday: 6, from: "07:00", to: "11:00" },
+          { weekday: 7, from: "07:00", to: "10:00" },
+        ],
+        hourlyRate: { amountMinor: 30_000, currency: "AED" },
+      },
+      owner,
+    );
+  const { roster } = await people.teamRoster({ teamId: swim.teamId }, owner);
+  const swimmer =
+    roster.find((r) => r.firstName === "Layla" && r.lastName === "Al Mansoori") ?? roster[0];
+  if (!swimmer) throw new Error("no swimmer to book");
+  // The first free window among the coach's next Saturday / Sunday / Wednesday mornings.
+  const candidates = [6, 7, 3, 6].map((wd, i) =>
+    at(nextWeekday(ctx.now, wd, 2 + (i === 3 ? 7 : 0)), wd === 3 ? "06:30" : "07:30"),
+  );
+  let lastError: unknown = null;
+  for (const [i, startsAt] of candidates.entries()) {
+    try {
+      await scheduling.createPrivateBooking(
         {
-          idempotencyKey: ctx.key("ops-private-coach", "lina"),
+          idempotencyKey: ctx.key("ops-private-booking", String(i)),
           staffId: lina.id,
-          availability: [
-            { weekday: 3, from: "06:00", to: "08:00" },
-            { weekday: 6, from: "07:00", to: "11:00" },
-            { weekday: 7, from: "07:00", to: "10:00" },
-          ],
-          hourlyRate: { amountMinor: 30_000, currency: "AED" },
+          athleteIds: [swimmer.athleteId],
+          startsAt,
+          durationMinutes: 60,
+          venue: "25m Pool, lane 1",
+          note: "Turns and underwater kicks before the regional gala.",
         },
         owner,
       );
-    const { roster } = await people.teamRoster({ teamId: swim.teamId }, owner);
-    const swimmer =
-      roster.find((r) => r.firstName === "Layla" && r.lastName === "Al Mansoori") ?? roster[0];
-    if (!swimmer) throw new Error("no swimmer to book");
-    // The first free window among the coach's next Saturday / Sunday / Wednesday mornings.
-    const candidates = [6, 7, 3, 6].map((wd, i) =>
-      at(nextWeekday(ctx.now, wd, 2 + (i === 3 ? 7 : 0)), wd === 3 ? "06:30" : "07:30"),
-    );
-    let lastError: unknown = null;
-    for (const [i, startsAt] of candidates.entries()) {
-      try {
-        await scheduling.createPrivateBooking(
-          {
-            idempotencyKey: ctx.key("ops-private-booking", String(i)),
-            staffId: lina.id,
-            athleteIds: [swimmer.athleteId],
-            startsAt,
-            durationMinutes: 60,
-            venue: "25m Pool, lane 1",
-            note: "Turns and underwater kicks before the regional gala.",
-          },
-          owner,
-        );
-        return "private coach + booking";
-      } catch (e) {
-        lastError = e;
-      }
+      return "private coaching: coach + booking";
+    } catch (e) {
+      lastError = e;
     }
-    throw lastError instanceof Error ? lastError : new Error("no free private-session slot");
-  });
-
-  if (failures.length) throw new Error(failures.join("; "));
-  return `operations: ${done.join(", ") || "already seeded"}`;
+  }
+  throw lastError instanceof Error ? lastError : new Error("no free private-session slot");
 };

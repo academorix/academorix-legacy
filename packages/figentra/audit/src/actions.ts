@@ -49,6 +49,8 @@ export type AuditTargetType =
   | "custom_domain"
   | "verification_case"
   | "verification_evidence"
+  // OCR / document processing (services/platform/ocr)
+  | "ocr_job"
   // wallet passes (services/platform/wallet)
   | "wallet_pass"
   // AI engine (services/platform/ai): one generation, the academy's AI settings
@@ -87,6 +89,7 @@ export type AuditTargetType =
   | "pb_suggestion"
   | "pathway"
   | "scouting_note"
+  | "coach_note"
   | "prospect"
   | "watch_list"
   | "award_template"
@@ -110,6 +113,7 @@ export type AuditTargetType =
   | "drill"
   | "session_plan"
   | "lineup"
+  | "studio_formation"
   // integrations + Academorix ID registry (agent-be-integrations)
   | "wearable_connection"
   | "epts_request"
@@ -119,6 +123,7 @@ export type AuditTargetType =
   // support access (spec 046)
   | "support_grant"
   | "support_session"
+  | "support_ticket"
   // marketing (spec 048)
   | "campaign"
   | "audience"
@@ -133,6 +138,7 @@ export type AuditTargetType =
 export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   support_grant: "Support access",
   support_session: "Support session",
+  support_ticket: "Support request",
   athlete: "Athlete",
   message_thread: "Message thread",
   message: "Message",
@@ -172,6 +178,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   custom_domain: "Custom domain",
   verification_case: "Identity check",
   verification_evidence: "Identity check evidence",
+  ocr_job: "Document scan",
   wallet_pass: "Wallet pass",
   ai_call: "AI draft",
   ai_settings: "AI settings",
@@ -206,6 +213,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   pb_suggestion: "Personal-best card suggestion",
   pathway: "Pathway",
   scouting_note: "Scouting note",
+  coach_note: "Coach note",
   prospect: "Prospect",
   watch_list: "Watch list",
   award_template: "Award template",
@@ -225,6 +233,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   drill: "Drill",
   session_plan: "Session plan",
   lineup: "Lineup",
+  studio_formation: "Formation",
   wearable_connection: "Wearable connection",
   epts_request: "EPTS timeline request",
   calendar_connection: "Calendar connection",
@@ -430,8 +439,29 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "financial",
   ),
+  "connect.drift_detected": a(
+    "Payout account out of balance with Stripe",
+    "billing",
+    "connect_account",
+    "update",
+    "financial",
+  ),
+  "connect.payout_failed": a(
+    "Payout failed",
+    "billing",
+    "connect_account",
+    "transition",
+    "financial",
+  ),
   "invoice.voided": a("Invoice voided", "billing", "invoice", "transition", "financial"),
   "invoice.payment_failed": a("Payment failed", "billing", "invoice", "transition", "financial"),
+  "invoice.payment_link_created": a(
+    "Payment link sent",
+    "billing",
+    "invoice",
+    "create",
+    "financial",
+  ),
   "credit_note.issued": a("Credit note issued", "billing", "invoice", "create", "financial"),
   "wallet.credit_expired": a("Wallet credit expired", "billing", "wallet", "update", "financial"),
   "return.requested": a("Return requested", "billing", "return", "create", "financial"),
@@ -606,6 +636,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "safeguarding",
   ),
   "credential.saved": a("Staff credential saved", "safety", "credential", "update"),
+  // the vetting gate refused a team / session / private-session assignment (kind + status only)
+  "staff.assignment_blocked": a("Staff assignment blocked", "safety", "staff", "transition"),
   // wallet passes (services/platform/wallet): ids and kind only, never the QR token
   "wallet_pass.issued": a("Wallet pass issued", "access", "wallet_pass", "create"),
   "wallet_pass.revoked": a("Wallet pass revoked", "access", "wallet_pass", "transition"),
@@ -671,6 +703,10 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "custom_domain.verified": a("Custom domain verified", "settings", "custom_domain", "transition"),
   "custom_domain.removed": a("Custom domain removed", "settings", "custom_domain", "delete"),
   // AI engine (services/platform/ai, docs/adr/0007-ai-engine.md): ids and counts only, never prompt text
+  // OCR (services/platform/ocr): ids, kind and field counts only, never an extracted value
+  "ocr_job.submitted": a("Document scan submitted", "settings", "ocr_job", "create"),
+  "ocr_job.confirmed": a("Document scan confirmed", "settings", "ocr_job", "transition"),
+  "ocr_job.discarded": a("Document scan discarded", "settings", "ocr_job", "transition"),
   "ai.generated": a("AI draft generated", "settings", "ai_call", "create"),
   "ai_settings.changed": a("AI settings changed", "settings", "ai_settings", "update"),
   // settings framework (spec 049): one key at one scope; values masked by sensitivity
@@ -685,6 +721,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // tenant erasure (docs/policies/tenant-erasure.md): closing an academy and cancelling it
   "tenant.closure_requested": a("Academy closure requested", "settings", "settings", "transition"),
   "tenant.closure_cancelled": a("Academy closure cancelled", "settings", "settings", "transition"),
+  // a Platform Operator suspended / reinstated the academy (row 2.41), with a reason
+  "tenant.suspended": a("Academy suspended", "settings", "settings", "transition"),
+  "tenant.reinstated": a("Academy reinstated", "settings", "settings", "transition"),
   // remote config (042): a Platform Operator overrode a feature flag for this academy
   "feature_flag.overridden": a("Feature flag changed", "settings", "settings", "update"),
   // onboarding (045): "start with sample data" and its one-click removal (size + row counts)
@@ -692,6 +731,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "sample_data.removed": a("Sample data removed", "settings", "settings", "delete"),
   "policy.updated": a("Policy changed", "settings", "policy", "update"),
   "sport.terminology_changed": a("Sport terminology changed", "settings", "sport", "update"),
+  "sport.attributes_changed": a("Sport attributes changed", "settings", "sport", "update"),
   // enrollment & CRM (M4)
   "lead.created": a("Lead added", "enrollment", "lead", "create"),
   "lead.updated": a("Lead updated", "enrollment", "lead", "update"),
@@ -819,6 +859,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "award_template.saved": a("Award template saved", "development", "award_template", "update"),
   "award.issued": a("Award issued", "development", "award", "create"),
   "award.revoked": a("Award revoked", "development", "award", "transition"),
+  "coach_note.added": a("Coach note added", "development", "coach_note", "create"),
+  "coach_note.visibility_changed": a(
+    "Coach note shared or unshared",
+    "development",
+    "coach_note",
+    "update",
+  ),
   "goal.created": a("Goal set", "development", "goal", "create"),
   "goal.proposed": a("Goal proposed", "development", "goal", "create"),
   "goal.approved": a("Goal approved", "development", "goal", "transition"),
@@ -835,6 +882,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "competition.saved": a("Competition saved", "development", "competition", "update"),
   "fixture.scheduled": a("Fixture scheduled / moved", "development", "fixture", "update"),
   "fixture.result_entered": a("Fixture result entered", "development", "fixture", "update"),
+  "competition.archived": a("Competition archived", "development", "competition", "transition"),
+  "competition.entry_added": a("Competition entry added", "development", "competition", "update"),
+  "competition.entry_withdrawn": a(
+    "Competition entry withdrawn",
+    "development",
+    "competition",
+    "transition",
+  ),
+  "fixture.cancelled": a("Fixture cancelled", "development", "fixture", "transition"),
   // reports & analytics
   "report.exported": a("Report exported (CSV)", "reports", "report", "export", "access"),
   "report.saved": a("Saved report changed", "reports", "report", "update"),
@@ -867,6 +923,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "document.file_attached": a("Document file attached", "athletes", "document", "update"),
   "document.archived": a("Document archived", "athletes", "document", "transition"),
   "document.restored": a("Document restored", "athletes", "document", "transition"),
+  "document.replaced": a("Document replaced with a new copy", "athletes", "document", "transition"),
   "document_template.saved": a("Form template saved", "athletes", "document_template", "update"),
   "signature_request.sent": a("Form sent for signature", "athletes", "signature_request", "create"),
   "signature_request.signed": a("Form signed", "athletes", "signature_request", "transition"),
@@ -886,6 +943,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "session.created": a("Session scheduled", "scheduling", "session", "create"),
   "session.moved": a("Session moved / resized", "scheduling", "session", "update"),
   "session.cancelled": a("Session cancelled", "scheduling", "session", "transition"),
+  "session.no_show": a("Private session marked no-show", "scheduling", "session", "transition"),
   "resource.saved": a("Resource saved", "scheduling", "resource", "update"),
   "rsvp.answered": a("RSVP answered", "scheduling", "rsvp", "transition"),
   "session.booking_settings_saved": a(
@@ -916,6 +974,18 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "attendance_register",
     "transition",
   ),
+  "attendance_register.rejected": a(
+    "Attendance sent back for correction",
+    "scheduling",
+    "attendance_register",
+    "transition",
+  ),
+  "attendance_register.mark_corrected": a(
+    "Attendance mark corrected",
+    "scheduling",
+    "attendance_register",
+    "update",
+  ),
   // Coach Studio
   "studio_board.saved": a("Studio board saved", "development", "studio_board", "update"),
   "studio_board.archived": a("Studio board archived", "development", "studio_board", "delete"),
@@ -925,6 +995,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "session_plan.archived": a("Session plan archived", "development", "session_plan", "delete"),
   "lineup.saved": a("Lineup saved", "development", "lineup", "update"),
   "lineup.archived": a("Lineup archived", "development", "lineup", "delete"),
+  "studio_formation.saved": a("Formation saved", "development", "studio_formation", "update"),
   // care services (agent-be-care): safety, files, messaging retention
   "pickup_code.issued": a(
     "Pickup code issued",
@@ -1090,6 +1161,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "support_session",
     "view",
     "security",
+  ),
+  // support tickets (row 2.50): ids and counts only — a message body never enters the audit log
+  "support_ticket.closed": a("Support request closed", "access", "support_ticket", "transition"),
+  "support_ticket.resolved": a(
+    "Support request resolved",
+    "access",
+    "support_ticket",
+    "transition",
   ),
   // activity (spec 056 §14): ids only — a comment body never enters the audit log
   "comment.created": a("Comment added", "communication", "comment", "create"),

@@ -74,6 +74,7 @@ const REASONS_BY_PERSONA = {
   coach: [R.schedule, R.register],
   family: [R.schedule, R.safety, R.payments],
   athlete: [R.schedule, R.teamNews],
+  staff: [R.schedule, R.safety, R.payments],
 } as const;
 
 /**

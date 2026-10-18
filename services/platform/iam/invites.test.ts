@@ -1,11 +1,11 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { iam, identity, onboarding, tenancy } from "~encore/clients";
+import { iam, identity, onboarding, settings, tenancy } from "~encore/clients";
 
 // Test-only: the verification link is a Better Auth call (raw `/auth/*`, no typed client).
 import { getAuth } from "../identity/better-auth";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { devInviteToken } from "./invites";
+import { devInviteToken, VERIFIED_IDENTITY_REQUIRED } from "./invites";
 import { getOrm } from "./orm";
 import { onInviteeVerified } from "./subscriptions";
 
@@ -254,6 +254,43 @@ describe("staff invites", () => {
       )
       .catch((x: unknown) => x);
     expect(e).toMatchObject({ code: "failed_precondition" });
+  });
+
+  it("16.6: an academy requiring a verified identity refuses an unverified invitee; the invite stays pending", async () => {
+    const V = await academy("invv", "pro");
+    await settings.putValue(
+      {
+        idempotencyKey: idem(),
+        scope: "tenant",
+        key: "security.staff.requireVerifiedIdentity",
+        value: true,
+      },
+      { authData: V.owner },
+    );
+    const email = `${testSlug("unverified")}@example.test`;
+    await iam.createStaffInvite(
+      { idempotencyKey: idem(), email, name: "Una Verified", role: "front_desk" },
+      { authData: V.owner },
+    );
+    const token = devInviteToken(email)!;
+    const invitee = await identity.createUser({
+      email,
+      name: "Una Verified",
+      password: null,
+      givenName: "Una",
+      familyName: "Verified",
+    });
+    const e = await iam
+      .acceptStaffInvite(
+        { idempotencyKey: idem(), token },
+        { authData: authAs({ tenantID: null, userID: invitee.userId }) },
+      )
+      .catch((x: unknown) => x);
+    expect(e).toMatchObject({ code: "failed_precondition", message: VERIFIED_IDENTITY_REQUIRED });
+    expect(
+      (await iam.staffInvites({ authData: V.owner })).invites.find((x) => x.email === email)
+        ?.status,
+    ).toBe("pending");
   });
 
   it("isolation: another academy sees none of A's invites; RLS fail-closed", async () => {

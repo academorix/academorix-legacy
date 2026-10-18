@@ -65,7 +65,10 @@ every page to Sign-in & security. API keys and Impersonation Sessions are not ga
 **Rate limits** (L.6): every public endpoint uses `lib/rate-limit.ts` (hashed keys, fixed windows,
 429 + `Retry-After` via the `retryAfterHeader` middleware). `/auth/*` adds per-address limits on
 the email routes (`AUTH_EMAIL_LIMITS` in `auth-rate-limit.ts`) to Better Auth's per-network one,
-whose `X-Retry-After` is mirrored as `Retry-After`.
+whose `X-Retry-After` is mirrored as `Retry-After`. Per account (7.13, `sign-in-lockout.ts`):
+5 wrong passwords for one email in a 15-minute window pause password sign-in for that email
+(429 `SIGN_IN_LOCKED`) until the window ends; a magic link or passkey still signs in, and a
+verified owner gets one `sign-in-attempts` email. Keyed on the hashed email only — no address.
 
 **switch-tenant and the mobile app:** the JWT carries `sid` (the session it was minted from), so
 `POST /identity/switch-tenant` works with the app's JWT; it only moves a live session of the

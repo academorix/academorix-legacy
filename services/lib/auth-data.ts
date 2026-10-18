@@ -49,6 +49,12 @@ export interface AuthData {
    */
   tenantReadOnly?: boolean;
   /**
+   * `suspended` while a platform operator has suspended the active tenant: every call is refused
+   * by lib/read-only.ts except the READ_ONLY_EXEMPT ways out. Resolved by the authHandler from
+   * tenancy; absent = active.
+   */
+  tenantStatus?: "active" | "suspended";
+  /**
    * The academy requires a second factor for the member's role, the grace period is over and
    * they have none (BL 3.1): grants, paths and permissions are empty until they enrol. Set only
    * by the authHandler (identity/factor-enforcement.ts); absent = false.

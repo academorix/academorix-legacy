@@ -411,7 +411,8 @@ apps/mobile/.maestro/
     sign-out.yaml                  existing; taps "Me" only — replaced by sign-out-persona (task 7.2)
   journeys/
     parent-pay-invoice.yaml        E1 (existing, needs Stripe test keys; development only)
-    coach-attendance-message.yaml  E2 (existing; messages module is OFF in staging → development only)
+    coach-message-parent.yaml      E2 (attendance half moved to J3; `dev-only`: sends a real message)
+    account-delete.yaml            task 15.4 (`dev-only`: deletes Rami Saab; re-seed after)
     athlete-profile.yaml           E3 (existing)
     sign-out.yaml                  E4 (existing; fails today — Sara's tab set has no "Me")
     family-home-payments.yaml      J1 NEW
@@ -420,11 +421,15 @@ apps/mobile/.maestro/
     athlete-progress-goals.yaml    J4 NEW
     session-isolation.yaml         J5 NEW (the multi-user sign-out bug)
     locale-arabic-rtl.yaml         J6 NEW
+  generated/                       `pnpm --filter @academorix/mobile maestro:tours` from the route inventory
+    coming-soon-sweep.yaml         task 7.9 — production-off modules land on comingSoon.module.<key>
+    tour-<persona>.yaml            task 7.10 — screenshot every parameterless route of the persona
   baselines/<device>/<locale>/<theme>/*.png   reviewed screenshots (task 9.2)
 ```
 
 **Tags:** `journey` (all), `smoke` (J1, J3, J4 — PR runs), `rtl` (J6 and the `ar` re-runs),
-`session` (J5, E4), `payments` (E1), `dev-only` (E1, E2 until messages is on). CI selects with
+`session` (J5, E4), `payments` (E1), `dev-only` (E2, account-delete — CI excludes it),
+`sweep` / `production-flags` and `tour` (generated, run by hand). CI selects with
 `--include-tags` / `--exclude-tags`.
 
 **Environment per run** (never written in a file): `DEMO_PASSWORD`; on staging also `EMAIL_*`
@@ -453,6 +458,7 @@ accessibility labels that exist (grepped, listed under each flow's header). Task
 | `event.sessionSafety`, `sessionSafety.staff`, `sessionSafety.roster`, `sessionSafety.verifyPickup`, `sessionSafety.reportIncident`, `verifyPickup.codeInput`                                    | `components/event/coach-panel.tsx`, `app/safety/session/[eventId].tsx`, `app/safety/verify/[eventId].tsx` | J3                             |
 | `progress.card.<enrollmentId>`, `goals.propose`, `goalForm.close`, `goals.item.<goalId>`                                                                                                        | `components/player-card/*`, `app/athlete/(goals)/goals.tsx`, `components/goals/goal-form-sheet.tsx`       | J4, E3                         |
 | `settings.language.<code>`, `settings.deleteAccount`, `settings.biometricUnlock`                                                                                                                | `app/settings.tsx`, `components/settings/*`                                                               | J6, task 15.3                  |
+| `messagesNew.search`, `messagesNew.contact.<userId>`, `messagesNew.subject`, `messagesNew.body`, `messagesNew.send`; `accountDeletion.confirmInput`, `accountDeletion.confirm`, `accountDeletion.cancel` | `app/messages/new.tsx`, `app/account-deletion.tsx` | E2, account-delete |
 | `state.loading`, `state.error`, `state.retry`, `state.empty`, `state.notFound`, `state.notAvailable`                                                                                            | `components/ui/screen.tsx`, `components/ui/empty.tsx`                                                     | every flow's failure diagnosis |
 | `comingSoon.root`, `comingSoon.module.<key>`                                                                                                                                                    | `app/coming-soon.tsx`                                                                                     | sweep (6.9)                    |
 | `banner.offline`, `banner.unreachable`                                                                                                                                                          | `components/config-gate.tsx`                                                                              | task 16.1                      |

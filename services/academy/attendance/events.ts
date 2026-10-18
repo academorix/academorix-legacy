@@ -31,3 +31,136 @@ export interface AttendanceSubmittedV1 {
 export const attendanceSubmitted = new Topic<AttendanceSubmittedV1>("attendance-submitted", {
   deliveryGuarantee: "at-least-once",
 });
+
+/*
+ * `attendance.member-checked-in` v1 — a credential was tapped at a gate and the holder checked
+ * in (blueprint §13.7). Ids only: no name, no UID. `eventId` is the session the athlete was
+ * marked present on; null for a staff holder (logged, no register).
+ */
+export interface MemberCheckedInV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  gateId: string;
+  scopePath: string;
+  holderKind: "athlete" | "staff";
+  holderId: string;
+  eventId: string | null;
+  method: "nfc" | "qr";
+  occurredAt: string;
+}
+
+export const memberCheckedIn = new Topic<MemberCheckedInV1>("member-checked-in", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/*
+ * `attendance.attendance-rejected` v1 (2.61) — a head coach / manager sent a submitted register
+ * back for correction. Notifications tells the submitter. The reason is the reviewer's short
+ * note (≤ 280, staff to staff); no marks or names travel.
+ */
+export interface AttendanceRejectedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  eventId: string;
+  teamId: string;
+  scopePath: string;
+  /** The session's title, for the inbox row. */
+  title: string;
+  /** Who submitted the register (the notification's recipient). */
+  submittedBy: string;
+  rejectedBy: string;
+  reason: string;
+  occurredAt: string;
+}
+
+export const attendanceRejected = new Topic<AttendanceRejectedV1>("attendance-rejected", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/*
+ * `attendance.consecutive-absence-detected` v1 (2.61) — an athlete reached
+ * `attendance.absenceAlertAfter` unexcused absences in a row across the team's confirmed
+ * registers. Published once per streak (when the streak first equals the threshold).
+ * Notifications sends the guardians the count + team only, and the staff who submitted /
+ * confirmed the register an inbox row.
+ */
+export interface ConsecutiveAbsenceDetectedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  athleteId: string;
+  teamId: string;
+  teamName: string;
+  scopePath: string;
+  /** The register that completed the streak. */
+  eventId: string;
+  count: number;
+  /** Staff users who submitted / confirmed that register (the coach inbox rows). */
+  coachUserIds: string[];
+  occurredAt: string;
+}
+
+export const consecutiveAbsenceDetected = new Topic<ConsecutiveAbsenceDetectedV1>(
+  "consecutive-absence-detected",
+  { deliveryGuarantee: "at-least-once" },
+);
+
+type MarkStatus = "present" | "late" | "absent" | "excused";
+
+/*
+ * `attendance.attendance-recorded` v1 — one per athlete when a register is first submitted (spec
+ * 058 §5.5). Commerce consumes a credit for a chargeable mark (present / late), idempotent on
+ * `attendanceEventId` = hash(eventId, athleteId, revision): an offline replay maps to the same id.
+ * Ids and statuses only; notes stay here.
+ */
+export interface AttendanceRecordedV1 {
+  version: 1;
+  /** = attendanceEventId */
+  dedupeKey: string;
+  attendanceEventId: string;
+  tenantId: string;
+  eventId: string;
+  athleteId: string;
+  teamId: string;
+  scopePath: string;
+  status: MarkStatus;
+  /** present / late — the session was used. */
+  chargeable: boolean;
+  revision: number;
+  occurredAt: string;
+}
+
+export const attendanceRecorded = new Topic<AttendanceRecordedV1>("attendance-recorded", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/*
+ * `attendance.attendance-corrected` v1 — a recorded mark changed on a submitted or confirmed
+ * register. Commerce reverses `supersedesEventId`, then applies this outcome
+ * (`attendanceEventId`). `source`: `correction` = `correctMark` (reason audited, never sent);
+ * `register_edit` = a coach changed a submitted register before it was confirmed.
+ */
+export interface AttendanceCorrectedV1 {
+  version: 1;
+  /** = attendanceEventId */
+  dedupeKey: string;
+  attendanceEventId: string;
+  supersedesEventId: string;
+  tenantId: string;
+  eventId: string;
+  athleteId: string;
+  teamId: string;
+  scopePath: string;
+  previousStatus: MarkStatus;
+  status: MarkStatus;
+  chargeable: boolean;
+  revision: number;
+  source: "correction" | "register_edit";
+  occurredAt: string;
+}
+
+export const attendanceCorrected = new Topic<AttendanceCorrectedV1>("attendance-corrected", {
+  deliveryGuarantee: "at-least-once",
+});

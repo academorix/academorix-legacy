@@ -5,9 +5,6 @@ import {
   OrganizationRow,
   BranchRow,
   RegionRow,
-  SeasonRow,
-  RegistrationWindowRow,
-  AgeRuleRow,
   TeamProfileRow,
 } from "./entities";
 
@@ -15,9 +12,6 @@ const entities = [
   OrganizationRow,
   BranchRow,
   RegionRow,
-  SeasonRow,
-  RegistrationWindowRow,
-  AgeRuleRow,
   TeamProfileRow,
 ];
 

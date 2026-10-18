@@ -1,0 +1,79 @@
+import { appMeta } from "encore.dev";
+import { warn } from "encore.dev/log";
+
+import type { AuditRecordedV1 } from "../audit/events";
+import { slackOpsWebhook } from "./secrets";
+
+/*
+ * Ops console → Slack (row 20.41): tenant lifecycle events, read off the audit stream every
+ * service already publishes. IDs and a few non-personal fields only — never a name, email,
+ * label, actor, reason or free text. One incoming webhook (`SlackOpsWebhook`); the channel
+ * travels in the payload so the webhook / Slack workflow can route growth vs alerts.
+ */
+
+export type OpsChannel = "#acx-growth" | "#acx-alerts-prod";
+
+/** Audit action → Slack channel. `tenant.suspended` posts once tenancy writes that action. */
+export const OPS_SLACK_ROUTES: Readonly<Record<string, OpsChannel>> = {
+  "academy.created": "#acx-growth",
+  "plan.changed": "#acx-growth",
+  "tenant.suspended": "#acx-alerts-prod",
+  "dispute.opened": "#acx-alerts-prod",
+  "connect.payout_failed": "#acx-alerts-prod",
+};
+
+/** Change fields safe to show: plan / status words, country code, money. Nothing personal. */
+const SAFE_FIELDS = new Set(["plan", "status", "country", "amountMinor", "currency"]);
+
+const scalar = (v: unknown): string | null =>
+  typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? String(v) : null;
+
+type OpsAuditFields = Pick<
+  AuditRecordedV1,
+  "action" | "tenantId" | "target" | "changes" | "occurredAt"
+>;
+
+/** The Slack payload for an audit event, or null when it isn't an ops lifecycle event. */
+export function opsSlackMessage(
+  m: OpsAuditFields,
+  env: string,
+): { channel: OpsChannel; text: string } | null {
+  const channel = OPS_SLACK_ROUTES[m.action];
+  if (!channel) return null;
+  const changes = m.changes
+    .filter((c) => SAFE_FIELDS.has(c.field))
+    .map((c) => {
+      const before = scalar(c.before);
+      const after = scalar(c.after) ?? "–";
+      return before !== null ? `${c.field}: ${before} → ${after}` : `${c.field}: ${after}`;
+    });
+  const text = [
+    `[${env}] ${m.action}`,
+    `tenant ${m.tenantId}`,
+    `${m.target.type} ${m.target.id}`,
+    ...changes,
+    m.occurredAt,
+  ].join(" · ");
+  return { channel, text };
+}
+
+/** Posts the event when it is one we route and the webhook is set. Never throws. */
+export async function postOpsEvent(m: AuditRecordedV1): Promise<void> {
+  const msg = opsSlackMessage(m, appMeta().environment.name);
+  if (!msg) return;
+  const url = slackOpsWebhook();
+  if (!url) return;
+  // shortcut: a failed post is logged, not retried (redelivery could double-post an alert);
+  // upgrade to a cache-deduped retry if ops starts missing alerts.
+  try {
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      signal: AbortSignal.timeout(5000),
+      body: JSON.stringify(msg),
+    });
+    if (!r.ok) warn("ops slack post failed", { action: m.action, status: r.status });
+  } catch (e) {
+    warn("ops slack post failed", { action: m.action, error: String(e) });
+  }
+}

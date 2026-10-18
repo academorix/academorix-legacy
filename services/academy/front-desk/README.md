@@ -22,9 +22,9 @@ maps them onto rows and onto the owning services. It owns no one else's data.
 | `dayPasses`            | GET    | `/front-desk/day-passes`                    | `reception.use` or `visitors.manage`             |                                                                 |
 | `sellDayPass`          | POST   | `/front-desk/day-passes`                    | `visitors.manage` (+ commerce's `orders.manage`) | ONE commerce order; advisory lock on the venue-day              |
 | `redeemDayPass`        | PUT    | `/front-desk/day-passes/:passId/redeem`     | `reception.use` or `visitors.manage`             | once, on its day                                                |
-| `approvals`            | GET    | `/front-desk/approvals`                     | `approvals.view`                                 | kinds the caller can't read are listed in `hiddenKinds`         |
-| `raiseApprovalRequest` | POST   | `/front-desk/approvals/requests`            | any staff role                                   | interim: playing-up, discount, leave                            |
-| `decideApprovals`      | POST   | `/front-desk/approvals/decide`              | `approvals.view` + the owner's permission        | calls commerce / people; one failure never blocks the others    |
+| `approvals`            | GET    | `/front-desk/approvals`                     | `approvals.view`, or head coach (clashes only)   | kinds the caller can't read are listed in `hiddenKinds`         |
+| `raiseApprovalRequest` | POST   | `/front-desk/approvals/requests`            | any staff role                                   | interim: playing-up, discount, leave; coach clash (D3)          |
+| `decideApprovals`      | POST   | `/front-desk/approvals/decide`              | as `approvals` + the owner's permission          | calls commerce / people / scheduling; one failure never blocks the others |
 | `redactVisitorsDaily`  | POST   | `/internal/front-desk/visitors/redact`      | internal                                         | cron `frontdesk-visitor-retention`, 02:30 daily                 |
 
 Every write takes an `Idempotency-Key` (24 h, per tenant, in the cache) and publishes
@@ -36,6 +36,18 @@ are audited by safety.
 until their modules have a request API. A decision calls the owning service under the
 caller's own AuthData (`commerce.decideRefunds`, `people.decideTransfer`,
 `people.verifyDocument` / `rejectDocument`, `people.enrollAthlete` with `ageOverride`).
+
+**Coach clash across branches (blueprint D3).** Scheduling refuses a session whose coach is
+already booked (`coach_double_booked`, first write wins). When the earlier session is in another
+branch, the blocked side raises `schedule_conflict` with that session's id, its own team's
+`scopePath` and a resolution (`move` + new `start` / `end`, or `cancel`). The session is read
+from scheduling (`sessionInfo`); the row lives at that session's path and is shown to staff
+reaching either branch. The other branch sees only the title (the slot's time) and the
+proposed change, never the reason or the requester (`scheduleConflictView`). Its head coaches
+and branch managers get a kind-only staff push (`approval_requested`); one of them, or a
+manager with `events.manage` there, decides. Approving calls `scheduling.moveSession` /
+`cancelSession` under the decider's own AuthData (scheduling re-checks rights and conflicts);
+declining keeps the earlier session. Audited as `approval_request.decided`.
 
 **Events.** Publishes none. Subscribes to `refund-changed`, `invoice-changed` (open
 invoices per payer for the lookup), `transfer-changed`, `document-changed`.

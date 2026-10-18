@@ -19,6 +19,8 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../../platform/live/events";
 import { staffReadScope, type StaffReadScope } from "../../lib/coach-scope";
 import { allowedOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
@@ -965,6 +967,11 @@ export const respondRsvp = api(
               changes: [{ field: "status", after: r.status, class: "public" }],
               idempotencyKey: req.idempotencyKey,
             });
+          // Live: the coach's RSVP count on the session refreshes (ids only, row 2.63).
+          if (changed)
+            await announce(
+              recordChanged.publish(recordChange(a.tenantID, e.scopePath, "event", e.id, "update")),
+            );
           return rsvpWire(r);
         },
       );

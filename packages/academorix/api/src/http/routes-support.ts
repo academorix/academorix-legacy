@@ -66,6 +66,22 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "POST /support/grants/:id/enter",
     impl: (c) => (i) => wire(c.enc.support.enterGrant(i.id, { idempotencyKey: i.idempotencyKey })),
   },
+  suspendAcademy: {
+    service: "support",
+    endpoint: "PUT /support/operator/tenants/:id/suspend",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.suspendTenant(i.id, { idempotencyKey: i.idempotencyKey, reason: i.reason }),
+      ),
+  },
+  reinstateAcademy: {
+    service: "support",
+    endpoint: "PUT /support/operator/tenants/:id/reinstate",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.reinstateTenant(i.id, { idempotencyKey: i.idempotencyKey, reason: i.reason }),
+      ),
+  },
   exitSupportSession: {
     service: "support",
     endpoint: "PUT /support/sessions/:id/exit",

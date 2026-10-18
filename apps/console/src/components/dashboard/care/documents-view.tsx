@@ -30,7 +30,7 @@ import {
   type Id,
   type TemplateKind,
 } from "@academorix/domain";
-import { Bell, CircleCheck, CircleXmark, FileText } from "@gravity-ui/icons";
+import { ArrowsRotateRight, Bell, CircleCheck, CircleXmark, FileText } from "@gravity-ui/icons";
 import { Button, Card, Chip } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
 import { useQuery } from "@tanstack/react-query";
@@ -264,6 +264,17 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
       tone: "danger",
       icon: <CircleXmark aria-hidden className="size-4" />,
       onAction: (d) => setRejecting(d),
+    },
+    {
+      // The new copy is added on the athlete's Documents tab, which opens its replace drawer.
+      id: "replace",
+      label: t("console.care.care.documents.replace"),
+      icon: <ArrowsRotateRight aria-hidden className="size-4" />,
+      isAvailable: (d) =>
+        !d.archivedAt &&
+        (d.state === "rejected" || d.status === "expired" || d.status === "expiring"),
+      onAction: (d) =>
+        void navigate(`/people/athletes/${d.athleteId}?tab=documents&replace=${d.id}`),
     },
     {
       id: "open",

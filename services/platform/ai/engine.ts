@@ -84,7 +84,7 @@ export function fakeToolCalls(r: EngineRequest): EngineToolCall[] {
   }
   return [{ name: first.name, input: "{}" }];
 }
-function fakeEngine(): TextEngine {
+export function fakeEngine(): TextEngine {
   const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
   const answer = (r: EngineRequest) => `${FAKE_PREFIX}${r.prompt}`;
   return {
@@ -123,7 +123,16 @@ export function providerFailure(e: unknown): { status: number; message: string }
   };
 }
 
+let engineOverride: TextEngine | null = null;
+
+/** The test seam (provider-fakes brief): `fakeAi()` swaps the engine. Refuses outside `test`. */
+export function overrideEngine(impl: TextEngine | null) {
+  if (impl && !isTestEnv()) throw new Error("overrideEngine is for tests only");
+  engineOverride = impl;
+}
+
 export function engineFor(p: AiProvider): TextEngine {
+  if (engineOverride) return engineOverride;
   if (isTestEnv()) return fakeEngine();
   const apiKey = providerKey(p);
   if (!apiKey)

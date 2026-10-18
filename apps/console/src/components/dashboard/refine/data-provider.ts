@@ -212,11 +212,17 @@ const HANDLERS: Readonly<Record<string, ResourceHandler>> = {
       const t =
         "enabled" in vars
           ? await api.setSportEnabled({ idempotencyKey: key, sportKey, enabled: vars.enabled })
-          : await api.setSportTerminology({
-              idempotencyKey: key,
-              sportKey,
-              terminology: vars.terminology,
-            });
+          : "activeAttributeKeys" in vars
+            ? await api.setSportAttributes({
+                idempotencyKey: key,
+                sportKey,
+                activeAttributeKeys: vars.activeAttributeKeys,
+              })
+            : await api.setSportTerminology({
+                idempotencyKey: key,
+                sportKey,
+                terminology: vars.terminology,
+              });
       return withId(t, sportKey);
     },
   },

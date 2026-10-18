@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { MANAGED_MONTHLY_LIMITS, overQuota } from "./quota";
+import { overQuota } from "./quota";
 
 describe("managed quota", () => {
-  it("blocks at the limit, not before", () => {
-    expect(overQuota(MANAGED_MONTHLY_LIMITS.sms - 1, "sms")).toBe(false);
-    expect(overQuota(MANAGED_MONTHLY_LIMITS.sms, "sms")).toBe(true);
+  it("blocks at the plan's limit, not before", () => {
+    expect(overQuota(999, 1000)).toBe(false);
+    expect(overQuota(1000, 1000)).toBe(true);
+  });
+
+  it("an unlimited plan never blocks", () => {
+    expect(overQuota(1_000_000, null)).toBe(false);
   });
 });

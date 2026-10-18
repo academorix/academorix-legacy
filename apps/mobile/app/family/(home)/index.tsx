@@ -5,6 +5,7 @@ import { ScrollView, useWindowDimensions } from "react-native";
 import { FirstRunChecklist } from "@/components/onboarding/first-run-checklist";
 import { AiCard } from "@/components/ai/ai-card";
 import { AcademyHeader } from "@/components/brand/academy-header";
+import { DocumentExpiryEntry } from "@/components/care/document-expiry-entry";
 import { AnnouncementPreview } from "@/components/family/announcement-preview";
 import { EnrollmentEntry } from "@/components/enrollment/enrollment-entry";
 import { ChildCard } from "@/components/family/child-card";
@@ -97,6 +98,8 @@ export default function FamilyHome() {
                   ) : null}
 
                   <InvoiceBanner invoices={d.openInvoices} />
+
+                  <DocumentExpiryEntry />
 
                   <EnrollmentEntry />
 

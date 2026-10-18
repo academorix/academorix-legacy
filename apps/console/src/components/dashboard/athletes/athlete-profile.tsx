@@ -69,6 +69,7 @@ import { AthleteFootbarTab } from "../footbar/athlete-footbar-tab";
 import { AthleteCardPanel } from "../player-card";
 import { useFootbarSuggestedValues } from "../footbar/use-suggested-values";
 import { Person360 } from "../people/person-360";
+import { RecordPresence } from "../presence/record-presence";
 import { MembershipChip } from "../status";
 import { ErrorNote, DetailSkeleton, RowsSkeleton } from "../ui";
 import { AthleteStatusChip, CheckLine, DocumentStatusChip, EligibilityBadge } from "./chips";
@@ -77,6 +78,7 @@ import { ConsentsTab, GuardiansTab } from "./profile-guardians";
 import { DocumentsTab } from "./profile-documents";
 import { GoalsTab } from "./profile-goals";
 import { EnrollmentsTab } from "./profile-enrollments";
+import { openTransferCount, TransfersTab } from "./profile-transfers";
 import { TabHeader, useOpenFromUrl } from "./profile-kit";
 import { mapErrors, today } from "./register-flow";
 import { STATUS_ACTION_LABEL, STATUS_ACTION_PAST, StatusActionDialog } from "./status-dialog";
@@ -85,7 +87,7 @@ import { useUrlView } from "../layout";
 /*
  * /athletes/:id — Athlete 360, a RouteDrawer (xl; a bottom sheet below 900px) on the People 360
  * shell (../people/person-360): cover, photo, name, status, ••• menu, "ID · Athlete · Academy",
- * tabs, footer. Tabs: Overview · Guardians · Documents · Consents · Enrollments & transfers ·
+ * tabs, footer. Tabs: Overview · Guardians · Documents · Consents · Enrollments · Transfers ·
  * Card · Goals · Attendance · Performance · Billing · History. Edit, transfer and
  * suspend / reactivate / archive (with reasons) sit in the ••• menu, each with its icon; the
  * header and tabs are fixed so the summary never shifts when a tab loads. What the caller may
@@ -99,6 +101,7 @@ const TAB_IDS = [
   "documents",
   "consents",
   "enrollments",
+  "transfers",
   "card",
   "goals",
   "footbar",
@@ -288,6 +291,11 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
     },
     { id: "consents", label: tr("console.athletes.profile.tab.consents") },
     { id: "enrollments", label: tr("console.athletes.profile.tab.enrollments") },
+    {
+      id: "transfers",
+      label: tr("console.athletes.transfers.title"),
+      badge: openTransferCount(d) || undefined,
+    },
     { id: "card", label: tr("console.athletes.profile.tab.card") },
     { id: "goals", label: tr("console.goals.tab") },
     // Wearable data only exists for sports a provider supports (registry-driven, not a sport literal).
@@ -379,6 +387,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
             <SummariseChip
               prompt={tr("console.athletes.profile.summarise", { name: d.athlete.firstName })}
             />
+            <RecordPresence id={d.athlete.id} type="athlete" />
           </>
         }
         facts={[
@@ -413,6 +422,9 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         </Tabs.Panel>
         <Tabs.Panel id="enrollments">
           <EnrollmentsTab detail={d} />
+        </Tabs.Panel>
+        <Tabs.Panel id="transfers">
+          <TransfersTab detail={d} />
         </Tabs.Panel>
         <Tabs.Panel id="card">
           <CardTab detail={d} />
@@ -848,9 +860,12 @@ function CardTab({ detail: d }: { detail: AdminAthleteDetail }) {
   const active = d.enrollments.filter((e) => e.endedOn === null);
   if (!active.length)
     return (
-      <p className="type-small py-6 text-center text-muted">
-        {t("console.athletes.profile.noCard")}
-      </p>
+      <EmptyState
+        className="py-6"
+        pictogram="athlete"
+        title={t("console.athletes.profile.noCardTitle")}
+        why={t("console.athletes.profile.noCard")}
+      />
     );
   return (
     <div className="space-y-6">
@@ -890,7 +905,7 @@ const TIMELINE_ICON: Readonly<Record<TimelineKind, typeof Star>> = {
 function CareerTimeline({ detail: d }: { detail: AdminAthleteDetail }) {
   const t = useT();
   if (d.timeline.length === 0)
-    return <p className="type-small text-muted">{t("console.athletes.profile.timeline.empty")}</p>;
+    return <EmptyState className="py-6" title={t("console.athletes.profile.timeline.empty")} />;
   return (
     <ActivityTimeline
       entries={d.timeline.map((ev) => {

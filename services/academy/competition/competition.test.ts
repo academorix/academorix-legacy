@@ -302,3 +302,135 @@ describe("competitions", () => {
     expect(d.lineupId).toBe("lnp_x");
   });
 });
+
+describe("lifecycle after creation (2.43)", () => {
+  const score = { kind: "score" as const, home: 1, away: 0, decider: null };
+  const three = (name: string) =>
+    draft({
+      name,
+      doubleRoundRobin: false,
+      entries: [
+        { name: "U10 Boys", teamId: w.u10.id },
+        { name: "Al Wasl Juniors", teamId: null },
+        { name: "Marina Sharks", teamId: null },
+      ],
+    });
+  const enter = (f: { id: string; version: number }) =>
+    competition.enterFixtureResult(
+      { idempotencyKey: idem(), fixtureId: f.id, version: f.version, result: score },
+      { authData: w.owner },
+    );
+  type Fx = {
+    id: string;
+    version: number;
+    status: string;
+    home: { entryId: string };
+    away: { entryId: string } | null;
+  };
+  const all = (d: { rounds: readonly { fixtures: readonly Fx[] }[] }) =>
+    d.rounds.flatMap((r) => r.fixtures).filter((f) => f.away);
+  const involves = (f: Fx, entryId: string) =>
+    f.home.entryId === entryId || f.away?.entryId === entryId;
+
+  it("withdraw: managers only, refused once the entry has played, cancels the rest", async () => {
+    const d = await competition.createCompetition(three("Withdraw league"), {
+      authData: w.owner,
+    });
+    const [, wasl, marina] = d.entries;
+    await enter(all(d).find((f) => involves(f, wasl!.id) && !involves(f, marina!.id))!);
+    const req = { idempotencyKey: idem(), id: d.competition.id, entryId: wasl!.id };
+    expect(await code(competition.withdrawCompetitionEntry(req, { authData: w.coach }))).toBe(
+      "permission_denied",
+    );
+    expect(await code(competition.withdrawCompetitionEntry(req, { authData: w.owner }))).toBe(
+      "failed_precondition",
+    );
+    const out = await competition.withdrawCompetitionEntry(
+      { idempotencyKey: idem(), id: d.competition.id, entryId: marina!.id },
+      { authData: w.owner },
+    );
+    const theirs = all(out).filter((f) => involves(f, marina!.id));
+    expect(theirs).toHaveLength(2);
+    expect(theirs.every((f) => f.status === "cancelled")).toBe(true);
+    expect(out.entries.find((e) => e.id === marina!.id)!.withdrawn).toBe(true);
+    expect(out.standings!.find((r) => r.entryId === marina!.id)!.withdrawn).toBe(true);
+    // Every other fixture was played, so the league is over.
+    expect(out.competition.status).toBe("completed");
+    // A second withdraw is a no-op.
+    const again = await competition.withdrawCompetitionEntry(
+      { idempotencyKey: idem(), id: d.competition.id, entryId: marina!.id },
+      { authData: w.owner },
+    );
+    expect(again.entries.filter((e) => e.withdrawn)).toHaveLength(1);
+  });
+
+  it("a league completes when the last fixture is played or cancelled", async () => {
+    const d = await competition.createCompetition(three("Completion league"), {
+      authData: w.owner,
+    });
+    const [first, toCancel, last] = all(d);
+    await enter(first!);
+    const status = async () =>
+      (await competition.competition({ id: d.competition.id }, { authData: w.owner })).competition
+        .status;
+    expect(await status()).toBe("active");
+    const cancel = (fixtureId: string, who: AuthData) =>
+      competition.cancelFixture({ idempotencyKey: idem(), fixtureId }, { authData: who });
+    expect(await code(cancel(first!.id, w.owner))).toBe("failed_precondition");
+    expect(await code(cancel(toCancel!.id, w.coach))).toBe("permission_denied");
+    expect((await cancel(toCancel!.id, w.owner)).status).toBe("cancelled");
+    expect(await status()).toBe("active");
+    await enter(last!);
+    expect(await status()).toBe("completed");
+  });
+
+  it("add entry: a running league appends rounds; a cup refuses", async () => {
+    const d = await competition.createCompetition(three("Growing league"), { authData: w.owner });
+    const out = await competition.addCompetitionEntry(
+      { idempotencyKey: idem(), id: d.competition.id, name: "Sharjah Eagles", teamId: null },
+      { authData: w.owner },
+    );
+    const added = out.entries.find((e) => e.name === "Sharjah Eagles")!;
+    expect(all(out).filter((f) => involves(f, added.id))).toHaveLength(3);
+    expect(out.rounds.length).toBe(d.rounds.length + 3);
+    expect(
+      await code(
+        competition.addCompetitionEntry(
+          { idempotencyKey: idem(), id: d.competition.id, name: "sharjah eagles", teamId: null },
+          { authData: w.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    const cup = await competition.createCompetition(
+      draft({ name: "Closed cup", format: "cup", doubleRoundRobin: false }),
+      { authData: w.owner },
+    );
+    expect(
+      await code(
+        competition.addCompetitionEntry(
+          { idempotencyKey: idem(), id: cup.competition.id, name: "Late", teamId: null },
+          { authData: w.owner },
+        ),
+      ),
+    ).toBe("failed_precondition");
+  });
+
+  it("archive: managers only, idempotent, hidden from the list, unplayed fixtures cancelled", async () => {
+    const d = await competition.createCompetition(
+      draft({ name: "Archive league", firstFixtureAt: past(-5), doubleRoundRobin: false }),
+      { authData: w.owner },
+    );
+    const archive = (who: AuthData) =>
+      competition.archiveCompetition(
+        { idempotencyKey: idem(), id: d.competition.id },
+        { authData: who },
+      );
+    expect(await code(archive(w.coach))).toBe("permission_denied");
+    const out = await archive(w.owner);
+    expect(out.competition.status).toBe("archived");
+    expect(all(out).every((f) => f.status === "cancelled")).toBe(true);
+    expect((await archive(w.owner)).competition.status).toBe("archived");
+    const list = await competition.competitions({}, { authData: w.owner });
+    expect(list.competitions.some((c) => c.id === d.competition.id)).toBe(false);
+  });
+});

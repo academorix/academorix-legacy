@@ -184,6 +184,8 @@ export const useSaveAttendance = () =>
     "events",
     "registers",
   ]);
+export const useRejectAttendance = () =>
+  useWrite("rejectAttendance", () => ["attendance", "event", "coachToday", "registers"]);
 export const useMarkAttendance = () =>
   useWrite("markAttendance", () => [
     "attendance",
@@ -365,6 +367,9 @@ const PLACEMENT_ROOTS = () => [
 ];
 export const useCreateAthlete = () =>
   useWrite("createAthlete", () => [...PLACEMENT_ROOTS(), "invoices"]);
+/** Quick-add: name + DOB + one guardian email; the family invite goes out (spec 052). */
+export const useQuickAddAthlete = () =>
+  useWrite("quickAddAthlete", () => [...PLACEMENT_ROOTS(), "invites"]);
 export const useUpdateAthlete = () => useWrite("updateAthlete", PLACEMENT_ROOTS);
 export const useSetAthleteStatus = () => useWrite("setAthleteStatus", PLACEMENT_ROOTS);
 export const useBulkUpdateAthletes = () => useWrite("bulkUpdateAthletes", PLACEMENT_ROOTS);
@@ -389,6 +394,7 @@ export const useCompleteTransfer = () => useWrite("completeTransfer", PLACEMENT_
 // --- notification center ---------------------------------------------------------------
 export * from "./notifications";
 export * from "./batched-refresh";
+export * from "./optimistic";
 
 // --- tenancy (TenantProvider data, switchers, structure builder) ------------------------
 export * from "./tenancy";
@@ -404,6 +410,7 @@ export * from "./commerce";
 
 // --- wearables (Footbar connections, sessions, team load, suggestions, EPTS) ----------
 export * from "./wearables";
+export * from "./verification";
 
 // --- Coach Studio (boards, drills, session plans, lineups, my role) -------------------
 export * from "./studio";
@@ -442,6 +449,7 @@ export * from "./person-links";
 // --- development (performance tests, pathways, scouting, awards) + competition ----------
 export * from "./development";
 export * from "./goals";
+export * from "./coach-notes";
 export * from "./assistant";
 export * from "./marketing";
 

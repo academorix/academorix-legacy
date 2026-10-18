@@ -952,13 +952,22 @@ async function sessionsFor(
     [tenantUuid],
   );
   const state = new Map(regs.map((r) => [r.event_id, r.state]));
+  // shortcut: a session's branch = the deepest pay-profile branch whose path contains it; a branch
+  // with no pay profile falls back to the coach's own branch. Upgrade: resolve via tenancy scopes.
+  const branches = [...(await branchPaths(em))].sort((x, y) => y[1].length - x[1].length);
+  const branchOf = (path: string) =>
+    branches.find(([, p]) => path === p || path.startsWith(`${p}.`))?.[0];
   return (staffId: string, period: { start: string; end: string }) => {
     const mine = sessions.filter((s) => s.coachStaffIds.includes(staffId));
     return deliveredSessions({
       staffId,
       period,
       now: now.toISOString(),
-      events: mine.map((s) => ({ ...s.event, teamId: s.team.id })) as never,
+      events: mine.map((s) => ({
+        ...s.event,
+        teamId: s.team.id,
+        branchScopeId: branchOf(s.scopePath),
+      })) as never,
       assignments: mine.map((s) => ({
         staffId: staffId as never,
         teamId: s.team.id as never,

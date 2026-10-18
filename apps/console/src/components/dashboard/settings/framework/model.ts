@@ -108,4 +108,4 @@ export function lowerScopes(
 }
 
 /** Settings pages the console serves through the Shared Renderer (`/settings/<page>`). */
-export const FRAMEWORK_PAGES: readonly string[] = ["security", "appearance"];
+export const FRAMEWORK_PAGES: readonly string[] = ["security", "appearance", "referrals"];

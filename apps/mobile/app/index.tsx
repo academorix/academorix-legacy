@@ -31,6 +31,8 @@ export default function Index() {
     if (seen === null) return null; // reading the device flag
     return <Redirect href={seen ? "/sign-in" : "/welcome"} />;
   }
+  // A platform operator suspended the academy (row 2.41): explain before anything else loads.
+  if (me?.academySuspended) return <Redirect href="/suspended" />;
   // First run (spec 057 §6.3): academy pick → personal journey → arrival → home. Wait for the
   // summary and the device flag so nothing flashes before home.
   const multi = (me?.memberships.length ?? 0) >= 2;

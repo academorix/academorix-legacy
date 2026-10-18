@@ -10,6 +10,7 @@ import { PERSONAS } from "@/lib/persona";
 import { useSignedIn } from "@/lib/session";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
+import { useLeaveGuard } from "@/lib/leave-guard";
 
 /**
  * The academy switcher sheet, opened from the header lockup when the person belongs to more
@@ -24,6 +25,7 @@ export default function SwitchAcademy() {
   const { t } = useI18n();
   const { persona, me } = useSignedIn();
   const { toast } = useToast();
+  const { confirmLeave } = useLeaveGuard();
   const firstRun = useLocalSearchParams<{ firstRun?: string }>().firstRun === "1";
   return (
     <ScrollView
@@ -48,6 +50,7 @@ export default function SwitchAcademy() {
         <Eyebrow>{t("mobile.switch.academy.switchTo")}</Eyebrow>
       )}
       <TenantList
+        confirmSwitch={confirmLeave}
         describe={(m) =>
           m.personas.length
             ? m.personas

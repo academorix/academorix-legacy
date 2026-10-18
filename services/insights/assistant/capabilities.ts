@@ -1,5 +1,7 @@
 import {
   isDeniedAssistantKind,
+  isGuideStep,
+  ONBOARDING_GUIDE_FIELDS,
   SIGNUP_SPORTS,
   sport,
   STRUCTURE_TEMPLATES,
@@ -41,6 +43,7 @@ export const CAPABILITIES = [
   "family.thread-summary",
   "family.translate",
   "onboarding.structure",
+  "onboarding.guide",
   "assistant.ask",
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
@@ -49,7 +52,7 @@ export const isCapability = (c: string): c is Capability => CAPABILITIES.some((x
 
 interface CapabilityDef {
   /** The record kind its subject id must be ("athlete" | "event" | "thread"), or none. */
-  subject: "athlete" | "event" | "thread" | null;
+  subject: "athlete" | "event" | "thread" | "step" | null;
   build(subjectId: string | null): Promise<BuiltContext>;
   task: string;
   maxOutputTokens: number;
@@ -63,6 +66,15 @@ const need = (id: string | null) => {
 /** assistant.ask: a free question, answered from the record on screen (if any). */
 export const ASK_TASK =
   "Answer the user's question about their academy. If the facts don't cover it, say what you can't see and where in the app to look.";
+
+/**
+ * onboarding.guide (row 20.20): the academy journey step's field allow-list — no tenant record
+ * is read. The model proposes values; the console shows each one for the founder to accept.
+ */
+function guideContext(step: string): Promise<BuiltContext> {
+  if (!isGuideStep(step)) throw APIError.invalidArgument("this onboarding step has no guide");
+  return Promise.resolve({ facts: { step, fields: ONBOARDING_GUIDE_FIELDS[step] }, records: 0 });
+}
 
 const DEFS: Record<Exclude<Capability, "assistant.ask">, CapabilityDef> = {
   "coach.brief": {
@@ -134,6 +146,12 @@ const DEFS: Record<Exclude<Capability, "assistant.ask">, CapabilityDef> = {
     }),
     task: 'Turn the academy\'s description below into a starting structure. Answer ONLY with JSON: {"branches": [branch names as written], "seasonName": string or null, "sports": [{"sport": <sport key from the facts>, "ageGroups": [<age groups from that sport\'s list>]}]}. Map ranges like "U8–U12" to every listed group in between. Never invent sports or age groups; leave a list empty when the description doesn\'t say.',
     maxOutputTokens: 600,
+  },
+  "onboarding.guide": {
+    subject: "step",
+    build: (id) => guideContext(need(id)),
+    task: 'You help an academy owner fill in one step of their academy setup. From what they say below, propose values for the step\'s fields. Answer ONLY with JSON: {"reply": string (one or two sentences; ask a question if something is unclear), "proposals": [{"field": <field name exactly as given>, "value": <string, or an array of strings for a list field>}]}. Use only the given fields and, where a field lists values, only those values. Propose nothing you were not told.',
+    maxOutputTokens: 500,
   },
 };
 

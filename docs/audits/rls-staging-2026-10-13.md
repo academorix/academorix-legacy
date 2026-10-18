@@ -30,9 +30,10 @@ Global-by-design tables seen on both (enabled = forced = false, no policy — ex
 | support | impersonation_requests, impersonation_sessions |
 | wearables | footbar_users, oauth_states |
 
-Every service with a tenant-owned table already ships its isolation proof: `isolation.test.ts`, except `ai`, whose
-`ai.test.ts` → `describe("isolation")` covers tenant B (own settings, none of A's usage) and RLS fail-closed (its only
-routes are the singleton `GET`/`PUT /ai/settings`, so there is no list/get/delete to probe). No test was missing.
+Every service with a tenant-owned table ships its isolation proof as `isolation.test.ts`. `ai`'s two tenant-owned
+tables, `ai_settings` and `ai_usage` (RLS ENABLE + FORCE, policy on `app.tenant_id`), are covered by
+`services/platform/ai/isolation.test.ts` (row 7.12): tenant B reads none of A's settings or usage, B's write never
+touches A's row, a raw query without `withTenant` sees zero rows of either table.
 
 ## Re-run
 

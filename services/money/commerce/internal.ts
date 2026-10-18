@@ -34,6 +34,7 @@ import { chargeAccount, chargeAccountRef } from "./api-connect";
 import { customerRefOf } from "./stripe-customers";
 import { paymentProvider } from "./stripe";
 import { planWire } from "./views";
+import { reconcileTenant } from "./reconcile";
 import { expireCredit } from "./wallet";
 import { submitDue } from "./zatca/einvoice";
 import type { MembershipWire } from "./wire";
@@ -527,4 +528,30 @@ export const _zatcaSubmit = new CronJob("commerce-zatca-submit", {
   title: "ZATCA Phase 2: clear (B2B) / report (B2C) signed invoices, with retries",
   every: "5m",
   endpoint: runZatcaSubmissions,
+});
+
+/** Internal: Stripe ↔ ledger reconciliation of every connected account (row 2.46; the cron's body). */
+export const runReconcile = api(
+  { expose: false, method: "POST", path: "/internal/commerce/reconcile" },
+  async (req: { day?: string }): Promise<{ drifted: number }> => {
+    const day = req.day ?? new Date().toISOString().slice(0, 10);
+    return {
+      drifted: await forEachTenant("reconciliation", async (t) => {
+        const r = await reconcileTenant(t, day);
+        return r.lines.filter((l) => l.driftMinor !== 0 || l.unmatchedRefs.length).length;
+      }),
+    };
+  },
+);
+
+/** Cron target (no parameters): today's reconciliation. */
+export const reconcileDaily = api(
+  { expose: false, method: "POST", path: "/internal/commerce/reconcile/daily" },
+  async (): Promise<{ drifted: number }> => runReconcile({}),
+);
+
+export const _reconcile = new CronJob("commerce-reconcile", {
+  title: "Stripe ↔ ledger reconciliation of each academy's connected account",
+  schedule: "30 4 * * *",
+  endpoint: reconcileDaily,
 });

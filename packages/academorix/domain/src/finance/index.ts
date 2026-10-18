@@ -7,5 +7,6 @@ export * from "./permissions";
 export * from "./expenses";
 export * from "./payroll";
 export * from "./bank-file";
+export * from "./journal";
 export * from "./pnl";
 export * from "./till";

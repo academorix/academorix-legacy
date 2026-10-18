@@ -887,6 +887,7 @@ export const saveGoalSettings = api(
 
 async function knownTenants(): Promise<string[]> {
   const orm = await getOrm();
+  // guard-queries: global known_tenants lists every tenant for the cron
   const rows = await orm.em
     .fork()
     .getConnection()

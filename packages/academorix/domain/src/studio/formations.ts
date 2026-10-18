@@ -36,6 +36,8 @@ export interface Formation {
   /** Defence, attack, a rotation… — for grouping in the picker. */
   phase: "shape" | "attack" | "defence" | "rotation";
   slots: readonly FormationSlot[];
+  /** Academy formations only (row 2.67): bumped on every edit; lineups pin it. */
+  version?: number;
 }
 
 type S = [id: string, role: string, depth: number, lateral: number];
@@ -451,11 +453,18 @@ export const FORMATIONS: readonly Formation[] = [
   ),
 ];
 
-export const formation = (id: string | null | undefined): Formation | null =>
-  (id && FORMATIONS.find((x) => x.id === id)) || null;
+/** A formation by id: the built-in library first, then the academy's own (`custom`). */
+export const formation = (
+  id: string | null | undefined,
+  custom: readonly Formation[] = [],
+): Formation | null =>
+  (id && (FORMATIONS.find((x) => x.id === id) ?? custom.find((x) => x.id === id))) || null;
 
-export const formationsFor = (format: FormatKey): readonly Formation[] =>
-  FORMATIONS.filter((x) => x.format === format);
+/** The picker list for a format: built-ins, then the academy's own. */
+export const formationsFor = (
+  format: FormatKey,
+  custom: readonly Formation[] = [],
+): readonly Formation[] => [...FORMATIONS, ...custom].filter((x) => x.format === format);
 
 export interface PlacedSlot extends FormationSlot, Point {}
 

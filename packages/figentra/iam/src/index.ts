@@ -79,6 +79,7 @@ export {
   resolvePermissions,
   roleCan,
   roleMayHave,
+  STAFF_MODE_ROLE_KEYS,
   STAFF_ROLE_KEYS,
   subjectFromMe,
   TEAM_SCOPED_CONSOLE_ROLES,

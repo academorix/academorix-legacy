@@ -24,6 +24,8 @@ same across retries and replays).
 
 A non-2xx answer, a redirect or a 10 s timeout is a failure. Encore's retry policy backs off from 30 s to
 1 h; after 8 attempts the delivery is `failed`. Replay sends the same body and `webhook-id` again.
+A hostname that resolves to a private, loopback or link-local address is refused at connect time
+(`blocked_address`). The delivery log keeps 30 days; a daily cron deletes older rows.
 
 ## Endpoints
 

@@ -34,6 +34,7 @@ an approval never exists without its accrual reaching the ledger, and a retry ne
 | `saveStaffExperience` / `saveStaffAchievement` | POST     | `/finance/staff/:staffId/{experience,achievements}` | structure.edit; no future dates                                  |
 | `archiveStaffFileEntry`                     | PUT         | `/finance/staff/:staffId/file/:section/:entryId/archive` | as the section's write; archive, never delete; a repeat is a no-op |
 | `pnl`                                       | GET         | `/finance/pnl`                      | reports.finance or finance.manage; from `commerce.ledgerTransactions`          |
+| `exportLedgerJournal`                       | GET         | `/finance/ledger/export?from&to&format=csv` | reports.finance or finance.manage; one CSV row per ledger entry (debit / credit, cost centre, reference); built in memory, audited with period + row count only; > 10,000 transactions is refused (queue: row 20.14) |
 | `deliverPending`                            | POST        | `/internal/finance/deliver`         | internal (cron)                                                                |
 
 **Views.** Responses are the `@academorix/api` `FinanceApi` shapes (`wire.ts`). Names come per

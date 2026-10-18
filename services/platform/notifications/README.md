@@ -113,10 +113,12 @@ authentication failure pauses it and tells the admin who set it up.
   `TwilioAccountSid`, `TwilioApiKeySid`, `TwilioApiKeySecret` (restricted key: Messaging →
   Messages: Create + Read; used for every call), `TwilioAuthToken` (webhook signatures only) —
   names only, a human sets each value. BYO Twilio takes the same four fields.
-- **BYO** (the academy's account): credentials are encrypted with the `ProviderCredentialKey`
-  keyring (AES-256-GCM, AAD = tenant + provider) in `provider_credentials`. Moving them to the
-  settings service's `secret` keys waits on settings exposing an internal `writeSecret` (it has
-  `readSecret` only today). They are never returned, logged or audited.
+- **BYO** (the academy's account): credentials are the settings `secret` keys
+  `notifications.providers.sms.<provider>.credentials` (`settings-definitions.ts`), sealed by
+  settings under the academy data key, written as the member through `settings.putValue` and read
+  only by this module (`settings.moduleSecret` / `moduleSecretStatus`). A former
+  `provider_credentials` row (`ProviderCredentialKey`) is moved on first use, then deleted. They
+  are never returned, logged or audited.
 - Marketing intents (category `marketing`) reach a channel only with an opt-in in
   `marketing_consents` (kept in step by marketing) — the second consent layer.
 - Webhooks: `POST /notifications/webhooks/sms/:provider/:tenantId`, signature-verified with that

@@ -38,6 +38,7 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
     ["admin", "overview"],
     ["coachToday"],
     ["team"],
+    ["family"],
     ["data"],
   ],
   season: [
@@ -93,7 +94,10 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
   document_template: [["documents"]],
   signature_request: [["documents"]],
   competition: [["competition"]],
-  fixture: [["competition"]],
+  fixture: [["competition"], ["family"]],
+  // Family feed (row 2.63): matches and standings for their athletes' teams.
+  match: [["competition"], ["events"], ["event"], ["family"]],
+  standing: [["competition"]],
   registration_window: [
     ["admin", "structure"],
     ["admin", "seasons"],

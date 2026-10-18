@@ -41,6 +41,7 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | `ZatcaCredentialKey` | encrypts ZATCA (KSA e-invoicing) credentials | **not set in staging** — set it before ZATCA testing |
 | `PickupCodePepper` | HMAC pepper for pickup codes | invalidates live codes |
 | `RecordQrSigningKey` | signs record QR codes | old printed QR codes stop verifying |
+| `LeadUnsubscribeSigningKey` | signs the one-click unsubscribe link in CRM marketing mail to leads (people service); unset outside local: the mail says "ask the academy" instead | links in mail already sent stop working |
 | `ShortLinkSigningKey` | signs marketing short-link codes (marketing service) | every issued short link and printed QR stops resolving |
 | `FootbarWebhookPathToken` | secret path segment of the Footbar webhook URL | update the URL in Footbar too |
 | `SeedKey` | guards the demo/seed endpoints | — |
@@ -125,12 +126,14 @@ Credentials → OAuth client ID → **Web application** → redirect URIs
 Mobile native sign-in also needs **iOS** and **Android** client IDs (bundle id / package + SHA-1 of the Play
 app-signing key — see the mobile runbook).
 
-### Apple — `AppleClientSecret`
+### Apple — `AppleSignInPrivateKey`, `AppleSignInKeyId`, `AppleTeamId` (fallback `AppleClientSecret`)
 developer.apple.com → Identifiers → **Services ID** (web sign-in) → enable Sign in with Apple → domains
 `api.academorix.com`, `staging.api.academorix.com`, return URLs `{API}/auth/callback/apple`. Keys → create a
-**Sign in with Apple key** (.p8, download once — store it in Infisical, not a file in the repo). The client secret is
-a JWT signed with that key (max 6 months) — **it expires**: put a calendar reminder or generate it in code from the
-p8 (TODO: automate). Required by App Review whenever Google sign-in is offered on iOS.
+**Sign in with Apple key** (.p8, download once — store it in Infisical, not a file in the repo). Set its PEM contents
+as `AppleSignInPrivateKey`, its key id as `AppleSignInKeyId` and the team id as `AppleTeamId`: identity then mints the
+client-secret JWT itself (`services/platform/identity/apple-client-secret.ts`, 150-day expiry, re-minted on every
+deploy), so nothing expires by hand. A hand-made `AppleClientSecret` JWT (max 6 months) is used only while those three
+are unset. Required by App Review whenever Google sign-in is offered on iOS.
 
 ### Microsoft — `MicrosoftClientSecret`, `MicrosoftCalendarClientSecret`
 portal.azure.com → Microsoft Entra ID → App registrations → New (accounts in any org + personal) → redirect
@@ -163,6 +166,11 @@ Google verification before going beyond 100 test users).
 Open work: `REMAINING-TASKS.md` rows 18.15 (missing staging / prod values, duplicate `IntercomToken`, expiry reminders,
 verify bulk-set values), 18.3 (provider ids and secrets) and 0.3 (deploy).
 
-## Automate later
+## Automated checks (row 15.39)
 
-Open work: `REMAINING-TASKS.md` row 15.39 (secrets-doctor per environment, provider smoke tests, Apple client-secret JWT in code).
+- **Per-environment doctor:** `node tools/scripts/secrets/doctor.mjs --type development --env staging` compares the
+  declared `secret("…")` names with `encore secret list` (names and set marks only) and exits 1 on any declared secret
+  without a value there; it also lists stored names no service declares.
+- **Provider smoke test:** after each staging rollout, `backend.yml` runs `tools/scripts/provider-smoke.mjs`: the API
+  answers, and every sign-in provider in the `SMOKE_PROVIDERS` repo variable (e.g. `google,apple`) is enabled.
+- **Apple client secret:** minted in code from the .p8 key (see Apple above).

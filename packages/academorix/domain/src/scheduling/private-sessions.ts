@@ -71,3 +71,23 @@ export function withinAvailability(
     (w) => w.weekday === weekday && start >= minutesOf(w.from) && end <= minutesOf(w.to),
   );
 }
+
+/** Default `privateSessions.cancelHoursBefore` (spec 049 setting) when the academy set none. */
+export const PRIVATE_SESSION_CANCEL_HOURS_DEFAULT = 24;
+
+/**
+ * Where a payer's cancel falls (§13.4): `free` up to `hoursBefore` before the start (the order
+ * is cancelled), `late` after that cutoff (the reason is recorded, commerce keeps the order),
+ * `started` once it has begun (no cancel; the coach / desk marks a no-show instead). The cutoff
+ * instant itself is still `free`.
+ * shortcut: own rule until spec 058's late-cancel rules land (row 15.17), then reuse those.
+ */
+export function privateCancelWindow(
+  startsAt: Date,
+  now: Date,
+  hoursBefore: number,
+): "free" | "late" | "started" {
+  if (now.getTime() >= startsAt.getTime()) return "started";
+  const cutoff = startsAt.getTime() - Math.max(0, hoursBefore) * 3_600_000;
+  return now.getTime() <= cutoff ? "free" : "late";
+}

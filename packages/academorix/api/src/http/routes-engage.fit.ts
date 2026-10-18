@@ -50,6 +50,7 @@ export const ENGAGE_ROUTE_SERVES = {
   sendMessage: fits<Serves<Wire<"messaging", "sendMessage">, Out<"sendMessage">>>(true),
   replyPrivately: fits<Serves<Wire<"messaging", "replyPrivately">, Out<"replyPrivately">>>(true),
   markThreadRead: fits<Serves<Wire<"messaging", "markThreadRead">, Out<"markThreadRead">>>(true),
+  muteThread: fits<Serves<Wire<"messaging", "muteThread">, Out<"muteThread">>>(true),
   reportMessage: fits<Serves<Wire<"messaging", "reportMessage">, Out<"reportMessage">>>(true),
   messageContacts:
     fits<Serves<Wire<"messaging", "messageContacts">["contacts"], Out<"messageContacts">>>(true),

@@ -57,7 +57,7 @@ import { demoSeedContext, type DemoAreaSeed } from "./demo-world-context";
 import { seedCare } from "./demo-world-care";
 import { seedDevelopment } from "./demo-world-development";
 import { seedMoney } from "./demo-world-money";
-import { seedOperations } from "./demo-world-operations";
+import { seedOperations, seedPrivateCoaching } from "./demo-world-operations";
 import { seedPlatform } from "./demo-world-platform";
 import { seedRecords } from "./demo-world-records";
 import { TenantRow } from "./entities";
@@ -321,6 +321,7 @@ const AREAS: readonly { name: string; seed: DemoAreaSeed }[] = [
   { name: "area.money", seed: seedMoney },
   { name: "area.development", seed: seedDevelopment },
   { name: "area.care", seed: seedCare },
+  { name: "area.private-coaching", seed: seedPrivateCoaching },
   { name: "area.records", seed: seedRecords },
 ];
 

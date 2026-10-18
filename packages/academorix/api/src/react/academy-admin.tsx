@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Id } from "@academorix/domain";
 
-import type { CreateApiKeyInput } from "../academy-admin";
+import type { CreateApiKeyInput, CustomDomainPurpose } from "../academy-admin";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
 
@@ -87,7 +87,11 @@ export const useAddCustomDomain = () => {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { hostname: string; idempotencyKey?: string }) =>
+    mutationFn: (input: {
+      hostname: string;
+      purpose?: CustomDomainPurpose;
+      idempotencyKey?: string;
+    }) =>
       api.addCustomDomain({
         ...input,
         idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),

@@ -11,8 +11,9 @@
  * the platform price list in `@academorix/domain` (`ACADEMY_PLANS`); SAR uses the same numbers;
  * USD is authored from the AED peg (÷ 3.6725, whole dollars; yearly = monthly × 10 ÷ 12, rounded
  * down). Plan names and limits (athletes, branches, staff logins), the trial length and the trial
- * plan come from the same module, so the landing cannot drift from what the backend enforces. The
- * overage rate, payment fee and storage are landing-only commercial terms, authored here.
+ * plan come from the same module, so the landing cannot drift from what the backend enforces; so do
+ * the payment fee and storage (row 20.40, `scripts/pricing-catalogue.test.mjs` checks it). The
+ * overage rate is a landing-only commercial term, authored here.
  *
  * Figentra Technologies FZ-LLC is not VAT-registered: wherever prices are shown, the copy says
  * VAT is not currently charged (`VAT_NOTE`).
@@ -44,6 +45,12 @@ const monthly = (plan: AcademyPlanId, usd: number): PriceTable => {
 const yearly = (plan: AcademyPlanId, usd: number): PriceTable => {
   const aed = academyPlanAnnualMonthlyPrice(plan).amountMinor;
   return p(aed, aed, usd);
+};
+
+/** A plan's file storage in GB from the platform price list (null = unlimited). */
+const storageGb = (plan: AcademyPlanId): number | null => {
+  const bytes = ACADEMY_PLANS[plan].storageBytes;
+  return bytes === null ? null : bytes / 1024 ** 3;
 };
 
 /** "1 branch" / "2 branches". */
@@ -140,7 +147,7 @@ export const PRICING_PAGES: PageDoc[] = [
             ...limits("starter"),
             overage: p(3_00, 3_00, 1_00),
             paymentFeeBps: ACADEMY_PLANS.starter.payFeeBps,
-            storageGb: 10,
+            storageGb: storageGb("starter"),
             features: [
               "Schedule & attendance",
               "Family, coach & athlete apps",
@@ -164,7 +171,7 @@ export const PRICING_PAGES: PageDoc[] = [
             ...limits("pro"),
             overage: p(2_00, 2_00, 50),
             paymentFeeBps: ACADEMY_PLANS.pro.payFeeBps,
-            storageGb: 50,
+            storageGb: storageGb("pro"),
             features: [
               "Everything in Starter",
               "Trials, leads & waitlist",
@@ -187,7 +194,7 @@ export const PRICING_PAGES: PageDoc[] = [
             ...limits("business"),
             overage: p(1_50, 1_50, 40),
             paymentFeeBps: ACADEMY_PLANS.business.payFeeBps,
-            storageGb: 200,
+            storageGb: storageGb("business"),
             features: [
               "Everything in Pro",
               "Multi-branch & regions",
@@ -210,7 +217,7 @@ export const PRICING_PAGES: PageDoc[] = [
             ...limits("enterprise"),
             overage: null,
             paymentFeeBps: null,
-            storageGb: null,
+            storageGb: storageGb("enterprise"),
             features: [
               "Everything in Business",
               "SSO & choice of data location",

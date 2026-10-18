@@ -38,6 +38,7 @@ export async function resolveApiKey(secret: string): Promise<ResolvedApiKey | nu
   if (!secret.startsWith(API_KEY_PREFIX) || secret.length > 128) return null;
   const hash = hashOf(secret);
   const orm = await getOrm();
+  // guard-queries: global keys resolve before a tenant is known (RLS on app.api_key_hash)
   return orm.em.fork({ clear: true }).transactional(async (em) => {
     await em.execute("select set_config('app.api_key_hash', ?, true)", [hash]);
     const [r] = await em.execute<

@@ -31,6 +31,28 @@ Wave B (the scripted move into `packages/figentra/*` and `packages/academorix/*`
 rows 14.23 (Wave C: services generated from package manifests by `figentra encore compose`, one group per PR) and
 14.24 (Wave D: hybrid exports with tsdown + the `academorix-source` condition).
 
+### Wave D pilot (`backend-kit`, 2026-10-17)
+
+- `packages/figentra/backend-kit`: `build` = tsdown (`tsdown.config.ts`, unbundled ESM + `.d.mts`); every export is
+  `{ "academorix-source": src, "types": dist, "default": dist }`. `check-package-shape.mjs` checks the source target.
+- The condition is on in TS (`customConditions` in `tsconfig.base.json` and `services/tsconfig.json`), Vitest
+  (`services/vite.config.ts` `ssr.resolve.conditions`), Vite (console, operator) and Metro (`unstable_conditionNames`).
+- `services/tsconfig.json` keeps its backend-kit path entry. Measured with the entry removed: `tsc` resolves
+  backend-kit through the condition (6.7 s before / 6.6 s after, no measurable change), but `encore gen wrappers`
+  fails, because Encore's parser (swc `NodeModulesResolver`) ignores custom conditions and there is no `dist/` in an
+  Encore Cloud build. To drop the path hack, either build workspace `dist/` before every Encore parse/build
+  (local, CI, Encore Cloud) or get condition support in Encore, and only then convert the other packages by family.
+### Wave D, server family (`db`, `settings`, `pdf`, `workflows`, 2026-10-18)
+
+- Converted the same way as `backend-kit`. These four have no app consumers: services resolve them through the
+  `services/tsconfig.json` paths (Encore's parser honours paths, so the hybrid exports don't affect it; the one
+  subpath it needs, `@academorix/settings/codegen`, now has its own path entry).
+- `tools/scripts/ts-resolve.mjs` adds the `academorix-source` condition, so Node scripts (`settings:gen`) and
+  `node:test` files resolve src/. `workflows` has a `vitest.config.ts` with the condition for its `@academorix/db` import.
+- Next: `footbar` (academorix family, services-only), then the app-facing packages. Those need the condition in the
+  apps first: Next (`apps/web`), Sanity (`apps/studio`), and `customConditions` in the console/operator/studio/web
+  tsconfigs, which don't extend `tsconfig.base.json`.
+
 ## Rules (all waves)
 Secrets by name only; stage explicit paths; never stage `.agents/`, `.mcp.json`, `apps/web/next-env.d.ts`,
 `apps/mobile/uniwind-types.d.ts`, `services/.secrets.local.cue`, a worktree's unlinked `services/encore.app`;

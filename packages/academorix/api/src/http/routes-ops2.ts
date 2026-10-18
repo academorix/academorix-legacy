@@ -28,7 +28,8 @@ import type { HttpRoutes, RouteContext } from "./routes";
  *   assignCases              POST /commerce/admin/cases/assign
  *   adminDunning             GET  /commerce/admin/dunning (payer, athlete, full dunning state)
  *   financeOverview          GET  /finance/overview (commerce ledger via its API + tenancy names)
- *   privateSessions / createPrivateBooking / cancelPrivateBooking / savePrivateCoach
+ *   privateSessions / createPrivateBooking / cancelPrivateBooking / markPrivateNoShow /
+ *   savePrivateCoach
  *                            /private-sessions… (scheduling; priced bookings place commerce
  *                            orders for the paying guardian through commerce's internal API)
  */
@@ -296,6 +297,12 @@ export const OPS2_ROUTES: HttpRoutes = {
           reason: i.reason,
         }),
       ),
+  },
+  markPrivateNoShow: {
+    service: "scheduling",
+    endpoint: "PUT /private-sessions/bookings/:id/no-show",
+    impl: (c) => (i) =>
+      wire(c.enc.scheduling.markPrivateNoShow(i.bookingId, { idempotencyKey: i.idempotencyKey })),
   },
   savePrivateCoach: {
     service: "scheduling",

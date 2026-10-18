@@ -150,6 +150,19 @@ export const useEnterSupportGrant = () => {
   });
 };
 
+/** Suspend (or reinstate) an academy from the ops console, with a reason (row 2.41). */
+export const useSetAcademySuspended = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ suspend, ...i }: { id: string; suspend: boolean; reason: string }) => {
+      const input = { ...i, idempotencyKey: newIdempotencyKey() };
+      return suspend ? api.suspendAcademy(input) : api.reinstateAcademy(input);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: supportKeys.operatorTenants }),
+  });
+};
+
 export const useExitSupportSession = () => {
   const api = useApi();
   const qc = useQueryClient();

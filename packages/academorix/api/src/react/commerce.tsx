@@ -49,6 +49,7 @@ export const commerceKeys = {
   plans: ["commerce", "admin", "plans"] as const,
   dunning: ["commerce", "admin", "dunning"] as const,
   settings: ["commerce", "admin", "settings"] as const,
+  recommendation: (membershipId: string) => ["commerce", "recommendation", membershipId] as const,
   invoicing: ["commerce", "admin", "invoicing"] as const,
   zatca: (q: { invoiceId?: string; orderId?: string }) =>
     ["commerce", "admin", "zatca", q] as const,
@@ -251,6 +252,15 @@ export const useAdminDunning = () => {
 export const useCommerceSettings = () => {
   const api = useApi();
   return useQuery({ queryKey: commerceKeys.settings, queryFn: () => api.commerceSettings() });
+};
+/** Spec 058 E.44 — null `recommendation` (or `enabled: false`) means show nothing. */
+export const useMembershipRecommendation = (membershipId: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.recommendation(membershipId ?? ""),
+    queryFn: () => api.membershipRecommendation(membershipId!),
+    enabled: !!membershipId,
+  });
 };
 export const useInvoicingSettings = () => {
   const api = useApi();

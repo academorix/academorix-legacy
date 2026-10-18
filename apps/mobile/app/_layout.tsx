@@ -25,6 +25,7 @@ import {
 import { SupportFrame } from "@/components/impersonation-banner";
 import { FactorGraceBanner } from "@/components/security/factor-grace-banner";
 import { PasskeyNudge } from "@/components/auth/passkey-nudge";
+import { AppIconOfferWatcher } from "@/components/appearance/app-icon-offer";
 import { FirstRunPrompts } from "@/components/onboarding/first-run-prompts";
 import { useAssistantToolbar } from "@/components/header-toolbar";
 import { FONT } from "@/components/tab-stack";
@@ -121,6 +122,7 @@ function RootStack() {
       <StatusBar />
       {signedIn ? <MemberConfigSync /> : null}
       {signedIn ? <FirstRunPrompts /> : null}
+      {signedIn ? <AppIconOfferWatcher /> : null}
       {signedIn ? <PasskeyNudge /> : null}
       {gate.limited ? <LimitedModeNotice /> : null}
       {signedIn ? <FactorGraceBanner /> : null}
@@ -373,6 +375,17 @@ function RootStack() {
             }}
           />
           <Stack.Screen name="tours" options={{ title: t("mobile.header.tours") }} />
+          {/* Row 15.49: once per release, when no tab story is due. */}
+          <Stack.Screen
+            name="whats-new"
+            options={{
+              title: t("whatsNew.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.7, 0.95],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
           <Stack.Screen
             name="verify-email"
             options={{
@@ -389,6 +402,16 @@ function RootStack() {
               title: t("mobile.shareAcademy.title"),
               presentation: "formSheet",
               sheetAllowedDetents: [0.5, 0.8],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="app-icon-offer"
+            options={{
+              title: t("setting.appearance.appIcon"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.45],
               sheetGrabberVisible: true,
               headerShown: false,
             }}
@@ -418,6 +441,11 @@ function RootStack() {
           {/* The academy's factor rule is overdue: enrol before the app opens (spec 044, 7.4). */}
           <Stack.Screen
             name="security/required"
+            options={{ headerShown: false, gestureEnabled: false, animation: "fade" }}
+          />
+          {/* A platform operator suspended the academy (row 2.41): nothing else opens. */}
+          <Stack.Screen
+            name="suspended"
             options={{ headerShown: false, gestureEnabled: false, animation: "fade" }}
           />
           {/* After a password sign-in: offer a passkey once (dismissible for good). */}
@@ -478,6 +506,10 @@ function RootStack() {
           <Stack.Screen
             name="facilities/index"
             options={{ title: t("mobile.header.facilities"), headerLargeTitle: true }}
+          />
+          <Stack.Screen
+            name="private-sessions/index"
+            options={{ title: t("mobile.header.privateSessions"), headerLargeTitle: true }}
           />
           <Stack.Screen
             name="academorix-id/index"

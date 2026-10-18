@@ -3,6 +3,7 @@ import { formatMoney } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import { emailFor, invoicePdfRequest, sessionIcs } from "./core";
+import { overrideEmailSender, type EmailInput } from "./channels";
 import { onLeadMessage } from "./lead-messages";
 import { NOTIFICATION_TEMPLATES } from "./templates";
 
@@ -153,6 +154,35 @@ describe("CRM lead messages", () => {
 
   it("emails each lead with an address (skipped without ResendApiKey), never one without", async () => {
     expect(await onLeadMessage(msg())).toEqual({ sent: 0, skipped: 2, failed: 0 });
+  });
+
+  it("puts the signed unsubscribe link in marketing mail and its List-Unsubscribe header", async () => {
+    const url = "https://api.example.test/people/leads/unsubscribe/ten_a.led_1.sig";
+    const sent: EmailInput[] = [];
+    overrideEmailSender(async (i) => {
+      sent.push(i);
+      return { status: "sent", providerRef: "re_test" };
+    });
+    try {
+      const recipient = {
+        leadId: "led_1",
+        name: "Huda Saleh",
+        email: "huda@example.test",
+        phone: null,
+      };
+      await onLeadMessage(
+        msg({ purpose: "marketing", recipients: [{ ...recipient, unsubscribeUrl: url }] }),
+      );
+      expect(sent[0]!.headers?.["List-Unsubscribe"]).toBe(`<${url}>`);
+      expect(sent[0]!.html).toContain(url);
+      // Service mail never carries it, even if a link was attached.
+      sent.length = 0;
+      await onLeadMessage(msg({ recipients: [{ ...recipient, unsubscribeUrl: url }] }));
+      expect(sent[0]!.headers).toBeUndefined();
+      expect(sent[0]!.html).not.toContain(url);
+    } finally {
+      overrideEmailSender(null);
+    }
   });
 });
 

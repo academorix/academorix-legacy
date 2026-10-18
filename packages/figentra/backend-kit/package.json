@@ -5,17 +5,26 @@
   "type": "module",
   "description": "Pure server helpers shared by two or more Encore services (no Encore import): retries, token crypto, Stripe signatures, schema checks, dev-only guards, the academy email palette.",
   "sideEffects": false,
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
   "exports": {
-    ".": "./src/index.ts",
-    "./*": "./src/core/*.ts"
+    ".": {
+      "academorix-source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./*": {
+      "academorix-source": "./src/core/*.ts",
+      "types": "./dist/core/*.d.mts",
+      "default": "./dist/core/*.mjs"
+    }
   },
   "imports": {
     "#contracts": "./src/contracts/index.ts",
     "#core/*": "./src/core/*.ts"
   },
   "scripts": {
+    "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "lint": "oxlint -c ../../../.oxlintrc.json .",
@@ -23,9 +32,10 @@
     "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
   },
   "devDependencies": {
+    "@types/node": "^20.19.0",
+    "tsdown": "0.15.12",
     "typescript": "~6.0.3",
-    "vitest": "^4.1.11",
-    "@types/node": "^20.19.0"
+    "vitest": "^4.1.11"
   },
   "dependencies": {
     "@academorix/brand": "workspace:^",

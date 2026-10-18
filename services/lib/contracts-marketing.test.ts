@@ -11,7 +11,10 @@ import type {
   MarketingSettingsView,
   MarketingTemplateView,
   MyMarketingConsent,
+  MyReferral,
   PersonConsentView,
+  ReferralPage,
+  ReferralView,
   SmsProviderView,
 } from "@academorix/api";
 import { describe, expect, it } from "vitest";
@@ -25,8 +28,11 @@ import type {
   CampaignResultsViewWire,
   CampaignSummaryWire,
   MyConsentWire,
+  MyReferralWire,
   OverviewWire,
   PersonConsentViewWire,
+  ReferralListWire,
+  ReferralWire,
   ReportWire,
   SettingsViewWire,
   TemplateViewWire,
@@ -68,6 +74,9 @@ describe("marketing wire types cover the client contract", () => {
       fits<Fits<PersonConsentView, PersonConsentViewWire>>(true),
       fits<Fits<MyMarketingConsent, MyConsentWire>>(true),
       fits<Fits<SmsProviderView, SmsProviderViewWire>>(true),
-    ]).toHaveLength(14);
+      fits<Fits<ReferralView, ReferralWire>>(true),
+      fits<Fits<ReferralPage, ReferralListWire>>(true),
+      fits<Fits<MyReferral, MyReferralWire>>(true),
+    ]).toHaveLength(17);
   });
 });

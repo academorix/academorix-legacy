@@ -1,4 +1,4 @@
-import type { SportKey } from "./sports";
+import { REGISTRY_SPORTS, type SportKey } from "./sports";
 
 /*
  * Self-serve sign-up rules shared by the backend (tenancy's sign-up endpoints), the fixture
@@ -24,13 +24,7 @@ export const SIGNUP_LANGUAGES = ["en", "ar", "ru"] as const;
 export type SignupLanguage = (typeof SIGNUP_LANGUAGES)[number];
 
 /** Sports an academy can pick at sign-up (the registry's real sports; not `generic`). */
-export const SIGNUP_SPORTS: readonly SportKey[] = [
-  "football",
-  "swimming",
-  "tennis",
-  "basketball",
-  "karate",
-];
+export const SIGNUP_SPORTS: readonly SportKey[] = REGISTRY_SPORTS;
 
 export const isSignupCountry = (v: unknown): v is SignupCountry =>
   typeof v === "string" && (SIGNUP_COUNTRIES as readonly string[]).includes(v);

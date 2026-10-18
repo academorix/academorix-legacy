@@ -41,6 +41,7 @@ export function laterToday(): string {
 export interface OpsWorld {
   tenantId: string;
   rootPath: string;
+  rootScopeId: string;
   branch: { id: string; path: string };
   u10: { id: string; path: string; athletes: string[] };
   u12: { id: string; path: string; athletes: string[] };
@@ -252,6 +253,7 @@ export async function opsWorld(label = "ops", opts: { u10Size?: number } = {}): 
   return {
     tenantId: t.tenantId,
     rootPath: t.rootPath,
+    rootScopeId: t.rootScopeId,
     branch: { id: branchNode.id, path: branchNode.path },
     u10: { id: u10.id, path: u10.path, athletes: u10Athletes },
     u12: { id: u12.id, path: u12.path, athletes: u12Athletes },

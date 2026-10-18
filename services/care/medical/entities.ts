@@ -115,7 +115,29 @@ export const ClearanceRow = defineEntity({
   },
 });
 
-export const ENTITIES = [CardRow, ProfileRow, ClinicalRow, InjuryRow, InjuryEntryRow, ClearanceRow];
+/** The clearance cron's once-only marks (row 2.55); `clearances` itself is append-only. */
+export const ClearanceReminderRow = defineEntity({
+  name: "ClearanceReminderRow",
+  tableName: "clearance_reminders",
+  filters: tenantFilters(),
+  properties: {
+    id: p.text().primary(),
+    ...tenantColumns(),
+    clearanceId: publicIdRef("clearance"),
+    step: p.text(),
+    sentAt: ts(),
+  },
+});
+
+export const ENTITIES = [
+  CardRow,
+  ProfileRow,
+  ClinicalRow,
+  InjuryRow,
+  InjuryEntryRow,
+  ClearanceRow,
+  ClearanceReminderRow,
+];
 
 export type Card = InferEntity<typeof CardRow>;
 export type Injury = InferEntity<typeof InjuryRow>;

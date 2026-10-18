@@ -266,7 +266,13 @@ export interface DisputeWire {
   status: string;
   openedAt: string;
   evidenceDueBy: string;
-  evidence: { kind: string; name: string; addedAt: string; addedByUserId: string }[];
+  evidence: {
+    kind: string;
+    name: string;
+    addedAt: string;
+    addedByUserId: string;
+    fileId: string | null;
+  }[];
   submittedAt: string | null;
   closedAt: string | null;
 }
@@ -457,6 +463,8 @@ export interface CommerceSettingsWire {
   /** Days an issued invoice is due after issue. */
   invoiceDueDays: number;
   numbering: { invoicePrefix: string; creditNotePrefix: string; orderPrefix: string };
+  /** Spec 058 E.44: suggest a cheaper plan or pack from attendance. Off by default. */
+  planRecommendations: boolean;
   can: { edit: boolean };
 }
 

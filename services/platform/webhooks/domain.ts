@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { isIP } from "node:net";
+import { BlockList, isIP } from "node:net";
 
 /*
  * Outbound webhooks — the pure part (ADR 0022): the public event catalog, the mappers from our
@@ -190,8 +190,8 @@ export function verify(
 
 /**
  * A reason the URL is refused, or null. https only, no credentials, no IP literal, no local names.
- * shortcut: a public hostname that resolves to a private address passes here (DNS rebinding);
- * resolve and re-check in the worker before the first customer integration goes live.
+ * A public hostname that resolves to a private address passes here; the worker re-checks every
+ * resolved address at connect time (`isPublicAddress`, dispatch.ts), which also stops DNS rebinding.
  */
 export function endpointUrlProblem(raw: string): string | null {
   if (raw.length > 2048) return "url is too long";
@@ -208,6 +208,51 @@ export function endpointUrlProblem(raw: string): string | null {
   if (!host.includes(".") || /(^|\.)(localhost|local|internal|localdomain|home\.arpa)$/.test(host))
     return "url must be a public hostname";
   return null;
+}
+
+/** Non-public ranges (RFC 6890 special-purpose, private, loopback, link-local, multicast, NAT64, 6to4). */
+const NON_PUBLIC = new BlockList();
+for (const [net, prefix] of [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.0.2.0", 24],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["198.51.100.0", 24],
+  ["203.0.113.0", 24],
+  ["224.0.0.0", 4],
+  ["240.0.0.0", 4],
+] as const)
+  NON_PUBLIC.addSubnet(net, prefix, "ipv4");
+for (const [net, prefix] of [
+  ["::", 127], // :: and ::1
+  ["64:ff9b::", 96],
+  ["64:ff9b:1::", 48],
+  ["100::", 64],
+  ["2001::", 23],
+  ["2001:db8::", 32],
+  ["2002::", 16],
+  ["fc00::", 7],
+  ["fe80::", 10],
+  ["ff00::", 8],
+] as const)
+  NON_PUBLIC.addSubnet(net, prefix, "ipv6");
+
+/** True only for a globally routable unicast address; anything unparseable is not public. */
+export function isPublicAddress(address: string): boolean {
+  const ip = address.toLowerCase();
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(ip)?.[1];
+  if (mapped) return isPublicAddress(mapped);
+  if (ip.startsWith("::ffff:")) return false; // hex-form IPv4-mapped: refuse rather than decode
+  const family = isIP(ip);
+  if (family === 4) return !NON_PUBLIC.check(ip, "ipv4");
+  if (family === 6) return !NON_PUBLIC.check(ip, "ipv6");
+  return false;
 }
 
 // --- retries -------------------------------------------------------------------------------------------

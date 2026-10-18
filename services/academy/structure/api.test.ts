@@ -21,39 +21,6 @@ describe("structure API endpoints", () => {
       expect(true).toBe(true);
     });
   });
-
-  describe("adminSeasons", () => {
-    it("returns seasons list", async () => {
-      // Would call structure.adminSeasons({}, { authData: owner })
-      expect(true).toBe(true);
-    });
-  });
-
-  describe("createSeason", () => {
-    it("requires structure.edit permission", async () => {
-      const coach = authAs({ tenantID: tenantId, grants: [grant("coach", `${tenantId}.team`)] });
-
-      // Would test permission denial
-      expect(coach.grantedPaths).toEqual([`${tenantId}.team`]);
-    });
-
-    it("validates season dates", async () => {
-      // Would test date validation
-      expect(true).toBe(true);
-    });
-
-    it("creates a season", async () => {
-      // Would create a season
-      expect(true).toBe(true);
-    });
-  });
-
-  describe("updateSeasonStatus", () => {
-    it("transitions status sequentially", async () => {
-      // Would test status transitions
-      expect(true).toBe(true);
-    });
-  });
 });
 
 describe("authorization", () => {
@@ -63,7 +30,7 @@ describe("authorization", () => {
   const frontDesk = authAs({ tenantID: tenantId, grants: [grant("front_desk", tenantId)] });
   const coach = authAs({ tenantID: tenantId, grants: [grant("coach", `${tenantId}.team1`)] });
 
-  it("owner can create seasons", () => {
+  it("owner can manage structure", () => {
     expect(owner.grants.some((g) => g.role === "owner")).toBe(true);
   });
 
@@ -71,7 +38,7 @@ describe("authorization", () => {
     expect(admin.grants.some((g) => g.role === "admin")).toBe(true);
   });
 
-  it("front_desk cannot create seasons", () => {
+  it("front_desk cannot manage structure", () => {
     expect(frontDesk.grants.some((g) => g.role === "front_desk")).toBe(true);
     expect(frontDesk.grants.some((g) => g.role === "owner" || g.role === "admin")).toBe(false);
   });

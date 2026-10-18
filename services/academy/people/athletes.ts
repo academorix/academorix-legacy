@@ -319,6 +319,14 @@ export const athleteProfile = api(
               ...enrollmentWire(e),
               team: teamRefWire(b.teams.get(e.teamId), e.teamId),
             })),
+          pastEnrollments: b.enrollments
+            .filter((e) => e.endedOn)
+            .map((e) => ({
+              ...enrollmentWire(e),
+              team: teamRefWire(b.teams.get(e.teamId), e.teamId),
+              seasonName: b.teams.get(e.teamId)?.seasonName ?? "",
+            }))
+            .sort((x, y) => x.startedOn.localeCompare(y.startedOn)),
           // Custody notes are for staff and coaches (who hand children over), not families.
           guardians: guardianViews(b, athlete.id).map((g) =>
             kind === "staff" || kind === "coach" ? g : { ...g, custodyNote: null },
@@ -380,7 +388,7 @@ export interface DocumentDraftWire {
   expiresOn?: string | null;
 }
 
-interface CreateAthleteRequest {
+export interface CreateAthleteRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   athlete: {
     firstName: string;
@@ -581,67 +589,71 @@ export const createAthlete = api(
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "createAthlete", key: req.idempotencyKey },
-        async () => {
-          const errors = validateAthleteDraft("all", toDraft(req), today());
-          if (errors.length)
-            throw APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors });
-          if (req.membership) fromPublicId("plan", req.membership.planId);
-          const orm = await getOrm();
-          const team = req.enrollment
-            ? await withTenant(orm, a, (em) => teamOr404(em, req.enrollment!.teamId))
-            : null;
-          const scope = team ? branchScopeOf(team) : await homeScope(a);
-          requirePermission(a, "athletes.create", scope.path);
-          if (team) requirePermission(a, "athletes.enroll", team.scopePath);
-          const resolved: ResolvedGuardian[] = [];
-          for (const g of req.guardians)
-            resolved.push(await resolveGuardian(a.tenantID, identityOf(g)));
-          const by = actorOf(a);
-          const payerUserId = req.membership
-            ? (resolved[req.membership.payer]?.userId ?? null)
-            : null;
-          const { athlete, enrollment } = await withTenant(orm, a, (em) =>
-            placeChild(
-              em,
-              a,
-              {
-                profile: req.athlete,
-                guardians: resolved.map((r, i) => ({ resolved: r, draft: req.guardians[i]! })),
-                documents: req.documents,
-                team,
-                enrollment: req.enrollment
-                  ? { ...req.enrollment, ageOverride: req.ageOverride }
-                  : null,
-                payerUserId,
-                scope,
-              },
-              by,
-            ),
-          );
-          await afterCreate(a, athlete, enrollment, resolved, {
-            membership:
-              req.membership && payerUserId ? { planId: req.membership.planId, payerUserId } : null,
-            source: "create",
-            sourceId: null,
-            idempotencyKey: req.idempotencyKey,
-          });
-          return withTenant(orm, a, async (em) => {
-            const v = await loadViewer(em, a);
-            const b = await loadBundle(em, [athlete.id]);
-            return {
-              athlete: athleteWire(b.athletes.get(athlete.id)!),
-              guardians: guardianViews(b, athlete.id),
-              documents: documentViews(b, athlete.id, v),
-              enrollment: enrollment ? enrollmentWire(enrollment) : null,
-              membership: null,
-              invoice: null,
-              membershipRequested: !!req.membership,
-            };
-          });
-        },
+        () => createAthleteFlow(a, req),
       );
     }),
 );
+
+/**
+ * The create flow after idempotency: validation, `athletes.create` (+ `athletes.enroll`), the
+ * plan limit (in `placeChild`), guardians, events and audit. Shared with quick-add.
+ */
+export async function createAthleteFlow(
+  a: ReturnType<typeof tenantCaller>,
+  req: CreateAthleteRequest,
+): Promise<CreateAthleteResultWire> {
+  const errors = validateAthleteDraft("all", toDraft(req), today());
+  if (errors.length)
+    throw APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors });
+  if (req.membership) fromPublicId("plan", req.membership.planId);
+  const orm = await getOrm();
+  const team = req.enrollment
+    ? await withTenant(orm, a, (em) => teamOr404(em, req.enrollment!.teamId))
+    : null;
+  const scope = team ? branchScopeOf(team) : await homeScope(a);
+  requirePermission(a, "athletes.create", scope.path);
+  if (team) requirePermission(a, "athletes.enroll", team.scopePath);
+  const resolved: ResolvedGuardian[] = [];
+  for (const g of req.guardians) resolved.push(await resolveGuardian(a.tenantID, identityOf(g)));
+  const by = actorOf(a);
+  const payerUserId = req.membership ? (resolved[req.membership.payer]?.userId ?? null) : null;
+  const { athlete, enrollment } = await withTenant(orm, a, (em) =>
+    placeChild(
+      em,
+      a,
+      {
+        profile: req.athlete,
+        guardians: resolved.map((r, i) => ({ resolved: r, draft: req.guardians[i]! })),
+        documents: req.documents,
+        team,
+        enrollment: req.enrollment ? { ...req.enrollment, ageOverride: req.ageOverride } : null,
+        payerUserId,
+        scope,
+      },
+      by,
+    ),
+  );
+  await afterCreate(a, athlete, enrollment, resolved, {
+    membership:
+      req.membership && payerUserId ? { planId: req.membership.planId, payerUserId } : null,
+    source: "create",
+    sourceId: null,
+    idempotencyKey: req.idempotencyKey,
+  });
+  return withTenant(orm, a, async (em) => {
+    const v = await loadViewer(em, a);
+    const b = await loadBundle(em, [athlete.id]);
+    return {
+      athlete: athleteWire(b.athletes.get(athlete.id)!),
+      guardians: guardianViews(b, athlete.id),
+      documents: documentViews(b, athlete.id, v),
+      enrollment: enrollment ? enrollmentWire(enrollment) : null,
+      membership: null,
+      invoice: null,
+      membershipRequested: !!req.membership,
+    };
+  });
+}
 
 /** Events + audit after a child was placed (create flow, import, CRM). */
 export async function afterCreate(

@@ -115,6 +115,8 @@ export const EntryRow = defineEntity({
     teamId: publicIdRef("team").nullable(),
     seed: p.integer().nullable(),
     groupName: p.text().nullable(),
+    /** Withdrawn mid-competition: kept in the table (marked), remaining fixtures cancelled. */
+    withdrawnAt: ts().nullable(),
   },
 });
 

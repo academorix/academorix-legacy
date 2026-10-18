@@ -56,6 +56,10 @@ and awards / certificates (the minors consent rule). Rules live in `@academorix/
 | `decideGoal`            | PUT    | `/development/goals/:goalId/decision`                                  | yes      | approve (limit) / decline (reason); `goal-status-changed`                                                                                                    |
 | `checkInGoal`           | POST   | `/development/goals/:goalId/check-ins`                                 | yes      | the athlete or a coach; may auto-achieve                                                                                                                     |
 | `cheerGoal`             | POST   | `/development/goals/:goalId/cheers`                                    | yes      | guardians only, ≤ 140 chars; `goal-cheered`                                                                                                                  |
+| `athleteNotes`          | GET    | `/development/athletes/:athleteId/notes`                               | yes      | coach notes: staff on the note's team see all; the family sees `family` only; cursor                                                                          |
+| `coachNotes`            | GET    | `/development/notes`                                                   | yes      | the coach's feed across covered teams (`?teamId=`); cursor                                                                                                    |
+| `addCoachNote`          | POST   | `/development/athletes/:athleteId/notes`                               | yes      | `playercard.assess` on the team; `family` → `coach-note-shared`                                                                                               |
+| `setCoachNoteVisibility`| PUT    | `/development/notes/:noteId/visibility`                                | yes      | author or the team's coaches; idempotent; → `family` publishes `coach-note-shared`                                                                            |
 | `confirmMilestone`      | PUT    | `/development/goals/:goalId/confirm`                                   | yes      | coach → achieved + "Goal achieved" award; `goal-achieved`                                                                                                    |
 | `extendGoal`            | PUT    | `/development/goals/:goalId/extend`                                    | yes      | active / missed → active with a later due date                                                                                                               |
 | `dropGoal`              | PUT    | `/development/goals/:goalId/drop`                                      | yes      | reason required                                                                                                                                              |
@@ -72,7 +76,7 @@ and awards / certificates (the minors consent rule). Rules live in `@academorix/
 onto `enrollments.attributes`), `award-issued` v1 (issued / revoked), the goal events
 `goal-proposed`, `goal-status-changed`, `goal-achieved`, `goal-due-soon` and `goal-cheered`
 (all v1, carrying the athlete's login and the team's coaches as the audience; notifications
-adds guardians) and `audit-recorded`. Team read models keep the team's coach user ids and the
+adds guardians) `coach-note-shared` v1 (a coach note became family-visible; notifications tells the guardians with a ≤ 90-char preview) and `audit-recorded`. Team read models keep the team's coach user ids and the
 season end (from `team-changed` / `season-changed`) for goals.
 
 **Goals.** Rules are `@academorix/domain`'s `development/goals`. Only `settleGoals` achieves or

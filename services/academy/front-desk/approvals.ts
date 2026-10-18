@@ -3,12 +3,18 @@ import {
   APPROVAL_KIND_ORDER,
   DOCUMENT_TYPES,
   checkApprovalDecision,
+  checkScheduleConflictDraft,
+  clashBranchPath,
   countApprovals,
   formatMoney,
+  formatRange,
   isApprovalOverdue,
   isWithin,
   parseApprovalId,
+  reachesBranch,
+  scheduleConflictView,
   sortApprovals,
+  staffIntents,
   type ApprovalKind,
   type DocumentType,
 } from "@academorix/domain";
@@ -16,8 +22,9 @@ import { newPublicId, withTenant } from "@academorix/db";
 import type { AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
+import log from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
-import { commerce, people, scheduling } from "~encore/clients";
+import { commerce, iam, notifications, people, scheduling } from "~encore/clients";
 
 import {
   invoiceChanged,
@@ -26,7 +33,7 @@ import {
   type InvoiceChangedV1,
 } from "../../money/commerce/events";
 import type { AuthData } from "../../lib/auth-data";
-import { can, requirePermission, tenantCaller } from "../../lib/authz";
+import { can, tenantCaller } from "../../lib/authz";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
@@ -61,6 +68,8 @@ const DECIDE: Record<ApprovalKind, AcademorixPermission> = {
   discount: "discounts.manage",
   document: "documents.manage",
   leave: "leave.approve",
+  // Or a head coach of the other session's branch (`decidesClash`); scheduling checks again.
+  schedule_conflict: "events.manage",
 };
 const DECIDER_COPY: Record<ApprovalKind, string> = {
   refund: "Finance, owners and admins approve refunds",
@@ -69,6 +78,7 @@ const DECIDER_COPY: Record<ApprovalKind, string> = {
   discount: "Finance, owners and admins decide discounts",
   document: "Your role can't verify documents",
   leave: "Owners, admins and branch managers approve leave",
+  schedule_conflict: "The other session's branch decides this clash",
 };
 
 /** Whether the caller may see a kind at all (read permission in the owning module). */
@@ -85,22 +95,71 @@ function seesKind(a: AuthData, kind: ApprovalKind): boolean {
       return can(a, "orders.manage", null) || can(a, "discounts.manage", null);
     case "leave":
       return can(a, "leave.approve", null) || can(a, "reception.use", null);
+    case "schedule_conflict":
+      // Row-level: only staff reaching one of the two branches (`rowVisible`).
+      return true;
   }
 }
 
 const inGrants = (a: AuthData, path: string | null | undefined) =>
   !path || a.grantedPaths.some((g) => isWithin(path, g));
 
+const HEAD_COACH = "head_coach";
+
+/**
+ * The inbox is `approvals.view`; head coaches (who lack it) get the coach clashes addressed to
+ * their branch only (blueprint D3).
+ */
+const hasInbox = (a: AuthData) => can(a, "approvals.view", null);
+const isHeadCoach = (a: AuthData) => a.grants.some((g) => g.role === HEAD_COACH);
+function requireInbox(a: AuthData) {
+  if (!hasInbox(a) && !isHeadCoach(a))
+    throw APIError.permissionDenied("missing permission approvals.view");
+}
+
+/** A coach clash reaches staff of the other session's branch and of the requesting one. */
+function rowVisible(a: AuthData, r: Approval): boolean {
+  if (r.kind !== "schedule_conflict") return hasInbox(a) && inGrants(a, r.scopePath ?? null);
+  const requester = String(r.payload.requesterBranchPath ?? "");
+  return (
+    reachesBranch(a.grantedPaths, clashBranchPath(r.scopePath ?? "")) ||
+    (!!requester && reachesBranch(a.grantedPaths, requester))
+  );
+}
+
+/** Managers at the other session, or a head coach in its branch; scheduling re-checks the write. */
+function decidesClash(a: AuthData, sessionPath: string): boolean {
+  const branch = clashBranchPath(sessionPath);
+  return (
+    can(a, "events.manage", sessionPath) ||
+    a.grants.some((g) => g.role === HEAD_COACH && reachesBranch([g.scopePath], branch))
+  );
+}
+
 function approvalView(a: AuthData, r: Approval, now: Date): ApprovalWire {
   const kind = r.kind as ApprovalKind;
-  const decide = can(a, DECIDE[kind], r.scopePath ?? null);
+  const clash = kind === "schedule_conflict";
+  const decide = clash
+    ? decidesClash(a, r.scopePath ?? "")
+    : can(a, DECIDE[kind], r.scopePath ?? null);
+  const seen = clash
+    ? scheduleConflictView(
+        {
+          summary: r.summary,
+          requestedByName: r.requestedByName,
+          publicSummary: String(r.payload.publicSummary ?? ""),
+          requesterBranchPath: String(r.payload.requesterBranchPath ?? ""),
+        },
+        a.grantedPaths,
+      )
+    : { summary: r.summary, requestedByName: r.requestedByName };
   return {
     id: r.id,
     kind,
     sourceId: r.sourceId,
     title: r.title,
-    summary: r.summary,
-    requestedByName: r.requestedByName,
+    summary: seen.summary,
+    requestedByName: seen.requestedByName,
     requestedAt: r.requestedAt.toISOString(),
     amount: r.amount ?? null,
     athlete: r.athlete ?? null,
@@ -114,9 +173,7 @@ function approvalView(a: AuthData, r: Approval, now: Date): ApprovalWire {
 
 async function visibleRows(em: EntityManager, a: AuthData) {
   const rows = await em.find(ApprovalRow, { status: "pending" }, { limit: 1000 });
-  return rows.filter(
-    (r) => seesKind(a, r.kind as ApprovalKind) && inGrants(a, r.scopePath ?? null),
-  );
+  return rows.filter((r) => seesKind(a, r.kind as ApprovalKind) && rowVisible(a, r));
 }
 
 /** For the reception board's badge. */
@@ -131,7 +188,7 @@ export const approvals = api(
   async (q: { kind?: Query<"kind"> }): Promise<ApprovalInboxWire> =>
     guard(async () => {
       const a = tenantCaller();
-      requirePermission(a, "approvals.view", null);
+      requireInbox(a);
       const orm = await getOrm();
       const now = new Date();
       return withTenant(orm, a, async (em) => {
@@ -144,7 +201,9 @@ export const approvals = api(
         return {
           rows: q.kind ? rows.filter((r) => r.kind === q.kind) : rows,
           counts,
-          hiddenKinds: APPROVAL_KIND_ORDER.filter((k) => !seesKind(a, k)),
+          hiddenKinds: APPROVAL_KIND_ORDER.filter(
+            (k) => !seesKind(a, k) || (!hasInbox(a) && k !== "schedule_conflict"),
+          ),
         };
       });
     }),
@@ -169,6 +228,12 @@ interface RaiseRequest {
   staffName?: string;
   from?: string;
   until?: string;
+  /** schedule_conflict: the earlier session holding the coach; `scopePath` is the requester's team. */
+  eventId?: string;
+  resolution?: string;
+  /** schedule_conflict + move: the earlier session's new time. */
+  start?: string;
+  end?: string;
 }
 
 /**
@@ -231,7 +296,48 @@ export const raiseApprovalRequest = api(
           href: "/people/staff",
           payload: { from: req.from, until: req.until },
         });
-      } else throw APIError.invalidArgument("kind is playing_up | discount | leave");
+      } else if (req.kind === "schedule_conflict") {
+        // D3: a coach is double-booked across two branches; first write wins unless the other
+        // branch agrees to move or cancel its session. The session is read from scheduling,
+        // never from the client, and its branch's staff decide.
+        if (!req.eventId || !req.scopePath)
+          throw APIError.invalidArgument("choose the session holding the coach and your team");
+        if (!inGrants(a, req.scopePath))
+          throw APIError.permissionDenied("that team isn't in your grants");
+        const info = await scheduling.sessionInfo({ eventId: req.eventId });
+        if (info.event.status !== "scheduled")
+          throw APIError.failedPrecondition("that session is no longer scheduled");
+        const why = checkScheduleConflictDraft({
+          requesterScopePath: req.scopePath,
+          otherScopePath: info.scopePath,
+          resolution: req.resolution ?? "",
+          start: req.start ?? null,
+          end: req.end ?? null,
+        });
+        if (why) throw APIError.invalidArgument(why);
+        if (can(a, "events.manage", info.scopePath))
+          throw APIError.failedPrecondition("you can move that session from the schedule");
+        const move = req.resolution === "move";
+        const publicSummary = move
+          ? `Move to ${formatRange(req.start!, req.end!, info.timeZone)}`
+          : "Cancel it";
+        Object.assign(base, {
+          // Time only: neither branch's team, coach or athletes are named.
+          title: `Coach clash · ${formatRange(info.event.startsAt, info.event.endsAt, info.timeZone)}`,
+          summary: `${publicSummary} · ${reason}`,
+          href: "/schedule",
+          payload: {
+            eventId: req.eventId,
+            resolution: move ? "move" : "cancel",
+            start: move ? req.start! : null,
+            end: move ? req.end! : null,
+            requesterBranchPath: clashBranchPath(req.scopePath),
+            publicSummary,
+          },
+          scopePath: info.scopePath,
+        });
+      } else
+        throw APIError.invalidArgument("kind is playing_up | discount | leave | schedule_conflict");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "raiseApprovalRequest", key: req.idempotencyKey },
@@ -277,11 +383,51 @@ export const raiseApprovalRequest = api(
               ),
             ),
           );
+          if (req.kind === "schedule_conflict" && result.scopePath)
+            await notifyClashDeciders(result.id, result.scopePath);
           return result.view;
         },
       );
     }),
 );
+
+/** Roles at the other session's branch that decide a coach clash. */
+const CLASH_DECIDER_ROLES = new Set([HEAD_COACH, "branch_manager"]);
+
+/**
+ * Push the clash to the other branch's head coaches and managers. Kind-only copy (no team, child
+ * or coach named); best-effort — the inbox row is the record, a failed hand-off never fails it.
+ */
+async function notifyClashDeciders(approvalId: string, sessionPath: string): Promise<void> {
+  try {
+    const { holders } = await iam.pathHolders({ scopePath: clashBranchPath(sessionPath) });
+    const intents = staffIntents({
+      kind: "approval_requested",
+      recordId: approvalId,
+      data: { approvalId, kind: "schedule_conflict" },
+      recipientUserIds: holders.filter((h) => CLASH_DECIDER_ROLES.has(h.role)).map((h) => h.userId),
+      at: new Date().toISOString(),
+    });
+    if (!intents.length) return;
+    await notifications.emitIntents({
+      intents: intents.map((i) => ({
+        category: i.category,
+        kind: i.kind,
+        dedupeKey: i.dedupeKey,
+        recipientUserId: i.recipientUserId,
+        athleteId: null,
+        title: i.title,
+        body: i.body,
+        createdAt: i.createdAt,
+        data: i.data as unknown as Record<string, string | number | boolean | null>,
+      })),
+    });
+  } catch (e) {
+    log.warn("frontdesk: coach-clash notification hand-off failed", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+  }
+}
 
 async function decideOne(
   a: AuthData & { tenantID: string },
@@ -295,7 +441,7 @@ async function decideOne(
   const orm = await getOrm();
   const row = await withTenant(orm, a, async (em) => {
     const r = await em.findOne(ApprovalRow, { id, status: "pending" });
-    if (!r || !seesKind(a, parsed.kind) || !inGrants(a, r.scopePath ?? null))
+    if (!r || !seesKind(a, parsed.kind) || !rowVisible(a, r))
       throw APIError.notFound("this request was already decided or withdrawn");
     return r;
   });
@@ -369,6 +515,28 @@ async function decideOne(
         });
       }
       break;
+    case "schedule_conflict": {
+      // Approving frees the coach through scheduling's own move / cancel (which checks the
+      // decider's rights on that session and runs the conflict engine again); declining keeps
+      // first-write-wins. Families read the cancel reason: it names no other branch.
+      if (!approve) break;
+      const eventId = String(row.payload.eventId);
+      if (row.payload.resolution === "move")
+        await scheduling.moveSession({
+          idempotencyKey: k,
+          eventId,
+          start: String(row.payload.start),
+          end: String(row.payload.end),
+          acknowledgeWarnings: true,
+        });
+      else
+        await scheduling.cancelSession({
+          idempotencyKey: k,
+          eventId,
+          reason: "The coach is needed at another session — sorry for the change",
+        });
+      break;
+    }
   }
   await withTenant(orm, a, async (em) => {
     await lockApproval(em, id);
@@ -404,7 +572,7 @@ export const decideApprovals = api(
   }): Promise<DecideApprovalResultWire> =>
     guard(async () => {
       const a = tenantCaller();
-      requirePermission(a, "approvals.view", null);
+      requireInbox(a);
       if (!req.approvalIds.length) throw APIError.invalidArgument("select at least one request");
       if (req.approvalIds.length > 50) throw APIError.invalidArgument("at most 50 at a time");
       return idempotent(

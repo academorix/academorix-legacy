@@ -1,12 +1,18 @@
-import { ASSISTANT_MAX_PROMPT, parseStructureDraft } from "@academorix/domain";
+import {
+  ASSISTANT_MAX_PROMPT,
+  encodeGuideValue,
+  parseGuideAnswer,
+  parseStructureDraft,
+} from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
 import { ai } from "~encore/clients";
 
-import { tenantCaller } from "../../lib/authz";
+import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
-import { leakedTerms } from "./checks";
+import { checkDraft } from "./checks";
+import { saveDraft } from "./drafts";
 import {
   ASSISTANT_LOCALES,
   ASK_TASK,
@@ -50,6 +56,8 @@ interface RunRequest {
 export interface AssistantRunWire {
   /** The metered engine call (`aic_…`). */
   id: string;
+  /** The stored draft (`aid_…`) with its check results; feedback goes to `/assistant/drafts/:id/feedback`. */
+  draftId: string;
   capability: string;
   text: string;
   /** Always true — the apps show the AI-generated label and an editable draft. */
@@ -92,8 +100,11 @@ export const assistantRun = api(
       const subjectId = req.subjectId?.trim() || null;
       if (subjectId && subjectId.length > 64)
         throw APIError.invalidArgument("subjectId is too long");
-      if (capability === "assistant.ask" && !text)
+      if ((capability === "assistant.ask" || capability === "onboarding.guide") && !text)
         throw APIError.invalidArgument("Ask a question first");
+      // The guide serves the academy journey only, which needs the same permission.
+      if (capability === "onboarding.guide" && !can(a, "settings.tenant.edit", null))
+        throw APIError.permissionDenied("only people who set the academy up can use the guide");
       const def = capability === "assistant.ask" ? null : capabilityDef(capability);
       return idempotent(
         idempotencyStore,
@@ -115,13 +126,35 @@ export const assistantRun = api(
               maxOutputTokens: def ? def.maxOutputTokens : 800,
               contextRecords: ctx.records,
             });
-          // §2.6: a draft that brings in special-category content is regenerated once, then held.
+          // §2.6: a draft that fails a check is regenerated once, then held (kept, without text).
           let res = await generate();
-          if (leakedTerms(res.text, prompt).length > 0) res = await generate();
-          if (leakedTerms(res.text, prompt).length > 0)
+          let checks = checkDraft(res.text, prompt, target, 1);
+          if (!checks.pass) {
+            res = await generate();
+            checks = checkDraft(res.text, prompt, target, 2);
+          }
+          const subject = def
+            ? { kind: def.subject, id: def.subject ? subjectId : null }
+            : { kind: req.subjectKind?.trim().slice(0, 40) || null, id: subjectId };
+          const draft = (status: "generated" | "held") =>
+            saveDraft(a, {
+              capability,
+              subjectKind: subject.id ? subject.kind : null,
+              subjectId: subject.id,
+              locale: target,
+              status,
+              content: status === "held" ? "" : res.text,
+              checks,
+              model: res.model,
+              callId: res.id,
+            });
+          if (!checks.pass) {
+            await draft("held");
             throw APIError.failedPrecondition(
               "Academorix AI couldn't produce a draft for this — write it yourself",
             );
+          }
+          const draftId = await draft("generated");
           let out = res.text;
           let suggestions: AttributeSuggestion[] = [];
           if (capability === "coach.assessment-wording") {
@@ -136,8 +169,19 @@ export const assistantRun = api(
           const structure =
             capability === "onboarding.structure" ? parseStructureDraft(res.text) : null;
           if (structure) out = "";
+          if (capability === "onboarding.guide") {
+            // Proposals only: the console asks the founder to accept each one (lists as JSON).
+            const parsed = parseGuideAnswer(res.text, subjectId ?? "");
+            suggestions = parsed.proposals.map((p) => ({
+              key: p.key,
+              label: p.key,
+              value: encodeGuideValue(p.value),
+            }));
+            out = parsed.reply;
+          }
           return {
             id: res.id,
+            draftId,
             capability,
             text: out,
             aiGenerated: true,

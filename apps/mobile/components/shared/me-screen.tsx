@@ -26,6 +26,7 @@ import { Pill } from "@/components/ui/pill";
 import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
 import { useT } from "@/lib/i18n";
+import { useLeaveGuard } from "@/lib/leave-guard";
 import { PERSONAS } from "@/lib/persona";
 import { useSignedIn } from "@/lib/session";
 
@@ -39,24 +40,28 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
   const { toast } = useToast();
   const t = useT();
   const pathname = usePathname();
+  const leaveGuard = useLeaveGuard();
   const membership = me.memberships.find((m) => m.tenant.id === me.activeTenantId);
   const academy = tenant.data?.tenant ?? membership?.tenant ?? null;
 
+  const doSignOut = () => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    void signOut().then(
+      () => toast.show({ label: t("mobile.me.signedOut") }),
+      () => toast.show({ variant: "danger", label: t("mobile.me.signOutFailed") }),
+    );
+  };
+
   const confirmSignOut = () => {
+    // Unsent offline entries: the queue warning is the confirmation (spec 054 11.6).
+    if (leaveGuard.unsent > 0) {
+      void leaveGuard.confirmLeave().then((ok) => ok && doSignOut());
+      return;
+    }
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     Alert.alert(t("mobile.me.signOutTitle"), t("mobile.me.signOutBody"), [
       { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("mobile.me.signOut"),
-        style: "destructive",
-        onPress: () => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          void signOut().then(
-            () => toast.show({ label: t("mobile.me.signedOut") }),
-            () => toast.show({ variant: "danger", label: t("mobile.me.signOutFailed") }),
-          );
-        },
-      },
+      { text: t("mobile.me.signOut"), style: "destructive", onPress: doSignOut },
     ]);
   };
 
@@ -84,7 +89,12 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
           </Text>
           <Text className="font-body text-sm text-muted">{me.user.email}</Text>
         </View>
-        <Pill label={t(PERSONAS[persona].labelKey)} tone="accent" />
+        <View className="flex-row flex-wrap justify-center gap-2">
+          <Pill label={t(PERSONAS[persona].labelKey)} tone="accent" />
+          {me.user.verifiedIdentity?.verified ? (
+            <Pill label={t("mobile.me.uaePassVerified")} tone="success" />
+          ) : null}
+        </View>
       </View>
 
       {/* Spec 045: sample-data notice and the academy setup (owners finish it in the console). */}
@@ -161,7 +171,7 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
           onPress={confirmSignOut}
         >
           <ListGroup.ItemPrefix>
-            <Icon as={LogOut} size={20} color="danger" />
+            <Icon as={LogOut} mirror size={20} color="danger" />
           </ListGroup.ItemPrefix>
           <ListGroup.ItemContent>
             <ListGroup.ItemTitle className="font-body-semibold text-danger">

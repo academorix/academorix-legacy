@@ -1,5 +1,5 @@
 import { withGlobal, withTenant } from "@academorix/db";
-import { api } from "encore.dev/api";
+import { api, APIError } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";
 import { TenantRow } from "./entities";
@@ -69,4 +69,56 @@ export const opsSubscriptions = api(
       }
       return { subscriptions };
     }),
+);
+
+/*
+ * Suspension (row 2.41, gap audit G.4): a platform operator's decision, made in the ops console
+ * through the Support Service — it checks the Operator Flag, records the reason in the academy's
+ * audit log and is the only caller. While `status = suspended` the authHandler reads it through
+ * `planState` and lib/read-only.ts refuses every call into the academy; nothing is deleted, and
+ * reinstating restores `active`. Only an active academy can be suspended: a closing / erasing
+ * one is already on its way out, and `setup` is not yet a customer.
+ */
+
+export interface TenantStatusChange {
+  status: string;
+  /** false when the academy was already in the requested state (a repeat is a no-op). */
+  changed: boolean;
+}
+
+async function setSuspended(
+  id: string,
+  suspend: boolean,
+  reason: string,
+): Promise<TenantStatusChange> {
+  if (!reason.trim()) throw APIError.invalidArgument("a reason is required");
+  const [from, to] = suspend
+    ? (["active", "suspended"] as const)
+    : (["suspended", "active"] as const);
+  return withGlobal(await getOrm(), async (em) => {
+    const t = await em.findOne(TenantRow, { id: id as never });
+    if (!t) throw APIError.notFound("academy not found");
+    if (t.status === to) return { status: t.status, changed: false };
+    if (t.status !== from)
+      throw APIError.failedPrecondition(
+        suspend
+          ? "Only an active academy can be suspended"
+          : "Only a suspended academy can be reinstated",
+      );
+    t.status = to;
+    await em.flush();
+    return { status: to, changed: true };
+  });
+}
+
+export const opsSuspendTenant = api(
+  { expose: false, method: "PUT", path: "/internal/ops/tenancy/:id/suspend" },
+  async (req: { id: string; reason: string }): Promise<TenantStatusChange> =>
+    guard(() => setSuspended(req.id, true, req.reason ?? "")),
+);
+
+export const opsReinstateTenant = api(
+  { expose: false, method: "PUT", path: "/internal/ops/tenancy/:id/reinstate" },
+  async (req: { id: string; reason: string }): Promise<TenantStatusChange> =>
+    guard(() => setSuspended(req.id, false, req.reason ?? "")),
 );

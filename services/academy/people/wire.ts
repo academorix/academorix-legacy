@@ -90,6 +90,8 @@ export interface DocumentViewWire {
   uploadedAt: string;
   fileId: string | null;
   archivedAt: string | null;
+  /** The record that replaced this one (row 2.62); null while it is current. */
+  replacedById: string | null;
   rejection?: { rejectedBy: string; rejectedAt: string; reason: string } | null;
   typeLabel: string;
   numberMasked: string | null;
@@ -282,6 +284,8 @@ export interface AthleteProfileWire {
   athlete: AthleteWire;
   age: number;
   enrollments: (EnrollmentWire & { team: TeamRefWire })[];
+  /** Ended enrollments (past seasons), oldest first — the player card's season history. */
+  pastEnrollments: (EnrollmentWire & { team: TeamRefWire; seasonName: string })[];
   guardians: GuardianViewWire[];
   consents: ConsentSummaryWire;
   documents: DocumentViewWire[];

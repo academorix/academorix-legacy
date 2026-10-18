@@ -121,6 +121,16 @@ export interface AcademyPlanView {
   /** What the academy uses today, where the server can count it cheaply (null = not counted). */
   usage: { branches: number; athletes: number | null; staffLogins: number | null };
   /**
+   * What the plan includes (row 20.40): feature keys (`PlanFeatureKey` in @academorix/domain),
+   * file storage in bytes and managed-sender messages per month per channel (null = unlimited).
+   * Null with no plan record (sales-provisioned): everything included.
+   */
+  entitlements: {
+    features: string[];
+    storageBytes: number | null;
+    managedMessagesPerMonth: number | null;
+  } | null;
+  /**
    * The Academorix subscription's Stripe status (`past_due` while a renewal is being retried);
    * null before the academy subscribed.
    */

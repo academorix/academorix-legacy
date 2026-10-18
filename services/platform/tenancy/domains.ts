@@ -11,10 +11,13 @@ import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { assertPlanFeature } from "../../lib/plan-limits";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { customHostnames, type CustomHostnames } from "./cloudflare";
+import { customDomainRemoved } from "./events";
 import { getOrm } from "./orm";
+import { planOf } from "./plans";
 
 /*
  * Custom domains (Settings → Domains, BL 3.1, S.12; rows 20.15 / 20.27, ADR 0014 §7).
@@ -390,6 +393,7 @@ export const addCustomDomain = api(
           const id = uuidv7();
           const tenantUuid = fromPublicId("tenant", a.tenantID);
           const row = await withTenant(await getOrm(), a, async (em) => {
+            assertPlanFeature((await planOf(em))?.plan ?? null, "customDomains");
             const [count] = await em.execute<{ n: number }[]>(
               `SELECT count(*)::int AS n FROM custom_domains WHERE tenant_id = ?::uuid`,
               [tenantUuid],
@@ -467,7 +471,9 @@ export const verifyCustomDomain = api(
           action: "custom_domain.verified",
           scopePath: rootOf(a) ?? "root",
           target: { type: "custom_domain", id: req.domainId, label: before.hostname },
-          changes: [{ field: "status", before: before.status, after: after.status, class: "public" }],
+          changes: [
+            { field: "status", before: before.status, after: after.status, class: "public" },
+          ],
           idempotencyKey: req.idempotencyKey,
         });
       return view(after);
@@ -513,6 +519,13 @@ export const removeCustomDomain = api(
         target: { type: "custom_domain", id: req.domainId, label: gone[0]!.hostname },
         idempotencyKey: req.idempotencyKey,
       });
+      // identity revokes the sessions signed in on this host.
+      await customDomainRemoved.publish({
+        version: 1,
+        tenantId: a.tenantID,
+        hostname: gone[0]!.hostname,
+        occurredAt: new Date().toISOString(),
+      });
       return { removed: true };
     }),
 );
@@ -544,6 +557,16 @@ export async function tenantByCustomHost(input: string): Promise<string | null> 
   }
   return null;
 }
+
+/**
+ * The academy a verified console custom domain belongs to, for identity's custom-domain sign-in
+ * (ADR-0014 §4). Null when the host isn't one.
+ */
+export const customHostTenant = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/custom-host-tenant" },
+  async (req: { host: string }): Promise<{ tenantId: string | null }> =>
+    guard(async () => ({ tenantId: await tenantByCustomHost(req.host) })),
+);
 
 /**
  * Background re-check (cron, every 10 min): each domain added in the last 72 hours that isn't

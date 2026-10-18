@@ -1,16 +1,14 @@
 import type { QueueDocument, SignatureRequestView } from "@academorix/api";
-import { useAttachDocumentFile, useMyDocuments } from "@academorix/api/react";
+import { useMyDocuments } from "@academorix/api/react";
 import type { DocumentReviewState, SignatureRequestStatus } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { FileSignature, FileText } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { pickFile } from "@/components/care/pick-file";
+import { useExpiryCountdown } from "@/components/care/document-expiry-entry";
+import { useUploadDocumentCopy } from "@/components/care/use-upload-document";
 import { LinkRow, RowGroup } from "@/components/safety/link-row";
-import { errorText } from "@/components/safety/labels";
 import { Empty } from "@/components/ui/empty";
 import { Pill, type Tone } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -119,31 +117,16 @@ function SignatureRow({ s, first }: { s: SignatureRequestView; first: boolean })
 
 function DocumentCard({ doc }: { doc: QueueDocument }) {
   const { t } = useI18n();
-  const attach = useAttachDocumentFile();
-  const { toast } = useToast();
-  const upload = async () => {
-    try {
-      const file = await pickFile();
-      if (!file) return;
-      await attach.mutateAsync({ documentId: doc.id, file });
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      toast.show({
-        label: t("mobile.documents.sent"),
-        description: t("mobile.documents.sentDesc"),
-      });
-    } catch (e) {
-      toast.show({
-        variant: "danger",
-        label: t("mobile.documents.notUploaded"),
-        description: errorText(t, e),
-      });
-    }
-  };
+  const countdown = useExpiryCountdown();
+  const { upload, isPending } = useUploadDocumentCopy(doc);
+  const name = doc.label ?? doc.typeLabel;
+  // Expiring or expired: the renewed copy is one tap away (G9).
+  const renew = doc.state !== "rejected" && doc.status !== "valid" && doc.daysToExpiry !== null;
   return (
     <Card className="gap-2">
       <View className="flex-row items-center justify-between gap-2">
         <Text className="flex-1 font-body-semibold text-base text-foreground">
-          {doc.label ?? doc.typeLabel}
+          {name}
         </Text>
         <Pill label={t(REVIEW_LABEL[doc.state])} tone={STATE_TONE[doc.state]} />
       </View>
@@ -152,8 +135,8 @@ function DocumentCard({ doc }: { doc: QueueDocument }) {
         {doc.expiresOn
           ? t("mobile.documents.expires", { date: shortDate(doc.expiresOn) })
           : t("mobile.documents.noExpiry")}
-        {doc.status !== "valid"
-          ? ` · ${doc.status === "expired" ? t("mobile.labels.state.expired") : t("mobile.documents.expiringSoon")}`
+        {doc.status !== "valid" && doc.daysToExpiry !== null
+          ? ` · ${countdown(doc.daysToExpiry)}`
           : ""}
         {doc.file ? ` · ${doc.file.name}` : ""}
       </Text>
@@ -165,17 +148,25 @@ function DocumentCard({ doc }: { doc: QueueDocument }) {
           </Text>
           <Button
             size="sm"
-            isDisabled={attach.isPending}
+            isDisabled={isPending}
             onPress={() => void upload()}
-            accessibilityLabel={t("mobile.documents.uploadCopyA11y", {
-              name: doc.label ?? doc.typeLabel,
-            })}
+            accessibilityLabel={t("mobile.documents.uploadCopyA11y", { name })}
           >
             <Button.Label className="font-body-semibold">
               {t("mobile.documents.uploadCopy")}
             </Button.Label>
           </Button>
         </View>
+      ) : renew ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          isDisabled={isPending}
+          onPress={() => void upload()}
+          accessibilityLabel={t("mobile.documents.uploadCopyA11y", { name })}
+        >
+          <Button.Label className="font-body-semibold">{t("mobile.documents.upload")}</Button.Label>
+        </Button>
       ) : null}
     </Card>
   );

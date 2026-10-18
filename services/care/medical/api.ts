@@ -207,14 +207,14 @@ const hasAlert = (c: Card | null) =>
   (c.conditions.length > 0 ||
     c.allergies.some((x) => x.severity === "severe" || x.severity === "anaphylaxis"));
 
-interface Record_ {
+export interface Record_ {
   card: Card | null;
   clearances: Clearance[];
   clearanceRows: ClearanceEntity[];
   injuries: Injury[];
 }
 
-async function load(em: Em, athleteIds: readonly string[]): Promise<Map<string, Record_>> {
+export async function load(em: Em, athleteIds: readonly string[]): Promise<Map<string, Record_>> {
   const ids = [...new Set(athleteIds)];
   const out = new Map<string, Record_>(
     ids.map((id) => [id, { card: null, clearances: [], clearanceRows: [], injuries: [] }]),
@@ -233,11 +233,14 @@ async function load(em: Em, athleteIds: readonly string[]): Promise<Map<string, 
   return out;
 }
 
-function statusOf(r: Record_): { status: StatusWire; clearance: string; expiresOn: string | null } {
+function statusOf(
+  r: Record_,
+  day = today(),
+): { status: StatusWire; clearance: string; expiresOn: string | null } {
   const pre = r.clearances.find((c) => c.kind === "pre_participation");
   return {
-    status: injuryStatus(r.injuries, r.clearances, today()),
-    clearance: eligibilityClearance(r.clearances, today()),
+    status: injuryStatus(r.injuries, r.clearances, day),
+    clearance: eligibilityClearance(r.clearances, day),
     expiresOn: pre?.expiresOn ?? null,
   };
 }
@@ -252,14 +255,16 @@ function listStatus(st: StatusWire, clinical: boolean): StatusWire {
   return { ...st, note: "Not cleared to play" };
 }
 
-async function publishStatus(
+/** `day` lets the clearance cron (and its test) publish the status as of the run's day. */
+export async function publishStatus(
   tenantId: string,
   athleteId: string,
   cause: "clearance" | "injury" | "card" | "profile",
+  day = today(),
 ) {
   const r = await withTenant(await getOrm(), { tenantID: tenantId }, (em) => load(em, [athleteId]));
   const rec = r.get(athleteId)!;
-  const s = statusOf(rec);
+  const s = statusOf(rec, day);
   await medicalStatusChanged.publish({
     version: 1,
     dedupeKey: newPublicId("event"),

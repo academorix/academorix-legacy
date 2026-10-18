@@ -6131,6 +6131,11 @@ export namespace scheduling {
         }[]
         hourlyRate: MoneyWire
         bookedMinutesThisWeek: number
+
+        /**
+         * Safety's vetting gate: required credentials valid + verified today (bookable).
+         */
+        cleared: boolean
     }
 
     export interface PrivateSessionsBoardWire {

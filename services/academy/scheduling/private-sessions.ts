@@ -8,11 +8,17 @@ import {
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
-import { commerce, people, tenancy } from "~encore/clients";
+import { commerce, people, safety, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import {
+  blockedAudit,
+  blockedStaff,
+  requireStaffCleared,
+  type ClearanceCall,
+} from "../../lib/staff-clearance";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -67,6 +73,8 @@ export interface PrivateCoachViewWire {
   availability: { weekday: number; from: string; to: string; branchName: string }[];
   hourlyRate: MoneyWire;
   bookedMinutesThisWeek: number;
+  /** Safety's vetting gate: required credentials valid + verified today (bookable). */
+  cleared: boolean;
 }
 
 export interface PrivateBookingViewWire {
@@ -140,6 +148,9 @@ function coachesOf(teams: readonly Team[]): Map<string, CoachRef> {
       }
   return out;
 }
+
+/** Safety's vetting gate (row 2.56), called from this file so Encore attributes it to scheduling. */
+const clearance: ClearanceCall = (req) => safety.staffClearance(req);
 
 const allTeams = (em: EntityManager) => em.find(TeamRow, {}, { filters: { scope: false } });
 
@@ -245,6 +256,7 @@ function coachView(
   profile: PrivateCoach | undefined,
   bookings: readonly PrivateBooking[],
   currency: string,
+  cleared: boolean,
 ): PrivateCoachViewWire {
   const now = Date.now();
   const weekEnd = now + 7 * DAY;
@@ -266,6 +278,7 @@ function coachView(
           b.startsAt.getTime() < weekEnd,
       )
       .reduce((n, b) => n + (b.endsAt.getTime() - b.startsAt.getTime()) / MINUTE, 0),
+    cleared,
   };
 }
 
@@ -305,8 +318,18 @@ export const privateSessions = api(
       const visibleCoaches = [...coaches.values()]
         .filter((c) => v.staff || v.own.has(c.staffId))
         .sort((x, y) => x.name.localeCompare(y.name));
+      const blocked = new Set(
+        (
+          await blockedStaff(
+            visibleCoaches.map((c) => c.staffId),
+            clearance,
+          )
+        ).map((b) => b.staffId),
+      );
       return {
-        coaches: visibleCoaches.map((c) => coachView(c, byStaff.get(c.staffId), rows, currency)),
+        coaches: visibleCoaches.map((c) =>
+          coachView(c, byStaff.get(c.staffId), rows, currency, !blocked.has(c.staffId)),
+        ),
         bookings: await bookingViews(a, rows, coaches, v.staff),
         can: { book: v.staff, seePayments: v.staff },
       };
@@ -368,6 +391,9 @@ export const createPrivateBooking = api(
             if (!coach) throw APIError.notFound("coach not found");
             if (resumed) return { booking: resumed, coach, coaches, rate: null };
             requirePermission(a, "facilities.book", coach.branchPath);
+            await requireStaffCleared([req.staffId], clearance, (b) =>
+              recordAudit(a, a.tenantID, blockedAudit(coach.branchPath, "private_session", b)),
+            );
             if (!coach.branchScopeId)
               throw APIError.failedPrecondition("The coach's team isn't under a branch");
             const profile = await em.findOne(PrivateCoachRow, { staffId: req.staffId });
@@ -634,7 +660,8 @@ export const savePrivateCoach = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
-          return coachView(out.coach, out.row, out.upcoming, req.hourlyRate.currency);
+          const cleared = (await blockedStaff([req.staffId], clearance)).length === 0;
+          return coachView(out.coach, out.row, out.upcoming, req.hourlyRate.currency, cleared);
         },
       );
     }),

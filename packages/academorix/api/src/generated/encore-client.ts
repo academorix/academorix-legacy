@@ -15785,6 +15785,11 @@ export namespace commerce {
             creditNotePrefix: string
             orderPrefix: string
         }
+        /**
+         * Spec 058 E.44: suggest a cheaper plan or pack from attendance. Off by default.
+         */
+        planRecommendations: boolean
+
         can: {
             edit: boolean
         }
@@ -16244,6 +16249,16 @@ export namespace commerce {
         description: string
     }
 
+    export interface MembershipRecommendationWire {
+        membershipId: string
+        /**
+         * False while the academy has recommendations off; the client shows nothing.
+         */
+        enabled: boolean
+
+        recommendation: PlanRecommendationWire | null
+    }
+
     export interface MembershipWire {
         id: string
         athleteId: string
@@ -16540,6 +16555,20 @@ export namespace commerce {
         createdAt: string
     }
 
+    export interface PlanRecommendationWire {
+        /**
+         * The plan or pack name, as the academy wrote it.
+         */
+        offerName: string
+
+        currency: string
+        offerId: string
+        kind: "plan" | "pack"
+        monthlyMinor: number
+        savingMinor: number
+        reasons: RecommendationReason[]
+    }
+
     export interface PlanWire {
         id: string
         name: string
@@ -16579,6 +16608,22 @@ export namespace commerce {
     export interface QuoteRequest {
         invoiceId?: string
         orderId?: string
+    }
+
+    export type RecommendationReason = {
+        code: "typical_attendance"
+        sessionsPerMonth: number
+        months: number
+    } | {
+        code: "monthly_cost"
+        currentMinor: number
+        offerMinor: number
+        currency: string
+    } | {
+        code: "saving"
+        savingMinor: number
+        savingBps: number
+        currency: string
     }
 
     export interface RecordPaymentRequest {
@@ -17042,6 +17087,7 @@ export namespace commerce {
             this.issueOneOffInvoice = this.issueOneOffInvoice.bind(this)
             this.issueRefund = this.issueRefund.bind(this)
             this.membershipPlans = this.membershipPlans.bind(this)
+            this.membershipRecommendation = this.membershipRecommendation.bind(this)
             this.myCases = this.myCases.bind(this)
             this.myInvoices = this.myInvoices.bind(this)
             this.myMemberships = this.myMemberships.bind(this)
@@ -17950,6 +17996,16 @@ export namespace commerce {
         }
 
         /**
+         * `GET /commerce/memberships/:id/recommendation` — the payer, or staff with finance.manage on the
+         * membership's branch. Another family's membership is not_found.
+         */
+        public async membershipRecommendation(id: string): Promise<MembershipRecommendationWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/memberships/${encodeURIComponent(id)}/recommendation`)
+            return await resp.json() as MembershipRecommendationWire
+        }
+
+        /**
          * `GET /commerce/cases` — the caller's resolution cases (internal notes stripped).
          */
         public async myCases(): Promise<{
@@ -18699,6 +18755,7 @@ export namespace commerce {
             creditNotePrefix: string
             orderPrefix: string
         }
+        planRecommendations?: boolean
     }
 }): Promise<CommerceSettingsWire> {
             // Convert our params into the objects we need for the request

@@ -45,3 +45,4 @@
 | Invoice payer note, void reason                  | `invoices.notes`, `invoices.void_reason`      | internal / may contain PII | staff-entered free text                                      |
 | ZATCA EGS private key + CSID secret              | `zatca_credentials`                           | secret (sealed AES-256-GCM) | `ZatcaCredentialKey`; never leaves the service unsealed      |
 | Signed / cleared invoice XML (seller + payer-free lines) | `zatca_submissions`                    | internal                   | the tax document ZATCA receives; no payer name on B2C        |
+| Attendance read model (athlete id × session × month, attended yes/no) | `attendance_marks` | internal | from `attendance.attendance-submitted`; statuses only, no names or notes; feeds plan recommendations (spec 058 E.44, off by default) whose reasons are numbers only |

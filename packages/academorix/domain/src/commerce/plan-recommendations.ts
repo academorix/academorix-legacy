@@ -48,7 +48,7 @@ export type RecommendationReason =
 
 export interface PlanRecommendation {
   offerId: string;
-  kind: RecommendationOffer["kind"];
+  kind: "plan" | "pack";
   monthlyMinor: number;
   savingMinor: number;
   reasons: RecommendationReason[];

@@ -316,6 +316,9 @@ export const ID_PREFIX = {
   gate: "gte",
   /** Attendance: one tap at a gate (append-only). */
   checkinLog: "cil",
+  // --- OCR / document processing (row 12.13, ADR 0024) ---
+  /** OCR: one document read (a clean platform/files upload), reviewed by a person before use. */
+  ocrJob: "ocj",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

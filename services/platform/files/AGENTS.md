@@ -4,7 +4,9 @@
 - The one public bucket is `brand-assets` (owner decision 2026-10-11 #2, row 15.31): only a `clean`
   `brand_logo` attached to its academy is copied there (`brand-assets.ts`, from `attachFiles` and the
   scan verdict). Never put any other purpose in it.
-- Owner services attach files by id (`attachFiles`) and grant readers; they never read bytes.
+- Owner services attach files by id (`attachFiles`) and grant readers; they never read bytes. The one
+  exception is `platform/ocr` (ADR 0024): `fileContent` returns a clean file's bytes to it for one
+  extraction, only when it names the file's uploader; OCR never stores them.
 
 - Image variants (row 2.64, `derive.ts`): after a `clean` verdict, profile photos, academy logos and
   activity images get WebP copies (256 / 1024 px, EXIF stripped) at `<objectKey>/v/<size>`, recorded in

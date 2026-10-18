@@ -49,6 +49,8 @@ export type AuditTargetType =
   | "custom_domain"
   | "verification_case"
   | "verification_evidence"
+  // OCR / document processing (services/platform/ocr)
+  | "ocr_job"
   // wallet passes (services/platform/wallet)
   | "wallet_pass"
   // AI engine (services/platform/ai): one generation, the academy's AI settings
@@ -176,6 +178,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   custom_domain: "Custom domain",
   verification_case: "Identity check",
   verification_evidence: "Identity check evidence",
+  ocr_job: "Document scan",
   wallet_pass: "Wallet pass",
   ai_call: "AI draft",
   ai_settings: "AI settings",
@@ -700,6 +703,10 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "custom_domain.verified": a("Custom domain verified", "settings", "custom_domain", "transition"),
   "custom_domain.removed": a("Custom domain removed", "settings", "custom_domain", "delete"),
   // AI engine (services/platform/ai, docs/adr/0007-ai-engine.md): ids and counts only, never prompt text
+  // OCR (services/platform/ocr): ids, kind and field counts only, never an extracted value
+  "ocr_job.submitted": a("Document scan submitted", "settings", "ocr_job", "create"),
+  "ocr_job.confirmed": a("Document scan confirmed", "settings", "ocr_job", "transition"),
+  "ocr_job.discarded": a("Document scan discarded", "settings", "ocr_job", "transition"),
   "ai.generated": a("AI draft generated", "settings", "ai_call", "create"),
   "ai_settings.changed": a("AI settings changed", "settings", "ai_settings", "update"),
   // settings framework (spec 049): one key at one scope; values masked by sensitivity

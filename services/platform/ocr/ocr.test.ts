@@ -1,0 +1,216 @@
+import type { DocumentExtractionProvider, ExtractedField } from "@academorix/domain";
+import { fromPublicId, withTenant } from "@academorix/db";
+import { beforeAll, describe, expect, it } from "vitest";
+import { files, ocr, tenancy } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { careFiles } from "../files/bucket";
+import { onFileUploaded } from "../files/scan";
+import { OcrFieldRow, OcrJobRow } from "./entities";
+import { runExtraction } from "./extract";
+import { getOrm } from "./orm";
+
+/*
+ * OCR (row 12.13, ADR 0024): submit only my own clean upload, extraction parks fields for review,
+ * identity kinds confirm only with every flag resolved, the owner reads confirmed values once.
+ * Isolation: another academy and another member of the same academy get not_found; RLS bounds
+ * a direct query to the tenant.
+ */
+
+const field = (key: string, value: string, confidence = 0.95): ExtractedField => ({
+  key,
+  value,
+  confidence,
+  source: "engine",
+});
+
+/** A deterministic engine: a passport read with one doubtful document number. */
+const fake: DocumentExtractionProvider = {
+  key: "fake",
+  supports: () => true,
+  extract: async () => ({
+    fields: [
+      field("surname", "ERIKSSON"),
+      field("given_names", "ANNA MARIA"),
+      field("document_number", "L898902C3", 0.5),
+      field("nationality", "UTO"),
+      field("birth_date", "1974-08-12"),
+      field("sex", "F"),
+      field("expiry_date", "2032-04-15"),
+      field("issuing_country", "UTO"),
+    ],
+  }),
+};
+
+async function academy(prefix: string): Promise<{ a: AuthData; other: AuthData }> {
+  const t = await tenancy.provisionTenant({
+    accountId: null,
+    accountName: `${prefix} group`,
+    slug: testSlug(prefix),
+    name: `${prefix} academy`,
+    businessType: "academy",
+    brandColor: "#123456",
+    reportingCurrency: "AED",
+    sports: [],
+    flags: {},
+    scopeConfig: { enabled: ["academy", "team"] },
+  });
+  const member = () => authAs({ tenantID: t.tenantId, grants: [grant("admin", t.rootPath)] });
+  return { a: member(), other: member() };
+}
+
+/** Upload, store and scan a file as `who` (the local scanner marks it clean). */
+async function cleanFile(who: AuthData): Promise<string> {
+  const up = await files.requestUpload(
+    {
+      idempotencyKey: idem(),
+      purpose: "document",
+      name: "passport.jpg",
+      mime: "image/jpeg",
+      sizeBytes: 5,
+    },
+    { authData: who },
+  );
+  const key = `${fromPublicId("tenant", who.tenantID!)}/${fromPublicId("file", up.file.id)}`;
+  await careFiles.upload(key, Buffer.from("12345"), { contentType: "image/jpeg" });
+  await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: who });
+  await onFileUploaded({
+    version: 1,
+    dedupeKey: idem(),
+    tenantId: who.tenantID!,
+    fileId: up.file.id,
+    purpose: "document",
+    ownerId: null,
+    mime: "image/jpeg",
+    sizeBytes: 5,
+    occurredAt: new Date().toISOString(),
+  });
+  return up.file.id;
+}
+
+const submit = (who: AuthData, fileId: string, kind = "passport") =>
+  ocr.submitJob({ idempotencyKey: idem(), fileId, kind }, { authData: who });
+
+const queued = (who: AuthData, jobId: string) => ({
+  version: 1 as const,
+  tenantId: who.tenantID!,
+  jobId,
+  occurredAt: new Date().toISOString(),
+});
+
+describe("ocr", () => {
+  let A: AuthData;
+  let A2: AuthData;
+  let B: AuthData;
+  let fileA: string;
+
+  beforeAll(async () => {
+    ({ a: A, other: A2 } = await academy("ocra"));
+    ({ a: B } = await academy("ocrb"));
+    fileA = await cleanFile(A);
+  });
+
+  it("submit: unknown kind is invalid; someone else's file is not_found", async () => {
+    await expect(submit(A, fileA, "tax_return")).rejects.toMatchObject({
+      code: "invalid_argument",
+    });
+    await expect(submit(A2, fileA)).rejects.toMatchObject({ code: "not_found" });
+    await expect(submit(B, fileA)).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("the same Idempotency-Key replays the same job", async () => {
+    const key = idem();
+    const one = await ocr.submitJob(
+      { idempotencyKey: key, fileId: fileA, kind: "passport" },
+      { authData: A },
+    );
+    const two = await ocr.submitJob(
+      { idempotencyKey: key, fileId: fileA, kind: "passport" },
+      { authData: A },
+    );
+    expect(two.id).toBe(one.id);
+    expect(one.status).toBe("queued");
+  });
+
+  it("no engine configured: the job fails not_configured", async () => {
+    const j = await submit(A, fileA);
+    await runExtraction(queued(A, j.id), null);
+    const after = await ocr.getJob({ id: j.id }, { authData: A });
+    expect(after).toMatchObject({ status: "failed", failureReason: "not_configured" });
+  });
+
+  it("review: a doubtful identity field blocks confirm until the submitter corrects it", async () => {
+    const j = await submit(A, fileA);
+    await runExtraction(queued(A, j.id), fake);
+    await runExtraction(queued(A, j.id), fake); // a redelivery changes nothing
+    const read = await ocr.getJob({ id: j.id }, { authData: A });
+    expect(read.status).toBe("needs_review");
+    expect(read.fields).toHaveLength(8);
+    expect(read.attention).toEqual([{ key: "document_number", issue: "low_confidence" }]);
+    expect(read.canConfirm).toBe(false);
+    await expect(
+      ocr.confirmJob({ idempotencyKey: idem(), id: j.id }, { authData: A }),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+
+    await expect(
+      ocr.editField(
+        { idempotencyKey: idem(), id: j.id, key: "favourite_colour", value: "x" },
+        { authData: A },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+    const edited = await ocr.editField(
+      { idempotencyKey: idem(), id: j.id, key: "document_number", value: "L898902C3" },
+      { authData: A },
+    );
+    const doc = edited.fields.find((f) => f.key === "document_number")!;
+    expect(doc).toMatchObject({ source: "user", confidence: 1, issue: null, band: "high" });
+    expect(edited.canConfirm).toBe(true);
+
+    // The owner can't read a draft.
+    await expect(ocr.confirmedFields({ jobId: j.id }, { authData: A })).rejects.toMatchObject({
+      code: "failed_precondition",
+    });
+    const done = await ocr.confirmJob({ idempotencyKey: idem(), id: j.id }, { authData: A });
+    expect(done.status).toBe("confirmed");
+    // A second confirm is a no-op; a discard after confirm is refused.
+    expect(
+      (await ocr.confirmJob({ idempotencyKey: idem(), id: j.id }, { authData: A })).status,
+    ).toBe("confirmed");
+    await expect(
+      ocr.discardJob({ idempotencyKey: idem(), id: j.id }, { authData: A }),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+
+    const owner = await ocr.confirmedFields({ jobId: j.id }, { authData: A2 });
+    expect(owner.kind).toBe("passport");
+    expect(owner.fields.find((f) => f.key === "document_number")?.value).toBe("L898902C3");
+  });
+
+  it("discard deletes the extracted values", async () => {
+    const j = await submit(A, fileA);
+    await runExtraction(queued(A, j.id), fake);
+    const out = await ocr.discardJob({ idempotencyKey: idem(), id: j.id }, { authData: A });
+    expect(out).toMatchObject({ status: "discarded", fields: [] });
+    const left = await withTenant(await getOrm(), A, (em) =>
+      em.count(OcrFieldRow, { jobId: j.id as never }),
+    );
+    expect(left).toBe(0);
+  });
+
+  it("isolation: another member or academy gets not_found; RLS bounds direct reads", async () => {
+    const j = await submit(A, fileA);
+    for (const who of [A2, B])
+      await expect(ocr.getJob({ id: j.id }, { authData: who })).rejects.toMatchObject({
+        code: "not_found",
+      });
+    await expect(
+      ocr.discardJob({ idempotencyKey: idem(), id: j.id }, { authData: B }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(ocr.confirmedFields({ jobId: j.id }, { authData: B })).rejects.toMatchObject({
+      code: "not_found",
+    });
+    const orm = await getOrm();
+    expect(await withTenant(orm, A, (em) => em.count(OcrJobRow, {}))).toBeGreaterThan(0);
+    expect(await withTenant(orm, B, (em) => em.count(OcrJobRow, {}))).toBe(0);
+  });
+});

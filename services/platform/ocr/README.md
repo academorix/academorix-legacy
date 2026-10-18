@@ -1,0 +1,21 @@
+# ocr
+
+Reads a passport, ID, visa, certificate, invoice or receipt into fields with a confidence, for a
+person to review and confirm (row 12.13, ADR 0024).
+
+| Endpoint | What |
+| --- | --- |
+| `POST /ocr/jobs` | submit a clean platform/files upload of mine (`Idempotency-Key`) |
+| `GET /ocr/jobs/:id` | status, fields (value, confidence band, source, issue), what needs attention |
+| `PATCH /ocr/jobs/:id/fields/:key` | correct one field |
+| `PUT /ocr/jobs/:id/confirm` | confirm; publishes `ocr-extraction-confirmed` v1 |
+| `PUT /ocr/jobs/:id/discard` | discard; values deleted at once |
+| `POST /internal/ocr/jobs/confirmed` | the owning service reads a confirmed job's values |
+
+Flow: `submitJob` → `ocr-job-queued` → `extract.ts` (files bytes → engine adapter →
+`processExtraction`) → `needs_review` → confirm / discard. Statuses and transitions are the
+contract's (`canTransitionOcrJob`).
+
+Not built yet: the Amazon Textract adapter (until then jobs fail `not_configured`), retry of a failed
+job, the 7-day expiry and 30-day purge cron, the review sheets (console + app), and the owner
+integrations (finance receipts, documents, staff credentials, athlete identity).

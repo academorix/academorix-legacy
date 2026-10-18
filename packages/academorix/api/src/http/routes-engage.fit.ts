@@ -77,6 +77,7 @@ export const ENGAGE_ROUTE_SERVES = {
     fits<Serves<Wire<"reports", "reportSchedules">["schedules"], Out<"reportSchedules">>>(true),
   // removeSavedReport: `removed: boolean` on the wire, the literal `true` in the contract.
   frontDeskToday: fits<Serves<Wire<"frontdesk", "frontDeskToday">, Out<"frontDeskToday">>>(true),
+  gateCheckIn: fits<Serves<Wire<"attendance", "checkIn">, Out<"gateCheckIn">>>(true),
   receptionBoard: fits<Serves<Wire<"frontdesk", "receptionBoard">, Out<"receptionBoard">>>(true),
   deskCheckIn: fits<Serves<Wire<"frontdesk", "deskCheckIn">, Out<"deskCheckIn">>>(true),
   deskVerifyPickup:

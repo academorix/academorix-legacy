@@ -71,6 +71,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       bundleIdentifier: "app.academorix.mobile.dev",
       appleTeamId: process.env.APPLE_TEAM_ID,
       associatedDomains: [],
+      // NFC Tag Reading needs a paid team; the gate screen falls back to QR without it.
+      entitlements: Object.fromEntries(
+        Object.entries(base.ios?.entitlements ?? {}).filter(
+          ([k]) => !k.startsWith("com.apple.developer.nfc"),
+        ),
+      ),
     },
     // expo-notifications adds the push entitlement (`aps-environment`), which personal teams
     // can't sign. The module stays in the binary; only remote push is unavailable.

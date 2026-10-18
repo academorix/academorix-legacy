@@ -152,6 +152,7 @@ export const NAV: readonly NavEntry[] = [
         module: "M2",
         status: "live",
         keywords: ["players", "children", "kids"],
+        create: { href: `${D}/people/athletes/new`, label: "New athlete" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
       },
       {
         id: "families",
@@ -170,6 +171,7 @@ export const NAV: readonly NavEntry[] = [
         module: "M8",
         status: "live",
         keywords: ["hr", "employees", "reception"],
+        create: { href: `${D}/people/staff/invite`, label: "Invite staff" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
       },
       {
         id: "coaches",
@@ -225,6 +227,7 @@ export const NAV: readonly NavEntry[] = [
         module: "M3",
         status: "live",
         keywords: ["squads", "classes", "groups"],
+        create: { href: `${D}/teams/new`, label: "New team" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
       },
       {
         id: "rosters",
@@ -287,6 +290,7 @@ export const NAV: readonly NavEntry[] = [
         module: "M4",
         status: "live",
         keywords: ["crm", "pipeline", "enquiry"],
+        create: { href: `${D}/enrollment/leads/new`, label: "New lead" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
       },
     ],
   },
@@ -304,6 +308,7 @@ export const NAV: readonly NavEntry[] = [
         module: "M5",
         status: "live",
         keywords: ["week", "agenda", "events"],
+        create: { href: `${D}/schedule/calendar/new`, label: "New session" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
       },
       {
         id: "training",
@@ -364,8 +369,8 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "check-in",
         label: "Check-in & credentials", // i18n-ignore: English fallback, catalog key by id
-        // Gate/NFC check-in (TASKLIST 5.14, P2) isn't built: Front Desk reception checks athletes in today.
-        href: `${D}/front-desk?focus=check-in`,
+        // Gate/NFC check-in (TASKLIST 5.14, P2) isn't built: the page checks athletes in at the desk.
+        href: `${D}/attendance/check-in`,
         pictogram: "attendance",
         module: "M5",
         status: "live",
@@ -417,7 +422,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "progress",
         label: "Progress & skill cards", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/people/athletes?tab=card`,
+        href: `${D}/development/progress`,
         pictogram: "report",
         module: "M11",
         status: "live",
@@ -426,7 +431,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "assessments",
         label: "Assessments", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/people/athletes?tab=assessment`,
+        href: `${D}/development/assessments`,
         pictogram: "exam",
         module: "M11",
         status: "live",
@@ -480,7 +485,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "drills",
         label: "Drills & curriculum", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/studio/drills`,
+        href: `${D}/development/drills`,
         pictogram: "class",
         module: "M11",
         status: "live",
@@ -600,7 +605,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "competitions",
         label: "Competitions", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/competition`,
+        href: `${D}/competition/competitions`,
         pictogram: "programme-elite",
         module: "M11",
         status: "live",
@@ -623,6 +628,15 @@ export const NAV: readonly NavEntry[] = [
         module: "M11",
         status: "live",
         keywords: ["table", "points"],
+      },
+      {
+        id: "competition-history",
+        label: "Analytics & history", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/competition/history`,
+        pictogram: "report",
+        module: "M11",
+        status: "live",
+        keywords: ["record", "win rate", "past seasons", "results"],
       },
     ],
   },
@@ -649,6 +663,7 @@ export const NAV: readonly NavEntry[] = [
         module: "M6",
         status: "live",
         keywords: ["billing", "overdue", "arrears"],
+        create: { href: `${D}/finance/invoices/new`, label: "New invoice" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
       },
       {
         id: "payments",
@@ -856,6 +871,15 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["push", "email", "sms", "whatsapp", "templates", "quiet hours", "digest"],
       },
       {
+        id: "notification-templates",
+        label: "Notification templates", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/communication/notifications/templates`,
+        pictogram: "message",
+        module: "M10",
+        status: "live",
+        keywords: ["templates", "email", "sms", "push", "in-app", "catalogue"],
+      },
+      {
         id: "delivery-log",
         label: "Delivery log", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/communication/notifications/log`,
@@ -882,6 +906,7 @@ export const NAV: readonly NavEntry[] = [
         module: "M10",
         status: "live",
         keywords: ["campaign", "promotion", "newsletter", "email", "sms", "single send"],
+        create: { href: `${D}/marketing/campaigns/new`, label: "New campaign" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
       },
       {
         id: "marketing-automations",

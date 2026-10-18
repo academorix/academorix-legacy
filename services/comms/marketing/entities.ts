@@ -1,5 +1,10 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
-import type { AudienceFilters, CampaignSchedule, MarketingContent } from "@academorix/domain";
+import type {
+  AudienceFilters,
+  CampaignSchedule,
+  MarketingContent,
+  SiteDocument,
+} from "@academorix/domain";
 import { defineEntity, p } from "@mikro-orm/core";
 
 /*
@@ -208,6 +213,43 @@ export const ConversionRow = defineEntity({
   },
 });
 
+/** A family's referral code (referrals.ts, row 15.25). */
+export const ReferralCodeRow = defineEntity({
+  name: "ReferralCodeRow",
+  tableName: "referral_codes",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    userId: publicIdRef("user").primary(),
+    code: p.text(),
+    createdAt: ts(),
+  },
+});
+
+/** One family referring another (referrals.ts, row 15.25). */
+export const ReferralRow = defineEntity({
+  name: "ReferralRow",
+  tableName: "referrals",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("referral"),
+    ...tenantColumns(),
+    code: p.text(),
+    referrerUserId: publicIdRef("user"),
+    refereeUserId: publicIdRef("user"),
+    athleteId: p.text(),
+    status: p.text(),
+    rewardMonths: p.integer(),
+    referrerReward: p.text().nullable(),
+    refereeReward: p.text().nullable(),
+    qualifyingSourceId: p.text().nullable(),
+    createdAt: ts(),
+    qualifiedAt: tsNull(),
+    updatedAt: ts(),
+    version: p.integer().default(1),
+  },
+});
+
 export const KnownTenantRow = defineEntity({
   name: "KnownTenantRow",
   tableName: "known_tenants",
@@ -278,6 +320,23 @@ export const ShortLinkCodeRow = defineEntity({
   },
 });
 
+/** The academy website (site.ts, ADR-0021): one document per academy, draft + published. */
+export const SiteDocumentRow = defineEntity({
+  name: "SiteDocumentRow",
+  tableName: "site_documents",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    draft: p.json<SiteDocument>(),
+    published: p.json<SiteDocument>().nullable(),
+    version: p.integer(),
+    updatedBy: publicIdRef("user"),
+    updatedAt: ts(),
+    publishedBy: publicIdRef("user").nullable(),
+    publishedAt: tsNull(),
+  },
+});
+
 export const ENTITIES = [
   SettingsRow,
   AudienceRow,
@@ -289,9 +348,12 @@ export const ENTITIES = [
   AutomationRow,
   AutomationEnrolmentRow,
   ConversionRow,
+  ReferralCodeRow,
+  ReferralRow,
   KnownTenantRow,
   WebsiteLeadRow,
   ShortLinkRow,
   ShortLinkScanRow,
   ShortLinkCodeRow,
+  SiteDocumentRow,
 ];

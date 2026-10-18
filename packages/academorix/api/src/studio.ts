@@ -27,6 +27,7 @@ import type {
   SessionPlan,
   SportKey,
   StudioBoard,
+  StudioAiOp,
   SurfaceId,
 } from "@academorix/domain";
 
@@ -34,6 +35,18 @@ import type { TeamRef } from "./client";
 
 interface Idempotent {
   idempotencyKey: string;
+}
+
+/** Studio AI's answer: an AI-labelled proposal to preview, then apply or reject. */
+export interface StudioAiProposal {
+  id: string;
+  summary: string;
+  ops: readonly StudioAiOp[];
+  /** Proposed ops that didn't fit this board. */
+  skipped: number;
+  preview: BoardContent;
+  aiGenerated: boolean;
+  model: string;
 }
 
 export interface StudioTeam extends TeamRef {
@@ -221,6 +234,13 @@ export interface StudioApi {
   studioBoard(id: Id<"board">): Promise<StudioBoardView>;
   /** Creates (no id) or updates (id + version). `aborted` when someone saved first. */
   saveStudioBoard(input: Idempotent & BoardDraft): Promise<StudioBoardView>;
+  /**
+   * Studio AI: proposed edits to the board on screen and a preview — nothing is saved. Apply
+   * replays `ops` with `applyAiOps` (undoable), then the normal save; reject discards it.
+   */
+  proposeStudioBoardChanges(
+    input: Idempotent & { content: BoardContent; instruction: string; locale: string },
+  ): Promise<StudioAiProposal>;
 
   studioDrills(query?: StudioDrillQuery): Promise<readonly StudioDrillView[]>;
   saveStudioDrill(

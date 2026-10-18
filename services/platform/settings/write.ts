@@ -88,7 +88,15 @@ function validateValue(def: SettingDefinition, input: WriteInput, parent: unknow
     return input.value;
   }
   // The parent bound first: "at least 10 (the academy's)" says more than the static range.
-  if (def.stricterOnly && lessStrict(def.stricterOnly.kind, input.value, parent))
+  if (
+    def.stricterOnly &&
+    lessStrict(
+      def.stricterOnly.kind,
+      input.value,
+      parent,
+      def.ui?.options?.map((o) => o.id),
+    )
+  )
     throw APIError.failedPrecondition(
       `${def.key} can only be made stricter here: it must be ${describeBound(def.stricterOnly.kind, parent)}`,
     ).withDetails({

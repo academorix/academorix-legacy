@@ -106,6 +106,18 @@ export const OPS_ROUTES: HttpRoutes = {
           ...(i.modes ? { mode: w(i.modes) as never } : {}),
           ...(i.quietHours ? { quietHours: i.quietHours } : {}),
           ...(i.digestAt ? { digestAt: i.digestAt } : {}),
+          ...(i.fallback ? { fallback: [...i.fallback] } : {}),
+        }),
+      ),
+  },
+  testNotificationChannel: {
+    service: "notifications",
+    endpoint: "POST /notifications/admin/test-send",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.notifications.testNotificationChannel({
+          idempotencyKey: i.idempotencyKey,
+          channel: i.channel,
         }),
       ),
   },
@@ -449,6 +461,11 @@ export const OPS_ROUTES: HttpRoutes = {
     service: "documents",
     endpoint: "GET /documents/templates",
     impl: (c) => async (q) => wire((await c.enc.documents.documentTemplates({ ...q })).templates),
+  },
+  documentTemplateVersions: {
+    service: "documents",
+    endpoint: "GET /documents/templates/:id/versions",
+    impl: (c) => async (id) => wire((await c.enc.documents.documentTemplateVersions(id)).versions),
   },
   saveDocumentTemplate: {
     service: "documents",

@@ -1,11 +1,13 @@
 import type { Answers, FileRef } from "@academorix/api";
-import { isApiError } from "@academorix/api";
+import { assistantLocale, isApiError } from "@academorix/api";
 import {
   useLogoUrl,
   useAcademyPlan,
   useAdminSeasons,
   useAdminSports,
   useAdminStructure,
+  useAiSettings,
+  useAssistantRun,
   useBusinessEntities,
   useConnectStatus,
   useCreateBusinessEntity,
@@ -43,6 +45,7 @@ import {
   SIGNUP_SPORTS,
   sport,
   STAFF_BANDS,
+  STRUCTURE_DESCRIPTION_MAX,
   STRUCTURE_TEMPLATES,
   templateTeamName,
   templateTeams,
@@ -56,6 +59,7 @@ import {
   type SampleSize,
   type SignupCountry,
   type SportKey,
+  type StructureDraft,
   type VatStatus,
 } from "@academorix/domain";
 import {
@@ -79,6 +83,7 @@ import {
   Plus,
   QrCode,
   ShieldCheck,
+  Sparkles,
   TrashBin,
   Wallet,
 } from "@gravity-ui/icons";
@@ -100,8 +105,10 @@ import {
   Radio,
   RadioGroup,
   Switch,
+  Tabs,
   Tag,
   TagGroup,
+  TextArea,
   TextField,
 } from "@heroui/react";
 import { clsx } from "clsx";
@@ -1004,8 +1011,16 @@ function BrandPreview({
 // --- structure --------------------------------------------------------------------------------
 
 function StructureStep({ ctx }: { ctx: StepContext }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const structure = useAdminStructure();
+  const aiSettings = useAiSettings();
+  const describe = useAssistantRun();
+  // "Describe it" is the default only while the academy's AI is on; manual is always there.
+  const aiOn = !!aiSettings.data?.enabled;
+  const [mode, setMode] = useState<"describe" | "manual" | null>(null);
+  const tab = aiOn ? (mode ?? "describe") : "manual";
+  const [description, setDescription] = useState("");
+  const [drafted, setDrafted] = useState<"ok" | "failed" | null>(null);
   const seasons = useAdminSeasons();
   const sports = useAdminSports();
   const plan = useAcademyPlan();
@@ -1060,6 +1075,38 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
     const next = { ...ages, [s]: cur.includes(g) ? cur.filter((x) => x !== g) : [...cur, g] };
     setAges(next);
     ctx.setAnswers(answers({ ages: next }));
+  }
+
+  /** Prefill the manual form from a draft: it becomes the editable preview; nothing is created yet. */
+  function prefill(d: StructureDraft) {
+    const nextBranches = d.branches.length
+      ? d.branches.slice(0, maxBranches ?? undefined)
+      : branches;
+    const nextSeason = d.seasonName ?? seasonName;
+    const nextAges = d.sports.length
+      ? Object.fromEntries(
+          enabledSports.map((s) => [s, d.sports.find((x) => x.sport === s)?.ageGroups ?? []]),
+        )
+      : ages;
+    setBranches(nextBranches);
+    setSeasonName(nextSeason);
+    setAges(nextAges);
+    ctx.setAnswers(answers({ branches: nextBranches, seasonName: nextSeason, ages: nextAges }));
+  }
+
+  async function draftFromDescription() {
+    try {
+      const r = await describe.mutateAsync({
+        capability: "onboarding.structure",
+        locale: assistantLocale(locale),
+        text: description.trim(),
+      });
+      if (r.structure) prefill(r.structure);
+      setDrafted(r.structure ? "ok" : "failed");
+    } catch {
+      setDrafted("failed");
+    }
+    setMode("manual");
   }
 
   async function apply() {
@@ -1147,7 +1194,7 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
 
   return (
     <StepShell
-      canContinue={branches.some((b) => b.trim())}
+      canContinue={tab === "manual" && branches.some((b) => b.trim())}
       context={
         <ContextNote title={t("console.onb.structure.whyTitle")}>
           {t("console.onb.structure.why")}
@@ -1164,120 +1211,174 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
         }
       }}
     >
-      <section aria-labelledby="onb-branches" className="space-y-2">
-        <h2 className="text-sm font-medium" id="onb-branches">
-          {t("console.onb.structure.branches")}
-        </h2>
-        <ul className="space-y-2">
-          {branches.map((b, i) => (
-            <li key={i} className="flex items-end gap-2">
-              <TextField className="flex-1" value={b} onChange={(v) => setBranch(i, v)}>
-                <Label className="sr-only">
-                  {t("console.onb.structure.branchName", { n: i + 1 })}
-                </Label>
-                <Input />
-              </TextField>
-              {i > 0 ? (
-                <Button
-                  isIconOnly
-                  aria-label={t("console.onb.structure.removeBranch", { name: b || String(i + 1) })}
-                  variant="ghost"
-                  onPress={() => {
-                    const next = branches.filter((_, j) => j !== i);
-                    setBranches(next);
-                    ctx.setAnswers(answers({ branches: next }));
-                  }}
-                >
-                  <TrashBin aria-hidden className="size-4" />
-                </Button>
+      {aiOn ? (
+        <Tabs
+          selectedKey={tab}
+          onSelectionChange={(k) => setMode(k === "describe" ? "describe" : "manual")}
+        >
+          <Tabs.List aria-label={t("console.onb.structure.mode")}>
+            <Tabs.Tab id="describe">{t("console.onb.structure.mode.describe")}</Tabs.Tab>
+            <Tabs.Tab id="manual">{t("console.onb.structure.mode.manual")}</Tabs.Tab>
+          </Tabs.List>
+          <Tabs.Panel className="space-y-3 pt-3" id="describe">
+            <TextField value={description} onChange={setDescription}>
+              <Label>{t("console.onb.structure.describe.label")}</Label>
+              <TextArea maxLength={STRUCTURE_DESCRIPTION_MAX} rows={4} />
+              <Description>{t("console.onb.structure.describe.hint")}</Description>
+            </TextField>
+            <Button
+              isDisabled={!description.trim()}
+              isPending={describe.isPending}
+              variant="secondary"
+              onPress={() => void draftFromDescription()}
+            >
+              <Sparkles aria-hidden className="size-4" />
+              {t("console.onb.structure.describe.draft")}
+            </Button>
+          </Tabs.Panel>
+          <Tabs.Panel id="manual">{null}</Tabs.Panel>
+        </Tabs>
+      ) : null}
+      {tab === "manual" ? (
+        <>
+          {drafted ? (
+            <p
+              className={clsx(
+                "type-small inline-flex items-center gap-1.5",
+                drafted === "ok" ? "text-muted" : "text-warning",
+              )}
+              role="status"
+            >
+              <Sparkles aria-hidden className="size-3.5" />
+              {drafted === "ok"
+                ? t("console.onb.structure.describe.drafted")
+                : t("console.onb.structure.describe.failed")}
+            </p>
+          ) : null}
+          <section aria-labelledby="onb-branches" className="space-y-2">
+            <h2 className="text-sm font-medium" id="onb-branches">
+              {t("console.onb.structure.branches")}
+            </h2>
+            <ul className="space-y-2">
+              {branches.map((b, i) => (
+                <li key={i} className="flex items-end gap-2">
+                  <TextField className="flex-1" value={b} onChange={(v) => setBranch(i, v)}>
+                    <Label className="sr-only">
+                      {t("console.onb.structure.branchName", { n: i + 1 })}
+                    </Label>
+                    <Input />
+                  </TextField>
+                  {i > 0 ? (
+                    <Button
+                      isIconOnly
+                      aria-label={t("console.onb.structure.removeBranch", {
+                        name: b || String(i + 1),
+                      })}
+                      variant="ghost"
+                      onPress={() => {
+                        const next = branches.filter((_, j) => j !== i);
+                        setBranches(next);
+                        ctx.setAnswers(answers({ branches: next }));
+                      }}
+                    >
+                      <TrashBin aria-hidden className="size-4" />
+                    </Button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                isDisabled={maxBranches !== null && branches.length >= maxBranches}
+                size="sm"
+                variant="secondary"
+                onPress={() => {
+                  const next = [...branches, ""];
+                  setBranches(next);
+                  ctx.setAnswers(answers({ branches: next }));
+                }}
+              >
+                <Plus aria-hidden className="size-4" />
+                {t("console.onb.structure.addBranch")}
+              </Button>
+              {maxBranches !== null ? (
+                <span className={clsx("type-caption", overLimit ? "text-warning" : "text-muted")}>
+                  {t("console.onb.structure.branchLimit", {
+                    max: maxBranches,
+                    plan: plan.data?.name ?? "",
+                  })}
+                </span>
               ) : null}
-            </li>
-          ))}
-        </ul>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            isDisabled={maxBranches !== null && branches.length >= maxBranches}
-            size="sm"
-            variant="secondary"
-            onPress={() => {
-              const next = [...branches, ""];
-              setBranches(next);
-              ctx.setAnswers(answers({ branches: next }));
+            </div>
+          </section>
+
+          <TextField
+            value={seasonName}
+            onChange={(v) => {
+              setSeasonName(v);
+              ctx.setAnswers(answers({ seasonName: v }));
             }}
           >
-            <Plus aria-hidden className="size-4" />
-            {t("console.onb.structure.addBranch")}
-          </Button>
-          {maxBranches !== null ? (
-            <span className={clsx("type-caption", overLimit ? "text-warning" : "text-muted")}>
-              {t("console.onb.structure.branchLimit", {
-                max: maxBranches,
-                plan: plan.data?.name ?? "",
+            <Label>{t("console.onb.structure.season")}</Label>
+            <Input />
+            <Description>
+              {t("console.onb.structure.seasonHint", {
+                start: season0.startsOn,
+                end: season0.endsOn,
               })}
-            </span>
-          ) : null}
-        </div>
-      </section>
+            </Description>
+          </TextField>
 
-      <TextField
-        value={seasonName}
-        onChange={(v) => {
-          setSeasonName(v);
-          ctx.setAnswers(answers({ seasonName: v }));
-        }}
-      >
-        <Label>{t("console.onb.structure.season")}</Label>
-        <Input />
-        <Description>
-          {t("console.onb.structure.seasonHint", { start: season0.startsOn, end: season0.endsOn })}
-        </Description>
-      </TextField>
-
-      <section aria-labelledby="onb-teams" className="space-y-3">
-        <h2 className="text-sm font-medium" id="onb-teams">
-          {t("console.onb.structure.teams")}
-        </h2>
-        {enabledSports.length === 0 ? (
-          <p className="type-small text-muted">{t("console.onb.structure.noSports")}</p>
-        ) : (
-          enabledSports.map((s) => (
-            <div key={s} className="space-y-2 rounded-lg border border-separator p-3">
-              <p className="font-semibold">
-                {t.dynamic(`console.signup.sport.${s}`, sport(s).name)}
-              </p>
-              <div
-                aria-label={t("console.onb.structure.ageGroups", { sport: sport(s).name })}
-                className="flex flex-wrap gap-2"
-                role="group"
-              >
-                {STRUCTURE_TEMPLATES[s].ageGroups.map((g) => {
-                  const on = agesFor(s).includes(g);
-                  return (
-                    <button
-                      key={g}
-                      aria-pressed={on}
-                      className={clsx(
-                        "inline-flex min-h-8 items-center gap-1 rounded-full border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-focus",
-                        on
-                          ? "border-accent bg-accent-soft font-semibold"
-                          : "border-separator text-muted hover:text-foreground",
-                      )}
-                      type="button"
-                      onClick={() => toggleAge(s, g)}
-                    >
-                      {on ? <Check aria-hidden className="size-3" /> : null}
-                      <span dir="ltr">{g}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))
-        )}
-        <p className="type-small text-muted" role="status">
-          {t("console.onb.structure.preview", { teams: teams.length, branch: branches[0] ?? "" })}
-        </p>
-      </section>
+          <section aria-labelledby="onb-teams" className="space-y-3">
+            <h2 className="text-sm font-medium" id="onb-teams">
+              {t("console.onb.structure.teams")}
+            </h2>
+            {enabledSports.length === 0 ? (
+              <p className="type-small text-muted">{t("console.onb.structure.noSports")}</p>
+            ) : (
+              enabledSports.map((s) => (
+                <div key={s} className="space-y-2 rounded-lg border border-separator p-3">
+                  <p className="font-semibold">
+                    {t.dynamic(`console.signup.sport.${s}`, sport(s).name)}
+                  </p>
+                  <div
+                    aria-label={t("console.onb.structure.ageGroups", { sport: sport(s).name })}
+                    className="flex flex-wrap gap-2"
+                    role="group"
+                  >
+                    {STRUCTURE_TEMPLATES[s].ageGroups.map((g) => {
+                      const on = agesFor(s).includes(g);
+                      return (
+                        <button
+                          key={g}
+                          aria-pressed={on}
+                          className={clsx(
+                            "inline-flex min-h-8 items-center gap-1 rounded-full border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-focus",
+                            on
+                              ? "border-accent bg-accent-soft font-semibold"
+                              : "border-separator text-muted hover:text-foreground",
+                          )}
+                          type="button"
+                          onClick={() => toggleAge(s, g)}
+                        >
+                          {on ? <Check aria-hidden className="size-3" /> : null}
+                          <span dir="ltr">{g}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))
+            )}
+            <p className="type-small text-muted" role="status">
+              {t("console.onb.structure.preview", {
+                teams: teams.length,
+                branch: branches[0] ?? "",
+              })}
+            </p>
+          </section>
+        </>
+      ) : null}
     </StepShell>
   );
 }

@@ -49,6 +49,8 @@ export type AuditTargetType =
   | "custom_domain"
   | "verification_case"
   | "verification_evidence"
+  // wallet passes (services/platform/wallet)
+  | "wallet_pass"
   // AI engine (services/platform/ai): one generation, the academy's AI settings
   | "ai_call"
   | "ai_settings"
@@ -71,6 +73,7 @@ export type AuditTargetType =
   | "approval_request"
   | "facility"
   | "facility_booking"
+  | "session_booking"
   // care services (agent-be-care)
   | "pickup_event"
   | "file"
@@ -169,6 +172,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   custom_domain: "Custom domain",
   verification_case: "Identity check",
   verification_evidence: "Identity check evidence",
+  wallet_pass: "Wallet pass",
   ai_call: "AI draft",
   ai_settings: "AI settings",
   medical_card: "Medical card",
@@ -194,6 +198,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   approval_request: "Approval request",
   facility: "Facility",
   facility_booking: "Facility booking",
+  session_booking: "Session booking",
   pickup_event: "Pickup",
   file: "File",
   person_link: "Academorix ID link",
@@ -296,6 +301,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "athlete.status_changed": a("Athlete status changed", "athletes", "athlete", "transition"),
   "special_card.awarded": a("Special card awarded", "development", "athlete", "create"),
   "card_settings.updated": a("Player card settings updated", "development", "settings", "update"),
+  "norm_table.updated": a("Performance norms updated", "development", "settings", "update"),
   "athlete.imported": a("Athletes imported", "athletes", "athlete", "create"),
   "guardian_link.saved": a("Guardian link saved", "athletes", "guardian_link", "update"),
   "guardian_link.removed": a("Guardian link removed", "athletes", "guardian_link", "delete"),
@@ -600,6 +606,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "safeguarding",
   ),
   "credential.saved": a("Staff credential saved", "safety", "credential", "update"),
+  // wallet passes (services/platform/wallet): ids and kind only, never the QR token
+  "wallet_pass.issued": a("Wallet pass issued", "access", "wallet_pass", "create"),
+  "wallet_pass.revoked": a("Wallet pass revoked", "access", "wallet_pass", "transition"),
   // identity verification (services/platform/verification): ids, statuses and reason codes only
   "verification_case.opened": a("Identity check opened", "safety", "verification_case", "create"),
   "verification_case.session_created": a(
@@ -670,6 +679,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
+  // sandbox academy (row 20.28): created on demand; its settings copied to the live academy
+  "sandbox.created": a("Sandbox academy created", "settings", "settings", "create"),
+  "sandbox.copied_to_live": a("Sandbox settings copied to live", "settings", "settings", "update"),
   // tenant erasure (docs/policies/tenant-erasure.md): closing an academy and cancelling it
   "tenant.closure_requested": a("Academy closure requested", "settings", "settings", "transition"),
   "tenant.closure_cancelled": a("Academy closure cancelled", "settings", "settings", "transition"),
@@ -876,6 +888,19 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "session.cancelled": a("Session cancelled", "scheduling", "session", "transition"),
   "resource.saved": a("Resource saved", "scheduling", "resource", "update"),
   "rsvp.answered": a("RSVP answered", "scheduling", "rsvp", "transition"),
+  "session.booking_settings_saved": a(
+    "Session booking settings saved",
+    "scheduling",
+    "session",
+    "update",
+  ),
+  "session_booking.created": a("Session booked", "scheduling", "session_booking", "create"),
+  "session_booking.cancelled": a(
+    "Session booking cancelled",
+    "scheduling",
+    "session_booking",
+    "transition",
+  ),
   "calendar_feed.created": a("Calendar feed created", "scheduling", "calendar_feed", "create"),
   "calendar_feed.revoked": a("Calendar feed revoked", "scheduling", "calendar_feed", "transition"),
   "attendance_register.saved": a("Attendance saved", "scheduling", "attendance_register", "update"),

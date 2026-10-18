@@ -1,8 +1,14 @@
 import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
 import {
+  EMPTY_DASHBOARD_LAYOUTS,
+  APP_ICON_VARIANTS,
+  DEFAULT_APP_ICON,
+  EMPTY_DISMISSALS,
   EMPTY_SHARED_TABLE_VIEWS,
   EMPTY_TABLE_LAYOUTS,
   EMPTY_TOURS,
+  validateDashboardLayouts,
+  validateDismissals,
   validateSharedTableViews,
   validateTableLayouts,
   validateToursValue,
@@ -285,6 +291,26 @@ export default defineSettings("identity", {
     ui: { customPage: "appearance" },
     surfaces: ["console", "mobile"],
   },
+  // spec 057 §3.4: academy default + member choice; the applied icon is device state. No
+  // planGate — a gate would also block the member scope, which the brief keeps always available.
+  "appearance.appIcon": {
+    type: "enum",
+    default: DEFAULT_APP_ICON,
+    scopes: ["tenant", "user"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    lockable: true,
+    i18n: {
+      label: "setting.appearance.appIcon",
+      description: "setting.appearance.appIcon.description",
+    },
+    keywords: ["icon", "home screen", "logo"],
+    page: "appearance",
+    group: "icon",
+    order: 1,
+    ui: { options: APP_ICON_VARIANTS },
+    surfaces: ["console", "mobile"],
+  },
   "locale.dateFormat": {
     type: "enum",
     default: "locale",
@@ -419,6 +445,21 @@ export default defineSettings("identity", {
     ui: { customPage: "tours" },
     surfaces: ["console", "mobile"],
   },
+  // Row 15.36: notices this person closed (onboarding checklist, academy notice), every device.
+  "ui.dismissals": {
+    type: "json",
+    default: EMPTY_DISMISSALS,
+    scopes: ["user"],
+    permission: {},
+    validate: validateDismissals,
+    sensitivity: "public",
+    i18n: { label: "setting.ui.dismissals" },
+    page: "appearance",
+    group: "notices",
+    order: 1,
+    ui: { customPage: "notices" },
+    surfaces: ["console"],
+  },
   // Spec 056: table layouts (page size, columns, views) per person, across devices.
   "tables.layouts": {
     type: "json",
@@ -480,5 +521,21 @@ export default defineSettings("identity", {
     order: 2,
     surfaces: ["console"],
     i18n: { label: "setting.ui.supportNotice.dismissed" },
+  },
+  // Spec 051 §7 (row 12.27): Dashboard Studio layouts. The academy's value is every member's
+  // default; a member's own value overrides it. Only settings.tenant.edit holders set the default.
+  "dashboard.layouts": {
+    type: "json",
+    default: EMPTY_DASHBOARD_LAYOUTS,
+    scopes: ["tenant", "user"],
+    permission: { tenant: TENANT_EDIT },
+    validate: validateDashboardLayouts,
+    sensitivity: "public",
+    i18n: { label: "setting.dashboard.layouts" },
+    page: "appearance",
+    group: "dashboards",
+    order: 5,
+    ui: { customPage: "dashboards" },
+    surfaces: ["console"],
   },
 });

@@ -7,6 +7,9 @@
   read or print them; never add a `.env`.
 - The fake engine is selected only by the test environment — never by a request field.
 - Redaction (`redact.ts`) runs on everything sent; extend it with a test, never weaken it.
+- Tools (`tools` on `ai.generate`, not `ai.stream`): the product defines them (name, description,
+  JSON Schema) and gets `toolCalls` back. Nothing here executes a tool — the product validates the
+  input and shows it as a proposal (Studio AI: `coaching/studio/ai.ts`). Never add an `execute`.
 
 ## PII
 

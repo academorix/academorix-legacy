@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { useT } from "@/lib/i18n";
 import { ResourceKpis } from "@/components/platform";
 import type { FacilityBookingDraft, FacilityBookingView } from "@academorix/api";
@@ -36,7 +37,6 @@ import {
 import { PageShell } from "../layout";
 import { notify } from "@/components/platform/notify";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
-import { EmptyNote } from "../ui";
 import {
   BookingStatusPill,
   BOOKING_PILL,
@@ -86,9 +86,10 @@ export function BookingsView() {
   if (!view.can)
     return (
       <PageShell title={t("nav.item.bookings")} variant="list">
-        <EmptyNote title={t("console.rest.facilities.noAccess")}>
-          {t("console.facilities.bookings.yourRoleCanTSee")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.rest.facilities.noAccess")}
+          why={t("console.facilities.bookings.yourRoleCanTSee")}
+        />
       </PageShell>
     );
 

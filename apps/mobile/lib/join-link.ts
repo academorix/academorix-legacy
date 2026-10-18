@@ -10,3 +10,12 @@ export function joinPathOf(path: string): string | null {
   const m = JOIN_PATH.exec(path);
   return m ? `/join/${m[1]}` : null;
 }
+
+/** A bare invite code (the token part of the link), as typed on "I have an invite". */
+const BARE_TOKEN = /^[A-Za-z0-9_-]{8,}$/;
+
+/** "I have an invite" (spec 057 V.32): the pasted link or the code alone → the join route. */
+export function inviteRouteOf(input: string): string | null {
+  const value = input.trim();
+  return joinPathOf(value) ?? (BARE_TOKEN.test(value) ? `/join/${value}` : null);
+}

@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { useT } from "@/lib/i18n";
 import { newIdempotencyKey } from "@academorix/api";
 import type { Branch, Id, SportKey } from "@academorix/domain";

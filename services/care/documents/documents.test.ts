@@ -303,6 +303,15 @@ describe("templates + e-signature", () => {
       o,
     );
     expect(t2.version).toBe(2);
+    const history = await documents.documentTemplateVersions({ id: t.id }, o);
+    expect(history.versions.map((v) => [v.version, v.sent])).toEqual([
+      [2, 0],
+      [1, 1],
+    ]);
+    expect(history.versions[1]!.body).toBe(body);
+    expect(
+      await code(documents.documentTemplateVersions({ id: t.id }, { authData: w.guardian })),
+    ).toBe("permission_denied");
 
     const reqId = sent.sent[0]!.id;
     const g = { authData: w.guardian };

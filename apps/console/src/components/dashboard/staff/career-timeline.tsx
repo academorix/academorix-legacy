@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { AdminStaffRow, StaffFile } from "@academorix/api";
 import { Briefcase, Cup, Flag, FileText, PersonWorker } from "@gravity-ui/icons";
 import { Timeline } from "@heroui-pro/react/timeline";
@@ -6,7 +7,6 @@ import { useTenant } from "@academorix/tenancy";
 import { useT } from "@/lib/i18n";
 
 import { formatDate } from "../format";
-import { EmptyNote } from "../ui";
 import { useStaffLabels } from "./staff-labels";
 
 /*
@@ -122,9 +122,10 @@ export function CareerTimeline({ file: f }: { file: StaffFile; row: AdminStaffRo
           })}
         </Timeline>
       ) : (
-        <EmptyNote title={t("console.staff.timeline.empty")}>
-          {t("console.staff.timeline.emptyBody")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.staff.timeline.empty")}
+          why={t("console.staff.timeline.emptyBody")}
+        />
       )}
     </div>
   );

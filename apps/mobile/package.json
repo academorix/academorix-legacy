@@ -9,8 +9,8 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint -c ../../.oxlintrc.json . && node scripts/check-store-version.mjs && node scripts/check-route-inventory.mjs --check && node scripts/check-i18n-literals.mjs --max 0 && node scripts/check-families-sdks.mjs && node scripts/check-console-paths.mjs",
-    "check:console-paths": "node scripts/check-console-paths.mjs",
+    "lint": "oxlint -c ../../.oxlintrc.json . && node scripts/check-store-version.mjs && node scripts/check-route-inventory.mjs --check && node scripts/check-i18n-literals.mjs --max 0 && node scripts/check-families-sdks.mjs && node scripts/check-console-paths.mjs && node scripts/check-hex.mjs && node ../../ci/scripts/check-query-keys.mjs app lib components",
+    "check:console-paths": "node scripts/check-console-paths.mjs && node scripts/check-hex.mjs && node ../../ci/scripts/check-query-keys.mjs app lib components",
     "check:store-version": "node scripts/check-store-version.mjs",
     "test": "vitest run",
     "format": "oxfmt -c ../../.oxfmtrc.json .",
@@ -26,6 +26,7 @@
     "@academorix/analytics": "workspace:^",
     "@academorix/api": "workspace:^",
     "@academorix/brand": "workspace:^",
+    "@academorix/collaboration": "workspace:^",
     "@academorix/domain": "workspace:^",
     "@academorix/forms": "workspace:^",
     "@academorix/i18n": "workspace:^",
@@ -107,6 +108,6 @@
     "@types/react-dom": "19.3.0",
     "babel-preset-expo": "~57.0.13",
     "typescript": "~6.0.3",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.11"
   }
 }

@@ -529,6 +529,23 @@ export function worstEligibility(statuses: readonly EligibilityStatus[]): Eligib
   return statuses.reduce((w, s) => (ELIGIBILITY_RANK[s] > ELIGIBILITY_RANK[w] ? s : w));
 }
 
+/** Console status vocabulary (spec 051 D9): eligibility and attention are separate dimensions. */
+export type EligibilityDimension = "eligible" | "ineligible" | "partial" | "unknown";
+export type AttentionDimension = "action_required" | "blocked";
+
+/**
+ * Splits a placement's eligibility into its two dimensions: whether the athlete may play
+ * (eligibility) and whether staff must act (attention). Not placed → unknown, nothing to do.
+ */
+export function eligibilityDimensions(status: EligibilityStatus | null): {
+  eligibility: EligibilityDimension;
+  attention: AttentionDimension | null;
+} {
+  if (status === "ineligible") return { eligibility: "ineligible", attention: "blocked" };
+  if (status === "action_needed") return { eligibility: "partial", attention: "action_required" };
+  return { eligibility: status ?? "unknown", attention: null };
+}
+
 // --- enrollment --------------------------------------------------------------------
 
 export const MAX_JERSEY = 99;

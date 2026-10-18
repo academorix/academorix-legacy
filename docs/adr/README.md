@@ -20,3 +20,13 @@ Decision, Consequences, Revival trigger.
 | [0013](0013-desktop-app-scope.md)      | The desktop app (Tauri 2): what it adds over the web console, what stays web-only | Proposed |
 | [0014](0014-domain-map-and-tenant-hosts.md) | Domain map (`auth.`, `app.`, `<slug>.`, `ops.`), one-level tenant hosts, custom domains via Cloudflare for SaaS, per-tab tenant hint | Accepted |
 | [0015](0015-ops-console.md) | The ops console: `apps/operator` on `ops.`, host-only operator session via its Worker, `/support/operator/*` over owners' `/internal/ops/*` | Proposed |
+| [0016](0016-durable-workflows-engine.md) | Durable workflows: a Postgres-backed library per service (`packages/figentra/workflows`), not a service | Proposed |
+| [0017](0017-provider-fakes.md) | Provider fakes: recording fakes at the provider registries, recorded inbox on previews | Accepted |
+| [0018](0018-api-hooks-generator.md) | Generate hooks, query keys, Refine provider and fixtures from the endpoint registry | Proposed |
+| [0019](0019-define-endpoint-and-registry.md) | `defineEndpoint()` + one endpoint registry (`services/endpoints.json`), emitted by encore-compose | Proposed |
+| [0020](0020-session-entitlements-and-pricing-in-commerce.md) | Session entitlements and pricing inside commerce (pricing + entitlements sub-domains, scheduling → commerce funding call, two-phase hold) | Proposed |
+| [0021](0021-academy-website.md) | Academy website: `apps/sites` on Cloudflare, schema-driven `SiteDocument` in `marketing`, slug and website custom-domain hosts | Proposed |
+| [0022](0022-outbound-webhooks.md) | Outbound webhooks: `services/platform/webhooks` — catalog, endpoints, signing, retries, delivery log + replay | Proposed |
+| [0023](0023-wallet-passes-service.md) | Wallet passes: `services/platform/wallet`, opaque revocable QR token (hash only), Apple .pkpass + Google save link | Proposed |
+| [0024](0024-ocr-document-processing.md) | OCR / document processing: `services/platform/ocr`, Amazon Textract behind a neutral adapter, every result reviewed by a person | Proposed |
+| [0026](0026-shared-platform-packages-home-and-scopes.md) | Shared platform packages: home `github.com/figentra/os`, scopes `@stackra` / `@figentra` / product, private npm, products consume by semver | Proposed |

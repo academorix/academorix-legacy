@@ -38,8 +38,9 @@ export type SettingType =
  *   max       a smaller number is stricter (session lifetime, grace days)
  *   superset  a superset is stricter (roles that must use a second factor)
  *   true      `true` is stricter (breach check on)
+ *   rank      an enum whose `ui.options` are listed strictest first (profile visibility)
  */
-export type StricterKind = "min" | "max" | "superset" | "true";
+export type StricterKind = "min" | "max" | "superset" | "true" | "rank";
 
 export type Surface = "console" | "mobile";
 
@@ -174,6 +175,7 @@ export function validateDefinition(def: SettingDefinition): void {
       fail(`stricterOnly ${k} needs a numeric type`);
     if (k === "superset" && def.type !== "string[]") fail("stricterOnly superset needs string[]");
     if (k === "true" && def.type !== "boolean") fail("stricterOnly true needs boolean");
+    if (k === "rank" && def.type !== "enum") fail("stricterOnly rank needs an enum");
   }
   if (def.sensitivity !== "secret") {
     const why = checkValue(def, def.default);

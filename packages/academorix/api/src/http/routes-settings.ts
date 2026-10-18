@@ -108,6 +108,21 @@ export const SETTINGS_ROUTES: Routes = {
     impl: (c) => (i) =>
       wire(c.enc.tenancy.removeCustomDomain(i.domainId, { idempotencyKey: i.idempotencyKey })),
   },
+  sandboxStatus: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/sandbox",
+    impl: (c) => () => wire(c.enc.tenancy.sandboxStatus()),
+  },
+  createSandbox: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/sandbox",
+    impl: (c) => (i) => wire(c.enc.tenancy.createSandbox({ idempotencyKey: i.idempotencyKey })),
+  },
+  copySandboxToLive: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/sandbox/copy-to-live",
+    impl: (c) => (i) => wire(c.enc.tenancy.copySandboxToLive({ idempotencyKey: i.idempotencyKey })),
+  },
   athleteDataExport: {
     service: "people",
     endpoint: "POST /people/athletes/:id/data-export",

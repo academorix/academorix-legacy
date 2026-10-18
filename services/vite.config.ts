@@ -5,9 +5,11 @@ export default defineConfig({
   resolve: {
     alias: { "~encore": path.resolve(import.meta.dirname, "./encore.gen") },
   },
-  // Structure Wave D: workspace packages resolve to src/ in tests; the rest are Vite's default server conditions.
+  // Structure Wave D: workspace packages resolve to src/ in tests. No `module` condition: Vitest
+  // also hands these to Node as --conditions, and @opentelemetry/semantic-conventions' `module`
+  // build (via better-auth) uses directory imports Node can't load.
   ssr: {
-    resolve: { conditions: ["academorix-source", "module", "node", "development|production"] },
+    resolve: { conditions: ["academorix-source", "node", "development|production"] },
   },
   test: {
     include: ["**/*.test.ts"],

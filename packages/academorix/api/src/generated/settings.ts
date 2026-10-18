@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1fgzq1s";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1pxd270";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -19,6 +19,7 @@ export type SettingKey =
   | "appearance.textSize"
   | "attendance.absenceAlertAfter"
   | "branding.email.fromName"
+  | "branding.email.replyTo"
   | "branding.fallback"
   | "branding.push.academyName"
   | "dashboard.layouts"
@@ -140,6 +141,7 @@ export interface SettingValues {
   "appearance.textSize": string;
   "attendance.absenceAlertAfter": number;
   "branding.email.fromName": string;
+  "branding.email.replyTo": string;
   "branding.fallback": boolean;
   "branding.push.academyName": boolean;
   "dashboard.layouts": unknown;
@@ -682,6 +684,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "branding",
     "group": "email",
     "order": 1,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "branding.email.replyTo": {
+    "key": "branding.email.replyTo",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "pii",
+    "label": "setting.branding.email.replyTo",
+    "description": "setting.branding.email.replyTo.description",
+    "keywords": [
+      "email",
+      "reply",
+      "reply-to",
+      "address"
+    ],
+    "page": "branding",
+    "group": "email",
+    "order": 2,
     "control": "text",
     "customPage": null,
     "options": [],
@@ -4813,7 +4850,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "email",
         "keys": [
-          "branding.email.fromName"
+          "branding.email.fromName",
+          "branding.email.replyTo"
         ]
       },
       {
@@ -5174,6 +5212,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.attendance.absenceAlertAfter.description",
   "setting.branding.email.fromName",
   "setting.branding.email.fromName.description",
+  "setting.branding.email.replyTo",
+  "setting.branding.email.replyTo.description",
   "setting.branding.fallback",
   "setting.branding.fallback.description",
   "setting.branding.push.academyName",

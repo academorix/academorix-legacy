@@ -1,6 +1,6 @@
 import { defineSettings } from "@academorix/settings";
 
-import { sanitiseFromName } from "./branding-name";
+import { sanitiseFromName, sanitiseReplyTo } from "./branding-name";
 
 /*
  * tenancy's settings (spec 049 Definitions File — data only, never an Encore primitive; the
@@ -31,7 +31,7 @@ export default defineSettings("tenancy", {
     },
     surfaces: ["console"],
   },
-  // Spec 057 §4.7 (V.7). `brandingFor` applies the `academyBranding` plan gate to all three, so
+  // Spec 057 §4.7 (V.7). `brandingFor` applies the `academyBranding` plan gate to all of them, so
   // no `planGate` here (the Settings Service's gate ranks plans, not capabilities).
   "branding.email.fromName": {
     type: "string",
@@ -51,6 +51,27 @@ export default defineSettings("tenancy", {
     page: "branding",
     group: "email",
     order: 1,
+    surfaces: ["console"],
+  },
+  "branding.email.replyTo": {
+    type: "string",
+    default: "", // "" = no Reply-To
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    validate: (v) =>
+      String(v).trim() === "" || sanitiseReplyTo(String(v)) !== null
+        ? null
+        : "Use one email address the academy reads, not an Academorix address",
+    // May be a named person's mailbox: masked in the settings audit like other personal data.
+    sensitivity: "pii",
+    i18n: {
+      label: "setting.branding.email.replyTo",
+      description: "setting.branding.email.replyTo.description",
+    },
+    keywords: ["email", "reply", "reply-to", "address"],
+    page: "branding",
+    group: "email",
+    order: 2,
     surfaces: ["console"],
   },
   "branding.push.academyName": {

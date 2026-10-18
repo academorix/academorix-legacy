@@ -10,6 +10,14 @@ import { getOrm } from "./orm";
  * instance was replaced mid-seed (2026-10-18) the run vanished (status 404) and the real error
  * was lost. A run whose instance died stays `running`; after STALE_MINUTES any read marks it
  * failed ("interrupted"), which also frees the lock.
+ *
+ * The table is global by design: operator tooling with no tenant data (run ids, counts and a
+ * short error text only), so no RLS — like `accounts` / `tenants` (tenancy/AGENTS.md). Two
+ * invariants are enforced by the database, never by the instance:
+ *   - one active run: the partial unique index `demo_seed_runs_one_active` admits exactly one
+ *     `queued` / `running` row across every instance (queueRun's INSERT loses the race);
+ *   - one worker per run: `claimRun` flips queued → running in a single UPDATE … WHERE
+ *     status = 'queued', so an at-least-once redelivery finds the row already claimed.
  */
 
 /** The full wipe leaves this table alone, so a reset keeps its own record (purge-all.ts). */
@@ -75,7 +83,7 @@ export function getRun(runId: string): Promise<DemoSeedRunRecord | undefined> {
 
 /**
  * Queue `rec` unless a run is already in flight; returns the run that holds the lock (`rec`
- * itself when it was queued).
+ * itself when it was queued). The partial unique index decides a race between two instances.
  */
 export function queueRun(
   rec: DemoSeedRunRecord,
@@ -96,25 +104,39 @@ export function queueRun(
   });
 }
 
-/** Write a run's state (upsert: the worker may meet a message whose row is gone). */
-export function saveRun(rec: DemoSeedRunRecord): Promise<void> {
+/**
+ * The worker's claim: flip `runId` queued → running atomically; undefined when the run is
+ * already claimed or finished (an at-least-once redelivery then does nothing).
+ */
+export function claimRun(runId: string): Promise<DemoSeedRunRecord | undefined> {
+  return run(async (em) => {
+    const rows = await em.execute<Row[]>(
+      `UPDATE ${DEMO_RUN_TABLE} SET status = 'running', started_at = now()
+       WHERE run_id = ?::uuid AND status = 'queued'
+       RETURNING ${COLS}`,
+      [runId],
+    );
+    return rows[0] ? toRecord(rows[0]) : undefined;
+  });
+}
+
+/**
+ * Write a run's terminal state. Terminal → terminal never happens (the claim admits one
+ * worker), but a run stale-marked `failed` while its worker was merely slow may be flipped to
+ * `succeeded` here — it did finish, so that is the truth.
+ */
+export function finishRun(rec: DemoSeedRunRecord): Promise<void> {
   return run(async (em) => {
     await em.execute(
-      `INSERT INTO ${DEMO_RUN_TABLE}
-         (run_id, mode, status, requested_at, started_at, finished_at, result, error)
-       VALUES (?::uuid, ?, ?, ?::timestamptz, ?::timestamptz, ?::timestamptz, ?::jsonb, ?)
-       ON CONFLICT (run_id) DO UPDATE SET status = EXCLUDED.status,
-         started_at = EXCLUDED.started_at, finished_at = EXCLUDED.finished_at,
-         result = EXCLUDED.result, error = EXCLUDED.error`,
+      `UPDATE ${DEMO_RUN_TABLE} SET status = ?, finished_at = ?::timestamptz,
+         result = ?::jsonb, error = ?
+       WHERE run_id = ?::uuid`,
       [
-        rec.runId,
-        rec.mode,
         rec.status,
-        rec.requestedAt,
-        rec.startedAt,
         rec.finishedAt,
         rec.result === null ? null : JSON.stringify(rec.result),
         rec.error,
+        rec.runId,
       ],
     );
   });

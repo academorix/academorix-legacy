@@ -31,6 +31,7 @@ import {
   wearables,
 } from "~encore/clients";
 
+import { DEMO_RPC_LIMIT, mapLimit } from "../../lib/seed/map-limit";
 import { openDevSeedAllowed, resetConfirmed } from "../../lib/seed/policy";
 import {
   purgeAllRows,
@@ -285,12 +286,15 @@ export async function demoCoverage(tenantIds: readonly string[]): Promise<DemoCo
     }
   };
   add("tenancy", await countTenantRows(await getOrm(), tenantIds));
-  for (const s of SERVICES)
+  // Bounded (owner 2026-10-18: ≤4 RPCs in flight): the settle loop calls this every 2 s, and an
+  // unbounded fan-out over every service is what tipped the staging instance over mid-seed.
+  await mapLimit(SERVICES, DEMO_RPC_LIMIT, async (s) => {
     try {
       add(s.name, (await s.coverage({ tenantIds: [...tenantIds] })).tables);
     } catch (e) {
       out.unreadable.push(`${s.name}: ${message(e)}`);
     }
+  });
   out.empty.sort();
   return out;
 }
@@ -344,7 +348,9 @@ async function purgeEverything(): Promise<DemoPurgeSummary> {
     out.retained.push(...r.retained.map((t) => `${r.service}.${t}`));
   };
   const req = { tenantIds };
-  for (const s of SERVICES) add(await s.purgeAll(req));
+  // Bounded (owner 2026-10-18: ≤4 RPCs in flight): 26 services each wiping their own database
+  // in parallel with no cap is the burst that restarted the staging instance mid-seed.
+  for (const r of await mapLimit(SERVICES, DEMO_RPC_LIMIT, (s) => s.purgeAll(req))) add(r);
   add(await person_registry.purgeAll(req));
   add(await purgeAllRows("tenancy", orm, req, { keepGlobal: [DEMO_RUN_TABLE] }));
   return out;

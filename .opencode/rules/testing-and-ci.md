@@ -19,6 +19,12 @@ Source: docs/HANDOVER.md §5.1–5.3, `docs/TESTING.md`, memory `reference-ci-bo
   loads `~/.ci-env`, runs under the box lock. Name the synced dir uniquely — other sessions use
   `~/academorix` on the boxes too.
 - `ci-box -b N ssh|ip|sync <dir>` for one box. **`ci-box put-env` is owner-run only.**
+- **SSH is ci-box's job.** It starts the box, finds its IP and connects with `~/.ssh/academorix-ci.pem`
+  by itself. Agents never `ssh`/`scp` by hand and never ask the owner about SSH access or keys; if
+  `ci-box run` fails to connect, report its error line.
+- The guard plugin rewrites `encore test`, `playwright test`, `pnpm e2e*` and `act` typed on the Mac
+  into `ci-box run "opencode <what>" <repo> "<command>"`, and wraps simulator / Maestro / Remotion
+  commands in `exclusive.sh`.
 - Boxes self-stop after 60 idle minutes; `ci-box run` starts them again (a start takes a minute or two
   — that is not a failure).
 - Before a heavy run post `"<session> starting <what>, ~<min>"` in Slack #claude-coord

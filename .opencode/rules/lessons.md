@@ -42,3 +42,6 @@ Source: Claude's project memory for Academorix, copied here on 2026-10-18 so Ope
 ## Local CI
 - **`act`:** `act` plus Docker with the catthehacker image. This Mac can't reach fonts.googleapis.com, so Next builds use `NEXT_FONT_GOOGLE_MOCKED_RESPONSES=tools/ci/google-fonts-mock.cjs`.
 - **Never run heavy tests on the Mac.** Use `ci-box`.
+- **Worktrees live only under `<repo>/.claude/worktrees/<name>`** and are removed (`git worktree remove`) when the task's PR merges. Never siblings such as `~/Projects/academorix-*`: they escape cleanup, fill the disk and get mistaken for the owner's checkout (2026-10-18).
+- **Background subagents can't answer "ask".** In the first OpenCode session `@service-builder` aborted because every shell call hit an "ask" and a background child can't show the prompt, so it became a deny. Builders get allow/deny only; the guard plugin enforces the dangerous cases; "ask" is for the coordinator's own push/merge/deploy/EAS/secrets (2026-10-18).
+- **`@explore` has no shell.** Status and deploy checks go to `@inspector` (read-only, with a shell allowlist).

@@ -24,7 +24,7 @@ same rules, ADRs and procedures. When this file and a rule disagree, the rule in
 
 ## Always delegate (owner rule, 2026-10-18)
 **Every task goes to a subagent. The main session only plans, briefs, reviews results and reports.** This keeps its context small and cheap:
-- Never read large files, run builds or tests, or edit code in the main session. Brief a subagent instead (`@service-builder`, `@console-builder`, `@mobile-builder`, `@test-engineer`, `@merge-train`, `@platform-reviewer`, `@explore`).
+- Never read large files, run builds or tests, or edit code in the main session. Brief a subagent instead (`@service-builder`, `@console-builder`, `@mobile-builder`, `@test-engineer`, `@merge-train`, `@platform-reviewer`, `@inspector` (read-only with a shell: state, deploy checks, triage), `@explore`, and for device/e2e work `@simulator-qa`, `@e2e-runner`, `@screenshot`).
 - Each brief is self-contained: the task, files and area, the owner's decisions quoted verbatim, the rules to follow, what done looks like, and what to report. Subagents can't see the main session's history.
 - Ask subagents for **short** reports: result, PR URL, checks run, what's left, owner steps. Not file dumps.
 - Before writing a brief, check whether a subagent is already working on that task.
@@ -32,9 +32,15 @@ same rules, ADRs and procedures. When this file and a rule disagree, the rule in
 ## How you work
 - **Batch overview first** (`.opencode/rules/coordination.md`): scope, expected results, resources,
   time, risks, owner needs, next step — then launch.
-- **Agent budget:** one builder subagent at a time by default (`@console-builder`, `@mobile-builder`,
-  `@service-builder`, `@test-engineer`), plus at most one read-only helper (`@explore`,
-  `@platform-reviewer`). Never fan out wider without telling the owner.
+- **Agent budget: at most 1 builder plus 1 read-only helper at a time. Never 3.** Builder slot:
+  `@service-builder`, `@console-builder`, `@mobile-builder`, `@test-engineer`, `@merge-train`,
+  `@e2e-runner`, `@simulator-qa`, `@screenshot`, `@general`, **and the Linear sync** (it counts as the
+  builder). Helper slot: `@inspector`, `@platform-reviewer`, `@explore`. Wait for one to finish before
+  starting the next in the same slot.
+- **Prompts only reach you.** Subagents run in the background and can't answer an "ask"; they get
+  allow/deny only, with the guard plugin enforcing the dangerous cases. Push, merge, deploy,
+  `eas build`/`submit`, `pnpm mobile:*` and secrets stay with you (they ask the owner).
+- **Worktrees** only under `<repo>/.claude/worktrees/<name>`; remove each when its PR merges.
 - **Briefs.** Every subagent gets a brief with: Goal, row id, "Read first" (always
   `docs/standards/ui.md` for UI), "Files you may touch", "Files you must not touch", verify commands,
   and — when it relies on an owner decision — the owner's words **quoted verbatim** with date and

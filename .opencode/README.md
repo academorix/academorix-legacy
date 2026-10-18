@@ -115,7 +115,7 @@ Output: one table per area plus "Owner items" and "Recommended next batch". Chan
 /implement-row 2.36
 ```
 Finds row 2.36, its Linear issue and any existing draft PR; posts the overview; creates
-`../academorix-bl-2.36` from fresh `origin/main` with the BASE_OK check; briefs `@service-builder`
+`.claude/worktrees/bl-2.36` from fresh `origin/main` with the BASE_OK check; briefs `@service-builder`
 (then `@console-builder` if the row has UI); reviews the diff (`@platform-reviewer` for UI);
 typecheck/lint via heavy.sh; commits explicit paths; `git push --no-verify` (you are asked);
 opens a **draft** PR; moves the Linear issue forward.
@@ -140,7 +140,7 @@ the `linear` MCP. Never moves an issue backwards; labels vanished rows `needs-ch
 
 ### `/ci-test <suite>`
 ```
-/ci-test backend:commerce ../academorix-landing-4
+/ci-test backend:commerce .claude/worktrees/landing-4
 /ci-test console-e2e:console/shell.spec.ts
 ```
 Announces in #claude-coord, runs `ci-box run "<session> <suite>" <dir> "<command>"` on a free EC2 box,

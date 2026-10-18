@@ -13,8 +13,8 @@ Implement row **$1** of `REMAINING-TASKS.md`. Extra notes from the caller: $ARGU
 2. **Overview** (one table): scope, files/areas, expected PR, risks (tenancy, money, medical,
    migrations, i18n), owner needs. Then continue.
 3. **Worktree from fresh main:**
-   `git fetch origin main && git worktree add -b bl/$1 ../academorix-bl-$1 origin/main` and the
-   `BASE_OK` check (`git -C ../academorix-bl-$1 merge-base --is-ancestor origin/main HEAD && echo BASE_OK`).
+   `git fetch origin main && git worktree add -b bl/$1 .claude/worktrees/bl-$1 origin/main` and the
+   `BASE_OK` check (`git -C .claude/worktrees/bl-$1 merge-base --is-ancestor origin/main HEAD && echo BASE_OK`).
    Install deps with `/Users/akouta/Projects/academorix/.agents/bin/worktree-deps.sh` if present,
    else `pnpm install --ignore-scripts` (the licensed HeroUI links come from worktree-deps).
 4. **Brief** the right subagent — exactly one at a time:

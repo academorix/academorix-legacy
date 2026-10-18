@@ -1,6 +1,6 @@
 # Academorix: handover for the next agent
 
-Written 2026-10-18 by the coordinator session. **Read it first, then
+Written 2026-10-18 by the coordinator session; §1 refreshed 2026-10-18 (evening, wave-0 prep). **Read it first, then
 REMAINING-TASKS.md and the Linear projects.**
 
 This file holds **no secret values**, only names and where each one lives.
@@ -58,14 +58,14 @@ Claude stopped all its background work so OpenCode can take over, to save credit
 
 | What | State |
 | --- | --- |
-| `main` | `8e5d5495` (merged PR #625: EAS build fixes, `.easignore`, Expo Insights) |
-| **Production backend** (Encore `academorix-xt52`, env `prod`) | **Live on `f17d68d9`** since 18 Oct, 14:52 GST. `https://api.academorix.com/health` returns 200 `{"ok":true}` |
-| **Staging backend** (env `staging`) | **Live on `f17d68d9`**. `/health` returns 200. The rollout `roll_225ja04b0mg0ejki97v0` reported `deploy_failed`, but only because App Run switched over slowly; the new code is serving |
+| `main` | `1af472ab` (PR #634 docs/opencode-prompts). **Verify:** at this edit origin/main already answered `4331f440` (PR #636 fix/mobile-release-deps) — newer than `1af472ab`; confirm which is current |
+| **Production backend** (Encore `academorix-xt52`, env `prod`) | **Live on `f17d68d9`** since 18 Oct, 14:52 GST (latest rollout success after 3× `provisioning_failed`). `https://api.academorix.com/health` returns 200 `{"ok":true}` |
+| **Staging backend** (env `staging`) | **Live on `f17d68d9`**. `/health` returns 200. Latest rollout `roll_225jqqsb0mg0ejkihr20` @ `f17d68d9` **success** — the earlier `deploy_failed` rollout (`roll_225ja04b0mg0ejki97v0`) was superseded |
 | Console and landing (Cloudflare Workers) | **Still on the 17 Oct build** (`academorix-console[-staging]`, `academorix-web[-staging]`). Not redeployed yet; see §5.4 |
-| Mobile | The EAS production build (Android `versionCode` 10, iOS `buildNumber` 22) was started by the owner from the clean checkout `.claude/worktrees/mobile-release` at `8e5d5495`. Check its result on expo.dev → Builds |
+| Mobile | EAS production builds **FINISHED both platforms** (Android `versionCode` 10 at 12:28, iOS `buildNumber` 22 at 12:37) — **but on commit `86605a61`, not `8e5d5495`** (needs owner confirmation that this is the intended commit). Next: upload the `.aab` to Play Internal testing by hand; iOS submit needs the owner's Apple Admin role |
 | GitHub Actions | **All 7 workflows disabled on purpose** (owner: no GitHub CI until local `act` is ~95% green). See §5.3 |
-| Open PRs | 35. 32 are `bl/*` drafts for v1.1, v1.2 and Later rows from run 4; **hold them until after launch**. Also #242 (`mkt/*`), #425 and #529 |
-| Linear (team ACA) | Phased into projects: **v1.0 Launch (pilot)** has 72 issues, **v1.1** 71, **v1.2** 98, **Later** 52 |
+| Open PRs | 35 open: 31 `bl/*` drafts (v1.1/v1.2/Later from run 4; **hold until after launch**) + #425 + #242 held; **#627 ready** (API e2e coach fixes — merge once its suite passes on a box); #622 draft (not bl/*) |
+| Linear (team ACA) | Post-sync 18 Oct — 29 moved to Done, 8 created (ACA-491–498, owner steps, `owner: you`). Projects: **v1.0 Launch (pilot)**, **v1.1**, **v1.2**, **Later** |
 
 ---
 

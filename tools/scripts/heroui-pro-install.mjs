@@ -14,6 +14,12 @@ if (!pkg) {
   console.error("usage: heroui-pro-install.mjs <package>");
   process.exit(1);
 }
+// EAS builds the mobile app only, but `pnpm install` runs every workspace's postinstall; the web
+// apps' licence (@heroui-pro/react) is not on the EAS token and its failure aborts the build.
+if (process.env.EAS_BUILD && pkg !== "heroui-native-pro") {
+  console.log(`${pkg}: not needed for an EAS (mobile) build; skipped.`);
+  process.exit(0);
+}
 const canInstall = Boolean(process.env.HEROUI_AUTH_TOKEN) || process.platform === "darwin";
 if (!canInstall) {
   console.log(`${pkg}: no HEROUI_AUTH_TOKEN and no keyring on this platform; skipped.`);

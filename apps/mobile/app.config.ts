@@ -1,8 +1,31 @@
 import { existsSync } from "node:fs";
 
 import type { ConfigContext, ExpoConfig } from "expo/config";
+import { type ConfigPlugin, withAndroidManifest, withInfoPlist } from "expo/config-plugins";
 
-import withUaePass from "./plugins/with-uae-pass";
+// Inline on purpose: expo's config loader transpiles only this file, so a relative `.ts` import
+// fails with "Cannot find module" and breaks `expo config` (EAS "Read app config").
+/** Lets the app ask "is the UAE PASS app installed?" (BL 16.5): iOS URL schemes + Android package visibility. */
+const UAE_PASS_IOS_SCHEMES = ["uaepass", "uaepassstg"];
+const UAE_PASS_ANDROID_PACKAGES = ["ae.uaepass.mainapp", "ae.uaepass.mainapp.stg"];
+
+const withUaePass: ConfigPlugin = (config) => {
+  config = withInfoPlist(config, (c) => {
+    const have = c.modResults.LSApplicationQueriesSchemes ?? [];
+    c.modResults.LSApplicationQueriesSchemes = [...new Set([...have, ...UAE_PASS_IOS_SCHEMES])];
+    return c;
+  });
+  return withAndroidManifest(config, (c) => {
+    const m = c.modResults.manifest;
+    const queries = (m.queries ??= [{}]);
+    const q = queries[0] as { package?: { $: { "android:name": string } }[] };
+    const pkgs = (q.package ??= []);
+    for (const name of UAE_PASS_ANDROID_PACKAGES)
+      if (!pkgs.some((p) => p.$["android:name"] === name))
+        pkgs.push({ $: { "android:name": name } });
+    return c;
+  });
+};
 
 /**
  * `app.json` is the source of truth. This wrapper only changes it for a personal-team device

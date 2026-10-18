@@ -1,4 +1,6 @@
 import {
+  budgetVsActual,
+  expenseAccount,
   isWithin,
   ledgerTransactionOf,
   profitAndLoss,
@@ -11,7 +13,7 @@ import { commerce, tenancy } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
-import { ExpenseRow } from "./entities";
+import { BudgetRow, ExpenseRow } from "./entities";
 import { getOrm } from "./orm";
 import type { PnlFiguresWire } from "./api";
 
@@ -49,6 +51,14 @@ export interface FinanceOverviewWire {
   vatInput: MoneyWire;
   pendingApproval: number;
   awaitingPayment: number;
+  /** Budget vs actual per budgeted expense category for the period (row 2.60b). */
+  budgets: {
+    account: string;
+    budgetMinor: number;
+    actualMinor: number;
+    varianceMinor: number;
+    over: boolean;
+  }[];
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -92,7 +102,11 @@ export const financeOverview = api(
       const counts = await withScope(await getOrm(), a, async (em) => ({
         pendingApproval: await em.count(ExpenseRow, { status: "submitted" }),
         awaitingPayment: await em.count(ExpenseRow, { status: "approved" }),
+        budgetRows: await em.find(BudgetRow, {
+          period: { $gte: req.from.slice(0, 7), $lte: req.to.slice(0, 7) },
+        }),
       }));
+      const { budgetRows, ...queue } = counts;
       return {
         report: {
           ...r,
@@ -109,7 +123,18 @@ export const financeOverview = api(
           currency,
         },
         vatInput: { amountMinor: sumWhere((acc) => acc === "vat_input"), currency },
-        ...counts,
+        ...queue,
+        budgets: budgetVsActual(
+          budgetRows
+            .filter((b) => !req.branchId || branchOfPath(b.scopePath) === req.branchId)
+            .map((b) => ({
+              account: expenseAccount(b.categoryCode),
+              period: b.period,
+              amountMinor: b.amountMinor,
+            })),
+          r.expensesByCategory,
+          req,
+        ),
       };
     }),
 );

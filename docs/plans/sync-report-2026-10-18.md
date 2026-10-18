@@ -51,3 +51,22 @@ docs/platform-packages-plan, fix/phase2-api-e2e, fix/phase2-backend, fix/phase2-
 ## Open PRs commented on (not closed)
 
 #524 and #520 (same Gulf price points, rows 5.10 and 5.16); #528 and #510 (overlapping FX storage, rows 2.48 and 2.73).
+
+## Final state after the third pass (2026-10-18)
+
+Issues per phase project (ACA team, 490 issues in total; 197 older Done issues sit in their original section projects):
+
+| Project | Backlog / Todo | In Progress | In Review | Done | Total |
+| --- | --- | --- | --- | --- | --- |
+| v1.0 Launch (pilot) | 41 | 18 | 11 | 2 | 72 |
+| v1.1 | 27 | 34 | 6 | 4 | 71 |
+| v1.2 | 30 | 36 | 28 | 4 | 98 |
+| Later | 20 | 17 | 10 | 5 | 52 |
+
+Changes in this pass: 14 issues created for rows or PRs that had none (rows 2.71, 2.73, 4.37, 4.38, 4.39, 4.40, 4.41, 5.15, 5.16, 10.8, 11.22, 18.16, 18.17 and PR #603); 27 section-8 owner-decision issues closed with the decision recorded (8.19 stays open in v1.0, assigned to the owner); 9 run-4 `already_done` rows closed with evidence; 17 run-4 `blocked` rows labelled Blocked with the reason, owner-only ones assigned to the owner; 9 follow-up issues for the remaining parts of Done or sliced rows; 7 comments linking unfinished remote branches to their issues. No row maps to two issues; every open issue is in exactly one phase project.
+
+### Remote branches with no PR (kept, none deleted)
+
+Linked to an open issue as a comment: feat/comms-documents-cms, feat/coach-studio and run/leftovers (ACA-393, ACA-382), feat/settings-control-plane (ACA-243), run/1.2 (ACA-8), run/1.3 (ACA-9), run/17.4 (ACA-260), run/2.2 (ACA-16).
+
+Abandoned or superseded (row already Done or in main, safe to delete later): bl-2-23-merge, bl-2-23-work, bl-2-6-wt, bl/3-2, chore/infra-from-platform, run/12.11, run/16.3, run/17.3, run/integration. bl/19-12 and bl/19-9 are now fully in main (their PRs landed in train 2e).

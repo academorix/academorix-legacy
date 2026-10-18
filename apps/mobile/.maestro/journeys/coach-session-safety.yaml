@@ -2,8 +2,8 @@
 # Today → take attendance (all present, submit) → Session safety (ratio, staff on duty, roster)
 # → Verify pickup (code entry screen) → back → sign out.
 # Spec 050, criteria 6.1, 6.2, 2.5 (on a tablet Today shows master/detail). SCAFFOLD — written,
-# NOT yet run (task 7.6). Unlike coach-attendance-message.yaml (E2) it does not use the
-# messages module, which is OFF in staging/production, so it runs on every build.
+# NOT yet run (task 7.6). It does not use the messages module (E2 is
+# coach-message-parent.yaml, dev-only), so it runs on every build.
 #
 # Selectors in use (grepped 2026-10-04): "Take attendance for <session>" (Today CTA),
 # "Mark all present", "Submit attendance" (app/attendance/[eventId].tsx), "Session safety: ratio,

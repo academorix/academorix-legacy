@@ -76,6 +76,24 @@ export const PRICE_BOOK_VERSIONS: readonly PriceBookVersion[] = [
     effectiveFrom: "2026-10-03",
     books: { high: { AED: aedList, SAR: aedList }, low: {} },
   },
+  {
+    // Owner decision 2026-10-18 (rows 5.10 / 5.16): Gulf price points. The AED list converted at
+    // the 2026-10-18 rate (USD pegs; KWD at 0.307) and rounded: QAR to the AED price points,
+    // the 3-decimal dinars / rial to the nearest 5 whole units (Stripe needs a trailing 0 there).
+    version: 2,
+    effectiveFrom: "2026-10-18",
+    books: {
+      high: {
+        AED: aedList,
+        SAR: aedList,
+        QAR: aedList,
+        KWD: { starter: 20_000, pro: 40_000, business: 65_000, enterprise: 210_000 },
+        BHD: { starter: 25_000, pro: 45_000, business: 80_000, enterprise: 255_000 },
+        OMR: { starter: 25_000, pro: 45_000, business: 85_000, enterprise: 260_000 },
+      },
+      low: {},
+    },
+  },
 ];
 
 /** What a subscription is quoted (and pinned) on. */

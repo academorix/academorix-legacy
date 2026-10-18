@@ -18,9 +18,12 @@ policy; a manifest can never relax it).
 Domains and the full pipeline picture: `docs/staging.md`.
 
 Scripts in this folder: `scripts/console-bundle-budget.mjs` (`pnpm budget:console`) — gzip budget
-for the console build (initial load, total tripwire, largest chunk; each a measured size + 10%, owner
-decision 2026-09-29, numbers and their history in the script). Chained onto the console `build` script,
-so the CI `build` check fails when the initial load goes over.
+for the console build (initial load, total tripwire, largest chunk; numbers and their history in
+`scripts/console-bundle-budget.json`). Chained onto the console `build` script, so the CI `build` check
+fails when the initial load goes over. Owner decision 2026-10-18 (row 3.8): the initial budget is locked
+at the current size and ratchets down 5 % per console release — `pnpm version-packages` runs `--ratchet`,
+so the "Version Packages" PR carries the lower budget; `--lock` after a build tightens it to the measured
+size (never raises it).
 `scripts/console-no-fixtures.mjs` — scans `apps/console/dist` for fixture/demo markers; chained onto the console `build` script, so every build (and the CI `build` check) fails on a hit.
 `scripts/check-query-keys.mjs` — ratchet against hand-written query keys (`queryKey: [...]`, `get/setQueryData([...])`) and `newIdempotencyKey()` outside `generated/` (row 14.7); today's sites are frozen in `scripts/query-keys-baseline.json`, which may only shrink (`--write` after moving a file onto generated hooks). Part of the api, console, mobile and operator `lint`.
 

@@ -1,6 +1,8 @@
 # Tenant erasure policy
 
-Status: owner-approved 2026-10-15 (BACKLOG 2.6). Implementation: slices 1–3 shipped (`services/platform/tenancy/erasure.ts`: `closing`, and the hourly sweep that publishes `due`; `services/platform/settings/erasure.ts`: the first per-service handler); the other services' handlers follow.
+Status: owner-approved 2026-10-15 (BACKLOG 2.6). Implementation: slices 1–3 shipped (`services/platform/tenancy/erasure.ts`: `closing`, and the hourly sweep that publishes `due`; `services/platform/settings/erasure.ts`: the first per-service handler); slice 4 adds the hard-delete handler `services/lib/tenant-erasure.ts` and wires it into the academy operational services (`attendance`, `calendar-sync`, `competition`, `facilities`, `people`, `scheduling`, `structure` — each `erasure.ts`). The other services' handlers (financial anonymisation, safeguarding seal, audit, messaging, files, care, coaching, comms, platform) follow.
+
+An append-only table is erased only when its trigger allows `DELETE` under `app.erasing = 'on'` for the erasing tenant (settings `2_erasure`, people `9_erasure`); a table without that exemption is reported as retained in the handler's log.
 
 An academy (tenant) is the isolation boundary. Closing it removes its data in a defined order, with a grace period, an audit trail and statutory carve-outs.
 

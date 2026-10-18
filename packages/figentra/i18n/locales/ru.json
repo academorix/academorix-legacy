@@ -15062,6 +15062,8 @@
   "setting.unit.years": "лет",
   "setting.branding.email.fromName": "Имя отправителя писем",
   "setting.branding.email.fromName.description": "Имя, которое семьи видят в письмах академии. Оставьте пустым, чтобы использовать название академии. Письма по-прежнему приходят с адреса Academorix.",
+  "setting.branding.email.replyTo": "Адрес для ответов на письма",
+  "setting.branding.email.replyTo.description": "Куда приходят ответы на письма академии. Укажите один адрес, который читает академия, или оставьте пустым, чтобы не указывать адрес для ответов.",
   "setting.branding.push.academyName": "Название академии в уведомлениях",
   "setting.branding.push.academyName.description": "Участники нескольких академий видят в уведомлениях краткое название академии, чтобы понимать, кто их отправил.",
   "setting.branding.fallback": "Брендинг Academorix везде",

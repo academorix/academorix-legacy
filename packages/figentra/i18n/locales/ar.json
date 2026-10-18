@@ -15062,6 +15062,8 @@
   "setting.unit.years": "سنوات",
   "setting.branding.email.fromName": "اسم مُرسِل البريد",
   "setting.branding.email.fromName.description": "الاسم الذي تراه العائلات في رسائل الأكاديمية. اتركه فارغًا لاستخدام اسم الأكاديمية. تبقى الرسائل مُرسَلة من عنوان Academorix.",
+  "setting.branding.email.replyTo": "عنوان الرد على البريد",
+  "setting.branding.email.replyTo.description": "العنوان الذي تصل إليه الردود على رسائل الأكاديمية. استخدم عنوانًا واحدًا تتابعه الأكاديمية، أو اتركه فارغًا لعدم تحديد عنوان للرد.",
   "setting.branding.push.academyName": "اسم الأكاديمية في الإشعارات",
   "setting.branding.push.academyName.description": "يرى الأعضاء المنتسبون إلى أكثر من أكاديمية الاسم المختصر للأكاديمية في الإشعارات ليعرفوا مصدرها.",
   "setting.branding.fallback": "استخدام هوية Academorix في كل مكان",

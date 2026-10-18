@@ -26,6 +26,7 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "GoogleCalendarClientSecret",
   "GoogleClientSecret",
   "IntercomIdentitySecret",
+  "LeadUnsubscribeSigningKey",
   "MicrosoftCalendarClientSecret",
   "MicrosoftClientSecret",
   "PickupCodePepper",

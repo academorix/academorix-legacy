@@ -37,6 +37,7 @@ import {
 import { leadMessageRequested } from "../events";
 import { getOrm } from "../orm";
 import { publishLeadChanged } from "./lead-events";
+import { leadUnsubscribeUrl } from "./lead-unsubscribe";
 import type {
   LeadBoardWire,
   LeadDetailWire,
@@ -549,6 +550,7 @@ export const messageLeads = api(
               name: string;
               email: string | null;
               phone: string | null;
+              unsubscribeUrl: string | null;
             }[] = [];
             let scopePath = a.grantedPaths[0] ?? "";
             for (const id of ids) {
@@ -576,6 +578,10 @@ export const messageLeads = api(
                 name: leadName(l),
                 email: l.contact.email,
                 phone: l.contact.phone,
+                unsubscribeUrl:
+                  req.purpose === "marketing" && req.channel === "email"
+                    ? leadUnsubscribeUrl(a.tenantID, l.id)
+                    : null,
               });
             }
             await em.flush();

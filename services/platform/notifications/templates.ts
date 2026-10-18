@@ -7,7 +7,7 @@ import type { AnnouncementPersona } from "@academorix/domain";
  * `emailTemplate` names the `@academorix/emails` template `emailFor()` (core.ts) renders; null
  * means the kind never emails (or falls back to `announcement` if a preference sends one).
  * `account.new_sign_in` is sent by identity directly (sign-in-alert.ts), not through intents.
- * `marketing.promotion` has no sender yet (no campaign send path exists).
+ * `marketing.promotion` is sent by marketing campaigns (campaigns.ts → `deliverMarketing`).
  */
 export const NOTIFICATION_TEMPLATES: readonly (Omit<
   NotificationTemplate,
@@ -155,7 +155,7 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     name: "Camps & offers",
     description: "Only for people who opted in",
     channels: ["in_app", "email"],
-    emailTemplate: null,
+    emailTemplate: "marketing-campaign",
   },
   {
     key: "digest.daily",

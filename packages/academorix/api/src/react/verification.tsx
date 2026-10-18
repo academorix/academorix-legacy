@@ -1,5 +1,6 @@
 import type { EndpointSpec } from "../endpoint-registry";
 import { useEndpointQuery } from "./endpoint-hooks";
+import { usePageWrite } from "./page-write";
 
 const BADGES: EndpointSpec = {
   resource: "verification",
@@ -16,3 +17,6 @@ export const useVerifiedBadge = (userId: string | null | undefined) =>
     async (api, p) => (await api.verificationBadges(p.userIds)).items[0]?.verified === true,
     { enabled: !!userId },
   );
+
+/** An owner / admin asks a member to verify (17.6); the person still consents themselves. */
+export const useRequestVerification = () => usePageWrite("requestVerification", ["verification"]);

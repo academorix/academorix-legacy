@@ -87,10 +87,7 @@ describe("custom domains: rules and the DNS check", () => {
     expect(stageOf(pending)).toBe("added");
     expect(recordsOf(pending, "t.example").map((r) => r.status)).toEqual(["pending", "pending"]);
     const routedNot = { ...pending, last_problem: "not_routed" as const };
-    expect(recordsOf(routedNot, "t.example").map((r) => r.status)).toEqual([
-      "verified",
-      "pending",
-    ]);
+    expect(recordsOf(routedNot, "t.example").map((r) => r.status)).toEqual(["verified", "pending"]);
     const ok = { ...base, status: "verified" as const, last_problem: null };
     expect(stageOf(ok)).toBe("dns_verified");
     expect(recordsOf(ok, "t.example")).toEqual([
@@ -243,7 +240,11 @@ describe("custom domains: endpoints", () => {
     expect(stageOf(third!.after)).toBe("live");
     // Another academy can't refresh it.
     expect(
-      await refreshDomain({ tenantID: B.tenantId }, uuid, { resolver: dnsOk, cloudflare: cf, target }),
+      await refreshDomain({ tenantID: B.tenantId }, uuid, {
+        resolver: dnsOk,
+        cloudflare: cf,
+        target,
+      }),
     ).toBeNull();
   });
 
@@ -271,5 +272,25 @@ describe("custom domains: endpoints", () => {
     expect((await tenancy.customDomains(A.owner)).domains.map((x) => x.hostname)).not.toContain(
       host,
     );
+  });
+});
+
+describe("custom domains: plan entitlement (row 20.40)", () => {
+  it("a plan without customDomains is refused with the upgrade prompt; Business can add", async () => {
+    const C = await academy("dp");
+    await tenancy.setAcademyPlan({ plan: "pro", status: "trialing" }, C.owner);
+    const host = `portal-${testSlug("dp")}.example.com`;
+    const err = await tenancy
+      .addCustomDomain({ idempotencyKey: idem(), hostname: host }, C.owner)
+      .then(
+        () => null,
+        (e: { code?: string; details?: { fields?: { field: string; message: string }[] } }) => e,
+      );
+    expect(err?.code).toBe("failed_precondition");
+    expect(err?.details?.fields).toEqual([{ field: "plan_feature", message: "customDomains" }]);
+
+    await tenancy.setAcademyPlan({ plan: "business", status: "active" }, C.owner);
+    const d = await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host }, C.owner);
+    expect(d.status).toBe("pending");
   });
 });

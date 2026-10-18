@@ -20,7 +20,7 @@ import { idempotencyStore } from "./cache";
 import { academyOf, rememberTenant } from "./core";
 import { getOrm } from "./orm";
 import { isE164, ProviderError } from "./providers/sms";
-import { managedUsage, type ManagedUsage } from "./quota";
+import { managedLimit, managedUsage, type ManagedUsage } from "./quota";
 import { SMS_REGISTRY, smsProvider } from "./providers/registry";
 import {
   credentialsFor,
@@ -119,7 +119,8 @@ export const messagingUsage = api(
       const a = tenantCaller();
       if (!can(a, "marketing.view", null) && !can(a, "settings.tenant.edit", null))
         throw APIError.permissionDenied("missing permission marketing.view");
-      return { items: await inTenant(a, (em) => managedUsage(em)) };
+      const limit = await managedLimit(a.tenantID);
+      return { items: await inTenant(a, (em) => managedUsage(em, limit)) };
     }),
 );
 

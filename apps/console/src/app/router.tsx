@@ -67,6 +67,10 @@ const TeamCreate = named(
   () => import("@/components/dashboard/teams/team-create-flow"),
   "TeamCreateRoute",
 );
+const TeamImport = named(
+  () => import("@/components/dashboard/teams/team-import"),
+  "ImportTeamsRoute",
+);
 const TeamEdit = named(
   () => import("@/components/dashboard/teams/team-create-flow"),
   "TeamEditRoute",
@@ -739,6 +743,7 @@ export const routes: RouteObject[] = [
             element: page("scope.team.other", <Teams />),
             children: [
               { path: "new", element: <TeamCreate /> },
+              { path: "import", element: <TeamImport /> },
               { path: ":teamId/edit", element: <TeamEdit /> },
             ],
           },

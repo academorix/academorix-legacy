@@ -8,6 +8,7 @@ export * from "./seasons";
 export * from "./structure";
 export * from "./athletes";
 export * from "./athlete-drafts";
+export * from "./team-import";
 export * from "./entities";
 export * from "./notifications";
 export * from "./background-jobs";

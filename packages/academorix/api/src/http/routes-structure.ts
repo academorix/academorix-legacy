@@ -271,6 +271,11 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  importTeams: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/teams/import",
+    impl: (c) => (i) => wire(c.enc.tenancy.importTeams(w(i))),
+  },
   branchStaff: {
     service: "tenancy",
     endpoint: "GET /tenancy/branches/:branchId/staff",

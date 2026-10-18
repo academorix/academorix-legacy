@@ -78,6 +78,7 @@ import { ConsentsTab, GuardiansTab } from "./profile-guardians";
 import { DocumentsTab } from "./profile-documents";
 import { GoalsTab } from "./profile-goals";
 import { EnrollmentsTab } from "./profile-enrollments";
+import { openTransferCount, TransfersTab } from "./profile-transfers";
 import { TabHeader, useOpenFromUrl } from "./profile-kit";
 import { mapErrors, today } from "./register-flow";
 import { STATUS_ACTION_LABEL, STATUS_ACTION_PAST, StatusActionDialog } from "./status-dialog";
@@ -86,7 +87,7 @@ import { useUrlView } from "../layout";
 /*
  * /athletes/:id — Athlete 360, a RouteDrawer (xl; a bottom sheet below 900px) on the People 360
  * shell (../people/person-360): cover, photo, name, status, ••• menu, "ID · Athlete · Academy",
- * tabs, footer. Tabs: Overview · Guardians · Documents · Consents · Enrollments & transfers ·
+ * tabs, footer. Tabs: Overview · Guardians · Documents · Consents · Enrollments · Transfers ·
  * Card · Goals · Attendance · Performance · Billing · History. Edit, transfer and
  * suspend / reactivate / archive (with reasons) sit in the ••• menu, each with its icon; the
  * header and tabs are fixed so the summary never shifts when a tab loads. What the caller may
@@ -100,6 +101,7 @@ const TAB_IDS = [
   "documents",
   "consents",
   "enrollments",
+  "transfers",
   "card",
   "goals",
   "footbar",
@@ -289,6 +291,11 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
     },
     { id: "consents", label: tr("console.athletes.profile.tab.consents") },
     { id: "enrollments", label: tr("console.athletes.profile.tab.enrollments") },
+    {
+      id: "transfers",
+      label: tr("console.athletes.transfers.title"),
+      badge: openTransferCount(d) || undefined,
+    },
     { id: "card", label: tr("console.athletes.profile.tab.card") },
     { id: "goals", label: tr("console.goals.tab") },
     // Wearable data only exists for sports a provider supports (registry-driven, not a sport literal).
@@ -415,6 +422,9 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         </Tabs.Panel>
         <Tabs.Panel id="enrollments">
           <EnrollmentsTab detail={d} />
+        </Tabs.Panel>
+        <Tabs.Panel id="transfers">
+          <TransfersTab detail={d} />
         </Tabs.Panel>
         <Tabs.Panel id="card">
           <CardTab detail={d} />

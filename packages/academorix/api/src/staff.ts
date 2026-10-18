@@ -86,6 +86,22 @@ export interface BranchStaffView extends BranchNotes {
   }[];
 }
 
+export interface TeamImportResult {
+  dryRun: boolean;
+  total: number;
+  valid: number;
+  invalid: number;
+  fileErrors: readonly string[];
+  ignoredColumns: readonly string[];
+  rows: readonly {
+    line: number;
+    raw: Readonly<Record<string, string>>;
+    errors: readonly { field: string; message: string }[];
+  }[];
+  /** Teams created (empty on a dry run). */
+  created: readonly string[];
+}
+
 export interface StaffApi {
   /** `GET /tenancy/branches/:branchId/staff` — branch staff + notes (`structure.view`). */
   branchStaff(input: { branchScopeId: Id<"scope"> }): Promise<BranchStaffView>;
@@ -94,6 +110,8 @@ export interface StaffApi {
     input: Idempotent & { branchScopeId: Id<"scope">; notes: string },
   ): Promise<BranchNotes>;
   saveTeam(input: Idempotent & TeamDraft): Promise<Team>;
+  /** `POST /tenancy/teams/import` — team CSV (row 12.28); dry run = the report only. */
+  importTeams(input: Idempotent & { csv: string; dryRun: boolean }): Promise<TeamImportResult>;
   staffInvites(): Promise<StaffInviteList>;
   createStaffInvite(
     input: Idempotent & {

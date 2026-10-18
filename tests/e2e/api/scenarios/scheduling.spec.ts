@@ -711,7 +711,8 @@ test.describe("scheduling: sessions", () => {
     const owner = await as("owner");
     const w = await world(owner, await as("guardian"));
     const d = draft(w, {
-      startLocal: `${w.day}T12:00`,
+      // Early: the seeded world has a match at 11:00–12:30 that the team's coach is on.
+      startLocal: `${w.day}T05:30`,
       recurrence: {
         frequency: "weekly",
         interval: 1,

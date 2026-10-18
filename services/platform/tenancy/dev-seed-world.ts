@@ -7,6 +7,7 @@ import {
   finance,
   frontdesk,
   people,
+  safety,
   scheduling,
   tenancy,
 } from "~encore/clients";
@@ -778,5 +779,40 @@ export async function seedDemoWorld(opts: {
 
   if (out.skipped.length)
     info("dev seed: demo world items skipped", { skipped: out.skipped.slice(0, 20) });
+  // 10. Coaches' working-with-children credentials (background check, licence, first aid): the
+  //     staff-clearance gate refuses to assign a coach without them, so the local world (and
+  //     the e2e suites on it) would have no assignable coach. The care world adds more later.
+  const today = new Date();
+  const day = (offset: number) =>
+    new Date(today.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
+  for (const s of world.staff.filter((x) => ["head_coach", "coach"].includes(x.title))) {
+    const staffId = staffIds.get(s.id);
+    if (!staffId) continue;
+    for (const [kind, issuer] of [
+      ["background_check", "Dubai Police — Good Conduct"],
+      ["licence", "UAE FA Grassroots C"],
+      ["first_aid", "Red Crescent First Aid"],
+    ] as const) {
+      try {
+        await safety.saveCredential(
+          {
+            idempotencyKey: key("cred", staffId, kind),
+            staffId,
+            kind,
+            issuer,
+            referenceLast4: "0000",
+            issuedOn: day(-300),
+            expiresOn: day(400),
+          },
+          as,
+        );
+      } catch (e) {
+        out.skipped.push(
+          `credential ${s.displayName} ${kind}: ${e instanceof Error ? e.message : String(e)}`,
+        );
+      }
+    }
+  }
+
   return out;
 }

@@ -59,8 +59,9 @@ Known doc drift to fix while automating (do not trust these without checking):
 - The old store checklist said there is no third-party login (section 19 of `REMAINING-TASKS.md` replaces it). Apple and Google sign-in shipped (commit
   `778359f9`, `usesAppleSignIn: true`, ADR 0009). Update the review notes in `store.config.json`
   ("email and password only") and the 4.8 line.
-- `store/APP-PRIVACY.md` says no Sentry / crash SDK. ADR 0008 added `@sentry/react-native`. The
-  Diagnostics rows (iOS) and the Families SDK table (Play) must say so.
+- Resolved: `store/APP-PRIVACY.md` (Diagnostics → Crash Data) and `store/PLAY-CONSOLE.md` (Families SDK
+  table, crash logs) declare Sentry (`@sentry/react-native`, ADR 0008). Both stay true only while the
+  Sentry project keeps "Prevent Storing of IP Addresses" on (owner decision 2026-10-18).
 - `docs/MOBILE-RELEASE.md` setup step 3 (ASC key in EAS) and the old store checklist section 0 (blank review
   contact) are partly stale: `ascAppId` is set; the review contact name is filled (`e5afd795`) but
   `phone` and `demoUsername` are still blank in `store.config.json`.

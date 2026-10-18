@@ -76,7 +76,7 @@
             {
               "scheme": "https",
               "host": "academorix.com",
-              "pathPrefix": "/pay/"
+              "pathPrefix": "/pay/inv_"
             },
             {
               "scheme": "https",

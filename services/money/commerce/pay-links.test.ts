@@ -6,7 +6,7 @@ import { commerce } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { getOrm } from "./orm";
-import { hashPayToken, linkLive, payLinkUrl } from "./pay-links";
+import { hashPayToken, linkLive, newPayToken, payLinkUrl } from "./pay-links";
 import { signStripePayload } from "./stripe";
 import { makeWorld, type World } from "./test-world";
 import { handleStripeWebhook } from "./webhook";
@@ -100,6 +100,14 @@ describe("pay-link helpers", () => {
     expect(linkLive({ revokedAt: now, expiresAt: new Date("2026-10-18T00:00:00Z") }, now)).toBe(
       false,
     );
+  });
+
+  it("mints 43-char base64url tokens that never look like an invoice id (app claims /pay/inv_*)", () => {
+    for (let i = 0; i < 200; i++) {
+      const t = newPayToken();
+      expect(t).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      expect(t.startsWith("inv_")).toBe(false);
+    }
   });
 });
 

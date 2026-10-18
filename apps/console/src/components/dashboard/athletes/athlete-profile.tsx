@@ -69,6 +69,7 @@ import { AthleteFootbarTab } from "../footbar/athlete-footbar-tab";
 import { AthleteCardPanel } from "../player-card";
 import { useFootbarSuggestedValues } from "../footbar/use-suggested-values";
 import { Person360 } from "../people/person-360";
+import { RecordPresence } from "../presence/record-presence";
 import { MembershipChip } from "../status";
 import { ErrorNote, DetailSkeleton, RowsSkeleton } from "../ui";
 import { AthleteStatusChip, CheckLine, DocumentStatusChip, EligibilityBadge } from "./chips";
@@ -379,6 +380,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
             <SummariseChip
               prompt={tr("console.athletes.profile.summarise", { name: d.athlete.firstName })}
             />
+            <RecordPresence id={d.athlete.id} type="athlete" />
           </>
         }
         facts={[

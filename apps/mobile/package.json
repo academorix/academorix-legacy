@@ -18,7 +18,7 @@
     "doctor": "npx --yes expo-doctor@1.20.4",
     "check:families-sdks": "node scripts/check-families-sdks.mjs",
     "check:android-permissions": "node scripts/check-android-permissions.mjs",
-    "postinstall": "node scripts/uniwind-pro-install.mjs",
+    "postinstall": "node scripts/uniwind-pro-install.mjs && node ../../tools/scripts/heroui-pro-install.mjs heroui-native-pro",
     "inventory": "node scripts/check-route-inventory.mjs && node scripts/maestro-tours.mjs",
     "maestro:tours": "node scripts/maestro-tours.mjs",
     "i18n:literals": "node scripts/check-i18n-literals.mjs"

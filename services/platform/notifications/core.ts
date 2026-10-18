@@ -275,6 +275,8 @@ export interface AcademyInfo {
   defaultLocale: string | null;
   /** Spec 057 V.13: the From display name for academy mail (null = plain Academorix). */
   fromName?: string | null;
+  /** Spec 057 V.7: the academy's verified reply-to address (null = no Reply-To). */
+  replyTo?: string | null;
 }
 
 const FALLBACK_ACADEMY: AcademyInfo = { name: "Your academy", logoUrl: null, defaultLocale: null };
@@ -296,6 +298,7 @@ export async function academyOf(tenantId: string): Promise<AcademyInfo> {
       defaultLocale: b.defaultLocale,
       palette: b.palette,
       fromName: b.email.fromName,
+      replyTo: b.email.replyTo,
     };
   } catch {
     return FALLBACK_ACADEMY;

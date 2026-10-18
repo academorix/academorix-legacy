@@ -4,6 +4,7 @@ import {
   REGISTRY_SPORTS,
   planRollover,
   registrationState,
+  rolloverTeamMap,
   validateAgeRule,
   validateRegistrationWindow,
   type Season,
@@ -29,6 +30,7 @@ import {
   type SeasonWire,
   type TeamWire,
 } from "./console";
+import { seasonChanged } from "./events";
 import { getOrm } from "./orm";
 import {
   loadRule,
@@ -194,6 +196,33 @@ export const rolloverSeason = api(
               }),
             );
           }
+          // Step 2 (§11.3): people opens placements for each source team's athletes.
+          const teamMap = rolloverTeamMap(
+            plan.filter((p) => !wanted || wanted.has(p.sourceTeamId)),
+            [...x.teams.filter((t) => t.seasonId === to.id), ...created],
+          );
+          const counts = await enrollmentCounts(
+            a.tenantID,
+            teamMap.map((p) => p.fromTeamId),
+          );
+          const athletes = teamMap.reduce((n, p) => n + (counts[p.fromTeamId] ?? 0), 0);
+          if (teamMap.length > 0)
+            await seasonChanged.publish({
+              version: 1,
+              dedupeKey: `season-rollover:${to.id}:${req.idempotencyKey}`,
+              tenantId: a.tenantID,
+              kind: "rolled_over",
+              season: {
+                id: to.id,
+                name: to.name,
+                status: to.status,
+                startsOn: to.startsOn,
+                endsOn: to.endsOn,
+              },
+              teamIds: teamMap.map((p) => p.toTeamId),
+              rollover: { fromSeasonId: from.id, toSeasonId: to.id, teamMap },
+              occurredAt: new Date().toISOString(),
+            });
           await recordAudit(a, a.tenantID, {
             action: "season.rolled_over",
             scopePath: x.root.path,
@@ -201,6 +230,8 @@ export const rolloverSeason = api(
             changes: [
               { field: "from", after: from.name, class: "public" },
               { field: "teamsCreated", after: created.length, class: "public" },
+              { field: "teamsMapped", after: teamMap.length, class: "public" },
+              { field: "athletesToMove", after: athletes, class: "public" },
             ],
             idempotencyKey: req.idempotencyKey,
           });

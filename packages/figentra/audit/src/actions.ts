@@ -585,6 +585,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "season.created": a("Season created", "structure", "season", "create"),
   "season.status_changed": a("Season status changed", "structure", "season", "transition"),
   "season.rolled_over": a("Season rolled over", "structure", "season", "create"),
+  "season.athletes_rolled_over": a("Athletes rolled over", "athletes", "season", "create"),
   "registration_window.saved": a(
     "Registration window saved",
     "structure",

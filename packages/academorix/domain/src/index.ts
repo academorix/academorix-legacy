@@ -43,6 +43,7 @@ export * from "./medical";
 export * from "./academy-plans";
 export * from "./price-books";
 export * from "./organization-billing";
+export * from "./resident-pricing";
 export * from "./signup";
 export * from "./assistant";
 export * from "./records";

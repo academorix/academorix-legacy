@@ -15806,5 +15806,11 @@
   "mobile.gate.outcome.noSession": "لا توجد حصة لتسجيل الوصول إليها الآن",
   "mobile.gate.outcome.refused": "السوار غير مفعّل — وجّهه إلى مكتب الاستقبال",
   "mobile.gate.holder.athlete": "عضو",
-  "mobile.gate.holder.staff": "موظف"
+  "mobile.gate.holder.staff": "موظف",
+  "setting.pricing.residents.enabled": "أسعار المقيمين",
+  "setting.pricing.residents.enabled.description": "امنح خصمًا للاعبين الذين تم التحقق من إقامتهم. لا يكفي أن يصرّح الشخص ببلده.",
+  "setting.pricing.residents.discounts": "خصم المقيمين لكل خطة",
+  "setting.pricing.residents.discounts.description": "لكل خطة عضوية، نسبة مئوية أو مبلغ ثابت. يتوقف الخصم من الفاتورة التالية عند انتهاء الإثبات أو إلغائه.",
+  "setting.pricing.residents.proof": "إثبات الإقامة المقبول",
+  "setting.pricing.residents.proof.description": "أنواع وثائق الهوية التي تحقق منها فريقكم وما زالت سارية، والتي تُعدّ إثباتًا (الهوية الوطنية، جواز السفر)."
 }

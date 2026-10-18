@@ -15806,5 +15806,11 @@
   "mobile.gate.outcome.noSession": "No session to check in to now",
   "mobile.gate.outcome.refused": "Band not active — send them to the desk",
   "mobile.gate.holder.athlete": "Member",
-  "mobile.gate.holder.staff": "Staff"
+  "mobile.gate.holder.staff": "Staff",
+  "setting.pricing.residents.enabled": "Resident pricing",
+  "setting.pricing.residents.enabled.description": "Give a discount to athletes whose residency is verified. A self-declared country never qualifies.",
+  "setting.pricing.residents.discounts": "Resident discount per plan",
+  "setting.pricing.residents.discounts.description": "For each membership plan, a percent or a fixed amount off. The discount stops at the next invoice when the proof expires or is revoked.",
+  "setting.pricing.residents.proof": "Accepted proof of residency",
+  "setting.pricing.residents.proof.description": "The identity document types, verified by your staff and in date, that count as proof (national ID, passport)."
 }

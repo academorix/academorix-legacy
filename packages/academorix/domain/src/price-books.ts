@@ -38,6 +38,11 @@ export const PRICE_BOOK_MARKETS: Readonly<Record<string, PriceBookId>> = {
   EG: "low",
 };
 
+/** Countries on the `low` book — the Stripe Radar value list `low_tier_countries`. */
+export const LOW_TIER_COUNTRIES: readonly string[] = Object.entries(PRICE_BOOK_MARKETS)
+  .filter(([, book]) => book === "low")
+  .map(([country]) => country);
+
 /** The local billing currency of each market country. */
 export const MARKET_CURRENCY: Readonly<Record<string, string>> = {
   AE: "AED",
@@ -165,4 +170,35 @@ export function quotedPeriodMinor(
   const unit = 10 ** currencyExponent(q.currency);
   const perMonth = Math.floor((monthly * ANNUAL_MONTHS_CHARGED) / 12);
   return Math.floor(perMonth / unit) * unit * 12;
+}
+
+const BOOK_RANK: Readonly<Record<PriceBookId, number>> = { low: 0, high: 1 };
+
+/**
+ * The book an academy is charged on (owner decision 2026-10-18, a VPN gains nothing): the most
+ * expensive of its pinned book and the books its payment evidence points to. Evidence that
+ * points to a cheaper book never lowers the charge.
+ */
+export function resolveChargeBook(
+  pinned: PriceBookId,
+  evidence: readonly PriceBookId[],
+): PriceBookId {
+  return evidence.reduce((top, b) => (BOOK_RANK[b] > BOOK_RANK[top] ? b : top), pinned);
+}
+
+/** Books of the evidence countries (card issuer, billing address, VAT); a missing country is no evidence. */
+export function evidenceBooks(countries: readonly (string | null | undefined)[]): PriceBookId[] {
+  return countries.filter((c): c is string => !!c?.trim()).map(priceBookForCountry);
+}
+
+/**
+ * The same plan list on another book of the pinned version: the pinned currency where that book
+ * has it authored, else its first currency. Null when the book has no prices (unauthored).
+ */
+export function quoteOnBook(book: PriceBookId, from: PriceQuote): PriceQuote | null {
+  const currencies = Object.keys(
+    PRICE_BOOK_VERSIONS.find((x) => x.version === from.version)?.books[book] ?? {},
+  );
+  const currency = currencies.includes(from.currency) ? from.currency : currencies[0];
+  return currency ? { book, version: from.version, currency } : null;
 }

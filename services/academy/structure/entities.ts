@@ -70,70 +70,6 @@ export const RegionRow = defineEntity({
 });
 
 /**
- * A season under an organization.
- */
-export const SeasonRow = defineEntity({
-  name: "SeasonRow",
-  tableName: "structure_seasons",
-  filters: tenantFilters(),
-  properties: {
-    ...tenantColumns(),
-    id: publicIdPk("season"),
-    organizationScopeId: publicIdRef("scope").fieldName("organization_scope_id"),
-    name: p.text(),
-    status: p.text(), // upcoming | active | closed | archived
-    startsOn: p.date().fieldName("starts_on"),
-    endsOn: p.date().fieldName("ends_on"),
-    ageCutoff: p.date().fieldName("age_cutoff"),
-    createdAt: p.datetime().columnType("timestamptz"),
-    updatedAt: p.datetime().columnType("timestamptz"),
-  },
-});
-
-/**
- * A registration window for a team or season.
- */
-export const RegistrationWindowRow = defineEntity({
-  name: "RegistrationWindowRow",
-  tableName: "structure_registration_windows",
-  filters: tenantFilters(),
-  properties: {
-    ...tenantColumns(),
-    id: publicIdPk("window"),
-    seasonId: publicIdRef("season").fieldName("season_id"),
-    teamId: publicIdRef("team").nullable().fieldName("team_id"),
-    name: p.text(),
-    opensAt: p.datetime().columnType("timestamptz").fieldName("opens_at"),
-    closesAt: p.datetime().columnType("timestamptz").fieldName("closes_at"),
-    capacity: p.integer().nullable(),
-    registered: p.integer().default(0),
-    scope: p.text(), // team | season
-    createdAt: p.datetime().columnType("timestamptz"),
-    updatedAt: p.datetime().columnType("timestamptz"),
-  },
-});
-
-/**
- * An age eligibility rule for a season.
- */
-export const AgeRuleRow = defineEntity({
-  name: "AgeRuleRow",
-  tableName: "structure_age_rules",
-  filters: tenantFilters(),
-  properties: {
-    ...tenantColumns(),
-    id: publicIdPk("ageRule"),
-    seasonId: publicIdRef("season").fieldName("season_id"),
-    ageGroup: p.text().fieldName("age_group"),
-    cutoff: p.date(),
-    minAge: p.integer().nullable().fieldName("min_age"),
-    maxAge: p.integer().fieldName("max_age"),
-    createdAt: p.datetime().columnType("timestamptz"),
-    updatedAt: p.datetime().columnType("timestamptz"),
-  },
-});
-
-/**
  * A team profile (the team's scope node lives in tenancy).
  * This is the local read model owned by structure service.
  */
@@ -160,7 +96,4 @@ export const TeamProfileRow = defineEntity({
 export type Organization = InferEntity<typeof OrganizationRow>;
 export type Branch = InferEntity<typeof BranchRow>;
 export type Region = InferEntity<typeof RegionRow>;
-export type Season = InferEntity<typeof SeasonRow>;
-export type RegistrationWindow = InferEntity<typeof RegistrationWindowRow>;
-export type AgeRule = InferEntity<typeof AgeRuleRow>;
 export type TeamProfile = InferEntity<typeof TeamProfileRow>;

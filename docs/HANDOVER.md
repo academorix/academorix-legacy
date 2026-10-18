@@ -182,7 +182,7 @@ Agent budget: the default is one builder agent per session, and workflows use 4â
   - "not yet serving traffic" after about 4 minutes is a slow App Run switchover. Check `/health`; redeploy without rebuilding only if it's really down.
   - Read the stages with the Encore Cloud MCP: `rollout_list`, `rollout_get`, `rollout_logs`, `build_logs`.
 - **Console and landing:** `bash tools/scripts/deploy-frontends.sh staging|prod [console|web|all]`, **run by the owner**, from a clean checkout of the commit, e.g. a worktree at origin/main. It reads `CLOUDFLARE_*` and the optional public keys from Infisical `/ci`.
-- **Mobile (EAS):**
+- **Mobile (EAS):** use **`pnpm mobile:build [ios|android|all]`**, **`pnpm mobile:submit`** or **`pnpm mobile:release`** (build plus auto-submit) from the repo root. `tools/scripts/mobile-release.sh` always builds a clean `origin/main` worktree (`.claude/worktrees/mobile-release`), shows the commit and asks for confirmation. The notes below are for doing it by hand.
   - **always run from `apps/mobile`, never from the repo root.** A stray root `app.json` or `eas.json` means it was run from the root; delete them.
   - `npx eas-cli build --platform all --profile production`, then `npx eas-cli submit --platform all --latest`.
   - EAS workflows (`apps/mobile/.eas/workflows/*.yml`) are **manual only**. #624 stopped a loop of paid builds that cost about $289 in overage.

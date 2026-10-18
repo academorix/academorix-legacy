@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { errorSentence, notify } from "@/components/platform/notify";
 import type { AdminAthleteDetail, TransferView } from "@academorix/api";
 import { useCompleteTransfer, useDecideTransfer } from "@academorix/api/react";
@@ -83,7 +84,7 @@ export function TransfersTab({ detail }: { detail: AdminAthleteDetail }) {
         {t("console.athletes.transfers.hint")}
       </TabHeader>
       {detail.transfers.length === 0 ? (
-        <p className="type-small text-muted">{t("console.athletes.transfers.empty")}</p>
+        <EmptyState className="py-6" title={t("console.athletes.transfers.empty")} />
       ) : (
         <ul className="space-y-2">
           {detail.transfers.map((tr) => {

@@ -133,6 +133,10 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
     ["marketing-campaigns", "marketing-audiences", "reports"],
   ],
   "marketing-settings": ["/marketing/settings", ["marketing-campaigns", "consents", "templates"]],
+  "marketing-referrals": [
+    "/marketing/referrals",
+    ["marketing-campaigns", "marketing-audiences", "marketing-settings"],
+  ],
   "marketing-automations": [
     "/marketing/automations",
     ["marketing-audiences", "marketing-templates", "marketing-campaigns"],

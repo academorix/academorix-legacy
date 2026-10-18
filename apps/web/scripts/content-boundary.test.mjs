@@ -9,7 +9,7 @@
  * importing it directly would render text that editing in Sanity cannot change — the bug this
  * test exists to prevent (the home pricing teaser read prices from `content/docs/pricing`).
  *
- * Allowed importers: files inside `lib/marketing/content/` and the Studio seed
+ * Allowed importers: files inside `lib/marketing/content/`, tests (the snapshot exists for them) and the Studio seed
  * (`apps/studio/scripts/seed.ts`, `case-study-drafts.ts`). Run: `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
@@ -65,7 +65,8 @@ test("nothing outside lib/marketing/content imports the fallback snapshot", () =
   const offenders = [];
   for (const root of SCAN) {
     for (const file of files(root)) {
-      if (file.startsWith(CONTENT_DIR) || ALLOWED.has(file)) continue;
+      if (file.startsWith(CONTENT_DIR) || ALLOWED.has(file) || /\.test\.[cm]?[jt]sx?$/.test(file))
+        continue;
       const src = readFileSync(file, "utf8");
       for (const m of src.matchAll(IMPORT)) {
         const spec = m[1] ?? m[2] ?? m[3];

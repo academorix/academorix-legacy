@@ -3,7 +3,7 @@ import { defineConfig } from "tsdown";
 // Structure Wave D (docs/plans/structure-v2.md): CI and builds resolve dist/; dev tools resolve src/
 // through the `academorix-source` export condition. One output file per source file, matching `./*`.
 export default defineConfig({
-  entry: ["src/index.ts", "src/core/*.ts"],
+  entry: ["src/index.ts", "src/core/*.ts", "!src/**/*.test.ts"],
   format: "esm",
   platform: "node",
   unbundle: true,

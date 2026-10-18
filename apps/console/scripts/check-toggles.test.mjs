@@ -26,7 +26,7 @@ test("Control beside Content is a dead click target", () => {
 </Checkbox>`;
   const problems = findToggleProblems(src);
   assert.equal(problems.length, 1);
-  assert.equal(problems[0].line, 3);
+  assert.equal(problems[0].line, 4); // `imp` ends in a newline: import, blank, root, Control
   assert.match(problems[0].why, /Checkbox\.Control outside/);
 });
 

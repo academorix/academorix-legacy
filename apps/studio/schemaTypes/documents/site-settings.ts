@@ -552,33 +552,6 @@ export const siteSettings = defineType({
             ["heatmapLabel", "revenueLabel"],
           ),
         ),
-        group(
-          "roi",
-          "ROI calculator",
-          strings(
-            [
-              "yourAcademy",
-              "activeAthletes",
-              "averageFee",
-              "adminHours",
-              "latePayments",
-              "estimatedMonthly",
-              "estimateSubtitle",
-              "adminHoursBack",
-              "hoursValue",
-              "lateRecovered",
-              "lateNow",
-              "assumptions",
-              "assumptionsBody",
-            ],
-            {
-              hoursValue: "{hours}",
-              lateNow: "{amount}",
-              assumptionsBody: "{adminPct}, {hourly}, {recoveredPct}, {weeks}",
-            },
-            ["assumptionsBody"],
-          ),
-        ),
         group("timeline", "Day timeline", strings(["play", "pause"])),
         group("sports", "Sport pages", [
           group("roles", "Roles", [role("owner"), role("coach"), role("parent"), role("athlete")]),

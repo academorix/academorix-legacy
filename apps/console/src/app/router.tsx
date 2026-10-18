@@ -94,6 +94,7 @@ const privateSessionsPage = () =>
 const PrivateSessions = named(privateSessionsPage, "PrivateSessionsView");
 const PrivateBookingCreate = named(privateSessionsPage, "PrivateBookingCreateRoute");
 const PrivateBooking = named(privateSessionsPage, "PrivateBookingRoute");
+const PrivateCoach = named(privateSessionsPage, "PrivateCoachRoute");
 const Registers = named(
   () => import("@/components/dashboard/registers/registers-view"),
   "RegistersView",
@@ -754,6 +755,7 @@ export const routes: RouteObject[] = [
             element: page("nav.item.private-sessions", <PrivateSessions />),
             children: [
               { path: "new", element: <PrivateBookingCreate /> },
+              { path: "coaches/:staffId", element: <PrivateCoach /> },
               { path: ":bookingId", element: <PrivateBooking /> },
             ],
           },

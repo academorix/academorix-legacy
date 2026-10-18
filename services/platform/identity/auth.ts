@@ -181,6 +181,7 @@ export async function authDataFor(
     iam.resolve({ userID, tenantID }),
     tenancy.planState({ tenantId: tenantID }),
   ]);
+  const suspended = plan.suspended ? { tenantStatus: "suspended" as const } : {};
   // A scoped API key never holds more than its creator, and only inside its scope and groups.
   const r = id.apiKeyScope
     ? {
@@ -207,6 +208,7 @@ export async function authDataFor(
       permissions: [],
       grantsVersion: r.version,
       tenantReadOnly: plan.readOnly,
+      ...suspended,
       factorEnrolmentDue: true,
     };
   const activeScopePath =
@@ -228,6 +230,8 @@ export async function authDataFor(
     grantsVersion: r.version,
     // A trial that ended without a plan: writes are refused centrally (lib/read-only.ts).
     tenantReadOnly: plan.readOnly,
+    // An operator-suspended academy: every call is refused centrally (lib/read-only.ts).
+    ...suspended,
   };
 }
 

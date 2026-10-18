@@ -431,6 +431,11 @@ function RootStack() {
             name="security/required"
             options={{ headerShown: false, gestureEnabled: false, animation: "fade" }}
           />
+          {/* A platform operator suspended the academy (row 2.41): nothing else opens. */}
+          <Stack.Screen
+            name="suspended"
+            options={{ headerShown: false, gestureEnabled: false, animation: "fade" }}
+          />
           {/* After a password sign-in: offer a passkey once (dismissible for good). */}
           <Stack.Screen
             name="security/add-passkey"

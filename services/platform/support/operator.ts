@@ -139,6 +139,80 @@ export const operatorGrants = api(
     }),
 );
 
+/*
+ * Suspending and reinstating an academy (row 2.41, gap audit G.4). An operator with the
+ * `support` capability, outside an Impersonation Session, with a reason: tenancy flips the
+ * status (only active ⇄ suspended) and the change is audited in the academy's own log. While
+ * suspended every call into the academy answers `failed_precondition` `academy_suspended`
+ * (lib/read-only.ts); members see "Suspended — contact support".
+ */
+interface TenantStatusRequest {
+  id: string;
+  idempotencyKey: Header<"Idempotency-Key">;
+  /** Why — kept in the academy's audit log. */
+  reason: string;
+}
+
+async function changeTenantStatus(
+  req: TenantStatusRequest,
+  suspend: boolean,
+): Promise<{ status: string }> {
+  const a = caller();
+  requireOperatorFlag(a);
+  const roster = await rosterOf(a.userID);
+  if (!roster?.capabilities.includes("support")) throw APIError.notFound("not found");
+  const reason = req.reason?.trim();
+  if (!reason) throw APIError.invalidArgument("a reason is required");
+  return idempotent(
+    idempotencyStore,
+    {
+      tenant: null,
+      op: `${suspend ? "suspendTenant" : "reinstateTenant"}:${a.userID}:${req.id}`,
+      key: req.idempotencyKey,
+    },
+    async () => {
+      const r = suspend
+        ? await tenancy.opsSuspendTenant({ id: req.id, reason })
+        : await tenancy.opsReinstateTenant({ id: req.id, reason });
+      if (r.changed) {
+        await recordAudit(a, req.id, {
+          action: suspend ? "tenant.suspended" : "tenant.reinstated",
+          scopePath: "root",
+          target: { type: "settings", id: `${req.id}:status`, label: "Academy status" },
+          changes: [
+            {
+              field: "status",
+              before: suspend ? "active" : "suspended",
+              after: suspend ? "suspended" : "active",
+              class: "public",
+            },
+          ],
+          reason,
+          idempotencyKey: req.idempotencyKey,
+        });
+        info("support: operator changed academy status", {
+          operator: a.userID,
+          tenant: req.id,
+          status: r.status,
+        });
+      }
+      return { status: r.status };
+    },
+  );
+}
+
+export const suspendTenant = api(
+  { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/suspend" },
+  async (req: TenantStatusRequest): Promise<{ status: string }> =>
+    guard(() => changeTenantStatus(req, true)),
+);
+
+export const reinstateTenant = api(
+  { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/reinstate" },
+  async (req: TenantStatusRequest): Promise<{ status: string }> =>
+    guard(() => changeTenantStatus(req, false)),
+);
+
 interface EnterRequest {
   id: string;
   idempotencyKey: Header<"Idempotency-Key">;

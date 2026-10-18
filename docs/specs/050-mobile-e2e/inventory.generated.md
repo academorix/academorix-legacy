@@ -115,6 +115,7 @@
 | `/studio/lineup/[id]` | PresenceRoom, StudioLineup, StudioSquad | studio | — |
 | `/studio/plan/[id]` | PresenceRoom, StudioPlan | studio | — |
 | `/support/enter` | — | — | — |
+| `/suspended` | — | — | — |
 | `/switch-academy` | — | — | — |
 | `/switch-profile` | — | — | — |
 | `/switch-scope` | — | — | — |

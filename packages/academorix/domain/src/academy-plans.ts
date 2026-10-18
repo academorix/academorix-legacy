@@ -97,6 +97,15 @@ export const READ_ONLY_REASON = "Choose a plan to keep working";
  */
 export const PLAN_STATUS_FIELD = "plan_status";
 
+/** Reason attached to every call refused because a platform operator suspended the academy. */
+export const SUSPENDED_REASON = "This academy is suspended — contact support";
+
+/**
+ * A suspension refusal is `failed_precondition` whose details carry one field error with this
+ * `field` (message `academy_suspended`), so every surface can show the "Suspended" screen.
+ */
+export const TENANT_STATUS_FIELD = "tenant_status";
+
 // ── Catalogue ───────────────────────────────────────────────────────────────────────────────
 
 export interface AcademyPlanLimits {

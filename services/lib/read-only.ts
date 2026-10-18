@@ -1,4 +1,9 @@
-import { PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
+import {
+  PLAN_STATUS_FIELD,
+  READ_ONLY_REASON,
+  SUSPENDED_REASON,
+  TENANT_STATUS_FIELD,
+} from "@academorix/domain";
 import { APIError, middleware } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 
@@ -15,6 +20,11 @@ import { getAuthData } from "~encore/auth";
  *     Internal service-to-service calls are not checked here: they run inside a request that
  *     already passed (or was refused at) the edge, or inside system jobs.
  *   - Endpoints tagged READ_ONLY_EXEMPT stay open: choosing a plan (the way out).
+ *   - A SUSPENDED academy (a platform operator's decision: tenancy `status = suspended`, read
+ *     into `AuthData.tenantStatus`) has every call refused — reads too — with
+ *     `failed_precondition` and `{ field: "tenant_status", message: "academy_suspended" }`.
+ *     Only the READ_ONLY_EXEMPT ways out (choose a plan, billing portal) stay open; identity
+ *     (sign-in, `me`, switching academies) does not mount the guard, so the apps can explain.
  *   - Public endpoints (auth: false: sign-up, webhooks) are untouched; identity (account-level:
  *     sessions, switching academies, profile) does not mount the guard.
  */
@@ -29,6 +39,21 @@ export function readOnlyError(): APIError {
   return APIError.failedPrecondition(READ_ONLY_REASON).withDetails({
     fields: [{ field: PLAN_STATUS_FIELD, message: "read_only" }],
   });
+}
+
+/** The refusal every call gets while the academy is suspended. */
+export function suspendedError(): APIError {
+  return APIError.failedPrecondition(SUSPENDED_REASON).withDetails({
+    fields: [{ field: TENANT_STATUS_FIELD, message: "academy_suspended" }],
+  });
+}
+
+/** Whether a call is refused because the academy is suspended (reads and writes alike). */
+export function refusedWhileSuspended(call: {
+  tags: readonly string[];
+  tenantStatus: string | undefined;
+}): boolean {
+  return call.tenantStatus === "suspended" && !call.tags.includes(READ_ONLY_EXEMPT);
 }
 
 /** Whether a call is a write the read-only state refuses. */
@@ -62,6 +87,8 @@ export const readOnlyGuard = middleware(
     const meta = req.requestMeta;
     if (meta?.type === "api-call") {
       const a = getAuthData();
+      if (refusedWhileSuspended({ tags: meta.api.tags, tenantStatus: a?.tenantStatus }))
+        throw suspendedError();
       if (refusedForReadKey({ method: meta.method, access: a?.apiKeyAccess }))
         throw APIError.permissionDenied("This API key is read-only");
       if (

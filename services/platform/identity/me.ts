@@ -98,6 +98,8 @@ export interface MeWire {
   athleteId: string | null;
   staffId: string | null;
   consoleRole: string | null;
+  /** A platform operator suspended the active academy: the apps show the "Suspended" screen. */
+  academySuspended: boolean;
 }
 
 export const me = api(
@@ -183,6 +185,7 @@ export const me = api(
         athleteId,
         staffId,
         consoleRole: consoleRoleOf(a.grants.map((g) => g.role)),
+        academySuspended: a.tenantStatus === "suspended",
       };
     }),
 );

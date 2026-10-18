@@ -314,21 +314,22 @@ export const planLimits = api(
  */
 export const planState = api(
   { expose: false, method: "POST", path: "/internal/tenancy/plan-state" },
-  async (req: { tenantId: string }): Promise<{ readOnly: boolean }> =>
+  async (req: { tenantId: string }): Promise<{ readOnly: boolean; suspended?: boolean }> =>
     guard(async () => {
-      const [s, closing] = await withTenant(
+      const [s, status] = await withTenant(
         await getOrm(),
         { tenantID: req.tenantId },
         async (em) => [
           await planOf(em),
-          // A closing academy is read-only for its whole grace period, and stays so while
-          // erasing (tenant-erasure policy).
-          ["closing", "erasing"].includes(
-            (await em.findOne(TenantRow, { id: req.tenantId as never }))?.status ?? "",
-          ),
+          (await em.findOne(TenantRow, { id: req.tenantId as never }))?.status ?? "",
         ],
       );
-      return { readOnly: closing || s?.status === "read_only" };
+      // A closing academy is read-only for its whole grace period, and stays so while erasing
+      // (tenant-erasure policy).
+      const readOnly = ["closing", "erasing"].includes(status) || s?.status === "read_only";
+      // An operator-suspended academy: every call is refused (lib/read-only.ts). Present only
+      // when true, so the common answer stays `{ readOnly }`.
+      return status === "suspended" ? { readOnly, suspended: true } : { readOnly };
     }),
 );
 

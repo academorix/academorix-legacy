@@ -1,6 +1,6 @@
 import { withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { settings, support } from "~encore/clients";
+import { settings, support, tenancy } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { AccountGrantRow, SupportGrantRow } from "./entities";
@@ -216,6 +216,24 @@ describe("support grants", () => {
     await expect(support.operatorTenants({ authData: W.owner })).rejects.toMatchObject({
       code: "not_found",
     });
+  });
+
+  it("row 2.41: only an operator suspends / reinstates an academy, with a reason", async () => {
+    const req = (reason: string) => ({ id: W.tenantId, idempotencyKey: idem(), reason });
+    await expect(support.suspendTenant(req("x"), { authData: W.owner })).rejects.toMatchObject({
+      code: "not_found",
+    });
+    await expect(support.suspendTenant(req(" "), { authData: W.operator })).rejects.toMatchObject({
+      code: "invalid_argument",
+    });
+    expect(
+      await support.suspendTenant(req("Chargeback under review"), { authData: W.operator }),
+    ).toEqual({ status: "suspended" });
+    expect((await tenancy.planState({ tenantId: W.tenantId })).suspended).toBe(true);
+    expect(
+      await support.reinstateTenant(req("Chargeback resolved"), { authData: W.operator }),
+    ).toEqual({ status: "active" });
+    expect((await tenancy.planState({ tenantId: W.tenantId })).suspended).toBeUndefined();
   });
 
   it("6.3: a ticket is created with an id", async () => {

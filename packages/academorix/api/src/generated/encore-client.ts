@@ -20892,6 +20892,10 @@ export namespace identity {
         athleteId: string | null
         staffId: string | null
         consoleRole: string | null
+        /**
+         * A platform operator suspended the active academy: the apps show the "Suspended" screen.
+         */
+        academySuspended: boolean
     }
 
     export interface MyAppearanceResponse {
@@ -23695,6 +23699,36 @@ export namespace support {
         status: string
     }
 
+    /**
+     * * Suspending and reinstating an academy (row 2.41, gap audit G.4). An operator with the
+     * * `support` capability, outside an Impersonation Session, with a reason: tenancy flips the
+     * * status (only active ⇄ suspended) and the change is audited in the academy's own log. While
+     * * suspended every call into the academy answers `failed_precondition` `academy_suspended`
+     * * (lib/read-only.ts); members see "Suspended — contact support".
+     */
+    export interface TenantStatusRequest {
+        idempotencyKey: string
+        /**
+         * Why — kept in the academy's audit log.
+         */
+        reason: string
+    }
+
+    /**
+     * * Suspending and reinstating an academy (row 2.41, gap audit G.4). An operator with the
+     * * `support` capability, outside an Impersonation Session, with a reason: tenancy flips the
+     * * status (only active ⇄ suspended) and the change is audited in the academy's own log. While
+     * * suspended every call into the academy answers `failed_precondition` `academy_suspended`
+     * * (lib/read-only.ts); members see "Suspended — contact support".
+     */
+    export interface TenantStatusRequest {
+        idempotencyKey: string
+        /**
+         * Why — kept in the academy's audit log.
+         */
+        reason: string
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -23712,8 +23746,10 @@ export namespace support {
             this.operatorGrants = this.operatorGrants.bind(this)
             this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
             this.operatorTenants = this.operatorTenants.bind(this)
+            this.reinstateTenant = this.reinstateTenant.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
             this.supportSession = this.supportSession.bind(this)
+            this.suspendTenant = this.suspendTenant.bind(this)
         }
 
         public async createGrant(params: CreateGrantRequest): Promise<SupportGrantWire> {
@@ -23881,6 +23917,26 @@ export namespace support {
 }
         }
 
+        public async reinstateTenant(id: string, params: TenantStatusRequest): Promise<{
+    status: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/tenants/${encodeURIComponent(id)}/reinstate`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    status: string
+}
+        }
+
         public async revokeGrant(id: string, params: RevokeGrantRequest): Promise<SupportGrantWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -23896,6 +23952,26 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/session`)
             return await resp.json() as SupportSessionWire
+        }
+
+        public async suspendTenant(id: string, params: TenantStatusRequest): Promise<{
+    status: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/tenants/${encodeURIComponent(id)}/suspend`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    status: string
+}
         }
     }
 }

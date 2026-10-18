@@ -1,10 +1,13 @@
 import { useFinanceStats } from "@academorix/api/react";
+import type { DashboardWidgetInstance } from "@academorix/domain";
+import { useMemo } from "react";
 import { Link } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
 
 import { useAssistantContext } from "../assistant";
 import { formatWeekday } from "../format";
+import { DashboardStudio, type DashboardWidget } from "../studio/dashboard-studio";
 import { ErrorNote, PageHeader, Panel } from "../ui";
 import { ChartCard } from "./chart-card";
 import { BarsChart, BilledCollectedChart, SERIES } from "./charts";
@@ -16,170 +19,225 @@ import { useAnalyticsScope } from "./scope";
 /*
  * Home for finance: collected vs due, what is overdue and for how long, how reliably families
  * pay on time, and refunds — one strip, two charts, each opening the report behind it.
+ * Three widgets on Dashboard Studio (spec 051 §7).
  */
 
 const link = "type-small text-link underline-offset-4 hover:underline";
 
+const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
+  { id: "finance.kpis", span: 3 },
+  { id: "finance.billed", span: 2 },
+  { id: "finance.ageing", span: 1 },
+];
+
 export function FinanceDashboard() {
-  const { t, format } = useI18n();
-  const f = useMetricFormat();
-  const q = useFinanceStats(useAnalyticsScope());
+  const { t } = useI18n();
   useAssistantContext({
     kind: "dashboard",
     recordId: null,
     label: t("console.analytics.finance.title"),
   });
-  const s = q.data;
+  const widgets = useMemo<DashboardWidget[]>(
+    () => [
+      {
+        id: "finance.kpis",
+        label: t("console.analytics.finance.kpis"),
+        render: () => <FinanceKpis />,
+      },
+      {
+        id: "finance.billed",
+        label: t("console.analytics.finance.billed"),
+        render: () => <Billed />,
+      },
+      {
+        id: "finance.ageing",
+        label: t("console.analytics.finance.ageing"),
+        render: () => <Ageing />,
+      },
+    ],
+    [t],
+  );
+
+  return (
+    <DashboardStudio
+      dashboardId="finance"
+      defaults={DEFAULT_LAYOUT}
+      header={(customize) => (
+        <PageHeader
+          actions={
+            <>
+              <Link className={link} to="/finance/overview">
+                {t("console.analytics.finance.pnl")}
+              </Link>
+              {customize}
+            </>
+          }
+          description={formatWeekday(new Date())}
+          title={t("console.analytics.finance.title")}
+        />
+      )}
+      widgets={widgets}
+    />
+  );
+}
+
+/** Every widget reads the same stats query (the query cache dedupes it). */
+function useStats() {
+  const q = useFinanceStats(useAnalyticsScope());
+  return { q, s: q.data };
+}
+
+function FinanceKpis() {
+  const { t } = useI18n();
+  const f = useMetricFormat();
+  const { q, s } = useStats();
+  if (q.isError)
+    return (
+      <Panel title={t("console.analytics.finance.kpis")}>
+        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      </Panel>
+    );
+  if (!s) return <KpiStripSkeleton count={5} label={t("console.analytics.finance.kpis")} />;
+  return (
+    <KpiStrip label={t("console.analytics.finance.kpis")}>
+      <MetricKpi
+        comparison={t("console.analytics.vsLastMonthToDate")}
+        currency={s.currency}
+        href="/reports/revenue"
+        kind="money"
+        label={t("console.analytics.kpi.collectedThisMonth")}
+        previous={s.collected.previous}
+        spark={s.monthly.map((m) => m.collectedMinor)}
+        value={s.collected.value}
+      />
+      <MetricKpi
+        comparison={t("console.analytics.vsLastMonthToDate")}
+        currency={s.currency}
+        goodWhen="neither"
+        href="/finance/invoices"
+        kind="money"
+        label={t("console.analytics.finance.invoiced")}
+        previous={s.invoiced.previous}
+        value={s.invoiced.value}
+      />
+      <MetricKpi
+        comparison={t("console.analytics.vs30dAgo")}
+        currency={s.currency}
+        goodWhen="down"
+        href="/reports/arrears"
+        kind="money"
+        label={t("console.analytics.kpi.overdue")}
+        previous={s.overdue.previous}
+        value={s.overdue.value}
+      />
+      <MetricKpi
+        comparison={t("console.analytics.vsPrev30d")}
+        href="/finance/invoices"
+        kind="percent"
+        label={t("console.analytics.finance.onTime")}
+        previous={s.onTimeRate.previous}
+        value={s.onTimeRate.value}
+      />
+      <MetricKpi
+        comparison={t("console.analytics.vsPrev30d")}
+        detail={f.value(s.refunds.amountMinor.value, "money", s.currency)}
+        goodWhen="down"
+        href="/commerce/refunds"
+        label={t("console.analytics.finance.refunds")}
+        previous={s.refunds.count.previous}
+        value={s.refunds.count.value}
+      />
+    </KpiStrip>
+  );
+}
+
+function Billed() {
+  const { t, format } = useI18n();
+  const f = useMetricFormat();
+  const { q, s } = useStats();
   const monthly = (s?.monthly ?? []).map((m) => ({
     month: format.date(`${m.month}-15`, { month: "short" }),
     invoiced: m.invoicedMinor,
     collected: m.collectedMinor,
   }));
-  const ageing = (s?.ageing ?? []).map((b) => ({ bucket: b.label, amount: b.amountMinor }));
-
   return (
-    <div className="space-y-6">
-      <PageHeader
-        actions={
-          <Link className={link} to="/finance/overview">
-            {t("console.analytics.finance.pnl")}
-          </Link>
-        }
-        description={formatWeekday(new Date())}
-        title={t("console.analytics.finance.title")}
+    <ChartCard
+      description={t("console.analytics.finance.billedHint")}
+      error={q.error}
+      href="/reports/revenue"
+      isEmpty={!!s && monthly.every((m) => !m.invoiced && !m.collected)}
+      isLoading={!s}
+      legend={[
+        { label: t("console.analytics.series.invoiced"), color: SERIES[0] },
+        { label: t("console.analytics.series.collected"), color: SERIES[1] },
+      ]}
+      summary={
+        s
+          ? t("console.analytics.overview.revenueSummary", {
+              collected: f.value(
+                monthly.reduce((a, m) => a + m.collected, 0),
+                "money",
+                s.currency,
+              ),
+              invoiced: f.value(
+                monthly.reduce((a, m) => a + m.invoiced, 0),
+                "money",
+                s.currency,
+              ),
+            })
+          : undefined
+      }
+      title={t("console.analytics.finance.billed")}
+      onRetry={() => void q.refetch()}
+    >
+      <BilledCollectedChart
+        billed={{ key: "invoiced", label: t("console.analytics.series.invoiced") }}
+        collected={{ key: "collected", label: t("console.analytics.series.collected") }}
+        currency={s?.currency ?? ""}
+        data={monthly}
+        x="month"
       />
+    </ChartCard>
+  );
+}
 
-      {q.isError ? (
-        <Panel title={t("console.analytics.finance.kpis")}>
-          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        </Panel>
-      ) : !s ? (
-        <KpiStripSkeleton count={5} label={t("console.analytics.finance.kpis")} />
-      ) : (
-        <KpiStrip label={t("console.analytics.finance.kpis")}>
-          <MetricKpi
-            comparison={t("console.analytics.vsLastMonthToDate")}
-            currency={s.currency}
-            href="/reports/revenue"
-            kind="money"
-            label={t("console.analytics.kpi.collectedThisMonth")}
-            previous={s.collected.previous}
-            spark={s.monthly.map((m) => m.collectedMinor)}
-            value={s.collected.value}
-          />
-          <MetricKpi
-            comparison={t("console.analytics.vsLastMonthToDate")}
-            currency={s.currency}
-            goodWhen="neither"
-            href="/finance/invoices"
-            kind="money"
-            label={t("console.analytics.finance.invoiced")}
-            previous={s.invoiced.previous}
-            value={s.invoiced.value}
-          />
-          <MetricKpi
-            comparison={t("console.analytics.vs30dAgo")}
-            currency={s.currency}
-            goodWhen="down"
-            href="/reports/arrears"
-            kind="money"
-            label={t("console.analytics.kpi.overdue")}
-            previous={s.overdue.previous}
-            value={s.overdue.value}
-          />
-          <MetricKpi
-            comparison={t("console.analytics.vsPrev30d")}
-            href="/finance/invoices"
-            kind="percent"
-            label={t("console.analytics.finance.onTime")}
-            previous={s.onTimeRate.previous}
-            value={s.onTimeRate.value}
-          />
-          <MetricKpi
-            comparison={t("console.analytics.vsPrev30d")}
-            detail={f.value(s.refunds.amountMinor.value, "money", s.currency)}
-            goodWhen="down"
-            href="/commerce/refunds"
-            label={t("console.analytics.finance.refunds")}
-            previous={s.refunds.count.previous}
-            value={s.refunds.count.value}
-          />
-        </KpiStrip>
-      )}
-
-      <div className="grid gap-4 lg:grid-cols-5 lg:items-start">
-        <ChartCard
-          className="lg:col-span-3"
-          description={t("console.analytics.finance.billedHint")}
-          error={q.error}
-          href="/reports/revenue"
-          isEmpty={!!s && monthly.every((m) => !m.invoiced && !m.collected)}
-          isLoading={!s}
-          legend={[
-            { label: t("console.analytics.series.invoiced"), color: SERIES[0] },
-            { label: t("console.analytics.series.collected"), color: SERIES[1] },
-          ]}
-          summary={
-            s
-              ? t("console.analytics.overview.revenueSummary", {
-                  collected: f.value(
-                    monthly.reduce((a, m) => a + m.collected, 0),
-                    "money",
-                    s.currency,
-                  ),
-                  invoiced: f.value(
-                    monthly.reduce((a, m) => a + m.invoiced, 0),
-                    "money",
-                    s.currency,
-                  ),
-                })
-              : undefined
-          }
-          title={t("console.analytics.finance.billed")}
-          onRetry={() => void q.refetch()}
-        >
-          <BilledCollectedChart
-            billed={{ key: "invoiced", label: t("console.analytics.series.invoiced") }}
-            collected={{ key: "collected", label: t("console.analytics.series.collected") }}
-            currency={s?.currency ?? ""}
-            data={monthly}
-            x="month"
-          />
-        </ChartCard>
-        <ChartCard
-          className="lg:col-span-2"
-          description={t("console.analytics.finance.ageingHint")}
-          emptyTitle={t("console.analytics.finance.nothingOverdue")}
-          error={q.error}
-          href="/reports/arrears"
-          isEmpty={!!s && ageing.every((b) => !b.amount)}
-          isLoading={!s}
-          summary={
-            s
-              ? t("console.analytics.finance.ageingSummary", {
-                  total: f.value(s.overdue.value, "money", s.currency),
-                  over60: f.value(
-                    s.ageing
-                      .filter((b) => b.id === "61_90" || b.id === "90_plus")
-                      .reduce((a, b) => a + b.amountMinor, 0),
-                    "money",
-                    s.currency,
-                  ),
-                })
-              : undefined
-          }
-          title={t("console.analytics.finance.ageing")}
-          onRetry={() => void q.refetch()}
-        >
-          <BarsChart
-            currency={s?.currency}
-            data={ageing}
-            kind="money"
-            series={[{ key: "amount", label: t("console.analytics.kpi.overdue") }]}
-            x="bucket"
-          />
-        </ChartCard>
-      </div>
-    </div>
+function Ageing() {
+  const { t } = useI18n();
+  const f = useMetricFormat();
+  const { q, s } = useStats();
+  const ageing = (s?.ageing ?? []).map((b) => ({ bucket: b.label, amount: b.amountMinor }));
+  return (
+    <ChartCard
+      description={t("console.analytics.finance.ageingHint")}
+      emptyTitle={t("console.analytics.finance.nothingOverdue")}
+      error={q.error}
+      href="/reports/arrears"
+      isEmpty={!!s && ageing.every((b) => !b.amount)}
+      isLoading={!s}
+      summary={
+        s
+          ? t("console.analytics.finance.ageingSummary", {
+              total: f.value(s.overdue.value, "money", s.currency),
+              over60: f.value(
+                s.ageing
+                  .filter((b) => b.id === "61_90" || b.id === "90_plus")
+                  .reduce((a, b) => a + b.amountMinor, 0),
+                "money",
+                s.currency,
+              ),
+            })
+          : undefined
+      }
+      title={t("console.analytics.finance.ageing")}
+      onRetry={() => void q.refetch()}
+    >
+      <BarsChart
+        currency={s?.currency}
+        data={ageing}
+        kind="money"
+        series={[{ key: "amount", label: t("console.analytics.kpi.overdue") }]}
+        x="bucket"
+      />
+    </ChartCard>
   );
 }

@@ -1,9 +1,12 @@
 import { useMedicalRoster } from "@academorix/api/react";
+import type { DashboardWidgetInstance } from "@academorix/domain";
+import { useMemo } from "react";
 import { Link } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
 
 import { formatWeekday } from "../format";
+import { DashboardStudio, type DashboardWidget } from "../studio/dashboard-studio";
 import { ErrorNote, PageHeader, Panel } from "../ui";
 import { KpiStrip, KpiStripSkeleton } from "./kpi-strip";
 import { MetricKpi } from "./metric-kpi";
@@ -58,32 +61,59 @@ export function MedicalKpis({
   );
 }
 
+const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [{ id: "medical.kpis", span: 3 }];
+
+/** The medical home on Dashboard Studio (spec 051 §7). */
 export function MedicalDashboard() {
   const { t } = useI18n();
-  const q = useMedicalRoster();
+  const widgets = useMemo<DashboardWidget[]>(
+    () => [
+      {
+        id: "medical.kpis",
+        label: t("console.analytics.medical.kpis"),
+        render: () => <SquadHealth />,
+      },
+    ],
+    [t],
+  );
   return (
-    <div className="space-y-6">
-      <PageHeader
-        actions={
-          <Link
-            className="type-small text-link underline-offset-4 hover:underline"
-            to="/health/medical"
-          >
-            {t("console.analytics.medical.open")}
-          </Link>
-        }
-        description={formatWeekday(new Date())}
-        title={t("console.analytics.medical.title")}
-      />
-      {q.isError ? (
-        <Panel title={t("console.analytics.medical.kpis")}>
-          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        </Panel>
-      ) : q.data ? (
-        <MedicalKpis counts={q.data.counts} />
-      ) : (
-        <KpiStripSkeleton count={4} label={t("console.analytics.medical.kpis")} />
+    <DashboardStudio
+      dashboardId="medical"
+      defaults={DEFAULT_LAYOUT}
+      header={(customize) => (
+        <PageHeader
+          actions={
+            <>
+              <Link
+                className="type-small text-link underline-offset-4 hover:underline"
+                to="/health/medical"
+              >
+                {t("console.analytics.medical.open")}
+              </Link>
+              {customize}
+            </>
+          }
+          description={formatWeekday(new Date())}
+          title={t("console.analytics.medical.title")}
+        />
       )}
-    </div>
+      widgets={widgets}
+    />
+  );
+}
+
+function SquadHealth() {
+  const { t } = useI18n();
+  const q = useMedicalRoster();
+  if (q.isError)
+    return (
+      <Panel title={t("console.analytics.medical.kpis")}>
+        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      </Panel>
+    );
+  return q.data ? (
+    <MedicalKpis counts={q.data.counts} />
+  ) : (
+    <KpiStripSkeleton count={4} label={t("console.analytics.medical.kpis")} />
   );
 }

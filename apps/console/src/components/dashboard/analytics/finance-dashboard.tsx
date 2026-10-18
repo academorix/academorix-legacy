@@ -1,6 +1,8 @@
 import { useFinanceStats } from "@academorix/api/react";
 import { Link } from "react-router";
 
+import { SummaryTable } from "@/components/platform/summary-table";
+
 import { useI18n } from "@/lib/i18n";
 
 import { useAssistantContext } from "../assistant";
@@ -15,7 +17,8 @@ import { useAnalyticsScope } from "./scope";
 
 /*
  * Home for finance: collected vs due, what is overdue and for how long, how reliably families
- * pay on time, and refunds — one strip, two charts, each opening the report behind it.
+ * pay on time, and refunds — one strip, two charts, each opening the report behind it. Money a
+ * second-region branch bills in another currency is listed apart, never added (row 2.48).
  */
 
 const link = "type-small text-link underline-offset-4 hover:underline";
@@ -180,6 +183,47 @@ export function FinanceDashboard() {
           />
         </ChartCard>
       </div>
+
+      {s?.otherCurrencies.length ? (
+        <Panel
+          bodyClassName="px-0"
+          description={t("console.analytics.finance.otherCurrenciesHint")}
+          title={t("console.analytics.finance.otherCurrencies")}
+        >
+          <SummaryTable
+            caption={t("console.analytics.finance.otherCurrencies")}
+            className="px-4"
+            columns={[
+              {
+                id: "currency",
+                header: t("console.analytics.finance.currency"),
+                cell: (r) => <span className="font-semibold">{r.currency}</span>,
+              },
+              {
+                id: "invoiced",
+                header: t("console.analytics.series.invoiced"),
+                align: "end",
+                cell: (r) => f.value(r.invoicedMinor, "money", r.currency),
+              },
+              {
+                id: "collected",
+                header: t("console.analytics.series.collected"),
+                align: "end",
+                cell: (r) => f.value(r.collectedMinor, "money", r.currency),
+              },
+              {
+                id: "overdue",
+                header: t("console.analytics.kpi.overdue"),
+                align: "end",
+                cell: (r) => f.value(r.overdueMinor, "money", r.currency),
+              },
+            ]}
+            getRowId={(r) => r.currency}
+            minWidth={480}
+            rows={s.otherCurrencies}
+          />
+        </Panel>
+      ) : null}
     </div>
   );
 }

@@ -14328,6 +14328,14 @@ export namespace reports {
             count: MetricWire
             amountMinor: MetricWire
         }
+        otherCurrencies: CurrencyTotalsWire[]
+    }
+
+    export interface CurrencyTotalsWire {
+        currency: string
+        invoicedMinor: number
+        collectedMinor: number
+        overdueMinor: number
     }
 
     export interface FunnelDataWire {

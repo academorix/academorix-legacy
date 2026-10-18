@@ -33,7 +33,7 @@ Nothing was deployed.
 - #511 onboarding: Finish later was dropped while a flush ran, so the journey reopened on every page
 - #603 train 2d regressions: dunning dates, audit action, fx / billing / support tests
 - #616 `encore run` died on `@academorix/forms/stored` (tsconfig path)
-- #PRNUM this status doc + e2e harness (tours off per persona, `CI_LOCAL_E2E_ARGS`)
+- #617 this status doc + e2e harness (tours off per persona, `CI_LOCAL_E2E_ARGS`)
 
 ## Staging migration check (read-only, Encore Cloud MCP, app academorix-xt52, env staging)
 

@@ -49,6 +49,21 @@ describe("localAuthBiometricGate", () => {
     expect(await run("authentication_failed")).toEqual({ ok: false, reason: "failed" });
   });
 
+  it("hides the passcode fallback only when allowPasscode is false", async () => {
+    const seen: unknown[] = [];
+    const gate = localAuthBiometricGate(
+      fake({
+        authenticateAsync: async (o) => {
+          seen.push(o.disableDeviceFallback);
+          return { success: true };
+        },
+      }),
+    );
+    await gate.authenticate({ reason: "unlock", prompt: "Unlock" });
+    await gate.authenticate({ reason: "unlock", prompt: "Unlock", allowPasscode: false });
+    expect(seen).toEqual([undefined, true]);
+  });
+
   it("treats a thrown native error as unavailable", async () => {
     const gate = localAuthBiometricGate(
       fake({

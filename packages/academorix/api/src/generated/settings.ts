@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1fgzq1s";
+export const SETTINGS_REGISTRY_FINGERPRINT = "qtfwl4";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -25,6 +25,13 @@ export type SettingKey =
   | "frontDesk.defaultBranch"
   | "frontDesk.kiosk.autoSignOutMinutes"
   | "frontDesk.scanner.feedback"
+  | "frontDesk.sharedDesk.allowedActions"
+  | "frontDesk.sharedDesk.devices"
+  | "frontDesk.sharedDesk.guidedAccess"
+  | "frontDesk.sharedDesk.idleRelockMinutes"
+  | "frontDesk.sharedDesk.privacyCover"
+  | "frontDesk.sharedDesk.shiftEndSignOut"
+  | "frontDesk.sharedDesk.unlock"
   | "locale.dateFormat"
   | "locale.timeFormat"
   | "locale.timezone"
@@ -146,6 +153,13 @@ export interface SettingValues {
   "frontDesk.defaultBranch": string;
   "frontDesk.kiosk.autoSignOutMinutes": number;
   "frontDesk.scanner.feedback": "soundHaptic" | "sound" | "haptic" | "off";
+  "frontDesk.sharedDesk.allowedActions": ("checkIn" | "pickupRelease" | "payments" | "visitors" | "incidents")[];
+  "frontDesk.sharedDesk.devices": unknown;
+  "frontDesk.sharedDesk.guidedAccess": boolean;
+  "frontDesk.sharedDesk.idleRelockMinutes": number;
+  "frontDesk.sharedDesk.privacyCover": boolean;
+  "frontDesk.sharedDesk.shiftEndSignOut": string;
+  "frontDesk.sharedDesk.unlock": "biometricOrPasscode" | "biometricOnly";
   "locale.dateFormat": "locale" | "dmy" | "mdy" | "ymd";
   "locale.timeFormat": "locale" | "h12" | "h24";
   "locale.timezone": string;
@@ -917,6 +931,299 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "planGate": null,
     "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "frontDesk.sharedDesk.allowedActions": {
+    "key": "frontDesk.sharedDesk.allowedActions",
+    "module": "frontdesk",
+    "type": "string[]",
+    "default": [
+      "checkIn",
+      "pickupRelease",
+      "payments",
+      "visitors",
+      "incidents"
+    ],
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.frontDesk.sharedDesk.allowedActions",
+    "description": "setting.frontDesk.sharedDesk.allowedActions.description",
+    "keywords": [
+      "shared desk",
+      "actions",
+      "allow"
+    ],
+    "page": "frontDesk",
+    "group": "sharedDesk",
+    "order": 6,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "checkIn",
+        "i18n": "setting.option.sharedDeskAction.checkIn"
+      },
+      {
+        "id": "pickupRelease",
+        "i18n": "setting.option.sharedDeskAction.pickupRelease"
+      },
+      {
+        "id": "payments",
+        "i18n": "setting.option.sharedDeskAction.payments"
+      },
+      {
+        "id": "visitors",
+        "i18n": "setting.option.sharedDeskAction.visitors"
+      },
+      {
+        "id": "incidents",
+        "i18n": "setting.option.sharedDeskAction.incidents"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": true,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "frontDesk.sharedDesk.devices": {
+    "key": "frontDesk.sharedDesk.devices",
+    "module": "frontdesk",
+    "type": "json",
+    "default": [],
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.frontDesk.sharedDesk.devices",
+    "description": "setting.frontDesk.sharedDesk.devices.description",
+    "keywords": [
+      "shared desk",
+      "device",
+      "tablet",
+      "reception"
+    ],
+    "page": "frontDesk",
+    "group": "sharedDesk",
+    "order": 1,
+    "control": "custom",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "frontDesk.sharedDesk.guidedAccess": {
+    "key": "frontDesk.sharedDesk.guidedAccess",
+    "module": "frontdesk",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.frontDesk.sharedDesk.guidedAccess",
+    "description": "setting.frontDesk.sharedDesk.guidedAccess.description",
+    "keywords": [
+      "shared desk",
+      "guided access",
+      "kiosk",
+      "pinning"
+    ],
+    "page": "frontDesk",
+    "group": "sharedDesk",
+    "order": 7,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": true,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "frontDesk.sharedDesk.idleRelockMinutes": {
+    "key": "frontDesk.sharedDesk.idleRelockMinutes",
+    "module": "frontdesk",
+    "type": "integer",
+    "default": 2,
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.frontDesk.sharedDesk.idleRelockMinutes",
+    "description": "setting.frontDesk.sharedDesk.idleRelockMinutes.description",
+    "keywords": [
+      "shared desk",
+      "lock",
+      "idle",
+      "timeout"
+    ],
+    "page": "frontDesk",
+    "group": "sharedDesk",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 60,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": true,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "frontDesk.sharedDesk.privacyCover": {
+    "key": "frontDesk.sharedDesk.privacyCover",
+    "module": "frontdesk",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.frontDesk.sharedDesk.privacyCover",
+    "description": "setting.frontDesk.sharedDesk.privacyCover.description",
+    "keywords": [
+      "shared desk",
+      "privacy",
+      "names",
+      "photos"
+    ],
+    "page": "frontDesk",
+    "group": "sharedDesk",
+    "order": 4,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": true,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "frontDesk.sharedDesk.shiftEndSignOut": {
+    "key": "frontDesk.sharedDesk.shiftEndSignOut",
+    "module": "frontdesk",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.frontDesk.sharedDesk.shiftEndSignOut",
+    "description": "setting.frontDesk.sharedDesk.shiftEndSignOut.description",
+    "keywords": [
+      "shared desk",
+      "shift",
+      "sign out",
+      "end of day"
+    ],
+    "page": "frontDesk",
+    "group": "sharedDesk",
+    "order": 5,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": true,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "frontDesk.sharedDesk.unlock": {
+    "key": "frontDesk.sharedDesk.unlock",
+    "module": "frontdesk",
+    "type": "enum",
+    "default": "biometricOrPasscode",
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.frontDesk.sharedDesk.unlock",
+    "description": "setting.frontDesk.sharedDesk.unlock.description",
+    "keywords": [
+      "shared desk",
+      "unlock",
+      "face id",
+      "passcode"
+    ],
+    "page": "frontDesk",
+    "group": "sharedDesk",
+    "order": 3,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "biometricOrPasscode",
+        "i18n": "setting.option.sharedDeskUnlock.biometricOrPasscode"
+      },
+      {
+        "id": "biometricOnly",
+        "i18n": "setting.option.sharedDeskUnlock.biometricOnly"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": true,
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
@@ -4846,6 +5153,18 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "frontDesk.kiosk.autoSignOutMinutes",
           "reception.checkin.requireCode"
         ]
+      },
+      {
+        "id": "sharedDesk",
+        "keys": [
+          "frontDesk.sharedDesk.devices",
+          "frontDesk.sharedDesk.idleRelockMinutes",
+          "frontDesk.sharedDesk.unlock",
+          "frontDesk.sharedDesk.privacyCover",
+          "frontDesk.sharedDesk.shiftEndSignOut",
+          "frontDesk.sharedDesk.allowedActions",
+          "frontDesk.sharedDesk.guidedAccess"
+        ]
       }
     ]
   },
@@ -5185,6 +5504,20 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.frontDesk.kiosk.autoSignOutMinutes.description",
   "setting.frontDesk.scanner.feedback",
   "setting.frontDesk.scanner.feedback.description",
+  "setting.frontDesk.sharedDesk.allowedActions",
+  "setting.frontDesk.sharedDesk.allowedActions.description",
+  "setting.frontDesk.sharedDesk.devices",
+  "setting.frontDesk.sharedDesk.devices.description",
+  "setting.frontDesk.sharedDesk.guidedAccess",
+  "setting.frontDesk.sharedDesk.guidedAccess.description",
+  "setting.frontDesk.sharedDesk.idleRelockMinutes",
+  "setting.frontDesk.sharedDesk.idleRelockMinutes.description",
+  "setting.frontDesk.sharedDesk.privacyCover",
+  "setting.frontDesk.sharedDesk.privacyCover.description",
+  "setting.frontDesk.sharedDesk.shiftEndSignOut",
+  "setting.frontDesk.sharedDesk.shiftEndSignOut.description",
+  "setting.frontDesk.sharedDesk.unlock",
+  "setting.frontDesk.sharedDesk.unlock.description",
   "setting.locale.dateFormat",
   "setting.locale.dateFormat.description",
   "setting.locale.timeFormat",
@@ -5293,6 +5626,13 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.scannerFeedback.off",
   "setting.option.scannerFeedback.sound",
   "setting.option.scannerFeedback.soundHaptic",
+  "setting.option.sharedDeskAction.checkIn",
+  "setting.option.sharedDeskAction.incidents",
+  "setting.option.sharedDeskAction.payments",
+  "setting.option.sharedDeskAction.pickupRelease",
+  "setting.option.sharedDeskAction.visitors",
+  "setting.option.sharedDeskUnlock.biometricOnly",
+  "setting.option.sharedDeskUnlock.biometricOrPasscode",
   "setting.option.sidebar.auto",
   "setting.option.sidebar.collapsed",
   "setting.option.sidebar.expanded",

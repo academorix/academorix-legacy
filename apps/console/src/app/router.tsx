@@ -412,6 +412,10 @@ const MarketingReports = named(
   () => import("@/components/dashboard/marketing/reports-view"),
   "MarketingReportsView",
 );
+const MarketingReferrals = named(
+  () => import("@/components/dashboard/marketing/referrals-view"),
+  "MarketingReferralsView",
+);
 const MarketingSettings = named(
   () => import("@/components/dashboard/marketing/settings-view"),
   "MarketingSettingsPage",
@@ -572,6 +576,7 @@ export const routes: RouteObject[] = [
               // Settings framework pages (spec 049): rendered from the generated Form Metadata.
               { path: "security", element: <FrameworkSettings page="security" /> },
               { path: "appearance", element: <FrameworkSettings page="appearance" /> },
+              { path: "referrals", element: <FrameworkSettings page="referrals" /> },
               {
                 path: ":page",
                 element: <SpecSettings />,
@@ -954,6 +959,10 @@ export const routes: RouteObject[] = [
           {
             path: "marketing/reports",
             element: page("marketing.report.pageTitle", <MarketingReports />),
+          },
+          {
+            path: "marketing/referrals",
+            element: page("marketing.referrals.pageTitle", <MarketingReferrals />),
           },
           {
             path: "marketing/settings",

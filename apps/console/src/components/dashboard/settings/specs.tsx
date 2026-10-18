@@ -385,35 +385,6 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
         },
       ],
     },
-    referrals: {
-      id: "referrals",
-      title: t("console.settings.specs.referrals.title"),
-      description: t("console.settings.specs.referrals.description"),
-      defaults: () => ({ enabled: false, months: 1, qualify: "first_payment" }),
-      cards: [
-        {
-          id: "programme",
-          title: t("console.settings.specs.referrals.programTitle"),
-          fields: () => [
-            toggle(
-              "enabled",
-              t("console.settings.specs.referrals.enabled"),
-              t("console.settings.specs.referrals.enabledHelp"),
-            ),
-            num(
-              "months",
-              t("console.settings.specs.referrals.months"),
-              1,
-              t("console.settings.specs.referrals.monthsHelp"),
-            ),
-            pick("qualify", t("console.settings.specs.referrals.qualify"), [
-              ["first_payment", t("console.settings.specs.referrals.onFirstPayment")],
-              ["registration", t("console.settings.specs.referrals.onRegistration")],
-            ]),
-          ],
-        },
-      ],
-    },
     invoicing: {
       id: "invoicing",
       title: t("console.settings.specs.invoicing.title"),

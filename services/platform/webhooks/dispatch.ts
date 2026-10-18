@@ -1,5 +1,8 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
+import { lookup } from "node:dns";
+import { request as httpsRequest } from "node:https";
+import type { LookupFunction } from "node:net";
 
 import { athleteRegistered } from "../../academy/people/events";
 import { attendanceSubmitted } from "../../academy/attendance/events";
@@ -10,6 +13,7 @@ import {
   fromAthleteRegistered,
   fromAttendanceSubmitted,
   fromInvoiceChanged,
+  isPublicAddress,
   sign,
   type DeliveryStatus,
   type WebhookEvent,
@@ -88,6 +92,22 @@ interface Outcome {
   durationMs: number;
 }
 
+const BLOCKED = "EWEBHOOKBLOCKED";
+
+/**
+ * Resolve like `dns.lookup`, but fail when any address is not public. Used as the socket's own
+ * lookup, so the address we check is the one we connect to (no DNS-rebinding window).
+ */
+export const publicLookup: LookupFunction = (hostname, options, callback) => {
+  lookup(hostname, { ...options, all: true }, (err, addresses) => {
+    if (err) return callback(err, "");
+    if (!addresses.length || addresses.some((a) => !isPublicAddress(a.address)))
+      return callback(Object.assign(new Error("blocked address"), { code: BLOCKED }), "");
+    if (options.all) return callback(null, addresses);
+    callback(null, addresses[0]!.address, addresses[0]!.family);
+  });
+};
+
 /** POST the signed body. Redirects are not followed; response bodies are never read or stored. */
 export async function post(job: {
   url: string;
@@ -98,33 +118,49 @@ export async function post(job: {
   const started = Date.now();
   const timestamp = Math.floor(started / 1000);
   try {
-    const res = await fetch(job.url, {
-      method: "POST",
-      redirect: "manual",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: {
-        "content-type": "application/json",
-        "user-agent": "Academorix-Webhooks/1",
-        "webhook-id": job.messageId,
-        "webhook-timestamp": String(timestamp),
-        "webhook-signature": sign(job.secret, job.messageId, timestamp, job.body),
-      },
-      body: job.body,
+    const status = await new Promise<number>((resolve, reject) => {
+      const req = httpsRequest(
+        job.url,
+        {
+          method: "POST",
+          lookup: publicLookup,
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+          headers: {
+            "content-type": "application/json",
+            "content-length": Buffer.byteLength(job.body),
+            "user-agent": "Academorix-Webhooks/1",
+            "webhook-id": job.messageId,
+            "webhook-timestamp": String(timestamp),
+            "webhook-signature": sign(job.secret, job.messageId, timestamp, job.body),
+          },
+        },
+        (res) => {
+          res.destroy();
+          resolve(res.statusCode ?? 0);
+        },
+      );
+      req.on("error", reject);
+      req.end(job.body);
     });
-    await res.body?.cancel().catch(() => undefined);
-    const ok = res.status >= 200 && res.status < 300;
+    const ok = status >= 200 && status < 300;
     return {
       ok,
-      statusCode: res.status,
-      error: ok ? null : `http_${res.status}`,
+      statusCode: status,
+      error: ok ? null : `http_${status}`,
       durationMs: Date.now() - started,
     };
   } catch (e) {
     const name = e instanceof Error ? e.name : "";
+    const code = (e as NodeJS.ErrnoException | null)?.code;
     return {
       ok: false,
       statusCode: null,
-      error: name === "TimeoutError" || name === "AbortError" ? "timeout" : "network",
+      error:
+        code === BLOCKED
+          ? "blocked_address"
+          : name === "TimeoutError" || name === "AbortError"
+            ? "timeout"
+            : "network",
       durationMs: Date.now() - started,
     };
   }

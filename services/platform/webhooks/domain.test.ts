@@ -7,6 +7,7 @@ import {
   fromAthleteRegistered,
   fromAttendanceSubmitted,
   fromInvoiceChanged,
+  isPublicAddress,
   MAX_ATTEMPTS,
   newSigningSecret,
   normalizeEvents,
@@ -114,5 +115,34 @@ describe("retries and selection", () => {
     expect(normalizeEvents(["invoice.paid", "invoice.paid"])).toEqual(["invoice.paid"]);
     expect(normalizeEvents([])).toBe("select at least one event");
     expect(normalizeEvents(["athlete.deleted"])).toBe("unknown event type athlete.deleted");
+  });
+});
+
+describe("isPublicAddress", () => {
+  it("accepts public unicast addresses", () => {
+    for (const ip of ["8.8.8.8", "1.1.1.1", "2606:4700:4700::1111", "::ffff:8.8.8.8"])
+      expect(isPublicAddress(ip), ip).toBe(true);
+  });
+
+  it("refuses private, loopback, link-local, metadata, mapped and malformed addresses", () => {
+    for (const ip of [
+      "127.0.0.1",
+      "10.1.2.3",
+      "172.16.0.1",
+      "192.168.1.1",
+      "169.254.169.254",
+      "100.64.0.1",
+      "0.0.0.0",
+      "224.0.0.1",
+      "::1",
+      "::",
+      "fe80::1",
+      "fd00::1",
+      "::ffff:127.0.0.1",
+      "::ffff:7f00:1",
+      "64:ff9b::a00:1",
+      "not-an-ip",
+    ])
+      expect(isPublicAddress(ip), ip).toBe(false);
   });
 });

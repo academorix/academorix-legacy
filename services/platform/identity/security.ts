@@ -1,16 +1,17 @@
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { DEFAULT_GRACE_DAYS } from "@academorix/identity";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { iam, settings } from "~encore/clients";
 
 import { envConfig } from "../../lib/env-config";
-import { caller } from "../../lib/authz";
+import { caller, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { getAuth } from "./better-auth";
 import { idempotencyStore } from "./cache";
 import { db } from "./db";
+import { getOrm } from "./orm";
 import {
   graceStart,
   securityStatusFrom,
@@ -142,6 +143,68 @@ export const mySignInHistory = api(
         items: page.map((r) => ({ ...r, at: r.at.toISOString() })),
         nextCursor: rows.length > limit ? page[limit - 1]!.at.toISOString() : null,
       };
+    }),
+);
+
+// --- academy sign-ins (row 12.33) -----------------------------------------------------------
+
+export interface AcademySignInWire extends SignInEventWire {
+  /** The member who signed in (`usr_…`) and their display name. */
+  userId: string;
+  name: string;
+}
+
+export interface AcademySignInsResponse {
+  items: AcademySignInWire[];
+  nextCursor: string | null;
+}
+
+/**
+ * `GET /identity/security/sign-ins` — recent sign-ins of the active academy's members, newest
+ * first (Settings → Security). `audit.view` (owner / admin). The academy comes from AuthData;
+ * memberships RLS plus the explicit tenant filter keep other academies' members out. Same
+ * coarse device labels as the member's own history — never a user agent or IP.
+ */
+export const academySignIns = api(
+  { expose: true, auth: true, method: "GET", path: "/identity/security/sign-ins" },
+  async (req: SignInHistoryRequest): Promise<AcademySignInsResponse> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "audit.view", null);
+      const limit = Math.min(Math.max(req.limit ?? 20, 1), 100);
+      const before = req.cursor ? new Date(req.cursor) : null;
+      if (before && Number.isNaN(before.getTime()))
+        throw APIError.invalidArgument("invalid cursor");
+      type Row = {
+        at: Date | string;
+        browser: string | null;
+        os: string | null;
+        newDevice: boolean;
+        userId: string;
+        name: string | null;
+      };
+      const rows = await withTenant(await getOrm(), a, (em) =>
+        em.execute<Row[]>(
+          `SELECT e.occurred_at AS "at", e.browser, e.os, e.new_device AS "newDevice",
+                  e.user_id AS "userId", u.name
+             FROM sign_in_events e
+             JOIN memberships m ON m.user_id::text = e.user_id
+             JOIN "user" u ON u.id = e.user_id
+            WHERE m.tenant_id = ?::uuid AND m.status = 'active'
+              AND (?::timestamptz IS NULL OR e.occurred_at < ?::timestamptz)
+            ORDER BY e.occurred_at DESC LIMIT ?`,
+          [fromPublicId("tenant", a.tenantID), before, before, limit + 1],
+        ),
+      );
+      const page = rows.slice(0, limit).map((r) => ({
+        at: new Date(r.at).toISOString(),
+        browser: r.browser,
+        os: r.os,
+        newDevice: r.newDevice,
+        userId: toPublicId("user", r.userId),
+        name: r.name ?? "",
+      }));
+      return { items: page, nextCursor: rows.length > limit ? page[limit - 1]!.at : null };
     }),
 );
 

@@ -13,6 +13,8 @@ import type { MemberConfig } from "./config";
 /** The academy's branding choices (`@academorix/theming` TenantThemeInput, wire-widened). */
 export interface TenantThemeInputWire {
   logo: { light: string | null; dark: string | null };
+  /** Browser-tab icon (`fil_…` or https); missing/null = the product icon. */
+  favicon?: string | null;
   primary: string | null;
   accent: string | null;
   /** none | sm | md | lg | full */

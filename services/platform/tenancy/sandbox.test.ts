@@ -24,6 +24,7 @@ const code = async (p: Promise<unknown>) => {
 
 const theme = (over: Partial<TenantThemeInput> = {}): TenantThemeInput => ({
   logo: { light: null, dark: null },
+  favicon: null,
   primary: null,
   accent: null,
   radius: "md" as TenantThemeInput["radius"],
@@ -49,6 +50,11 @@ describe("sandbox rules", () => {
       light: "fil_live",
       dark: "https://cdn.test/d.png",
     });
+    // The tab icon follows the same rule: another academy's upload never crosses over.
+    expect(themeForLive(theme({ favicon: "fil_sandbox" }), live)?.favicon).toBeNull();
+    expect(themeForLive(theme({ favicon: "https://cdn.test/i.png" }), live)?.favicon).toBe(
+      "https://cdn.test/i.png",
+    );
     expect(themeForLive(null, live)).toBeNull();
   });
 });

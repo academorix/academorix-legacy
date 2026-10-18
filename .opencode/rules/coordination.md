@@ -14,8 +14,9 @@ Then launch (owner is often away — away mode 2026-10-18). Stop only for what i
 secret values, prod deploy, spending money, legal sign-off.
 
 ## Agent budget (one shared Mac)
-- Default **one builder subagent per session** plus at most one cheap read-only helper. Never a wide
-  fan-out without telling the owner. Hard ceiling: Academorix ≤ 8 concurrent agents across all
+- **At most 1 builder plus 1 read-only helper at a time, per session. Never 3.** The Linear sync counts
+  as the builder slot. Read-only helpers: `@inspector`, `@platform-reviewer`, `@explore`. (2026-10-18:
+  a session ran sync + explore + builder at once; that is the drift this rule stops.) Hard ceiling: Academorix ≤ 8 concurrent agents across all
   sessions; drop to 6 when another project announces a Playwright/simulator window.
 - Every typecheck/lint through heavy.sh. Watch `/tmp/figentra-resources.log` (`HIGH-LOAD`, `LOW-MEM`,
   `LOW-DISK`); prune clean worktrees when free disk < 15 GB (never `mkt-*`).
@@ -47,7 +48,7 @@ session's work; touch `mkt/*`.
 
 ## Always delegate (owner rule, 2026-10-18)
 **Every task goes to a subagent. The main session only plans, briefs, reviews results and reports.** This keeps its context small and cheap:
-- Never read large files, run builds or tests, or edit code in the main session. Brief a subagent instead (`@service-builder`, `@console-builder`, `@mobile-builder`, `@test-engineer`, `@merge-train`, `@platform-reviewer`, `@explore`).
+- Never read large files, run builds or tests, or edit code in the main session. Brief a subagent instead (`@service-builder`, `@console-builder`, `@mobile-builder`, `@test-engineer`, `@merge-train`, `@platform-reviewer`, `@inspector`, `@explore`, `@simulator-qa`, `@e2e-runner`, `@screenshot`).
 - Each brief is self-contained: the task, files and area, the owner's decisions quoted verbatim, the rules to follow, what done looks like, and what to report. Subagents can't see the main session's history.
 - Ask subagents for **short** reports: result, PR URL, checks run, what's left, owner steps. Not file dumps.
 - Before writing a brief, check whether a subagent is already working on that task.

@@ -1,0 +1,5 @@
+appId: app.academorix.mobile
+name: timing setup — coach sign-out
+tags: [timing]
+---
+- runFlow: ../subflows/sign-out-persona.yaml

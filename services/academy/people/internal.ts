@@ -25,6 +25,8 @@ import { getOrm } from "./orm";
  *   teamRoster, athleteSummaries  names + placements for scheduling / attendance / commerce
  *   relationships                 the caller's children / coached teams / own athlete (iam
  *                                 conditions `own-children`, `own-teams`, `self` elsewhere)
+ *   familyTeamPaths               team paths the caller's children / own athlete play on (live's
+ *                                 family admission)
  *   linkAthleteLogin              give an athlete their own login (`self` access); the dev seed
  *                                 links its adult / older demo athletes
  */
@@ -314,6 +316,31 @@ export const relationships = api(
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
         return { childIds: [...v.childIds], teamIds: [...v.teamIds], athleteId: v.selfAthleteId };
+      });
+    }),
+);
+
+/**
+ * Team scope paths the caller's family is rostered on: the active enrollments of the caller's
+ * actively linked children and of their own athlete record. Live uses it once per connection to
+ * admit a guardian / athlete to match and schedule notices for those teams only (row 2.63).
+ */
+export const familyTeamPaths = api(
+  { expose: false, auth: true, method: "GET", path: "/internal/people/family-team-paths" },
+  async (): Promise<{ paths: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const v = await loadViewer(em, a);
+        const ids = [...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])];
+        if (!ids.length) return { paths: [] };
+        const rows = await em.find(
+          EnrollmentRow,
+          { athleteId: { $in: ids as never[] }, endedOn: null },
+          { filters: { scope: false } },
+        );
+        return { paths: [...new Set(rows.map((r) => String(r.scopePath)))] };
       });
     }),
 );

@@ -1,4 +1,4 @@
-import { useSwitchTenant, useTenancy } from "@academorix/api/react";
+import { useLiveInvalidation, useSwitchTenant, useTenancy } from "@academorix/api/react";
 import { ACADEMORIX_SCOPE_TYPES } from "@academorix/domain";
 import { grantsFromMe, subjectFromMe, tenancyPermissionCheck } from "@academorix/iam";
 import { TenantProvider, type ScopeStorage } from "@academorix/tenancy";
@@ -49,7 +49,18 @@ export function AppTenancy({ children }: { children: ReactNode }) {
       storage={storage}
       onSwitchTenant={(tenantId) => switcher.mutateAsync({ tenantId })}
     >
+      <LiveQueries tenantId={status === "signedIn" ? (tenancy.data?.tenant.id ?? null) : null} />
       {children}
     </TenantProvider>
   );
+}
+
+/**
+ * Live queries: the signed-in tenant's change feed. Staff hear their scope's records; families
+ * hear match and schedule changes for their athletes' teams (row 2.63). Off before a tenant is
+ * entered and in fixture builds (no realtime connection).
+ */
+function LiveQueries({ tenantId }: { tenantId: string | null }) {
+  useLiveInvalidation(tenantId);
+  return null;
 }

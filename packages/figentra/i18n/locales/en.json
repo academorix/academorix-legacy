@@ -12907,6 +12907,8 @@
   "mobile.labels.document.expiring": "Expiring",
   "mobile.labels.document.valid": "Valid",
   "mobile.labels.documentType.birthCertificate": "Birth certificate",
+  "mobile.labels.documentType.emiratesId": "Emirates ID",
+  "mobile.labels.documentType.gccId": "GCC national ID",
   "mobile.labels.documentType.medicalForm": "Medical form",
   "mobile.labels.documentType.nationalId": "National ID",
   "mobile.labels.documentType.other": "Other",
@@ -15955,5 +15957,5 @@
   "setting.pricing.residents.discounts": "Resident discount per plan",
   "setting.pricing.residents.discounts.description": "For each membership plan, a percent or a fixed amount off. The discount stops at the next invoice when the proof expires or is revoked.",
   "setting.pricing.residents.proof": "Accepted proof of residency",
-  "setting.pricing.residents.proof.description": "The identity document types, verified by your staff and in date, that count as proof (national ID, passport)."
+  "setting.pricing.residents.proof.description": "The identity document types, verified by your staff and in date, that count as proof (Emirates ID, GCC ID, national ID, passport)."
 }

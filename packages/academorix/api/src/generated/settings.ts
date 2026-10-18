@@ -4770,7 +4770,10 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "module": "commerce",
     "type": "json",
     "default": [
-      "national_id"
+      "emirates_id",
+      "gcc_id",
+      "national_id",
+      "passport"
     ],
     "scopes": [
       "tenant"

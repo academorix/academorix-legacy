@@ -15,7 +15,7 @@ guide him and train him very well on all tasks."
 | Config | `.opencode/opencode.jsonc` | `instructions` (always-loaded rules), `default_agent: coordinator`, `permissions` (ask/deny rules), `mcp.servers` |
 | Always-loaded rules | `AGENTS.md`, `docs/HANDOVER.md`, `.opencode/rules/*.md` | Loaded into every session. Each rule file names its source; the source wins on drift |
 | Agents | `.opencode/agent/*.md` | `coordinator` (primary) + 6 subagents |
-| Slash commands | `.opencode/command/*.md` | step-by-step procedures: `/status`, `/implement-row`, `/merge-train`, `/linear-sync`, `/ci-test`, `/deploy-check` |
+| Slash commands | `.opencode/command/*.md` | step-by-step procedures: `/state`, `/implement-row`, `/merge-train`, `/linear-sync`, `/ci-test`, `/deploy-check` |
 | Global (machine) | `~/.config/opencode/` | `AGENTS.md` (generic quality rules), agents `implementer` + `scout` (used by `.agents/bin/run-plan.mjs`), skill `heroui-native` |
 
 Schema notes (OpenCode **v2.0.22**, checked against `https://opencode.ai/config.json` and
@@ -102,7 +102,7 @@ Call a subagent from the coordinator with `@service-builder <brief>` (or the tas
 Start OpenCode in the repo (`opencode` from `/Users/akouta/Projects/academorix`); the coordinator is
 the default agent.
 
-### `/status`
+### `/state`
 ```
 /status
 ```

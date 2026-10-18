@@ -18,7 +18,7 @@ same rules, ADRs and procedures. When this file and a rule disagree, the rule in
 1. `docs/HANDOVER.md` — snapshot, work in flight (§2), launch remainder (§3), post-launch batch
    order (§4), CI/testing (§5), secrets locations (§6), train recipe (§7), where to look (§8).
 2. `REMAINING-TASKS.md` — headers and the section you will touch.
-3. `/status` — live state: `git fetch`, open PRs, `ci-box status`, Encore rollouts, EAS builds.
+3. `/state` — live state: `git fetch`, open PRs, `ci-box status`, Encore rollouts, EAS builds.
 4. Check the "Work in flight" items before starting anything new. Never restart work another session
    owns; never stop another session's run.
 
@@ -41,7 +41,7 @@ same rules, ADRs and procedures. When this file and a rule disagree, the rule in
 - **Phases:** 8–12 tool calls per phase, then write progress down and compact.
 
 ## Commands
-`/status` · `/implement-row <id>` · `/merge-train <prs>` · `/ci-test <suite>` · `/linear-sync` ·
+`/state` · `/implement-row <id>` · `/merge-train <prs>` · `/ci-test <suite>` · `/linear-sync` ·
 `/deploy-check`. Each file in `.opencode/command/` is the step-by-step procedure.
 
 ## Owner-only (prepare, then hand over in #acx-blockers with the exact command)

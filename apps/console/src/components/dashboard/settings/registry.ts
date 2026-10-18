@@ -289,8 +289,8 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     label: "Website", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: LayoutHeaderCells,
-    description: "Public site content (Sanity).", // i18n-ignore: English fallback, catalog key by id
-    keywords: ["cms", "sanity", "site"],
+    description: "Public site pages, menus and SEO.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["cms", "site", "pages", "seo"],
   },
   {
     id: "policies",

@@ -93,7 +93,11 @@ export const SETTINGS_ROUTES: Routes = {
     endpoint: "POST /tenancy/domains",
     impl: (c) => (i) =>
       wire(
-        c.enc.tenancy.addCustomDomain({ idempotencyKey: i.idempotencyKey, hostname: i.hostname }),
+        c.enc.tenancy.addCustomDomain({
+          idempotencyKey: i.idempotencyKey,
+          hostname: i.hostname,
+          ...(i.purpose ? { purpose: i.purpose } : {}),
+        }),
       ),
   },
   verifyCustomDomain: {

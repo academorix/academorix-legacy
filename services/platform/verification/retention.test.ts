@@ -48,6 +48,8 @@ async function seed(refs: { ref: string; deleteAfter: Date }[]) {
       verifiedAt: now,
       expiresAt: null,
     });
+    // evidence.case_id is a plain FK column: flush the case first so the insert order holds.
+    await em.flush();
     const rows = refs.map((r) =>
       em.create(VerificationEvidenceRow, {
         id: newPublicId("verificationEvidence") as never,

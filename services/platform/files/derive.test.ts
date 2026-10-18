@@ -26,7 +26,11 @@ async function phonePhoto(): Promise<Buffer> {
   const width = 4032;
   const height = 3024;
   const raw = Buffer.alloc(width * height * 3);
-  for (let i = 0; i < raw.length; i++) raw[i] = (i * 2654435761) >>> 24;
+  // A smooth gradient: full phone size, yet a JPEG well under the 10 MB upload limit (noise isn't).
+  for (let i = 0; i < raw.length; i++) {
+    const px = Math.floor(i / 3);
+    raw[i] = ((px % width) / 16 + Math.floor(px / width) / 12 + (i % 3) * 60) & 255;
+  }
   return sharp(raw, { raw: { width, height, channels: 3 } })
     .withExif({
       IFD0: { Make: "TestCam" },

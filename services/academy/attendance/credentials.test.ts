@@ -1,8 +1,9 @@
 import { withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { attendance } from "~encore/clients";
+import { attendance, people, scheduling } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
+import { draft } from "../people/testing";
 import { opsWorld, soonSession, type OpsWorld } from "../scheduling/test-world";
 import { AccessCredentialRow, CheckinLogRow, GateRow } from "./entities";
 import { getOrm } from "./orm";
@@ -19,14 +20,33 @@ describe("gate check-in", () => {
   let B: OpsWorld;
   let eventA: string;
   let athleteA: string;
+  /** Real (people) athletes on A's U10 roster; [0] is athleteA. */
+  let held: string[];
   let gateA: string;
   let gateB: string;
 
   beforeAll(async () => {
     A = await opsWorld("cka");
     B = await opsWorld("ckb");
+    // Issuing checks the holder in people, so the band holders are real athletes, put on the
+    // U10 roster beside the world's roster-only ones.
+    const real = async () =>
+      (await people.createAthlete(draft(null) as never, { authData: A.owner })).athlete.id;
+    held = [await real(), await real(), await real(), await real()];
+    athleteA = held[0]!;
+    await scheduling.syncRoster(
+      {
+        teamId: A.u10.id,
+        members: [...held, ...A.u10.athletes].map((id, i) => ({
+          athleteId: id,
+          firstName: `Kid${i}`,
+          lastName: "Band",
+          dateOfBirth: "2017-03-01",
+        })),
+      },
+      { authData: A.owner },
+    );
     eventA = await soonSession(A, 20);
-    athleteA = A.u10.athletes[0]!;
     gateA = (
       await attendance.createGate(
         { idempotencyKey: idem(), scopeId: A.branch.id, label: "Main door" },
@@ -71,7 +91,7 @@ describe("gate check-in", () => {
 
   it("a repeat tap within a minute is debounced", async () => {
     const uid = band();
-    await issued(uid, A, A.u10.athletes[1]!);
+    await issued(uid, A, held[1]!);
     const first = await attendance.checkIn(
       { idempotencyKey: idem(), uid, gateId: gateA },
       { authData: A.frontDesk },
@@ -86,7 +106,7 @@ describe("gate check-in", () => {
 
   it("the same Idempotency-Key replays the first answer", async () => {
     const uid = band();
-    await issued(uid, A, A.u10.athletes[2]!);
+    await issued(uid, A, held[2]!);
     const key = idem();
     const one = await attendance.checkIn(
       { idempotencyKey: key, uid, gateId: gateA },
@@ -101,7 +121,7 @@ describe("gate check-in", () => {
 
   it("a lost band is refused, revoked, replaced — and its taps stay as history", async () => {
     const uid = band();
-    const c = await issued(uid, A, A.u10.athletes[3] ?? athleteA);
+    const c = await issued(uid, A, held[3]!);
     await attendance.reportCredentialLost(
       { idempotencyKey: idem(), id: c.id },
       { authData: A.frontDesk },

@@ -154,8 +154,10 @@ describe("event maps: tagging and team aggregations", () => {
     expect(theirs.maps).toEqual([]);
   });
 
-  it("front desk without Studio access can't read a team map", async () => {
-    expect(await code(studio.teamEventMap({ teamId: w.u10.id }, { authData: w.frontDesk }))).toBe(
+  it("staff without Studio access can't read a team map", async () => {
+    // Front desk holds studio.use in the role catalogue; the DSL role does not.
+    const dsl = authAs({ tenantID: w.tenantId, grants: [grant("dsl", w.rootPath)] });
+    expect(await code(studio.teamEventMap({ teamId: w.u10.id }, { authData: dsl }))).toBe(
       "permission_denied",
     );
   });

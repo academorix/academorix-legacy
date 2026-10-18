@@ -77,7 +77,7 @@ export const invoicingEntity = api(
         const region = await em.execute<{ region_id: string | null }[]>(
           `SELECT n.profile->>'regionId' AS region_id
              FROM structure_nodes n JOIN scopes s ON s.id = n.scope_id
-            WHERE n.tenant_id = ?::uuid AND s.path @> ?::ltree AND n.profile ? 'regionId'
+            WHERE n.tenant_id = ?::uuid AND s.path @> ?::ltree AND n.profile->>'regionId' IS NOT NULL
             ORDER BY nlevel(s.path) DESC LIMIT 1`,
           [fromPublicId("tenant", a.tenantID), node.path],
         );

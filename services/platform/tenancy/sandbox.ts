@@ -77,7 +77,8 @@ export function sandboxSlug(liveSlug: string, attempt = 0): string | null {
   const suffix = attempt > 0 ? `-sandbox-${attempt + 1}` : "-sandbox";
   const base = liveSlug.slice(0, WORKSPACE_SLUG_MAX - suffix.length).replace(/-+$/, "");
   const slug = `${base}${suffix}`;
-  return workspaceSlugProblem(slug) ? null : slug;
+  // `-sandbox` is reserved for exactly this (ADR 0014 §2): only the format can disqualify it.
+  return workspaceSlugProblem(slug) === "invalid" ? null : slug;
 }
 
 /**

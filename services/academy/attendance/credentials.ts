@@ -428,7 +428,15 @@ export const checkIn = api(
         try {
           await tapDebounce.setIfNotExists({ tenant: a.tenantID, credential: cred.id }, "1");
         } catch (e) {
-          if (e instanceof CacheKeyExists) return { ...base, outcome: "already", eventId: null };
+          // Debounced — unless this is a replay of the same key, which answers as it did first.
+          if (e instanceof CacheKeyExists)
+            return (
+              await durable(a, "checkIn", req.idempotencyKey, async () => ({
+                ...base,
+                outcome: "already" as const,
+                eventId: null,
+              }))
+            ).result;
           // The cache is best-effort: a miss here only means no debounce.
         }
       }

@@ -40,6 +40,7 @@ import {
 import { publishGrant } from "./events";
 import { assertStaffLoginRoom } from "./founder";
 import { getOrm } from "./orm";
+import { rebaseParams, rebaseSql } from "../../lib/ltree";
 
 interface ListGrantsRequest {
   subjectUserId?: Query<"subjectUserId">;
@@ -364,9 +365,9 @@ export async function onScopeMoved(msg: ScopeChangedV1): Promise<void> {
   const tenantUuid = fromPublicId("tenant", msg.tenantId);
   await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
     const users = await em.execute<{ subject_user_id: string }[]>(
-      `UPDATE grants SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree)), updated_at = now()
+      `UPDATE grants SET scope_path = ${rebaseSql("scope_path")}, updated_at = now()
         WHERE tenant_id = ?::uuid AND scope_path <@ ?::ltree RETURNING subject_user_id`,
-      [msg.path, msg.oldPath, tenantUuid, msg.oldPath],
+      [...rebaseParams(msg.oldPath!, msg.path), tenantUuid, msg.oldPath],
     );
     for (const u of new Set(users.map((r) => r.subject_user_id)))
       await bumpVersion(em, tenantUuid, u);

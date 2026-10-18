@@ -8,7 +8,7 @@ import { tenancy } from "~encore/clients";
 import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { invoiceWire, PAYABLE } from "./billing";
-import { InvoiceRow, PaymentIntentRow, type Invoice } from "./entities";
+import { InvoiceRow, OrderRow, PaymentIntentRow, type Invoice } from "./entities";
 import { chargeAccount } from "./api-connect";
 import { systemActor, userActor, writeOp } from "./op";
 import { getOrm } from "./orm";
@@ -97,6 +97,11 @@ async function resolveLink(token: string): Promise<{ tenantID: string; invoiceId
 async function payableLinkInvoice(em: EntityManager, invoiceId: string): Promise<Invoice> {
   const inv = await em.findOne(InvoiceRow, { id: invoiceId as never });
   if (!inv || !PAYABLE.has(inv.status)) throw gone();
+  // A cancelled order's invoice is not voided (order cancel leaves it), but its link is dead.
+  if (inv.orderId) {
+    const order = await em.findOne(OrderRow, { id: inv.orderId as never });
+    if (order?.status === "cancelled") throw gone();
+  }
   return inv;
 }
 

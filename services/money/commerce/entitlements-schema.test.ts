@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { getOrm } from "./orm";
@@ -82,7 +82,9 @@ describe("session entitlements schema", () => {
     await sql(
       w,
       `INSERT INTO policy_versions (id, tenant_id, scope_path, version, effective_from, terms, created_at)
-       VALUES ('${id}', ${T}, '${w.rootPath}', 1, current_date, '{"cancelWindowHours":24}', now())`,
+       VALUES ('${id}', ${T}, '${w.rootPath}',
+         (SELECT COALESCE(MAX(version), 0) + 1 FROM policy_versions WHERE scope_path = '${w.rootPath}'),
+         current_date, '{"cancelWindowHours":24}', now())`,
     );
     return id;
   };
@@ -130,7 +132,7 @@ describe("session entitlements schema", () => {
       withTenant(await getOrm(), B.owner, (em) =>
         em.execute(
           `INSERT INTO payg_rates (id, tenant_id, name, active, created_at, updated_at)
-           VALUES ('${randomUUID()}', '${A.tenantId}', 'x', true, now(), now())`,
+           VALUES ('${randomUUID()}', '${fromPublicId("tenant", A.tenantId)}', 'x', true, now(), now())`,
         ),
       ),
     ).rejects.toThrow(/row-level security/);

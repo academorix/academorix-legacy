@@ -88,6 +88,11 @@ describe("account + business entities", () => {
     const withBank = await patch({ iban: "AE07 0331 2345 6789 0123 456", bankName: "Bank" });
     expect(withBank.ibanMasked).toBe("AE07 •••• 3456");
     expect(JSON.stringify(withBank)).not.toContain("0331");
+    // Verification needs the entity's VAT number and commercial registration too.
+    expect(
+      await code(tenancy.requestEntityVerification({ idempotencyKey: idem(), id: e.id }, as)),
+    ).toBe("failed_precondition");
+    await patch({ vatNumber: "300000000000003", crNumber: "1010101010" });
     expect(
       await code(tenancy.requestEntityVerification({ idempotencyKey: idem(), id: e.id }, as)),
     ).toBe("ok");

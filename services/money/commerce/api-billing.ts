@@ -648,6 +648,7 @@ async function invoiceFile(
       vatNumber: issuer.entity.vatNumber,
       crNumber: issuer.entity.crNumber,
     },
+    zatcaQr: typeof inv.zatca?.qr === "string" ? inv.zatca.qr : null,
   };
   const bytes = await renderInvoicePdf(data, lang);
   return {

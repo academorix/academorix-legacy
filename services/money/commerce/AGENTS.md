@@ -24,7 +24,8 @@
   never stored. Fonts and wordmarks are generated from the brand kit into `pdf/font-data.ts` /
   `pdf/logo-data.ts` (OFL in `pdf/OFL.md`); do not hand-edit them. Notifications attaches it to
   the `invoice_issued` e-mail through the internal `invoicePdfAttachment` (best-effort, in the
-  reader's language). Remaining: the ZATCA QR block.
+  reader's language). A KSA issuer's invoice carries its ZATCA QR (`invoices.zatca.qr`, the
+  base64 TLV — the cleared one once ZATCA returns it) as a vector block beside the totals.
 - Names are never stored here: `names.ts` asks people / identity per request, outside writeOp.
 
 ## PII

@@ -4,7 +4,8 @@ Consented, time-boxed, audited **support access** (spec 046): a member — or, f
 academy, an Academy Owner — grants Academorix support access for 1, 4, 24 or 72 hours with a
 reason; an operator on the roster enters an **Impersonation Session** that sees what the member
 sees; every request is recorded and audited with both identities; the grant expires on its own
-and the grantor can revoke it at any moment. Plus in-app help (route articles, the Help Centre,
+and the grantor can revoke it at any moment. Plus in-app help (route topics published from the Studio's `helpTopic` documents — read from
+Sanity's public CDN, cached 5 minutes, falling back to `help-articles.ts` — the Help Centre,
 contact-support tickets) and the Intercom identity hash for console staff.
 
 | Endpoint                                     | Method | Path                               | Who                                                      |

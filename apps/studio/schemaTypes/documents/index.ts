@@ -31,6 +31,7 @@ import {
 } from "../helpers";
 import { NAV_GROUP_LAYOUTS, RESOURCE_STATUSES, SOLUTION_KINDS, SPORT_STATUSES } from "../lists";
 import { siteSettings } from "./site-settings";
+import { HELP_DOCUMENT_TYPES } from "./help";
 
 /** Document types rendered through the page builder (and translated per document). */
 export const PAGE_BUILDER_TYPES = ["page", "sport", "solution", "resource", "legal"] as const;
@@ -471,9 +472,11 @@ export const DOCUMENT_TYPES = [
   resource,
   legal,
   ...LIBRARY_DOCUMENT_TYPES,
+  ...HELP_DOCUMENT_TYPES,
   navigation,
   siteSettings,
 ];
 export const LIBRARY_SUPPORT_TYPES = [richText];
 export { LIBRARY_TYPES } from "./library";
+export { HELP_TYPES } from "./help";
 export const NAVIGATION_TYPES = [navMenu, ...FEATURED_TYPES];

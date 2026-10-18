@@ -32754,7 +32754,7 @@
     ],
     "name": "CompetitionDetailWire"
    },
-   "source": "services/academy/competition/api.ts:770"
+   "source": "services/academy/competition/api.ts:783"
   },
   {
    "service": "competition",
@@ -33602,7 +33602,7 @@
     ],
     "name": "CompetitionDetailWire"
    },
-   "source": "services/academy/competition/api.ts:874"
+   "source": "services/academy/competition/api.ts:890"
   },
   {
    "service": "competition",
@@ -34459,7 +34459,7 @@
     ],
     "name": "CompetitionDetailWire"
    },
-   "source": "services/academy/competition/api.ts:801"
+   "source": "services/academy/competition/api.ts:814"
   },
   {
    "service": "competition",
@@ -35288,7 +35288,7 @@
     ],
     "name": "CompetitionDetailWire"
    },
-   "source": "services/academy/competition/api.ts:192"
+   "source": "services/academy/competition/api.ts:194"
   },
   {
    "service": "competition",
@@ -35671,7 +35671,7 @@
      "competitions"
     ]
    },
-   "source": "services/academy/competition/api.ts:168"
+   "source": "services/academy/competition/api.ts:170"
   },
   {
    "service": "competition",
@@ -35805,6 +35805,15 @@
       "items": {
        "type": "string"
       }
+     }
+    },
+    {
+     "name": "groups",
+     "wireName": "groups",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "number"
      }
     },
     {
@@ -36644,7 +36653,7 @@
     ],
     "name": "CompetitionDetailWire"
    },
-   "source": "services/academy/competition/api.ts:230"
+   "source": "services/academy/competition/api.ts:235"
   },
   {
    "service": "competition",
@@ -37063,7 +37072,7 @@
     ],
     "name": "FixtureDetailWire"
    },
-   "source": "services/academy/competition/api.ts:924"
+   "source": "services/academy/competition/api.ts:940"
   },
   {
    "service": "competition",
@@ -37684,7 +37693,7 @@
     ],
     "name": "EnterResultOutcomeWire"
    },
-   "source": "services/academy/competition/api.ts:464"
+   "source": "services/academy/competition/api.ts:477"
   },
   {
    "service": "competition",
@@ -38121,7 +38130,7 @@
     ],
     "name": "FixtureDetailWire"
    },
-   "source": "services/academy/competition/api.ts:655"
+   "source": "services/academy/competition/api.ts:668"
   },
   {
    "service": "competition",
@@ -38531,7 +38540,7 @@
     ],
     "name": "FixtureDetailWire"
    },
-   "source": "services/academy/competition/api.ts:436"
+   "source": "services/academy/competition/api.ts:449"
   },
   {
    "service": "competition",
@@ -38830,7 +38839,7 @@
      "fixtures"
     ]
    },
-   "source": "services/academy/competition/api.ts:395"
+   "source": "services/academy/competition/api.ts:408"
   },
   {
    "service": "competition",

@@ -727,6 +727,8 @@ export interface CommerceApi {
       name: string;
       /** What the bank reads (sent to Stripe on submit); never returned. */
       text?: string;
+      /** A clean `dispute_evidence` upload by the caller (`FileDropzone`). */
+      fileId?: Id<"file">;
     },
   ): Promise<DisputeView>;
   submitDisputeEvidence(input: Idempotent & { disputeId: DisputeId }): Promise<DisputeView>;

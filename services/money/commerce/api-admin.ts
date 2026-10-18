@@ -87,7 +87,7 @@ import {
   type DisputeOutWire,
   type PlanOutWire,
 } from "./present";
-import { iam, tenancy } from "~encore/clients";
+import { files, iam, tenancy } from "~encore/clients";
 import { caseWire, disputeWire, planWire, productWire, returnWire } from "./views";
 import { checkRegionPrices, type RegionPriceJson } from "./region-price";
 import type {
@@ -781,13 +781,14 @@ const EVIDENCE_KINDS = new Set([
 ]);
 
 /**
- * `POST /commerce/admin/disputes/:id/evidence` — name + kind, and optional text the bank reads
- * (sent to Stripe on submit). Files via platform files later.
+ * `POST /commerce/admin/disputes/:id/evidence` — name + kind, optional text the bank reads (sent
+ * to Stripe on submit) and an optional file: the caller's own clean `dispute_evidence` upload,
+ * attached to the dispute (staff with `disputes.manage` may download it).
  */
 export const addDisputeEvidence = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/disputes/:id/evidence" },
   async (
-    req: Idem & { id: string; kind: string; name: string; text?: string },
+    req: Idem & { id: string; kind: string; name: string; text?: string; fileId?: string },
   ): Promise<DisputeOutWire> =>
     guard(async () => {
       const a = me();
@@ -796,6 +797,20 @@ export const addDisputeEvidence = api(
       const text = req.text?.trim() || undefined;
       if (text && text.length > 20_000)
         throw APIError.invalidArgument("Evidence text is limited to 20,000 characters");
+      const fileId = req.fileId || undefined;
+      if (fileId) {
+        fromPublicId("file", fileId);
+        const [f] = (await files.fileInfo({ fileIds: [fileId] })).files;
+        if (!f || f.uploadedBy !== a.userID) throw APIError.notFound("file not found");
+        if (f.purpose !== "dispute_evidence")
+          throw APIError.invalidArgument("Choose a file uploaded as dispute evidence");
+        if (f.status !== "clean")
+          throw APIError.failedPrecondition(
+            f.status === "infected" || f.status === "unscannable"
+              ? "This file failed the virus scan"
+              : "The file is still being checked; try again in a moment",
+          );
+      }
       const done = await writeOp(
         userActor(a),
         { op: "addDisputeEvidence", key: req.idempotencyKey, request: req },
@@ -812,8 +827,10 @@ export const addDisputeEvidence = api(
               addedAt: tx.now.toISOString(),
               addedByUserId: a.userID,
               ...(text ? { text } : {}),
+              ...(fileId ? { fileId } : {}),
             },
           ];
+          if (fileId) await files.attachFiles({ fileIds: [fileId], ownerId: d.id, readers: [] });
           await tx.audit({
             action: "dispute.evidence_added",
             scopePath: await tenantRoot(tx),

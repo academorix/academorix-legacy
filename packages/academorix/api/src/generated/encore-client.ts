@@ -15918,6 +15918,7 @@ export namespace commerce {
             name: string
             addedAt: string
             addedByUserId: string
+            fileId: string | null
         }[]
         submittedAt: string | null
         closedAt: string | null
@@ -17107,14 +17108,16 @@ export namespace commerce {
         }
 
         /**
-         * `POST /commerce/admin/disputes/:id/evidence` — name + kind, and optional text the bank reads
-         * (sent to Stripe on submit). Files via platform files later.
+         * `POST /commerce/admin/disputes/:id/evidence` — name + kind, optional text the bank reads (sent
+         * to Stripe on submit) and an optional file: the caller's own clean `dispute_evidence` upload,
+         * attached to the dispute (staff with `disputes.manage` may download it).
          */
         public async addDisputeEvidence(id: string, params: {
     idempotencyKey: string
     kind: string
     name: string
     text?: string
+    fileId?: string
 }): Promise<DisputeOutWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -17126,6 +17129,7 @@ export namespace commerce {
                 kind: params.kind,
                 name: params.name,
                 text: params.text,
+                fileId: params.fileId,
             }
 
             // Now make the actual call to the API

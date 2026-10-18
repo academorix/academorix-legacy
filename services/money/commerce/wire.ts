@@ -266,7 +266,13 @@ export interface DisputeWire {
   status: string;
   openedAt: string;
   evidenceDueBy: string;
-  evidence: { kind: string; name: string; addedAt: string; addedByUserId: string }[];
+  evidence: {
+    kind: string;
+    name: string;
+    addedAt: string;
+    addedByUserId: string;
+    fileId: string | null;
+  }[];
   submittedAt: string | null;
   closedAt: string | null;
 }

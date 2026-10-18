@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1k7ohbk";
+export const SETTINGS_REGISTRY_FINGERPRINT = "o4tgs";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -30,7 +30,12 @@ export type SettingKey =
   | "branding.fallback"
   | "branding.push.academyName"
   | "credits.expiryDays"
+  | "currency.default"
   | "dashboard.layouts"
+  | "documents.pdf.footerText"
+  | "documents.policies.refund"
+  | "emails.finance.attachPdf"
+  | "emails.finance.copyTo"
   | "extras.mode"
   | "facilities.currency"
   | "facilities.publicBooking.enabled"
@@ -46,6 +51,16 @@ export type SettingKey =
   | "frontDesk.sharedDesk.unlock"
   | "frontDesk.till.varianceReviewMinor"
   | "funding.parentOverride"
+  | "invoicing.dueDays"
+  | "invoicing.lateFee.amountMinor"
+  | "invoicing.lateFee.graceDays"
+  | "invoicing.lateFee.mode"
+  | "invoicing.lateFee.percentBps"
+  | "invoicing.numbering.creditNotePrefix"
+  | "invoicing.numbering.invoicePrefix"
+  | "invoicing.numbering.orderPrefix"
+  | "invoicing.numbering.receiptPrefix"
+  | "invoicing.numbering.sequence"
   | "locale.dateFormat"
   | "locale.timeFormat"
   | "locale.timezone"
@@ -60,6 +75,8 @@ export type SettingKey =
   | "marketing.referralRewardMonths"
   | "marketing.referralsEnabled"
   | "marketing.timezone"
+  | "memberships.cancel.effective"
+  | "memberships.cancel.noticeDays"
   | "messaging.editWindowMinutes"
   | "minor.messaging.guardianCopy"
   | "minor.messaging.peers"
@@ -121,6 +138,8 @@ export type SettingKey =
   | "payg.unpaid"
   | "payments.autopay.allowed"
   | "payments.autopay.enabled"
+  | "payments.cash.roundingMinor"
+  | "payments.methods"
   | "payments.receipts.email"
   | "platform.release.policy"
   | "platform.status"
@@ -134,6 +153,7 @@ export type SettingKey =
   | "privateSessions.cancelHoursBefore"
   | "privateSessions.noShowFee"
   | "reception.checkin.requireCode"
+  | "refunds.requestWindowDays"
   | "revenue.recognition"
   | "security.factor.graceDays"
   | "security.factor.requireFor"
@@ -149,6 +169,10 @@ export type SettingKey =
   | "support.mailbox"
   | "tables.layouts"
   | "tables.sharedViews"
+  | "tax.display.prices"
+  | "tax.priceEntry"
+  | "tax.rounding"
+  | "tax.showTaxNumber"
   | "tours.autoplay"
   | "tours.seen"
   | "ui.dismissals"
@@ -178,7 +202,12 @@ export interface SettingValues {
   "branding.fallback": boolean;
   "branding.push.academyName": boolean;
   "credits.expiryDays": number;
+  "currency.default": string;
   "dashboard.layouts": unknown;
+  "documents.pdf.footerText": unknown;
+  "documents.policies.refund": unknown;
+  "emails.finance.attachPdf": boolean;
+  "emails.finance.copyTo": string[];
   "extras.mode": "preauthorized" | "review" | "strict";
   "facilities.currency": string;
   "facilities.publicBooking.enabled": boolean;
@@ -194,6 +223,16 @@ export interface SettingValues {
   "frontDesk.sharedDesk.unlock": "biometricOrPasscode" | "biometricOnly";
   "frontDesk.till.varianceReviewMinor": number;
   "funding.parentOverride": boolean;
+  "invoicing.dueDays": number;
+  "invoicing.lateFee.amountMinor": number;
+  "invoicing.lateFee.graceDays": number;
+  "invoicing.lateFee.mode": "off" | "fixed" | "percent";
+  "invoicing.lateFee.percentBps": number;
+  "invoicing.numbering.creditNotePrefix": string;
+  "invoicing.numbering.invoicePrefix": string;
+  "invoicing.numbering.orderPrefix": string;
+  "invoicing.numbering.receiptPrefix": string;
+  "invoicing.numbering.sequence": "tenant" | "entity" | "node";
   "locale.dateFormat": "locale" | "dmy" | "mdy" | "ymd";
   "locale.timeFormat": "locale" | "h12" | "h24";
   "locale.timezone": string;
@@ -208,6 +247,8 @@ export interface SettingValues {
   "marketing.referralRewardMonths": number;
   "marketing.referralsEnabled": boolean;
   "marketing.timezone": string;
+  "memberships.cancel.effective": "periodEnd" | "immediate";
+  "memberships.cancel.noticeDays": number;
   "messaging.editWindowMinutes": number;
   "minor.messaging.guardianCopy": boolean;
   "minor.messaging.peers": boolean;
@@ -269,6 +310,8 @@ export interface SettingValues {
   "payg.unpaid": "block" | "permit";
   "payments.autopay.allowed": boolean;
   "payments.autopay.enabled": boolean;
+  "payments.cash.roundingMinor": number;
+  "payments.methods": ("card" | "applePay" | "cash" | "terminal" | "payLink" | "bankTransfer" | "wallet")[];
   "payments.receipts.email": boolean;
   "platform.release.policy": unknown;
   "platform.status": "operational" | "maintenance";
@@ -282,6 +325,7 @@ export interface SettingValues {
   "privateSessions.cancelHoursBefore": number;
   "privateSessions.noShowFee": "full" | "none";
   "reception.checkin.requireCode": boolean;
+  "refunds.requestWindowDays": number;
   "revenue.recognition": "consumption" | "invoice";
   "security.factor.graceDays": number;
   "security.factor.requireFor": ("owner" | "admin" | "branch_manager" | "front_desk" | "finance" | "medical" | "coach")[];
@@ -297,6 +341,10 @@ export interface SettingValues {
   "support.mailbox": string;
   "tables.layouts": unknown;
   "tables.sharedViews": unknown;
+  "tax.display.prices": "inclusive" | "exclusive";
+  "tax.priceEntry": "net" | "gross";
+  "tax.rounding": "line" | "document";
+  "tax.showTaxNumber": boolean;
   "tours.autoplay": boolean;
   "tours.seen": unknown;
   "ui.dismissals": unknown;
@@ -1139,6 +1187,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "currency.default": {
+    "key": "currency.default",
+    "module": "commerce",
+    "type": "string",
+    "default": "AED",
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.currency.default",
+    "description": "setting.currency.default.description",
+    "keywords": [
+      "currency",
+      "AED",
+      "SAR",
+      "money"
+    ],
+    "page": "currency",
+    "group": "currency",
+    "order": 1,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "dashboard.layouts": {
     "key": "dashboard.layouts",
     "module": "identity",
@@ -1160,6 +1244,151 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "order": 5,
     "control": "custom",
     "customPage": "dashboards",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "documents.pdf.footerText": {
+    "key": "documents.pdf.footerText",
+    "module": "commerce",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.documents.pdf.footerText",
+    "description": "setting.documents.pdf.footerText.description",
+    "keywords": [
+      "PDF",
+      "footer",
+      "invoice",
+      "legal"
+    ],
+    "page": "documents",
+    "group": "pdf",
+    "order": 1,
+    "control": "textarea",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "documents.policies.refund": {
+    "key": "documents.policies.refund",
+    "module": "commerce",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.documents.policies.refund",
+    "description": "setting.documents.policies.refund.description",
+    "keywords": [
+      "refund",
+      "policy",
+      "checkout",
+      "invoice"
+    ],
+    "page": "documents",
+    "group": "policies",
+    "order": 1,
+    "control": "textarea",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "emails.finance.attachPdf": {
+    "key": "emails.finance.attachPdf",
+    "module": "notifications",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.emails.finance.attachPdf",
+    "description": "setting.emails.finance.attachPdf.description",
+    "keywords": [
+      "email",
+      "PDF",
+      "attachment",
+      "invoice"
+    ],
+    "page": "financeEmails",
+    "group": "copies",
+    "order": 2,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "emails.finance.copyTo": {
+    "key": "emails.finance.copyTo",
+    "module": "notifications",
+    "type": "string[]",
+    "default": [],
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.emails.finance.copyTo",
+    "description": "setting.emails.finance.copyTo.description",
+    "keywords": [
+      "email",
+      "copy",
+      "bcc",
+      "accounts",
+      "invoice",
+      "receipt"
+    ],
+    "page": "financeEmails",
+    "group": "copies",
+    "order": 1,
+    "control": "multiselect",
+    "customPage": null,
     "options": [],
     "min": null,
     "max": null,
@@ -1777,6 +2006,389 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "invoicing.dueDays": {
+    "key": "invoicing.dueDays",
+    "module": "commerce",
+    "type": "integer",
+    "default": 7,
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.invoicing.dueDays",
+    "description": "setting.invoicing.dueDays.description",
+    "keywords": [
+      "due",
+      "payment terms",
+      "invoice"
+    ],
+    "page": "invoices",
+    "group": "due",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 365,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "invoicing.lateFee.amountMinor": {
+    "key": "invoicing.lateFee.amountMinor",
+    "module": "commerce",
+    "type": "integer",
+    "default": 0,
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.invoicing.lateFee.amountMinor",
+    "description": "setting.invoicing.lateFee.amountMinor.description",
+    "keywords": [
+      "late",
+      "fee",
+      "amount"
+    ],
+    "page": "invoices",
+    "group": "lateFee",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 100000000,
+    "unit": "setting.unit.minorUnits",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "invoicing.lateFee.graceDays": {
+    "key": "invoicing.lateFee.graceDays",
+    "module": "commerce",
+    "type": "integer",
+    "default": 7,
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.invoicing.lateFee.graceDays",
+    "description": "setting.invoicing.lateFee.graceDays.description",
+    "keywords": [
+      "late",
+      "fee",
+      "grace"
+    ],
+    "page": "invoices",
+    "group": "lateFee",
+    "order": 4,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 365,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "invoicing.lateFee.mode": {
+    "key": "invoicing.lateFee.mode",
+    "module": "commerce",
+    "type": "enum",
+    "default": "off",
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.invoicing.lateFee.mode",
+    "description": "setting.invoicing.lateFee.mode.description",
+    "keywords": [
+      "late",
+      "fee",
+      "penalty",
+      "overdue"
+    ],
+    "page": "invoices",
+    "group": "lateFee",
+    "order": 1,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "off",
+        "i18n": "setting.option.lateFeeMode.off"
+      },
+      {
+        "id": "fixed",
+        "i18n": "setting.option.lateFeeMode.fixed"
+      },
+      {
+        "id": "percent",
+        "i18n": "setting.option.lateFeeMode.percent"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "invoicing.lateFee.percentBps": {
+    "key": "invoicing.lateFee.percentBps",
+    "module": "commerce",
+    "type": "integer",
+    "default": 0,
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.invoicing.lateFee.percentBps",
+    "description": "setting.invoicing.lateFee.percentBps.description",
+    "keywords": [
+      "late",
+      "fee",
+      "percent"
+    ],
+    "page": "invoices",
+    "group": "lateFee",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 10000,
+    "unit": "setting.unit.basisPoints",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "invoicing.numbering.creditNotePrefix": {
+    "key": "invoicing.numbering.creditNotePrefix",
+    "module": "commerce",
+    "type": "string",
+    "default": "CN",
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.invoicing.numbering.creditNotePrefix",
+    "description": "setting.invoicing.numbering.creditNotePrefix.description",
+    "keywords": [
+      "number",
+      "prefix",
+      "invoice",
+      "series"
+    ],
+    "page": "invoices",
+    "group": "numbering",
+    "order": 2,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "invoicing.numbering.invoicePrefix": {
+    "key": "invoicing.numbering.invoicePrefix",
+    "module": "commerce",
+    "type": "string",
+    "default": "INV",
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.invoicing.numbering.invoicePrefix",
+    "description": "setting.invoicing.numbering.invoicePrefix.description",
+    "keywords": [
+      "number",
+      "prefix",
+      "invoice",
+      "series"
+    ],
+    "page": "invoices",
+    "group": "numbering",
+    "order": 1,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "invoicing.numbering.orderPrefix": {
+    "key": "invoicing.numbering.orderPrefix",
+    "module": "commerce",
+    "type": "string",
+    "default": "ORD",
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.invoicing.numbering.orderPrefix",
+    "description": "setting.invoicing.numbering.orderPrefix.description",
+    "keywords": [
+      "number",
+      "prefix",
+      "invoice",
+      "series"
+    ],
+    "page": "invoices",
+    "group": "numbering",
+    "order": 3,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "invoicing.numbering.receiptPrefix": {
+    "key": "invoicing.numbering.receiptPrefix",
+    "module": "commerce",
+    "type": "string",
+    "default": "RCT",
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.invoicing.numbering.receiptPrefix",
+    "description": "setting.invoicing.numbering.receiptPrefix.description",
+    "keywords": [
+      "number",
+      "prefix",
+      "invoice",
+      "series"
+    ],
+    "page": "invoices",
+    "group": "numbering",
+    "order": 4,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "invoicing.numbering.sequence": {
+    "key": "invoicing.numbering.sequence",
+    "module": "commerce",
+    "type": "enum",
+    "default": "tenant",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.invoicing.numbering.sequence",
+    "description": "setting.invoicing.numbering.sequence.description",
+    "keywords": [
+      "number",
+      "series",
+      "counter",
+      "entity",
+      "branch",
+      "TRN"
+    ],
+    "page": "invoices",
+    "group": "numbering",
+    "order": 5,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "tenant",
+        "i18n": "setting.option.numberingSequence.tenant"
+      },
+      {
+        "id": "entity",
+        "i18n": "setting.option.numberingSequence.entity"
+      },
+      {
+        "id": "node",
+        "i18n": "setting.option.numberingSequence.node"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "locale.dateFormat": {
     "key": "locale.dateFormat",
     "module": "identity",
@@ -2259,6 +2871,86 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": true
+  },
+  "memberships.cancel.effective": {
+    "key": "memberships.cancel.effective",
+    "module": "commerce",
+    "type": "enum",
+    "default": "periodEnd",
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.memberships.cancel.effective",
+    "description": "setting.memberships.cancel.effective.description",
+    "keywords": [
+      "membership",
+      "cancel",
+      "period end",
+      "immediate"
+    ],
+    "page": "refunds",
+    "group": "memberships",
+    "order": 2,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "periodEnd",
+        "i18n": "setting.option.membershipCancelEffective.periodEnd"
+      },
+      {
+        "id": "immediate",
+        "i18n": "setting.option.membershipCancelEffective.immediate"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "memberships.cancel.noticeDays": {
+    "key": "memberships.cancel.noticeDays",
+    "module": "commerce",
+    "type": "integer",
+    "default": 0,
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.memberships.cancel.noticeDays",
+    "description": "setting.memberships.cancel.noticeDays.description",
+    "keywords": [
+      "membership",
+      "cancel",
+      "notice"
+    ],
+    "page": "refunds",
+    "group": "memberships",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 365,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
   },
   "messaging.editWindowMinutes": {
     "key": "messaging.editWindowMinutes",
@@ -4549,6 +5241,118 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": true,
     "operatorOnly": false
   },
+  "payments.cash.roundingMinor": {
+    "key": "payments.cash.roundingMinor",
+    "module": "commerce",
+    "type": "integer",
+    "default": 0,
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.payments.cash.roundingMinor",
+    "description": "setting.payments.cash.roundingMinor.description",
+    "keywords": [
+      "cash",
+      "rounding",
+      "desk",
+      "change"
+    ],
+    "page": "currency",
+    "group": "currency",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 1000,
+    "unit": "setting.unit.minorUnits",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "payments.methods": {
+    "key": "payments.methods",
+    "module": "commerce",
+    "type": "string[]",
+    "default": [
+      "card",
+      "applePay",
+      "cash",
+      "terminal",
+      "payLink",
+      "bankTransfer",
+      "wallet"
+    ],
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.payments.methods",
+    "description": "setting.payments.methods.description",
+    "keywords": [
+      "card",
+      "cash",
+      "Apple Pay",
+      "bank transfer",
+      "wallet",
+      "pay link",
+      "terminal"
+    ],
+    "page": "payments",
+    "group": "methods",
+    "order": 1,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "card",
+        "i18n": "setting.option.paymentMethod.card"
+      },
+      {
+        "id": "applePay",
+        "i18n": "setting.option.paymentMethod.applePay"
+      },
+      {
+        "id": "cash",
+        "i18n": "setting.option.paymentMethod.cash"
+      },
+      {
+        "id": "terminal",
+        "i18n": "setting.option.paymentMethod.terminal"
+      },
+      {
+        "id": "payLink",
+        "i18n": "setting.option.paymentMethod.payLink"
+      },
+      {
+        "id": "bankTransfer",
+        "i18n": "setting.option.paymentMethod.bankTransfer"
+      },
+      {
+        "id": "wallet",
+        "i18n": "setting.option.paymentMethod.wallet"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "payments.receipts.email": {
     "key": "payments.receipts.email",
     "module": "commerce",
@@ -5045,6 +5849,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "planGate": null,
     "lockable": true,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "refunds.requestWindowDays": {
+    "key": "refunds.requestWindowDays",
+    "module": "commerce",
+    "type": "integer",
+    "default": 0,
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.refunds.requestWindowDays",
+    "description": "setting.refunds.requestWindowDays.description",
+    "keywords": [
+      "refund",
+      "window",
+      "request"
+    ],
+    "page": "refunds",
+    "group": "refunds",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 365,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
@@ -5612,6 +6451,177 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "tax.display.prices": {
+    "key": "tax.display.prices",
+    "module": "commerce",
+    "type": "enum",
+    "default": "inclusive",
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tax.display.prices",
+    "description": "setting.tax.display.prices.description",
+    "keywords": [
+      "VAT",
+      "tax",
+      "inclusive",
+      "exclusive",
+      "price"
+    ],
+    "page": "tax",
+    "group": "tax",
+    "order": 2,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "inclusive",
+        "i18n": "setting.option.taxDisplayPrices.inclusive"
+      },
+      {
+        "id": "exclusive",
+        "i18n": "setting.option.taxDisplayPrices.exclusive"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "tax.priceEntry": {
+    "key": "tax.priceEntry",
+    "module": "commerce",
+    "type": "enum",
+    "default": "net",
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tax.priceEntry",
+    "description": "setting.tax.priceEntry.description",
+    "keywords": [
+      "VAT",
+      "tax",
+      "net",
+      "gross",
+      "price"
+    ],
+    "page": "tax",
+    "group": "tax",
+    "order": 1,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "net",
+        "i18n": "setting.option.taxPriceEntry.net"
+      },
+      {
+        "id": "gross",
+        "i18n": "setting.option.taxPriceEntry.gross"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "tax.rounding": {
+    "key": "tax.rounding",
+    "module": "commerce",
+    "type": "enum",
+    "default": "line",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tax.rounding",
+    "description": "setting.tax.rounding.description",
+    "keywords": [
+      "VAT",
+      "tax",
+      "rounding"
+    ],
+    "page": "tax",
+    "group": "tax",
+    "order": 4,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "line",
+        "i18n": "setting.option.taxRounding.line"
+      },
+      {
+        "id": "document",
+        "i18n": "setting.option.taxRounding.document"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "tax.showTaxNumber": {
+    "key": "tax.showTaxNumber",
+    "module": "commerce",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tax.showTaxNumber",
+    "description": "setting.tax.showTaxNumber.description",
+    "keywords": [
+      "TRN",
+      "VAT number",
+      "tax number",
+      "invoice"
+    ],
+    "page": "tax",
+    "group": "tax",
+    "order": 3,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "tours.autoplay": {
     "key": "tours.autoplay",
     "module": "identity",
@@ -5928,6 +6938,35 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "currency",
+    "groups": [
+      {
+        "id": "currency",
+        "keys": [
+          "currency.default",
+          "payments.cash.roundingMinor"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "documents",
+    "groups": [
+      {
+        "id": "pdf",
+        "keys": [
+          "documents.pdf.footerText"
+        ]
+      },
+      {
+        "id": "policies",
+        "keys": [
+          "documents.policies.refund"
+        ]
+      }
+    ]
+  },
+  {
     "id": "facilities",
     "groups": [
       {
@@ -5935,6 +6974,18 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "facilities.publicBooking.enabled",
           "facilities.currency"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "financeEmails",
+    "groups": [
+      {
+        "id": "copies",
+        "keys": [
+          "emails.finance.copyTo",
+          "emails.finance.attachPdf"
         ]
       }
     ]
@@ -5995,6 +7046,36 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "units",
         "keys": [
           "units.system"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "invoices",
+    "groups": [
+      {
+        "id": "due",
+        "keys": [
+          "invoicing.dueDays"
+        ]
+      },
+      {
+        "id": "lateFee",
+        "keys": [
+          "invoicing.lateFee.mode",
+          "invoicing.lateFee.amountMinor",
+          "invoicing.lateFee.percentBps",
+          "invoicing.lateFee.graceDays"
+        ]
+      },
+      {
+        "id": "numbering",
+        "keys": [
+          "invoicing.numbering.invoicePrefix",
+          "invoicing.numbering.creditNotePrefix",
+          "invoicing.numbering.orderPrefix",
+          "invoicing.numbering.receiptPrefix",
+          "invoicing.numbering.sequence"
         ]
       }
     ]
@@ -6143,6 +7224,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "methods",
+        "keys": [
+          "payments.methods"
+        ]
+      },
+      {
         "id": "receipts",
         "keys": [
           "payments.receipts.email"
@@ -6241,6 +7328,24 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "refunds",
+    "groups": [
+      {
+        "id": "memberships",
+        "keys": [
+          "memberships.cancel.noticeDays",
+          "memberships.cancel.effective"
+        ]
+      },
+      {
+        "id": "refunds",
+        "keys": [
+          "refunds.requestWindowDays"
+        ]
+      }
+    ]
+  },
+  {
     "id": "security",
     "groups": [
       {
@@ -6288,6 +7393,20 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "support.helpCentre.url",
           "support.mailbox"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "tax",
+    "groups": [
+      {
+        "id": "tax",
+        "keys": [
+          "tax.priceEntry",
+          "tax.display.prices",
+          "tax.showTaxNumber",
+          "tax.rounding"
         ]
       }
     ]
@@ -6364,7 +7483,17 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.branding.push.academyName.description",
   "setting.credits.expiryDays",
   "setting.credits.expiryDays.description",
+  "setting.currency.default",
+  "setting.currency.default.description",
   "setting.dashboard.layouts",
+  "setting.documents.pdf.footerText",
+  "setting.documents.pdf.footerText.description",
+  "setting.documents.policies.refund",
+  "setting.documents.policies.refund.description",
+  "setting.emails.finance.attachPdf",
+  "setting.emails.finance.attachPdf.description",
+  "setting.emails.finance.copyTo",
+  "setting.emails.finance.copyTo.description",
   "setting.extras.mode",
   "setting.extras.mode.description",
   "setting.facilities.currency",
@@ -6395,12 +7524,36 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.frontDesk.till.varianceReviewMinor.description",
   "setting.funding.parentOverride",
   "setting.funding.parentOverride.description",
+  "setting.invoicing.dueDays",
+  "setting.invoicing.dueDays.description",
+  "setting.invoicing.lateFee.amountMinor",
+  "setting.invoicing.lateFee.amountMinor.description",
+  "setting.invoicing.lateFee.graceDays",
+  "setting.invoicing.lateFee.graceDays.description",
+  "setting.invoicing.lateFee.mode",
+  "setting.invoicing.lateFee.mode.description",
+  "setting.invoicing.lateFee.percentBps",
+  "setting.invoicing.lateFee.percentBps.description",
+  "setting.invoicing.numbering.creditNotePrefix",
+  "setting.invoicing.numbering.creditNotePrefix.description",
+  "setting.invoicing.numbering.invoicePrefix",
+  "setting.invoicing.numbering.invoicePrefix.description",
+  "setting.invoicing.numbering.orderPrefix",
+  "setting.invoicing.numbering.orderPrefix.description",
+  "setting.invoicing.numbering.receiptPrefix",
+  "setting.invoicing.numbering.receiptPrefix.description",
+  "setting.invoicing.numbering.sequence",
+  "setting.invoicing.numbering.sequence.description",
   "setting.locale.dateFormat",
   "setting.locale.dateFormat.description",
   "setting.locale.timeFormat",
   "setting.locale.timeFormat.description",
   "setting.locale.timezone",
   "setting.locale.timezone.description",
+  "setting.memberships.cancel.effective",
+  "setting.memberships.cancel.effective.description",
+  "setting.memberships.cancel.noticeDays",
+  "setting.memberships.cancel.noticeDays.description",
   "setting.messaging.editWindowMinutes",
   "setting.messaging.editWindowMinutes.description",
   "setting.minor.messaging.guardianCopy",
@@ -6488,15 +7641,30 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.intercomRegion.au",
   "setting.option.intercomRegion.eu",
   "setting.option.intercomRegion.us",
+  "setting.option.lateFeeMode.fixed",
+  "setting.option.lateFeeMode.off",
+  "setting.option.lateFeeMode.percent",
   "setting.option.locale.ar",
   "setting.option.locale.en",
   "setting.option.locale.ru",
+  "setting.option.membershipCancelEffective.immediate",
+  "setting.option.membershipCancelEffective.periodEnd",
   "setting.option.noShowFee.full",
   "setting.option.noShowFee.none",
   "setting.option.notifications.delivery.digest",
   "setting.option.notifications.delivery.instant",
+  "setting.option.numberingSequence.entity",
+  "setting.option.numberingSequence.node",
+  "setting.option.numberingSequence.tenant",
   "setting.option.paygUnpaid.block",
   "setting.option.paygUnpaid.permit",
+  "setting.option.paymentMethod.applePay",
+  "setting.option.paymentMethod.bankTransfer",
+  "setting.option.paymentMethod.card",
+  "setting.option.paymentMethod.cash",
+  "setting.option.paymentMethod.payLink",
+  "setting.option.paymentMethod.terminal",
+  "setting.option.paymentMethod.wallet",
   "setting.option.platformStatus.maintenance",
   "setting.option.platformStatus.operational",
   "setting.option.revenueRecognition.consumption",
@@ -6522,6 +7690,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.sidebar.auto",
   "setting.option.sidebar.collapsed",
   "setting.option.sidebar.expanded",
+  "setting.option.taxDisplayPrices.exclusive",
+  "setting.option.taxDisplayPrices.inclusive",
+  "setting.option.taxPriceEntry.gross",
+  "setting.option.taxPriceEntry.net",
+  "setting.option.taxRounding.document",
+  "setting.option.taxRounding.line",
   "setting.option.timeFormat.h12",
   "setting.option.timeFormat.h24",
   "setting.option.timeFormat.locale",
@@ -6536,6 +7710,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.payments.autopay.allowed.description",
   "setting.payments.autopay.enabled",
   "setting.payments.autopay.enabled.description",
+  "setting.payments.cash.roundingMinor",
+  "setting.payments.cash.roundingMinor.description",
+  "setting.payments.methods",
+  "setting.payments.methods.description",
   "setting.payments.receipts.email",
   "setting.payments.receipts.email.description",
   "setting.platform.release.policy",
@@ -6559,6 +7737,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.privateSessions.noShowFee.description",
   "setting.reception.checkin.requireCode",
   "setting.reception.checkin.requireCode.description",
+  "setting.refunds.requestWindowDays",
+  "setting.refunds.requestWindowDays.description",
   "setting.revenue.recognition",
   "setting.revenue.recognition.description",
   "setting.security.factor.graceDays",
@@ -6583,12 +7763,21 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.support.mailbox",
   "setting.tables.layouts",
   "setting.tables.sharedViews",
+  "setting.tax.display.prices",
+  "setting.tax.display.prices.description",
+  "setting.tax.priceEntry",
+  "setting.tax.priceEntry.description",
+  "setting.tax.rounding",
+  "setting.tax.rounding.description",
+  "setting.tax.showTaxNumber",
+  "setting.tax.showTaxNumber.description",
   "setting.tours.autoplay",
   "setting.tours.autoplay.description",
   "setting.tours.seen",
   "setting.ui.dismissals",
   "setting.ui.onboardingChecklist.dismissed",
   "setting.ui.supportNotice.dismissed",
+  "setting.unit.basisPoints",
   "setting.unit.days",
   "setting.unit.hours",
   "setting.unit.minorUnits",

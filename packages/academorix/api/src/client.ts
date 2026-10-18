@@ -129,6 +129,7 @@ import type { OnboardingApi } from "./onboarding";
 import type { AccessApi } from "./access";
 import type { SecurityApi } from "./security";
 import type { VerificationApi } from "./verification";
+import type { WalletPassesApi } from "./wallet-passes";
 import type { ThemingApi } from "./theming";
 
 /*
@@ -324,6 +325,7 @@ export interface AcademorixClient
     ThemingApi,
     SecurityApi,
     VerificationApi,
+    WalletPassesApi,
     OnboardingApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;

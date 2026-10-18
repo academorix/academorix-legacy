@@ -411,6 +411,7 @@ export * from "./commerce";
 // --- wearables (Footbar connections, sessions, team load, suggestions, EPTS) ----------
 export * from "./wearables";
 export * from "./verification";
+export * from "./wallet-passes";
 
 // --- Coach Studio (boards, drills, session plans, lineups, my role) -------------------
 export * from "./studio";

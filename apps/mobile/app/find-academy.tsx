@@ -1,17 +1,16 @@
-import { useBootstrapConfig } from "@academorix/api/react";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Button, FieldError, Input, Label, Spinner, TextField } from "heroui-native";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { Wordmark } from "@/components/brand/wordmark";
 import { Title } from "@/components/ui/typography";
-import { workspaceSlugOf } from "@/lib/academy-address";
+import { academyLogoFor, workspaceSlugOf } from "@/lib/academy-address";
+import { useAcademyHint } from "@/components/auth/academy-hint";
 import { LTR_INPUT, useI18n } from "@/lib/i18n";
 import { AUTH_FORM_MAX_WIDTH } from "@/lib/layout";
-import { APP_PLATFORM, APP_VERSION } from "@/lib/remote-config";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useAppTheme } from "@/lib/theme-runtime";
 
@@ -102,14 +101,10 @@ export default function FindAcademy() {
 function AcademyMatch({ slug }: { slug: string }) {
   const { t } = useI18n();
   const { output } = useAppTheme();
-  const input = useMemo(
-    () => ({ platform: APP_PLATFORM, version: APP_VERSION, hint: { workspace: slug } }),
-    [slug],
-  );
-  const q = useBootstrapConfig(input);
+  const q = useAcademyHint(slug);
 
   if (q.isLoading) return <Spinner accessibilityLabel={t("console.state.loading")} />;
-  const academy = q.data?.academy ?? null;
+  const academy = q.academy;
   if (!academy)
     return (
       <Text
@@ -121,10 +116,7 @@ function AcademyMatch({ slug }: { slug: string }) {
       </Text>
     );
 
-  const logo =
-    [output.mode === "light" ? academy.logo.light : academy.logo.dark, academy.logo.light].find(
-      (u) => u?.startsWith("https://"),
-    ) ?? null;
+  const logo = academyLogoFor(academy, output.mode);
   return (
     <View testID="findAcademy.match" accessibilityLiveRegion="polite" className="gap-5">
       <View className="items-center gap-3 rounded-2xl bg-surface p-5">
@@ -154,7 +146,7 @@ function AcademyMatch({ slug }: { slug: string }) {
         testID="findAcademy.continue"
         onPress={() => {
           void Haptics.selectionAsync();
-          router.replace("/sign-in");
+          router.replace({ pathname: "/sign-in", params: { academy: academy.slug } });
         }}
         accessibilityLabel={t("mobile.findAcademy.continue")}
       >

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { workspaceSlugOf } from "./academy-address";
+import { academyLogoFor, workspaceSlugOf } from "./academy-address";
 
 describe("workspaceSlugOf", () => {
   it("reads a slug, a tenant host, a full address or a ?workspace= link", () => {
@@ -18,5 +18,18 @@ describe("workspaceSlugOf", () => {
     expect(workspaceSlugOf("example.com")).toBeNull();
     expect(workspaceSlugOf("-kouta")).toBeNull();
     expect(workspaceSlugOf("kou ta")).toBeNull();
+  });
+});
+
+describe("academyLogoFor", () => {
+  const logo = (light: string | null, dark: string | null) => ({ logo: { light, dark } });
+  it("picks the mode's logo, falling back to the light one", () => {
+    expect(academyLogoFor(logo("https://l.png", "https://d.png"), "dark")).toBe("https://d.png");
+    expect(academyLogoFor(logo("https://l.png", null), "dark")).toBe("https://l.png");
+    expect(academyLogoFor(logo("https://l.png", "https://d.png"), "light")).toBe("https://l.png");
+  });
+  it("never returns a non-https address or a missing academy", () => {
+    expect(academyLogoFor(logo("http://l.png", "data:x"), "dark")).toBeNull();
+    expect(academyLogoFor(null, "light")).toBeNull();
   });
 });

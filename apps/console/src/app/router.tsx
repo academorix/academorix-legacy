@@ -229,6 +229,7 @@ const footbar = () => import("@/components/dashboard/footbar");
 const FootbarSettings = named(footbar, "FootbarSettingsPage");
 const Connectors = named(settings, "ConnectorsPage");
 const ConnectorDetail = named(settings, "ConnectorDetailPage");
+const WebhooksSettings = named(settings, "WebhooksSettingsPage");
 const TeamLoad = named(footbar, "TeamLoadView");
 const FootbarSuggestions = named(footbar, "SuggestionsView");
 const athletes = () => import("@/routes/athletes");
@@ -576,6 +577,7 @@ export const routes: RouteObject[] = [
               { path: "calendar", element: <CalendarSync /> },
               { path: "integrations", element: <Connectors /> },
               { path: "integrations/footbar/settings", element: <FootbarSettings /> },
+              { path: "integrations/webhooks/settings", element: <WebhooksSettings /> },
               { path: "integrations/:connectorId", element: <ConnectorDetail /> },
               { path: "invoicing", element: <InvoicingSettings /> },
               { path: "audit", element: <AuditSettings /> },

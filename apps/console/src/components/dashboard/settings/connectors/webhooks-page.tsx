@@ -1,0 +1,497 @@
+import {
+  isApiError,
+  newIdempotencyKey,
+  type WebhookDeliveryView,
+  type WebhookEndpointView,
+  type WebhookEndpointWithSecret,
+} from "@academorix/api";
+import {
+  useCreateWebhookEndpoint,
+  useReplayWebhookDelivery,
+  useRotateWebhookSecret,
+  useSendWebhookTest,
+  useUpdateWebhookEndpoint,
+  useWebhookCatalog,
+  useWebhookDeliveries,
+  useWebhookEndpoints,
+} from "@academorix/api/react";
+import { Plus, TriangleExclamation } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
+import { useState } from "react";
+
+import { CopyValue, LifecycleChip, notify } from "@/components/platform";
+import { useI18n } from "@/lib/i18n";
+
+import { Bound } from "../../commerce/kit";
+import { ResourceTable } from "../../crud/resource-table";
+import type { FieldValue, FormField, FormValues, ResourceColumn } from "../../crud/types";
+import { useResource } from "../../crud/use-resource";
+import { OverlayForm, OverlaySheet, ResourceDrawer } from "../../drawer";
+import { ErrorNote } from "../../ui";
+import { SettingsCard, SettingsPage } from "../kit";
+import { deliveryLifecycle, endpointInput, isReplayable } from "./webhooks-model";
+
+/*
+ * /settings/integrations/webhooks/settings (rows 20.29 + 2.35, ADR 0022): the academy's webhook
+ * endpoints (add, edit, pause / resume, send a test event, rotate the signing secret) and the
+ * delivery log with replay. The signing secret is shown once, here, after create or rotate.
+ * Owners / admins only — the server answers `permission_denied` to anyone else.
+ */
+
+type Translate = ReturnType<typeof useI18n>["t"];
+
+export function WebhooksSettingsPage() {
+  const { t } = useI18n();
+  return (
+    <SettingsPage
+      description={t("console.settings.webhooks.description")}
+      title={t("console.settings.webhooks.title")}
+    >
+      <WebhooksPanels />
+    </SettingsPage>
+  );
+}
+
+function WebhooksPanels() {
+  const { t, formatLocale } = useI18n();
+  const endpoints = useWebhookEndpoints();
+  const deliveries = useWebhookDeliveries();
+  const update = useUpdateWebhookEndpoint();
+  const rotate = useRotateWebhookSecret();
+  const test = useSendWebhookTest();
+  const replay = useReplayWebhookDelivery();
+  const [editing, setEditing] = useState<WebhookEndpointView | "new" | null>(null);
+  const [secret, setSecret] = useState<{ url: string; secret: string } | null>(null);
+  const dateTime = new Intl.DateTimeFormat(formatLocale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+  const when = (iso: string | null) => (iso ? dateTime.format(new Date(iso)) : "—");
+  const urlOf = (id: string) => endpoints.data?.items.find((e) => e.id === id)?.url ?? "—";
+
+  const showSecret = (r: WebhookEndpointWithSecret) => {
+    if (r.secret) setSecret({ url: r.endpoint.url, secret: r.secret });
+  };
+
+  const endpointResource = useResource<WebhookEndpointView>({
+    noun: t("console.settings.webhooks.endpoint"),
+    plural: t("console.settings.webhooks.endpoints"),
+    list: {
+      data: endpoints.data?.items,
+      isPending: endpoints.isPending,
+      isError: endpoints.isError,
+      error: endpoints.error,
+      refetch: () => endpoints.refetch(),
+    },
+  });
+  const deliveryResource = useResource<WebhookDeliveryView>({
+    noun: t("console.settings.webhooks.delivery"),
+    plural: t("console.settings.webhooks.deliveries"),
+    list: {
+      data: deliveries.data?.items,
+      isPending: deliveries.isPending,
+      isError: deliveries.isError,
+      error: deliveries.error,
+      refetch: () => deliveries.refetch(),
+    },
+  });
+
+  const endpointColumns: readonly ResourceColumn<WebhookEndpointView>[] = [
+    {
+      id: "url",
+      header: t("console.settings.webhooks.url"),
+      isPrimary: true,
+      value: (e) => e.url,
+      cell: (e) => (
+        <span className="flex min-w-0 flex-col">
+          <code className="truncate font-medium" dir="ltr">
+            {e.url}
+          </code>
+          {e.description ? <span className="type-small text-muted">{e.description}</span> : null}
+        </span>
+      ),
+    },
+    {
+      id: "events",
+      header: t("console.settings.webhooks.events"),
+      value: (e) => e.events.join(", "),
+      cell: (e) => (
+        <span className="type-small" dir="ltr">
+          {e.events.join(", ")}
+        </span>
+      ),
+      sortable: false,
+      card: "field",
+      minWidth: 220,
+    },
+    {
+      id: "status",
+      header: t("console.settings.webhooks.status"),
+      value: (e) => (e.enabled ? "on" : "off"),
+      card: "status",
+      cell: (e) => (
+        <LifecycleChip
+          label={t(
+            e.enabled ? "console.settings.webhooks.enabled" : "console.settings.webhooks.paused",
+          )}
+          status={e.enabled ? "active" : "inactive"}
+        />
+      ),
+    },
+    {
+      id: "created",
+      header: t("console.settings.webhooks.created"),
+      value: (e) => e.createdAt,
+      cell: (e) => when(e.createdAt),
+      defaultHidden: true,
+    },
+  ];
+
+  const deliveryColumns: readonly ResourceColumn<WebhookDeliveryView>[] = [
+    {
+      id: "event",
+      header: t("console.settings.webhooks.event"),
+      isPrimary: true,
+      value: (d) => d.eventType,
+      cell: (d) => (
+        <span className="flex min-w-0 flex-col">
+          <code className="font-medium" dir="ltr">
+            {d.eventType}
+          </code>
+          <code className="type-small truncate text-muted" dir="ltr">
+            {urlOf(d.endpointId)}
+          </code>
+        </span>
+      ),
+    },
+    {
+      id: "status",
+      header: t("console.settings.webhooks.status"),
+      value: (d) => d.status,
+      card: "status",
+      cell: (d) => (
+        <LifecycleChip
+          label={t(`console.settings.webhooks.deliveryStatus.${d.status}`)}
+          status={deliveryLifecycle(d.status)}
+        />
+      ),
+    },
+    {
+      id: "attempts",
+      header: t("console.settings.webhooks.attempts"),
+      value: (d) => d.attempts,
+      card: "field",
+    },
+    {
+      id: "response",
+      header: t("console.settings.webhooks.response"),
+      value: (d) => d.lastError ?? String(d.lastStatusCode ?? ""),
+      cell: (d) => (
+        <code className="type-small" dir="ltr">
+          {d.lastError ?? d.lastStatusCode ?? "—"}
+        </code>
+      ),
+      sortable: false,
+      card: "field",
+    },
+    {
+      id: "when",
+      header: t("console.settings.webhooks.when"),
+      value: (d) => d.lastAttemptAt ?? d.createdAt,
+      cell: (d) => when(d.lastAttemptAt ?? d.createdAt),
+      card: "subtitle",
+    },
+    {
+      id: "messageId",
+      header: t("console.settings.webhooks.messageId"),
+      value: (d) => d.messageId,
+      cell: (d) => (
+        <code className="type-small" dir="ltr">
+          {d.messageId}
+        </code>
+      ),
+      defaultHidden: true,
+    },
+  ];
+
+  if (endpoints.isError)
+    return <ErrorNote error={endpoints.error} onRetry={() => void endpoints.refetch()} />;
+
+  return (
+    <div className="space-y-6">
+      {secret ? (
+        <div className="space-y-3 rounded-lg border border-separator p-4" role="status">
+          <p className="flex items-start gap-2 text-sm">
+            <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+            <span>{t("console.settings.webhooks.showOnce", { url: secret.url })}</span>
+          </p>
+          <CopyValue label={t("console.settings.webhooks.secret")} value={secret.secret} />
+          <p className="type-small text-muted">{t("console.settings.webhooks.howToVerify")}</p>
+          <Button size="sm" variant="secondary" onPress={() => setSecret(null)}>
+            {t("console.settings.webhooks.copiedDone")}
+          </Button>
+        </div>
+      ) : null}
+
+      <SettingsCard
+        action={
+          <Button size="sm" onPress={() => setEditing("new")}>
+            <Plus aria-hidden className="size-4" />
+            {t("console.settings.webhooks.add")}
+          </Button>
+        }
+        flush
+        helper={t("console.settings.webhooks.endpointsHelper")}
+        title={t("console.settings.webhooks.endpoints")}
+      >
+        <ResourceTable
+          ariaLabel={t("console.settings.webhooks.endpoints")}
+          columns={endpointColumns}
+          empty={{
+            title: t("console.settings.webhooks.none"),
+            description: t("console.settings.webhooks.noneWhy"),
+          }}
+          getRowId={(e) => e.id}
+          resource={endpointResource}
+          rowActions={[
+            {
+              id: "edit",
+              label: t("console.settings.webhooks.edit"),
+              onAction: (e) => setEditing(e),
+            },
+            {
+              id: "test",
+              label: t("console.settings.webhooks.sendTest"),
+              isAvailable: (e) => e.enabled,
+              onAction: async (e) => {
+                try {
+                  await test.mutateAsync({ id: e.id });
+                  notify.success(t("console.settings.webhooks.testQueued"));
+                } catch (err) {
+                  notify.apiError(err);
+                }
+              },
+            },
+            {
+              id: "rotate",
+              label: t("console.settings.webhooks.rotate"),
+              confirm: () => ({
+                title: t("console.settings.webhooks.rotateTitle"),
+                body: t("console.settings.webhooks.rotateBody"),
+                confirmLabel: t("console.settings.webhooks.rotate"),
+              }),
+              onAction: async (e) => {
+                try {
+                  showSecret(await rotate.mutateAsync({ id: e.id }));
+                } catch (err) {
+                  notify.apiError(err);
+                }
+              },
+            },
+            {
+              id: "toggle",
+              label: t("console.settings.webhooks.pause"),
+              tone: "danger",
+              isAvailable: (e) => e.enabled,
+              confirm: () => ({
+                title: t("console.settings.webhooks.pauseTitle"),
+                body: t("console.settings.webhooks.pauseBody"),
+                confirmLabel: t("console.settings.webhooks.pause"),
+                tone: "danger",
+              }),
+              onAction: async (e) => {
+                try {
+                  await update.mutateAsync({ id: e.id, enabled: false });
+                  notify.success(t("console.settings.webhooks.pausedToast"));
+                } catch (err) {
+                  notify.apiError(err);
+                }
+              },
+            },
+            {
+              id: "resume",
+              label: t("console.settings.webhooks.resume"),
+              isAvailable: (e) => !e.enabled,
+              onAction: async (e) => {
+                try {
+                  await update.mutateAsync({ id: e.id, enabled: true });
+                  notify.success(t("console.settings.webhooks.resumedToast"));
+                } catch (err) {
+                  notify.apiError(err);
+                }
+              },
+            },
+          ]}
+          search={(e) => `${e.url} ${e.description ?? ""}`}
+          selectable={false}
+          csvFilename="webhook-endpoints"
+          tableId="settings-webhook-endpoints"
+        />
+      </SettingsCard>
+
+      <SettingsCard
+        flush
+        helper={t("console.settings.webhooks.deliveriesHelper")}
+        title={t("console.settings.webhooks.deliveries")}
+      >
+        <ResourceTable
+          ariaLabel={t("console.settings.webhooks.deliveries")}
+          columns={deliveryColumns}
+          empty={{ title: t("console.settings.webhooks.noDeliveries") }}
+          filters={[
+            {
+              id: "status",
+              label: t("console.settings.webhooks.status"),
+              allLabel: t("console.settings.webhooks.allStatuses"),
+              options: (["pending", "retrying", "succeeded", "failed"] as const).map((s) => ({
+                id: s,
+                label: t(`console.settings.webhooks.deliveryStatus.${s}`),
+              })),
+              match: (d, v) => d.status === v,
+            },
+          ]}
+          getRowId={(d) => d.id}
+          resource={deliveryResource}
+          rowActions={[
+            {
+              id: "replay",
+              label: t("console.settings.webhooks.replay"),
+              isAvailable: (d) => isReplayable(d.status),
+              onAction: async (d) => {
+                try {
+                  await replay.mutateAsync({ id: d.id });
+                  notify.success(t("console.settings.webhooks.replayQueued"));
+                } catch (err) {
+                  notify.apiError(err);
+                }
+              },
+            },
+          ]}
+          search={(d) => `${d.eventType} ${d.messageId} ${urlOf(d.endpointId)}`}
+          selectable={false}
+          csvFilename="webhook-deliveries"
+          tableId="settings-webhook-deliveries"
+        />
+      </SettingsCard>
+
+      <OverlaySheet
+        ariaLabel={t("console.settings.webhooks.add")}
+        isOpen={editing !== null}
+        size="md"
+        onOpenChange={(open) => {
+          if (!open) setEditing(null);
+        }}
+      >
+        {editing ? (
+          <EndpointDrawer
+            endpoint={editing === "new" ? null : editing}
+            t={t}
+            onDone={(r) => {
+              if (r) showSecret(r);
+              setEditing(null);
+            }}
+          />
+        ) : null}
+      </OverlaySheet>
+    </div>
+  );
+}
+
+function EndpointDrawer({
+  endpoint,
+  t,
+  onDone,
+}: {
+  endpoint: WebhookEndpointView | null;
+  t: Translate;
+  onDone: (created: WebhookEndpointWithSecret | null) => void;
+}) {
+  const catalog = useWebhookCatalog();
+  const create = useCreateWebhookEndpoint();
+  const update = useUpdateWebhookEndpoint();
+  const [idem] = useState(newIdempotencyKey);
+  const [values, setValues] = useState<FormValues>({
+    url: endpoint?.url ?? "",
+    description: endpoint?.description ?? "",
+    events: endpoint?.events ?? [],
+  });
+  const [refused, setRefused] = useState<string | null>(null);
+  const id = "webhook-endpoint-form";
+  const input = endpointInput(values);
+
+  const fields: FormField<FormValues>[] = [
+    {
+      name: "url",
+      label: t("console.settings.webhooks.url"),
+      description: t("console.settings.webhooks.urlHint"),
+      kind: "text",
+      required: true,
+    },
+    {
+      name: "events",
+      label: t("console.settings.webhooks.events"),
+      description: t("console.settings.webhooks.eventsHint"),
+      kind: "multiselect",
+      required: true,
+      options: (catalog.data?.events ?? [])
+        .filter((e) => e.type !== "webhook.test")
+        .map((e) => ({ id: e.type, label: e.type })),
+    },
+    {
+      name: "description",
+      label: t("console.settings.webhooks.descriptionLabel"),
+      kind: "textarea",
+    },
+  ];
+
+  return (
+    <ResourceDrawer
+      primary={{
+        label: t(endpoint ? "console.settings.webhooks.save" : "console.settings.webhooks.add"),
+        form: id,
+        isDisabled: !input,
+      }}
+      subtitle={t("console.settings.webhooks.drawerSubtitle")}
+      title={t(endpoint ? "console.settings.webhooks.edit" : "console.settings.webhooks.add")}
+    >
+      <OverlayForm
+        id={id}
+        isDirty={input !== null}
+        onSubmit={async () => {
+          if (!input) return;
+          setRefused(null);
+          try {
+            if (endpoint) {
+              await update.mutateAsync({ id: endpoint.id, idempotencyKey: idem, ...input });
+              notify.success(t("console.settings.webhooks.saved"));
+              onDone(null);
+            } else {
+              onDone(await create.mutateAsync({ idempotencyKey: idem, ...input }));
+            }
+          } catch (e) {
+            setRefused(isApiError(e) ? e.message : t("console.settings.webhooks.saveFailed"));
+          }
+        }}
+      >
+        <div className="grid gap-4">
+          {catalog.isError ? (
+            <ErrorNote error={catalog.error} onRetry={() => void catalog.refetch()} />
+          ) : null}
+          {fields.map((f) => (
+            <Bound
+              key={f.name}
+              field={f}
+              value={values[f.name] ?? null}
+              onChange={(v: FieldValue) => setValues((s) => ({ ...s, [f.name]: v }))}
+            />
+          ))}
+          {refused ? (
+            <p className="type-small text-danger" role="alert">
+              {refused}
+            </p>
+          ) : null}
+        </div>
+      </OverlayForm>
+    </ResourceDrawer>
+  );
+}

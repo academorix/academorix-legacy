@@ -127,6 +127,23 @@ export const useCreateStaffInvite = () => {
   });
 };
 
+/** Staff CSV import (row 12.28): the dry run and the commit; a commit refreshes the invite list. */
+export const useImportStaffInvites = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      input: WithKey<{ csv: string; dryRun: boolean }>,
+    ): ReturnType<StaffApi["importStaffInvites"]> =>
+      api.importStaffInvites({
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+    onSettled: (_r, _e, input) =>
+      input.dryRun ? undefined : qc.invalidateQueries({ queryKey: ["admin"] }),
+  });
+};
+
 export const useRevokeStaffInvite = () => {
   const api = useApi();
   const qc = useQueryClient();

@@ -14777,6 +14777,8 @@
   "setting.locale.timezone.description": "Время показывается в этом поясе. «academy» — по региону академии.",
   "setting.minor.messaging.guardianCopy": "Копия опекунам в переписке с детьми",
   "setting.minor.messaging.guardianCopy.description": "Опекун всегда включается в переписку сотрудников с ребёнком младше 18 лет. Это правило защиты нельзя отключить.",
+  "setting.messaging.editWindowMinutes": "Время на редактирование сообщений",
+  "setting.messaging.editWindowMinutes.description": "Сколько минут после отправки можно редактировать сообщение. Укажите 0, чтобы запретить редактирование. Исходный текст всегда сохраняется для целей защиты детей.",
   "setting.minor.messaging.peers": "Сообщения между детьми",
   "setting.minor.messaging.peers.description": "Разрешить спортсменам младше 18 лет писать другим спортсменам напрямую.",
   "setting.minor.ownLogin.minAge": "Свой вход с возраста",

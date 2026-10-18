@@ -14777,6 +14777,8 @@
   "setting.locale.timezone.description": "تُعرض الأوقات بهذه المنطقة. \"academy\" تتبع منطقة أكاديميتك.",
   "setting.minor.messaging.guardianCopy": "إشراك أولياء الأمور في الرسائل مع الأطفال",
   "setting.minor.messaging.guardianCopy.description": "يُضاف ولي الأمر دائمًا عندما يراسل الموظفون طفلًا دون 18 عامًا. لا يمكن إيقاف قاعدة الحماية هذه.",
+  "setting.messaging.editWindowMinutes": "مدة تعديل الرسائل",
+  "setting.messaging.editWindowMinutes.description": "عدد الدقائق بعد الإرسال التي يمكن خلالها تعديل الرسالة. اختر 0 لإيقاف التعديل. يُحفظ النص الأصلي دائمًا لأغراض الحماية.",
   "setting.minor.messaging.peers": "الرسائل بين الأطفال",
   "setting.minor.messaging.peers.description": "السماح للرياضيين دون 18 عامًا بمراسلة رياضيين آخرين مباشرة.",
   "setting.minor.ownLogin.minAge": "تسجيل الدخول المستقل من عمر",

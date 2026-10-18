@@ -158,7 +158,7 @@ export function useJourney(
   const [offline, setOffline] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const localRef = useRef<LocalJourney>(EMPTY_LOCAL);
-  const flushing = useRef(false);
+  const inflight = useRef<Promise<void> | null>(null);
   const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const persist = useCallback(
@@ -196,9 +196,7 @@ export function useJourney(
     staleTime: 30_000,
   });
 
-  const flush = useCallback(async () => {
-    if (flushing.current) return;
-    flushing.current = true;
+  const drain = useCallback(async (): Promise<void> => {
     try {
       let current = localRef.current;
       let runId = current.run?.id ?? runQuery.data?.id ?? null;
@@ -240,10 +238,22 @@ export function useJourney(
     } catch (e) {
       if (isRetryableError(e)) setOffline(true);
       else setError(isApiError(e) ? e.message : "Something went wrong");
-    } finally {
-      flushing.current = false;
     }
   }, [api, journey, persist, qc, runQuery.data?.id]);
+
+  const flush = useCallback(async (): Promise<void> => {
+    // One pass at a time, but never drop a call: an op enqueued while a pass runs (Finish later
+    // right after the mount flush) waits for it and then gets its own pass. Returning early here
+    // lost Finish later, so the journey kept auto-opening.
+    while (inflight.current) await inflight.current;
+    const pass = drain();
+    inflight.current = pass;
+    try {
+      await pass;
+    } finally {
+      if (inflight.current === pass) inflight.current = null;
+    }
+  }, [drain]);
 
   useEffect(() => {
     if (!runQuery.data || !local) return;

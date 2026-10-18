@@ -13,7 +13,7 @@ import { slackOpsWebhook } from "./secrets";
 
 export type OpsChannel = "#acx-growth" | "#acx-alerts-prod";
 
-/** Audit action → Slack channel. `tenant.suspended` posts once tenancy writes that action. */
+/** Audit action → Slack channel. */
 export const OPS_SLACK_ROUTES: Readonly<Record<string, OpsChannel>> = {
   "academy.created": "#acx-growth",
   "plan.changed": "#acx-growth",

@@ -50,6 +50,6 @@ describe("POST /identity/me/deletion", () => {
     const me = await academyWith("front_desk");
     await expect(
       identity.requestDeletion({ idempotencyKey: idem() }, { authData: me }),
-    ).resolves.toBeUndefined();
+    ).resolves.toBeFalsy(); // a void endpoint answers null in-process
   });
 });

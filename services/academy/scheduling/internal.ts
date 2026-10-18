@@ -31,6 +31,7 @@ import { rosterChanged } from "./events";
 import { eventWire, loadCalendar, resourceOf, resourceWire, slotOf } from "./model";
 import { getOrm } from "./orm";
 import type { ResourceWire, ScheduledEventWire } from "./wire";
+import { rebaseParams, rebaseSql } from "../../lib/ltree";
 
 /*
  * Internal endpoints (expose: false) — the read-model feeds owners call (structure, enrollment,
@@ -719,9 +720,9 @@ export const _scopeMoves = new Subscription(scopeChanged, "scheduling-rewrite-sc
       if (msg.kind === "moved" && msg.oldPath) {
         for (const table of ["teams", "resources", "series", "events", "rsvps"])
           await em.execute(
-            `UPDATE ${table} SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
+            `UPDATE ${table} SET scope_path = ${rebaseSql("scope_path")}
               WHERE scope_path <@ ?::ltree`,
-            [msg.path, msg.oldPath, msg.oldPath],
+            [...rebaseParams(msg.oldPath, msg.path), msg.oldPath],
           );
       }
       if (msg.kind === "archived" && msg.type === "team")

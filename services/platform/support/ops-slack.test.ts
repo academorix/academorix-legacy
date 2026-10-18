@@ -58,9 +58,9 @@ describe("ops slack (row 20.41)", () => {
     expect(msg?.text).toContain("plan: starter → pro");
   });
 
-  it("routes only catalogued actions (tenant.suspended is pending its writer)", () => {
+  it("routes only catalogued actions", () => {
     const known = new Set(Object.keys(AUDIT_ACTIONS));
     const missing = Object.keys(OPS_SLACK_ROUTES).filter((a) => !known.has(a));
-    expect(missing).toEqual(["tenant.suspended"]);
+    expect(missing).toEqual([]);
   });
 });

@@ -46,6 +46,10 @@ beforeAll(async () => {
 });
 
 async function openInvoice(): Promise<string> {
+  return (await openOrder()).invoiceId;
+}
+
+async function openOrder(): Promise<{ orderId: string; invoiceId: string }> {
   const o = await commerce.createOrderEndpoint(
     {
       idempotencyKey: idem(),
@@ -56,7 +60,7 @@ async function openInvoice(): Promise<string> {
     },
     { authData: A.owner },
   );
-  return o.invoice!.id;
+  return { orderId: o.id, invoiceId: o.invoice!.id };
 }
 
 const tokenOf = (url: string) => decodeURIComponent(url.split("/pay/")[1]!);
@@ -140,8 +144,8 @@ describe("hosted invoice payment link", () => {
     await expect(commerce.payLinkView({ token })).rejects.toMatchObject({ code: "not_found" });
   });
 
-  it("a voided invoice's link and a superseded link are not_found", async () => {
-    const invoiceId = await openInvoice();
+  it("a cancelled order's link and a superseded link are not_found", async () => {
+    const { orderId, invoiceId } = await openOrder();
     const first = tokenOf(
       (
         await commerce.createInvoicePaymentLink(
@@ -163,10 +167,12 @@ describe("hosted invoice payment link", () => {
     });
     expect((await commerce.payLinkView({ token: second })).amountDue.amountMinor).toBe(18_900);
 
-    await commerce.voidInvoices(
-      { idempotencyKey: idem(), invoiceIds: [invoiceId], reason: "Raised in error" },
-      { authData: A.finance },
+    // An order's invoice can't be voided directly (voidInvoices refuses it): cancel the order.
+    const cancelled = await commerce.transitionOrders(
+      { idempotencyKey: idem(), orderIds: [orderId], to: "cancelled", note: "Raised in error" },
+      { authData: A.owner },
     );
+    expect(cancelled.failed).toEqual([]);
     await expect(commerce.payLinkView({ token: second })).rejects.toMatchObject({
       code: "not_found",
     });

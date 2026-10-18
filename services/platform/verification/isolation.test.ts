@@ -32,7 +32,14 @@ async function coachIn(prefix: string): Promise<AuthData> {
     familyName: "Carter",
   });
   const owner = authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] });
-  // A real grant in iam: requestCheck evaluates the member's own grants from iam.
+  // A real grant in iam: requestCheck evaluates the member's own grants from iam. Only a
+  // member of the academy can hold one.
+  await identity.addMembership({
+    userId: u.userId,
+    tenantId: t.tenantId,
+    personas: [],
+    requireVerified: false,
+  });
   await iam.createGrant(
     { idempotencyKey: idem(), subjectUserId: u.userId, role: "coach", scopeId: t.rootScopeId },
     { authData: owner },

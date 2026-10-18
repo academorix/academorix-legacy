@@ -358,7 +358,7 @@ export const PrivateBookingRow = defineEntity({
     startsAt: ts(),
     endsAt: ts(),
     venue: p.text(),
-    status: p.text(),
+    status: p.text().comment("booked | cancelled | no_show (completed is derived from ends_at)"),
     priceMinor: p.bigint("number").nullable(),
     currency: p.text().nullable(),
     orders: p.json<PrivateOrderJson[]>().defaultRaw("'[]'"),

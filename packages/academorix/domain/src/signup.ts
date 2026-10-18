@@ -110,11 +110,12 @@ export function normalizeWorkspaceSlug(input: string): string {
  * starting with a letter and not ending with a hyphen.
  */
 export function workspaceSlugProblem(slug: string): WorkspaceSlugProblem | null {
-  // Reserved first, so a short reserved word ("api", "ops") says "reserved", not "invalid".
-  // `<slug>-sandbox` is the sandbox host of `<slug>` (ADR 0014 §2), never a workspace of its own.
-  if (RESERVED_WORKSPACE_SLUGS.has(slug) || slug.endsWith("-sandbox")) return "reserved";
+  // Reserved words first, so a short one ("api", "ops") says "reserved", not "invalid".
+  if (RESERVED_WORKSPACE_SLUGS.has(slug)) return "reserved";
   if (slug.length < WORKSPACE_SLUG_MIN || slug.length > WORKSPACE_SLUG_MAX) return "invalid";
   if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug)) return "invalid";
+  // `<slug>-sandbox` is the sandbox host of `<slug>` (ADR 0014 §2), never a workspace of its own.
+  if (slug.endsWith("-sandbox")) return "reserved";
   return null;
 }
 

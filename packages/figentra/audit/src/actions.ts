@@ -133,7 +133,15 @@ export type AuditTargetType =
   | "provider_config"
   // activity + record identity (spec 056)
   | "comment"
-  | "record_qr";
+  | "record_qr"
+  | "access_credential"
+  | "gate"
+  | "ledger"
+  | "referral"
+  | "region"
+  | "short_link"
+  | "site"
+  | "webhook_endpoint";
 
 export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   support_grant: "Support access",
@@ -249,6 +257,14 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   provider_config: "Messaging provider",
   comment: "Comment",
   record_qr: "Record QR code",
+  access_credential: "Access band",
+  gate: "Gate",
+  ledger: "Ledger",
+  referral: "Referral",
+  region: "Region",
+  short_link: "Short link",
+  site: "Website",
+  webhook_endpoint: "Webhook endpoint",
 };
 
 /** Which area of the product an action belongs to (the viewer's module filter). */
@@ -1184,6 +1200,49 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // access (reads of sensitive records — the "who viewed" projection)
   "record.viewed": a("Record viewed", "access", "athlete", "view", "access"),
   "record.exported": a("Record exported", "access", "athlete", "export", "access"),
+  // phase 2: actions services record that the catalogue lacked
+  "access_credential.issued": a("Access band issued", "front_desk", "access_credential", "create"),
+  "gate.created": a("Gate added", "front_desk", "gate", "create"),
+  "branch.notes_saved": a("Branch notes saved", "structure", "branch", "update"),
+  "region.updated": a("Region updated", "structure", "region", "update"),
+  "ledger.exported": a("Ledger exported", "billing", "ledger", "export", "financial"),
+  "referral.qualified": a("Referral qualified", "marketing", "referral", "transition"),
+  "referral.reward_applied": a(
+    "Referral reward applied",
+    "marketing",
+    "referral",
+    "transition",
+    "financial",
+  ),
+  "short_link.created": a("Short link created", "marketing", "short_link", "create"),
+  "short_link.revoked": a("Short link revoked", "marketing", "short_link", "transition"),
+  "site.draft_saved": a("Website draft saved", "settings", "site", "update"),
+  "site.published": a("Website published", "settings", "site", "transition"),
+  "verification_case.appealed": a(
+    "Identity check appealed",
+    "safety",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.review_viewed": a(
+    "Identity check review viewed",
+    "safety",
+    "verification_case",
+    "view",
+  ),
+  "webhook_endpoint.created": a("Webhook endpoint added", "settings", "webhook_endpoint", "create"),
+  "webhook_endpoint.updated": a(
+    "Webhook endpoint updated",
+    "settings",
+    "webhook_endpoint",
+    "update",
+  ),
+  "webhook_endpoint.secret_rotated": a(
+    "Webhook signing secret rotated",
+    "settings",
+    "webhook_endpoint",
+    "transition",
+  ),
 });
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

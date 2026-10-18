@@ -159,7 +159,7 @@ export async function reconcileTenant(tenantId: string, day: string): Promise<Re
           `INSERT INTO reconciliation_runs
              (id, tenant_id, account_ref, day, currency, stripe_minor, ledger_minor, drift_minor,
               unmatched_refs, created_at)
-           VALUES (gen_random_uuid(), NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?, ?, ?, ?)
+           VALUES (gen_random_uuid(), NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?, ?, ?::text[], ?)
            ON CONFLICT (tenant_id, day, currency) DO NOTHING`,
           [
             row.account_ref,
@@ -168,7 +168,8 @@ export async function reconcileTenant(tenantId: string, day: string): Promise<Re
             l.stripeMinor,
             l.ledgerMinor,
             l.driftMinor,
-            l.unmatchedRefs,
+            // A Postgres array literal: the driver would spread a JS array into the VALUES list.
+            `{${l.unmatchedRefs.map((r) => JSON.stringify(r)).join(",")}}`,
             tx.now,
           ],
         );

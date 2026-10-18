@@ -136,7 +136,7 @@ describe("wire types cover the client contract", () => {
       fits<Fits<SessionStudio, SessionStudioWire>>(true),
       fits<Fits<MyRoleCard, MyRoleCardWire>>(true),
       fits<Fits<MyRoleView, MyRoleViewWire>>(true),
-    ]).toHaveLength(30);
+    ]).toHaveLength(32);
   });
 });
 

@@ -85,7 +85,7 @@ export const PlanRow = defineEntity({
     priceMinor: minor(),
     currency: p.text(),
     /** Price per commercial region (row 20.18); empty = the base price everywhere. */
-    regionPrices: p.json<RegionPriceJson[]>(),
+    regionPrices: p.json<RegionPriceJson[]>().defaultRaw("'[]'::jsonb"),
     teamId: publicIdRef("team").nullable(),
     description: p.text(),
     active: p.boolean(),

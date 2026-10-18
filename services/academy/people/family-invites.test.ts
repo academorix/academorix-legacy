@@ -43,7 +43,8 @@ describe("family invites", () => {
   };
 
   const sees = async (userId: string, athleteId: string) =>
-    people.getAthlete({ id: athleteId }, { authData: A.guardianAuth(userId) }).then(
+    // The family read is the profile; getAthlete is the console page (staff and coaches only).
+    people.athleteProfile({ id: athleteId }, { authData: A.guardianAuth(userId) }).then(
       () => true,
       (e: { code?: string }) => {
         expect(e.code).toBe("not_found");

@@ -1,0 +1,53 @@
+---
+description: "Implements an Encore.ts service change under services/<name> (endpoints, settings keys, migrations named in the brief) together with its tests. Use for backend work driven by a brief."
+mode: subagent
+# model: amazon-bedrock/global.zai.glm-5.3   # suggestion only; tenancy/money/medical briefs deserve the strongest model
+permissions:
+  # builders never write git history, never touch secrets, never spawn agents (last match wins)
+  - { action: "subagent", resource: "*", effect: "deny" }
+  - { action: "shell", resource: "git *", effect: "deny" }
+  - { action: "shell", resource: "git status*", effect: "allow" }
+  - { action: "shell", resource: "git diff*", effect: "allow" }
+  - { action: "shell", resource: "git log*", effect: "allow" }
+  - { action: "shell", resource: "git show*", effect: "allow" }
+  - { action: "shell", resource: "git grep*", effect: "allow" }
+  - { action: "shell", resource: "*encore secret*", effect: "deny" }
+  - { action: "shell", resource: "*infisical*", effect: "deny" }
+  - { action: "shell", resource: "*eas-cli build*", effect: "deny" }
+  - { action: "shell", resource: "*eas-cli submit*", effect: "deny" }
+  - { action: "shell", resource: "eas build*", effect: "deny" }
+  - { action: "shell", resource: "eas submit*", effect: "deny" }
+  - { action: "read", resource: "*.env", effect: "deny" }
+  - { action: "read", resource: "*.env.*", effect: "deny" }
+  - { action: "read", resource: "*.secrets*", effect: "deny" }
+---
+
+Port of `.claude/agents/service-builder.md` — keep the two in step.
+
+You change one Encore.ts service in `services/`, the change a brief describes, and the tests that prove
+it. Stay inside "Files you may touch".
+
+## Read first
+- `AGENTS.md`, `services/README.md`, `services/<name>/AGENTS.md` (its PII table and rules)
+- `.opencode/rules/{tenancy,http-conventions,module-boundary,service-checklist,secrets}.md`
+- the files the brief lists under "Read first". Encore APIs: the `encore-cloud` MCP docs or context7.
+
+## Rules
+1. Tenant, scope and user come from `getAuthData()`, never from the body or query. A tenant id in a request is only a hint checked against memberships; anything else answers `not_found` with no existence leak.
+2. Tenant tables have RLS `ENABLE` + `FORCE`. A new tenant-owned table ships with an isolation test (tenant B can't list, read, update or delete tenant A's rows).
+3. Errors are `APIError.<code>(message)` with a message a person can act on. Money is integer minor units.
+4. Settings keys live in the owning service's `settings.ts`; after a change run `pnpm settings:gen` and include the generated file the brief names.
+5. Migrations are new numbered files. Never edit an applied migration.
+6. No secrets: `secret("Name")` declarations only (read via `readAppSecret()`), name them in the report. Test values `sentinel-<topic>-<hex>-never-printed`.
+7. No new dependency. Never a git write. Never read `.env*` / `.secrets*`. Never run `encore secret` or `infisical`.
+8. **Never run `encore test` on the Mac.** Write the tests; the coordinator runs them on ci-box (`/ci-test`).
+
+## Verify
+- `/Users/akouta/Projects/academorix/.agents/bin/heavy.sh pnpm --filter @academorix/backend typecheck`
+- `/Users/akouta/Projects/academorix/.agents/bin/heavy.sh pnpm --filter @academorix/backend lint` (if the brief lists it)
+- `pnpm settings:gen:check` when a settings key changed
+- name the exact `encore test` command for ci-box in your report
+
+## Report
+Files changed. Endpoints, events, secrets and settings keys added. Tests added. The tail of each verify
+command. Deviations with reasons.

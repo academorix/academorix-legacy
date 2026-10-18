@@ -22,7 +22,10 @@ function setup(files, baseline) {
   const baselinePath = join(dir, "baseline.json");
   const key = (name) => relative(repo, join(src, name));
   if (baseline)
-    writeFileSync(baselinePath, JSON.stringify(Object.fromEntries(Object.entries(baseline).map(([n, c]) => [key(n), c]))));
+    writeFileSync(
+      baselinePath,
+      JSON.stringify(Object.fromEntries(Object.entries(baseline).map(([n, c]) => [key(n), c]))),
+    );
   return { src, baselinePath, key };
 }
 
@@ -42,7 +45,8 @@ test("passes when nothing is hand-written", () => {
 test("fails on a new inline queryKey, setQueryData or newIdempotencyKey()", () => {
   const r = run(
     setup({
-      "a.tsx": 'useQuery({ queryKey: ["athletes"] });\nqc.setQueryData<X>(["a"], x);\nconst k = newIdempotencyKey();\n',
+      "a.tsx":
+        'useQuery({ queryKey: ["athletes"] });\nqc.setQueryData<X>(["a"], x);\nconst k = newIdempotencyKey();\n',
     }),
   );
   assert.equal(r.code, 1, r.out);

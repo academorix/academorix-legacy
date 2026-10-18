@@ -126,10 +126,9 @@ describe("event maps: tagging and team aggregations", () => {
   });
 
   it("isolation: another tenant can't read, tag or undo", async () => {
-    const mine = await studio.tagMapEvent(
-      shot(w.u10.id, w.u10.athletes[0]!, session, 0.5, 0.2),
-      { authData: w.owner },
-    );
+    const mine = await studio.tagMapEvent(shot(w.u10.id, w.u10.athletes[0]!, session, 0.5, 0.2), {
+      authData: w.owner,
+    });
     expect(await code(studio.teamEventMap({ teamId: w.u10.id }, { authData: B.owner }))).toBe(
       "not_found",
     );
@@ -239,9 +238,7 @@ describe("event maps: the family sees their child's map, nobody else's", () => {
     const g = P.guardianAuth(guardianId);
     const { maps } = await studio.athleteEventMap({ athleteId }, { authData: g });
     expect(maps[0]!.events.map((e) => e.id)).toEqual([kept.id]);
-    expect(await code(studio.teamEventMap({ teamId }, { authData: g }))).toBe(
-      "permission_denied",
-    );
+    expect(await code(studio.teamEventMap({ teamId }, { authData: g }))).toBe("permission_denied");
     expect(
       await code(studio.tagMapEvent(shot(teamId, athleteId, session, 0.5, 0.1), { authData: g })),
     ).toBe("permission_denied");

@@ -105,8 +105,7 @@ export function applyAiOps(b: BoardContent, raw: readonly unknown[]): AiOpsResul
   };
   const has = (key: "tokens" | "equipment" | "notes" | "zones" | "arrows", eid: string) =>
     work[key].some((e) => e.id === eid);
-  const movable = (eid: string) =>
-    has("tokens", eid) || has("equipment", eid) || has("notes", eid);
+  const movable = (eid: string) => has("tokens", eid) || has("equipment", eid) || has("notes", eid);
 
   for (const r of raw.slice(0, STUDIO_AI_MAX_OPS)) {
     const p = StudioAiOpSchema.safeParse(r);
@@ -181,9 +180,7 @@ export function applyAiOps(b: BoardContent, raw: readonly unknown[]): AiOpsResul
         break;
       }
       case "add_step": {
-        const moves = op.moves.filter(
-          (m) => has("tokens", m.id) || has("equipment", m.id),
-        );
+        const moves = op.moves.filter((m) => has("tokens", m.id) || has("equipment", m.id));
         if (!moves.length || work.frames.length >= 50) {
           ok = false;
           break;

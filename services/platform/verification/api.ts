@@ -233,7 +233,8 @@ export const requestCheck = api(
   async (req: RequestCheckRequest): Promise<VerificationCaseWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!seesAll(a)) throw APIError.permissionDenied("only an owner or admin can request a check");
+      if (!seesAll(a))
+        throw APIError.permissionDenied("only an owner or admin can request a check");
       if (!REQUESTABLE_PURPOSES.includes(req.purpose as Purpose))
         throw APIError.invalidArgument("this purpose cannot be requested for someone else");
       try {
@@ -293,7 +294,14 @@ export const badges = api(
   async (req: BadgesRequest): Promise<{ items: VerificationBadgeWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
-      const ids = [...new Set(req.userIds.split(",").map((s) => s.trim()).filter(Boolean))];
+      const ids = [
+        ...new Set(
+          req.userIds
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean),
+        ),
+      ];
       if (ids.length > 100) throw APIError.invalidArgument("at most 100 user ids");
       for (const id of ids)
         try {
@@ -303,8 +311,9 @@ export const badges = api(
         }
       if (ids.length === 0) return { items: [] };
       // 16.6: a UAE PASS-verified identity (SOP2/3) earns the same badge; ids only, never the idn.
-      const uaePass = new Set((await identity.verifiedUsers({ userIds: ids, tenantId: a.tenantID }))
-        .verifiedUserIds);
+      const uaePass = new Set(
+        (await identity.verifiedUsers({ userIds: ids, tenantId: a.tenantID })).verifiedUserIds,
+      );
       return withTenant(await getOrm(), a, async (em) => {
         const rows = await em.find(VerificationCaseRow, {
           subjectKind: "individual",
@@ -435,13 +444,17 @@ export const createSession = api(
             );
           // Provider call outside the DB transaction (no network inside a tx). The correlation
           // carries our ids only; the webhook uses it to find the tenant, then checks the attempt.
-          const session = await provider.createSession({
-            correlation: `${a.tenantID}:${c.id}`,
-            locale: req.locale,
-            returnUrl: req.returnUrl ?? null,
-          }).catch(() => {
-            throw APIError.unavailable("the verification provider is unavailable; try again later");
-          });
+          const session = await provider
+            .createSession({
+              correlation: `${a.tenantID}:${c.id}`,
+              locale: req.locale,
+              returnUrl: req.returnUrl ?? null,
+            })
+            .catch(() => {
+              throw APIError.unavailable(
+                "the verification provider is unavailable; try again later",
+              );
+            });
           return withTenant(orm, a, async (em) => {
             const now = new Date();
             const attemptId = newPublicId("verificationAttempt");

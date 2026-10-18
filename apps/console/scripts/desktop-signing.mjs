@@ -82,13 +82,17 @@ export function planSigning(os, env) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const [os, channel] = process.argv.slice(2);
   const { signed, missing, overlay } = planSigning(os, process.env);
-  const out = (line) => process.env.GITHUB_OUTPUT && appendFileSync(process.env.GITHUB_OUTPUT, `${line}\n`);
-  if (overlay) writeFileSync(new URL(`../${OVERLAY}`, import.meta.url), JSON.stringify(overlay, null, 2));
+  const out = (line) =>
+    process.env.GITHUB_OUTPUT && appendFileSync(process.env.GITHUB_OUTPUT, `${line}\n`);
+  if (overlay)
+    writeFileSync(new URL(`../${OVERLAY}`, import.meta.url), JSON.stringify(overlay, null, 2));
   out(`signed=${signed}`);
   out(`args=${overlay ? `--config ${OVERLAY}` : ""}`);
   if (missing.length) {
     const level = channel === "production" ? "error" : "warning";
-    console.log(`::${level}::${os} release is missing ${missing.join(", ")} (backlog 3D.11; a human sets them).`);
+    console.log(
+      `::${level}::${os} release is missing ${missing.join(", ")} (backlog 3D.11; a human sets them).`,
+    );
     if (channel === "production") process.exit(1);
   }
 }

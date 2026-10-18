@@ -56,7 +56,10 @@ export interface AvatarProvider {
 export type AvatarCheck = { ok: true } | { ok: false; reason: "no_consent" | "no_photo" };
 
 /** May an avatar be requested? The same photo consent that gates the card portrait. */
-export function checkAvatarRequest(input: { photoConsent: boolean; hasPhoto: boolean }): AvatarCheck {
+export function checkAvatarRequest(input: {
+  photoConsent: boolean;
+  hasPhoto: boolean;
+}): AvatarCheck {
   if (!input.photoConsent) return { ok: false, reason: "no_consent" };
   if (!input.hasPhoto) return { ok: false, reason: "no_photo" };
   return { ok: true };

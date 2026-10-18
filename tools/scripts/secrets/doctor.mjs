@@ -25,9 +25,13 @@ const TYPES = ["production", "development", "local", "preview"];
  * environment-specific overrides. Returns name → { types: Set, envs: Set }.
  */
 export function parseSecretList(text) {
-  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  const lines = text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
   const head = lines.findIndex((l) => /^secret key\b/i.test(l));
-  if (head < 0) throw new Error("unrecognised `encore secret list` output (no 'Secret Key' header)");
+  if (head < 0)
+    throw new Error("unrecognised `encore secret list` output (no 'Secret Key' header)");
   const out = new Map();
   for (const line of lines.slice(head + 1)) {
     const [name, ...cells] = line.split(/\s+/);
@@ -103,10 +107,14 @@ function main() {
     cwd: join(root, "services"),
     encoding: "utf8",
   });
-  const { missing, undeclared } = compareSecrets(new Set(declared.keys()), parseSecretList(listed), {
-    type,
-    env,
-  });
+  const { missing, undeclared } = compareSecrets(
+    new Set(declared.keys()),
+    parseSecretList(listed),
+    {
+      type,
+      env,
+    },
+  );
   const where = env ? `${type} (or env ${env})` : type;
   for (const n of missing) console.log(`MISSING  ${n} has no value for ${where}`);
   for (const n of undeclared) console.log(`UNUSED   ${n} is stored but no service declares it`);

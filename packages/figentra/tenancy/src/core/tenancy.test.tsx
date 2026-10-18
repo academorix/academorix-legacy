@@ -298,7 +298,12 @@ describe("TenantProvider + hooks", () => {
       return null;
     }
     render(
-      <TenantProvider scopeTypes={ACADEMORIX_SCOPE_TYPES} error={boom} snapshot={undefined} onRetry={() => {}}>
+      <TenantProvider
+        scopeTypes={ACADEMORIX_SCOPE_TYPES}
+        error={boom}
+        snapshot={undefined}
+        onRetry={() => {}}
+      >
         <Probe />
       </TenantProvider>,
     );
@@ -322,7 +327,11 @@ describe("TenantProvider + hooks", () => {
       );
     }
     const html = render(
-      <TenantProvider scopeTypes={ACADEMORIX_SCOPE_TYPES} can={roleCheck({ "structure.edit": ["owner", "admin"] })} snapshot={snapshot}>
+      <TenantProvider
+        scopeTypes={ACADEMORIX_SCOPE_TYPES}
+        can={roleCheck({ "structure.edit": ["owner", "admin"] })}
+        snapshot={snapshot}
+      >
         <Probe />
       </TenantProvider>,
     );

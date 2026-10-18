@@ -412,7 +412,10 @@ describe("structure", () => {
     for (const [key, cfg] of Object.entries(BUSINESS_TYPES)) {
       const l = scopeLabelsFor(key);
       expect(businessTypeTerms(key)).toBe(cfg.terminology);
-      expect(l.branch).toEqual({ label: cfg.terminology.branch, pluralLabel: cfg.terminology.branches });
+      expect(l.branch).toEqual({
+        label: cfg.terminology.branch,
+        pluralLabel: cfg.terminology.branches,
+      });
       expect(l.team).toEqual({ label: cfg.terminology.team, pluralLabel: cfg.terminology.teams });
       expect(l.organization).toBeUndefined();
     }

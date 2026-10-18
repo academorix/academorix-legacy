@@ -46,9 +46,11 @@ describe("absence streaks (2.61)", () => {
   });
 
   it("a register without the athlete's mark is skipped", () => {
-    const s = absenceStreaks(["e3", "e2", "e1"], [m("e3", "a", "absent"), m("e1", "a", "absent")], [
-      "a",
-    ]);
+    const s = absenceStreaks(
+      ["e3", "e2", "e1"],
+      [m("e3", "a", "absent"), m("e1", "a", "absent")],
+      ["a"],
+    );
     expect(s.get("a")).toBe(2);
   });
 

@@ -10,7 +10,14 @@ const BY_DOMAIN: Record<SettingsDomain, readonly string[]> = {
   account: ["organization", "profile", "branding", "domains", "plan", "billing"],
   people: ["users", "structure", "sports", "seasons", "documents"],
   money: ["payments", "wallets", "referrals", "invoicing", "memberships"],
-  communication: ["notifications", "languages", "appearance", "website", "policies", "integrations"],
+  communication: [
+    "notifications",
+    "languages",
+    "appearance",
+    "website",
+    "policies",
+    "integrations",
+  ],
   safety: ["safeguarding", "security", "privacy", "audit"],
   data: ["general", "locations", "calendar"],
 };

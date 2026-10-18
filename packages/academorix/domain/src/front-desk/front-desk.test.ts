@@ -299,7 +299,11 @@ describe("coach clash across branches (D3)", () => {
     const start = "2026-11-02T15:00:00Z";
     const end = "2026-11-02T16:00:00Z";
     expect(
-      checkScheduleConflictDraft({ requesterScopePath: a, otherScopePath: b, resolution: "cancel" }),
+      checkScheduleConflictDraft({
+        requesterScopePath: a,
+        otherScopePath: b,
+        resolution: "cancel",
+      }),
     ).toBeNull();
     expect(
       checkScheduleConflictDraft({

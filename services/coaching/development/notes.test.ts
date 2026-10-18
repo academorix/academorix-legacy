@@ -29,7 +29,11 @@ const list = (who: DevWorld["owner"], athleteId = kid()) =>
 
 describe("coach notes: visibility", () => {
   it("a family never sees coach_only notes; sharing reveals one", async () => {
-    const hidden = await add(w.coach, "Struggles with the weak foot — keep it between us.", "coach_only");
+    const hidden = await add(
+      w.coach,
+      "Struggles with the weak foot — keep it between us.",
+      "coach_only",
+    );
     const shared = await add(w.coach, "Brilliant effort in today's session!", "family");
     expect(hidden.visibility).toBe("coach_only");
     expect(shared.sharedAt).not.toBeNull();

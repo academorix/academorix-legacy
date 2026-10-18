@@ -12,7 +12,12 @@ import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { compareCatalogs, duplicateKeys, findHardcodedStrings, usedKeys } from "../src/check/check.ts";
+import {
+  compareCatalogs,
+  duplicateKeys,
+  findHardcodedStrings,
+  usedKeys,
+} from "../src/check/check.ts";
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), "..");
 const root = join(pkg, "..", "..", "..");

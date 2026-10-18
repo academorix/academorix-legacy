@@ -41,7 +41,10 @@ const NEXT: Record<VerificationStatus, readonly VerificationStatus[]> = {
   cancelled: ["session_created"],
 };
 
-export function canTransitionVerification(from: VerificationStatus, to: VerificationStatus): boolean {
+export function canTransitionVerification(
+  from: VerificationStatus,
+  to: VerificationStatus,
+): boolean {
   return NEXT[from].includes(to);
 }
 
@@ -67,7 +70,10 @@ export const REASON_CODES = [
 export type ReasonCode = (typeof REASON_CODES)[number];
 
 /** Anti-fraud signals: reviewers see them; the subject and tenant admins never do. */
-export const RESTRICTED_REASON_CODES: readonly ReasonCode[] = ["possible_duplicate", "data_mismatch"];
+export const RESTRICTED_REASON_CODES: readonly ReasonCode[] = [
+  "possible_duplicate",
+  "data_mismatch",
+];
 
 export function safeReasons(reasons: readonly ReasonCode[]): ReasonCode[] {
   return reasons.filter((r) => !RESTRICTED_REASON_CODES.includes(r));

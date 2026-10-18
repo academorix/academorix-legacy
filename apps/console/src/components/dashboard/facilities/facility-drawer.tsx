@@ -522,7 +522,6 @@ export function FacilityDrawer({
           <HistoryTab id={r.id} limit={10} targetType="facility" />
         </DrawerSection>
       </OverlayForm>
-
     </ResourceDrawer>
   );
 }

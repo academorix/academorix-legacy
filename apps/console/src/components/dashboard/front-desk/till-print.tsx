@@ -194,11 +194,7 @@ function ReceiptBody({ movementId }: { movementId: string }) {
       ) : r.data ? (
         <div className="report-print space-y-4">
           <PrintStyles />
-          <PrintHeader
-            generatedAt={generatedAt}
-            scope={r.data.academyName}
-            title={title}
-          />
+          <PrintHeader generatedAt={generatedAt} scope={r.data.academyName} title={title} />
           <p className="text-2xl font-semibold tabular-nums">{formatMoney(r.data.amount)}</p>
           <DrawerFacts
             items={[

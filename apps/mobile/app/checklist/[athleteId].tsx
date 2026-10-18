@@ -79,7 +79,12 @@ export default function FamilyChecklistScreen() {
           return (
             <Screen
               onRefresh={() =>
-                Promise.all([consents.refetch(), medical.refetch(), docs.refetch(), pickup.refetch()])
+                Promise.all([
+                  consents.refetch(),
+                  medical.refetch(),
+                  docs.refetch(),
+                  pickup.refetch(),
+                ])
               }
             >
               <View className="gap-1 px-1">

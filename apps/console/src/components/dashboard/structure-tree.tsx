@@ -144,7 +144,6 @@ function TreeNodeItem({ node, depth, expandedIds, onToggle }: TreeNodeItemProps)
   );
 }
 
-
 /**
  * Read-only hierarchy tree of the academy structure.
  */

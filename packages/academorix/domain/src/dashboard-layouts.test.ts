@@ -24,9 +24,9 @@ describe("validateDashboardLayouts", () => {
       validateDashboardLayouts({ v: 1, dashboards: { o: { widgets: [w] } } });
     expect(one({ id: "a", span: 4 })).toMatch(/invalid widget/);
     expect(one({ id: "Bad Id", span: 1 })).toMatch(/invalid widget/);
-    expect(validateDashboardLayouts({ v: 1, dashboards: { o: { widgets: [kpis, kpis] } } })).toMatch(
-      /repeats/,
-    );
+    expect(
+      validateDashboardLayouts({ v: 1, dashboards: { o: { widgets: [kpis, kpis] } } }),
+    ).toMatch(/repeats/);
     expect(
       validateDashboardLayouts({ v: 1, dashboards: { o: { widgets: [], extra: 1 } } }),
     ).not.toBeNull();
@@ -42,9 +42,9 @@ describe("resolveDashboardLayout", () => {
     expect(resolveDashboardLayout([mine, academy], "overview", all, [kpis, today])).toEqual([
       today,
     ]);
-    expect(
-      resolveDashboardLayout([EMPTY_DASHBOARD_LAYOUTS, academy], "overview", all, []),
-    ).toEqual([kpis]);
+    expect(resolveDashboardLayout([EMPTY_DASHBOARD_LAYOUTS, academy], "overview", all, [])).toEqual(
+      [kpis],
+    );
     expect(resolveDashboardLayout([null, "junk"], "overview", all, [kpis])).toEqual([kpis]);
   });
 

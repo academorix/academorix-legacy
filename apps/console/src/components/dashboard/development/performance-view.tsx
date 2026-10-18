@@ -721,8 +721,7 @@ function Norms() {
     header: a.toUpperCase(),
     cell: (r: NormRow) => {
       if (!q.data) return null;
-      if (!draft)
-        return <span className="tabular-nums">{formatTestValue(q.data.test, r[a])}</span>;
+      if (!draft) return <span className="tabular-nums">{formatTestValue(q.data.test, r[a])}</span>;
       const k = draftKey(r.gender, r.age, a);
       return (
         <TextField

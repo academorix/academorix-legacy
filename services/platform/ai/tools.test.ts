@@ -43,9 +43,7 @@ describe("parseTools", () => {
 
   it("rejects duplicate names and too many tools", () => {
     expect(() => parseTools([def(), def()])).toThrow();
-    expect(() =>
-      parseTools(Array.from({ length: 9 }, (_, i) => def({ name: `t${i}` }))),
-    ).toThrow();
+    expect(() => parseTools(Array.from({ length: 9 }, (_, i) => def({ name: `t${i}` })))).toThrow();
   });
 });
 

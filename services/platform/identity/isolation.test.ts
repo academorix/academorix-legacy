@@ -120,7 +120,11 @@ describe("identity: auth handler, switch-tenant, membership isolation", () => {
 
   it("X-Tenant-Hint (ADR 0014 §5): a member's hint wins per request; a foreign one falls back", async () => {
     const C = await provision("c");
-    await identity.addMembership({ userId: user.userId, tenantId: C.tenantId, personas: ["family"] });
+    await identity.addMembership({
+      userId: user.userId,
+      tenantId: C.tenantId,
+      personas: ["family"],
+    });
     const bearer = `Bearer ${token}`;
     // Session default (A, from switch-tenant above) when the hint is absent or malformed.
     expect((await resolveAuth({ authorization: bearer })).tenantID).toBe(A.tenantId);

@@ -14,7 +14,9 @@ test("parses meta in either attribute order and quote style", () => {
 test("complete tags pass", () => assert.deepEqual(checkTags(metaTags(good)), []));
 
 test("missing and relative values fail", () => {
-  const p = checkTags(metaTags('<meta property="og:title" content="A"><meta property="og:image" content="/i.png">'));
+  const p = checkTags(
+    metaTags('<meta property="og:title" content="A"><meta property="og:image" content="/i.png">'),
+  );
   assert.ok(p.includes("missing og:description"));
   assert.ok(p.includes("og:image is not an absolute https URL"));
 });

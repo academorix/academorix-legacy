@@ -21,5 +21,4 @@ export async function isUaePassInstalled(
 }
 
 /** `mobileondevice` only when the app is there; otherwise the web fallback. */
-export const uaePassAcr = (installed: boolean) =>
-  installed ? UAE_PASS_ACR_APP : UAE_PASS_ACR_WEB;
+export const uaePassAcr = (installed: boolean) => (installed ? UAE_PASS_ACR_APP : UAE_PASS_ACR_WEB);

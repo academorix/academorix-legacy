@@ -8,8 +8,7 @@ type TauriGlobal = {
   fs?: { writeFile: (path: string, data: Uint8Array) => Promise<void> };
 };
 
-const tauri = (): TauriGlobal | undefined =>
-  (globalThis as { __TAURI__?: TauriGlobal }).__TAURI__;
+const tauri = (): TauriGlobal | undefined => (globalThis as { __TAURI__?: TauriGlobal }).__TAURI__;
 
 function browserSave(filename: string, blob: Blob, revokeAfterMs: number) {
   const url = URL.createObjectURL(blob);

@@ -8,7 +8,13 @@ import { caller, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
-import { AccountMemberRow, AccountRow, BusinessEntityRow, TenantRow, type BusinessEntity } from "./entities";
+import {
+  AccountMemberRow,
+  AccountRow,
+  BusinessEntityRow,
+  TenantRow,
+  type BusinessEntity,
+} from "./entities";
 import { getOrm } from "./orm";
 import { academyWire, tenantById } from "./tree";
 import type {
@@ -239,9 +245,20 @@ export const updateBusinessEntity = api(
             const { iban, ...rest } = req.patch;
             const next = iban === undefined ? undefined : iban ? normalizeIban(iban) : null;
             if (next && !isValidIban(next)) throw APIError.invalidArgument("invalid IBAN");
-            em.assign(e, { ...rest, ...(next === undefined ? {} : { iban: next }), updatedAt: new Date() });
+            em.assign(e, {
+              ...rest,
+              ...(next === undefined ? {} : { iban: next }),
+              updatedAt: new Date(),
+            });
             // A verified / rejected entity whose legal or bank details change must be re-checked.
-            const legal = ["legalName", "country", "type", "vatNumber", "crNumber", "address"] as const;
+            const legal = [
+              "legalName",
+              "country",
+              "type",
+              "vatNumber",
+              "crNumber",
+              "address",
+            ] as const;
             if (
               e.verificationStatus !== "unverified" &&
               (next !== undefined || legal.some((k) => req.patch[k] !== undefined))

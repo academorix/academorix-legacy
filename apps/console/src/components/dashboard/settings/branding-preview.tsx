@@ -258,7 +258,10 @@ export function BrandingPreview({
                   {t("theming.branding.preview.emailHeading")}
                 </p>
                 <p className="m-0 text-xs">{t("theming.branding.preview.emailBody")}</p>
-                <span className="text-xs underline" style={{ color: palette?.link ?? "var(--link)" }}>
+                <span
+                  className="text-xs underline"
+                  style={{ color: palette?.link ?? "var(--link)" }}
+                >
                   {t("theming.branding.preview.emailLink")}
                 </span>
               </div>

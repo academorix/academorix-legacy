@@ -125,9 +125,7 @@ function DocumentCard({ doc }: { doc: QueueDocument }) {
   return (
     <Card className="gap-2">
       <View className="flex-row items-center justify-between gap-2">
-        <Text className="flex-1 font-body-semibold text-base text-foreground">
-          {name}
-        </Text>
+        <Text className="flex-1 font-body-semibold text-base text-foreground">{name}</Text>
         <Pill label={t(REVIEW_LABEL[doc.state])} tone={STATE_TONE[doc.state]} />
       </View>
       <Text className="font-body text-sm text-muted">

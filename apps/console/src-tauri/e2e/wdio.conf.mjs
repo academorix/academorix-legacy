@@ -8,7 +8,11 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const bin =
   process.env.TAURI_APP_PATH ??
-  path.resolve(here, "../target/release", os.platform() === "win32" ? "academorix-console.exe" : "academorix-console");
+  path.resolve(
+    here,
+    "../target/release",
+    os.platform() === "win32" ? "academorix-console.exe" : "academorix-console",
+  );
 let driver;
 
 export const config = {

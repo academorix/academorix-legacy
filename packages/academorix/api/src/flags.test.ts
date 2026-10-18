@@ -57,7 +57,9 @@ describe("verification provider kill switch", () => {
     expect(defaultFlags("production")["verification.provider.didit"]).toBe(false);
     expect(defaultFlags("staging")["verification.provider.didit"]).toBe(true);
     expect(defaultFlags("development")["verification.provider.didit"]).toBe(true);
-    expect(overrideRefusal(FLAG_CATALOGUE, "verification.provider.didit", "global", false)).toBeNull();
+    expect(
+      overrideRefusal(FLAG_CATALOGUE, "verification.provider.didit", "global", false),
+    ).toBeNull();
     expect(overrideRefusal(FLAG_CATALOGUE, "verification.provider.didit", "tenant", true)).toBe(
       "not_overridable",
     );

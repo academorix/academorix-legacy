@@ -11,14 +11,7 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import {
-  Button,
-  CloseButton,
-  Input,
-  Label,
-  TextArea,
-  TextField,
-} from "heroui-native";
+import { Button, CloseButton, Input, Label, TextArea, TextField } from "heroui-native";
 import { NumberStepper, Segment, Stepper } from "heroui-native-pro";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react-native";
 import { useMemo, useState, type ReactNode } from "react";
@@ -77,7 +70,11 @@ export function GoalForm({
         >
           {title}
         </Text>
-        <CloseButton testID="goalForm.close" onPress={onClose} accessibilityLabel={t("mobile.goals.form.close")} />
+        <CloseButton
+          testID="goalForm.close"
+          onPress={onClose}
+          accessibilityLabel={t("mobile.goals.form.close")}
+        />
       </View>
       {q.data ? (
         <Steps options={q.data} onClose={onClose} create={create} toast={toast} />

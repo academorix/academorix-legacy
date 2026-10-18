@@ -1,9 +1,5 @@
 import type { CoachNote, CoachNoteVisibility } from "@academorix/api";
-import {
-  useAddCoachNote,
-  useAthleteNotes,
-  useSetCoachNoteVisibility,
-} from "@academorix/api/react";
+import { useAddCoachNote, useAthleteNotes, useSetCoachNoteVisibility } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
@@ -29,7 +25,13 @@ const NOTE_MAX = 2000;
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** One note: body, who / where / when, its visibility (text, not only colour), share toggle. */
-export function NoteCard({ note, showAthlete = false }: { note: CoachNote; showAthlete?: boolean }) {
+export function NoteCard({
+  note,
+  showAthlete = false,
+}: {
+  note: CoachNote;
+  showAthlete?: boolean;
+}) {
   const { t } = useI18n();
   const { toast } = useToast();
   const m = useSetCoachNoteVisibility();
@@ -55,9 +57,7 @@ export function NoteCard({ note, showAthlete = false }: { note: CoachNote; showA
         <PressableFeedback
           accessibilityRole="link"
           accessibilityLabel={t("mobile.coachNotes.openAthlete", { name: note.athleteName })}
-          onPress={() =>
-            router.push({ pathname: "/players/[id]", params: { id: note.athleteId } })
-          }
+          onPress={() => router.push({ pathname: "/players/[id]", params: { id: note.athleteId } })}
         >
           <Text className="font-heading-semibold text-base text-foreground">
             {note.athleteName}
@@ -67,7 +67,11 @@ export function NoteCard({ note, showAthlete = false }: { note: CoachNote; showA
       <Text className="font-body text-base text-foreground">{note.body}</Text>
       <View className="flex-row flex-wrap items-center gap-2">
         <Pill
-          label={t(shared ? "mobile.coachNotes.visibility.family" : "mobile.coachNotes.visibility.coachOnly")}
+          label={t(
+            shared
+              ? "mobile.coachNotes.visibility.family"
+              : "mobile.coachNotes.visibility.coachOnly",
+          )}
           tone={shared ? "info" : "neutral"}
         />
         <Text className="flex-1 font-body text-xs text-muted">

@@ -40,7 +40,10 @@ describe("scheduling isolation", () => {
     const mine = await scheduling.searchSessions({ q: "train", limit: 10 }, { authData: w.owner });
     expect(mine.items.map((h) => h.id)).toContain(eventA);
     expect(mine.items.every((h) => h.kind === "session")).toBe(true);
-    const theirs = await scheduling.searchSessions({ q: "train", limit: 10 }, { authData: B.owner });
+    const theirs = await scheduling.searchSessions(
+      { q: "train", limit: 10 },
+      { authData: B.owner },
+    );
     expect(theirs.items.map((h) => h.id)).not.toContain(eventA);
     expect(await code(scheduling.searchSessions({ q: "t" }, { authData: w.owner }))).toBe(
       "invalid_argument",

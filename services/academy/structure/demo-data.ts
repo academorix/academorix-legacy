@@ -8,12 +8,7 @@ import {
   type DemoCoverageRequest,
   type DemoCoverageResponse,
 } from "../../lib/seed/tenant-data";
-import {
-  BranchRow,
-  OrganizationRow,
-  RegionRow,
-  TeamProfileRow,
-} from "./entities";
+import { BranchRow, OrganizationRow, RegionRow, TeamProfileRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*

@@ -19,4 +19,6 @@ export function buildCsp(apiUrl) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href)
-  process.stdout.write(JSON.stringify({ app: { security: { csp: buildCsp(process.env.VITE_API_URL) } } }));
+  process.stdout.write(
+    JSON.stringify({ app: { security: { csp: buildCsp(process.env.VITE_API_URL) } } }),
+  );

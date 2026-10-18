@@ -16,7 +16,7 @@ catalog:
   "heroui-native": "^1.0.10"
   "heroui-native-pro": "1.0.0-beta.11"
   "uniwind": "npm:uniwind-pro@1.7.0"
-  # Platform gate check runners: same pins as enterprise-ci-cd's `web-checks` catalog.
+  # Platform gate check runners: same pins as figentra/platform's `web-checks` catalog.
   "size-limit": "14.2.0"
   "@size-limit/file": "14.2.0"
   "cspell": "10.3.6"

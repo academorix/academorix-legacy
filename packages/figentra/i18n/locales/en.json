@@ -13350,6 +13350,7 @@
   "mobile.privateSessions.status.booked": "Booked",
   "mobile.privateSessions.status.cancelled": "Cancelled",
   "mobile.privateSessions.status.completed": "Completed",
+  "mobile.privateSessions.status.noShow": "No-show",
   "mobile.privateSessions.yourSessions": "Your sessions",
   "mobile.progressCard.grade": "Grade",
   "mobile.progressCard.no": "No",

@@ -13350,6 +13350,7 @@
   "mobile.privateSessions.status.booked": "محجوزة",
   "mobile.privateSessions.status.cancelled": "ملغاة",
   "mobile.privateSessions.status.completed": "مكتملة",
+  "mobile.privateSessions.status.noShow": "لم يحضر",
   "mobile.privateSessions.yourSessions": "حصصك",
   "mobile.progressCard.grade": "الدرجة",
   "mobile.progressCard.no": "لا",

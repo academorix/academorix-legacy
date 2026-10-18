@@ -21,6 +21,7 @@ const STATUS: Record<PrivateBookingView["status"], { key: AcademorixMessageKey; 
   booked: { key: "mobile.privateSessions.status.booked", tone: "success" },
   completed: { key: "mobile.privateSessions.status.completed", tone: "neutral" },
   cancelled: { key: "mobile.privateSessions.status.cancelled", tone: "neutral" },
+  no_show: { key: "mobile.privateSessions.status.noShow", tone: "warning" },
 };
 
 /**

@@ -13350,6 +13350,7 @@
   "mobile.privateSessions.status.booked": "Забронировано",
   "mobile.privateSessions.status.cancelled": "Отменено",
   "mobile.privateSessions.status.completed": "Проведено",
+  "mobile.privateSessions.status.noShow": "Неявка",
   "mobile.privateSessions.yourSessions": "Ваши занятия",
   "mobile.progressCard.grade": "Разряд",
   "mobile.progressCard.no": "Нет",

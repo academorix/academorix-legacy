@@ -1,6 +1,6 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
-import type { StoredForm } from "@academorix/forms";
+import type { StoredForm } from "@academorix/forms/stored";
 
 /* forms' entity (row 12.37, ADR 0027). Tenant-owned: tenant filter + RLS ENABLE + FORCE. */
 

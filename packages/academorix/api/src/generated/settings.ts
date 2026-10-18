@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "khlcq6";
+export const SETTINGS_REGISTRY_FINGERPRINT = "4c3owt";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -17,6 +17,9 @@ export type SettingKey =
   | "appearance.preset"
   | "appearance.sidebar"
   | "appearance.textSize"
+  | "branding.email.fromName"
+  | "branding.fallback"
+  | "branding.push.academyName"
   | "dashboard.layouts"
   | "frontDesk.defaultBranch"
   | "frontDesk.kiosk.autoSignOutMinutes"
@@ -86,8 +89,6 @@ export type SettingKey =
   | "modules.teams"
   | "modules.trials"
   | "modules.wearables"
-  | "notifications.providers.sms.twilio.credentials"
-  | "notifications.providers.sms.unifonic.credentials"
   | "payments.autopay.allowed"
   | "payments.autopay.enabled"
   | "payments.receipts.email"
@@ -127,6 +128,9 @@ export interface SettingValues {
   "appearance.preset": string;
   "appearance.sidebar": "auto" | "expanded" | "collapsed";
   "appearance.textSize": string;
+  "branding.email.fromName": string;
+  "branding.fallback": boolean;
+  "branding.push.academyName": boolean;
   "dashboard.layouts": unknown;
   "frontDesk.defaultBranch": string;
   "frontDesk.kiosk.autoSignOutMinutes": number;
@@ -196,8 +200,6 @@ export interface SettingValues {
   "modules.teams": boolean;
   "modules.trials": boolean;
   "modules.wearables": boolean;
-  "notifications.providers.sms.twilio.credentials": string | null;
-  "notifications.providers.sms.unifonic.credentials": string | null;
   "payments.autopay.allowed": boolean;
   "payments.autopay.enabled": boolean;
   "payments.receipts.email": boolean;
@@ -598,6 +600,109 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "surfaces": [
       "console",
       "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "branding.email.fromName": {
+    "key": "branding.email.fromName",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.email.fromName",
+    "description": "setting.branding.email.fromName.description",
+    "keywords": [
+      "email",
+      "sender",
+      "from",
+      "name"
+    ],
+    "page": "branding",
+    "group": "email",
+    "order": 1,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "branding.fallback": {
+    "key": "branding.fallback",
+    "module": "tenancy",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.fallback",
+    "description": "setting.branding.fallback.description",
+    "keywords": [
+      "branding",
+      "incident",
+      "kill switch"
+    ],
+    "page": "branding",
+    "group": "platform",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "branding.push.academyName": {
+    "key": "branding.push.academyName",
+    "module": "tenancy",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.push.academyName",
+    "description": "setting.branding.push.academyName.description",
+    "keywords": [
+      "push",
+      "notification",
+      "short name"
+    ],
+    "page": "branding",
+    "group": "push",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
     ],
     "planGate": null,
     "lockable": false,
@@ -3077,74 +3182,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
-  "notifications.providers.sms.twilio.credentials": {
-    "key": "notifications.providers.sms.twilio.credentials",
-    "module": "notifications",
-    "type": "string",
-    "default": null,
-    "scopes": [
-      "tenant"
-    ],
-    "sensitivity": "secret",
-    "label": "setting.notifications.smsCredentials.twilio",
-    "description": "setting.notifications.smsCredentials.description",
-    "keywords": [
-      "sms",
-      "twilio",
-      "provider"
-    ],
-    "page": "messaging",
-    "group": "sms",
-    "order": 2,
-    "control": "custom",
-    "customPage": "smsProvider",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "notifications.providers.sms.unifonic.credentials": {
-    "key": "notifications.providers.sms.unifonic.credentials",
-    "module": "notifications",
-    "type": "string",
-    "default": null,
-    "scopes": [
-      "tenant"
-    ],
-    "sensitivity": "secret",
-    "label": "setting.notifications.smsCredentials.unifonic",
-    "description": "setting.notifications.smsCredentials.description",
-    "keywords": [
-      "sms",
-      "unifonic",
-      "provider"
-    ],
-    "page": "messaging",
-    "group": "sms",
-    "order": 1,
-    "control": "custom",
-    "customPage": "smsProvider",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
   "payments.autopay.allowed": {
     "key": "payments.autopay.allowed",
     "module": "commerce",
@@ -4290,6 +4327,29 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "branding",
+    "groups": [
+      {
+        "id": "email",
+        "keys": [
+          "branding.email.fromName"
+        ]
+      },
+      {
+        "id": "platform",
+        "keys": [
+          "branding.fallback"
+        ]
+      },
+      {
+        "id": "push",
+        "keys": [
+          "branding.push.academyName"
+        ]
+      }
+    ]
+  },
+  {
     "id": "frontDesk",
     "groups": [
       {
@@ -4343,18 +4403,6 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "marketing.emailFromName",
           "marketing.emailReplyTo"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "messaging",
-    "groups": [
-      {
-        "id": "sms",
-        "keys": [
-          "notifications.providers.sms.unifonic.credentials",
-          "notifications.providers.sms.twilio.credentials"
         ]
       }
     ]
@@ -4586,6 +4634,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.appearance.sidebar.description",
   "setting.appearance.textSize",
   "setting.appearance.textSize.description",
+  "setting.branding.email.fromName",
+  "setting.branding.email.fromName.description",
+  "setting.branding.fallback",
+  "setting.branding.fallback.description",
+  "setting.branding.push.academyName",
+  "setting.branding.push.academyName.description",
   "setting.dashboard.layouts",
   "setting.frontDesk.defaultBranch",
   "setting.frontDesk.defaultBranch.description",
@@ -4653,9 +4707,6 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.modules.teams",
   "setting.modules.trials",
   "setting.modules.wearables",
-  "setting.notifications.smsCredentials.description",
-  "setting.notifications.smsCredentials.twilio",
-  "setting.notifications.smsCredentials.unifonic",
   "setting.option.analytics.denied",
   "setting.option.analytics.granted",
   "setting.option.analytics.unset",

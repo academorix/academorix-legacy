@@ -74,6 +74,16 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     plugins: [...(app.plugins ?? []), ...sentryPlugin, ...googleSignIn()],
     ios: {
       ...app.ios,
+      // NFC Tag Reading is off on iOS until the App ID has the capability (needs an Apple Admin);
+      // the gate screen falls back to QR. Set ACADEMORIX_IOS_NFC=1 in the EAS env to turn it on.
+      entitlements:
+        process.env.ACADEMORIX_IOS_NFC === "1"
+          ? app.ios?.entitlements
+          : Object.fromEntries(
+              Object.entries(app.ios?.entitlements ?? {}).filter(
+                ([k]) => !k.startsWith("com.apple.developer.nfc"),
+              ),
+            ),
       googleServicesFile: firebaseFile(
         process.env.GOOGLE_SERVICE_INFO_PLIST,
         "./GoogleService-Info.plist",

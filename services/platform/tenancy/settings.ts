@@ -86,4 +86,32 @@ export default defineSettings("tenancy", {
     order: 1,
     surfaces: ["console"],
   },
+  // Row 2.72 (owner decision 8.13): usage credits are one pool per organization; each academy may
+  // be capped per calendar month. 0 = no cap (the default: the academy shares the whole pool).
+  // Keys mirror CREDIT_CAP_SETTING in @academorix/domain.
+  ...creditCap("ai", 1),
+  ...creditCap("sms", 2),
+  ...creditCap("whatsapp", 3),
 });
+
+function creditCap(channel: "ai" | "sms" | "whatsapp", order: number) {
+  return {
+    [`billing.credits.${channel}.academyCap`]: {
+      type: "integer",
+      default: 0,
+      scopes: ["tenant"],
+      permission: { tenant: "settings.billing.manage" },
+      sensitivity: "public",
+      i18n: {
+        label: `setting.billing.credits.${channel}.academyCap`,
+        description: "setting.billing.credits.academyCap.description",
+      },
+      keywords: ["credits", "cap", "limit", "organization", channel],
+      page: "billing",
+      group: "credits",
+      order,
+      ui: { control: "number", min: 0 },
+      surfaces: ["console"],
+    },
+  } as const;
+}

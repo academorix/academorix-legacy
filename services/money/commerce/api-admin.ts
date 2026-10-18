@@ -1766,6 +1766,8 @@ export const updateCommerceSettings = api(
             throw APIError.invalidArgument(
               "Document number prefixes are 2–6 capital letters or digits",
             );
+          if (next.reportingCurrency !== null && !/^[A-Z]{3}$/.test(next.reportingCurrency ?? ""))
+            throw APIError.invalidArgument("The reporting currency is a 3-letter ISO 4217 code");
           await saveSettings(tx.em, next);
           await tx.audit({
             action: "settings.updated",

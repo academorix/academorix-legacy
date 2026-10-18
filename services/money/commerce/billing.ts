@@ -30,9 +30,10 @@ import {
   type Order,
 } from "./entities";
 import type { Issuer } from "./issuer";
+import { freezeFx, reportingCurrencyOf } from "./fx";
 import { invoicePayments, post } from "./ledger";
 import { actorUserId, type Tx } from "./op";
-import { nextNumber, type Settings } from "./settings";
+import { loadSettings, nextNumber, type Settings } from "./settings";
 import { stamp } from "./zatca/einvoice";
 import type { InvoiceWire, Money } from "./wire";
 
@@ -139,6 +140,16 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
       key: `invoice_issued:${id}`,
       at: tx.now,
     });
+  // D-2: an open invoice reports at the ECB rate of its issue day, frozen.
+  if (tax.total > 0)
+    await freezeFx(tx, {
+      subject: "invoice",
+      subjectKey: id,
+      invoiceId: id,
+      currency,
+      amountMinor: tax.total,
+      to: reportingCurrencyOf(input.settings),
+    });
   if (tax.total === 0) {
     row.status = "paid";
     row.paidOn = tx.today;
@@ -234,6 +245,8 @@ export async function applyPayment(
   amountMinor: number,
   how: PaymentKind,
   key: string,
+  /** A card payment's Stripe settlement (decision D-2); absent = the ECB rate. */
+  stripeFx?: { settlementCurrency: string; exchangeRate: number | null } | null,
 ): Promise<{ posted: boolean; due: number }> {
   const { em } = tx;
   if (!PAYABLE.has(inv.status)) throw APIError.failedPrecondition("This invoice is not payable");
@@ -274,6 +287,16 @@ export async function applyPayment(
     key,
     at: tx.now,
   });
+  if (r.created)
+    await freezeFx(tx, {
+      subject: "payment",
+      subjectKey: key,
+      invoiceId: inv.id,
+      currency: c,
+      amountMinor,
+      to: reportingCurrencyOf(await loadSettings(em)),
+      stripe: stripeFx,
+    });
   const left = due - (r.created ? amountMinor : 0);
   inv.status = left === 0 ? "paid" : "partially_paid";
   inv.updatedAt = tx.now;

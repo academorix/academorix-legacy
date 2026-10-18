@@ -6,7 +6,7 @@ import { commerce } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
-import { athleteReach, visibleAthletes } from "./access";
+import { householdReach, visibleAthletes } from "./access";
 import { buildHouseholds, pageHouseholds, type HouseholdMember } from "./household-grouping";
 import { getOrm } from "./orm";
 import { adminRow, consentSummary, guardianViews, loadBundle } from "./views";
@@ -15,9 +15,9 @@ import type { AdminHouseholdPageWire } from "./wire";
 /*
  * `GET /people/households` — the console's Families page in one read (it used to fetch the
  * athlete list and then every athlete's page). Households are the connected components over
- * guardian ↔ athlete links (`buildHouseholds`, ./household-grouping.ts). Visibility is the athlete list's: the athletes the
- * caller may see (staff scope, or the teams a coach holds a grant on) — a household shows only
- * those children. Balances are commerce's (sum of what is still due on payable invoices), fetched
+ * guardian ↔ athlete links (`buildHouseholds`, ./household-grouping.ts). Editors only (owner
+ * decision 2026-10-18, `householdReach`): the athletes homed where the caller holds
+ * `athletes.edit`; coaches and `athletes.view`-only roles (finance, medical) are denied. Balances are commerce's (sum of what is still due on payable invoices), fetched
  * best effort: if commerce can't answer, balances are null and the page still loads.
  */
 
@@ -35,7 +35,7 @@ export const households = api(
   async (req: HouseholdsRequest): Promise<AdminHouseholdPageWire> =>
     guard(async () => {
       const a = tenantCaller();
-      const reach = athleteReach(a);
+      const reach = householdReach(a);
       if (
         req.limit !== undefined &&
         (!Number.isInteger(req.limit) || req.limit < 1 || req.limit > 100)

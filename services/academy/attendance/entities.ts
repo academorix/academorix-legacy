@@ -64,6 +64,68 @@ export const IdempotencyRow = defineEntity({
   },
 });
 
-export const ENTITIES = [RegisterRow, MarkRow, IdempotencyRow];
+/** A wristband / card / QR a member taps at a gate (§13.7). Only the UID's hash is kept. */
+export const AccessCredentialRow = defineEntity({
+  name: "AccessCredentialRow",
+  tableName: "access_credentials",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("accessCredential"),
+    ...scopedColumns(),
+    uidHash: p.text(),
+    uidLast4: p.text(),
+    kind: p.text(),
+    holderKind: p.text(),
+    holderId: p.text(),
+    status: p.text(),
+    replacedBy: publicIdRef("accessCredential").nullable(),
+    issuedBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/** A check-in gate (reader) on a branch. */
+export const GateRow = defineEntity({
+  name: "GateRow",
+  tableName: "gates",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("gate"),
+    ...scopedColumns(),
+    label: p.text(),
+    status: p.text(),
+    createdAt: ts(),
+  },
+});
+
+/** One tap at a gate (append-only; a revoked band's taps stay as history). */
+export const CheckinLogRow = defineEntity({
+  name: "CheckinLogRow",
+  tableName: "checkin_logs",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("checkinLog"),
+    ...scopedColumns(),
+    gateId: publicIdRef("gate"),
+    credentialId: publicIdRef("accessCredential"),
+    holderKind: p.text(),
+    holderId: p.text(),
+    outcome: p.text(),
+    eventId: publicIdRef("event").nullable(),
+    method: p.text(),
+    at: ts(),
+  },
+});
+
+export const ENTITIES = [
+  RegisterRow,
+  MarkRow,
+  IdempotencyRow,
+  AccessCredentialRow,
+  GateRow,
+  CheckinLogRow,
+];
 export type Register = InferEntity<typeof RegisterRow>;
 export type Mark = InferEntity<typeof MarkRow>;
+export type AccessCredential = InferEntity<typeof AccessCredentialRow>;

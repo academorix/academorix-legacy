@@ -303,6 +303,13 @@ export const ID_PREFIX = {
   webhookDelivery: "whd",
   /** Webhooks: the message id an integrator dedupes on (`webhook-id`; same across retries and replays). */
   webhookMessage: "whm",
+  // --- attendance gate check-in (blueprint §13.7) ---
+  /** Attendance: a wristband / card / QR a member taps at a gate (only the UID hash is stored). */
+  accessCredential: "acr",
+  /** Attendance: a check-in gate (reader) on a branch. */
+  gate: "gte",
+  /** Attendance: one tap at a gate (append-only). */
+  checkinLog: "cil",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

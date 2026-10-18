@@ -32,7 +32,7 @@ For every page and drawer in the domain:
 
 | Domain | Pages + drawers checked | Screenshots | Status |
 | --- | --- | --- | --- |
-| Athletes and families | | | open |
+| Athletes and families | athlete drawer (guardians, consents, documents, enrollments, card, history, billing, performance), guardian 360: loading skeleton, ErrorState with retry, EmptyState (what · why) on every section — guarded by `apps/console/scripts/athletes-states.test.mjs` | pending (needs the app running) | states done |
 | Teams, sessions and scheduling | | | open |
 | Attendance | | | open |
 | Development and player cards | | | open |

@@ -850,9 +850,12 @@ function CardTab({ detail: d }: { detail: AdminAthleteDetail }) {
   const active = d.enrollments.filter((e) => e.endedOn === null);
   if (!active.length)
     return (
-      <p className="type-small py-6 text-center text-muted">
-        {t("console.athletes.profile.noCard")}
-      </p>
+      <EmptyState
+        className="py-6"
+        pictogram="athlete"
+        title={t("console.athletes.profile.noCardTitle")}
+        why={t("console.athletes.profile.noCard")}
+      />
     );
   return (
     <div className="space-y-6">
@@ -892,7 +895,7 @@ const TIMELINE_ICON: Readonly<Record<TimelineKind, typeof Star>> = {
 function CareerTimeline({ detail: d }: { detail: AdminAthleteDetail }) {
   const t = useT();
   if (d.timeline.length === 0)
-    return <p className="type-small text-muted">{t("console.athletes.profile.timeline.empty")}</p>;
+    return <EmptyState className="py-6" title={t("console.athletes.profile.timeline.empty")} />;
   return (
     <ActivityTimeline
       entries={d.timeline.map((ev) => {

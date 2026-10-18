@@ -1331,6 +1331,9 @@ importers:
       '@react-email/components':
         specifier: ^1.0.12
         version: 1.0.12(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@react-pdf/renderer':
+        specifier: 4.9.0
+        version: 4.9.0(react@19.2.3)
       ai:
         specifier: 7.0.116
         version: 7.0.116(zod@4.6.5)

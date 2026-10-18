@@ -2343,7 +2343,7 @@
     ],
     "name": "GenerateResult"
    },
-   "source": "services/platform/ai/api.ts:247"
+   "source": "services/platform/ai/api.ts:249"
   },
   {
    "service": "ai",
@@ -2453,7 +2453,7 @@
     ],
     "name": "AiSettingsWire"
    },
-   "source": "services/platform/ai/api.ts:389"
+   "source": "services/platform/ai/api.ts:391"
   },
   {
    "service": "ai",
@@ -2601,7 +2601,7 @@
     ],
     "name": "AiSettingsWire"
    },
-   "source": "services/platform/ai/api.ts:402"
+   "source": "services/platform/ai/api.ts:404"
   },
   {
    "service": "ai",
@@ -2619,7 +2619,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/ai/api.ts:291"
+   "source": "services/platform/ai/api.ts:293"
   },
   {
    "service": "assistant",
@@ -11023,7 +11023,7 @@
     ],
     "name": "PaymentLinkWire"
    },
-   "source": "services/money/commerce/pay-links.ts:116"
+   "source": "services/money/commerce/pay-links.ts:121"
   },
   {
    "service": "commerce",
@@ -27214,7 +27214,7 @@
     ],
     "name": "PayLinkIntentWire"
    },
-   "source": "services/money/commerce/pay-links.ts:246"
+   "source": "services/money/commerce/pay-links.ts:251"
   },
   {
    "service": "commerce",
@@ -27300,7 +27300,7 @@
     ],
     "name": "PayLinkViewWire"
    },
-   "source": "services/money/commerce/pay-links.ts:219"
+   "source": "services/money/commerce/pay-links.ts:224"
   },
   {
    "service": "commerce",
@@ -31326,7 +31326,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/money/commerce/webhook.ts:488"
+   "source": "services/money/commerce/webhook.ts:490"
   },
   {
    "service": "commerce",
@@ -31344,7 +31344,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/money/commerce/webhook.ts:460"
+   "source": "services/money/commerce/webhook.ts:462"
   },
   {
    "service": "competition",
@@ -40749,7 +40749,7 @@
     ],
     "name": "CoachNoteListWire"
    },
-   "source": "services/coaching/development/api-notes.ts:133"
+   "source": "services/coaching/development/api-notes.ts:132"
   },
   {
    "service": "development",
@@ -40882,7 +40882,7 @@
     ],
     "name": "CoachNoteWire"
    },
-   "source": "services/coaching/development/api-notes.ts:209"
+   "source": "services/coaching/development/api-notes.ts:208"
   },
   {
    "service": "development",
@@ -47791,7 +47791,7 @@
     ],
     "name": "CoachNoteWire"
    },
-   "source": "services/coaching/development/api-notes.ts:263"
+   "source": "services/coaching/development/api-notes.ts:262"
   },
   {
    "service": "development",
@@ -47915,7 +47915,7 @@
     ],
     "name": "CoachNoteListWire"
    },
-   "source": "services/coaching/development/api-notes.ts:173"
+   "source": "services/coaching/development/api-notes.ts:172"
   },
   {
    "service": "development",
@@ -76425,7 +76425,7 @@
      "allowed"
     ]
    },
-   "source": "services/platform/iam/api.ts:328"
+   "source": "services/platform/iam/api.ts:329"
   },
   {
    "service": "iam",
@@ -76523,7 +76523,7 @@
     ],
     "name": "GrantWire"
    },
-   "source": "services/platform/iam/api.ts:287"
+   "source": "services/platform/iam/api.ts:288"
   },
   {
    "service": "iam",
@@ -76621,7 +76621,7 @@
     ],
     "name": "GrantWire"
    },
-   "source": "services/platform/iam/api.ts:95"
+   "source": "services/platform/iam/api.ts:96"
   },
   {
    "service": "iam",
@@ -76760,7 +76760,7 @@
     ],
     "name": "GrantWire"
    },
-   "source": "services/platform/iam/api.ts:229"
+   "source": "services/platform/iam/api.ts:230"
   },
   {
    "service": "iam",
@@ -76908,7 +76908,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/iam/api.ts:54"
+   "source": "services/platform/iam/api.ts:55"
   },
   {
    "service": "iam",
@@ -77084,7 +77084,7 @@
     ],
     "name": "GrantWire"
    },
-   "source": "services/platform/iam/api.ts:123"
+   "source": "services/platform/iam/api.ts:124"
   },
   {
    "service": "iam",
@@ -77957,7 +77957,7 @@
     ],
     "name": "Resolved"
    },
-   "source": "services/platform/iam/api.ts:354"
+   "source": "services/platform/iam/api.ts:355"
   },
   {
    "service": "iam",
@@ -156482,7 +156482,7 @@
      "blocks"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:281"
+   "source": "services/academy/scheduling/internal.ts:282"
   },
   {
    "service": "scheduling",
@@ -156819,7 +156819,7 @@
      "staffIds"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:329"
+   "source": "services/academy/scheduling/internal.ts:330"
   },
   {
    "service": "scheduling",
@@ -157033,7 +157033,7 @@
      "breaks"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:581"
+   "source": "services/academy/scheduling/internal.ts:582"
   },
   {
    "service": "scheduling",
@@ -157100,7 +157100,7 @@
      "links"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:222"
+   "source": "services/academy/scheduling/internal.ts:223"
   },
   {
    "service": "scheduling",
@@ -157167,7 +157167,7 @@
      "rules"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:252"
+   "source": "services/academy/scheduling/internal.ts:253"
   },
   {
    "service": "scheduling",
@@ -157292,7 +157292,7 @@
      "size"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:127"
+   "source": "services/academy/scheduling/internal.ts:128"
   },
   {
    "service": "scheduling",
@@ -157594,7 +157594,7 @@
     ],
     "name": "SessionInfo"
    },
-   "source": "services/academy/scheduling/internal.ts:386"
+   "source": "services/academy/scheduling/internal.ts:387"
   },
   {
    "service": "scheduling",
@@ -157667,7 +157667,7 @@
      "lineupId"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:769"
+   "source": "services/academy/scheduling/internal.ts:770"
   },
   {
    "service": "scheduling",
@@ -157906,7 +157906,7 @@
      "sessions"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:488"
+   "source": "services/academy/scheduling/internal.ts:489"
   },
   {
    "service": "scheduling",
@@ -158044,7 +158044,7 @@
      "created"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:636"
+   "source": "services/academy/scheduling/internal.ts:637"
   },
   {
    "service": "scheduling",
@@ -158101,7 +158101,7 @@
      "users"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:448"
+   "source": "services/academy/scheduling/internal.ts:449"
   },
   {
    "service": "scheduling",
@@ -158224,7 +158224,7 @@
      "teams"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:525"
+   "source": "services/academy/scheduling/internal.ts:526"
   },
   {
    "service": "scheduling",
@@ -158375,7 +158375,7 @@
      "scopePath"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:58"
+   "source": "services/academy/scheduling/internal.ts:59"
   },
   {
    "service": "scheduling",
@@ -158492,7 +158492,7 @@
     ],
     "name": "ResourceWire"
    },
-   "source": "services/academy/scheduling/internal.ts:686"
+   "source": "services/academy/scheduling/internal.ts:687"
   },
   {
    "service": "scheduling",
@@ -158734,7 +158734,7 @@
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:627"
+   "source": "services/academy/scheduling/private-sessions.ts:626"
   },
   {
    "service": "scheduling",
@@ -158967,7 +158967,7 @@
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:714"
+   "source": "services/academy/scheduling/private-sessions.ts:713"
   },
   {
    "service": "scheduling",
@@ -159257,7 +159257,7 @@
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:441"
+   "source": "services/academy/scheduling/private-sessions.ts:440"
   },
   {
    "service": "scheduling",
@@ -159420,7 +159420,7 @@
     ],
     "name": "PrivateCoachViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:790"
+   "source": "services/academy/scheduling/private-sessions.ts:789"
   },
   {
    "service": "scheduling",
@@ -159728,7 +159728,7 @@
     ],
     "name": "PrivateSessionsBoardWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:372"
+   "source": "services/academy/scheduling/private-sessions.ts:371"
   },
   {
    "service": "scheduling",
@@ -163868,7 +163868,7 @@
     ],
     "name": "DemoCoverageResponse"
    },
-   "source": "services/academy/structure/demo-data.ts:25"
+   "source": "services/academy/structure/demo-data.ts:20"
   },
   {
    "service": "structure",
@@ -164213,7 +164213,7 @@
     ],
     "name": "DemoStructureResponse"
    },
-   "source": "services/academy/structure/demo-data.ts:79"
+   "source": "services/academy/structure/demo-data.ts:74"
   },
   {
    "service": "structure",
@@ -165321,7 +165321,7 @@
      "maps"
     ]
    },
-   "source": "services/coaching/studio/event-map.ts:268"
+   "source": "services/coaching/studio/event-map.ts:271"
   },
   {
    "service": "studio",
@@ -173776,7 +173776,7 @@
      "academies"
     ]
    },
-   "source": "services/platform/tenancy/account.ts:73"
+   "source": "services/platform/tenancy/account.ts:79"
   },
   {
    "service": "tenancy",
@@ -173895,7 +173895,7 @@
     ],
     "name": "BusinessEntityWire"
    },
-   "source": "services/platform/tenancy/account.ts:273"
+   "source": "services/platform/tenancy/account.ts:290"
   },
   {
    "service": "tenancy",
@@ -174001,7 +174001,7 @@
     ],
     "name": "BusinessEntityWire"
    },
-   "source": "services/platform/tenancy/account.ts:299"
+   "source": "services/platform/tenancy/account.ts:316"
   },
   {
    "service": "tenancy",
@@ -174167,7 +174167,7 @@
     ],
     "name": "BusinessEntityWire"
    },
-   "source": "services/platform/tenancy/account.ts:225"
+   "source": "services/platform/tenancy/account.ts:231"
   },
   {
    "service": "tenancy",
@@ -174263,7 +174263,7 @@
      "entities"
     ]
    },
-   "source": "services/platform/tenancy/account.ts:131"
+   "source": "services/platform/tenancy/account.ts:137"
   },
   {
    "service": "tenancy",
@@ -174418,7 +174418,7 @@
     ],
     "name": "BusinessEntityWire"
    },
-   "source": "services/platform/tenancy/account.ts:157"
+   "source": "services/platform/tenancy/account.ts:163"
   },
   {
    "service": "tenancy",
@@ -174458,7 +174458,7 @@
     ],
     "name": "AccountWire"
    },
-   "source": "services/platform/tenancy/account.ts:53"
+   "source": "services/platform/tenancy/account.ts:59"
   },
   {
    "service": "tenancy",
@@ -174517,7 +174517,7 @@
     ],
     "name": "AccountWire"
    },
-   "source": "services/platform/tenancy/account.ts:331"
+   "source": "services/platform/tenancy/account.ts:348"
   },
   {
    "service": "tenancy",
@@ -177815,7 +177815,7 @@
      "staffId"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:2173"
+   "source": "services/platform/tenancy/console.ts:2174"
   },
   {
    "service": "tenancy",
@@ -179336,7 +179336,7 @@
      "organizations"
     ]
    },
-   "source": "services/platform/tenancy/account.ts:97"
+   "source": "services/platform/tenancy/account.ts:103"
   },
   {
    "service": "tenancy",
@@ -179799,7 +179799,7 @@
     ],
     "name": "ScopeSettingsWire"
    },
-   "source": "services/platform/tenancy/account.ts:384"
+   "source": "services/platform/tenancy/account.ts:401"
   },
   {
    "service": "tenancy",
@@ -179920,7 +179920,7 @@
     ],
     "name": "ScopeSettingsWire"
    },
-   "source": "services/platform/tenancy/account.ts:403"
+   "source": "services/platform/tenancy/account.ts:420"
   },
   {
    "service": "tenancy",
@@ -180916,7 +180916,7 @@
     ],
     "name": "BranchNotesWire"
    },
-   "source": "services/platform/tenancy/console.ts:1919"
+   "source": "services/platform/tenancy/console.ts:1920"
   },
   {
    "service": "tenancy",
@@ -181025,7 +181025,7 @@
     ],
     "name": "BranchStaffWire"
    },
-   "source": "services/platform/tenancy/console.ts:1879"
+   "source": "services/platform/tenancy/console.ts:1880"
   },
   {
    "service": "tenancy",
@@ -182250,7 +182250,7 @@
      "teams"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:2079"
+   "source": "services/platform/tenancy/console.ts:2080"
   },
   {
    "service": "tenancy",
@@ -183805,7 +183805,7 @@
     ],
     "name": "CopyToLiveWire"
    },
-   "source": "services/platform/tenancy/sandbox.ts:240"
+   "source": "services/platform/tenancy/sandbox.ts:241"
   },
   {
    "service": "tenancy",
@@ -183882,7 +183882,7 @@
     ],
     "name": "SandboxStatusWire"
    },
-   "source": "services/platform/tenancy/sandbox.ts:116"
+   "source": "services/platform/tenancy/sandbox.ts:117"
   },
   {
    "service": "tenancy",
@@ -183929,7 +183929,7 @@
     ],
     "name": "SandboxAcademyWire"
    },
-   "source": "services/platform/tenancy/sandbox.ts:146"
+   "source": "services/platform/tenancy/sandbox.ts:147"
   },
   {
    "service": "tenancy",
@@ -184611,7 +184611,7 @@
      "items"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:1806"
+   "source": "services/platform/tenancy/console.ts:1807"
   },
   {
    "service": "tenancy",
@@ -186312,7 +186312,7 @@
      "photoFileId"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:1965"
+   "source": "services/platform/tenancy/console.ts:1966"
   },
   {
    "service": "tenancy",
@@ -186409,7 +186409,7 @@
     ],
     "name": "StaffWire"
    },
-   "source": "services/platform/tenancy/console.ts:2022"
+   "source": "services/platform/tenancy/console.ts:2023"
   },
   {
    "service": "tenancy",
@@ -186530,7 +186530,7 @@
      "staff"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:1750"
+   "source": "services/platform/tenancy/console.ts:1751"
   },
   {
    "service": "tenancy",
@@ -187027,7 +187027,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:2128"
+   "source": "services/platform/tenancy/console.ts:2129"
   },
   {
    "service": "tenancy",
@@ -188108,7 +188108,7 @@
      "items"
     ]
    },
-   "source": "services/platform/verification/api.ts:291"
+   "source": "services/platform/verification/api.ts:292"
   },
   {
    "service": "verification",
@@ -188220,7 +188220,7 @@
     ],
     "name": "VerificationCaseWire"
    },
-   "source": "services/platform/verification/api.ts:476"
+   "source": "services/platform/verification/api.ts:489"
   },
   {
    "service": "verification",
@@ -188350,7 +188350,7 @@
     ],
     "name": "VerificationCaseWire"
    },
-   "source": "services/platform/verification/api.ts:349"
+   "source": "services/platform/verification/api.ts:358"
   },
   {
    "service": "verification",
@@ -188422,7 +188422,7 @@
     ],
     "name": "SessionWire"
    },
-   "source": "services/platform/verification/api.ts:400"
+   "source": "services/platform/verification/api.ts:409"
   },
   {
    "service": "verification",
@@ -188525,7 +188525,7 @@
     ],
     "name": "VerificationCaseWire"
    },
-   "source": "services/platform/verification/api.ts:332"
+   "source": "services/platform/verification/api.ts:341"
   },
   {
    "service": "verification",

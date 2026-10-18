@@ -15657,5 +15657,11 @@
   "whatsNew.mobile.share.body": "Делитесь карточками, наградами, целями и результатами через меню «Поделиться».",
   "whatsNew.mobile.share.title": "Делитесь моментами",
   "whatsNew.subtitle": "Версия {version}",
-  "whatsNew.title": "Что нового"
+  "whatsNew.title": "Что нового",
+  "setting.pricing.residents.enabled": "Цены для резидентов",
+  "setting.pricing.residents.enabled.description": "Скидка для спортсменов с подтверждённым резидентством. Указанная самостоятельно страна не подходит.",
+  "setting.pricing.residents.discounts": "Скидка для резидентов по тарифам",
+  "setting.pricing.residents.discounts.description": "Для каждого абонемента — процент или фиксированная сумма. Скидка прекращается со следующего счёта, когда документ истекает или отзывается.",
+  "setting.pricing.residents.proof": "Допустимые подтверждения резидентства",
+  "setting.pricing.residents.proof.description": "Типы документов, проверенные вашими сотрудниками и действующие, которые подтверждают резидентство (национальное удостоверение, паспорт)."
 }

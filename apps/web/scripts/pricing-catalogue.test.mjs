@@ -54,3 +54,54 @@ for (const plan of plans) {
     }
   });
 }
+
+// Row 5.16: Gulf price points, authored from AED at the 2026-10-18 rates (AED per unit).
+const AED_PER = {
+  QAR: 3.6725 / 3.64,
+  KWD: 3.6725 / 0.307,
+  BHD: 3.6725 / 0.376,
+  OMR: 3.6725 / 0.3845,
+};
+const EXP = { QAR: 2, KWD: 3, BHD: 3, OMR: 3 };
+
+/** Every price table in the plans section, labelled. */
+const tables = plans.flatMap((plan) =>
+  [
+    ["monthly", plan.monthly],
+    ["yearly", plan.yearly],
+    ["from", plan.fromPrice],
+    ["overage", plan.overage],
+  ]
+    .filter(([, t]) => t)
+    .map(([kind, table]) => ({ name: `${plan.id} ${kind}`, kind, table })),
+);
+
+for (const { name, kind, table } of tables) {
+  test(`${name}: Gulf price points are within 5 % of AED and clean`, () => {
+    for (const [currency, rate] of Object.entries(AED_PER)) {
+      const local = table[currency];
+      assert.ok(Number.isInteger(local) && local > 0, `${currency} is authored`);
+      const aed = table.AED / 100;
+      const asAed = (local / 10 ** EXP[currency]) * rate;
+      // Yearly follows from monthly (next test); rounding down small dinar amounts can pass 5 %.
+      if (kind !== "yearly") {
+        assert.ok(Math.abs(asAed - aed) / aed <= 0.05, `${currency} ${local} ≈ AED ${aed}`);
+      }
+      // Stripe takes three-decimal amounts only in tens.
+      if (EXP[currency] === 3) assert.equal(local % 10, 0, `${currency} ${local} ends in 0`);
+      if (kind !== "overage") {
+        assert.equal(local % 10 ** EXP[currency], 0, `${currency} ${local} is a whole unit`);
+      }
+    }
+  });
+}
+
+test("Gulf yearly per month is ten months over twelve, rounded down to a whole unit", () => {
+  for (const plan of plans.filter((p) => p.monthly && p.yearly)) {
+    for (const currency of Object.keys(AED_PER)) {
+      const unit = 10 ** EXP[currency];
+      const expected = Math.floor(Math.floor((plan.monthly[currency] * 10) / 12) / unit) * unit;
+      assert.equal(plan.yearly[currency], expected, `${plan.id} ${currency}`);
+    }
+  }
+});

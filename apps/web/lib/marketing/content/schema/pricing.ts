@@ -13,9 +13,12 @@ import type { PictogramName } from "@academorix/brand/pictograms";
 import type { LinkRef, SectionBase } from "./core";
 
 /** Currencies the pricing page is authored in. */
-export type PricingCurrency = "AED" | "SAR" | "USD";
+export type PricingCurrency = "AED" | "SAR" | "QAR" | "KWD" | "BHD" | "OMR" | "USD";
 
-/** An amount per currency, in integer minor units (fils, halalas, cents): 50 = USD 0.50. */
+/**
+ * An amount per currency, in integer minor units (fils, halalas, dirhams, baisa, cents): 50 = USD
+ * 0.50; BHD, KWD and OMR have three decimals, so 25_000 = BHD 25.
+ */
 export type PriceTable = Record<PricingCurrency, number>;
 
 export interface PricingRegion {

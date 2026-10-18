@@ -2,14 +2,22 @@
  * Russian: the pricing page. See `./index.ts` for the voice and the rules.
  */
 export const STRINGS: Record<string, string> = {
-  "Four plans for sports academies, Starter to Enterprise, in AED, SAR or USD, and a 15-day free trial. Coach, family and athlete apps in every plan.":
-    "Четыре тарифа для спортивных академий — от Starter до Enterprise, в AED, SAR или USD, и 15-дневный бесплатный пробный период. Приложения для тренеров, семей и спортсменов — в каждом тарифе.",
+  "Four plans for sports academies, Starter to Enterprise, in Gulf currencies or USD, and a 15-day free trial. Coach, family and athlete apps in every plan.":
+    "Четыре тарифа для спортивных академий — от Starter до Enterprise, в валютах стран Залива или в USD, и 15-дневный бесплатный пробный период. Приложения для тренеров, семей и спортсменов — в каждом тарифе.",
   "Pay for the academy you run": "Платите за ту академию, которой управляете",
   "Start with a 15-day free trial of every Pro feature, then pick the plan that fits your athletes, branches and staff. Every plan includes the coach, family and athlete apps, and guardian safety.":
     "Начните с 15-дневного бесплатного пробного периода со всеми функциями Pro, а затем выберите тариф под ваших спортсменов, филиалы и сотрудников. В каждый тариф входят приложения для тренеров, семей и спортсменов, а также безопасность детей.",
   "Prices in UAE dirhams.": "Цены в дирхамах ОАЭ.",
   SAR: "SAR",
   "Prices in Saudi riyals.": "Цены в саудовских риялах.",
+  QAR: "QAR",
+  "Prices in Qatari riyals.": "Цены в катарских риалах.",
+  KWD: "KWD",
+  "Prices in Kuwaiti dinars.": "Цены в кувейтских динарах.",
+  BHD: "BHD",
+  "Prices in Bahraini dinars.": "Цены в бахрейнских динарах.",
+  OMR: "OMR",
+  "Prices in Omani rials.": "Цены в оманских риалах.",
   USD: "USD",
   "Other regions": "Другие регионы",
   "Prices in US dollars.": "Цены в долларах США.",

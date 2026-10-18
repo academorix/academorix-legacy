@@ -42,7 +42,9 @@ function cell(c: SanityComparisonCell | SanityPricingCell) {
 }
 
 function priceTable(p: SanityPriceTable | undefined): PriceTable | null {
-  return p ? { AED: p.AED, SAR: p.SAR, USD: p.USD } : null;
+  return p
+    ? { AED: p.AED, SAR: p.SAR, QAR: p.QAR, KWD: p.KWD, BHD: p.BHD, OMR: p.OMR, USD: p.USD }
+    : null;
 }
 
 function normalizeSection(s: RawSection): Section {

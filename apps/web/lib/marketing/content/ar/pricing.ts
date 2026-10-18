@@ -8,14 +8,22 @@
  * ("Start free trial", "Start 15-day free trial") live in `./landing.ts`.
  */
 export const STRINGS: Record<string, string> = {
-  "Four plans for sports academies, Starter to Enterprise, in AED, SAR or USD, and a 15-day free trial. Coach, family and athlete apps in every plan.":
-    "أربع خطط للأكاديميات الرياضية، من البداية إلى المؤسسات، بالدرهم أو الريال أو الدولار، مع تجربة مجانية لمدة 15 يومًا. تطبيقات المدرّب والعائلة والرياضي في كل خطة.",
+  "Four plans for sports academies, Starter to Enterprise, in Gulf currencies or USD, and a 15-day free trial. Coach, family and athlete apps in every plan.":
+    "أربع خطط للأكاديميات الرياضية، من البداية إلى المؤسسات، بعملات الخليج أو الدولار، مع تجربة مجانية لمدة 15 يومًا. تطبيقات المدرّب والعائلة والرياضي في كل خطة.",
   "Pay for the academy you run": "ادفع مقابل الأكاديمية التي تديرها",
   "Start with a 15-day free trial of every Pro feature, then pick the plan that fits your athletes, branches and staff. Every plan includes the coach, family and athlete apps, and guardian safety.":
     "ابدأ بتجربة مجانية لمدة 15 يومًا بكل مزايا الخطة الاحترافية، ثم اختر الخطة التي تناسب رياضييك وفروعك وموظفيك. كل خطة تشمل تطبيقات المدرّب والعائلة والرياضي، وحماية أولياء الأمور.",
   "Prices in UAE dirhams.": "الأسعار بالدرهم الإماراتي.",
   SAR: "SAR",
   "Prices in Saudi riyals.": "الأسعار بالريال السعودي.",
+  QAR: "QAR",
+  "Prices in Qatari riyals.": "الأسعار بالريال القطري.",
+  KWD: "KWD",
+  "Prices in Kuwaiti dinars.": "الأسعار بالدينار الكويتي.",
+  BHD: "BHD",
+  "Prices in Bahraini dinars.": "الأسعار بالدينار البحريني.",
+  OMR: "OMR",
+  "Prices in Omani rials.": "الأسعار بالريال العُماني.",
   USD: "USD",
   "Other regions": "مناطق أخرى",
   "Prices in US dollars.": "الأسعار بالدولار الأمريكي.",

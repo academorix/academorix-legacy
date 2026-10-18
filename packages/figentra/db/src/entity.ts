@@ -1,6 +1,6 @@
-import type { IdKind } from "@academorix/domain";
 import { p, raw, type EntityMetadata } from "@mikro-orm/core";
 
+import type { IdPrefixes } from "./public-id";
 import { scopePredicate } from "./scope-predicate";
 import { LtreeType, PublicIdType } from "./types";
 
@@ -31,32 +31,53 @@ export interface ScopeFilterArgs {
   paths: readonly string[];
 }
 
-/** UUIDv7 primary key exposed as a public id. */
-export function publicIdPk<K extends IdKind>(kind: K) {
-  return p.type(new PublicIdType(kind)).primary();
+/** Which of the product's id kinds name the tenant and the scope node. */
+export interface EntityIdKinds<T extends string, S extends string> {
+  tenant: T;
+  scope: S;
 }
 
-/** A uuid reference exposed as a public id (no FK across service databases). */
-export function publicIdRef<K extends IdKind>(kind: K) {
-  return p.type(new PublicIdType(kind));
+/**
+ * Entity column builders bound to a product's prefix table: the public-id columns and the
+ * tenant / scope columns, whose id kinds are the product's to name.
+ */
+export function defineEntityIds<
+  P extends IdPrefixes,
+  T extends keyof P & string,
+  S extends keyof P & string,
+>(prefixes: P, kinds: EntityIdKinds<T, S>) {
+  type K = keyof P & string;
+  const idType = <X extends K>(kind: X) => new PublicIdType(kind, prefixes[kind]!);
+
+  /** UUIDv7 primary key exposed as a public id. */
+  function publicIdPk<X extends K>(kind: X) {
+    return p.type(idType(kind)).primary();
+  }
+
+  /** A uuid reference exposed as a public id (no FK across service databases). */
+  function publicIdRef<X extends K>(kind: X) {
+    return p.type(idType(kind));
+  }
+
+  function tenantColumns() {
+    return {
+      tenantId: p.type(idType(kinds.tenant)).fieldName("tenant_id"),
+    };
+  }
+
+  function scopedColumns() {
+    return {
+      ...tenantColumns(),
+      scopeId: p.type(idType(kinds.scope)).fieldName("scope_id"),
+      scopePath: p.type(LtreeType).fieldName("scope_path"),
+    };
+  }
+
+  return { publicIdPk, publicIdRef, tenantColumns, scopedColumns };
 }
 
 export function ltree() {
   return p.type(LtreeType);
-}
-
-export function tenantColumns() {
-  return {
-    tenantId: p.type(new PublicIdType("tenant")).fieldName("tenant_id"),
-  };
-}
-
-export function scopedColumns() {
-  return {
-    ...tenantColumns(),
-    scopeId: p.type(new PublicIdType("scope")).fieldName("scope_id"),
-    scopePath: p.type(LtreeType).fieldName("scope_path"),
-  };
 }
 
 /**

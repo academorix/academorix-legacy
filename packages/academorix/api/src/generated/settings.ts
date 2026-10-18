@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "13uq8h8";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1crtbb1";
 
 export type SettingKey =
   | "appearance.appIcon"

@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Linking, ScrollView, Text, View, TextInput } from "react-native";
-import { Button } from "heroui-native";
+import { Linking, ScrollView, Text, View } from "react-native";
+import { Button, Input, Label, TextField } from "heroui-native";
 
 import { Title } from "@/components/ui/typography";
 import { useSession } from "@/lib/session";
@@ -77,19 +77,18 @@ export default function AccountDeletionScreen() {
         <Text className="font-body text-muted">{t("accountDeletion.retention")}</Text>
       </View>
 
-      <View style={{ gap: 12 }}>
-        <Text className="font-body-semibold text-text">{t("accountDeletion.confirmLabel")}</Text>
-        <TextInput
+      <TextField isDisabled={isDeleting}>
+        <Label className="font-body-semibold">{t("accountDeletion.confirmLabel")}</Label>
+        <Input
           accessibilityLabel={t("accountDeletion.confirmHint")}
           value={confirmText}
           onChangeText={setConfirmText}
           placeholder={t("accountDeletion.placeholder")}
-          className="rounded-md border border-border bg-surface px-3 py-2 font-body text-text"
-          editable={!isDeleting}
+          className="font-body"
           autoCapitalize="characters"
           autoCorrect={false}
         />
-      </View>
+      </TextField>
 
       {error ? <Text className="font-body text-destructive">{error}</Text> : null}
 

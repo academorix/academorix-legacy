@@ -1,6 +1,8 @@
+import { keyringFrom } from "@academorix/backend-kit/token-crypto";
 import { newPublicId, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { marketing, notifications, people } from "~encore/clients";
+import { marketing, notifications, people, settings } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
@@ -14,6 +16,8 @@ import { handleWhatsAppWebhook } from "./whatsapp";
 import { setWhatsAppForTests } from "./whatsapp-send";
 import { unifonic, unifonicSignature } from "./providers/unifonic";
 import { handleSmsWebhook } from "./webhooks";
+import { smsCredentialsKey } from "./settings-definitions";
+import { readSecret } from "./sms-config";
 
 /*
  * The SMS port (spec 048): adapters, the academy's provider config with write-only encrypted
@@ -272,12 +276,62 @@ describe("provider config and credentials (Property 7; 7.1–7.4)", () => {
     expect(v2.credentials.setAt).toBeTruthy();
     expect(JSON.stringify(v2)).not.toContain(TOKEN);
     expect(JSON.stringify(v2)).not.toContain("AC123");
-    const stored = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+    // Stored as the settings `secret` key (sealed there, spec 049), not in the former table.
+    const legacy = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
       em.execute<{ ciphertext: string }[]>(`SELECT ciphertext FROM provider_credentials`),
     );
-    expect(stored).toHaveLength(1);
-    expect(stored[0]!.ciphertext).not.toContain(TOKEN);
-    expect(Buffer.from(stored[0]!.ciphertext, "base64").toString("utf8")).not.toContain(TOKEN);
+    expect(legacy).toHaveLength(0);
+    const status = await settings.moduleSecretStatus({
+      caller: "notifications",
+      tenantId: W.tenantId,
+      key: smsCredentialsKey("twilio"),
+    });
+    expect(status.set).toBe(true);
+    expect(JSON.stringify(status)).not.toContain(TOKEN);
+  });
+
+  it("refuses another module's read of the credentials", async () => {
+    expect(
+      await code(
+        settings.moduleSecret({
+          caller: "marketing",
+          tenantId: W.tenantId,
+          key: smsCredentialsKey("twilio"),
+        }),
+      ),
+    ).toBe("permission_denied");
+  });
+
+  it("moves a former provider_credentials row into settings once, never over a newer value", async () => {
+    // Sealed the way pre-049 rows were: the development ProviderCredentialKey under `encore test`.
+    const ring = keyringFrom({
+      value: undefined,
+      allowDevKey: true,
+      name: "ProviderCredentialKey",
+    });
+    const legacyRow = (em: EntityManager, appSid: string) => {
+      const sealed = ring.seal(JSON.stringify({ appSid }), `${W.tenantId}:sms:unifonic`);
+      return em.execute(
+        `INSERT INTO provider_credentials (tenant_id, provider, key_id, ciphertext, set_at, set_by)
+         VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'unifonic', ?, ?, now(), NULL)`,
+        [sealed.keyId, sealed.blob],
+      );
+    };
+    const orm = await getOrm();
+    const t = { tenantID: W.tenantId };
+    await withTenant(orm, t, (em) => legacyRow(em, "legacy-sid-1"));
+    expect(await withTenant(orm, t, (em) => readSecret(em, W.tenantId, "unifonic"))).toEqual({
+      appSid: "legacy-sid-1",
+    });
+    const left = await withTenant(orm, t, (em) =>
+      em.execute(`SELECT 1 FROM provider_credentials WHERE provider = 'unifonic'`),
+    );
+    expect(left).toHaveLength(0);
+    // A stale row reappearing (a racing writer) never replaces the value already moved.
+    await withTenant(orm, t, (em) => legacyRow(em, "legacy-sid-2"));
+    expect(await withTenant(orm, t, (em) => readSecret(em, W.tenantId, "unifonic"))).toEqual({
+      appSid: "legacy-sid-1",
+    });
   });
 
   it("verifies with a provider call and a test SMS to the admin's own number", async () => {

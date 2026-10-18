@@ -25,7 +25,7 @@
 | Announcement audience label        | `announcements.audience_label` | public               | scope / team names only ("Guardians in U12")                         |
 | Recipient / author display names   | —                              | pii                  | identity per read (delivery log, feed, preview sample), never stored |
 | SMS numbers                        | `deliveries.to_hash`           | internal             | SHA-256 only; numbers read from people per send, never stored        |
-| BYO provider credentials           | `provider_credentials`         | secret               | AES-256-GCM ciphertext (ProviderCredentialKey); write-only, never returned or logged |
+| BYO provider credentials           | settings `secret_values` (`notifications.providers.sms.<provider>.credentials`); former `provider_credentials` rows moved on first use | secret | sealed by settings under the academy data key; read only by this module (`settings.moduleSecret`); write-only, never returned or logged |
 | Suppressed email addresses         | `email_suppressions.to_hash`   | internal             | SHA-256 only (Resend hard bounce / complaint), per academy           |
 | WhatsApp numbers                   | `whatsapp_contacts.to_hash`, `deliveries.to_hash` | internal | SHA-256 only; window + STOP state; numbers read from people per send |
 | Marketing consent read model       | `marketing_consents`           | internal             | user id × channel × value; kept in step by marketing                  |

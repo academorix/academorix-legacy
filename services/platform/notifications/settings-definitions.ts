@@ -3,6 +3,7 @@ import {
   NOTIFICATION_CATEGORIES,
   NOTIFICATION_CHANNELS,
   defaultMatrix,
+  type SmsProviderId,
   isLockedCell,
   type NotificationCategory,
   type NotificationChannel,
@@ -55,6 +56,18 @@ export function matrixError(v: unknown): string | null {
 }
 
 const UI = { customPage: "notifications" } as const;
+
+/*
+ * The academy's own SMS provider credentials (BYO model, spec 048 7.2, row 2.8) are `secret` keys:
+ * sealed under the academy's data key by settings, written by the SMS provider page (`sms-api.ts`,
+ * its custom page), and readable in plaintext by this module only (`sms-config.ts`). One key per
+ * provider; the value is the provider's credential fields as a JSON object string.
+ */
+const SECRET_EDIT = { tenant: "settings.tenant.edit" } as const;
+
+/** The Setting Key holding an academy's credentials for `provider`. */
+export const smsCredentialsKey = (provider: SmsProviderId) =>
+  `notifications.providers.sms.${provider}.credentials`;
 
 export default defineSettings("notifications", {
   "notifications.quietHours": {
@@ -136,5 +149,39 @@ export default defineSettings("notifications", {
     order: 3,
     ui: UI,
     surfaces: ["console", "mobile"],
+  },
+  "notifications.providers.sms.unifonic.credentials": {
+    type: "string",
+    default: null,
+    scopes: ["tenant"],
+    permission: SECRET_EDIT,
+    sensitivity: "secret",
+    i18n: {
+      label: "setting.notifications.smsCredentials.unifonic",
+      description: "setting.notifications.smsCredentials.description",
+    },
+    keywords: ["sms", "unifonic", "provider"],
+    page: "messaging",
+    group: "sms",
+    order: 1,
+    ui: { customPage: "smsProvider" },
+    surfaces: ["console"],
+  },
+  "notifications.providers.sms.twilio.credentials": {
+    type: "string",
+    default: null,
+    scopes: ["tenant"],
+    permission: SECRET_EDIT,
+    sensitivity: "secret",
+    i18n: {
+      label: "setting.notifications.smsCredentials.twilio",
+      description: "setting.notifications.smsCredentials.description",
+    },
+    keywords: ["sms", "twilio", "provider"],
+    page: "messaging",
+    group: "sms",
+    order: 2,
+    ui: { customPage: "smsProvider" },
+    surfaces: ["console"],
   },
 });

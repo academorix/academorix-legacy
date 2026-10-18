@@ -109,8 +109,8 @@ paid invoice (`invoice-changed` kind `paid`) or at once under `registration`, an
 - Marketing settings (done): the `marketing.*` keys are Setting Values (`settings-definitions.ts`);
   `settings.ts` reads them with `tenantValuesInternal` and writes through `importLegacyOverrides`.
   A former `marketing_settings` row is moved on its first read, then deleted.
-- BYO SMS credentials: `notifications/sms-config.ts` `writeSecret` / `readSecret` /
-  `secretStatus` over `provider_credentials` → `settings.writeSecret` / `readSecret`.
+- BYO SMS credentials (done): settings `secret` keys owned by notifications
+  (`notifications/settings-definitions.ts`); former `provider_credentials` rows move on first use.
 
 ## Not in Phase 1
 

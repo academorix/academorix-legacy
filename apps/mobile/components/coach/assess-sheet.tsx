@@ -1,5 +1,10 @@
-import { useUpdateAttributes } from "@academorix/api/react";
-import { type AttributeDef, type AttributeValues, type Enrollment } from "@academorix/domain";
+import { useTenantContext, useUpdateAttributes } from "@academorix/api/react";
+import {
+  activeAttributes,
+  type AttributeDef,
+  type AttributeValues,
+  type Enrollment,
+} from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { Button, Spinner } from "heroui-native";
 import { Minus, Plus, TriangleAlert, X } from "lucide-react-native";
@@ -82,12 +87,18 @@ function Editor({
 }) {
   const { t } = useI18n();
   const cfg = localizedSport(t, enrollment.sportKey);
+  // The academy's active subset only (labels stay localized from `cfg`).
+  const overlay = useTenantContext().data?.tenant.sports;
+  const attributes = useMemo(() => {
+    const on = new Set(activeAttributes(cfg.key, overlay).map((a) => a.key));
+    return cfg.attributeSet.attributes.filter((a) => on.has(a.key));
+  }, [cfg, overlay]);
   const update = useUpdateAttributes();
   const { toast } = useToast();
   const [draft, setDraft] = useState<Draft>(() => ({ ...enrollment.attributes }));
   const [text, setText] = useState<Record<string, string>>(() =>
     Object.fromEntries(
-      cfg.attributeSet.attributes
+      attributes
         .filter((a) => a.type === "number" || a.type === "duration")
         .map((a) => {
           const v = enrollment.attributes[a.key];
@@ -99,9 +110,9 @@ function Editor({
 
   const groups = useMemo(() => {
     const m = new Map<string, AttributeDef[]>();
-    for (const a of cfg.attributeSet.attributes) m.set(a.group, [...(m.get(a.group) ?? []), a]);
+    for (const a of attributes) m.set(a.group, [...(m.get(a.group) ?? []), a]);
     return [...m.entries()];
-  }, [cfg]);
+  }, [attributes]);
 
   const changed: AttributeValues = useMemo(() => {
     const out: Record<string, Value> = {};

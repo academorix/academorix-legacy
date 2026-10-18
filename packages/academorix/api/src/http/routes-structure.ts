@@ -178,6 +178,17 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  setSportAttributes: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/sports/:sportKey/attributes",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.setSportAttributes(i.sportKey, {
+          idempotencyKey: i.idempotencyKey,
+          activeAttributeKeys: [...i.activeAttributeKeys],
+        }),
+      ),
+  },
   upsertBranch: {
     service: "tenancy",
     endpoint: "POST /tenancy/branches",

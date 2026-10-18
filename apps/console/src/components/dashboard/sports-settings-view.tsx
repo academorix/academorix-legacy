@@ -9,7 +9,16 @@ import {
   type Terminology,
 } from "@academorix/domain";
 import { CircleInfo, Pencil } from "@gravity-ui/icons";
-import { Button, Card, Skeleton, Switch } from "@heroui/react";
+import {
+  Button,
+  Card,
+  Checkbox,
+  CheckboxGroup,
+  Description,
+  Label,
+  Skeleton,
+  Switch,
+} from "@heroui/react";
 import { notify } from "@/components/platform/notify";
 import { useUpdate, type HttpError } from "@refinedev/core";
 import { useNavigate } from "react-router";
@@ -23,7 +32,8 @@ import { ErrorNote, PageHeader, Panel } from "./ui";
 
 /*
  * Tenant sport overlay: switch sports on/off (inline — a toggle), relabel their words
- * (a route drawer at /settings/sports/:sportKey, routes/settings.tsx). Plus the academy's
+ * (a route drawer at /settings/sports/:sportKey, routes/settings.tsx), pick the attribute subset
+ * new assessments show (`activeAttributeKeys`, inline checkboxes). Plus the academy's
  * player-card setting: hide numbers on juniors' cards (`cardSettings.hideNumbersUnderAge`), and
  * the goals setting: active goals per athlete (`GoalSettingsPanel`).
  */
@@ -228,7 +238,56 @@ function SportCard({
           ))}
         </dl>
       </div>
+
+      <AttributeSubset canManage={canManage} row={row} />
     </Card>
+  );
+}
+
+/** The academy's active attribute subset: each change saves; the server validates the keys. */
+function AttributeSubset({ row, canManage }: { row: AdminSportRow; canManage: boolean }) {
+  const t = useT();
+  const save = useUpdate<AdminSportRow, HttpError>();
+  const label = t("console.sportsSettings.statsActive", {
+    active: row.activeAttributeKeys.length,
+    total: row.attributes.length,
+  });
+  return (
+    <CheckboxGroup
+      className="rounded-md bg-surface-secondary p-3"
+      isDisabled={!canManage || save.mutation.isPending}
+      value={[...row.activeAttributeKeys]}
+      onChange={(keys) => {
+        if (keys.length === 0) return notify.warning(t("console.sportsSettings.statsKeepOne"));
+        save.mutate({
+          resource: "sports",
+          id: row.sportKey,
+          values: { activeAttributeKeys: keys },
+          successNotification: () => ({
+            type: "success",
+            message: t("console.sportsSettings.statsSaved", { name: row.name }),
+          }),
+        });
+      }}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <Label className="type-label text-muted">{t("console.sportsSettings.stats")}</Label>
+        <span className="type-small type-data text-muted">{label}</span>
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-2">
+        {row.attributes.map((a) => (
+          <Checkbox key={a.key} value={a.key}>
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label>{a.label}</Label>
+            </Checkbox.Content>
+          </Checkbox>
+        ))}
+      </div>
+      <Description>{t("console.sportsSettings.statsHint")}</Description>
+    </CheckboxGroup>
   );
 }
 

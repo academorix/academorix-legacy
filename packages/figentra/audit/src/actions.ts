@@ -704,6 +704,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "sample_data.removed": a("Sample data removed", "settings", "settings", "delete"),
   "policy.updated": a("Policy changed", "settings", "policy", "update"),
   "sport.terminology_changed": a("Sport terminology changed", "settings", "sport", "update"),
+  "sport.attributes_changed": a("Sport attributes changed", "settings", "sport", "update"),
   // enrollment & CRM (M4)
   "lead.created": a("Lead added", "enrollment", "lead", "create"),
   "lead.updated": a("Lead updated", "enrollment", "lead", "update"),

@@ -405,6 +405,11 @@ export interface TenantSport {
   sportKey: SportKey;
   enabled: boolean;
   terminology?: Partial<Terminology>;
+  /**
+   * The academy's active subset of `sport(key).attributeSet` (keys, any order). Absent = every
+   * attribute. Only new assessments honour it; historic values still render by their set version.
+   */
+  activeAttributeKeys?: string[];
 }
 
 /** Every relabelable term, in display order. */
@@ -479,12 +484,54 @@ export function terminology(key: SportKey, overlay?: readonly TenantSport[]): Te
   return { ...sport(key).terminology, ...override };
 }
 
+/** The sport's attributes the academy has switched on, in registry order (all when no subset). */
+export function activeAttributes(
+  key: SportKey,
+  overlay?: readonly TenantSport[],
+): readonly AttributeDef[] {
+  const all = sport(key).attributeSet.attributes;
+  const keys = overlay?.find((o) => o.sportKey === key)?.activeAttributeKeys;
+  if (!keys) return all;
+  const on = new Set(keys);
+  return all.filter((a) => on.has(a.key));
+}
+
+/** Why `keys` can't be the active subset for `key`, or null. Unknown keys and an empty set are refused. */
+export function validateActiveAttributeKeys(key: SportKey, keys: readonly string[]): string | null {
+  const known = new Set(sport(key).attributeSet.attributes.map((a) => a.key));
+  const unknown = keys.filter((k) => !known.has(k));
+  if (unknown.length) return `Unknown ${sport(key).name} attribute: ${unknown.join(", ")}`;
+  if (keys.length === 0) return "Keep at least one attribute switched on";
+  return null;
+}
+
+/**
+ * The subset to store: registry order, de-duplicated; undefined when it covers the whole set (so
+ * attributes added to a later set version are on by default).
+ */
+export function normalizeActiveAttributeKeys(
+  key: SportKey,
+  keys: readonly string[],
+): string[] | undefined {
+  const on = new Set(keys);
+  const all = sport(key).attributeSet.attributes.map((a) => a.key);
+  const out = all.filter((k) => on.has(k));
+  return out.length === all.length ? undefined : out;
+}
+
 /** Attribute values stored on an enrollment, keyed by `AttributeDef.key`. */
 export type AttributeValues = Readonly<Record<string, number | string | boolean>>;
 
-/** Average of the rating attributes, or null when none are rated. */
-export function overallRating(key: SportKey, values: AttributeValues): number | null {
-  const ratings = sport(key).attributeSet.attributes.filter((a) => a.type === "rating");
+/**
+ * Average of the rating attributes, or null when none are rated. With the academy's `overlay`,
+ * only its active ratings count.
+ */
+export function overallRating(
+  key: SportKey,
+  values: AttributeValues,
+  overlay?: readonly TenantSport[],
+): number | null {
+  const ratings = activeAttributes(key, overlay).filter((a) => a.type === "rating");
   const nums = ratings.map((a) => values[a.key]).filter((v): v is number => typeof v === "number");
   if (nums.length === 0) return null;
   return Math.round(nums.reduce((s, n) => s + n, 0) / nums.length);

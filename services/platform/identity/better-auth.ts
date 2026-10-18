@@ -30,6 +30,7 @@ import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { noteSignIn } from "./sign-in-alert";
+import { signInLockoutPlugin } from "./sign-in-lockout";
 import { refuseDeletedAccount } from "./account-deleted-check";
 
 /*
@@ -300,6 +301,8 @@ function create() {
       passwordPolicyPlugin(),
       // L.6: per-address limits on the email routes (`rateLimit` above is the per-network one).
       emailRateLimitPlugin(signupAttempts, !isLocal()),
+      // 7.13: per-account lockout after repeated wrong passwords (magic link / passkey still work).
+      signInLockoutPlugin(signupAttempts, !isLocal()),
       bearer(),
       jwt({
         jwt: {

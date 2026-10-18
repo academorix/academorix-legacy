@@ -984,7 +984,7 @@ function BrandPreview({
       <div className="overflow-hidden rounded-lg border border-separator bg-surface">
         <div className="flex items-center gap-2 bg-accent px-3 py-2 text-accent-foreground">
           {logoUrl ? (
-            <img alt="" className="size-5 rounded-sm bg-white/90 object-contain" src={logoUrl} />
+            <img alt="" className="size-5 rounded-sm bg-surface object-contain" src={logoUrl} />
           ) : (
             <span className="size-5 rounded-full bg-accent-foreground/80" />
           )}

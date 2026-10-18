@@ -9082,6 +9082,14 @@ export namespace safety {
  * scouting (restricted) and awards / certificates (the minors consent rule).
  */
 export namespace development {
+    export interface AddCoachNoteRequest {
+        idempotencyKey: string
+        teamId: string
+        body: string
+        visibility: string
+        period?: string | null
+    }
+
     export interface AddNoteRequest {
         idempotencyKey: string
         subject: ScoutingSubjectWire
@@ -9298,6 +9306,38 @@ export namespace development {
     export interface CheerRequest {
         idempotencyKey: string
         message: string
+    }
+
+    export interface CoachNoteListWire {
+        items: CoachNoteWire[]
+        nextCursor: string | null
+        /**
+         * The viewer may add a note here (staff who may assess on one of the athlete's teams).
+         */
+        canAdd: boolean
+    }
+
+    export interface CoachNoteVisibilityRequest {
+        idempotencyKey: string
+        visibility: string
+    }
+
+    export interface CoachNoteWire {
+        id: string
+        athleteId: string
+        athleteName: string
+        teamId: string
+        teamName: string
+        authorName: string
+        body: string
+        visibility: string
+        period: string | null
+        sharedAt: string | null
+        createdAt: string
+        /**
+         * The viewer may share / unshare it (the author, or staff who may assess on its team).
+         */
+        canShare: boolean
     }
 
     export interface CreateGoalRequest {
@@ -10082,9 +10122,11 @@ export namespace development {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.addCoachNote = this.addCoachNote.bind(this)
             this.addScoutingNote = this.addScoutingNote.bind(this)
             this.athleteAssessments = this.athleteAssessments.bind(this)
             this.athleteGoals = this.athleteGoals.bind(this)
+            this.athleteNotes = this.athleteNotes.bind(this)
             this.athletePerformance = this.athletePerformance.bind(this)
             this.awardSpecialCard = this.awardSpecialCard.bind(this)
             this.awardTemplates = this.awardTemplates.bind(this)
@@ -10092,6 +10134,7 @@ export namespace development {
             this.cardHistoryOf = this.cardHistoryOf.bind(this)
             this.checkInGoal = this.checkInGoal.bind(this)
             this.cheerGoal = this.cheerGoal.bind(this)
+            this.coachNotes = this.coachNotes.bind(this)
             this.confirmMilestone = this.confirmMilestone.bind(this)
             this.createGoal = this.createGoal.bind(this)
             this.createShareLink = this.createShareLink.bind(this)
@@ -10128,6 +10171,7 @@ export namespace development {
             this.scoutingOverview = this.scoutingOverview.bind(this)
             this.seedGoals = this.seedGoals.bind(this)
             this.setCardPhoto = this.setCardPhoto.bind(this)
+            this.setCoachNoteVisibility = this.setCoachNoteVisibility.bind(this)
             this.setWatchListEntry = this.setWatchListEntry.bind(this)
             this.shareAward = this.shareAward.bind(this)
             this.teamGoals = this.teamGoals.bind(this)
@@ -10136,6 +10180,28 @@ export namespace development {
             this.testSession = this.testSession.bind(this)
             this.testSessions = this.testSessions.bind(this)
             this.wearableSuggestions = this.wearableSuggestions.bind(this)
+        }
+
+        /**
+         * Add a note on one of the athlete's current teams (`playercard.assess` on that team).
+         */
+        public async addCoachNote(athleteId: string, params: AddCoachNoteRequest): Promise<CoachNoteWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body:       params.body,
+                period:     params.period,
+                teamId:     params.teamId,
+                visibility: params.visibility,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/development/athletes/${encodeURIComponent(athleteId)}/notes`, JSON.stringify(body), {headers})
+            return await resp.json() as CoachNoteWire
         }
 
         public async addScoutingNote(params: AddNoteRequest): Promise<ScoutingNoteViewWire> {
@@ -10176,6 +10242,25 @@ export namespace development {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/development/athletes/${encodeURIComponent(athleteId)}/goals`)
             return await resp.json() as AthleteGoalsWire
+        }
+
+        /**
+         * One athlete's notes: staff covering a note's team see every note on it; the athlete's
+         * guardians and the athlete see `family` notes only. Anyone else: not found.
+         */
+        public async athleteNotes(athleteId: string, params: {
+    cursor?: string
+    limit?: number
+}): Promise<CoachNoteListWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor: params.cursor,
+                limit:  params.limit === undefined ? undefined : String(params.limit),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/athletes/${encodeURIComponent(athleteId)}/notes`, undefined, {query})
+            return await resp.json() as CoachNoteListWire
         }
 
         /**
@@ -10300,6 +10385,26 @@ export namespace development {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/development/goals/${encodeURIComponent(goalId)}/cheers`, JSON.stringify(body), {headers})
             return await resp.json() as GoalDetailWire
+        }
+
+        /**
+         * The coach's feed: notes on the teams the caller's grants cover (optionally one team).
+         */
+        public async coachNotes(params: {
+    cursor?: string
+    limit?: number
+    teamId?: string
+}): Promise<CoachNoteListWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor: params.cursor,
+                limit:  params.limit === undefined ? undefined : String(params.limit),
+                teamId: params.teamId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/notes`, undefined, {query})
+            return await resp.json() as CoachNoteListWire
         }
 
         public async confirmMilestone(goalId: string, params: {
@@ -10910,6 +11015,25 @@ export namespace development {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/development/athletes/${encodeURIComponent(athleteId)}/card-photo`, JSON.stringify(body), {headers})
             return await resp.json() as PlayerCardExtrasWire
+        }
+
+        /**
+         * Share with the family or take back to coach-only. Idempotent: the same value is a no-op.
+         */
+        public async setCoachNoteVisibility(noteId: string, params: CoachNoteVisibilityRequest): Promise<CoachNoteWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                visibility: params.visibility,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/development/notes/${encodeURIComponent(noteId)}/visibility`, JSON.stringify(body), {headers})
+            return await resp.json() as CoachNoteWire
         }
 
         public async setWatchListEntry(watchListId: string, params: WatchEntryRequest): Promise<WatchListViewWire> {

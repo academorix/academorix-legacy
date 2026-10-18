@@ -669,3 +669,28 @@ export interface PlayerCardExtrasWire {
   photoConsent: boolean;
   can: { awardSpecial: boolean; setPhoto: boolean };
 }
+
+// --- coach notes ---------------------------------------------------------------------------------
+
+export interface CoachNoteWire {
+  id: string;
+  athleteId: string;
+  athleteName: string;
+  teamId: string;
+  teamName: string;
+  authorName: string;
+  body: string;
+  visibility: string;
+  period: string | null;
+  sharedAt: string | null;
+  createdAt: string;
+  /** The viewer may share / unshare it (the author, or staff who may assess on its team). */
+  canShare: boolean;
+}
+
+export interface CoachNoteListWire {
+  items: CoachNoteWire[];
+  nextCursor: string | null;
+  /** The viewer may add a note here (staff who may assess on one of the athlete's teams). */
+  canAdd: boolean;
+}

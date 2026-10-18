@@ -445,6 +445,7 @@ export * from "./person-links";
 // --- development (performance tests, pathways, scouting, awards) + competition ----------
 export * from "./development";
 export * from "./goals";
+export * from "./coach-notes";
 export * from "./assistant";
 export * from "./marketing";
 

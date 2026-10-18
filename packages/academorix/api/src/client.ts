@@ -90,6 +90,7 @@ import type {
 import type { AuditApi } from "./audit";
 import type { EnrollmentApi } from "./enrollment";
 import type { DevelopmentApi } from "./development";
+import type { CoachNotesApi } from "./coach-notes";
 import type { GoalsApi } from "./goals";
 import type { MarketingApi } from "./marketing";
 import type { CompetitionApi } from "./competition";
@@ -297,6 +298,7 @@ export interface AcademorixClient
     EnrollmentApi,
     DevelopmentApi,
     GoalsApi,
+    CoachNotesApi,
     MarketingApi,
     CompetitionApi,
     FinanceApi,

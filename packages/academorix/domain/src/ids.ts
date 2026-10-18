@@ -89,6 +89,8 @@ export const ID_PREFIX = {
   goalCheckIn: "gck",
   /** Development: a guardian's cheer (short encouragement) on a goal. */
   goalCheer: "gch",
+  /** Development: a coach's note on an athlete (coach-only, or shared with the family). */
+  coachNote: "cno",
   /** Development: a public share link to a snapshot (the token itself is never an id). */
   shareLink: "shl",
   /** Development: a coach-awarded special player card (Player of the Match, Graduate…). */

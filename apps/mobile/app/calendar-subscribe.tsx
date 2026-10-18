@@ -75,9 +75,10 @@ export default function CalendarSubscribe() {
               <Button
                 accessibilityLabel={t("mobile.calendar.openA11y")}
                 onPress={() =>
-                  void Linking.openURL(created.webcalUrl).catch(() =>
-                    toast.show({ variant: "danger", label: t("mobile.calendar.openFailed") }),
-                  )
+                  void Linking.openURL(created.webcalUrl).catch(() => {
+                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+                    toast.show({ variant: "danger", label: t("mobile.calendar.openFailed") });
+                  })
                 }
               >
                 <Button.Label className="font-body-semibold">

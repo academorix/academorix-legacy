@@ -299,6 +299,7 @@ function ResultEntry({ f }: { f: FixtureDetail }) {
         const [eventKey, athleteId] = k.split(":") as [string, Id<"athlete">];
         const secs = raw.trim().toUpperCase() === "DQ" ? null : parseSwimTime(raw);
         if (secs === undefined || (secs === null && raw.trim().toUpperCase() !== "DQ")) {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           toast.show({
             variant: "danger",
             label: t("mobile.competition.fixture.checkTimes"),

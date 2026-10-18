@@ -9,6 +9,7 @@ import {
   type Id,
   type OrderId,
 } from "@academorix/domain";
+import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, Input, Label, Radio, TextField } from "heroui-native";
 import { RadioButtonGroup } from "heroui-native-pro";
@@ -125,12 +126,14 @@ export default function PaySplit() {
       t("mobile.pay.split.confirmPayment", { breakdown }),
     );
     if (!auth.ok) {
-      if (auth.reason !== "cancelled")
+      if (auth.reason !== "cancelled") {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         toast.show({
           variant: "danger",
           label: t("mobile.pay.split.couldntConfirm"),
           description: t("mobile.pay.split.tryAgainPasscode"),
         });
+      }
       return;
     }
     try {
@@ -152,12 +155,14 @@ export default function PaySplit() {
         if (!done.ok) {
           if (!done.cancelled)
             toastFailure(toast, t("mobile.pay.split.cardFailed"), new Error(done.message));
-          else
+          else {
+            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
             toast.show({
               variant: "danger",
               label: t("mobile.pay.split.notCompleted"),
               description: t("mobile.pay.split.stillDue"),
             });
+          }
           return;
         }
         // The webhook settles asynchronously: refresh now and again shortly.

@@ -190,12 +190,14 @@ function LiveCode({ athleteId, code }: { athleteId: Id<"athlete">; code: PickupC
                     label: t("mobile.safety.common.codeCancelled"),
                   });
                 },
-                onError: (e) =>
+                onError: (e) => {
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
                   toast.show({
                     variant: "danger",
                     label: t("mobile.safety.common.couldntCancel"),
                     description: errorText(t, e),
-                  }),
+                  });
+                },
               },
             ),
         },
@@ -303,12 +305,14 @@ function PersonCard({
                     label: t("mobile.safety.pickup.removed", { name: p.name }),
                   });
                 },
-                onError: (e) =>
+                onError: (e) => {
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
                   toast.show({
                     variant: "danger",
                     label: t("mobile.safety.pickup.couldntRemove"),
                     description: errorText(t, e),
-                  }),
+                  });
+                },
               },
             ),
         },

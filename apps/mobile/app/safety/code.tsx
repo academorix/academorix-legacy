@@ -68,12 +68,14 @@ export default function PickupCodeSheet() {
                 toast.show({ variant: "success", label: t("mobile.safety.code.cancelled") });
                 router.back();
               },
-              onError: (e) =>
+              onError: (e) => {
+                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
                 toast.show({
                   variant: "danger",
                   label: t("mobile.safety.code.cancelFailed"),
                   description: errorText(t, e),
-                }),
+                });
+              },
             },
           ),
       },

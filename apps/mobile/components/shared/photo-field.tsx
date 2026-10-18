@@ -53,7 +53,8 @@ export function PhotoField({
         actionLabel: t("mobile.header.settings"),
         onActionPress: () => void Linking.openSettings(),
       });
-    else if (r.reason === "unavailable")
+    else if (r.reason === "unavailable") {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       toast.show({
         variant: "danger",
         label:
@@ -61,6 +62,7 @@ export function PhotoField({
             ? t("mobile.photoField.noCamera")
             : t("mobile.photoField.photosFailed"),
       });
+    }
   };
 
   const shown = isLocalUri(value) ? value : null;

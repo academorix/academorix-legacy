@@ -1,5 +1,6 @@
 import { useCreateCardSetup } from "@academorix/api/react";
 import { useQueryClient } from "@tanstack/react-query";
+import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { ShieldCheck } from "lucide-react-native";
@@ -56,6 +57,7 @@ function AddCardWithSheet() {
     try {
       const intent = await setup.mutateAsync({});
       if (intent.provider === "fake") {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         toast.show({
           variant: "danger",
           label: t("mobile.payments.addCard.noKeyTitle"),

@@ -12,6 +12,7 @@ import {
   type PlayerCardView,
   type SpecialCardKind,
 } from "@academorix/domain";
+import * as Haptics from "expo-haptics";
 import { Button } from "heroui-native";
 import { Award, Camera, ImageIcon, Trophy } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
@@ -329,19 +330,23 @@ function PhotoButton({
     set.mutate(
       { athleteId, photoUri: r.photoUri, cutoutUri: r.cutoutUri },
       {
-        onSuccess: () =>
+        onSuccess: () => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           toast.show({
             variant: "success",
             label: r.cutoutUri
               ? t("mobile.playerCard.enrollment.photoAddedCutout")
               : t("mobile.playerCard.enrollment.photoAdded"),
-          }),
-        onError: (e) =>
+          });
+        },
+        onError: (e) => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           toast.show({
             variant: "danger",
             label:
               e instanceof Error ? e.message : t("mobile.playerCard.enrollment.photoSaveFailed"),
-          }),
+          });
+        },
       },
     );
   };

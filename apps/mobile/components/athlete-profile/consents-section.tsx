@@ -76,12 +76,14 @@ export function ConsentsSection({
                     ),
                   });
                 },
-                onError: (e) =>
+                onError: (e) => {
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
                   toast.show({
                     variant: "danger",
                     label: t("marketing.sms.saveFailed"),
                     description: isApiError(e) ? e.message : t("mobile.goals.error"),
-                  }),
+                  });
+                },
               },
             );
           },

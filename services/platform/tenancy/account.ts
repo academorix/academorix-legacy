@@ -234,6 +234,12 @@ export const updateBusinessEntity = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.edit", null);
+      // The create rules hold for an edit too (api-e2e, ACA-482: a patch stored country "xx").
+      const { legalName, country } = req.patch;
+      if (legalName !== undefined && !legalName.trim())
+        throw APIError.invalidArgument("legal name is required");
+      if (country !== undefined && !/^[A-Z]{2}$/.test(country))
+        throw APIError.invalidArgument("country must be ISO 3166-1 alpha-2");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "updateBusinessEntity", key: req.idempotencyKey },

@@ -7,10 +7,7 @@ import type {
   AttendanceCorrectedV1,
   AttendanceRecordedV1,
 } from "../../../academy/attendance/events";
-import type {
-  SessionBookingChangedV1,
-  SessionChangedV1,
-} from "../../../academy/scheduling/events";
+import type { SessionBookingChangedV1, SessionChangedV1 } from "../../../academy/scheduling/events";
 import { getOrm } from "../orm";
 import { makeWorld, type World } from "../test-world";
 import {
@@ -144,7 +141,12 @@ describe("session units follow attendance and cancellations", () => {
     };
   };
 
-  const base = (w: World, b: { session: string; athlete: string }, status: Mark, revision: number) => {
+  const base = (
+    w: World,
+    b: { session: string; athlete: string },
+    status: Mark,
+    revision: number,
+  ) => {
     const id = `aev-${randomUUID()}`;
     return {
       version: 1 as const,

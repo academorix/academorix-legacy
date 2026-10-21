@@ -261,9 +261,10 @@ function overdue(x: Scope, now: Date): MetricWire {
 }
 
 /**
- * Money billed in a currency other than the reporting one (a branch in a second region): shown
- * beside the headline figures, never added to them. Converting needs a rate frozen at transaction
- * time (row 2.48, rate source decision D-2), so nothing is converted at read time.
+ * Money billed in a currency other than the reporting one (a branch in a second region) with no
+ * rate frozen at transaction time: shown beside the headline figures, never added to them — the
+ * per-region breakdown. Money with a frozen rate counts in the headline figures at its frozen
+ * amount (row 2.48, decision D-2); nothing is ever converted at read time.
  */
 function otherCurrencies(x: Scope, now: Date): CurrencyTotalsWire[] {
   const t = clock(now);

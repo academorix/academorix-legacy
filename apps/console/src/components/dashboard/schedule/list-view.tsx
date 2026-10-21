@@ -33,7 +33,11 @@ export function ListView({
   if (days.size === 0)
     return (
       <Card className="p-0">
-        <EmptyState illustration="empty-schedule" title={t("console.ops.schedule.emptyRange")} />
+        <EmptyState
+          illustration="empty-schedule"
+          title={t("console.ops.schedule.emptyRange")}
+          why={t("console.ops.schedule.emptyRangeWhy")}
+        />
       </Card>
     );
   return (

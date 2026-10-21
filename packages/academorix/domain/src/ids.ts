@@ -283,6 +283,8 @@ export const ID_PREFIX = {
   verificationConsent: "vcn",
   /** Verification: one reviewer decision or subject appeal on a case (append-only). */
   verificationReview: "vrv",
+  /** Verification: a person linked to a business (KYB) case — representative, director, UBO … */
+  verificationParty: "vpt",
   // --- wallet passes (row 2.21) ---
   /** Wallet: an Apple / Google Wallet pass whose QR is a revocable opaque token. */
   walletPass: "wps",

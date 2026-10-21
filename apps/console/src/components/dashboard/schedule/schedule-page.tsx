@@ -314,11 +314,10 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
   const selectedSession = selected ? byId.get(selected) : undefined;
   // A linked session outside the visible range: move the board to its day once.
   const [jumped, setJumped] = useState(false);
-  const linked = params.get("open") ?? params.get("event");
+  // Not while a `?workspace=` switch is on offer: the session may be in that academy.
+  const linked = params.has(WORKSPACE_HINT) ? null : (params.get("open") ?? params.get("event"));
   const jumpTo =
-    linked && !jumped && data && selected === linked && !selectedSession && !params.has(WORKSPACE_HINT)
-      ? linked
-      : null;
+    linked && !jumped && data && selected === linked && !selectedSession ? linked : null;
   const closeSession = useCallback(() => setSelected(null), []);
   const sessions = data?.sessions ?? [];
   const conflicted = sessions.filter((s) => s.conflicts.some((c) => c.severity === "block")).length;

@@ -24,6 +24,7 @@ import {
   PlanRow,
 } from "./entities";
 import { resolveIssuer } from "./issuer";
+import { runLateFeesFor } from "./late-fee";
 import { RESIDENT_PRICE_LABEL, residentPriceFor } from "./resident-pricing";
 import { post, transactions, type LedgerTxnRow } from "./ledger";
 import { systemActor, userActor, writeOp, type Actor, type Tx } from "./op";
@@ -522,20 +523,24 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
 /** Internal: run membership billing + dunning for every tenant (the daily cron's body). */
 export const runDunning = api(
   { expose: false, method: "POST", path: "/internal/commerce/dunning/run" },
-  async (req: { day?: string }): Promise<{ invoicesBilled: number; stepsTaken: number }> => {
+  async (req: {
+    day?: string;
+  }): Promise<{ invoicesBilled: number; stepsTaken: number; lateFees: number }> => {
     const day = req.day ?? new Date().toISOString().slice(0, 10);
     const invoicesBilled = await forEachTenant("membership billing", (t) =>
       billMemberships(t, day),
     );
     const stepsTaken = await forEachTenant("dunning", (t) => runDunningFor(t, day));
-    return { invoicesBilled, stepsTaken };
+    const lateFees = await forEachTenant("late fees", (t) => runLateFeesFor(t, day));
+    return { invoicesBilled, stepsTaken, lateFees };
   },
 );
 
 /** Cron target (no parameters): today's membership billing + dunning. */
 export const dunningDaily = api(
   { expose: false, method: "POST", path: "/internal/commerce/dunning/daily" },
-  async (): Promise<{ invoicesBilled: number; stepsTaken: number }> => runDunning({}),
+  async (): Promise<{ invoicesBilled: number; stepsTaken: number; lateFees: number }> =>
+    runDunning({}),
 );
 
 export const _dunning = new CronJob("commerce-dunning", {

@@ -18,7 +18,12 @@ import { InitialsAvatar, FormSkeleton } from "../ui";
 import { SETTINGS_ITEMS, settingsHref, useSettingsFlags, type SettingsItem } from "./registry";
 import { SettingsScopeProvider, useSettingsScope } from "./scope";
 import { EnumCombobox } from "../pickers";
-import { FRAMEWORK_PAGES, SALES_SECTIONS, searchSettings, settingsRouteOf } from "./framework/model";
+import {
+  FRAMEWORK_PAGES,
+  SALES_SECTIONS,
+  searchSettings,
+  settingsRouteOf,
+} from "./framework/model";
 
 /*
  * The settings shell (Shopify-admin style). ≥ 900px: the primary sidebar collapses to its
@@ -130,7 +135,15 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
   const branchCount = structure?.organizations.reduce((n, o) => n + o.branches.length, 0) ?? 0;
   // Spec 049 search: individual settings by label / description / keywords, in this language.
   const hits = useMemo(
-    () => searchSettings(filter, (k) => t.dynamic(k, k), new Set([...FRAMEWORK_PAGES, ...SALES_SECTIONS.filter((s) => !s.groups).map((s) => s.page)])),
+    () =>
+      searchSettings(
+        filter,
+        (k) => t.dynamic(k, k),
+        new Set([
+          ...FRAMEWORK_PAGES,
+          ...SALES_SECTIONS.filter((s) => !s.groups).map((s) => s.page),
+        ]),
+      ),
     [filter, t],
   );
   const track = useTrack();

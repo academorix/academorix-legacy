@@ -35,14 +35,17 @@ import {
   type QueueSender,
   nextDelayMs,
 } from "./mutation-queue";
+import { createQueueStorage, openQueueDatabase } from "./queue-storage";
 import { useSession } from "./session";
 
 // ——— Storage Adapter ————————————————————————————————————————————————
 
-const storage = {
+// SQLite on device (lib/queue-storage.ts), migrating the AsyncStorage queue of older builds.
+const storage = createQueueStorage(openQueueDatabase, {
   getItem: (key: string) => AsyncStorage.getItem(key),
   setItem: (key: string, value: string) => AsyncStorage.setItem(key, value),
-};
+  removeItem: (key: string) => AsyncStorage.removeItem(key),
+});
 
 // ——— Context —————————————————————————————————————————————————————————##
 

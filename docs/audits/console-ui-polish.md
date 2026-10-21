@@ -34,7 +34,7 @@ For every page and drawer in the domain:
 | --- | --- | --- | --- |
 | Athletes and families | athlete drawer (guardians, consents, documents, enrollments, card, history, billing, performance), guardian 360: loading skeleton, ErrorState with retry, EmptyState (what · why) on every section — guarded by `apps/console/scripts/athletes-states.test.mjs` | pending (needs the app running) | states done |
 | Teams, sessions and scheduling | schedule list, map, attendance register drawer, move dialog: every load error has a retry (attendance register, move preview were missing one); EmptyState (what · why) for an empty range, an empty venue and a team with no athletes — guarded by `apps/console/scripts/schedule-states.test.mjs`. Teams, rosters, seasons and matches already had skeleton / ErrorState / EmptyState | pending (needs the app running) | states done |
-| Attendance | | | open |
+| Attendance | registers (list, KPI strip, Focus Mode), check-in + credentials, attendance analytics and the athlete drill-down: Focus Mode's empty day and the analytics breakdown, mix and drop-out lists now use EmptyState (what · why); the check-in KPI strip stops pulsing when the board fails (the board shows the retry); chart series, mix legend, register status, RSVP, "in a row" and the range counts are translated (en / ar / ru, ICU plurals) instead of hard-coded English; register columns relabel on a language switch — guarded by `apps/console/scripts/attendance-states.test.mjs` | pending (needs the app running) | states done |
 | Development and player cards | | | open |
 | Safety, medical and documents | | | open |
 | Messaging and notifications | | | open |

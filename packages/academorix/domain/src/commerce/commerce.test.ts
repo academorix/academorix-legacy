@@ -508,6 +508,13 @@ describe("pricing", () => {
     );
   });
 
+  it("applies a discount to payment plans only when it targets them (row 12.17)", () => {
+    const plan: Discount = { ...promo, appliesTo: ["payment_plan"], redemptions: 0 };
+    expect(discountBlocker(plan, { ...ctx, kinds: ["payment_plan"] })).toBeNull();
+    expect(discountBlocker(plan, { ...ctx, kinds: ["registration"] })).toMatch(/doesn't apply/);
+    expect(validateDiscount({ ...plan, appliesTo: [...plan.appliesTo] })).toEqual([]);
+  });
+
   it("computes and allocates discounts exactly", () => {
     expect(discountAmount(promo, 10_005)).toBe(1_001); // 1000.5 → half-up
     expect(discountAmount({ kind: "fixed", value: 99_999 }, 10_000)).toBe(10_000);

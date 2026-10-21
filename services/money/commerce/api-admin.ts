@@ -51,7 +51,9 @@ import {
   orderView,
   orderWire,
   priceDraft,
+  recordPlanRedemption,
   redemptionCount,
+  registrationPromo,
   submitOrder,
   type DraftLine,
 } from "./orders";
@@ -1510,7 +1512,11 @@ export const adminPaymentPlans = api(
     }),
 );
 
-/** `POST /commerce/admin/payment-plans` — split an open invoice into 2–N instalments (sums exactly). */
+/**
+ * `POST /commerce/admin/payment-plans` — split an open invoice into 2–N instalments (sums exactly).
+ * A promo code that targets `payment_plan` comes off first (row 12.17): granted as promotional
+ * credit and applied to the invoice, so the ledger and any e-invoice stay untouched.
+ */
 export const createPaymentPlan = api(
   {
     expose: true,
@@ -1526,6 +1532,8 @@ export const createPaymentPlan = api(
       firstDueOn: string;
       interval: "monthly" | "biweekly";
       autopay: boolean;
+      /** A promo code for a discount that targets payment plans (row 12.17). */
+      promoCode?: string | null;
     },
   ): Promise<PlanOutWire> =>
     guard(async () => {
@@ -1552,7 +1560,21 @@ export const createPaymentPlan = api(
             status: "active",
           });
           if (open) throw APIError.failedPrecondition("This invoice already has an active plan");
-          const due = (await invoiceWire(tx.em, inv)).amountDue;
+          const owed = (await invoiceWire(tx.em, inv)).amountDue;
+          const promo = req.promoCode?.trim()
+            ? await registrationPromo(tx.em, {
+                code: req.promoCode,
+                payerUserId: inv.payerUserId,
+                eligibleMinor: owed.amountMinor,
+                currency: owed.currency,
+                today: tx.today,
+                target: "payment_plan",
+              })
+            : null;
+          if (promo && "blocked" in promo) throw APIError.invalidArgument(promo.blocked);
+          if (promo && promo.amountMinor >= owed.amountMinor)
+            throw APIError.failedPrecondition("This code covers the whole amount — no plan needed");
+          const due = { ...owed, amountMinor: owed.amountMinor - (promo?.amountMinor ?? 0) };
           let instalments;
           try {
             instalments = scheduleInstalments(
@@ -1563,6 +1585,23 @@ export const createPaymentPlan = api(
             );
           } catch (e) {
             throw APIError.invalidArgument(e instanceof Error ? e.message : "invalid plan");
+          }
+          if (promo && promo.amountMinor > 0) {
+            const g = await grantCredit(tx, {
+              payerUserId: inv.payerUserId,
+              amountMinor: promo.amountMinor,
+              currency: owed.currency,
+              source: "promo",
+              reason: `Promo ${promo.code} · ${inv.number}`,
+              expiresOn: null,
+            });
+            await applyPayment(
+              tx,
+              inv,
+              promo.amountMinor,
+              { kind: "wallet", allocations: [{ grantId: g.id, amountMinor: promo.amountMinor }] },
+              `plan_promo:${tx.key}`,
+            );
           }
           const p = tx.em.create(PaymentPlanRow, {
             id: newPublicId("paymentPlan"),
@@ -1591,8 +1630,19 @@ export const createPaymentPlan = api(
             changes: [
               { field: "count", after: req.count, class: "public" },
               { field: "totalMinor", after: due.amountMinor, class: "public" },
+              ...(promo
+                ? [{ field: "promoCode", after: promo.code, class: "public" as const }]
+                : []),
             ],
           });
+          if (promo) {
+            await tx.em.flush();
+            await recordPlanRedemption(tx.em, {
+              discountId: promo.discountId,
+              payerUserId: inv.payerUserId,
+              paymentPlanId: p.id,
+            });
+          }
           return planWire(p);
         },
       );

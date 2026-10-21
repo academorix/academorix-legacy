@@ -12,6 +12,7 @@ describe("verification migrations", () => {
       "verification_evidence",
       "verification_consents",
       "verification_reviews",
+      "verification_parties",
     ])
       expect(s.get(t)).toMatchObject({
         enabled: true,

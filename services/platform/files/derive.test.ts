@@ -1,16 +1,30 @@
 import { withTenant } from "@academorix/db";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import sharp from "sharp";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { files } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { careFiles, variantKey } from "./bucket";
-import { deriveFile, isDerivable, renderVariant } from "./derive";
+import {
+  deriveFile,
+  isDerivable,
+  isHeic,
+  overrideHeicDecoder,
+  renderPixelsVariant,
+  renderVariant,
+  type Pixels,
+} from "./derive";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
 
-/* Image derivatives (row 2.64): bounded WebP variants, EXIF / GPS stripped, original scan-gated. */
+/*
+ * Image derivatives (row 2.64): bounded WebP variants, EXIF / GPS stripped, original scan-gated.
+ * HEIC is decoded to raw pixels first (`heic-decode`), so a HEIC variant carries no metadata by
+ * construction and every client gets WebP.
+ */
 
 const code = async (p: Promise<unknown>) => {
   try {
@@ -39,6 +53,21 @@ async function phonePhoto(): Promise<Buffer> {
     .jpeg({ quality: 95 })
     .toBuffer();
 }
+
+/** The pixel content of a 9 MB iPhone HEIC (full camera size, noisy): what the decoder hands back. */
+function phonePixels(): Pixels {
+  const width = 4032;
+  const height = 3024;
+  const data = Buffer.alloc(width * height * 4);
+  for (let i = 0; i < data.length; i++) {
+    const px = Math.floor(i / 4);
+    data[i] = ((px % width) / 8 + Math.floor(px / width) / 6 + (i % 4) * 50 + (px % 29)) & 255;
+  }
+  return { width, height, data };
+}
+
+/* A real HEIC (4032×3024, made synthetically for this test — no person, no metadata of one). */
+const heicFixture = () => readFileSync(join(import.meta.dirname, "derive.fixture.heic"));
 
 let w: OpsWorld;
 let photo: Buffer;
@@ -137,6 +166,7 @@ describe("deriveFile", () => {
   });
 
   it("keeps serving the original when the image can't be decoded", async () => {
+    // Declared HEIC but not one: the decoder throws and the original keeps serving.
     const f = await photoFile("clean", Buffer.from("not really an image"), "image/heic");
     expect(await deriveFile(w.tenantId, f.id)).toEqual([]);
     const signed = await files.downloadUrl(
@@ -151,5 +181,80 @@ describe("deriveFile", () => {
     expect(
       await code(files.downloadUrl({ fileId: f.id, variant: "9000" }, { authData: w.guardian })),
     ).toBe("invalid_argument");
+  });
+});
+
+describe("HEIC (row 2.64 acceptance)", () => {
+  afterEach(() => overrideHeicDecoder(null));
+
+  it("sniffs HEIC by declared mime or by the ftyp brand, whatever the label says", () => {
+    const heic = heicFixture();
+    expect(isHeic(heic, "image/heic")).toBe(true);
+    expect(isHeic(heic, "image/heif")).toBe(true);
+    // An iPhone that mislabels its photo as JPEG is still caught by the bytes.
+    expect(isHeic(heic, "image/jpeg")).toBe(true);
+    expect(isHeic(photo, "image/jpeg")).toBe(false);
+    expect(isHeic(Buffer.from("short"), "application/octet-stream")).toBe(false);
+  });
+
+  it("decodes a real HEIC end-to-end (no seam): bounded WebP variants on the row", async () => {
+    // The real `heic-decode` WASM decoder on a real HEIC: full camera resolution in, variants out.
+    const f = await photoFile("clean", heicFixture(), "image/heic");
+    expect(await deriveFile(w.tenantId, f.id)).toEqual(["256", "1024"]);
+    const thumb = await careFiles.download(variantKey(f.key, "256"));
+    const meta = await sharp(thumb).metadata();
+    expect(meta.format).toBe("webp");
+    expect(Math.max(meta.width!, meta.height!)).toBe(256);
+    // A raw-pixel decode carries no metadata boxes: EXIF / GPS are absent by construction.
+    expect(meta.exif).toBeUndefined();
+    expect(thumb.includes("TestCam")).toBe(false);
+    expect(thumb.length).toBeLessThan(100 * 1024);
+    const signed = await files.downloadUrl(
+      { fileId: f.id, variant: "256" },
+      { authData: w.guardian },
+    );
+    expect(signed.url).toContain("/v/256");
+  });
+
+  it("renders decoded pixels without enlarging and without metadata", async () => {
+    const small: Pixels = { width: 120, height: 80, data: Buffer.alloc(120 * 80 * 4, 128) };
+    const meta = await sharp(await renderPixelsVariant(small, 1024)).metadata();
+    expect([meta.width, meta.height]).toEqual([120, 80]);
+    expect(meta.exif).toBeUndefined();
+  });
+
+  it("a 9 MB-class HEIC profile photo yields a < 100 KB roster thumbnail; the original stays scan-gated", async () => {
+    // The decoder seam answers what a 9 MB iPhone HEIC decodes to (a 9 MB binary isn't committed);
+    // the real decoder is proven by the fixture test above.
+    overrideHeicDecoder(async () => phonePixels());
+    const f = await photoFile("clean", heicFixture(), "image/heic");
+    expect(await deriveFile(w.tenantId, f.id)).toEqual(["256", "1024"]);
+    expect(await variantsOf(f.id)).toEqual(["256", "1024"]);
+
+    const thumb = await careFiles.download(variantKey(f.key, "256"));
+    const meta = await sharp(thumb).metadata();
+    expect(meta.format).toBe("webp");
+    expect(Math.max(meta.width!, meta.height!)).toBe(256);
+    expect(meta.exif).toBeUndefined();
+    expect(thumb.length).toBeLessThan(100 * 1024);
+
+    // The roster asks for the variant and gets it; the original stays behind the scan gate.
+    const signed = await files.downloadUrl(
+      { fileId: f.id, variant: "256" },
+      { authData: w.guardian },
+    );
+    expect(signed.url).toContain("/v/256");
+    const original = await files.downloadUrl({ fileId: f.id }, { authData: w.guardian });
+    expect(original.url).not.toContain("/v/");
+
+    // Not before `clean`: a HEIC still scanning has no variants and answers failed_precondition.
+    const pending = await photoFile("scanning", heicFixture(), "image/heic");
+    expect(await deriveFile(w.tenantId, pending.id)).toEqual([]);
+    expect(await careFiles.exists(variantKey(pending.key, "256"))).toBe(false);
+    expect(
+      await code(
+        files.downloadUrl({ fileId: pending.id, variant: "256" }, { authData: w.guardian }),
+      ),
+    ).toBe("failed_precondition");
   });
 });

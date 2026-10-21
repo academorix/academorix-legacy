@@ -5,7 +5,7 @@ import { PressableFeedback } from "heroui-native";
 import { ChevronRight } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { ELIGIBILITY } from "@/components/athlete-profile/labels";
+import { eligibilityPills } from "@/components/athlete-profile/labels";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 
@@ -99,13 +99,15 @@ function ChildProgress({ child, single }: { child: ChildSummary; single: boolean
 function ProfileLink({ detail }: { detail: AthleteDetail }) {
   const { t } = useI18n();
   const alerts = detail.documentAlerts.expired + detail.documentAlerts.expiring;
-  const status = detail.eligibility.status ? ELIGIBILITY[detail.eligibility.status] : null;
+  const pills = detail.eligibility.status ? eligibilityPills(detail.eligibility.status) : [];
+  // The family only needs a nudge when something is off; a clean "Eligible" stays quiet.
+  const shown = pills.filter((p) => p.tone !== "success");
   return (
     <PressableFeedback
       accessibilityRole="button"
       accessibilityLabel={[
         t("mobile.family.progress.profileA11y", { name: detail.athlete.firstName }),
-        status ? t(status.labelKey) : null,
+        ...shown.map((p) => t(p.labelKey)),
         alerts ? t("mobile.family.progress.documentAlerts", { count: alerts }) : null,
       ]
         .filter(Boolean)
@@ -121,9 +123,9 @@ function ProfileLink({ detail }: { detail: AthleteDetail }) {
           {t("mobile.family.progress.profileSub")}
         </Text>
       </View>
-      {status && status.tone !== "success" ? (
-        <Pill label={t(status.labelKey)} tone={status.tone} />
-      ) : null}
+      {shown.map((p) => (
+        <Pill key={p.labelKey} label={t(p.labelKey)} tone={p.tone} />
+      ))}
       <Icon as={ChevronRight} mirror size={18} color="muted" />
     </PressableFeedback>
   );

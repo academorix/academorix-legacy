@@ -20,7 +20,7 @@ Read docs/HANDOVER.md §0 and .opencode/rules/coordination.md. Delegate a read-o
 ## P1. Linear sync (run after every batch)
 ```
 Delegate to one subagent: run /linear-sync for team ACA, all four projects.
-- Reflect every merged and open PR since the last sync. An issue is Done only if nothing remains; otherwise In Progress with a comment saying what's left. Never move an issue backwards.
+- Reflect every merged and open PR since the last sync. Follow the Done rule in .opencode/command/linear-sync.md exactly: "Slice landed" is In Progress, owner-labelled issues are never closed by an agent, and if more than 5 issues would close, close none and list them with evidence. Never move an issue backwards.
 - Create missing issues for open work, and for owner steps (assigned to the owner).
 - Report counts per state for each project, in under 10 lines.
 ```

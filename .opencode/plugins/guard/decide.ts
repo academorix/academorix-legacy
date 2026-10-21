@@ -159,7 +159,11 @@ function needsLock(sub: string): string | undefined {
   return undefined;
 }
 
-/** encore test, Playwright, act: EC2 ci-box. Returns a label or undefined. */
+// Owner rule (2026-10-21): ALL testing and CI runs on the EC2 ci-box, never on the Mac — tests, verify,
+// typecheck, lint and builds included (four Mac-side coordinators drove load to 128 on 2026-10-19).
+const CI_SCRIPT = /^(run\s+)?(test|test:[\w:-]+|verify|typecheck|lint|build|build:[\w:-]+|check)\b/;
+
+/** encore test, Playwright, act, unit tests, verify, typecheck, lint, builds: EC2 ci-box. Returns a label or undefined. */
 function needsBox(sub: string): string | undefined {
   const ws = head(words(sub));
   const u = unrunner(ws);
@@ -168,6 +172,16 @@ function needsBox(sub: string): string | undefined {
   const joined = ws.join(" ");
   if (INFO(a)) return undefined;
   if (c === "encore" && a[0] === "test") return "encore-test";
+  if (c === "vitest" || c === "tsc" || c === "oxlint" || c === "jest") return c;
+  if (c === "turbo" && a[0] === "run") return "turbo";
+  if (c === "heavy.sh" || /(^|\/)\.agents\/bin\/heavy\.sh$/.test(ws[0] ?? "")) return "heavy";
+  if (c === "node" && a.includes("--test")) return "node-test";
+  if (c === "pnpm") {
+    // pnpm <script> | pnpm -F <pkg> <script> | pnpm --filter <pkg> run <script> | pnpm -r <script>
+    let i = 0;
+    while (i < a.length && /^(-F|--filter|-r|--recursive|-w|--workspace-root)$/.test(a[i]!)) i += a[i] === "-F" || a[i] === "--filter" ? 2 : 1;
+    if (CI_SCRIPT.test(a.slice(i).join(" "))) return "pnpm-ci";
+  }
   if (ws.some((w, i) => base(w) === "playwright" && ws[i + 1] === "test")) return "playwright";
   if (c === "act") return "act";
   if (c === "pnpm" && /^(run\s+)?e2e(:[\w-]+)?\b/.test(a.join(" "))) return "playwright";
@@ -192,6 +206,9 @@ export function decideShell(raw: string, ctx: ShellContext): Decision {
 
   if (ctx.platform !== "darwin") return ALLOW;
   if (/(^|\/)(exclusive\.sh|ci-box)\b/.test(cmd.trim().split(/\s+/)[0] ?? "")) return ALLOW; // already wrapped
+  // Dev servers left running on the Mac ate ~9 cores for 3 days (2026-10-21). e2e on ci-box starts its own.
+  if (subs.some((s) => { const u = unrunner(head(words(s))); return base(u[0] ?? "") === "encore" && u[1] === "run"; }))
+    return deny("`encore run` (a dev server) never runs on the Mac. e2e and API checks start their own on ci-box: ~/.local/bin/ci-box run \"<session> e2e\" <repo-dir> \"pnpm e2e:api\".");
 
   const box = subs.map(needsBox).find(Boolean);
   const lock = subs.map(needsLock).find(Boolean);

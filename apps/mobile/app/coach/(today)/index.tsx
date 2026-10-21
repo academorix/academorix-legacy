@@ -266,7 +266,7 @@ export default function CoachToday() {
         const select = (id: EventId) => (wide ? () => setSelectedId(id) : undefined);
         const isShown = (id: EventId) => wide && id === shownId;
         const master = (
-          <Screen onRefresh={q.refetch}>
+          <Screen testID="today.content" onRefresh={q.refetch}>
             <OfflineBanner />
             {conflicts.length > 0 ? (
               <View testID="sync-conflicts-link">

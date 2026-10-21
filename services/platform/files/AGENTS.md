@@ -11,8 +11,9 @@
 - Image variants (row 2.64, `derive.ts`): after a `clean` verdict, profile photos, academy logos and
   activity images get WebP copies (256 / 1024 px, EXIF stripped) at `<objectKey>/v/<size>`, recorded in
   `files.variants`; `downloadUrl?variant=` signs one, else the original. Never derive before `clean`;
-  removing a file removes its variants. HEIC isn't decoded yet (prebuilt sharp has no HEVC): it keeps
-  serving the original.
+  removing a file removes its variants. HEIC is decoded to raw pixels first (`heic-decode`, a libheif
+  WASM — the prebuilt sharp has no HEVC decoder), so its variants carry no metadata by construction
+  and Android / web get WebP.
 - A file is downloadable only when `clean`; never mark a file clean without a verdict from a `ScanProvider` (`scan.ts`).
 
 ## PII

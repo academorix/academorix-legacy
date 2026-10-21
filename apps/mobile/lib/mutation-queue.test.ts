@@ -593,7 +593,9 @@ describe("clearQueueStorage (sign-out, spec 054 11.6)", () => {
 
   it("empties every scope so whoever signs in next loads an empty queue", async () => {
     const storage = memoryStorage();
-    for (const scope of [SCOPE_A, SCOPE_B]) await open(storage, scope).enqueue(validAttendanceMark());
+    for (const scope of [SCOPE_A, SCOPE_B]) {
+      await open(storage, scope).enqueue(validAttendanceMark());
+    }
     await clearQueueStorage(storage);
     for (const scope of [SCOPE_A, SCOPE_B]) {
       const q = open(storage, scope);

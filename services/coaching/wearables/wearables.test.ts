@@ -311,44 +311,40 @@ describe("EPTS (quote → confirmation → job → aggregates)", () => {
         : fb.fetch(input, init),
     );
     try {
-      await eptsBilledOnce();
+      const q = await wearables.quoteEpts({ wearableSessionId: sessionId }, { authData: w.coach });
+      expect(q.price).toEqual({ amountMinor: 3, currency: "EUR" });
+      const v = await wearables.fetchEpts(
+        {
+          idempotencyKey: idem(),
+          wearableSessionId: sessionId,
+          confirmationToken: q.confirmationToken,
+        },
+        { authData: w.coach },
+      );
+      expect(v.status).toBe("preparing");
+      const job = { tenantId: w.tenantId, eptsRequestId: v.requestId };
+      const notReady = scriptedClient(
+        async () => new Response("", { status: 503, headers: { "Retry-After": "40" } }),
+      );
+      await expect(runEptsJob(job, () => notReady)).rejects.toBeInstanceOf(EptsNotReady);
+      const ready = await runEptsJob(job, () => scriptedClient(fb.fetch));
+      expect(ready?.status).toBe("ready");
+      expect(ready?.summary?.shots).toHaveLength(2);
+      expect(ready?.summary?.highAccCount).toBe(2);
+      expect(JSON.stringify(ready)).not.toContain("09:45:01");
+      expect(await runEptsJob(job, () => scriptedClient(fb.fetch))).toBeNull();
+      const orm = await getOrm();
+      const row = await withTenant(orm, { tenantID: w.tenantId }, (em) =>
+        em.findOneOrFail(EptsRow, { id: v.requestId as never }),
+      );
+      expect(row.costRecordedAt).toBeTruthy();
+      expect(row.tokenHash).not.toBe(q.confirmationToken);
+      const t = await wearables.eptsTimeline({ wearableSessionId: sessionId }, { authData: w.coach });
+      expect(t.timeline?.status).toBe("ready");
     } finally {
       setFootbarFetchForTests(fb.fetch);
     }
   });
-
-  async function eptsBilledOnce() {
-    const q = await wearables.quoteEpts({ wearableSessionId: sessionId }, { authData: w.coach });
-    expect(q.price).toEqual({ amountMinor: 3, currency: "EUR" });
-    const v = await wearables.fetchEpts(
-      {
-        idempotencyKey: idem(),
-        wearableSessionId: sessionId,
-        confirmationToken: q.confirmationToken,
-      },
-      { authData: w.coach },
-    );
-    expect(v.status).toBe("preparing");
-    const job = { tenantId: w.tenantId, eptsRequestId: v.requestId };
-    const notReady = scriptedClient(
-      async () => new Response("", { status: 503, headers: { "Retry-After": "40" } }),
-    );
-    await expect(runEptsJob(job, () => notReady)).rejects.toBeInstanceOf(EptsNotReady);
-    const ready = await runEptsJob(job, () => scriptedClient(fb.fetch));
-    expect(ready?.status).toBe("ready");
-    expect(ready?.summary?.shots).toHaveLength(2);
-    expect(ready?.summary?.highAccCount).toBe(2);
-    expect(JSON.stringify(ready)).not.toContain("09:45:01");
-    expect(await runEptsJob(job, () => scriptedClient(fb.fetch))).toBeNull();
-    const orm = await getOrm();
-    const row = await withTenant(orm, { tenantID: w.tenantId }, (em) =>
-      em.findOneOrFail(EptsRow, { id: v.requestId as never }),
-    );
-    expect(row.costRecordedAt).toBeTruthy();
-    expect(row.tokenHash).not.toBe(q.confirmationToken);
-    const t = await wearables.eptsTimeline({ wearableSessionId: sessionId }, { authData: w.coach });
-    expect(t.timeline?.status).toBe("ready");
-  }
 });
 
 describe("revocation", () => {

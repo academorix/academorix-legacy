@@ -7,6 +7,7 @@ import {
   normalizeActiveAttributeKeys,
   registrationState,
   normalizeTerminologyOverrides,
+  parseSearchRequest,
   REGISTRY_SPORTS,
   sport,
   terminology as sportTerminology,
@@ -1812,14 +1813,9 @@ export const searchStaff = api(
   }): Promise<{ items: StaffSearchHitWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
-      const needle = req.q?.trim().toLowerCase() ?? "";
-      if (needle.length < 2) throw APIError.invalidArgument("q needs 2+ characters");
-      if (needle.length > 80) throw APIError.invalidArgument("q is too long");
-      if (
-        req.limit !== undefined &&
-        (!Number.isInteger(req.limit) || req.limit < 1 || req.limit > 10)
-      )
-        throw APIError.invalidArgument("limit is 1–10");
+      const parsed = parseSearchRequest(req.q, req.limit);
+      if ("error" in parsed) throw APIError.invalidArgument(parsed.error);
+      const needle = parsed.term.toLowerCase();
       if (!can(a, "structure.view", null)) return { items: [] };
       const x = await read(a, (_em, x) => x);
       return {
@@ -1830,7 +1826,7 @@ export const searchStaff = api(
               [s.name, s.email].some((v) => v?.toLowerCase().includes(needle)),
           )
           .sort((p, q) => p.name.localeCompare(q.name))
-          .slice(0, req.limit ?? 5)
+          .slice(0, parsed.limit)
           .map((s) => ({
             kind: "staff",
             id: s.staffId,

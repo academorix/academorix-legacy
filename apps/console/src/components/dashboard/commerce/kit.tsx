@@ -315,7 +315,7 @@ export const humanize = (s: string) => {
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
 
-/** Order kinds, plus `registration` (a discount target only). */
+/** Order kinds, plus `registration` and `payment_plan` (discount targets only). */
 export const ORDER_KIND_LABEL: Record<DiscountTarget, string> = {
   membership: "Membership",
   session_pack: "Session pack",
@@ -323,6 +323,7 @@ export const ORDER_KIND_LABEL: Record<DiscountTarget, string> = {
   event: "Event",
   kit: "Kit",
   registration: "Registration",
+  payment_plan: "Payment plan",
 };
 
 export const CREDIT_SOURCE_LABEL: Record<CreditSource, string> = {

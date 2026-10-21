@@ -372,8 +372,56 @@ async function claimDue(tenantId: string, now: Date): Promise<number> {
       );
     });
     await systemTransition(tenantId, c, "sending", c.recipients, rootPath);
+    await openSendJob(tenantId, c);
   }
   return due.length;
+}
+
+/** The member who sent the campaign: owner of its background job. */
+const starterAuth = (tenantId: string, c: CampaignRecord) =>
+  authAs({ tenantID: tenantId, userID: c.requestedBy ?? c.createdBy, name: "Marketing" });
+
+/** Open the sender's background job for this occurrence; a failure never blocks the send. */
+async function openSendJob(tenantId: string, c: CampaignRecord): Promise<void> {
+  try {
+    const { jobId } = await notifications.startBackgroundJob(
+      { kind: "bulk_send", label: c.name, total: null, link: "/marketing" },
+      { authData: starterAuth(tenantId, c) },
+    );
+    await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+      em.execute(`UPDATE campaigns SET job_id = ? WHERE id = ? AND tenant_id = ?::uuid`, [
+        jobId,
+        fromPublicId("campaign", c.id),
+        tid(em),
+      ]),
+    );
+  } catch (e) {
+    warn("marketing: no background job for the send", {
+      error: e instanceof Error ? e.message : "error",
+    });
+  }
+}
+
+/** Close the occurrence's job as done, once (notifications drops the inbox notification). */
+async function closeSendJob(
+  tenantId: string,
+  em: EntityManager,
+  c: CampaignRecord,
+): Promise<void> {
+  const [row] = await em.execute<{ job_id: string | null }[]>(
+    `SELECT job_id FROM campaigns WHERE id = ? AND tenant_id = ?::uuid`,
+    [fromPublicId("campaign", c.id), tid(em)],
+  );
+  if (!row?.job_id) return;
+  await em.execute(`UPDATE campaigns SET job_id = NULL WHERE id = ? AND tenant_id = ?::uuid`, [
+    fromPublicId("campaign", c.id),
+    tid(em),
+  ]);
+  await notifications
+    .updateBackgroundJob({ jobId: row.job_id, status: "done" }, { authData: starterAuth(tenantId, c) })
+    .catch((e: unknown) =>
+      warn("marketing: send job not closed", { error: e instanceof Error ? e.message : "error" }),
+    );
 }
 
 /** Past handed / sent sends per user:channel within 7 days (frequency cap, 6.5). */
@@ -634,6 +682,7 @@ async function finish(tenantId: string, now: Date): Promise<void> {
         );
         out.push({ c, state: "sent", rootPath });
       }
+      await closeSendJob(tenantId, em, c);
     }
     return out;
   });

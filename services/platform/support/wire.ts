@@ -136,6 +136,48 @@ export interface OperatorRevenueSummaryWire {
   cancelling: number;
 }
 
+/** One academy's Academorix Pay state for the ops console's Payments module (ADR-0015). No person. */
+export interface OperatorPaymentsWire {
+  tenantId: string;
+  name: string;
+  slug: string;
+  /** not_started · onboarding · restricted · active (Stripe Connect). */
+  connectState: "not_started" | "onboarding" | "restricted" | "active";
+  /** `acct_…` masked to its last 4. */
+  accountRef: string | null;
+  country: string | null;
+  chargesEnabled: boolean;
+  payoutsEnabled: boolean;
+  /** Stripe requirements still due (count only). */
+  currentlyDueCount: number;
+  /** Last 30 days of succeeded direct charges, per currency; fees gross of refunds. */
+  fees30d: OperatorFeeTotalWire[];
+  openDisputes: number;
+  nextEvidenceDueBy: string | null;
+  /** False when the academy's payments could not be read; the other fields are then empty. */
+  available: boolean;
+}
+
+export interface OperatorFeeTotalWire {
+  currency: string;
+  charges: number;
+  chargedMinor: number;
+  feeMinor: number;
+}
+
+/** Payments tiles over customer academies; fees per currency (never summed across currencies). */
+export interface OperatorPaymentsSummaryWire {
+  academies: number;
+  active: number;
+  /** Onboarding or restricted: started, not yet taking charges and paying out. */
+  pending: number;
+  notStarted: number;
+  openDisputes: number;
+  /** Academies with an open dispute whose evidence is due within 3 days. */
+  evidenceDueSoon: number;
+  fees30d: OperatorFeeTotalWire[];
+}
+
 export interface EnteredSessionWire {
   sessionId: string;
   /**

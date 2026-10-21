@@ -32,6 +32,7 @@ import {
 } from "@gravity-ui/icons";
 import { Button, Dropdown, Label, Modal, Switch } from "@heroui/react";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
+import { ContextMenu, type ContextMenuAction, type ContextMenuSpec } from "@/components/platform";
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useEffect, useMemo, useState } from "react";
@@ -398,12 +399,115 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
       )
       .catch((e: unknown) => notify.danger(errorSentence(e)));
 
+  /** The ••• items of a document row. */
+  const moreActions = (d: DocumentView): ContextMenuAction[] => {
+    const isArchived = Boolean(d.archivedAt);
+    return [
+      ...(detail.can.verifyDocuments && !d.verifiedAt && !isArchived
+        ? [
+            {
+              id: "verify",
+              label: t("console.athletes.documents.verify"),
+              icon: <CircleCheck aria-hidden className="size-4 text-muted" />,
+            },
+          ]
+        : []),
+      ...(can && !isArchived
+        ? [
+            {
+              id: "archive",
+              label: t("console.athletes.documents.archive"),
+              icon: <Archive aria-hidden className="size-4 text-muted" />,
+            },
+          ]
+        : []),
+      ...(can && isArchived
+        ? [
+            {
+              id: "restore",
+              label: t("console.athletes.documents.restore"),
+              icon: <ArrowRotateLeft aria-hidden className="size-4 text-muted rtl:-scale-x-100" />,
+            },
+          ]
+        : []),
+      ...(d.canEdit
+        ? [
+            {
+              id: "delete",
+              label: t("console.athletes.documents.delete"),
+              icon: <TrashBin aria-hidden className="size-4" />,
+              tone: "danger" as const,
+            },
+          ]
+        : []),
+    ];
+  };
+
+  const runAction = (d: DocumentView, k: string) => {
+    if (k === "view") setPreviewing(d);
+    else if (k === "replace") open(d, true);
+    else if (k === "edit") open(d);
+    else if (k === "verify") {
+      setVerifying(d.id);
+      verify
+        .mutateAsync({ documentId: d.id })
+        .then(() => notify.success(t("console.athletes.documents.verified", { type: d.typeLabel })))
+        .catch((e: unknown) => notify.danger(errorSentence(e)))
+        .finally(() => setVerifying(null));
+    } else if (k === "archive") void toggleArchive(d, true);
+    else if (k === "restore") void toggleArchive(d, false);
+    else if (k === "delete") confirmDelete(d);
+  };
+
+  // Right-click / long-press on a document (3D.17): its row buttons plus its ••• items.
+  const documentMenu = (el: Element): ContextMenuSpec | null => {
+    const id = el.closest("[data-document-id]")?.getAttribute("data-document-id");
+    const d = id ? sorted.find((x) => x.id === id) : undefined;
+    if (!d) return null;
+    const editable = d.canEdit && !d.archivedAt;
+    return {
+      label: t("console.athletes.documents.moreActions", { type: d.typeLabel }),
+      actions: [
+        ...(scans.get(d.id)
+          ? [
+              {
+                id: "view",
+                label: t("console.athletes.documents.view", { type: d.typeLabel }),
+                icon: <Eye aria-hidden className="size-4 text-muted" />,
+              },
+            ]
+          : []),
+        ...(editable
+          ? [
+              {
+                id: "replace",
+                label: t("console.athletes.documents.replace", { type: d.typeLabel }),
+                icon: <ArrowsRotateRight aria-hidden className="size-4 text-muted" />,
+              },
+              {
+                id: "edit",
+                label: t("console.athletes.documents.edit", { type: d.typeLabel }),
+                icon: <Pencil aria-hidden className="size-4 text-muted" />,
+              },
+            ]
+          : []),
+        ...moreActions(d),
+      ],
+      onAction: (k) => runAction(d, k),
+    };
+  };
+
   const row = (d: DocumentView) => {
     const file = scans.get(d.id) ?? null;
     const isArchived = Boolean(d.archivedAt);
-    const staffOnly = can;
+    const more = moreActions(d);
     return (
-      <li key={d.id} className="rounded-lg border border-separator px-4 py-3">
+      // data-document-id: how the list's right-click menu finds its document (documentMenu).
+      <li
+        key={d.id}
+        className="rounded-lg border border-separator px-4 py-3"
+        data-document-id={d.id}
+      >
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
           <FileText aria-hidden className="mt-0.5 hidden size-5 shrink-0 text-muted sm:block" />
           <div className="min-w-0 flex-1">
@@ -474,7 +578,7 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
                 <Pencil aria-hidden className="size-4" />
               </Button>
             ) : null}
-            {d.canEdit || staffOnly ? (
+            {more.length ? (
               <Dropdown>
                 <Button
                   isIconOnly
@@ -488,60 +592,19 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
                 <Dropdown.Popover className="min-w-[200px]" placement="bottom end">
                   <Dropdown.Menu
                     aria-label={t("console.athletes.documents.moreActions", { type: d.typeLabel })}
-                    onAction={(k) => {
-                      if (k === "verify") {
-                        setVerifying(d.id);
-                        verify
-                          .mutateAsync({ documentId: d.id })
-                          .then(() =>
-                            notify.success(
-                              t("console.athletes.documents.verified", { type: d.typeLabel }),
-                            ),
-                          )
-                          .catch((e: unknown) => notify.danger(errorSentence(e)))
-                          .finally(() => setVerifying(null));
-                      } else if (k === "archive") void toggleArchive(d, true);
-                      else if (k === "restore") void toggleArchive(d, false);
-                      else if (k === "delete") confirmDelete(d);
-                    }}
+                    onAction={(k) => runAction(d, String(k))}
                   >
-                    {detail.can.verifyDocuments && !d.verifiedAt && !isArchived ? (
-                      <Dropdown.Item id="verify" textValue={t("console.athletes.documents.verify")}>
-                        <CircleCheck aria-hidden className="size-4 text-muted" />
-                        <Label>{t("console.athletes.documents.verify")}</Label>
-                      </Dropdown.Item>
-                    ) : null}
-                    {staffOnly && !isArchived ? (
+                    {more.map((a) => (
                       <Dropdown.Item
-                        id="archive"
-                        textValue={t("console.athletes.documents.archive")}
+                        key={a.id}
+                        id={a.id}
+                        textValue={a.label}
+                        variant={a.tone === "danger" ? "danger" : undefined}
                       >
-                        <Archive aria-hidden className="size-4 text-muted" />
-                        <Label>{t("console.athletes.documents.archive")}</Label>
+                        {a.icon}
+                        <Label>{a.label}</Label>
                       </Dropdown.Item>
-                    ) : null}
-                    {staffOnly && isArchived ? (
-                      <Dropdown.Item
-                        id="restore"
-                        textValue={t("console.athletes.documents.restore")}
-                      >
-                        <ArrowRotateLeft
-                          aria-hidden
-                          className="size-4 text-muted rtl:-scale-x-100"
-                        />
-                        <Label>{t("console.athletes.documents.restore")}</Label>
-                      </Dropdown.Item>
-                    ) : null}
-                    {d.canEdit ? (
-                      <Dropdown.Item
-                        id="delete"
-                        textValue={t("console.athletes.documents.delete")}
-                        variant="danger"
-                      >
-                        <TrashBin aria-hidden className="size-4" />
-                        <Label>{t("console.athletes.documents.delete")}</Label>
-                      </Dropdown.Item>
-                    ) : null}
+                    ))}
                   </Dropdown.Menu>
                 </Dropdown.Popover>
               </Dropdown>
@@ -590,7 +653,9 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
           why={t("console.athletes.documents.emptyWhy")}
         />
       ) : (
-        <ul className="space-y-2">{docs.map(row)}</ul>
+        <ContextMenu getMenu={documentMenu}>
+          <ul className="space-y-2">{docs.map(row)}</ul>
+        </ContextMenu>
       )}
 
       {archived.length ? (
@@ -605,7 +670,11 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
               </Label>
             </Switch.Content>
           </Switch>
-          {showArchived ? <ul className="space-y-2">{archived.map(row)}</ul> : null}
+          {showArchived ? (
+            <ContextMenu getMenu={documentMenu}>
+              <ul className="space-y-2">{archived.map(row)}</ul>
+            </ContextMenu>
+          ) : null}
         </div>
       ) : null}
 

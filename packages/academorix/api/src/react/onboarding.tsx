@@ -40,6 +40,7 @@ export const onboardingKeys = {
   summary: ["onboarding", "summary"] as const,
   run: (journey: JourneyId) => ["onboarding", "run", journey] as const,
   sample: ["onboarding", "sample"] as const,
+  analytics: (journey: JourneyId) => ["onboarding", "analytics", journey] as const,
 };
 
 /** Storage the journey state survives in (sync or async). Values are JSON strings. */
@@ -404,6 +405,18 @@ export const useStartJourney = () => {
       qc.setQueryData(onboardingKeys.run(run.journey), run);
       void qc.invalidateQueries({ queryKey: onboardingKeys.summary });
     },
+  });
+};
+
+/** The academy's funnel for one journey (row 12.14) — owner / admin; counts only. */
+export const useOnboardingAnalytics = (journey: JourneyId, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: onboardingKeys.analytics(journey),
+    queryFn: () => api.onboardingAnalytics(journey),
+    enabled,
+    staleTime: 60_000,
+    retry: (n, e) => n < 2 && isRetryableError(e),
   });
 };
 

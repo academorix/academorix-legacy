@@ -1,6 +1,7 @@
 import { withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 import { warn } from "encore.dev/log";
+import decodeHeic from "heic-decode";
 import sharp from "sharp";
 
 import { publishBrandAsset } from "./brand-assets";
@@ -17,6 +18,11 @@ import { getOrm } from "./orm";
  * `<objectKey>/v/<size>` in the same private bucket, and records the sizes on the file row.
  * `downloadUrl?variant=` signs a variant; until one exists it signs the original. The original
  * stays scan-gated exactly as before (variants exist only after a `clean` verdict).
+ *
+ * HEIC (an iPhone photo, Android / web can't show it) is decoded to raw RGBA pixels first
+ * (`heic-decode`, a libheif WASM — the prebuilt sharp has no HEVC decoder), then rendered like any
+ * other image. The pixel decode carries no metadata boxes, so a HEIC variant is EXIF / GPS free by
+ * construction, and every client gets WebP it can render.
  */
 
 export const VARIANTS = ["256", "1024"] as const;
@@ -40,6 +46,50 @@ export const renderVariant = (bytes: Buffer, px: number): Promise<Buffer> =>
     .webp({ quality: 78 })
     .toBuffer();
 
+/** Decoded pixels (HEIC): raw RGBA, all metadata already gone, so nothing carries over either. */
+export interface Pixels {
+  data: Buffer;
+  width: number;
+  height: number;
+}
+
+/** One bounded WebP from decoded pixels (no EXIF orientation to bake in — there is none). */
+export const renderPixelsVariant = (p: Pixels, px: number): Promise<Buffer> =>
+  sharp(p.data, { raw: { width: p.width, height: p.height, channels: 4 } })
+    .resize({ width: px, height: px, fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 78 })
+    .toBuffer();
+
+// --- HEIC --------------------------------------------------------------------------------------------
+
+// ISO-BMFF major brands meaning HEIC / HEIF (https://github.com/strukturag/libheif/issues/83).
+const HEIC_BRANDS = new Set(["mif1", "msf1", "heic", "heix", "hevc", "hevx", "heim", "heis"]);
+
+/**
+ * A HEIC upload: declared so, or the bytes say so (`ftyp` box's major brand) — iOS sometimes
+ * mislabels the mime. Anything else takes the sharp path, whose decoders sniff for themselves.
+ */
+export const isHeic = (bytes: Buffer, mime: string): boolean => {
+  if (mime === "image/heic" || mime === "image/heif") return true;
+  return (
+    bytes.length >= 12 &&
+    bytes.toString("latin1", 4, 8) === "ftyp" &&
+    HEIC_BRANDS.has(bytes.toString("latin1", 8, 12).replace(/\0/g, " ").trim())
+  );
+};
+
+const decodeHeicPixels = async (bytes: Buffer): Promise<Pixels> => {
+  const { width, height, data } = await decodeHeic({ buffer: bytes });
+  return { width, height, data: Buffer.from(data.buffer, data.byteOffset, data.byteLength) };
+};
+
+let heicDecoder: (bytes: Buffer) => Promise<Pixels> = decodeHeicPixels;
+
+/** The test seam (provider-fakes brief, like `overrideScanProvider`): swap the HEIC decoder. */
+export function overrideHeicDecoder(impl: ((bytes: Buffer) => Promise<Pixels>) | null) {
+  heicDecoder = impl ?? decodeHeicPixels;
+}
+
 /**
  * Write a clean, derivable file's variants and record them. Idempotent: a file that already has
  * them, isn't clean, or is gone answers without work. An image the decoder can't read answers []
@@ -55,10 +105,14 @@ export async function deriveFile(tenantId: string, fileId: string): Promise<Vari
   const original = await careFiles.download(f.objectKey);
   const rendered: [Variant, Buffer][] = [];
   try {
-    for (const v of VARIANTS) rendered.push([v, await renderVariant(original, Number(v))]);
+    if (isHeic(original, f.mime)) {
+      const pixels = await heicDecoder(original);
+      for (const v of VARIANTS) rendered.push([v, await renderPixelsVariant(pixels, Number(v))]);
+    } else {
+      for (const v of VARIANTS) rendered.push([v, await renderVariant(original, Number(v))]);
+    }
   } catch (e) {
-    // shortcut: HEIC needs an HEVC decoder the prebuilt sharp lacks, so a HEIC upload keeps
-    // serving its original; add libheif-js (or a libvips build with libde265) to convert it.
+    // An image no decoder reads keeps serving its original.
     warn("files: image can't be derived", {
       fileId,
       mime: f.mime,

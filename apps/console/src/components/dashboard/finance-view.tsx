@@ -1,7 +1,14 @@
 import { invoicePdfBytes, invoicePdfLang, type AdminInvoiceRow } from "@academorix/api";
 import { useInvoicePdf } from "@academorix/api/react";
 import { formatMoney, type InvoiceStatus } from "@academorix/domain";
-import { ArrowDownToLine, ArrowUpFromLine, Bell, CircleXmark, CreditCard, Xmark } from "@gravity-ui/icons";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Bell,
+  CircleXmark,
+  CreditCard,
+  Xmark,
+} from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useMemo, useState } from "react";
@@ -348,12 +355,12 @@ export function FinanceView() {
   const navigate = useNavigate();
   const can = useInvoiceCan();
   const remind = useRemind();
-  // `?open=<invoice id>` opens an invoice's drawer (record links, ⌘K, QR codes).
+  // `?open=<invoice id>` (record links, ⌘K, QR codes) or `?invoice=` (the phone) opens its drawer.
   const [paying, setPaying] = useState<AdminInvoiceRow | null>(null);
   const [voiding, setVoiding] = useState<readonly AdminInvoiceRow[]>([]);
   const [status, setStatus] = useState<string>(ALL);
   const toggle = filterToggle(status, setStatus);
-  const [, setOpenId, selected] = useOpenRecord(invoices.rows, (r) => r.id);
+  const [, setOpenId, selected] = useOpenRecord(invoices.rows, (r) => r.id, "invoice");
 
   const summary = useMemo(() => {
     const all = invoices.rows ?? [];

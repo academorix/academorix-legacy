@@ -2,7 +2,8 @@ import { newPublicId } from "@academorix/db";
 import { formatMoney } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { emailFor, invoicePdfRequest, sessionIcs } from "./core";
+import { envConfig } from "../../lib/env-config";
+import { APP_URL, emailFor, invoicePdfRequest, notificationLink, sessionIcs } from "./core";
 import { overrideEmailSender, type EmailInput } from "./channels";
 import { onLeadMessage } from "./lead-messages";
 import { NOTIFICATION_TEMPLATES } from "./templates";
@@ -33,6 +34,48 @@ const note = (
     deepLink: { mobile: "/notifications", console: "/notifications" },
   } as unknown as Parameters<typeof emailFor>[0];
 };
+
+describe("notificationLink (row 11.21)", () => {
+  it("sends the app's pay and sign routes on the site host, everything else on the console", () => {
+    const site = envConfig().siteUrl;
+    expect(notificationLink("/pay/inv_1")).toBe(`${site}/pay/inv_1`);
+    expect(notificationLink("/documents/sign/sgr_1")).toBe(`${site}/documents/sign/sgr_1`);
+    expect(notificationLink("/invoices/inv_1")).toBe(`${APP_URL}/invoices/inv_1`);
+    expect(notificationLink("/notifications")).toBe(`${APP_URL}/notifications`);
+  });
+
+  it("puts the invoice pay link and the sign link in the emails", async () => {
+    const site = envConfig().siteUrl;
+    const due = await emailFor(
+      {
+        ...note("payments.payment_due", {
+          invoiceId: "inv_7",
+          number: "INV-7",
+          amountMinor: 45_000,
+          currency: "AED",
+          dueOn: "2026-11-01",
+        }),
+        deepLink: { mobile: "/invoices/inv_7", console: "/invoices/inv_7" },
+      },
+      academy,
+      en,
+    );
+    expect(due.html).toContain(`${site}/pay/inv_7`);
+    const sign = await emailFor(
+      {
+        ...note("documents.signature_requested", {
+          requestId: "sgr_1",
+          athleteFirstName: "Adam",
+          documentLabel: "Photo consent",
+        }),
+        deepLink: { mobile: "/documents/sign/sgr_1", console: "/people/documents?tab=signatures" },
+      },
+      academy,
+      en,
+    );
+    expect(sign.html).toContain(`${site}/documents/sign/sgr_1`);
+  });
+});
 
 describe("emailFor", () => {
   it("renders a receipt for a payment, a refund decision and a wallet credit", async () => {

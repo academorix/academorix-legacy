@@ -19,6 +19,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { ToolbarToggle } from "@/components/platform";
 import { useI18n } from "@/lib/i18n";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { WORKSPACE_HINT } from "@/lib/workspace-hint";
 
 import { useMediaQuery } from "../crud/use-media-query";
 import { ALL, FilterSelect } from "../filters";
@@ -105,8 +106,10 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
   const [coach, setCoach] = useState(ALL);
   const [venue, setVenue] = useState(ALL);
   const [showBusy, setShowBusy] = useState(true);
-  // `?open=<event id>` (record links, ⌘K, QR codes) selects that session.
-  const [selected, setSelected] = useState<string | null>(() => params.get("open"));
+  // `?open=<event id>` (record links, ⌘K, QR codes) or `?event=` (/schedule/events/:id) selects it.
+  const [selected, setSelected] = useState<string | null>(
+    () => params.get("open") ?? params.get("event"),
+  );
   const [mapVenue, setMapVenue] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingChange | null>(null);
   const [subscribeOpen, setSubscribeOpen] = useState(false);
@@ -311,7 +314,8 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
   const selectedSession = selected ? byId.get(selected) : undefined;
   // A linked session outside the visible range: move the board to its day once.
   const [jumped, setJumped] = useState(false);
-  const linked = params.get("open");
+  // Not while a `?workspace=` switch is on offer: the session may be in that academy.
+  const linked = params.has(WORKSPACE_HINT) ? null : (params.get("open") ?? params.get("event"));
   const jumpTo =
     linked && !jumped && data && selected === linked && !selectedSession ? linked : null;
   const closeSession = useCallback(() => setSelected(null), []);

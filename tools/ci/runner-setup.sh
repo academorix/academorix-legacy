@@ -66,7 +66,13 @@ echo "$HOME/.encore/bin:$HOME/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbi
 sudo ./svc.sh install ubuntu >/dev/null
 unit=$(cat .service)
 sudo mkdir -p "/etc/systemd/system/$unit.d"
-printf '[Service]\nEnvironmentFile=-%s/.ci-env\n' "$HOME" | sudo tee "/etc/systemd/system/$unit.d/ci-env.conf" >/dev/null
+# OOMPolicy=continue: an OOM-killed build must fail its job, not stop the whole runner service.
+printf '[Service]\nEnvironmentFile=-%s/.ci-env\nOOMPolicy=continue\nRestart=always\nRestartSec=15\n' "$HOME" \
+  | sudo tee "/etc/systemd/system/$unit.d/ci-env.conf" >/dev/null
+# 8 GB swap: 16 GB RAM alone OOM-kills a parallel web build.
+[ -f /swapfile ] || { sudo fallocate -l 8G /swapfile && sudo chmod 600 /swapfile && sudo mkswap -q /swapfile \
+  && echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab >/dev/null; }
+swapon --show | grep -q /swapfile || sudo swapon /swapfile
 sudo systemctl daemon-reload
 sudo ./svc.sh start >/dev/null
 systemctl is-active "$unit"

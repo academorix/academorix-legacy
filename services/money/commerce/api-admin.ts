@@ -64,7 +64,8 @@ import {
   targetOf,
 } from "./refunds";
 import { registryRows, withRegistryNumbering } from "./numbering";
-import { salesPolicyAt } from "./tax-policy";
+import { methodBlocker } from "./refund-cancel-rules";
+import { refundCancelPolicyAt, salesPolicyAt } from "./tax-policy";
 import { loadSettings, nextNumber, saveSettings } from "./settings";
 import { disputeEvidenceFields, paymentProvider } from "./stripe";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
@@ -539,6 +540,11 @@ export const recordDeskPayment = api(
           if (!inv || !PAYABLE.has(inv.status))
             throw APIError.failedPrecondition("This invoice is not payable");
           const due = (await invoiceWire(tx.em, inv)).amountDue.amountMinor;
+          const off = methodBlocker(
+            await refundCancelPolicyAt(tx.actor, o.scopeId),
+            req.method === "cash" ? "cash" : "terminal",
+          );
+          if (off) throw APIError.failedPrecondition(off);
           const { adjustmentMinor } =
             req.method === "cash"
               ? roundCash(due, (await salesPolicyAt(tx.actor, o.scopeId)).cashRoundingMinor)

@@ -18,6 +18,8 @@ import { people } from "~encore/clients";
 
 import { guard } from "../../lib/errors";
 import { applyPayment, invoiceEvent, invoiceWire, issueInvoice, money, PAYABLE } from "./billing";
+import { cancelNoticeBlocker, methodBlocker } from "./refund-cancel-rules";
+import { refundCancelPolicyAt } from "./tax-policy";
 import {
   InvoiceRow,
   MembershipRow,
@@ -417,6 +419,15 @@ export const payerUpdateMembership = api(
           if (!m) throw APIError.notFound("membership not found");
           const before = { status: m.status, cancelAtPeriodEnd: m.cancelAtPeriodEnd };
           let next;
+          const cancel = await refundCancelPolicyAt(tx.actor, m.scopeId);
+          if (req.action === "cancel_at_period_end" && cancel.cancelEffective === "periodEnd") {
+            const late = cancelNoticeBlocker(
+              cancel.cancelNoticeDays,
+              m.currentPeriodEnd,
+              tx.today,
+            );
+            if (late) throw APIError.failedPrecondition(late);
+          }
           try {
             next = applyPayerMembershipAction(
               {
@@ -432,7 +443,11 @@ export const payerUpdateMembership = api(
           } catch (e) {
             changeError(e);
           }
+          // "Cancel now" setting: the family's cancel ends the membership at once, no more billing.
+          if (req.action === "cancel_at_period_end" && cancel.cancelEffective === "immediate")
+            next = { ...next, status: "cancelled", cancelAtPeriodEnd: false, nextBillOn: null };
           m.status = next.status;
+          m.nextBillOn = next.nextBillOn;
           m.cancelAtPeriodEnd = next.cancelAtPeriodEnd;
           m.pausedAt = next.pausedAt ? new Date(next.pausedAt) : null;
           m.updatedAt = tx.now;
@@ -960,6 +975,11 @@ export const recordInvoicePayment = api(
               !holds(a, "payments.record_desk", inv.scopePath))
           )
             throw APIError.notFound("invoice not found");
+          const off = methodBlocker(
+            await refundCancelPolicyAt(tx.actor, inv.scopeId),
+            req.method === "cash" ? "cash" : "bankTransfer",
+          );
+          if (off) throw APIError.failedPrecondition(off);
           await applyPayment(
             tx,
             inv,

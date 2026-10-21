@@ -51,6 +51,14 @@ describe("people.search", () => {
     expect(teams.items.some((i) => i.kind === "team")).toBe(true);
     const guardian = await people.search({ q: "mona" }, { authData: A.owner });
     expect(guardian.items.some((i) => i.kind === "guardian" && i.athleteId)).toBe(true);
+    // Matching runs in SQL on the full-name expression (row 2.69): first + last together.
+    const full = await people.search({ q: "zyrax quill" }, { authData: A.owner });
+    expect(full.items.filter((i) => i.kind === "athlete").map((i) => i.id)).toEqual([
+      mine.athlete.id,
+    ]);
+    // LIKE wildcards in the term are literal text, never a pattern.
+    const wild = await people.search({ q: "z%x" }, { authData: A.owner });
+    expect(wild.items.filter((i) => i.kind === "athlete")).toEqual([]);
   }, 120_000);
 
   it("is tenant-scoped, validated and permission-gated", async () => {

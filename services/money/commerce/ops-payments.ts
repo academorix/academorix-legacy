@@ -1,5 +1,6 @@
 import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 
 import { guard } from "../../lib/errors";
 import { connectRow, statusWire } from "./api-connect";
@@ -94,7 +95,10 @@ export const opsPayments = api(
             openDisputes: Number(d?.open ?? 0),
             nextEvidenceDueBy: d?.next_due ? new Date(d.next_due).toISOString() : null,
           };
-        }).catch(() => null);
+        }).catch((e: unknown) => {
+          warn("commerce: ops payments read failed", { tenantId, error: String(e) });
+          return null;
+        });
         if (entry) payments.push(entry);
       }
       return { payments };

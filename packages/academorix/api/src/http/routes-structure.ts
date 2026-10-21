@@ -401,6 +401,11 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  importStaffInvites: {
+    service: "iam",
+    endpoint: "POST /iam/invites/import",
+    impl: (c) => (i) => wire(c.enc.iam.importStaffInvites(w(i))),
+  },
   revokeStaffInvite: {
     service: "iam",
     endpoint: "PUT /iam/invites/:inviteId/revoke",

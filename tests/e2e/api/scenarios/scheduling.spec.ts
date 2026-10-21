@@ -647,11 +647,12 @@ test.describe("scheduling: sessions", () => {
     const w = await world(owner, await as("guardian"));
     expect(one).not.toBe("");
     const start = new Date(`${w.day}T00:00:00Z`).getTime();
-    // A move to a far-off hour in UTC terms; the engine decides the local hour, we only assert the shape.
+    // A move to an early hour (00:00-01:00 UTC): the seeded coaches now hold credentials and run
+    // the afternoon sessions, so a 14:00 UTC slot hits a hard coach clash. We only assert the shape.
     const to = {
       eventId: one,
-      start: new Date(start + 14 * 3_600_000).toISOString(),
-      end: new Date(start + 15 * 3_600_000).toISOString(),
+      start: new Date(start).toISOString(),
+      end: new Date(start + 3_600_000).toISOString(),
     };
     const pv = ok(
       await send(owner, "owner", "POST", "/schedule/move/preview", { body: to }),
@@ -711,7 +712,8 @@ test.describe("scheduling: sessions", () => {
     const owner = await as("owner");
     const w = await world(owner, await as("guardian"));
     const d = draft(w, {
-      startLocal: `${w.day}T12:00`,
+      // Early: the seeded world has a match at 11:00–12:30 that the team's coach is on.
+      startLocal: `${w.day}T05:30`,
       recurrence: {
         frequency: "weekly",
         interval: 1,
@@ -935,7 +937,8 @@ test.describe("scheduling: sessions", () => {
     const w = await world(owner, await as("guardian"));
     const created = ok(
       await send(owner, "owner", "POST", "/schedule/sessions", {
-        body: { ...draft(w, { startLocal: `${w.day}T18:00` }), acknowledgeWarnings: true },
+        // 19:00: the seeded team coach runs a 17:00–18:30 session that day.
+        body: { ...draft(w, { startLocal: `${w.day}T19:00` }), acknowledgeWarnings: true },
       }),
       "owner",
       "create for isolation",

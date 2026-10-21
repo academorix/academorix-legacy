@@ -40,7 +40,10 @@ export function summarize(rows, budgetMs = BUDGET_MS) {
     "",
     "| Screen | Time | Result |",
     "| --- | --- | --- |",
-    ...rows.map((r) => `| ${r.name.replace(/^first content\W*/i, "")} | ${(r.ms / 1000).toFixed(2)} s | ${verdict(r)} |`),
+    ...rows.map(
+      (r) =>
+        `| ${r.name.replace(/^first content\W*/i, "")} | ${(r.ms / 1000).toFixed(2)} s | ${verdict(r)} |`,
+    ),
   ];
   if (!rows.length) lines.push("| (no timing flows ran) | | |");
   const warnings = rows

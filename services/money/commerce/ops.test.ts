@@ -7,7 +7,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
 import { careFiles } from "../../platform/files/bucket";
 import { onFileUploaded } from "../../platform/files/scan";
-import { signStripePayload } from "./stripe";
+import { fakeStripeState, signStripePayload } from "./stripe";
 import { makeWorld, type World } from "./test-world";
 import { handleStripeWebhook } from "./webhook";
 
@@ -195,6 +195,22 @@ describe("disputes", () => {
     // Attached to the dispute: finance (disputes.manage) may now download it.
     const url = await files.downloadUrl({ fileId }, { authData: W.finance });
     expect(url.url).toBeTruthy();
+
+    // A second receipt spills to uncategorized_file; a third has no Stripe field left.
+    await add(await upload(W.finance, "dispute_evidence"));
+    await expect(add(await upload(W.finance, "dispute_evidence"))).rejects.toMatchObject({
+      code: "failed_precondition",
+    });
+
+    // On submit each file goes to Stripe Files and its field carries the Stripe file id.
+    await commerce.submitDisputeEvidence(
+      { idempotencyKey: idem(), id: d.id },
+      { authData: W.finance },
+    );
+    const sent = fakeStripeState.disputes.get(ref)!;
+    expect(sent.receipt).toMatch(/^file_fake_/);
+    expect(sent.uncategorized_file).toMatch(/^file_fake_/);
+    expect(sent.receipt).not.toBe(sent.uncategorized_file);
   });
 
   it("is staff-only", async () => {

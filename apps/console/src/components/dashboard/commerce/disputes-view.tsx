@@ -536,7 +536,7 @@ function DisputeDetail({ id }: { id: string | undefined }) {
                   onChange={(v) => setText(typeof v === "string" ? v : "")}
                 />
                 <FileDropzone
-                  accept={["application/pdf", "image/*"]}
+                  accept={["application/pdf", "image/jpeg", "image/png"]}
                   description={t("console.commerce.disputes.field.fileHint")}
                   isDisabled={add.isPending}
                   label={t("console.commerce.disputes.field.file")}

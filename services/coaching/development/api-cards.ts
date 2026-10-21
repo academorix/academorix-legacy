@@ -3,6 +3,8 @@ import {
   cardHistory,
   detectEvolution,
   isPerformanceTestKey,
+  skillProfile,
+  skillSummary,
   sport,
   type AttributeValues,
 } from "@academorix/domain";
@@ -13,6 +15,7 @@ import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
+import { coversPath } from "../../lib/relations";
 import { settleAfterWrite } from "./api-goals";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -28,11 +31,15 @@ import { cardUpdated } from "./events";
 import {
   activeEnrollments,
   athleteOr404,
+  athletesById,
   canOnTeam,
   canReadTeam,
   canSeeAthlete,
   cardView,
+  DAY,
+  isStaffView,
   loadViewer,
+  nameOf,
   numericValue,
   teamOr404,
   validateAttributes,
@@ -48,6 +55,7 @@ import type {
   CardHistoryEntryWire,
   CardValuesWire,
   CardViewWire,
+  DevelopmentOverviewWire,
   RecordedPersonalBestWire,
   SaveAssessmentOutcomeWire,
 } from "./wire";
@@ -278,6 +286,81 @@ export const athleteAssessments = api(
           { orderBy: { assessedAt: "desc" }, limit: 200 },
         );
         return { assessments: rows.map((x) => assessmentWire(x, v.staff)) };
+      });
+    }),
+);
+
+/**
+ * Development › Overview (plan §27): skills per category across the athletes on teams the
+ * caller covers, how many were assessed lately, and the latest assessments. Staff only; notes
+ * never leave here.
+ */
+export const developmentOverview = api(
+  { expose: true, auth: true, method: "GET", path: "/development/overview" },
+  async (): Promise<DevelopmentOverviewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!isStaffView(a))
+        throw APIError.permissionDenied("Only staff see the development overview");
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const ens = await em.find(
+          DevEnrollmentRow,
+          { endedOn: null },
+          { filters: { scope: false } },
+        );
+        const athletes = await athletesById(
+          em,
+          ens.filter((e) => coversPath(a, e.scopePath)).map((e) => e.athleteId),
+        );
+        const ids = [...athletes.values()]
+          .filter((x) => x.status !== "archived")
+          .map((x) => x.id as string);
+        // shortcut: the newest 5000 assessments; move to a per-category read model past that.
+        const rows = ids.length
+          ? await em.find(
+              AssessmentRow,
+              { athleteId: { $in: ids as never[] } },
+              { orderBy: { assessedAt: "desc" }, limit: 5000 },
+            )
+          : [];
+        const now = Date.now();
+        const byAthlete = new Map<string, Assessment[]>();
+        for (const x of rows)
+          byAthlete.set(x.athleteId, [...(byAthlete.get(x.athleteId) ?? []), x]);
+        // Each athlete counts once, in the sport of their latest assessment.
+        const profiles = [...byAthlete.values()].map((list) => {
+          const key = list[0]!.sportKey;
+          return skillProfile(
+            sport(key).attributeSet.attributes,
+            list
+              .filter((x) => x.sportKey === key)
+              .map((x) => ({
+                at: x.assessedAt.toISOString(),
+                values: x.values as AttributeValues,
+              })),
+          );
+        });
+        return {
+          athletes: ids.length,
+          assessedRecently: [...byAthlete.values()].filter(
+            (list) => now - list[0]!.assessedAt.getTime() <= 90 * DAY,
+          ).length,
+          assessmentsLast30Days: rows.filter((x) => now - x.assessedAt.getTime() <= 30 * DAY)
+            .length,
+          categories: skillSummary(profiles),
+          recent: rows.slice(0, 8).map((x) => {
+            const who = athletes.get(x.athleteId);
+            return {
+              id: x.id,
+              athleteId: x.athleteId,
+              athleteName: who ? nameOf(who) : "",
+              sportKey: x.sportKey,
+              assessedByName: x.assessedByName,
+              assessedAt: x.assessedAt.toISOString(),
+            };
+          }),
+        };
       });
     }),
 );

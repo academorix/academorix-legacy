@@ -69,7 +69,55 @@ const SECRET_EDIT = { tenant: "settings.tenant.edit" } as const;
 export const smsCredentialsKey = (provider: SmsProviderId) =>
   `notifications.providers.sms.${provider}.credentials`;
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Finance copy-to addresses: at most 5, each a plain e-mail address, no repeats. */
+export function financeCopyToError(v: unknown): string | null {
+  if (!Array.isArray(v)) return "Enter e-mail addresses";
+  if (v.length > 5) return "Up to 5 addresses";
+  if (!v.every((a) => typeof a === "string" && a.length <= 254 && EMAIL.test(a)))
+    return "Enter valid e-mail addresses";
+  return new Set(v.map((a: string) => a.toLowerCase())).size === v.length
+    ? null
+    : "An address is listed twice";
+}
+
+// Finance e-mails (settings audit 2026-10-18, v1.0): read through the Registry, so no operatorOnly.
+const FINANCE = {
+  sensitivity: "public",
+  page: "financeEmails",
+  group: "copies",
+  surfaces: ["console"],
+} as const;
+
 export default defineSettings("notifications", {
+  "emails.finance.copyTo": {
+    ...FINANCE,
+    type: "string[]",
+    default: [],
+    scopes: ["tenant", "node"],
+    permission: { tenant: "settings.tenant.edit", node: "settings.tenant.edit" },
+    validate: financeCopyToError,
+    i18n: {
+      label: "setting.emails.finance.copyTo",
+      description: "setting.emails.finance.copyTo.description",
+    },
+    keywords: ["email", "copy", "bcc", "accounts", "invoice", "receipt"],
+    order: 1,
+  },
+  "emails.finance.attachPdf": {
+    ...FINANCE,
+    type: "boolean",
+    default: true,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    i18n: {
+      label: "setting.emails.finance.attachPdf",
+      description: "setting.emails.finance.attachPdf.description",
+    },
+    keywords: ["email", "PDF", "attachment", "invoice"],
+    order: 2,
+  },
   "notifications.quietHours": {
     type: "json",
     default: DEFAULT_QUIET_HOURS,

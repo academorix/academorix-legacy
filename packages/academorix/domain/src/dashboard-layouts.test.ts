@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_DASHBOARD_LAYOUTS,
   resolveDashboardLayout,
+  resolveWidgetConfig,
   validateDashboardLayouts,
   withDashboardLayout,
 } from "./dashboard-layouts";
@@ -62,5 +63,38 @@ describe("withDashboardLayout", () => {
     expect(withDashboardLayout(b, "overview", null).dashboards).toEqual({
       finance: { widgets: [today] },
     });
+  });
+});
+
+describe("widget config", () => {
+  const trend = { id: "academy.attendance", span: 2 as const, config: { period: "8" } };
+
+  it("accepts a config of ids and rejects bad keys, values and sizes", () => {
+    const one = (w: unknown) =>
+      validateDashboardLayouts({ v: 1, dashboards: { o: { widgets: [w] } } });
+    expect(one(trend)).toBeNull();
+    expect(one({ ...trend, config: { period: 8 } })).toMatch(/invalid config/);
+    expect(one({ ...trend, config: { "Bad Key": "8" } })).toMatch(/invalid config/);
+    expect(one({ ...trend, config: [] })).toMatch(/invalid config/);
+    const many = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`k${i}`, "a"]));
+    expect(one({ ...trend, config: many })).toMatch(/invalid config/);
+  });
+
+  it("keeps config through a save and drops an empty one", () => {
+    const v = withDashboardLayout(null, "overview", [trend, { ...today, config: {} }]);
+    expect(v.dashboards.overview?.widgets).toEqual([trend, today]);
+    expect(validateDashboardLayouts(v)).toBeNull();
+  });
+
+  it("resolves stored choices, falling back to the default for unknown ones", () => {
+    const period = {
+      key: "period",
+      default: "12",
+      choices: [{ id: "4" }, { id: "8" }, { id: "12" }],
+    };
+    expect(resolveWidgetConfig({ period: "8" }, [period])).toEqual({ period: "8" });
+    expect(resolveWidgetConfig({ period: "52", other: "x" }, [period])).toEqual({ period: "12" });
+    expect(resolveWidgetConfig(undefined, [period])).toEqual({ period: "12" });
+    expect(resolveWidgetConfig({ period: "8" }, [])).toEqual({});
   });
 });

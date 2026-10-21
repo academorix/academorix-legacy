@@ -37,7 +37,9 @@ runner is offline and GitHub just queues on the others).
   `ci-box put-env`) as a systemd `EnvironmentFile`; restart the service after `put-env`.
   Every other secret comes from Infisical `/ci` via OIDC (`.github/actions/vault-secrets`).
 - **Tools.** Docker (Encore test databases) and the Encore CLI (`~/.encore/bin`, on the runner's PATH)
-  are on the box; Node and pnpm come from `actions/setup-node` / `pnpm/action-setup`.
+  are on the box; Node and pnpm come from `actions/setup-node` / `pnpm/action-setup`. Playwright's
+  Chromium (the pitch build renders social previews) is installed per box for the repo's version:
+  `npx -y playwright@<version in pnpm-lock.yaml> install --with-deps chromium`; redo it after a bump.
 
 ## Install or refresh a runner
 

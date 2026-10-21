@@ -37,7 +37,7 @@ jobs:
       - name: Format
         run: pnpm format:check
       - name: Lint, typecheck, build
-        run: pnpm turbo run lint typecheck build
+        run: pnpm turbo run lint typecheck build --concurrency=2 # 16 GB, no swap: more OOM-kills the builds
       - name: Test (the Encore suite runs in backend.yml)
-        run: pnpm turbo run test --filter='!@academorix/backend'
+        run: pnpm turbo run test --concurrency=2 --filter='!@academorix/backend'
 

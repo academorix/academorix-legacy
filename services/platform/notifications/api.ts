@@ -53,6 +53,7 @@ import {
 import { getOrm } from "./orm";
 import { ANNOUNCEMENT_PERSONA_LABELS, NOTIFICATION_TEMPLATES } from "./templates";
 import { templateStatus, type TemplateReadiness } from "./whatsapp-templates";
+import { isWebPushToken, parseWebPushToken } from "./web-push";
 
 /*
  * Inbox, preferences, push devices, academy defaults, announcements, the delivery log — plus the
@@ -446,7 +447,15 @@ export const updateNotificationPreferences = api(
 
 const EXPO_TOKEN = /^(ExponentPushToken|ExpoPushToken)\[[A-Za-z0-9_-]{10,}\]$/;
 
-/** `POST /notifications/push-devices` — register an Expo push token for the caller. */
+/** A device token the platform accepts: Expo for ios / android, a browser subscription for web. */
+function validPushToken(platform: "ios" | "android" | "web", token: string): boolean {
+  return platform === "web" ? parseWebPushToken(token) !== null : EXPO_TOKEN.test(token);
+}
+
+/**
+ * `POST /notifications/push-devices` — register the caller's device: an Expo push token (mobile)
+ * or a browser PushSubscription encoded by `webPushToken` (console PWA, row 11.17).
+ */
 export const registerPushDevice = api(
   { expose: true, auth: true, method: "POST", path: "/notifications/push-devices" },
   async (
@@ -454,7 +463,8 @@ export const registerPushDevice = api(
   ): Promise<{ devices: number }> =>
     guard(async () => {
       const a = me();
-      if (!EXPO_TOKEN.test(req.token)) throw APIError.invalidArgument("Not an Expo push token");
+      if (!validPushToken(req.platform, req.token))
+        throw APIError.invalidArgument("Not a push token for this platform");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "registerPushDevice", key: req.idempotencyKey },
@@ -496,7 +506,8 @@ export const unregisterPushDevice = api(
   { expose: true, auth: true, method: "DELETE", path: "/notifications/push-devices/:token" },
   async (req: { token: string }): Promise<{ devices: number }> =>
     guard(async () => {
-      if (!EXPO_TOKEN.test(req.token)) throw APIError.invalidArgument("Not an Expo push token");
+      if (!EXPO_TOKEN.test(req.token) && !isWebPushToken(req.token))
+        throw APIError.invalidArgument("Not a push token");
       const a = me();
       return read(a, async (em) => {
         const row = await em.findOne(PushDeviceRow, {

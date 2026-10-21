@@ -6,6 +6,7 @@ import { createBrowserRouter, Navigate, NavLink, Outlet, RouterProvider } from "
 
 import { api, identity } from "./lib/backend";
 import { OPS_LOCALES, OpsI18n, useI18n } from "./lib/i18n";
+import { PaymentsScreen } from "./screens/payments";
 import { SignIn } from "./screens/sign-in";
 import { SubscriptionsScreen } from "./screens/subscriptions";
 import { TenantsScreen } from "./screens/tenants";
@@ -23,6 +24,7 @@ const queryClient = new QueryClient({
 const MODULES = [
   { to: "/tenants", key: "ops.nav.tenants", element: <TenantsScreen /> },
   { to: "/subscriptions", key: "ops.nav.subscriptions", element: <SubscriptionsScreen /> },
+  { to: "/payments", key: "ops.nav.payments", element: <PaymentsScreen /> },
 ] as const;
 
 const router = createBrowserRouter([

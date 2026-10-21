@@ -6561,6 +6561,15 @@ export namespace scheduling {
             cancel: boolean
             markNoShow: boolean
         }
+        /**
+         * For the paying guardian while he may cancel: free until `freeUntil`; after it the cancel is
+         * late and `fee` (his own orders, null when free) stays to pay. Null for staff and others.
+         */
+        cancelQuote: {
+            freeUntil: string
+            late: boolean
+            fee: MoneyWire | null
+        } | null
     }
 
     export interface PrivateCoachViewWire {
@@ -10177,6 +10186,32 @@ export namespace development {
         note?: string
     }
 
+    /**
+     * `GET /development/overview` — Development › Overview (plan §27).
+     */
+    export interface DevelopmentOverviewWire {
+        /**
+         * Active athletes on a team the caller covers.
+         */
+        athletes: number
+
+        /**
+         * Of those, athletes assessed in the last 90 days.
+         */
+        assessedRecently: number
+
+        /**
+         * Assessments saved in the last 30 days.
+         */
+        assessmentsLast30Days: number
+
+        categories: SkillCategorySummaryWire[]
+        /**
+         * The latest assessments, newest first (no notes).
+         */
+        recent: RecentAssessmentWire[]
+    }
+
     export interface GoalCanWire {
         approve: boolean
         decline: boolean
@@ -10541,6 +10576,15 @@ export namespace development {
         snapshot: ShareSnapshotWire | null
     }
 
+    export interface RecentAssessmentWire {
+        id: string
+        athleteId: string
+        athleteName: string
+        sportKey: string
+        assessedByName: string
+        assessedAt: string
+    }
+
     export interface RecommendRequest {
         idempotencyKey: string
         athleteId: string
@@ -10730,6 +10774,19 @@ export namespace development {
         achievedOn: string
         accent: string
         expiresAt: string
+    }
+
+    /**
+     * One skill category across the athletes the caller covers (`skillSummary`).
+     */
+    export interface SkillCategorySummaryWire {
+        category: string
+        rated: number
+        current: number | null
+        previous: number | null
+        improving: number
+        steady: number
+        declining: number
     }
 
     /**
@@ -10934,6 +10991,7 @@ export namespace development {
             this.createShareLink = this.createShareLink.bind(this)
             this.decideGoal = this.decideGoal.bind(this)
             this.decidePbSuggestion = this.decidePbSuggestion.bind(this)
+            this.developmentOverview = this.developmentOverview.bind(this)
             this.dropGoal = this.dropGoal.bind(this)
             this.extendGoal = this.extendGoal.bind(this)
             this.goal = this.goal.bind(this)
@@ -11310,6 +11368,17 @@ export namespace development {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/development/suggestions/${encodeURIComponent(suggestionId)}/decision`, JSON.stringify(body), {headers})
             return await resp.json() as PbSuggestionViewWire
+        }
+
+        /**
+         * Development › Overview (plan §27): skills per category across the athletes on teams the
+         * caller covers, how many were assessed lately, and the latest assessments. Staff only; notes
+         * never leave here.
+         */
+        public async developmentOverview(): Promise<DevelopmentOverviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/overview`)
+            return await resp.json() as DevelopmentOverviewWire
         }
 
         public async dropGoal(goalId: string, params: {
@@ -19341,6 +19410,10 @@ export namespace commerce {
     firstDueOn: string
     interval: "monthly" | "biweekly"
     autopay: boolean
+    /**
+     * A promo code for a discount that targets payment plans (row 12.17).
+     */
+    promoCode?: string | null
 }): Promise<PlanOutWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -19354,6 +19427,7 @@ export namespace commerce {
                 firstDueOn: params.firstDueOn,
                 interval:   params.interval,
                 invoiceId:  params.invoiceId,
+                promoCode:  params.promoCode,
             }
 
             // Now make the actual call to the API
@@ -23104,6 +23178,12 @@ export namespace iam {
         revokedAt: string | null
     }
 
+    export interface ImportStaffInvitesRequest {
+        idempotencyKey: string
+        csv: string
+        dryRun: boolean
+    }
+
     export interface ListGrantsRequest {
         subjectUserId?: string
         /**
@@ -23114,6 +23194,29 @@ export namespace iam {
         includeRevoked?: boolean
         cursor?: string
         limit?: number
+    }
+
+    export interface StaffImportResultWire {
+        dryRun: boolean
+        total: number
+        valid: number
+        invalid: number
+        fileErrors: string[]
+        ignoredColumns: string[]
+        rows: StaffImportRowWire[]
+        /**
+         * Public invite ids created by a commit (empty on a dry run).
+         */
+        created: string[]
+    }
+
+    export interface StaffImportRowWire {
+        line: number
+        raw: { [key: string]: string }
+        errors: {
+            field: string
+            message: string
+        }[]
     }
 
     export interface StaffInviteWire {
@@ -23150,6 +23253,7 @@ export namespace iam {
             this.createGrant = this.createGrant.bind(this)
             this.createStaffInvite = this.createStaffInvite.bind(this)
             this.getGrant = this.getGrant.bind(this)
+            this.importStaffInvites = this.importStaffInvites.bind(this)
             this.listGrants = this.listGrants.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
             this.revokeStaffInvite = this.revokeStaffInvite.bind(this)
@@ -23262,6 +23366,23 @@ export namespace iam {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/iam/grants/${encodeURIComponent(id)}`)
             return await resp.json() as GrantWire
+        }
+
+        public async importStaffInvites(params: ImportStaffInvitesRequest): Promise<StaffImportResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                csv:    params.csv,
+                dryRun: params.dryRun,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/invites/import`, JSON.stringify(body), {headers})
+            return await resp.json() as StaffImportResultWire
         }
 
         /**
@@ -26757,6 +26878,13 @@ export namespace support {
         region: "us" | "eu" | "au"
     }
 
+    export interface OperatorFeeTotalWire {
+        currency: string
+        charges: number
+        chargedMinor: number
+        feeMinor: number
+    }
+
     export interface OperatorGrantWire {
         id: string
         scope: "account" | "academy"
@@ -26767,6 +26895,65 @@ export namespace support {
         reason: string
         special: boolean
         expiresAt: string
+    }
+
+    /**
+     * Payments tiles over customer academies; fees per currency (never summed across currencies).
+     */
+    export interface OperatorPaymentsSummaryWire {
+        academies: number
+        active: number
+        /**
+         * Onboarding or restricted: started, not yet taking charges and paying out.
+         */
+        pending: number
+
+        notStarted: number
+        openDisputes: number
+        /**
+         * Academies with an open dispute whose evidence is due within 3 days.
+         */
+        evidenceDueSoon: number
+
+        fees30d: OperatorFeeTotalWire[]
+    }
+
+    /**
+     * One academy's Academorix Pay state for the ops console's Payments module (ADR-0015). No person.
+     */
+    export interface OperatorPaymentsWire {
+        tenantId: string
+        name: string
+        slug: string
+        /**
+         * not_started · onboarding · restricted · active (Stripe Connect).
+         */
+        connectState: "not_started" | "onboarding" | "restricted" | "active"
+
+        /**
+         * `acct_…` masked to its last 4.
+         */
+        accountRef: string | null
+
+        country: string | null
+        chargesEnabled: boolean
+        payoutsEnabled: boolean
+        /**
+         * Stripe requirements still due (count only).
+         */
+        currentlyDueCount: number
+
+        /**
+         * Last 30 days of succeeded direct charges, per currency; fees gross of refunds.
+         */
+        fees30d: OperatorFeeTotalWire[]
+
+        openDisputes: number
+        nextEvidenceDueBy: string | null
+        /**
+         * False when the academy's payments could not be read; the other fields are then empty.
+         */
+        available: boolean
     }
 
     /**
@@ -27115,6 +27302,7 @@ export namespace support {
             this.listGrants = this.listGrants.bind(this)
             this.listTickets = this.listTickets.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
+            this.operatorPayments = this.operatorPayments.bind(this)
             this.operatorReply = this.operatorReply.bind(this)
             this.operatorResolveTicket = this.operatorResolveTicket.bind(this)
             this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
@@ -27334,6 +27522,23 @@ export namespace support {
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/grants`)
             return await resp.json() as {
     grants: OperatorGrantWire[]
+}
+        }
+
+        /**
+         * * The ops console's Payments module (ADR-0015 module 4): each customer academy's Stripe Connect
+         * * state, Academorix's application fees over 30 days and open disputes — read-only; Academorix
+         * * holds no academy money. Same gate as the academy list; demo academies excluded.
+         */
+        public async operatorPayments(): Promise<{
+    payments: OperatorPaymentsWire[]
+    summary: OperatorPaymentsSummaryWire
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/payments`)
+            return await resp.json() as {
+    payments: OperatorPaymentsWire[]
+    summary: OperatorPaymentsSummaryWire
 }
         }
 

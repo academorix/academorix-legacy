@@ -33,6 +33,7 @@ const TENANT_TABLES = [
   "shares",
   "special_cards",
   "card_photos",
+  "card_avatars",
 ];
 
 /**

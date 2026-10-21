@@ -235,6 +235,18 @@ export function ConnectorDetailPage() {
           <p className="type-small mt-3 text-muted">{t("console.settings.connectors.soonNote")}</p>
         ) : null}
       </SettingsCard>
+      {c.access ? (
+        <SettingsCard
+          helper={t("console.settings.connectors.accessHelper")}
+          title={t("console.settings.connectors.access")}
+        >
+          <ul className="type-small list-disc space-y-1 ps-4">
+            {c.access.map((key) => (
+              <li key={key}>{t(key)}</li>
+            ))}
+          </ul>
+        </SettingsCard>
+      ) : null}
       {c.auditTarget ? <ConnectorActivity connector={c} /> : null}
     </SettingsPage>
   );

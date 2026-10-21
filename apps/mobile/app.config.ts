@@ -28,6 +28,32 @@ const withUaePass: ConfigPlugin = (config) => {
 };
 
 /**
+ * ML Kit reads one `com.google.mlkit.vision.DEPENDENCIES` meta-data. expo-camera declares
+ * `barcode_ui` and the local subject-lift module `subject_segment`, so the Android manifest merge
+ * fails; the app manifest wins over libraries, so declare the combined list here.
+ * Add a model here when another module declares one.
+ */
+const ML_KIT_MODELS = ["barcode_ui", "subject_segment"];
+const withMlKitModels: ConfigPlugin = (config) =>
+  withAndroidManifest(config, (c) => {
+    const m = c.modResults.manifest;
+    m.$["xmlns:tools"] ??= "http://schemas.android.com/tools";
+    const app = m.application?.[0];
+    if (!app) return c;
+    const name = "com.google.mlkit.vision.DEPENDENCIES";
+    const entry = {
+      "android:name": name,
+      "android:value": ML_KIT_MODELS.join(","),
+      "tools:replace": "android:value",
+    };
+    const list = (app["meta-data"] ??= []);
+    const i = list.findIndex((d) => d.$["android:name"] === name);
+    if (i >= 0) list[i] = { $: entry } as (typeof list)[number];
+    else list.push({ $: entry } as (typeof list)[number]);
+    return c;
+  });
+
+/**
  * `app.json` is the source of truth. This wrapper only changes it for a personal-team device
  * build (a free Apple ID), which can't sign push notifications or associated domains:
  *
@@ -69,21 +95,36 @@ const sentryPlugin: NonNullable<ExpoConfig["plugins"]> = process.env.SENTRY_AUTH
 export default ({ config }: ConfigContext): ExpoConfig => {
   const app = config as ExpoConfig;
   // A function plugin is applied directly: ExpoConfig["plugins"] only types string entries.
-  const base: ExpoConfig = withUaePass({
-    ...app,
-    plugins: [...(app.plugins ?? []), ...sentryPlugin, ...googleSignIn()],
-    ios: {
-      ...app.ios,
-      googleServicesFile: firebaseFile(
-        process.env.GOOGLE_SERVICE_INFO_PLIST,
-        "./GoogleService-Info.plist",
-      ),
-    },
-    android: {
-      ...app.android,
-      googleServicesFile: firebaseFile(process.env.GOOGLE_SERVICES_JSON, "./google-services.json"),
-    },
-  });
+  const base: ExpoConfig = withMlKitModels(
+    withUaePass({
+      ...app,
+      plugins: [...(app.plugins ?? []), ...sentryPlugin, ...googleSignIn()],
+      ios: {
+        ...app.ios,
+        // NFC Tag Reading is off on iOS until the App ID has the capability (needs an Apple Admin);
+        // the gate screen falls back to QR. Set ACADEMORIX_IOS_NFC=1 in the EAS env to turn it on.
+        entitlements:
+          process.env.ACADEMORIX_IOS_NFC === "1"
+            ? app.ios?.entitlements
+            : Object.fromEntries(
+                Object.entries(app.ios?.entitlements ?? {}).filter(
+                  ([k]) => !k.startsWith("com.apple.developer.nfc"),
+                ),
+              ),
+        googleServicesFile: firebaseFile(
+          process.env.GOOGLE_SERVICE_INFO_PLIST,
+          "./GoogleService-Info.plist",
+        ),
+      },
+      android: {
+        ...app.android,
+        googleServicesFile: firebaseFile(
+          process.env.GOOGLE_SERVICES_JSON,
+          "./google-services.json",
+        ),
+      },
+    }),
+  );
   if (process.env.ACADEMORIX_SIGNING !== "personal") return base;
 
   return {

@@ -6,7 +6,7 @@ Source: docs/HANDOVER.md §7, AGENTS.md rule 9, memory `feedback-worktree-stale-
 - **One repo:** `figentra/academorix` (`origin`). Never fetch/push the legacy `academorix/academorix`.
 - **Fresh base, every time.** Work in a worktree cut from fresh `origin/main`, never in the owner's
   main checkout (it is dirty on purpose):
-  `git fetch origin main && git worktree add -b <branch> ../<dir> origin/main && git -C ../<dir> merge-base --is-ancestor origin/main HEAD && echo BASE_OK`
+  `git fetch origin main && git worktree add -b <branch> .claude/worktrees/<dir> origin/main && git -C .claude/worktrees/<dir> merge-base --is-ancestor origin/main HEAD && echo BASE_OK`
   — no `BASE_OK`, stop. Verify an agent branch's base before merging it.
 - Never run `git -C "$w"` with a possibly empty `$w` (it hits the main checkout).
 - **Stage explicit paths only** — never `git add -A` / `git add .`. Filter deletions you did not mean

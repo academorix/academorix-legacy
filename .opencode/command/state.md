@@ -1,6 +1,7 @@
 ---
 description: "Summarise where Academorix stands: HANDOVER, open PRs, boxes, deploys, workflow journals"
-agent: coordinator
+agent: inspector
+subagent: true
 ---
 
 Produce a short status report for the owner. Read-only: change nothing, start nothing.

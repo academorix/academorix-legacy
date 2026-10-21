@@ -58,7 +58,8 @@ permissions:
   contents: read
 
 env:
-  ENCORE_APP: academorix-xt52
+  # ENCORE_APP is set on the deploy job only: on the test job it makes the Encore CLI fetch the linked
+  # app's dev secrets, and the box is not logged in (tests run unlinked).
   ENCORE_ENV: ${{ inputs.env || 'staging' }}
 
 jobs:
@@ -94,6 +95,8 @@ jobs:
       always() &&
       (needs.test.result == 'success' || (github.event_name == 'workflow_dispatch' && (inputs.skip-tests || inputs.sha != ''))) &&
       (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    env:
+      ENCORE_APP: academorix-xt52
     runs-on: ubuntu-latest # API calls + polling only; keeps the box lock free
     timeout-minutes: 45
     environment: ${{ inputs.env == 'prod' && 'production' || 'staging' }}

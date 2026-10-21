@@ -10,12 +10,15 @@ import { getOrm } from "./orm";
 /*
  * scheduling's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
  * every tenant-owned table — sessions, bookings, RSVPs and squads are operational / personal
- * data. `requested` / `cancelled` change nothing. Idempotent: a redelivery deletes zero rows.
+ * data. Its calendar-feed tokens (global table) go too, so no feed URL outlives the academy.
+ * `requested` / `cancelled` change nothing. Idempotent: a redelivery deletes zero rows.
  */
 export async function onTenantErasure(
   msg: TenantErasureRequestedV1,
 ): Promise<TenantErasureResult | null> {
-  return handleTenantErasure("scheduling", await getOrm(), msg);
+  return handleTenantErasure("scheduling", await getOrm(), msg, {
+    globalTables: { feed_tokens: "tenant_id" },
+  });
 }
 
 export const _tenantErasure = new Subscription(

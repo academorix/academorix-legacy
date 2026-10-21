@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -24,22 +24,39 @@ const msg = (tenantId: string, kind: TenantErasureRequestedV1["kind"]) => ({
   occurredAt: new Date().toISOString(),
 });
 
-const seed = (tenantId: string) =>
-  withTenant(orm, { tenantID: tenantId }, (em) =>
+const seed = async (tenantId: string) => {
+  const uuid = fromPublicId("tenant", tenantId);
+  await withTenant(orm, { tenantID: tenantId }, (em) =>
     em.execute(
       `INSERT INTO calendar_settings (tenant_id, time_zone, version, updated_at)
        VALUES (?::uuid, 'Asia/Bahrain', 1, now()) ON CONFLICT DO NOTHING`,
-      [fromPublicId("tenant", tenantId)],
+      [uuid],
     ),
   );
+  // Global feed-token routing row: must go with the academy so no feed URL outlives it.
+  await withGlobal(orm, (em) =>
+    em.execute(
+      `INSERT INTO feed_tokens (feed_id, tenant_id, token_hash) VALUES (gen_random_uuid(), ?::uuid, 'h')`,
+      [uuid],
+    ),
+  );
+};
 
-const count = async (tenantId: string) =>
-  withTenant(orm, { tenantID: tenantId }, async (em) => {
+const count = async (tenantId: string) => {
+  const settings = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     const [r] = await em.execute<{ n: number }[]>(
       `SELECT count(*)::int AS n FROM calendar_settings`,
     );
     return r!.n;
   });
+  const [tokens] = await withGlobal(orm, (em) =>
+    em.execute<{ n: number }[]>(
+      `SELECT count(*)::int AS n FROM feed_tokens WHERE tenant_id = ?::uuid`,
+      [fromPublicId("tenant", tenantId)],
+    ),
+  );
+  return settings + tokens!.n;
+};
 
 beforeAll(async () => {
   orm = await getOrm();
@@ -51,7 +68,7 @@ describe("scheduling tenant erasure", () => {
   it("requested and cancelled delete nothing", async () => {
     await onTenantErasure(msg(A, "requested"));
     await onTenantErasure(msg(A, "cancelled"));
-    expect(await count(A)).toBe(1);
+    expect(await count(A)).toBe(2);
   });
 
   it("due erases this academy only, and a redelivery is a no-op", async () => {
@@ -59,6 +76,6 @@ describe("scheduling tenant erasure", () => {
     expect(await count(A)).toBe(0);
     await onTenantErasure(msg(A, "due"));
     expect(await count(A)).toBe(0);
-    expect(await count(B)).toBe(1);
+    expect(await count(B)).toBe(2);
   });
 });

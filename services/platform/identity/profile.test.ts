@@ -19,7 +19,10 @@ async function user(tag: string) {
     givenName: tag,
     familyName: "Legal",
   });
-  return { id: u.userId, as: { authData: authAs({ userID: u.userId, tenantID: null, grants: [] }) } };
+  return {
+    id: u.userId,
+    as: { authData: authAs({ userID: u.userId, tenantID: null, grants: [] }) },
+  };
 }
 
 const code = async (p: Promise<unknown>) =>
@@ -67,7 +70,10 @@ describe("PATCH /identity/me/profile", () => {
     const u = await user("pfd");
     const key = idem();
     await identity.saveMyProfile({ idempotencyKey: key, preferredName: "First" }, u.as);
-    const replay = await identity.saveMyProfile({ idempotencyKey: key, preferredName: "Second" }, u.as);
+    const replay = await identity.saveMyProfile(
+      { idempotencyKey: key, preferredName: "Second" },
+      u.as,
+    );
     expect(replay.preferredName).toBe("First");
     expect((await identity.me(u.as)).user.preferredName).toBe("First");
   });

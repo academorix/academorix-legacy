@@ -29,6 +29,7 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "DemoAccountPassword",
   "DiditApiKey",
   "DiditKycWorkflowId",
+  "DiditKybWorkflowId",
   "DiditWebhookSecret",
   "ExpoAccessToken",
   "FootbarClientSecret",

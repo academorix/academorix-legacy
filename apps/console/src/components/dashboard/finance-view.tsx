@@ -1,7 +1,14 @@
 import { invoicePdfBytes, invoicePdfLang, type AdminInvoiceRow } from "@academorix/api";
 import { useInvoicePdf } from "@academorix/api/react";
 import { formatMoney, type InvoiceStatus } from "@academorix/domain";
-import { ArrowDownToLine, ArrowUpFromLine, Bell, CircleXmark, CreditCard, Xmark } from "@gravity-ui/icons";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Bell,
+  CircleXmark,
+  CreditCard,
+  Xmark,
+} from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useMemo, useState } from "react";

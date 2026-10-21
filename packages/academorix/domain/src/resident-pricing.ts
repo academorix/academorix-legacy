@@ -10,9 +10,15 @@
 export type ResidentDiscount = { percent: number } | { fixedMinor: number };
 
 /** Document types an academy may accept as proof of residency (a subset of `DocumentType`). */
-export const RESIDENT_PROOF_TYPES: readonly string[] = ["national_id", "passport"];
+export const RESIDENT_PROOF_TYPES: readonly string[] = [
+  "emirates_id",
+  "gcc_id",
+  "national_id",
+  "passport",
+];
 
-export const DEFAULT_RESIDENT_PROOF: readonly string[] = ["national_id"];
+/** Owner decision 2026-10-18: Emirates ID and GCC ID join national ID and passport by default. */
+export const DEFAULT_RESIDENT_PROOF: readonly string[] = RESIDENT_PROOF_TYPES;
 
 export interface ResidentPricing {
   enabled: boolean;

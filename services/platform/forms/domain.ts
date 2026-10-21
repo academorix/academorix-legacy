@@ -1,4 +1,4 @@
-import { storedFormSchema, type StoredForm } from "@academorix/forms";
+import { storedFormSchema, type StoredForm } from "@academorix/forms/stored";
 
 /*
  * Pure rules of the forms service (row 12.37, ADR 0027): which submission targets exist, and how

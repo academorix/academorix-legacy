@@ -44,5 +44,8 @@ AI assistants. Families never pay to use the apps.
 - No setup fee. Monthly plans cancel any time.
 - **Founding Academy programme:** the first 10 academies get Pro at AED 249 a month for 12 months,
   a named onboarding contact and a monthly founders' call.
+  The offer ends on **31 December 2026** or when the tenth place is taken, whichever comes first.
+- **Referral:** when an academy refers another that becomes a paying customer, both get one month
+  of their plan free after the referred academy's first paid month (pilot agreement clause 4.6).
 
 Questions or a quote: [Contact]

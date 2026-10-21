@@ -11,7 +11,7 @@ Encore's compiler reads source without running it, so every primitive is a top-l
 database), and costs us factories, presets and shared defaults: ~60–120 lines of copied boilerplate per service ×
 36 services, plus hand-kept `inventory.json` / `TOPICS.md`.
 
-The **encore-compose** plan (`/Users/akouta/Projects/enterprise-ci-cd/docs/plans/encore-compose.md`, owned by the
+The **encore-compose** plan (`/Users/akouta/Projects/platform/docs/plans/encore-compose.md`, owned by the
 CI agent) already solves the infrastructure half: a `figentra.yaml` per service (`kind-encore-service`, `app:`
 required) → `figentra encore compose [--check]` writes the literal service files. Two pieces are still missing:
 

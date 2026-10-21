@@ -14,13 +14,22 @@ import { getOrm } from "./orm";
  * demo data (local, development, staging — never production). Counts only, never content.
  */
 
+/**
+ * Tables that are empty by design once seeded: `provider_credentials` is the former BYO SMS store,
+ * moved into settings secret keys (row 2.8, sms-config.ts) — every write now deletes its row.
+ * shortcut: drop the entry together with the table once no legacy rows remain.
+ */
+const LEGACY_TABLES: ReadonlySet<string> = new Set(["provider_credentials"]);
+
 export const demoCoverage = api(
   { expose: false, method: "POST", path: "/internal/notifications/demo/coverage" },
   async (req: DemoCoverageRequest): Promise<DemoCoverageResponse> => {
     assertDemoSeedAllowed();
     return {
       service: "notifications",
-      tables: await countTenantRows(await getOrm(), req.tenantIds),
+      tables: (await countTenantRows(await getOrm(), req.tenantIds)).filter(
+        (t) => !LEGACY_TABLES.has(t.table),
+      ),
     };
   },
 );

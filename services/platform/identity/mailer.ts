@@ -149,6 +149,11 @@ export function consolePage(path: string): string {
   return new URL(path, envConfig().consoleUrl).toString();
 }
 
+/** Sign-in screens the account emails link to: they live on `auth.` (ADR 0014 §1). */
+export function authPage(path: string): string {
+  return new URL(path, envConfig().authUrl).toString();
+}
+
 function formatAt(at: Date, locale: EmailLocale): string {
   const f = new Intl.DateTimeFormat(locale === "ar" ? "ar" : locale === "ru" ? "ru" : "en-GB", {
     dateStyle: "medium",
@@ -183,7 +188,7 @@ export function renderAuthEmail(input: AuthEmail, locale: EmailLocale): Promise<
         device: formatDevice(input.device, locale),
         at: formatAt(input.at, locale),
         reviewUrl: consolePage("/me/security"),
-        resetUrl: consolePage("/forgot-password"),
+        resetUrl: authPage("/forgot-password"),
         locale,
       });
     case "sign_in_attempts":
@@ -191,13 +196,13 @@ export function renderAuthEmail(input: AuthEmail, locale: EmailLocale): Promise<
         firstName: input.firstName,
         attempts: input.attempts,
         minutes: input.minutes,
-        signInUrl: new URL("/sign-in", envConfig().authUrl).toString(),
-        resetUrl: consolePage("/forgot-password"),
+        signInUrl: authPage("/sign-in"),
+        resetUrl: authPage("/forgot-password"),
         locale,
       });
     case "password_breached":
       return renderEmail("password-breached", {
-        resetUrl: consolePage("/forgot-password"),
+        resetUrl: authPage("/forgot-password"),
         locale,
       });
     case "password_changed":
@@ -205,7 +210,7 @@ export function renderAuthEmail(input: AuthEmail, locale: EmailLocale): Promise<
         firstName: input.firstName,
         at: formatAt(input.at, locale),
         reviewUrl: consolePage("/me/security"),
-        resetUrl: consolePage("/forgot-password"),
+        resetUrl: authPage("/forgot-password"),
         locale,
       });
     case "factor_added":
@@ -216,7 +221,7 @@ export function renderAuthEmail(input: AuthEmail, locale: EmailLocale): Promise<
         factor: input.factor,
         at: formatAt(input.at, locale),
         reviewUrl: consolePage("/me/security"),
-        resetUrl: consolePage("/forgot-password"),
+        resetUrl: authPage("/forgot-password"),
         locale,
       });
   }

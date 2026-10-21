@@ -79,8 +79,8 @@ import {
 import { Button, Card, Chip, Dropdown } from "@heroui/react";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { renderToStaticMarkup } from "react-dom/server";
+import { createPortal, flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
 import { Link, useBlocker, useParams } from "react-router";
 
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
@@ -180,6 +180,22 @@ const SHORTCUTS = [
   ["⌘S", "console.studio.board.shortcut.save"],
   ["Shift+F10", "console.studio.board.shortcut.contextMenu"],
 ] as const;
+
+/**
+ * An element's SVG as XML, rendered into a detached node. Replaces react-dom/server's
+ * renderToStaticMarkup, which added the whole server renderer to the bundle for one export.
+ */
+function staticSvgMarkup(node: ReactNode): string {
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    flushSync(() => root.render(node));
+    const svg = host.firstElementChild;
+    return svg ? new XMLSerializer().serializeToString(svg) : "";
+  } finally {
+    root.unmount();
+  }
+}
 
 function isTyping(el: EventTarget | null) {
   const t = el as HTMLElement | null;
@@ -845,7 +861,7 @@ function BoardEditor({
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         if (kind === "svg") {
-          const svgMarkup = renderToStaticMarkup(
+          const svgMarkup = staticSvgMarkup(
             <SurfaceSvg
               content={content}
               positions={positions}

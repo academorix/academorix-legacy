@@ -225,8 +225,10 @@ export async function applyAttendance(tx: Tx, msg: AttendanceMessage): Promise<A
       },
       reverseEntries(prior),
     );
-    status = "reserved";
   }
+  // An earlier revision moved this funding off its reservation; with or without unit draws (PAYG),
+  // the correction starts from the reservation again.
+  if (f.attendance_revision !== null) status = "reserved";
 
   const reserved = LIVE.has(status);
   const outcome = attendanceOutcome(msg.status, reserved, policyOf(f));

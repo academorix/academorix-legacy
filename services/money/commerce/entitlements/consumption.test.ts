@@ -61,6 +61,8 @@ describe("session units follow attendance and cancellations", () => {
       units?: number;
       cost?: number;
       athlete?: string;
+      /** A funding that draws no units (PAYG, E.22). */
+      noDraws?: boolean;
     },
   ) => {
     const athlete = opts.athlete ?? newPublicId("athlete");
@@ -114,7 +116,7 @@ describe("session units follow attendance and cancellations", () => {
         fromPublicId("event", session),
         a,
         randomUUID(),
-        JSON.stringify([{ grantId: grant, units: cost }]),
+        JSON.stringify(opts.noDraws ? [] : [{ grantId: grant, units: cost }]),
         cost,
         opts.policyId,
         (opts.deadline ?? new Date(Date.now() + 48 * HOUR)).toISOString(),
@@ -232,6 +234,15 @@ describe("session units follow attendance and cancellations", () => {
       { kind: "reserve", n: 1 },
       { kind: "reverse", n: 2 },
     ]);
+  });
+
+  it("a funding without unit draws still follows a correction", async () => {
+    const b = await booked(A, { policyId: await policy(A), noDraws: true });
+    const r1 = recorded(A, b, "present");
+    await onAttendanceRecorded(r1);
+    expect((await state(A, b)).status).toBe("consumed");
+    await onAttendanceCorrected(corrected(A, b, r1, "excused", 2));
+    expect((await state(A, b)).status).toBe("released");
   });
 
   it("a correction delivered before the original wins; the original then is a no-op", async () => {

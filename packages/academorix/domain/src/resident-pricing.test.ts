@@ -64,6 +64,7 @@ describe("resident price", () => {
     ])
       expect(residentDiscountsError(bad), JSON.stringify(bad)).not.toBeNull();
     expect(residentProofError(["national_id"])).toBeNull();
+    expect(residentProofError(["emirates_id", "gcc_id"])).toBeNull();
     expect(residentProofError([])).not.toBeNull();
     expect(residentProofError(["medical_form"])).not.toBeNull();
   });

@@ -30,7 +30,7 @@ import { activateNode, publishScope, saveNode } from "./tree";
 /*
  * Self-serve sign-up — the academy half (identity's `POST /signup/account` is the account half).
  *
- *   GET  /signup/slug-availability   public, rate-limited: is `<slug>.academorix.app` free?
+ *   GET  /signup/slug-availability   public, rate-limited: is `<slug>.academorix.com` free?
  *   POST /signup/academy             a signed-in, VERIFIED account founds an academy:
  *     1. tenant (country, language, currency, sports) + scope levels academy → branch → team
  *        and the root node (provisionTenant);

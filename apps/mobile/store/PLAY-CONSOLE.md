@@ -5,8 +5,13 @@ the answers for v1.0, taken from the code on `main` and the modules on in produc
 as `APP-PRIVACY.md`, which is the App Store version — keep the two consistent). Revisit with the
 "When to revisit" table in `APP-PRIVACY.md` when a module turns on.
 
-Target audience decision (owner, 2026-10-04): **include under-13** → Google Play **Families policy**
-applies. Consequences are listed under §5.
+Target audience: recorded owner decision (2026-10-04) is **include under-13**, so the Google Play
+**Families policy** applies (§5). Row 19.12 recommends **13 and over** instead unless children under 13
+sign in themselves; the owner confirms which before submitting (§5).
+
+Updated 2026-10-18 (row 19.12): `messages`, `medicalRecords` and Footbar wearables are on (owner decision
+054 OD-3), so §4 interaction is **Yes** and §6 declares messages and fitness data. §12 lists the
+declared Android permissions.
 
 ## 1. Privacy policy
 
@@ -20,8 +25,8 @@ applies. Consequences are listed under §5.
 
 **All or some functionality is restricted** → add one instruction set:
 
-- Name: `Demo guardian account`
-- Username: `review@academorix.com`
+- Name: `Review academy login`
+- Username: `review@academorix.com` (guardian in the dedicated review academy)
 - Password: prod `DemoAccountPassword` (Infisical prod `/services/backend`) — **entered by the owner**.
 - Other information: the review notes from `store.config.json` (`apple.review.notes`), shortened:
   no public sign-up; accounts are created by the academy; email + password only; the account is a
@@ -29,20 +34,28 @@ applies. Consequences are listed under §5.
 
 ## 4. Content rating (IARC questionnaire)
 
-- Email: `hello@academorix.com`; category: **All other app types** (not a game).
+- Email: `hello@academorix.com`.
 - Violence, fear, sexuality, language, controlled substances, crude humour, gambling: **No**.
-- **Users can interact or exchange content?** No in v1.0 (messaging `messages` is off in production).
-  Change to Yes when messaging ships.
+- Category: **Reference, News, or Educational** (utility); not a game.
+- **Users can interact or exchange content?** **Yes**: in-app messaging (`messages: pilot true` in
+  `packages/academorix/api/src/flags.ts`) is on for pilot academies, the same answer as the App Store
+  age rating (`store/APP-PRIVACY.md`, Messaging and chat). Threads are moderated by the academy
+  (staff ↔ under-18 threads always copy a guardian; members can report a message).
 - Shares user's current physical location with other users: **No**.
 - Allows users to purchase digital goods: **No** (fees are for real-world coaching).
 - Unrestricted internet / web browser: **No**.
-- Expected result: Everyone / PEGI 3 / 4+.
+- Expected result: Everyone / PEGI 3 / 4+, with the interactive element "Users Interact".
 
 ## 5. Target audience and content
 
-- Age groups: **6–8, 9–12, 13–15, 16–17, 18 and over** (not "5 and under").
+- Age groups — **owner picks one** (Play: Policy and programs → App content → Target audience):
+  - **Recommended (row 19.12): 13–15, 16–17, 18 and over.** A child gets their own login from 13;
+    guardians manage younger children from their own account. The Families policy does not apply.
+  - **Recorded decision (2026-10-04): 6–8, 9–12, 13–15, 16–17, 18 and over** (not "5 and under").
+    Pick this only if children under 13 sign in themselves. Then the Families policy applies and the
+    obligations below (and §5a, row 15.3) must hold.
 - Store listing unintentionally appeals to children: n/a (children are a target).
-- Families policy obligations this creates:
+- Families policy obligations (only with under-13 age groups):
   - No ads SDK (none) and no AAID / Android ID collection from children. PostHog generates its own
     random id and is opted out until consent; Sentry is in the Android build (`@sentry/react-native`,
     ADR 0008, `lib/error-reporting.ts`): no user, no IP, no screenshots, no view hierarchy, tracing off,
@@ -70,6 +83,7 @@ in the form.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | PostHog (`posthog-react-native`) | ^4.78.0 | Nothing. `defaultOptIn: false`; feature flags and surveys off (`preloadFeatureFlags: false`, `disableRemoteFeatureFlags: true`, `disableSurveys: true`), so no `/flags` call with the anonymous id before consent. Only the token-keyed remote-config fetch remains (no id). | Catalogued props only, after the consent screen | Random anonymous id per install; no hardware id | Children never identified (`identify` with persona `"athlete"` is a no-op; redaction in `sanitizeProps`) | No | OK |
 | Sentry (`@sentry/react-native`) | ~7.11.0 | Crashes and handled errors send immediately (not consent-gated: needed for app functionality) | Same | Random installation id (a UUID Sentry generates, not a hardware id); no user, `sendDefaultPii: false` | No user data, no screenshots or view hierarchy, tracing off, navigation breadcrumbs only | No | OK, once the owner turns on "Prevent storing of IP addresses" in the Sentry project |
+| Expo Insights (`expo-insights`) | ~57.0.21 | One GET per launch (Expo-hosted active-user count; not consent-gated, like `expo-updates`' update check) | Same | Random per-install UUID (`eas_client_id`, also sent by `expo-updates`); no AAID, no hardware id | Sends only app version, platform, OS version, project id; no user, no content | No | OK |
 | Stripe (`@stripe/stripe-react-native`) | 0.64.0 | Nothing until a payer opens the Payment Sheet | Card details stay in the Stripe SDK; a token goes to the server | None before payment | Payer (guardian) only; no child data | No | OK |
 | FCM (`expo-notifications`) | ~57.0.21 | Push token registered only when the user turns notifications on | Same | FCM token (app instance, not a hardware id), stored against the account | Guardian controls notification opt-in | No | OK |
 | Google Sign-In (`@react-native-google-signin/google-signin`) | ^16.1.5 | Nothing; sign-in starts from a button press | ID token for an already-linked account only (implicit sign-up disabled) | Google ID token for auth only, not stored | Children never sign in (accounts are linked by the academy) | No | OK |
@@ -96,6 +110,7 @@ in the form.
   sign-in are for already-linked accounts only (implicit sign-up disabled).
 - Delete account: **Yes** — in-app (Me → Settings → Delete account) and web URL
   `https://academorix.com/legal/delete-account` (**page must exist before submitting**).
+- Analytics (PostHog) is **optional** and starts only after the in-app consent.
 - Data is **not shared** with third parties (processors such as hosting, Stripe, PostHog act on our
   behalf and are not "sharing" under Google's definition).
 
@@ -106,17 +121,20 @@ in the form.
 | Personal info → Phone number | Yes | Optional | App functionality |
 | Personal info → User IDs | Yes | Required | App functionality, Account management |
 | Personal info → Other info (child DOB, gender in "Request a place") | Yes | Optional | App functionality |
-| Health and fitness → Health info (incident reports, medical status) | Yes | Optional | App functionality |
-| Photos and videos → Photos (pickup-person photos) | Yes | Optional | App functionality |
+| Health and fitness → Health info (medical card, medical profile, incident reports, clearances) | Yes | Optional | App functionality |
+| Health and fitness → Fitness info (Footbar wearable sessions, after guardian consent) | Yes | Optional | App functionality |
+| Photos and videos → Photos (pickup-person photos, athlete photos) | Yes | Optional | App functionality |
+| Messages → Other in-app messages (staff ↔ family threads) | Yes | Optional | App functionality |
 | Files and docs (uploaded documents, signatures) | Yes | Optional | App functionality |
-| Financial info → Purchase history (invoices, payments) | Yes | Required | App functionality |
+| Financial info → Purchase history (invoices, payments; card data goes to Stripe, never to us) | Yes | Required | App functionality |
 | App activity → App interactions (PostHog, after consent) | Yes | Optional | Analytics |
 | App activity → Other user-generated content (support requests, incident text, consents) | Yes | Optional | App functionality |
 | Device or other IDs (FCM push token) | Yes | Optional | App functionality |
 | App info and performance → Crash logs | Yes | Required | App functionality / Analytics |
-| Location, Contacts, Messages, Audio, Calendar (write-only), Web browsing | No | — | — |
+| App info and performance → Diagnostics (Expo Insights launch count: app version, platform, OS version, random install id) | Yes | Required | Analytics |
+| Location, Contacts, Audio, SMS / call log, Calendar (written on the device only), Web browsing | No | — | — |
 
-**Note (device or other IDs):** Sentry uses a random installation id (`Sentry.wrap`), not linked to a user
+**Note (device or other IDs):** Expo Insights and Sentry each use a random installation id, never a hardware id. Sentry uses a random installation id (`Sentry.wrap`), not linked to a user
 and not a hardware id (section 5a: OK once IP storage is off in the Sentry project).
 
 ## 7. Government apps
@@ -156,3 +174,15 @@ pushes back, tick "Health and fitness → Medical record management".
   - Russian listing: reuse the English feature graphic (Barlow Condensed has no Cyrillic).
   - Still to capture on a device: ≥ 2 phone screenshots (9:16, 1080×1920), 7" and 10" tablet
     screenshots.
+
+## 12. Declared permissions
+
+From `android.permissions` in `app.json` (guarded by `scripts/check-android-permissions.mjs`); Play asks
+for a reason only on sensitive ones, these are the answers if it does:
+
+| Permission | Why |
+| --- | --- |
+| `CAMERA` | Scan pickup and check-in QR codes; photograph pickup people and documents |
+| `READ_CALENDAR`, `WRITE_CALENDAR` | Add a session or match to the device calendar when the user taps "Add to calendar"; nothing is read back to the server |
+| `USE_BIOMETRIC` (and legacy `USE_FINGERPRINT`) | Re-authenticate to unlock the app and confirm payments |
+| `com.google.android.gms.permission.AD_ID` | **Blocked** (`blockedPermissions`); Advertising ID declaration: **No** |

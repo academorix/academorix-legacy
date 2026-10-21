@@ -95,7 +95,7 @@ Set in staging and prod; **not** in local/development (by design).
 
 ### Email — Resend: `ResendApiKey`, `ResendWebhookSecret`
 1. resend.com → Domains → add `academorix.com` (or a subdomain like `mail.academorix.com`) → add the SPF, DKIM
-   and return-path DNS records in Cloudflare → Verify. Add a DMARC record (`_dmarc`, start with `p=none; rua=…`).
+   and return-path DNS records in Cloudflare → Verify. Add a DMARC record (`_dmarc`, start with `p=none; rua=…`); reports, Postmaster and BIMI: `email-deliverability.md`.
 2. API Keys → Create (permission: Sending access, domain-restricted) → `ResendApiKey`.
 3. Webhooks → Add endpoint `{API}/notifications/webhooks/resend`, events: delivered, bounced, complained,
    delivery_delayed → copy the **signing secret** → `ResendWebhookSecret` (set in staging and prod only).
@@ -121,7 +121,7 @@ Staging uses **test mode** keys, prod **live mode** keys — never mix.
 Academorix stamps `price_book` (`high` | `low`) and `billing_country` as metadata on the Stripe Customer and the
 Subscription (Checkout takes `payment_intent_data` in payment mode only, so the invoice PaymentIntent does not carry
 it). A mismatching card is also moved to the higher book by the billing webhook; this rule is the second net.
-1. Stripe Dashboard → Radar → Lists → **Add list**: name `low_tier_countries`, type Country, values `EG`
+1. Stripe Dashboard → Radar → Lists → **Add list**: name `low_tier_countries`, type Country, values `EG`, `MA`, `TN`, `DZ`, `IQ`, `PK`
    (the countries mapped to the `low` book in `PRICE_BOOK_MARKETS`, `packages/academorix/domain/src/price-books.ts`;
    keep the list in step with it).
 2. Radar → Rules → **Add rule** (block):

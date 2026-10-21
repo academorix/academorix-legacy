@@ -54,6 +54,11 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   "athletes.status": { group: "Athletes", label: "Suspend, reactivate and archive athletes" },
   "athletes.override_age": { group: "Athletes", label: "Enroll outside the age group" },
   "guardians.manage": { group: "Athletes", label: "Add and edit guardians" },
+  "households.view": {
+    group: "Athletes",
+    label: "View families",
+    description: "Household details on the Families page: addresses and family links.",
+  },
   "documents.manage": { group: "Athletes", label: "Add, edit and verify documents" },
   "documents.upload": { group: "Athletes", label: "Upload a child's documents" },
   // documents & e-signature (agent-care) — verify / reject stay on documents.manage

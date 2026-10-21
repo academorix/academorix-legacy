@@ -202,6 +202,7 @@ async function makeAthlete(
 
 const STAFF_EDIT: readonly PersonaKey[] = ["owner", "admin", "frontDesk"]; // athletes.edit / guardians.manage / documents.manage
 const NO_EDIT = PERSONA_KEYS.filter((p) => !STAFF_EDIT.includes(p));
+const FAMILIES: readonly PersonaKey[] = [...STAFF_EDIT, "branchManager"]; // households.view
 
 // --- athletes: lifecycle ------------------------------------------------------------------------
 
@@ -1498,16 +1499,9 @@ test.describe("guardians, families and consents", () => {
     for (const p of PERSONA_KEYS) {
       const c = await as(p);
       const r = await c.get("/people/households");
-      if (STAFF_EDIT.includes(p)) verdict(r, p, "2xx", `households as ${p}`);
-      else verdict(r, p, [200, 403, 404], `households as ${p}`);
-      if (!STAFF_EDIT.includes(p) && r.ok)
-        flag(
-          r,
-          p,
-          "isolation",
-          `${p} sees an unrelated household`,
-          !r.text.includes(a.guardianEmail),
-        );
+      // Families need households.view: editors and branch managers (owner decisions 2026-10-18).
+      if (FAMILIES.includes(p)) verdict(r, p, "2xx", `households as ${p}`);
+      else verdict(r, p, [403], `households as ${p} (no households.view)`);
     }
     // the family view is the caller's own children only
     const fam = await step(

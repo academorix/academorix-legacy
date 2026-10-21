@@ -77,7 +77,7 @@ means a verbatim copy. High drift means Legal cut out a product part.
 ### 1.6 figentra repo (`github.com/figentra/os`)
 
 - **Real and active** (1,098 commits since 2026-09-01, last 2026-10-13). It has its own package standard, ADRs
-  and changesets, and is the first CI consumer of `enterprise-ci-cd`.
+  and changesets, and is the first CI consumer of `figentra/platform`.
 - `packages/os/*`, 56 packages as `@figentra-os/*`:
   - foundation: container 15.8k, router 11.2k, query 11.1k, logger 8.9k, events 8.2k, i18n 7.7k, storage 7.5k,
     transport 6.5k, filesystem, network, signals, config, contracts 1.3k, support 1.2k
@@ -89,7 +89,7 @@ means a verbatim copy. High drift means Legal cut out a product part.
     (13 are 32–54-line boundaries).
 - `packages/tooling/*`: `@figentra/typescript-config`, `@figentra/oxlint-config`, `@figentra/vitest-config`,
   `@figentra/tsdown-config`. All are product-free and ready to consume.
-- Only `@figentra/cli` is published (from `enterprise-ci-cd`). Under owner decision HUM-O23 (2026-10-16) it
+- Only `@figentra/cli` is published (from `figentra/platform`). Under owner decision HUM-O23 (2026-10-16) it
   goes to **registry.npmjs.org as a private package in the paid `@figentra` npm org**, by trusted publishing (OIDC).
 
 ## 2. Home and scopes (decided in ADR 0026, owner to confirm)
@@ -98,7 +98,7 @@ means a verbatim copy. High drift means Legal cut out a product part.
 
 The `~/.claude/rules` files call the figentra repo retired and Basalt the source of truth. But no Basalt checkout
 exists on this machine, and nothing in any product or CI repo refers to one. The figentra repo is the live one:
-it is the repo ADR 0025 (desktop) chose, and the one `enterprise-ci-cd` CI runs against. **Recommendation: the
+it is the repo ADR 0025 (desktop) chose, and the one `figentra/platform` CI runs against. **Recommendation: the
 shared set lives in `github.com/figentra/os`.** If Basalt is real and newer, the plan moves over unchanged, and
 only the repository name in ADR 0026 changes (owner decision **D1**). Either way, the rules files need one line
 fixed so agents stop treating the live repo as retired.
@@ -154,7 +154,7 @@ has `encore.service.ts`, inside the app. A library in `node_modules` cannot decl
 - A shared **library** (`@figentra/encore-*`) holds only logic and types. The product's service declares the
   `SQLDatabase`, `Topic` and `CacheKeyspace`, then passes them in (`createIdempotency({ keyspace })`).
 - A shared **service package** holds handler logic, entities, migrations and a `kind-encore-service` manifest.
-  `figentra encore compose` (enterprise-ci-cd, manifest 2.2) writes the literal service folder into **each
+  `figentra encore compose` (figentra/platform, manifest 2.2) writes the literal service folder into **each
   product's own Encore app**. Each product then has its own tenancy service, with its own database, in its own
   app. That means one Encore app per product, and code is shared but services are not.
 - Row 14.9 (Encore partnership) asks Encore about "multi-package app assembly". If Encore ships that, compose
@@ -254,7 +254,7 @@ Retail or Juristra app reaches sign-in + push. Size M.
 | --- | --- | --- | --- |
 | `@figentra/typescript-config`, `oxlint-config`, `vitest-config`, `tsdown-config` | keep (already in figentra repo) → publish, products adopt | figentra `packages/tooling/*` | S |
 | `@figentra/repo-scripts` | merge | figentra `tooling/scripts` + Academorix `check-package-shape`, `new-package`, `package-families` + Legal `figentra-drift.mjs` | S |
-| CI | keep | `enterprise-ci-cd` reusable workflows by pinned ref (its ADR 0002) | — |
+| CI | keep | `figentra/platform` reusable workflows by pinned ref (its ADR 0002) | — |
 | boundary lint | new rule in `oxlint-config/boundaries` | `@stackra/*` ↛ `@figentra/*` ↛ products; a shared package may not contain a product literal (grep check for brand words, locale unions, project ids) | S |
 
 ### 3.9 Desktop
@@ -290,7 +290,7 @@ Sizes: S ≤ 1 day, M 2–4 days, L 1–2 weeks (one builder agent). "Gate" = th
 | **P1** Publish rail | release workflow in figentra repo (tsdown build, changesets, trusted publishing); rename `@figentra-os` core → `@stackra/*` (D3); publish the 4 tooling presets + `repo-scripts` | M | P0 | Legal OS, Retail OS (tooling) |
 | **P2** Pure, near-verbatim packages | `pdf`, `collaboration`, `settings`, `db`, `i18n`, `analytics`, `theming` (drift ≤ 84 lines each); strip literals; Retail's analytics `testing` + branding contrast merged in | M (≈1 week total) | P1 | Legal OS deletes its copies; Retail drops `analytics`/`branding` |
 | **P3** Split packages + contracts | `@stackra/contracts` merge (`defineIdPrefixes`); `tenancy`, `identity`, `iam`, `forms`, `audit`, `backend-kit` client/core parts with catalogs moved to products; `@figentra/api-core` + mock adapter | L | P2 | Legal OS, Retail OS (`contracts`, `api-client/mock`) |
-| **P4** Encore tier 1 (rows 14.10–14.11) | `encore-kit`, `encore-testing`, `encore-tenancy`, `encore-identity`, `encore-audit` as libraries + compose service packages | L (2–3 weeks) | P3; `figentra encore compose` released (enterprise-ci-cd DEF-1) | Legal OS replaces `services/platform/*` + `services/lib`; Retail OS starts `services/retail` on it |
+| **P4** Encore tier 1 (rows 14.10–14.11) | `encore-kit`, `encore-testing`, `encore-tenancy`, `encore-identity`, `encore-audit` as libraries + compose service packages | L (2–3 weeks) | P3; `figentra encore compose` released (figentra/platform DEF-1) | Legal OS replaces `services/platform/*` + `services/lib`; Retail OS starts `services/retail` on it |
 | **P5** Generator (row 14.13) | `@figentra/encore-query` from ADR 0018/0019 | M | P4 | Retail, Legal |
 | **P6** Academorix switches | Academorix replaces `packages/figentra/*`, `services/lib` and the platform services it extracted with the published packages, one package per PR | L | v1.0 shipped, merge train closed, implement-only phase over | Academorix |
 | **P7** On demand | `encore-iam`, `encore-settings`, tier 2 services (row 14.12); `feature-*` console packages; `mobile-shell`; `email` | M–L each | a second product needs it | whoever asks |

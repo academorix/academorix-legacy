@@ -53677,7 +53677,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/development/internal.ts:256"
+   "source": "services/coaching/development/internal.ts:259"
   },
   {
    "service": "development",
@@ -53759,7 +53759,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/development/internal.ts:247"
+   "source": "services/coaching/development/internal.ts:250"
   },
   {
    "service": "development",
@@ -54651,7 +54651,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/development/internal.ts:238"
+   "source": "services/coaching/development/internal.ts:241"
   },
   {
    "service": "development",
@@ -162904,6 +162904,40 @@
        "cancel",
        "markNoShow"
       ]
+     },
+     "cancelQuote": {
+      "type": "object",
+      "properties": {
+       "freeUntil": {
+        "type": "string"
+       },
+       "late": {
+        "type": "boolean"
+       },
+       "fee": {
+        "type": "object",
+        "properties": {
+         "amountMinor": {
+          "type": "number"
+         },
+         "currency": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "amountMinor",
+         "currency"
+        ],
+        "name": "MoneyWire",
+        "nullable": true
+       }
+      },
+      "required": [
+       "freeUntil",
+       "late",
+       "fee"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -162920,11 +162954,12 @@
      "note",
      "cancelReason",
      "lateCancel",
-     "can"
+     "can",
+     "cancelQuote"
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:626"
+   "source": "services/academy/scheduling/private-sessions.ts:654"
   },
   {
    "service": "scheduling",
@@ -163137,6 +163172,40 @@
        "cancel",
        "markNoShow"
       ]
+     },
+     "cancelQuote": {
+      "type": "object",
+      "properties": {
+       "freeUntil": {
+        "type": "string"
+       },
+       "late": {
+        "type": "boolean"
+       },
+       "fee": {
+        "type": "object",
+        "properties": {
+         "amountMinor": {
+          "type": "number"
+         },
+         "currency": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "amountMinor",
+         "currency"
+        ],
+        "name": "MoneyWire",
+        "nullable": true
+       }
+      },
+      "required": [
+       "freeUntil",
+       "late",
+       "fee"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -163153,11 +163222,12 @@
      "note",
      "cancelReason",
      "lateCancel",
-     "can"
+     "can",
+     "cancelQuote"
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:713"
+   "source": "services/academy/scheduling/private-sessions.ts:741"
   },
   {
    "service": "scheduling",
@@ -163427,6 +163497,40 @@
        "cancel",
        "markNoShow"
       ]
+     },
+     "cancelQuote": {
+      "type": "object",
+      "properties": {
+       "freeUntil": {
+        "type": "string"
+       },
+       "late": {
+        "type": "boolean"
+       },
+       "fee": {
+        "type": "object",
+        "properties": {
+         "amountMinor": {
+          "type": "number"
+         },
+         "currency": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "amountMinor",
+         "currency"
+        ],
+        "name": "MoneyWire",
+        "nullable": true
+       }
+      },
+      "required": [
+       "freeUntil",
+       "late",
+       "fee"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -163443,11 +163547,12 @@
      "note",
      "cancelReason",
      "lateCancel",
-     "can"
+     "can",
+     "cancelQuote"
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:440"
+   "source": "services/academy/scheduling/private-sessions.ts:468"
   },
   {
    "service": "scheduling",
@@ -163610,7 +163715,7 @@
     ],
     "name": "PrivateCoachViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:789"
+   "source": "services/academy/scheduling/private-sessions.ts:817"
   },
   {
    "service": "scheduling",
@@ -163874,6 +163979,40 @@
           "cancel",
           "markNoShow"
          ]
+        },
+        "cancelQuote": {
+         "type": "object",
+         "properties": {
+          "freeUntil": {
+           "type": "string"
+          },
+          "late": {
+           "type": "boolean"
+          },
+          "fee": {
+           "type": "object",
+           "properties": {
+            "amountMinor": {
+             "type": "number"
+            },
+            "currency": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "amountMinor",
+            "currency"
+           ],
+           "name": "MoneyWire",
+           "nullable": true
+          }
+         },
+         "required": [
+          "freeUntil",
+          "late",
+          "fee"
+         ],
+         "nullable": true
         }
        },
        "required": [
@@ -163890,7 +164029,8 @@
         "note",
         "cancelReason",
         "lateCancel",
-        "can"
+        "can",
+        "cancelQuote"
        ],
        "name": "PrivateBookingViewWire"
       }
@@ -163918,7 +164058,7 @@
     ],
     "name": "PrivateSessionsBoardWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:371"
+   "source": "services/academy/scheduling/private-sessions.ts:391"
   },
   {
    "service": "scheduling",
@@ -183091,7 +183231,7 @@
     ],
     "name": "SeedTestAcademyResult"
    },
-   "source": "services/platform/tenancy/dev-seed.ts:389"
+   "source": "services/platform/tenancy/dev-seed.ts:406"
   },
   {
    "service": "tenancy",

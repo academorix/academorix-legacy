@@ -31,8 +31,10 @@ Uploads / downloads for the care services through a **private Encore object-stor
 **Image variants** (`derive.ts`, row 2.64): a `clean` profile photo, academy logo or activity image
 publishes the internal `file-derive` job; `files-derive` writes WebP copies bounded to 256 px and
 1024 px (orientation applied, EXIF / GPS stripped, never enlarged) to `<objectKey>/v/<size>` and lists
-them in `files.variants`. An attached logo's variants go to `brand-assets` with it. An image sharp can't
-decode (HEIC today) keeps serving its original.
+them in `files.variants`. An attached logo's variants go to `brand-assets` with it. HEIC (an iPhone
+photo) is decoded to raw pixels first (`heic-decode`, a libheif WASM) so Android / web get WebP and
+no metadata can carry over; an image no decoder reads keeps serving its original. Clients ask for one
+with `useFileDownloadUrl(fileId, "256")` (`@academorix/api/react`); avatars and `useLogoUrl` do.
 
 Owner setup (buckets, GuardDuty, IAM user, secrets): `REMAINING-TASKS.md` 18.5. Check afterwards:
 upload the EICAR test file in the console on staging → the row shows "Failed the virus scan" within two

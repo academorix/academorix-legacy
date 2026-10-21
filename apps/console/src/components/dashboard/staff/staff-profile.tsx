@@ -127,7 +127,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
   const file = useStaffFile(staffId);
   const { tenant } = useTenant();
   const row = staff.data?.find((r) => r.staff.id === staffId) ?? null;
-  const photo = useFileDownloadUrl(row?.staff.photoFileId ?? null);
+  const photo = useFileDownloadUrl(row?.staff.photoFileId ?? null, "256");
   const base = `${coaches ? "/people/coaches" : "/people/staff"}/${staffId ?? ""}`;
   const child = useChild(base);
   const canEdit = useAllowed("branches", "edit");

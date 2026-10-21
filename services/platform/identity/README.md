@@ -56,7 +56,9 @@ shortest session lifetime (`security-settings.ts`; the authHandler expires an ol
 
 **Second-factor policy, enforced** (BL 3.1 — `factor-enforcement.ts`): an owner or admin picks
 roles and a grace period on Settings → Security (`security.factor.requireFor`, `.graceDays`;
-settings writes are audited). During the grace period the apps show a banner (`mySecurity`).
+settings writes are audited). Defaults (owner decision 2026-10-18): owner, admin and finance,
+14 days from the member's first sign-in under the policy; both are stricter-only, so an academy
+can add roles or shorten the grace but not loosen below the default. During the grace period the apps show a banner (`mySecurity`).
 After it, a covered member without a passkey or two-step keeps the session but the authHandler
 empties their academy grants (`AuthData.factorEnrolmentDue`) until they enrol — identity's own
 account and enrolment endpoints, sign-out and switch-tenant keep working, and the console sends

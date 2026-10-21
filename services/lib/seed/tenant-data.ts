@@ -37,6 +37,8 @@ export function assertDemoSeedAllowed(): void {
 export interface DemoDataOptions {
   /** Settings a RESTRICTIVE policy in this service keys on (set to 'on' for the transaction). */
   restrictedSettings?: readonly string[];
+  /** Global tables the full wipe (purge-all.ts) leaves alone, e.g. tenancy's run record. */
+  keepGlobal?: readonly string[];
 }
 
 export interface TableRowCount {

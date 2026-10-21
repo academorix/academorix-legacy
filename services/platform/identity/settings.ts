@@ -93,7 +93,7 @@ export default defineSettings("identity", {
   },
   "security.factor.requireFor": {
     type: "string[]",
-    default: [],
+    default: ["owner", "admin", "finance"], // owner decision 2026-10-18
     scopes: ["platform", "tenant"],
     permission: { tenant: TENANT_EDIT },
     sensitivity: "public",

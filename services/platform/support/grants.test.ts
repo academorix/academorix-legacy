@@ -251,8 +251,9 @@ describe("support grants", () => {
     );
     expect(t.id).toMatch(/^stk_/);
     expect(t.status).toBe("open");
+    // A route with no help of its own falls back to the general articles (row 12.38).
     const h = await support.help({ route: "/nowhere" }, { authData: W.coach });
-    expect(h.articles).toEqual([]);
+    expect(h.articles.map((x) => x.id)).toContain("getting-started");
     expect(h.searchUrl).toMatch(/search$/);
   });
 

@@ -16,13 +16,10 @@
 # Fallback when the EAS `maestro` job is unavailable: .github/workflows/mobile-e2e.yml.
 name: Mobile E2E
 
+# Manual only (owner, 2026-10-18): on every PR and push this ran a paid EAS iOS build that failed in
+# ~2 min; with agent PR traffic it burned ~165 overage builds. Run it from expo.dev or
+# `npx eas-cli workflow:run .eas/workflows/e2e.yml` before a release.
 on:
-  pull_request:
-    branches: ["main"]
-    paths: ["apps/mobile/**", "packages/**"]
-  push:
-    branches: ["main"]
-    paths: ["apps/mobile/**", "packages/**"]
   workflow_dispatch: {}
 
 jobs:

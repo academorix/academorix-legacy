@@ -65,7 +65,7 @@
 | `/help/contact` | — | — | CreateSupportTicket |
 | `/help/grant` | — | — | CreateSupportGrant, RevokeSupportGrant |
 | `/help` | HelpForRoute, SupportGrants | — | — |
-| `/invoices/[id]` | Athlete, Family, Invoice, Wallet | invoices | — |
+| `/invoices/[id]` | Athlete, Family, Invoice, InvoicePdf, Wallet | invoices | — |
 | `/join/[token]` | DeclineFamilyInvite, FamilyInvitePreview | — | AcceptFamilyInvite |
 | `/magic-link` | — | — | — |
 | `/medical/[athleteId]` | MedicalProfile | medicalRecords | — |

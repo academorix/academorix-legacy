@@ -13,6 +13,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
   isReviewAction,
+  isTerminal,
   REVIEWABLE,
   reviewOutcome,
   type CaseStatus,
@@ -26,6 +27,7 @@ import {
   type VerificationCaseEntity,
 } from "./entities";
 import { getOrm } from "./orm";
+import { publishChanges, reaggregateParents } from "./webhook";
 
 /*
  * Manual review console API (backlog 17.5) — platform operators only:
@@ -307,7 +309,12 @@ export const decideCase = api(
             if (outcome.extraAttempt) c.attemptAllowance += 1;
             if (outcome.escalated) c.escalatedAt = now;
             await em.flush();
-            return { from, to: outcome.status, rootPath: c.rootPath };
+            // A linked KYB person decided by hand: the business cases waiting on them move too.
+            const parents =
+              c.subjectKind === "individual" && isTerminal(outcome.status)
+                ? await reaggregateParents(em, id, now, now)
+                : [];
+            return { from, to: outcome.status, rootPath: c.rootPath, parents };
           });
           await recordAudit(a, tenantId, {
             action: `verification_case.review_${action}`,
@@ -320,6 +327,12 @@ export const decideCase = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await publishChanges(
+            tenantId,
+            done.parents,
+            new Date(),
+            (parentId) => `verification:review:${id}:${req.idempotencyKey}:${parentId}`,
+          );
           return (await withPrivileged((em) => loadReviewCase(em, id))).wire;
         },
       );

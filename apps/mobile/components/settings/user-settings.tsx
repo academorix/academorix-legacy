@@ -102,77 +102,79 @@ export function UserSettings({
 
   return (
     <>
-      {groups.flatMap((id) => GROUPS.filter((g) => g.id === id)).map((g) => (
-        <View key={g.id} className="gap-3">
-          <Eyebrow className="px-1">{tr(`settingGroup.${g.id}`, g.id)}</Eyebrow>
-          {g.consoleOnly ? (
-            <Text className="px-1 font-body text-sm text-muted">
-              {t("settings.fw.consoleOnly")}
-            </Text>
-          ) : (
-            <ListGroup className="rounded-md">
-              {g.keys.flatMap((meta) => {
-                const entry = byKey.get(meta.key);
-                if (!entry) return [];
-                const locked = !entry.editable;
-                if (meta.control === "switch")
-                  return [
-                    <ListGroup.Item key={meta.key} accessible={false}>
-                      <ListGroup.ItemContent>
-                        <ListGroup.ItemTitle className="font-body-semibold">
-                          {tr(meta.label)}
-                        </ListGroup.ItemTitle>
-                        {meta.description ? (
+      {groups
+        .flatMap((id) => GROUPS.filter((g) => g.id === id))
+        .map((g) => (
+          <View key={g.id} className="gap-3">
+            <Eyebrow className="px-1">{tr(`settingGroup.${g.id}`, g.id)}</Eyebrow>
+            {g.consoleOnly ? (
+              <Text className="px-1 font-body text-sm text-muted">
+                {t("settings.fw.consoleOnly")}
+              </Text>
+            ) : (
+              <ListGroup className="rounded-md">
+                {g.keys.flatMap((meta) => {
+                  const entry = byKey.get(meta.key);
+                  if (!entry) return [];
+                  const locked = !entry.editable;
+                  if (meta.control === "switch")
+                    return [
+                      <ListGroup.Item key={meta.key} accessible={false}>
+                        <ListGroup.ItemContent>
+                          <ListGroup.ItemTitle className="font-body-semibold">
+                            {tr(meta.label)}
+                          </ListGroup.ItemTitle>
+                          {meta.description ? (
+                            <ListGroup.ItemDescription className="font-body">
+                              {tr(meta.description)}
+                            </ListGroup.ItemDescription>
+                          ) : null}
+                        </ListGroup.ItemContent>
+                        <ListGroup.ItemSuffix>
+                          <Switch
+                            accessibilityLabel={tr(meta.label)}
+                            isDisabled={locked || save.isPending}
+                            isSelected={entry.value === true}
+                            onSelectedChange={(on) => write(meta, entry, on)}
+                          />
+                        </ListGroup.ItemSuffix>
+                      </ListGroup.Item>,
+                    ];
+                  // enum: one radio row per option
+                  return meta.options.map((o) => {
+                    const current = entry.value === o.id;
+                    return (
+                      <ListGroup.Item
+                        key={`${meta.key}:${o.id}`}
+                        accessibilityLabel={`${tr(meta.label)}: ${tr(o.i18n, o.id)}`}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: current, disabled: locked }}
+                        disabled={locked}
+                        onPress={() => {
+                          if (!current && !locked) write(meta, entry, o.id);
+                        }}
+                      >
+                        <ListGroup.ItemContent>
+                          <ListGroup.ItemTitle className="font-body-semibold">
+                            {tr(o.i18n, o.id)}
+                          </ListGroup.ItemTitle>
                           <ListGroup.ItemDescription className="font-body">
-                            {tr(meta.description)}
+                            {tr(meta.label)}
                           </ListGroup.ItemDescription>
-                        ) : null}
-                      </ListGroup.ItemContent>
-                      <ListGroup.ItemSuffix>
-                        <Switch
-                          accessibilityLabel={tr(meta.label)}
-                          isDisabled={locked || save.isPending}
-                          isSelected={entry.value === true}
-                          onSelectedChange={(on) => write(meta, entry, on)}
-                        />
-                      </ListGroup.ItemSuffix>
-                    </ListGroup.Item>,
-                  ];
-                // enum: one radio row per option
-                return meta.options.map((o) => {
-                  const current = entry.value === o.id;
-                  return (
-                    <ListGroup.Item
-                      key={`${meta.key}:${o.id}`}
-                      accessibilityLabel={`${tr(meta.label)}: ${tr(o.i18n, o.id)}`}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: current, disabled: locked }}
-                      disabled={locked}
-                      onPress={() => {
-                        if (!current && !locked) write(meta, entry, o.id);
-                      }}
-                    >
-                      <ListGroup.ItemContent>
-                        <ListGroup.ItemTitle className="font-body-semibold">
-                          {tr(o.i18n, o.id)}
-                        </ListGroup.ItemTitle>
-                        <ListGroup.ItemDescription className="font-body">
-                          {tr(meta.label)}
-                        </ListGroup.ItemDescription>
-                      </ListGroup.ItemContent>
-                      <ListGroup.ItemSuffix>
-                        {current ? (
-                          <Pill label={t("common.languageCurrent")} tone="success" />
-                        ) : null}
-                      </ListGroup.ItemSuffix>
-                    </ListGroup.Item>
-                  );
-                });
-              })}
-            </ListGroup>
-          )}
-        </View>
-      ))}
+                        </ListGroup.ItemContent>
+                        <ListGroup.ItemSuffix>
+                          {current ? (
+                            <Pill label={t("common.languageCurrent")} tone="success" />
+                          ) : null}
+                        </ListGroup.ItemSuffix>
+                      </ListGroup.Item>
+                    );
+                  });
+                })}
+              </ListGroup>
+            )}
+          </View>
+        ))}
     </>
   );
 }

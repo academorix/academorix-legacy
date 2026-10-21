@@ -234,9 +234,7 @@ export default function Settings() {
                     </Segment.ScrollView>
                   </Segment.Group>
                 </Segment>
-                <Text className="px-1 font-body text-sm text-muted">
-                  {t("common.digits.hint")}
-                </Text>
+                <Text className="px-1 font-body text-sm text-muted">{t("common.digits.hint")}</Text>
               </View>
             </>
           }

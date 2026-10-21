@@ -7,6 +7,7 @@ import {
   finance,
   frontdesk,
   people,
+  safety,
   scheduling,
   tenancy,
 } from "~encore/clients";
@@ -124,6 +125,8 @@ export async function seedDemoWorld(opts: {
   /** demo-world user key → real user id */
   userIds: Map<string, string>;
   emails: Map<string, string>;
+  /** Seed the coaches' credentials here (bare POST /dev/seed); see SeedDemoTenancyOptions. */
+  coachCredentials?: boolean;
 }): Promise<DemoWorldResult> {
   const { world, tenantId, seeder, scopeIds, userIds } = opts;
   const as = { authData: seeder };
@@ -902,6 +905,45 @@ export async function seedDemoWorld(opts: {
     }
   } catch (e) {
     fail("finance", e);
+  }
+
+  // 10. Coaches' working-with-children credentials (background check, licence, first aid): the
+  //     staff-clearance gate refuses to assign a coach without them, so the local world (and
+  //     the e2e suites on it) would have no assignable coach. Off in the full demo run, where
+  //     the care area seeds them (with one expiring and one lapsed) and skips coaches that have any.
+  const today = new Date();
+  const day = (offset: number) =>
+    new Date(today.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
+  const coaches = opts.coachCredentials
+    ? world.staff.filter((x) => ["head_coach", "coach"].includes(x.title))
+    : [];
+  for (const s of coaches) {
+    const staffId = staffIds.get(s.id);
+    if (!staffId) continue;
+    for (const [kind, issuer] of [
+      ["background_check", "Dubai Police — Good Conduct"],
+      ["licence", "UAE FA Grassroots C"],
+      ["first_aid", "Red Crescent First Aid"],
+    ] as const) {
+      try {
+        await safety.saveCredential(
+          {
+            idempotencyKey: key("cred", staffId, kind),
+            staffId,
+            kind,
+            issuer,
+            referenceLast4: "0000",
+            issuedOn: day(-300),
+            expiresOn: day(400),
+          },
+          as,
+        );
+      } catch (e) {
+        out.skipped.push(
+          `credential ${s.displayName} ${kind}: ${e instanceof Error ? e.message : String(e)}`,
+        );
+      }
+    }
   }
 
   if (out.skipped.length)

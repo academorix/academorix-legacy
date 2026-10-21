@@ -137,13 +137,14 @@ describe("GET /identity/me/security", () => {
       grants: [grant("coach", t.rootPath)],
     });
 
-    // Coach is outside the default policy (owner, admin, finance): recommended only.
+    // Coach is outside the default policy (owner, admin, finance) and not a protected role
+    // (PROTECTED_ROLES), so nothing is asked — securityStatusFrom recommends only to those.
     const before = await identity.mySecurity({ authData: a });
     expect(before).toMatchObject({
       passkeys: 0,
       totp: false,
       backupCodesRemaining: null,
-      requirement: "recommended",
+      requirement: "none",
       graceEndsAt: null,
     });
 

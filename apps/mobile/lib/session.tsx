@@ -30,6 +30,7 @@ import { storyGate } from "./story-gate";
 import { clearFirstRun } from "./first-run-store";
 import { clearToursStore } from "./tours-store";
 import { resetPerUserState } from "./session-reset";
+import { wipeOfflineQueue } from "./queue-device";
 import { clearBiometricUnlock } from "./biometric-keys";
 import { push } from "./push";
 import { personaStoreKey, resolvePersona } from "./persona";
@@ -115,13 +116,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   /** Drops everything held for the previous person (see `session-reset.ts`). */
   const resetClientState = useCallback(
-    () =>
+    (opts?: { signingOut?: boolean }) =>
       resetPerUserState({
         forgetApiState: () => api.signOut(),
         queryClient: qc,
         clearImageCache: () => Promise.all([Image.clearMemoryCache(), Image.clearDiskCache()]),
         forgetMemberConfig,
         closeRealtime: () => backend?.realtime.close(),
+        wipeOfflineQueue: opts?.signingOut ? wipeOfflineQueue : undefined,
       }),
     [qc],
   );
@@ -261,8 +263,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       ...(me?.memberships ?? []).map((m) => store.del(personaStoreKey(m.tenant.id))),
     ]);
     // API client state (pinned bearer, cached JWT), every cached query, private images and the
-    // Member Config (spec 042, 6.5 — the Bootstrap Config stays).
-    await resetClientState();
+    // Member Config (spec 042, 6.5 — the Bootstrap Config stays), and the offline queue the
+    // leave guard has already offered to send (spec 054 11.6).
+    await resetClientState({ signingOut: true });
     setMe(null);
     setPersonaState(null);
     setStatus("signedOut");

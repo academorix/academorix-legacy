@@ -6,7 +6,7 @@
 // hangs the build, so it is skipped. pnpm-workspace.yaml does not let these packages run install
 // scripts themselves; this is the only place they run. Usage: heroui-pro-install.mjs <package>
 import { spawnSync } from "node:child_process";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
 const pkg = process.argv[2];
@@ -33,8 +33,21 @@ if (!installer || !existsSync(installer)) {
   console.log(`${pkg}: installer not found; skipped.`);
   process.exit(0);
 }
+// Several workspaces share one store copy and pnpm runs their postinstalls in parallel; two
+// installers rewriting the same directory race (ENOENT scandir), so they take turns.
+const lock = `${realpathSync(link)}.install-lock`;
+for (let waited = 0; ; waited += 1) {
+  try {
+    mkdirSync(lock);
+    break;
+  } catch {
+    if (waited > 600) rmSync(lock, { recursive: true, force: true }); // stale after ~5 min
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
+  }
+}
 const result = spawnSync(process.execPath, [installer], {
   cwd: realpathSync(link),
   stdio: "inherit",
 });
+rmSync(lock, { recursive: true, force: true });
 process.exit(result.status ?? 1);

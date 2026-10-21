@@ -86,6 +86,38 @@ const MAX_NOTE_LENGTH = 280;
 /** One desk check-in covers at most a session's roster. */
 const MAX_DESK_ATHLETES = 100;
 
+/**
+ * Empties the queue for every scope on this device (sign-out, spec 054 11.6 / property 12). The
+ * leave guard has already offered "Send now" or "Discard"; what is left can't be replayed by the
+ * next person. Writes `[]` rather than deleting, so the AsyncStorage migration never refills it.
+ */
+export async function clearQueueStorage(storage: QueueStorage): Promise<void> {
+  await storage.setItem(STORAGE_KEY, "[]");
+}
+
+/**
+ * Gives each queue instance a view of `storage` that stops writing once `wipe()` has run, so a
+ * flush still in flight at sign-out can't persist the wiped entries back.
+ */
+export function wipeableQueueStorage(storage: QueueStorage) {
+  let generation = 0;
+  return {
+    open(): QueueStorage {
+      const opened = generation;
+      return {
+        getItem: (key) => storage.getItem(key),
+        setItem: async (key, value) => {
+          if (opened === generation) await storage.setItem(key, value);
+        },
+      };
+    },
+    async wipe(): Promise<void> {
+      generation += 1;
+      await clearQueueStorage(storage);
+    },
+  };
+}
+
 /** Exponential backoff with a cap: min(2000 * 2^attempts, 60000). */
 export function nextDelayMs(attempts: number): number {
   return Math.min(2000 * Math.pow(2, attempts), 60000);

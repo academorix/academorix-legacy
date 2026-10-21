@@ -410,6 +410,10 @@ describe("campaigns (Property 1, 5, 6; 2.4–2.8)", () => {
     expect(mine[0]!.body).toContain("إعدادات الإشعارات");
     const done = await marketing.campaign({ campaignId: c.id }, { authData: W.owner });
     expect(done.state).toBe("sent");
+    // The send ran as the sender's background job, closed once it finished (20.14).
+    const jobs = await notifications.backgroundJobs({ authData: W.owner });
+    const job = jobs.items.find((j) => j.kind === "bulk_send" && j.label === "Open day");
+    expect(job?.status).toBe("done");
     // The adult athlete never consented: no row for them at all.
     expect(r.recent.some((x) => x.recipientName === "Omar Khalid")).toBe(false);
   });

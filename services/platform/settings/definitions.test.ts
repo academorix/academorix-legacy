@@ -75,3 +75,60 @@ describe("spec 057 persona keys", () => {
     expect(lessStrict("rank", "private", "team", rank)).toBe(false);
   });
 });
+
+// Settings audit 2026-10-18, v1.0 slice 1: the 24 sales & billing keys.
+describe("sales & billing v1.0 keys", () => {
+  const reg = buildRegistry(DEFINITION_FILES);
+  const keys = [
+    "invoicing.numbering.invoicePrefix",
+    "invoicing.numbering.creditNotePrefix",
+    "invoicing.numbering.orderPrefix",
+    "invoicing.numbering.receiptPrefix",
+    "invoicing.numbering.sequence",
+    "invoicing.dueDays",
+    "invoicing.lateFee.mode",
+    "invoicing.lateFee.amountMinor",
+    "invoicing.lateFee.percentBps",
+    "invoicing.lateFee.graceDays",
+    "tax.priceEntry",
+    "tax.display.prices",
+    "tax.showTaxNumber",
+    "tax.rounding",
+    "currency.default",
+    "payments.cash.roundingMinor",
+    "payments.methods",
+    "refunds.requestWindowDays",
+    "memberships.cancel.noticeDays",
+    "memberships.cancel.effective",
+    "documents.pdf.footerText",
+    "documents.policies.refund",
+    "emails.finance.copyTo",
+    "emails.finance.attachPdf",
+  ];
+  const ctx = { parent: null };
+
+  it("declares all 24, the prefixes distinct per branch", () => {
+    expect(new Set(keys).size).toBe(24);
+    for (const k of keys) expect(reg[k], k).toBeDefined();
+    for (const k of keys.slice(0, 4)) expect(reg[k]!.distinctAcrossNodes, k).toBe(true);
+    expect(reg["tax.display.prices"]!.default).toBe("inclusive");
+  });
+
+  it("validates prefixes, currency, bilingual text, methods and copy-to addresses", () => {
+    const prefix = reg["invoicing.numbering.invoicePrefix"]!.validate!;
+    expect(prefix("INV2", ctx)).toBeNull();
+    expect(prefix("I", ctx)).not.toBeNull();
+    expect(prefix("inv", ctx)).not.toBeNull();
+    expect(reg["currency.default"]!.validate!("SAR", ctx)).toBeNull();
+    expect(reg["currency.default"]!.validate!("SARX", ctx)).not.toBeNull();
+    const footer = reg["documents.pdf.footerText"]!.validate!;
+    expect(footer({ en: "Thanks", ar: "شكرًا" }, ctx)).toBeNull();
+    expect(footer({ fr: "Merci" }, ctx)).not.toBeNull();
+    expect(footer({ en: "x".repeat(501) }, ctx)).not.toBeNull();
+    const copy = reg["emails.finance.copyTo"]!.validate!;
+    expect(copy(["accounts@academy.ae"], ctx)).toBeNull();
+    expect(copy(["nope"], ctx)).not.toBeNull();
+    expect(copy(Array.from({ length: 6 }, (_, i) => `a${i}@x.ae`), ctx)).not.toBeNull();
+    expect(reg["payments.methods"]!.validate!([], ctx)).not.toBeNull();
+  });
+});

@@ -38,6 +38,8 @@ export interface Connector {
   category: ConnectorCategory;
   description: AcademorixMessageKey;
   capabilities: readonly AcademorixMessageKey[];
+  /** Permissions: what academy data the app can see or change once connected (absent while `soon`). */
+  access?: readonly AcademorixMessageKey[];
   /** The connector's own config page; absent while `soon`. */
   configHref?: string;
   /** Audit events about this connector (the activity log); absent when it writes none yet. */
@@ -47,7 +49,10 @@ export interface Connector {
 
 const k = (id: string, part: string) =>
   `console.settings.connectors.${id}.${part}` as AcademorixMessageKey;
-const caps = (id: string, n: number) => Array.from({ length: n }, (_, i) => k(id, `cap${i + 1}`));
+const keys = (id: string, part: string, n: number) =>
+  Array.from({ length: n }, (_, i) => k(id, `${part}${i + 1}`));
+const caps = (id: string, n: number) => keys(id, "cap", n);
+const access = (id: string, n: number) => keys(id, "access", n);
 
 export const CONNECTORS: readonly Connector[] = [
   {
@@ -56,6 +61,7 @@ export const CONNECTORS: readonly Connector[] = [
     category: "payments",
     description: k("stripe", "description"),
     capabilities: caps("stripe", 3),
+    access: access("stripe", 2),
     configHref: "/settings/payments",
     auditTarget: "connect_account",
   },
@@ -65,6 +71,7 @@ export const CONNECTORS: readonly Connector[] = [
     category: "performance",
     description: k("footbar", "description"),
     capabilities: caps("footbar", 3),
+    access: access("footbar", 2),
     configHref: "/settings/integrations/footbar/settings",
     auditTarget: "wearable_connection",
   },
@@ -74,6 +81,7 @@ export const CONNECTORS: readonly Connector[] = [
     category: "scheduling",
     description: k("calendar", "description"),
     capabilities: caps("calendar", 2),
+    access: access("calendar", 2),
     configHref: "/settings/calendar",
     auditTarget: "calendar_connection",
   },
@@ -83,6 +91,7 @@ export const CONNECTORS: readonly Connector[] = [
     category: "messaging",
     description: k("unifonic", "description"),
     capabilities: caps("sms", 2),
+    access: access("sms", 2),
     configHref: "/marketing/settings",
     auditTarget: "provider_config",
   },
@@ -92,6 +101,7 @@ export const CONNECTORS: readonly Connector[] = [
     category: "messaging",
     description: k("twilio", "description"),
     capabilities: caps("sms", 2),
+    access: access("sms", 2),
     configHref: "/marketing/settings",
     auditTarget: "provider_config",
   },
@@ -117,6 +127,7 @@ export const CONNECTORS: readonly Connector[] = [
     category: "developer",
     description: k("webhooks", "description"),
     capabilities: caps("webhooks", 2),
+    access: access("webhooks", 2),
     configHref: "/settings/integrations/webhooks/settings",
     auditTarget: "webhook_endpoint",
   },

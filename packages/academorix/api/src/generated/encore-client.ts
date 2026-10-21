@@ -10186,6 +10186,32 @@ export namespace development {
         note?: string
     }
 
+    /**
+     * `GET /development/overview` — Development › Overview (plan §27).
+     */
+    export interface DevelopmentOverviewWire {
+        /**
+         * Active athletes on a team the caller covers.
+         */
+        athletes: number
+
+        /**
+         * Of those, athletes assessed in the last 90 days.
+         */
+        assessedRecently: number
+
+        /**
+         * Assessments saved in the last 30 days.
+         */
+        assessmentsLast30Days: number
+
+        categories: SkillCategorySummaryWire[]
+        /**
+         * The latest assessments, newest first (no notes).
+         */
+        recent: RecentAssessmentWire[]
+    }
+
     export interface GoalCanWire {
         approve: boolean
         decline: boolean
@@ -10550,6 +10576,15 @@ export namespace development {
         snapshot: ShareSnapshotWire | null
     }
 
+    export interface RecentAssessmentWire {
+        id: string
+        athleteId: string
+        athleteName: string
+        sportKey: string
+        assessedByName: string
+        assessedAt: string
+    }
+
     export interface RecommendRequest {
         idempotencyKey: string
         athleteId: string
@@ -10739,6 +10774,19 @@ export namespace development {
         achievedOn: string
         accent: string
         expiresAt: string
+    }
+
+    /**
+     * One skill category across the athletes the caller covers (`skillSummary`).
+     */
+    export interface SkillCategorySummaryWire {
+        category: string
+        rated: number
+        current: number | null
+        previous: number | null
+        improving: number
+        steady: number
+        declining: number
     }
 
     /**
@@ -10943,6 +10991,7 @@ export namespace development {
             this.createShareLink = this.createShareLink.bind(this)
             this.decideGoal = this.decideGoal.bind(this)
             this.decidePbSuggestion = this.decidePbSuggestion.bind(this)
+            this.developmentOverview = this.developmentOverview.bind(this)
             this.dropGoal = this.dropGoal.bind(this)
             this.extendGoal = this.extendGoal.bind(this)
             this.goal = this.goal.bind(this)
@@ -11319,6 +11368,17 @@ export namespace development {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/development/suggestions/${encodeURIComponent(suggestionId)}/decision`, JSON.stringify(body), {headers})
             return await resp.json() as PbSuggestionViewWire
+        }
+
+        /**
+         * Development › Overview (plan §27): skills per category across the athletes on teams the
+         * caller covers, how many were assessed lately, and the latest assessments. Staff only; notes
+         * never leave here.
+         */
+        public async developmentOverview(): Promise<DevelopmentOverviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/overview`)
+            return await resp.json() as DevelopmentOverviewWire
         }
 
         public async dropGoal(goalId: string, params: {
@@ -23118,6 +23178,12 @@ export namespace iam {
         revokedAt: string | null
     }
 
+    export interface ImportStaffInvitesRequest {
+        idempotencyKey: string
+        csv: string
+        dryRun: boolean
+    }
+
     export interface ListGrantsRequest {
         subjectUserId?: string
         /**
@@ -23128,6 +23194,29 @@ export namespace iam {
         includeRevoked?: boolean
         cursor?: string
         limit?: number
+    }
+
+    export interface StaffImportResultWire {
+        dryRun: boolean
+        total: number
+        valid: number
+        invalid: number
+        fileErrors: string[]
+        ignoredColumns: string[]
+        rows: StaffImportRowWire[]
+        /**
+         * Public invite ids created by a commit (empty on a dry run).
+         */
+        created: string[]
+    }
+
+    export interface StaffImportRowWire {
+        line: number
+        raw: { [key: string]: string }
+        errors: {
+            field: string
+            message: string
+        }[]
     }
 
     export interface StaffInviteWire {
@@ -23164,6 +23253,7 @@ export namespace iam {
             this.createGrant = this.createGrant.bind(this)
             this.createStaffInvite = this.createStaffInvite.bind(this)
             this.getGrant = this.getGrant.bind(this)
+            this.importStaffInvites = this.importStaffInvites.bind(this)
             this.listGrants = this.listGrants.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
             this.revokeStaffInvite = this.revokeStaffInvite.bind(this)
@@ -23276,6 +23366,23 @@ export namespace iam {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/iam/grants/${encodeURIComponent(id)}`)
             return await resp.json() as GrantWire
+        }
+
+        public async importStaffInvites(params: ImportStaffInvitesRequest): Promise<StaffImportResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                csv:    params.csv,
+                dryRun: params.dryRun,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/invites/import`, JSON.stringify(body), {headers})
+            return await resp.json() as StaffImportResultWire
         }
 
         /**

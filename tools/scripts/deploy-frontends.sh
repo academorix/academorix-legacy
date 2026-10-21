@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Deploy the console and/or the landing to Cloudflare BY HAND — for when GitHub Actions can't run.
-# A HUMAN runs this (docs/staging.md → "Manual deploy (Actions down)").
+# Deploy the console and/or the landing to Cloudflare. .github/workflows/frontends.yml runs it in CI;
+# by hand, a HUMAN runs it (docs/staging.md → "Manual deploy (Actions down)").
 #
 #   bash tools/scripts/deploy-frontends.sh staging            # console + landing
 #   bash tools/scripts/deploy-frontends.sh staging console    # console only
@@ -35,13 +35,15 @@ case "$env_name" in
 esac
 
 # Optional public build keys, read from Infisical /ci (names only here).
-OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID)
+OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID)
 
 PLACEHOLDER=__unset__ # Infisical rejects empty values; a key holding this is treated as not set.
 # Run a command with /ci injected, dropping any optional key still on the placeholder.
+# In GitHub Actions (frontends.yml) the vault-secrets step has already exported /ci into the env.
 vault() {
-  infisical run --silent --env="$infisical_env" --path=/ci -- \
-    sh -c 'for k in '"${OPTIONAL_KEYS[*]}"'; do eval "v=\${$k-}"; [ "$v" = '"$PLACEHOLDER"' ] && unset "$k"; done; exec "$@"' sh "$@"
+  local inject=(infisical run --silent --env="$infisical_env" --path=/ci --)
+  [[ -n "${GITHUB_ACTIONS:-}" ]] && inject=()
+  ${inject[@]+"${inject[@]}"} sh -c 'for k in '"${OPTIONAL_KEYS[*]}"'; do eval "v=\${$k-}"; [ "$v" = '"$PLACEHOLDER"' ] && unset "$k"; done; exec "$@"' sh "$@"
 }
 # Names whose value is real (placeholders are dropped by vault()).
 present_keys() { vault sh -c 'env | cut -d= -f1' 2>/dev/null | sort -u; }
@@ -72,14 +74,15 @@ fi
 [[ -z "$(git status --porcelain --untracked-files=no)" ]] || { echo "working tree has changes — use a clean checkout" >&2; exit 1; }
 sha="$(git rev-parse --short HEAD)"
 echo "deploying $target to $env_name from $sha ($(git log -1 --format=%s))"
-if [[ "$env_name" == prod ]]; then
+# In CI the GitHub Environment `production` (main only) is the gate instead of the typed commit.
+if [[ "$env_name" == prod && -z "${GITHUB_ACTIONS:-}" ]]; then
   read -r -p "Production needs two-person approval. Type the commit ($sha) to continue: " answer
   [[ "$answer" == "$sha" ]] || { echo "aborted" >&2; exit 1; }
 fi
 
 deploy_console() {
   echo "== console: build"
-  VITE_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" \
+  VITE_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" VITE_APP_VERSION="console-$sha" \
   VITE_API_URL="$api" VITE_COOKIE_DOMAIN=.academorix.com VITE_LANDING_URL="$site" \
     vault pnpm --filter @academorix/console build
   echo "== console: deploy"
@@ -96,6 +99,7 @@ deploy_web() {
   echo "== landing: build"
   NEXT_PUBLIC_SITE_URL="$site" NEXT_PUBLIC_CONSOLE_URL="$console_url" \
   NEXT_PUBLIC_SANITY_PROJECT_ID=8h1qe8ww NEXT_PUBLIC_SANITY_DATASET=production \
+  NEXT_PUBLIC_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" NEXT_PUBLIC_APP_VERSION="web-$sha" \
   ACADEMORIX_API_URL="$api" ACADEMORIX_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" \
     vault pnpm --filter @academorix/web build:cf
   echo "== landing: deploy"

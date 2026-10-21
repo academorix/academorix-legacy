@@ -9,8 +9,8 @@
 #   rollback     → deploy only `sha`         (tools/scripts/rollback-backend.sh: a commit on main that
 #                                            already passed; docs/runbooks/incident.md §3)
 #
-# Production is not rolled out from here (no production environment yet); release.yml will call
-# the same API with env prod.
+# Production: workflow_dispatch with env=prod only, in the GitHub Environment `production` (main only).
+# `encore test` runs on our EC2 boxes (self-hosted, academorix-box); the rollout job is API calls only.
 #
 # Secrets by NAME only — ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET: an Encore OAuth client
 # (Encore → Settings → OAuth Clients) in the Infisical vault /ci, env staging, via GitHub OIDC.
@@ -65,14 +65,14 @@ jobs:
   test:
     if: github.event_name != 'workflow_dispatch' || (!inputs.skip-tests && inputs.sha == '')
     name: encore test
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: [self-hosted, academorix-box]
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - name: Install Encore CLI
+      - name: Encore CLI (preinstalled on the boxes)
         run: |
-          curl -fsSL https://encore.dev/install.sh | bash
+          command -v encore >/dev/null || curl -fsSL https://encore.dev/install.sh | bash
           echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
       - name: encore test (all services)
         working-directory: services
@@ -94,7 +94,7 @@ jobs:
       always() &&
       (needs.test.result == 'success' || (github.event_name == 'workflow_dispatch' && (inputs.skip-tests || inputs.sha != ''))) &&
       (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest # API calls + polling only; keeps the box lock free
     timeout-minutes: 45
     environment: ${{ inputs.env == 'prod' && 'production' || 'staging' }}
     concurrency:

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
+import { WORKSPACE_HINT } from "@/lib/workspace-hint";
 
 import { notify } from "../notify";
 
@@ -22,7 +23,9 @@ export function useOpenRecord<T>(
     () => params.get("open") ?? (alias ? params.get(alias) : null),
   );
   const selected = (openId !== null && rows?.find((r) => idOf(r) === openId)) || null;
-  const missing = openId !== null && rows != null && selected === null;
+  // Not judged while a `?workspace=` switch is still on offer: the record may be in that academy.
+  const missing =
+    openId !== null && rows != null && selected === null && !params.has(WORKSPACE_HINT);
   useEffect(() => {
     if (!missing) return;
     notify.warning(t("console.records.notFoundTitle"), {

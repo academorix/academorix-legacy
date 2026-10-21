@@ -19,6 +19,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { ToolbarToggle } from "@/components/platform";
 import { useI18n } from "@/lib/i18n";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { WORKSPACE_HINT } from "@/lib/workspace-hint";
 
 import { useMediaQuery } from "../crud/use-media-query";
 import { ALL, FilterSelect } from "../filters";
@@ -315,7 +316,9 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
   const [jumped, setJumped] = useState(false);
   const linked = params.get("open") ?? params.get("event");
   const jumpTo =
-    linked && !jumped && data && selected === linked && !selectedSession ? linked : null;
+    linked && !jumped && data && selected === linked && !selectedSession && !params.has(WORKSPACE_HINT)
+      ? linked
+      : null;
   const closeSession = useCallback(() => setSelected(null), []);
   const sessions = data?.sessions ?? [];
   const conflicted = sessions.filter((s) => s.conflicts.some((c) => c.severity === "block")).length;

@@ -6,6 +6,9 @@
  * never tells whether that academy exists.
  */
 
+/** The query param. While it is in the URL a switch is still being offered, so record links wait. */
+export const WORKSPACE_HINT = "workspace";
+
 export interface HintMembership {
   tenant: { id: string; slug: string; name: string };
 }
@@ -25,6 +28,6 @@ export function hintSwitchTarget<M extends HintMembership>(
 /** The search string with the hint removed (the path and every other param are kept). */
 export function withoutWorkspaceHint(search: string): URLSearchParams {
   const p = new URLSearchParams(search);
-  p.delete("workspace");
+  p.delete(WORKSPACE_HINT);
   return p;
 }

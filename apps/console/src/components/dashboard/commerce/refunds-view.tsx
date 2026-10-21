@@ -41,9 +41,9 @@ import { IssueRefundFlow } from "./refund-flow";
 
 const STATUSES: readonly RefundStatus[] = ["pending_approval", "processed", "rejected", "failed"];
 
-/** Waiting for a decision: a request to approve, or a failed card refund to settle (S.77). */
 const refundId = (r: RefundView) => r.id;
 
+/** Waiting for a decision: a request to approve, or a failed card refund to settle (S.77). */
 const awaitsDecision = (r: RefundView) =>
   r.status === "pending_approval" || (r.status === "failed" && !r.resolution);
 

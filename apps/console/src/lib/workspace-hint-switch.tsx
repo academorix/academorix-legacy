@@ -6,25 +6,33 @@ import { ConfirmDialog } from "@/components/dashboard/crud";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
-import { hintSwitchTarget, withoutWorkspaceHint } from "./workspace-hint";
+import { WORKSPACE_HINT, hintSwitchTarget, withoutWorkspaceHint } from "./workspace-hint";
 import { markWorkspaceActive } from "./workspace-directory";
 
 /**
- * Spec 054 B7: honours `?workspace=<slug>` for a signed-in session. The param is dropped once
- * read; a member of that academy is asked "Switch to <academy>?" and stays on the same path,
- * anyone else just stays in the current academy (rules in `workspace-hint.ts`).
+ * Spec 054 B7: honours `?workspace=<slug>` for a signed-in session. A member of that academy is
+ * asked "Switch to <academy>?" and stays on the same path; anyone else just stays in the current
+ * academy (rules in `workspace-hint.ts`). The param stays in the URL until the offer is answered,
+ * so the page's record link (`?refund=`, `?invoice=` …) is judged against the academy chosen,
+ * not reported "not found" in the old one; otherwise it is dropped as soon as it is read.
  */
 export function useWorkspaceHintSwitch() {
   const [params, setParams] = useSearchParams();
-  const hint = params.get("workspace");
+  const hint = params.get(WORKSPACE_HINT);
   const { status, tenant, memberships, switchTenant } = useTenant();
   const [target, setTarget] = useState<{ id: string; slug: string; name: string } | null>(null);
 
   useEffect(() => {
     if (hint === null || status !== "ready") return;
-    setTarget(hintSwitchTarget(hint, memberships, tenant?.id ?? null));
-    setParams((p) => withoutWorkspaceHint(p.toString()), { replace: true });
+    const next = hintSwitchTarget(hint, memberships, tenant?.id ?? null);
+    setTarget(next);
+    if (!next) setParams((p) => withoutWorkspaceHint(p.toString()), { replace: true });
   }, [hint, status, memberships, tenant, setParams]);
+
+  const dismiss = () => {
+    setTarget(null);
+    setParams((p) => withoutWorkspaceHint(p.toString()), { replace: true });
+  };
 
   const confirm = async () => {
     if (!target) return;
@@ -35,7 +43,7 @@ export function useWorkspaceHintSwitch() {
       notify.apiError(e);
     }
   };
-  return { target, current: tenant?.name ?? "", confirm, dismiss: () => setTarget(null) };
+  return { target, current: tenant?.name ?? "", confirm, dismiss };
 }
 
 /** Mounted once in the signed-in shell. */

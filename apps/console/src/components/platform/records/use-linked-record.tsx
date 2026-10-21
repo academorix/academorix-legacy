@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
+import { WORKSPACE_HINT } from "@/lib/workspace-hint";
 
 import { notify } from "../notify";
 
@@ -37,7 +38,8 @@ export function useLinkedRecord<T, L extends { data: readonly T[] | undefined }>
     if (id === null || !list.data) return list;
     return { ...list, data: list.data.filter((r) => idOf(r) === id) };
   }, [list, id, idOf]);
-  const missing = id !== null && narrowed.data?.length === 0;
+  // Not judged while a `?workspace=` switch is still on offer (see `useOpenRecord`).
+  const missing = id !== null && narrowed.data?.length === 0 && !params.has(WORKSPACE_HINT);
   useEffect(() => {
     if (!missing) return;
     notify.warning(t("console.records.notFoundTitle"), {

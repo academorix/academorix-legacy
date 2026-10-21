@@ -145,7 +145,7 @@ export default function CoachRoster() {
         return (
           <MasterDetail
             master={
-              <Screen onRefresh={q.refetch}>
+              <Screen testID="roster.content" onRefresh={q.refetch}>
                 {/* Goals across every team: proposals to decide, goals falling behind. */}
                 <TeamGoalsLink />
                 <View className="gap-3">

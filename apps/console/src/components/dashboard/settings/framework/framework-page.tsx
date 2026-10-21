@@ -131,13 +131,22 @@ export function FrameworkSettingsPage({ page: fixedPage }: { page?: string }) {
  * One framework page's groups at one scope, as settings cards. The framework page renders it
  * under its scope switcher; a coded page embeds it for its own keys (General → Units).
  */
-export function FrameworkCards({ page, scope }: { page: string; scope: SettingsScopeSelector }) {
+export function FrameworkCards({
+  page,
+  scope,
+  only,
+}: {
+  page: string;
+  scope: SettingsScopeSelector;
+  /** Render just these groups (Branding embeds the appearance page's icon card). */
+  only?: readonly string[];
+}) {
   const { t } = useI18n();
   const { hash } = useLocation();
   const scopes = useSettingsScopes();
   const labels = useScopeLabels(scopes.data ?? []);
   const set = useEffectiveSettings(scope);
-  const groups = pageGroups(page, kindOf(scope));
+  const groups = pageGroups(page, kindOf(scope)).filter((g) => !only || only.includes(g.id));
   const byKey = useMemo(
     () => new Map((set.data?.entries ?? []).map((e) => [e.key as string, e])),
     [set.data],

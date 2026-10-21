@@ -67,6 +67,6 @@ export default function AccountExistsEmail(p: AccountExistsEmailProps) {
 }
 
 AccountExistsEmail.PreviewProps = {
-  signInUrl: "https://console.academorix.com/sign-in",
-  resetUrl: "https://console.academorix.com/forgot-password",
+  signInUrl: "https://auth.academorix.com/sign-in",
+  resetUrl: "https://auth.academorix.com/forgot-password",
 } satisfies AccountExistsEmailProps;

@@ -1123,7 +1123,7 @@ test.describe("marketing: campaigns", () => {
         version: obj((await owner.get(`/marketing/campaigns/${c.id}`)).json).version,
       }),
     );
-    expect(str(c.id)).toMatch(/^cmp_/);
+    expect(str(c.id)).toMatch(/^mca_/);
     expect(c.state).toBe("draft");
     expect(c.version).toBe(1);
     expect(obj(c.can)).toMatchObject({ edit: true, send: true, cancel: true });

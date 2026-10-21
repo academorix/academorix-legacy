@@ -1,20 +1,37 @@
-# Capture store screenshots for the family persona.
-# Called by store-screenshots.yaml with EMAIL set (Release build).
-# Takes 3 shots: Home, Schedule, Payments.
+# Capture store screenshots for the family persona (row 19.6 order).
+# Called by store-screenshots.yaml (Release build, staging or the review academy).
+# Takes 5 shots: 01 Home, 02 pickup code, 04 Schedule, 05 invoices, 06 documents / sign.
+# (03 is the coach register; the file number is the store order.)
 #
-# env: EMAIL (from parent), OUT (output path), DEMO_PASSWORD (from parent).
-# The app must be signed in before this runs; sign-out is done by the parent.
+# env: OUT (output path). The app must be signed in; sign-out is done by the parent.
+# The pickup shot issues one real pickup code in the demo academy (it expires on its own).
 appId: app.academorix.mobile
 ---
-# Home tab — next session card
+# 01 Home tab: next session card
 - assertVisible: "Home|الرئيسية"
 - tapOn: "Home|الرئيسية"
 - takeScreenshot: ${OUT}/01-home
-# Schedule tab
-- assertVisible: "Schedule|الجدول"
+# 02 Safe pickup code: Safety -> pickup people & codes -> a code for me
+- openLink: academorix://safety
+- tapOn: "Pickup people & codes|من يستلم الطفل والرموز"
+- tapOn: "Code for me|رمز لي"
+- extendedWaitUntil:
+    visible: "Expires in.*|ينتهي خلال.*"
+    timeout: 15000
+- takeScreenshot: ${OUT}/02-pickup-code
+- back
+- back
+- back
+# 04 Schedule tab
 - tapOn: "Schedule|الجدول"
-- takeScreenshot: ${OUT}/02-schedule
-# Payments tab
-- assertVisible: "Payments|المدفوعات"
+- takeScreenshot: ${OUT}/04-schedule
+# 05 Payments tab: invoices (no checkout or Pay screen)
 - tapOn: "Payments|المدفوعات"
-- takeScreenshot: ${OUT}/03-payments
+- takeScreenshot: ${OUT}/05-invoices
+# 06 Documents: forms waiting for a signature
+- openLink: academorix://documents
+- extendedWaitUntil:
+    visible: "Forms to sign|نماذج بانتظار توقيعك"
+    timeout: 15000
+- takeScreenshot: ${OUT}/06-documents
+- back

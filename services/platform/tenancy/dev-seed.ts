@@ -85,7 +85,10 @@ export const seed = api(
     if (!openDevSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
     if (req.demoPassword !== undefined && req.demoPassword.length < 12)
       throw APIError.invalidArgument("demoPassword must be at least 12 characters");
-    return seedDemoTenancy({ password: req.demoPassword ?? null, useDemoPasswordSecret: false });
+    return seedDemoTenancy(
+      { password: req.demoPassword ?? null, useDemoPasswordSecret: false },
+      { coachCredentials: true },
+    );
   },
 );
 
@@ -104,6 +107,12 @@ export interface SeedDemoTenancyOptions {
    * that isn't flagged.
    */
   review?: boolean;
+  /**
+   * Give the coaches plain credentials (bare POST /dev/seed only). The full demo run leaves this
+   * off: its care area seeds the credential story (one expiring, one lapsed) and skips any coach
+   * who already has credentials.
+   */
+  coachCredentials?: boolean;
 }
 
 /** The demo world's tenancy part: users, tenants, trees, memberships, grants, Elite's records. */
@@ -286,7 +295,15 @@ export async function seedDemoTenancy(
       }
       // 3. The demo world (teams, staff, athletes + guardians, memberships, sessions…)
       //    through the owners' endpoints, so every read model is built by the real events.
-      out.world = await seedDemoWorld({ world, tenantId, seeder, scopeIds, userIds, emails });
+      out.world = await seedDemoWorld({
+        world,
+        tenantId,
+        seeder,
+        scopeIds,
+        userIds,
+        emails,
+        coachCredentials: opts.coachCredentials === true,
+      });
     } else {
       for (const m of world.tenancy.memberships.filter((x) => x.tenantId === seedTenant.id)) {
         const userId = userIds.get(m.userId);

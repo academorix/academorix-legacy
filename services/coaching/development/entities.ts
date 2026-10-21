@@ -232,6 +232,22 @@ export const TestResultRow = defineEntity({
   },
 });
 
+/** One wearable session's reading of a goal metric (`wearable.*`), in the metric's unit. */
+export const MetricReadingRow = defineEntity({
+  name: "MetricReadingRow",
+  tableName: "metric_readings",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("metricReading"),
+    ...tenantColumns(),
+    athleteId: publicIdRef("athlete"),
+    metricKey: p.text(),
+    value: num(),
+    source: p.text(),
+    measuredAt: ts(),
+  },
+});
+
 // --- pathways -----------------------------------------------------------------------------------------
 
 export const PathwayRow = defineEntity({
@@ -618,6 +634,7 @@ export const ENTITIES = [
   SuggestionRow,
   TestSessionRow,
   TestResultRow,
+  MetricReadingRow,
   PathwayRow,
   RecommendationRow,
   PromotionRow,

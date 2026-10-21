@@ -95,16 +95,22 @@ export async function confirmWithBiometrics(
 // re-lock, and a cold start locks exactly once.
 const runtime = { coldStartChecked: false, backgroundedAt: null as number | null, locked: false };
 
-/** Wraps the app: shows the lock cover when unlock is on and the app comes back after a while. */
+/**
+ * Wraps the app: shows the lock cover when unlock is on and the app comes back after a while.
+ * On a shared desk (row 4.40) the lock is always on, also locks after `desk.relockMs` without
+ * a touch, and follows the academy's unlock method.
+ */
 export function BiometricLock({
   children,
   enabled,
   onSignOut,
+  desk = { active: false, relockMs: LOCK_AFTER_MS, allowPasscode: true },
 }: {
   children: ReactNode;
   enabled: boolean;
   /** "Sign in another way": ends the session, so a locked-out phone can still sign in again. */
   onSignOut?: () => Promise<void>;
+  desk?: { active: boolean; relockMs: number; allowPasscode: boolean };
 }) {
   const [lockedState, setLockedState] = useState(runtime.locked);
   const setLocked = useCallback((v: boolean) => {
@@ -115,6 +121,12 @@ export function BiometricLock({
   const [kind, setKind] = useState<BiometricKind | null>(null);
   const t = useT();
   const prompting = useRef(false);
+  const deskRef = useRef(desk);
+  useEffect(() => {
+    deskRef.current = desk;
+  }, [desk]);
+  // Locks on return / launch: the member's own opt-in, or always on a shared desk.
+  const shouldLock = useCallback((p: BiometricPrefs) => p.unlock || deskRef.current.active, []);
 
   const unlock = useCallback(async () => {
     if (prompting.current) return;
@@ -122,6 +134,7 @@ export function BiometricLock({
     const r = await biometricGate.authenticate({
       reason: "unlock",
       prompt: t("mobile.biometrics.unlockPrompt"),
+      allowPasscode: deskRef.current.active ? deskRef.current.allowPasscode : undefined,
     });
     prompting.current = false;
     if (r.ok || r.reason === "unavailable" || r.reason === "not_enrolled") setLocked(false);
@@ -133,7 +146,7 @@ export function BiometricLock({
     if (!runtime.coldStartChecked) {
       runtime.coldStartChecked = true;
       void readPrefs().then((p) => {
-        if (p.unlock) setLocked(true);
+        if (shouldLock(p)) setLocked(true);
       });
     }
     const sub = AppState.addEventListener("change", (state) => {
@@ -142,21 +155,38 @@ export function BiometricLock({
       if (state === "active" && runtime.backgroundedAt !== null) {
         const away = Date.now() - runtime.backgroundedAt;
         runtime.backgroundedAt = null;
-        if (away >= LOCK_AFTER_MS)
+        const after = deskRef.current.active
+          ? Math.min(LOCK_AFTER_MS, deskRef.current.relockMs)
+          : LOCK_AFTER_MS;
+        if (away >= after)
           void readPrefs().then((p) => {
-            if (p.unlock) setLocked(true);
+            if (shouldLock(p)) setLocked(true);
           });
       }
     });
     return () => sub.remove();
-  }, [setLocked]);
+  }, [setLocked, shouldLock]);
+
+  // Shared desk: lock after the academy's idle time without a touch.
+  const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const deskIdle = enabled && desk.active && !lockedState;
+  const touched = useCallback(() => {
+    if (idleTimer.current) clearTimeout(idleTimer.current);
+    idleTimer.current = deskIdle ? setTimeout(() => setLocked(true), desk.relockMs) : null;
+  }, [deskIdle, desk.relockMs, setLocked]);
+  useEffect(() => {
+    touched();
+    return () => {
+      if (idleTimer.current) clearTimeout(idleTimer.current);
+    };
+  }, [touched]);
 
   useEffect(() => {
     if (locked) void unlock();
   }, [locked, unlock]);
 
   return (
-    <View className="flex-1">
+    <View className="flex-1" onTouchStart={deskIdle ? touched : undefined}>
       {children}
       {locked ? (
         <View

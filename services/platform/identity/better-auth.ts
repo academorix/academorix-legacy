@@ -31,6 +31,7 @@ import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { noteSignIn } from "./sign-in-alert";
 import { signInLockoutPlugin } from "./sign-in-lockout";
+import { consoleHandoffPlugin } from "./console-handoff-redeem";
 import { refuseDeletedAccount } from "./account-deleted-check";
 
 /*
@@ -304,6 +305,8 @@ function create() {
       // 7.13: per-account lockout after repeated wrong passwords (magic link / passkey still work).
       signInLockoutPlugin(signupAttempts, !isLocal()),
       bearer(),
+      // Row 4.39: the mobile app's one-time "Open in console" token → a console cookie session.
+      consoleHandoffPlugin(),
       jwt({
         jwt: {
           definePayload: ({ user, session }) => ({

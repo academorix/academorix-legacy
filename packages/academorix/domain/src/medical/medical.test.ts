@@ -8,11 +8,13 @@ import {
   immunisationsDue,
   injuryStatus,
   injuryTimeline,
+  linkableIncidents,
   medicalProfileAccess,
   profileForScope,
   validateClearance,
   validateEmergencyPlan,
   validateInjuryEntry,
+  writableInjuryEntryKinds,
   type Clearance,
   type Injury,
   type InjuryEntry,
@@ -314,5 +316,51 @@ describe("clearance reminder intents", () => {
     expect(new Set(day.map((i) => i.dedupeKey)).size).toBe(2);
     expect(seven[0]!.dedupeKey).not.toBe(day[0]!.dedupeKey);
     expect(JSON.stringify(day)).not.toMatch(/outcome|restriction|Ankle/i);
+  });
+});
+
+describe("injury ↔ incident link and writable kinds (row 12.5)", () => {
+  it("clinical writers get every kind; coach-safe writers only restriction / progress", () => {
+    expect(writableInjuryEntryKinds({ clinical: true, coachSafe: true })).toEqual([
+      "diagnosis",
+      "treatment",
+      "media",
+      "restriction",
+      "progress",
+    ]);
+    expect(writableInjuryEntryKinds({ clinical: false, coachSafe: true })).toEqual([
+      "restriction",
+      "progress",
+    ]);
+    expect(writableInjuryEntryKinds({ clinical: true, coachSafe: false }, false)).toEqual([
+      "diagnosis",
+      "treatment",
+    ]);
+    expect(writableInjuryEntryKinds({ clinical: false, coachSafe: false })).toEqual([]);
+  });
+
+  it("offers the athlete's unlinked injury reports, newest first", () => {
+    const inc = (
+      id: string,
+      over: Partial<{ kind: string; athleteId: string; occurredAt: string }> = {},
+    ) => ({
+      id,
+      kind: "injury",
+      athleteId: "ath_a",
+      occurredAt: "2026-05-01T10:00:00Z",
+      ...over,
+    });
+    const all = [
+      inc("inc_old", { occurredAt: "2026-04-01T10:00:00Z" }),
+      inc("inc_new", { occurredAt: "2026-06-01T10:00:00Z" }),
+      inc("inc_ill", { kind: "illness" }),
+      inc("inc_other", { athleteId: "ath_b" }),
+      inc("inc_taken"),
+    ];
+    expect(
+      linkableIncidents(all, "ath_a", [{ incidentId: "inc_taken" }, { incidentId: null }]).map(
+        (i) => i.id,
+      ),
+    ).toEqual(["inc_new", "inc_old"]);
   });
 });

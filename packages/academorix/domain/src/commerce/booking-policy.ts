@@ -92,3 +92,63 @@ export const academyCancelOutcome = (p: BookingPolicy) => ({
   makeUp: p.academyCancel === "make_up",
   refund: p.academyCancel === "refund",
 });
+
+/** The spec 049 settings keys an academy edits (row 15.16 E.8); the rest are policy-only terms. */
+export const BOOKING_POLICY_SETTINGS = {
+  cancelWindowHours: "booking.cancelWindowHours",
+  holdMinutes: "booking.holdMinutes",
+  creditExpiryDays: "credits.expiryDays",
+  parentOverride: "funding.parentOverride",
+  extrasMode: "extras.mode",
+  paygUnpaid: "payg.unpaid",
+} as const;
+
+/** Bounds shared by the settings definitions and every published policy version. */
+export const BOOKING_POLICY_LIMITS = {
+  cancelWindowHours: { min: 0, max: 168 },
+  holdMinutes: { min: 1, max: 60 },
+  creditExpiryDays: { min: 1, max: 730 },
+} as const;
+
+export const EXTRAS_MODES: readonly ExtrasMode[] = ["preauthorized", "review", "strict"];
+const UNIT_OUTCOMES: readonly UnitOutcome[] = ["release", "forfeit"];
+const ACADEMY_CANCEL: readonly BookingPolicy["academyCancel"][] = ["release", "make_up", "refund"];
+
+const intIn = (v: unknown, k: keyof typeof BOOKING_POLICY_LIMITS): boolean =>
+  Number.isInteger(v) &&
+  (v as number) >= BOOKING_POLICY_LIMITS[k].min &&
+  (v as number) <= BOOKING_POLICY_LIMITS[k].max;
+
+/**
+ * A complete policy from partial terms over a base (the academy's settings, else the defaults).
+ * A missing or out-of-range field keeps the base value, so neither a stored version nor a
+ * settings read can produce an unusable policy.
+ */
+export function bookingPolicy(
+  terms: Partial<Record<keyof BookingPolicy, unknown>>,
+  base: BookingPolicy = DEFAULT_BOOKING_POLICY,
+): BookingPolicy {
+  const pick = <K extends keyof BookingPolicy>(k: K, ok: (v: unknown) => boolean) =>
+    (ok(terms[k]) ? terms[k] : base[k]) as BookingPolicy[K];
+  const oneOf = (list: readonly unknown[]) => (v: unknown) => list.includes(v);
+  return {
+    cancelWindowHours: pick("cancelWindowHours", (v) => intIn(v, "cancelWindowHours")),
+    lateCancel: pick("lateCancel", oneOf(UNIT_OUTCOMES)),
+    noShow: pick("noShow", oneOf(UNIT_OUTCOMES)),
+    excused: pick("excused", oneOf(UNIT_OUTCOMES)),
+    academyCancel: pick("academyCancel", oneOf(ACADEMY_CANCEL)),
+    holdMinutes: pick("holdMinutes", (v) => intIn(v, "holdMinutes")),
+    creditExpiryDays: pick("creditExpiryDays", (v) => intIn(v, "creditExpiryDays")),
+    parentOverride: pick("parentOverride", (v) => typeof v === "boolean"),
+    extrasMode: pick("extrasMode", oneOf(EXTRAS_MODES)),
+    paygUnpaid: pick("paygUnpaid", oneOf(["block", "permit"])),
+  };
+}
+
+/** The academy's settings (spec 049 Effective Values, looked up by key) as a policy. */
+export const bookingPolicyFromSettings = (value: (key: string) => unknown): BookingPolicy =>
+  bookingPolicy(
+    Object.fromEntries(
+      Object.entries(BOOKING_POLICY_SETTINGS).map(([field, key]) => [field, value(key)]),
+    ),
+  );

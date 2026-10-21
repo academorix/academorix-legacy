@@ -21,6 +21,8 @@ export interface LocaleDefinition {
   pseudo?: PseudoMode;
   /** Hidden from production pickers (pseudo-locales). */
   qa?: boolean;
+  /** Labelled "beta" in pickers until a native speaker has reviewed the catalog. */
+  beta?: boolean;
 }
 
 export interface ResolvedLocale<L extends string = string> extends Required<
@@ -68,6 +70,7 @@ export function defineLocales<const D extends Readonly<Record<string, LocaleDefi
           digits: d.digits ?? "latn",
           pseudo: d.pseudo ?? null,
           qa: d.qa ?? false,
+          beta: d.beta ?? false,
         },
       ];
     }),

@@ -168,7 +168,10 @@ export function PreferencesDrawer({
               className="w-full"
               hideLabel
               label={t("setting.appearance.locale")}
-              options={languages.map((l) => ({ id: l.code, label: l.nativeLabel }))}
+              options={languages.map((l) => ({
+                id: l.code,
+                label: l.beta ? `${l.nativeLabel} · ${t("common.languageBeta")}` : l.nativeLabel,
+              }))}
               value={locale}
               onChange={(id) => id && setLocale(id as AcademorixLocale)}
             />

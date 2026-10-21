@@ -26,6 +26,7 @@
 | Guardian ↔ athlete links             | `dev_guardians`  | internal | own-children visibility                                                                                                                     |
 | Assessments + coach notes            | `assessments`    | internal | notes are staff-only on the wire                                                                                                            |
 | Test results                         | `test_results`   | internal | families see their own children's                                                                                                           |
+| Wearable goal-metric readings (top sprint / shot speed, time to 18 km/h, shots per session) | `metric_readings` | internal | numbers only, one per session; feed wearable performance goals; same visibility as goals (numbers hidden for juniors) |
 | Prospects (names, birth year, club)  | `prospects`      | pii      | restricted (scouting); year of birth only                                                                                                   |
 | Parent contact of a prospect         | `prospects`      | pii      | restricted; used once, for the CRM lead of a trial invite                                                                                   |
 | Scouting notes                       | `scouting_notes` | special  | restricted; visibility per note; body never audited                                                                                         |

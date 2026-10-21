@@ -538,6 +538,8 @@ function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
   const [rollKey, setRollKey] = useState(newIdempotencyKey);
   const target = detail.rolloverTargets.find((x) => x.id === targetId);
   const creating = preview.data?.items.filter((i) => i.action === "create") ?? [];
+  // Athletes on the teams being created; eligible ones get a placement on the new team.
+  const athletesToMove = creating.reduce((n, i) => n + i.athletes, 0);
 
   return (
     <Panel
@@ -672,6 +674,11 @@ function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
                   target: target?.name ?? "",
                 })}
               </span>
+              {athletesToMove > 0 ? (
+                <span className="block">
+                  {t("console.seasonDetail.athletesWillMove", { count: athletesToMove })}
+                </span>
+              ) : null}
               <span className="type-small block space-y-0.5">
                 {creating.map((i) => (
                   <span key={i.sourceTeamId} className="block">

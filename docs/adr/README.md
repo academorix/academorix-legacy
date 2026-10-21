@@ -13,6 +13,7 @@ Decision, Consequences, Revival trigger.
 | [0006](0006-academorix-pay-and-subscription-billing.md) | Academorix Pay (Connect direct charges, amended 2026-10-15) and subscription billing on Stripe | Accepted |
 | [0007](0007-ai-engine.md)              | The AI engine: `services/platform/ai` (os tier) on the AI SDK core, Bedrock default; capabilities in `assistant` | Accepted |
 | [0008](0008-sentry-mobile-errors.md)   | Sentry for errors and crashes in the mobile app (no personal data, DSN as public config)       | Accepted |
+| [0028](0028-expo-insights-no-observe.md) | Expo Insights yes (random install id, version, platform), Expo Observe no | Accepted |
 | [0009](0009-native-social-sign-in-and-app-auth-links.md) | Native social sign-in (Apple, Google), native passkey sign-in and app magic links | Proposed |
 | [0010](0010-package-and-service-structure.md) | Package and service structure: one domain vocabulary, `domain-<group>` packages, `backend-kit`, script-driven moves | Accepted |
 | [0011](0011-uae-pass-in-identity.md) | UAE PASS sign-in and verified identity in `platform/identity` (SOP policy, linking, `idn` handling) | Proposed |
@@ -30,3 +31,4 @@ Decision, Consequences, Revival trigger.
 | [0023](0023-wallet-passes-service.md) | Wallet passes: `services/platform/wallet`, opaque revocable QR token (hash only), Apple .pkpass + Google save link | Proposed |
 | [0024](0024-ocr-document-processing.md) | OCR / document processing: `services/platform/ocr`, Amazon Textract behind a neutral adapter, every result reviewed by a person | Proposed |
 | [0026](0026-shared-platform-packages-home-and-scopes.md) | Shared platform packages: home `github.com/figentra/os`, scopes `@stackra` / `@figentra` / product, private npm, products consume by semver | Proposed |
+| [0027](0027-tenant-form-builder-service.md) | Tenant form builder: `services/platform/forms` stores academy-authored, versioned forms; renderers read published versions only | Proposed |

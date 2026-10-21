@@ -113,9 +113,17 @@ function toTopic(raw: unknown): HelpTopic[] {
   ];
 }
 
-/** Help for a route: published topics when any match, otherwise the built-in map. */
+/**
+ * Help for a route: published topics when any match, otherwise the built-in map; a route with
+ * neither gets the home ("/") topics — getting started — so no panel is ever empty.
+ */
 export async function helpFor(route: string, lang: HelpLocale): Promise<RouteHelp[]> {
   const topics = await loadTopics(lang);
+  const own = forRoute(topics, route, lang);
+  return own.length > 0 ? own : forRoute(topics, "/", lang);
+}
+
+function forRoute(topics: HelpTopic[] | null, route: string, lang: HelpLocale): RouteHelp[] {
   const matched = topics ? matchTopics(topics, route) : [];
   if (matched.length > 0) return matched.map((t) => ({ id: t.slug, title: t.title, href: t.href }));
   return articlesFor(route).map((x) => ({

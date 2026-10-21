@@ -286,6 +286,8 @@ export const useCreateOrder = () => useCommerceWrite("createOrder");
 export const useTransitionOrders = () => useCommerceWrite("transitionOrders");
 /** Reception: settle an invoiced order by cash or card terminal (`payments.record_desk`). */
 export const useRecordDeskPayment = () => useCommerceWrite("recordDeskPayment");
+/** Reception: a hosted pay link / QR for an open invoice (a fresh key per press). */
+export const useCreateInvoicePaymentLink = () => useCommerceWrite("createInvoicePaymentLink");
 export const useIssueRefund = () => useCommerceWrite("issueRefund");
 export const useDecideRefunds = () => useCommerceWrite("decideRefunds");
 export const useAdvanceReturns = () => useCommerceWrite("advanceReturns");

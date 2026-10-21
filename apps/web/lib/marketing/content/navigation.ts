@@ -297,7 +297,7 @@ export const NAVIGATION: NavigationDoc = {
         eyebrow: "Academorix AI",
         title: "Academorix Intelligence",
         body: "Explainable insights from the records you already keep. Humans decide.",
-        badge: "New",
+        badge: "Beta",
         href: "/ai",
         cta: "See what it does",
       },
@@ -349,9 +349,9 @@ export const NAVIGATION: NavigationDoc = {
         eyebrow: "What's new",
         items: [
           {
-            label: "New",
-            title: "Academorix AI is live",
-            body: "Briefs, summaries and suggestions in the console and apps, on every plan.",
+            label: "Beta",
+            title: "Academorix AI is in beta",
+            body: "Briefs, summaries and suggestions in the console and apps, with monthly AI credits on every plan.",
             href: "/ai",
           },
           {

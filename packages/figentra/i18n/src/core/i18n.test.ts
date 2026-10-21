@@ -27,7 +27,7 @@ describe("defineLocales", () => {
   const set = defineLocales(
     {
       en: { label: "English", nativeLabel: "English" },
-      ar: { label: "Arabic", nativeLabel: "العربية" },
+      ar: { label: "Arabic", nativeLabel: "العربية", beta: true },
       "en-XA": { label: "Pseudo", nativeLabel: "P", catalog: "en", pseudo: "accent", qa: true },
     },
     { defaultLocale: "en" },
@@ -40,7 +40,9 @@ describe("defineLocales", () => {
       catalog: "ar",
       pseudo: null,
       qa: false,
+      beta: true,
     });
+    expect(set.get("en").beta).toBe(false);
     expect(set.get("en-XA")).toMatchObject({
       dir: "ltr",
       catalog: "en",

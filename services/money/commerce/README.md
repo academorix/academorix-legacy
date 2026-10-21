@@ -32,6 +32,15 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
   `regionPrices` (one per commercial region `reg_…`, in that region's currency). A registration
   takes the price of the branch's region (tenancy's `invoicingEntity` returns `regionId`) only when
   its currency is the invoice's; otherwise, and for an unlisted region, the base price applies.
+- **FX for reporting** (decision D-2, rows 2.48 / 2.73, `fx.ts`, migrations 17–18): every invoice,
+  payment and processed refund freezes one `fx_conversions` row (append-only) into the academy's
+  reporting currency (`reportingCurrency` setting; null = `currency`). A card payment takes Stripe's
+  balance-transaction rate when Stripe settled into that currency; cash, transfer, manual, refunds
+  and open invoices take the ECB daily reference rate, fetched at most once a day into the global
+  `fx_rates` (GCC currencies through their USD peg; KWD has no rate and stays unconverted). The
+  `invoice-changed` / `refund-changed` v1 events carry the frozen amounts (`reporting`), so reports
+  sum them without ever recomputing a historic row; money with no frozen rate is listed apart, in
+  its own currency.
 
 ## Endpoints
 

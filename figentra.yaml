@@ -1,13 +1,13 @@
 # Figentra file contract:
 # Purpose: root manifest of the academorix monorepo — WHAT exists (products, enrolled members, environments);
-#          never HOW it deploys. Consumed by @figentra/cli (enterprise-ci-cd) through .github/workflows/ci.yml.
+#          never HOW it deploys. Consumed by @figentra/cli (figentra/platform) through .github/workflows/ci.yml.
 # Scope: repository root.
 # Owner: platform@academorix (CODEOWNERS)
 # Secrets: forbidden
 version: "2.1"
 
 platform:
-  ref: v1 # tag of figentra/enterprise-ci-cd reusable workflows
+  ref: v1 # tag of figentra/platform reusable workflows
   cli: "^1.0.0" # @figentra/cli range
 
 products:

@@ -21,6 +21,7 @@ export const frontDeskKeys = {
   till: ["frontDesk", "till"] as const,
   tillDay: (date?: IsoDate) => ["frontDesk", "tillDay", date ?? "today"] as const,
   receipt: (id: string) => ["frontDesk", "receipt", id] as const,
+  gates: ["frontDesk", "gates"] as const,
 };
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -130,8 +131,22 @@ export const useTillReceipt = (movementId: string | null) => {
   });
 };
 
+/** The academy's active check-in gates (the staff phone's gate picker). */
+export const useCheckInGates = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: frontDeskKeys.gates,
+    queryFn: () => api.checkInGates(),
+    staleTime: 5 * 60_000,
+    enabled,
+  });
+};
+
 // --- writes -----------------------------------------------------------------------------------
 export const useDeskCheckIn = () => useDeskWrite("deskCheckIn", ["safety", "coachToday", "event"]);
+/** A band / QR read at a gate (NFC or camera on the staff phone). */
+export const useGateCheckIn = () =>
+  useDeskWrite("gateCheckIn", ["safety", "coachToday", "event", "attendance"]);
 export const useDeskVerifyPickup = () => useDeskWrite("deskVerifyPickup", ["safety"]);
 export const useCheckInVisitor = () => useDeskWrite("checkInVisitor");
 export const useCheckOutVisitor = () => useDeskWrite("checkOutVisitor");

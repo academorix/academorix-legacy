@@ -12,7 +12,8 @@ Product capabilities live in `services/insights/assistant`, which calls this ser
 | `PUT /ai/settings`    | `settings.tenant.edit` (owner / admin)                  | turn on/off, provider, monthly cap; idempotent; audited  |
 
 Every call: academy switch on (no row = off) → provider secret set → 20 calls/min per user, 600/h
-per academy → monthly cap → redact (`redact.ts`) → provider via the Vercel AI SDK (`engine.ts`) →
+per academy → this month's limit (the plan's AI credits from `aiCreditAllowance`, lowered by the
+admin's monthly cap; Enterprise / no plan record = the cap only) → redact (`redact.ts`) → provider via the Vercel AI SDK (`engine.ts`) →
 one `ai_usage` row + one `ai.generated` audit record with counts only.
 
 Stable refusals: `failed_precondition` "Academorix AI is turned off for this academy",

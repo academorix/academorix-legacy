@@ -86,6 +86,12 @@ export const OPS_ROUTE_SERVES = {
     fits<Serves<Wire<"notifications", "testNotificationChannel">, Out<"testNotificationChannel">>>(
       true,
     ),
+  notificationTemplateCopy:
+    fits<Serves<Wire<"notifications", "templateCopy">, Out<"notificationTemplateCopy">>>(true),
+  saveNotificationTemplateCopy:
+    fits<Serves<Wire<"notifications", "saveTemplateCopy">, Out<"saveNotificationTemplateCopy">>>(
+      true,
+    ),
   adminAudienceOptions:
     fits<Serves<Wire<"notifications", "adminAudienceOptions">, Out<"adminAudienceOptions">>>(true),
   previewAudience:

@@ -30,13 +30,13 @@ const code = async (p: Promise<unknown>) => {
   }
 };
 
-async function academy(tag: string, plan: string) {
+async function academy(tag: string, plan: string, businessType = "academy") {
   const t = await tenancy.provisionTenant({
     accountId: null,
     accountName: `${tag} group`,
     slug: testSlug(tag),
     name: `${tag} academy`,
-    businessType: "academy",
+    businessType,
     brandColor: "#123456",
     reportingCurrency: "AED",
     sports: [{ sportKey: "football", enabled: true }],
@@ -78,6 +78,17 @@ beforeAll(async () => {
 });
 
 describe("staff invites", () => {
+  it("only offers the business type's roles: a gym cannot invite a head coach (row 2.49)", async () => {
+    const G = await academy("invgym", "pro", "gym");
+    const invite = (role: string) =>
+      iam.createStaffInvite(
+        { idempotencyKey: idem(), email: `${testSlug(role)}@example.test`, role },
+        { authData: G.owner },
+      );
+    expect(await code(invite("head_coach"))).toBe("invalid_argument");
+    expect(await code(invite("coach"))).toBe("ok");
+  });
+
   it("invite → accept gives the membership, the team grant and a staff record", async () => {
     const email = `${testSlug("coach")}@example.test`;
     const inv = await iam.createStaffInvite(

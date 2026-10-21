@@ -8,7 +8,6 @@ import {
 } from "@academorix/api/react";
 import { Copy, Ellipsis, Link as LinkIcon, QrCode } from "@gravity-ui/icons";
 import { AlertDialog, Button, Description, Dropdown, Label, Modal, Skeleton } from "@heroui/react";
-import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 
 import { useI18n } from "@/lib/i18n";
@@ -152,10 +151,12 @@ function QrImage({ token, displayId }: { token: RecordQrToken; displayId: string
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    void QRCode.toDataURL(`${window.location.origin}/r/${token.token}`, {
-      margin: 1,
-      width: 192,
-    }).then((u) => live && setSrc(u));
+    // qrcode loads on first use (owner decision 2026-10-18: keep it out of the first load).
+    void import("qrcode")
+      .then(({ default: QRCode }) =>
+        QRCode.toDataURL(`${window.location.origin}/r/${token.token}`, { margin: 1, width: 192 }),
+      )
+      .then((u) => live && setSrc(u));
     return () => {
       live = false;
     };

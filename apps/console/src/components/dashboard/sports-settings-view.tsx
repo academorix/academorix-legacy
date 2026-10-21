@@ -23,6 +23,7 @@ import { notify } from "@/components/platform/notify";
 import { useUpdate, type HttpError } from "@refinedev/core";
 import { useNavigate } from "react-router";
 
+import { CustomFieldsPanel } from "./custom-fields";
 import { GoalSettingsPanel } from "./development/goal-settings-panel";
 import { EnumCombobox } from "./pickers";
 import { SportTag } from "./programme";
@@ -35,7 +36,8 @@ import { ErrorNote, PageHeader, Panel } from "./ui";
  * (a route drawer at /settings/sports/:sportKey, routes/settings.tsx), pick the attribute subset
  * new assessments show (`activeAttributeKeys`, inline checkboxes). Plus the academy's
  * player-card setting: hide numbers on juniors' cards (`cardSettings.hideNumbersUnderAge`), and
- * the goals setting: active goals per athlete (`GoalSettingsPanel`).
+ * the goals setting: active goals per athlete (`GoalSettingsPanel`), and the academy's own
+ * enrollment fields (`CustomFieldsPanel`, row 2.52b).
  */
 
 export const TERM_LABEL = {
@@ -75,6 +77,7 @@ export function SportsSettingsView() {
 
       <PlayerCardPanel />
       <GoalSettingsPanel />
+      <CustomFieldsPanel />
 
       {q.isError ? (
         <Panel title={t("console.signup.academy.sports")}>

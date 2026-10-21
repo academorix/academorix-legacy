@@ -465,6 +465,11 @@ export interface CommerceSettingsWire {
   numbering: { invoicePrefix: string; creditNotePrefix: string; orderPrefix: string };
   /** Spec 058 E.44: suggest a cheaper plan or pack from attendance. Off by default. */
   planRecommendations: boolean;
+  /**
+   * FX decision D-2: the currency reports convert into (ISO 4217); null = `currency`. Each
+   * invoice / payment freezes its rate at transaction time, so a change applies from then on.
+   */
+  reportingCurrency: string | null;
   can: { edit: boolean };
 }
 

@@ -19,7 +19,7 @@
  * maps its own routes to these keys (they know their paths, this package does not).
  */
 
-import { plansWithFeature } from "@academorix/domain";
+import { businessTypeOf, plansWithFeature, type FeatureKey } from "@academorix/domain";
 
 export type AppEnv = "development" | "staging" | "production";
 
@@ -436,4 +436,35 @@ export function enabledModules(
   flags: Readonly<Record<string, unknown>>,
 ): string[] {
   return allowed.filter((k) => flags[k] === true);
+}
+
+/**
+ * The modules a business-type feature governs (decision D-1: the type drives features). A
+ * module no feature lists (structure, athletes, schedule …) is core to every type. Facilities
+ * and AI are opt-in flags for every type, so they are not type-gated here.
+ */
+export const FEATURE_MODULES: Readonly<Partial<Record<FeatureKey, readonly ModuleKey[]>>> = {
+  matches: ["competition"],
+  competitions: ["competition"],
+  progress: ["goals", "performance", "pathways", "awards"],
+  medical: ["medical", "medicalRecords"],
+  safeguarding: ["safeguarding", "raiseConcern"],
+  reception: ["frontDesk"],
+};
+
+/**
+ * `allowed` minus the modules the academy's business type leaves out (a gym has no
+ * competition). An explicit academy-level override of `true` still wins: the type is only the
+ * default (owner decisions 2026-10-18). Order follows `allowed`.
+ */
+export function businessTypeModules(
+  businessType: string,
+  allowed: readonly string[],
+  tenantOverrides: Readonly<Record<string, unknown>> = {},
+): string[] {
+  const on = new Set<string>(
+    businessTypeOf(businessType).features.flatMap((f) => FEATURE_MODULES[f] ?? []),
+  );
+  const gated = new Set<string>(Object.values(FEATURE_MODULES).flat());
+  return allowed.filter((k) => !gated.has(k) || on.has(k) || tenantOverrides[k] === true);
 }

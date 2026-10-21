@@ -15,15 +15,24 @@ import { useT } from "@/lib/i18n";
  * code) is accepted; anything else shows "Not a pickup code" and keeps scanning. Until the camera
  * is allowed it shows the camera primer, which asks the OS only after "Turn on". The simulator has no camera, so it shows
  * an empty preview there — type the code instead.
+ *
+ * The gate check-in reuses it with its own `parse` (a credential UID) and texts.
  */
 export function QrScanner({
   visible,
   onClose,
   onCode,
+  parse = parsePickupQr,
+  pointText,
+  invalidText,
 }: {
   visible: boolean;
   onClose: () => void;
   onCode: (code: string) => void;
+  /** The accepted value from a QR's text, or null to keep scanning. */
+  parse?: (data: string) => string | null;
+  pointText?: string;
+  invalidText?: string;
 }) {
   const t = useT();
   const [permission, , getPermission] = useCameraPermissions();
@@ -33,9 +42,9 @@ export function QrScanner({
 
   const onScanned = (r: BarcodeScanningResult) => {
     if (handled.current) return;
-    const code = parsePickupQr(r.data);
+    const code = parse(r.data);
     if (!code) {
-      setHint(t("mobile.safety.qr.notPickup"));
+      setHint(invalidText ?? t("mobile.safety.qr.notPickup"));
       return;
     }
     handled.current = true;
@@ -76,7 +85,7 @@ export function QrScanner({
           <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
             <View className="size-64 rounded-md border-4 border-white/90" />
             <Text className="mt-6 px-8 text-center font-body-semibold text-base text-white">
-              {hint ?? t("mobile.safety.qr.point")}
+              {hint ?? pointText ?? t("mobile.safety.qr.point")}
             </Text>
           </View>
         ) : null}

@@ -4,14 +4,7 @@ import { stegaClean } from "next-sanity";
 import { LOCALE_META, LOCALES, localePath, type Locale } from "@/lib/i18n/locale";
 import { urlFor } from "@/lib/sanity/image";
 
-import type {
-  AnyDoc,
-  PricingCurrency,
-  PricingPlansSection,
-  SanityImageRef,
-  Seo,
-  SiteSettingsDoc,
-} from "./content";
+import type { AnyDoc, PricingPlansSection, SanityImageRef, Seo, SiteSettingsDoc } from "./content";
 import { getPage, getSiteSettings, pathOf } from "./content";
 import { mobileAppLd } from "./ld";
 import { defineShareMeta } from "./share-meta";
@@ -121,7 +114,7 @@ export function organizationLd(settings: SiteSettingsDoc) {
  * Currency of the JSON-LD offers: the locale's default display currency (the footer picker's
  * default in `components/marketing/preferences/currency.ts` — USD on English pages, AED on /ar).
  */
-const LD_CURRENCY: Record<Locale, PricingCurrency> = { en: "USD", ar: "AED", ru: "USD" };
+const LD_CURRENCY: Record<Locale, "USD" | "AED"> = { en: "USD", ar: "AED", ru: "USD" };
 
 /** Minor units → a schema.org decimal price: 2900 → "29", 50 → "0.50". */
 const ldPrice = (minor: number) => (minor / 100).toFixed(minor % 100 === 0 ? 0 : 2);

@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
 import { getOrm } from "./orm";
 
-/** Global by design: ids only (tenants seen by the crons, payment-link token hashes, Stripe event ids, provider refs). */
-const GLOBAL = ["invoice_pay_links", "known_tenants", "provider_refs", "stripe_events"];
+/** Global by design: ids only (tenants seen by the crons, payment-link token hashes, Stripe event ids, provider refs) and the public ECB rates. */
+const GLOBAL = ["fx_rates", "invoice_pay_links", "known_tenants", "provider_refs", "stripe_events"];
 
 describe("commerce migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {

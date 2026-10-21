@@ -546,6 +546,72 @@ describe("ledger journal export (row 2.60)", () => {
   });
 });
 
+describe("budgets (row 2.60b)", () => {
+  it("one cell per branch × category × month; an over-budget category shows in the overview", async () => {
+    const month = today().slice(0, 7);
+    const first = await finance.saveBudget(
+      {
+        idempotencyKey: idem(),
+        branchScopeId: W.dubai.id,
+        categoryId: cat,
+        period: month,
+        amountMinor: 500_00,
+      },
+      { authData: W.finance },
+    );
+    // Saving the same cell edits it; 1 minor unit is below any spend booked to it above.
+    const edited = await finance.saveBudget(
+      {
+        idempotencyKey: idem(),
+        branchScopeId: W.dubai.id,
+        categoryId: cat,
+        period: month,
+        amountMinor: 1,
+      },
+      { authData: W.finance },
+    );
+    expect(edited.id).toBe(first.id);
+    expect(edited).toMatchObject({ account: "expense:pitch_hire", period: month, amountMinor: 1 });
+    const list = await finance.budgets({ period: month }, { authData: W.owner });
+    expect(list.items.filter((b) => b.id === first.id)).toHaveLength(1);
+
+    const from = `${month}-01`;
+    const to = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    const o = await finance.financeOverview({ from, to }, { authData: W.owner });
+    const line = o.budgets.find((b) => b.account === "expense:pitch_hire")!;
+    expect(line.budgetMinor).toBe(1);
+    expect(line.actualMinor).toBe(
+      o.report.expensesByCategory.find((c) => c.account === "expense:pitch_hire")?.amountMinor ?? 0,
+    );
+    expect(line.over).toBe(line.actualMinor > 1);
+    // Another branch's view does not carry Dubai's budget.
+    const riyadh = await finance.financeOverview(
+      { from, to, branchId: W.riyadh.id },
+      { authData: W.owner },
+    );
+    expect(riyadh.budgets.some((b) => b.account === "expense:pitch_hire")).toBe(false);
+  });
+
+  it("needs expenses.manage, a month and a non-negative amount", async () => {
+    const base = { branchScopeId: W.dubai.id, categoryId: cat, period: "2026-10", amountMinor: 1 };
+    await expect(
+      finance.saveBudget({ idempotencyKey: idem(), ...base }, { authData: W.frontDesk }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+    await expect(
+      finance.saveBudget(
+        { idempotencyKey: idem(), ...base, period: "2026-13" },
+        { authData: W.owner },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+    await expect(
+      finance.saveBudget(
+        { idempotencyKey: idem(), ...base, amountMinor: -1 },
+        { authData: W.owner },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+});
+
 describe("finance overview (financeOverview)", () => {
   it("P&L per branch id with names, ledger health, payables and the expense queue", async () => {
     const from = "2026-01-01";

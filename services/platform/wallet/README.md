@@ -12,7 +12,8 @@ revocable token; only its SHA-256 is stored.
 
 Not built yet: revocation push to the wallet apps (PassKit web service, Google object PATCH),
 reservation passes, the front-desk scanner calling `resolvePass`, the "Add to Wallet" buttons in
-mobile and console.
+mobile and console (the client contract and hooks are in: `@academorix/api` `walletPasses` /
+`issueWalletPass` / `revokeWalletPass`, `useWalletPasses` / `useIssueWalletPass` / `useRevokeWalletPass`).
 
 Owner: create the Pass Type ID and the Google Wallet issuer account, then set
 `AppleWalletPassTypeId`, `AppleWalletTeamId`, `AppleWalletCertificate`, `AppleWalletPrivateKey`,

@@ -1229,6 +1229,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "record.viewed": a("Record viewed", "access", "athlete", "view", "access"),
   "record.exported": a("Record exported", "access", "athlete", "export", "access"),
   // phase 2: actions services record that the catalogue lacked
+  "billing.country_mismatch": a("Billing country mismatch", "settings", "settings", "update"),
   "access_credential.issued": a("Access band issued", "front_desk", "access_credential", "create"),
   "gate.created": a("Gate added", "front_desk", "gate", "create"),
   "branch.notes_saved": a("Branch notes saved", "structure", "branch", "update"),
@@ -1251,6 +1252,12 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "safety",
     "verification_case",
     "transition",
+  ),
+  "verification_case.party_added": a(
+    "Business check person added",
+    "safety",
+    "verification_case",
+    "update",
   ),
   "verification_case.review_viewed": a(
     "Identity check review viewed",

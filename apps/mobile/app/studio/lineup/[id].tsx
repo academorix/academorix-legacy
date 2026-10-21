@@ -69,14 +69,16 @@ function LineupBody({ lineup }: { lineup: StudioLineupView }) {
       ),
     [byId],
   );
-  const content = useMemo(() => lineupBoard(lineup, names), [lineup, names]);
+  // An academy formation draws at the version the lineup pinned (row 2.67).
+  const pinned = useMemo(() => (lineup.formation ? [lineup.formation] : []), [lineup.formation]);
+  const content = useMemo(() => lineupBoard(lineup, names, pinned), [lineup, names, pinned]);
   const setPiece = (k: string) =>
     setPieceLabel(
       t,
       k,
       sport(lineup.sportKey).studio.setPieces.find((x) => x.key === k)?.label ?? k,
     );
-  const fm = formation(lineup.formationId);
+  const fm = formation(lineup.formationId, pinned);
 
   return (
     <Screen onRefresh={() => squadQ.refetch()}>

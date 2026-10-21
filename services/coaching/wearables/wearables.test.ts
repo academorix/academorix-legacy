@@ -303,6 +303,21 @@ describe("EPTS (quote → confirmation → job → aggregates)", () => {
   });
 
   it("503 + Retry-After → preparing; then ready with aggregates only, billed once", async () => {
+    // fetchEpts also queues the real `wearables-epts-job` subscription; keep its EPTS calls at 503
+    // so it can't race this test's scripted runs to `ready` (it would make them a no-op).
+    setFootbarFetchForTests((input, init) =>
+      new URL(input).pathname.startsWith("/v1/session/epts")
+        ? Promise.resolve(new Response("", { status: 503, headers: { "Retry-After": "600" } }))
+        : fb.fetch(input, init),
+    );
+    try {
+      await eptsBilledOnce();
+    } finally {
+      setFootbarFetchForTests(fb.fetch);
+    }
+  });
+
+  async function eptsBilledOnce() {
     const q = await wearables.quoteEpts({ wearableSessionId: sessionId }, { authData: w.coach });
     expect(q.price).toEqual({ amountMinor: 3, currency: "EUR" });
     const v = await wearables.fetchEpts(
@@ -333,7 +348,7 @@ describe("EPTS (quote → confirmation → job → aggregates)", () => {
     expect(row.tokenHash).not.toBe(q.confirmationToken);
     const t = await wearables.eptsTimeline({ wearableSessionId: sessionId }, { authData: w.coach });
     expect(t.timeline?.status).toBe("ready");
-  });
+  }
 });
 
 describe("revocation", () => {

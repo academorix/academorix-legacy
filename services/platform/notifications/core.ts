@@ -757,7 +757,11 @@ async function attemptOn(
       tokens: devices.map((x) => x.token),
       title: copy.title,
       body: copy.body,
-      data: { notificationId: n.id, deepLink: n.deepLink?.mobile ?? null },
+      data: {
+        notificationId: n.id,
+        deepLink: n.deepLink?.mobile ?? null,
+        consoleLink: n.deepLink?.console ?? null,
+      },
     });
     for (const x of devices) if (out.deadTokens.includes(x.token)) x.revokedAt = now;
     return out;

@@ -147,6 +147,7 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | nav      | check-in                | /attendance/check-in                   | ✓     | ✓     | ✓          | ·     | ·       | ·       |
 | nav      | attendance-analytics    | /attendance/analytics                  | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
 | nav      | studio                  | /studio                                | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | development-overview    | /development/overview                  | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | nav      | progress                | /development/progress                  | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | nav      | assessments             | /development/assessments               | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | nav      | performance             | /development/performance               | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |

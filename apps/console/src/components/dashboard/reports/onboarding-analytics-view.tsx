@@ -42,7 +42,10 @@ export function OnboardingAnalyticsView() {
       <div className="space-y-6">
         <ViewSwitcher
           ariaLabel={t("console.onb.analytics.journey")}
-          options={JOURNEYS.map((j) => ({ id: j, label: t(`console.onb.analytics.journeys.${j}`) }))}
+          options={JOURNEYS.map((j) => ({
+            id: j,
+            label: t(`console.onb.analytics.journeys.${j}`),
+          }))}
           value={journey}
           onChange={(v) => {
             params.set("journey", v);

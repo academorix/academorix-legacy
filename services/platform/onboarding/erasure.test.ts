@@ -27,8 +27,8 @@ const msg = (tenantId: string, kind: TenantErasureRequestedV1["kind"]) => ({
 const seed = (tenantId: string) =>
   withTenant(orm, { tenantID: tenantId }, (em) =>
     em.execute(
-      `INSERT INTO journey_runs (id, tenant_id, user_id, journey, status, completed_steps, skipped_steps, answers)
-       VALUES (?::uuid, ?::uuid, NULL, 'academy', 'in_progress', '[]', '[]', '{}')
+      `INSERT INTO journey_runs (id, tenant_id, user_id, journey, status, completed_steps, skipped_steps, answers, created_at, updated_at)
+       VALUES (?::uuid, ?::uuid, NULL, 'academy', 'in_progress', '[]', '[]', '{}', now(), now())
        ON CONFLICT DO NOTHING`,
       [
         fromPublicId("onboardingRun", newPublicId("onboardingRun")),

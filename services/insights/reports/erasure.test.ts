@@ -27,8 +27,8 @@ const msg = (tenantId: string, kind: TenantErasureRequestedV1["kind"]) => ({
 const seed = (tenantId: string) =>
   withTenant(orm, { tenantID: tenantId }, (em) =>
     em.execute(
-      `INSERT INTO rpt_teams (id, tenant_id, scope_id, scope_path, name, sport_key, branch_scope_id, branch_name)
-       VALUES (?::uuid, ?::uuid, ?::uuid, 'root', 'U10', 'football', 'scp_test', 'Main')
+      `INSERT INTO rpt_teams (id, tenant_id, scope_id, scope_path, name, sport_key, branch_scope_id, branch_name, capacity, coaches, status, updated_at)
+       VALUES (?::uuid, ?::uuid, ?::uuid, 'root', 'U10', 'football', 'scp_test', 'Main', 20, '[]', 'active', now())
        ON CONFLICT DO NOTHING`,
       [
         fromPublicId("team", newPublicId("team")),

@@ -27,8 +27,8 @@ const msg = (tenantId: string, kind: TenantErasureRequestedV1["kind"]) => ({
 const seed = (tenantId: string) =>
   withTenant(orm, { tenantID: tenantId }, (em) =>
     em.execute(
-      `INSERT INTO ocr_jobs (id, tenant_id, kind, file_id, submitted_by, root_path, status, created_at)
-       VALUES (?::uuid, ?::uuid, 'document', ?::uuid, ?::uuid, 'root', 'queued', now())
+      `INSERT INTO ocr_jobs (id, tenant_id, kind, file_id, submitted_by, root_path, status, created_at, updated_at)
+       VALUES (?::uuid, ?::uuid, 'passport', ?::uuid, ?::uuid, 'root', 'queued', now(), now())
        ON CONFLICT DO NOTHING`,
       [
         fromPublicId("ocrJob", newPublicId("ocrJob")),

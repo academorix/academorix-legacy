@@ -28,8 +28,8 @@ const msg = (tenantId: string, kind: TenantErasureRequestedV1["kind"]) => ({
 const seed = (tenantId: string) =>
   withTenant(orm, { tenantID: tenantId }, (em) =>
     em.execute(
-      `INSERT INTO verification_cases (id, tenant_id, subject_kind, purpose, root_path, policy_version, status, requested_by, created_at)
-       VALUES (?::uuid, ?::uuid, 'individual', 'staff_onboarding', 'root', 'v1', 'draft', ?::uuid, now())
+      `INSERT INTO verification_cases (id, tenant_id, subject_kind, purpose, root_path, policy_version, status, requested_by, created_at, updated_at)
+       VALUES (?::uuid, ?::uuid, 'individual', 'staff_onboarding', 'root', 'v1', 'not_started', ?::uuid, now(), now())
        ON CONFLICT DO NOTHING`,
       [
         fromPublicId("verificationCase", newPublicId("verificationCase")),

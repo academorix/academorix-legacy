@@ -27,8 +27,8 @@ const msg = (tenantId: string, kind: TenantErasureRequestedV1["kind"]) => ({
 const seed = (tenantId: string) =>
   withTenant(orm, { tenantID: tenantId }, (em) =>
     em.execute(
-      `INSERT INTO webhook_endpoints (id, tenant_id, url, events, status, secret_key_id, secret_blob, created_by, created_at)
-       VALUES (?::uuid, ?::uuid, 'https://example.com/hook', '{}', 'active', 'test-key', 'test-blob', ?::uuid, now())
+      `INSERT INTO webhook_endpoints (id, tenant_id, url, events, status, secret_key_id, secret_blob, created_by, created_at, updated_at)
+       VALUES (?::uuid, ?::uuid, 'https://example.com/hook', '{}', 'enabled', 'test-key', 'test-blob', ?::uuid, now(), now())
        ON CONFLICT DO NOTHING`,
       [
         fromPublicId("webhookEndpoint", newPublicId("webhookEndpoint")),

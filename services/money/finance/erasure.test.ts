@@ -51,14 +51,14 @@ const seed = (tenantId: string) =>
 const state = async (tenantId: string) =>
   withTenant(orm, { tenantID: tenantId }, async (em) => {
     const [pp] = await em.execute<{ bank: unknown; display_name: string; salary: number }[]>(
-      `SELECT bank, display_name, salary_monthly_minor AS salary FROM pay_profiles`,
+      `SELECT bank, display_name, salary_monthly_minor::int AS salary FROM pay_profiles`,
     );
     const [c] = await em.execute<{ n: number }[]>(
       `SELECT count(*)::int AS n FROM expense_categories`,
     );
     return {
       profiles: pp ? 1 : 0,
-      bank: pp?.bank ?? "gone",
+      bank: pp ? pp.bank : "gone",
       name: pp?.display_name ?? null,
       salary: pp?.salary ?? null,
       categories: c!.n,

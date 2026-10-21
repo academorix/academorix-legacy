@@ -29,8 +29,8 @@ const seed = async (tenantId: string) => {
   const threadId = fromPublicId("thread", newPublicId("thread"));
   await withTenant(orm, { tenantID: tenantId }, async (em) => {
     await em.execute(
-      `INSERT INTO threads (id, tenant_id, kind, subject, replies_allowed, involves_minor, created_by, created_at, last_message_at)
-       VALUES (?::uuid, ?::uuid, 'direct', 'Test', true, false, ?::uuid, now(), now())
+      `INSERT INTO threads (id, tenant_id, kind, subject, replies_allowed, involves_minor, created_by, created_at, last_message_at, retain_until)
+       VALUES (?::uuid, ?::uuid, 'direct', 'Test', true, false, ?::uuid, now(), now(), now() + interval '7 years')
        ON CONFLICT DO NOTHING`,
       [threadId, fromPublicId("tenant", tenantId), fromPublicId("user", newPublicId("user"))],
     );
@@ -51,7 +51,7 @@ const seed = async (tenantId: string) => {
 const count = async (tenantId: string) =>
   withTenant(orm, { tenantID: tenantId }, async (em) => {
     const [r] = await em.execute<{ n: number }[]>(
-      `SELECT (SELECT count(*) FROM threads) + (SELECT count(*) FROM messages)::int AS n`,
+      `SELECT ((SELECT count(*) FROM threads) + (SELECT count(*) FROM messages))::int AS n`,
     );
     return r!.n;
   });

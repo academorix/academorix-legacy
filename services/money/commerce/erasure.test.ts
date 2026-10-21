@@ -70,7 +70,7 @@ const state = async (tenantId: string) =>
       return r!.n;
     };
     const [inv] = await em.execute<{ payer_user_id: string | null; total_minor: number }[]>(
-      `SELECT payer_user_id::text, total_minor FROM invoices`,
+      `SELECT payer_user_id::text, total_minor::int AS total_minor FROM invoices`,
     );
     return {
       invoices: await one("invoices"),

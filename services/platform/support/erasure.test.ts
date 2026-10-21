@@ -27,8 +27,8 @@ const msg = (tenantId: string, kind: TenantErasureRequestedV1["kind"]) => ({
 const seed = (tenantId: string) =>
   withTenant(orm, { tenantID: tenantId }, (em) =>
     em.execute(
-      `INSERT INTO support_tickets (id, tenant_id, user_id, surface, route, category, message, app_version, locale, status, created_at)
-       VALUES (?::uuid, ?::uuid, ?::uuid, 'console', '/settings', 'bug', 'Test message', '1.0.0', 'en', 'open', now())
+      `INSERT INTO support_tickets (id, tenant_id, user_id, surface, route, category, message, app_version, locale, status, created_at, updated_at)
+       VALUES (?::uuid, ?::uuid, ?::uuid, 'console', '/settings', 'bug', 'Test message', '1.0.0', 'en', 'open', now(), now())
        ON CONFLICT DO NOTHING`,
       [
         fromPublicId("supportTicket", newPublicId("supportTicket")),

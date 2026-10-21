@@ -36,6 +36,12 @@ export const PRICE_BOOK_MARKETS: Readonly<Record<string, PriceBookId>> = {
   BH: "high",
   OM: "high",
   EG: "low",
+  // Owner decision 2026-10-18: the other low markets, billed in USD.
+  MA: "low",
+  TN: "low",
+  DZ: "low",
+  IQ: "low",
+  PK: "low",
 };
 
 /** Countries on the `low` book — the Stripe Radar value list `low_tier_countries`. */
@@ -52,6 +58,11 @@ export const MARKET_CURRENCY: Readonly<Record<string, string>> = {
   BH: "BHD",
   OM: "OMR",
   EG: "EGP",
+  MA: "USD",
+  TN: "USD",
+  DZ: "USD",
+  IQ: "USD",
+  PK: "USD",
 };
 
 /** Monthly price per plan, in the currency's minor units. */
@@ -72,9 +83,18 @@ const aedList: PlanPriceList = Object.fromEntries(
 /**
  * Every version, oldest first. Never edit a published version — add a new one with a later
  * `effectiveFrom` (existing subscriptions keep theirs). Version 1 is the 2026-10-03 list: AED from
- * `ACADEMY_PLANS`, SAR on the same numbers (as the pricing page already shows). The `low` book's
- * EGP prices are the owner's to author (row 20.17); until then Egypt bills on `high`.
+ * `ACADEMY_PLANS`, SAR on the same numbers (as the pricing page already shows). Versions 1 and 2
+ * leave the `low` book unauthored (low markets bill on `high` there); version 3 authors it.
  */
+const gulfV2: Readonly<Record<string, PlanPriceList>> = {
+  AED: aedList,
+  SAR: aedList,
+  QAR: aedList,
+  KWD: { starter: 21_000, pro: 38_000, business: 67_000, enterprise: 210_000 },
+  BHD: { starter: 25_000, pro: 46_000, business: 82_000, enterprise: 260_000 },
+  OMR: { starter: 26_000, pro: 47_000, business: 84_000, enterprise: 260_000 },
+};
+
 export const PRICE_BOOK_VERSIONS: readonly PriceBookVersion[] = [
   {
     version: 1,
@@ -88,16 +108,20 @@ export const PRICE_BOOK_VERSIONS: readonly PriceBookVersion[] = [
     // units (Stripe needs a trailing 0 there). The landing's pricing page reads these.
     version: 2,
     effectiveFrom: "2026-10-18",
+    books: { high: gulfV2, low: {} },
+  },
+  {
+    // Owner decision 2026-10-18 (questionnaire "EGP prices" / "Low book"): the `low` book. Gulf v2
+    // numbers confirmed unchanged. USD is listed first, so it is the fallback for every low market
+    // without its own currency (MA, TN, DZ, IQ, PK); Egypt bills in EGP. Enterprise is "from".
+    version: 3,
+    effectiveFrom: "2026-10-18",
     books: {
-      high: {
-        AED: aedList,
-        SAR: aedList,
-        QAR: aedList,
-        KWD: { starter: 21_000, pro: 38_000, business: 67_000, enterprise: 210_000 },
-        BHD: { starter: 25_000, pro: 46_000, business: 82_000, enterprise: 260_000 },
-        OMR: { starter: 26_000, pro: 47_000, business: 84_000, enterprise: 260_000 },
+      high: gulfV2,
+      low: {
+        USD: { starter: 2_500, pro: 4_500, business: 7_900, enterprise: 24_900 },
+        EGP: { starter: 124_900, pro: 224_900, business: 399_900, enterprise: 1_249_900 },
       },
-      low: {},
     },
   },
 ];

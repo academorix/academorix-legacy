@@ -55,6 +55,18 @@ for (const plan of plans) {
   });
 }
 
+// Owner decision 2026-10-18: the low book (EGP for Egypt, USD for the other low markets) is
+// billing-only — the page shows the Gulf list — but the version in force must author every plan.
+test(`price book version ${book.version} authors the low book in EGP and USD for every plan`, () => {
+  for (const currency of ["EGP", "USD"]) {
+    for (const id of ACADEMY_PLAN_IDS) {
+      const listed = book.books.low[currency]?.[id];
+      assert.ok(Number.isInteger(listed) && listed > 0, `low ${currency} ${id}`);
+      assert.equal(listed % 100, 0, `low ${currency} ${id} is a whole unit`);
+    }
+  }
+});
+
 // Row 5.16: Gulf price points, authored from AED at the 2026-10-18 rates (AED per unit).
 const AED_PER = {
   QAR: 3.6725 / 3.64,

@@ -9,12 +9,6 @@ import { cluster, strictCluster } from "../../lib/cache-cluster";
 
 import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
 import type { RateLimitKey } from "../../lib/rate-limit";
-import type {
-  DemoSeedLockKey,
-  DemoSeedLockRecord,
-  DemoSeedRunKey,
-  DemoSeedRunRecord,
-} from "./demo-run-types";
 
 export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRecord>(cluster, {
   keyPattern: "tenancy/idem/:tenant/:op/:key",
@@ -33,17 +27,11 @@ export const opsSeedCounters = new IntKeyspace<RateLimitKey>(strictCluster, {
   defaultExpiry: expireInHours(2),
 });
 
-/** A demo-world run's status (tenancy/demo-ops.ts), readable for three days. */
-export const demoSeedRuns = new StructKeyspace<DemoSeedRunKey, DemoSeedRunRecord>(cluster, {
-  keyPattern: "tenancy/demo-seed/run/:runId",
-  defaultExpiry: expireInHours(72),
-});
-
-/** The one demo-world run in flight (single-flight lock; expires if a worker dies). */
-export const demoSeedLock = new StructKeyspace<DemoSeedLockKey, DemoSeedLockRecord>(cluster, {
-  keyPattern: "tenancy/demo-seed/lock/:lock",
-  defaultExpiry: expireInHours(1),
-});
+/*
+ * A demo-world run's status and the single-flight lock live in the database
+ * (`demo_seed_runs`, tenancy/demo-run-store.ts), not here: this cache is in-memory per
+ * instance on Encore Cloud, and the 2026-10-18 staging restart lost a mid-seed run with it.
+ */
 
 export interface BrandingCacheKey {
   tenant: string;

@@ -3,8 +3,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy, structure } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { authAs, grant, testSlug } from "../../lib/testing";
-import { RegionRow } from "./entities";
+import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { CustomAttributeRow, RegionRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
@@ -98,6 +98,44 @@ describe("structure isolation", () => {
         await em.flush();
       }),
     ).rejects.toThrow();
+  });
+
+  it("custom fields: B lists none of A's, and B can't archive A's (not_found)", async () => {
+    const f = await structure.createCustomAttribute(
+      {
+        idempotencyKey: idem(),
+        key: "kit_size",
+        entityType: "enrollment",
+        sportKey: null,
+        type: "select",
+        label: { en: "Kit size" },
+        validation: { options: ["S", "M"] },
+      },
+      { authData: A.owner },
+    );
+    const inB = await structure.listCustomAttributes(
+      { includeArchived: true },
+      { authData: B.owner },
+    );
+    expect(inB.items).toEqual([]);
+    await expect(
+      structure.archiveCustomAttribute({ idempotencyKey: idem(), id: f.id }, { authData: B.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      structure.updateCustomAttribute(
+        { idempotencyKey: idem(), id: f.id, label: { en: "Stolen" } },
+        { authData: B.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("custom fields: RLS fail-closed without withTenant", async () => {
+    const orm = await getOrm();
+    const rows = await withGlobal(orm, (em) =>
+      em.execute<{ n: number }[]>("SELECT count(*)::int AS n FROM structure_custom_attributes"),
+    );
+    expect(rows[0]?.n).toBe(0);
+    await expect(orm.em.fork().find(CustomAttributeRow, {})).rejects.toThrow(/filter 'tenant'/);
   });
 
   it("B's structure through the API holds none of A's regions", async () => {

@@ -1,6 +1,7 @@
 # Academorix Pilot Agreement — Founding Academy Programme
 
-Version 1.1 · adopted 4 October 2026, amended 17 October 2026 (clause 4.1 offer expiry) · Figentra Technologies FZ-LLC
+Version 1.2 · adopted 4 October 2026, amended 17 October 2026 (clause 4.1 offer expiry) and 18 October 2026
+(clause 4.3 founding price, clause 4.6 referral) · Figentra Technologies FZ-LLC
 
 This Pilot Agreement (the **"Agreement"**) is made between:
 
@@ -40,12 +41,16 @@ released.
 taken, is a pilot without the founding offer (clauses 4.3 and 4.5 do not apply). Academorix confirms the Academy's
 place in writing.
 4.2 The pilot period is **free of charge**. No platform fees are charged during the pilot.
-4.3 If the Academy subscribes within 30 days after the pilot ends, it receives the **Pro plan at the Founding price
-locked for 24 months** from the subscription date, as published on academorix.com/pricing on the Start Date, less
-the founding discount confirmed in writing at signing.
+4.3 If the Academy subscribes within 30 days after the pilot ends, it receives the **Pro plan at AED 249 a month
+for 12 months** from the subscription date. After those 12 months the Pro price published on
+academorix.com/pricing at that time applies, and Academorix gives at least 30 days' written notice before it does.
+VAT is not currently charged; if Academorix registers for VAT, VAT is added where the law requires.
 4.4 Payment processing fees charged by the payment provider for card payments from families are not platform fees
 and apply as shown on the pricing page.
 4.5 The founding offer is personal to the Academy and cannot be transferred.
+4.6 **Referral.** If the Academy refers another academy that becomes a paying customer, both academies receive one
+month of their plan free of charge after the referred academy's first paid month. A referral is credited only when
+the referred academy names the Academy when it signs up.
 
 ## 5. The Academy's commitments
 

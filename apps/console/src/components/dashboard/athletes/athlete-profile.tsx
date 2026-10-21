@@ -77,6 +77,7 @@ import { InvoiceKpis, InvoiceRows } from "./billing-panel";
 import { ConsentsTab, GuardiansTab } from "./profile-guardians";
 import { DocumentsTab } from "./profile-documents";
 import { GoalsTab } from "./profile-goals";
+import { NotesTab } from "./profile-notes";
 import { EnrollmentsTab } from "./profile-enrollments";
 import { openTransferCount, TransfersTab } from "./profile-transfers";
 import { TabHeader, useOpenFromUrl } from "./profile-kit";
@@ -88,7 +89,7 @@ import { useUrlView } from "../layout";
  * /athletes/:id — Athlete 360, a RouteDrawer (xl; a bottom sheet below 900px) on the People 360
  * shell (../people/person-360): cover, photo, name, status, ••• menu, "ID · Athlete · Academy",
  * tabs, footer. Tabs: Overview · Guardians · Documents · Consents · Enrollments · Transfers ·
- * Card · Goals · Attendance · Performance · Billing · History. Edit, transfer and
+ * Card · Goals · Notes · Attendance · Performance · Billing · History. Edit, transfer and
  * suspend / reactivate / archive (with reasons) sit in the ••• menu, each with its icon; the
  * header and tabs are fixed so the summary never shifts when a tab loads. What the caller may
  * do comes from the server (`can`, `statusActions`) — never recomputed here.
@@ -104,6 +105,7 @@ const TAB_IDS = [
   "transfers",
   "card",
   "goals",
+  "notes",
   "footbar",
   "attendance",
   "performance",
@@ -298,6 +300,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
     },
     { id: "card", label: tr("console.athletes.profile.tab.card") },
     { id: "goals", label: tr("console.goals.tab") },
+    { id: "notes", label: tr("console.coachNotes.tab") },
     // Wearable data only exists for sports a provider supports (registry-driven, not a sport literal).
     ...(d.enrollments.some((e) => WEARABLE_PROVIDERS.footbar.sports.includes(e.sportKey))
       ? [{ id: "footbar" as const, label: "Footbar" }]
@@ -431,6 +434,9 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         </Tabs.Panel>
         <Tabs.Panel id="goals">
           <GoalsTab detail={d} />
+        </Tabs.Panel>
+        <Tabs.Panel id="notes">
+          <NotesTab detail={d} />
         </Tabs.Panel>
         <Tabs.Panel id="footbar">
           <AthleteFootbarTab athleteId={d.athlete.id} />

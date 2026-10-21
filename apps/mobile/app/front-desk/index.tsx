@@ -17,6 +17,8 @@ import { Card, Section } from "@/components/ui/section";
 import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
 import { time } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { useSharedDesk } from "@/lib/shared-desk";
+import { deskActionAllowed } from "@/lib/shared-desk-policy";
 import type { AcademorixMessageKey } from "@/lib/message";
 
 /*
@@ -48,10 +50,18 @@ const ARRIVAL_LABEL: Record<ArrivalState, AcademorixMessageKey> = {
 
 export default function FrontDeskScreen() {
   const { t } = useI18n();
-  const allowed = useCan("reception.checkin");
+  // A shared desk offers only the academy's allowed desk actions (row 4.40).
+  const deskAllows = deskActionAllowed(useSharedDesk(), "checkIn");
+  const allowed = useCan("reception.checkin") && deskAllows;
   const board = useReceptionBoard(undefined, allowed);
   const [picked, setPicked] = useState<string | null>(null);
 
+  if (!deskAllows)
+    return (
+      <View className="flex-1 bg-background">
+        <Empty icon={DoorOpen} title={t("mobile.sharedDesk.actionOff")} />
+      </View>
+    );
   if (!allowed)
     return (
       <View className="flex-1 bg-background">

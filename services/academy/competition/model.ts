@@ -251,25 +251,32 @@ export function fixtureView(ctx: Ctx, b: Bundle, f: FixtureRec): FixtureViewWire
 export function standingsOf(b: Bundle): StandingRowViewWire[] | null {
   if (b.c.format === "cup") return null;
   const cfg = sport(b.c.sportKey).competition;
-  const es = b.entries.map((e) => ({ id: e.id as never, name: e.name }));
-  const rows =
-    b.c.format === "gala"
-      ? computeGalaStandings(
-          es,
-          b.fixtures.flatMap((f) => f.swims),
-          cfg,
-        )
-      : computeStandings(
-          es,
-          b.fixtures.map((f) => ({
-            homeEntryId: f.homeEntryId as never,
-            awayEntryId: (f.awayEntryId ?? null) as never,
-            status: f.status,
-            result: f.result ?? null,
-            startsAt: f.startsAt.toISOString(),
-          })),
-          cfg,
-        );
+  const tableOf = (entries: Bundle["entries"]) => {
+    const es = entries.map((e) => ({ id: e.id as never, name: e.name }));
+    if (b.c.format === "gala")
+      return computeGalaStandings(
+        es,
+        b.fixtures.flatMap((f) => f.swims),
+        cfg,
+      );
+    const ids = new Set(entries.map((e) => e.id as string));
+    return computeStandings(
+      es,
+      b.fixtures
+        .filter((f) => ids.has(f.homeEntryId))
+        .map((f) => ({
+          homeEntryId: f.homeEntryId as never,
+          awayEntryId: (f.awayEntryId ?? null) as never,
+          status: f.status,
+          result: f.result ?? null,
+          startsAt: f.startsAt.toISOString(),
+        })),
+      cfg,
+    );
+  };
+  // A tournament's group stage: one table per group (A, B, …), positions counted per group.
+  const groups = [...new Set(b.entries.map((e) => e.groupName ?? ""))].sort();
+  const rows = groups.flatMap((g) => tableOf(b.entries.filter((e) => (e.groupName ?? "") === g)));
   return rows.map((r) => {
     const e = b.entries.find((x) => x.id === r.entryId)!;
     return { ...r, form: [...r.form], name: e.name, ours: !!e.teamId, withdrawn: !!e.withdrawnAt };

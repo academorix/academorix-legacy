@@ -1,6 +1,8 @@
+import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { scheduling } from "~encore/clients";
 
+import { clearStaff } from "../../care/safety/testing";
 import { idem } from "../../lib/testing";
 import { renderFeedIcs } from "./feeds";
 import { at, dayFromNow, oneOff, opsWorld, TZ, weekdayOf, type OpsWorld } from "./test-world";
@@ -466,6 +468,41 @@ describe("new session flow", () => {
     expect(tight[0]!.message).toMatch(/Below ratio \(Everyone, 1:1\)/);
     const none = await ratioOf({ coachStaffIds: [] });
     expect(none.some((x) => x.severity === "block")).toBe(true);
+  });
+
+  it("vetting gate (row 2.56): a guest coach without a background check can't be put on a session until safety verifies it", async () => {
+    const as = { authData: w.owner };
+    const guest = newPublicId("staff");
+    const d = draft({
+      startLocal: `${dayFromNow(7)}T06:00`,
+      resourceIds: [],
+      coachStaffIds: [w.staff.head, guest],
+      recurrence: null,
+    });
+    // The team's own coaches need no new check; the guest does.
+    expect(
+      await failure(
+        scheduling.createSessions({ idempotencyKey: idem(), ...d, acknowledgeWarnings: true }, as),
+      ),
+    ).toMatch(/^failed_precondition: .*background check missing/);
+    const made = await scheduling.createSessions(
+      { idempotencyKey: idem(), ...d, coachStaffIds: [w.staff.head], acknowledgeWarnings: true },
+      as,
+    );
+    const eventId = made.eventIds[0]!;
+    const move = {
+      eventId,
+      start: at(7, "06:00").toISOString(),
+      end: at(7, "07:00").toISOString(),
+      coachStaffIds: [w.staff.head, guest],
+      acknowledgeWarnings: true,
+    };
+    expect(await failure(scheduling.moveSession({ idempotencyKey: idem(), ...move }, as))).toMatch(
+      /^failed_precondition: .*background check missing/,
+    );
+    await clearStaff([guest], as);
+    const moved = await scheduling.moveSession({ idempotencyKey: idem(), ...move }, as);
+    expect(moved.changed).toContain(eventId);
   });
 });
 

@@ -13,7 +13,8 @@ import { Reconnector, type SocketOpener } from "@academorix/collaboration";
  */
 
 export interface MessagingEvent {
-  kind: "message" | "read";
+  /** `update`: a reaction or an edit on an existing message. */
+  kind: "message" | "read" | "update";
   threadId: string;
   messageId?: string;
 }
@@ -31,11 +32,11 @@ export interface MessagingFeed {
   close(): void;
 }
 
-/** A `message` / `read` frame, or null for `hello` / `ping` / anything malformed. */
+/** A `message` / `read` / `update` frame, or null for `hello` / `ping` / anything malformed. */
 export function parseMessagingFrame(data: unknown): MessagingEvent | null {
   if (typeof data !== "object" || data === null) return null;
   const f = data as Record<string, unknown>;
-  if (f.t !== "message" && f.t !== "read") return null;
+  if (f.t !== "message" && f.t !== "read" && f.t !== "update") return null;
   if (typeof f.threadId !== "string" || !f.threadId) return null;
   return {
     kind: f.t,

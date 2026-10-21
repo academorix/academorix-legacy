@@ -258,6 +258,7 @@ function LanguageStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
             key={l.code}
             testID={`onboarding.language.${l.code}`}
             title={l.nativeLabel}
+            description={l.beta ? t("common.languageBeta") : undefined}
             selected={choice === l.code}
             onPress={() => {
               setChoice(l.code as AcademorixLocale);

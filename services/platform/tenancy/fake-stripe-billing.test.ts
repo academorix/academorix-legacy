@@ -13,12 +13,26 @@ describe("fakeStripeBilling", () => {
     billing = fakeStripeBilling();
     billing.failNext("resource_missing", { method: "createCustomer" });
     const p = billingProvider()!;
-    await expect(p.createCustomer({ tenantId: "t1", name: "Test Academy" })).rejects.toThrow(
-      "billing provider: resource_missing",
-    );
-    expect(await p.createCustomer({ tenantId: "t1", name: "Test Academy" })).toMatch(/^cus_fake_/);
+    await expect(
+      p.createCustomer({
+        tenantId: "t1",
+        name: "Test Academy",
+        priceBook: "high",
+        billingCountry: "AE",
+      }),
+    ).rejects.toThrow("billing provider: resource_missing");
+    expect(
+      await p.createCustomer({
+        tenantId: "t1",
+        name: "Test Academy",
+        priceBook: "high",
+        billingCountry: "AE",
+      }),
+    ).toMatch(/^cus_fake_/);
     billing.assertSent({ method: "createCustomer", params: { tenantId: "t1" } });
     billing.assertSentCount(1);
-    expect(billing.calls("createCustomer")).toEqual([{ tenantId: "t1", name: "Test Academy" }]);
+    expect(billing.calls("createCustomer")).toEqual([
+      { tenantId: "t1", name: "Test Academy", priceBook: "high", billingCountry: "AE" },
+    ]);
   });
 });

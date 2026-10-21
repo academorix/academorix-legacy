@@ -206,6 +206,7 @@ const WindowForm = named(seasons, "WindowRoute");
 const AgeRuleForm = named(seasons, "AgeRuleRoute");
 
 const SportTerms = named(() => import("@/routes/settings"), "SportTermsRoute");
+const CustomField = named(() => import("@/components/dashboard/custom-fields"), "CustomFieldRoute");
 
 const settings = () => import("@/components/dashboard/settings");
 const SettingsLayout = named(settings, "SettingsLayout");
@@ -229,6 +230,7 @@ const footbar = () => import("@/components/dashboard/footbar");
 const FootbarSettings = named(footbar, "FootbarSettingsPage");
 const Connectors = named(settings, "ConnectorsPage");
 const ConnectorDetail = named(settings, "ConnectorDetailPage");
+const WebhooksSettings = named(settings, "WebhooksSettingsPage");
 const TeamLoad = named(footbar, "TeamLoadView");
 const FootbarSuggestions = named(footbar, "SuggestionsView");
 const athletes = () => import("@/routes/athletes");
@@ -253,6 +255,7 @@ const authStatus = () => import("@/routes/auth-status");
 const SessionExpired = named(authStatus, "SessionExpiredPage");
 const SignedOut = named(authStatus, "SignedOutPage");
 const InviteAccept = named(authStatus, "InviteAcceptPage");
+const Handoff = named(authStatus, "HandoffPage");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // Commerce (orders, refunds, returns, disputes, cases, wallets, discounts, payment plans).
 const Orders = named(() => import("@/components/dashboard/commerce/orders-view"), "OrdersView");
@@ -498,6 +501,8 @@ export const routes: RouteObject[] = [
       { path: "signed-out", element: fullPage("mobile.me.signedOut", <SignedOut />) },
       // A staff invite link (public landing; accepting needs the session).
       { path: "invite/accept", element: fullPage("auth.invite.docTitle", <InviteAccept />) },
+      // "Open in console" from the mobile app (public; the one-time token signs in, row 4.39).
+      { path: "handoff", element: fullPage("auth.handoff.docTitle", <Handoff />) },
       // Onboarding (spec 045): signed in, full screen (outside the shell), resumable.
       {
         element: <OnboardingGate />,
@@ -570,12 +575,17 @@ export const routes: RouteObject[] = [
               {
                 path: "sports",
                 element: <SportsSettings />,
-                children: [{ path: ":sportKey", element: <SportTerms /> }],
+                children: [
+                  { path: "fields/new", element: <CustomField /> },
+                  { path: "fields/:fieldId", element: <CustomField /> },
+                  { path: ":sportKey", element: <SportTerms /> },
+                ],
               },
               { path: "notifications", element: <NotificationSettings /> },
               { path: "calendar", element: <CalendarSync /> },
               { path: "integrations", element: <Connectors /> },
               { path: "integrations/footbar/settings", element: <FootbarSettings /> },
+              { path: "integrations/webhooks/settings", element: <WebhooksSettings /> },
               { path: "integrations/:connectorId", element: <ConnectorDetail /> },
               { path: "invoicing", element: <InvoicingSettings /> },
               { path: "audit", element: <AuditSettings /> },

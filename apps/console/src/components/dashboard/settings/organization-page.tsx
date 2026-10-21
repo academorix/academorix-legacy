@@ -34,6 +34,7 @@ import { EnumCombobox } from "../pickers";
 import { ViewSegment } from "../layout";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { useI18n, useT } from "@/lib/i18n";
+import { workspaceHost } from "@/lib/workspace-host";
 
 /*
  * /settings/organization (≈ Shopify's Organization page): the account's name, the
@@ -219,7 +220,7 @@ function useAcademyColumns() {
             />
             <span className="min-w-0">
               <span className="block font-semibold">{a.name}</span>
-              <span className="block font-mono text-xs text-muted">{a.slug}.academorix.app</span>
+              <span className="block font-mono text-xs text-muted">{workspaceHost(a.slug) ?? a.slug}</span>
             </span>
           </span>
         ),

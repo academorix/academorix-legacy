@@ -298,8 +298,8 @@ export const STRINGS: Record<string, string> = {
   "We'll walk you through pickup codes, consent and the access log with your own sessions in mind.":
     "سنعرض لك رموز الاستلام والموافقات وسجل الوصول مع مراعاة حصصك أنت.",
   "Trust center: security, residency and privacy": "مركز الثقة: الأمن وإقامة البيانات والخصوصية",
-  "How Academorix protects academy and family data: security, EU hosting, sub-processors, DPAs, our certification roadmap and responsible disclosure.":
-    "كيف يحمي Academorix بيانات الأكاديميات والعائلات: الأمن، والاستضافة في الاتحاد الأوروبي، والمعالِجون الفرعيون، واتفاقيات المعالجة، وخارطة الشهادات، والإفصاح المسؤول.",
+  "How Academorix protects academy and family data: security, EU hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.":
+    "كيف يحمي Academorix بيانات الأكاديميات والعائلات: الأمن، والاستضافة في الاتحاد الأوروبي، والمعالِجون الفرعيون، واتفاقيات معالجة البيانات، وحالة SOC 2، والإفصاح المسؤول.",
   "How we look after your data": "كيف نعتني ببياناتك",
   "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we're working towards. We'll keep it current as we grow. Academorix is a brand of Figentra Technologies FZ-LLC.":
     "تأتمننا الأكاديميات على سجلات الأطفال. توضّح هذه الصفحة كيف نحميها، وأين تُحفظ، ومن يساعدنا في تشغيل الخدمة، وما الذي نعمل على تحقيقه. وسنبقيها محدّثة مع نموّنا. Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC.",
@@ -319,14 +319,14 @@ export const STRINGS: Record<string, string> = {
   "Access to athlete records is written to an audit log. Families can read the part about their own child.":
     "يُكتب الوصول إلى سجلات الرياضيين في سجل تدقيق. ويمكن للعائلات قراءة الجزء الخاص بطفلها.",
   "Backups and recovery": "النسخ الاحتياطي والاستعادة",
-  "Data is backed up automatically, in the EU, and restores are rehearsed rather than assumed.":
-    "تُنسخ البيانات احتياطياً تلقائياً في الاتحاد الأوروبي، وتُختبر الاستعادة فعلياً بدل افتراض نجاحها.",
+  "Data is backed up automatically in the EU, with point-in-time recovery, and restores are rehearsed rather than assumed.":
+    "تُنسخ البيانات احتياطياً تلقائياً في الاتحاد الأوروبي مع الاستعادة إلى نقطة زمنية محددة، وتُختبر الاستعادة فعلياً بدل افتراض نجاحها.",
   "Tenant isolation": "عزل المستأجرين",
-  "Each academy's data is separated in the application and again in the database, so a missed filter returns nothing.":
-    "بيانات كل أكاديمية معزولة في التطبيق ثم مرة أخرى في قاعدة البيانات، فأي فلتر منسيّ لا يُرجع شيئاً.",
+  "Each academy's data is isolated in the application and again in the database by row-level security, so a missed filter returns nothing.":
+    "بيانات كل أكاديمية معزولة في التطبيق ثم مرة أخرى في قاعدة البيانات عبر أمان مستوى الصفوف، فأي فلتر منسيّ لا يُرجع شيئاً.",
   "Strong sign-in": "تسجيل دخول قوي",
-  "Staff accounts support multi-factor sign-in, and academies can require it for every admin.":
-    "حسابات الموظفين تدعم التحقق متعدد العوامل، ويمكن للأكاديميات فرضه على كل مسؤول.",
+  "Accounts support two-factor sign-in and passkeys, and academies can require two-factor for every admin.":
+    "تدعم الحسابات التحقق بخطوتين ومفاتيح المرور، ويمكن للأكاديميات فرض التحقق بخطوتين على كل مسؤول.",
   "Data residency": "إقامة البيانات",
   "Your data is hosted in the EU": "بياناتك مستضافة في الاتحاد الأوروبي",
   "Academy records, files and backups are hosted in the European Union, in Encore Cloud's Ireland region. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.":
@@ -360,23 +360,14 @@ export const STRINGS: Record<string, string> = {
   "Recipient email address, message content": "عنوان البريد الإلكتروني للمستلم، ومحتوى الرسالة",
   "We'll notify customers before adding or replacing a sub-processor.":
     "سنُبلغ العملاء قبل إضافة أي معالِج فرعي أو استبداله.",
-  "Certification roadmap": "خارطة طريق الشهادات",
+  Certifications: "الشهادات",
   "Where we're heading": "إلى أين نتجه",
-  "We don't hold these certifications today. This is the order we plan to pursue them in, and we'll update this page as each one moves.":
-    "لا نحمل هذه الشهادات اليوم. هذا هو الترتيب الذي نخطط للسعي إليها به، وسنحدّث هذه الصفحة مع تقدّم كل منها.",
-  "Independent penetration test": "اختبار اختراق مستقل",
-  "A third-party test of the web apps and API before general availability, with a summary for customers.":
-    "اختبار من طرف ثالث لتطبيقات الويب وواجهة البرمجة قبل الإتاحة العامة، مع ملخّص للعملاء.",
+  "We don't hold a security certification today. SOC 2 Type I is the first we plan to pursue, and we'll update this page when it moves.":
+    "لا نحمل شهادة أمنية اليوم. شهادة SOC 2 Type I هي أول ما نخطط للسعي إليه، وسنحدّث هذه الصفحة عند تقدّمها.",
   "SOC 2 Type I": "SOC 2 Type I",
   "Controls design reviewed by an independent auditor.": "مراجعة تصميم الضوابط من مدقّق مستقل.",
-  "ISO/IEC 27001": "ISO/IEC 27001",
-  "An information security management system, certified by an accredited body.":
-    "نظام لإدارة أمن المعلومات، معتمد من جهة اعتماد معترف بها.",
-  "SOC 2 Type II": "SOC 2 Type II",
-  "Controls operating effectively over an observation period.":
-    "ضوابط تعمل بفعالية خلال فترة مراقبة.",
-  "Roadmap only. Nothing on this list is certified or complete.":
-    "خارطة طريق فقط. لا شيء في هذه القائمة معتمد أو مكتمل.",
+  "Planned, with no date yet. A security questionnaire is available on request.":
+    "مخطط لها، دون موعد بعد. استبيان الأمن متاح عند الطلب.",
   "Request our DPA": "اطلب اتفاقية معالجة البيانات الخاصة بنا",
   "Academies are the data controller; we process data on their behalf. Our DPA sets out how, including PDPL (KSA and UAE) and GDPR-style terms.":
     "الأكاديميات هي المتحكّم في البيانات؛ ونحن نعالجها نيابة عنها. توضّح اتفاقيتنا كيف، بما في ذلك شروط نظام حماية البيانات الشخصية (السعودية والإمارات) وشروط على نمط اللائحة الأوروبية GDPR.",
@@ -385,13 +376,14 @@ export const STRINGS: Record<string, string> = {
   "Help with guardians' access, export and erasure requests":
     "المساعدة في طلبات أولياء الأمور للوصول والتصدير والمحو",
   "Breach notification without undue delay": "الإخطار بالاختراقات دون تأخير غير مبرّر",
+  "DPA and full sub-processor list on request":
+    "اتفاقية معالجة البيانات والقائمة الكاملة للمعالِجين الفرعيين عند الطلب",
   "DPA summary": "ملخّص اتفاقية معالجة البيانات",
   "Responsible disclosure": "الإفصاح المسؤول",
   "Found a vulnerability?": "وجدت ثغرة؟",
   "We welcome reports from researchers and will work with you in good faith.":
     "نرحّب بالبلاغات من الباحثين وسنعمل معك بحسن نية.",
-  "A dedicated security contact will be published here before launch.":
-    "ستُنشر هنا جهة اتصال أمنية مخصّصة قبل الإطلاق.",
+  "security@academorix.com": "security@academorix.com",
   "Give us reasonable time to fix an issue before disclosing it.":
     "امنحنا وقتاً معقولاً لإصلاح المشكلة قبل الإفصاح عنها.",
   "Never access, change or keep data that isn't yours, especially children's data.":
@@ -401,8 +393,8 @@ export const STRINGS: Record<string, string> = {
   "Tell us how to reproduce it; we'll keep you updated as we fix it.":
     "أخبرنا كيف نعيد إنتاجها؛ وسنُبقيك على اطلاع ونحن نصلحها.",
   "Have a security questionnaire?": "لديك استبيان أمني؟",
-  "Bring it to a demo and we'll answer it with you, line by line.":
-    "أحضِره إلى عرض توضيحي وسنجيب عنه معك، سطراً بسطر.",
+  "We answer security questionnaires on request. Bring yours to a demo and we'll go through it with you, line by line.":
+    "نجيب عن استبيانات الأمن عند الطلب. أحضِر استبيانك إلى عرض توضيحي وسنراجعه معك، سطراً بسطر.",
   "Application hosting, file storage and deployment": "استضافة التطبيق وتخزين الملفات والنشر",
   "EU (Ireland)": "الاتحاد الأوروبي (أيرلندا)",
   "Databases and backups": "قواعد البيانات والنسخ الاحتياطية",

@@ -8,6 +8,7 @@ import {
   tenancy,
 } from "~encore/clients";
 
+import { DEMO_RPC_LIMIT, mapLimit } from "../../lib/seed/map-limit";
 import { REVIEW_ACCOUNTS } from "../../lib/seed/review-world";
 import type { DemoSeedContext } from "./demo-world-context";
 import type { TeamSnapshotV1 } from "./events";
@@ -83,7 +84,8 @@ export async function seedReviewExtras(ctx: DemoSeedContext): Promise<ReviewExtr
   const rosterOf = async (name: string) =>
     (await people.teamRoster({ teamId: team(name).teamId }, owner)).roster;
   for (let i = 0; i < 60; i++) {
-    const sizes = await Promise.all(TEAMS.map(async (n) => (await rosterOf(n)).length));
+    // Bounded (owner 2026-10-18: ≤4 RPCs in flight), not an unbounded Promise.all.
+    const sizes = await mapLimit(TEAMS, DEMO_RPC_LIMIT, async (n) => (await rosterOf(n)).length);
     if (sizes.every((n) => n > 0)) break;
     await sleep(2_000);
   }

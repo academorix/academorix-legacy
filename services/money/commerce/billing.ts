@@ -222,7 +222,9 @@ export async function invoiceEventReporting(
     source: invoice.source,
     fetchedAt: invoice.fetchedAt.toISOString(),
     totalMinor: invoice.amountMinor,
-    amountDueMinor: Math.max(0, invoice.amountMinor - paid),
+    // Not clamped: with the payment rate above the invoice's, the paid drop must still equal the
+    // payments' frozen sum; reports only read the due of open invoices with a positive due.
+    amountDueMinor: invoice.amountMinor - paid,
   };
 }
 

@@ -35,6 +35,8 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "structure.view",
       "athletes.view",
       "athletes.status",
+      // Owner decision 2026-10-18: branch managers keep Families.
+      "households.view",
       "transfers.*",
       "leads.*",
       "waitlist.manage",
@@ -92,6 +94,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "athletes.import",
       "athletes.enroll",
       "guardians.manage",
+      "households.view",
       "documents.manage",
       "documents.signatures.send",
       "messages.send",

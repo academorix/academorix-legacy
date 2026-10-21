@@ -138,6 +138,11 @@ describe("the coach console", () => {
     expect(consoleRoleCanOpen("finance", "/health/medical")).toBe(false);
     expect(consoleRoleCanOpen("medical", "/health/medical")).toBe(true);
     expect(consoleRoleCanOpen("medical", "/finance")).toBe(false);
+    // Families (household details): editors and branch managers only.
+    expect(consoleRoleCanOpen("front_desk", "/people/guardians")).toBe(true);
+    expect(consoleRoleCanOpen("branch_manager", "/people/guardians")).toBe(true);
+    expect(consoleRoleCanOpen("finance", "/people/guardians")).toBe(false);
+    expect(consoleRoleCanOpen("medical", "/people/guardians")).toBe(false);
   });
 
   it("opens nothing for families, athletes or no role", () => {

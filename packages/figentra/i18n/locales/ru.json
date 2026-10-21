@@ -252,6 +252,7 @@
   "auth.uaePass.title": "UAE PASS",
   "auth.uaePass.unlink": "Отвязать",
   "auth.uaePass.unlinkLast": "Добавьте другой способ входа, прежде чем отвязать UAE PASS.",
+  "auth.uaePass.verified": "Подтверждено через UAE PASS",
   "auth.uaePass.unlinked": "UAE PASS отвязан",
   "common.academy": "Академия",
   "common.applyingLanguage": "Применяем язык…",

@@ -252,6 +252,7 @@
   "auth.uaePass.title": "UAE PASS",
   "auth.uaePass.unlink": "Unlink",
   "auth.uaePass.unlinkLast": "Add another sign-in method before you unlink UAE PASS.",
+  "auth.uaePass.verified": "Verified with UAE PASS",
   "auth.uaePass.unlinked": "UAE PASS unlinked",
   "common.academy": "Academy",
   "common.applyingLanguage": "Applying language…",

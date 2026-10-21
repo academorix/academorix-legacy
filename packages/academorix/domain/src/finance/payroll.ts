@@ -582,7 +582,12 @@ export function payrollPaymentEntries(slips: readonly Payslip[], currency: strin
 export function branchAllocationsOf(s: Payslip): readonly BranchAllocation[] {
   return (
     s.branchAllocations ?? [
-      { branchScopeId: s.branchScopeId, ratio: 1, grossMinor: s.grossMinor, amountMinor: s.netMinor },
+      {
+        branchScopeId: s.branchScopeId,
+        ratio: 1,
+        grossMinor: s.grossMinor,
+        amountMinor: s.netMinor,
+      },
     ]
   );
 }

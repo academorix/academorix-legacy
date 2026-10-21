@@ -25,6 +25,7 @@ import { useConsent, useTrack } from "@academorix/analytics/react";
 import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
+import { WorkspaceHintSwitch } from "@/lib/workspace-hint-switch";
 import { listenMenu } from "@/lib/desktop";
 import { promptInstall, useCanInstall } from "@/lib/install-prompt";
 import { currentWebPushToken, subscribeWebPush, webPushAvailable } from "@/lib/web-push";
@@ -728,6 +729,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                 {/* The Impersonation Banner (spec 046) sits above the top bar and sticks with it, so
                     it stays on screen on every page while a support session is active. */}
                 <ImpersonationBanner />
+                <WorkspaceHintSwitch />
                 <div className="flex min-h-14 items-center gap-1 border-b border-separator ps-1.5 pe-1.5 sm:gap-1.5 sm:px-4">
                   <Button
                     isIconOnly

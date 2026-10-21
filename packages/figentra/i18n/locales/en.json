@@ -13176,6 +13176,7 @@
   "mobile.messages.emptyCompose": "Start a conversation with the compose button.",
   "mobile.messages.emptyReadOnly": "Messages from the academy will show up here.",
   "mobile.messages.emptyTitle": "No messages yet",
+  "mobile.messages.folder": "Show",
   "mobile.messages.guardianCopied": "Guardian copied",
   "mobile.messages.hidden": "Hidden from your view",
   "mobile.messages.hiddenDescription": "The academy keeps the original for safeguarding.",

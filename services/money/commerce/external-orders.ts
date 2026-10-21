@@ -1,4 +1,3 @@
-import { invoiceIssuedEntries } from "@academorix/domain";
 import { fromPublicId } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 
@@ -7,11 +6,12 @@ import { guard } from "../../lib/errors";
 import { applyTransition } from "./billing";
 import { InvoiceRow, OrderRow, type Order } from "./entities";
 import { resolveIssuer } from "./issuer";
-import { invoicePayments, post } from "./ledger";
+import { invoicePayments } from "./ledger";
 import { loadNames } from "./names";
 import { userActor, writeOp, type Tx } from "./op";
 import { createOrder } from "./orders";
 import { loadSettings } from "./settings";
+import { voidInvoice } from "./refunds";
 import { read } from "./shared";
 
 /*
@@ -196,31 +196,8 @@ export async function voidExternalOrder(tx: Tx, externalRef: string, reason: str
   const inv = o.invoiceId
     ? await tx.em.findOne(InvoiceRow, { id: o.invoiceId }, { filters: { scope: false } })
     : null;
-  if (inv && inv.status !== "void" && (await invoicePayments(tx.em, inv.id)).total === 0) {
-    // Reverse the issue posting (Dr revenue + vat, Cr receivable); the original stays.
-    await post(tx.em, {
-      kind: "invoice_issued",
-      memo: `Void ${inv.number} (${reason})`,
-      entries: invoiceIssuedEntries(
-        inv.payerUserId,
-        inv.subtotalMinor - inv.discountMinor,
-        inv.taxMinor,
-        inv.currency,
-      ).map((e) => ({ ...e, amountMinor: -e.amountMinor })),
-      ref: { invoiceId: inv.id, orderId: o.id },
-      costCentre: inv.scopePath,
-      key: `invoice_voided:${inv.id}`,
-      at: tx.now,
-    });
-    inv.status = "void";
-    await tx.audit({
-      action: "invoice.voided",
-      scopePath: inv.scopePath,
-      target: { type: "invoice", id: inv.id, label: inv.number },
-      reason,
-      dedupeKey: `invoice.voided:${inv.id}`,
-    });
-  }
+  if (inv && inv.status !== "void" && (await invoicePayments(tx.em, inv.id)).total === 0)
+    await voidInvoice(tx, inv, reason);
   applyTransition(o, "cancelled", {
     at: tx.now.toISOString(),
     byUserId: tx.actor.auth?.userID ?? null,

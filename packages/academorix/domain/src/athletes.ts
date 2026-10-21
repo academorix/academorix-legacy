@@ -206,6 +206,8 @@ export function validateCommunicationPrefs(p: CommunicationPrefs): string | null
 export type DocumentType =
   | "passport"
   | "national_id"
+  | "emirates_id"
+  | "gcc_id"
   | "medical_form"
   | "birth_certificate"
   | "photo_consent"
@@ -214,6 +216,8 @@ export type DocumentType =
 export const DOCUMENT_TYPES: Readonly<Record<DocumentType, { label: string; expires: boolean }>> = {
   passport: { label: "Passport", expires: true },
   national_id: { label: "National ID", expires: true },
+  emirates_id: { label: "Emirates ID", expires: true },
+  gcc_id: { label: "GCC national ID", expires: true },
   medical_form: { label: "Medical form", expires: true },
   birth_certificate: { label: "Birth certificate", expires: false },
   photo_consent: { label: "Photo consent form", expires: false },
@@ -333,7 +337,7 @@ export const DEFAULT_DOCUMENT_REQUIREMENTS: readonly DocumentRequirement[] = [
   {
     id: "identity",
     label: "Proof of identity",
-    anyOf: ["passport", "national_id", "birth_certificate"],
+    anyOf: ["passport", "national_id", "emirates_id", "gcc_id", "birth_certificate"],
     sportKeys: null,
     seasonIds: null,
   },

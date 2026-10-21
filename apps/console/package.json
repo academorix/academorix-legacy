@@ -25,7 +25,8 @@
     "tauri:build": "VITE_APP_ENV=production tauri build --config \"$(node scripts/tauri-config.mjs)\"",
     "tauri:build:staging": "VITE_APP_ENV=staging tauri build --config src-tauri/tauri.staging.conf.json --config \"$(node scripts/tauri-config.mjs)\"",
     "check:platform": "node scripts/check-platform.mjs",
-    "size": "node ../../ci/scripts/console-bundle-budget.mjs"
+    "size": "node ../../ci/scripts/console-bundle-budget.mjs",
+    "postinstall": "node ../../tools/scripts/heroui-pro-install.mjs @heroui-pro/react"
   },
   "dependencies": {
     "@academorix/analytics": "workspace:^",

@@ -92,13 +92,16 @@ export const dunningSweep = api(
         const sub = await withTenant(orm, { tenantID: tenantId }, subscriptionRow);
         if (!sub || (!sub.unpaid_since && !sub.dunning_stage)) continue;
         const t = await thresholdsOf(tenantId);
-        const next = dunningStage(sub.unpaid_since, now, t, sub.dunning_hold_until);
+        // Raw SQL hands timestamptz back as text here; the rules want Dates.
+        const since = sub.unpaid_since ? new Date(sub.unpaid_since) : null;
+        const hold = sub.dunning_hold_until ? new Date(sub.dunning_hold_until) : null;
+        const next = dunningStage(since, now, t, hold);
         if (next === sub.dunning_stage) continue;
         const root = await withTenant(orm, { tenantID: tenantId }, async (em) => {
           await writeStage(em, next);
           return rootPath(em);
         });
-        const unpaidSince = (sub.unpaid_since ?? now).toISOString();
+        const unpaidSince = (since ?? now).toISOString();
         await auditRecorded.publish(
           systemAuditMessage(
             tenantId,

@@ -6561,6 +6561,15 @@ export namespace scheduling {
             cancel: boolean
             markNoShow: boolean
         }
+        /**
+         * For the paying guardian while he may cancel: free until `freeUntil`; after it the cancel is
+         * late and `fee` (his own orders, null when free) stays to pay. Null for staff and others.
+         */
+        cancelQuote: {
+            freeUntil: string
+            late: boolean
+            fee: MoneyWire | null
+        } | null
     }
 
     export interface PrivateCoachViewWire {

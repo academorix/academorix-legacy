@@ -64,6 +64,17 @@ export const APP_URL = ((): string => {
     : "https://staging.console.academorix.com";
 })();
 
+/**
+ * Where a notification link points (row 11.21). The family app's own invoice and signing routes
+ * (`/pay/inv_…`, `/documents/sign/…`) are claimed as universal links on the public site, so they
+ * go out on `<site>`: the app opens them, and without it the site says to get the app. The
+ * console has no such routes. Everything else stays on the console.
+ */
+export function notificationLink(path: string): string {
+  const site = path.startsWith("/pay/inv_") || path.startsWith("/documents/sign/");
+  return `${site ? envConfig().siteUrl : APP_URL}${path}`;
+}
+
 export interface AcademyDefaults {
   matrix: Preference["matrix"];
   mode: Preference["mode"];
@@ -446,7 +457,7 @@ export async function emailFor(
   academy: { name: string; logoUrl: string | null; palette?: EmailPalette | null },
   recipient: { name: string; locale: EmailLocale },
 ): Promise<RenderedEmail> {
-  const url = `${APP_URL}${n.deepLink?.mobile ?? "/notifications"}`;
+  const url = notificationLink(n.deepLink?.mobile ?? "/notifications");
   const preferencesUrl = `${APP_URL}/notifications/preferences`;
   const locale = recipient.locale;
   const first = recipient.name.trim().split(/\s+/)[0] || recipient.name;
@@ -466,7 +477,10 @@ export async function emailFor(
         athleteName: str(d.athleteName) ?? FAMILY[locale],
         amount: money(d),
         dueOn: day(d.dueOn, locale),
-        payUrl: url,
+        // The app's pay screen (`/pay/inv_…`, a universal link on the site), not the inbox link.
+        payUrl: str(d.invoiceId)?.startsWith("inv_")
+          ? notificationLink(`/pay/${String(d.invoiceId)}`)
+          : url,
         preferencesUrl,
       });
     case "payments.payment_failed":
@@ -843,7 +857,7 @@ async function messageText(
   if (!n.deepLink) return body;
   try {
     const link = await shorten(em, {
-      target: `${APP_URL}${n.deepLink.mobile}`,
+      target: notificationLink(n.deepLink.mobile),
       channel,
       expiresAt: new Date(Date.now() + MESSAGE_LINK_DAYS * 86_400_000),
     });

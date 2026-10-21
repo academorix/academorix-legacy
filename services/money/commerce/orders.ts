@@ -37,7 +37,8 @@ import {
 import type { Issuer } from "./issuer";
 import { invoicePayments } from "./ledger";
 import { actorUserId, type Tx } from "./op";
-import { nextNumber, type Settings } from "./settings";
+import { numberingAt, takeNumber } from "./numbering";
+import type { Settings } from "./settings";
 import type { DiscountWire, OrderViewWire, OrderWire } from "./wire";
 
 /*
@@ -324,7 +325,12 @@ export async function createOrder(
     tenantId: tx.tenantID as never,
     scopeId: d.scopeId as never,
     scopePath: issuer.scopePath,
-    number: await nextNumber(em, "order", settings.numbering.orderPrefix),
+    number: await takeNumber(
+      em,
+      await numberingAt(tx.actor, d.scopeId, settings),
+      "order",
+      issuer.entity?.id ?? null,
+    ),
     payerUserId: d.payerUserId as never,
     status: "draft",
     currency: priced.currency,

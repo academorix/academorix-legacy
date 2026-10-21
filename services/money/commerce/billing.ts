@@ -33,7 +33,8 @@ import type { Issuer } from "./issuer";
 import { freezeFx, reportingCurrencyOf } from "./fx";
 import { invoicePayments, post } from "./ledger";
 import { actorUserId, type Tx } from "./op";
-import { loadSettings, nextNumber, type Settings } from "./settings";
+import { numberingAt, takeNumber } from "./numbering";
+import { loadSettings, type Settings } from "./settings";
 import { stamp } from "./zatca/einvoice";
 import type { InvoiceWire, Money } from "./wire";
 
@@ -76,7 +77,8 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
   const rate = input.openingBalance ? 0 : input.issuer.regime.rateBps;
   const tax = computeTax(input.lines, rate);
   const id = newPublicId("invoice");
-  const number = await nextNumber(em, "invoice", input.settings.numbering.invoicePrefix);
+  const numbering = await numberingAt(tx.actor, input.scopeId, input.settings);
+  const number = await takeNumber(em, numbering, "invoice", input.issuer.entity?.id ?? null);
   const row = em.create(InvoiceRow, {
     id,
     tenantId: tx.tenantID as never,
@@ -104,7 +106,7 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
     rateBps: rate,
     entityId: (input.issuer.entity?.id ?? null) as never,
     issuedOn: tx.today,
-    dueOn: input.dueOn ?? addDays(tx.today, input.settings.invoiceDueDays),
+    dueOn: input.dueOn ?? addDays(tx.today, numbering.dueDays),
     paidOn: null,
     zatca: null,
     voidedAt: null,

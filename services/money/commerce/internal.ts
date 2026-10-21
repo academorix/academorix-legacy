@@ -9,7 +9,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
-import { tenancy } from "~encore/clients";
+import { settings, tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { withoutDemoTenants } from "../../lib/demo-tenants";
@@ -31,7 +31,8 @@ import { getOrm } from "./orm";
 import { recordMembershipRedemption, registrationPromo } from "./orders";
 import { walkInPayerOf } from "./walk-in";
 import { knownTenants } from "./outbox";
-import { loadSettings } from "./settings";
+import { registryRows } from "./numbering";
+import { loadSettings, type Settings } from "./settings";
 import { chargeAccount, chargeAccountRef } from "./api-connect";
 import { customerRefOf } from "./stripe-customers";
 import { paymentProvider } from "./stripe";
@@ -616,3 +617,33 @@ export const _reconcile = new CronJob("commerce-reconcile", {
   schedule: "30 4 * * *",
   endpoint: reconcileDaily,
 });
+
+/**
+ * Internal, run by a human once after deploy (settings audit 2026-10-18, slice 2): copy each
+ * academy's numbering prefixes and invoice due days from `commerce_settings` into the Settings
+ * Registry. Idempotent: a key the academy already holds in the Registry is never overwritten, so
+ * a re-run (or a value saved since) is left alone. Issued numbers are never touched.
+ */
+export const moveNumberingToRegistry = api(
+  { expose: false, method: "POST", path: "/internal/commerce/settings/move-numbering" },
+  async (): Promise<{ moved: number }> => ({
+    moved: await forEachTenant("numbering move", async (t) => {
+      const [row] = await withTenant(await getOrm(), { tenantID: t }, (em) =>
+        em.execute<{ settings: Partial<Settings> }[]>(
+          `SELECT settings FROM commerce_settings WHERE tenant_id = ?::uuid`,
+          [fromPublicId("tenant", t)],
+        ),
+      );
+      if (!row) return 0;
+      const { entries } = await settings.tenantValuesInternal({
+        tenantId: t,
+        prefix: "invoicing.",
+      });
+      const stored = new Set(entries.filter((e) => e.rowVersion > 0).map((e) => e.key));
+      const rows = registryRows(t, row.settings).filter((r) => !stored.has(r.key));
+      if (rows.length)
+        await settings.importLegacyOverrides({ rows, actor: "system:commerce-numbering-move" });
+      return rows.length;
+    }),
+  }),
+);

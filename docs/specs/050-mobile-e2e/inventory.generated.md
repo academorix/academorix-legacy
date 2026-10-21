@@ -78,7 +78,7 @@
 | `/notifications/preferences` | MyMarketingConsent, NotificationPreferences | announcements | SetMyMarketingConsent, UpdateNotificationPreferences |
 | `/notifications/push` | NotificationPreferences | announcements | RegisterPushDevice |
 | `/notifications` | ActOnNotification, NotificationPreferences, Notifications | announcements | MarkNotifications |
-| `/onboarding` | Athlete, CoachToday, Family, FootbarStatus, Journey, MySecurity, MyTeams, NotificationPreferences, OnboardingSummary | — | DisconnectFootbar, RegisterPushDevice, UpdateNotificationPreferences |
+| `/onboarding` | Athlete, CoachToday, Family, FootbarStatus, Journey, MySecurity, MyTeams, NotificationPreferences, OnboardingSummary | — | DisconnectFootbar, RegisterPushDevice, SaveMyProfile, UpdateNotificationPreferences |
 | `/orders/[id]` | Order, Wallet | payments | — |
 | `/orders` | MyOrders | payments | — |
 | `/pay-split` | — | — | PayWithSplit, PaymentQuote |

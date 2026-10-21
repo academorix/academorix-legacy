@@ -1,0 +1,11 @@
+# Timed: cold start of a signed-in parent → Home's content (testID home.content).
+appId: app.academorix.mobile
+name: first content — Home
+tags: [timing]
+---
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "home.content"
+    timeout: 15000

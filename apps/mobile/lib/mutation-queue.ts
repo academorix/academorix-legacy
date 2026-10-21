@@ -5,7 +5,8 @@
  * replay in order, and move server refusals to a conflict list.
  *
  * Design decisions (see brief 03):
- * - Storage: AsyncStorage, key `academorix.mutation-queue.v1`, one JSON array
+ * - Storage: SQLite `kv` table (lib/queue-storage.ts; AsyncStorage on old binaries), key
+ *   `academorix.mutation-queue.v1`, one JSON array
  * - Entry scope: entries are scoped by (tenantId, userId); only the current scope is visible
  * - Payload kinds: closed union (attendance.mark, rsvp.respond, desk.checkIn), ids + enums only;
  *   each kind is a lane (`pending(kind)`, `conflicts(kind)`) — spec 054 D8

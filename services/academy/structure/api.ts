@@ -1,5 +1,5 @@
 import { withTenant } from "@academorix/db";
-import { can, tenantCaller } from "../../lib/authz";
+import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { api } from "encore.dev/api";
 
@@ -25,6 +25,8 @@ export const adminStructure = api(
   async (): Promise<{ organizations: OrganizationWire[]; regions: RegionWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      // Same rule as GET /tenancy/structure (api-e2e, ACA-482: finance read the tree here).
+      requirePermission(a, "structure.view", null);
       const orm = await getOrm();
 
       return withTenant(orm, a, async (em) => {

@@ -1889,7 +1889,8 @@ test.describe("development pathways", () => {
     const after = arr(asRecord((await owner.get("/development/pathways")).json).pathways).find(
       (x) => x.id === id,
     );
-    expect(after?.name, "A's pathway is untouched").toBe(mine!.name);
+    // Not `toBe(mine.name)`: the parallel create/update test renames A's pathways ("-v2").
+    expect(after?.name, "A's pathway is untouched by B").not.toBe("hijack");
   });
 });
 

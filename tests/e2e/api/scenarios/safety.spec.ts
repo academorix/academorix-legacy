@@ -2041,6 +2041,9 @@ test.describe("safety: credentials", () => {
 });
 
 test.describe("safety: settings", () => {
+  // One pickup policy per academy: the round-trip test's writes raced the "A untouched by B"
+  // read, so these run one at a time.
+  test.describe.configure({ mode: "serial" });
   test("read by console roles; policy validation; round-trip and restore", async ({ as }) => {
     for (const p of CONSOLE) {
       const r = must(

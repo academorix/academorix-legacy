@@ -1,5 +1,11 @@
 import { scopeCondition, withTenant } from "@academorix/db";
-import { DOCUMENT_TYPES, type DocumentType } from "@academorix/domain";
+import {
+  DOCUMENT_TYPES,
+  likePattern,
+  parseSearchRequest,
+  type DocumentType,
+} from "@academorix/domain";
+import { raw } from "@mikro-orm/core";
 import { api, APIError, type Query } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
@@ -9,10 +15,12 @@ import { DocumentRow, GuardianLinkRow, GuardianRow, TeamRefRow } from "./entitie
 import { getOrm } from "./orm";
 
 /*
- * Command-center entity search (spec 056 X.5): athletes, guardians, teams and document records
- * the caller may already see in the console lists. Reach is the athlete list's (`athletes.view`
- * staff paths + a coach's teams); tenant and scope come from AuthData only. Document numbers
- * are never searched or returned. Branches and settings are searched client-side (no PII).
+ * Command-center entity search (spec 056 X.5; the @academorix/domain `search` contract, row 2.69):
+ * athletes, guardians, teams and document records the caller may already see in the console
+ * lists. Every match runs in SQL behind a trigram GIN index (migration 9); reach is the athlete
+ * list's (`athletes.view` staff paths + a coach's teams), applied to the matched rows only.
+ * Tenant and scope come from AuthData only. Document numbers are never searched or returned.
+ * Branches and settings are searched client-side (no PII).
  */
 
 export type SearchHitKind = "athlete" | "guardian" | "team" | "document";
@@ -36,10 +44,12 @@ interface SearchRequest {
   limit?: Query<number, "limit">;
 }
 
-const MIN_QUERY = 2;
-const hit = (needle: string, ...parts: (string | null | undefined)[]) =>
-  parts.some((s) => s?.toLowerCase().includes(needle));
 const docLabel = (type: string) => DOCUMENT_TYPES[type as DocumentType]?.label ?? type;
+const nameOf = (x: { firstName: string; lastName: string }) => `${x.firstName} ${x.lastName}`;
+/** `first_name || ' ' || last_name ILIKE ?` — exactly the expression migration 9 indexes. */
+const fullNameMatches = (pattern: string) => ({
+  [raw((al) => `(${al}.first_name || ' ' || ${al}.last_name) ILIKE ?`, [pattern])]: [],
+});
 
 /** `GET /people/search?q=` — up to `limit` (1–10, default 5) hits per kind. `athletes.view`. */
 export const search = api(
@@ -48,80 +58,103 @@ export const search = api(
     guard(async () => {
       const a = tenantCaller();
       const reach = athleteReach(a);
-      const needle = req.q?.trim().toLowerCase() ?? "";
-      if (needle.length < MIN_QUERY) throw APIError.invalidArgument("q needs 2+ characters");
-      if (needle.length > 80) throw APIError.invalidArgument("q is too long");
-      if (
-        req.limit !== undefined &&
-        (!Number.isInteger(req.limit) || req.limit < 1 || req.limit > 10)
-      )
-        throw APIError.invalidArgument("limit is 1–10");
-      const limit = req.limit ?? 5;
+      const parsed = parseSearchRequest(req.q, req.limit);
+      if ("error" in parsed) throw APIError.invalidArgument(parsed.error);
+      const { term, limit } = parsed;
+      const pattern = likePattern(term);
+      const needle = term.toLowerCase();
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const items: SearchHitWire[] = [];
+
         const athletes = (
-          await visibleAthletes(em, a, reach, { status: { $ne: "archived" } })
+          await visibleAthletes(em, a, reach, {
+            status: { $ne: "archived" },
+            ...fullNameMatches(pattern),
+          })
         ).sort(
           (x, y) => x.lastName.localeCompare(y.lastName) || x.firstName.localeCompare(y.firstName),
         );
-        const nameOf = new Map(
-          athletes.map((x) => [x.id as string, `${x.firstName} ${x.lastName}`]),
-        );
-        for (const x of athletes
-          .filter((x) => hit(needle, `${x.firstName} ${x.lastName}`))
-          .slice(0, limit))
+        for (const x of athletes.slice(0, limit))
           items.push({
             kind: "athlete",
             id: x.id,
-            title: `${x.firstName} ${x.lastName}`,
+            title: nameOf(x),
             subtitle: x.status,
             athleteId: x.id,
           });
 
-        const ids = [...nameOf.keys()];
-        if (ids.length) {
-          const links = await em.find(GuardianLinkRow, { athleteId: { $in: ids as never[] } });
-          const guardians = await em.find(GuardianRow, {
-            userId: { $in: [...new Set(links.map((l) => l.userId as string))] as never[] },
+        /** Of these athlete ids, the ones the athlete list shows, by name. */
+        const visibleNames = async (ids: string[]) => {
+          if (!ids.length) return new Map<string, string>();
+          const rows = await visibleAthletes(em, a, reach, {
+            status: { $ne: "archived" },
+            id: { $in: [...new Set(ids)] as never[] },
           });
+          return new Map(rows.map((x) => [x.id as string, nameOf(x)]));
+        };
+
+        const guardians = await em.find(
+          GuardianRow,
+          { $or: [fullNameMatches(pattern), { email: { $ilike: pattern } }] },
+          { orderBy: { lastName: "asc", firstName: "asc" } },
+        );
+        if (guardians.length) {
+          const links = await em.find(GuardianLinkRow, {
+            userId: { $in: guardians.map((g) => g.userId) as never[] },
+          });
+          const seen = await visibleNames(links.map((l) => l.athleteId as string));
           let found = 0;
           for (const g of guardians) {
-            const name = `${g.firstName} ${g.lastName}`;
             if (found >= limit) break;
-            if (!hit(needle, name, g.email)) continue;
+            const child = links.find(
+              (l) => l.userId === g.userId && seen.has(l.athleteId as string),
+            )?.athleteId as string | undefined;
+            if (!child) continue;
             found++;
-            const child = links.find((l) => l.userId === g.userId)!.athleteId as string;
             items.push({
               kind: "guardian",
               id: g.userId,
-              title: name,
-              subtitle: nameOf.get(child) ?? null,
+              title: nameOf(g),
+              subtitle: seen.get(child) ?? null,
               athleteId: child,
             });
           }
+        }
 
-          const docs = await em.find(DocumentRow, { athleteId: { $in: ids as never[] } });
-          for (const d of docs
-            .filter((d) => hit(needle, d.label, d.type, docLabel(d.type)))
-            .slice(0, limit))
+        // Type words ("passport") match the catalogue, then filter by type; labels match in SQL.
+        const types = Object.keys(DOCUMENT_TYPES).filter(
+          (t) => t.includes(needle) || docLabel(t).toLowerCase().includes(needle),
+        );
+        const docs = await em.find(DocumentRow, {
+          $or: [{ label: { $ilike: pattern } }, ...(types.length ? [{ type: { $in: types } }] : [])],
+        });
+        if (docs.length) {
+          const seen = await visibleNames(docs.map((d) => d.athleteId as string));
+          for (const d of docs.filter((doc) => seen.has(doc.athleteId as string)).slice(0, limit))
             items.push({
               kind: "document",
               id: d.id,
               title: d.label ?? docLabel(d.type),
-              subtitle: nameOf.get(d.athleteId as string) ?? null,
+              subtitle: seen.get(d.athleteId as string) ?? null,
               athleteId: d.athleteId as string,
             });
         }
 
         const teams = await em.find(
           TeamRefRow,
-          { status: "active", ...scopeCondition(reach.paths) },
-          { filters: { scope: false }, orderBy: { name: "asc" } },
+          {
+            status: "active",
+            ...scopeCondition(reach.paths),
+            $or: [
+              { name: { $ilike: pattern } },
+              { ageGroup: { $ilike: pattern } },
+              { sportKey: { $ilike: pattern } },
+            ],
+          },
+          { filters: { scope: false }, orderBy: { name: "asc" }, limit },
         );
-        for (const t of teams
-          .filter((t) => hit(needle, t.name, t.ageGroup, t.sportKey))
-          .slice(0, limit))
+        for (const t of teams)
           items.push({
             kind: "team",
             id: t.id,

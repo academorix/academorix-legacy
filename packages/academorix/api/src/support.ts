@@ -136,6 +136,45 @@ export interface OperatorRevenueSummary {
   cancelling: number;
 }
 
+/** Per-currency totals of succeeded direct charges and Academorix's application fees (minor units). */
+export interface OperatorFeeTotal {
+  currency: string;
+  charges: number;
+  chargedMinor: number;
+  feeMinor: number;
+}
+
+/** One academy's Academorix Pay state (ops console Payments, ADR-0015). No person, no full Stripe id. */
+export interface OperatorPayments {
+  tenantId: string;
+  name: string;
+  slug: string;
+  connectState: "not_started" | "onboarding" | "restricted" | "active";
+  /** `acct_…1234` (last 4 only). */
+  accountRef: string | null;
+  country: string | null;
+  chargesEnabled: boolean;
+  payoutsEnabled: boolean;
+  currentlyDueCount: number;
+  /** Last 30 days; fees gross of refunds. */
+  fees30d: readonly OperatorFeeTotal[];
+  openDisputes: number;
+  nextEvidenceDueBy: Iso | null;
+  /** False when the academy's payments could not be read. */
+  available: boolean;
+}
+
+export interface OperatorPaymentsSummary {
+  academies: number;
+  active: number;
+  pending: number;
+  notStarted: number;
+  openDisputes: number;
+  /** Academies with dispute evidence due within 3 days. */
+  evidenceDueSoon: number;
+  fees30d: readonly OperatorFeeTotal[];
+}
+
 export interface OperatorGrant {
   id: string;
   scope: SupportGrantScope;
@@ -274,6 +313,10 @@ export interface SupportApi {
   operatorSubscriptions(): Promise<{
     subscriptions: readonly OperatorSubscription[];
     summary: OperatorRevenueSummary;
+  }>;
+  operatorPayments(): Promise<{
+    payments: readonly OperatorPayments[];
+    summary: OperatorPaymentsSummary;
   }>;
   enterSupportGrant(input: { idempotencyKey: string; id: string }): Promise<EnteredSupportSession>;
   exitSupportSession(id: string): Promise<{ ended: boolean }>;

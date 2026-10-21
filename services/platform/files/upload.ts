@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 
 import { appMeta } from "encore.dev";
-import { api } from "encore.dev/api";
+import { api, APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
 import { careFiles } from "./bucket";
@@ -81,5 +81,20 @@ export const uploadContent = api.raw(
     resp.statusCode = out.status;
     resp.setHeader("content-type", "application/json");
     resp.end(JSON.stringify(out.message ? { message: out.message } : { ok: true }));
+  },
+);
+
+/**
+ * The same store for a server-side uploader (the demo seed): the bytes as base64 over an internal
+ * call instead of a PUT to our public host, which `encore test` doesn't serve. Same single-use
+ * token, same type and size checks.
+ */
+export const uploadContentInternal = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/files/upload-content" },
+  async (req: { uploadUrl: string; mime: string; base64: string }): Promise<void> => {
+    const token = req.uploadUrl.split("/").pop() ?? "";
+    const out = await storeUpload(token, req.mime, Buffer.from(req.base64, "base64"));
+    if (out.status === 404) throw APIError.notFound(out.message ?? "upload link not found");
+    if (out.status !== 200) throw APIError.invalidArgument(out.message ?? "upload refused");
   },
 );

@@ -67,8 +67,8 @@ const digits = (s: string, n: number, salt = 0) =>
 const IDENTITY_TYPES = new Set(["passport", "national_id", "birth_certificate"]);
 
 /**
- * Upload bytes the way the apps do: a signed PUT URL from the files service, the bytes to the
- * private bucket, then `completeUpload` (the object must exist with the declared size). Returns
+ * Upload bytes the way the apps do: an upload URL from the files service, the bytes through its
+ * single-use token (an internal call: `encore test` serves no public host), then `completeUpload` (the object must exist with the declared size). Returns
  * the file id (`fil_…`).
  */
 async function upload(
@@ -90,12 +90,10 @@ async function upload(
     as,
   );
   if (r.file.status === "pending") {
-    const put = await fetch(r.uploadUrl, {
-      method: "PUT",
-      headers: { "Content-Type": f.mime },
-      body: Buffer.from(f.bytes),
-    });
-    if (!put.ok) throw new Error(`upload of ${f.name} failed: HTTP ${put.status}`);
+    await files.uploadContentInternal(
+      { uploadUrl: r.uploadUrl, mime: f.mime, base64: Buffer.from(f.bytes).toString("base64") },
+      as,
+    );
     await files.completeUpload(
       { idempotencyKey: ctx.key("file-done", key), fileId: r.file.id },
       as,

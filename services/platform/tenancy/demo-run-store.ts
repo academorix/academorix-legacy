@@ -45,13 +45,16 @@ const COLS = `run_id::text, mode, status,
   to_json(requested_at)#>>'{}' AS requested_at, to_json(started_at)#>>'{}' AS started_at,
   to_json(finished_at)#>>'{}' AS finished_at, result, error`;
 
+// Postgres renders timestamptz as `…+00:00`; the wire keeps the ISO `…Z` the cache used to store.
+const iso = (t: string | null) => (t === null ? null : new Date(t).toISOString());
+
 const toRecord = (r: Row): DemoSeedRunRecord => ({
   runId: r.run_id,
   mode: r.mode,
   status: r.status,
-  requestedAt: r.requested_at,
-  startedAt: r.started_at,
-  finishedAt: r.finished_at,
+  requestedAt: new Date(r.requested_at).toISOString(),
+  startedAt: iso(r.started_at),
+  finishedAt: iso(r.finished_at),
   result: r.result,
   error: r.error,
 });

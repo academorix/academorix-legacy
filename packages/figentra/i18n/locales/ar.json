@@ -10264,7 +10264,7 @@
   "help.page.marketing-short-links.faq.f1.q": "هل تنتهي صلاحية الرابط المختصر؟",
   "help.page.marketing-short-links.faq.f1.a": "فقط إذا حددت تاريخ انتهاء. وإلا فهو يعمل حتى تلغيه.",
   "help.page.marketing-short-links.faq.f2.q": "هل يمكنني ربط رابط مختصر بحملة؟",
-  "help.page.marketing-short-links.faq.f2.a": "نعم. اختر حملة عند إنشائه وتظهر مسحاته في تقرير الحملة.",
+  "help.page.marketing-short-links.faq.f2.a": "نعم. اكتب اسم الحملة عند إنشائه، فيفتح الرابط صفحتك مع وسوم UTM الخاصة بالحملة لتنسب أداة تحليلات موقعك الزيارات إليها.",
   "help.page.marketing-referrals.title": "الإحالات",
   "help.page.marketing-referrals.overview.1": "تتيح الإحالات للعائلات دعوة أصدقائها إلى أكاديميتك برابط شخصي.",
   "help.page.marketing-referrals.overview.2": "عندما ينضم الصديق يحصل الطرفان على المكافأة التي تحددها، وتُتابَع كل إحالة هنا.",

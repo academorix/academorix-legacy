@@ -10264,7 +10264,7 @@
   "help.page.marketing-short-links.faq.f1.q": "Does a short link expire?",
   "help.page.marketing-short-links.faq.f1.a": "Only if you set an expiry date. Otherwise it works until you revoke it.",
   "help.page.marketing-short-links.faq.f2.q": "Can I link a short link to a campaign?",
-  "help.page.marketing-short-links.faq.f2.a": "Yes. Pick a campaign when creating it and its scans appear in the campaign report.",
+  "help.page.marketing-short-links.faq.f2.a": "Yes. Type a campaign name when you create it: the link then opens your page with that campaign's UTM tags, so your web analytics can credit the visits.",
   "help.page.marketing-referrals.title": "Referrals",
   "help.page.marketing-referrals.overview.1": "Referrals let families invite friends to your academy with a personal link.",
   "help.page.marketing-referrals.overview.2": "When the friend joins, both get the reward you set, and every referral is tracked here.",

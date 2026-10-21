@@ -1,6 +1,6 @@
 # Academorix: handover for the next agent
 
-Written 2026-10-18 by the coordinator session. **Read it first, then
+Written 2026-10-18 by the coordinator session; §1 refreshed 2026-10-18 (evening, wave-0 prep). **Read it first, then
 REMAINING-TASKS.md and the Linear projects.**
 
 This file holds **no secret values**, only names and where each one lives.
@@ -8,18 +8,64 @@ Update it when the state changes, and keep the date line current.
 
 ---
 
+## 0. Start here: OpenCode takeover (18 Oct 2026, evening)
+
+**Paste-ready prompts** for working through every Linear issue (In Review, In Progress, Backlog, by phase) are in **`docs/OPENCODE-PROMPTS.md`**.
+
+Claude stopped all its background work so OpenCode can take over, to save credit. Nothing is running for Academorix except the scheduled Buffer queue (Mon 05:00 GST). Old run 4 may still be going: the owner stops `implement-run4` in the Claude app.
+
+**Always delegate:** the main OpenCode session never does the work itself. Every task goes to a subagent with a self-contained brief, and the main session only plans, reviews and reports. See `.opencode/rules/coordination.md`.
+
+**Work this queue in order, one item at a time.** Use `/state` first, then `/implement-row` or a plain task. Tests go through `/ci-test`, which runs on ci-box.
+
+1. **Staging seed crash.** Branch `fix/seed-staging-oom` (WIP commit `4220179f`, unreviewed).
+   - **Symptom:** `seed-env.sh staging --reset` failed twice. About 70–126 s in, every internal RPC from the tenancy `demo-seed-worker` got `tcp connect error 127.0.0.1:<port>`, meaning the staging App Run instance restarted mid-seed (likely memory or CPU under the parallel RPC burst). The run status lived in the cache and was lost, hence the CLI's 404s.
+   - **The WIP so far:** a DB-backed run store (`demo-run-store.ts`, migration `23_demo_seed_runs`), with changes in `demo-run.ts`, `demo-purge.ts`, `lib/seed/purge-all.ts` and `tenant-data.ts`.
+   - **To finish:**
+     - bounded concurrency in the seed;
+     - the run status read from the DB;
+     - renumber the migration if 23 is taken;
+     - typecheck;
+     - `encore test` for tenancy and seed on ci-box;
+     - open a PR and merge it.
+   - **Then the owner** redeploys staging and runs `bash tools/scripts/seed-env.sh staging --reset` once more, which must end `coverage: N/N`. Check Encore metrics for memory: if the instance is the cause, recommend a bigger staging instance to the owner.
+2. **API e2e fixes: PR #627** (`fix/phase2-api-e2e-2`, ready, not merged).
+   - **The fixes:** coach enrolments are stored under the coach's team; dev-seed coaches get credentials; the series test moves to 05:30.
+   - **To finish:** run the API e2e on ci-box. If green, merge with `--admin`. Then fix the remaining scenario drift among the 21 failures.
+3. **Console e2e:** re-run with the tours-off fix (#617) on ci-box (the HeroUI token is on the boxes). Fix the failures.
+4. **`act`:** re-run the API e2e job. The backend-tests job can't run Encore inside act; it's documented as covered by the direct `encore test`. Once at least 95% is green, re-enable the GitHub workflows (§5.3).
+5. **Store screenshots.** These need the staging seed (item 1).
+   - **The command** (owner-run; the demo passwords stay in their shell): `export EMAIL_SARA=… EMAIL_LINA=… DEMO_PASSWORD=…` then `~/.local/bin/exclusive.sh "academorix screenshots" bash apps/mobile/scripts/store-screenshots-all.sh`, from `~/Projects/academorix/.claude/worktrees/mobile-release`.
+   - **Targets:** the simulators `academorix-shots-phone` and `academorix-shots-ipad` are ready; build `9ad80ddb` points at staging.
+   - **Upload:** `apps/mobile/store/screenshots/play/{en,ar}` goes to the Play listing drafts (en, ar, ru are saved).
+6. **Settings slices.** Branch `bl/settings-1-keys` (WIP commit `413b0e38`, unreviewed) holds slice 1, the 24 v1.0 keys, partly done.
+   - **To finish:** complete slice 1, then slices 2 → 3–6 → 7 → 8–13 per `docs/plans/settings-magento-audit-2026-10-18.md` §6, on stacked branches `bl/settings-<n>-<name>`.
+   - **Defaults:** VAT-inclusive is the confirmed default. Slice 2 (numbering) changes invoice numbering in the money tables: careful review, idempotent backfill, never renumber issued documents.
+7. **Frontend deploys** (owner-run): `deploy-frontends.sh staging`, then the CORS edit (row 20.37), then `deploy-frontends.sh prod all`. The checks are in `docs/releases/v1.0.0.md`.
+8. **Mobile release:**
+   - check that the EAS production build of `8e5d5495` succeeded;
+   - upload the `.aab` to Play Internal testing by hand;
+   - iOS submit needs the owner's Apple **Admin** role.
+9. **Post-launch batches** (§4): train the run-4 v1.1 drafts, then the v1.1 implementation run. Use one item per agent and quote the owner's decisions in every brief.
+
+**Models:** coordinator and builders on Kimi K3 (Global, Bedrock); reviewer and merge-train on GLM-5.3. Never use the free models.
+
+**Working copy:** OpenCode works in `~/Projects/academorix-opencode` (branch `opencode/work`, fast-forward to origin/main before each task). Builders cut their own branches from fresh origin/main. **Never use the main checkout `~/Projects/academorix`:** it's on the old branch `bl/2-48` with the owner's uncommitted edits.
+
+---
+
 ## 1. Snapshot
 
 | What | State |
 | --- | --- |
-| `main` | `8e5d5495` (merged PR #625: EAS build fixes, `.easignore`, Expo Insights) |
-| **Production backend** (Encore `academorix-xt52`, env `prod`) | **Live on `f17d68d9`** since 18 Oct, 14:52 GST. `https://api.academorix.com/health` returns 200 `{"ok":true}` |
-| **Staging backend** (env `staging`) | **Live on `f17d68d9`**. `/health` returns 200. The rollout `roll_225ja04b0mg0ejki97v0` reported `deploy_failed`, but only because App Run switched over slowly; the new code is serving |
+| `main` | `1af472ab` (PR #634 docs/opencode-prompts). **Verify:** at this edit origin/main already answered `4331f440` (PR #636 fix/mobile-release-deps) — newer than `1af472ab`; confirm which is current |
+| **Production backend** (Encore `academorix-xt52`, env `prod`) | **Live on `f17d68d9`** since 18 Oct, 14:52 GST (latest rollout success after 3× `provisioning_failed`). `https://api.academorix.com/health` returns 200 `{"ok":true}` |
+| **Staging backend** (env `staging`) | **Live on `f17d68d9`**. `/health` returns 200. Latest rollout `roll_225jqqsb0mg0ejkihr20` @ `f17d68d9` **success** — the earlier `deploy_failed` rollout (`roll_225ja04b0mg0ejki97v0`) was superseded |
 | Console and landing (Cloudflare Workers) | **Still on the 17 Oct build** (`academorix-console[-staging]`, `academorix-web[-staging]`). Not redeployed yet; see §5.4 |
-| Mobile | The EAS production build (Android `versionCode` 10, iOS `buildNumber` 22) was started by the owner from the clean checkout `.claude/worktrees/mobile-release` at `8e5d5495`. Check its result on expo.dev → Builds |
+| Mobile | EAS production builds **FINISHED both platforms** (Android `versionCode` 10 at 12:28, iOS `buildNumber` 22 at 12:37) — **but on commit `86605a61`, not `8e5d5495`** (needs owner confirmation that this is the intended commit). Next: upload the `.aab` to Play Internal testing by hand; iOS submit needs the owner's Apple Admin role |
 | GitHub Actions | **All 7 workflows disabled on purpose** (owner: no GitHub CI until local `act` is ~95% green). See §5.3 |
-| Open PRs | 35. 32 are `bl/*` drafts for v1.1, v1.2 and Later rows from run 4; **hold them until after launch**. Also #242 (`mkt/*`), #425 and #529 |
-| Linear (team ACA) | Phased into projects: **v1.0 Launch (pilot)** has 72 issues, **v1.1** 71, **v1.2** 98, **Later** 52 |
+| Open PRs | 35 open: 31 `bl/*` drafts (v1.1/v1.2/Later from run 4; **hold until after launch**) + #425 + #242 held; **#627 ready** (API e2e coach fixes — merge once its suite passes on a box); #622 draft (not bl/*) |
+| Linear (team ACA) | Post-sync 18 Oct — 29 moved to Done, 8 created (ACA-491–498, owner steps, `owner: you`). Projects: **v1.0 Launch (pilot)**, **v1.1**, **v1.2**, **Later** |
 
 ---
 
@@ -97,7 +143,7 @@ Update it when the state changes, and keep the date line current.
 4. **v1.2:** the P2 rows. **Later:** the P3 rows.
 5. **Linear sync** after every train (create, link and move issues; never move one backwards).
 
-Agent budget: the default is one builder agent per session, and workflows use 4–5 lanes. Before each batch, post the overview (scope, expected results, cost, risks). Don't fan out widely without telling the owner.
+Agent budget: up to 5 builder agents per session (owner, 2026-10-18; 10 later), and workflows use 4–5 lanes. Before each batch, post the overview (scope, expected results, cost, risks). Don't fan out widely without telling the owner.
 
 ---
 
@@ -138,7 +184,7 @@ Agent budget: the default is one builder agent per session, and workflows use 4�
   - "not yet serving traffic" after about 4 minutes is a slow App Run switchover. Check `/health`; redeploy without rebuilding only if it's really down.
   - Read the stages with the Encore Cloud MCP: `rollout_list`, `rollout_get`, `rollout_logs`, `build_logs`.
 - **Console and landing:** `bash tools/scripts/deploy-frontends.sh staging|prod [console|web|all]`, **run by the owner**, from a clean checkout of the commit, e.g. a worktree at origin/main. It reads `CLOUDFLARE_*` and the optional public keys from Infisical `/ci`.
-- **Mobile (EAS):**
+- **Mobile (EAS):** use **`pnpm mobile:build [ios|android|all]`**, **`pnpm mobile:submit`** or **`pnpm mobile:release`** (build plus auto-submit) from the repo root. `tools/scripts/mobile-release.sh` always builds a clean `origin/main` worktree (`.claude/worktrees/mobile-release`), shows the commit and asks for confirmation. The notes below are for doing it by hand.
   - **always run from `apps/mobile`, never from the repo root.** A stray root `app.json` or `eas.json` means it was run from the root; delete them.
   - `npx eas-cli build --platform all --profile production`, then `npx eas-cli submit --platform all --latest`.
   - EAS workflows (`apps/mobile/.eas/workflows/*.yml`) are **manual only**. #624 stopped a loop of paid builds that cost about $289 in overage.

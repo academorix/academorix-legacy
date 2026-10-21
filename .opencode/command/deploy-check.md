@@ -1,6 +1,7 @@
 ---
 description: "Read-only deploy health: API /health, Encore rollouts, Cloudflare Workers, EAS builds, secrets drift (names only)"
-agent: coordinator
+agent: inspector
+subagent: true
 ---
 
 Check deploy health. **Read-only** — deploy nothing, set nothing, start no build. Scope: $ARGUMENTS

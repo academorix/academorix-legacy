@@ -1,5 +1,8 @@
 # Testing and CI
 
+> **Owner rule (2026-10-21): ALL testing and CI runs on the EC2 ci-box, never on the Mac.** That covers tests, `pnpm verify`, typecheck, lint, builds, `heavy.sh`, vitest, tsc, turbo, `encore test`, Playwright and `act`. The guard plugin (`.opencode/plugins/guard`) rewrites them to `~/.local/bin/ci-box run …` automatically. `encore run` (a dev server) is **denied** on the Mac. On the Mac, builders only edit, use git and gh, and install dependencies. Older text that says "via heavy.sh" still works, because the guard redirects it.
+
+
 Source: docs/HANDOVER.md §5.1–5.3, `docs/TESTING.md`, memory `reference-ci-box-ec2`,
 `reference-local-ci-act`, `feedback-batch-overview` (heavy-run coordination).
 
@@ -19,6 +22,12 @@ Source: docs/HANDOVER.md §5.1–5.3, `docs/TESTING.md`, memory `reference-ci-bo
   loads `~/.ci-env`, runs under the box lock. Name the synced dir uniquely — other sessions use
   `~/academorix` on the boxes too.
 - `ci-box -b N ssh|ip|sync <dir>` for one box. **`ci-box put-env` is owner-run only.**
+- **SSH is ci-box's job.** It starts the box, finds its IP and connects with `~/.ssh/academorix-ci.pem`
+  by itself. Agents never `ssh`/`scp` by hand and never ask the owner about SSH access or keys; if
+  `ci-box run` fails to connect, report its error line.
+- The guard plugin rewrites `encore test`, `playwright test`, `pnpm e2e*` and `act` typed on the Mac
+  into `ci-box run "opencode <what>" <repo> "<command>"`, and wraps simulator / Maestro / Remotion
+  commands in `exclusive.sh`.
 - Boxes self-stop after 60 idle minutes; `ci-box run` starts them again (a start takes a minute or two
   — that is not a failure).
 - Before a heavy run post `"<session> starting <what>, ~<min>"` in Slack #claude-coord

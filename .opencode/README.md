@@ -15,7 +15,7 @@ guide him and train him very well on all tasks."
 | Config | `.opencode/opencode.jsonc` | `instructions` (always-loaded rules), `default_agent: coordinator`, `permissions` (ask/deny rules), `mcp.servers` |
 | Always-loaded rules | `AGENTS.md`, `docs/HANDOVER.md`, `.opencode/rules/*.md` | Loaded into every session. Each rule file names its source; the source wins on drift |
 | Agents | `.opencode/agent/*.md` | `coordinator` (primary) + 6 subagents |
-| Slash commands | `.opencode/command/*.md` | step-by-step procedures: `/status`, `/implement-row`, `/merge-train`, `/linear-sync`, `/ci-test`, `/deploy-check` |
+| Slash commands | `.opencode/command/*.md` | step-by-step procedures: `/state`, `/implement-row`, `/merge-train`, `/linear-sync`, `/ci-test`, `/deploy-check` |
 | Global (machine) | `~/.config/opencode/` | `AGENTS.md` (generic quality rules), agents `implementer` + `scout` (used by `.agents/bin/run-plan.mjs`), skill `heroui-native` |
 
 Schema notes (OpenCode **v2.0.22**, checked against `https://opencode.ai/config.json` and
@@ -69,7 +69,7 @@ decisions go to the strongest model; docs to the cheapest.
 
 | Agent | Mode | Use it for | Never |
 | --- | --- | --- | --- |
-| `coordinator` | primary (default) | planning batches, briefing one builder at a time, trains, tests on ci-box, Linear, HANDOVER upkeep | owner-only steps (secrets, deploys, paid builds) |
+| `coordinator` | primary (default) | planning batches, briefing up to 5 builders at a time, trains, tests on ci-box, Linear, HANDOVER upkeep | owner-only steps (secrets, deploys, paid builds) |
 | `service-builder` | subagent | one Encore service change + its tests, from a brief | git writes, `encore test` on the Mac, secrets |
 | `console-builder` | subagent | `apps/console` screens and platform primitives | new deps, hex colours, git writes |
 | `mobile-builder` | subagent | `apps/mobile` screens | EAS builds, native modules, git writes |
@@ -102,9 +102,9 @@ Call a subagent from the coordinator with `@service-builder <brief>` (or the tas
 Start OpenCode in the repo (`opencode` from `/Users/akouta/Projects/academorix`); the coordinator is
 the default agent.
 
-### `/status`
+### `/state`
 ```
-/status
+/state
 ```
 Gathers `origin/main`, open PRs, `ci-box status`, the resource log and the Mac lock, then reads
 HANDOVER §1–§4, `/health` on both APIs, Encore rollouts, the last EAS builds and Linear counts.
@@ -115,7 +115,7 @@ Output: one table per area plus "Owner items" and "Recommended next batch". Chan
 /implement-row 2.36
 ```
 Finds row 2.36, its Linear issue and any existing draft PR; posts the overview; creates
-`../academorix-bl-2.36` from fresh `origin/main` with the BASE_OK check; briefs `@service-builder`
+`.claude/worktrees/bl-2.36` from fresh `origin/main` with the BASE_OK check; briefs `@service-builder`
 (then `@console-builder` if the row has UI); reviews the diff (`@platform-reviewer` for UI);
 typecheck/lint via heavy.sh; commits explicit paths; `git push --no-verify` (you are asked);
 opens a **draft** PR; moves the Linear issue forward.
@@ -140,7 +140,7 @@ the `linear` MCP. Never moves an issue backwards; labels vanished rows `needs-ch
 
 ### `/ci-test <suite>`
 ```
-/ci-test backend:commerce ../academorix-landing-4
+/ci-test backend:commerce .claude/worktrees/landing-4
 /ci-test console-e2e:console/shell.spec.ts
 ```
 Announces in #claude-coord, runs `ci-box run "<session> <suite>" <dir> "<command>"` on a free EC2 box,
@@ -168,7 +168,7 @@ Ends with the owner's exact next command where one is needed.
 | `ci-box run` hangs or the box is "stopped" | Box idle-stopped after 60 min | Normal; `ci-box run` starts it (1–2 min). `ci-box status` to see; another session may hold the lock |
 | A subagent refuses: "no owner authorization" | The brief paraphrased or omitted the owner's words | Quote the owner verbatim with date and source (HANDOVER, owner-decisions runbook). Never invent authority |
 | A loop of paid EAS builds | An EAS workflow on `push` / `pull_request`, or retries | EAS workflows are manual only (#624). Check `apps/mobile/.eas/workflows/*.yml` on old branches; never retry a build in a loop; ask first |
-| Mac crawls / OOM | Too many agents or tsc in parallel | One builder per session; heavy.sh for typecheck/lint; tests on ci-box; watch `/tmp/figentra-resources.log` |
+| Mac crawls / OOM | Too many agents or tsc in parallel | ≤ 5 builders per session; heavy.sh for typecheck/lint; tests on ci-box; watch `/tmp/figentra-resources.log` |
 | An agent branch is ~200 commits behind; merging it would drop work | Worktree started from an old base | Always `git worktree add … origin/main` after `git fetch` and require BASE_OK |
 | `pnpm install` in a worktree breaks HeroUI imports | install reset the licensed-package symlinks | Re-run the link step of `.agents/bin/worktree-deps.sh`; offline: `--ignore-scripts` |
 | Pre-push hook fails on unrelated flaky tests | hooks run the full suite on a busy Mac | Run your checks via heavy.sh / ci-box, then `git push --no-verify` and say so in the PR |
@@ -183,5 +183,5 @@ Ends with the owner's exact next command where one is needed.
 - No prod deploy, paid build, money movement or legal sign-off without the owner.
 - Never stage `.agents/`, `.mcp.json`, `services/encore.app`, `services/.secrets.local.cue`,
   `apps/web/next-env.d.ts`, `apps/mobile/uniwind-types.d.ts`. Never touch `mkt/*`, `backup/*`, `parked/*`.
-- Batch overview before every batch; one builder per session by default.
+- Batch overview before every batch; up to 5 builders per session.
 - Keep `docs/HANDOVER.md` true.

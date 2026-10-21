@@ -7817,7 +7817,7 @@
   "console.settings.connectors.status.connected": "Connected",
   "console.settings.connectors.status.off": "Not connected",
   "console.settings.connectors.status.soon": "Coming soon",
-  "console.settings.connectors.stripe.access1": "The amount, description and payer's name and email on each payment",
+  "console.settings.connectors.stripe.access1": "Each payment's amount, currency and reference ids; no payer names or emails are sent",
   "console.settings.connectors.stripe.access2": "Your academy's business and bank details, held by Stripe",
   "console.settings.connectors.stripe.cap1": "Card, Apple Pay and Google Pay payments on invoices and the shop",
   "console.settings.connectors.stripe.cap2": "Payouts to your bank account",

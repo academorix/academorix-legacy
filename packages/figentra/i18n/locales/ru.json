@@ -7817,7 +7817,7 @@
   "console.settings.connectors.status.connected": "Подключено",
   "console.settings.connectors.status.off": "Не подключено",
   "console.settings.connectors.status.soon": "Скоро",
-  "console.settings.connectors.stripe.access1": "Сумма, описание, имя и email плательщика в каждом платеже",
+  "console.settings.connectors.stripe.access1": "Сумма, валюта и идентификаторы каждого платежа; имена и email плательщиков не передаются",
   "console.settings.connectors.stripe.access2": "Реквизиты и банковские данные академии, которые хранит Stripe",
   "console.settings.connectors.stripe.cap1": "Оплата картой, Apple Pay и Google Pay по счетам и в магазине",
   "console.settings.connectors.stripe.cap2": "Выплаты на ваш банковский счёт",

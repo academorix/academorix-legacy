@@ -7817,7 +7817,7 @@
   "console.settings.connectors.status.connected": "متصل",
   "console.settings.connectors.status.off": "غير متصل",
   "console.settings.connectors.status.soon": "قريبًا",
-  "console.settings.connectors.stripe.access1": "المبلغ والوصف واسم الدافع وبريده الإلكتروني في كل دفعة",
+  "console.settings.connectors.stripe.access1": "مبلغ كل دفعة وعملتها ومعرّفاتها المرجعية، ولا تُرسل أسماء الدافعين أو بريدهم الإلكتروني",
   "console.settings.connectors.stripe.access2": "بيانات أكاديميتك التجارية والمصرفية، تحتفظ بها Stripe",
   "console.settings.connectors.stripe.cap1": "مدفوعات البطاقات وApple Pay وGoogle Pay على الفواتير والمتجر",
   "console.settings.connectors.stripe.cap2": "تحويلات إلى حسابك البنكي",

@@ -34,6 +34,7 @@ import { freezeFx, reportingCurrencyOf } from "./fx";
 import { invoicePayments, post } from "./ledger";
 import { actorUserId, type Tx } from "./op";
 import { numberingAt, takeNumber } from "./numbering";
+import { salesPolicyAt } from "./tax-policy";
 import { loadSettings, type Settings } from "./settings";
 import { stamp } from "./zatca/einvoice";
 import type { InvoiceWire, Money } from "./wire";
@@ -75,7 +76,8 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
   const { em } = tx;
   const currency = input.currency ?? input.issuer.currency;
   const rate = input.openingBalance ? 0 : input.issuer.regime.rateBps;
-  const tax = computeTax(input.lines, rate);
+  const policy = await salesPolicyAt(tx.actor, input.scopeId);
+  const tax = computeTax(input.lines, rate, policy);
   const id = newPublicId("invoice");
   const numbering = await numberingAt(tx.actor, input.scopeId, input.settings);
   const number = await takeNumber(em, numbering, "invoice", input.issuer.entity?.id ?? null);
@@ -233,7 +235,8 @@ export const PAYABLE = new Set(["issued", "partially_paid", "overdue"]);
 export type PaymentKind =
   | { kind: "wallet"; allocations: { grantId: string; amountMinor: number }[] }
   | { kind: "card"; providerRef: string | null }
-  | { kind: "desk"; method: "cash" | "card_terminal"; reference: string }
+  /** `roundingMinor`: cash rounding at the desk, tendered minus due (the drawer vs the invoice). */
+  | { kind: "desk"; method: "cash" | "card_terminal"; reference: string; roundingMinor?: number }
   /** Recorded by staff: bank transfer or cash taken outside the desk flow (pilot fallback). */
   | { kind: "manual"; method: "transfer" | "cash"; reference: string };
 
@@ -265,7 +268,15 @@ export async function applyPayment(
         ? cardPaymentEntries(inv.payerUserId, amountMinor, c)
         : how.kind === "manual"
           ? manualPaymentEntries(inv.payerUserId, amountMinor, c, how.method)
-          : deskPaymentEntries(inv.payerUserId, amountMinor, c, how.method);
+          : [
+              ...deskPaymentEntries(inv.payerUserId, amountMinor, c, how.method),
+              ...(how.roundingMinor
+                ? [
+                    { account: "cash_desk", amountMinor: how.roundingMinor, currency: c },
+                    { account: "adjustments", amountMinor: -how.roundingMinor, currency: c },
+                  ]
+                : []),
+            ];
   const r = await post(em, {
     kind:
       how.kind === "wallet"
@@ -319,6 +330,9 @@ export async function applyPayment(
           class: "public",
         },
         { field: "amountMinor", after: amountMinor, class: "public" },
+        ...(how.kind === "desk" && how.roundingMinor
+          ? [{ field: "cashRoundingMinor", after: how.roundingMinor, class: "public" as const }]
+          : []),
         ...(how.kind === "desk" || how.kind === "manual"
           ? [{ field: "reference", after: how.reference, class: "internal" as const }]
           : []),
@@ -444,6 +458,8 @@ export interface ZatcaDoc {
     quantity: number;
     unitMinor: number;
     discountMinor: number;
+    netMinor?: number;
+    taxMinor?: number;
   }[];
 }
 
@@ -483,6 +499,8 @@ async function zatcaFor(
       quantity: l.quantity,
       unitMinor: l.unitMinor,
       discountMinor: l.discountMinor,
+      netMinor: l.netMinor,
+      taxMinor: l.taxMinor,
     })),
   });
   const signed = await stamp(em, tenantUuid, found?.profile.enabled ?? false, {

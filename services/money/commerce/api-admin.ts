@@ -14,6 +14,7 @@ import {
   parseIsoDate,
   requireMaxLength,
   refreshPlan,
+  roundCash,
   scheduleInstalments,
   usableCredit,
   validateDiscount,
@@ -63,6 +64,7 @@ import {
   targetOf,
 } from "./refunds";
 import { registryRows, withRegistryNumbering } from "./numbering";
+import { salesPolicyAt } from "./tax-policy";
 import { loadSettings, nextNumber, saveSettings } from "./settings";
 import { disputeEvidenceFields, paymentProvider } from "./stripe";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
@@ -294,7 +296,14 @@ export const quoteOrder = api(
         const s = await loadSettings(em);
         const issuer = await resolveIssuer(userActor(a), scopeId, s.currency);
         staff(a, "orders.manage", issuer.scopePath);
-        const p = await priceDraft(em, { ...req, scopeId }, issuer, s, today());
+        const p = await priceDraft(
+          em,
+          { ...req, scopeId },
+          issuer,
+          s,
+          today(),
+          await salesPolicyAt(userActor(a), scopeId),
+        );
         // Shape errors are the caller's mistake (4xx); price/stock problems stay in `problems` for the form.
         const bad = p.problems.find((x) => x.shape);
         if (bad) throw APIError.invalidArgument(bad.message);
@@ -530,11 +539,15 @@ export const recordDeskPayment = api(
           if (!inv || !PAYABLE.has(inv.status))
             throw APIError.failedPrecondition("This invoice is not payable");
           const due = (await invoiceWire(tx.em, inv)).amountDue.amountMinor;
+          const { adjustmentMinor } =
+            req.method === "cash"
+              ? roundCash(due, (await salesPolicyAt(tx.actor, o.scopeId)).cashRoundingMinor)
+              : { adjustmentMinor: 0 };
           await applyPayment(
             tx,
             inv,
             due,
-            { kind: "desk", method: req.method, reference },
+            { kind: "desk", method: req.method, reference, roundingMinor: adjustmentMinor },
             `desk_payment:${tx.key}`,
           );
           await tx.em.flush();

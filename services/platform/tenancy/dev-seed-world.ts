@@ -777,8 +777,6 @@ export async function seedDemoWorld(opts: {
     out.skipped.push(`finance: ${e instanceof Error ? e.message : String(e)}`);
   }
 
-  if (out.skipped.length)
-    info("dev seed: demo world items skipped", { skipped: out.skipped.slice(0, 20) });
   // 10. Coaches' working-with-children credentials (background check, licence, first aid): the
   //     staff-clearance gate refuses to assign a coach without them, so the local world (and
   //     the e2e suites on it) would have no assignable coach. The care world adds more later.
@@ -814,5 +812,7 @@ export async function seedDemoWorld(opts: {
     }
   }
 
+  if (out.skipped.length)
+    info("dev seed: demo world items skipped", { skipped: out.skipped.slice(0, 20) });
   return out;
 }

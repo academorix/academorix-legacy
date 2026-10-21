@@ -121,6 +121,39 @@ export const STUDIO_ROUTES: HttpRoutes = {
     impl: (c) => (i) => wire(c.enc.studio.saveStudioLineup(w(i))),
   },
 
+  // --- academy formations (row 2.67) ------------------------------------------------------
+  studioFormations: {
+    service: "studio",
+    endpoint: "GET /studio/formations",
+    impl: (c) => async (q) =>
+      wire<R<"studioFormations">>(
+        (await c.enc.studio.studioFormations(q?.sportKey ? { sportKey: q.sportKey } : {}))
+          .formations,
+      ),
+  },
+  saveStudioFormation: {
+    service: "studio",
+    endpoint: "POST /studio/formations",
+    impl: (c) => (i) => {
+      const fields = {
+        idempotencyKey: i.idempotencyKey,
+        name: i.name,
+        area: i.area,
+        phase: i.phase,
+        slots: i.slots.map((s) => ({ ...s })),
+      };
+      return wire(
+        i.id
+          ? c.enc.studio.updateStudioFormation(i.id, { ...fields, version: i.version ?? 0 })
+          : c.enc.studio.createStudioFormation({
+              ...fields,
+              sportKey: i.sportKey,
+              format: i.format,
+            }),
+      );
+    },
+  },
+
   // --- archive, sessions -------------------------------------------------------------------
   archiveStudioItem: {
     service: "studio",

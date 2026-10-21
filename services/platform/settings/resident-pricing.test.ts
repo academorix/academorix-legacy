@@ -28,7 +28,12 @@ describe("resident pricing settings", () => {
   it("are off by default with no discounts", async () => {
     expect((await entry(A, "pricing.residents.enabled")).value).toBe(false);
     expect((await entry(A, "pricing.residents.discounts")).value).toEqual({});
-    expect((await entry(A, "pricing.residents.proof")).value).toEqual(["national_id"]);
+    expect((await entry(A, "pricing.residents.proof")).value).toEqual([
+      "emirates_id",
+      "gcc_id",
+      "national_id",
+      "passport",
+    ]);
   });
 
   it("refuse a malformed discount or an unknown proof type", async () => {

@@ -15,6 +15,7 @@ import type {
   Drill,
   DrillCategory,
   Formation,
+  FormationDraft,
   DrillDraft,
   DrillSource,
   EligibilityStatus,
@@ -275,6 +276,16 @@ export interface StudioApi {
   studioLineups(query?: { teamId?: Id<"team"> }): Promise<readonly StudioLineupSummary[]>;
   studioLineup(id: Id<"lineup">): Promise<StudioLineupView>;
   saveStudioLineup(input: Idempotent & LineupDraft): Promise<StudioLineupView>;
+
+  /** The academy's own formations (row 2.67), for one sport or all. Staff only. */
+  studioFormations(query?: { sportKey?: SportKey }): Promise<readonly StudioFormation[]>;
+  /**
+   * Creates (no id) or edits (id + version — every edit bumps the version; lineups keep the
+   * one they were picked against). `invalid_argument` when the slots don't fill the format.
+   */
+  saveStudioFormation(
+    input: Idempotent & FormationDraft & { id?: string; version?: number },
+  ): Promise<StudioFormation>;
 
   /** Archives (never hard-deletes) a board, drill, plan or lineup. */
   archiveStudioItem(

@@ -1,0 +1,42 @@
+/*
+ * Bounded concurrency for the demo-world seed (owner decision 2026-10-18: at most 4 internal
+ * RPCs in flight at once). The staging seed crashed twice on 2026-10-18 when the App Run
+ * instance restarted mid-run under the parallel RPC burst (docs/HANDOVER.md §0 item 1); the
+ * seed's fan-outs (per-service purges and coverage counts, per-team boards) go through
+ * `mapLimit` so a run is at most DEMO_RPC_LIMIT calls wide, never unbounded like Promise.all.
+ */
+
+/** At most this many internal RPCs of a demo-world run are in flight at once. */
+export const DEMO_RPC_LIMIT = 4;
+
+/**
+ * `fn` over every item with at most `limit` calls in flight; the results keep the input order
+ * (like `Promise.all(items.map(fn))`, but bounded). The first rejection stops starting new
+ * work and propagates once the in-flight calls settle.
+ */
+export async function mapLimit<T, R>(
+  items: readonly T[],
+  limit: number,
+  fn: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  if (!Number.isInteger(limit) || limit < 1)
+    throw new Error(`mapLimit: limit must be a positive integer, got ${limit}`);
+  const results: R[] = Array.from({ length: items.length });
+  let next = 0;
+  let failure: unknown;
+  const worker = async (): Promise<void> => {
+    while (failure === undefined) {
+      const i = next++;
+      if (i >= items.length) return;
+      try {
+        results[i] = await fn(items[i] as T, i);
+      } catch (e) {
+        failure ??= e;
+        return;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  if (failure !== undefined) throw failure;
+  return results;
+}

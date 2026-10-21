@@ -105,7 +105,7 @@ async function resolveLink(token: string): Promise<{ tenantID: string; invoiceId
 async function payableLinkInvoice(em: EntityManager, invoiceId: string): Promise<Invoice> {
   const inv = await em.findOne(InvoiceRow, { id: invoiceId as never });
   if (!inv || !PAYABLE.has(inv.status)) throw gone();
-  // A cancelled order's invoice is not voided (order cancel leaves it), but its link is dead.
+  // Cancelling voids an unpaid invoice; a part-paid one stays for its refund — either way the link is dead.
   if (inv.orderId) {
     const order = await em.findOne(OrderRow, { id: inv.orderId as never });
     if (order?.status === "cancelled") throw gone();

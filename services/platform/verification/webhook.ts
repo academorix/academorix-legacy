@@ -7,16 +7,21 @@ import { error } from "encore.dev/log";
 
 import { recordSystemAudit } from "./audit-publish";
 import {
+  aggregateKyb,
   canTransition,
   isTerminal,
   type CaseStatus,
   type IndividualVerificationProvider,
+  type PartyState,
+  type Reason,
 } from "./domain";
 import {
   VerificationAttemptRow,
   VerificationCaseRow,
   VerificationEvidenceRow,
+  VerificationPartyRow,
   WebhookEventRow,
+  type VerificationCaseEntity,
 } from "./entities";
 import { caseDecided } from "./events";
 import { getOrm } from "./orm";
@@ -73,6 +78,130 @@ const lowerHeaders = (req: IncomingMessage): Record<string, string> =>
 /** Default retention of provider-held evidence; the real value is an open decision (17.1 / 17.2). */
 export const EVIDENCE_RETENTION_DAYS = 30;
 
+type Em = Parameters<Parameters<typeof withTenant>[2]>[0];
+
+interface CaseChange {
+  caseId: string;
+  from: CaseStatus;
+  to: CaseStatus;
+  reason: Reason | null;
+  rootPath: string;
+  subjectUserId: string | null;
+  purpose: string;
+}
+
+/** Each party of a business case with its linked person's case status. */
+async function partyStates(em: Em, caseId: string): Promise<PartyState[]> {
+  const parties = await em.find(VerificationPartyRow, { caseId: caseId as never });
+  const ids = parties.map((p) => p.linkedCaseId as string | null).filter((x): x is string => !!x);
+  const cases = ids.length
+    ? await em.find(VerificationCaseRow, { id: { $in: ids as never[] } })
+    : [];
+  const status = new Map(cases.map((x) => [x.id as string, x.status as CaseStatus]));
+  return parties.map((p) => ({
+    required: p.required,
+    status: status.get(p.linkedCaseId as string) ?? null,
+  }));
+}
+
+/** Forward-only move of a case to `t`; a same-status result may still update the safe reason. */
+function move(
+  c: VerificationCaseEntity,
+  t: { status: CaseStatus; reason: Reason | null },
+  now: Date,
+  at: Date,
+): CaseChange | null {
+  const from = c.status as CaseStatus;
+  if (!canTransition(from, t.status)) {
+    if (t.status === from && !isTerminal(from) && c.reason !== t.reason) {
+      c.reason = t.reason;
+      c.updatedAt = now;
+    }
+    return null;
+  }
+  c.status = t.status;
+  c.reason = t.reason;
+  c.updatedAt = now;
+  if (t.status === "verified") c.verifiedAt = at;
+  return {
+    caseId: c.id as string,
+    from,
+    to: t.status,
+    reason: t.reason,
+    rootPath: c.rootPath,
+    subjectUserId: (c.subjectUserId as string | null) ?? null,
+    purpose: c.purpose,
+  };
+}
+
+/**
+ * A linked person's case reached a terminal status (webhook or reviewer): re-aggregate every
+ * business case waiting on them whose entity result is already in (its last terminal attempt).
+ */
+export async function reaggregateParents(
+  em: Em,
+  childCaseId: string,
+  now: Date,
+  at: Date,
+): Promise<CaseChange[]> {
+  const out: CaseChange[] = [];
+  const links = await em.find(VerificationPartyRow, { linkedCaseId: childCaseId as never });
+  for (const parentId of new Set(links.map((l) => l.caseId as string))) {
+    const parent = await em.findOne(VerificationCaseRow, { id: parentId as never });
+    const last = await em.findOne(
+      VerificationAttemptRow,
+      { caseId: parentId as never, result: { $ne: null } },
+      { orderBy: { attemptNo: "desc" } },
+    );
+    if (!parent || !last) continue;
+    const t = aggregateKyb(
+      last.result as CaseStatus,
+      (last.reason as Reason | null) ?? null,
+      await partyStates(em, parentId),
+    );
+    const m = move(parent, t, now, at);
+    if (m) out.push(m);
+  }
+  await em.flush();
+  return out;
+}
+
+/** Audit each status change (system actor) and publish `verification-case-decided` for terminal ones. */
+export async function publishChanges(
+  tenantId: string,
+  changes: readonly CaseChange[],
+  occurredAt: Date,
+  dedupeKey: (caseId: string) => string,
+): Promise<void> {
+  for (const ch of changes) {
+    // Every reachable status is in the audit catalogue (domain.test.ts); an unknown action would
+    // make the audit subscriber retry forever, so it is skipped rather than published.
+    const action = `verification_case.${ch.to}`;
+    if (isAuditAction(action))
+      await recordSystemAudit(tenantId, "Verification provider", {
+        action,
+        scopePath: ch.rootPath,
+        target: { type: "verification_case", id: ch.caseId },
+        changes: [
+          { field: "status", before: ch.from, after: ch.to, class: "public" },
+          ...(ch.reason ? [{ field: "reason", after: ch.reason, class: "public" }] : []),
+        ],
+        dedupeKey: dedupeKey(ch.caseId),
+      });
+    if (isTerminal(ch.to))
+      await caseDecided.publish({
+        version: 1,
+        tenantId,
+        caseId: ch.caseId,
+        subjectUserId: ch.subjectUserId,
+        purpose: ch.purpose,
+        status: ch.to,
+        reason: ch.reason,
+        occurredAt: occurredAt.toISOString(),
+      });
+  }
+}
+
 export async function handleVerificationWebhook(
   provider: IndividualVerificationProvider,
   headers: Record<string, string>,
@@ -96,78 +225,52 @@ export async function handleVerificationWebhook(
     return json(200, { ok: true, ignored: true });
   }
 
-  const changed = await withTenant(orm, { tenantID: tenantId! }, async (em) => {
+  const changes = await withTenant(orm, { tenantID: tenantId! }, async (em) => {
     const attempt = await em.findOne(VerificationAttemptRow, {
       providerSessionId: ev.sessionId,
       provider: provider.key,
     });
     // The session must belong to the case the correlation names: a forged pairing changes nothing.
-    if (!attempt || (attempt.caseId as string) !== caseId) return null;
+    if (!attempt || (attempt.caseId as string) !== caseId) return [];
     const c = await em.findOne(VerificationCaseRow, { id: caseId as never });
-    if (!c) return null;
-    const from = c.status as CaseStatus;
+    if (!c) return [];
+    const org = c.subjectKind === "organization";
+    // The provider's first terminal result for this session: it now holds evidence to delete later.
+    if (isTerminal(ev.status) && attempt.result === null)
+      em.create(VerificationEvidenceRow, {
+        id: newPublicId("verificationEvidence") as never,
+        tenantId: tenantId as never,
+        caseId: c.id as never,
+        provider: provider.key,
+        providerRef: ev.sessionId,
+        evidenceType: org ? "registry" : "id_document",
+        collectedAt: ev.occurredAt,
+        deleteAfter: new Date(now.getTime() + EVIDENCE_RETENTION_DAYS * 86_400_000),
+        deletedAt: null,
+      });
     if (isTerminal(ev.status)) {
       attempt.result = ev.status;
       attempt.reason = ev.reason;
       attempt.completedAt = ev.occurredAt;
     }
-    let moved = false;
-    if (canTransition(from, ev.status)) {
-      c.status = ev.status;
-      c.reason = ev.reason;
-      c.updatedAt = now;
-      if (ev.status === "verified") c.verifiedAt = ev.occurredAt;
-      moved = true;
-      if (isTerminal(ev.status))
-        em.create(VerificationEvidenceRow, {
-          id: newPublicId("verificationEvidence") as never,
-          tenantId: tenantId as never,
-          caseId: c.id as never,
-          provider: provider.key,
-          providerRef: ev.sessionId,
-          evidenceType: "id_document",
-          collectedAt: ev.occurredAt,
-          deleteAfter: new Date(now.getTime() + EVIDENCE_RETENTION_DAYS * 86_400_000),
-          deletedAt: null,
-        });
-    }
+    // A business case also waits for its required people (aggregateKyb).
+    const target = org
+      ? aggregateKyb(ev.status, ev.reason, await partyStates(em, caseId!))
+      : { status: ev.status, reason: ev.reason };
+    const out: CaseChange[] = [];
+    const moved = move(c, target, now, ev.occurredAt);
+    if (moved) out.push(moved);
     await em.flush();
-    return moved
-      ? {
-          from,
-          rootPath: c.rootPath,
-          subjectUserId: (c.subjectUserId as string | null) ?? null,
-          purpose: c.purpose,
-        }
-      : null;
+
+    if (!org && moved && isTerminal(moved.to))
+      out.push(...(await reaggregateParents(em, caseId!, now, ev.occurredAt)));
+    return out;
   });
 
-  // Every reachable status is in the audit catalogue (domain.test.ts); an unknown action would
-  // make the audit subscriber retry forever, so it is skipped rather than published.
-  const action = `verification_case.${ev.status}`;
-  if (changed && isAuditAction(action))
-    await recordSystemAudit(tenantId!, "Verification provider", {
-      action,
-      scopePath: changed.rootPath,
-      target: { type: "verification_case", id: caseId! },
-      changes: [
-        { field: "status", before: changed.from, after: ev.status, class: "public" },
-        ...(ev.reason ? [{ field: "reason", after: ev.reason, class: "public" }] : []),
-      ],
-      dedupeKey: `verification:${provider.key}:${ev.eventKey}`,
-    });
-
-  if (changed && isTerminal(ev.status))
-    await caseDecided.publish({
-      version: 1,
-      tenantId: tenantId!,
-      caseId: caseId!,
-      subjectUserId: changed.subjectUserId,
-      purpose: changed.purpose,
-      status: ev.status,
-      reason: ev.reason,
-      occurredAt: ev.occurredAt.toISOString(),
-    });
+  const base = `verification:${provider.key}:${ev.eventKey}`;
+  await publishChanges(tenantId!, changes, ev.occurredAt, (id) =>
+    id === caseId ? base : `${base}:${id}`,
+  );
 
   await withGlobal(orm, (em) =>
     em.execute(

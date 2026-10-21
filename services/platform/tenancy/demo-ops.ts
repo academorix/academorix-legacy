@@ -4,7 +4,6 @@ import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
 import { error, info } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
-import { CacheKeyExists } from "encore.dev/storage/cache";
 
 import { idempotent } from "../../lib/idempotency";
 import { hitIp, type RateLimitRule } from "../../lib/rate-limit";
@@ -15,7 +14,8 @@ import {
   seedAllowed,
   type SeedEnvironment,
 } from "../../lib/seed/policy";
-import { demoSeedLock, demoSeedRuns, idempotencyStore, opsSeedCounters } from "./cache";
+import { idempotencyStore, opsSeedCounters } from "./cache";
+import { claimRun, getRun, finishRun, queueRun } from "./demo-run-store";
 import type { DemoRunMode, DemoRunStatus, DemoSeedRunRecord } from "./demo-run-types";
 import { runDemoWorld } from "./demo-run";
 import { demoSeedRequested } from "./events";
@@ -49,13 +49,12 @@ import { seedKey } from "./secrets";
  *
  * The run itself takes minutes (every service's seed, then the coverage count), longer than a
  * request may stay open, so the endpoint only queues it; tenancy's worker below runs it and keeps
- * the status in the cache for three days. Nothing here logs or returns a key or a password.
+ * the status in the database (`demo_seed_runs`, tenancy/demo-run-store.ts) — never the cache,
+ * which an instance restart wipes. Nothing here logs or returns a key or a password.
  */
 
 /** Every call (any outcome) counts; generous for a human, slow for a guesser. */
 const OPS_RULE: RateLimitRule = { bucket: "ops-seed-ip", max: 20, windowMs: 15 * 60_000 };
-
-const LOCK = { lock: "demo-world" };
 
 /** Constant-time comparison of a presented key with the configured one (both hashed first). */
 export function seedKeyMatches(
@@ -119,25 +118,13 @@ export interface DemoRunQueued {
 
 const statusPath = (runId: string) => `/ops/seed-demo/runs/${runId}`;
 
-async function enqueue(mode: DemoRunMode): Promise<DemoRunQueued> {
-  const inFlight = await demoSeedLock.get(LOCK);
-  if (inFlight) {
-    const run = await demoSeedRuns.get({ runId: inFlight.runId });
-    return {
-      runId: inFlight.runId,
-      mode: run?.mode ?? mode,
-      status: run?.status ?? "queued",
-      statusPath: statusPath(inFlight.runId),
-    };
-  }
+/**
+ * Queue a run, or answer the one in flight. The single-flight lock is the database's partial
+ * unique index (`demo_seed_runs_one_active`), so two instances racing answer the same run.
+ */
+async function enqueue(mode: DemoRunMode, attempt = 0): Promise<DemoRunQueued> {
   const runId = randomUUID();
   const now = new Date().toISOString();
-  try {
-    await demoSeedLock.setIfNotExists(LOCK, { runId, since: now });
-  } catch (e) {
-    if (e instanceof CacheKeyExists) return enqueue(mode); // lost a race: answer the winner
-    throw e;
-  }
   const record: DemoSeedRunRecord = {
     runId,
     mode,
@@ -148,7 +135,22 @@ async function enqueue(mode: DemoRunMode): Promise<DemoRunQueued> {
     result: null,
     error: null,
   };
-  await demoSeedRuns.set({ runId }, record);
+  let q: { run: DemoSeedRunRecord; queued: boolean };
+  try {
+    q = await queueRun(record);
+  } catch (e) {
+    // The holder finished between the insert attempt and the read (demo-run-store.ts): retry.
+    if (attempt < 2 && e instanceof Error && e.message.includes("lock changed hands"))
+      return enqueue(mode, attempt + 1);
+    throw e;
+  }
+  if (!q.queued)
+    return {
+      runId: q.run.runId,
+      mode: q.run.mode,
+      status: q.run.status,
+      statusPath: statusPath(q.run.runId),
+    };
   await demoSeedRequested.publish({ version: 1, runId, mode, requestedAt: now });
   info("demo-world run queued", { runId, mode });
   return { runId, mode, status: "queued", statusPath: statusPath(runId) };
@@ -219,9 +221,7 @@ export const seedDemoRun = api(
   { expose: true, auth: false, method: "GET", path: "/ops/seed-demo/runs/:runId", sensitive: true },
   async (req: RunStatusRequest): Promise<DemoSeedRunRecord> => {
     await admit("status", req.seedKey);
-    const run = /^[0-9a-f-]{36}$/.test(req.runId)
-      ? await demoSeedRuns.get({ runId: req.runId })
-      : undefined;
+    const run = /^[0-9a-f-]{36}$/.test(req.runId) ? await getRun(req.runId) : undefined;
     if (!run) throw APIError.notFound("not found");
     return run;
   },
@@ -231,35 +231,21 @@ export const seedDemoRun = api(
 
 export const _demoSeedWorker = new Subscription(demoSeedRequested, "demo-seed-worker", {
   handler: async (msg) => {
-    const current = await demoSeedRuns.get({ runId: msg.runId });
-    // At-least-once delivery: a run that already started or finished is not run again.
-    if (current && current.status !== "queued") return;
-    const base: DemoSeedRunRecord = current ?? {
-      runId: msg.runId,
-      mode: msg.mode,
-      status: "queued",
-      requestedAt: msg.requestedAt,
-      startedAt: null,
-      finishedAt: null,
-      result: null,
-      error: null,
-    };
-    const startedAt = new Date().toISOString();
-    await demoSeedRuns.set({ runId: msg.runId }, { ...base, status: "running", startedAt });
+    // At-least-once delivery: the claim is one UPDATE (queued → running), so a redelivery — or
+    // two instances — runs the world exactly once. A run already claimed or finished claims
+    // nothing and returns.
+    const base = await claimRun(msg.runId);
+    if (!base) return;
     try {
       const source = { password: null, useDemoPasswordSecret: true };
       const result =
         msg.mode === "review" ? await runReviewWorld(source) : await runDemoWorld(msg.mode, source);
-      await demoSeedRuns.set(
-        { runId: msg.runId },
-        {
-          ...base,
-          status: "succeeded",
-          startedAt,
-          finishedAt: new Date().toISOString(),
-          result,
-        },
-      );
+      await finishRun({
+        ...base,
+        status: "succeeded",
+        finishedAt: new Date().toISOString(),
+        result,
+      });
       info("demo-world run finished", {
         runId: msg.runId,
         tables: result.coverage.tables,
@@ -268,23 +254,17 @@ export const _demoSeedWorker = new Subscription(demoSeedRequested, "demo-seed-wo
     } catch (e) {
       const errorMsg = (e instanceof Error ? e.message : String(e)).slice(0, 500);
       error("demo-world run failed", { runId: msg.runId, error: errorMsg });
-      await demoSeedRuns.set(
-        { runId: msg.runId },
-        {
-          ...base,
-          status: "failed",
-          startedAt,
-          finishedAt: new Date().toISOString(),
-          error: errorMsg,
-        },
-      );
-    } finally {
-      const lock = await demoSeedLock.get(LOCK);
-      if (lock?.runId === msg.runId) await demoSeedLock.delete(LOCK);
+      await finishRun({
+        ...base,
+        status: "failed",
+        finishedAt: new Date().toISOString(),
+        error: errorMsg,
+      });
     }
   },
   // The run takes minutes; a failure is recorded, never retried blindly (reset to recover). A
-  // redelivery after the deadline finds the run `running` and returns at once.
+  // redelivery after the deadline finds the run claimed (`running`) and returns at once; if the
+  // instance died, the row goes stale and is marked "interrupted" (demo-run-store.ts).
   ackDeadline: "10m",
   retryPolicy: { maxRetries: 0 },
 });

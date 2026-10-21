@@ -1,6 +1,7 @@
 /*
- * Wire / cache shapes of a demo-world run (tenancy/demo-run.ts, tenancy/demo-ops.ts). Plain
- * strings, numbers and arrays: Encore parses them, and the cache stores them as JSON.
+ * Wire / store shapes of a demo-world run (tenancy/demo-run.ts, tenancy/demo-ops.ts, the
+ * `demo_seed_runs` row in tenancy/demo-run-store.ts). Plain strings, numbers and arrays:
+ * Encore parses them, and the store keeps the result as jsonb.
  */
 
 /** `review` = the App Store review academy only (tenancy/review-run.ts), the one production run. */
@@ -52,10 +53,6 @@ export interface DemoRunResult {
 
 export type DemoRunStatus = "queued" | "running" | "succeeded" | "failed";
 
-export interface DemoSeedRunKey {
-  runId: string;
-}
-
 export interface DemoSeedRunRecord {
   runId: string;
   mode: DemoRunMode;
@@ -66,13 +63,4 @@ export interface DemoSeedRunRecord {
   result: DemoRunResult | null;
   /** A failed run's message (never a credential). */
   error: string | null;
-}
-
-export interface DemoSeedLockKey {
-  lock: string;
-}
-
-export interface DemoSeedLockRecord {
-  runId: string;
-  since: string;
 }

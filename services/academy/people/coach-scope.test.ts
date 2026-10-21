@@ -6,7 +6,7 @@ import { authAs, grant } from "../../lib/testing";
 import { buildTestWorld, draft, letters, type TestWorld } from "./testing";
 
 /*
- * Coach scoping on the console athlete reads (list, page, households): a coach sees only the
+ * Coach scoping on the console athlete reads (list, page; households are editors-only): a coach sees only the
  * athletes placed on teams they hold a coach / head_coach grant on — never the academy — and a
  * coach who is also a parent (a tenant-wide guardian grant) is not widened by it. Staff keep
  * their scope. Mirrors the retired fixture adapter's coach console.
@@ -132,8 +132,17 @@ describe("people · coach scoping", () => {
     expect(branch2.items.flatMap((h) => h.children.map((c) => c.athleteId))).toEqual([onMarina]);
   });
 
-  it("a coach's households show only the children they coach", async () => {
-    const mine = await people.households({}, { authData: W.coach });
-    expect(mine.items.flatMap((h) => h.children.map((c) => c.athleteId))).toEqual([onU10]);
+  // Owner decisions 2026-10-18: Families need households.view (editors and branch managers).
+  it("households: coaches and finance are denied; branch managers keep their branch", async () => {
+    const bm = await people.households({ limit: 100 }, { authData: W.branchManager });
+    expect(
+      bm.items.flatMap((h) => h.children.map((c) => c.athleteId)).sort(),
+    ).toEqual([onU10, onU12, sibling].sort());
+    for (const authData of [W.coach, headCoach, W.finance])
+      await expect(people.households({}, { authData })).rejects.toMatchObject({
+        code: "permission_denied",
+      });
+    const desk = await people.households({ limit: 100 }, { authData: W.frontDesk });
+    expect(desk.total).toBe(3);
   });
 });

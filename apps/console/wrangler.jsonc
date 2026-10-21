@@ -38,6 +38,10 @@
     { "pattern": "auth.academorix.com", "custom_domain": true },
     { "pattern": "console.academorix.com", "custom_domain": true },
     { "pattern": "*.academorix.com/*", "zone_name": "academorix.com" },
+    // Custom hostnames (Cloudflare for SaaS, fallback origin tenants.academorix.com) reach the
+    // zone under the academy's own domain: only a catch-all route sends them to this Worker.
+    // Created by API on 2026-10-18; declared here so the next deploy keeps it.
+    { "pattern": "*/*", "zone_name": "academorix.com" },
   ],
 
   // Staging (test data only): `wrangler deploy --env staging` after a VITE_APP_ENV=staging build.

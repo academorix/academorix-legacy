@@ -10,6 +10,8 @@ export interface WorkflowNode {
   readonly step: StepDef<string, unknown, unknown, unknown> | null;
   readonly map: (acc: Acc) => unknown;
   readonly delay?: (acc: Acc) => Duration;
+  /** Pure predicate; false marks the step skipped (output null) and moves on. */
+  readonly when?: (acc: Acc) => boolean;
 }
 
 export interface Workflow<I, R> {
@@ -42,11 +44,13 @@ export class WorkflowBuilder<I, A extends Acc> {
   step<N extends string, SI, SO, C>(
     step: StepDef<N, SI, SO, C>,
     map: (acc: A) => SI,
-  ): WorkflowBuilder<I, A & { [K in N]: SO }> {
+    opts: { when?: (acc: A) => boolean } = {},
+  ): WorkflowBuilder<I, A & { [K in N]: SO | null }> {
     return this.add({
       name: step.name,
       step: step as unknown as StepDef<string, unknown, unknown, unknown>,
       map: map as (acc: Acc) => unknown,
+      when: opts.when as ((acc: Acc) => boolean) | undefined,
     });
   }
 

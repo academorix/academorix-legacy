@@ -23,7 +23,7 @@ import {
  *     configured proxy list). Behind the gateway the chain has several, so every caller would
  *     fall into ONE shared "no-trusted-ip" bucket per path — a handful of sign-ins a minute
  *     for the whole platform. `stampClientIp` writes the address (`clientIpFrom`, the same
- *     first-hop rule as every other public limit) into a header Better Auth reads instead.
+ *     rule as every other public limit) into a header Better Auth reads instead.
  */
 
 /** The header Better Auth reads the client address from (`advanced.ipAddress`). */

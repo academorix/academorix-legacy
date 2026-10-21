@@ -333,9 +333,10 @@ describe("Finance › Memberships", () => {
   });
 
   it("applies a plan change scheduled for the period end at the renewal invoice", async () => {
+    // Its own athlete: changing the shared one's plan would leak into the family-home test below.
     const m = await commerce.startMembership(
       {
-        athleteId: W.athleteId,
+        athleteId: newPublicId("athlete"),
         payerUserId: W.family.userID,
         scopeId: W.dubai.id,
         planId,
@@ -368,8 +369,11 @@ describe("the family home (billing half)", () => {
   it("returns the payer's memberships with their plan, open invoices and cards", async () => {
     const f = await commerce.familyBilling({ authData: W.family });
     const m = f.memberships.find((x) => x.id === membershipId)!;
-    expect(m).toMatchObject({ planId, youPay: true });
-    expect(m.plan).toMatchObject({ id: planId, cadence: "monthly" });
+    // billMemberships earlier in the file renews tenant-wide and applies the pending plan change
+    // to this membership too, so assert the join rather than which plan it ended on.
+    expect(m).toMatchObject({ youPay: true });
+    expect([planId, otherPlanId]).toContain(m.planId);
+    expect(m.plan).toMatchObject({ id: m.planId, cadence: "monthly" });
     expect(f.openInvoices.some((i) => i.id === firstInvoiceId)).toBe(true);
     const other = await commerce.familyBilling({ authData: W.family2 });
     expect(other.memberships).toEqual([]);

@@ -8,11 +8,11 @@ import type { Tx } from "./op";
 import type { Settings } from "./settings";
 
 /*
- * FX decision D-2 (rows 2.48 / 2.73): every invoice and payment gets one frozen conversion into
- * the academy's reporting currency (`fx_conversions`, append-only). Card payments use Stripe's
- * balance-transaction rate when Stripe settled into the reporting currency; everything else uses
- * the ECB daily reference rate, cached once a day in the global `fx_rates`. Public data only —
- * no key, no person.
+ * FX decision D-2 (rows 2.48 / 2.73): every invoice, payment and refund gets one frozen
+ * conversion into the academy's reporting currency (`fx_conversions`, append-only). Card
+ * payments use Stripe's balance-transaction rate when Stripe settled into the reporting
+ * currency; everything else uses the ECB daily reference rate, cached once a day in the global
+ * `fx_rates`. Public data only — no key, no person.
  */
 
 const ECB_DAILY = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml";
@@ -86,7 +86,7 @@ export async function ecbRates(
 export async function freezeFx(
   tx: Pick<Tx, "em" | "now" | "today">,
   p: {
-    subject: "invoice" | "payment";
+    subject: "invoice" | "payment" | "refund";
     subjectKey: string;
     invoiceId: string;
     currency: string;
@@ -129,4 +129,84 @@ export async function freezeFx(
       tx.now,
     ],
   );
+}
+
+/** One frozen conversion row, for the events (null: none frozen — an old row or no rate then). */
+export interface FrozenFx {
+  currency: string;
+  rate: number;
+  source: string;
+  fetchedAt: Date;
+  amountMinor: number;
+}
+
+const toFrozen = (r: {
+  to_currency: string;
+  rate: string;
+  source: string;
+  fetched_at: string | Date;
+  reporting_amount_minor: string;
+}): FrozenFx => ({
+  currency: r.to_currency,
+  rate: Number(r.rate),
+  source: r.source,
+  fetchedAt: new Date(r.fetched_at),
+  amountMinor: Number(r.reporting_amount_minor),
+});
+
+/**
+ * The frozen conversions of one invoice's movements (invoice, payments), oldest first. Read-only;
+ * an invoice-changed event carries them so subscribers never recompute a historic row.
+ */
+export async function frozenFxOf(
+  em: EntityManager,
+  invoiceId: string,
+): Promise<{ invoice: FrozenFx | null; payments: FrozenFx[] }> {
+  const rows = await em.execute<
+    {
+      subject: string;
+      to_currency: string;
+      rate: string;
+      source: string;
+      fetched_at: string | Date;
+      reporting_amount_minor: string;
+    }[]
+  >(
+    `SELECT subject, to_currency, rate::text AS rate, source, fetched_at,
+            reporting_amount_minor::text AS reporting_amount_minor
+       FROM fx_conversions
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND invoice_id = ?
+      ORDER BY id`,
+    [fromPublicId("invoice", invoiceId)],
+  );
+  const inv = rows.find((r) => r.subject === "invoice");
+  return {
+    invoice: inv ? toFrozen(inv) : null,
+    payments: rows.filter((r) => r.subject === "payment").map(toFrozen),
+  };
+}
+
+/** One refund's own frozen conversion (null when none was stored). */
+export async function frozenFxOfRefund(
+  em: EntityManager,
+  refundKey: string,
+): Promise<FrozenFx | null> {
+  const rows = await em.execute<
+    {
+      to_currency: string;
+      rate: string;
+      source: string;
+      fetched_at: string | Date;
+      reporting_amount_minor: string;
+    }[]
+  >(
+    `SELECT to_currency, rate::text AS rate, source, fetched_at,
+            reporting_amount_minor::text AS reporting_amount_minor
+       FROM fx_conversions
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND subject = 'refund' AND subject_key = ?`,
+    [refundKey],
+  );
+  return rows[0] ? toFrozen(rows[0]!) : null;
 }

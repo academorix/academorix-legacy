@@ -188,7 +188,7 @@ describe("validationMessage", () => {
         today,
       ),
     );
-    for (const type of ["passport", "national_id", "medical_form"])
+    for (const type of ["passport", "national_id", "emirates_id", "gcc_id", "medical_form"])
       push(validateDocumentDraft({ ...doc, type } as never, today));
     const win = { startedOn: "2026-01-01", today };
     push(validateCheckIn({ value: null, note: null, date: today }, win));

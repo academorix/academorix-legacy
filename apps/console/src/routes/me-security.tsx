@@ -542,7 +542,8 @@ function SessionsCard() {
 function UaePassCard() {
   const { t, locale } = useI18n();
   const qc = useQueryClient();
-  const email = useConsoleSession().me?.user.email ?? null;
+  const user = useConsoleSession().me?.user;
+  const email = user?.email ?? null;
   const [params, setParams] = useSearchParams();
   const offered = useQuery({
     queryKey: KEYS.uaePassOffered,
@@ -632,6 +633,12 @@ function UaePassCard() {
               {t("auth.uaePass.linkedOn", { date: fmtDate(linked.createdAt, locale) })}
             </Chip.Label>
           </Chip>
+          {user?.verifiedIdentity?.verified ? (
+            <Chip color="success" size="sm" variant="primary">
+              <ShieldCheck aria-hidden className="size-3" />
+              <Chip.Label>{t("auth.uaePass.verified")}</Chip.Label>
+            </Chip>
+          ) : null}
           {canUnlink ? null : (
             <p className="type-small text-muted">{t("auth.uaePass.unlinkLast")}</p>
           )}

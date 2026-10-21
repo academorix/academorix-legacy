@@ -121,6 +121,25 @@ export const OPS_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  notificationTemplateCopy: {
+    service: "notifications",
+    endpoint: "GET /notifications/admin/templates/:key/:locale",
+    impl: (c) => (i) => wire(c.enc.notifications.templateCopy(i.key, i.locale)),
+  },
+  saveNotificationTemplateCopy: {
+    service: "notifications",
+    endpoint: "PUT /notifications/admin/templates/:key/:locale",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.notifications.saveTemplateCopy(i.key, i.locale, {
+          idempotencyKey: i.idempotencyKey,
+          channel: i.channel,
+          status: i.status,
+          subject: i.subject,
+          body: i.body,
+        }),
+      ),
+  },
   adminAudienceOptions: {
     service: "notifications",
     endpoint: "GET /notifications/admin/audience/options",

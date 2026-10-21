@@ -133,6 +133,44 @@ export interface ChannelTestResult {
   note: string | null;
 }
 
+/** Channels an academy may reword (in-app keeps the producer's text). */
+export type CopyChannel = "push" | "sms" | "whatsapp" | "email";
+
+export interface CopyVersion {
+  subject: string | null;
+  body: string;
+  version: number;
+  updatedAt: Iso;
+  /** The copy filled with the sample values (what a recipient would read). */
+  preview: { subject: string | null; body: string };
+}
+
+/** `GET /notifications/admin/templates/:key/:locale` — the academy's own wording (backlog 2.47). */
+export interface TemplateCopy {
+  key: string;
+  locale: string;
+  canEdit: boolean;
+  /** The `{{variables}}` this key allows, with the sample the preview uses. */
+  variables: readonly { name: string; sample: string }[];
+  channels: readonly {
+    channel: CopyChannel;
+    /** sms / whatsapp send the body only. */
+    hasSubject: boolean;
+    draft: CopyVersion | null;
+    published: CopyVersion | null;
+  }[];
+}
+
+export interface SaveTemplateCopyInput {
+  key: string;
+  locale: string;
+  channel: CopyChannel;
+  /** `removed` returns the channel to the standard text. */
+  status: "draft" | "published" | "removed";
+  subject?: string | null;
+  body?: string;
+}
+
 /** `GET /admin/notifications/settings` — Settings → Notifications. */
 export interface AdminNotificationSettings {
   templates: readonly NotificationTemplate[];
@@ -260,6 +298,10 @@ export interface NotificationsApi {
   testNotificationChannel(
     input: Idempotent & { channel: NotificationChannel },
   ): Promise<ChannelTestResult>;
+  /** The academy's wording for one catalogue notification in one language (`console.access`). */
+  notificationTemplateCopy(input: { key: string; locale: string }): Promise<TemplateCopy>;
+  /** Save a draft, publish or remove (`notifications.settings.edit`); refuses an unlisted variable. */
+  saveNotificationTemplateCopy(input: Idempotent & SaveTemplateCopyInput): Promise<TemplateCopy>;
   adminAudienceOptions(): Promise<AudienceOptions>;
   previewAudience(audience: AnnouncementAudience): Promise<AudiencePreview>;
   sendAnnouncement(input: Idempotent & AnnouncementInput): Promise<AnnouncementSendResult>;

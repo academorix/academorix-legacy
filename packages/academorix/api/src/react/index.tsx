@@ -410,7 +410,12 @@ export * from "./commerce";
 
 // --- wearables (Footbar connections, sessions, team load, suggestions, EPTS) ----------
 export * from "./wearables";
+
+// --- gate check-in credentials (bands / cards / QR at a gate, row 2.42) ---------------
+export * from "./gate-credentials";
 export * from "./verification";
+export * from "./wallet-passes";
+export * from "./webhooks";
 
 // --- Coach Studio (boards, drills, session plans, lineups, my role) -------------------
 export * from "./studio";
@@ -466,6 +471,7 @@ export * from "./medical";
 export * from "./player-card";
 // --- console pages: regions, rosters, trials, private sessions, registers, memberships ----
 export * from "./regions";
+export * from "./custom-attributes";
 export * from "./rosters";
 export * from "./staff";
 export * from "./trials";

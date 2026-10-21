@@ -306,8 +306,8 @@ export const STRINGS: Record<string, string> = {
     "Мы покажем коды передачи, согласия и журнал доступа на примере ваших собственных занятий.",
   "Trust center: security, residency and privacy":
     "Центр доверия: безопасность, размещение данных и конфиденциальность",
-  "How Academorix protects academy and family data: security, EU hosting, sub-processors, DPAs, our certification roadmap and responsible disclosure.":
-    "Как Academorix защищает данные академий и семей: безопасность, размещение в ЕС, субпроцессоры, DPA, план сертификации и ответственное раскрытие уязвимостей.",
+  "How Academorix protects academy and family data: security, EU hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.":
+    "Как Academorix защищает данные академий и семей: безопасность, хостинг в ЕС, субпроцессоры, DPA, статус SOC 2 и ответственное раскрытие.",
   "How we look after your data": "Как мы заботимся о ваших данных",
   "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we're working towards. We'll keep it current as we grow. Academorix is a brand of Figentra Technologies FZ-LLC.":
     "Академии доверяют нам данные детей. На этой странице мы рассказываем, как их защищаем, где они хранятся, кто помогает нам поддерживать сервис и к чему мы стремимся. Мы будем обновлять её по мере роста. Academorix — бренд компании Figentra Technologies FZ-LLC.",
@@ -327,14 +327,14 @@ export const STRINGS: Record<string, string> = {
   "Access to athlete records is written to an audit log. Families can read the part about their own child.":
     "Доступ к записям спортсменов фиксируется в журнале аудита. Семьи могут читать ту часть, что касается их ребёнка.",
   "Backups and recovery": "Резервное копирование и восстановление",
-  "Data is backed up automatically, in the EU, and restores are rehearsed rather than assumed.":
-    "Данные автоматически копируются в ЕС, а восстановление мы регулярно отрабатываем, а не просто предполагаем.",
+  "Data is backed up automatically in the EU, with point-in-time recovery, and restores are rehearsed rather than assumed.":
+    "Данные автоматически копируются в ЕС с восстановлением на момент времени, а восстановление мы регулярно отрабатываем, а не просто предполагаем.",
   "Tenant isolation": "Изоляция данных клиентов",
-  "Each academy's data is separated in the application and again in the database, so a missed filter returns nothing.":
-    "Данные каждой академии разделены и в приложении, и в базе данных, поэтому пропущенный фильтр ничего не вернёт.",
+  "Each academy's data is isolated in the application and again in the database by row-level security, so a missed filter returns nothing.":
+    "Данные каждой академии изолированы и в приложении, и в базе данных с помощью защиты на уровне строк, поэтому пропущенный фильтр ничего не вернёт.",
   "Strong sign-in": "Надёжный вход",
-  "Staff accounts support multi-factor sign-in, and academies can require it for every admin.":
-    "Аккаунты сотрудников поддерживают многофакторную аутентификацию, и академии могут сделать её обязательной для всех администраторов.",
+  "Accounts support two-factor sign-in and passkeys, and academies can require two-factor for every admin.":
+    "Аккаунты поддерживают двухфакторный вход и ключи доступа (passkeys), а академии могут сделать двухфакторный вход обязательным для всех администраторов.",
   "Data residency": "Размещение данных",
   "Your data is hosted in the EU": "Ваши данные размещены в ЕС",
   "Academy records, files and backups are hosted in the European Union, in Encore Cloud's Ireland region. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.":
@@ -369,24 +369,15 @@ export const STRINGS: Record<string, string> = {
     "Адрес электронной почты получателя, содержание сообщения",
   "We'll notify customers before adding or replacing a sub-processor.":
     "Мы уведомим клиентов, прежде чем добавить или заменить субпроцессора.",
-  "Certification roadmap": "План сертификации",
+  Certifications: "Сертификация",
   "Where we're heading": "Куда мы движемся",
-  "We don't hold these certifications today. This is the order we plan to pursue them in, and we'll update this page as each one moves.":
-    "Сейчас у нас нет этих сертификатов. Это порядок, в котором мы планируем их получать, и мы будем обновлять страницу по мере продвижения.",
-  "Independent penetration test": "Независимый тест на проникновение",
-  "A third-party test of the web apps and API before general availability, with a summary for customers.":
-    "Тестирование веб-приложений и API сторонней компанией до общего запуска, с отчётом для клиентов.",
+  "We don't hold a security certification today. SOC 2 Type I is the first we plan to pursue, and we'll update this page when it moves.":
+    "Сейчас у нас нет сертификатов безопасности. Первым мы планируем получить SOC 2 Type I и обновим эту страницу, когда дело сдвинется.",
   "SOC 2 Type I": "SOC 2 Type I",
   "Controls design reviewed by an independent auditor.":
     "Проверка дизайна средств контроля независимым аудитором.",
-  "ISO/IEC 27001": "ISO/IEC 27001",
-  "An information security management system, certified by an accredited body.":
-    "Система управления информационной безопасностью, сертифицированная аккредитованным органом.",
-  "SOC 2 Type II": "SOC 2 Type II",
-  "Controls operating effectively over an observation period.":
-    "Эффективная работа средств контроля на протяжении периода наблюдения.",
-  "Roadmap only. Nothing on this list is certified or complete.":
-    "Только план. Ничто из этого списка пока не сертифицировано и не завершено.",
+  "Planned, with no date yet. A security questionnaire is available on request.":
+    "Запланировано, срок пока не определён. Анкету по безопасности заполним по запросу.",
   "Request our DPA": "Запросите наше DPA",
   "Academies are the data controller; we process data on their behalf. Our DPA sets out how, including PDPL (KSA and UAE) and GDPR-style terms.":
     "Академии — контролёры данных; мы обрабатываем данные от их имени. В нашем DPA описано, как именно, включая условия PDPL (Саудовская Аравия и ОАЭ) и условия в духе GDPR.",
@@ -395,13 +386,13 @@ export const STRINGS: Record<string, string> = {
   "Help with guardians' access, export and erasure requests":
     "Помощь с запросами родителей на доступ, выгрузку и удаление данных",
   "Breach notification without undue delay": "Уведомление об утечке без неоправданной задержки",
+  "DPA and full sub-processor list on request": "DPA и полный список субпроцессоров по запросу",
   "DPA summary": "Краткое содержание DPA",
   "Responsible disclosure": "Ответственное раскрытие",
   "Found a vulnerability?": "Нашли уязвимость?",
   "We welcome reports from researchers and will work with you in good faith.":
     "Мы рады отчётам исследователей и будем работать с вами добросовестно.",
-  "A dedicated security contact will be published here before launch.":
-    "Специальный контакт по вопросам безопасности появится здесь до запуска.",
+  "security@academorix.com": "security@academorix.com",
   "Give us reasonable time to fix an issue before disclosing it.":
     "Дайте нам разумное время на исправление, прежде чем раскрывать проблему.",
   "Never access, change or keep data that isn't yours, especially children's data.":
@@ -411,8 +402,8 @@ export const STRINGS: Record<string, string> = {
   "Tell us how to reproduce it; we'll keep you updated as we fix it.":
     "Расскажите, как воспроизвести проблему, — мы будем держать вас в курсе исправления.",
   "Have a security questionnaire?": "Есть анкета по безопасности?",
-  "Bring it to a demo and we'll answer it with you, line by line.":
-    "Приносите её на демонстрацию — ответим вместе, пункт за пунктом.",
+  "We answer security questionnaires on request. Bring yours to a demo and we'll go through it with you, line by line.":
+    "Мы заполняем анкеты по безопасности по запросу. Приносите свою на демонстрацию — пройдём её вместе, пункт за пунктом.",
   "Application hosting, file storage and deployment":
     "Хостинг приложения, хранение файлов и развёртывание",
   "EU (Ireland)": "ЕС (Ирландия)",

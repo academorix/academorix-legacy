@@ -41,6 +41,14 @@ const OPEN_INTENT = new Set([
 
 export const hashPayToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
+/** 32 random bytes, base64url. Never `inv_…`: `/pay/inv_*` opens the app's own invoice route. */
+export function newPayToken(): string {
+  for (;;) {
+    const token = randomBytes(32).toString("base64url");
+    if (!token.startsWith("inv_")) return token;
+  }
+}
+
 export const payLinkUrl = (site: string, token: string) =>
   `${site.replace(/\/+$/, "")}/pay/${encodeURIComponent(token)}`;
 
@@ -97,7 +105,7 @@ async function resolveLink(token: string): Promise<{ tenantID: string; invoiceId
 async function payableLinkInvoice(em: EntityManager, invoiceId: string): Promise<Invoice> {
   const inv = await em.findOne(InvoiceRow, { id: invoiceId as never });
   if (!inv || !PAYABLE.has(inv.status)) throw gone();
-  // A cancelled order's invoice is not voided (order cancel leaves it), but its link is dead.
+  // Cancelling voids an unpaid invoice; a part-paid one stays for its refund — either way the link is dead.
   if (inv.orderId) {
     const order = await em.findOne(OrderRow, { id: inv.orderId as never });
     if (order?.status === "cancelled") throw gone();
@@ -149,7 +157,7 @@ export const createInvoicePaymentLink = api(
             throw APIError.notFound("invoice not found");
           if (!PAYABLE.has(inv.status))
             throw APIError.failedPrecondition("This invoice is not payable");
-          const token = randomBytes(32).toString("base64url");
+          const token = newPayToken();
           const expiresAt = new Date(tx.now.getTime() + PAY_LINK_TTL_DAYS * 86_400_000);
           const tenantUuid = fromPublicId("tenant", tx.tenantID);
           const invoiceUuid = fromPublicId("invoice", inv.id);

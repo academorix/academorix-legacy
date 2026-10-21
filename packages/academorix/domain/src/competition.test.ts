@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   computeGalaStandings,
   computeStandings,
+  drawGroups,
   galaPlacings,
+  groupForLateEntry,
   knockoutFirstRound,
   matchResultFor,
   nextKnockoutPairings,
@@ -191,6 +193,38 @@ describe("results", () => {
       "galaEvents",
       "name",
     ]);
+  });
+
+  it("draws a tournament's groups in snake order", () => {
+    expect(drawGroups(8, 2)).toEqual(["A", "B", "B", "A", "A", "B", "B", "A"]);
+    expect(drawGroups(7, 3)).toEqual(["A", "B", "C", "C", "B", "A", "A"]);
+    expect(drawGroups(4, 1)).toEqual([null, null, null, null]);
+    expect(drawGroups(2, 0)).toEqual([null, null]);
+  });
+
+  it("puts a late entry in the smallest group", () => {
+    expect(groupForLateEntry(["A", "B", "A", "B", "A"])).toBe("B");
+    expect(groupForLateEntry(["A", "B"])).toBe("A");
+    expect(groupForLateEntry([null, null])).toBeNull();
+  });
+
+  it("validates the group count", () => {
+    const entries = ["A", "B", "C", "D", "E"].map((name) => ({ name, teamId: "t" }));
+    const draft = {
+      name: "Cup",
+      format: "tournament" as const,
+      sportKey: "football" as const,
+      startsOn: "2026-10-01",
+      endsOn: null,
+      entries,
+    };
+    const v = (groups: number, format: "tournament" | "league" = "tournament") =>
+      validateCompetitionDraft({ ...draft, format, groups }, football).groups;
+    expect(v(2)).toBeUndefined();
+    expect(v(1)).toBeUndefined();
+    expect(v(3)).toBe("Each group needs at least two teams");
+    expect(v(9)).toBe("A group stage has 2–8 groups");
+    expect(v(2, "league")).toBe("Only a tournament has a group stage");
   });
 });
 

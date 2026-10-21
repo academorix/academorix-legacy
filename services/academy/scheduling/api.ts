@@ -13,7 +13,7 @@ import {
 } from "@academorix/domain";
 import { newPublicId, withScope, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { tenancy } from "~encore/clients";
+import { safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
@@ -23,6 +23,7 @@ import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { staffReadScope, type StaffReadScope } from "../../lib/coach-scope";
 import { allowedOn } from "../../lib/relations";
+import { blockedAudit, requireStaffCleared } from "../../lib/staff-clearance";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -357,6 +358,24 @@ async function loadForEdit(
   return { e, team, series: s ? seriesOf(s) : null };
 }
 
+/**
+ * Safety's vetting gate on session coaches (§14.6, row 2.56). Only coaches newly put on the
+ * session who aren't the team's coaches are asked: team coaches passed the gate when tenancy put
+ * them on the team, and safety still blocks a lapsed coach at session start.
+ */
+async function requireSessionCoachesCleared(
+  a: AuthData & { tenantID: string },
+  team: { scopePath: string; coachStaffIds: readonly string[] },
+  coachStaffIds: readonly string[],
+  already: readonly string[],
+): Promise<void> {
+  await requireStaffCleared(
+    coachStaffIds.filter((id) => !team.coachStaffIds.includes(id) && !already.includes(id)),
+    (r) => safety.staffClearance(r),
+    (b) => recordAudit(a, a.tenantID, blockedAudit(team.scopePath, "session", b)),
+  );
+}
+
 /** What a move / resize would do (no writes). Blocking conflicts refuse; warnings need a yes. */
 export const previewSessionMove = api(
   { expose: true, auth: true, method: "POST", path: "/schedule/move/preview" },
@@ -401,6 +420,8 @@ export const moveSession = api(
             await lockCalendar(em, a.tenantID);
             const { e, team, series } = await loadForEdit(em, a, req.eventId);
             requirePermission(a, "events.manage", e.scopePath);
+            if (req.coachStaffIds)
+              await requireSessionCoachesCleared(a, team, req.coachStaffIds, e.coachStaffIds);
             if (req.expectedVersion !== undefined && req.expectedVersion !== e.version)
               throw APIError.aborted("someone else changed this session — reload and try again");
             const now = new Date();
@@ -597,6 +618,7 @@ export const createSessions = api(
             const team = eng.teams.get(req.teamId);
             if (!team || !staffOn(a, team.scopePath)) throw APIError.notFound("team not found");
             requirePermission(a, "events.manage", team.scopePath);
+            await requireSessionCoachesCleared(a, team, req.coachStaffIds ?? [], []);
             const p = draftPreview(req, team, eng, now);
             if (p.invalid) throw APIError.invalidArgument(p.invalid);
             const scheduled = p.occurrences.filter((o) => o.status === "scheduled");

@@ -2,7 +2,18 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./config", () => ({ APP_ENV: "production" }));
 
-const { CONSOLE_PATHS, consoleLink } = await import("./console-url");
+const { CONSOLE_PATHS, consoleLink, handoffLink } = await import("./console-url");
+
+describe("handoffLink", () => {
+  it("puts the token and the record path in the fragment, never the query", () => {
+    const url = new URL(handoffLink({ kind: "invoice", id: "inv_9" }, "tok-1")!);
+    expect(url.origin + url.pathname).toBe("https://app.academorix.com/handoff");
+    expect(url.search).toBe("");
+    const hash = new URLSearchParams(url.hash.slice(1));
+    expect(hash.get("token")).toBe("tok-1");
+    expect(hash.get("to")).toBe("/finance/invoices?invoice=inv_9");
+  });
+});
 
 describe("consoleLink", () => {
   it("puts the id in the path and appends the workspace hint", () => {

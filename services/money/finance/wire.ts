@@ -183,6 +183,21 @@ export interface PayslipViewWire {
   warnings: string[];
   bank: MaskedBankWire | null;
   adjustments: PayAdjustmentViewWire[];
+  costSplit: PayslipCostShareWire[];
+}
+
+export interface PayslipCostShareWire {
+  branch: FinanceRefWire;
+  ratio: number;
+  gross: MoneyWire;
+  net: MoneyWire;
+}
+
+export interface PayRunBranchCostWire {
+  branch: FinanceRefWire;
+  headcount: number;
+  gross: MoneyWire;
+  net: MoneyWire;
 }
 
 export interface PayRunSummaryWire {
@@ -215,6 +230,7 @@ export interface PayRunViewWire extends PayRunSummaryWire {
   };
   /** Why the WPS file can't be produced yet (empty = ready). */
   wpsProblems: string[];
+  branchCosts: PayRunBranchCostWire[];
 }
 
 export interface PayrollExportFileWire {

@@ -88,13 +88,15 @@ export interface PaymentProvider {
   /**
    * Stripe's own processing fee on a succeeded direct charge, from its balance transaction
    * (`fee_details` other than the application fee); null when Stripe has none to show yet.
+   * `currency` is the settlement currency; `exchangeRate` is Stripe's charge → settlement rate
+   * (null when no conversion happened) — the card side of FX decision D-2.
    */
   processingFee(p: {
     accountRef: string;
     paymentIntentRef: string;
     amountMinor: number;
     currency: string;
-  }): Promise<{ feeMinor: number; currency: string } | null>;
+  }): Promise<{ feeMinor: number; currency: string; exchangeRate: number | null } | null>;
 
   // --- Connect (the academy's own Stripe account; test mode until the platform is approved) ---
   /**
@@ -206,6 +208,7 @@ export const fakeProvider: PaymentProvider = {
     return {
       feeMinor: Math.floor((p.amountMinor * 290 + 5_000) / 10_000) + 100,
       currency: p.currency,
+      exchangeRate: null,
     };
   },
   async createConnectAccount(p) {
@@ -477,6 +480,7 @@ export function stripeProvider(key: string): PaymentProvider {
         latest_charge?: {
           balance_transaction?: {
             currency: string;
+            exchange_rate?: number | null;
             fee_details?: { amount: number; type: string }[];
           } | null;
         } | null;
@@ -489,7 +493,11 @@ export function stripeProvider(key: string): PaymentProvider {
       const feeMinor = (bt.fee_details ?? [])
         .filter((f) => f.type !== "application_fee")
         .reduce((s, f) => s + f.amount, 0);
-      return { feeMinor, currency: bt.currency.toUpperCase() };
+      return {
+        feeMinor,
+        currency: bt.currency.toUpperCase(),
+        exchangeRate: bt.exchange_rate ?? null,
+      };
     },
     async retrievePaymentMethod(ref, accountRef) {
       const pm = await get<{

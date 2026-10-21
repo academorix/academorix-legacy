@@ -117,7 +117,8 @@ export const CONNECTORS: readonly Connector[] = [
     category: "developer",
     description: k("webhooks", "description"),
     capabilities: caps("webhooks", 2),
-    soon: true,
+    configHref: "/settings/integrations/webhooks/settings",
+    auditTarget: "webhook_endpoint",
   },
   {
     id: "accounting",
@@ -163,6 +164,12 @@ export function smsStatus(
 export function footbarStatus(o: Pick<FootbarIntegrationOverview, "connections">): ConnectorStatus {
   if (o.connections.some((c) => c.status === "needs_reconnect")) return "attention";
   return o.connections.some((c) => c.status === "connected") ? "connected" : "off";
+}
+
+/** Webhooks: connected while at least one endpoint is on; all paused needs attention. */
+export function webhooksStatus(o: { items: readonly { enabled: boolean }[] }): ConnectorStatus {
+  if (o.items.length === 0) return "off";
+  return o.items.some((e) => e.enabled) ? "connected" : "attention";
 }
 
 export function calendarStatus(s: { links: readonly unknown[] }): ConnectorStatus {

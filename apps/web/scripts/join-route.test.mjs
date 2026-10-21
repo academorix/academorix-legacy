@@ -55,14 +55,18 @@ test("one invite host: email and the app's share sheet both mint <site>/join/…
   assert.equal(/consoleUrl\(`\/join/.test(share), false);
 });
 
-test("universal links claim /join, /pay and /documents/sign on iOS and Android", () => {
+test("universal links claim /join, invoice /pay and /documents/sign on iOS and Android", () => {
   const aasa = read(APP, ".well-known", "apple-app-site-association", "route.ts");
-  for (const p of ["/join/*", "/pay/*", "/documents/sign/*"]) assert.ok(aasa.includes(`"${p}"`), p);
+  for (const p of ["/join/*", "/pay/inv_*", "/documents/sign/*"])
+    assert.ok(aasa.includes(`"${p}"`), p);
+  // A hosted payment-link token (`/pay/<token>`, row 2.59) must reach the web, not the app.
+  assert.equal(aasa.includes(`"/pay/*"`), false);
   const appJson = JSON.parse(read(WEB, "..", "mobile", "app.json"));
   const prefixes = appJson.expo.android.intentFilters
     .flatMap((f) => f.data)
     .map((d) => d.pathPrefix ?? d.path);
-  for (const p of ["/join/", "/pay/", "/documents/sign/"]) assert.ok(prefixes.includes(p), p);
+  for (const p of ["/join/", "/pay/inv_", "/documents/sign/"]) assert.ok(prefixes.includes(p), p);
+  assert.equal(prefixes.includes("/pay/"), false);
 });
 
 test("site metadata carries the Smart App Banner for the shipped App Store app (11.6)", () => {

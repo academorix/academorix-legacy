@@ -1,0 +1,7 @@
+{
+  "$comment": "Public square PNGs used as icon_url (Slack) and displayIconUrl (Linear). retail-os and legal-os have no public icon yet and use the Figentra one; swap when their sites ship.",
+  "academorix": "https://academorix.com/icon-512.png",
+  "figentra": "https://figentra.com/apple-touch-icon.png",
+  "retail-os": "https://figentra.com/apple-touch-icon.png",
+  "legal-os": "https://figentra.com/apple-touch-icon.png"
+}

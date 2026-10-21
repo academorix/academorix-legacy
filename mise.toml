@@ -1,5 +1,5 @@
 # Figentra file contract:
-# Purpose: the toolchain the platform gate installs (figentra/enterprise-ci-cd setup-toolchain → mise). `pnpm`
+# Purpose: the toolchain the platform gate installs (figentra/platform setup-toolchain → mise). `pnpm`
 #          must equal `packageManager` in package.json (the gate asserts it); node matches the old CI (24).
 # Scope: repository-wide
 # Secrets: forbidden

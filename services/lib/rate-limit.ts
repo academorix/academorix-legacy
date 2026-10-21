@@ -32,19 +32,34 @@ export const RATE_LIMITED = "too many attempts; try again later";
 type HeaderBag = Record<string, string | string[] | undefined>;
 
 /**
- * The client IP in a header bag (first X-Forwarded-For hop, else X-Real-IP), or "unknown".
- * For `api.raw` handlers, which hold the Node request's headers.
+ * The address Cloudflare puts in `CF-Connecting-IP` for a Worker's subrequest (the landing
+ * Worker forwarding a lead): it names no visitor, so the forwarded header is used instead.
+ */
+const WORKER_SUBREQUEST_IP = "2a06:98c0:3600::103";
+
+/**
+ * The client IP in a header bag, or "unknown". For `api.raw` handlers, which hold the Node
+ * request's headers.
+ *
+ * Order (row 7.9): `CF-Connecting-IP`, then the first X-Forwarded-For hop, then X-Real-IP.
+ * Encore Cloud's ingress is itself a Cloudflare Worker (`cf-worker: encr.app`, seen on staging
+ * traces), so every deployed request, direct to the origin or via our proxied `api` host,
+ * carries a `CF-Connecting-IP` that Cloudflare sets and a client cannot. X-Forwarded-For's first
+ * hop is whatever the client sent (`<client-sent…>, <visitor>, <cf edge>, <cloud run>`), so it
+ * is only the fallback: `encore run` / tests (no Cloudflare) and Worker subrequests.
  */
 export function clientIpFrom(headers: HeaderBag): string {
   const pick = (name: string) => {
     const v = headers[name] ?? headers[name.toLowerCase()];
     return Array.isArray(v) ? v[0] : v;
   };
+  const cf = pick("cf-connecting-ip")?.trim();
+  if (cf && cf !== WORKER_SUBREQUEST_IP) return cf;
   const fwd = pick("x-forwarded-for")?.split(",")[0]?.trim();
   return fwd || pick("x-real-ip")?.trim() || "unknown";
 }
 
-/** The caller's IP (first X-Forwarded-For hop, else X-Real-IP), or "unknown". */
+/** The caller's IP (`clientIpFrom`'s order), or "unknown". */
 export function clientIp(): string {
   const req = currentRequest();
   return clientIpFrom(req && req.type === "api-call" ? req.headers : {});

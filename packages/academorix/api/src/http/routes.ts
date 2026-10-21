@@ -34,6 +34,8 @@ import { INVITES_ROUTES } from "./routes-invites";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
 import { VERIFICATION_ROUTES } from "./routes-verification";
+import { WALLET_ROUTES } from "./routes-wallet";
+import { WEBHOOKS_ROUTES } from "./routes-webhooks";
 
 /*
  * The method map: which contract methods are served by an Encore endpoint. A method listed
@@ -168,6 +170,12 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "activity",
   // Verified badges (16.6 / 17.6) + an admin's verification request (routes-verification.ts).
   "verification",
+  // Wallet passes (row 2.21): list / issue / revoke (routes-wallet.ts).
+  "wallet",
+  // Outbound webhooks (20.29 + 2.35): endpoints, catalog, delivery log, replay (routes-webhooks.ts).
+  "webhooks",
+  // Custom fields (row 2.52b): list / create / update / archive (routes-structure.ts).
+  "structure",
 ];
 
 export const HTTP_ROUTES: HttpRoutes = {
@@ -1149,6 +1157,30 @@ export const HTTP_ROUTES: HttpRoutes = {
       ),
   },
 
+  // --- gate check-in credentials (blueprint §13.7) — `services/academy/attendance/credentials.ts`
+  accessCredentials: {
+    service: "attendance",
+    endpoint: "GET /attendance/credentials",
+    impl: (c) => async (q) =>
+      wire((await c.enc.attendance.listCredentials({ holderId: q?.holderId })).credentials),
+  },
+  reportAccessCredentialLost: {
+    service: "attendance",
+    endpoint: "PUT /attendance/credentials/:id/report-lost",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.attendance.reportCredentialLost(i.credentialId, {
+          idempotencyKey: i.idempotencyKey,
+        }),
+      ),
+  },
+  revokeAccessCredential: {
+    service: "attendance",
+    endpoint: "PUT /attendance/credentials/:id/revoke",
+    impl: (c) => (i) =>
+      wire(c.enc.attendance.revokeCredential(i.credentialId, { idempotencyKey: i.idempotencyKey })),
+  },
+
   // --- goals (services/coaching/development) — goals' reads and writes are all mapped --------------
   athleteGoals: {
     service: "development",
@@ -1301,6 +1333,8 @@ export const HTTP_ROUTES: HttpRoutes = {
   // Record identity + Activity (spec 056): display ids, QR tokens, comments, reactions.
   ...ACTIVITY_ROUTES,
   ...VERIFICATION_ROUTES,
+  ...WALLET_ROUTES,
+  ...WEBHOOKS_ROUTES,
 };
 
 const DAY_MS = 86_400_000;

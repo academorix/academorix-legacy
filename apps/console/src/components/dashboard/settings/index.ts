@@ -24,3 +24,4 @@ export { FrameworkSettingsPage } from "./framework/framework-page";
 export { BrandingSettingsPage } from "./branding-page";
 export { NumberingDrawerRoute } from "./id-formats-card";
 export { ConnectorDetailPage, ConnectorsPage } from "./connectors/connectors-page";
+export { WebhooksSettingsPage } from "./connectors/webhooks-page";

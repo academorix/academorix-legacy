@@ -8,7 +8,8 @@ services/
   encore.app            the one app; global CORS lives here (a service never sets CORS)
   lib/                  shared wiring: AuthData, authz, idempotency, errors, audit message, cache cluster, contracts
   platform/             identity, iam, tenancy, audit, config, settings, files, notifications, presence,
-                        live, activity, support, ai, person-registry, onboarding
+                        live, activity, support, ai, person-registry, onboarding, ocr, verification,
+                        wallet, webhooks
   academy/              structure, people, scheduling, attendance, facilities, competition, calendar-sync, front-desk
   coaching/             development, studio, studio-sync, wearables
   care/                 safety, medical, documents
@@ -171,7 +172,7 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 | `SettingsEnvelopeKey`           | settings      | outside local / test | keyring `<kid>:<base64 32 bytes>[,…]` that seals each academy's data key for `secret` settings (spec 049)                         |
 | `IntercomIdentitySecret`                  | support       | optional (chat)      | Intercom Messenger API secret: signs `intercom_user_jwt` (HS256, 1 h; spec 046); unset = no Messenger                            |
 | `SlackOpsWebhook` | support | optional (ops) | Slack incoming-webhook URL: tenant lifecycle posts (sign-up, plan change, suspension, dispute, failed payout; ids only, row 20.41); unset = no posts |
-| `DiditApiKey` | verification | before KYC goes live | Didit API key: creates verification sessions (backlog 17.4) |
+| `DiditApiKey` | verification | before KYC goes live | Didit API key: creates verification sessions (row 17.4) |
 | `DiditWebhookSecret` | verification | before KYC goes live | verifies Didit's signed webhook; unset = every webhook answers 401 |
 | `DiditKycWorkflowId` | verification | before KYC goes live | the Didit workflow id that runs the KYC checks |
 | `AppleWalletPassTypeId`, `AppleWalletTeamId` | wallet | optional (Apple Wallet) | the Pass Type ID (`pass.…`) and the Apple team that owns it (row 2.21) |

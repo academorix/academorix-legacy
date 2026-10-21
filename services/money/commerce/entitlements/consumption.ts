@@ -160,7 +160,11 @@ async function setFunding(
   const args: unknown[] = [patch.status, now.toISOString()];
   if (patch.attendanceRevision !== undefined) {
     sets.push("attendance_event_id = ?", "attendance_revision = ?", "applied_txn_id = ?");
-    args.push(patch.attendanceEventId ?? null, patch.attendanceRevision, patch.appliedTxnId ?? null);
+    args.push(
+      patch.attendanceEventId ?? null,
+      patch.attendanceRevision,
+      patch.appliedTxnId ?? null,
+    );
   }
   await em.execute(
     `UPDATE booking_fundings SET ${sets.join(", ")} WHERE tenant_id = ${TENANT} AND id = ?`,
@@ -232,7 +236,8 @@ export async function applyAttendance(tx: Tx, msg: AttendanceMessage): Promise<A
 
   const reserved = LIVE.has(status);
   const outcome = attendanceOutcome(msg.status, reserved, policyOf(f));
-  const move = outcome === "consume" || outcome === "forfeit" || outcome === "release" ? outcome : null;
+  const move =
+    outcome === "consume" || outcome === "forfeit" || outcome === "release" ? outcome : null;
   let applied: string | null = null;
   if (move && f.draws.length) {
     applied = (
@@ -278,9 +283,13 @@ export const onAttendanceRecorded = (msg: AttendanceRecordedV1) =>
 export const onAttendanceCorrected = (msg: AttendanceCorrectedV1) =>
   attendanceOp(msg, "consumeAttendance").then(() => undefined);
 
-export const _attendanceRecorded = new Subscription(attendanceRecorded, "commerce-consume-attendance", {
-  handler: onAttendanceRecorded,
-});
+export const _attendanceRecorded = new Subscription(
+  attendanceRecorded,
+  "commerce-consume-attendance",
+  {
+    handler: onAttendanceRecorded,
+  },
+);
 
 export const _attendanceCorrected = new Subscription(
   attendanceCorrected,
@@ -402,7 +411,12 @@ export async function applySessionCancelled(
       if (inserted[0]) {
         await postUnits(
           tx,
-          { kind: "grant", key: `grant:${grantKey}`, athleteId: f.athlete_id, bookingId: f.booking_id },
+          {
+            kind: "grant",
+            key: `grant:${grantKey}`,
+            athleteId: f.athlete_id,
+            bookingId: f.booking_id,
+          },
           unitMoves.grant(grantId, f.units),
         );
         madeUp++;

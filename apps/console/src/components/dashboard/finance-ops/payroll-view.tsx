@@ -46,7 +46,7 @@ import {
   RouteOverlayForm,
 } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
-import { formatDate } from "../format";
+import { formatDate, percent } from "../format";
 import { notify } from "@/components/platform/notify";
 import { PageShell, PageTabs } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";
@@ -504,6 +504,15 @@ function PayslipCard({
             variable: money(slip.variable),
           })}
         </p>
+        {slip.costSplit.length > 1 ? (
+          <p className="type-small text-muted">
+            {t("console.finance.payroll.slip.costSplit", {
+              split: slip.costSplit
+                .map((c) => `${c.branch.name} ${percent(Math.round(c.ratio * 100))}`)
+                .join(" · "),
+            })}
+          </p>
+        ) : null}
         {slip.warnings.length ? (
           <ul
             className="type-small space-y-1 rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground"
@@ -969,6 +978,41 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
             },
           ]}
         />
+        {r.branchCosts.length > 1 ? (
+          <DrawerSection title={t("console.finance.payroll.run.branchCosts")}>
+            <SummaryTable
+              caption={t("console.finance.payroll.run.branchCostsCaption")}
+              columns={[
+                {
+                  id: "branch",
+                  header: t("console.finance.payroll.profiles.col.costCentre"),
+                  cell: (b) => b.branch.name,
+                },
+                {
+                  id: "people",
+                  header: t("console.finance.payroll.col.people"),
+                  align: "end",
+                  cell: (b) => b.headcount,
+                },
+                {
+                  id: "gross",
+                  header: t("console.finance.payroll.col.gross"),
+                  align: "end",
+                  cell: (b) => money(b.gross),
+                },
+                {
+                  id: "net",
+                  header: t("console.finance.payroll.col.netPay"),
+                  align: "end",
+                  cell: (b) => money(b.net),
+                },
+              ]}
+              getRowId={(b) => b.branch.id}
+              minWidth={360}
+              rows={r.branchCosts}
+            />
+          </DrawerSection>
+        ) : null}
         <DrawerSection title={t("console.finance.payroll.run.payslips")}>
           <div className="space-y-2">
             {r.payslips.map((s) => (

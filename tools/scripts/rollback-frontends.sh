@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Roll the console and/or landing Worker back to its previous version. A HUMAN runs this
-# (docs/runbooks/incident.md). The Encore backend has no CLI rollback: use the dashboard.
+# (docs/runbooks/incident.md). The Encore backend: tools/scripts/rollback-backend.sh.
 #
 #   bash tools/scripts/rollback-frontends.sh staging [console|web|all]
 #   bash tools/scripts/rollback-frontends.sh prod all     # asks you to type "prod"

@@ -92,6 +92,7 @@ export const ROUTE_FITS = {
   submitRegistration:
     fits<Fits<Out<"submitRegistration">, Wire<"people", "submitRegistration">>>(true),
   zatcaPreview: fits<Fits<Out<"zatcaPreview">, Wire<"commerce", "zatcaPreview">>>(true),
+  invoicePdf: fits<Fits<Out<"invoicePdf">, Wire<"commerce", "invoicePdf">>>(true),
   acceptDisputes: fits<Fits<Out<"acceptDisputes">, Wire<"commerce", "acceptDisputes">>>(true),
   addDisputeEvidence:
     fits<Fits<Out<"addDisputeEvidence">, Wire<"commerce", "addDisputeEvidence">>>(true),
@@ -256,6 +257,10 @@ export const ROUTE_SERVES = {
     fits<Serves<Wire<"commerce", "adminPaymentPlans">["plans"], Out<"adminPaymentPlans">>>(true),
   createCase: fits<Serves<Wire<"commerce", "createCase">, Out<"createCase">>>(true),
   updateCase: fits<Serves<Wire<"commerce", "updateCase">, Out<"updateCase">>>(true),
+  createInvoicePaymentLink:
+    fits<Serves<Wire<"commerce", "createInvoicePaymentLink">, Out<"createInvoicePaymentLink">>>(
+      true,
+    ),
   openCase: fits<Serves<Wire<"commerce", "openCase">, Out<"openCase">>>(true),
   replyToCase: fits<Serves<Wire<"commerce", "replyToCase">, Out<"replyToCase">>>(true),
   addDisputeEvidence:
@@ -265,6 +270,7 @@ export const ROUTE_SERVES = {
   createPaymentPlan:
     fits<Serves<Wire<"commerce", "createPaymentPlan">, Out<"createPaymentPlan">>>(true),
   zatcaPreview: fits<Serves<Wire<"commerce", "zatcaPreview">, Out<"zatcaPreview">>>(true),
+  invoicePdf: fits<Serves<Wire<"commerce", "invoicePdf">, Out<"invoicePdf">>>(true),
   adminPlans: fits<Serves<Wire<"commerce", "membershipPlans">["plans"], Out<"adminPlans">>>(true),
   adminLeads: fits<Serves<Wire<"people", "leadBoard">, Out<"adminLeads">>>(true),
   adminLead: fits<Serves<Wire<"people", "getLead">, Out<"adminLead">>>(true),

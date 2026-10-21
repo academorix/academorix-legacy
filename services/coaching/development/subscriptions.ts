@@ -134,15 +134,20 @@ export const _scopeMoves = new Subscription(scopeChanged, "development-follow-sc
   },
 });
 
-/** Wearable data → pending card suggestions (coach-approved, pre-fill only). */
+/**
+ * Wearable data → goal-metric readings + pending card suggestions (coach-approved, pre-fill
+ * only); then wearable performance goals settle (auto-achieve when met).
+ */
 export const _wearables = new Subscription(
   wearableSessionImported,
   "development-wearable-suggestions",
   {
-    handler: async (msg) =>
-      inTenant(msg.tenantId, async (em) => {
+    handler: async (msg) => {
+      await inTenant(msg.tenantId, async (em) => {
         await applyWearableSession(em, msg);
-      }),
+      });
+      await settleAfterWrite(msg.tenantId, [msg.athleteId]);
+    },
   },
 );
 

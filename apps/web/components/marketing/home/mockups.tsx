@@ -34,7 +34,7 @@ export function ConsoleFrame({
         <span className="size-2 rounded-full bg-foreground/20" />
         <span className="size-2 rounded-full bg-foreground/20" />
         <span className="ms-3 h-4 flex-1 rounded-full bg-background/80 px-2 text-[9px] leading-4 text-muted">
-          console.academorix.com
+          app.academorix.com
         </span>
       </div>
       <div aria-hidden className="grid grid-cols-[112px_1fr] text-foreground">

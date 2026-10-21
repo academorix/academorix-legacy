@@ -95,6 +95,8 @@ export const ID_PREFIX = {
   goalCheer: "gch",
   /** Development: a coach's note on an athlete (coach-only, or shared with the family). */
   coachNote: "cno",
+  /** Development: a wearable session's reading of one goal metric (top sprint speed…). */
+  metricReading: "mrd",
   /** Development: a public share link to a snapshot (the token itself is never an id). */
   shareLink: "shl",
   /** Development: a coach-awarded special player card (Player of the Match, Graduate…). */
@@ -176,6 +178,10 @@ export const ID_PREFIX = {
   staffBenefit: "sbf",
   /** Finance › staff file: an achievement or milestone. */
   staffAchievement: "sac",
+  /** Tenancy › staff: one effective-dated branch assignment (M8, G4). */
+  staffAssignment: "sas",
+  /** Tenancy › staff: a branch-to-branch transfer request (M8, G4). */
+  staffTransfer: "stx",
   /** Notifications: a registered push device (Expo push token). */
   pushDevice: "pdv",
   /** Front desk (M9): one visitor-log entry (name redacted after retention). */
@@ -192,6 +198,8 @@ export const ID_PREFIX = {
   cashierSession: "csh",
   /** Front desk (X.71): one till movement — cash in / out, or a desk payment with its receipt. */
   tillMovement: "tmv",
+  /** Commerce (spec 058 E.8): a published booking-policy version (append-only). */
+  policyVersion: "plv",
   // --- people service (agent-be-people): M4 prefixes match enrollment/ids.ts ---
   /** Enrollment & CRM: a lead in the acquisition pipeline. */
   lead: "led",
@@ -275,6 +283,8 @@ export const ID_PREFIX = {
   verificationConsent: "vcn",
   /** Verification: one reviewer decision or subject appeal on a case (append-only). */
   verificationReview: "vrv",
+  /** Verification: a person linked to a business (KYB) case — representative, director, UBO … */
+  verificationParty: "vpt",
   // --- wallet passes (row 2.21) ---
   /** Wallet: an Apple / Google Wallet pass whose QR is a revocable opaque token. */
   walletPass: "wps",
@@ -325,6 +335,11 @@ export const ID_PREFIX = {
   // --- OCR / document processing (row 12.13, ADR 0024) ---
   /** OCR: one document read (a clean platform/files upload), reviewed by a person before use. */
   ocrJob: "ocj",
+  // --- tenant form builder (row 12.37, ADR 0027) ---
+  /** Forms: one version (draft or published) of an academy-authored form. */
+  formDefinition: "fdf",
+  /** Structure: an academy-defined custom field on an enrollment (row 2.52b). */
+  customAttribute: "caf",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

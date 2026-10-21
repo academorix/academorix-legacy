@@ -55,7 +55,13 @@ import {
   submitOrder,
   type DraftLine,
 } from "./orders";
-import { createRefund, decideRefund, refundView, targetOf } from "./refunds";
+import {
+  createRefund,
+  decideRefund,
+  refundView,
+  settleCancelledOrderInvoice,
+  targetOf,
+} from "./refunds";
 import { loadSettings, nextNumber, saveSettings } from "./settings";
 import { disputeEvidenceFields, paymentProvider } from "./stripe";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
@@ -465,6 +471,7 @@ export const transitionOrders = api(
                 byUserId: a.userID,
                 note: req.note ?? null,
               });
+            if (o.status === "cancelled") await settleCancelledOrderInvoice(tx, o);
             await tx.audit({
               action: "order.transitioned",
               scopePath: o.scopePath,
@@ -1766,6 +1773,8 @@ export const updateCommerceSettings = api(
             throw APIError.invalidArgument(
               "Document number prefixes are 2–6 capital letters or digits",
             );
+          if (next.reportingCurrency !== null && !/^[A-Z]{3}$/.test(next.reportingCurrency ?? ""))
+            throw APIError.invalidArgument("The reporting currency is a 3-letter ISO 4217 code");
           await saveSettings(tx.em, next);
           await tx.audit({
             action: "settings.updated",

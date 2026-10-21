@@ -43,3 +43,44 @@ The open follow-ups are rows in `/REMAINING-TASKS.md`.
 | 058 E.1 | Session entitlements confirmations | Accept all five recommended defaults in `docs/specs/058-session-entitlements-billing/brief.md` section 12. Revenue recognition default: on consumption (academy setting). Recorded in `docs/specs/058-session-entitlements-billing/decisions.md`. | 15.16 |
 | 8.2 | Settings owner | Confirmed: `services/platform/settings`. | 049 Q1 |
 | 10.7 | Old specs | Move `.agents/specs/001-041` to the `figentra/os` repo (not in this PR). | 10.8 |
+
+## Addendum (2026-10-18): regional pricing guards
+
+| # | Decision | Answer | Built |
+|---|---|---|---|
+| 20.17 | Academorix subscription: a VPN gains nothing | The price book is bound to the pinned `billing_country` (onboarding country), never IP or `CF-IPCountry` (landing display only). If the card issuing country, the Checkout billing address country or the VAT / TRN country maps to a MORE expensive book, the subscription is moved automatically to that book's Price for the same plan and interval (`create_prorations`), flagged `review_flag = 'country_mismatch'` with a note, audited and logged for ops. A cheaper book never applies. After the first payment the billing country changes only by an audited operator action. Stripe Radar reads `price_book` / `billing_country` metadata (rule in `docs/runbooks/integrations-and-secrets.md`). | `resolveChargeBook` in `@academorix/domain`; `services/platform/tenancy/country-guard.ts`; ops resolve action `POST /support/operator/tenants/:id/billing-review` (clear, re-quote, set country) |
+| 20.18 | Academy → family pricing | Prices come from the branch / region and its currency, never the buyer's location (pinned by a test). Per-academy **resident pricing** is a setting (off by default): a percent or fixed discount per membership plan, for athletes whose residency is VERIFIED by a staff-verified, in-date identity document of an accepted type. Self-declared country never qualifies. Only the document id and status are used, never the number. Checked on every invoice: expired or revoked proof ends the discount at the next invoice, no clawback. Invoice line reads "Resident price — verified". | keys `pricing.residents.enabled`, `pricing.residents.discounts`, `pricing.residents.proof`; `services/money/commerce/resident-pricing.ts`; `people.residencyProof` |
+
+---
+
+## Addendum: questionnaire answers (2026-10-18, afternoon and evening)
+
+The owner answered these in chat. Every policy value is still an academy setting; each decision below is that setting's default.
+
+| Topic | Decision |
+| --- | --- |
+| Console bundle | Split now: lazy Sentry, lazy routes, heavy libraries per route. No budget raise. Landed as #612. |
+| Households | Visible to editors and **branch managers** (`households.view`: owner, admin, branch manager, front desk). Finance and medical lose it. Landed as #601. |
+| Cancelled order | Its unpaid invoice is voided automatically. Paid or part-paid invoices go to the refund flow; part-paid refunds go to the family wallet (#597). |
+| Gulf prices (price book v2) | Confirmed: KWD 21/38/67/210, BHD 25/46/82/260, OMR 26/47/84/260, QAR the same as AED. |
+| Price book v3 | Low book: **EG in EGP** 1,249 / 2,249 / 3,999 / 12,499 a month. **MA, TN, DZ, IQ, PK in USD** 25 / 45 / 79 / 249. Prices live in the price book (edited in the ops console in v1.1), never in Sanity. |
+| VAT display | **VAT-inclusive** is the default (confirmed with the accountant). |
+| Subscription country | Card, billing or VAT country on a dearer book moves the subscription up automatically (prorated), flags it and audits it. Cheaper never applies (#538). |
+| Stripe Radar for Fraud Teams | Skipped for the pilot. If enabled later, the value list `low_tier_countries` is EG, MA, TN, DZ, IQ, PK. |
+| Resident pricing | Per-academy setting, off by default. Proof must be a staff-verified, in-date `emirates_id`, `gcc_id`, `national_id` or `passport` (#608). |
+| Virus scanning | GuardDuty S3 Malware Protection. Uploads stay pending until clean. The AWS side is the owner's (row 18.5). |
+| Legal | The pilot runs on draft documents plus a signed pilot agreement; lawyer review in parallel. |
+| Backups | Verify point-in-time recovery and test one staging restore (#605 runbook). |
+| Sentry | EU org `academorix`, free plan, IP storage off. Projects: backend, console, mobile, web. |
+| 2FA | Required for owner, admin and finance, with a 14-day grace. |
+| Founding offer | Expires 2026-12-31. A referral gives one free month to each side. |
+| Collaboration | Presence ships in v1.0; Live Boards are v1.1 (flag off). |
+| Campaign ids | Keep the `mca_` prefix (`cmp_` is competitions). |
+| Sports copy | Gymnastics and athletics are available, not "planned". |
+| Store review | Submit iOS and Android right after the production deploy. |
+| Play target age | 13+ recommended (13–15, 16–17, 18+), so the Families policy doesn't apply. The owner confirms this in Play Console. |
+| Expo Insights / Observe | Insights is added (anonymous). **Observe is rejected** because of children's data (ADR 0028). |
+| Settings | Build all 13 slices of the settings audit (#593), on stacked branches. |
+| Test infrastructure | Heavy tests run on 4 EC2 boxes via `ci-box`. Upgrade to 16 vCPU when the quota increase lands. |
+| Old run-4 draft PRs | Keep them; land them phase by phase through merge trains after launch. |
+| Agents | **Always delegate to subagents** and keep the main session clean. One builder at a time by default. |

@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { zatcaQrPath } from "./invoice-document";
 import { renderInvoicePdf, type InvoicePdfData } from "./invoice-pdf";
 
 const data: InvoicePdfData = {
@@ -34,7 +35,31 @@ const data: InvoicePdfData = {
     vatNumber: "300012345600003",
     crNumber: "1010123456",
   },
+  zatcaQr: null,
 };
+
+// ZATCA Phase 1 TLV (seller, VAT no., time, total, VAT) — a fake but well-formed payload.
+const tlv = (tag: number, v: string) => {
+  const b = Buffer.from(v, "utf8");
+  return Buffer.concat([Buffer.from([tag, b.length]), b]);
+};
+const qrPayload = Buffer.concat([
+  tlv(1, "Al Noor Sports Academy LLC"),
+  tlv(2, "300012345600003"),
+  tlv(3, "2026-10-01T09:00:00Z"),
+  tlv(4, "1610.00"),
+  tlv(5, "210.00"),
+]).toString("base64");
+
+describe("zatcaQrPath", () => {
+  it("draws the payload as square modules inside a quiet zone", () => {
+    const qr = zatcaQrPath(qrPayload);
+    // Version ≥ 1 is 21 modules + 2 × 4 quiet; every module is a 1×1 square path.
+    expect(qr.size).toBeGreaterThanOrEqual(29);
+    expect(qr.d).toMatch(/^(M\d+ \d+h1v1h-1z)+$/);
+    expect(qr.d).not.toContain("M0 0");
+  });
+});
 
 describe("renderInvoicePdf", () => {
   it("renders a PDF in English and Arabic", async () => {
@@ -45,6 +70,17 @@ describe("renderInvoicePdf", () => {
       // PREVIEW_DIR=/some/dir to look at the pages (the visual check for RTL / shaping).
       if (process.env.PREVIEW_DIR)
         writeFileSync(`${process.env.PREVIEW_DIR}/invoice-${lang}.pdf`, bytes);
+    }
+  }, 30_000);
+
+  it("renders the ZATCA QR block in both languages", async () => {
+    for (const lang of ["en", "ar"] as const) {
+      const without = await renderInvoicePdf(data, lang);
+      const withQr = await renderInvoicePdf({ ...data, zatcaQr: qrPayload }, lang);
+      expect(Buffer.from(withQr).subarray(0, 5).toString("latin1")).toBe("%PDF-");
+      expect(withQr.byteLength).toBeGreaterThan(without.byteLength);
+      if (process.env.PREVIEW_DIR)
+        writeFileSync(`${process.env.PREVIEW_DIR}/invoice-${lang}-zatca.pdf`, withQr);
     }
   }, 30_000);
 

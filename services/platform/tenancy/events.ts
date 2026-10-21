@@ -103,7 +103,17 @@ export interface SeasonChangedV1 {
   season: SeasonRefV1;
   /** Teams in this season (subscribers patch their season name / status). */
   teamIds: string[];
+  /** Absent = `updated`. `rolled_over`: `season` is the target season and `rollover` is set. */
+  kind?: "updated" | "rolled_over";
+  /** Set on `rolled_over`: each source team and the team its athletes move into. */
+  rollover?: SeasonRolloverV1 | null;
   occurredAt: string;
+}
+
+export interface SeasonRolloverV1 {
+  fromSeasonId: string;
+  toSeasonId: string;
+  teamMap: { fromTeamId: string; toTeamId: string }[];
 }
 
 export const seasonChanged = new Topic<SeasonChangedV1>("season-changed", {
@@ -190,6 +200,28 @@ export interface TrialReminderV1 {
 }
 
 export const trialReminder = new Topic<TrialReminderV1>("trial-reminder", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `tenancy.dunning-stage` v1 (row 2.71, owner decision D-10) — an unpaid academy reached an
+ * automatic stage: `read_only` (staff view / export only) or `suspended` (data kept). notifications
+ * tells each recipient (the academy's `settings.billing.manage` holders). Emitted once per stage
+ * change by the hourly dunning sweep; a paid invoice lifts the stage without an event.
+ */
+export interface DunningStageV1 {
+  version: 1;
+  tenantId: string;
+  stage: "read_only" | "suspended";
+  /** When the first unpaid renewal failed. */
+  unpaidSince: string;
+  /** While read-only: the unpaid day count at which the academy is suspended; null once suspended. */
+  suspendsAfterDays: number | null;
+  recipientUserIds: string[];
+  occurredAt: string;
+}
+
+export const dunningStageReached = new Topic<DunningStageV1>("dunning-stage", {
   deliveryGuarantee: "at-least-once",
 });
 

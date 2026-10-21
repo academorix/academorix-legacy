@@ -313,6 +313,11 @@ export interface NotificationPayloads {
     access_changed: { summary: string };
     /** The academy's 15-day trial reached day 10 or 14 (to `settings.billing.manage` holders). */
     trial_reminder: { day: number; daysLeft: number; trialEndsAt: Iso };
+    /**
+     * The Academorix subscription stayed unpaid: the academy turned read-only for staff, or was
+     * suspended (row 2.71, D-10; to `settings.billing.manage` holders). Paying restores it.
+     */
+    subscription_unpaid: { stage: "read_only" | "suspended"; unpaidSince: Iso };
     /** A BYO messaging provider refused the academy's credentials; the channel is paused (048 7.7). */
     provider_paused: { channel: string; provider: string };
     /** An upload failed the virus scan (or couldn't be scanned) and was quarantined (S.62). */
@@ -962,6 +967,7 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "account.password_changed": () => ({ mobile: "/settings", console: "/settings/security" }),
   "account.access_changed": () => ({ mobile: "/settings", console: "/settings/users" }),
   "account.trial_reminder": () => ({ mobile: "/settings", console: "/settings/plan" }),
+  "account.subscription_unpaid": () => ({ mobile: "/settings", console: "/settings/plan" }),
   // Support access (spec 046): granted / entered / revoked / expired — the grants list.
   "account.support_access": () => ({ mobile: "/help", console: "/help/support-access" }),
   "account.support_ticket_replied": (d) => ({

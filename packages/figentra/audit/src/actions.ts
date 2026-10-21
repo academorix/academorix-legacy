@@ -43,6 +43,7 @@ export type AuditTargetType =
   | "staff_invite"
   | "grant"
   | "sport"
+  | "custom_attribute"
   | "settings"
   // Settings → Integrations & API and Domains (BL 3.1)
   | "api_key"
@@ -141,7 +142,8 @@ export type AuditTargetType =
   | "region"
   | "short_link"
   | "site"
-  | "webhook_endpoint";
+  | "webhook_endpoint"
+  | "form_definition";
 
 export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   support_grant: "Support access",
@@ -180,6 +182,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   staff_invite: "Staff invite",
   grant: "Access grant",
   sport: "Sport",
+  custom_attribute: "Custom field",
   settings: "Settings",
   setting: "Setting",
   api_key: "API key",
@@ -265,6 +268,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   short_link: "Short link",
   site: "Website",
   webhook_endpoint: "Webhook endpoint",
+  form_definition: "Form",
 };
 
 /** Which area of the product an action belongs to (the viewer's module filter). */
@@ -325,6 +329,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "athlete.updated": a("Athlete updated", "athletes", "athlete", "update"),
   "athlete.status_changed": a("Athlete status changed", "athletes", "athlete", "transition"),
   "special_card.awarded": a("Special card awarded", "development", "athlete", "create"),
+  "card_photo.set": a("Player card photo set", "development", "athlete", "update"),
+  "card_photo.removed": a("Player card photo removed", "development", "athlete", "update"),
   "card_settings.updated": a("Player card settings updated", "development", "settings", "update"),
   "norm_table.updated": a("Performance norms updated", "development", "settings", "update"),
   "athlete.imported": a("Athletes imported", "athletes", "athlete", "create"),
@@ -585,6 +591,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "season.created": a("Season created", "structure", "season", "create"),
   "season.status_changed": a("Season status changed", "structure", "season", "transition"),
   "season.rolled_over": a("Season rolled over", "structure", "season", "create"),
+  "season.athletes_rolled_over": a("Athletes rolled over", "athletes", "season", "create"),
   "registration_window.saved": a(
     "Registration window saved",
     "structure",
@@ -600,6 +607,12 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "staff.updated": a("Staff member updated", "structure", "staff", "update"),
   "staff.photo_set": a("Staff photo set", "structure", "staff", "update"),
   "staff.photo_removed": a("Staff photo removed", "structure", "staff", "update"),
+  "staff.assigned": a("Staff assigned to a branch", "structure", "staff", "create"),
+  "staff_transfer.requested": a("Staff transfer requested", "structure", "staff", "create"),
+  "staff_transfer.approved": a("Staff transfer approved", "structure", "staff", "transition"),
+  "staff_transfer.rejected": a("Staff transfer rejected", "structure", "staff", "transition"),
+  "staff_transfer.cancelled": a("Staff transfer cancelled", "structure", "staff", "transition"),
+  "staff_transfer.completed": a("Staff transfer completed", "structure", "staff", "transition"),
   "branch.archived": a("Branch archived", "structure", "branch", "transition"),
   "staff_invite.created": a("Staff invited", "access", "staff_invite", "create", "security"),
   "staff_invite.revoked": a(
@@ -748,6 +761,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "policy.updated": a("Policy changed", "settings", "policy", "update"),
   "sport.terminology_changed": a("Sport terminology changed", "settings", "sport", "update"),
   "sport.attributes_changed": a("Sport attributes changed", "settings", "sport", "update"),
+  "custom_attribute.created": a("Custom field added", "settings", "custom_attribute", "create"),
+  "custom_attribute.updated": a("Custom field changed", "settings", "custom_attribute", "update"),
+  "custom_attribute.archived": a(
+    "Custom field archived",
+    "settings",
+    "custom_attribute",
+    "transition",
+  ),
   // enrollment & CRM (M4)
   "lead.created": a("Lead added", "enrollment", "lead", "create"),
   "lead.updated": a("Lead updated", "enrollment", "lead", "update"),
@@ -922,6 +943,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "message.sent": a("Message sent", "communication", "message", "create", "safeguarding"),
   "message.hidden": a(
     "Message hidden from own view",
+    "communication",
+    "message",
+    "update",
+    "safeguarding",
+  ),
+  "message.edited": a(
+    "Message edited (original kept)",
     "communication",
     "message",
     "update",
@@ -1201,6 +1229,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "record.viewed": a("Record viewed", "access", "athlete", "view", "access"),
   "record.exported": a("Record exported", "access", "athlete", "export", "access"),
   // phase 2: actions services record that the catalogue lacked
+  "billing.country_mismatch": a("Billing country mismatch", "settings", "settings", "update"),
   "access_credential.issued": a("Access band issued", "front_desk", "access_credential", "create"),
   "gate.created": a("Gate added", "front_desk", "gate", "create"),
   "branch.notes_saved": a("Branch notes saved", "structure", "branch", "update"),
@@ -1224,6 +1253,12 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "verification_case",
     "transition",
   ),
+  "verification_case.party_added": a(
+    "Business check person added",
+    "safety",
+    "verification_case",
+    "update",
+  ),
   "verification_case.review_viewed": a(
     "Identity check review viewed",
     "safety",
@@ -1243,6 +1278,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "webhook_endpoint",
     "transition",
   ),
+  // Forms (services/platform/forms): key, version and counts only, never a submission value
+  "form_definition.draft_saved": a("Form draft saved", "settings", "form_definition", "update"),
+  "form_definition.published": a("Form published", "settings", "form_definition", "transition"),
 });
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

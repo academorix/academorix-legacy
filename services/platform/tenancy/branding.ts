@@ -10,7 +10,7 @@ import { guard } from "../../lib/errors";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { authAs } from "../../lib/synthetic-auth";
 import { settingsChanged } from "../settings/events";
-import { sanitiseFromName } from "./branding-name";
+import { sanitiseFromName, sanitiseReplyTo } from "./branding-name";
 import { brandingCache } from "./cache";
 import { TenantRow } from "./entities";
 import { tenantUpdated } from "./events";
@@ -18,7 +18,7 @@ import { getOrm } from "./orm";
 import { planOf } from "./plans";
 import { themeWire } from "./theme";
 
-export { sanitiseFromName };
+export { sanitiseFromName, sanitiseReplyTo };
 
 /*
  * Spec 057 §4.2 (V.6): the one branding read every surface (email, push, PDF) takes. The plan
@@ -31,8 +31,8 @@ export { sanitiseFromName };
  * every academy. Answers are cached in `tenancy-runtime` for 5 min, cleared per academy on
  * `tenant-updated` and on a `branding.*` settings change.
  *
- * shortcut: no `branding.email.replyTo` yet (needs a verified-address flow), so replyTo is null;
- * add it with that flow.
+ * `branding.email.replyTo` (sanitised again here) is the Reply-To on academy mail (row 2.36);
+ * empty or unusable = no Reply-To.
  */
 
 export interface AcademyBranding {
@@ -55,6 +55,8 @@ export interface AcademyBranding {
 export interface BrandingPrefs {
   /** `branding.email.fromName`; "" = the academy name. */
   fromName: string;
+  /** `branding.email.replyTo`; "" = no Reply-To. */
+  replyTo: string;
   /** `branding.push.academyName`. */
   pushAcademyName: boolean;
   /** Platform `branding.fallback`: the operator forced the Academorix frame. */
@@ -63,6 +65,7 @@ export interface BrandingPrefs {
 
 export const DEFAULT_PREFS: BrandingPrefs = {
   fromName: "",
+  replyTo: "",
   pushAcademyName: true,
   forceFallback: false,
 };
@@ -102,7 +105,7 @@ export function resolveBranding(
     theme: themeWire(t.theme),
     email: {
       fromName: sanitiseFromName(prefs.fromName) ?? sanitiseFromName(t.name),
-      replyTo: null,
+      replyTo: sanitiseReplyTo(prefs.replyTo),
     },
     source: "academy",
   };
@@ -112,10 +115,12 @@ export function resolveBranding(
 export function prefsFrom(entries: { key: string; value: unknown }[]): BrandingPrefs {
   const v = (key: string) => entries.find((e) => e.key === key)?.value;
   const fromName = v("branding.email.fromName");
+  const replyTo = v("branding.email.replyTo");
   const push = v("branding.push.academyName");
   const fallback = v("branding.fallback");
   return {
     fromName: typeof fromName === "string" ? fromName : DEFAULT_PREFS.fromName,
+    replyTo: typeof replyTo === "string" ? replyTo : DEFAULT_PREFS.replyTo,
     pushAcademyName: typeof push === "boolean" ? push : DEFAULT_PREFS.pushAcademyName,
     forceFallback: typeof fallback === "boolean" ? fallback : DEFAULT_PREFS.forceFallback,
   };

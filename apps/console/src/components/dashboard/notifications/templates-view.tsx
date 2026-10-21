@@ -11,12 +11,14 @@ import { useT } from "@/lib/i18n";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { ALL } from "../filters";
 import { useNotificationLabels } from "./labels";
+import { TemplateCopySheet } from "./template-copy-sheet";
 
 /*
  * /communication/notifications/templates — the notification system matrix (spec 051 §52): every
  * operational notification with its category, channels (email / SMS / push / in-app), React
  * Email template and 30-day volume. Searchable, filterable and paged instead of one long list;
- * which channels are on by default stays in Settings → Notifications.
+ * which channels are on by default stays in Settings → Notifications. A row opens the academy's
+ * own wording for it (backlog 2.47).
  */
 export function NotificationTemplatesView() {
   const t = useT();
@@ -25,6 +27,7 @@ export function NotificationTemplatesView() {
   const [channel, setChannel] = useState<string>(ALL);
   const [category, setCategory] = useState<string>(ALL);
   const [kind, setKind] = useState<string>(ALL);
+  const [editing, setEditing] = useState<NotificationTemplate | null>(null);
 
   const resource = useResource<NotificationTemplate>({
     noun: "template",
@@ -154,12 +157,21 @@ export function NotificationTemplatesView() {
           },
         ]}
         getRowId={(r) => r.key}
+        rowActions={[
+          {
+            id: "wording",
+            label: t("console.ops.notifications.copy.edit"),
+            onAction: setEditing,
+          },
+        ]}
+        onView={setEditing}
         initialSort={{ column: "name", direction: "ascending" }}
         resource={resource}
         search={(r) => `${r.name} ${r.description} ${r.key} ${r.emailTemplate ?? ""}`}
         searchPlaceholder={t("console.ops.notifications.templates.search")}
         selectable={false}
       />
+      <TemplateCopySheet template={editing} onClose={() => setEditing(null)} />
     </div>
   );
 }

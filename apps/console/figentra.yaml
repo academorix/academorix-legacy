@@ -30,7 +30,7 @@ runtime: { language: typescript, versions: { node: "24" }, package_manager: pnpm
 checks:
   standard: [format, lint, typecheck, test, build, size, wrangler-config]
   config:
-    # size-limit (brotli) over the build; numbers mirror ci/scripts/console-bundle-budget.mjs (gzip).
+    # size-limit (brotli) over the build; numbers mirror ci/scripts/console-bundle-budget.json (gzip).
     # That script owns the initial-load budget (entry + modulepreloads + CSS, which no size-limit glob
     # can name) and is chained onto the console `build` script, so the `build` check enforces it.
     # Raise a number only in a reviewed change that says why.

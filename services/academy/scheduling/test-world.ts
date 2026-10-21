@@ -2,6 +2,7 @@ import { localDateOf, utcToLocal, zonedWallToUtc } from "@academorix/domain";
 import { newPublicId, toPublicId, fromPublicId } from "@academorix/db";
 import { scheduling, tenancy } from "~encore/clients";
 
+import { clearStaff } from "../../care/safety/testing";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 
@@ -308,6 +309,13 @@ export async function soonSession(
   opts: { teamId?: string; resourceIds?: string[]; coachStaffIds?: string[] } = {},
 ) {
   const startLocal = utcToLocal(new Date(Date.now() + minutes * 60_000), TZ);
+  // A fresh coach each time: back-to-back test sessions must not double-book one. Not a team
+  // coach, so it must pass safety's vetting gate (row 2.56) first.
+  let coachStaffIds = opts.coachStaffIds;
+  if (!coachStaffIds) {
+    coachStaffIds = [newPublicId("staff")];
+    await clearStaff(coachStaffIds, { authData: w.owner });
+  }
   const r = await scheduling.createSessions(
     {
       idempotencyKey: idem(),
@@ -317,8 +325,7 @@ export async function soonSession(
       startLocal,
       durationMinutes: 60,
       resourceIds: opts.resourceIds ?? [],
-      // A fresh coach each time: back-to-back test sessions must not double-book one.
-      coachStaffIds: opts.coachStaffIds ?? [newPublicId("staff")],
+      coachStaffIds,
       recurrence: null,
       skipBreaks: false,
       rsvp: { required: true, opensDaysBefore: 7, closesHoursBefore: 2, reminderHoursBefore: 24 },

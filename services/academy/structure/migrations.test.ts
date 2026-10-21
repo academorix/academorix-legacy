@@ -11,6 +11,7 @@ describe("structure migrations", () => {
       "structure_organizations",
       "structure_branches",
       "structure_team_profiles",
+      "structure_custom_attributes",
     ])
       expect(s.get(t)).toMatchObject({
         enabled: true,

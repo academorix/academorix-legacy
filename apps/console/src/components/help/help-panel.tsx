@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   CircleQuestion,
   Comment,
+  ListUl,
   LockOpen,
   Magnifier,
   ShieldKeyhole,
@@ -24,15 +25,17 @@ import { useI18n } from "@/lib/i18n";
 
 import { ContactSupportForm } from "./contact-form";
 import { GrantAccessForm } from "./grant-access";
+import { MyRequests, RequestThread } from "./my-requests";
 
 /*
  * Help & support (spec 046, criteria 6.1, 6.2, 6.6, 7.3): a top-bar button on every console
  * route opens this panel — articles for the current page (or, when there are none, the Help
- * Centre search instead of an empty list), the Help Centre, Contact support, Grant support
- * access and the Support access page. Opening it records `help_opened`.
+ * Centre search instead of an empty list), the Help Centre, Contact support, My requests (the
+ * member's tickets and their threads, row 2.50), Grant support access and the Support access
+ * page. Opening it records `help_opened`.
  */
 
-type View = "home" | "contact" | "grant";
+type View = "home" | "contact" | "grant" | "requests" | "ticket";
 
 const EXTERNAL = "noopener noreferrer";
 
@@ -98,12 +101,15 @@ function HelpPanel({
 }) {
   const { t } = useI18n();
   const [view, setView] = useState<View>(contact ? "contact" : "home");
+  const [ticketId, setTicketId] = useState<string | null>(null);
   const title =
     view === "contact"
       ? t("support.ticket.title")
       : view === "grant"
         ? t("support.grant.title")
-        : t("support.help.title");
+        : view === "requests" || view === "ticket"
+          ? t("support.requests.title")
+          : t("support.help.title");
 
   return (
     <OverlaySheet ariaLabel={title} isOpen={isOpen} size="sm" onOpenChange={onOpenChange}>
@@ -111,8 +117,13 @@ function HelpPanel({
         chat={chat}
         contact={contact}
         enabled={isOpen}
+        ticketId={ticketId}
         title={title}
         view={view}
+        onOpenTicket={(id) => {
+          setTicketId(id);
+          setView("ticket");
+        }}
         onView={setView}
       />
     </OverlaySheet>
@@ -127,6 +138,8 @@ function HelpPanelContent({
   enabled,
   chat,
   contact,
+  ticketId,
+  onOpenTicket,
 }: {
   view: View;
   onView: (v: View) => void;
@@ -134,6 +147,8 @@ function HelpPanelContent({
   enabled: boolean;
   chat: IntercomIdentity | null;
   contact: SupportTicketCategory | null;
+  ticketId: string | null;
+  onOpenTicket: (id: string) => void;
 }) {
   const { t } = useI18n();
   const layer = useOverlayLayer();
@@ -150,7 +165,7 @@ function HelpPanelContent({
             className="-ms-1.5 size-11 shrink-0 sm:size-9"
             size="sm"
             variant="ghost"
-            onPress={() => layer.guard(() => onView("home"))}
+            onPress={() => layer.guard(() => onView(view === "ticket" ? "requests" : "home"))}
           >
             <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
           </Button>
@@ -179,6 +194,10 @@ function HelpPanelContent({
           <ContactSupportForm initialCategory={contact} onDone={done} />
         ) : view === "grant" ? (
           <GrantAccessForm onDone={done} />
+        ) : view === "requests" ? (
+          <MyRequests enabled={enabled} onOpen={onOpenTicket} />
+        ) : view === "ticket" && ticketId ? (
+          <RequestThread id={ticketId} />
         ) : (
           <HelpHome chat={chat} enabled={enabled} onClose={done} onView={onView} />
         )}
@@ -273,6 +292,14 @@ function HelpHome({
         >
           <Comment aria-hidden className="size-4" />
           {t("support.help.contact")}
+        </Button>
+        <Button
+          className="min-h-11 justify-start sm:min-h-9"
+          variant="secondary"
+          onPress={() => onView("requests")}
+        >
+          <ListUl aria-hidden className="size-4" />
+          {t("support.requests.title")}
         </Button>
         <Button
           className="min-h-11 justify-start sm:min-h-9"

@@ -332,22 +332,33 @@ export const planLimits = api(
  */
 export const planState = api(
   { expose: false, method: "POST", path: "/internal/tenancy/plan-state" },
-  async (req: { tenantId: string }): Promise<{ readOnly: boolean; suspended?: boolean }> =>
+  async (req: {
+    tenantId: string;
+  }): Promise<{ readOnly: boolean; suspended?: boolean; staffReadOnly?: boolean }> =>
     guard(async () => {
-      const [s, status] = await withTenant(
+      const [s, status, dunning] = await withTenant(
         await getOrm(),
         { tenantID: req.tenantId },
-        async (em) => [
-          await planOf(em),
-          (await em.findOne(TenantRow, { id: req.tenantId as never }))?.status ?? "",
-        ],
+        async (em) =>
+          [
+            await planOf(em),
+            (await em.findOne(TenantRow, { id: req.tenantId as never }))?.status ?? "",
+            (await subscriptionRow(em))?.dunning_stage ?? null,
+          ] as const,
       );
       // A closing academy is read-only for its whole grace period, and stays so while erasing
       // (tenant-erasure policy).
       const readOnly = ["closing", "erasing"].includes(status) || s?.status === "read_only";
-      // An operator-suspended academy: every call is refused (lib/read-only.ts). Present only
-      // when true, so the common answer stays `{ readOnly }`.
-      return status === "suspended" ? { readOnly, suspended: true } : { readOnly };
+      // An operator-suspended academy, or one unpaid past the suspend threshold (row 2.71): every
+      // call is refused (lib/read-only.ts). An unpaid academy past the read-only threshold is
+      // read-only for staff only — the authHandler applies `staffReadOnly` to staff grants, so
+      // families are unaffected. Each flag is present only when true, so the common answer stays
+      // `{ readOnly }`.
+      return {
+        readOnly,
+        ...(status === "suspended" || dunning === "suspended" ? { suspended: true } : {}),
+        ...(dunning === "read_only" ? { staffReadOnly: true } : {}),
+      };
     }),
 );
 

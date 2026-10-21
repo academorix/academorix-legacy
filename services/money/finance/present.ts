@@ -5,7 +5,9 @@ import {
   maskTail,
   nextOccurrence,
   payModels,
+  branchAllocationsOf,
   payRunApprovalBlocker,
+  payrollCostByBranch,
   payRunTotals,
   vatReclaim,
   wpsProblems,
@@ -375,6 +377,12 @@ export function slipView(
         addedByName: d.userName(x.addedBy) ?? UNKNOWN,
         addedAt: x.addedAt,
       })),
+    costSplit: branchAllocationsOf(s).map((x) => ({
+      branch: { id: x.branchScopeId, name: d.scopeName(x.branchScopeId) },
+      ratio: x.ratio,
+      gross: money(x.grossMinor, s.currency),
+      net: money(x.amountMinor, s.currency),
+    })),
   };
 }
 
@@ -477,6 +485,12 @@ export function runView(
       blocker,
     },
     wpsProblems: wpsIssues(r, s, profiles, d),
+    branchCosts: payrollCostByBranch(r.payslips).map((x) => ({
+      branch: { id: x.branchScopeId, name: d.scopeName(x.branchScopeId) },
+      headcount: x.headcount,
+      gross: money(x.grossMinor, r.currency),
+      net: money(x.netMinor, r.currency),
+    })),
   };
 }
 

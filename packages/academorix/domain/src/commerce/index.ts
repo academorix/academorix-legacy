@@ -20,3 +20,4 @@ export * from "./entitlements";
 export * from "./booking-policy";
 export * from "./entitlement-lifecycle";
 export * from "./family-pricing";
+export * from "./fx";

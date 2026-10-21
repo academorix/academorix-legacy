@@ -189,6 +189,41 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  customAttributes: {
+    service: "structure",
+    endpoint: "GET /structure/custom-attributes",
+    impl: (c) => (q) => wire(c.enc.structure.listCustomAttributes({ ...q })),
+  },
+  createCustomAttribute: {
+    service: "structure",
+    endpoint: "POST /structure/custom-attributes",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.structure.createCustomAttribute({
+          ...w(i),
+          validation: w(i.validation),
+        }),
+      ),
+  },
+  updateCustomAttribute: {
+    service: "structure",
+    endpoint: "PATCH /structure/custom-attributes/:id",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.structure.updateCustomAttribute(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          type: i.type,
+          label: i.label,
+          validation: i.validation && w(i.validation),
+        }),
+      ),
+  },
+  archiveCustomAttribute: {
+    service: "structure",
+    endpoint: "PUT /structure/custom-attributes/:id/archive",
+    impl: (c) => (i) =>
+      wire(c.enc.structure.archiveCustomAttribute(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
   upsertBranch: {
     service: "tenancy",
     endpoint: "POST /tenancy/branches",

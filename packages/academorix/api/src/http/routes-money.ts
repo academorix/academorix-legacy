@@ -352,6 +352,12 @@ export const MONEY_ROUTES: HttpRoutes = {
       return wire(c.enc.commerce.adminOrder(i.orderId));
     },
   },
+  createInvoicePaymentLink: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/invoices/:id/payment-link",
+    impl: (c) => (i) =>
+      c.enc.commerce.createInvoicePaymentLink(i.invoiceId, { idempotencyKey: i.idempotencyKey }),
+  },
 
   // --- console: refunds & returns -----------------------------------------------------------------
   adminRefunds: {
@@ -532,5 +538,10 @@ export const MONEY_ROUTES: HttpRoutes = {
     service: "commerce",
     endpoint: "GET /commerce/admin/zatca/preview",
     impl: (c) => (i) => wire(c.enc.commerce.zatcaPreview(w(i))),
+  },
+  invoicePdf: {
+    service: "commerce",
+    endpoint: "GET /commerce/invoices/:id/pdf",
+    impl: (c) => (i) => wire(c.enc.commerce.invoicePdf(i.invoiceId, { lang: i.lang })),
   },
 };

@@ -72,7 +72,14 @@ export function HomeRedirect({ home }: { home: Href }) {
  * shortcut: Android snapshots are taken before JS sees "background", so the cover may miss them
  * there; upgrade to FLAG_SECURE (expo-screen-capture) on those screens if QA sees one leak.
  */
-export function PrivacyCover({ signedIn }: { signedIn: boolean }) {
+export function PrivacyCover({
+  signedIn,
+  coverAll = false,
+}: {
+  signedIn: boolean;
+  /** A shared desk with the academy's privacy cover on: every screen (row 4.40). */
+  coverAll?: boolean;
+}) {
   const pathname = usePathname();
   const { prefs } = useBiometrics();
   const [away, setAway] = useState(AppState.currentState !== "active");
@@ -80,7 +87,7 @@ export function PrivacyCover({ signedIn }: { signedIn: boolean }) {
     const sub = AppState.addEventListener("change", (s) => setAway(s !== "active"));
     return () => sub.remove();
   }, []);
-  if (!signedIn || !away || !needsPrivacyCover(pathname, !!prefs?.unlock)) return null;
+  if (!signedIn || !away || !needsPrivacyCover(pathname, !!prefs?.unlock || coverAll)) return null;
   return (
     <View
       className="absolute inset-0 items-center justify-center bg-background"

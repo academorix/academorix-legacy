@@ -217,6 +217,18 @@ async function persistScoped(
   checkVersion(current, input.expectedVersion);
   if (input.reset && !current)
     return { changed: false, before: null, after: null, version: 0, seq: 0 };
+  // shortcut: two concurrent writes of the same value can both pass; fine for an admin-edited prefix.
+  if (def.distinctAcrossNodes && !input.reset && kind !== "user") {
+    const [clash] = await em.execute<{ one: number }[]>(
+      `SELECT 1 AS one FROM scope_values
+       WHERE tenant_id = ?::uuid AND key = ? AND NOT cleared AND scope_kind IN ('tenant', 'node')
+         AND value = ?::jsonb AND NOT (scope_kind = ? AND scope_ref = ?)
+       LIMIT 1`,
+      [tenantUuid, def.key, json(value), kind, ref],
+    );
+    if (clash)
+      throw APIError.failedPrecondition(`${def.key}: another branch already uses this value`);
+  }
   const version = (row?.version ?? 0) + 1;
   const [out] = await em.execute<{ seq: string }[]>(
     `INSERT INTO scope_values (tenant_id, scope_kind, scope_ref, key, value, cleared, enforced,
@@ -317,6 +329,18 @@ export async function writeValue(a: AuthData, input: WriteInput): Promise<Effect
   if (parent.locked)
     throw APIError.failedPrecondition(`${def.key} is locked at the ${parent.locked.scope} scope`);
   const value = input.reset ? null : validateValue(def, input, parent.value);
+  if (def.distinctAcrossNodes && sel.scope === "node" && !input.reset) {
+    // the academy's value may be an unstored default the persist-time check cannot see
+    const academy = resolveKey(
+      def,
+      chain.layers.slice(0, chain.layers.findIndex((l) => l.scope === "tenant") + 1),
+      { planHas: chain.planHas },
+    );
+    if (value === parent.value || value === academy.value)
+      throw APIError.failedPrecondition(
+        `${def.key}: a branch needs its own value, not the inherited one`,
+      );
+  }
   const selector = selectorString(sel);
 
   return idempotent(

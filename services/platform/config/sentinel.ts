@@ -71,6 +71,7 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "UnifonicAppSid",
   "UnifonicWebhookSecret",
   "WebhookSecretKeyring",
+  "WebPushVapidPrivateKey",
   "WhatsAppAccessToken",
   "WhatsAppAppSecret",
   "WhatsAppWebhookVerifyToken",

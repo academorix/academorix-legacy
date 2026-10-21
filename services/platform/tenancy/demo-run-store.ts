@@ -1,14 +1,17 @@
 import { withGlobal } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import type { DemoRunMode, DemoRunResult, DemoSeedRunRecord } from "./demo-run-types";
+import type { DemoRunMode, DemoRunResult, DemoRunState, DemoSeedRunRecord } from "./demo-run-types";
 import { getOrm } from "./orm";
 
 /*
- * A demo-world run's status, result and single-flight lock, in `demo_seed_runs` (migration 23).
+ * A demo-world run's status, result, step progress and single-flight lock, in `demo_seed_runs`
+ * (migrations 23, 24).
  * The database, not the cache: Encore Cloud's cache is in-memory per instance, so when staging's
  * instance was replaced mid-seed (2026-10-18) the run vanished (status 404) and the real error
- * was lost. A run whose instance died stays `running`; after STALE_MINUTES any read marks it
+ * was lost. The run is a chain of short steps (tenancy/demo-ops.ts), each beating
+ * `heartbeat_at` when it starts and ends; a run whose chain broke (its instance died) stays
+ * `running`, and once its heartbeat is older than HEARTBEAT_STALE_MINUTES any read marks it
  * failed ("interrupted"), which also frees the lock.
  *
  * The table is global by design: operator tooling with no tenant data (run ids, counts and a
@@ -17,18 +20,23 @@ import { getOrm } from "./orm";
  *   - one active run: the partial unique index `demo_seed_runs_one_active` admits exactly one
  *     `queued` / `running` row across every instance (queueRun's INSERT loses the race);
  *   - one worker per run: `claimRun` flips queued → running in a single UPDATE … WHERE
- *     status = 'queued', so an at-least-once redelivery finds the row already claimed.
+ *     status = 'queued', so an at-least-once redelivery finds the row already claimed;
+ *   - one worker per step: `beginStep` admits step i only when exactly i steps are done and
+ *     step i was not begun yet, so a redelivered step (done or in flight) is a no-op.
  */
 
 /** The full wipe leaves this table alone, so a reset keeps its own record (purge-all.ts). */
 export const DEMO_RUN_TABLE = "demo_seed_runs";
 
-/** Longer than any healthy run (ackDeadline is 10m); older active runs died with their instance. */
-export const STALE_MINUTES = 30;
+/**
+ * Longer than any healthy step (each is bounded to a couple of minutes; the settle wait caps at
+ * 2); an active run with no heartbeat for this long lost its chain with its instance.
+ */
+export const HEARTBEAT_STALE_MINUTES = 10;
 
 export const INTERRUPTED =
-  "interrupted: the backend instance restarted mid-run (check memory / health in Encore Cloud); " +
-  "steps are idempotent, so run `seed` again to finish";
+  "interrupted: no step started or finished for 10 minutes (the step chain broke — check the " +
+  "demo-seed-worker traces in Encore Cloud); steps are idempotent, so run `seed` again to finish";
 
 interface Row {
   run_id: string;
@@ -39,11 +47,17 @@ interface Row {
   finished_at: string | null;
   result: DemoRunResult | null;
   error: string | null;
+  current_step: string | null;
+  steps_done: number;
+  steps_total: number | null;
+  heartbeat_at: string | null;
 }
 
 const COLS = `run_id::text, mode, status,
   to_json(requested_at)#>>'{}' AS requested_at, to_json(started_at)#>>'{}' AS started_at,
-  to_json(finished_at)#>>'{}' AS finished_at, result, error`;
+  to_json(finished_at)#>>'{}' AS finished_at, result, error, current_step,
+  jsonb_array_length(steps_done) AS steps_done, steps_total,
+  to_json(heartbeat_at)#>>'{}' AS heartbeat_at`;
 
 // Postgres renders timestamptz as `…+00:00`; the wire keeps the ISO `…Z` the cache used to store.
 const iso = (t: string | null) => (t === null ? null : new Date(t).toISOString());
@@ -57,14 +71,18 @@ const toRecord = (r: Row): DemoSeedRunRecord => ({
   finishedAt: iso(r.finished_at),
   result: r.result,
   error: r.error,
+  currentStep: r.current_step,
+  stepsDone: Number(r.steps_done),
+  stepsTotal: r.steps_total,
+  heartbeatAt: iso(r.heartbeat_at),
 });
 
 async function expireStale(em: EntityManager): Promise<void> {
   await em.execute(
     `UPDATE ${DEMO_RUN_TABLE} SET status = 'failed', error = ?, finished_at = now()
      WHERE status IN ('queued', 'running')
-       AND coalesce(started_at, requested_at) < now() - make_interval(mins => ?)`,
-    [INTERRUPTED, STALE_MINUTES],
+       AND coalesce(heartbeat_at, started_at, requested_at) < now() - make_interval(mins => ?)`,
+    [INTERRUPTED, HEARTBEAT_STALE_MINUTES],
   );
 }
 
@@ -108,18 +126,61 @@ export function queueRun(
 }
 
 /**
- * The worker's claim: flip `runId` queued → running atomically; undefined when the run is
- * already claimed or finished (an at-least-once redelivery then does nothing).
+ * The worker's claim: flip `runId` queued → running atomically, with its step count; undefined
+ * when the run is already claimed or finished (an at-least-once redelivery then does nothing).
  */
-export function claimRun(runId: string): Promise<DemoSeedRunRecord | undefined> {
+export function claimRun(
+  runId: string,
+  stepsTotal: number | null = null,
+): Promise<DemoSeedRunRecord | undefined> {
   return run(async (em) => {
     const rows = await em.execute<Row[]>(
-      `UPDATE ${DEMO_RUN_TABLE} SET status = 'running', started_at = now()
+      `UPDATE ${DEMO_RUN_TABLE} SET status = 'running', started_at = now(), heartbeat_at = now(),
+         steps_total = ?
        WHERE run_id = ?::uuid AND status = 'queued'
        RETURNING ${COLS}`,
-      [runId],
+      [stepsTotal, runId],
     );
     return rows[0] ? toRecord(rows[0]) : undefined;
+  });
+}
+
+/**
+ * Begin step `index` (`name`) of a running run: admitted only when exactly `index` steps are
+ * done and this step was not begun yet. Returns the state the earlier steps left (null before
+ * the first); undefined = a redelivery of a step done or in flight, or a run no longer running.
+ */
+export function beginStep(
+  runId: string,
+  index: number,
+  name: string,
+): Promise<{ state: DemoRunState | null } | undefined> {
+  return run(async (em) => {
+    const rows = await em.execute<{ state: DemoRunState | null }[]>(
+      `UPDATE ${DEMO_RUN_TABLE} SET current_step = ?, heartbeat_at = now()
+       WHERE run_id = ?::uuid AND status = 'running'
+         AND jsonb_array_length(steps_done) = ? AND current_step IS DISTINCT FROM ?
+       RETURNING state`,
+      [name, runId, index, name],
+    );
+    return rows[0] ? { state: rows[0].state } : undefined;
+  });
+}
+
+/**
+ * Record step `name` done with the state it leaves; false when the run is no longer running
+ * (stale-marked meanwhile) — the chain then stops.
+ */
+export function completeStep(runId: string, name: string, state: DemoRunState): Promise<boolean> {
+  return run(async (em) => {
+    const rows = await em.execute<{ run_id: string }[]>(
+      `UPDATE ${DEMO_RUN_TABLE}
+         SET steps_done = steps_done || to_jsonb(?::text), state = ?::jsonb, heartbeat_at = now()
+       WHERE run_id = ?::uuid AND status = 'running' AND current_step = ?
+       RETURNING run_id::text`,
+      [name, JSON.stringify(state), runId, name],
+    );
+    return rows.length > 0;
   });
 }
 
@@ -132,7 +193,7 @@ export function finishRun(rec: DemoSeedRunRecord): Promise<void> {
   return run(async (em) => {
     await em.execute(
       `UPDATE ${DEMO_RUN_TABLE} SET status = ?, finished_at = ?::timestamptz,
-         result = ?::jsonb, error = ?
+         result = ?::jsonb, error = ?, heartbeat_at = now()
        WHERE run_id = ?::uuid`,
       [
         rec.status,

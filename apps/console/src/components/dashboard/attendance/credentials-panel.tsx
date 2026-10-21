@@ -61,12 +61,14 @@ export function CredentialsPanel() {
   );
   const lost = useReportAccessCredentialLost();
   const revoke = useRevokeAccessCredential();
-  const [pending, setPending] = useState<{ move: AccessCredentialMove; c: AccessCredential } | null>(
-    null,
-  );
+  const [pending, setPending] = useState<{
+    move: AccessCredentialMove;
+    c: AccessCredential;
+  } | null>(null);
 
   if (list.isPending) return <Skeleton className="h-24 w-full rounded-lg" />;
-  if (list.isError) return <ErrorState compact error={list.error} onRetry={() => void list.refetch()} />;
+  if (list.isError)
+    return <ErrorState compact error={list.error} onRetry={() => void list.refetch()} />;
   if (!rows.length)
     return (
       <EmptyState

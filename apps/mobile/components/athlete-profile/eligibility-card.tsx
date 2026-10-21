@@ -8,7 +8,7 @@ import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
 import { useI18n } from "@/lib/i18n";
 
-import { ELIGIBILITY } from "./labels";
+import { eligibilityPills } from "./labels";
 
 const CHECK_ICON = { pass: Check, warn: Clock, fail: CircleAlert } as const;
 const CHECK_COLOR = {
@@ -33,7 +33,6 @@ export function EligibilityCard({ eligibility }: { eligibility: AthleteEligibili
     <Section title={t("mobile.athleteProfile.eligibility.title")} pictogram="attendance">
       <Card className="gap-4">
         {eligibility.placements.map((p, i) => {
-          const s = ELIGIBILITY[p.result.status];
           return (
             <Fragment key={p.enrollmentId}>
               {i > 0 ? <View className="h-px bg-border" /> : null}
@@ -45,7 +44,11 @@ export function EligibilityCard({ eligibility }: { eligibility: AthleteEligibili
                     </Text>
                     <Text className="font-body text-xs text-muted">{p.seasonName}</Text>
                   </View>
-                  <Pill label={t(s.labelKey)} tone={s.tone} />
+                  <View className="flex-row flex-wrap justify-end gap-1.5">
+                    {eligibilityPills(p.result.status).map((s) => (
+                      <Pill key={s.labelKey} label={t(s.labelKey)} tone={s.tone} />
+                    ))}
+                  </View>
                 </View>
                 {p.result.checks.map((c) => (
                   <View
@@ -93,10 +96,12 @@ export function EligibilityBadges({
   alerts: { expiring: number; expired: number };
 }) {
   const { t } = useI18n();
-  const s = eligibility.status ? ELIGIBILITY[eligibility.status] : null;
+  const pills = eligibility.status ? eligibilityPills(eligibility.status) : [];
   return (
     <>
-      {s ? <Pill label={t(s.labelKey)} tone={s.tone} /> : null}
+      {pills.map((s) => (
+        <Pill key={s.labelKey} label={t(s.labelKey)} tone={s.tone} />
+      ))}
       {alerts.expired ? (
         <Pill
           label={t("mobile.athleteProfile.eligibility.documentsExpired", { count: alerts.expired })}

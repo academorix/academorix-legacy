@@ -1253,6 +1253,12 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "verification_case",
     "transition",
   ),
+  "verification_case.party_added": a(
+    "Business check person added",
+    "safety",
+    "verification_case",
+    "update",
+  ),
   "verification_case.review_viewed": a(
     "Identity check review viewed",
     "safety",

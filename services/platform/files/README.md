@@ -33,7 +33,8 @@ publishes the internal `file-derive` job; `files-derive` writes WebP copies boun
 1024 px (orientation applied, EXIF / GPS stripped, never enlarged) to `<objectKey>/v/<size>` and lists
 them in `files.variants`. An attached logo's variants go to `brand-assets` with it. HEIC (an iPhone
 photo) is decoded to raw pixels first (`heic-decode`, a libheif WASM) so Android / web get WebP and
-no metadata can carry over; an image no decoder reads keeps serving its original.
+no metadata can carry over; an image no decoder reads keeps serving its original. Clients ask for one
+with `useFileDownloadUrl(fileId, "256")` (`@academorix/api/react`); avatars and `useLogoUrl` do.
 
 Owner setup (buckets, GuardDuty, IAM user, secrets): `REMAINING-TASKS.md` 18.5. Check afterwards:
 upload the EICAR test file in the console on staging → the row shows "Failed the virus scan" within two

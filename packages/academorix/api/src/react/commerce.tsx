@@ -274,6 +274,16 @@ export const useZatcaPreview = (q: { invoiceId?: Id<"invoice">; orderId?: OrderI
     enabled: !!q && !!(q.invoiceId || q.orderId),
   });
 };
+/**
+ * Fetch an invoice's PDF on demand (a download button). A read, so no idempotency key and no
+ * cache: the file is built per request and handed straight to the save / share sheet.
+ */
+export const useInvoicePdf = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (q: { invoiceId: Id<"invoice">; lang: "en" | "ar" }) => api.invoicePdf(q),
+  });
+};
 
 // --- console writes -----------------------------------------------------------------------------
 // Console invoices (Finance › Invoices)

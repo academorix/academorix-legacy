@@ -83,6 +83,7 @@ in the form.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | PostHog (`posthog-react-native`) | ^4.78.0 | Nothing. `defaultOptIn: false`; feature flags and surveys off (`preloadFeatureFlags: false`, `disableRemoteFeatureFlags: true`, `disableSurveys: true`), so no `/flags` call with the anonymous id before consent. Only the token-keyed remote-config fetch remains (no id). | Catalogued props only, after the consent screen | Random anonymous id per install; no hardware id | Children never identified (`identify` with persona `"athlete"` is a no-op; redaction in `sanitizeProps`) | No | OK |
 | Sentry (`@sentry/react-native`) | ~7.11.0 | Crashes and handled errors send immediately (not consent-gated: needed for app functionality) | Same | Random installation id (a UUID Sentry generates, not a hardware id); no user, `sendDefaultPii: false` | No user data, no screenshots or view hierarchy, tracing off, navigation breadcrumbs only | No | OK, once the owner turns on "Prevent storing of IP addresses" in the Sentry project |
+| Expo Insights (`expo-insights`) | ~57.0.21 | One GET per launch (Expo-hosted active-user count; not consent-gated, like `expo-updates`' update check) | Same | Random per-install UUID (`eas_client_id`, also sent by `expo-updates`); no AAID, no hardware id | Sends only app version, platform, OS version, project id; no user, no content | No | OK |
 | Stripe (`@stripe/stripe-react-native`) | 0.64.0 | Nothing until a payer opens the Payment Sheet | Card details stay in the Stripe SDK; a token goes to the server | None before payment | Payer (guardian) only; no child data | No | OK |
 | FCM (`expo-notifications`) | ~57.0.21 | Push token registered only when the user turns notifications on | Same | FCM token (app instance, not a hardware id), stored against the account | Guardian controls notification opt-in | No | OK |
 | Google Sign-In (`@react-native-google-signin/google-signin`) | ^16.1.5 | Nothing; sign-in starts from a button press | ID token for an already-linked account only (implicit sign-up disabled) | Google ID token for auth only, not stored | Children never sign in (accounts are linked by the academy) | No | OK |
@@ -130,9 +131,10 @@ in the form.
 | App activity → Other user-generated content (support requests, incident text, consents) | Yes | Optional | App functionality |
 | Device or other IDs (FCM push token) | Yes | Optional | App functionality |
 | App info and performance → Crash logs | Yes | Required | App functionality / Analytics |
+| App info and performance → Diagnostics (Expo Insights launch count: app version, platform, OS version, random install id) | Yes | Required | Analytics |
 | Location, Contacts, Audio, SMS / call log, Calendar (written on the device only), Web browsing | No | — | — |
 
-**Note (device or other IDs):** Sentry uses a random installation id (`Sentry.wrap`), not linked to a user
+**Note (device or other IDs):** Expo Insights and Sentry each use a random installation id, never a hardware id. Sentry uses a random installation id (`Sentry.wrap`), not linked to a user
 and not a hardware id (section 5a: OK once IP storage is off in the Sentry project).
 
 ## 7. Government apps

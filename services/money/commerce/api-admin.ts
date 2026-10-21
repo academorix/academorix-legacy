@@ -57,7 +57,13 @@ import {
   submitOrder,
   type DraftLine,
 } from "./orders";
-import { createRefund, decideRefund, refundView, targetOf } from "./refunds";
+import {
+  createRefund,
+  decideRefund,
+  refundView,
+  settleCancelledOrderInvoice,
+  targetOf,
+} from "./refunds";
 import { loadSettings, nextNumber, saveSettings } from "./settings";
 import { disputeEvidenceFields, paymentProvider } from "./stripe";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
@@ -467,6 +473,7 @@ export const transitionOrders = api(
                 byUserId: a.userID,
                 note: req.note ?? null,
               });
+            if (o.status === "cancelled") await settleCancelledOrderInvoice(tx, o);
             await tx.audit({
               action: "order.transitioned",
               scopePath: o.scopePath,

@@ -12,6 +12,7 @@ import {
   type PurgeSampleRequest,
   type PurgeSampleResponse,
 } from "../../lib/seed/sample-data";
+import { DEMO_RUN_TABLE } from "./demo-run-store";
 import { getOrm } from "./orm";
 
 /*
@@ -23,7 +24,7 @@ import { getOrm } from "./orm";
 export const purgeAll = api(
   { expose: false, method: "POST", path: "/internal/tenancy/demo/purge-all" },
   async (req: PurgeAllRequest): Promise<PurgeAllResponse> =>
-    purgeAllRows("tenancy", await getOrm(), req),
+    purgeAllRows("tenancy", await getOrm(), req, { keepGlobal: [DEMO_RUN_TABLE] }),
 );
 
 /**

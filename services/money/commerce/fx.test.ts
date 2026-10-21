@@ -57,6 +57,34 @@ const oneOff = (amountMinor: number) =>
 beforeAll(async () => {
   W = await makeWorld("fx");
   overrideEcbFetch(async () => XML);
+  // A one-off invoice is placed where the athlete's membership is: give the athlete one.
+  const plan = await commerce.upsertPlan(
+    {
+      idempotencyKey: idem(),
+      name: "FX squad",
+      cadence: "monthly",
+      priceMinor: 45_000,
+      currency: "AED",
+      teamId: null,
+      description: "FX squad",
+      active: true,
+    },
+    { authData: W.owner },
+  );
+  await commerce.startMembership(
+    {
+      athleteId: W.athleteId,
+      payerUserId: W.family.userID,
+      scopeId: W.dubai.id,
+      planId: plan.id,
+      planName: "FX squad",
+      priceMinor: 45_000,
+      cadence: "monthly",
+      startsOn: new Date().toISOString().slice(0, 10),
+      sourceKey: `fx-${idem()}`,
+    },
+    { authData: W.owner },
+  );
 });
 afterAll(() => overrideEcbFetch(null));
 

@@ -2,7 +2,6 @@ import {
   applyDeskMembershipChange,
   applyPayerMembershipAction,
   invoiceVoidBlocker,
-  invoiceVoidEntries,
   MANUAL_PAYMENT_METHODS,
   MembershipChangeError,
   membershipCan,
@@ -30,7 +29,8 @@ import {
 } from "./entities";
 import { resolveIssuer } from "./issuer";
 import { renderInvoicePdf, type InvoiceLang, type InvoicePdfData } from "./pdf/invoice-pdf";
-import { invoicePayments, post } from "./ledger";
+import { invoicePayments } from "./ledger";
+import { voidInvoice } from "./refunds";
 import { loadNames, type Names } from "./names";
 import { systemActor, userActor, writeOp, type Actor } from "./op";
 import { loadSettings } from "./settings";
@@ -835,46 +835,7 @@ export const voidInvoices = api(
               out.failed.push({ id, message: blocker });
               continue;
             }
-            if (inv.totalMinor > 0)
-              await post(tx.em, {
-                kind: "invoice_issued",
-                memo: `Void ${inv.number}`,
-                entries: invoiceVoidEntries(
-                  inv.payerUserId,
-                  inv.totalMinor - inv.taxMinor,
-                  inv.taxMinor,
-                  inv.currency,
-                ),
-                ref: { invoiceId: inv.id, orderId: inv.orderId ?? null },
-                costCentre: inv.scopePath,
-                actorUserId: a.userID,
-                key: `invoice_voided:${inv.id}`,
-                at: tx.now,
-              });
-            const before = inv.status;
-            inv.status = "void";
-            inv.voidedAt = tx.now;
-            inv.voidReason = reason;
-            inv.updatedAt = tx.now;
-            await tx.emit({
-              topic: "invoice-changed",
-              message: invoiceEvent(tx, inv, "voided", 0),
-            });
-            await tx.audit({
-              action: "invoice.voided",
-              scopePath: inv.scopePath,
-              target: {
-                type: "invoice",
-                id: inv.id,
-                label: inv.number,
-                athleteId: inv.athleteId ?? null,
-              },
-              changes: [
-                { field: "status", before, after: "void", class: "public" },
-                { field: "total", after: inv.totalMinor, class: "public" },
-              ],
-              reason,
-            });
+            await voidInvoice(tx, inv, reason);
             out.ok.push(id);
           }
           return out;

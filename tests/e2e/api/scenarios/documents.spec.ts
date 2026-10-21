@@ -392,7 +392,7 @@ test.describe("documents: signature requests", () => {
     shape(sent, "sendForSignature", "owner", { sent: "array", skipped: "array" });
     expect(sentIds(sent)).toHaveLength(1);
     const id = sentIds(sent)[0]!;
-    expect(id).toMatch(/^sig_/);
+    expect(id).toMatch(/^sgr_/);
     const req0 = list(obj(sent.json).sent)[0]!;
     expect(req0.status).toBe("pending");
     expect(req0.templateVersion).toBe(1);

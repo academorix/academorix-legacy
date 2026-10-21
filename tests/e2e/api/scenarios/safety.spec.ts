@@ -1236,8 +1236,7 @@ test.describe("safety: session stages", () => {
     ids,
   }) => {
     const w = await world(as, ids);
-    const athleteId = w.session?.roster[0];
-    test.skip(!w.session || !athleteId, "no coachable session with a roster");
+    test.skip(!w.session?.roster[0], "no coachable session with a roster");
     const coach = await as("coach");
     const path = `/safety/sessions/${w.session!.id}/stage`;
     const view = must(
@@ -1256,6 +1255,12 @@ test.describe("safety: session stages", () => {
       started: "boolean",
       activeAlerts: "array",
     });
+    // A child the seeded world (or the pickup tests) already released stays picked_up: stages
+    // never go back, so take one still at the session.
+    const athleteId = str(
+      list(obj(view.json).roster).find((x) => str(x.stage) !== "picked_up")?.athleteId,
+    );
+    test.skip(!athleteId, "everyone on the roster has been picked up");
 
     const key = randomUUID();
     const a = must(

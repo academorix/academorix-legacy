@@ -875,7 +875,9 @@ test.describe("medical: injuries and clearances", () => {
       list(obj(notCleared.json).injuries).find((i) => i.id === injuryId)?.status,
       "not_cleared leaves it open",
     ).toBe("open");
-    expect(list(obj(notCleared.json).clearances)).toHaveLength(c0 + 1);
+    // Count this injury's clearances: parallel tests add others for the same child.
+    const forInjury = (j: unknown) => list(obj(j).clearances).filter((c) => c.injuryId === injuryId);
+    expect(forInjury(notCleared.json)).toHaveLength(1);
 
     const cleared = must(
       await med.post("/medical/clearances", {
@@ -893,7 +895,8 @@ test.describe("medical: injuries and clearances", () => {
     const resolved = list(obj(cleared.json).injuries).find((i) => i.id === injuryId);
     expect(resolved?.status).toBe("resolved");
     expect(resolved?.resolvedOn).toBe(day(0));
-    expect(list(obj(cleared.json).clearances), "append-only history").toHaveLength(c0 + 2);
+    expect(forInjury(cleared.json), "append-only history").toHaveLength(2);
+    expect(list(obj(cleared.json).clearances).length).toBeGreaterThanOrEqual(c0 + 2);
     must(
       await med.post("/medical/clearances", {
         athleteId: w.adam,

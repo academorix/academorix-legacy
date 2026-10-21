@@ -135,6 +135,18 @@ describe("level changes", () => {
     ).toBe("failed_precondition");
   });
 
+  it("an unknown level is refused, even in a dry run", async () => {
+    const S = await academy("lvlu", ["academy", "team"]);
+    expect(
+      await code(
+        tenancy.setScopeLevels(
+          { idempotencyKey: idem(), config: { enabled: ["galaxy"] }, dryRun: true },
+          { authData: S.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+  });
+
   it("applies a level change: a single-venue academy gains a default branch holding its teams", async () => {
     const S = await academy("lvla", ["academy", "team"]);
     for (const name of ["Mini", "Juniors", "Performance"])

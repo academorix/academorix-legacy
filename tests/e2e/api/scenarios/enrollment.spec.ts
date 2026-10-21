@@ -333,7 +333,7 @@ async function makeLead(
   };
   const res = await must(owner, "owner", "POST", "/people/leads", "2xx", "create lead", { body });
   const id = str(rec(res.json).id);
-  expect(id, "lead id").toMatch(/^lead_/);
+  expect(id, "lead id").toMatch(/^led_/);
   cleanup.add(`lose lead ${id}`, () =>
     owner.put(`/people/leads/${id}/stage`, { to: "lost", lostReason: "other" }),
   );
@@ -1651,7 +1651,7 @@ test.describe("enrollment", () => {
         `patch with ${name}`,
       );
     verdict(
-      await owner.patch(`/people/leads/${GHOST("lead")}`, { patch: { sourceDetail: "x" } }),
+      await owner.patch(`/people/leads/${GHOST("led")}`, { patch: { sourceDetail: "x" } }),
       "owner",
       [404],
       "patch an unknown lead",
@@ -1699,7 +1699,7 @@ test.describe("enrollment", () => {
         `activity with ${name}`,
       );
     verdict(
-      await owner.post(`/people/leads/${GHOST("lead")}/activities`, { kind: "note", body: "x" }),
+      await owner.post(`/people/leads/${GHOST("led")}/activities`, { kind: "note", body: "x" }),
       "owner",
       [404],
       "activity on an unknown lead",
@@ -1825,7 +1825,7 @@ test.describe("enrollment", () => {
       [400, 404],
       "unknown branch scope",
     );
-    verdict(await owner.get(`/people/leads/${GHOST("lead")}`), "owner", [404], "unknown lead");
+    verdict(await owner.get(`/people/leads/${GHOST("led")}`), "owner", [404], "unknown lead");
     verdict(await owner.get(`/people/leads/not-a-lead`), "owner", [400, 404], "malformed lead id");
   });
 
@@ -1973,14 +1973,18 @@ test.describe("enrollment", () => {
       ).toBe(1);
     for (const [name, patch] of [
       ["an unknown purpose", { purpose: "spam" }],
-      ["an unknown channel", { channel: "sms" }],
+      ["an unknown channel", { channel: "fax" }],
       ["an empty body", { body: "  " }],
       ["no leads", { leadIds: [] }],
-      ["201 leads", { leadIds: Array.from({ length: 201 }, () => GHOST("lead")) }],
+      // 201 distinct ids: the server de-duplicates, so one ghost repeated is a single lead.
+      [
+        "201 leads",
+        { leadIds: Array.from({ length: 201 }, (_, i) => `led_${String(i).padStart(26, "0")}`) },
+      ],
     ] as const)
       verdict(await msg({ ...patch }), "owner", [400], `message with ${name}`);
     verdict(
-      await msg({ leadIds: [GHOST("lead")] }),
+      await msg({ leadIds: [GHOST("led")] }),
       "owner",
       [200, 404],
       "message an unknown lead",
@@ -2180,7 +2184,7 @@ test.describe("enrollment", () => {
     const reg = rec(sub.json);
     const rid = str(reg.id);
     withdrawLater(owner, rid);
-    expect(rid).toMatch(/^reg_/);
+    expect(rid).toMatch(/^rgn_/);
     expect(reg.status).toBe("submitted");
     expect(reg.channel).toBe("family_app");
     expect(reg.preferredTeamId).toBe(team.id);
@@ -2405,13 +2409,13 @@ test.describe("enrollment", () => {
     expect(rec(wd.json).status).toBe("withdrawn");
     verdict(await decide(r3, { decision: "withdraw" }, sara), "guardian", [412], "withdraw twice");
     verdict(
-      await decide(GHOST("reg"), { decision: "withdraw" }),
+      await decide(GHOST("rgn"), { decision: "withdraw" }),
       "owner",
       [404],
       "decide an unknown registration",
     );
     verdict(
-      await owner.get(`/people/registrations/${GHOST("reg")}`),
+      await owner.get(`/people/registrations/${GHOST("rgn")}`),
       "owner",
       [404],
       "read an unknown registration",
@@ -3439,7 +3443,7 @@ test.describe("enrollment", () => {
         "convert",
       );
       const regId = str(rec(conv.json).registrationId);
-      expect(regId).toMatch(/^reg_/);
+      expect(regId).toMatch(/^rgn_/);
       cleanup.add("withdraw converted registration", () =>
         owner.put(`/people/registrations/${regId}/decision`, { decision: "withdraw" }),
       );

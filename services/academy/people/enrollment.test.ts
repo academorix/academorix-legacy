@@ -2,6 +2,7 @@ import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/d
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
+import { authAs, grant } from "../../lib/testing";
 import { applyTrialSession } from "./internal";
 import { getOrm } from "./orm";
 import { buildTestWorld, draft, idem, letters, type TestTeam, type TestWorld } from "./testing";
@@ -420,6 +421,33 @@ describe("leads", () => {
       } as never,
       { authData: W.frontDesk },
     );
+
+  // api-e2e (ACA-482): a branch manager who is also on the DSL rota (a root grant) used to get
+  // the root as the lead's home and then "missing permission leads.manage" there.
+  it("a branch manager with an unrelated root grant files the lead on their branch", async () => {
+    const huda = authAs({
+      tenantID: W.tenantId,
+      grants: [grant("branch_manager", W.branch.path), grant("dsl", W.rootPath)],
+      name: "Huda Manager",
+    });
+    const l = await people.createLead(
+      {
+        idempotencyKey: idem(),
+        source: "phone",
+        contact: { firstName: "Lia", lastName: `Sentinel${letters(4)}`, phone: "+971501234567" },
+        marketingConsent: false,
+      } as never,
+      { authData: huda },
+    );
+    const orm = await getOrm();
+    const row = await withTenant(orm, { tenantID: W.tenantId }, (em) =>
+      em.execute<{ scope_path: string }[]>("SELECT scope_path::text FROM leads WHERE id = ?", [
+        fromPublicId("lead", l.id),
+      ]),
+    );
+    expect(row[0]!.scope_path).toBe(W.branch.path);
+    expect((await people.getLead({ id: l.id }, { authData: huda })).lead.id).toBe(l.id);
+  });
 
   it("the board carries stages, attribution, follow-ups and the server's moves", async () => {
     await lead({

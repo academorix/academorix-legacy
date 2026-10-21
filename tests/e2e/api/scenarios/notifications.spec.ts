@@ -980,7 +980,8 @@ test.describe("notifications: preferences and push devices", () => {
         await (
           await as(p)
         ).post("/notifications/push-devices", {
-          platform: "web",
+          // An Expo token is a mobile token: "web" now takes a browser PushSubscription (row 11.17).
+          platform: "android",
           token: `ExpoPushToken[sentinel-${p}-${randomUUID().slice(0, 8)}-never-printed]`,
         }),
         "2xx",

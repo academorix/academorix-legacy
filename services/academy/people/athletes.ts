@@ -610,7 +610,7 @@ export async function createAthleteFlow(
   const team = req.enrollment
     ? await withTenant(orm, a, (em) => teamOr404(em, req.enrollment!.teamId))
     : null;
-  const scope = team ? branchScopeOf(team) : await homeScope(a);
+  const scope = team ? branchScopeOf(team) : await homeScope(a, "athletes.create");
   requirePermission(a, "athletes.create", scope.path);
   if (team) requirePermission(a, "athletes.enroll", team.scopePath);
   const resolved: ResolvedGuardian[] = [];
@@ -1092,7 +1092,7 @@ export const importAthletes = api(
             assertAthleteRoom(em, a.tenantID, report.rows.filter((r) => r.row).length),
           );
           const created: string[] = [];
-          const scope = await homeScope(a);
+          const scope = await homeScope(a, "athletes.import");
           const by = actorOf(a);
           for (const r of report.rows) {
             if (!r.row) continue;

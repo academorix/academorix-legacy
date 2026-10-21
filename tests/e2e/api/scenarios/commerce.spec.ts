@@ -1583,7 +1583,7 @@ test.describe("commerce: discounts", () => {
       name: unique("promo"),
       code,
       kind: "percent",
-      value: 10,
+      value: 1000, // basis points: 10%
       currency: null,
       appliesTo: ["membership", "session_pack", "camp", "event", "kit"],
       validFrom: null,
@@ -1640,16 +1640,16 @@ test.describe("commerce: discounts", () => {
 
     await test.step("edit, minimum subtotal, deactivate, reactivate", async () => {
       const e = ok(
-        await finance.post("/commerce/admin/discounts", body({ id, value: 15 })),
+        await finance.post("/commerce/admin/discounts", body({ id, value: 1500 })),
         finance,
         "edit value",
       );
-      expect.soft(R(e.json).value).toBe(15);
+      expect.soft(R(e.json).value).toBe(1500);
       expect.soft(R(e.json).id, "edit keeps the id").toBe(id);
       ok(
         await finance.post(
           "/commerce/admin/discounts",
-          body({ id, value: 10, minSubtotalMinor: 10_000_000 }),
+          body({ id, value: 1000, minSubtotalMinor: 10_000_000 }),
         ),
         finance,
         "set minimum subtotal",
@@ -2887,6 +2887,8 @@ test.describe("commerce: idempotency", () => {
       );
       const oid = str(R(a.json).id);
       expect.soft(R(b.json).id).toBe(oid);
+      // List rows carry a summary, not lines: the new kit's unique name identifies its orders.
+      const summary = str(arr(R(a.json).lines)[0]?.description);
       const mine = arr(
         R(
           (
@@ -2895,7 +2897,8 @@ test.describe("commerce: idempotency", () => {
             })
           ).json,
         ).orders,
-      ).filter((x) => arr(x.lines).some((l) => l.productId === productId));
+      ).filter((x) => x.summary === summary);
+      expect.soft(summary, "order line description").not.toBe("");
       expect.soft(mine, "one order").toHaveLength(1);
 
       const dk = `e2e-${randomUUID()}`;

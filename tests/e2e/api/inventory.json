@@ -159340,7 +159340,7 @@
     ],
     "name": "SessionSeatsWire"
    },
-   "source": "services/academy/scheduling/bookings.ts:148"
+   "source": "services/academy/scheduling/bookings.ts:165"
   },
   {
    "service": "scheduling",
@@ -159470,7 +159470,7 @@
     ],
     "name": "SessionBookingsWire"
    },
-   "source": "services/academy/scheduling/bookings.ts:208"
+   "source": "services/academy/scheduling/bookings.ts:225"
   },
   {
    "service": "scheduling",
@@ -159563,7 +159563,7 @@
     ],
     "name": "SessionBookingWire"
    },
-   "source": "services/academy/scheduling/bookings.ts:257"
+   "source": "services/academy/scheduling/bookings.ts:274"
   },
   {
    "service": "scheduling",
@@ -166430,7 +166430,7 @@
     ],
     "name": "SessionBookingWire"
    },
-   "source": "services/academy/scheduling/bookings.ts:367"
+   "source": "services/academy/scheduling/bookings.ts:385"
   },
   {
    "service": "settings",

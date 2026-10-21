@@ -183,6 +183,9 @@ function world(
 // --- consents ----------------------------------------------------------------------------------
 
 test.describe("safety: consent center", () => {
+  // One shared child: the "oversize note" write in a parallel test added a history row while the
+  // append-only count ran, so these run one at a time.
+  test.describe.configure({ mode: "serial" });
   test("guardian reads, toggles and restores a consent; history is append-only", async ({
     as,
     ids,

@@ -2082,7 +2082,8 @@ test.describe("scope settings (/settings/:key)", () => {
     for (const values of [
       { a: { nested: 1 } },
       { a: [1, 2] },
-      { a: undefined, b: new Date() },
+      // Was `{ b: new Date() }`: JSON sends a Date as an ISO string, a valid value (200).
+      { a: ["ok", 2] },
       "text",
       [1],
       null,

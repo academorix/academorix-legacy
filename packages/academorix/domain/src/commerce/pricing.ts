@@ -17,11 +17,16 @@ import { ORDER_KINDS, type OrderKind } from "./orders";
 export type DiscountKind = "percent" | "fixed";
 
 /**
- * What a discount can apply to: an order line kind, or `registration` — the first membership
- * invoice issued when a registration is accepted (row 12.17).
+ * What a discount can apply to: an order line kind, `registration` — the first membership
+ * invoice issued when a registration is accepted — or `payment_plan`, an open invoice split into
+ * instalments (row 12.17).
  */
-export type DiscountTarget = OrderKind | "registration";
-export const DISCOUNT_TARGETS: readonly DiscountTarget[] = [...ORDER_KINDS, "registration"];
+export type DiscountTarget = OrderKind | "registration" | "payment_plan";
+export const DISCOUNT_TARGETS: readonly DiscountTarget[] = [
+  ...ORDER_KINDS,
+  "registration",
+  "payment_plan",
+];
 
 /**
  * A discount rule. With a `code` it's a promo code the payer types; without, staff

@@ -13,5 +13,6 @@ Access: an account on the support operator roster (spec 046) that signed in with
 a passkey. Anyone else sees "not on the roster" / "second factor required"; the server refuses regardless.
 
 Modules shipped: **Academies** (`GET /support/operator/tenants`), **Subscriptions & revenue**
-(`GET /support/operator/subscriptions`). Next, per ADR-0015: price books, payments ops, technical ops,
+(`GET /support/operator/subscriptions`), **Payments** (`GET /support/operator/payments`: Connect state,
+30-day application fees, open disputes). Next, per ADR-0015: price books, live balances / payouts, technical ops,
 releases, support & audit.

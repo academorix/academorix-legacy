@@ -361,7 +361,10 @@ const steps = [
       await requirePorts([4200], "the console suite serves `vite preview` there");
       const demoPassword = await startLocalBackend();
       const env = { CI: "1", E2E_ONLY: "console", ACADEMORIX_DEMO_PASSWORD: demoPassword };
-      run("pnpm", ["e2e:console"], { env });
+      // CI_LOCAL_E2E_ARGS="console/x.spec.ts --retries=0": a fix loop over just the failing specs.
+      const extra = (process.env.CI_LOCAL_E2E_ARGS ?? "").split(/\s+/).filter(Boolean);
+      run("pnpm", ["e2e:console", ...extra], { env });
+      if (extra.length) return;
       run(
         "pnpm",
         ["--filter", "@academorix/e2e", "e2e", "--project=console", "console/a11y.spec.ts"],

@@ -115,6 +115,36 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  supportTickets: {
+    service: "support",
+    endpoint: "GET /support/tickets",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.support.listTickets({
+          ...(q?.status !== undefined ? { status: q.status } : {}),
+          ...(q?.cursor !== undefined ? { cursor: q.cursor } : {}),
+          ...(q?.limit !== undefined ? { limit: q.limit } : {}),
+        }),
+      ),
+  },
+  supportTicket: {
+    service: "support",
+    endpoint: "GET /support/tickets/:id",
+    impl: (c) => (id) => wire(c.enc.support.getTicket(id)),
+  },
+  postSupportTicketMessage: {
+    service: "support",
+    endpoint: "POST /support/tickets/:id/messages",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.postTicketMessage(i.id, { idempotencyKey: i.idempotencyKey, body: i.body }),
+      ),
+  },
+  closeSupportTicket: {
+    service: "support",
+    endpoint: "PUT /support/tickets/:id/close",
+    impl: (c) => (i) => wire(c.enc.support.closeTicket(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
   intercomIdentity: {
     service: "support",
     endpoint: "GET /support/intercom/identity",

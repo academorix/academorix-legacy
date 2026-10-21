@@ -33,6 +33,10 @@ A hostname that resolves to a private, loopback or link-local address is refused
 `POST /webhooks/endpoints/:id/rotate-secret`, `POST /webhooks/endpoints/:id/test`,
 `GET /webhooks/deliveries`, `POST /webhooks/deliveries/:id/replay`. Every write takes an `Idempotency-Key`.
 
+Console: Settings → Integrations → Webhooks (`/settings/integrations/webhooks/settings`, row 2.35) —
+endpoints, pause / resume, test event, secret rotation (shown once), the delivery log and replay.
+Client: `WebhooksApi` in `@academorix/api`, hooks `useWebhook*` in `@academorix/api/react`.
+
 ## Secret
 
 `WebhookSecretKeyring` — seals each endpoint's signing secret. A human sets it:

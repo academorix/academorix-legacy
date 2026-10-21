@@ -26,7 +26,7 @@ export type Assumptions = {
   adminSavedPct: number;
   overdueRecoveredPct: number;
   hourlyCost: number;
-  currency: "AED" | "SAR" | "USD";
+  currency: "AED" | "SAR" | "QAR" | "KWD" | "BHD" | "OMR" | "USD";
 };
 
 export type Toast = {
@@ -436,7 +436,7 @@ export type PricingPlans = {
   isPageHeading?: boolean;
   annualMonthsCharged: number;
   regions: Array<{
-    currency: "AED" | "SAR" | "USD";
+    currency: "AED" | "SAR" | "QAR" | "KWD" | "BHD" | "OMR" | "USD";
     label: string;
     region: string;
     taxNote: string;
@@ -2440,6 +2440,10 @@ export type PriceTable = {
   AED: number;
   SAR: number;
   USD: number;
+  QAR?: number;
+  KWD?: number;
+  BHD?: number;
+  OMR?: number;
 };
 
 export type SafetyPoint = {

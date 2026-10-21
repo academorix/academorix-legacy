@@ -22,13 +22,24 @@ export const SUPPORTED_CURRENCIES = [
   "USD",
   "SAR",
   "AED",
+  "QAR",
+  "KWD",
+  "BHD",
+  "OMR",
 ] as const satisfies readonly PricingCurrency[];
 
 /** ISO 3166 region whose flag stands for the currency in the picker. */
-export const CURRENCY_FLAG: Record<PricingCurrency, "US" | "SA" | "AE"> = {
+export const CURRENCY_FLAG: Record<
+  PricingCurrency,
+  "US" | "SA" | "AE" | "QA" | "KW" | "BH" | "OM"
+> = {
   USD: "US",
   SAR: "SA",
   AED: "AE",
+  QAR: "QA",
+  KWD: "KW",
+  BHD: "BH",
+  OMR: "OM",
 };
 
 const DEFAULT_BY_LOCALE: Record<Locale, PricingCurrency> = { en: "USD", ar: "AED", ru: "USD" };

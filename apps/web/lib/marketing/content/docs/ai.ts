@@ -4,8 +4,18 @@
  * (`services/insights/assistant/capabilities.ts`); every phase spec is something the engine
  * (`services/platform/ai`) enforces.
  */
+import { ACADEMY_PLANS, TRIAL_PLAN, type AcademyPlanId } from "@academorix/domain";
 import { START_TRIAL_HREF } from "../../site";
 import type { AiTeaserSection, PageDoc } from "../schema";
+
+/** A plan's monthly AI credits from the platform price list ("2,000", "unlimited"). */
+const credits = (plan: AcademyPlanId): string => {
+  const n = ACADEMY_PLANS[plan].aiCreditsPerMonth;
+  return n === null ? "unlimited" : n.toLocaleString("en-US");
+};
+
+/** "Which plans include it?": AI ships as a beta with credits per plan (owner decision 5.11). */
+export const AI_PLAN_CREDITS_ANSWER = `Every plan, with monthly AI credits: Starter ${credits("starter")}, Pro ${credits("pro")}, Business ${credits("business")} and Enterprise ${credits("enterprise")}. The free trial gets ${ACADEMY_PLANS[TRIAL_PLAN].name}'s credits. One credit is one answer, and an academy can set a lower monthly cap.`;
 
 export const AI_PAGES: PageDoc[] = [
   {
@@ -28,7 +38,7 @@ export const AI_PAGES: PageDoc[] = [
         title: "AI built for the people who coach kids",
         titleMark: "coach kids",
         lede: "Academorix AI reads what your academy already records and turns it into briefs, summaries and suggestions. Every answer is an editable draft that shows the record it came from, and a person decides what happens next.",
-        specBadge: "Academorix AI · On every plan",
+        specBadge: "Academorix AI · Beta · On every plan",
         ctas: [
           { label: "Start free trial", href: START_TRIAL_HREF, variant: "primary" },
           { label: "See how it works", href: "#how-it-works", variant: "secondary" },
@@ -121,7 +131,10 @@ export const AI_PAGES: PageDoc[] = [
             illustrationStep: 6,
             specs: [
               { code: "6.1", text: "Off until an owner or admin switches it on" },
-              { code: "6.2", text: "An optional monthly allowance per academy" },
+              {
+                code: "6.2",
+                text: "Monthly AI credits by plan, and an optional lower cap per academy",
+              },
               { code: "6.3", text: "Up to 20 requests a minute per person" },
             ],
           },
@@ -132,7 +145,10 @@ export const AI_PAGES: PageDoc[] = [
             illustrationStep: 7,
             specs: [
               { code: "7.1", text: "Child data minimised: only what a request needs" },
-              { code: "7.2", text: "Processed in the EU; AI providers listed as sub-processors" },
+              {
+                code: "7.2",
+                text: "AI inference runs in the EU; AI providers listed as sub-processors",
+              },
               { code: "7.3", text: "Not used to train AI models" },
               {
                 code: "7.4",
@@ -152,7 +168,7 @@ export const AI_PAGES: PageDoc[] = [
         faqs: [
           {
             q: "Is Academorix AI available now?",
-            a: "Yes. It is in the console and the apps today. An owner or admin turns it on in the academy's settings, and it stays off until they do.",
+            a: "Yes, as a beta. It is in the console and the apps today, and we are still improving it. An owner or admin turns it on in the academy's settings, and it stays off until they do.",
           },
           {
             q: "Will it make decisions about my athletes?",
@@ -180,7 +196,7 @@ export const AI_PAGES: PageDoc[] = [
           },
           {
             q: "Which plans include it?",
-            a: "Every plan: Starter, Pro, Business and Enterprise, and the free trial. An academy can set a monthly allowance to keep usage in check.",
+            a: AI_PLAN_CREDITS_ANSWER,
           },
         ],
         outputsAnchor: "data-out",
@@ -233,7 +249,7 @@ export const AI_PAGES: PageDoc[] = [
             badge: "Everyone",
           },
         ],
-        note: "Every output is a draft labelled as AI-generated.",
+        note: "Academorix AI is in beta. Every output is a draft labelled as AI-generated, and AI inference runs in the EU.",
       },
     ],
   },
@@ -247,7 +263,7 @@ export const AI_HOME_SECTION: AiTeaserSection = {
   _type: "aiTeaser",
   _key: "ai-teaser",
   eyebrow: "Academorix Intelligence",
-  badge: "✦ New",
+  badge: "✦ Beta",
   status: "On every plan",
   title: "An assistant for everyone at the academy",
   titleMark: "everyone",

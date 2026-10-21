@@ -23,3 +23,19 @@ export function sanitiseFromName(raw: string | null | undefined): string | null 
   if (!clean || IMPERSONATION.test(clean)) return null;
   return clean;
 }
+
+// One plain address: no display name, spaces, CR/LF, commas or angle brackets (header injection).
+const ADDRESS = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+// Replies must reach the academy, never land in our own mailboxes.
+const OWN_DOMAIN = /@(?:[a-z0-9-]+\.)*(?:academorix|figentra)\.[a-z]+$/i;
+
+/**
+ * V.7 / row 2.36: the academy's Reply-To address, lower-cased; null when it is empty, not a single
+ * plain address, longer than 254 characters, or on an Academorix / Figentra domain.
+ * shortcut: format check only, no ownership proof; add a verify-by-link flow if replies are abused.
+ */
+export function sanitiseReplyTo(raw: string | null | undefined): string | null {
+  const v = (raw ?? "").trim().toLowerCase();
+  if (!v || v.length > 254 || !ADDRESS.test(v) || OWN_DOMAIN.test(v)) return null;
+  return v;
+}

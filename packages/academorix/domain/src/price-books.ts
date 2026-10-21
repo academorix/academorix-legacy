@@ -36,7 +36,18 @@ export const PRICE_BOOK_MARKETS: Readonly<Record<string, PriceBookId>> = {
   BH: "high",
   OM: "high",
   EG: "low",
+  // Owner decision 2026-10-18: the other low markets, billed in USD.
+  MA: "low",
+  TN: "low",
+  DZ: "low",
+  IQ: "low",
+  PK: "low",
 };
+
+/** Countries on the `low` book — the Stripe Radar value list `low_tier_countries`. */
+export const LOW_TIER_COUNTRIES: readonly string[] = Object.entries(PRICE_BOOK_MARKETS)
+  .filter(([, book]) => book === "low")
+  .map(([country]) => country);
 
 /** The local billing currency of each market country. */
 export const MARKET_CURRENCY: Readonly<Record<string, string>> = {
@@ -47,6 +58,11 @@ export const MARKET_CURRENCY: Readonly<Record<string, string>> = {
   BH: "BHD",
   OM: "OMR",
   EG: "EGP",
+  MA: "USD",
+  TN: "USD",
+  DZ: "USD",
+  IQ: "USD",
+  PK: "USD",
 };
 
 /** Monthly price per plan, in the currency's minor units. */
@@ -67,14 +83,46 @@ const aedList: PlanPriceList = Object.fromEntries(
 /**
  * Every version, oldest first. Never edit a published version — add a new one with a later
  * `effectiveFrom` (existing subscriptions keep theirs). Version 1 is the 2026-10-03 list: AED from
- * `ACADEMY_PLANS`, SAR on the same numbers (as the pricing page already shows). The `low` book's
- * EGP prices are the owner's to author (row 20.17); until then Egypt bills on `high`.
+ * `ACADEMY_PLANS`, SAR on the same numbers (as the pricing page already shows). Versions 1 and 2
+ * leave the `low` book unauthored (low markets bill on `high` there); version 3 authors it.
  */
+const gulfV2: Readonly<Record<string, PlanPriceList>> = {
+  AED: aedList,
+  SAR: aedList,
+  QAR: aedList,
+  KWD: { starter: 21_000, pro: 38_000, business: 67_000, enterprise: 210_000 },
+  BHD: { starter: 25_000, pro: 46_000, business: 82_000, enterprise: 260_000 },
+  OMR: { starter: 26_000, pro: 47_000, business: 84_000, enterprise: 260_000 },
+};
+
 export const PRICE_BOOK_VERSIONS: readonly PriceBookVersion[] = [
   {
     version: 1,
     effectiveFrom: "2026-10-03",
     books: { high: { AED: aedList, SAR: aedList }, low: {} },
+  },
+  {
+    // Owner decision 2026-10-18 (rows 5.10 / 5.16): Gulf price points, authored from the AED list
+    // at the 2026-10-18 rates (USD pegs QAR 3.64, BHD 0.376, OMR 0.3845; KWD 0.307) and rounded to
+    // clean local points: QAR on the AED 9-ending numbers, the 3-decimal dinars / rial to whole
+    // units (Stripe needs a trailing 0 there). The landing's pricing page reads these.
+    version: 2,
+    effectiveFrom: "2026-10-18",
+    books: { high: gulfV2, low: {} },
+  },
+  {
+    // Owner decision 2026-10-18 (questionnaire "EGP prices" / "Low book"): the `low` book. Gulf v2
+    // numbers confirmed unchanged. USD is listed first, so it is the fallback for every low market
+    // without its own currency (MA, TN, DZ, IQ, PK); Egypt bills in EGP. Enterprise is "from".
+    version: 3,
+    effectiveFrom: "2026-10-18",
+    books: {
+      high: gulfV2,
+      low: {
+        USD: { starter: 2_500, pro: 4_500, business: 7_900, enterprise: 24_900 },
+        EGP: { starter: 124_900, pro: 224_900, business: 399_900, enterprise: 1_249_900 },
+      },
+    },
   },
 ];
 
@@ -146,4 +194,35 @@ export function quotedPeriodMinor(
   const unit = 10 ** currencyExponent(q.currency);
   const perMonth = Math.floor((monthly * ANNUAL_MONTHS_CHARGED) / 12);
   return Math.floor(perMonth / unit) * unit * 12;
+}
+
+const BOOK_RANK: Readonly<Record<PriceBookId, number>> = { low: 0, high: 1 };
+
+/**
+ * The book an academy is charged on (owner decision 2026-10-18, a VPN gains nothing): the most
+ * expensive of its pinned book and the books its payment evidence points to. Evidence that
+ * points to a cheaper book never lowers the charge.
+ */
+export function resolveChargeBook(
+  pinned: PriceBookId,
+  evidence: readonly PriceBookId[],
+): PriceBookId {
+  return evidence.reduce((top, b) => (BOOK_RANK[b] > BOOK_RANK[top] ? b : top), pinned);
+}
+
+/** Books of the evidence countries (card issuer, billing address, VAT); a missing country is no evidence. */
+export function evidenceBooks(countries: readonly (string | null | undefined)[]): PriceBookId[] {
+  return countries.filter((c): c is string => !!c?.trim()).map(priceBookForCountry);
+}
+
+/**
+ * The same plan list on another book of the pinned version: the pinned currency where that book
+ * has it authored, else its first currency. Null when the book has no prices (unauthored).
+ */
+export function quoteOnBook(book: PriceBookId, from: PriceQuote): PriceQuote | null {
+  const currencies = Object.keys(
+    PRICE_BOOK_VERSIONS.find((x) => x.version === from.version)?.books[book] ?? {},
+  );
+  const currency = currencies.includes(from.currency) ? from.currency : currencies[0];
+  return currency ? { book, version: from.version, currency } : null;
 }

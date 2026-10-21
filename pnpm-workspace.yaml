@@ -16,22 +16,24 @@ catalog:
   "heroui-native": "^1.0.10"
   "heroui-native-pro": "1.0.0-beta.11"
   "uniwind": "npm:uniwind-pro@1.7.0"
-  # Platform gate check runners: same pins as enterprise-ci-cd's `web-checks` catalog.
+  # Platform gate check runners: same pins as figentra/platform's `web-checks` catalog.
   "size-limit": "14.2.0"
   "@size-limit/file": "14.2.0"
   "cspell": "10.3.6"
 
 # Packages allowed to run install scripts (security approval — same set as drs-lounge + esbuild for vitest).
 onlyBuiltDependencies:
-  - "@heroui-pro/react"
   - "@shopify/react-native-skia"
   - esbuild
-  - heroui-native-pro
 
 # uniwind-pro's installer needs a licence (keyring or UNIWIND_AUTH_TOKEN) and fails the whole
 # install on Encore's Linux build image. apps/mobile runs it itself, only where it can work
 # (apps/mobile/scripts/uniwind-pro-install.mjs).
+# HeroUI Pro's installers fall back to an interactive sign-in without HEROUI_AUTH_TOKEN and hang
+# Encore's build; each app runs them via tools/scripts/heroui-pro-install.mjs instead.
 ignoredBuiltDependencies:
+  - "@heroui-pro/react"
+  - heroui-native-pro
   - uniwind-pro
 
 # Security overrides for `pnpm audit` findings in transitive build tooling (owner-approved 2026-09-29).

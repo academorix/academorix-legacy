@@ -114,6 +114,8 @@ export interface CompetitionDraft {
   doubleRoundRobin: boolean;
   entries: readonly { name: string; teamId: Id<"team"> | null }[];
   galaEvents?: readonly string[];
+  /** Tournament group stage: entries drawn into this many groups (absent or 1 = one table). */
+  groups?: number;
   /** First fixture kick-off (local wall time as ISO); later rounds follow every `intervalDays`. */
   firstFixtureAt: Iso;
   intervalDays: number;

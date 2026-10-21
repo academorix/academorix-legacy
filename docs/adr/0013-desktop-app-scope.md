@@ -1,8 +1,8 @@
 # 0013 — The desktop app (Tauri 2): what it adds over the web console, what stays web-only
 
-- Status: Proposed
-- Date: 2026-10-16
-- Deciders: pending owner review (REMAINING-TASKS 3D.1 decides OSes, stores, tenant model, channels)
+- Status: Accepted (owner decision 3D.1, 2026-10-18, `docs/runbooks/owner-decisions-2026-10-18.md`)
+- Date: 2026-10-16, amended 2026-10-18
+- Deciders: owner
 - Refines: `apps/console/src-tauri` (bare shell today), `policy.yaml` (`cap-desktop` may replace the pipeline)
 
 ## Context
@@ -43,6 +43,18 @@ browser first and is never made desktop-only.
    `localStorage` or a file. Updater signing keys and certificates live in Infisical `/ci`, set by a human.
 5. Errors and analytics follow ADR-0008: no personal data; PostHog `platform: desktop` after consent.
 
+## Distribution (3D.1, decided 2026-10-18)
+
+| Question | Answer |
+| --- | --- |
+| Target OSes | macOS universal (Apple silicon + Intel, Developer ID signed, notarised) and Windows x64 + arm64 (signed, Azure Trusted Signing). **Linux later**: the signing code stays, no release builds it until the trigger below. |
+| Direct download vs stores | Direct download only (`academorix.com/download`, GitHub Releases) with the built-in updater. No Mac App Store / Microsoft Store: the store sandbox blocks the keychain session, scoped printing and the updater, and store review would gate every console release. |
+| One app vs per-tenant builds | One app for every academy (rule 1 below): the workspace is chosen at sign-in and switched in the app (`identity.switchTenant`). No per-tenant build, bundle id or branding. |
+| Channels | `production` (`app.academorix.console`, tag `desktop-v<version>`) and `staging` (`app.academorix.console.staging`, rolling `desktop-staging` pre-release); both install side by side. |
+
+Linux revival trigger: an academy asks for it, or the desktop download stats show Linux visitors on
+`/download`. Then add the `ubuntu-22.04` matrix entry back (AppImage + deb, GPG-signed).
+
 ## Pipeline
 
 The console is deployed by the standard `kind-web-app` pipeline (Workers static assets). The desktop
@@ -54,7 +66,7 @@ object storage (R2/S3 are not allowed), versioned with the console release (3D.1
 ## Consequences
 
 - Desktop work is bounded by the table above; a request outside it needs a new ADR.
-- 3D.1 decisions (OSes, stores, channels) still gate signing and distribution (3D.11, 3D.13).
+- 3D.1 is decided (Distribution above); signing (3D.11) and the download page (3D.13) follow it.
 
 ## Revival trigger
 

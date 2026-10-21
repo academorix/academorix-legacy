@@ -126,5 +126,5 @@ Every email is a React Email template in `packages/academorix/emails/src/emails/
 ## Open
 
 Open work: `REMAINING-TASKS.md` rows 2.36 (`marketing.promotion`, lead reply-to + unsubscribe; a signed-in `/change-password` alert),
-1.15 and 11.15 (DMARC, one-click unsubscribe, inbox placement), 15.38 and 18.4 (Resend webhook secret + endpoint,
+1.15 and 11.15 (DMARC reports, Postmaster, BIMI — owner steps in `docs/runbooks/email-deliverability.md`; one-click unsubscribe is done), 15.38 and 18.4 (Resend webhook secret + endpoint,
 production key), 9.7 (native Arabic review).

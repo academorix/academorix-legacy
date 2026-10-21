@@ -43,6 +43,7 @@ import { queryClient } from "@/lib/query";
 import { useLiveModulesVersion } from "@/lib/remote-config";
 import { CardPaymentsProvider } from "@/lib/stripe-provider";
 import { SessionProvider, useSession } from "@/lib/session";
+import { SharedDeskShiftEnd, useSharedDesk } from "@/lib/shared-desk";
 import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT } from "@/lib/i18n";
 import { AppTenancy } from "@/lib/tenancy";
 import { ThemeRuntime } from "@/lib/theme-runtime";
@@ -70,6 +71,8 @@ function RootStack() {
   const assistantToolbar = useAssistantToolbar();
   const [foreground, background] = useThemeColor(["foreground", "background"]);
   const { status, me, signOut } = useSession();
+  // Shared-desk mode (row 4.40): off unless the academy registered this device.
+  const desk = useSharedDesk();
   // Barlow / Barlow Condensed and the Arabic faces (Tajawal, Changa) — lib/typography.ts.
   const [fontsLoaded, fontError] = useFonts(APP_FONTS);
   const ready = (fontsLoaded || !!fontError) && status !== "loading";
@@ -321,6 +324,10 @@ function RootStack() {
           <Stack.Screen name="studio/plan/[id]" options={{ title: "" }} />
           <Stack.Screen name="my-role/index" options={{ title: t("mobile.header.myRole") }} />
           <Stack.Screen name="front-desk/index" options={{ title: t("mobile.header.frontDesk") }} />
+          <Stack.Screen
+            name="front-desk/gate"
+            options={{ title: t("mobile.header.gateCheckIn") }}
+          />
           <Stack.Screen
             name="enrollment/index"
             options={{ title: t("mobile.header.enrollment") }}
@@ -749,7 +756,7 @@ function RootStack() {
   );
   // Face ID unlock (opt-in in Settings) covers the signed-in app after time away.
   return (
-    <BiometricLock enabled={signedIn} onSignOut={signOut}>
+    <BiometricLock enabled={signedIn} onSignOut={signOut} desk={desk}>
       {/* Support session (spec 046): the non-dismissible banner above every screen. */}
       <SupportFrame>
         <NavigationDirection>{stack}</NavigationDirection>
@@ -759,7 +766,9 @@ function RootStack() {
       {/* Push taps open their screen (or Coming soon); signed out, they wait for sign-in. */}
       <NotificationTaps status={status} />
       {/* Hides medical / pickup / safeguarding screens (all, with the lock on) in the app switcher. */}
-      <PrivacyCover signedIn={signedIn} />
+      <PrivacyCover signedIn={signedIn} coverAll={desk.active && desk.privacyCover} />
+      {/* Shared desk: the academy's end-of-shift sign-out. */}
+      {signedIn ? <SharedDeskShiftEnd /> : null}
     </BiometricLock>
   );
 }

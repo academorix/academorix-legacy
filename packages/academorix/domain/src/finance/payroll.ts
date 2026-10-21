@@ -578,6 +578,27 @@ export function payrollPaymentEntries(slips: readonly Payslip[], currency: strin
   ];
 }
 
+/** A slip's branch split; a slip prepared before allocation existed is 100% its profile branch. */
+export function branchAllocationsOf(s: Payslip): readonly BranchAllocation[] {
+  return (
+    s.branchAllocations ?? [
+      { branchScopeId: s.branchScopeId, ratio: 1, grossMinor: s.grossMinor, amountMinor: s.netMinor },
+    ]
+  );
+}
+
+/** A run's payroll cost per branch (headcount counts a person once in every branch they cost). */
+export function payrollCostByBranch(
+  slips: readonly Payslip[],
+): { branchScopeId: string; headcount: number; grossMinor: number; netMinor: number }[] {
+  return [...payslipsByBranch(slips)].map(([branchScopeId, xs]) => ({
+    branchScopeId,
+    headcount: xs.length,
+    grossMinor: xs.reduce((n, x) => n + x.grossMinor, 0),
+    netMinor: xs.reduce((n, x) => n + x.netMinor, 0),
+  }));
+}
+
 /**
  * Group payslips by cost centre (one ledger transaction per branch keeps P&L per branch exact).
  * A slip split across branches (`branchAllocations`) appears once per branch, sliced to that
@@ -586,14 +607,7 @@ export function payrollPaymentEntries(slips: readonly Payslip[], currency: strin
 export function payslipsByBranch(slips: readonly Payslip[]): Map<string, Payslip[]> {
   const out = new Map<string, Payslip[]>();
   for (const s of slips)
-    for (const a of s.branchAllocations ?? [
-      {
-        branchScopeId: s.branchScopeId,
-        ratio: 1,
-        grossMinor: s.grossMinor,
-        amountMinor: s.netMinor,
-      },
-    ]) {
+    for (const a of branchAllocationsOf(s)) {
       const slice: Payslip = {
         ...s,
         branchScopeId: a.branchScopeId,

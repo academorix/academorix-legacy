@@ -6,6 +6,7 @@ import {
   useConnectStatus,
   useFootbarIntegration,
   useSmsProvider,
+  useWebhookEndpoints,
 } from "@academorix/api/react";
 import {
   ArrowLeft,
@@ -40,6 +41,7 @@ import {
   footbarStatus,
   smsStatus,
   stripeStatus,
+  webhooksStatus,
   type Connector,
   type ConnectorId,
   type ConnectorStatus,
@@ -74,6 +76,7 @@ function useConnectorStatuses(): Record<ConnectorId, ConnectorStatus> {
   const sms = useSmsProvider({ enabled: pathEnabled("/marketing/settings") });
   const footbar = useFootbarIntegration();
   const calendar = useCalendarSync();
+  const webhooks = useWebhookEndpoints();
   return {
     stripe: stripe.data ? stripeStatus(stripe.data) : "unknown",
     footbar: footbarOn && footbar.data ? footbarStatus(footbar.data) : "unknown",
@@ -82,7 +85,7 @@ function useConnectorStatuses(): Record<ConnectorId, ConnectorStatus> {
     twilio: sms.data ? smsStatus(sms.data, "twilio") : "unknown",
     whatsapp: "soon",
     resend: "soon",
-    webhooks: "soon",
+    webhooks: webhooks.data ? webhooksStatus(webhooks.data) : "unknown",
     accounting: "soon",
   };
 }

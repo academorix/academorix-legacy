@@ -11,6 +11,7 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `setScopeLevels`            | POST   | `/tenancy/scope-levels`                    | yes      | `dryRun` preview or commit; `Idempotency-Key`                                                        |
 | `account`                   | GET    | `/account`                                 | yes      | `settings.tenant.view`                                                                               |
 | `accountAcademies`          | GET    | `/account/academies`                       | yes      |                                                                                                      |
+| `organizationBilling`       | GET    | `/account/billing`                         | yes      | `settings.billing.manage` + organization owner / admin; usage vs plan, add-on seats and quote, invoice preview (row 2.72) |
 | `businessEntities`          | GET    | `/account/entities`                        | yes      |                                                                                                      |
 | `createBusinessEntity`      | POST   | `/account/entities`                        | yes      | `settings.tenant.edit`; `Idempotency-Key`                                                            |
 | `updateBusinessEntity`      | PATCH  | `/account/entities/:id`                    | yes      | `Idempotency-Key`                                                                                    |
@@ -69,6 +70,17 @@ read-only before that). Read-only is enforced centrally: identity's authHandler 
 reads are untouched; `choosePlan` is exempt. Nothing is deleted. Migration 6 moved academies on
 the retired Free plan to a fresh 15-day Pro trial counted from the migration.
 
+**Automatic suspension stages** (row 2.71, owner decision D-10, migration 20, `dunning.ts`): the
+billing webhook starts `unpaid_since` on the first failed renewal and clears it, the stage and any
+hold on `invoice.paid` (access returns on the next call). The hourly `tenancy-dunning-sweep` turns
+unpaid days into a stage — `read_only` at `billing.dunning.readOnlyDays` (14) and `suspended` at
+`billing.dunning.suspendDays` (30); platform settings an operator may override per academy —
+audits each change and publishes `dunning-stage` v1 (notifications → `account.subscription_unpaid`,
+in-app + email, to `settings.billing.manage` holders). `planState` answers `staffReadOnly` (the
+authHandler applies it to staff roles only, so families are unaffected) or `suspended`. The
+operator override is `opsDunningHold` (`PUT /internal/ops/tenancy/:id/dunning-hold`, via support's
+`PUT /support/operator/tenants/:id/dunning-hold`): hold until a date, or end the hold.
+
 ## Console structure (BE-2, 2026-09-30) — `console.ts`
 
 `GET /tenancy/structure` · `GET|POST /tenancy/seasons` · `GET /tenancy/seasons/:id` ·
@@ -86,6 +98,22 @@ RLS ENABLE + FORCE. Seasons, registration windows, age rules and the rollover li
 `services/academy/structure` keeps no copy (row 2.40).
 Fixed: moving a scope node (`saveNode`) failed with "invalid positions" (ltree `subpath` on the
 node itself).
+
+## Staff assignments and transfers (row 2.13, M8, gap audit G4) — `staff-assignments.ts`
+
+`GET /tenancy/staff/:staffId/assignments` (structure.view: branch history newest first, transfers,
+the current branch) · `POST /tenancy/staff/:staffId/assignments` (first branch + role; refused while
+one is open) · `POST /tenancy/staff/:staffId/transfers` (request a move; structure.edit on the target
+branch; one open transfer per staff member) · `PUT /tenancy/staff-transfers/:transferId/decision`
+(`approve` / `reject` with a note on the target branch; `cancel` by the requester or either branch;
+a repeat is a no-op). Rules are the domain's `staff-assignments.ts`. Completing closes the old
+assignment the day before the effective date and opens the new one — history is never rewritten.
+A transfer already due completes on approval; later ones are completed by the
+`tenancy-staff-transfer-sweep` cron (1 h) from `staff_transfer_schedule` (global: tenant ids + due
+dates only). Tables `staff_assignments`, `staff_transfers`: RLS ENABLE + FORCE. Audited
+`staff.assigned`, `staff_transfer.{requested,approved,rejected,cancelled,completed}` (the sweep's
+completions are not audited yet). Not yet: front-desk approvals inbox, coach grants re-pointed on
+completion, the D3 clash check, the People 360 timeline and the console screen (row 2.13).
 
 ## Tenant context, archive, invoicing map (OPS, 2026-10-03) — `tenant-context.ts`
 

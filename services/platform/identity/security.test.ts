@@ -134,9 +134,10 @@ describe("GET /identity/me/security", () => {
     const a = authAs({
       tenantID: t.tenantId,
       userID: u.userId,
-      grants: [grant("admin", t.rootPath)],
+      grants: [grant("coach", t.rootPath)],
     });
 
+    // Coach is outside the default policy (owner, admin, finance): recommended only.
     const before = await identity.mySecurity({ authData: a });
     expect(before).toMatchObject({
       passkeys: 0,
@@ -152,7 +153,7 @@ describe("GET /identity/me/security", () => {
         idempotencyKey: idem(),
         scope: "tenant",
         key: "security.factor.requireFor",
-        value: ["admin"],
+        value: ["owner", "admin", "finance", "coach"],
       },
       { authData: owner },
     );

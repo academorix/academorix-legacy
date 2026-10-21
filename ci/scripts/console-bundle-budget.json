@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "initialGzip": 1373184,
+  "totalGzip": 3537920,
+  "largestChunkGzip": 708083,
+  "history": [
+    {
+      "version": "0.0.1",
+      "date": "2026-10-18",
+      "initialGzip": 1373184,
+      "note": "Locked (owner decision 2026-10-18, row 3.8). Last measured build 1311.7 KiB (Oct 14); run --lock after a build to tighten to the exact size."
+    }
+  ]
+}

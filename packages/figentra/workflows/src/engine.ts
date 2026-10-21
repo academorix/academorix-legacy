@@ -136,6 +136,22 @@ export function createEngine(o: EngineOptions) {
       });
       return;
     }
+    if (node.when && !node.when(a)) {
+      // a branch not taken: record it as skipped and go straight to the next node
+      await tx.upsertStep({
+        runId: run.id,
+        tenantId: run.tenantId,
+        step: node.name,
+        idx,
+        state: "skipped",
+        attempt: 0,
+        output: null,
+        compensateInput: null,
+        error: null,
+        updatedAt: t,
+      });
+      return schedule(tx, run, wf, idx + 1);
+    }
     const delay = node.delay ? toMs(node.delay(a)) : 0;
     await tx.upsertStep({
       runId: run.id,

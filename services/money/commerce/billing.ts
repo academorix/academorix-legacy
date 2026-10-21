@@ -30,12 +30,13 @@ import {
   type Order,
 } from "./entities";
 import type { Issuer } from "./issuer";
-import { freezeFx, reportingCurrencyOf } from "./fx";
+import { freezeFx, frozenFxOf, reportingCurrencyOf } from "./fx";
 import { invoicePayments, post } from "./ledger";
 import { actorUserId, type Tx } from "./op";
 import { numberingAt, takeNumber } from "./numbering";
 import { loadSettings, type Settings } from "./settings";
 import { stamp } from "./zatca/einvoice";
+import type { ReportingFxV1 } from "./events";
 import type { InvoiceWire, Money } from "./wire";
 
 export const money = (amountMinor: number, currency: string): Money => ({ amountMinor, currency });
@@ -156,7 +157,10 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
     row.status = "paid";
     row.paidOn = tx.today;
   }
-  await tx.emit({ topic: "invoice-changed", message: invoiceEvent(tx, row, "issued", tax.total) });
+  await tx.emit({
+    topic: "invoice-changed",
+    message: await invoiceEvent(tx, row, "issued", tax.total),
+  });
   await tx.audit({
     action: "invoice.issued",
     scopePath: row.scopePath,
@@ -171,8 +175,8 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
   return row;
 }
 
-export function invoiceEvent(
-  tx: Pick<Tx, "tenantID" | "now">,
+export async function invoiceEvent(
+  tx: Pick<Tx, "tenantID" | "now" | "em">,
   inv: Invoice,
   kind: "issued" | "paid" | "payment_failed" | "reminder" | "overdue" | "voided",
   amountDueMinor: number,
@@ -193,7 +197,36 @@ export function invoiceEvent(
     amountDue: money(amountDueMinor, inv.currency),
     dueOn: inv.dueOn,
     dayOffset,
+    reporting: await invoiceEventReporting(tx.em, inv),
     occurredAt: tx.now.toISOString(),
+  };
+}
+
+/**
+ * The invoice's `reporting` for an event (rows 2.48 / 2.73): the total at the invoice's frozen
+ * rate, and the amount still due less every payment's own frozen amount — so the drop between
+ * two events' `amountDueMinor` is exactly the payment's frozen amount, and a report never
+ * recomputes a rate. Null when the invoice froze none (an old row, or no rate then): subscribers
+ * keep the money in its own currency, listed apart.
+ */
+export async function invoiceEventReporting(
+  em: EntityManager,
+  inv: Invoice,
+): Promise<(ReportingFxV1 & { totalMinor: number; amountDueMinor: number }) | null> {
+  const { invoice, payments } = await frozenFxOf(em, inv.id);
+  if (!invoice) return null;
+  const paid = payments
+    .filter((p) => p.currency === invoice.currency)
+    .reduce((n, p) => n + p.amountMinor, 0);
+  return {
+    currency: invoice.currency,
+    rate: invoice.rate,
+    source: invoice.source,
+    fetchedAt: invoice.fetchedAt.toISOString(),
+    totalMinor: invoice.amountMinor,
+    // Not clamped: with the payment rate above the invoice's, the paid drop must still equal the
+    // payments' frozen sum; reports only read the due of open invoices with a positive due.
+    amountDueMinor: invoice.amountMinor - paid,
   };
 }
 
@@ -305,7 +338,7 @@ export async function applyPayment(
   if (left === 0) {
     inv.paidOn = tx.today;
     await settleDependents(tx, inv);
-    await tx.emit({ topic: "invoice-changed", message: invoiceEvent(tx, inv, "paid", 0) });
+    await tx.emit({ topic: "invoice-changed", message: await invoiceEvent(tx, inv, "paid", 0) });
   }
   if (r.created)
     await tx.audit({

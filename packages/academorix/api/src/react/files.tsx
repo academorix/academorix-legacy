@@ -11,6 +11,7 @@ import {
   uploadFileVia,
   type FileRef,
   type FileStatus,
+  type FileVariant,
   type UploadPurpose,
   type UploadSource,
 } from "../files";
@@ -24,7 +25,8 @@ import { useApi } from "./api-context";
  */
 
 export const filesKeys = {
-  download: (fileId: string) => ["files", "download", fileId] as const,
+  download: (fileId: string, variant?: FileVariant) =>
+    ["files", "download", fileId, variant ?? "original"] as const,
 };
 
 export interface FileUploadLimits {
@@ -91,11 +93,15 @@ export function useFileUpload({ purpose }: { purpose: UploadPurpose }): UseFileU
  * kept once unused (`gcTime: 0`) and never retried — `failed_precondition` means still scanning
  * or infected, `not_found` means the caller may not read it.
  */
-export const useFileDownloadUrl = (fileId: Id<"file"> | null | undefined) => {
+export const useFileDownloadUrl = (
+  fileId: Id<"file"> | null | undefined,
+  /** A bounded WebP for avatars, thumbnails and logos; omit for the original (downloads). */
+  variant?: FileVariant,
+) => {
   const api = useApi();
   return useQuery({
-    queryKey: filesKeys.download(fileId ?? ""),
-    queryFn: () => api.downloadUrl(fileId!),
+    queryKey: filesKeys.download(fileId ?? "", variant),
+    queryFn: () => api.downloadUrl(fileId!, variant),
     enabled: !!fileId,
     staleTime: 4 * 60_000,
     refetchInterval: 4 * 60_000,
@@ -112,7 +118,7 @@ export const useFileDownloadUrl = (fileId: Id<"file"> | null | undefined) => {
  */
 export function useLogoUrl(ref: string | null | undefined): string | null {
   const file = ref?.startsWith("fil_") ? (ref as Id<"file">) : null;
-  const signed = useFileDownloadUrl(file);
+  const signed = useFileDownloadUrl(file, "256");
   if (ref?.startsWith("https://")) return ref;
   return file ? (signed.data?.url ?? null) : null;
 }

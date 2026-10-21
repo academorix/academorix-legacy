@@ -1,8 +1,78 @@
 import { isAuditAction } from "@academorix/audit";
 import { describe, expect, it } from "vitest";
 
-import { badgeOf, CASE_STATUSES, canTransition, evaluatePolicy, POLICY_VERSION } from "./domain";
-import { diditKyc, diditSignature, mapDiditStatus } from "./providers/didit";
+import {
+  aggregateKyb,
+  badgeOf,
+  CASE_STATUSES,
+  canTransition,
+  evaluatePolicy,
+  POLICY_VERSION,
+} from "./domain";
+import { diditKyb, diditKyc, diditSignature, mapDiditStatus } from "./providers/didit";
+
+describe("KYB aggregation", () => {
+  const req = (status: Parameters<typeof aggregateKyb>[2][number]["status"]) => ({
+    required: true,
+    status,
+  });
+  it("follows the entity until the provider verifies it", () => {
+    expect(aggregateKyb("needs_review", "manual_review_required", [req(null)])).toEqual({
+      status: "needs_review",
+      reason: "manual_review_required",
+    });
+    expect(aggregateKyb("rejected", null, [req("verified")]).status).toBe("rejected");
+  });
+  it("waits for required people, ignores optional ones, and sends a failed person to review", () => {
+    expect(aggregateKyb("verified", null, [req("verified"), req("in_progress")])).toEqual({
+      status: "in_progress",
+      reason: "linked_persons_pending",
+    });
+    expect(aggregateKyb("verified", null, [req(null)]).reason).toBe("linked_persons_pending");
+    expect(
+      aggregateKyb("verified", null, [req("verified"), { required: false, status: null }]),
+    ).toEqual({ status: "verified", reason: null });
+    expect(aggregateKyb("verified", null, [req("rejected"), req("verified")])).toEqual({
+      status: "needs_review",
+      reason: "manual_review_required",
+    });
+  });
+  it("a linked person's case is policy-required", () => {
+    expect(
+      evaluatePolicy({
+        purpose: "business_payouts",
+        roles: [],
+        subjectIsMinor: false,
+        country: null,
+      }),
+    ).toMatchObject({ allowed: true });
+  });
+});
+
+describe("didit KYB session", () => {
+  it("uses the KYB workflow and fails closed without it", async () => {
+    let sent: { workflow_id?: string } = {};
+    const fetchFn = (async (_url: string, init?: RequestInit) => {
+      sent = JSON.parse(String(init?.body));
+      return new Response(JSON.stringify({ session_id: "s1", url: "https://x.test/s1" }));
+    }) as unknown as typeof fetch;
+    const creds = {
+      apiKey: "test-only-key",
+      webhookSecret: undefined,
+      kycWorkflowId: "wf-kyc",
+      kybWorkflowId: "wf-kyb",
+    };
+    const input = { correlation: "ten_x:vcs_y", locale: "en", returnUrl: null };
+    await expect(diditKyb(() => creds, fetchFn).createSession(input)).resolves.toEqual({
+      sessionId: "s1",
+      launchUrl: "https://x.test/s1",
+    });
+    expect(sent.workflow_id).toBe("wf-kyb");
+    await expect(
+      diditKyb(() => ({ ...creds, kybWorkflowId: undefined }), fetchFn).createSession(input),
+    ).rejects.toThrow(/not configured/);
+  });
+});
 
 describe("policy engine", () => {
   const base = {

@@ -329,8 +329,18 @@ export async function writeValue(a: AuthData, input: WriteInput): Promise<Effect
   if (parent.locked)
     throw APIError.failedPrecondition(`${def.key} is locked at the ${parent.locked.scope} scope`);
   const value = input.reset ? null : validateValue(def, input, parent.value);
-  if (def.distinctAcrossNodes && sel.scope === "node" && !input.reset && value === parent.value)
-    throw APIError.failedPrecondition(`${def.key}: a branch needs its own value, not the inherited one`);
+  if (def.distinctAcrossNodes && sel.scope === "node" && !input.reset) {
+    // the academy's value may be an unstored default the persist-time check cannot see
+    const academy = resolveKey(
+      def,
+      chain.layers.slice(0, chain.layers.findIndex((l) => l.scope === "tenant") + 1),
+      { planHas: chain.planHas },
+    );
+    if (value === parent.value || value === academy.value)
+      throw APIError.failedPrecondition(
+        `${def.key}: a branch needs its own value, not the inherited one`,
+      );
+  }
   const selector = selectorString(sel);
 
   return idempotent(

@@ -1,7 +1,7 @@
 import { newPublicId, withGlobal } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import { info } from "encore.dev/log";
-import { identity, tenancy } from "~encore/clients";
+import { commerce, identity, tenancy } from "~encore/clients";
 
 import { caller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -19,10 +19,12 @@ import { notifyGrantor } from "./notify";
 import { getOrm } from "./orm";
 import { effectiveStatus, requireOperatorFlag } from "./policy";
 import { anyGrantPrivileged, fromAcademy, fromAccount, withPrivileged } from "./store";
-import { revenueSummary } from "./ops-metrics";
+import { paymentsSummary, revenueSummary } from "./ops-metrics";
 import type {
   EnteredSessionWire,
   OperatorGrantWire,
+  OperatorPaymentsSummaryWire,
+  OperatorPaymentsWire,
   OperatorRevenueSummaryWire,
   OperatorSubscriptionWire,
   OperatorTenantWire,
@@ -89,6 +91,46 @@ export const operatorSubscriptions = api(
         count: customers.length,
       });
       return { subscriptions: customers, summary: revenueSummary(customers, new Date()) };
+    }),
+);
+
+/*
+ * The ops console's Payments module (ADR-0015 module 4): each customer academy's Stripe Connect
+ * state, Academorix's application fees over 30 days and open disputes — read-only; Academorix
+ * holds no academy money. Same gate as the academy list; demo academies excluded.
+ */
+export const operatorPayments = api(
+  { expose: true, auth: true, method: "GET", path: "/support/operator/payments" },
+  async (): Promise<{ payments: OperatorPaymentsWire[]; summary: OperatorPaymentsSummaryWire }> =>
+    guard(async () => {
+      const a = caller();
+      requireOperatorFlag(a);
+      const { tenants } = await tenancy.operatorDirectory({ limit: 500 });
+      const customers = tenants.filter((t) => !t.isDemo);
+      const { payments: rows } = await commerce.opsPayments({
+        tenantIds: customers.map((t) => t.id),
+      });
+      const byTenant = new Map(rows.map((r) => [r.tenantId, r]));
+      const payments = customers.map((t): OperatorPaymentsWire => {
+        const r = byTenant.get(t.id);
+        return {
+          tenantId: t.id,
+          name: t.name,
+          slug: t.slug,
+          connectState: r?.connect.state ?? "not_started",
+          accountRef: r?.connect.accountRef ?? null,
+          country: r?.connect.country ?? null,
+          chargesEnabled: r?.connect.chargesEnabled ?? false,
+          payoutsEnabled: r?.connect.payoutsEnabled ?? false,
+          currentlyDueCount: r?.connect.currentlyDueCount ?? 0,
+          fees30d: r?.fees30d ?? [],
+          openDisputes: r?.openDisputes ?? 0,
+          nextEvidenceDueBy: r?.nextEvidenceDueBy ?? null,
+          available: r !== undefined,
+        };
+      });
+      info("support: operator listed payments", { operator: a.userID, count: payments.length });
+      return { payments, summary: paymentsSummary(payments, new Date()) };
     }),
 );
 

@@ -51,3 +51,94 @@ export function faqLd(items: { q: string; a: string }[]) {
     })),
   };
 }
+
+/** Organization node; `sameAs` is left out when there are no social profiles. */
+export function organizationLd(o: {
+  name: string;
+  url: string;
+  logo: string;
+  description: string;
+  email: string;
+  sameAs: string[];
+}) {
+  const { sameAs, ...rest } = o;
+  return {
+    "@context": CONTEXT,
+    "@type": "Organization",
+    ...rest,
+    ...(sameAs.length ? { sameAs } : {}),
+  };
+}
+
+/** Minor units → a schema.org decimal price: 2900 → "29", 50 → "0.50". */
+export const ldPrice = (minor: number) => (minor / 100).toFixed(minor % 100 === 0 ? 0 : 2);
+
+/** A plan as the offers need it: monthly and "from" prices in minor units, per currency. */
+export interface LdPlan {
+  name: string;
+  monthly?: Partial<Record<string, number>> | null;
+  fromPrice?: Partial<Record<string, number>> | null;
+}
+
+/**
+ * One `Offer` per plan priced in `currency` (per month); a plan priced with the academy carries
+ * its "from" price as `minPrice`. Several offers roll up into an `AggregateOffer`.
+ */
+export function offersLd(plans: LdPlan[], currency: string, url: string) {
+  const offers = plans.flatMap((plan) => {
+    const monthly = plan.monthly?.[currency];
+    const from = plan.fromPrice?.[currency];
+    if (monthly === undefined && from === undefined) return [];
+    const price =
+      monthly !== undefined ? { price: ldPrice(monthly) } : { minPrice: ldPrice(from!) };
+    return [
+      {
+        "@type": "Offer",
+        name: plan.name,
+        url,
+        priceCurrency: currency,
+        ...(monthly !== undefined ? price : {}),
+        priceSpecification: {
+          "@type": "UnitPriceSpecification",
+          priceCurrency: currency,
+          unitCode: "MON",
+          ...price,
+        },
+      },
+    ];
+  });
+  // A plan without a price in this currency must not turn the range into NaN.
+  const prices = plans.flatMap((p) => {
+    const m = p.monthly?.[currency];
+    return m === undefined ? [] : [m];
+  });
+  if (!offers.length || !prices.length) return { "@type": "Offer", url, priceCurrency: currency };
+  return {
+    "@type": "AggregateOffer",
+    url,
+    priceCurrency: currency,
+    lowPrice: ldPrice(Math.min(...prices)),
+    highPrice: ldPrice(Math.max(...prices)),
+    offerCount: offers.length,
+    offers,
+  };
+}
+
+/** SoftwareApplication node (the web product) with its plan offers. */
+export function softwareAppLd(o: {
+  name: string;
+  url: string;
+  description: string;
+  offers: ReturnType<typeof offersLd>;
+}) {
+  return {
+    "@context": CONTEXT,
+    "@type": "SoftwareApplication",
+    name: o.name,
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "iOS, Android, Web",
+    url: o.url,
+    description: o.description,
+    offers: o.offers,
+  };
+}

@@ -1,15 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import type { Id } from "../ids";
-import { lineupBoard, type Lineup } from "./board-ops";
+import { applyFormation, boardFormations, lineupBoard, type Lineup } from "./board-ops";
 import {
   checkFormationDraft,
+  formationDraftFromBoard,
   formatsForSport,
   sidePlayers,
   type FormationDraft,
 } from "./custom-formations";
 import { formation, formationsFor, FORMATIONS, type Formation } from "./formations";
 import { changeFormation, type LineupContent } from "./lineup";
+import { emptyBoardContent } from "./schema";
 
 const fiveSlots = (prefix = "p") =>
   Array.from({ length: 5 }, (_, i) => ({
@@ -104,5 +106,44 @@ describe("academy formations: validation", () => {
     off[0] = { ...off[0]!, depth: 1.2 };
     expect(checkFormationDraft(draft({ slots: off }))).toMatch(/between 0 and 1/);
     expect(checkFormationDraft(draft({ name: "  " }))).toMatch(/name/);
+  });
+});
+
+describe("academy formations: save as formation from a board", () => {
+  it("round-trips: the saved shape re-places every player where it was", () => {
+    const b = applyFormation(emptyBoardContent("field", "football-5"), "fmn_custom", "home", [
+      custom,
+    ]);
+    const d = formationDraftFromBoard(b, {
+      sportKey: "football",
+      name: " Box ",
+      custom: [custom],
+    })!;
+    expect(d.name).toBe("Box");
+    expect(d.format).toBe("football-5");
+    expect(checkFormationDraft(d)).toBeNull();
+    expect(d.slots.map((s) => s.id)).toEqual(custom.slots.map((s) => s.id));
+    const again = applyFormation(b, "fmn_new", "home", [{ ...d, id: "fmn_new" }]);
+    const at = (x: typeof b) =>
+      x.tokens.filter((t) => t.kind === "player").map((t) => [Math.round(t.x), Math.round(t.y)]);
+    expect(at(again)).toEqual(at(b));
+  });
+
+  it("gives free tokens their own ids and is rejected when the count doesn't fit", () => {
+    const b = applyFormation(emptyBoardContent("field", "football-5"), "fmn_custom", "home", [
+      custom,
+    ]);
+    const loose = { ...b, tokens: b.tokens.slice(0, 4).map((t) => ({ ...t, slotId: null })) };
+    const d = formationDraftFromBoard(loose, { sportKey: "football", name: "Four" })!;
+    expect(new Set(d.slots.map((s) => s.id)).size).toBe(4);
+    expect(checkFormationDraft(d)).toMatch(/fields 5/);
+  });
+
+  it("lists a placed academy formation on the board only when it is known", () => {
+    const b = applyFormation(emptyBoardContent("field", "football-5"), "fmn_custom", "home", [
+      custom,
+    ]);
+    expect(boardFormations(b, [custom])).toEqual([{ side: "home", formationId: "fmn_custom" }]);
+    expect(boardFormations(b)).toEqual([]);
   });
 });

@@ -35,6 +35,11 @@ await engine.completeStep(stepKey(runId, "whatsapp"), { delivered: true });     
 4. Operator / `workflows.view` endpoints call `engine.listRuns(scope, { states, updatedBefore })`,
    `getRun`, `cancel`. A tenant scope comes from `AuthData`; `"system"` only for platform operators.
 
+## Branches
+
+`.step(step, map, { when: ({ input }) => input.payNow })` is a pure predicate; when false the step is
+recorded `skipped` (output `null`) and the run moves on. Hooks, `.parallel` and sub-workflows are still open.
+
 ## Guarantees
 
 - A step's writes (`ctx.tx`), its step row, the next step's queue row and `ctx.emit()` events commit

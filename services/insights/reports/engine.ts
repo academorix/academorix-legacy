@@ -130,6 +130,28 @@ export interface Store {
   whole: boolean;
 }
 
+/**
+ * Money in the reporting currency (row 2.48, decision D-2): a row billed in another currency
+ * takes the amounts commerce froze for it at transaction time, so it adds into the totals; with
+ * none frozen (or frozen into another currency — the academy changed its reporting currency
+ * since) it keeps its own currency and is listed apart, never recomputed at read time.
+ */
+export function inReporting<K extends string>(
+  reporting: string,
+  own: { currency: string } & Record<NoInfer<K>, number>,
+  frozenCurrency: string | null | undefined,
+  frozen: Record<K, number | null | undefined>,
+): { currency: string } & Record<K, number> {
+  const keys = Object.keys(frozen) as K[];
+  const pick = (from: Record<K, number | null | undefined>) =>
+    Object.fromEntries(keys.map((k) => [k, from[k]])) as Record<K, number>;
+  return own.currency !== reporting &&
+    frozenCurrency === reporting &&
+    keys.every((k) => frozen[k] != null)
+    ? { currency: reporting, ...pick(frozen) }
+    : { currency: own.currency, ...pick(own) };
+}
+
 /** Load the read models; `visible` limits teams (and everything hanging off them). */
 export async function loadStore(em: Em, visible: (scopePath: string) => boolean): Promise<Store> {
   const settings = await em.findOne(RptSettingsRow, {});
@@ -153,9 +175,10 @@ export async function loadStore(em: Em, visible: (scopePath: string) => boolean)
       { name: x.name, email: x.email },
     ]),
   );
+  const currency = settings?.currency ?? "AED";
   return {
     timeZone: settings?.timeZone ?? "Asia/Dubai",
-    currency: settings?.currency ?? "AED",
+    currency,
     teams,
     athletes,
     enrollments: enrollments.map((e) => ({
@@ -187,23 +210,26 @@ export async function loadStore(em: Em, visible: (scopePath: string) => boolean)
       number: i.number,
       payerUserId: i.payerUserId,
       athleteId: i.athleteId ?? null,
-      currency: i.currency,
-      totalMinor: i.totalMinor,
-      amountDueMinor: i.amountDueMinor,
+      ...inReporting(currency, i, i.reportingCurrency, {
+        totalMinor: i.reportingTotalMinor,
+        amountDueMinor: i.reportingAmountDueMinor,
+      }),
       issuedAt: i.issuedAt,
       dueOn: i.dueOn,
       status: i.status,
     })),
     collections: (await em.find(RptCollectionRow, {})).map((c) => ({
       invoiceId: c.invoiceId,
-      amountMinor: c.amountMinor,
-      currency: c.currency,
+      ...inReporting(currency, c, c.reportingCurrency, {
+        amountMinor: c.reportingAmountMinor,
+      }),
       at: c.at,
     })),
     refunds: (await em.find(RptRefundRow, { status: "processed" })).map((r) => ({
       invoiceId: r.invoiceId ?? null,
-      amountMinor: r.amountMinor,
-      currency: r.currency,
+      ...inReporting(currency, r, r.reportingCurrency, {
+        amountMinor: r.reportingAmountMinor,
+      }),
       at: r.processedAt ?? r.updatedAt,
     })),
     leads: (await em.find(RptLeadRow, {})).map((l) => ({

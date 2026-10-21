@@ -61,6 +61,24 @@ export interface DemoSeedRunRecord {
   startedAt: string | null;
   finishedAt: string | null;
   result: DemoRunResult | null;
-  /** A failed run's message (never a credential). */
+  /** A failed run's message (never a credential); a failed step is named in it. */
   error: string | null;
+  /** The step last begun (`tenancy.elite`, `area.money`, `coverage` …); null while queued. */
+  currentStep: string | null;
+  /** Steps finished so far, of `stepsTotal` (null while queued). */
+  stepsDone: number;
+  stepsTotal: number | null;
+  /** Every step start and end; a run with no heartbeat for 10 minutes is "interrupted". */
+  heartbeatAt: string | null;
+}
+
+/** What a run carries from one step to the next (`demo_seed_runs.state`; never returned). */
+export interface DemoRunState {
+  purge: DemoPurgeSummary | null;
+  tenants: DemoRunResult["tenants"];
+  /** Demo-world people by sign-in email (fake accounts), for the area seeds' callers. */
+  users: { email: string; userId: string }[];
+  passwordAccounts: number;
+  steps: DemoRunStep[];
+  coverage: DemoCoverageSummary | null;
 }

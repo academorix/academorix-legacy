@@ -19,6 +19,8 @@ export const developmentKeys = {
   athlete: (athleteId: string) => ["development", "athlete", athleteId] as const,
   /** Under "athlete" too, so saving a card (`useUpdateAttributes`) refreshes it. */
   assessments: (athleteId: string) => ["athlete", athleteId, "assessments"] as const,
+  /** Under "athlete" too, so saving any assessment refreshes it. */
+  overview: ["athlete", "development-overview"] as const,
   norms: (testKey: string) => ["development", "norms", testKey] as const,
   pbSuggestions: (q?: object) => ["development", "pbSuggestions", q ?? {}] as const,
   pathways: ["development", "pathways"] as const,
@@ -107,6 +109,10 @@ export const useAthleteAssessments = (athleteId: Id<"athlete"> | null | undefine
     queryFn: () => api.athleteAssessments(athleteId!),
     enabled: !!athleteId,
   });
+};
+export const useDevelopmentOverview = () => {
+  const api = useApi();
+  return useQuery({ queryKey: developmentKeys.overview, queryFn: () => api.developmentOverview() });
 };
 export const useNormTable = (testKey: string | null | undefined) => {
   const api = useApi();

@@ -4,6 +4,7 @@ import { newIdempotencyKey } from "../idempotency";
 import type { StaffApi, StaffInviteRole, TeamDraft } from "../staff";
 import type { Id } from "@academorix/domain";
 import { useApi } from "./api-context";
+import { usePageWrite } from "./page-write";
 
 /*
  * Team setup and staff invites (console): `saveTeam` creates or edits a team, staff invites
@@ -126,6 +127,9 @@ export const useCreateStaffInvite = () => {
     onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
   });
 };
+
+/** Staff CSV import (row 12.28): dry run + commit; refreshes the admin reads (invite list). */
+export const useImportStaffInvites = () => usePageWrite("importStaffInvites", []);
 
 export const useRevokeStaffInvite = () => {
   const api = useApi();

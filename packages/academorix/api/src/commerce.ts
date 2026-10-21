@@ -576,6 +576,21 @@ export interface InvoicingSettingsView {
   can: { edit: boolean };
 }
 
+/** An invoice as a file: `content` is the base64 PDF (the console saves it, the app shares it). */
+export interface InvoiceFile {
+  filename: string;
+  contentType: "application/pdf";
+  content: string;
+}
+
+/** The invoice PDF's language for a UI locale: Arabic for Arabic, English otherwise (no Russian layout). */
+export const invoicePdfLang = (locale: string): "en" | "ar" =>
+  locale.toLowerCase().startsWith("ar") ? "ar" : "en";
+
+/** The PDF bytes of an `InvoiceFile` (its `content` is base64). */
+export const invoicePdfBytes = (file: InvoiceFile): Uint8Array<ArrayBuffer> =>
+  Uint8Array.from(atob(file.content), (c) => c.charCodeAt(0));
+
 export interface ZatcaPreview {
   ready: boolean;
   missing: readonly string[];
@@ -870,4 +885,9 @@ export interface CommerceApi {
     entityId: string;
   }): Promise<{ status: string; httpStatus: number; messages: readonly string[] }>;
   zatcaPreview(query: { invoiceId?: Id<"invoice">; orderId?: OrderId }): Promise<ZatcaPreview>;
+  /**
+   * The invoice as a brand-kit PDF, English or Arabic (RTL). Its payer, a guardian of its
+   * athlete or finance staff; anyone else gets not_found. Built per request, never stored.
+   */
+  invoicePdf(query: { invoiceId: Id<"invoice">; lang: "en" | "ar" }): Promise<InvoiceFile>;
 }

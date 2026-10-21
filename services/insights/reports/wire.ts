@@ -404,7 +404,10 @@ export interface FinanceStatsWire {
   ageing: { id: string; label: string; amountMinor: number; count: number }[];
   onTimeRate: MetricWire;
   refunds: { count: MetricWire; amountMinor: MetricWire };
-  /** Month-to-date figures billed in other currencies (second-region branches) — not converted. */
+  /**
+   * Month-to-date figures billed in other currencies (second-region branches) with no rate
+   * frozen at transaction time — never converted or added into the figures above (row 2.48).
+   */
   otherCurrencies: CurrencyTotalsWire[];
 }
 

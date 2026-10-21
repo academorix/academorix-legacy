@@ -329,6 +329,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "athlete.updated": a("Athlete updated", "athletes", "athlete", "update"),
   "athlete.status_changed": a("Athlete status changed", "athletes", "athlete", "transition"),
   "special_card.awarded": a("Special card awarded", "development", "athlete", "create"),
+  "card_photo.set": a("Player card photo set", "development", "athlete", "update"),
+  "card_photo.removed": a("Player card photo removed", "development", "athlete", "update"),
   "card_settings.updated": a("Player card settings updated", "development", "settings", "update"),
   "norm_table.updated": a("Performance norms updated", "development", "settings", "update"),
   "athlete.imported": a("Athletes imported", "athletes", "athlete", "create"),
@@ -1227,6 +1229,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "record.viewed": a("Record viewed", "access", "athlete", "view", "access"),
   "record.exported": a("Record exported", "access", "athlete", "export", "access"),
   // phase 2: actions services record that the catalogue lacked
+  "billing.country_mismatch": a("Billing country mismatch", "settings", "settings", "update"),
   "access_credential.issued": a("Access band issued", "front_desk", "access_credential", "create"),
   "gate.created": a("Gate added", "front_desk", "gate", "create"),
   "branch.notes_saved": a("Branch notes saved", "structure", "branch", "update"),
@@ -1249,6 +1252,12 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "safety",
     "verification_case",
     "transition",
+  ),
+  "verification_case.party_added": a(
+    "Business check person added",
+    "safety",
+    "verification_case",
+    "update",
   ),
   "verification_case.review_viewed": a(
     "Identity check review viewed",

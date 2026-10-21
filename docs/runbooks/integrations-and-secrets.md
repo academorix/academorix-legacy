@@ -121,7 +121,7 @@ Staging uses **test mode** keys, prod **live mode** keys — never mix.
 Academorix stamps `price_book` (`high` | `low`) and `billing_country` as metadata on the Stripe Customer and the
 Subscription (Checkout takes `payment_intent_data` in payment mode only, so the invoice PaymentIntent does not carry
 it). A mismatching card is also moved to the higher book by the billing webhook; this rule is the second net.
-1. Stripe Dashboard → Radar → Lists → **Add list**: name `low_tier_countries`, type Country, values `EG`
+1. Stripe Dashboard → Radar → Lists → **Add list**: name `low_tier_countries`, type Country, values `EG`, `MA`, `TN`, `DZ`, `IQ`, `PK`
    (the countries mapped to the `low` book in `PRICE_BOOK_MARKETS`, `packages/academorix/domain/src/price-books.ts`;
    keep the list in step with it).
 2. Radar → Rules → **Add rule** (block):

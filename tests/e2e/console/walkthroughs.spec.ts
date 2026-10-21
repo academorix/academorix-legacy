@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, openConsole, test } from "../support/console-test";
 import { storageStatePath } from "../support/personas";
+import { setToursAutoplay } from "../support/tours";
 
 /*
  * Walkthrough stories on the console (spec 053, task 4.9). The `walkthroughs` flag is on in
@@ -39,6 +40,17 @@ async function expectNoStory(page: Page) {
 
 test.describe("walkthrough stories (owner)", () => {
   test.describe.configure({ mode: "serial" });
+  // The sign-in setup turns autoplay off for every other suite; this one needs it on.
+  test.beforeAll(async ({ browser }) => {
+    const ctx = await browser.newContext({ storageState: storageStatePath("owner") });
+    await setToursAutoplay(ctx.request, true);
+    await ctx.close();
+  });
+  test.afterAll(async ({ browser }) => {
+    const ctx = await browser.newContext({ storageState: storageStatePath("owner") });
+    await setToursAutoplay(ctx.request, false);
+    await ctx.close();
+  });
 
   test("first visit opens once; Skip is recorded and survives a reload and another browser", async ({
     page,

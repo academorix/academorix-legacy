@@ -48,8 +48,10 @@ Only rules whose `ref` starts with `academorix-api-waf-<env>-` are touched; ever
 - **Origin bypass.** The Encore Cloud origin URL stays reachable without Cloudflare; Encore cannot
   restrict ingress to Cloudflare IPs today. The WAF stops casual and volumetric abuse, not a caller who
   knows the origin. Application-level limits stay the real control.
-- **Client IP.** Behind the proxy Cloudflare appends the visitor's address to `X-Forwarded-For`; the first
-  hop is still client-supplied. Keying limits on it is row 7.9's question (consider `CF-Connecting-IP`
-  once every request is proxied).
+- **Client IP.** X-Forwarded-For's first hop is client-supplied. Encore Cloud's own ingress is a
+  Cloudflare Worker (`cf-worker: encr.app` on staging traces), so every deployed request, proxied or
+  straight to the origin, carries a Cloudflare-set `CF-Connecting-IP`; `clientIpFrom`
+  (`services/lib/rate-limit.ts`) keys limits on it and uses the first forwarded hop only without it
+  (`encore run`, tests) or for a Worker subrequest (row 7.9).
 - **Streaming.** Encore streaming endpoints use WebSockets; Cloudflare proxies them, but confirm with row 6.6.
 - **Rollback.** Switch the DNS record back to *DNS only*; the rules then match nothing.

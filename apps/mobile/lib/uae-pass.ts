@@ -6,7 +6,7 @@ export const UAE_PASS_ACR_WEB = "urn:safelayer:tws:policies:authentication:level
 /** Own-scheme callback registered in app.json (`scheme: academorix`). */
 export const UAE_PASS_CALLBACK = "academorix://uaepass-callback";
 
-/** Production and staging apps register different schemes (whitelisted by with-uae-pass). */
+/** Production and staging apps register different schemes (whitelisted by the UAE PASS plugin in app.config.ts). */
 export async function isUaePassInstalled(
   can: (url: string) => Promise<boolean> = Linking.canOpenURL,
 ): Promise<boolean> {

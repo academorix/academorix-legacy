@@ -7672,6 +7672,8 @@
   "console.settings.billing.noSubscriptionBody": "Choose a plan and pay by card to keep working after the trial.",
   "console.settings.billing.notConfigured": "Not available here",
   "console.settings.billing.notConfiguredBody": "Card billing isn't switched on in this environment yet. Your plan still works — the Academorix billing team invoices it; use Contact billing.",
+  "console.settings.billing.checkoutDone": "Payment received. Your subscription is being confirmed; this page updates in a few seconds.",
+  "console.settings.billing.checkoutCancelled": "Checkout was cancelled. Nothing was charged.",
   "console.settings.billing.paymentFailedBody": "Your last payment didn't go through. Stripe will try again — update your card to keep the academy open for changes.",
   "console.settings.billing.paymentMethod": "Payment method",
   "console.settings.billing.pdf": "PDF",

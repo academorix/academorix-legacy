@@ -7672,6 +7672,8 @@
   "console.settings.billing.noSubscriptionBody": "Выберите тариф и оплатите картой, чтобы продолжить работу после пробного периода.",
   "console.settings.billing.notConfigured": "Здесь недоступно",
   "console.settings.billing.notConfiguredBody": "Оплата картой в этой среде пока не включена. Ваш тариф работает — счета выставляет отдел биллинга Academorix; нажмите «Связаться с биллингом».",
+  "console.settings.billing.checkoutDone": "Платёж получен. Подписка подтверждается — страница обновится через несколько секунд.",
+  "console.settings.billing.checkoutCancelled": "Оформление отменено. Деньги не списаны.",
   "console.settings.billing.paymentFailedBody": "Последний платёж не прошёл. Stripe попробует ещё раз — обновите карту, чтобы академия оставалась доступной для изменений.",
   "console.settings.billing.paymentMethod": "Способ оплаты",
   "console.settings.billing.pdf": "PDF",

@@ -7672,6 +7672,8 @@
   "console.settings.billing.noSubscriptionBody": "اختر خطة وادفع بالبطاقة لتواصل العمل بعد الفترة التجريبية.",
   "console.settings.billing.notConfigured": "غير متاح هنا",
   "console.settings.billing.notConfiguredBody": "الدفع بالبطاقة غير مفعّل في هذه البيئة بعد. خطتك تعمل كالمعتاد، ويُصدر فريق الفوترة في Academorix فواتيرها؛ استخدم «تواصل مع الفوترة».",
+  "console.settings.billing.checkoutDone": "تم استلام الدفع. جارٍ تأكيد اشتراكك، وستتحدّث هذه الصفحة خلال ثوانٍ.",
+  "console.settings.billing.checkoutCancelled": "أُلغيت عملية الدفع. لم يُخصم أي مبلغ.",
   "console.settings.billing.paymentFailedBody": "لم تنجح عملية الدفع الأخيرة. سيعيد Stripe المحاولة، فحدّث بطاقتك حتى تبقى الأكاديمية متاحة للتعديل.",
   "console.settings.billing.paymentMethod": "طريقة الدفع",
   "console.settings.billing.pdf": "PDF",

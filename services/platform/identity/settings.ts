@@ -403,6 +403,56 @@ export default defineSettings("identity", {
     order: 3,
     surfaces: ["console", "mobile"],
   },
+  // spec 057 V.8: academy default + member choice. Islamic calendar is shown alongside the
+  // Gregorian one (display only); weekStart "auto" follows the academy's country.
+  "locale.calendar": {
+    type: "enum",
+    default: "gregory",
+    scopes: ["tenant", "user"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    lockable: true,
+    i18n: {
+      label: "setting.locale.calendar",
+      description: "setting.locale.calendar.description",
+    },
+    keywords: ["calendar", "hijri", "islamic", "gregorian"],
+    page: "appearance",
+    group: "formats",
+    order: 4,
+    ui: {
+      options: [
+        { id: "gregory", i18n: "setting.option.calendar.gregory" },
+        { id: "islamic-umalqura", i18n: "setting.option.calendar.islamicUmalqura" },
+      ],
+    },
+    surfaces: ["console", "mobile"],
+  },
+  "locale.weekStart": {
+    type: "enum",
+    default: "auto",
+    scopes: ["tenant", "user"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    lockable: true,
+    i18n: {
+      label: "setting.locale.weekStart",
+      description: "setting.locale.weekStart.description",
+    },
+    keywords: ["week", "monday", "saturday", "sunday"],
+    page: "appearance",
+    group: "formats",
+    order: 5,
+    ui: {
+      options: [
+        { id: "auto", i18n: "setting.option.weekStart.auto" },
+        { id: "sat", i18n: "setting.option.weekStart.sat" },
+        { id: "sun", i18n: "setting.option.weekStart.sun" },
+        { id: "mon", i18n: "setting.option.weekStart.mon" },
+      ],
+    },
+    surfaces: ["console", "mobile"],
+  },
   /**
    * The member's product-analytics choice in the app (TASKLIST S.47): kept per person so it
    * follows them to every device. The app's consent sheet and this key stay in step

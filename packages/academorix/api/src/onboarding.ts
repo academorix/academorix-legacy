@@ -1,5 +1,6 @@
 import type {
   ArrivalStepId,
+  JourneyFunnel,
   JourneyId,
   RunStatus,
   SampleSize,
@@ -109,4 +110,9 @@ export interface OnboardingApi {
   loadOnboardingSample(input: Idempotent & { size: SampleSize }): Promise<SampleDataState>;
   /** `DELETE /onboarding/sample` */
   removeOnboardingSample(input: Idempotent): Promise<SampleDataState>;
+  /**
+   * `GET /onboarding/analytics?journey=` — the per-step funnel over the academy's runs of one
+   * journey (row 12.14). Counts only, never who; owner / admin (`settings.tenant.edit`).
+   */
+  onboardingAnalytics(journey: JourneyId): Promise<JourneyFunnel>;
 }

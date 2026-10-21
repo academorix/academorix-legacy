@@ -570,9 +570,9 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
           description={t("console.onb.profile.languageHint")}
           label={t("console.onb.step.language")}
           options={languages.map((l) => ({
-                id: l.code,
-                label: l.beta ? `${l.nativeLabel} · ${t("common.languageBeta")}` : l.nativeLabel,
-              }))}
+            id: l.code,
+            label: l.beta ? `${l.nativeLabel} · ${t("common.languageBeta")}` : l.nativeLabel,
+          }))}
           value={locale}
           onChange={(id) => {
             if (!id) return;

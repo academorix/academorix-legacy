@@ -8,7 +8,12 @@
 import type { Id, Iso, IsoDate } from "./ids";
 import { isIsoDate, TRANSFER_TRANSITIONS, type TransferStatus } from "./athletes";
 
-export type StaffAssignmentRole = "head_coach" | "coach" | "assistant_coach" | "front_desk" | "admin";
+export type StaffAssignmentRole =
+  | "head_coach"
+  | "coach"
+  | "assistant_coach"
+  | "front_desk"
+  | "admin";
 
 export const STAFF_ASSIGNMENT_ROLES: readonly StaffAssignmentRole[] = [
   "head_coach",
@@ -119,7 +124,9 @@ export function checkStaffTransferTransition(
   t: Pick<StaffTransfer, "status">,
   to: TransferStatus,
 ): string | null {
-  return TRANSFER_TRANSITIONS[t.status].includes(to) ? null : `A ${t.status} transfer can't be ${to}`;
+  return TRANSFER_TRANSITIONS[t.status].includes(to)
+    ? null
+    : `A ${t.status} transfer can't be ${to}`;
 }
 
 /** Whether an approved transfer is due on `today` (the sweep completes it). */

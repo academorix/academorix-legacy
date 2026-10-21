@@ -47,9 +47,15 @@ describe("staff assignments", () => {
   });
 
   it("a first assignment is refused while one is open", () => {
-    expect(checkFirstAssignment({ assignments: [north], role: "coach", effectiveFrom: "2026-01-01" })).toMatch(/transfer/);
-    expect(checkFirstAssignment({ assignments: [], role: "coach", effectiveFrom: "2026-01-01" })).toBeNull();
-    expect(checkFirstAssignment({ assignments: [], role: "chef", effectiveFrom: "2026-01-01" })).toMatch(/role/);
+    expect(
+      checkFirstAssignment({ assignments: [north], role: "coach", effectiveFrom: "2026-01-01" }),
+    ).toMatch(/transfer/);
+    expect(
+      checkFirstAssignment({ assignments: [], role: "coach", effectiveFrom: "2026-01-01" }),
+    ).toBeNull();
+    expect(
+      checkFirstAssignment({ assignments: [], role: "chef", effectiveFrom: "2026-01-01" }),
+    ).toMatch(/role/);
   });
 });
 
@@ -79,14 +85,26 @@ describe("staff transfers", () => {
   });
 
   it("is due only once approved and on or after its date", () => {
-    expect(staffTransferDue({ status: "approved", effectiveOn: "2026-10-18" }, "2026-10-18")).toBe(true);
-    expect(staffTransferDue({ status: "approved", effectiveOn: "2026-10-19" }, "2026-10-18")).toBe(false);
-    expect(staffTransferDue({ status: "requested", effectiveOn: "2026-10-01" }, "2026-10-18")).toBe(false);
+    expect(staffTransferDue({ status: "approved", effectiveOn: "2026-10-18" }, "2026-10-18")).toBe(
+      true,
+    );
+    expect(staffTransferDue({ status: "approved", effectiveOn: "2026-10-19" }, "2026-10-18")).toBe(
+      false,
+    );
+    expect(staffTransferDue({ status: "requested", effectiveOn: "2026-10-01" }, "2026-10-18")).toBe(
+      false,
+    );
   });
 
   it("completion closes the old assignment the day before and opens the new one", () => {
     const { closed, opened } = planStaffTransferCompletion(
-      { id: "stx_1", staffId: "stf_1", toBranchScopeId: "scp_south", role: "head_coach", effectiveOn: "2026-11-01" },
+      {
+        id: "stx_1",
+        staffId: "stf_1",
+        toBranchScopeId: "scp_south",
+        role: "head_coach",
+        effectiveOn: "2026-11-01",
+      },
       north,
       "sas_2",
     );

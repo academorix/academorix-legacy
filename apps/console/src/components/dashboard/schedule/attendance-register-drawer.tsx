@@ -7,6 +7,7 @@ import {
 } from "@academorix/api/react";
 import { fullName, type AttendanceMark, type AttendanceStatus } from "@academorix/domain";
 import { Button } from "@heroui/react";
+import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { clsx } from "clsx";
 import { useEffect, useState } from "react";
@@ -190,7 +191,13 @@ function Register({ session }: { session: EventSummary }) {
       title={t("console.ops.schedule.attendance.title", { team: session.team.name })}
     >
       {error ? (
-        <ErrorNote error={error} />
+        <ErrorNote
+          error={error}
+          onRetry={() => {
+            void sheet.refetch();
+            void team.refetch();
+          }}
+        />
       ) : !sheet.data || !team.data ? (
         <RowsSkeleton label={t("console.ops.schedule.attendance.loading")} rows={6} />
       ) : (
@@ -222,51 +229,60 @@ function Register({ session }: { session: EventSummary }) {
               {t("console.ops.schedule.attendance.markRest")}
             </Button>
           ) : null}
-          <ul
-            className="divide-y divide-separator"
-            aria-label={t("console.ops.schedule.attendance.athletes")}
-          >
-            {roster.map((r) => {
-              const name = fullName(r.athlete);
-              return (
-                <li
-                  key={r.athlete.id}
-                  className="flex flex-wrap items-center justify-between gap-2 py-2"
-                >
-                  <span className="min-w-0 truncate font-medium">{name}</span>
-                  <div
-                    aria-label={t("console.ops.schedule.attendance.for", { name })}
-                    className="flex gap-1"
-                    role="group"
+          {roster.length === 0 ? (
+            <EmptyState
+              className="py-6"
+              pictogram="athlete"
+              title={t("console.ops.schedule.attendance.emptyRoster")}
+              why={t("console.ops.schedule.attendance.emptyRosterWhy")}
+            />
+          ) : (
+            <ul
+              className="divide-y divide-separator"
+              aria-label={t("console.ops.schedule.attendance.athletes")}
+            >
+              {roster.map((r) => {
+                const name = fullName(r.athlete);
+                return (
+                  <li
+                    key={r.athlete.id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2"
                   >
-                    {STATUSES.map((s) => {
-                      const on = marks[r.athlete.id] === s.id;
-                      return (
-                        <button
-                          key={s.id}
-                          aria-label={`${t(s.label)}: ${name}`}
-                          aria-pressed={on}
-                          className={clsx(
-                            "grid size-11 place-items-center rounded-md border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-focus sm:size-9",
-                            on
-                              ? "border-(--mark) bg-surface-secondary"
-                              : "border-separator text-muted hover:bg-surface-secondary",
-                            (submitted || !canTake) && "opacity-60",
-                          )}
-                          disabled={submitted || !canTake}
-                          title={t(s.label)}
-                          type="button"
-                          onClick={() => setMarks((m) => ({ ...m, [r.athlete.id]: s.id }))}
-                        >
-                          {t(s.short)}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                    <span className="min-w-0 truncate font-medium">{name}</span>
+                    <div
+                      aria-label={t("console.ops.schedule.attendance.for", { name })}
+                      className="flex gap-1"
+                      role="group"
+                    >
+                      {STATUSES.map((s) => {
+                        const on = marks[r.athlete.id] === s.id;
+                        return (
+                          <button
+                            key={s.id}
+                            aria-label={`${t(s.label)}: ${name}`}
+                            aria-pressed={on}
+                            className={clsx(
+                              "grid size-11 place-items-center rounded-md border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-focus sm:size-9",
+                              on
+                                ? "border-(--mark) bg-surface-secondary"
+                                : "border-separator text-muted hover:bg-surface-secondary",
+                              (submitted || !canTake) && "opacity-60",
+                            )}
+                            disabled={submitted || !canTake}
+                            title={t(s.label)}
+                            type="button"
+                            onClick={() => setMarks((m) => ({ ...m, [r.athlete.id]: s.id }))}
+                          >
+                            {t(s.short)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       )}
       <ReasonDialog

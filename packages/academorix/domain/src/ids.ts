@@ -200,6 +200,8 @@ export const ID_PREFIX = {
   tillMovement: "tmv",
   /** Commerce (spec 058 E.8): a published booking-policy version (append-only). */
   policyVersion: "plv",
+  /** Commerce (spec 058 E.6): one lot of session units for one athlete (allowance, pack …). */
+  entitlementGrant: "egr",
   // --- people service (agent-be-people): M4 prefixes match enrollment/ids.ts ---
   /** Enrollment & CRM: a lead in the acquisition pipeline. */
   lead: "led",

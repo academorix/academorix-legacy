@@ -110,6 +110,78 @@ export interface WalletView {
   history: readonly WalletHistoryRow[];
 }
 
+/** Spec 058 E.23: one lot of session units (allowance, pack, make-up …) and its derived balance. */
+export interface EntitlementLot {
+  id: string;
+  source: "allowance" | "pack" | "make_up" | "carryover" | "trial" | "adjustment" | "exception";
+  units: number;
+  available: number;
+  reserved: number;
+  consumed: number;
+  forfeited: number;
+  expired: number;
+  validFrom: IsoDate;
+  /** Last usable day (inclusive); null = never expires. */
+  expiresOn: IsoDate | null;
+  cycleStart: IsoDate | null;
+  cycleEnd: IsoDate | null;
+  isExpired: boolean;
+  /** Units left and expiring within 7 days. */
+  expiringSoon: boolean;
+}
+
+/** A booking holding units (or a PAYG amount) until attendance or cancellation. */
+export interface EntitlementReservation {
+  bookingId: Id<"sessionBooking">;
+  sessionId: Id<"event">;
+  status: "held" | "reserved";
+  source: EntitlementLot["source"] | "payg";
+  units: number;
+  amount: Money | null;
+  /** Cancel before this to get the units back; after it the late-cancel rule applies. */
+  cancelDeadline: Iso;
+}
+
+export interface EntitlementHistoryRow {
+  id: string;
+  kind:
+    | "grant"
+    | "reserve"
+    | "release"
+    | "consume"
+    | "consume_direct"
+    | "forfeit"
+    | "expire"
+    | "reverse"
+    | "adjust"
+    | "exception";
+  at: Iso;
+  /** Units moved (≥ 0; the kind says which way). */
+  units: number;
+  /** Signed change to what's available. */
+  availableChange: number;
+  bookingId: Id<"sessionBooking"> | null;
+  sessionId: Id<"event"> | null;
+}
+
+/** One child's session units, as the payer sees them (`GET /commerce/entitlements`). */
+export interface ChildEntitlements {
+  athleteId: Id<"athlete">;
+  athleteName: string;
+  thisCycle: {
+    included: number;
+    used: number;
+    reserved: number;
+    available: number;
+    cycleEnd: IsoDate | null;
+  } | null;
+  available: number;
+  reserved: number;
+  lots: readonly EntitlementLot[];
+  reservations: readonly EntitlementReservation[];
+  history: readonly EntitlementHistoryRow[];
+}
+
 export interface OrderRow {
   id: OrderId;
   number: string;
@@ -609,6 +681,8 @@ export interface CommerceBulkResult {
 export interface CommerceApi {
   // family: wallet & cards
   wallet(): Promise<WalletView>;
+  /** Session units per child the caller pays for (spec 058 E.23). */
+  myEntitlements(): Promise<readonly ChildEntitlements[]>;
   savedPaymentMethods(): Promise<readonly SavedPaymentMethod[]>;
   /** After the device's card sheet completed a SetupIntent: store brand/last4/expiry + provider ref only. */
   addPaymentMethod(

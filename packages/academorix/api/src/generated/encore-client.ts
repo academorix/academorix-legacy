@@ -6986,8 +6986,8 @@ export namespace scheduling {
 
         /**
          * `PUT /session-bookings/:id/cancel` — release the seat before the session starts (the same
-         * people who book). Cancelling a cancelled booking is a no-op. The late-cancel / no-show
-         * outcome by the locked policy version is spec 058 E.15.
+         * people who book). Cancelling a cancelled booking is a no-op. `session-booking-changed`
+         * carries the cancel time; commerce applies the late-cancel rule of the locked policy version.
          */
         public async cancelSessionBooking(id: string, params: {
     idempotencyKey: string
@@ -16480,7 +16480,8 @@ export namespace reports {
             amountMinor: MetricWire
         }
         /**
-         * Month-to-date figures billed in other currencies (second-region branches) — not converted.
+         * Month-to-date figures billed in other currencies (second-region branches) with no rate
+         * frozen at transaction time — never converted or added into the figures above (row 2.48).
          */
         otherCurrencies: CurrencyTotalsWire[]
     }
@@ -17538,6 +17539,8 @@ export namespace commerce {
         on: string
     }
 
+    export type EntitlementTxnKind = "grant" | "reserve" | "release" | "consume" | "consume_direct" | "forfeit" | "expire" | "reverse" | "adjust" | "exception"
+
     export type ExtrasMode = "preauthorized" | "review" | "strict"
 
     /**
@@ -17576,6 +17579,8 @@ export namespace commerce {
         until: string
         reason: string
     }
+
+    export type GrantSource = "allowance" | "pack" | "make_up" | "carryover" | "trial" | "adjustment" | "exception"
 
     export interface Idem {
         idempotencyKey: string
@@ -18694,6 +18699,7 @@ export namespace commerce {
             this.membershipPlans = this.membershipPlans.bind(this)
             this.membershipRecommendation = this.membershipRecommendation.bind(this)
             this.myCases = this.myCases.bind(this)
+            this.myEntitlements = this.myEntitlements.bind(this)
             this.myInvoices = this.myInvoices.bind(this)
             this.myMemberships = this.myMemberships.bind(this)
             this.myOrders = this.myOrders.bind(this)
@@ -19402,6 +19408,8 @@ export namespace commerce {
 
         /**
          * `POST /commerce/admin/payment-plans` — split an open invoice into 2–N instalments (sums exactly).
+         * A promo code that targets `payment_plan` comes off first (row 12.17): granted as promotional
+         * credit and applied to the invoice, so the ledger and any e-invoice stay untouched.
          */
         public async createPaymentPlan(params: {
     idempotencyKey: string
@@ -19678,6 +19686,19 @@ export namespace commerce {
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/cases`)
             return await resp.json() as {
     cases: CaseOutWire[]
+}
+        }
+
+        /**
+         * `GET /commerce/entitlements` — the caller's children's session units (spec 058 E.23).
+         */
+        public async myEntitlements(): Promise<{
+    children: entitlements.ChildEntitlementsWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/entitlements`)
+            return await resp.json() as {
+    children: entitlements.ChildEntitlementsWire[]
 }
         }
 
@@ -25139,7 +25160,8 @@ export namespace notifications {
         }
 
         /**
-         * `POST /notifications/push-devices` — register an Expo push token for the caller.
+         * `POST /notifications/push-devices` — register the caller's device: an Expo push token (mobile)
+         * or a browser PushSubscription encoded by `webPushToken` (console PWA, row 11.17).
          */
         public async registerPushDevice(params: {
     idempotencyKey: string
@@ -25593,6 +25615,10 @@ export namespace ocr {
         idempotencyKey: string
     }
 
+    export interface TransitionRequest {
+        idempotencyKey: string
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -25602,6 +25628,7 @@ export namespace ocr {
             this.discardJob = this.discardJob.bind(this)
             this.editField = this.editField.bind(this)
             this.getJob = this.getJob.bind(this)
+            this.retryJob = this.retryJob.bind(this)
             this.submitJob = this.submitJob.bind(this)
         }
 
@@ -25646,6 +25673,17 @@ export namespace ocr {
         public async getJob(id: string): Promise<OcrJobWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/ocr/jobs/${encodeURIComponent(id)}`)
+            return await resp.json() as OcrJobWire
+        }
+
+        public async retryJob(id: string, params: TransitionRequest): Promise<OcrJobWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/ocr/jobs/${encodeURIComponent(id)}/retry`, undefined, {headers})
             return await resp.json() as OcrJobWire
         }
 
@@ -27987,6 +28025,12 @@ export namespace tenancy {
         country: string
         language: string
         slug: string
+        /**
+         * Optional ad attribution from the sign-up page; ignored without `advertising: true`.
+         */
+        attribution?: SignupAttribution
+
+        userAgent?: string
     }
 
     export interface CreateEntityRequest {
@@ -28170,9 +28214,25 @@ export namespace tenancy {
         finishedAt: string | null
         result: DemoRunResult | null
         /**
-         * A failed run's message (never a credential).
+         * A failed run's message (never a credential); a failed step is named in it.
          */
         error: string | null
+
+        /**
+         * The step last begun (`tenancy.elite`, `area.money`, `coverage` …); null while queued.
+         */
+        currentStep: string | null
+
+        /**
+         * Steps finished so far, of `stepsTotal` (null while queued).
+         */
+        stepsDone: number
+
+        stepsTotal: number | null
+        /**
+         * Every step start and end; a run with no heartbeat for 10 minutes is "interrupted".
+         */
+        heartbeatAt: string | null
     }
 
     export interface DemoWorldResult {
@@ -28203,6 +28263,10 @@ export namespace tenancy {
         arrivals: number
 
         skipped: string[]
+        /**
+         * Steps that threw (in `skipped` too). Zero marks the academy finished.
+         */
+        failed: number
     }
 
     export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed"
@@ -28539,6 +28603,31 @@ export namespace tenancy {
     }
 
     export type SettingsValue = string | number | boolean | string[] | null
+
+    /**
+     * What the sign-up client may send. Every field is untrusted input.
+     */
+    export interface SignupAttribution {
+        /**
+         * The visitor's Advertising consent answer on the sign-up page. Only `true` counts.
+         */
+        advertising?: boolean
+
+        /**
+         * Meta browser id cookie `_fbp` (`fb.1.<ms>.<random>`).
+         */
+        fbp?: string
+
+        /**
+         * Meta click id cookie `_fbc` (`fb.1.<ms>.<fbclid>`).
+         */
+        fbc?: string
+
+        /**
+         * GA4 client id from the `_ga` cookie (`<random>.<seconds>`).
+         */
+        gaClientId?: string
+    }
 
     export interface SlugAvailabilityWire {
         slug: string
@@ -29429,15 +29518,17 @@ export namespace tenancy {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
+                "user-agent":      params.userAgent,
             })
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                country:  params.country,
-                language: params.language,
-                name:     params.name,
-                slug:     params.slug,
-                sports:   params.sports,
+                attribution: params.attribution,
+                country:     params.country,
+                language:    params.language,
+                name:        params.name,
+                slug:        params.slug,
+                sports:      params.sports,
             }
 
             // Now make the actual call to the API
@@ -30510,11 +30601,29 @@ export namespace tenancy {
  * result permits. `humanOnly`: starting a check is a person's act, never an API key's.
  */
 export namespace verification {
+    export interface AddPartyRequest {
+        idempotencyKey: string
+        /**
+         * A member of the academy (usr_…).
+         */
+        subjectUserId: string
+
+        /**
+         * director | officer | shareholder | ubo | authorized_representative
+         */
+        role: string
+    }
+
     export interface BadgesRequest {
         /**
          * Comma-separated user ids (usr_…), at most 100.
          */
         userIds: string
+    }
+
+    export interface BusinessCaseWire {
+        businessCase: VerificationCaseWire | null
+        parties: VerificationPartyWire[]
     }
 
     /**
@@ -30555,6 +30664,11 @@ export namespace verification {
         country?: string
     }
 
+    /**
+     * Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
+     */
+    export type PartyRole = "director" | "officer" | "shareholder" | "ubo" | "authorized_representative"
+
     export interface QueueRequest {
         cursor?: string
         limit?: number
@@ -30573,7 +30687,7 @@ export namespace verification {
     /**
      * Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
      */
-    export type Reason = "document_expired" | "unsupported_document" | "document_unreadable" | "face_match_failed" | "liveness_failed" | "possible_duplicate" | "data_mismatch" | "provider_unavailable" | "manual_review_required" | "abandoned"
+    export type Reason = "document_expired" | "unsupported_document" | "document_unreadable" | "face_match_failed" | "liveness_failed" | "possible_duplicate" | "data_mismatch" | "provider_unavailable" | "manual_review_required" | "abandoned" | "linked_persons_pending"
 
     export interface RequestCheckRequest {
         idempotencyKey: string
@@ -30691,22 +30805,59 @@ export namespace verification {
         verifiedAt: string | null
     }
 
+    export interface VerificationPartyWire {
+        id: string
+        role: PartyRole
+        userId: string
+        /**
+         * The KYB policy needs this person's own identity check.
+         */
+        required: boolean
+
+        /**
+         * Their individual case (required people only).
+         */
+        caseId: string | null
+
+        status: CaseStatus | null
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.addBusinessParty = this.addBusinessParty.bind(this)
             this.appealCase = this.appealCase.bind(this)
             this.badges = this.badges.bind(this)
             this.createSession = this.createSession.bind(this)
             this.decideCase = this.decideCase.bind(this)
             this.diditWebhook = this.diditWebhook.bind(this)
+            this.getBusinessCase = this.getBusinessCase.bind(this)
             this.getCase = this.getCase.bind(this)
+            this.openBusinessCase = this.openBusinessCase.bind(this)
             this.openCase = this.openCase.bind(this)
             this.recordConsent = this.recordConsent.bind(this)
             this.requestCheck = this.requestCheck.bind(this)
             this.reviewCase = this.reviewCase.bind(this)
             this.reviewQueue = this.reviewQueue.bind(this)
+        }
+
+        public async addBusinessParty(params: AddPartyRequest): Promise<BusinessCaseWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                role:          params.role,
+                subjectUserId: params.subjectUserId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/business/parties`, JSON.stringify(body), {headers})
+            return await resp.json() as BusinessCaseWire
         }
 
         /**
@@ -30789,10 +30940,29 @@ export namespace verification {
             return this.baseClient.callAPI(method, `/verification/webhooks/didit`, body, options)
         }
 
+        public async getBusinessCase(): Promise<BusinessCaseWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/verification/business`)
+            return await resp.json() as BusinessCaseWire
+        }
+
         public async getCase(id: string): Promise<VerificationCaseWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/verification/cases/${encodeURIComponent(id)}`)
             return await resp.json() as VerificationCaseWire
+        }
+
+        public async openBusinessCase(params: {
+    idempotencyKey: string
+}): Promise<BusinessCaseWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/business`, undefined, {headers})
+            return await resp.json() as BusinessCaseWire
         }
 
         public async openCase(params: OpenCaseRequest): Promise<VerificationCaseWire> {
@@ -31626,6 +31796,97 @@ export namespace crm {
     export interface WithdrawOfferRequest {
         idempotencyKey: string
         reason: string
+    }
+}
+
+export namespace entitlements {
+    export interface ChildEntitlementsWire {
+        athleteId: string
+        athleteName: string
+        /**
+         * Sum over this cycle's allowance lots; null when the child has no allowance today.
+         */
+        thisCycle: {
+            included: number
+            used: number
+            reserved: number
+            available: number
+            cycleEnd: string | null
+        } | null
+
+        /**
+         * Usable now across every live lot (allowance + packs + make-ups …).
+         */
+        available: number
+
+        reserved: number
+        lots: EntitlementLotWire[]
+        reservations: EntitlementReservationWire[]
+        history: EntitlementHistoryWire[]
+    }
+
+    export interface EntitlementHistoryWire {
+        id: string
+        kind: commerce.EntitlementTxnKind
+        at: string
+        /**
+         * Units moved by the txn (always ≥ 0; the kind says which way).
+         */
+        units: number
+
+        /**
+         * Signed change to the available balance (+ back to the family, − out of it).
+         */
+        availableChange: number
+
+        bookingId: string | null
+        sessionId: string | null
+    }
+
+    export interface EntitlementLotWire {
+        id: string
+        source: commerce.GrantSource
+        /**
+         * Units issued on the lot.
+         */
+        units: number
+
+        available: number
+        reserved: number
+        consumed: number
+        forfeited: number
+        expired: number
+        validFrom: string
+        /**
+         * Last usable day (inclusive); null = never expires.
+         */
+        expiresOn: string | null
+
+        cycleStart: string | null
+        cycleEnd: string | null
+        /**
+         * Past its expiry date, or expired by the sweeper.
+         */
+        isExpired: boolean
+
+        expiringSoon: boolean
+    }
+
+    export interface EntitlementReservationWire {
+        bookingId: string
+        sessionId: string
+        status: "held" | "reserved"
+        source: commerce.GrantSource | "payg"
+        units: number
+        /**
+         * PAYG only.
+         */
+        amount: commerce.Money | null
+
+        /**
+         * Cancel before this to get the units back; after it the late-cancel rule applies.
+         */
+        cancelDeadline: string
     }
 }
 

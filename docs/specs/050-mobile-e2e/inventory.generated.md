@@ -130,6 +130,6 @@
 | `/teams/[id]` | Team, TeamGoals, TeamLoad | teams | — |
 | `/tours` | — | — | — |
 | `/verify-email` | — | — | ResendVerification |
-| `/wallet` | Wallet | financeOps | — |
+| `/wallet` | Event, MyEntitlements, Wallet | financeOps | — |
 | `/welcome` | — | — | — |
 | `/whats-new` | — | — | — |

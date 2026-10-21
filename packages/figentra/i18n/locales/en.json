@@ -2300,7 +2300,7 @@
   "console.commerce.disputes.field.text": "What the bank should read",
   "console.commerce.disputes.field.textHint": "Optional. Sent to the card network with your response; up to 20,000 characters.",
   "console.commerce.disputes.field.file": "Attach a file",
-  "console.commerce.disputes.field.fileHint": "Optional. A PDF or photo kept with this dispute for your team.",
+  "console.commerce.disputes.field.fileHint": "Optional. A PDF, JPEG or PNG (up to 4.5 MB in all), sent to the bank when you submit.",
   "console.commerce.disputes.viewFile": "View file",
   "console.commerce.disputes.viewFileNamed": "View the file for {name}",
   "console.commerce.disputes.filter.allStatuses": "All statuses",

@@ -89,7 +89,7 @@ interface AthleteAccess {
 }
 
 /** Someone else's athlete is a miss, not a denial (no existence leak). */
-async function access(em: Em, a: Caller, athleteId: string): Promise<AthleteAccess> {
+export async function access(em: Em, a: Caller, athleteId: string): Promise<AthleteAccess> {
   const v = await loadViewer(em, a);
   const athlete = await athleteOr404(em, athleteId);
   const ens = await activeEnrollments(em, [athlete.id]);

@@ -252,6 +252,7 @@
   "auth.uaePass.title": "UAE PASS",
   "auth.uaePass.unlink": "إلغاء الربط",
   "auth.uaePass.unlinkLast": "أضف طريقة دخول أخرى قبل إلغاء ربط UAE PASS.",
+  "auth.uaePass.verified": "موثّق عبر الهوية الرقمية UAE PASS",
   "auth.uaePass.unlinked": "تم إلغاء ربط UAE PASS",
   "common.academy": "الأكاديمية",
   "common.applyingLanguage": "جارٍ تطبيق اللغة…",

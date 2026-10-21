@@ -264,7 +264,7 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
             obj.last_payment_error?.decline_code ?? obj.last_payment_error?.code ?? "declined";
           await tx.emit({
             topic: "invoice-changed",
-            message: invoiceEvent(
+            message: await invoiceEvent(
               tx,
               inv,
               "payment_failed",

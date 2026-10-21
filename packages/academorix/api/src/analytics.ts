@@ -134,7 +134,9 @@ export interface FinanceStats {
   refunds: { count: Metric; amountMinor: Metric };
   /**
    * Money billed by branches in a currency other than `currency` (a second region), this month
-   * to date; overdue as of today. Never converted or added into the figures above.
+   * to date; overdue as of today. Rows with a rate frozen at transaction time (decision D-2)
+   * count in the figures above at their frozen amounts — what is listed here is the remainder
+   * with no frozen rate, never converted or added into the figures above.
    */
   otherCurrencies: readonly CurrencyTotals[];
 }

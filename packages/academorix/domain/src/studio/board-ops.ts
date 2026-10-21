@@ -124,7 +124,10 @@ export function applyFormation(
   // Tokens that had a slot but found none this time keep their place, slot cleared.
   const orphans = old.filter((t) => !used.has(t.id)).map((t) => ({ ...t, slotId: null }));
   work = { ...work, tokens: [...work.tokens, ...created, ...orphans] };
-  const formations = [...boardFormations(b).filter((f) => f.side !== side), { side, formationId }];
+  const formations = [
+    ...boardFormations(b, custom).filter((f) => f.side !== side),
+    { side, formationId },
+  ];
   return side === "home" ? { ...work, formationId, formations } : { ...work, formations };
 }
 
@@ -141,22 +144,32 @@ export function formationTokenIds(b: BoardContent, side: BoardFormation["side"])
  * read their home `formationId`; a formation whose surface changed format or whose tokens
  * were all deleted or ungrouped is not listed.
  */
-export function boardFormations(b: BoardContent): BoardFormation[] {
+export function boardFormations(
+  b: BoardContent,
+  /** The academy's own formations (row 2.67), so a placed custom shape is listed too. */
+  custom: readonly Formation[] = [],
+): BoardFormation[] {
   const list: BoardFormation[] =
     b.formations ?? (b.formationId ? [{ side: "home", formationId: b.formationId }] : []);
   const format = b.surfaceId ? surfaceOf(b.surfaceId).format : null;
   return list.filter(
-    (f) => formation(f.formationId)?.format === format && formationTokenIds(b, f.side).length > 0,
+    (f) =>
+      formation(f.formationId, custom)?.format === format &&
+      formationTokenIds(b, f.side).length > 0,
   );
 }
 
 /** Ungroups a placed formation: its tokens stay where they are as free tokens. */
-export function ungroupFormation(b: BoardContent, side: BoardFormation["side"]): BoardContent {
+export function ungroupFormation(
+  b: BoardContent,
+  side: BoardFormation["side"],
+  custom: readonly Formation[] = [],
+): BoardContent {
   const kind = sideKind(side);
   return {
     ...b,
     formationId: side === "home" ? null : b.formationId,
-    formations: boardFormations(b).filter((f) => f.side !== side),
+    formations: boardFormations(b, custom).filter((f) => f.side !== side),
     tokens: b.tokens.map((t) => (t.kind === kind && t.slotId ? { ...t, slotId: null } : t)),
   };
 }

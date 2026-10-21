@@ -413,7 +413,7 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
           inv.status = "overdue";
           await tx.emit({
             topic: "invoice-changed",
-            message: invoiceEvent(tx, inv, "overdue", due),
+            message: await invoiceEvent(tx, inv, "overdue", due),
           });
           if (inv.membershipId) {
             const m = await em.findOne(MembershipRow, { id: inv.membershipId as never });
@@ -448,7 +448,7 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
           if (step.action === "reminder" || step.action === "final_notice")
             await tx.emit({
               topic: "invoice-changed",
-              message: invoiceEvent(
+              message: await invoiceEvent(
                 tx,
                 inv,
                 "reminder",

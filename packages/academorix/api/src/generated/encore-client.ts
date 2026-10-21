@@ -19350,6 +19350,10 @@ export namespace commerce {
     firstDueOn: string
     interval: "monthly" | "biweekly"
     autopay: boolean
+    /**
+     * A promo code for a discount that targets payment plans (row 12.17).
+     */
+    promoCode?: string | null
 }): Promise<PlanOutWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -19363,6 +19367,7 @@ export namespace commerce {
                 firstDueOn: params.firstDueOn,
                 interval:   params.interval,
                 invoiceId:  params.invoiceId,
+                promoCode:  params.promoCode,
             }
 
             // Now make the actual call to the API
@@ -26766,6 +26771,13 @@ export namespace support {
         region: "us" | "eu" | "au"
     }
 
+    export interface OperatorFeeTotalWire {
+        currency: string
+        charges: number
+        chargedMinor: number
+        feeMinor: number
+    }
+
     export interface OperatorGrantWire {
         id: string
         scope: "account" | "academy"
@@ -26776,6 +26788,65 @@ export namespace support {
         reason: string
         special: boolean
         expiresAt: string
+    }
+
+    /**
+     * Payments tiles over customer academies; fees per currency (never summed across currencies).
+     */
+    export interface OperatorPaymentsSummaryWire {
+        academies: number
+        active: number
+        /**
+         * Onboarding or restricted: started, not yet taking charges and paying out.
+         */
+        pending: number
+
+        notStarted: number
+        openDisputes: number
+        /**
+         * Academies with an open dispute whose evidence is due within 3 days.
+         */
+        evidenceDueSoon: number
+
+        fees30d: OperatorFeeTotalWire[]
+    }
+
+    /**
+     * One academy's Academorix Pay state for the ops console's Payments module (ADR-0015). No person.
+     */
+    export interface OperatorPaymentsWire {
+        tenantId: string
+        name: string
+        slug: string
+        /**
+         * not_started · onboarding · restricted · active (Stripe Connect).
+         */
+        connectState: "not_started" | "onboarding" | "restricted" | "active"
+
+        /**
+         * `acct_…` masked to its last 4.
+         */
+        accountRef: string | null
+
+        country: string | null
+        chargesEnabled: boolean
+        payoutsEnabled: boolean
+        /**
+         * Stripe requirements still due (count only).
+         */
+        currentlyDueCount: number
+
+        /**
+         * Last 30 days of succeeded direct charges, per currency; fees gross of refunds.
+         */
+        fees30d: OperatorFeeTotalWire[]
+
+        openDisputes: number
+        nextEvidenceDueBy: string | null
+        /**
+         * False when the academy's payments could not be read; the other fields are then empty.
+         */
+        available: boolean
     }
 
     /**
@@ -27124,6 +27195,7 @@ export namespace support {
             this.listGrants = this.listGrants.bind(this)
             this.listTickets = this.listTickets.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
+            this.operatorPayments = this.operatorPayments.bind(this)
             this.operatorReply = this.operatorReply.bind(this)
             this.operatorResolveTicket = this.operatorResolveTicket.bind(this)
             this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
@@ -27343,6 +27415,23 @@ export namespace support {
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/grants`)
             return await resp.json() as {
     grants: OperatorGrantWire[]
+}
+        }
+
+        /**
+         * * The ops console's Payments module (ADR-0015 module 4): each customer academy's Stripe Connect
+         * * state, Academorix's application fees over 30 days and open disputes — read-only; Academorix
+         * * holds no academy money. Same gate as the academy list; demo academies excluded.
+         */
+        public async operatorPayments(): Promise<{
+    payments: OperatorPaymentsWire[]
+    summary: OperatorPaymentsSummaryWire
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/payments`)
+            return await resp.json() as {
+    payments: OperatorPaymentsWire[]
+    summary: OperatorPaymentsSummaryWire
 }
         }
 

@@ -539,4 +539,9 @@ export const MONEY_ROUTES: HttpRoutes = {
     endpoint: "GET /commerce/admin/zatca/preview",
     impl: (c) => (i) => wire(c.enc.commerce.zatcaPreview(w(i))),
   },
+  invoicePdf: {
+    service: "commerce",
+    endpoint: "GET /commerce/invoices/:id/pdf",
+    impl: (c) => (i) => wire(c.enc.commerce.invoicePdf(i.invoiceId, { lang: i.lang })),
+  },
 };

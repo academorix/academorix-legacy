@@ -12,7 +12,7 @@ endpoints and the engine adapter.
 - Engine adapters return contract field keys only, never a raw engine payload; `processExtraction`
   runs on every result. No faces, portraits or biometrics are extracted.
 - Events: `ocr-job-queued` (own work queue), `ocr-extraction-confirmed` v1 — ids and kind only.
-- Audit: `ocr_job.submitted / confirmed / discarded` — kind and counts, never a value.
+- Audit: `ocr_job.submitted / confirmed / discarded / retried` — kind and counts, never a value.
 - Secrets (Textract slice): `OcrAwsAccessKeyId`, `OcrAwsSecretAccessKey`; values set by a human, read
   through `readAppSecret()`.
 
@@ -21,6 +21,6 @@ endpoints and the engine adapter.
 | Data | Where | Notes |
 | --- | --- | --- |
 | Document image | `platform/files` only | read per job, never copied here |
-| Extracted identity fields (name, DOB, document number, nationality, expiry) | `ocr_fields` | the submitter during review; the owning service once, internally; deleted at once on discard; retention purge 30 days after a terminal status (next slice) |
+| Extracted identity fields (name, DOB, document number, nationality, expiry) | `ocr_fields` | the submitter during review; the owning service once, internally; deleted at once on discard; purged 30 days after a terminal status (`ocr-sweep` cron) |
 | Invoice / receipt / certificate fields | `ocr_fields` | same |
 | Job (kind, file id, submitter, status, failure reason) | `ocr_jobs` | ids and codes only |

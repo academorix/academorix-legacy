@@ -27,7 +27,225 @@ const policyKey = {
   surfaces: ["console"],
 } as const;
 
+/*
+ * Sales & billing keys (settings audit 2026-10-18, v1.0 slice 1). Declared here; the consumers
+ * move onto them in later slices. Every default is today's behaviour, except
+ * `tax.display.prices = inclusive` (owner decision, to confirm with the accountant). A branch
+ * (node scope) may override the keys declared with `branch = true`.
+ */
+const BRANCH = { tenant: "settings.tenant.edit", node: "settings.tenant.edit" } as const;
+const sales = (page: string, group: string, order: number, branch = true) =>
+  ({
+    scopes: branch ? (["tenant", "node"] as const) : (["tenant"] as const),
+    permission: branch ? BRANCH : EDIT,
+    sensitivity: "public",
+    page,
+    group,
+    order,
+    surfaces: ["console"],
+  }) as const;
+const label = (k: string) => ({ label: `setting.${k}`, description: `setting.${k}.description` });
+const opts = (name: string, ids: readonly string[]) =>
+  ids.map((id) => ({ id, i18n: `setting.option.${name}.${id}` }));
+
+/** Same rule as the numbering form today (`api-admin.ts`): 2–6 capital letters or digits. */
+export const DOC_PREFIX = /^[A-Z0-9]{2,6}$/;
+export const docPrefixError = (v: unknown): string | null =>
+  typeof v === "string" && DOC_PREFIX.test(v) ? null : "Use 2–6 capital letters or digits";
+
+export const currencyCodeError = (v: unknown): string | null =>
+  typeof v === "string" && /^[A-Z]{3}$/.test(v) ? null : "Use a 3-letter ISO 4217 code";
+
+/** Text in the academy's two languages: `{ en?, ar? }`, each at most `max` characters. */
+export const bilingualTextError =
+  (max: number) =>
+  (v: unknown): string | null => {
+    if (typeof v !== "object" || v === null || Array.isArray(v))
+      return "Enter the text per language";
+    for (const [lang, text] of Object.entries(v)) {
+      if (lang !== "en" && lang !== "ar") return "Only English and Arabic text";
+      if (typeof text !== "string") return "The text must be words";
+      if (text.length > max) return `Keep it to ${max} characters`;
+    }
+    return null;
+  };
+
+export const PAYMENT_METHODS = [
+  "card",
+  "applePay",
+  "cash",
+  "terminal",
+  "payLink",
+  "bankTransfer",
+  "wallet",
+] as const;
+
+export const paymentMethodsError = (v: unknown): string | null =>
+  Array.isArray(v) && v.length > 0 ? null : "Keep at least one way to pay";
+
+const prefixKey = (name: string, fallback: string, order: number) => ({
+  ...sales("invoices", "numbering", order),
+  type: "string" as const,
+  default: fallback,
+  validate: docPrefixError,
+  distinctAcrossNodes: true,
+  i18n: label(`invoicing.numbering.${name}`),
+  keywords: ["number", "prefix", "invoice", "series"],
+});
+
 export default defineSettings("commerce", {
+  "invoicing.numbering.invoicePrefix": prefixKey("invoicePrefix", "INV", 1),
+  "invoicing.numbering.creditNotePrefix": prefixKey("creditNotePrefix", "CN", 2),
+  "invoicing.numbering.orderPrefix": prefixKey("orderPrefix", "ORD", 3),
+  "invoicing.numbering.receiptPrefix": prefixKey("receiptPrefix", "RCT", 4),
+  // Changing it opens a new series; issued numbers are never renumbered.
+  "invoicing.numbering.sequence": {
+    ...sales("invoices", "numbering", 5, false),
+    type: "enum",
+    default: "tenant",
+    i18n: label("invoicing.numbering.sequence"),
+    keywords: ["number", "series", "counter", "entity", "branch", "TRN"],
+    ui: { options: opts("numberingSequence", ["tenant", "entity", "node"]) },
+  },
+  "invoicing.dueDays": {
+    ...sales("invoices", "due", 1),
+    type: "integer",
+    default: 7,
+    i18n: label("invoicing.dueDays"),
+    keywords: ["due", "payment terms", "invoice"],
+    ui: { min: 0, max: 365, unit: "setting.unit.days" },
+  },
+  "invoicing.lateFee.mode": {
+    ...sales("invoices", "lateFee", 1),
+    type: "enum",
+    default: "off",
+    i18n: label("invoicing.lateFee.mode"),
+    keywords: ["late", "fee", "penalty", "overdue"],
+    ui: { options: opts("lateFeeMode", ["off", "fixed", "percent"]) },
+  },
+  "invoicing.lateFee.amountMinor": {
+    ...sales("invoices", "lateFee", 2),
+    type: "integer",
+    default: 0,
+    i18n: label("invoicing.lateFee.amountMinor"),
+    keywords: ["late", "fee", "amount"],
+    ui: { min: 0, max: 100_000_000, unit: "setting.unit.minorUnits" },
+  },
+  "invoicing.lateFee.percentBps": {
+    ...sales("invoices", "lateFee", 3),
+    type: "integer",
+    default: 0,
+    i18n: label("invoicing.lateFee.percentBps"),
+    keywords: ["late", "fee", "percent"],
+    ui: { min: 0, max: 10_000, unit: "setting.unit.basisPoints" },
+  },
+  "invoicing.lateFee.graceDays": {
+    ...sales("invoices", "lateFee", 4),
+    type: "integer",
+    default: 7,
+    i18n: label("invoicing.lateFee.graceDays"),
+    keywords: ["late", "fee", "grace"],
+    ui: { min: 0, max: 365, unit: "setting.unit.days" },
+  },
+  "tax.priceEntry": {
+    ...sales("tax", "tax", 1),
+    type: "enum",
+    default: "net",
+    i18n: label("tax.priceEntry"),
+    keywords: ["VAT", "tax", "net", "gross", "price"],
+    ui: { options: opts("taxPriceEntry", ["net", "gross"]) },
+  },
+  "tax.display.prices": {
+    ...sales("tax", "tax", 2),
+    type: "enum",
+    default: "inclusive",
+    i18n: label("tax.display.prices"),
+    keywords: ["VAT", "tax", "inclusive", "exclusive", "price"],
+    ui: { options: opts("taxDisplayPrices", ["inclusive", "exclusive"]) },
+  },
+  "tax.showTaxNumber": {
+    ...sales("tax", "tax", 3),
+    type: "boolean",
+    default: true,
+    i18n: label("tax.showTaxNumber"),
+    keywords: ["TRN", "VAT number", "tax number", "invoice"],
+  },
+  "tax.rounding": {
+    ...sales("tax", "tax", 4, false),
+    type: "enum",
+    default: "line",
+    i18n: label("tax.rounding"),
+    keywords: ["VAT", "tax", "rounding"],
+    ui: { options: opts("taxRounding", ["line", "document"]) },
+  },
+  "currency.default": {
+    ...sales("currency", "currency", 1),
+    type: "string",
+    default: "AED",
+    validate: currencyCodeError,
+    i18n: label("currency.default"),
+    keywords: ["currency", "AED", "SAR", "money"],
+  },
+  "payments.cash.roundingMinor": {
+    ...sales("currency", "currency", 2),
+    type: "integer",
+    default: 0,
+    i18n: label("payments.cash.roundingMinor"),
+    keywords: ["cash", "rounding", "desk", "change"],
+    ui: { min: 0, max: 1000, unit: "setting.unit.minorUnits" },
+  },
+  "payments.methods": {
+    ...sales("payments", "methods", 1),
+    type: "string[]",
+    default: [...PAYMENT_METHODS],
+    validate: paymentMethodsError,
+    i18n: label("payments.methods"),
+    keywords: ["card", "cash", "Apple Pay", "bank transfer", "wallet", "pay link", "terminal"],
+    ui: { control: "multiselect", options: opts("paymentMethod", PAYMENT_METHODS) },
+  },
+  // 0 = no window: a refund can be requested at any time (today's behaviour).
+  "refunds.requestWindowDays": {
+    ...sales("refunds", "refunds", 1),
+    type: "integer",
+    default: 0,
+    i18n: label("refunds.requestWindowDays"),
+    keywords: ["refund", "window", "request"],
+    ui: { min: 0, max: 365, unit: "setting.unit.days" },
+  },
+  "memberships.cancel.noticeDays": {
+    ...sales("refunds", "memberships", 1),
+    type: "integer",
+    default: 0,
+    i18n: label("memberships.cancel.noticeDays"),
+    keywords: ["membership", "cancel", "notice"],
+    ui: { min: 0, max: 365, unit: "setting.unit.days" },
+  },
+  "memberships.cancel.effective": {
+    ...sales("refunds", "memberships", 2),
+    type: "enum",
+    default: "periodEnd",
+    i18n: label("memberships.cancel.effective"),
+    keywords: ["membership", "cancel", "period end", "immediate"],
+    ui: { options: opts("membershipCancelEffective", ["periodEnd", "immediate"]) },
+  },
+  "documents.pdf.footerText": {
+    ...sales("documents", "pdf", 1),
+    type: "json",
+    default: {},
+    validate: bilingualTextError(500),
+    i18n: label("documents.pdf.footerText"),
+    keywords: ["PDF", "footer", "invoice", "legal"],
+    ui: { control: "textarea" },
+  },
+  "documents.policies.refund": {
+    ...sales("documents", "policies", 1),
+    type: "json",
+    default: {},
+    validate: bilingualTextError(4000),
+    i18n: label("documents.policies.refund"),
+    keywords: ["refund", "policy", "checkout", "invoice"],
+    ui: { control: "textarea" },
+  },
   "booking.cancelWindowHours": {
     ...policyKey,
     type: "integer",

@@ -43,7 +43,7 @@ reconcile cron activates nodes stuck for more than 2 minutes.
 **Moving a node** rewrites every path under it in one statement and publishes `moved` with
 `oldPath`; iam (and every future service with a `scope_path` column) rewrites its copies.
 
-Events: `scope-changed` v1, `trial-reminder` v1 (`events.ts`). Publishes `audit-recorded` v1 for every write.
+Events: `scope-changed` v1, `trial-reminder` v1, `academy-signed-up` v1 (self-serve sign-up with the visitor's Advertising yes only; hashed email, no tenant id — marketing relays it as a server-side ad conversion) (`events.ts`). Publishes `audit-recorded` v1 for every write.
 
 **Self-serve sign-up** (`signup.ts`): a verified account (identity's `accountStatus`) founds an
 academy — `provisionTenant` (country, language, currency from the country, sports; levels academy

@@ -114,6 +114,13 @@ export interface SeedDemoTenancyOptions {
    * that isn't flagged.
    */
   review?: boolean;
+  /**
+   * Only these academies (by slug); `[]` = the people only. The step-by-step demo run
+   * (tenancy/demo-run.ts) seeds the people once, then one academy per step.
+   */
+  slugs?: readonly string[];
+  /** People an earlier step already created (by email): reused without another identity call. */
+  users?: readonly { email: string; userId: string }[];
 }
 
 /** The demo world's tenancy part: users, tenants, trees, memberships, grants, Elite's records. */
@@ -134,9 +141,17 @@ export async function seedDemoTenancy(
 
   // 1. Users (one per demo-world user; demo accounts carry the sign-in emails).
   const userIds = new Map<string, string>();
+  const known = new Map((opts.users ?? []).map((u) => [u.email, u.userId]));
   for (const u of world.users) {
     const demo = world.demoAccounts.find((d) => d.name === `${u.firstName} ${u.lastName}`);
     const email = (demo?.email ?? u.email).toLowerCase();
+    const knownId = known.get(email);
+    if (knownId) {
+      userIds.set(u.id, knownId);
+      emails.set(u.id, email);
+      out.users.push({ email, userId: knownId });
+      continue;
+    }
     const identityFields = {
       email,
       name: `${u.firstName} ${u.lastName}`,
@@ -152,6 +167,7 @@ export async function seedDemoTenancy(
     out.users.push({ email, userId: r.userId });
   }
   for (const seedTenant of world.tenancy.tenants) {
+    if (opts.slugs && !opts.slugs.includes(seedTenant.slug)) continue;
     const tree = world.tenancy.trees.get(seedTenant.id) ?? [];
     const root = tree.find((n) => n.parentId === null);
     if (!root) continue;

@@ -178,7 +178,12 @@ export async function seedDemoTenancy(
         brandColor: seedTenant.brandColor,
         reportingCurrency: seedTenant.reportingCurrency,
         sports: seedTenant.sports.map((s) => ({ sportKey: s.sportKey, enabled: s.enabled })),
-        flags: { ...world.tenancy.flags.get(seedTenant.id) },
+        // The demo flag is how the next run (and outside local / development, the only way)
+        // recognises this academy as the seed's own; without it every re-run skips it.
+        flags: {
+          ...world.tenancy.flags.get(seedTenant.id),
+          ...(opts.review ? {} : { [DEMO_WORLD_FLAG]: true }),
+        },
         isDemo: opts.review === true,
         scopeConfig: {
           enabled: [...(cfg?.enabled ?? [])],

@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { iam, tenancy } from "~encore/clients";
 
-import { TEST_ACADEMY } from "./dev-seed";
+import { withGlobal } from "@academorix/db";
+
+import { DEMO_WORLD_FLAG, TEST_ACADEMY } from "./dev-seed";
+import { TenantRow } from "./entities";
+import { getOrm } from "./orm";
 
 describe("dev seed", () => {
   it("loads Elite + Ace with memberships and grants, and is re-runnable", async () => {
@@ -31,6 +35,14 @@ describe("dev seed", () => {
     const r = await iam.resolve({ userID: reem.userId, tenantID: elite.tenantId });
     expect(r.grants.map((g) => g.role)).toContain("owner");
     expect(r.grantedPaths).toEqual(["elite"]);
+
+    // Every seeded academy carries the demo flag: outside local / development it is the only
+    // marker a re-run (or a reset) accepts, so without it staging re-runs seed nothing.
+    const orm = await getOrm();
+    const rows = await withGlobal(orm, (em) =>
+      em.find(TenantRow, { id: { $in: first.tenants.map((t) => t.tenantId) } }),
+    );
+    for (const row of rows) expect(row.flags?.[DEMO_WORLD_FLAG]).toBe(true);
 
     const again = await tenancy.seed({});
     expect(again.tenants.every((t) => !t.created)).toBe(true);

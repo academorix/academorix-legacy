@@ -43,6 +43,7 @@
     { "action": "shell", "resource": "eas submit*", "effect": "ask" },
     { "action": "shell", "resource": "eas workflow*", "effect": "ask" },
     { "action": "shell", "resource": "eas update*", "effect": "ask" },
+    { "action": "shell", "resource": "pnpm mobile:*", "effect": "ask" },
 
     // secrets: humans only
     { "action": "shell", "resource": "*encore secret*", "effect": "ask" },
@@ -54,6 +55,10 @@
     { "action": "shell", "resource": "*ci-box put-env*", "effect": "deny" },
     { "action": "shell", "resource": "*seed-env.sh*", "effect": "ask" }
   ],
+
+  // Guard plugin: .opencode/plugins/guard/ (auto-loaded). Denies secret reads and owner-only commands
+  // even under --auto, wraps simulator/Maestro/Remotion in exclusive.sh, sends encore test/Playwright/act
+  // to ci-box. Skills: .opencode/skills/ (+ .agents/skills, discovered automatically).
 
   // MCP servers. Names and launch commands mirror the repo's .mcp.json (never values). Tokens come from
   // Infisical /agents through tools/scripts/mcp.sh at launch: a bare `$VAR` in a command is expanded by
@@ -70,6 +75,54 @@
         "type": "local",
         "command": ["./tools/scripts/mcp.sh", "-C", "services", "encore", "mcp", "run"],
         "cwd": "/Users/akouta/Projects/academorix",
+        "disabled": true
+      },
+      "encore-mcp": {
+        // mirrors .mcp.json; talks to the local Encore daemon for app duuvm. Enable when `encore run` is up.
+        "type": "local",
+        "command": ["encore", "mcp", "run", "--app=duuvm"],
+        "cwd": "/Users/akouta/Projects/academorix/services",
+        "disabled": true
+      },
+      "sentry": {
+        // org `academorix` (EU region; the server routes to the org's region). OAuth: `opencode mcp auth sentry`.
+        "type": "remote",
+        "url": "https://mcp.sentry.dev/mcp/academorix"
+      },
+      "github": {
+        // Official remote GitHub MCP, authenticated with the owner's existing `gh` login. The token goes in an
+        // env var that mcp-remote expands itself, so it never sits in this file or in the process arguments.
+        "type": "local",
+        "command": [
+          "sh",
+          "-c",
+          "GITHUB_MCP_AUTH=\"Bearer $(gh auth token)\" exec npx -y mcp-remote@0.14.3 https://api.githubcopilot.com/mcp/ --header 'Authorization:${GITHUB_MCP_AUTH}'"
+        ]
+      },
+
+      // --- device + browser (disabled by default: they drive the shared Mac; turn one on with /mcps when a
+      // task needs it). MCP tool calls bypass the guard plugin's exclusive.sh wrap, so take the lock first:
+      // `~/.local/bin/exclusive.sh --status` must say free; prefer the shell commands in simulator-qa. ---
+      "xcodebuildmcp": {
+        // getsentry/XcodeBuildMCP: build, boot simulators, install, screenshot, UI automation
+        "type": "local",
+        "command": ["npx", "-y", "xcodebuildmcp@2.7.0", "mcp"],
+        "disabled": true
+      },
+      "maestro": {
+        "type": "local",
+        "command": ["/Users/akouta/.maestro/bin/maestro", "mcp", "--no-viewer", "--working-dir", "apps/mobile"],
+        "disabled": true
+      },
+      "playwright": {
+        // interactive browsing only; Playwright test suites run on ci-box (/e2e-console)
+        "type": "local",
+        "command": ["npx", "-y", "@playwright/mcp@0.0.83"],
+        "disabled": true
+      },
+      "chrome-devtools": {
+        "type": "local",
+        "command": ["npx", "-y", "chrome-devtools-mcp@1.10.1"],
         "disabled": true
       },
       "linear": {

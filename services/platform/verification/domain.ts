@@ -41,7 +41,8 @@ export type Reason =
   | "data_mismatch"
   | "provider_unavailable"
   | "manual_review_required"
-  | "abandoned";
+  | "abandoned"
+  | "linked_persons_pending";
 export const REASONS: readonly Reason[] = [
   "document_expired",
   "unsupported_document",
@@ -53,10 +54,12 @@ export const REASONS: readonly Reason[] = [
   "provider_unavailable",
   "manual_review_required",
   "abandoned",
+  "linked_persons_pending",
 ];
 
 // Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
-export type Purpose = "staff_onboarding" | "guardian_step_up" | "tenant_admin";
+export type Purpose = "staff_onboarding" | "guardian_step_up" | "tenant_admin" | "business_payouts";
+/** Purposes a person may open for themselves; `business_payouts` is opened by the KYB flow only. */
 export const PURPOSES: readonly Purpose[] = [
   "staff_onboarding",
   "guardian_step_up",
@@ -127,6 +130,7 @@ export function evaluatePolicy(i: PolicyInput): PolicyDecision {
     return { allowed: false, version: v, code: "country" };
   const needed =
     i.purpose === "guardian_step_up" || // asked for explicitly by a policy-driven step-up
+    i.purpose === "business_payouts" || // a required person on the academy's KYB case
     (i.purpose === "staff_onboarding" && i.roles.some((r) => STAFF_ROLES.includes(r))) ||
     (i.purpose === "tenant_admin" && i.roles.some((r) => ADMIN_ROLES.includes(r)));
   return needed
@@ -155,6 +159,55 @@ export function badgeOf(cases: readonly BadgeCase[], now = new Date()): Date | n
     if (c.status === "verified" && c.verifiedAt && !(c.expiresAt && c.expiresAt <= now))
       if (!best || c.verifiedAt > best) best = c.verifiedAt;
   return best;
+}
+
+/* ---- Business verification (KYB) ---- */
+
+// Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
+export type PartyRole =
+  | "director"
+  | "officer"
+  | "shareholder"
+  | "ubo"
+  | "authorized_representative";
+export const PARTY_ROLES: readonly PartyRole[] = [
+  "director",
+  "officer",
+  "shareholder",
+  "ubo",
+  "authorized_representative",
+];
+export const isPartyRole = (v: unknown): v is PartyRole => PARTY_ROLES.includes(v as PartyRole);
+
+/**
+ * Parties whose own KYC the KYB policy requires before the business counts as verified; the rest
+ * are recorded only. shortcut: a fixed list pending 17.1 (D4); move to settings if it varies by academy.
+ */
+export const KYB_REQUIRED_ROLES: readonly PartyRole[] = ["authorized_representative", "ubo"];
+
+export interface PartyState {
+  required: boolean;
+  /** The linked person's KYC case status; null = no case yet. */
+  status: CaseStatus | null;
+}
+
+/**
+ * The business case's status from the provider's entity result and its linked people (plan
+ * §4.2.1 step 8): verified only when the entity is verified AND every required person is. While
+ * people are still verifying, the case waits (`in_progress`, `linked_persons_pending`); a required
+ * person who failed sends it to a reviewer, who can ask for another person.
+ */
+export function aggregateKyb(
+  entity: CaseStatus,
+  entityReason: Reason | null,
+  parties: readonly PartyState[],
+): { status: CaseStatus; reason: Reason | null } {
+  if (entity !== "verified") return { status: entity, reason: entityReason };
+  const required = parties.filter((p) => p.required);
+  if (required.some((p) => p.status && isTerminal(p.status) && p.status !== "verified"))
+    return { status: "needs_review", reason: "manual_review_required" };
+  if (required.every((p) => p.status === "verified")) return { status: "verified", reason: null };
+  return { status: "in_progress", reason: "linked_persons_pending" };
 }
 
 /* ---- Provider interface (capabilities are explicit: KYC and KYB are not interchangeable) ---- */
@@ -197,6 +250,15 @@ export interface IndividualVerificationProvider {
    * the provider no longer holds it. Throws on any other failure so the sweep retries.
    */
   deleteEvidence(providerRef: string): Promise<"deleted" | "not_found">;
+}
+
+/**
+ * Business (KYB) sessions: a separate capability — not every KYC provider verifies companies.
+ * Results arrive through the same signed webhook as KYC (`IndividualVerificationProvider.verifyWebhook`).
+ */
+export interface BusinessVerificationProvider {
+  readonly key: string;
+  createSession(input: CreateIndividualSessionInput): Promise<ProviderSession>;
 }
 
 /* ---- Manual review (backlog 17.5) ---- */

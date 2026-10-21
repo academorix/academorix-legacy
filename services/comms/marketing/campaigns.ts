@@ -372,8 +372,54 @@ async function claimDue(tenantId: string, now: Date): Promise<number> {
       );
     });
     await systemTransition(tenantId, c, "sending", c.recipients, rootPath);
+    await openSendJob(tenantId, c);
   }
   return due.length;
+}
+
+/** The member who sent the campaign: owner of its background job. */
+const starterAuth = (tenantId: string, c: CampaignRecord) =>
+  authAs({ tenantID: tenantId, userID: c.requestedBy ?? c.createdBy, name: "Marketing" });
+
+/** Open the sender's background job for this occurrence; a failure never blocks the send. */
+async function openSendJob(tenantId: string, c: CampaignRecord): Promise<void> {
+  try {
+    const { jobId } = await notifications.startBackgroundJob(
+      { kind: "bulk_send", label: c.name, total: null, link: "/marketing" },
+      { authData: starterAuth(tenantId, c) },
+    );
+    await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+      em.execute(`UPDATE campaigns SET job_id = ? WHERE id = ? AND tenant_id = ?::uuid`, [
+        jobId,
+        fromPublicId("campaign", c.id),
+        tid(em),
+      ]),
+    );
+  } catch (e) {
+    warn("marketing: no background job for the send", {
+      error: e instanceof Error ? e.message : "error",
+    });
+  }
+}
+
+/** Detach the occurrence's job id, once; the caller closes it after the transaction commits. */
+async function takeSendJob(em: EntityManager, c: CampaignRecord): Promise<string | null> {
+  const [row] = await em.execute<{ job_id: string | null }[]>(
+    `UPDATE campaigns n SET job_id = NULL FROM campaigns o
+      WHERE n.id = o.id AND n.id = ? AND n.tenant_id = ?::uuid AND o.job_id IS NOT NULL
+      RETURNING o.job_id`,
+    [fromPublicId("campaign", c.id), tid(em)],
+  );
+  return row?.job_id ?? null;
+}
+
+/** Close the job as done (notifications posts the completion notice); a failure only warns. */
+async function closeSendJob(tenantId: string, c: CampaignRecord, jobId: string): Promise<void> {
+  await notifications
+    .updateBackgroundJob({ jobId, status: "done" }, { authData: starterAuth(tenantId, c) })
+    .catch((e: unknown) =>
+      warn("marketing: send job not closed", { error: e instanceof Error ? e.message : "error" }),
+    );
 }
 
 /** Past handed / sent sends per user:channel within 7 days (frequency cap, 6.5). */
@@ -606,7 +652,7 @@ async function finish(tenantId: string, now: Date): Promise<void> {
     );
     const settings: MarketingSettings = await readSettings(em);
     const rootPath = await rootPathOf(em);
-    const out: { c: CampaignRecord; state: string; rootPath: string }[] = [];
+    const out: { c: CampaignRecord; state: string; rootPath: string; jobId: string | null }[] = [];
     for (const c of rows.map(toCampaign)) {
       const next =
         c.schedule?.kind === "weekly"
@@ -624,7 +670,7 @@ async function finish(tenantId: string, now: Date): Promise<void> {
             WHERE id = ? AND tenant_id = ?::uuid AND state = 'sending'`,
           [next.toISOString(), fromPublicId("campaign", c.id), tid(em)],
         );
-        out.push({ c, state: "scheduled", rootPath });
+        out.push({ c, state: "scheduled", rootPath, jobId: await takeSendJob(em, c) });
       } else {
         await em.execute(
           `UPDATE campaigns SET state = 'sent', sent_at = now(), next_send_at = NULL,
@@ -632,12 +678,15 @@ async function finish(tenantId: string, now: Date): Promise<void> {
             WHERE id = ? AND tenant_id = ?::uuid AND state = 'sending'`,
           [fromPublicId("campaign", c.id), tid(em)],
         );
-        out.push({ c, state: "sent", rootPath });
+        out.push({ c, state: "sent", rootPath, jobId: await takeSendJob(em, c) });
       }
     }
     return out;
   });
-  for (const x of done) await systemTransition(tenantId, x.c, x.state, x.c.recipients, x.rootPath);
+  for (const x of done) {
+    await systemTransition(tenantId, x.c, x.state, x.c.recipients, x.rootPath);
+    if (x.jobId) await closeSendJob(tenantId, x.c, x.jobId);
+  }
 }
 
 // --- automations ---------------------------------------------------------------------------------

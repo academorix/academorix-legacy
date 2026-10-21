@@ -65,7 +65,7 @@
 | `/help/contact` | — | — | CreateSupportTicket |
 | `/help/grant` | — | — | CreateSupportGrant, RevokeSupportGrant |
 | `/help` | HelpForRoute, SupportGrants | — | — |
-| `/invoices/[id]` | Athlete, Family, Invoice, Wallet | invoices | — |
+| `/invoices/[id]` | Athlete, Family, Invoice, InvoicePdf, Wallet | invoices | — |
 | `/join/[token]` | DeclineFamilyInvite, FamilyInvitePreview | — | AcceptFamilyInvite |
 | `/magic-link` | — | — | — |
 | `/medical/[athleteId]` | MedicalProfile | medicalRecords | — |
@@ -118,7 +118,7 @@
 | `/share-academy` | — | — | — |
 | `/sign-in` | BootstrapConfig, DemoAccounts, LogoUrl | — | — |
 | `/story/[id]` | NotificationPreferences | — | RegisterPushDevice |
-| `/studio/board/[id]` | LiveBoardsEnabled, LiveDoc, PresenceRoom, StudioBoard, StudioSquad | studio | SaveStudioBoard |
+| `/studio/board/[id]` | LiveBoardsEnabled, LiveDoc, PresenceRoom, ProposeStudioBoardChanges, StudioBoard, StudioSquad | studio | SaveStudioBoard |
 | `/studio/lineup/[id]` | PresenceRoom, StudioLineup, StudioSquad | studio | — |
 | `/studio/plan/[id]` | PresenceRoom, StudioPlan | studio | — |
 | `/support/enter` | — | — | — |

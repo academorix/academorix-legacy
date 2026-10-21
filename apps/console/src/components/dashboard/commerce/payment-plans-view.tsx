@@ -425,6 +425,7 @@ interface PlanValues {
   firstDueOn: string | null;
   interval: string;
   autopay: boolean;
+  promoCode: string;
   idempotencyKey: string;
 }
 
@@ -511,6 +512,7 @@ function usePlanFlow() {
           firstDueOn: null,
           interval: "monthly",
           autopay: true,
+          promoCode: "",
           idempotencyKey: newIdempotencyKey(),
         }),
         steps: [
@@ -561,6 +563,12 @@ function usePlanFlow() {
                 label: t("console.commerce.plans.field.autopay"),
                 kind: "switch",
                 description: t("console.commerce.plans.field.autopayHint"),
+              },
+              {
+                name: "promoCode",
+                label: t("console.commerce.plans.field.promoCode"),
+                kind: "text",
+                description: t("console.commerce.plans.field.promoCodeHint"),
               },
             ],
             render: ({ values, data }) => <Schedule data={data} values={values} />,
@@ -619,6 +627,7 @@ export function PaymentPlanCreateRoute() {
           firstDueOn: v.firstDueOn!,
           interval: v.interval === "biweekly" ? "biweekly" : "monthly",
           autopay: v.autopay,
+          promoCode: v.promoCode.trim() || undefined,
           idempotencyKey: v.idempotencyKey,
         });
         notify.success(t("console.commerce.plans.toast.created"), {

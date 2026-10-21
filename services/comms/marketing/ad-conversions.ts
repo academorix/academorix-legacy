@@ -28,6 +28,7 @@ const metaToken = secret("MetaConversionsApiToken");
 const ga4Secret = secret("Ga4MeasurementProtocolSecret");
 
 const META_GRAPH_VERSION = "v23.0";
+const SEND_TIMEOUT_MS = 10_000;
 
 export type AdProvider = "meta" | "ga4";
 
@@ -112,6 +113,8 @@ export async function sendAdConversions(
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(r.body),
+        // A hung provider must not hold the subscription; a timeout is a failed send (retried).
+        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
       });
     } catch {
       res = new Response(null, { status: 599 });

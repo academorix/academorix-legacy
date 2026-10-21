@@ -1,7 +1,9 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 
+import type { EndpointSpec } from "../endpoint-registry";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
+import { useEndpointMutation } from "./endpoint-hooks";
 
 /*
  * Identity hooks — account deletion (App Store guideline 5.1.1(v)) and the member's own profile
@@ -25,16 +27,15 @@ export const useRequestAccountDeletion = () => {
   });
 };
 
-/** Save the caller's preferred name (null clears it); `me` is refetched so every screen shows it. */
-export const useSaveMyProfile = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { preferredName: string | null; idempotencyKey?: string }) =>
-      api.saveMyProfile({
-        preferredName: input.preferredName,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),
-  });
+const saveMyProfile: EndpointSpec = {
+  resource: "me",
+  op: "update",
+  method: "PATCH",
+  invalidates: ["me"],
 };
+
+/** Save the caller's preferred name (null clears it); `me` is refetched so every screen shows it. */
+export const useSaveMyProfile = () =>
+  useEndpointMutation(saveMyProfile, (api, input: Parameters<typeof api.saveMyProfile>[0]) =>
+    api.saveMyProfile(input),
+  );

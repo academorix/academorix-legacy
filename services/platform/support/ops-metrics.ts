@@ -5,7 +5,13 @@ import {
   isAcademyPlanId,
 } from "@academorix/domain";
 
-import type { OperatorRevenueSummaryWire, OperatorSubscriptionWire } from "./wire";
+import type {
+  OperatorFeeTotalWire,
+  OperatorPaymentsSummaryWire,
+  OperatorPaymentsWire,
+  OperatorRevenueSummaryWire,
+  OperatorSubscriptionWire,
+} from "./wire";
 
 /*
  * The ops console's revenue tiles (ADR-0015, Subscriptions module), from the plan catalogue —
@@ -58,5 +64,41 @@ export function revenueSummary(
     arrMinor: mrrMinor * 12,
     customers: subs.length,
     ...out,
+  };
+}
+
+/** The Payments module's tiles (ADR-0015 module 4): Connect states, open disputes, fees per currency. */
+export function paymentsSummary(
+  rows: readonly OperatorPaymentsWire[],
+  now: Date,
+): OperatorPaymentsSummaryWire {
+  const soon = now.getTime() + 3 * DAY_MS;
+  const fees = new Map<string, OperatorFeeTotalWire>();
+  const out = { active: 0, pending: 0, notStarted: 0, openDisputes: 0, evidenceDueSoon: 0 };
+  for (const r of rows) {
+    if (!r.available) continue;
+    if (r.connectState === "active") out.active++;
+    else if (r.connectState === "not_started") out.notStarted++;
+    else out.pending++;
+    out.openDisputes += r.openDisputes;
+    const due = r.nextEvidenceDueBy ? Date.parse(r.nextEvidenceDueBy) : NaN;
+    if (r.openDisputes > 0 && due <= soon) out.evidenceDueSoon++;
+    for (const f of r.fees30d) {
+      const t = fees.get(f.currency) ?? {
+        currency: f.currency,
+        charges: 0,
+        chargedMinor: 0,
+        feeMinor: 0,
+      };
+      t.charges += f.charges;
+      t.chargedMinor += f.chargedMinor;
+      t.feeMinor += f.feeMinor;
+      fees.set(f.currency, t);
+    }
+  }
+  return {
+    academies: rows.length,
+    ...out,
+    fees30d: [...fees.values()].sort((a, b) => a.currency.localeCompare(b.currency)),
   };
 }

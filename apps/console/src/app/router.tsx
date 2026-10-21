@@ -155,6 +155,10 @@ const attendanceAnalytics = () =>
 const ReportsHome = named(reportsHome, "ReportsHomeView");
 const ReportSchedule = named(reportsHome, "ScheduleRoute");
 const ReportView = named(() => import("@/components/dashboard/reports/report-view"), "ReportView");
+const OnboardingAnalytics = named(
+  () => import("@/components/dashboard/reports/onboarding-analytics-view"),
+  "OnboardingAnalyticsView",
+);
 const AttendanceAnalytics = named(attendanceAnalytics, "AttendanceAnalyticsView");
 const AthleteAttendance = named(attendanceAnalytics, "AthleteAttendanceRoute");
 const FinanceOverview = named(
@@ -859,6 +863,10 @@ export const routes: RouteObject[] = [
               { path: "schedules/new", element: <ReportSchedule /> },
               { path: "schedules/:id", element: <ReportSchedule /> },
             ],
+          },
+          {
+            path: "reports/onboarding",
+            element: page("console.onb.analytics.title", <OnboardingAnalytics />),
           },
           { path: "reports/:key", element: page("mobile.messages.report", <ReportView />) },
           {

@@ -52,6 +52,8 @@ export interface EmailInput {
   /** Display name shown before the address (marketing: the academy's from-name). */
   fromName?: string | null;
   replyTo?: string | null;
+  /** Blind copies (finance e-mails: the academy's accounts team). */
+  bcc?: string[];
   /** Extra headers, e.g. `List-Unsubscribe` on marketing mail (spec 048). */
   headers?: Record<string, string>;
   /**
@@ -107,6 +109,7 @@ export async function sendEmail(input: EmailInput): Promise<SendOutcome> {
         html: input.html,
         text: input.text,
         ...(input.replyTo ? { reply_to: input.replyTo } : {}),
+        ...(input.bcc?.length ? { bcc: input.bcc } : {}),
         ...(input.headers ? { headers: input.headers } : {}),
         ...(input.attachments?.length ? { attachments: input.attachments } : {}),
         ...(input.tags

@@ -51,6 +51,9 @@ export interface InvoicePdfData {
   } | null;
   /** The ZATCA QR payload (base64 TLV) of a KSA issuer's invoice; null elsewhere — no QR block. */
   zatcaQr: string | null;
+  /** The academy's own footer line and refund policy (Settings Registry); absent = none printed. */
+  footerText?: string | null;
+  refundPolicy?: string | null;
 }
 
 const T = {
@@ -75,6 +78,7 @@ const T = {
     crNo: "CR no.",
     noEntity: "Invoicing entity not set",
     poweredBy: "Powered by",
+    refundPolicy: "Refund policy",
     zatcaQr: "Scan to verify this e-invoice (ZATCA)",
     page: (n: number, of: number) => `Page ${n} of ${of}`,
     statuses: {
@@ -107,6 +111,7 @@ const T = {
     crNo: "السجل التجاري",
     noEntity: "جهة الفوترة غير محددة",
     poweredBy: "بدعم من",
+    refundPolicy: "سياسة الاسترداد",
     zatcaQr: "امسح الرمز للتحقق من الفاتورة الإلكترونية (هيئة الزكاة والضريبة والجمارك)",
     page: (n: number, of: number) => `صفحة ${n} من ${of}`,
     statuses: {
@@ -386,7 +391,44 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
               <Text style={{ lineHeight: 1.5, textAlign: start }}>{data.notes}</Text>
             </View>
           ) : null}
+
+          {data.refundPolicy ? (
+            <View style={{ marginTop: 16 }}>
+              <Text
+                style={{
+                  color: C.muted,
+                  fontSize: 8,
+                  fontWeight: 700,
+                  marginBottom: 3,
+                  textAlign: start,
+                }}
+              >
+                {t.refundPolicy}
+              </Text>
+              <Text style={{ fontSize: 8, lineHeight: 1.5, textAlign: start }}>
+                {data.refundPolicy}
+              </Text>
+            </View>
+          ) : null}
         </View>
+
+        {data.footerText ? (
+          <Text
+            fixed
+            style={{
+              position: "absolute",
+              bottom: 58,
+              [start]: 45,
+              [end]: 45,
+              fontSize: 7,
+              lineHeight: 1.4,
+              color: C.muted,
+              textAlign: start,
+            }}
+          >
+            {data.footerText}
+          </Text>
+        ) : null}
 
         <View
           fixed

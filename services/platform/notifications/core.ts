@@ -23,7 +23,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { error, warn } from "encore.dev/log";
-import { commerce, iam, identity, people, tenancy } from "~encore/clients";
+import { commerce, iam, identity, people, settings, tenancy } from "~encore/clients";
 
 import { consoleRoleOf } from "../../lib/audit";
 import { envConfig } from "../../lib/env-config";
@@ -38,6 +38,7 @@ import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
 import { managedLimit, managedUsed, overQuota } from "./quota";
 import { MESSAGE_LINK_DAYS, shorten } from "./short-links";
 import { renderCopy } from "./copy";
+import { financeEmailPolicyFrom } from "./finance-email";
 import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 import {
   DeliveryRow,
@@ -790,13 +791,20 @@ async function attemptOn(
     );
     const d = n.data as Record<string, unknown>;
     const unsubscribe = n.category === "marketing" ? str(d.unsubscribeUrl) : null;
+    // Registry policy (tenant scope; shortcut: no branch override): a failed read = no copy + PDF.
+    const fin = await settings
+      .effectiveInternal({ scope: "tenant" }, { authData: system(tenantId) })
+      .then((r) => financeEmailPolicyFrom(r.entries, n, c.email))
+      .catch(() => financeEmailPolicyFrom([], n, c.email));
     return sendEmail({
       to: c.email,
+      bcc: fin.bcc,
       ...mail,
       idempotencyKey: dl.id,
-      attachments: [sessionIcs(n, now), await invoicePdfAttachment(tenantId, n, c.locale)].flatMap(
-        (a) => (a ? [a] : []),
-      ),
+      attachments: [
+        sessionIcs(n, now),
+        fin.attachPdf ? await invoicePdfAttachment(tenantId, n, c.locale) : null,
+      ].flatMap((a) => (a ? [a] : [])),
       // Academy mail carries the academy's From name (V.13); the trial reminder is Academorix
       // billing the academy, so it stays Academorix-framed.
       fromName:

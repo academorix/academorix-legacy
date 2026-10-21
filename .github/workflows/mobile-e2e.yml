@@ -103,6 +103,21 @@ jobs:
           done
           exit $status
 
+      # Spec 050 task 16.14: launch → first content of Today, Roster and Home on the iPhone,
+      # reported in the run summary with a warning above 1.5 s (an alert, never a failure).
+      - name: First-content timing
+        if: always()
+        continue-on-error: true
+        run: |
+          xcrun simctl spawn "$IPHONE_UDID" defaults write -g AppleLanguages -array en
+          xcrun simctl spawn "$IPHONE_UDID" defaults write -g AppleLocale -string en_US
+          mkdir -p "$OUT/timing"
+          maestro --device "$IPHONE_UDID" test \
+            -e DEMO_PASSWORD="$DEMO_PASSWORD" -e EMAIL_SARA="$EMAIL_SARA" -e EMAIL_LINA="$EMAIL_LINA" \
+            --format junit --output "$OUT/timing/report.xml" --test-output-dir "$OUT/timing" \
+            apps/mobile/.maestro/timing || true
+          node apps/mobile/scripts/first-content-timing.mjs "$OUT/timing"
+
       # Spec 050 task 9.1 adds the comparer and the reviewed baselines; until then this only notes it.
       - name: Compare screenshots
         if: always()

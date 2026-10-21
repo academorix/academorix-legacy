@@ -69,7 +69,9 @@ function NoteRow({ note: n }: { note: CoachNote }) {
         <ToneChip
           icon={shared ? Eye : EyeSlash}
           label={t(
-            shared ? "console.coachNotes.visibility.family" : "console.coachNotes.visibility.coachOnly",
+            shared
+              ? "console.coachNotes.visibility.family"
+              : "console.coachNotes.visibility.coachOnly",
           )}
           tone={shared ? "accent" : "default"}
         />

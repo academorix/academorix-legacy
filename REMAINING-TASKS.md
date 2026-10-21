@@ -492,7 +492,7 @@ From `docs/plans/owner-asks-2026-10-17.md` (rationale there; the rows live only 
 |---|---|---|---|
 | 20.5 | Prod Stripe secrets for card payments + Connect (`encore secret set --type prod`) | P0 | You |
 | 20.7 | One onboarding journey: verify → security (passkey/2FA, required before money moments) → plan (pre-selected from `?plan=`) → academy steps → finish; fold personal preferences in; remove the second wizard **Slice landed (#269); the rest is open.** | P1 | Claude |
-| 20.13 | Subscription checkout: Stripe Checkout (subscription, trial, Apple/Google Pay, Stripe Tax) + Billing customer portal; trial-ending reminders **Slice landed (#265); the rest is open.** | P1 | Claude |
+| 20.13 | Subscription checkout: Stripe Checkout (subscription, trial, Apple/Google Pay, Stripe Tax) + Billing customer portal; trial-ending reminders **Code complete (#265 + ACA-329 checkout return handling); owner: turn on Stripe Tax, Apple/Google Pay and the customer portal in the Stripe dashboard.** | P1 | Claude |
 | 20.14 | Background jobs: queued jobs for sample data, imports, exports, bulk sends; "Running" group + completion notification in the notification centre **Slice landed (#258); the rest is open.** | P1 | Claude |
 | 20.15 | Tenant subdomains: wildcard DNS + Worker route, public branding-by-host endpoint, branded sign-in, subdomain as hint only  — follow ADR 0014 **Slice landed (#283); the rest is open.** **Landed (#584, from #561).** | P1 | Claude + You (DNS) |
 | 20.16 | Analytics event catalog + wiring: landing GA4/Ads/Meta Pixel after consent; PostHog console/mobile/desktop funnels; server-side conversions (Meta CAPI, Google Ads, GA4 MP) with hashed ids **Slice landed (#273); the rest is open.** | P1 | Claude + You (keys) |

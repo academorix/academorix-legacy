@@ -13479,6 +13479,7 @@
   "mobile.pay.split.paidDetail": "{breakdown}. Wallet balance {balance}.",
   "mobile.pay.split.payA11y": "Pay {amount}: {breakdown}",
   "mobile.pay.split.paying": "Paying…",
+  "mobile.pay.split.slide": "Slide to pay {amount}",
   "mobile.pay.split.stillDue": "The card part is still due. Open the invoice to try again.",
   "mobile.pay.split.title": "Pay {amount}",
   "mobile.pay.split.tryAgainPasscode": "Try again, or use your passcode.",

@@ -13479,6 +13479,7 @@
   "mobile.pay.split.paidDetail": "{breakdown}. رصيد المحفظة {balance}.",
   "mobile.pay.split.payA11y": "ادفع {amount}: {breakdown}",
   "mobile.pay.split.paying": "جارٍ الدفع…",
+  "mobile.pay.split.slide": "اسحب للدفع {amount}",
   "mobile.pay.split.stillDue": "الجزء المستحق على البطاقة لم يُدفع بعد. افتح الفاتورة للمحاولة مرة أخرى.",
   "mobile.pay.split.title": "ادفع {amount}",
   "mobile.pay.split.tryAgainPasscode": "حاول مرة أخرى، أو استخدم رمز المرور.",

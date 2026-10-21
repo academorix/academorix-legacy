@@ -27,9 +27,6 @@ describe("storeLinkTarget", () => {
 
   it("falls back to the download page while a store listing is unset", () => {
     assert.equal(storeLinkTarget(IPHONE, {}, "/ru/download"), "/ru/download");
-    assert.equal(
-      storeLinkTarget(ANDROID, { appStore: STORES.appStore }, "/download"),
-      "/download",
-    );
+    assert.equal(storeLinkTarget(ANDROID, { appStore: STORES.appStore }, "/download"), "/download");
   });
 });

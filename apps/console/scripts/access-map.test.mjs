@@ -232,6 +232,7 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | settings | policies                | /settings/policies                     | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | route    | onboarding/personal     | /onboarding/personal                   | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
 | route    | onboarding/academy      | /onboarding/academy                    | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
+| route    | reports/onboarding      | /reports/onboarding                    | ✓     | ✓     | ·          | ·     | ·       | ✓       |
 | route    | marketing               | /marketing                             | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | route    | marketing/campaigns/new | /marketing/campaigns/new               | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | route    | me                      | /me                                    | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |

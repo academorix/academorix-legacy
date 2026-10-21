@@ -87,7 +87,6 @@ export interface ActivityPageWire {
 }
 
 const rootOf = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? "academy";
-const rootReader = (a: AuthData) => can(a, "console.workspace", rootOf(a));
 const reader = (a: AuthData) => requirePermission(a, "console.workspace", rootOf(a));
 const moderator = (a: AuthData) => can(a, "settings.tenant.edit", rootOf(a));
 
@@ -95,15 +94,16 @@ const moderator = (a: AuthData) => can(a, "settings.tenant.edit", rootOf(a));
 const OWNER_CHECKED: ReadonlySet<RecordType> = new Set(["board"]);
 
 /**
- * May the caller read this record's Activity? Root `console.workspace` readers always; for an
- * owner-checked type, anyone the owner says can read the record. Everything else is refused
- * with the same answer as a missing permission (no existence leak across types).
+ * May the caller read this record's Activity? For an owner-checked type the owner decides for
+ * everyone, root readers included: whoever it says can read the record, and nobody for a record
+ * this academy doesn't have. Every other type: root `console.workspace` readers. A refusal is
+ * the same answer as a missing permission (no existence leak across types or academies).
  */
 async function readerOf(a: AuthData, type: string, entityId: string): Promise<void> {
-  if (rootReader(a)) return;
   if (isRecordType(type) && OWNER_CHECKED.has(type)) {
     const r = await studio.studioRecordAccess({ type, id: entityId });
-    if (r.readable) return;
+    if (!r.readable) throw APIError.permissionDenied("missing permission console.workspace");
+    return;
   }
   reader(a);
 }

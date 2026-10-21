@@ -34,7 +34,8 @@ itself — the owning screen decides who opens it. Record types and display-id c
   refused: this service never reads the record, so it can't tell which branch it sits in.
   **Board threads (X.76)** are the exception the owner makes possible: for `board`, studio's
   `studioRecordAccess` answers per record, so the team's coaches read and comment on their own
-  boards (families and other teams' coaches are refused). Top-level board comments may carry an
+  boards (families and other teams' coaches are refused). Studio's answer decides for root
+  readers too, so a board id this academy doesn't have is refused, not an empty thread. Top-level board comments may carry an
   `anchor` — `{ elementId | null, x, y }` in board metres (`2_comment_anchor.up.sql`) — and take
   no attachments (files serves them to `console.workspace` only). Mentions on a board resolve
   against the workspace plus the Coach Studio users studio says can read it

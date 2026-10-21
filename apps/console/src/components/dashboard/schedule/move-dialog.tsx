@@ -226,7 +226,7 @@ function ChangeBody({
 
         {pending.kind === "move" ? (
           preview.isError ? (
-            <ErrorNote error={preview.error} />
+            <ErrorNote error={preview.error} onRetry={() => void preview.refetch()} />
           ) : !p ? (
             <div aria-label={t("console.ops.schedule.move.checking")} className="space-y-2">
               <Skeleton className="h-8 w-full rounded-md" />
@@ -253,10 +253,10 @@ function ChangeBody({
             </Label>
             {(["this", "following", "all"] as const).map((k) => (
               <Radio key={k} value={k}>
-                <Radio.Control>
-                  <Radio.Indicator />
-                </Radio.Control>
                 <Radio.Content>
+                  <Radio.Control>
+                    <Radio.Indicator />
+                  </Radio.Control>
                   <Label>{t(SCOPE_COPY[k].label)}</Label>
                   <Description>{t(SCOPE_COPY[k].help)}</Description>
                 </Radio.Content>

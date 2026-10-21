@@ -87,12 +87,18 @@ describe("board threads", () => {
   it("a coach of another team, a family and another academy are refused", async () => {
     expect(
       await code(
-        activity.recordActivity({ entityType: "board", entityId: u12Board }, { authData: w.headCoach }),
+        activity.recordActivity(
+          { entityType: "board", entityId: u12Board },
+          { authData: w.headCoach },
+        ),
       ),
     ).toBe("permission_denied");
     expect(
       await code(
-        activity.recordActivity({ entityType: "board", entityId: boardId }, { authData: w.guardian }),
+        activity.recordActivity(
+          { entityType: "board", entityId: boardId },
+          { authData: w.guardian },
+        ),
       ),
     ).toBe("permission_denied");
     expect(

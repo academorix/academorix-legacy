@@ -123,6 +123,7 @@ export function NativeDateField({
           <Pressable
             className="flex-1 bg-black/50"
             onPress={() => setOpen(false)}
+            accessibilityRole="button"
             accessibilityLabel={t("mobile.ui.close")}
           />
           <View className="gap-2 rounded-t-xl bg-surface px-4 pb-10 pt-3">

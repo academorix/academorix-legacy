@@ -21,7 +21,7 @@ import { clsx } from "clsx";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import React from "react";
 
-import { ColumnCustomizer } from "@/components/platform";
+import { ColumnCustomizer, ContextMenu, type ContextMenuSpec } from "@/components/platform";
 import { usePageCommands } from "@/components/platform/command-center/registry";
 import type { Command } from "@/components/platform/command-center/registry";
 import { filterCommandSpecs } from "@/components/platform/command-center/filter-commands";
@@ -369,7 +369,7 @@ export function ResourceTable<T extends object>({
         id: c.id,
         header: c.header,
         isRowHeader: c === primary,
-        allowsSorting: Boolean(c.sortable && c.value),
+        allowsSorting: Boolean(c.value && c.sortable !== false),
         align: c.align,
         width: mem.widths?.[c.id] ?? c.width,
         minWidth: c.minWidth ?? 80,
@@ -389,11 +389,14 @@ export function ResourceTable<T extends object>({
             minWidth: 56,
             align: "end",
             cell: (row: T) => (
-              <RowMenu actions={rowActions} row={row} title={titleOf(row)} onRun={perform} />
+              // data-row-id: how the row's right-click menu finds its row (rowContextMenu).
+              <span className="contents" data-row-id={getRowId(row)}>
+                <RowMenu actions={rowActions} row={row} title={titleOf(row)} onRun={perform} />
+              </span>
             ),
           }
         : null,
-    [hasRowMenu, rowActions, titleOf, perform, t],
+    [hasRowMenu, rowActions, titleOf, perform, t, getRowId],
   );
   const columnsWithActions = useMemo(
     () => (actionsColumn ? [...grid, actionsColumn] : grid),
@@ -473,6 +476,28 @@ export function ResourceTable<T extends object>({
         why={t("console.table.noMatchHint")}
       />
     );
+
+  // Right-click / long-press on a row: the same actions as its row menu (3D.17).
+  const rowContextMenu = useCallback(
+    (el: Element): ContextMenuSpec | null => {
+      const host = el.closest("[data-row-id], [role='row']");
+      const id =
+        host?.getAttribute("data-row-id") ??
+        host?.querySelector("[data-row-id]")?.getAttribute("data-row-id");
+      const row = id ? pageRows.find((r) => getRowId(r) === id) : undefined;
+      if (!row) return null;
+      const shown = visibleRowActions(rowActions, row);
+      return {
+        label: t("console.table.actionsFor", { title: titleOf(row) }),
+        actions: shown,
+        onAction: (key) => {
+          const a = shown.find((x) => x.id === key);
+          if (a) perform(a.confirm?.(row), () => a.onAction(row));
+        },
+      };
+    },
+    [pageRows, getRowId, rowActions, titleOf, perform, t],
+  );
 
   // --- states ---------------------------------------------------------------------
   let body: ReactNode;
@@ -606,6 +631,8 @@ export function ResourceTable<T extends object>({
       </div>
     );
   }
+
+  if (hasRowMenu && rows) body = <ContextMenu getMenu={rowContextMenu}>{body}</ContextMenu>;
 
   return (
     <Card className={clsx("min-w-0 gap-0 p-0", selected.size > 0 && "mb-24")}>
@@ -886,7 +913,7 @@ function SortMenu<T>({
   onSort: (s: { column: string; direction: Direction }) => void;
 }) {
   const t = useT();
-  const sortable = columns.filter((c) => c.sortable && c.value);
+  const sortable = columns.filter((c) => c.value && c.sortable !== false);
   if (!sortable.length) return null;
   const label = sortable.find((c) => c.id === sort?.column)?.header;
   return (
@@ -1033,6 +1060,7 @@ const CardRow = React.memo(function CardRow<T>({
   );
   return (
     <li
+      data-row-id={rowId}
       className={clsx(
         "flex items-start gap-3 px-4 py-3",
         isSelected && "bg-surface-secondary",

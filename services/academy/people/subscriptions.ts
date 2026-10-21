@@ -23,6 +23,7 @@ import {
 } from "./entities";
 import { applyTrialSession } from "./internal";
 import { getOrm } from "./orm";
+import { rebaseParams, rebaseSql } from "../../lib/ltree";
 
 /** Every table of this service that carries a denormalised scope_path. */
 const SCOPED_TABLES = [
@@ -52,14 +53,14 @@ export const _scopeChanges = new Subscription(scopeChanged, "people-follow-scope
     await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
       for (const t of SCOPED_TABLES)
         await em.execute(
-          `UPDATE ${t} SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
+          `UPDATE ${t} SET scope_path = ${rebaseSql("scope_path")}
             WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND scope_path <@ ?::ltree`,
-          [msg.path, msg.oldPath, msg.oldPath],
+          [...rebaseParams(msg.oldPath!, msg.path), msg.oldPath],
         );
       await em.execute(
-        `UPDATE team_refs SET branch_path = (?::ltree || subpath(branch_path::ltree, nlevel(?::ltree)))::text
+        `UPDATE team_refs SET branch_path = (${rebaseSql("branch_path::ltree")})::text
           WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND branch_path::ltree <@ ?::ltree`,
-        [msg.path, msg.oldPath, msg.oldPath],
+        [...rebaseParams(msg.oldPath!, msg.path), msg.oldPath],
       );
     });
   },

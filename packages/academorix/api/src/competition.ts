@@ -29,6 +29,8 @@ interface Idempotent {
 export interface CompetitionEntryView extends CompetitionEntry {
   ours: boolean;
   team: TeamRef | null;
+  /** Withdrawn mid-competition: its unplayed fixtures were cancelled. */
+  withdrawn: boolean;
 }
 
 export interface FixtureSide {
@@ -67,6 +69,7 @@ export interface CompetitionRow extends Competition {
 export interface StandingRowView extends StandingRow {
   name: string;
   ours: boolean;
+  withdrawn: boolean;
 }
 
 export interface CompetitionDetail {
@@ -96,6 +99,8 @@ export interface FixtureDetail extends FixtureView {
   decider: string | null;
   /** The Coach Studio lineup attached to the match event. */
   lineupId: Id<"lineup"> | null;
+  /** The caller may cancel or move this fixture (the server's answer). */
+  canManage: boolean;
 }
 
 export interface CompetitionDraft {
@@ -109,6 +114,8 @@ export interface CompetitionDraft {
   doubleRoundRobin: boolean;
   entries: readonly { name: string; teamId: Id<"team"> | null }[];
   galaEvents?: readonly string[];
+  /** Tournament group stage: entries drawn into this many groups (absent or 1 = one table). */
+  groups?: number;
   /** First fixture kick-off (local wall time as ISO); later rounds follow every `intervalDays`. */
   firstFixtureAt: Iso;
   intervalDays: number;
@@ -154,4 +161,16 @@ export interface CompetitionApi {
   rescheduleFixture(
     input: Idempotent & { fixtureId: Id<"fixture">; startsAt: Iso; venue?: string },
   ): Promise<FixtureDetail>;
+  /** Cancels an unplayed league / tournament / gala fixture; its match event goes too. */
+  cancelFixture(input: Idempotent & { fixtureId: Id<"fixture"> }): Promise<FixtureDetail>;
+  /** Hides the competition; unplayed fixtures are cancelled. A second call is a no-op. */
+  archiveCompetition(input: Idempotent & { id: Id<"competition"> }): Promise<CompetitionDetail>;
+  /** Adds an entry to a running league / tournament / gala (new rounds are appended). */
+  addCompetitionEntry(
+    input: Idempotent & { id: Id<"competition">; name: string; teamId: Id<"team"> | null },
+  ): Promise<CompetitionDetail>;
+  /** Withdraws an entry that hasn't played; its remaining fixtures are cancelled. */
+  withdrawCompetitionEntry(
+    input: Idempotent & { id: Id<"competition">; entryId: Id<"competitionEntry"> },
+  ): Promise<CompetitionDetail>;
 }

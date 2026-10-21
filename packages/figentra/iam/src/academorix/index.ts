@@ -1,35 +1,20 @@
 import type { Me, Role as DomainRole } from "@academorix/domain";
 
-import type { Grant as CoreGrant } from "../core/grants";
-import { createIam, type EvalOptions } from "../core/iam";
+import type { EvalOptions } from "../core/iam";
 import { createIamAccessControl, type IamAccessControl } from "../refine/access-control";
-import {
-  ACADEMORIX_CONDITIONS,
-  type AcademorixCondition,
-  type AcademorixSubject,
-} from "./conditions";
+import { academorixIam, type AcademorixGrant } from "./bound";
+import type { AcademorixSubject } from "./conditions";
 import { canOpenConsolePath } from "./console-areas";
 import { CONSOLE_RESOURCE_POLICIES, consoleAccessMessages } from "./console-resources";
-import { ACADEMORIX_PERMISSIONS, type AcademorixPermission } from "./permissions";
-import {
-  ACADEMORIX_ROLES,
-  CONSOLE_ROLE_KEYS,
-  TEAM_SCOPED_CONSOLE_ROLES,
-  type AcademorixRole,
-} from "./roles";
+import type { AcademorixPermission } from "./permissions";
+import { CONSOLE_ROLE_KEYS, TEAM_SCOPED_CONSOLE_ROLES, type AcademorixRole } from "./roles";
 
 /*
  * Academorix's bound iam: the catalog, the roles and the conditions in one evaluator, plus
  * the glue from today's session model (`Me`, domain `Role`) to grants and subjects.
  */
 
-export const academorixIam = createIam({
-  permissions: ACADEMORIX_PERMISSIONS,
-  roles: ACADEMORIX_ROLES,
-  conditions: ACADEMORIX_CONDITIONS,
-});
-
-export type AcademorixGrant = CoreGrant<AcademorixRole, AcademorixPermission, AcademorixCondition>;
+export { academorixIam, type AcademorixGrant };
 export type ConsoleRoleKey = (typeof CONSOLE_ROLE_KEYS)[number];
 
 /** Domain role names → iam role keys (`parent_guardian` is `guardian` here). */
@@ -217,8 +202,21 @@ export {
 export { CONSOLE_RESOURCE_POLICIES, consoleAccessMessages } from "./console-resources";
 export { ACADEMORIX_PERMISSIONS, type AcademorixPermission } from "./permissions";
 export {
+  aboveCeiling,
+  API_KEY_GROUPS,
+  apiKeyCeiling,
+  apiKeyGrants,
+  apiKeyGroupId,
+  isReadPermission,
+  keyAllows,
+  validateApiKeyPermissions,
+  type ApiKeyLevel,
+  type ApiKeyPermissions,
+} from "./api-keys";
+export {
   ACADEMORIX_ROLES,
   CONSOLE_ROLE_KEYS,
+  STAFF_MODE_ROLE_KEYS,
   STAFF_ROLE_KEYS,
   TEAM_SCOPED_CONSOLE_ROLES,
   type AcademorixRole,

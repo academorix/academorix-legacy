@@ -26,8 +26,8 @@ tags: [journey, coach, smoke]
     file: ../subflows/sign-in-persona.yaml
     env:
       NAME: Lina Hassan
-      EMAIL: '${typeof EMAIL_LINA !== "undefined" ? EMAIL_LINA : ""}'
-      DEMO_PASSWORD: ${DEMO_PASSWORD}
+      EMAIL: '${typeof EMAIL_LINA !== "undefined" ? EMAIL_LINA : typeof MAESTRO_EMAIL_LINA !== "undefined" ? MAESTRO_EMAIL_LINA : ""}'
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
 - extendedWaitUntil:
     visible: "Home"
     timeout: 30000

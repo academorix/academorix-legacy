@@ -64,6 +64,93 @@ function jitter(s: string, salt: number): number {
 
 const round = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
 
+interface JourneyGoal {
+  type: "commitment" | "milestone";
+  title: string;
+  description: string;
+  /** The note of the commitment's first check-in. */
+  checkIn: string;
+  /** A milestone the coach confirms (achieved). */
+  achieve: boolean;
+}
+
+/**
+ * The journey athletes' goals per sport: two commitments kept active (three check-ins a week)
+ * and a milestone the coach confirms, so the Progress tab shows active, checked-in and achieved
+ * goals. Seed data; a sport not listed uses the generic set.
+ */
+const JOURNEY_GOALS: Readonly<Record<string, readonly JourneyGoal[]>> = {
+  swimming: [
+    {
+      type: "commitment",
+      title: "Dryland core work",
+      description: "Fifteen minutes of planks and streamline holds, three times a week.",
+      checkIn: "Planks and streamline holds done.",
+      achieve: false,
+    },
+    {
+      type: "commitment",
+      title: "Kick sets after school",
+      description: "An extra kick set on the days without squad training.",
+      checkIn: "Kick set with fins, 400 m.",
+      achieve: false,
+    },
+    {
+      type: "milestone",
+      title: "Legal butterfly turn",
+      description: "Two-hand touch and a clean turn on every length.",
+      checkIn: "",
+      achieve: true,
+    },
+  ],
+  tennis: [
+    {
+      type: "commitment",
+      title: "Serve practice",
+      description: "A basket of serves to each box, three times a week.",
+      checkIn: "Fifty serves, mostly deuce side.",
+      achieve: false,
+    },
+    {
+      type: "commitment",
+      title: "Footwork ladder",
+      description: "Ten minutes of ladder drills before every session.",
+      checkIn: "Ladder drills before the session.",
+      achieve: false,
+    },
+    {
+      type: "milestone",
+      title: "Win a tie-break in match play",
+      description: "Stay calm at 6–6 and play the percentages.",
+      checkIn: "",
+      achieve: true,
+    },
+  ],
+  generic: [
+    {
+      type: "commitment",
+      title: "Home practice",
+      description: "Fifteen minutes of practice, three times a week.",
+      checkIn: "Practice done.",
+      achieve: false,
+    },
+    {
+      type: "commitment",
+      title: "Stretching routine",
+      description: "Stretch after every session.",
+      checkIn: "Stretched after training.",
+      achieve: false,
+    },
+    {
+      type: "milestone",
+      title: "First competition",
+      description: "Take part in a competition this term.",
+      checkIn: "",
+      achieve: true,
+    },
+  ],
+};
+
 export const seedDevelopment: DemoAreaSeed = async (ctx) => {
   const failures: string[] = [];
   const summary: string[] = [];
@@ -440,6 +527,92 @@ export const seedDevelopment: DemoAreaSeed = async (ctx) => {
     return n ? `${n} goals` : null;
   });
 
+  // --- development: the journey athletes' progress (spec 050 Requirement 13.3) ---------------------
+  // Zain (swimming, 15) and Maya (tennis, 19) are the athlete journeys' accounts: each gets two
+  // active goals with a check-in and one achieved milestone, whatever the goals seed picked. Their
+  // attendance (eight weeks of registers, operations area) and PBs (the two testing sessions
+  // above) come from elsewhere. Found by title on a rerun, so nothing is added twice.
+  await block("journey progress", async () => {
+    let n = 0;
+    for (const [t, first, last] of [
+      [swim, "Zain", "Rahman"],
+      [tennis, "Maya", "Khoury"],
+    ] as const) {
+      const a = t ? named(await roster(t), first, last) : undefined;
+      if (!t || !a) throw new Error(`${first} ${last} is not on ${t?.name ?? "their squad"}`);
+      const plan = JOURNEY_GOALS[t.sportKey] ?? JOURNEY_GOALS.generic!;
+      const have = await development.athleteGoals({ athleteId: a.athleteId }, reem);
+      const byTitle = new Map([...have.current, ...have.past].map((g) => [g.title, g]));
+      // Room under the active-goal limit: a goal the goals seed gave them is dropped if needed.
+      const needed = plan.filter((g) => !byTitle.has(g.title)).length;
+      const others = have.current.filter(
+        (g) => g.status === "active" && !plan.some((x) => x.title === g.title),
+      );
+      for (const g of others.slice(0, Math.max(0, have.activeCount + needed - have.limit))) {
+        await development.dropGoal(
+          {
+            idempotencyKey: ctx.key("dev", "journey-drop", g.id),
+            goalId: g.id,
+            reason: "Replaced by this term's goals.",
+          },
+          farah,
+        );
+        n++;
+      }
+      for (const [i, g] of plan.entries()) {
+        let goal: { id: string; status: string } | undefined = byTitle.get(g.title);
+        const created = !goal;
+        if (!goal) {
+          goal = await development.createGoal(
+            {
+              idempotencyKey: ctx.key("dev", "journey-goal", a.athleteId, String(i)),
+              athleteId: a.athleteId,
+              teamId: t.id,
+              type: g.type,
+              title: g.title,
+              description: g.description,
+              target: {
+                attribute: null,
+                metricKey: null,
+                unit: null,
+                direction: "higher",
+                commitment: g.type === "commitment" ? "checkins" : null,
+                baseline: null,
+                target: g.type === "commitment" ? 3 : null,
+              },
+              dueDate: day(56),
+            },
+            // Academy staff, as in the goals block (a team-scoped coach grant lags the read model).
+            farah,
+          );
+          n++;
+        }
+        if (goal.status !== "active") continue;
+        if (g.achieve) {
+          await development.confirmMilestone(
+            { idempotencyKey: ctx.key("dev", "journey-done", goal.id), goalId: goal.id },
+            farah,
+          );
+          n++;
+        } else if (created) {
+          // A check-in can't predate the goal, so a fresh goal gets today's.
+          await development.checkInGoal(
+            {
+              idempotencyKey: ctx.key("dev", "journey-checkin", goal.id),
+              goalId: goal.id,
+              date: day(0),
+              value: null,
+              note: g.checkIn,
+            },
+            farah,
+          );
+          n++;
+        }
+      }
+    }
+    return n ? `${n} journey goal steps` : null;
+  });
+
   // --- development: special cards + a card photo -----------------------------------------------------
   await block("special cards", async () => {
     if (devRows("special_cards") > 0) return null;
@@ -799,6 +972,7 @@ export const seedDevelopment: DemoAreaSeed = async (ctx) => {
       const placed = applyFormation(emptyBoardContent("field", "football-7"), "7-231");
       const content = {
         ...placed,
+        formationId: "7-231",
         tokens: placed.tokens.map((t, i) => ({ ...t, athleteId: squad[i]?.athleteId ?? null })),
         notes: [],
       };

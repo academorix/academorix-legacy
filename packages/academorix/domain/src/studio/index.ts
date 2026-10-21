@@ -1,5 +1,6 @@
 export * from "./surfaces";
 export * from "./formations";
+export * from "./custom-formations";
 export * from "./schema";
 export * from "./commands";
 export * from "./snap";
@@ -14,3 +15,5 @@ export * from "./config";
 export * from "./board-ops";
 export * from "./document";
 export * from "./drawing";
+export * from "./event-map";
+export * from "./ai-proposal";

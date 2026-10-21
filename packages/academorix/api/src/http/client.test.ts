@@ -65,6 +65,7 @@ function client(
   extra: {
     auth?: HttpAuth;
     scopePath?: () => string | null;
+    tenantHint?: () => string | null;
     services?: readonly string[];
     localDevelopment?: boolean;
   } = {},
@@ -76,6 +77,7 @@ function client(
     fetch: f.fetch,
     retry: noSleep,
     ...(extra.scopePath ? { scopePath: extra.scopePath } : {}),
+    ...(extra.tenantHint ? { tenantHint: extra.tenantHint } : {}),
     ...(extra.services ? { services: extra.services } : {}),
     ...(extra.localDevelopment ? { localDevelopment: true } : {}),
   });
@@ -93,6 +95,15 @@ describe("createHttpClient — http-backed methods", () => {
     expect(calls[0]!.credentials).toBe("include");
     expect(calls[0]!.headers["x-scope-path"]).toBe("t.elite.dubai");
     expect(calls[0]!.headers["authorization"]).toBeUndefined();
+  });
+
+  it("sends this tab's academy as X-Tenant-Hint (ADR 0014 §5), and nothing without one", async () => {
+    const hinted = client(() => json(snapshot()), { tenantHint: () => "ten_real" });
+    await hinted.api.tenancy();
+    expect(hinted.calls[0]!.headers["x-tenant-hint"]).toBe("ten_real");
+    const plain = client(() => json(snapshot()), { tenantHint: () => null });
+    await plain.api.tenancy();
+    expect(plain.calls[0]!.headers["x-tenant-hint"]).toBeUndefined();
   });
 
   it("omits X-Scope-Path at 'All'", async () => {

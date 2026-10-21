@@ -13,6 +13,23 @@ Decision, Consequences, Revival trigger.
 | [0006](0006-academorix-pay-and-subscription-billing.md) | Academorix Pay (Connect direct charges, amended 2026-10-15) and subscription billing on Stripe | Accepted |
 | [0007](0007-ai-engine.md)              | The AI engine: `services/platform/ai` (os tier) on the AI SDK core, Bedrock default; capabilities in `assistant` | Accepted |
 | [0008](0008-sentry-mobile-errors.md)   | Sentry for errors and crashes in the mobile app (no personal data, DSN as public config)       | Accepted |
+| [0028](0028-expo-insights-no-observe.md) | Expo Insights yes (random install id, version, platform), Expo Observe no | Accepted |
 | [0009](0009-native-social-sign-in-and-app-auth-links.md) | Native social sign-in (Apple, Google), native passkey sign-in and app magic links | Proposed |
 | [0010](0010-package-and-service-structure.md) | Package and service structure: one domain vocabulary, `domain-<group>` packages, `backend-kit`, script-driven moves | Accepted |
-| [0011](0011-coach-studio-operations-formation-comments.md) | Coach Studio: operation batches in the audit log, the formation as an object (board schema v2), board comments on Activity | Accepted |
+| [0011](0011-uae-pass-in-identity.md) | UAE PASS sign-in and verified identity in `platform/identity` (SOP policy, linking, `idn` handling) | Proposed |
+| [0012](0012-identity-verification-service.md) | Identity verification (KYC + KYB): `services/platform/verification`, provider-neutral adapters, normalized statuses, policy versioning | Proposed |
+| [0013](0013-desktop-app-scope.md)      | The desktop app (Tauri 2): what it adds over the web console, what stays web-only | Proposed |
+| [0014](0014-domain-map-and-tenant-hosts.md) | Domain map (`auth.`, `app.`, `<slug>.`, `ops.`), one-level tenant hosts, custom domains via Cloudflare for SaaS, per-tab tenant hint | Accepted |
+| [0015](0015-ops-console.md) | The ops console: `apps/operator` on `ops.`, host-only operator session via its Worker, `/support/operator/*` over owners' `/internal/ops/*` | Proposed |
+| [0016](0016-durable-workflows-engine.md) | Durable workflows: a Postgres-backed library per service (`packages/figentra/workflows`), not a service | Proposed |
+| [0017](0017-provider-fakes.md) | Provider fakes: recording fakes at the provider registries, recorded inbox on previews | Accepted |
+| [0018](0018-api-hooks-generator.md) | Generate hooks, query keys, Refine provider and fixtures from the endpoint registry | Proposed |
+| [0019](0019-define-endpoint-and-registry.md) | `defineEndpoint()` + one endpoint registry (`services/endpoints.json`), emitted by encore-compose | Proposed |
+| [0020](0020-session-entitlements-and-pricing-in-commerce.md) | Session entitlements and pricing inside commerce (pricing + entitlements sub-domains, scheduling → commerce funding call, two-phase hold) | Proposed |
+| [0021](0021-academy-website.md) | Academy website: `apps/sites` on Cloudflare, schema-driven `SiteDocument` in `marketing`, slug and website custom-domain hosts | Proposed |
+| [0022](0022-outbound-webhooks.md) | Outbound webhooks: `services/platform/webhooks` — catalog, endpoints, signing, retries, delivery log + replay | Proposed |
+| [0023](0023-wallet-passes-service.md) | Wallet passes: `services/platform/wallet`, opaque revocable QR token (hash only), Apple .pkpass + Google save link | Proposed |
+| [0024](0024-ocr-document-processing.md) | OCR / document processing: `services/platform/ocr`, Amazon Textract behind a neutral adapter, every result reviewed by a person | Proposed |
+| [0026](0026-shared-platform-packages-home-and-scopes.md) | Shared platform packages: home `github.com/figentra/os`, scopes `@stackra` / `@figentra` / product, private npm, products consume by semver | Proposed |
+| [0027](0027-tenant-form-builder-service.md) | Tenant form builder: `services/platform/forms` stores academy-authored, versioned forms; renderers read published versions only | Proposed |
+| [0029](0029-coach-studio-operations-and-board-comments.md) | Coach Studio: operation batches in the audit log, remote-delete conflicts, board comments (pins, coach readers) on Activity | Accepted |

@@ -4,16 +4,11 @@ import { stegaClean } from "next-sanity";
 import { LOCALE_META, LOCALES, localePath, type Locale } from "@/lib/i18n/locale";
 import { urlFor } from "@/lib/sanity/image";
 
-import type {
-  AnyDoc,
-  PricingCurrency,
-  PricingPlansSection,
-  SanityImageRef,
-  Seo,
-  SiteSettingsDoc,
-} from "./content";
+import type { AnyDoc, PricingPlansSection, SanityImageRef, Seo, SiteSettingsDoc } from "./content";
 import { getPage, getSiteSettings, pathOf } from "./content";
-import { SITE_NAME, SITE_URL, absoluteUrl } from "./site";
+import { mobileAppLd, offersLd, organizationLd as orgLd, softwareAppLd } from "./ld";
+import { defineShareMeta } from "./share-meta";
+import { INDEXABLE, SITE_NAME, SITE_URL, STORE_URLS, absoluteUrl } from "./site";
 import { BRAND_GROUND, manifestPath, siteIcons } from "./web-app";
 
 /** A Sanity share image as Open Graph image metadata (1200×630, hotspot-aware). */
@@ -35,6 +30,8 @@ export function languageAlternates(path: string): Record<string, string> {
   return out;
 }
 
+const APP_STORE_ID = "6818081943";
+
 /** Site-wide defaults for one locale's root layout; each page's own SEO overrides them. */
 export async function siteMetadata(locale: Locale): Promise<Metadata> {
   const settings = await getSiteSettings(locale);
@@ -47,6 +44,10 @@ export async function siteMetadata(locale: Locale): Promise<Metadata> {
     icons: siteIcons,
     manifest: manifestPath(locale),
     applicationName: SITE_NAME,
+    // Smart App Banner (backlog 11.6): iOS Safari offers to open/install the app; the numeric
+    // App Store Connect Apple ID is public (apps/mobile/eas.json submit.production.ios.ascAppId).
+    itunes: { appId: APP_STORE_ID },
+    ...(INDEXABLE ? {} : { robots: { index: false, follow: false } }),
   };
 }
 
@@ -75,102 +76,52 @@ export function pathMetadata(
   opts?: { absoluteTitle?: boolean; locale?: Locale; type?: "website" | "article" },
 ): Metadata {
   const locale = opts?.locale ?? "en";
-  const url = absoluteUrl(localePath(base, locale));
   const title = stegaClean(seo.title);
-  const description = stegaClean(seo.description);
-  const image = shareImage(seo.ogImage);
   return {
     title: opts?.absoluteTitle ? { absolute: title } : title,
-    description,
-    alternates: { canonical: url, languages: languageAlternates(base) },
-    openGraph: {
+    ...defineShareMeta({
+      path: base,
+      locale,
       title,
-      description,
-      url,
-      siteName: SITE_NAME,
-      type: opts?.type ?? "website",
-      locale: LOCALE_META[locale].ogLocale,
-      alternateLocale: LOCALES.filter((l) => l !== locale).map((l) => LOCALE_META[l].ogLocale),
-      ...(image ? { images: [image] } : {}),
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      ...(image ? { images: [image.url] } : {}),
-    },
-    robots: seo.noIndex ? { index: false, follow: true } : undefined,
+      description: stegaClean(seo.description),
+      image: shareImage(seo.ogImage),
+      type: opts?.type,
+      alternates: true,
+    }),
+    robots: !INDEXABLE
+      ? { index: false, follow: false }
+      : seo.noIndex
+        ? { index: false, follow: true }
+        : undefined,
   };
 }
 
 /** Organization JSON-LD; the description is `siteSettings.seoDefaults`. */
 export function organizationLd(settings: SiteSettingsDoc) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "Organization",
+  return orgLd({
     name: SITE_NAME,
     url: SITE_URL,
     logo: absoluteUrl("/brand/wordmark.light.svg"),
     description: stegaClean(settings.seoDefaults.organizationDescription),
     email: settings.contact.email,
-    ...(settings.social?.length ? { sameAs: settings.social.map((s) => s.url) } : {}),
-  };
+    sameAs: (settings.social ?? []).map((s) => s.url),
+  });
 }
 
 /**
  * Currency of the JSON-LD offers: the locale's default display currency (the footer picker's
  * default in `components/marketing/preferences/currency.ts` — USD on English pages, AED on /ar).
  */
-const LD_CURRENCY: Record<Locale, PricingCurrency> = { en: "USD", ar: "AED", ru: "USD" };
+const LD_CURRENCY: Record<Locale, "USD" | "AED"> = { en: "USD", ar: "AED", ru: "USD" };
 
-/** Minor units → a schema.org decimal price: 2900 → "29", 50 → "0.50". */
-const ldPrice = (minor: number) => (minor / 100).toFixed(minor % 100 === 0 ? 0 : 2);
-
-/**
- * One schema.org `Offer` per plan on the pricing page, in the locale's default currency, priced
- * per month. A plan priced with the academy carries its "from" price as `minPrice`.
- */
+/** The pricing page's plans as schema.org offers, in the locale's default currency, per month. */
 export async function pricingOffers(locale: Locale) {
   const pricing = await getPage("page", "pricing", locale);
   const section = pricing?.sections.find(
     (s): s is PricingPlansSection => s._type === "pricingPlans",
   );
-  const currency = LD_CURRENCY[locale];
-  const url = absoluteUrl(localePath("/pricing", locale));
-  const plans = section?.plans ?? [];
-  const offers = plans.flatMap((plan) => {
-    const monthly = plan.monthly?.[currency];
-    const from = plan.fromPrice?.[currency];
-    if (monthly === undefined && from === undefined) return [];
-    return [
-      {
-        "@type": "Offer",
-        name: stegaClean(plan.name),
-        url,
-        priceCurrency: currency,
-        ...(monthly !== undefined ? { price: ldPrice(monthly) } : {}),
-        priceSpecification: {
-          "@type": "UnitPriceSpecification",
-          priceCurrency: currency,
-          unitCode: "MON",
-          ...(monthly !== undefined ? { price: ldPrice(monthly) } : { minPrice: ldPrice(from!) }),
-        },
-      },
-    ];
-  });
-  const prices = plans.flatMap((p) => (p.monthly ? [p.monthly[currency]] : []));
-  if (!offers.length || !prices.length) {
-    return { "@type": "Offer", url, priceCurrency: currency };
-  }
-  return {
-    "@type": "AggregateOffer",
-    url,
-    priceCurrency: currency,
-    lowPrice: ldPrice(Math.min(...prices)),
-    highPrice: ldPrice(Math.max(...prices)),
-    offerCount: offers.length,
-    offers,
-  };
+  const plans = (section?.plans ?? []).map((p) => ({ ...p, name: stegaClean(p.name) }));
+  return offersLd(plans, LD_CURRENCY[locale], absoluteUrl(localePath("/pricing", locale)));
 }
 
 /**
@@ -178,14 +129,22 @@ export async function pricingOffers(locale: Locale) {
  * `siteSettings.seoDefaults`, the offers are the pricing page's plans.
  */
 export async function softwareLd(settings: SiteSettingsDoc, locale: Locale) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
+  return softwareAppLd({
     name: SITE_NAME,
-    applicationCategory: "BusinessApplication",
-    operatingSystem: "iOS, Android, Web",
     url: SITE_URL,
     description: stegaClean(settings.seoDefaults.softwareDescription),
     offers: await pricingOffers(locale),
-  };
+  });
+}
+
+/** Home page: the web SoftwareApplication plus the MobileApplication (store listings once set). */
+export async function homeLd(settings: SiteSettingsDoc, locale: Locale) {
+  return [
+    await softwareLd(settings, locale),
+    mobileAppLd({
+      name: SITE_NAME,
+      description: stegaClean(settings.seoDefaults.softwareDescription),
+      stores: [STORE_URLS.appStore, STORE_URLS.googlePlay],
+    }),
+  ];
 }

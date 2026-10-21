@@ -1,12 +1,11 @@
 import {
   ACADEMY_PLANS,
-  ACADEMY_PLAN_CURRENCY,
-  academyPlanPeriodPriceMinor,
   isBillingInterval,
   isPlanUpgrade,
   isSelfServePlan,
   parseId,
   planStatusForSubscription,
+  quotedPeriodMinor,
   type AcademyPlanId,
   type BillingInterval,
 } from "@academorix/domain";
@@ -25,6 +24,7 @@ import { idempotent } from "../../lib/idempotency";
 import { verifyStripeSignature } from "@academorix/backend-kit/stripe-signature";
 import { systemAuditMessage } from "../../lib/system-audit";
 import { recordAudit } from "./audit-publish";
+import { applyCountryGuard } from "./country-guard";
 import {
   billingProvider,
   billingWebhookSecret,
@@ -35,7 +35,7 @@ import {
 import { idempotencyStore } from "./cache";
 import { TenantPlanRow } from "./entities";
 import { getOrm } from "./orm";
-import { planView, type AcademyPlanWire } from "./plans";
+import { planView, pricingQuoteOf, type AcademyPlanWire } from "./plans";
 import { subscriptionRow, type SubscriptionRow as Row } from "./subscription-row";
 
 /*
@@ -55,7 +55,8 @@ import { subscriptionRow, type SubscriptionRow as Row } from "./subscription-row
  * Dunning → tenant status (`planStatusForSubscription`): active / trialing → active; past_due
  * stays active while Stripe retries (the console warns, `billingStatus`); unpaid / canceled →
  * read_only until a plan is paid again. Subscribe and portal stay open while read-only: they are
- * the way out.
+ * the way out. On top of that, the unpaid clock (`unpaid_since`, row 2.71) drives the automatic
+ * stages in dunning.ts: read-only for staff after 14 days, suspended after 30.
  */
 
 const LIVE = new Set(["active", "trialing", "past_due"]);
@@ -253,14 +254,7 @@ export const subscribeAcademyPlan = api(
         { tenant: a.tenantID, op: "subscribeAcademyPlan", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const priceRef = await p.price({
-            plan,
-            planName: ACADEMY_PLANS[plan].name,
-            interval,
-            amountMinor: academyPlanPeriodPriceMinor(plan, interval),
-            currency: ACADEMY_PLAN_CURRENCY,
-          });
-          const { row, trialEnd, academyName } = await withTenant(orm, a, async (em) => {
+          const { row, trialEnd, academyName, quote } = await withTenant(orm, a, async (em) => {
             const r = await subscriptionRow(em);
             const planRow = await em.findOne(TenantPlanRow, {});
             const names = await em.execute<{ name: string }[]>(
@@ -273,7 +267,21 @@ export const subscribeAcademyPlan = api(
               row: r,
               trialEnd: end && end.getTime() - Date.now() > 2 * DAY_MS ? end : null,
               academyName: names[0]?.name ?? "Academy",
+              // Row 20.17: the academy's billing-country price book (pinned once subscribed).
+              quote: await pricingQuoteOf(em, r),
             };
+          });
+          const amountMinor = quotedPeriodMinor(quote, plan, interval);
+          if (amountMinor === null)
+            throw APIError.failedPrecondition("This plan has no price in your market yet");
+          const priceRef = await p.price({
+            plan,
+            planName: ACADEMY_PLANS[plan].name,
+            interval,
+            book: quote.book,
+            version: quote.version,
+            amountMinor,
+            currency: quote.currency,
           });
 
           let checkoutUrl: string | null = null;
@@ -302,7 +310,12 @@ export const subscribeAcademyPlan = api(
           } else {
             const customerRef =
               row?.customer_ref ??
-              (await p.createCustomer({ tenantId: a.tenantID, name: academyName }));
+              (await p.createCustomer({
+                tenantId: a.tenantID,
+                name: academyName,
+                priceBook: quote.book,
+                billingCountry: quote.billingCountry,
+              }));
             if (!row)
               await withTenant(orm, a, (em) =>
                 em.execute(
@@ -312,12 +325,24 @@ export const subscribeAcademyPlan = api(
                   [customerRef],
                 ),
               );
+            // Pin the quote (grandfathering): later price-book versions never reprice this academy.
+            await withTenant(orm, a, (em) =>
+              em.execute(
+                `UPDATE tenant_subscriptions
+                    SET billing_country = ?, price_book = ?, price_book_version = ?, currency = ?
+                  WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+                    AND price_book IS NULL`,
+                [quote.billingCountry, quote.book, quote.version, quote.currency],
+              ),
+            );
             const out = await p.checkout({
               customerRef,
               priceRef,
               tenantId: a.tenantID,
               plan,
               interval,
+              priceBook: quote.book,
+              billingCountry: quote.billingCountry,
               trialEnd,
               successUrl,
               cancelUrl,
@@ -401,12 +426,20 @@ interface BillingObject {
   cancel_at_period_end?: boolean;
   current_period_end?: number | null;
   trial_end?: number | null;
+  /** On a payment_method event: the attached card. */
+  card?: { country?: string | null } | null;
   items?: { data?: { id: string; current_period_end?: number | null }[] };
 }
 
 export type BillingWebhookOutcome =
   | { status: 400 | 503; error: string }
   | { status: 200; outcome: "applied" | "ignored" | "stale" | "unknown_tenant" };
+
+const COUNTRY_GUARD_EVENTS = new Set([
+  "checkout.session.completed",
+  "payment_method.attached",
+  "customer.updated",
+]);
 
 /** Our tenant id from the verified object's own metadata (set by us at checkout). */
 function tenantOf(o: BillingObject): string | null {
@@ -441,6 +474,25 @@ export async function handleBillingWebhook(
   }
   const obj = event.data?.object;
   if (!event.id || !event.type || !obj?.id) return { status: 400, error: "not an event" };
+  const guardOnly = COUNTRY_GUARD_EVENTS.has(event.type);
+  if (guardOnly) {
+    // checkout.session.completed / payment_method.attached / customer.updated (default card):
+    // re-read where the payer is (row 20.17). A payment method carries no tenant metadata, so
+    // its tenant comes from the Customer's.
+    const p = billingProvider();
+    const customerRef = obj.object === "customer" ? obj.id : obj.customer;
+    if (!p || !customerRef) return { status: 200, outcome: "ignored" };
+    const tenantId = tenantOf(obj) ?? (await p.chargeEvidence({ customerRef })).tenantId;
+    if (!tenantId) return { status: 200, outcome: "unknown_tenant" };
+    const out = await applyCountryGuard(p, {
+      tenantId,
+      customerRef,
+      subscriptionRef: obj.object === "checkout.session" ? obj.subscription : null,
+      extraCountries: [obj.card?.country],
+      eventId: event.id,
+    });
+    return { status: 200, outcome: out === "none" ? "ignored" : "applied" };
+  }
   const tenantId = tenantOf(obj);
   if (!tenantId) return { status: 200, outcome: "unknown_tenant" };
 
@@ -454,10 +506,19 @@ export async function handleBillingWebhook(
     // The customer must be this academy's own (metadata alone never moves another academy).
     if (!row || !obj.customer || row.customer_ref !== obj.customer) return "ignored" as const;
     if (isInvoice) {
+      // Row 2.71: a failure starts the unpaid clock once (retries keep it); a paid invoice stops
+      // it and lifts any automatic stage at once — planState reads the cleared stage next call.
       await em.execute(
-        `UPDATE tenant_subscriptions SET last_payment_failed_at = ?, updated_at = now()
-          WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
-        [event.type === "invoice.payment_failed" ? now.toISOString() : null],
+        event.type === "invoice.payment_failed"
+          ? `UPDATE tenant_subscriptions
+                SET last_payment_failed_at = ?, unpaid_since = COALESCE(unpaid_since, ?),
+                    updated_at = now()
+              WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`
+          : `UPDATE tenant_subscriptions
+                SET last_payment_failed_at = NULL, unpaid_since = NULL, dunning_stage = NULL,
+                    dunning_hold_until = NULL, updated_at = now()
+              WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+        event.type === "invoice.payment_failed" ? [now.toISOString(), now.toISOString()] : [],
       );
       return { outcome: "applied" as const, change: null };
     }
@@ -490,6 +551,14 @@ export async function handleBillingWebhook(
     };
   });
   if (typeof res === "string") return { status: 200, outcome: res };
+  const guardProvider = event.type === "customer.subscription.created" ? billingProvider() : null;
+  if (guardProvider && obj.customer)
+    await applyCountryGuard(guardProvider, {
+      tenantId,
+      customerRef: obj.customer,
+      subscriptionRef: obj.id,
+      eventId: event.id,
+    });
   if (res.change && "root" in res) {
     const input: AuditInput = {
       action: "plan.changed",

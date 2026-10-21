@@ -27,7 +27,7 @@ export interface Grant {
  * The experience a user is in. One app, one account; the persona picks the
  * tab set. Derived from grants — it never widens what the server allows.
  */
-export type Persona = "coach" | "family" | "athlete";
+export type Persona = "coach" | "family" | "athlete" | "staff";
 
 export interface User {
   id: Id<"user">;
@@ -39,6 +39,11 @@ export interface User {
   locale: "en" | "ar" | "ru";
   /** Server flag; absent on fixtures. `false` = show the soft verify-email prompt. */
   emailVerified?: boolean;
+  /**
+   * UAE PASS (ADR 0011): null / absent until linked. `verified` = Emirates ID checked (SOP2/3);
+   * the verified EN / AR names prefill empty name fields. Never carries the Emirates ID number.
+   */
+  verifiedIdentity?: { verified: boolean; nameEn: string | null; nameAr: string | null } | null;
 }
 
 export interface TenantMembership {
@@ -58,6 +63,8 @@ export interface Me {
   staffId: Id<"staff"> | null;
   /** Set for academy staff who may open the web console (owner, admin, …). */
   consoleRole: Role | null;
+  /** A platform operator suspended the active academy: show "Suspended — contact support". */
+  academySuspended?: boolean;
 }
 
 export type Gender = "male" | "female";

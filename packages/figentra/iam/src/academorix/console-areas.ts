@@ -153,7 +153,9 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/people/staff", "/people/coaches"],
     anyOf: ["structure.view", "iam.grants.view"],
   },
-  { id: "families", what: "families", paths: ["/people/guardians"], anyOf: [W] },
+  // Household details (addresses, family links): owner, admin, branch manager, front desk only
+  // (owner decisions 2026-10-18); finance and medical lose Families.
+  { id: "families", what: "families", paths: ["/people/guardians"], anyOf: ["households.view"] },
   {
     id: "global-id",
     what: "Figentra ID",
@@ -176,6 +178,13 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     id: "front-desk",
     what: "the front desk",
     paths: ["/front-desk"],
+    anyOf: ["reception.use", "reception.checkin"],
+  },
+  // Attendance › Check-in & credentials is the desk's arrivals board under Attendance.
+  {
+    id: "check-in",
+    what: "check-in",
+    paths: ["/attendance/check-in"],
     anyOf: ["reception.use", "reception.checkin"],
   },
   { id: "visitors", what: "visitors", paths: ["/front-desk/visitors"], anyOf: ["visitors.manage"] },
@@ -347,7 +356,7 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
   {
     id: "settings-notifications",
     what: "notification settings",
-    paths: ["/settings/notifications"],
+    paths: ["/settings/notifications", "/communication/notifications/templates"],
     anyOf: ["notifications.settings.edit"],
   },
   {

@@ -220,6 +220,9 @@ export const EventRow = defineEntity({
     /** The competition fixture a match event mirrors (`fixture-changed`). */
     fixtureId: p.text().nullable(),
     homeAway: p.text().nullable(),
+    /** Spec 058: seats for bookings (null = no limit); only a `bookable` session takes them. */
+    capacity: p.integer().nullable(),
+    bookable: p.boolean().default(false),
     version: p.integer(),
     lastChasedAt: ts().nullable(),
     createdAt: ts(),
@@ -355,16 +358,39 @@ export const PrivateBookingRow = defineEntity({
     startsAt: ts(),
     endsAt: ts(),
     venue: p.text(),
-    status: p.text(),
+    status: p.text().comment("booked | cancelled | no_show (completed is derived from ends_at)"),
     priceMinor: p.bigint("number").nullable(),
     currency: p.text().nullable(),
     orders: p.json<PrivateOrderJson[]>().defaultRaw("'[]'"),
     note: p.text().nullable(),
     cancelReason: p.text().nullable(),
+    lateCancel: p.boolean().default(false),
+    noShowBy: publicIdRef("user").nullable(),
     idempotencyKey: p.text(),
     createdBy: publicIdRef("user"),
     createdAt: ts(),
     updatedAt: ts(),
+  },
+});
+
+/** A seat on a bookable session for one athlete (spec 058 E.11), on the session's team node. */
+export const SessionBookingRow = defineEntity({
+  name: "SessionBookingRow",
+  tableName: "session_bookings",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("sessionBooking"),
+    ...scopedColumns(),
+    eventId: publicIdRef("event"),
+    athleteId: publicIdRef("athlete"),
+    /** booked | cancelled */
+    status: p.text(),
+    cancelReason: p.text().nullable(),
+    idempotencyKey: p.text(),
+    bookedBy: publicIdRef("user"),
+    cancelledBy: publicIdRef("user").nullable(),
+    createdAt: ts(),
+    cancelledAt: ts().nullable(),
   },
 });
 
@@ -384,6 +410,7 @@ export const ENTITIES = [
   FacilitySlotRow,
   PrivateCoachRow,
   PrivateBookingRow,
+  SessionBookingRow,
 ];
 
 export type Team = InferEntity<typeof TeamRow>;
@@ -395,3 +422,4 @@ export type Rsvp = InferEntity<typeof RsvpRow>;
 export type Feed = InferEntity<typeof FeedRow>;
 export type PrivateCoach = InferEntity<typeof PrivateCoachRow>;
 export type PrivateBooking = InferEntity<typeof PrivateBookingRow>;
+export type SessionBooking = InferEntity<typeof SessionBookingRow>;

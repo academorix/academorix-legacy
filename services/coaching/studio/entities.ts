@@ -135,24 +135,61 @@ export const BoardDocumentRow = defineEntity({
   },
 });
 
-/** A saved formation template (X.79): `own` (its owner) or `academy` (studio.academy.edit). */
-export const FormationTemplateRow = defineEntity({
-  name: "FormationTemplateRow",
-  tableName: "formation_templates",
+/** One shape of an academy formation, as `history` keeps it. */
+export interface FormationShape {
+  version: number;
+  name: string;
+  area: string;
+  slots: { id: string; role: string; depth: number; lateral: number }[];
+}
+
+/**
+ * An academy formation (row 2.67) beside the built-in library. Every edit bumps `version` and
+ * pushes the previous shape onto `history`, so a lineup pinned to an older version still renders.
+ */
+export const FormationRow = defineEntity({
+  name: "FormationRow",
+  tableName: "studio_formations",
   filters: tenantFilters(),
   properties: {
-    id: publicIdPk("formationTemplate"),
+    id: publicIdPk("studioFormation"),
     ...tenantColumns(),
-    source: p.text(),
-    ownerUserId: p.text().nullable(),
+    sportKey: p.text(),
     format: p.text(),
     name: p.text(),
     area: p.text(),
     phase: p.text(),
-    slots: p.json<{ id: string; role: string; depth: number; lateral: number }[]>(),
+    slots: p.json<FormationShape["slots"]>(),
+    history: p.json<FormationShape[]>(),
+    ownerUserId: publicIdRef("user"),
     version: p.integer(),
     updatedAt: ts(),
-    archivedAt: ts().nullable(),
+  },
+});
+
+/** One tagged shot / event on an event map (row 12.24). Undo voids it; nothing is deleted. */
+export const MapEventRow = defineEntity({
+  name: "MapEventRow",
+  tableName: "map_events",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("mapEvent"),
+    ...tenantColumns(),
+    teamId: p.text(),
+    scopePath: p.text(),
+    sportKey: p.text(),
+    sessionId: p.text(),
+    athleteId: publicIdRef("athlete"),
+    kind: p.text(),
+    /** Court-normalised `{x, y}` (0..1) on the sport's event-map surface. */
+    fromPoint: p.json<{ x: number; y: number }>(),
+    target: p.text().nullable(),
+    result: p.text(),
+    tMs: p.integer(),
+    period: p.integer().nullable(),
+    taggedBy: publicIdRef("user"),
+    createdAt: ts(),
+    voidedAt: ts().nullable(),
   },
 });
 
@@ -163,10 +200,12 @@ export const ENTITIES = [
   LineupRow,
   MedicalRow,
   BoardDocumentRow,
-  FormationTemplateRow,
+  FormationRow,
+  MapEventRow,
 ];
+export type FormationEntity = InferEntity<typeof FormationRow>;
 export type Board = InferEntity<typeof BoardRow>;
 export type DrillEntity = InferEntity<typeof DrillRow>;
-export type FormationTemplate = InferEntity<typeof FormationTemplateRow>;
 export type Plan = InferEntity<typeof PlanRow>;
 export type LineupEntity = InferEntity<typeof LineupRow>;
+export type MapEventEntity = InferEntity<typeof MapEventRow>;

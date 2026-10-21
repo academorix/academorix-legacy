@@ -6,7 +6,7 @@ export interface PersonaMeta {
   labelKey: AcademorixMessageKey;
   descriptionKey: AcademorixMessageKey;
   /** Route the persona's tab set lives at. */
-  root: "/coach" | "/family" | "/athlete";
+  root: "/coach" | "/family" | "/athlete" | "/staff";
   sf: string;
 }
 
@@ -28,5 +28,12 @@ export const PERSONAS: Record<Persona, PersonaMeta> = {
     descriptionKey: "mobile.labels.persona.athlete.description",
     root: "/athlete",
     sf: "figure.run",
+  },
+  // shortcut: app/staff lands in spec 054 wave 1; until then the http client drops "staff" from `me`.
+  staff: {
+    labelKey: "mobile.labels.persona.staff.label",
+    descriptionKey: "mobile.labels.persona.staff.description",
+    root: "/staff",
+    sf: "person.badge.key",
   },
 };

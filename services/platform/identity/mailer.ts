@@ -28,7 +28,9 @@ export type AuthEmailKind =
   | "account_exists"
   | "reset_password"
   | "new_sign_in"
+  | "sign_in_attempts"
   | "password_breached"
+  | "password_changed"
   | "factor_added"
   | "factor_removed";
 
@@ -49,10 +51,29 @@ export type AuthEmail =
       dedupe: string;
     }
   | {
+      /** Repeated wrong passwords paused password sign-in (sign-in-lockout.ts). */
+      kind: "sign_in_attempts";
+      to: string;
+      attempts: number;
+      minutes: number;
+      firstName?: string | null;
+      /** Dedupes retries: the lockout window. */
+      dedupe: string;
+    }
+  | {
       /** A password accepted while the breach check was down was later found breached. */
       kind: "password_breached";
       to: string;
       /** Dedupes retries: the re-check row's id. */
+      dedupe: string;
+    }
+  | {
+      /** The password was set from a reset link (Better Auth `onPasswordReset`). */
+      kind: "password_changed";
+      to: string;
+      at: Date;
+      firstName?: string | null;
+      /** Dedupes provider retries (user id + time). */
       dedupe: string;
     }
   | {
@@ -128,6 +149,11 @@ export function consolePage(path: string): string {
   return new URL(path, envConfig().consoleUrl).toString();
 }
 
+/** Sign-in screens the account emails link to: they live on `auth.` (ADR 0014 §1). */
+export function authPage(path: string): string {
+  return new URL(path, envConfig().authUrl).toString();
+}
+
 function formatAt(at: Date, locale: EmailLocale): string {
   const f = new Intl.DateTimeFormat(locale === "ar" ? "ar" : locale === "ru" ? "ru" : "en-GB", {
     dateStyle: "medium",
@@ -162,12 +188,29 @@ export function renderAuthEmail(input: AuthEmail, locale: EmailLocale): Promise<
         device: formatDevice(input.device, locale),
         at: formatAt(input.at, locale),
         reviewUrl: consolePage("/me/security"),
-        resetUrl: consolePage("/forgot-password"),
+        resetUrl: authPage("/forgot-password"),
+        locale,
+      });
+    case "sign_in_attempts":
+      return renderEmail("sign-in-attempts", {
+        firstName: input.firstName,
+        attempts: input.attempts,
+        minutes: input.minutes,
+        signInUrl: authPage("/sign-in"),
+        resetUrl: authPage("/forgot-password"),
         locale,
       });
     case "password_breached":
       return renderEmail("password-breached", {
-        resetUrl: consolePage("/forgot-password"),
+        resetUrl: authPage("/forgot-password"),
+        locale,
+      });
+    case "password_changed":
+      return renderEmail("password-changed", {
+        firstName: input.firstName,
+        at: formatAt(input.at, locale),
+        reviewUrl: consolePage("/me/security"),
+        resetUrl: authPage("/forgot-password"),
         locale,
       });
     case "factor_added":
@@ -178,7 +221,7 @@ export function renderAuthEmail(input: AuthEmail, locale: EmailLocale): Promise<
         factor: input.factor,
         at: formatAt(input.at, locale),
         reviewUrl: consolePage("/me/security"),
-        resetUrl: consolePage("/forgot-password"),
+        resetUrl: authPage("/forgot-password"),
         locale,
       });
   }

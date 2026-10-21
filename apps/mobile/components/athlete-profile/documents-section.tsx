@@ -2,7 +2,7 @@ import type { DocumentView } from "@academorix/api";
 import type { Id } from "@academorix/domain";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
-import { FileText, Plus } from "lucide-react-native";
+import { FileText, Plus, RefreshCw } from "lucide-react-native";
 import { Fragment } from "react";
 import { Text, View } from "react-native";
 
@@ -41,7 +41,7 @@ export function DocumentsSection({
           {documents.map((d, i) => (
             <Fragment key={d.id}>
               {i > 0 ? <View className="mx-4 h-px bg-border" /> : null}
-              <DocumentRow doc={d} />
+              <DocumentRow doc={d} canReplace={canAdd} />
             </Fragment>
           ))}
         </Card>
@@ -66,9 +66,11 @@ export function DocumentsSection({
   );
 }
 
-function DocumentRow({ doc }: { doc: DocumentView }) {
+function DocumentRow({ doc, canReplace }: { doc: DocumentView; canReplace: boolean }) {
   const { t } = useI18n();
-  const status = DOCUMENT_STATUS[doc.status];
+  // A new copy for an expired / expiring / returned record; the old one stays in the history.
+  const replaceable =
+    canReplace && !doc.archivedAt && (doc.status !== "valid" || Boolean(doc.rejection));
   const statusLabel = documentStatusLabel(t, doc.status, doc.daysToExpiry);
   const title = doc.label ? `${doc.typeLabel} · ${doc.label}` : doc.typeLabel;
   const meta = [
@@ -81,6 +83,45 @@ function DocumentRow({ doc }: { doc: DocumentView }) {
   ]
     .filter(Boolean)
     .join(" · ");
+  return (
+    <View className={replaceable ? "pb-3" : undefined}>
+      <DocumentRowBody doc={doc} title={title} meta={meta} statusLabel={statusLabel} />
+      {replaceable ? (
+        <Button
+          className="mx-4 self-start"
+          size="sm"
+          variant="secondary"
+          onPress={() =>
+            router.push({
+              pathname: "/documents/new",
+              params: { athleteId: doc.athleteId, replaces: doc.id, type: doc.type },
+            })
+          }
+          accessibilityLabel={t("mobile.athleteProfile.documents.replaceFor", { title })}
+        >
+          <Icon as={RefreshCw} size={14} color="foreground" />
+          <Button.Label className="font-body-semibold">
+            {t("mobile.athleteProfile.documents.replace")}
+          </Button.Label>
+        </Button>
+      ) : null}
+    </View>
+  );
+}
+
+function DocumentRowBody({
+  doc,
+  title,
+  meta,
+  statusLabel,
+}: {
+  doc: DocumentView;
+  title: string;
+  meta: string;
+  statusLabel: string;
+}) {
+  const { t } = useI18n();
+  const status = DOCUMENT_STATUS[doc.status];
   return (
     <View
       accessible

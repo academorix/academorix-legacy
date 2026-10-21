@@ -1,20 +1,28 @@
-import type { MessageContact, MessageView, ThreadDetail, ThreadSummary } from "@academorix/api";
+import type {
+  FileRef,
+  MessageContact,
+  MessageView,
+  ThreadDetail,
+  ThreadSummary,
+} from "@academorix/api";
 import {
   useMessageContacts,
   useMessageInbox,
   useMessageThread,
+  useMuteThread,
   useReportMessage,
   useSendBroadcast,
   useSendMessage,
   useStartThread,
   useThreadPreview,
 } from "@academorix/api/react";
-import { formatFileSize, type FileDraft, type Id } from "@academorix/domain";
-import { Flag, Megaphone, Paperclip, ShieldCheck } from "@gravity-ui/icons";
-import { Button, Chip, TextArea } from "@heroui/react";
+import { formatFileSize, type Id } from "@academorix/domain";
+import { Bell, BellSlash, Flag, Megaphone, Paperclip, ShieldCheck } from "@gravity-ui/icons";
+import { Button, Chip, Dropdown, Label, TextArea } from "@heroui/react";
+import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { clsx } from "clsx";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { SummariseChip, useAssistantContext } from "../assistant";
 import { useSearchParams } from "react-router";
@@ -25,7 +33,7 @@ import { Bound, NotePrompt } from "../commerce/kit";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { PageShell, ViewSwitcher } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";
-import { fileToDraft, formatWhen } from "./kit";
+import { formatWhen } from "./kit";
 
 /*
  * /messages (M10) — the staff inbox. Threads with families and adult athletes; a guardian is
@@ -172,6 +180,13 @@ function ThreadItem({
           >
             {t.subject}
           </span>
+          {t.muted ? (
+            <BellSlash
+              aria-label={tr("console.care.care.messages.mutedBadge")}
+              role="img"
+              className="size-3.5 text-muted"
+            />
+          ) : null}
           {t.unread ? (
             <Chip color="accent" size="sm" variant="soft">
               <Chip.Label>
@@ -202,14 +217,64 @@ function ThreadPane({ id }: { id: Id<"thread"> }) {
   return <Conversation t={q.data} />;
 }
 
+/** Mute push / email / SMS for this thread; the conversation itself keeps updating. */
+function MuteMenu({ t }: { t: ThreadDetail }) {
+  const tr = useT();
+  const mute = useMuteThread();
+  const run = (until: "8h" | "1w" | "forever" | "off") =>
+    mute
+      .mutateAsync({ threadId: t.id, until })
+      .then((r) =>
+        r.muted
+          ? notify.success(tr("console.care.care.messages.muted"), {
+              description: tr("console.care.care.messages.mutedDescription"),
+            })
+          : notify.success(tr("console.care.care.messages.unmuted")),
+      )
+      .catch((e: unknown) => notify.danger(errorSentence(e)));
+  if (t.muted)
+    return (
+      <Button size="sm" variant="ghost" isPending={mute.isPending} onPress={() => void run("off")}>
+        <BellSlash aria-hidden className="size-4" />
+        {tr("console.care.care.messages.unmute")}
+      </Button>
+    );
+  return (
+    <Dropdown>
+      <Button size="sm" variant="ghost" isPending={mute.isPending}>
+        <Bell aria-hidden className="size-4" />
+        {tr("console.care.care.messages.mute")}
+      </Button>
+      <Dropdown.Popover className="min-w-[200px]" placement="bottom end">
+        <Dropdown.Menu
+          aria-label={tr("console.care.care.messages.mute")}
+          onAction={(k) => void run(k as "8h" | "1w" | "forever")}
+        >
+          <Dropdown.Item id="8h" textValue={tr("console.care.care.messages.mute8h")}>
+            <Label>{tr("console.care.care.messages.mute8h")}</Label>
+          </Dropdown.Item>
+          <Dropdown.Item id="1w" textValue={tr("console.care.care.messages.mute1w")}>
+            <Label>{tr("console.care.care.messages.mute1w")}</Label>
+          </Dropdown.Item>
+          <Dropdown.Item id="forever" textValue={tr("console.care.care.messages.muteForever")}>
+            <Label>{tr("console.care.care.messages.muteForever")}</Label>
+          </Dropdown.Item>
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
+  );
+}
+
 function Conversation({ t }: { t: ThreadDetail }) {
   const tr = useT();
   const send = useSendMessage();
   const report = useReportMessage();
   const [body, setBody] = useState("");
-  const [files, setFiles] = useState<FileDraft[]>([]);
+  // Attachments upload through the files service as they are dropped; only their refs are sent.
+  const [files, setFiles] = useState<FileRef[]>([]);
+  const [attaching, setAttaching] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [reporting, setReporting] = useState<MessageView | null>(null);
-  const input = useRef<HTMLInputElement | null>(null);
   // The assistant may summarise the thread — never one read through safeguarding oversight.
   useAssistantContext(t.oversight ? null : { kind: "thread", recordId: t.id, label: t.subject });
   const submit = async () => {
@@ -217,6 +282,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
       await send.mutateAsync({ threadId: t.id, body, attachments: files });
       setBody("");
       setFiles([]);
+      setAttaching(false);
     } catch (e) {
       notify.danger(errorSentence(e));
     }
@@ -226,9 +292,12 @@ function Conversation({ t }: { t: ThreadDetail }) {
       <header className="space-y-2 border-b border-border px-5 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="type-h4 font-semibold">{t.subject}</h2>
-          {t.oversight ? null : (
-            <SummariseChip prompt={tr("console.care.care.messages.summarise")} />
-          )}
+          <div className="flex items-center gap-2">
+            {t.oversight ? null : (
+              <SummariseChip prompt={tr("console.care.care.messages.summarise")} />
+            )}
+            {t.canMute ? <MuteMenu t={t} /> : null}
+          </div>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {t.members.map((m) => (
@@ -304,44 +373,23 @@ function Conversation({ t }: { t: ThreadDetail }) {
       </ol>
       {t.postBlocked === null ? (
         <footer className="space-y-2 border-t border-border px-5 py-3">
-          {files.length ? (
-            <div className="flex flex-wrap gap-1.5">
-              {files.map((f, i) => (
-                <Chip key={`${f.name}-${i}`} size="sm" variant="soft">
-                  <Chip.Label>{f.name}</Chip.Label>
-                  <button
-                    aria-label={tr("console.care.care.messages.remove", { name: f.name })}
-                    className="ms-1"
-                    type="button"
-                    onClick={() => setFiles((xs) => xs.filter((_, j) => j !== i))}
-                  >
-                    ×
-                  </button>
-                </Chip>
-              ))}
-            </div>
+          {attaching ? (
+            <FileDropzone
+              multiple
+              purpose="message"
+              value={files}
+              onBusyChange={setUploading}
+              onChange={setFiles}
+            />
           ) : null}
           <div className="flex items-end gap-2">
-            <input
-              ref={input}
-              accept="application/pdf,image/*"
-              className="hidden"
-              type="file"
-              onChange={async (e) => {
-                const f = e.target.files?.[0];
-                if (f) {
-                  const d = await fileToDraft(f);
-                  setFiles((xs) => [...xs, d]);
-                }
-                e.target.value = "";
-              }}
-            />
             <Button
               isIconOnly
+              aria-expanded={attaching}
               aria-label={tr("console.care.care.messages.attachFile")}
               size="sm"
               variant="ghost"
-              onPress={() => input.current?.click()}
+              onPress={() => setAttaching((v) => !v)}
             >
               <Paperclip aria-hidden className="size-4" />
             </Button>
@@ -354,7 +402,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
               onChange={(e) => setBody(e.target.value)}
             />
             <Button
-              isDisabled={send.isPending || (!body.trim() && !files.length)}
+              isDisabled={send.isPending || uploading || (!body.trim() && !files.length)}
               variant="primary"
               onPress={() => void submit()}
             >

@@ -1,12 +1,15 @@
 import { Sheet } from "@heroui-pro/react/sheet";
-import { Tabs } from "@heroui/react";
+import { Ellipsis, type Pencil } from "@gravity-ui/icons";
+import { Button, Description, Dropdown, Label, Tabs } from "@heroui/react";
 import type { ReactNode } from "react";
 
+import { ContextMenu, type ContextMenuSpec } from "@/components/platform/context-menu";
 import { CopyId } from "@/components/platform/copy-id";
 import { useT } from "@/lib/i18n";
 
 import { ResourceDrawer, type DrawerAction } from "../drawer";
 import { InitialsAvatar } from "../ui";
+import { person360ContextActions } from "./person-360-menu";
 
 /*
  * People 360 — the one profile shell for Athlete, Guardian, Staff and Coach (spec 056 §13):
@@ -28,6 +31,71 @@ export interface PersonTab {
   badge?: number;
 }
 
+export interface Person360Action {
+  id: string;
+  label: string;
+  icon: typeof Pencil;
+  danger?: boolean;
+  /** Why it is unavailable — shown under the label and disables the item. */
+  blockedReason?: string;
+}
+
+/**
+ * The ••• menu from a list of actions with icons. What is allowed comes from the server; a
+ * blocked action stays visible with its reason. Renders nothing when the list is empty.
+ */
+export function Person360Actions({
+  name,
+  actions,
+  onAction,
+}: {
+  name: string;
+  actions: readonly Person360Action[];
+  onAction: (id: string) => void;
+}) {
+  const t = useT();
+  if (!actions.length) return null;
+  const label = t("console.people360.actions", { name });
+  return (
+    <Dropdown>
+      <Button
+        isIconOnly
+        aria-label={label}
+        className="bg-background/70 backdrop-blur"
+        size="sm"
+        variant="ghost"
+      >
+        <Ellipsis aria-hidden className="size-4" />
+      </Button>
+      <Dropdown.Popover className="min-w-[240px]" placement="bottom end">
+        <Dropdown.Menu
+          aria-label={label}
+          disabledKeys={actions.filter((a) => a.blockedReason).map((a) => a.id)}
+          onAction={(k) => onAction(String(k))}
+        >
+          {actions.map((a) => {
+            const I = a.icon;
+            return (
+              <Dropdown.Item
+                key={a.id}
+                id={a.id}
+                textValue={a.label}
+                variant={a.danger ? "danger" : undefined}
+              >
+                <I aria-hidden className="size-4 shrink-0" />
+                <div className="flex flex-col">
+                  <Label>{a.label}</Label>
+                  {a.blockedReason ? <Description>{a.blockedReason}</Description> : null}
+                </div>
+              </Dropdown.Item>
+            );
+          })}
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
+  );
+}
+
 export interface Person360Props {
   name: string;
   /** Round photo; initials when absent. */
@@ -37,8 +105,11 @@ export interface Person360Props {
   coverUrl?: string | null;
   /** Lifecycle / eligibility / attention chips beside the name. */
   chips?: ReactNode;
-  /** The ••• menu (a Dropdown). */
-  actions?: ReactNode;
+  /**
+   * The header actions: the ••• menu, and the same list on right-click / long-press of the
+   * header (3D.17). Empty renders neither.
+   */
+  menu?: { actions: readonly Person360Action[]; onAction: (id: string) => void };
   /** Public id (copyable), role word and organisation — the "ID · Role · Org" line. */
   publicId: string;
   role: string;
@@ -63,7 +134,7 @@ export function Person360({
   initials,
   coverUrl,
   chips,
-  actions,
+  menu,
   publicId,
   role,
   organization,
@@ -79,6 +150,15 @@ export function Person360({
   children,
 }: Person360Props) {
   const t = useT();
+  const contextActions = menu ? person360ContextActions(menu.actions) : [];
+  const headerMenu = (): ContextMenuSpec | null =>
+    menu && contextActions.length
+      ? {
+          label: t("console.people360.actions", { name }),
+          actions: contextActions,
+          onAction: menu.onAction,
+        }
+      : null;
   return (
     <Tabs className="contents" selectedKey={tab} onSelectionChange={(k) => onTabChange(String(k))}>
       <ResourceDrawer
@@ -86,9 +166,13 @@ export function Person360({
         cancelLabel={cancelLabel ?? t("console.athletes.common.close")}
         closeLabel={t("console.athletes.common.close")}
         footerStart={footerStart}
-        headerActions={actions}
+        headerActions={
+          menu ? (
+            <Person360Actions actions={menu.actions} name={name} onAction={menu.onAction} />
+          ) : null
+        }
         hero={
-          <div>
+          <ContextMenu getMenu={headerMenu}>
             <div className="h-24 w-full overflow-hidden bg-gradient-to-br from-accent/25 via-surface-secondary to-surface">
               {coverUrl ? <img alt="" className="size-full object-cover" src={coverUrl} /> : null}
             </div>
@@ -124,7 +208,7 @@ export function Person360({
                 {facts ? <div className="type-small min-h-5 text-muted">{facts}</div> : null}
               </div>
             </div>
-          </div>
+          </ContextMenu>
         }
         primary={primary}
         secondary={secondary}

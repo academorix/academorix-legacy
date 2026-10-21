@@ -307,3 +307,29 @@ export function planRollover(
       return { ...base, action: "create", reason: null };
     });
 }
+
+/** One source team and the team it rolled into (its athletes follow this pair). */
+export interface RolloverTeamPair {
+  fromTeamId: string;
+  toTeamId: string;
+}
+
+/**
+ * Pairs each planned source team with its team in the target season: the one just created or the
+ * one already there (same branch, sport, name — as `planRollover` matches). Items with no target
+ * (aged out, not chosen) are left out, so re-running a rollover maps the same pairs again.
+ */
+export function rolloverTeamMap(
+  plan: readonly Pick<RolloverItem, "sourceTeamId" | "name" | "sportKey" | "branchScopeId">[],
+  targetTeams: readonly { id: string; name: string; sportKey: string; branchScopeId: string }[],
+): RolloverTeamPair[] {
+  return plan.flatMap((item) => {
+    const to = targetTeams.find(
+      (t) =>
+        t.branchScopeId === item.branchScopeId &&
+        t.sportKey === item.sportKey &&
+        t.name.toLowerCase() === item.name.toLowerCase(),
+    );
+    return to ? [{ fromTeamId: item.sourceTeamId, toTeamId: to.id }] : [];
+  });
+}

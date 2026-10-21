@@ -31,6 +31,7 @@ import {
   wearables,
 } from "~encore/clients";
 
+import { DEMO_RPC_LIMIT, mapLimit } from "../../lib/seed/map-limit";
 import { openDevSeedAllowed, resetConfirmed } from "../../lib/seed/policy";
 import {
   purgeAllRows,
@@ -50,14 +51,16 @@ import type {
   DemoPurgeSummary,
   DemoRunMode,
   DemoRunResult,
+  DemoRunState,
   DemoRunStep,
 } from "./demo-run-types";
 import { isDemoTenantRow, seedDemoTenancy, type DemoPasswordSource } from "./dev-seed";
+import { DEMO_RUN_TABLE } from "./demo-run-store";
 import { demoSeedContext, type DemoAreaSeed } from "./demo-world-context";
 import { seedCare } from "./demo-world-care";
 import { seedDevelopment } from "./demo-world-development";
 import { seedMoney } from "./demo-world-money";
-import { seedOperations } from "./demo-world-operations";
+import { seedOperations, seedPrivateCoaching } from "./demo-world-operations";
 import { seedPlatform } from "./demo-world-platform";
 import { seedRecords } from "./demo-world-records";
 import { TenantRow } from "./entities";
@@ -284,12 +287,15 @@ export async function demoCoverage(tenantIds: readonly string[]): Promise<DemoCo
     }
   };
   add("tenancy", await countTenantRows(await getOrm(), tenantIds));
-  for (const s of SERVICES)
+  // Bounded (owner 2026-10-18: ≤4 RPCs in flight): the settle loop calls this every 2 s, and an
+  // unbounded fan-out over every service is what tipped the staging instance over mid-seed.
+  await mapLimit(SERVICES, DEMO_RPC_LIMIT, async (s) => {
     try {
       add(s.name, (await s.coverage({ tenantIds: [...tenantIds] })).tables);
     } catch (e) {
       out.unreadable.push(`${s.name}: ${message(e)}`);
     }
+  });
   out.empty.sort();
   return out;
 }
@@ -321,6 +327,7 @@ const AREAS: readonly { name: string; seed: DemoAreaSeed }[] = [
   { name: "area.money", seed: seedMoney },
   { name: "area.development", seed: seedDevelopment },
   { name: "area.care", seed: seedCare },
+  { name: "area.private-coaching", seed: seedPrivateCoaching },
   { name: "area.records", seed: seedRecords },
 ];
 
@@ -342,101 +349,173 @@ async function purgeEverything(): Promise<DemoPurgeSummary> {
     out.retained.push(...r.retained.map((t) => `${r.service}.${t}`));
   };
   const req = { tenantIds };
-  for (const s of SERVICES) add(await s.purgeAll(req));
+  // Bounded (owner 2026-10-18: ≤4 RPCs in flight): 26 services each wiping their own database
+  // in parallel with no cap is the burst that restarted the staging instance mid-seed.
+  for (const r of await mapLimit(SERVICES, DEMO_RPC_LIMIT, (s) => s.purgeAll(req))) add(r);
   add(await person_registry.purgeAll(req));
-  add(await purgeAllRows("tenancy", orm, req));
+  add(await purgeAllRows("tenancy", orm, req, { keepGlobal: [DEMO_RUN_TABLE] }));
   return out;
 }
 
-/** The whole demo world (see the header). */
-export async function runDemoWorld(
-  mode: DemoRunMode,
+const newState = (): DemoRunState => ({
+  purge: null,
+  tenants: [],
+  users: [],
+  passwordAccounts: 0,
+  steps: [],
+  coverage: null,
+});
+
+/**
+ * The run's steps, in order — each one bounded unit of work, so the staging worker runs one per
+ * Pub/Sub message (tenancy/demo-ops.ts) and no request outlives Cloud Run's patience: the full
+ * wipe (reset), the people, one academy's tenancy core each, then the services' seeds, one area
+ * per step, and the coverage count last.
+ */
+export function demoStepNames(mode: Exclude<DemoRunMode, "review">): string[] {
+  return [
+    ...(mode === "reset" ? ["purge"] : []),
+    "tenancy.people",
+    ...buildDemoWorld().tenancy.tenants.map((t) => `tenancy.${t.slug}`),
+    "settle",
+    "development.goals",
+    "commerce",
+    "notifications.ops",
+    "notifications.competition",
+    ...AREAS.map((a) => a.name),
+    "coverage",
+  ];
+}
+
+/**
+ * Run one step against `state` (null before the first) and return the state it leaves. Every
+ * step is idempotent (stable keys, "already seeded" checks), so re-running one creates nothing
+ * twice. Throws on a hard failure (purge, tenancy, coverage); the services' seeds record a
+ * failure in the step list and the run goes on, as before.
+ */
+export async function runDemoStep(
+  name: string,
+  prior: DemoRunState | null,
   source: DemoPasswordSource,
-): Promise<DemoRunResult> {
+): Promise<DemoRunState> {
   assertDemoSeedAllowed();
-  const steps: DemoRunStep[] = [];
-  const purge = mode === "reset" ? await purgeEverything() : null;
+  const state = prior ?? newState();
+  const { steps } = state;
+  const tenantIds = state.tenants.map((t) => t.tenantId);
 
-  const seeded = await seedDemoTenancy(source);
-  const tenantIds = seeded.tenants.map((t) => t.tenantId);
-  steps.push({
-    name: "tenancy",
-    ok: true,
-    detail:
-      `${seeded.tenants.length} academies (${seeded.tenants.filter((t) => t.created).length} new), ` +
-      `${seeded.users.length} people, ${seeded.grants} grants` +
-      (seeded.world
-        ? `, ${seeded.world.athletes} athletes, ${seeded.world.sessions} sessions`
-        : "") +
-      (seeded.world?.skipped.length
-        ? `; skipped: ${seeded.world.skipped.slice(0, 5).join("; ")}`
-        : ""),
-  });
-
-  // The next seeds read what the first one's events built (rosters, invoices, guardian links).
-  await step(steps, "settle", async () => `${await settle(tenantIds)} rows`);
-
-  // Goals need development's read models, which people's events build asynchronously: ask
-  // again for a while (a no-op for academies that already have goals).
-  await step(steps, "development.goals", async () => {
-    let r = await development.seedGoalsDemo({ tenantIds });
-    for (let i = 0; i < 15 && r.goals === 0 && r.alreadySeeded === 0; i++) {
-      await sleep(2_000);
-      r = await development.seedGoalsDemo({ tenantIds });
+  if (name === "purge") {
+    state.purge = await purgeEverything();
+  } else if (name === "tenancy.people") {
+    const seeded = await seedDemoTenancy(source, { slugs: [] });
+    state.users = seeded.users;
+    state.passwordAccounts = seeded.passwordAccounts;
+    steps.push({ name, ok: true, detail: `${seeded.users.length} people` });
+  } else if (name.startsWith("tenancy.")) {
+    const slug = name.slice("tenancy.".length);
+    const seeded = await seedDemoTenancy(source, { slugs: [slug], users: state.users });
+    const t = seeded.tenants[0];
+    if (t) {
+      state.tenants = [
+        ...state.tenants.filter((x) => x.slug !== slug),
+        { slug, tenantId: t.tenantId, created: t.created },
+      ];
     }
-    return `${r.goals} goals in ${r.tenants} academies (${r.alreadySeeded} already seeded)`;
-  });
-  await step(steps, "commerce", async () => {
-    const r = await commerce.seedCommerceDemo({ tenantIds });
-    return `${r.tenants} seeded, ${r.skipped} skipped${r.errors.length ? `; ${r.errors.slice(0, 3).join("; ")}` : ""}`;
-  });
-  await step(steps, "notifications.ops", async () => {
-    const r = await notifications.seedOpsDemo({ tenantIds });
-    return `${r.seeded} academies`;
-  });
-  await step(steps, "notifications.competition", async () => {
-    const r = await notifications.seedCompetitionDemo({ tenantIds });
-    return `${r.seeded} academies`;
-  });
-
-  const world = buildDemoWorld();
-  const elite = seeded.tenants.find((t) => t.slug === world.tenant.slug);
-  if (elite) {
-    const rootPath =
-      world.tenancy.trees.get(world.tenant.id)?.find((n) => n.parentId === null)?.path ??
-      elite.slug;
-    const ctx = demoSeedContext({
-      tenantId: elite.tenantId,
-      slug: elite.slug,
-      rootPath,
-      users: seeded.users,
+    steps.push({
+      name,
+      ok: true,
+      detail: !t
+        ? "skipped (slug held by an academy the seed did not create)"
+        : `${t.created ? "new" : "existing"}, ${seeded.grants} grants` +
+          (seeded.world
+            ? `, ${seeded.world.athletes} athletes, ${seeded.world.sessions} sessions`
+            : "") +
+          (seeded.world?.skipped.length
+            ? `; skipped: ${seeded.world.skipped.slice(0, 5).join("; ")}`
+            : ""),
     });
-    for (const area of AREAS) {
+  } else if (name === "settle") {
+    // The next seeds read what the first one's events built (rosters, invoices, guardian links).
+    await step(steps, "settle", async () => `${await settle(tenantIds)} rows`);
+  } else if (name === "development.goals") {
+    // Goals need development's read models, which people's events build asynchronously: ask
+    // again for a while (a no-op for academies that already have goals).
+    await step(steps, name, async () => {
+      let r = await development.seedGoalsDemo({ tenantIds });
+      for (let i = 0; i < 15 && r.goals === 0 && r.alreadySeeded === 0; i++) {
+        await sleep(2_000);
+        r = await development.seedGoalsDemo({ tenantIds });
+      }
+      return `${r.goals} goals in ${r.tenants} academies (${r.alreadySeeded} already seeded)`;
+    });
+  } else if (name === "commerce") {
+    await step(steps, name, async () => {
+      const r = await commerce.seedCommerceDemo({ tenantIds });
+      return `${r.tenants} seeded, ${r.skipped} skipped${r.errors.length ? `; ${r.errors.slice(0, 3).join("; ")}` : ""}`;
+    });
+  } else if (name === "notifications.ops") {
+    await step(steps, name, async () => {
+      const r = await notifications.seedOpsDemo({ tenantIds });
+      return `${r.seeded} academies`;
+    });
+  } else if (name === "notifications.competition") {
+    await step(steps, name, async () => {
+      const r = await notifications.seedCompetitionDemo({ tenantIds });
+      return `${r.seeded} academies`;
+    });
+  } else if (name === "coverage") {
+    await step(steps, "settle", async () => `${await settle(tenantIds)} rows`);
+    const coverage = await demoCoverage(tenantIds);
+    state.coverage = coverage;
+    steps.push({
+      name: "coverage",
+      ok: coverage.empty.length === 0 && coverage.unreadable.length === 0,
+      detail: `${coverage.withRows}/${coverage.tables} tenant-owned tables have rows`,
+    });
+  } else {
+    const area = AREAS.find((a) => a.name === name);
+    if (!area) throw new Error(`unknown demo-world step "${name}"`);
+    // Elite holds the full world; nothing to do when its slug was taken (tenancy step skipped).
+    const world = buildDemoWorld();
+    const elite = state.tenants.find((t) => t.slug === world.tenant.slug);
+    if (elite) {
+      const rootPath =
+        world.tenancy.trees.get(world.tenant.id)?.find((n) => n.parentId === null)?.path ??
+        elite.slug;
+      const ctx = demoSeedContext({
+        tenantId: elite.tenantId,
+        slug: elite.slug,
+        rootPath,
+        users: state.users,
+      });
       await step(steps, "settle", async () => `${await settle(tenantIds)} rows`);
       await step(steps, area.name, () => area.seed(ctx));
     }
   }
+  return state;
+}
 
-  await step(steps, "settle", async () => `${await settle(tenantIds)} rows`);
-  const coverage = await demoCoverage(tenantIds);
-  steps.push({
-    name: "coverage",
-    ok: coverage.empty.length === 0 && coverage.unreadable.length === 0,
-    detail: `${coverage.withRows}/${coverage.tables} tenant-owned tables have rows`,
-  });
+/** The run's answer once its last step ran. */
+export function demoRunResult(mode: DemoRunMode, state: DemoRunState): DemoRunResult {
   return {
     mode,
-    purge,
-    tenants: seeded.tenants.map((t) => ({
-      slug: t.slug,
-      tenantId: t.tenantId,
-      created: t.created,
-    })),
-    users: seeded.users.length,
-    passwordAccounts: seeded.passwordAccounts,
-    steps,
-    coverage,
+    purge: state.purge,
+    tenants: state.tenants,
+    users: state.users.length,
+    passwordAccounts: state.passwordAccounts,
+    steps: state.steps,
+    coverage: state.coverage ?? { tables: 0, withRows: 0, rows: 0, empty: [], unreadable: [] },
   };
+}
+
+/** The whole demo world in one call (local / tests; see the header): every step in turn. */
+export async function runDemoWorld(
+  mode: Exclude<DemoRunMode, "review">,
+  source: DemoPasswordSource,
+): Promise<DemoRunResult> {
+  assertDemoSeedAllowed();
+  let state: DemoRunState | null = null;
+  for (const name of demoStepNames(mode)) state = await runDemoStep(name, state, source);
+  return demoRunResult(mode, state ?? newState());
 }
 
 // --- endpoints -----------------------------------------------------------------------------------

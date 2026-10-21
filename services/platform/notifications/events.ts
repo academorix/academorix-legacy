@@ -47,3 +47,23 @@ export interface InboundKeywordV1 {
 export const inboundKeyword = new Topic<InboundKeywordV1>("inbound-keyword", {
   deliveryGuarantee: "at-least-once",
 });
+
+/*
+ * `whatsapp-inbound` v1 — a guardian or adult athlete replied on WhatsApp (backlog 13.6) to the
+ * academy that last messaged their number. messaging appends it to that person's latest direct
+ * thread. It carries the sender's own text (the one place a body rides an event: the reply has
+ * nowhere else to go, and messaging is its evidence store); never a number or hash.
+ */
+export interface WhatsAppInboundV1 {
+  version: 1;
+  /** `whatsapp:${providerMessageId or hash}` — redelivery-safe. */
+  dedupeKey: string;
+  tenantId: string;
+  senderUserId: string;
+  text: string;
+  occurredAt: string;
+}
+
+export const whatsappInbound = new Topic<WhatsAppInboundV1>("whatsapp-inbound", {
+  deliveryGuarantee: "at-least-once",
+});

@@ -4,15 +4,7 @@
  */
 import type { Id, Iso } from "../ids";
 import type { SportKey } from "../sports";
-import {
-  asFormation,
-  boardFormationOf,
-  formation,
-  formationsFor,
-  normaliseOnSurface,
-  placeFormation,
-  type Formation,
-} from "./formations";
+import { formation, placeFormation, type Formation } from "./formations";
 import type { LineupContent } from "./lineup";
 import {
   emptyBoardContent,
@@ -64,28 +56,18 @@ export interface SquadRef {
 /**
  * Lays a formation onto a board. Existing tokens of that side filling a slot are
  * re-used (same slot id, then same role) so real players stay on; extra tokens without a
- * slot are left where they are. For the home side the board's formation object becomes this
- * formation; the away side only places opponents.
+ * slot are left where they are.
  */
 export function applyFormation(
   b: BoardContent,
-  fm: Formation | string,
+  formationId: string,
   side: "home" | "away" = "home",
+  custom: readonly Formation[] = [],
 ): BoardContent {
-  const f = typeof fm === "string" ? formation(fm) : fm;
-  if (!f) return b;
-  return layFormation(b, boardFormationOf(f), side);
-}
-
-/** `applyFormation` for a formation object (a board's own snapshot, a saved template). */
-export function layFormation(
-  b: BoardContent,
-  bf: BoardFormation,
-  side: "home" | "away" = "home",
-): BoardContent {
-  if (!b.surfaceId) return b;
+  const fm = formation(formationId, custom);
+  if (!fm || !b.surfaceId) return b;
   const kind: BoardToken["kind"] = side === "home" ? "player" : "opponent";
-  const placed = placeFormation(asFormation(bf), b.surfaceId, side);
+  const placed = placeFormation(fm, b.surfaceId, side);
   const old = b.tokens.filter((t) => t.kind === kind && t.slotId);
   const used = new Set<string>();
   let work: BoardContent = { ...b, tokens: b.tokens.filter((t) => !(t.kind === kind && t.slotId)) };
@@ -142,95 +124,66 @@ export function layFormation(
   // Tokens that had a slot but found none this time keep their place, slot cleared.
   const orphans = old.filter((t) => !used.has(t.id)).map((t) => ({ ...t, slotId: null }));
   work = { ...work, tokens: [...work.tokens, ...created, ...orphans] };
-  return side === "home" ? { ...work, formation: bf } : work;
+  const formations = [
+    ...boardFormations(b, custom).filter((f) => f.side !== side),
+    { side, formationId },
+  ];
+  return side === "home" ? { ...work, formationId, formations } : { ...work, formations };
 }
 
-/** Home players filling a slot of the board's formation (what "select formation" picks). */
-export function formationTokenIds(b: BoardContent): string[] {
-  if (!b.formation) return [];
-  const slots = new Set(b.formation.slots.map((s) => s.id));
-  return b.tokens.filter((t) => t.kind === "player" && t.slotId && slots.has(t.slotId)).map((t) => t.id);
+const sideKind = (side: BoardFormation["side"]): BoardToken["kind"] =>
+  side === "home" ? "player" : "opponent";
+
+/** The token ids a placed formation groups: that side's tokens still in a slot. */
+export function formationTokenIds(b: BoardContent, side: BoardFormation["side"]): string[] {
+  return b.tokens.filter((t) => t.kind === sideKind(side) && t.slotId).map((t) => t.id);
 }
 
-/** Puts every slotted player back on their slot (after dragging the shape out of place). */
-export function snapToFormation(b: BoardContent): BoardContent {
-  return b.formation ? layFormation(b, b.formation, "home") : b;
+/**
+ * The formations placed on a board, as objects. Boards saved before `formations` existed
+ * read their home `formationId`; a formation whose surface changed format or whose tokens
+ * were all deleted or ungrouped is not listed.
+ */
+export function boardFormations(
+  b: BoardContent,
+  /** The academy's own formations (row 2.67), so a placed custom shape is listed too. */
+  custom: readonly Formation[] = [],
+): BoardFormation[] {
+  const list: BoardFormation[] =
+    b.formations ?? (b.formationId ? [{ side: "home", formationId: b.formationId }] : []);
+  const format = b.surfaceId ? surfaceOf(b.surfaceId).format : null;
+  return list.filter(
+    (f) =>
+      formation(f.formationId, custom)?.format === format &&
+      formationTokenIds(b, f.side).length > 0,
+  );
 }
 
-/** Drops the formation object; players stay where they stand, their slots cleared. */
-export function detachFormation(b: BoardContent): BoardContent {
+/** Ungroups a placed formation: its tokens stay where they are as free tokens. */
+export function ungroupFormation(
+  b: BoardContent,
+  side: BoardFormation["side"],
+  custom: readonly Formation[] = [],
+): BoardContent {
+  const kind = sideKind(side);
   return {
     ...b,
-    formation: null,
-    tokens: b.tokens.map((t) => (t.kind === "player" && t.slotId ? { ...t, slotId: null } : t)),
+    formationId: side === "home" ? null : b.formationId,
+    formations: boardFormations(b, custom).filter((f) => f.side !== side),
+    tokens: b.tokens.map((t) => (t.kind === kind && t.slotId ? { ...t, slotId: null } : t)),
   };
-}
-
-/**
- * Captures the home players as a formation (X.79 "save this shape"): the slotted players when
- * the board has a formation, else every player token (at most 15). Each keeps its role (or gets
- * a generic code) and becomes a slot at its normalised position; the board then holds the new
- * formation object, so a capture never moves anyone. Null when there is no player to capture.
- */
-export function captureFormation(
-  b: BoardContent,
-  name: string,
-  opts: { templateId?: string | null } = {},
-): { content: BoardContent; formation: BoardFormation } | null {
-  if (!b.surfaceId) return null;
-  const s = surfaceOf(b.surfaceId);
-  const slotted = new Set(formationTokenIds(b));
-  const players = b.tokens
-    .filter((t) => t.kind === "player" && (slotted.size === 0 || slotted.has(t.id)))
-    .slice(0, 15);
-  if (!players.length) return null;
-  const area = b.formation?.area ?? formationsFor(s.format)[0]?.area ?? "full";
-  const ids = new Set<string>();
-  const slotFor = new Map<string, string>();
-  const slots = players.map((t, i) => {
-    let id = (t.slotId ?? "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 20) || `s${i + 1}`;
-    for (let n = 2; ids.has(id); n++) id = `s${i + 1}-${n}`;
-    ids.add(id);
-    slotFor.set(t.id, id);
-    const role = (t.role ?? "").trim().slice(0, 12) || `P${i + 1}`;
-    return { id, role, ...normaliseOnSurface(s.id, area, t) };
-  });
-  const bf: BoardFormation = {
-    templateId: opts.templateId ?? null,
-    name: name.trim().slice(0, 40) || "Custom",
-    format: s.format,
-    area,
-    slots,
-  };
-  const content: BoardContent = {
-    ...b,
-    formation: bf,
-    tokens: b.tokens.map((t) => {
-      const slot = slotFor.get(t.id);
-      if (slot) return { ...t, slotId: slot, role: slots.find((x) => x.id === slot)!.role };
-      return t.kind === "player" && t.slotId ? { ...t, slotId: null } : t;
-    }),
-  };
-  return { content, formation: bf };
-}
-
-/**
- * Moves a board to another surface. A formation of the same format is laid again so the shape
- * fits the new field; any other format can't apply there, so the formation is detached.
- */
-export function retargetSurface(b: BoardContent, surfaceId: SurfaceId): BoardContent {
-  const next: BoardContent = { ...b, surfaceId };
-  if (!b.formation) return next;
-  return surfaceOf(surfaceId).format === b.formation.format
-    ? layFormation(next, b.formation, "home")
-    : detachFormation(next);
 }
 
 /** A lineup drawn as a (read-only) board: starters in their slots. */
-export function lineupBoard(l: Lineup, names: ReadonlyMap<string, SquadRef>): BoardContent {
+export function lineupBoard(
+  l: Lineup,
+  names: ReadonlyMap<string, SquadRef>,
+  /** The lineup's pinned academy formation (`formation` on the lineup view), if any. */
+  custom: readonly Formation[] = [],
+): BoardContent {
   const base = emptyBoardContent("field", l.surfaceId ?? "generic-field");
   if (!l.formationId) return base;
-  const withShape = applyFormation(base, l.formationId);
+  const withShape = applyFormation(base, l.formationId, "home", custom);
   return {
     ...withShape,
     tokens: withShape.tokens.map((t) => {

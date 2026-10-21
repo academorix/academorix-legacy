@@ -1,10 +1,16 @@
 import { randomBytes } from "node:crypto";
 
-import { fromPublicId, toPublicId, uuidv7, withTenant } from "@academorix/db";
+import { fromPublicId, isLtreePath, toPublicId, uuidv7, withTenant } from "@academorix/db";
+import {
+  aboveCeiling,
+  apiKeyCeiling,
+  validateApiKeyPermissions,
+  type ApiKeyPermissions,
+} from "@academorix/iam";
 import { api, APIError, type Header } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
-import { requirePermission, tenantCaller } from "../../lib/authz";
+import { requirePermission, scopeWithinGrants, tenantCaller, toIamGrants } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { API_KEY_PREFIX, hashOf, type ApiKeyAccess } from "./api-key-lookup";
 import { recordAudit } from "./audit-publish";
@@ -24,6 +30,11 @@ import { getOrm } from "./orm";
  * cannot reach identity's own account endpoints (sessions, switching, keys) — see
  * encore.service.ts. Managing keys needs `settings.tenant.edit` on the academy; every create and
  * revoke is audited.
+ *
+ * Scoped keys (row 20.30): a key is created for a scope (the whole academy or one node the
+ * creator holds) with a level per permission group (Full / Read / None), capped by the creator's
+ * own grants there, and an optional expiry. At every request the authHandler narrows the
+ * creator's live grants to the key's scope and groups, so the key never holds more than them.
  */
 
 const MAX_ACTIVE_KEYS = 20;
@@ -35,6 +46,12 @@ export interface ApiKeyView {
   /** The first characters of the key, to recognise it ("amx_k3J9xQ"). */
   prefix: string;
   access: ApiKeyAccess;
+  /** The node the key acts within; null = the whole academy. */
+  scopePath: string | null;
+  /** Permission group -> level; null = an older key acting with all its creator's grants. */
+  permissions: Record<string, "full" | "read"> | null;
+  /** After this instant the key no longer works; null = no expiry. */
+  expiresAt: string | null;
   createdAt: string;
   createdByName: string;
   lastUsedAt: string | null;
@@ -51,6 +68,9 @@ interface Row {
   name: string;
   prefix: string;
   access: ApiKeyAccess;
+  scope_path: string | null;
+  permissions: ApiKeyPermissions | null;
+  expires_at: Date | null;
   created_at: Date;
   created_by_name: string | null;
   last_used_at: Date | null;
@@ -62,13 +82,17 @@ const view = (r: Row): ApiKeyView => ({
   name: r.name,
   prefix: r.prefix,
   access: r.access,
+  scopePath: r.scope_path,
+  permissions: r.permissions,
+  expiresAt: r.expires_at ? new Date(r.expires_at).toISOString() : null,
   createdAt: new Date(r.created_at).toISOString(),
   createdByName: r.created_by_name ?? "",
   lastUsedAt: r.last_used_at ? new Date(r.last_used_at).toISOString() : null,
   revokedAt: r.revoked_at ? new Date(r.revoked_at).toISOString() : null,
 });
 
-const SELECT = `SELECT k.id, k.name, k.prefix, k.access, k.created_at, u.name AS created_by_name,
+const SELECT = `SELECT k.id, k.name, k.prefix, k.access, k.scope_path, k.permissions, k.expires_at,
+    k.created_at, u.name AS created_by_name,
     k.last_used_at, k.revoked_at
   FROM api_keys k LEFT JOIN "user" u ON u.id = k.created_by`;
 
@@ -107,7 +131,41 @@ export const listApiKeys = api(
 export interface CreateApiKeyRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   name: string;
-  access: ApiKeyAccess;
+  /** The node the key acts within (one the creator holds); null / absent = the whole academy. */
+  scopePath?: string | null;
+  /** Permission group id -> "full" | "read"; a group left out is none. At least one. */
+  permissions: Record<string, "full" | "read">;
+  /** ISO instant the key stops working; absent = no expiry. */
+  expiresAt?: string | null;
+}
+
+/** The checked scope, permissions and expiry of a new key, or `invalid_argument`. */
+export function checkKeyRequest(
+  a: AuthData,
+  req: Pick<CreateApiKeyRequest, "scopePath" | "permissions" | "expiresAt">,
+  now = Date.now(),
+): { scopePath: string | null; permissions: ApiKeyPermissions; expiresAt: Date | null } {
+  let scopePath: string | null = null;
+  if (req.scopePath) {
+    scopePath = isLtreePath(req.scopePath) ? scopeWithinGrants(a, req.scopePath) : null;
+    if (!scopePath) throw APIError.invalidArgument("Pick a scope inside your own access");
+  }
+  const raw = req.permissions ?? {};
+  const problems = validateApiKeyPermissions(raw);
+  if (problems.length) throw APIError.invalidArgument(problems.join("; "));
+  const permissions = raw as ApiKeyPermissions;
+  if (Object.keys(permissions).length === 0)
+    throw APIError.invalidArgument("Give the key at least one permission");
+  const over = aboveCeiling(permissions, apiKeyCeiling(toIamGrants(a), scopePath ?? rootOf(a)));
+  if (over.length)
+    throw APIError.invalidArgument(`A key can't have more access than you: ${over.join(", ")}`);
+  let expiresAt: Date | null = null;
+  if (req.expiresAt) {
+    expiresAt = new Date(req.expiresAt);
+    if (Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() <= now)
+      throw APIError.invalidArgument("The expiry must be a date in the future");
+  }
+  return { scopePath, permissions, expiresAt };
 }
 
 /**
@@ -122,8 +180,11 @@ export const createApiKey = api(
       const name = req.name?.trim() ?? "";
       if (!name || name.length > 60)
         throw APIError.invalidArgument("Give the key a name (60 characters at most)");
-      if (req.access !== "read" && req.access !== "write")
-        throw APIError.invalidArgument("access is read or write");
+      const checked = checkKeyRequest(a, req);
+      // Kept for the read-only middleware: a key with no Full group can't write anywhere.
+      const access: ApiKeyAccess = Object.values(checked.permissions).includes("full")
+        ? "write"
+        : "read";
       if (!req.idempotencyKey) throw APIError.invalidArgument("Idempotency-Key is required");
       const secret = `${API_KEY_PREFIX}${randomBytes(32).toString("base64url")}`;
       const id = uuidv7();
@@ -145,16 +206,20 @@ export const createApiKey = api(
           );
         await em.execute(
           `INSERT INTO api_keys (id, tenant_id, created_by, name, prefix, key_hash, access,
-             idempotency_key)
-           VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?, ?)`,
+             idempotency_key, scope_path, permissions, expires_at)
+           VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?, ?,
+             ?, ?::jsonb, ?)`,
           [
             id,
             fromPublicId("user", a.userID),
             name,
             secret.slice(0, API_KEY_PREFIX.length + 6),
             hashOf(secret),
-            req.access,
+            access,
             req.idempotencyKey,
+            checked.scopePath,
+            JSON.stringify(checked.permissions),
+            checked.expiresAt,
           ],
         );
         const [r] = await em.execute<Row[]>(`${SELECT} WHERE k.id = ?`, [id]);
@@ -164,7 +229,20 @@ export const createApiKey = api(
         action: "api_key.created",
         scopePath: rootOf(a) ?? "root",
         target: { type: "api_key", id: toPublicId("apiKey", id), label: name },
-        changes: [{ field: "access", after: req.access, class: "public" }],
+        changes: [
+          { field: "access", after: access, class: "public" },
+          { field: "scopePath", after: checked.scopePath ?? "academy", class: "public" },
+          { field: "permissions", after: JSON.stringify(checked.permissions), class: "public" },
+          ...(checked.expiresAt
+            ? [
+                {
+                  field: "expiresAt",
+                  after: checked.expiresAt.toISOString(),
+                  class: "public" as const,
+                },
+              ]
+            : []),
+        ],
         idempotencyKey: req.idempotencyKey,
       });
       return { key: view(row), secret };

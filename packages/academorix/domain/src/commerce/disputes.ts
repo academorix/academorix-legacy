@@ -42,6 +42,8 @@ export interface DisputeEvidence {
   name: string;
   addedAt: Iso;
   addedByUserId: Id<"user">;
+  /** The attached `dispute_evidence` upload (platform files), if any. */
+  fileId: Id<"file"> | null;
 }
 
 export interface Dispute {

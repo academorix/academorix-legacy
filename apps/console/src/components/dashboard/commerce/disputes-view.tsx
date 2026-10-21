@@ -1,13 +1,15 @@
 import { ResourceKpis } from "@/components/platform";
+import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
-import type { DisputeView } from "@academorix/api";
+import type { DisputeView, FileRef } from "@academorix/api";
 import {
   useAcceptDisputes,
   useAddDisputeEvidence,
   useAdminDisputes,
+  useFileDownloadUrl,
   useSubmitDisputeEvidence,
 } from "@academorix/api/react";
-import { type DisputeId, type DisputeStatus, type EvidenceKind } from "@academorix/domain";
+import { type DisputeId, type DisputeStatus, type EvidenceKind, type Id } from "@academorix/domain";
 import { CircleCheck, CircleDashed, Plus } from "@gravity-ui/icons";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
@@ -294,6 +296,9 @@ function DisputeDetail({ id }: { id: string | undefined }) {
   const accept = useAcceptDisputes();
   const [kind, setKind] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [text, setText] = useState("");
+  const [file, setFile] = useState<FileRef | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmAccept, setConfirmAccept] = useState(false);
 
@@ -332,16 +337,20 @@ function DisputeDetail({ id }: { id: string | undefined }) {
     if (!kind) e.kind = t("console.commerce.disputes.error.kind");
     if (name.trim().length < 3) e.name = t("console.commerce.disputes.error.name");
     setErrors(e);
-    if (Object.keys(e).length) return;
+    if (Object.keys(e).length || uploading) return;
     try {
       await add.mutateAsync({
         disputeId: d.id as DisputeId,
         kind: kind as EvidenceKind,
         name: name.trim(),
+        text: text.trim() || undefined,
+        fileId: file?.id,
       });
       notify.success(t("console.commerce.disputes.toast.added"));
       setName("");
+      setText("");
       setKind(null);
+      setFile(null);
     } catch (err) {
       setErrors(fieldErrors(err));
       notify.apiError(err);
@@ -461,6 +470,7 @@ function DisputeDetail({ id }: { id: string | undefined }) {
                   >
                     <span className="font-medium">{e.name}</span>
                     <span className="text-muted">{L.evidence(e.kind)}</span>
+                    {e.fileId ? <EvidenceFile fileId={e.fileId} name={e.name} /> : null}
                     <span className="type-small ms-auto text-muted">
                       {formatDateTime(e.addedAt)}
                     </span>
@@ -477,7 +487,7 @@ function DisputeDetail({ id }: { id: string | undefined }) {
               <RouteOverlayForm
                 className="space-y-2"
                 id={`dispute-evidence-${d.id}`}
-                isDirty={kind !== null || name.trim() !== ""}
+                isDirty={kind !== null || name.trim() !== "" || text.trim() !== "" || !!file}
                 onSubmit={() => void addEvidence()}
               >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -514,9 +524,33 @@ function DisputeDetail({ id }: { id: string | undefined }) {
                     onChange={(v) => setName(typeof v === "string" ? v : "")}
                   />
                 </div>
+                <Bound
+                  error={errors.text}
+                  field={{
+                    name: "text",
+                    label: t("console.commerce.disputes.field.text"),
+                    kind: "textarea",
+                    description: t("console.commerce.disputes.field.textHint"),
+                  }}
+                  value={text}
+                  onChange={(v) => setText(typeof v === "string" ? v : "")}
+                />
+                <FileDropzone
+                  accept={["application/pdf", "image/jpeg", "image/png"]}
+                  description={t("console.commerce.disputes.field.fileHint")}
+                  isDisabled={add.isPending}
+                  label={t("console.commerce.disputes.field.file")}
+                  purpose="dispute_evidence"
+                  value={file}
+                  onBusyChange={setUploading}
+                  onChange={(f) => {
+                    setFile(f);
+                    if (f && !name.trim()) setName(f.name);
+                  }}
+                />
                 <PermButton
                   allowed={manage}
-                  isPending={add.isPending}
+                  isPending={add.isPending || uploading}
                   size="sm"
                   onPress={() => void addEvidence()}
                 >
@@ -544,5 +578,23 @@ function DisputeDetail({ id }: { id: string | undefined }) {
         onOpenChange={setConfirmAccept}
       />
     </>
+  );
+}
+
+/** Opens an evidence file through a short-lived signed URL (`disputes.manage` may read it). */
+function EvidenceFile({ fileId, name }: { fileId: Id<"file">; name: string }) {
+  const t = useT();
+  const u = useFileDownloadUrl(fileId);
+  if (!u.data) return null;
+  return (
+    <a
+      aria-label={t("console.commerce.disputes.viewFileNamed", { name })}
+      className="type-small font-semibold text-link underline-offset-4 hover:underline"
+      href={u.data.url}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      {t("console.commerce.disputes.viewFile")}
+    </a>
   );
 }

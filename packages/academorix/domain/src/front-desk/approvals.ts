@@ -7,8 +7,16 @@
  */
 import type { Money } from "../billing";
 import type { Iso } from "../ids";
+import { isWithin } from "../tenancy";
 
-export type ApprovalKind = "refund" | "transfer" | "playing_up" | "discount" | "document" | "leave";
+export type ApprovalKind =
+  | "refund"
+  | "transfer"
+  | "playing_up"
+  | "discount"
+  | "document"
+  | "leave"
+  | "schedule_conflict";
 
 export interface ApprovalKindInfo {
   kind: ApprovalKind;
@@ -16,7 +24,7 @@ export interface ApprovalKindInfo {
   /** Plural, for filters and counts. */
   plural: string;
   /** The module that owns the record (and the decision). */
-  module: "M2" | "M6" | "M7" | "M8";
+  module: "M2" | "M5" | "M6" | "M7" | "M8";
   /** Hours before a waiting request is overdue. */
   slaHours: number;
 }
@@ -58,6 +66,13 @@ export const APPROVAL_KINDS: Readonly<Record<ApprovalKind, ApprovalKindInfo>> = 
     module: "M8",
     slaHours: 72,
   },
+  schedule_conflict: {
+    kind: "schedule_conflict",
+    label: "Coach clash",
+    plural: "Coach clashes",
+    module: "M5",
+    slaHours: 24,
+  },
 };
 
 export const APPROVAL_KIND_ORDER: readonly ApprovalKind[] = [
@@ -67,6 +82,7 @@ export const APPROVAL_KIND_ORDER: readonly ApprovalKind[] = [
   "discount",
   "document",
   "leave",
+  "schedule_conflict",
 ];
 
 export interface Approval {
@@ -152,4 +168,69 @@ export function checkApprovalDecision(
   if (!a.can.decide) return a.can.blocker ?? "You can't decide this request";
   if (!approve && a.noteRequiredToReject && !note?.trim()) return "Say why it's declined";
   return null;
+}
+
+// ───────────────────────── coach clash across branches (blueprint D3) ─────────────────────────
+
+/**
+ * The branch a session belongs to: the parent of its team node.
+ * shortcut: assumes a session sits on a team node directly under its branch; upgrade to the
+ * session's `branchScopeId` path once scheduling exposes it on `sessionInfo`.
+ */
+export function clashBranchPath(sessionScopePath: string): string {
+  const i = sessionScopePath.lastIndexOf(".");
+  return i < 0 ? sessionScopePath : sessionScopePath.slice(0, i);
+}
+
+/** A grant at, above or under the branch — its managers, its head coaches and the academy's. */
+export function reachesBranch(grantedPaths: readonly string[], branchPath: string): boolean {
+  return grantedPaths.some((g) => isWithin(g, branchPath) || isWithin(branchPath, g));
+}
+
+export interface ScheduleConflictDraft {
+  /** The requester's (blocked) session's team node — inside their grants. */
+  requesterScopePath: string;
+  /** The earlier session that holds the coach. */
+  otherScopePath: string;
+  resolution: string;
+  /** For `move`: where the earlier session would go. */
+  start?: Iso | null;
+  end?: Iso | null;
+}
+
+/**
+ * Why a coach-clash escalation can't be raised, or null. Only a clash across two branches is
+ * escalated; inside one branch its own staff move the session from the schedule.
+ */
+export function checkScheduleConflictDraft(d: ScheduleConflictDraft): string | null {
+  if (d.resolution !== "move" && d.resolution !== "cancel")
+    return "Choose whether the other session moves or is cancelled";
+  if (clashBranchPath(d.requesterScopePath) === clashBranchPath(d.otherScopePath))
+    return "Both sessions are in the same branch — move it from the schedule";
+  if (d.resolution === "move") {
+    const s = Date.parse(d.start ?? "");
+    const e = Date.parse(d.end ?? "");
+    if (Number.isNaN(s) || Number.isNaN(e) || e <= s)
+      return "Give the new time for the other session";
+  }
+  return null;
+}
+
+/**
+ * What a viewer reads of a coach clash. Staff reaching the requesting branch see the whole
+ * request; staff of the other branch only its title (the slot's time) and the proposed change —
+ * never the requester's reason or name. Neither branch learns more of the other than the slot.
+ */
+export function scheduleConflictView(
+  r: {
+    summary: string;
+    requestedByName: string;
+    publicSummary: string;
+    requesterBranchPath: string;
+  },
+  grantedPaths: readonly string[],
+): { summary: string; requestedByName: string } {
+  return reachesBranch(grantedPaths, r.requesterBranchPath)
+    ? { summary: r.summary, requestedByName: r.requestedByName }
+    : { summary: r.publicSummary, requestedByName: "Another branch" };
 }

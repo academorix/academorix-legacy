@@ -18,9 +18,10 @@ export interface AnalyticsAdapter {
   id: string;
   /**
    * `local` never leaves the device (the console debug adapter) and needs no consent;
-   * `analytics` sends to a provider and only receives events once analytics is allowed.
+   * `analytics` sends to a provider and only receives events once analytics is allowed;
+   * `advertising` (ad conversion pixels) only once advertising is allowed.
    */
-  category: "local" | "analytics";
+  category: "local" | "analytics" | "advertising";
   track(e: TrackedEvent): void;
   identify?(distinctId: string): void;
   reset?(): void;
@@ -80,7 +81,7 @@ export function createAnalytics<const C extends Catalog>(opts: AnalyticsOptions<
   let impersonated = false;
 
   const deliverTo = (s: ConsentState) =>
-    adapters.filter((a) => a.category === "local" || allows(s, "analytics"));
+    adapters.filter((a) => a.category === "local" || allows(s, a.category));
 
   const syncReplay = () => {
     const on =

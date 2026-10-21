@@ -2,17 +2,10 @@ import { Topic } from "encore.dev/pubsub";
 
 import type { Iso } from "@academorix/domain";
 
-// Re-export topics from tenancy (they are defined there, not here)
-export {
-  seasonChanged,
-  ageRuleChanged,
-  windowChanged as registrationWindowChanged,
-} from "../../platform/tenancy/events";
-export type { RegistrationWindowV1 } from "../../platform/tenancy/events";
-
 /**
  * Structure events (published by structure, subscribed by people, scheduling,
- * development, competition, reports, safety, calendar-sync).
+ * development, competition, reports, safety, calendar-sync). Season / window / age-rule
+ * events belong to tenancy (`services/platform/tenancy/events.ts`), the seasons' owner.
  *
  * Every event carries a revision so subscribers can drop out-of-order redeliveries.
  */

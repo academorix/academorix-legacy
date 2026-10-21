@@ -159,7 +159,8 @@ export interface MemberConfig {
 }
 
 export interface BootstrapInput {
-  hint?: { workspace?: string | null; invite?: string | null };
+  /** `host`: the page's own hostname when it is a custom domain (rows 20.15 / 20.27). */
+  hint?: { workspace?: string | null; invite?: string | null; host?: string | null };
   platform: ConfigPlatform;
   /** This build's version (semver or a build number). */
   version: string;

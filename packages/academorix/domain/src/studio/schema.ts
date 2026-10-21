@@ -10,16 +10,11 @@
 import { z } from "zod";
 
 import { isId, type Id, type IdKind } from "../ids";
-import { formation as builtInFormation } from "./formations";
-import { FORMAT_KEYS, isSurfaceId, type SurfaceId } from "./surfaces";
+import { isSurfaceId, type SurfaceId } from "./surfaces";
 import { SwimPlanSchema } from "./swim";
 import { TechniqueSequenceSchema } from "./techniques";
 
-/**
- * v1 → v2 (X.79): the board's formation became a first-class object (`formation`: the template
- * it came from plus a snapshot of its slots) instead of a bare `formationId`.
- */
-export const BOARD_SCHEMA_VERSION = 2 as const;
+export const BOARD_SCHEMA_VERSION = 1 as const;
 
 export const zId = <K extends IdKind>(kind: K) =>
   z.custom<Id<K>>((v) => typeof v === "string" && isId(kind, v), {
@@ -152,34 +147,6 @@ export const NoteSchema = z.object({
 
 export const PointSchema = z.object({ x: coord, y: coord });
 
-/** One slot of a formation: normalised `depth` / `lateral` (0…1), see `formations.ts`. */
-export const FormationSlotSchema = z.object({
-  id: z.string().min(1).max(20),
-  role: z.string().min(1).max(12),
-  depth: z.number().min(0).max(1),
-  lateral: z.number().min(0).max(1),
-});
-
-/**
- * The board's formation as an object (X.79): which template it came from (a built-in id such as
- * "433", a saved template `frm_…`, or null for a shape captured on this board only) and a
- * snapshot of its slots, so the board keeps drawing — and re-flowing — the same shape after the
- * template is edited or archived. Tokens fill it through `slotId`.
- */
-export const BoardFormationSchema = z
-  .object({
-    templateId: z.string().min(1).max(40).nullable(),
-    name: z.string().min(1).max(40),
-    format: z.enum(FORMAT_KEYS),
-    area: z.enum(["full", "own_half"]),
-    slots: z.array(FormationSlotSchema).min(1).max(15),
-  })
-  .superRefine((f, ctx) => {
-    const ids = f.slots.map((s) => s.id);
-    if (new Set(ids).size !== ids.length)
-      ctx.addIssue({ code: "custom", message: "Formation slot ids must be unique", path: ["slots"] });
-  });
-
 /**
  * Per-element patches (visibility, zone size/label, note text/position) that apply
  * from a keyframe onward. Inapplicable fields are ignored by resolvers, not rejected.
@@ -206,11 +173,22 @@ export const FrameSchema = z.object({
   label: z.string().max(40).nullable(),
 });
 
+/**
+ * A formation placed on the board as one object: its slotted tokens of that side move,
+ * select and ungroup together. `formationId` (home) stays for lineups and older readers.
+ */
+export const BoardFormationSchema = z.object({
+  side: z.enum(["home", "away"]),
+  formationId: z.string().max(20),
+});
+
 const BoardContentBase = z.object({
   schemaVersion: z.literal(BOARD_SCHEMA_VERSION),
   mode: z.enum(BOARD_MODES),
   surfaceId: z.custom<SurfaceId>(isSurfaceId, { message: "Unknown surface" }).nullable(),
-  formation: BoardFormationSchema.nullable(),
+  formationId: z.string().max(20).nullable(),
+  /** Absent on boards saved before formations were objects — read with `boardFormations`. */
+  formations: z.array(BoardFormationSchema).max(2).optional(),
   layers: z.array(LayerSchema).min(1).max(12),
   tokens: z.array(TokenSchema).max(60),
   arrows: z.array(ArrowSchema).max(120),
@@ -237,6 +215,9 @@ export const BoardContentSchema = BoardContentBase.superRefine((b, ctx) => {
         path: ["layerId"],
       });
   });
+  const sides = (b.formations ?? []).map((f) => f.side);
+  if (new Set(sides).size !== sides.length)
+    ctx.addIssue({ code: "custom", message: "One formation per side", path: ["formations"] });
   const tokens = new Set(b.tokens.map((t) => t.id));
   b.arrows.forEach((a, i) => {
     for (const end of [a.fromTokenId, a.toTokenId])
@@ -297,17 +278,6 @@ export const BoardContentSchema = BoardContentBase.superRefine((b, ctx) => {
       message: "An athlete appears on the board twice",
       path: ["tokens"],
     });
-  if (b.formation) {
-    const slots = new Set(b.formation.slots.map((s) => s.id));
-    b.tokens.forEach((t, i) => {
-      if (t.kind === "player" && t.slotId && !slots.has(t.slotId))
-        ctx.addIssue({
-          code: "custom",
-          message: `Token "${t.id}" fills a slot the formation doesn't have`,
-          path: ["tokens", i, "slotId"],
-        });
-    });
-  }
   if (b.mode === "field" && !b.surfaceId)
     ctx.addIssue({ code: "custom", message: "A field board needs a surface", path: ["surfaceId"] });
   if (b.mode === "sets" && !b.swim)
@@ -365,7 +335,7 @@ export function emptyBoardContent(
     schemaVersion: BOARD_SCHEMA_VERSION,
     mode,
     surfaceId: mode === "field" ? (surfaceId ?? "generic-field") : null,
-    formation: null,
+    formationId: null,
     layers: DEFAULT_LAYERS.map((l) => ({ ...l })),
     tokens: [],
     arrows: [],
@@ -416,7 +386,6 @@ function migrateV0(doc: Json): Json {
     schemaVersion: 1,
     mode: "field",
     surfaceId: doc.surfaceId ?? "generic-field",
-    // v1 field; migrateV1 turns it into the formation object.
     formationId: doc.formationId ?? null,
     layers: DEFAULT_LAYERS,
     tokens: withLayer(doc.tokens, "players", {
@@ -441,32 +410,7 @@ function migrateV0(doc: Json): Json {
   };
 }
 
-/**
- * v1 kept only the built-in formation's id. v2 holds the formation object: rebuilt from the
- * built-in library when the id is known, else dropped (the tokens stay where they are, their
- * slots cleared, so nothing on the board moves).
- */
-function migrateV1(doc: Json): Json {
-  const { formationId, ...rest } = doc;
-  const fm = typeof formationId === "string" ? builtInFormation(formationId) : null;
-  const formation = fm
-    ? {
-        templateId: fm.id,
-        name: fm.name,
-        format: fm.format,
-        area: fm.area,
-        slots: fm.slots.map((s) => ({ ...s })),
-      }
-    : null;
-  const tokens = Array.isArray(rest.tokens)
-    ? rest.tokens.map((t) =>
-        isObj(t) && !formation && t.slotId && t.kind === "player" ? { ...t, slotId: null } : t,
-      )
-    : rest.tokens;
-  return { ...rest, schemaVersion: 2, formation, tokens };
-}
-
-const MIGRATIONS: Readonly<Record<number, (doc: Json) => Json>> = { 0: migrateV0, 1: migrateV1 };
+const MIGRATIONS: Readonly<Record<number, (doc: Json) => Json>> = { 0: migrateV0 };
 
 /** Brings any stored board document to the current schema version (no validation). */
 export function migrateBoardContent(input: unknown): unknown {

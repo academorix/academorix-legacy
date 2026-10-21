@@ -137,6 +137,12 @@ describe("documents isolation", () => {
     expect(JSON.stringify(mine)).not.toContain(A.documentId);
   });
 
+  it("get: B reading A's template history is not_found", async () => {
+    await expect(
+      documents.documentTemplateVersions({ id: templateA }, { authData: B.W.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
   it("get: B reading A's signature request is not_found", async () => {
     await expect(
       documents.signatureRequest({ id: requestA }, { authData: B.W.owner }),

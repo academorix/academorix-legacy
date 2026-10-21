@@ -1,5 +1,7 @@
 import { Avatar as HeroAvatar } from "heroui-native";
 
+import { cachedImageSource } from "@/lib/image-cache";
+
 import { Image } from "./styled";
 
 /**
@@ -47,7 +49,7 @@ export function Avatar({
       className={`${s.box} rounded-full ${photoUrl ? "bg-surface-secondary" : "border border-border bg-surface-tertiary"}`}
     >
       {photoUrl ? (
-        <HeroAvatar.Image source={{ uri: photoUrl }} asChild>
+        <HeroAvatar.Image source={cachedImageSource(photoUrl)} asChild>
           <Image className="size-full" contentFit="cover" />
         </HeroAvatar.Image>
       ) : null}

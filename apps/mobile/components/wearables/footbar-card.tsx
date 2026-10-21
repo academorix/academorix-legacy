@@ -3,10 +3,11 @@ import { useDisconnectFootbar, useFootbarStatus } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { Button, PressableFeedback, Skeleton, Spinner, useToast } from "heroui-native";
+import { Button, PressableFeedback, Skeleton, Spinner } from "heroui-native";
 import { ChevronRight, RefreshCw, TriangleAlert, Watch } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Card } from "@/components/ui/section";

@@ -43,7 +43,11 @@ export async function signInAs(email: string, academy: string = ELITE): Promise<
     throw new Error(
       `dev sign-in as ${email} failed (${res.status} ${res.code ?? ""}): is the backend local and seeded? (POST /dev/seed)`,
     );
+  return sessionFor(email, token, academy);
+}
 
+/** A session for an already-minted bearer `token`, switched to `academy`. */
+export async function sessionFor(email: string, token: string, academy: string): Promise<Session> {
   const ctx = await request.newContext({ baseURL: API_URL });
   const client = new ApiClient(ctx, email, token);
   const me = asRecord((await client.get("/identity/me")).json);

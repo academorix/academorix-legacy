@@ -6,12 +6,7 @@ import {
   toBase64,
   writeJson,
 } from "@academorix/collaboration";
-import {
-  boardFormationOf,
-  emptyBoardContent,
-  formation,
-  type BoardContent,
-} from "@academorix/domain";
+import { emptyBoardContent, type BoardContent } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { studio } from "~encore/clients";
 
@@ -148,15 +143,13 @@ describe("studio collaboration hooks", () => {
         title: view.title,
         sportKey: "football",
         teamId: w.u10.id,
-        content: { ...view.content, formation: boardFormationOf(formation("433")!) } as never,
+        content: { ...view.content, formationId: "4-3-3" } as never,
         sharedWithAthletes: false,
       },
       { authData: w.owner },
     );
     const { doc } = await load();
-    expect(readJson<BoardContent>(doc, BOARD_SHAPE)).toMatchObject({
-      formation: { templateId: "433", name: "4-3-3" },
-    });
+    expect(readJson<BoardContent>(doc, BOARD_SHAPE)).toMatchObject({ formationId: "4-3-3" });
   });
 
   it("repairs cross-references a merge can break instead of refusing the board", async () => {

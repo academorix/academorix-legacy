@@ -8,10 +8,11 @@ import { JsonLd } from "@/components/marketing/json-ld";
 import { DraftModeToolbar } from "@/components/sanity/draft-mode-toolbar";
 import { LOCALE_META, type Locale } from "@/lib/i18n/locale";
 import { getNavigation, getSiteSettings } from "@/lib/marketing/content";
+import { websiteLd } from "@/lib/marketing/ld";
 import { organizationLd } from "@/lib/marketing/seo";
+import { SITE_NAME, SITE_URL } from "@/lib/marketing/site";
 import { visualEditingEnabled } from "@/lib/sanity/fetch";
 
-import { fontClasses } from "./fonts";
 import { SiteCopyProvider } from "./site-copy";
 
 /**
@@ -28,12 +29,7 @@ export async function RootShell({ locale, children }: { locale: Locale; children
   ]);
   const meta = LOCALE_META[locale];
   return (
-    <html
-      suppressHydrationWarning
-      className={fontClasses(locale)}
-      dir={meta.dir}
-      lang={meta.htmlLang}
-    >
+    <html suppressHydrationWarning dir={meta.dir} lang={meta.htmlLang}>
       {/* Browser extensions (Grammarly and similar) add attributes to <body> before React
           hydrates; this only silences attribute mismatches on this one element. */}
       <body
@@ -55,6 +51,13 @@ export async function RootShell({ locale, children }: { locale: Locale; children
               </main>
               <MarketingFooter locale={locale} nav={nav} settings={settings} />
               <JsonLd data={organizationLd(settings)} />
+              <JsonLd
+                data={websiteLd({
+                  name: SITE_NAME,
+                  url: SITE_URL,
+                  inLanguage: LOCALE_META[locale].htmlLang,
+                })}
+              />
               {editing && (
                 <>
                   <VisualEditing />

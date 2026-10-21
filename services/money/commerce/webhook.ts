@@ -160,7 +160,19 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
           if (!invoiceId) return "ignored";
           const inv = await em.findOne(InvoiceRow, { id: invoiceId as never });
           if (!inv) return "ignored";
+          // Another delivery of an intent already settled (a new event id, same intent): no-op.
+          if (pi?.status === "succeeded" || inv.status === "paid") return "ignored";
           const amount = obj.amount ?? pi?.amountMinor ?? 0;
+          // Stripe's processing fee and settlement rate (the academy pays the fee), from the
+          // charge's balance transaction; read before the payment so its FX freezes Stripe's rate.
+          const fee = pi?.accountRef
+            ? await paymentProvider().processingFee({
+                accountRef: pi.accountRef,
+                paymentIntentRef: obj.id,
+                amountMinor: amount,
+                currency: inv.currency,
+              })
+            : null;
           if (pi) {
             pi.status = "succeeded";
             pi.updatedAt = tx.now;
@@ -171,6 +183,7 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
             amount,
             { kind: "card", providerRef: obj.id },
             `card_payment:${obj.id}`,
+            fee ? { settlementCurrency: fee.currency, exchangeRate: fee.exchangeRate } : null,
           );
           // Academorix Pay: the application fee we set on the intent, from the academy's balance.
           if (pi?.accountRef && pi.applicationFeeMinor > 0)
@@ -181,24 +194,15 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
               ref: { invoiceId: inv.id },
               key: `platform_fee:${obj.id}`,
             });
-          // Stripe's processing fee (the academy pays it), from the charge's balance transaction.
-          if (pi?.accountRef) {
-            const fee = await paymentProvider().processingFee({
-              accountRef: pi.accountRef,
-              paymentIntentRef: obj.id,
-              amountMinor: amount,
-              currency: inv.currency,
+          // shortcut: a fee settled in another currency is left to Stripe's own reports.
+          if (fee && fee.feeMinor > 0 && fee.currency === inv.currency)
+            await post(em, {
+              kind: "processing_fee",
+              memo: `Stripe fee · ${inv.number}`,
+              entries: processingFeeEntries(fee.feeMinor, inv.currency),
+              ref: { invoiceId: inv.id },
+              key: `processing_fee:${obj.id}`,
             });
-            // shortcut: a fee settled in another currency is left to Stripe's own reports.
-            if (fee && fee.feeMinor > 0 && fee.currency === inv.currency)
-              await post(em, {
-                kind: "processing_fee",
-                memo: `Stripe fee · ${inv.number}`,
-                entries: processingFeeEntries(fee.feeMinor, inv.currency),
-                ref: { invoiceId: inv.id },
-                key: `processing_fee:${obj.id}`,
-              });
-          }
           return "applied";
         }
         case "payout.paid":
@@ -233,6 +237,20 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
             entries: payoutEntries(obj.amount, currency, true),
             key: `payout_failed:${obj.id}`,
           });
+          await tx.audit({
+            action: "connect.payout_failed",
+            scopePath: await tenantRoot(tx),
+            target: {
+              type: "connect_account",
+              id: event.account,
+              label: `acct_…${event.account.slice(-4)}`,
+            },
+            changes: [
+              { field: "amountMinor", after: obj.amount, class: "public" },
+              { field: "currency", after: currency, class: "public" },
+            ],
+            dedupeKey: `connect.payout_failed:${obj.id}`,
+          });
           return "applied";
         }
         case "payment_intent.payment_failed": {
@@ -246,7 +264,7 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
             obj.last_payment_error?.decline_code ?? obj.last_payment_error?.code ?? "declined";
           await tx.emit({
             topic: "invoice-changed",
-            message: invoiceEvent(
+            message: await invoiceEvent(
               tx,
               inv,
               "payment_failed",

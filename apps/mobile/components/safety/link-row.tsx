@@ -15,7 +15,9 @@ export function LinkRow({
   onPress,
   accessibilityLabel,
   first = false,
+  testID,
 }: {
+  testID?: string;
   icon: LucideIcon;
   title: string;
   detail?: string | null;
@@ -26,6 +28,7 @@ export function LinkRow({
 }) {
   return (
     <PressableFeedback
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? [title, detail].filter(Boolean).join(", ")}
       onPress={onPress}

@@ -4,6 +4,7 @@ import { tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { clearStaff } from "../../care/safety/testing";
 
 /*
  * Console structure rules against the real handlers (ported from the retired fixture suite):
@@ -81,6 +82,7 @@ async function academy(tag: string) {
     { userId: null, name: "Omar Head", title: "Head coach", email: "omar@example.test" },
     as,
   );
+  await clearStaff([staff.staffId], as);
   const team = await tenancy.upsertTeam(
     {
       idempotencyKey: idem(),

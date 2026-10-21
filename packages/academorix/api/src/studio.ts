@@ -15,10 +15,8 @@ import type {
   BoardContent,
   Drill,
   DrillCategory,
-  FormatKey,
   Formation,
-  FormationArea,
-  FormationSlot,
+  FormationDraft,
   DrillDraft,
   DrillSource,
   EligibilityStatus,
@@ -32,6 +30,7 @@ import type {
   SessionPlan,
   SportKey,
   StudioBoard,
+  StudioAiOp,
   SurfaceId,
 } from "@academorix/domain";
 
@@ -39,6 +38,18 @@ import type { TeamRef } from "./client";
 
 interface Idempotent {
   idempotencyKey: string;
+}
+
+/** Studio AI's answer: an AI-labelled proposal to preview, then apply or reject. */
+export interface StudioAiProposal {
+  id: string;
+  summary: string;
+  ops: readonly StudioAiOp[];
+  /** Proposed ops that didn't fit this board. */
+  skipped: number;
+  preview: BoardContent;
+  aiGenerated: boolean;
+  model: string;
 }
 
 export interface StudioTeam extends TeamRef {
@@ -127,10 +138,21 @@ export interface StudioLineupSummary {
   updatedAt: Iso;
 }
 
+/** An academy formation (row 2.67): pass a list of these as `custom` to `formation()`. */
+export interface StudioFormation extends Formation {
+  sportKey: SportKey;
+  version: number;
+  ownerUserId: Id<"user">;
+  updatedAt: Iso;
+  canEdit: boolean;
+}
+
 export interface StudioLineupView extends Lineup {
   team: TeamRef;
   canEdit: boolean;
   session: StudioSessionRef | null;
+  /** The academy formation at the lineup's pinned version (absent for a built-in). */
+  formation?: StudioFormation | null;
 }
 
 export interface StudioDrillView extends Drill {
@@ -202,34 +224,6 @@ export type BoardDraft = {
   batches?: readonly BatchSummary[];
 };
 
-/** A saved formation template (X.79): the academy's library or a coach's own. */
-export interface StudioFormationTemplate {
-  id: Id<"formationTemplate">;
-  source: "own" | "academy";
-  format: FormatKey;
-  name: string;
-  area: FormationArea;
-  phase: Formation["phase"];
-  slots: readonly FormationSlot[];
-  ownerUserId: Id<"user"> | null;
-  version: number;
-  updatedAt: Iso;
-  canEdit: boolean;
-}
-
-export type FormationTemplateDraft = {
-  id?: Id<"formationTemplate">;
-  /** own (default) | academy (`studio.academy.edit`); fixed once created. */
-  source?: "own" | "academy";
-  format: FormatKey;
-  name: string;
-  area: FormationArea;
-  phase?: Formation["phase"];
-  slots: readonly FormationSlot[];
-  /** Required on update (optimistic lock). */
-  version?: number;
-};
-
 export type PlanDraft = PlanContent & {
   id?: Id<"sessionPlan">;
   title: string;
@@ -266,17 +260,13 @@ export interface StudioApi {
   recordStudioBoardBatches(
     input: Idempotent & { id: Id<"board">; batches: readonly BatchSummary[] },
   ): Promise<{ recorded: number }>;
-
-  /** Saved formation templates the caller can read (optionally one format). */
-  studioFormationTemplates(query?: {
-    format?: FormatKey;
-  }): Promise<readonly StudioFormationTemplate[]>;
-  saveStudioFormationTemplate(
-    input: Idempotent & FormationTemplateDraft,
-  ): Promise<StudioFormationTemplate>;
-  archiveStudioFormationTemplate(
-    input: Idempotent & { id: Id<"formationTemplate"> },
-  ): Promise<{ archived: boolean }>;
+  /**
+   * Studio AI: proposed edits to the board on screen and a preview — nothing is saved. Apply
+   * replays `ops` with `applyAiOps` (undoable), then the normal save; reject discards it.
+   */
+  proposeStudioBoardChanges(
+    input: Idempotent & { content: BoardContent; instruction: string; locale: string },
+  ): Promise<StudioAiProposal>;
 
   studioDrills(query?: StudioDrillQuery): Promise<readonly StudioDrillView[]>;
   saveStudioDrill(
@@ -298,6 +288,16 @@ export interface StudioApi {
   studioLineups(query?: { teamId?: Id<"team"> }): Promise<readonly StudioLineupSummary[]>;
   studioLineup(id: Id<"lineup">): Promise<StudioLineupView>;
   saveStudioLineup(input: Idempotent & LineupDraft): Promise<StudioLineupView>;
+
+  /** The academy's own formations (row 2.67), for one sport or all. Staff only. */
+  studioFormations(query?: { sportKey?: SportKey }): Promise<readonly StudioFormation[]>;
+  /**
+   * Creates (no id) or edits (id + version — every edit bumps the version; lineups keep the
+   * one they were picked against). `invalid_argument` when the slots don't fill the format.
+   */
+  saveStudioFormation(
+    input: Idempotent & FormationDraft & { id?: string; version?: number },
+  ): Promise<StudioFormation>;
 
   /** Archives (never hard-deletes) a board, drill, plan or lineup. */
   archiveStudioItem(

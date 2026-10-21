@@ -7,7 +7,10 @@
 - The access rule is `visibleTo` in `filter.ts` (same tenant + scope inside a granted path),
   over the paths of the caller's **staff-role** grants only (`staffPaths`): a family grant
   (guardian, athlete) never turns into a feed of other children's record ids.
-  Change it only with a test in `live.test.ts`.
+  Families get a second, narrower rule (row 2.63): only `FAMILY_RESOURCES` (`event`, `fixture`,
+  `match`, `standing`) inside the team paths their athletes are rostered on, resolved once at
+  connect from `people.familyTeamPaths()`. Never widen that allow-list to athlete, attendance,
+  invoice or document notices. Change either rule only with a test in `live.test.ts`.
 - Publishers import only the `recordChanged` Topic from `events.ts` and wrap the publish in
   `announce()` (`lib/realtime/changes.ts`) so a failed notice never fails a committed write.
 - `fanout.ts` holds module singletons (hub, relay) and the subscription; `hub.ts` and

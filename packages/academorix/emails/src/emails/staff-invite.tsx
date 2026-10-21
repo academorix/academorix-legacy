@@ -1,5 +1,6 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, LinkFallback, Note, Paragraph, Title } from "../components/parts";
+import { emailMarkup } from "../components/markup";
 import { bilingual, type EmailLocale } from "../i18n";
 
 export type StaffInviteRole = "coach" | "head_coach" | "front_desk";
@@ -24,7 +25,7 @@ const copy = bilingual({
       `Join ${p.academy.name} as ${roleWord.en[p.role]}. The invite works for ${p.expiresInDays} days.`,
     eyebrow: "Staff invite",
     title: (academy: string) => `Join ${academy}`,
-    greeting: (n: string) => `Hi ${n},`,
+    greeting: (n: string) => (n ? `Hi ${n},` : "Hi,"),
     body: (p: StaffInviteEmailProps) =>
       `${p.inviterName} invited you to join ${p.academy.name} on Academorix as ${roleWord.en[p.role]}.`,
     how: (days: number) =>
@@ -41,7 +42,7 @@ const copy = bilingual({
       `انضم إلى ${p.academy.name} بصفة ${roleWord.ar[p.role]}. تعمل الدعوة لمدة ${p.expiresInDays} أيام.`,
     eyebrow: "دعوة فريق العمل",
     title: (academy: string) => `انضم إلى ${academy}`,
-    greeting: (n: string) => `مرحباً ${n}،`,
+    greeting: (n: string) => (n ? `مرحباً ${n}،` : "مرحباً،"),
     body: (p: StaffInviteEmailProps) =>
       `دعاك ${p.inviterName} للانضمام إلى ${p.academy.name} على Academorix بصفة ${roleWord.ar[p.role]}.`,
     how: (days: number) =>
@@ -58,7 +59,7 @@ const copy = bilingual({
       `Присоединитесь к ${p.academy.name} как ${roleWord.ru[p.role]}. Приглашение действительно ${p.expiresInDays} дней.`,
     eyebrow: "Приглашение персонала",
     title: (academy: string) => `Присоединиться к ${academy}`,
-    greeting: (n: string) => `Привет, ${n}!`,
+    greeting: (n: string) => (n ? `Привет, ${n}!` : "Здравствуйте!"),
     body: (p: StaffInviteEmailProps) =>
       `${p.inviterName} пригласил вас присоединиться к ${p.academy.name} в Academorix как ${roleWord.ru[p.role]}.`,
     how: (days: number) =>
@@ -87,6 +88,7 @@ export default function StaffInviteEmail(p: StaffInviteEmailProps) {
       locale={p.locale}
       mandatoryReason={t.reason(p)}
       eyebrow={{ label: t.eyebrow, tone: "neutral" }}
+      markup={emailMarkup(t.preview(p), { type: "ViewAction", name: t.cta, url: p.acceptUrl })}
     >
       <Title>{t.title(p.academy.name)}</Title>
       <Paragraph>{t.greeting(p.inviteeFirstName)}</Paragraph>

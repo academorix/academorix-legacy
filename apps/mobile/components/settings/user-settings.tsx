@@ -9,10 +9,11 @@ import {
 import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/native";
 import * as Haptics from "expo-haptics";
-import { ListGroup, Switch, useToast } from "heroui-native";
+import { ListGroup, Switch } from "heroui-native";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { Pill } from "@/components/ui/pill";
 import { Eyebrow } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
@@ -33,8 +34,8 @@ function userGroups(): Group[] {
   const out: Group[] = [];
   for (const p of SETTINGS_PAGES)
     for (const g of p.groups) {
-      // Tours has its own section (components/settings/tours-settings.tsx).
-      if (g.id === "tours") continue;
+      // Tours has its own section; the app icon has its picker (components/appearance).
+      if (g.id === "tours" || g.id === "icon") continue;
       const user = g.keys
         .map((k) => SETTINGS_FORM[k])
         .filter((m) => (m.scopes as readonly string[]).includes("user") && !m.operatorOnly);

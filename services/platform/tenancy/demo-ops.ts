@@ -4,7 +4,6 @@ import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
 import { error, info } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
-import { CacheKeyExists } from "encore.dev/storage/cache";
 
 import { idempotent } from "../../lib/idempotency";
 import { hitIp, type RateLimitRule } from "../../lib/rate-limit";
@@ -15,10 +14,17 @@ import {
   seedAllowed,
   type SeedEnvironment,
 } from "../../lib/seed/policy";
-import { demoSeedLock, demoSeedRuns, idempotencyStore, opsSeedCounters } from "./cache";
-import type { DemoRunMode, DemoRunStatus, DemoSeedRunRecord } from "./demo-run-types";
-import { runDemoWorld } from "./demo-run";
-import { demoSeedRequested } from "./events";
+import { idempotencyStore, opsSeedCounters } from "./cache";
+import { beginStep, claimRun, completeStep, finishRun, getRun, queueRun } from "./demo-run-store";
+import type {
+  DemoRunMode,
+  DemoRunResult,
+  DemoRunState,
+  DemoRunStatus,
+  DemoSeedRunRecord,
+} from "./demo-run-types";
+import { demoRunResult, demoStepNames, runDemoStep } from "./demo-run";
+import { demoSeedRequested, type DemoSeedRequestedV1 } from "./events";
 import { runReviewWorld } from "./review-run";
 import { seedKey } from "./secrets";
 
@@ -47,15 +53,16 @@ import { seedKey } from "./secrets";
  * key, same rate limit — and reading that run's status. `seed`, `reset` and anything else stay
  * not_found there, with or without a key.
  *
- * The run itself takes minutes (every service's seed, then the coverage count), longer than a
- * request may stay open, so the endpoint only queues it; tenancy's worker below runs it and keeps
- * the status in the cache for three days. Nothing here logs or returns a key or a password.
+ * The run itself takes half an hour (every service's seed, then the coverage count), longer than
+ * a request may stay open, so the endpoint only queues it; tenancy's worker below runs it as a
+ * CHAIN OF SHORT STEPS — one Pub/Sub message per step, each publishing the next — and keeps the
+ * status and per-step progress in the database (`demo_seed_runs`, tenancy/demo-run-store.ts) —
+ * never the cache, which an instance restart wipes. Nothing here logs or returns a key or a
+ * password.
  */
 
 /** Every call (any outcome) counts; generous for a human, slow for a guesser. */
 const OPS_RULE: RateLimitRule = { bucket: "ops-seed-ip", max: 20, windowMs: 15 * 60_000 };
-
-const LOCK = { lock: "demo-world" };
 
 /** Constant-time comparison of a presented key with the configured one (both hashed first). */
 export function seedKeyMatches(
@@ -119,25 +126,13 @@ export interface DemoRunQueued {
 
 const statusPath = (runId: string) => `/ops/seed-demo/runs/${runId}`;
 
-async function enqueue(mode: DemoRunMode): Promise<DemoRunQueued> {
-  const inFlight = await demoSeedLock.get(LOCK);
-  if (inFlight) {
-    const run = await demoSeedRuns.get({ runId: inFlight.runId });
-    return {
-      runId: inFlight.runId,
-      mode: run?.mode ?? mode,
-      status: run?.status ?? "queued",
-      statusPath: statusPath(inFlight.runId),
-    };
-  }
+/**
+ * Queue a run, or answer the one in flight. The single-flight lock is the database's partial
+ * unique index (`demo_seed_runs_one_active`), so two instances racing answer the same run.
+ */
+async function enqueue(mode: DemoRunMode, attempt = 0): Promise<DemoRunQueued> {
   const runId = randomUUID();
   const now = new Date().toISOString();
-  try {
-    await demoSeedLock.setIfNotExists(LOCK, { runId, since: now });
-  } catch (e) {
-    if (e instanceof CacheKeyExists) return enqueue(mode); // lost a race: answer the winner
-    throw e;
-  }
   const record: DemoSeedRunRecord = {
     runId,
     mode,
@@ -147,8 +142,27 @@ async function enqueue(mode: DemoRunMode): Promise<DemoRunQueued> {
     finishedAt: null,
     result: null,
     error: null,
+    currentStep: null,
+    stepsDone: 0,
+    stepsTotal: null,
+    heartbeatAt: null,
   };
-  await demoSeedRuns.set({ runId }, record);
+  let q: { run: DemoSeedRunRecord; queued: boolean };
+  try {
+    q = await queueRun(record);
+  } catch (e) {
+    // The holder finished between the insert attempt and the read (demo-run-store.ts): retry.
+    if (attempt < 2 && e instanceof Error && e.message.includes("lock changed hands"))
+      return enqueue(mode, attempt + 1);
+    throw e;
+  }
+  if (!q.queued)
+    return {
+      runId: q.run.runId,
+      mode: q.run.mode,
+      status: q.run.status,
+      statusPath: statusPath(q.run.runId),
+    };
   await demoSeedRequested.publish({ version: 1, runId, mode, requestedAt: now });
   info("demo-world run queued", { runId, mode });
   return { runId, mode, status: "queued", statusPath: statusPath(runId) };
@@ -219,9 +233,7 @@ export const seedDemoRun = api(
   { expose: true, auth: false, method: "GET", path: "/ops/seed-demo/runs/:runId", sensitive: true },
   async (req: RunStatusRequest): Promise<DemoSeedRunRecord> => {
     await admit("status", req.seedKey);
-    const run = /^[0-9a-f-]{36}$/.test(req.runId)
-      ? await demoSeedRuns.get({ runId: req.runId })
-      : undefined;
+    const run = /^[0-9a-f-]{36}$/.test(req.runId) ? await getRun(req.runId) : undefined;
     if (!run) throw APIError.notFound("not found");
     return run;
   },
@@ -229,62 +241,112 @@ export const seedDemoRun = api(
 
 // --- the worker -----------------------------------------------------------------------------------
 
-export const _demoSeedWorker = new Subscription(demoSeedRequested, "demo-seed-worker", {
-  handler: async (msg) => {
-    const current = await demoSeedRuns.get({ runId: msg.runId });
-    // At-least-once delivery: a run that already started or finished is not run again.
-    if (current && current.status !== "queued") return;
-    const base: DemoSeedRunRecord = current ?? {
-      runId: msg.runId,
-      mode: msg.mode,
-      status: "queued",
-      requestedAt: msg.requestedAt,
-      startedAt: null,
-      finishedAt: null,
-      result: null,
-      error: null,
-    };
-    const startedAt = new Date().toISOString();
-    await demoSeedRuns.set({ runId: msg.runId }, { ...base, status: "running", startedAt });
-    try {
-      const source = { password: null, useDemoPasswordSecret: true };
-      const result =
-        msg.mode === "review" ? await runReviewWorld(source) : await runDemoWorld(msg.mode, source);
-      await demoSeedRuns.set(
-        { runId: msg.runId },
-        {
-          ...base,
-          status: "succeeded",
-          startedAt,
-          finishedAt: new Date().toISOString(),
-          result,
-        },
-      );
-      info("demo-world run finished", {
-        runId: msg.runId,
-        tables: result.coverage.tables,
-        withRows: result.coverage.withRows,
-      });
-    } catch (e) {
-      const errorMsg = (e instanceof Error ? e.message : String(e)).slice(0, 500);
-      error("demo-world run failed", { runId: msg.runId, error: errorMsg });
-      await demoSeedRuns.set(
-        { runId: msg.runId },
-        {
-          ...base,
-          status: "failed",
-          startedAt,
-          finishedAt: new Date().toISOString(),
-          error: errorMsg,
-        },
-      );
-    } finally {
-      const lock = await demoSeedLock.get(LOCK);
-      if (lock?.runId === msg.runId) await demoSeedLock.delete(LOCK);
+/** What the chain runs: the step names of a mode, and one step (the last returns the result). */
+export interface DemoStepRunner {
+  names(mode: DemoRunMode): string[];
+  run(
+    mode: DemoRunMode,
+    name: string,
+    state: DemoRunState | null,
+  ): Promise<{ state: DemoRunState; result: DemoRunResult | null }>;
+}
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 500);
+
+const source = { password: null, useDemoPasswordSecret: true };
+
+const EMPTY_STATE: DemoRunState = {
+  purge: null,
+  tenants: [],
+  users: [],
+  passwordAccounts: 0,
+  steps: [],
+  coverage: null,
+};
+
+const demoSteps: DemoStepRunner = {
+  // The review academy is one small academy: a single step.
+  names: (mode) => (mode === "review" ? ["review"] : demoStepNames(mode)),
+  async run(mode, name, prior) {
+    if (mode === "review") {
+      const result = await runReviewWorld(source);
+      return { state: prior ?? { ...EMPTY_STATE }, result };
     }
+    const state = await runDemoStep(name, prior, source);
+    return { state, result: name === "coverage" ? demoRunResult(mode, state) : null };
   },
-  // The run takes minutes; a failure is recorded, never retried blindly (reset to recover). A
-  // redelivery after the deadline finds the run `running` and returns at once.
+};
+
+/**
+ * One delivery: run step `msg.step` (0 when absent) of the run, then publish the next step — or,
+ * after the last, record the result. Each step is one bounded unit (≈ 2 min at most), so a
+ * Cloud Run push request never runs long enough to be timed out, throttled or scaled in.
+ *   - The first step claims the run (queued → running); `beginStep` admits a step once, so a
+ *     redelivered step — done, or still in flight — does nothing.
+ *   - A step that throws fails the run with the step's name; nothing is retried blindly
+ *     (every step is idempotent: run `seed` again to finish).
+ * Exported with injectable steps and publisher for the tests.
+ */
+export async function runChainStep(
+  msg: DemoSeedRequestedV1,
+  steps: DemoStepRunner = demoSteps,
+  publish: (m: DemoSeedRequestedV1) => Promise<unknown> = (m) => demoSeedRequested.publish(m),
+): Promise<void> {
+  const names = steps.names(msg.mode);
+  const index = msg.step ?? 0;
+  const name = names[index];
+  if (name === undefined) return;
+  if (index === 0) await claimRun(msg.runId, names.length);
+  const begun = await beginStep(msg.runId, index, name);
+  if (!begun) return;
+  const fail = async (errorMsg: string) => {
+    error("demo-world run failed", { runId: msg.runId, step: name, error: errorMsg });
+    const run = await getRun(msg.runId);
+    if (!run) return;
+    await finishRun({
+      ...run,
+      status: "failed",
+      finishedAt: new Date().toISOString(),
+      // A half-built demo academy is resumed by the next plain run (tenancy/dev-seed.ts).
+      error:
+        `step ${name}: ${errorMsg}` +
+        (msg.mode === "review" ? "" : " — run `seed` (no reset) to finish"),
+    });
+  };
+  let out: { state: DemoRunState; result: DemoRunResult | null };
+  try {
+    out = await steps.run(msg.mode, name, begun.state);
+  } catch (e) {
+    await fail(message(e));
+    return;
+  }
+  // The run went stale meanwhile (read as "interrupted"): the chain stops here.
+  if (!(await completeStep(msg.runId, name, out.state))) return;
+  const next = index + 1;
+  if (next < names.length) {
+    try {
+      await publish({ ...msg, step: next });
+    } catch (e) {
+      await fail(`publishing the next step: ${message(e)}`);
+    }
+    return;
+  }
+  const run = await getRun(msg.runId);
+  if (!run) return;
+  const result = out.result ?? demoRunResult(msg.mode, out.state);
+  await finishRun({ ...run, status: "succeeded", finishedAt: new Date().toISOString(), result });
+  info("demo-world run finished", {
+    runId: msg.runId,
+    tables: result.coverage.tables,
+    withRows: result.coverage.withRows,
+  });
+}
+
+export const _demoSeedWorker = new Subscription(demoSeedRequested, "demo-seed-worker", {
+  handler: (msg) => runChainStep(msg),
+  // One step per delivery, each a couple of minutes at most. A failure is recorded, never
+  // retried blindly; a redelivery finds its step begun or done and returns at once. If the
+  // chain breaks (instance died), the heartbeat goes stale and the run reads "interrupted".
   ackDeadline: "10m",
   retryPolicy: { maxRetries: 0 },
 });

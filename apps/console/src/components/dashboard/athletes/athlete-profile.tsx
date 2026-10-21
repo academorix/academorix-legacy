@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { usePageCommands, type Command } from "@/components/platform/command-center/registry";
 import { notify } from "@/components/platform/notify";
 import { ActivityPanel } from "@/components/platform/records/activity-panel";
@@ -31,7 +32,6 @@ import {
   CirclePause,
   CirclePlay,
   ClockArrowRotateLeft,
-  Ellipsis,
   Envelope,
   FileText,
   Pencil,
@@ -40,7 +40,7 @@ import {
   Receipt,
   Star,
 } from "@gravity-ui/icons";
-import { Button, Dropdown, Description, Label, Tabs } from "@heroui/react";
+import { Button, Tabs } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, Outlet, useNavigate, useParams } from "react-router";
 
@@ -67,15 +67,18 @@ import { HistoryTab as AuditHistory } from "../audit";
 import { AthleteFootbarTab } from "../footbar/athlete-footbar-tab";
 import { AthleteCardPanel } from "../player-card";
 import { useFootbarSuggestedValues } from "../footbar/use-suggested-values";
-import { Person360 } from "../people/person-360";
+import { Person360, type Person360Action } from "../people/person-360";
+import { RecordPresence } from "../presence/record-presence";
 import { MembershipChip } from "../status";
-import { EmptyNote, ErrorNote, DetailSkeleton, RowsSkeleton } from "../ui";
+import { ErrorNote, DetailSkeleton, RowsSkeleton } from "../ui";
 import { AthleteStatusChip, CheckLine, DocumentStatusChip, EligibilityBadge } from "./chips";
 import { InvoiceKpis, InvoiceRows } from "./billing-panel";
 import { ConsentsTab, GuardiansTab } from "./profile-guardians";
 import { DocumentsTab } from "./profile-documents";
 import { GoalsTab } from "./profile-goals";
+import { NotesTab } from "./profile-notes";
 import { EnrollmentsTab } from "./profile-enrollments";
+import { openTransferCount, TransfersTab } from "./profile-transfers";
 import { TabHeader, useOpenFromUrl } from "./profile-kit";
 import { mapErrors, today } from "./register-flow";
 import { STATUS_ACTION_LABEL, STATUS_ACTION_PAST, StatusActionDialog } from "./status-dialog";
@@ -84,8 +87,8 @@ import { useUrlView } from "../layout";
 /*
  * /athletes/:id — Athlete 360, a RouteDrawer (xl; a bottom sheet below 900px) on the People 360
  * shell (../people/person-360): cover, photo, name, status, ••• menu, "ID · Athlete · Academy",
- * tabs, footer. Tabs: Overview · Guardians · Documents · Consents · Enrollments & transfers ·
- * Card · Goals · Attendance · Performance · Billing · History. Edit, transfer and
+ * tabs, footer. Tabs: Overview · Guardians · Documents · Consents · Enrollments · Transfers ·
+ * Card · Goals · Notes · Attendance · Performance · Billing · History. Edit, transfer and
  * suspend / reactivate / archive (with reasons) sit in the ••• menu, each with its icon; the
  * header and tabs are fixed so the summary never shifts when a tab loads. What the caller may
  * do comes from the server (`can`, `statusActions`) — never recomputed here.
@@ -98,8 +101,10 @@ const TAB_IDS = [
   "documents",
   "consents",
   "enrollments",
+  "transfers",
   "card",
   "goals",
+  "notes",
   "footbar",
   "attendance",
   "performance",
@@ -287,8 +292,14 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
     },
     { id: "consents", label: tr("console.athletes.profile.tab.consents") },
     { id: "enrollments", label: tr("console.athletes.profile.tab.enrollments") },
+    {
+      id: "transfers",
+      label: tr("console.athletes.transfers.title"),
+      badge: openTransferCount(d) || undefined,
+    },
     { id: "card", label: tr("console.athletes.profile.tab.card") },
     { id: "goals", label: tr("console.goals.tab") },
+    { id: "notes", label: tr("console.coachNotes.tab") },
     // Wearable data only exists for sports a provider supports (registry-driven, not a sport literal).
     ...(d.enrollments.some((e) => WEARABLE_PROVIDERS.footbar.sports.includes(e.sportKey))
       ? [{ id: "footbar" as const, label: "Footbar" }]
@@ -304,70 +315,39 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
     ...(coach ? [] : [{ id: "activity" as const, label: tr("console.activity.title") }]),
   ];
 
-  const hasMenu = d.can.edit || d.can.requestTransfer || allowed.length > 0;
+  const menuActions: Person360Action[] = [
+    ...(d.can.edit
+      ? [{ id: "edit", label: tr("console.athletes.profile.edit.title"), icon: Pencil }]
+      : []),
+    ...(d.can.requestTransfer && active.length > 0
+      ? [
+          {
+            id: "transfer",
+            label: tr("console.athletes.enrollments.requestTransfer"),
+            icon: ArrowRightArrowLeft,
+          },
+        ]
+      : []),
+    ...allowed.map((a) => ({
+      id: a.action,
+      label: `${tr(STATUS_ACTION_LABEL[a.action])}…`,
+      icon: ACTION_ICON[a.action],
+      danger: a.action === "archive",
+      blockedReason: a.blockedReason ?? undefined,
+    })),
+  ];
 
   return (
     <>
       <Person360
-        actions={
-          hasMenu ? (
-            <Dropdown>
-              <Button
-                isIconOnly
-                aria-label={tr("console.athletes.profile.statusActions", { name })}
-                className="bg-background/70 backdrop-blur"
-                size="sm"
-                variant="ghost"
-              >
-                <Ellipsis aria-hidden className="size-4" />
-              </Button>
-              <Dropdown.Popover className="min-w-[240px]" placement="bottom end">
-                <Dropdown.Menu
-                  aria-label={tr("console.athletes.profile.statusActions", { name })}
-                  disabledKeys={allowed.filter((a) => a.blockedReason).map((a) => a.action)}
-                  onAction={(k) => {
-                    if (k === "edit") openEdit();
-                    else if (k === "transfer") void navigate("transfer");
-                    else setStatusAction(k as AthleteStatusAction);
-                  }}
-                >
-                  {d.can.edit ? (
-                    <Dropdown.Item id="edit" textValue={tr("console.athletes.profile.edit.title")}>
-                      <Pencil aria-hidden className="size-4 text-muted" />
-                      <Label>{tr("console.athletes.profile.edit.title")}</Label>
-                    </Dropdown.Item>
-                  ) : null}
-                  {d.can.requestTransfer && active.length > 0 ? (
-                    <Dropdown.Item
-                      id="transfer"
-                      textValue={tr("console.athletes.enrollments.requestTransfer")}
-                    >
-                      <ArrowRightArrowLeft aria-hidden className="size-4 text-muted" />
-                      <Label>{tr("console.athletes.enrollments.requestTransfer")}</Label>
-                    </Dropdown.Item>
-                  ) : null}
-                  {allowed.map((a) => {
-                    const I = ACTION_ICON[a.action];
-                    return (
-                      <Dropdown.Item
-                        key={a.action}
-                        id={a.action}
-                        textValue={tr(STATUS_ACTION_LABEL[a.action])}
-                        variant={a.action === "archive" ? "danger" : undefined}
-                      >
-                        <I aria-hidden className="size-4" />
-                        <div className="flex flex-col">
-                          <Label>{tr(STATUS_ACTION_LABEL[a.action])}…</Label>
-                          {a.blockedReason ? <Description>{a.blockedReason}</Description> : null}
-                        </div>
-                      </Dropdown.Item>
-                    );
-                  })}
-                </Dropdown.Menu>
-              </Dropdown.Popover>
-            </Dropdown>
-          ) : null
-        }
+        menu={{
+          actions: menuActions,
+          onAction: (k) => {
+            if (k === "edit") openEdit();
+            else if (k === "transfer") void navigate("transfer");
+            else setStatusAction(k as AthleteStatusAction);
+          },
+        }}
         cancelLabel={tr("console.athletes.common.close")}
         chips={
           <>
@@ -378,6 +358,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
             <SummariseChip
               prompt={tr("console.athletes.profile.summarise", { name: d.athlete.firstName })}
             />
+            <RecordPresence id={d.athlete.id} type="athlete" />
           </>
         }
         facts={[
@@ -413,11 +394,17 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         <Tabs.Panel id="enrollments">
           <EnrollmentsTab detail={d} />
         </Tabs.Panel>
+        <Tabs.Panel id="transfers">
+          <TransfersTab detail={d} />
+        </Tabs.Panel>
         <Tabs.Panel id="card">
           <CardTab detail={d} />
         </Tabs.Panel>
         <Tabs.Panel id="goals">
           <GoalsTab detail={d} />
+        </Tabs.Panel>
+        <Tabs.Panel id="notes">
+          <NotesTab detail={d} />
         </Tabs.Panel>
         <Tabs.Panel id="footbar">
           <AthleteFootbarTab athleteId={d.athlete.id} />
@@ -812,7 +799,7 @@ function PerformanceTab({ athleteId }: { athleteId: Id<"athlete"> }) {
       ) : q.isPending ? (
         <RowsSkeleton label={t("console.development.performance.loadingResults")} rows={4} />
       ) : q.data.tests.length === 0 ? (
-        <EmptyNote title={t("console.development.performance.noTests")} />
+        <EmptyState title={t("console.development.performance.noTests")} />
       ) : (
         <ul className="divide-y divide-separator rounded-lg border border-separator">
           {q.data.tests.map((x) => (
@@ -847,9 +834,12 @@ function CardTab({ detail: d }: { detail: AdminAthleteDetail }) {
   const active = d.enrollments.filter((e) => e.endedOn === null);
   if (!active.length)
     return (
-      <p className="type-small py-6 text-center text-muted">
-        {t("console.athletes.profile.noCard")}
-      </p>
+      <EmptyState
+        className="py-6"
+        pictogram="athlete"
+        title={t("console.athletes.profile.noCardTitle")}
+        why={t("console.athletes.profile.noCard")}
+      />
     );
   return (
     <div className="space-y-6">
@@ -889,7 +879,7 @@ const TIMELINE_ICON: Readonly<Record<TimelineKind, typeof Star>> = {
 function CareerTimeline({ detail: d }: { detail: AdminAthleteDetail }) {
   const t = useT();
   if (d.timeline.length === 0)
-    return <p className="type-small text-muted">{t("console.athletes.profile.timeline.empty")}</p>;
+    return <EmptyState className="py-6" title={t("console.athletes.profile.timeline.empty")} />;
   return (
     <ActivityTimeline
       entries={d.timeline.map((ev) => {
@@ -951,7 +941,7 @@ function BillingTab({ detail: d }: { detail: AdminAthleteDetail }) {
         ) : !invoices.data ? (
           <RowsSkeleton label={t("console.athletes.profile.billing.loading")} rows={3} />
         ) : mine.length === 0 ? (
-          <EmptyNote illustration="payment" title={t("console.athletes.profile.billing.empty")} />
+          <EmptyState illustration="payment" title={t("console.athletes.profile.billing.empty")} />
         ) : (
           <InvoiceRows invoices={mine} />
         )}

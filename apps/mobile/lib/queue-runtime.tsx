@@ -4,6 +4,7 @@
  * Mounts once in the app root (brief 04). Provides:
  * - useQueue(): the queue operations and state for the signed-in person
  * - useQueuedMarks(eventId): pending attendance.mark payloads for one event
+ * - useQueueStatus(lane): pending + conflict counts of one lane (spec 054 D8)
  *
  * The queue is inert (empty lists, enqueue throws) when signed out.
  */
@@ -29,18 +30,22 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   createMutationQueue,
   type MutationQueue,
+  type QueueLane,
   type QueuePayload,
   type QueueSender,
   nextDelayMs,
 } from "./mutation-queue";
+import { createQueueStorage, openQueueDatabase } from "./queue-storage";
 import { useSession } from "./session";
 
 // ——— Storage Adapter ————————————————————————————————————————————————
 
-const storage = {
+// SQLite on device (lib/queue-storage.ts), migrating the AsyncStorage queue of older builds.
+const storage = createQueueStorage(openQueueDatabase, {
   getItem: (key: string) => AsyncStorage.getItem(key),
   setItem: (key: string, value: string) => AsyncStorage.setItem(key, value),
-};
+  removeItem: (key: string) => AsyncStorage.removeItem(key),
+});
 
 // ——— Context —————————————————————————————————————————————————————————##
 
@@ -89,6 +94,14 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
         athleteId: payload.athleteId,
         status: payload.status,
         note: payload.note ?? undefined,
+      });
+    } else if (payload.kind === "desk.checkIn") {
+      await api.deskCheckIn({
+        idempotencyKey: entry.key,
+        eventId: payload.eventId,
+        athleteIds: payload.athleteIds,
+        stage: payload.stage,
+        observedAt: payload.observedAt,
       });
     } else {
       // Exhaustive check
@@ -147,9 +160,17 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
       if (entryCount < lastFlushCount.current) {
         // Something was sent: invalidate the same roots as the mutation hooks
         await Promise.all(
-          ["attendance", "event", "coachToday", "team", "athlete", "events", "family"].map((root) =>
-            qc.invalidateQueries({ queryKey: [root] }),
-          ),
+          [
+            "attendance",
+            "event",
+            "coachToday",
+            "team",
+            "athlete",
+            "events",
+            "family",
+            "frontDesk",
+            "safety",
+          ].map((root) => qc.invalidateQueries({ queryKey: [root] })),
         );
       }
       lastFlushCount.current = entryCount;
@@ -249,5 +270,17 @@ export function useQueuedMarks(eventId: string) {
         return e.payload.eventId === eventId;
       }),
     [pending, eventId],
+  );
+}
+
+/** Pending and conflict counts of one lane — the Desk tab badge and the "waiting to send" strip. */
+export function useQueueStatus(lane: QueueLane) {
+  const { pending, conflicts } = useQueue();
+  return useMemo(
+    () => ({
+      pending: pending.filter((e) => e.payload.kind === lane).length,
+      conflicts: conflicts.filter((e) => e.payload.kind === lane).length,
+    }),
+    [pending, conflicts, lane],
   );
 }

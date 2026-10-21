@@ -595,7 +595,10 @@ describe("StudioDocument", () => {
         createStudioDocument(board()),
         batch("b0", "add", [{ type: "add", elements: [{ el: "token", ...token("t1", 0, 0) }] }]),
       );
-      doc = extendBatch(doc, batch("g1", "move", [{ type: "translate", ids: ["t1"], dx: 1, dy: 0 }]));
+      doc = extendBatch(
+        doc,
+        batch("g1", "move", [{ type: "translate", ids: ["t1"], dx: 1, dy: 0 }]),
+      );
       doc = dropCommitted(doc, new Set(["b0", "g1"]));
       expect(doc.committed.map((b) => b.id)).toEqual(["g1"]);
     });

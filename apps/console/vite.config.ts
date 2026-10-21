@@ -2,7 +2,7 @@ import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig, loadEnv } from "vite";
+import { defaultClientConditions, defineConfig, loadEnv } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 /*
@@ -109,6 +109,8 @@ export default defineConfig(({ mode }) => {
           // App shell only — network first, so a deploy is picked up on the next load.
           // API responses are never cached (the console always reads live data).
           navigateFallback: "/index.html",
+          // Web push: show and open notifications (row 11.17, public/push-sw.js).
+          importScripts: ["/push-sw.js"],
           globPatterns: ["**/*.{js,css,html,svg,woff2,png,ico}"],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           runtimeCaching: [
@@ -123,6 +125,8 @@ export default defineConfig(({ mode }) => {
       }),
     ],
     resolve: {
+      // Structure Wave D: workspace packages resolve to src/ (docs/plans/structure-v2.md).
+      conditions: ["academorix-source", ...defaultClientConditions],
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
         // Pro's CodeBlock (pulled in by ChatTool) wants the optional `shiki` peer; the console

@@ -3,7 +3,15 @@ import type { Answers } from "@academorix/api";
 import { useJourney, type UseJourney } from "@academorix/api/react";
 import { stepWriteKey, type JourneyId, type StepId } from "@academorix/domain";
 import { Spinner } from "@heroui/react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { useNavigate } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
@@ -55,11 +63,20 @@ export function JourneyRunner({
   docTitle,
   steps,
   celebrate,
+  frameStyle,
+  assist,
 }: {
   journey: JourneyId;
   docTitle: string;
   steps: readonly StepDefinition[];
   celebrate: (j: UseJourney) => ReactNode;
+  /** Draft theme variables for the whole frame (the branding step's live preview). */
+  frameStyle?: CSSProperties;
+  /**
+   * Optional helper beside the step (the AI guide, row 20.20). `apply` merges accepted answers
+   * into the draft and remounts the step so its form shows them.
+   */
+  assist?: (stepId: StepId, apply: (patch: Answers) => void) => ReactNode;
 }) {
   const { t } = useI18n();
   const { me } = useConsoleSession();
@@ -70,6 +87,8 @@ export function JourneyRunner({
   const ids = useMemo(() => steps.map((s) => s.id), [steps]);
   const [view, setView] = useState<{ step: StepId | "celebrate"; dir: 1 | -1 } | null>(null);
   const started = useRef(Date.now());
+  /** Bumped when the guide applies answers: steps read their draft once, on mount. */
+  const [revision, setRevision] = useState(0);
   const persona = me?.personas[0] ?? "staff";
 
   // Resume once the run is known: its current step, or the celebration when complete.
@@ -173,8 +192,18 @@ export function JourneyRunner({
 
   return (
     <WizardNavProvider value={nav}>
-      <WizardFrame docTitle={docTitle} nav={nav} stepKey={String(view.step)}>
-        {ctx && def ? def.render(ctx) : celebrate(j)}
+      <WizardFrame docTitle={docTitle} nav={nav} stepKey={String(view.step)} style={frameStyle}>
+        {ctx && def ? (
+          <>
+            {assist?.(def.id, (patch) => {
+              ctx.setAnswers({ ...ctx.answers, ...patch });
+              setRevision((r) => r + 1);
+            })}
+            <Fragment key={revision}>{def.render(ctx)}</Fragment>
+          </>
+        ) : (
+          celebrate(j)
+        )}
       </WizardFrame>
     </WizardNavProvider>
   );

@@ -28,12 +28,14 @@ import {
   AwardRow,
   AwardTemplateRow,
   CardRow,
+  CardSettingsRow,
   DevAthleteRow,
   DevMarkRow,
   DevSettingsRow,
   GoalCheckInRow,
   GoalCheerRow,
   GoalRow,
+  MetricReadingRow,
   TestResultRow,
   type DevAthlete,
   type DevEnrollment,
@@ -85,9 +87,10 @@ export interface DevSettings {
 
 export async function devSettings(em: Em): Promise<DevSettings> {
   const s = await em.findOne(DevSettingsRow, {});
+  const card = await em.findOne(CardSettingsRow, {});
   return {
     goalLimit: s?.goalLimit ?? GOAL_LIMIT_DEFAULT,
-    hideNumbersUnderAge: s?.hideNumbersUnderAge ?? null,
+    hideNumbersUnderAge: card?.hideNumbersUnderAge ?? null,
   };
 }
 
@@ -181,6 +184,20 @@ export async function loadGoalFacts(em: Em, goals: readonly GoalRec[]): Promise<
       const k = resultKey(r.athleteId, r.testKey);
       results.set(k, [...(results.get(k) ?? []), { value: r.value, recordedAt: r.recordedAt }]);
     }
+  // Wearable metrics: one reading per imported session, merged into the same timeline.
+  const wearableKeys = metricKeys.filter((k) => k.startsWith("wearable."));
+  if (wearableKeys.length) {
+    for (const r of await em.find(
+      MetricReadingRow,
+      { athleteId: { $in: athleteIds as never[] }, metricKey: { $in: wearableKeys } },
+      { orderBy: { measuredAt: "asc" } },
+    )) {
+      const k = resultKey(r.athleteId, r.metricKey);
+      results.set(k, [...(results.get(k) ?? []), { value: r.value, recordedAt: r.measuredAt }]);
+    }
+    for (const rs of results.values())
+      rs.sort((a, b) => a.recordedAt.getTime() - b.recordedAt.getTime());
+  }
   const marks = new Map<string, { at: Date; attended: boolean }[]>();
   if (goals.some((g) => g.type === "commitment" && g.target.commitment === "attendance"))
     for (const m of await em.find(

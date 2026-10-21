@@ -49,16 +49,19 @@ Known doc drift to fix while automating (do not trust these without checking):
 
 - `docs/MOBILE-RELEASE.md` says `runtimeVersion` uses the `fingerprint` policy. `app.json` has
   `appVersion` (commit `6f3373a2` pinned it so local EAS builds match). Under `appVersion`, an OTA
-  update reaches every build with the same `version`, even if the native layer differs. `staging.yml`
-  still uses the `fingerprint` job to decide build versus update. `TODO(verify)` which policy is intended.
+  update reaches every build with the same `version`, even if the native layer differs, so a native
+  change needs a version bump. `staging.yml` now decides build versus update by `runtime_version` (not
+  `fingerprint`), and `apps/mobile/scripts/check-store-version.mjs` (mobile `lint`) fails when a workflow
+  matches builds by fingerprint under `appVersion`. `TODO(verify)` that `appVersion` stays the intended policy.
 - `docs/MOBILE-RELEASE.md` says `preview.yml` / `staging.yml` run on PR / push. Commit `bcf4f8e6`
   made them manual (`workflow_dispatch` only) to save EAS credits. `preview.yml` was not re-read for
   this record; `TODO(verify)`.
 - The old store checklist said there is no third-party login (section 19 of `REMAINING-TASKS.md` replaces it). Apple and Google sign-in shipped (commit
   `778359f9`, `usesAppleSignIn: true`, ADR 0009). Update the review notes in `store.config.json`
   ("email and password only") and the 4.8 line.
-- `store/APP-PRIVACY.md` says no Sentry / crash SDK. ADR 0008 added `@sentry/react-native`. The
-  Diagnostics rows (iOS) and the Families SDK table (Play) must say so.
+- Resolved: `store/APP-PRIVACY.md` (Diagnostics → Crash Data) and `store/PLAY-CONSOLE.md` (Families SDK
+  table, crash logs) declare Sentry (`@sentry/react-native`, ADR 0008). Both stay true only while the
+  Sentry project keeps "Prevent Storing of IP Addresses" on (owner decision 2026-10-18).
 - `docs/MOBILE-RELEASE.md` setup step 3 (ASC key in EAS) and the old store checklist section 0 (blank review
   contact) are partly stale: `ascAppId` is set; the review contact name is filled (`e5afd795`) but
   `phone` and `demoUsername` are still blank in `store.config.json`.
@@ -182,9 +185,9 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `REMAINING
 - **Screenshots.** Not uploaded by EAS. Capture with `apps/mobile/scripts/store-screenshots.sh` (Maestro,
   dedicated simulator/emulator, Release build, never the shared dev simulator). Layout and sizes in
   `store/screenshots/README.md`: iPhone 6.9" 1320x2868, 6.5" 1284x2778, iPad 13" 2064x2752 (required:
-  `supportsTablet: true`); Android phone 1080x1920, tablets 7"/10" 9:16. Six shots per locale (en-US, ar-SA RTL):
-  family home, schedule, payments, coach today, register, athlete progress. No AI, Studio, Footbar,
-  messaging or medical screens. Current repo state: `store/screenshots/en` only; the five `*ai*.png` files must be deleted.
+  `supportsTablet: true`); Android phone 1080x1920, tablets 7"/10" 9:16. Six shots per locale (en-US, ar-SA RTL), in store order:
+  family home, safe pickup code, coach register, schedule, invoices, documents / sign. No AI, Studio, Footbar,
+  messaging or medical screens. No captured set is in the repo yet.
 - **Play graphics.** `node apps/mobile/store/graphics/generate.mjs` (needs `rsvg-convert` and
   ImageMagick) writes `icon-512.png` (opaque RGB) and `feature-graphic-{en,ar}.png` (1024x500) from brand assets.
 - **App Privacy (iOS).** Manual in App Store Connect, answers in `store/APP-PRIVACY.md`: tracking No;
@@ -194,11 +197,11 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `REMAINING
   is set in production. Open items there: push token as Device ID, DOB category, Sentry rows (stale), PostHog key.
 - **Data safety (Play).** Manual, answers in `store/PLAY-CONSOLE.md` section 6; encrypted in
   transit; deletion URL `https://academorix.com/legal/delete-account` (the page was added on the
-  landing per session notes; `TODO(verify)` live). Target audience includes under-13, so the **Families policy** applies (section 5/5a there; SDK
-  self-certification checks for PostHog, Sentry, Stripe, FCM, Google Sign-In are all still PENDING).
+  landing per session notes; `TODO(verify)` live). Target audience: owner picks 13+ (recommended, row 19.12)
+  or include under-13 (decision 2026-10-04, then the **Families policy** applies: section 5/5a there).
 - **Age / content rating.** iOS: advisory in config; newer Apple questions answered by hand (Messaging
   No, UGC No, Ads No, parental controls No, age assurance No); expected 4+. Play: IARC questionnaire
-  (All other app types; interaction No while messaging is off), expected Everyone / PEGI 3.
+  (Reference, News, or Educational; users interact **Yes**, messaging is on), expected Everyone / PEGI 3.
 - **Review notes and demo account.** Notes are in `apple.review.notes`. Demo guardian account on
   **production** in a dedicated review academy (seeded; also `review-coach@academorix.com` for the
   coach tabs). Username `review@academorix.com` (in `PLAY-CONSOLE.md`; `apple.review.demoUsername`
@@ -300,19 +303,9 @@ from Infisical `/ci` (prod) via GitHub OIDC, `expo-github-action` with `EXPO_TOK
 TestFlight group/changelog step, and `--platform all` submit will fail for Android until the Play service account exists.
 GitHub Actions on `figentra` was also blocked by billing (REMAINING-TASKS 18.2), so it has not run. `.eas/workflows/production.yml` is the preferred path.
 
-### 6.3 Ordered TODO list
+### 6.3 Open work
 
-1. Verify the `TODO(verify)` items above, starting with Play app record and TestFlight group.
-2. Rotate the ASC key (REMAINING-TASKS 18.6), re-upload to EAS, regenerate `AppleClientSecret`, revoke the old key.
-3. Obtain Firebase access; upload the FCM V1 key; send a test push to a TestFlight and a Play build.
-4. Build 15 (iOS + Android) with the chosen route; deliver iOS (submit or Transporter); do the **Play first manual upload**.
-5. Create the Play service account, upload to EAS, test `eas submit -p android` on the internal track.
-6. Read the Play app-signing and EAS upload SHA-256, set `ANDROID_CERT_SHA256` on the web deploy, confirm both `.well-known` files on production.
-7. Fix doc drift (section 1) and complete `store.config.json` (`phone`, `demoUsername`); run `eas metadata:lint` and `metadata:push`.
-8. Build/confirm in-app account deletion and the `/legal/delete-account` page.
-9. Capture screenshots (en + ar, all device classes), delete AI shots, upload; submit privacy label, Data safety, content rating, target audience, Families SDK check.
-10. Add `EXPO_PUBLIC_SENTRY_DSN` / `SENTRY_*` / PostHog decisions; set `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` for production only when live cards ship.
-11. Restore EAS credits or pick the permanent route: either EAS workflows (cloud) or a scripted local pipeline (`scripts/release-mobile.sh`: doctor, local build, submit, with `LANG` and `ANDROID_HOME` handled). Wire either behind `release.yml` approval.
-12. Add a CI check that `app.json` `version` equals `store.config.json` `apple.version`, and that `runtimeVersion` policy matches the workflows.
-13. Link GitHub to EAS, then re-enable `preview.yml` triggers only if credits allow.
-14. Transfer the app from the temporary Apple team to Figentra's (REMAINING-TASKS 4.9); redo signing, APNs and the ASC key afterwards; update `X9L33G82W3` in `eas.json`, `store.config.json` and the AASA route.
+The ordered list that was here is in `REMAINING-TASKS.md`: 4.35 (verify the `TODO(verify)` facts, `ANDROID_CERT_SHA256`,
+the permanent build route, EAS ↔ GitHub, the `runtimeVersion` check), 18.6 (ASC key), 18.7 (FCM), 4.18 and 4.8
+(builds, Play first upload, service account), 19.1–19.12 (listing, screenshots, privacy, submit), 15.3 (Families
+SDK check), 1.3 / 4.16 / 4.21 (Sentry, Stripe key, PostHog), 4.9 (team transfer).

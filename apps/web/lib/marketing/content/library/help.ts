@@ -444,4 +444,128 @@ Read more about [safe pickup and safeguarding in Academorix](/safety).
 `,
     },
   ),
+  help(
+    "take-attendance",
+    "staff",
+    {
+      title: "Take attendance for a session",
+      summary:
+        "Open today's session, mark who is present, and save the register. Families see the result straight away.",
+      body: `
+Coaches take attendance from the coach app or the console, in under a minute per session.
+## Mark the register
+1. Open **Today** and choose the session.
+2. Mark each athlete **Present**, **Late** or **Absent**.
+3. Add a short note where it helps, for example a reason for absence.
+4. Save. You can save a draft and finish later.
+## What happens next
+- Guardians see their child's attendance in the family app.
+- Absences count against the programme's attendance rate in reports.
+- If a child is marked absent without notice, the academy can be alerted.
+## Corrections
+A saved register can be corrected by the coach or an admin. Each change records who made it and when.
+`,
+    },
+    {
+      title: "تسجيل الحضور لحصة",
+      summary: "افتح حصة اليوم، وسجّل من حضر، واحفظ السجل. ترى العائلات النتيجة فوراً.",
+      body: `
+يسجّل المدرّبون الحضور من تطبيق المدرّب أو لوحة التحكم، في أقل من دقيقة لكل حصة.
+## سجّل الحضور
+1. افتح **اليوم** واختر الحصة.
+2. حدّد كل رياضي: **حاضر** أو **متأخر** أو **غائب**.
+3. أضف ملاحظة قصيرة عند الحاجة، مثل سبب الغياب.
+4. احفظ. ويمكنك حفظ مسودة وإكمالها لاحقاً.
+## ماذا يحدث بعد ذلك
+- يرى أولياء الأمور حضور طفلهم في تطبيق العائلات.
+- يُحتسب الغياب ضمن نسبة حضور البرنامج في التقارير.
+- إذا غاب طفل دون إشعار، يمكن تنبيه الأكاديمية.
+## التصحيحات
+يمكن للمدرّب أو المسؤول تصحيح سجل محفوظ. ويسجّل كل تعديل من أجراه ومتى.
+`,
+    },
+    {
+      title: "Отметка посещаемости занятия",
+      summary:
+        "Откройте занятие, отметьте присутствующих и сохраните журнал. Семьи видят результат сразу.",
+      body: `
+Тренеры отмечают посещаемость в приложении для тренеров или в панели управления — меньше минуты на занятие.
+## Заполните журнал
+1. Откройте **Сегодня** и выберите занятие.
+2. Отметьте каждого спортсмена: **Присутствует**, **Опоздал** или **Отсутствует**.
+3. При необходимости добавьте короткую заметку, например причину отсутствия.
+4. Сохраните. Можно сохранить черновик и закончить позже.
+## Что дальше
+- Родители видят посещаемость ребёнка в приложении для семей.
+- Пропуски учитываются в показателе посещаемости программы в отчётах.
+- Если ребёнок отсутствует без предупреждения, можно оповестить академию.
+## Исправления
+Сохранённый журнал может исправить тренер или администратор. Каждое изменение фиксирует, кто его внёс и когда.
+`,
+    },
+  ),
+  help(
+    "message-families",
+    "guardianApp",
+    {
+      title: "Message your academy",
+      summary:
+        "Send and read messages in the family app. Guardians are copied on every conversation with a child under 18.",
+      body: `
+Messages keep communication with your academy in one place, in the app.
+## Send a message
+1. Open **Messages** and choose **New message**.
+2. Pick the coach or the academy team.
+3. Write your message and send. You can attach a photo or document.
+## Who can see a conversation
+- Only the people in it.
+- A guardian is copied on every conversation between staff and a child under 18.
+- Staff cannot delete messages. You can hide a conversation for yourself.
+## Notifications
+You get a notification for a new message. Previews are short and never include attachment names.
+## Report a concern
+Use **Report** on a message if something is not right. The academy's safeguarding lead reviews it.
+`,
+    },
+    {
+      title: "راسل أكاديميتك",
+      summary:
+        "أرسل الرسائل واقرأها في تطبيق العائلات. يُنسخ وليّ الأمر في كل محادثة مع طفل دون 18 عاماً.",
+      body: `
+تجمع الرسائل التواصل مع أكاديميتك في مكان واحد داخل التطبيق.
+## أرسل رسالة
+1. افتح **الرسائل** واختر **رسالة جديدة**.
+2. اختر المدرّب أو فريق الأكاديمية.
+3. اكتب رسالتك وأرسلها. ويمكنك إرفاق صورة أو مستند.
+## من يرى المحادثة
+- الأشخاص المشاركون فيها فقط.
+- يُنسخ وليّ الأمر في كل محادثة بين الطاقم وطفل دون 18 عاماً.
+- لا يستطيع الطاقم حذف الرسائل. ويمكنك إخفاء المحادثة من جهتك.
+## الإشعارات
+تصلك إشعارات بالرسائل الجديدة. المعاينة قصيرة ولا تتضمن أسماء المرفقات.
+## الإبلاغ عن مشكلة
+استخدم **إبلاغ** على أي رسالة إن بدا فيها ما يقلق. ويراجعها مسؤول الحماية في الأكاديمية.
+`,
+    },
+    {
+      title: "Сообщения академии",
+      summary:
+        "Отправляйте и читайте сообщения в приложении для семей. Родитель получает копию каждой переписки с ребёнком до 18 лет.",
+      body: `
+Сообщения собирают общение с академией в одном месте, в приложении.
+## Отправить сообщение
+1. Откройте **Сообщения** и выберите **Новое сообщение**.
+2. Выберите тренера или команду академии.
+3. Напишите и отправьте. Можно прикрепить фото или документ.
+## Кто видит переписку
+- Только её участники.
+- Родитель получает копию каждой переписки сотрудников с ребёнком до 18 лет.
+- Сотрудники не могут удалять сообщения. Вы можете скрыть переписку у себя.
+## Уведомления
+О новом сообщении приходит уведомление. Превью короткое и не содержит названий вложений.
+## Сообщить о проблеме
+Используйте **Пожаловаться** у сообщения, если что-то не так. Его рассмотрит ответственный за защиту детей в академии.
+`,
+    },
+  ),
 ];

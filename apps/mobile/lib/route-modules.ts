@@ -27,6 +27,7 @@ export const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKe
   ["/events", "schedule"],
   ["/calendar-subscribe", "schedule"],
   ["/facilities", "facilities"],
+  ["/private-sessions", "privateSessions"],
   ["/footbar", "wearables"],
   ["/front-desk", "frontDesk"],
   ["/goals", "goals"],

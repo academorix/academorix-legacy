@@ -86,3 +86,4 @@ export const useTeamMedicalStatus = (teamId: string | null | undefined) => {
 export const useUpdateMedicalProfile = () => useMedicalWrite("updateMedicalProfile");
 export const useRecordClearance = () => useMedicalWrite("recordClearance");
 export const useRecordInjury = () => useMedicalWrite("recordInjury");
+export const useAddInjuryEntry = () => useMedicalWrite("addInjuryEntry");

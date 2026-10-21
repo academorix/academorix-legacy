@@ -5,30 +5,34 @@ import {
   useRecordActivity,
   useRecordStudioBoardBatches,
   useSaveStudioBoard,
+  useSaveStudioFormation,
   useStudioBoard,
+  useStudioFormations,
   useStudioSquad,
   useStudioTeams,
 } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
 import { participantsBucket, roomId } from "@academorix/collaboration";
 import {
-  asFormation,
+  applyAiOps,
+  applyFormation,
+  boardFormations,
   bringToFront,
   canRedo,
   canUndo,
-  captureFormation,
   commitBatch,
   createStudioDocument,
   curveArrow,
   DEFAULT_LAYER_FOR,
-  detachFormation,
   drainCommitted,
   dropAthlete,
   dropCommitted,
   extendBatch,
   findElement,
+  checkFormationDraft,
+  formation as findFormation,
+  formationDraftFromBoard,
   formationTokenIds,
-  layFormation,
   markSynced,
   nextElementId,
   nextMarkerLabel,
@@ -42,25 +46,25 @@ import {
   resolveConflict as resolveRemoteDelete,
   resolveKeyframes,
   resolvePatches,
-  retargetSurface,
   reverseArrow,
   sealBatch,
+  sidePlayers,
   sendToBack,
-  snapToFormation,
   sport,
   summarizeBatches,
   surface as surfaceOf,
   toggleLayerLock,
   totalDuration,
   undoBatch,
+  ungroupFormation,
   type ArrowType,
   type BatchMeta,
   type BatchName,
   type BoardCommand,
   type BoardContent,
   type BoardElement,
-  type BoardFormation,
   type EquipmentKind,
+  type Formation,
   type Id,
   type Point,
   type StudioConflict,
@@ -87,12 +91,13 @@ import {
   FloppyDisk,
   PauseFill,
   PlayFill,
+  Sparkles,
 } from "@gravity-ui/icons";
 import { Button, Card, Chip, Dropdown } from "@heroui/react";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { renderToStaticMarkup } from "react-dom/server";
+import { createPortal, flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
 import { Link, useBlocker, useParams } from "react-router";
 
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
@@ -123,7 +128,7 @@ import {
 import { menuItems, type MenuTarget } from "./context-menu-model";
 import { StudioContextMenu } from "./studio-context-menu";
 import { downloadPng, downloadSvg, printPdf } from "./export";
-import { FormationPanel, templateFormation } from "./formation-panel";
+import { FormationPicker } from "./formation-picker";
 import { RemoteDeleteDialog } from "./remote-delete-dialog";
 import { SurfaceSvg } from "./surface-svg";
 import { ElementInspector, LayersPanel } from "./inspector";
@@ -137,6 +142,7 @@ import { CoachStudioShell, useStudioMode } from "./studio-shell";
 import { BoardToolbar, buildToolGroups } from "./board-toolbar";
 import { useStudioCommands } from "./use-studio-commands";
 import { ShareMenu } from "./share-menu";
+import { StudioAiBar } from "./studio-ai";
 
 /** Route: /studio/boards/:id — lazy chunk; the only place Konva is loaded. */
 export function BoardEditorRoute() {
@@ -201,6 +207,22 @@ const SHORTCUTS = [
   ["⌘S", "console.studio.board.shortcut.save"],
   ["Shift+F10", "console.studio.board.shortcut.contextMenu"],
 ] as const;
+
+/**
+ * An element's SVG as XML, rendered into a detached node. Replaces react-dom/server's
+ * renderToStaticMarkup, which added the whole server renderer to the bundle for one export.
+ */
+function staticSvgMarkup(node: ReactNode): string {
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    flushSync(() => root.render(node));
+    const svg = host.firstElementChild;
+    return svg ? new XMLSerializer().serializeToString(svg) : "";
+  } finally {
+    root.unmount();
+  }
+}
 
 function isTyping(el: EventTarget | null) {
   const t = el as HTMLElement | null;
@@ -269,8 +291,13 @@ function BoardEditor({
   const lastPointerRef = useRef<Point | null>(null);
   const [zoomPercent, setZoomPercent] = useState<number>(100);
   const [mode, setMode] = useStudioMode();
+  // Studio AI: while a proposal is previewed the canvas draws it (read-only); the document,
+  // history and live sync keep the real board until the coach applies it.
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiPreview, setAiPreview] = useState<BoardContent | null>(null);
 
   const content = history.present;
+  const view = aiPreview ?? content;
   const session = useConsoleSession();
   const actorRef = useRef({ userId: "", name: "" });
   const me = session.me?.user;
@@ -280,10 +307,10 @@ function BoardEditor({
   };
   /** A batch's meta (who, when); built outside state updaters so a re-run stays identical. */
   const meta = useCallback(
-    (id: string = newBatchId()): BatchMeta => ({
+    (id: string = newBatchId(), source: "user" | "ai" = "user"): BatchMeta => ({
       id,
       actor: actorRef.current,
-      source: "user",
+      source,
       reason: null,
       at: new Date().toISOString(),
     }),
@@ -359,6 +386,17 @@ function BoardEditor({
     if (liveOn) live.setAwareness(pointerRef.current, selection);
   }, [selection, liveOn]);
   const s = content.surfaceId ? surfaceOf(content.surfaceId) : null;
+  // The academy's own formations (row 2.67) sit beside the built-in library everywhere.
+  const formationsQ = useStudioFormations(board.sportKey, !readOnly);
+  const academyFormations = useMemo(() => formationsQ.data ?? [], [formationsQ.data]);
+  const formationOf = useCallback(
+    (id: string | null | undefined) => findFormation(id, academyFormations),
+    [academyFormations],
+  );
+  const placedFormations = useMemo(
+    () => boardFormations(content, academyFormations),
+    [content, academyFormations],
+  );
 
   const squadQ = useStudioSquad(teamId, eventId);
   const players = useMemo(() => squadQ.data?.players ?? [], [squadQ.data]);
@@ -372,27 +410,24 @@ function BoardEditor({
   const recordBatches = useRecordStudioBoardBatches();
 
   // --- positions for the current view ------------------------------------------------------
-  const keys = useMemo(() => resolveKeyframes(content), [content]);
-  const patchKeys = useMemo(() => resolvePatches(content), [content]);
-  const total = totalDuration(content);
+  const keys = useMemo(() => resolveKeyframes(view), [view]);
+  const patchKeys = useMemo(() => resolvePatches(view), [view]);
+  const total = totalDuration(view);
   const activePatches = useMemo(
     () => patchKeys[Math.min(active, patchKeys.length - 1)] ?? new Map(),
     [patchKeys, active],
   );
   const play = useMemo(
-    () => (preview ? positionsAt(content, time, undefined, keys) : null),
-    [preview, content, time, keys],
+    () => (preview ? positionsAt(view, time, undefined, keys) : null),
+    [preview, view, time, keys],
   );
   const positions = play ? play.positions : (keys[Math.min(active, keys.length - 1)] ?? keys[0]!);
-  const patches = play ? patchesAt(content, time, undefined, patchKeys) : activePatches;
+  const patches = play ? patchesAt(view, time, undefined, patchKeys) : activePatches;
   const shownKeyframe = play ? play.keyframe + (play.progress > 0 ? 1 : 0) : active;
-  const anchors = useMemo<Point[]>(
-    () =>
-      content.formation && content.surfaceId
-        ? placeFormation(asFormation(content.formation), content.surfaceId)
-        : [],
-    [content.formation, content.surfaceId],
-  );
+  const anchors = useMemo<Point[]>(() => {
+    const fm = formationOf(view.formationId);
+    return fm && view.surfaceId ? placeFormation(fm, view.surfaceId) : [];
+  }, [view.formationId, view.surfaceId, formationOf]);
 
   // --- board comments (X.76) ----------------------------------------------------------------
   const activity = useRecordActivity("board", board.id);
@@ -456,19 +491,6 @@ function BoardEditor({
     },
     // gestureId only touches a ref
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [readOnly, meta],
-  );
-  /** A command built from the latest board (after an async step, so nothing is overwritten). */
-  const execLatest = useCallback(
-    (build: (c: BoardContent) => BoardCommand | null, name: BatchName) => {
-      if (readOnly) return;
-      gesture.current = null;
-      const m = meta();
-      setDoc((d) => {
-        const cmd = build(d.history.present);
-        return cmd ? commitBatch(d, { ...m, name, ops: [cmd] }) : d;
-      });
-    },
     [readOnly, meta],
   );
   const execAs = (name: BatchName) => (cmd: BoardCommand, coalesceKey?: string) =>
@@ -811,12 +833,20 @@ function BoardEditor({
         break;
       case "bring-front":
         if ("id" in target) {
-          exec({ type: "replace", content: bringToFront(content, [target.id]) }, undefined, "arrange");
+          exec(
+            { type: "replace", content: bringToFront(content, [target.id]) },
+            undefined,
+            "arrange",
+          );
         }
         break;
       case "send-back":
         if ("id" in target) {
-          exec({ type: "replace", content: sendToBack(content, [target.id]) }, undefined, "arrange");
+          exec(
+            { type: "replace", content: sendToBack(content, [target.id]) },
+            undefined,
+            "arrange",
+          );
         }
         break;
       case "delete":
@@ -890,10 +920,12 @@ function BoardEditor({
     }
   };
 
-  // --- the formation object (X.79) -----------------------------------------------------------
-  const applyShape = (f: BoardFormation, side: "home" | "away") => {
+  const applyShape = (f: Formation, side: "home" | "away") => {
     exec(
-      { type: "replace", content: layFormation(content, f, side) },
+      {
+        type: "replace",
+        content: applyFormation(content, f.id, side, [f, ...academyFormations]),
+      },
       undefined,
       side === "home" ? "formation.apply" : "formation.mirror",
     );
@@ -902,12 +934,6 @@ function BoardEditor({
         ? tr("console.studio.board.formationApplied", { name: f.name })
         : tr("console.studio.board.opponentsIn", { name: f.name }),
     );
-  };
-  const captureShape = (name: string): BoardFormation | null => {
-    const r = captureFormation(content, name);
-    if (!r) return null;
-    exec({ type: "replace", content: r.content }, undefined, "formation.capture");
-    return r.formation;
   };
 
   // --- save --------------------------------------------------------------------------------
@@ -985,10 +1011,15 @@ function BoardEditor({
   const conflict0 = conflicts[0] ?? null;
   const settleRemoteDelete = (choice: "restore" | "accept") => {
     if (!conflict0) return;
-    if (choice === "restore" && !readOnly) {
-      const m = meta();
-      setDoc((d) => resolveRemoteDelete(d, conflict0, "restore", { ...m, name: "restore" }));
-    } else setDoc((d) => resolveRemoteDelete(d, conflict0, "accept", { ...meta(), name: "restore" }));
+    const m = { ...meta(), name: "restore" as const };
+    setDoc((d) =>
+      resolveRemoteDelete(
+        d,
+        conflict0,
+        choice === "restore" && !readOnly ? "restore" : "accept",
+        m,
+      ),
+    );
     setConflicts((cur) => cur.slice(1));
   };
 
@@ -1066,7 +1097,7 @@ function BoardEditor({
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         if (kind === "svg") {
-          const svgMarkup = renderToStaticMarkup(
+          const svgMarkup = staticSvgMarkup(
             <SurfaceSvg
               content={content}
               positions={positions}
@@ -1257,19 +1288,19 @@ function BoardEditor({
       if (k === "k" && !readOnly && content.mode === "field") {
         exec(
           {
-          type: "replace",
-          content: {
-            ...content,
-            frames: [
-              ...content.frames,
-              {
-                id: nextElementId(content, live.idPrefix("f")),
-                durationMs: 1500,
-                positions: {},
-                label: null,
-              },
-            ],
-          },
+            type: "replace",
+            content: {
+              ...content,
+              frames: [
+                ...content.frames,
+                {
+                  id: nextElementId(content, live.idPrefix("f")),
+                  durationMs: 1500,
+                  positions: {},
+                  label: null,
+                },
+              ],
+            },
           },
           undefined,
           "keyframe",
@@ -1330,7 +1361,11 @@ function BoardEditor({
       positions,
       radius: tokenRadius(s.field.w) * 1.6,
     });
-    exec({ type: "replace", content: r.content }, undefined, r.replaced ? "squad.replace" : "squad.place");
+    exec(
+      { type: "replace", content: r.content },
+      undefined,
+      r.replaced ? "squad.replace" : "squad.place",
+    );
     setSelection([r.tokenId]);
 
     // Announce to assistive tech
@@ -1370,7 +1405,7 @@ function BoardEditor({
       <Link
         aria-label={tr("console.studio.common.back")}
         className="rounded-md p-1 text-muted hover:bg-surface-secondary"
-        to={board.drillId ? "/studio/drills" : "/studio"}
+        to={board.drillId ? "/development/drills" : "/studio"}
       >
         <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
       </Link>
@@ -1440,6 +1475,20 @@ function BoardEditor({
   );
   const headerActions = (
     <div className="flex flex-wrap items-center gap-1.5">
+      {content.mode === "field" && !readOnly ? (
+        <Button
+          aria-pressed={aiOpen}
+          size="sm"
+          variant={aiOpen ? "primary" : "secondary"}
+          onPress={() => {
+            if (aiOpen) setAiPreview(null);
+            setAiOpen(!aiOpen);
+          }}
+        >
+          <Sparkles aria-hidden className="size-4" />
+          {tr("console.studio.ai.open")}
+        </Button>
+      ) : null}
       {content.mode === "field" ? (
         <Dropdown>
           <Button size="sm" variant="secondary">
@@ -1498,9 +1547,22 @@ function BoardEditor({
           label={tr("console.studio.home.surface")}
           options={config.surfaces.map((id) => ({ id, label: surfaceOf(id).label }))}
           value={s.id}
-          onChange={(id) =>
-            exec({ type: "replace", content: retargetSurface(content, id) }, undefined, "surface")
-          }
+          onChange={(id) => {
+            const keep = formationOf(content.formationId)?.format === surfaceOf(id).format;
+            exec(
+              {
+                type: "replace",
+                content: {
+                  ...content,
+                  surfaceId: id,
+                  formationId: keep ? content.formationId : null,
+                  formations: boardFormations({ ...content, surfaceId: id }, academyFormations),
+                },
+              },
+              undefined,
+              "surface",
+            );
+          }}
         />
       ) : null}
       {!board.drillId ? (
@@ -1564,21 +1626,11 @@ function BoardEditor({
         {collabNotices}
         {conflictDialog}
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            isDisabled={!canUndo(history)}
-            size="sm"
-            variant="ghost"
-            onPress={undoStep}
-          >
+          <Button isDisabled={!canUndo(history)} size="sm" variant="ghost" onPress={undoStep}>
             <ArrowUturnCcwLeft aria-hidden className="size-4 rtl:-scale-x-100" />{" "}
             {tr("console.studio.board.undo")}
           </Button>
-          <Button
-            isDisabled={!canRedo(history)}
-            size="sm"
-            variant="ghost"
-            onPress={redoStep}
-          >
+          <Button isDisabled={!canRedo(history)} size="sm" variant="ghost" onPress={redoStep}>
             <ArrowUturnCwRight aria-hidden className="size-4 rtl:-scale-x-100" />{" "}
             {tr("console.studio.board.redo")}
           </Button>
@@ -1685,48 +1737,79 @@ function BoardEditor({
           />
         ) : tab === "formation" && s ? (
           <div className="space-y-3">
-            <FormationPanel
-              content={content}
-              readOnly={readOnly}
+            <FormationPicker
+              disabled={readOnly}
+              custom={academyFormations}
               surfaceId={s.id}
-              onApply={(f) => applyShape(f, "home")}
-              onCapture={captureShape}
-              onDetach={() =>
-                exec(
-                  { type: "replace", content: detachFormation(content) },
-                  undefined,
-                  "formation.detach",
-                )
-              }
-              onLinkTemplate={(tpl) =>
-                execLatest(
-                  (c) =>
-                    c.formation
-                      ? {
-                          type: "replace",
-                          content: {
-                            ...c,
-                            formation: {
-                              ...c.formation,
-                              templateId: tpl.id,
-                              name: tpl.name,
-                            },
-                          },
-                        }
-                      : { type: "replace", content: layFormation(c, templateFormation(tpl)) },
-                  "formation.capture",
-                )
-              }
-              onMirror={(f) => applyShape(f, "away")}
-              onSelectShape={() => setSelection(formationTokenIds(content))}
-              onSnap={() =>
-                exec(
-                  { type: "replace", content: snapToFormation(content) },
-                  undefined,
-                  "formation.snap",
-                )
-              }
+              value={content.formationId}
+              onPick={(f) => applyShape(f, "home")}
             />
+            {!readOnly ? (
+              <SaveAsFormation
+                content={content}
+                custom={academyFormations}
+                sportKey={board.sportKey}
+                onSaved={(f) => applyShape(f, "home")}
+              />
+            ) : null}
+            {content.formationId &&
+            formationOf(content.formationId)?.area === "full" &&
+            !readOnly ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                onPress={() => applyShape(formationOf(content.formationId)!, "away")}
+              >
+                {tr("console.studio.board.mirror")}
+              </Button>
+            ) : null}
+            {placedFormations.length ? (
+              <section
+                className="space-y-2"
+                aria-label={tr("console.studio.board.formationOnBoard")}
+              >
+                <p className="type-small font-medium">
+                  {tr("console.studio.board.formationOnBoard")}
+                </p>
+                {placedFormations.map(({ side, formationId }) => {
+                  const name = formationOf(formationId)?.name ?? formationId;
+                  return (
+                    <div key={side} className="flex flex-wrap items-center gap-2">
+                      <span className="type-small flex-1">
+                        {tr(`console.studio.board.formationSide.${side}`, { name })}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        aria-label={tr("console.studio.board.formationSelect", { name })}
+                        onPress={() => setSelection(formationTokenIds(content, side))}
+                      >
+                        {tr("console.studio.board.group.select")}
+                      </Button>
+                      {!readOnly ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onPress={() => {
+                            exec(
+                              {
+                                type: "replace",
+                                content: ungroupFormation(content, side, academyFormations),
+                              },
+                              undefined,
+                              "formation.detach",
+                            );
+                            notify.success(tr("console.studio.board.formationUngrouped", { name }));
+                          }}
+                        >
+                          {tr("console.studio.board.formationUngroup", { name })}
+                        </Button>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </section>
+            ) : null}
             <p className="type-small text-muted">{tr("console.studio.board.formationHint")}</p>
           </div>
         ) : tab === "layers" ? (
@@ -1838,6 +1921,23 @@ function BoardEditor({
           <title>{tr("console.studio.board.documentTitle", { title })}</title>
           {collabNotices}
           {conflictDialog}
+          {aiOpen && !readOnly ? (
+            <StudioAiBar
+              content={content}
+              onApply={(ops) => {
+                // An applied proposal is one batch with source "ai" (its audit event says so).
+                gesture.current = null;
+                const m = meta(undefined, "ai");
+                const cmd: BoardCommand = {
+                  type: "replace",
+                  content: applyAiOps(content, ops).content,
+                };
+                setDoc((d) => commitBatch(d, { ...m, name: "ai.proposal", ops: [cmd] }));
+              }}
+              onClose={() => setAiOpen(false)}
+              onPreview={setAiPreview}
+            />
+          ) : null}
           {showKeys ? (
             <Card className="p-3">
               <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -1875,14 +1975,14 @@ function BoardEditor({
                 <BoardCanvas
                   ref={canvas}
                   anchors={anchors}
-                  content={content}
+                  content={view}
                   grid={grid}
                   keyframe={shownKeyframe}
                   panHeld={panHeld}
                   patches={patches}
                   playing={preview}
                   positions={positions}
-                  readOnly={readOnly || preview || mode === "presentation"}
+                  readOnly={readOnly || preview || !!aiPreview || mode === "presentation"}
                   selection={selection}
                   squad={squad}
                   tool={mode === "presentation" ? "select" : tool}
@@ -1903,7 +2003,7 @@ function BoardEditor({
                     })
                   }
                   onTranslate={onTranslate}
-                  pins={preview || mode === "presentation" ? undefined : pins}
+                  pins={preview || aiPreview || mode === "presentation" ? undefined : pins}
                   onPin={showPin}
                   onZoom={setZoomPercent}
                   onZone={onZone}
@@ -1965,7 +2065,7 @@ function BoardEditor({
       {createPortal(
         <DragOverlay dropAnimation={null}>
           {dragging ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#c6f432] px-3 py-1 text-sm font-semibold text-[#141612] shadow-lg">
+            <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-sm font-semibold text-accent-foreground shadow-lg">
               {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
             </span>
           ) : null}
@@ -1987,5 +2087,60 @@ function BoardEditor({
         />
       ) : null}
     </DndContext>
+  );
+}
+
+/** "Save as formation" (row 2.67): the board's own players become an academy formation. */
+function SaveAsFormation({
+  content,
+  custom,
+  sportKey,
+  onSaved,
+}: {
+  content: BoardContent;
+  custom: readonly Formation[];
+  sportKey: string;
+  onSaved: (f: Formation) => void;
+}) {
+  const tr = useT();
+  const [name, setName] = useState("");
+  const save = useSaveStudioFormation();
+  const draft = formationDraftFromBoard(content, { sportKey, name, custom });
+  if (!draft) return null;
+  const problem = name.trim() ? checkFormationDraft(draft) : null;
+  const side = sidePlayers(draft.format);
+  return (
+    <section className="space-y-2" aria-label={tr("console.studio.board.saveFormation")}>
+      <TextInput
+        label={tr("console.studio.board.saveFormationName")}
+        maxLength={40}
+        value={name}
+        onChange={setName}
+      />
+      {problem ? (
+        <p className="type-small text-muted" role="status">
+          {side !== null && draft.slots.length !== side
+            ? tr("console.studio.board.saveFormationNeeds", { count: side })
+            : tr("console.studio.board.saveFormationInvalid")}
+        </p>
+      ) : null}
+      <Button
+        isDisabled={!name.trim() || !!problem || save.isPending}
+        size="sm"
+        variant="secondary"
+        onPress={() =>
+          save.mutate(draft, {
+            onSuccess: (f) => {
+              setName("");
+              notify.success(tr("console.studio.board.formationSaved", { name: f.name }));
+              onSaved(f);
+            },
+            onError: (e) => toastError(tr("console.studio.board.saveFormationFailed"), e),
+          })
+        }
+      >
+        {tr("console.studio.board.saveFormation")}
+      </Button>
+    </section>
   );
 }

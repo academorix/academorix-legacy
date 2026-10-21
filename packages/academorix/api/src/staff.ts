@@ -62,15 +62,71 @@ export interface TeamDraft {
   coaches: readonly { staffId: Id<"staff">; role: CoachRole }[];
 }
 
+export interface BranchNotes {
+  notes: string;
+  /** Who saved them last, and when; null until first saved. */
+  notesEditedBy: string | null;
+  notesEditedAt: string | null;
+}
+
+export interface BranchStaffView extends BranchNotes {
+  /** People granted a role at or under the branch. */
+  staff: readonly {
+    staffId: Id<"staff">;
+    name: string;
+    role: string;
+    email: string;
+    teams: readonly {
+      id: Id<"team">;
+      name: string;
+      sportKey: SportKey;
+      ageGroup: string;
+      level: string;
+    }[];
+  }[];
+}
+
+export interface TeamImportResult {
+  dryRun: boolean;
+  total: number;
+  valid: number;
+  invalid: number;
+  fileErrors: readonly string[];
+  ignoredColumns: readonly string[];
+  rows: readonly {
+    line: number;
+    raw: Readonly<Record<string, string>>;
+    errors: readonly { field: string; message: string }[];
+  }[];
+  /** Teams created (empty on a dry run). */
+  created: readonly string[];
+}
+
+/** The staff CSV report (row 12.28): one invite per valid row; same shape as the team import. */
+export type StaffImportResult = TeamImportResult;
+
 export interface StaffApi {
+  /** `GET /tenancy/branches/:branchId/staff` — branch staff + notes (`structure.view`). */
+  branchStaff(input: { branchScopeId: Id<"scope"> }): Promise<BranchStaffView>;
+  /** `PUT /tenancy/branches/:branchId/notes` — replace the notes (`structure.edit`, audited). */
+  saveBranchNotes(
+    input: Idempotent & { branchScopeId: Id<"scope">; notes: string },
+  ): Promise<BranchNotes>;
   saveTeam(input: Idempotent & TeamDraft): Promise<Team>;
+  /** `POST /tenancy/teams/import` — team CSV (row 12.28); dry run = the report only. */
+  importTeams(input: Idempotent & { csv: string; dryRun: boolean }): Promise<TeamImportResult>;
   staffInvites(): Promise<StaffInviteList>;
+  /** `POST /iam/invites/import` — staff CSV (row 12.28), one invite per row; dry run = report only. */
+  importStaffInvites(
+    input: Idempotent & { csv: string; dryRun: boolean },
+  ): Promise<StaffImportResult>;
   createStaffInvite(
     input: Idempotent & {
       email: string;
-      name: string;
+      /** Optional: the invitee sets their own; the server falls back to the address. */
+      name?: string;
       role: StaffInviteRole;
-      /** Required for coaches; ignored for front desk. */
+      /** Coaches' teams; none = academy-wide. Ignored for front desk. */
       teamIds?: readonly Id<"team">[];
     },
   ): Promise<StaffInviteView>;

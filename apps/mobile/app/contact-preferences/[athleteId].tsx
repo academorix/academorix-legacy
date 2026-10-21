@@ -8,11 +8,12 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, ListGroup, Switch, TextField, useToast } from "heroui-native";
+import { Button, FieldError, ListGroup, Switch, TextField } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { CHANNELS } from "@/components/athlete-profile/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { ListSkeleton } from "@/components/ui/screen";

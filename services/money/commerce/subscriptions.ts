@@ -20,6 +20,7 @@ import { invoicePayments } from "./ledger";
 import { systemActor, tenantRoot, writeOp } from "./op";
 import { createOrder } from "./orders";
 import { getOrm } from "./orm";
+import { regionalPlanPrice } from "./region-price";
 import { loadSettings } from "./settings";
 
 /*
@@ -49,13 +50,16 @@ export async function onAthleteRegistered(msg: AthleteRegisteredV1): Promise<voi
     return;
   }
   const issuer = await resolveIssuer(actor, { path: msg.scopePath }, plan.currency);
+  // Row 20.18: the branch's commercial region may have its own price for this plan.
+  const price = regionalPlanPrice(plan, issuer.regionId, issuer.currency);
   const m = await startMembershipCore(actor, {
     athleteId: msg.athleteId,
     payerUserId: msg.membership.payerUserId,
     scopeId: issuer.scopeId,
     planId: plan.id,
     planName: plan.name,
-    priceMinor: plan.priceMinor,
+    priceMinor: price.priceMinor,
+    promoCode: msg.membership.promoCode ?? null,
     cadence: plan.cadence as "monthly",
     startsOn: msg.enrollment?.startedOn ?? msg.occurredAt.slice(0, 10),
     sourceKey: msg.dedupeKey,

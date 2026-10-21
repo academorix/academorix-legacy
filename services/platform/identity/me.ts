@@ -1,4 +1,4 @@
-import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
+import { CONSOLE_ROLE_KEYS, STAFF_MODE_ROLE_KEYS } from "@academorix/iam";
 import { fromPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -8,6 +8,7 @@ import { caller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { db } from "./db";
 import { activeMembershipsOf } from "./membership-store";
+import { verifiedIdentitiesOf } from "./uae-pass-verification";
 
 /*
  * `GET /identity/me` — the bootstrap payload the apps' `me()` maps to (`Me` in
@@ -69,6 +70,16 @@ export function consoleRoleOf(roles: readonly (string | null)[]): DomainRole | n
   return key ? domainRole(key) : null;
 }
 
+/**
+ * The mobile staff persona (spec 054 D1): held iff a grant in the active tenant carries a staff
+ * mode role. Derived on every `me`, never written to `memberships.personas`, so revoking the role
+ * removes it. `dsl` / `viewer` alone stay console-only (OD-10).
+ */
+export function staffPersona(grants: readonly { role: string | null }[]): boolean {
+  const keys: readonly string[] = STAFF_MODE_ROLE_KEYS;
+  return grants.some((g) => !!g.role && keys.includes(g.role));
+}
+
 export interface MeWire {
   user: {
     id: string;
@@ -80,6 +91,11 @@ export interface MeWire {
     locale: "en" | "ar" | "ru";
     /** false until the address is verified; the app offers a soft, skippable prompt. */
     emailVerified: boolean;
+    /**
+     * UAE PASS (16.6): null until linked. `verified` = SOP2/3; the EN / AR names prefill empty
+     * name fields and are never editable. The Emirates ID number is never returned.
+     */
+    verifiedIdentity: { verified: boolean; nameEn: string | null; nameAr: string | null } | null;
   };
   memberships: {
     tenant: { id: string; name: string; slug: string; logoUrl: string | null; brandColor: string };
@@ -92,6 +108,8 @@ export interface MeWire {
   athleteId: string | null;
   staffId: string | null;
   consoleRole: string | null;
+  /** A platform operator suspended the active academy: the apps show the "Suspended" screen. */
+  academySuspended: boolean;
 }
 
 export const me = api(
@@ -99,6 +117,7 @@ export const me = api(
   async (): Promise<MeWire> =>
     guard(async () => {
       const a = caller();
+      const internalUserId = fromPublicId("user", a.userID);
       const user = await db.queryRow<{
         name: string;
         email: string;
@@ -106,7 +125,8 @@ export const me = api(
         locale: string | null;
         emailVerified: boolean;
       }>`
-        SELECT name, email, image, locale, "emailVerified" FROM "user" WHERE id = ${fromPublicId("user", a.userID)}`;
+        SELECT name, email, image, locale, "emailVerified" FROM "user" WHERE id = ${internalUserId}`;
+      const verified = await verifiedIdentitiesOf([internalUserId]);
       const [first, ...rest] = (user?.name ?? a.displayName).trim().split(/\s+/);
       const rows = await activeMembershipsOf(a.userID);
       const summaries = rows.length
@@ -166,14 +186,21 @@ export const me = api(
           avatarUrl: user?.image ?? null,
           locale: user?.locale === "ar" ? "ar" : user?.locale === "ru" ? "ru" : "en",
           emailVerified: user?.emailVerified ?? false,
+          verifiedIdentity: verified.get(internalUserId) ?? null,
         },
         memberships,
         activeTenantId: active ? a.tenantID : null,
-        personas: active ? [...active.personas] : [],
+        personas: active
+          ? [
+              ...active.personas.filter((p) => p !== "staff"),
+              ...(staffPersona(a.grants) ? ["staff"] : []),
+            ]
+          : [],
         grants,
         athleteId,
         staffId,
         consoleRole: consoleRoleOf(a.grants.map((g) => g.role)),
+        academySuspended: a.tenantStatus === "suspended",
       };
     }),
 );

@@ -5,6 +5,9 @@
   of a change only).
 - Clinical notes are read / written only inside `withClinical`, after the permission check.
 - Every read path must call `auditRead`.
+- Injury timeline (`injury_entries`): diagnosis / treatment / media kinds are clinical — written
+  inside `withClinical`, hidden by a restrictive RLS policy otherwise. An injury links to safety's
+  incident by `incident_id`; the two records are never merged.
 
 ## PII
 
@@ -15,3 +18,6 @@
 | Immunisations, emergency plan                                | `profiles`               | **special** |                                                                     |
 | Clinical notes                                               | `clinical_notes`         | **special** | medical staff only; restrictive RLS                                 |
 | Injuries (coach-safe label), clearances (+ clinic reference) | `injuries`, `clearances` | **special** | references hidden from status-level viewers; clearances append-only |
+| Clearance cron marks (clearance id, step, time) | `clearance_reminders` | none (ids only) | tenant-owned, RLS ENABLE + FORCE; the reminder intents carry ids and the date, never an outcome, restriction or child's name |
+| Injury timeline: diagnosis, treatment, scan / photo file refs | `injury_entries`         | **special** | medical staff only; restrictive RLS                                 |
+| Injury timeline: restrictions, recovery updates              | `injury_entries`         | **special** | coach-safe words; whoever sees the injury history                   |

@@ -4,7 +4,6 @@ import {
   REVIEW_STATE_LABELS,
   SIGNATURE_STATUS_LABELS,
   type DocumentReviewState,
-  type FileDraft,
   type InjuryStatus,
   type MedicalClearance,
   type SignatureRequestStatus,
@@ -108,27 +107,6 @@ export function useCareLabels() {
     }),
     [t],
   );
-}
-
-/**
- * A picked file → a file slot. The file stays in the browser (object URL) until storage
- * exists; only name, type, size and the SHA-256 of the content reach the server.
- */
-export async function fileToDraft(file: File): Promise<FileDraft> {
-  let sha256: string | null = null;
-  try {
-    const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
-    sha256 = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  } catch {
-    sha256 = null;
-  }
-  return {
-    name: file.name,
-    mime: file.type || "application/octet-stream",
-    sizeBytes: file.size,
-    sha256,
-    url: URL.createObjectURL(file),
-  };
 }
 
 /** Drawn signature (pointer events → SVG path in a 300×100 box). */

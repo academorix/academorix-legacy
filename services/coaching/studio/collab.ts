@@ -12,7 +12,7 @@ import {
   toBase64,
   writeJson,
 } from "@academorix/collaboration";
-import { migrateBoardContent, type BoardContent } from "@academorix/domain";
+import type { BoardContent } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError } from "encore.dev/api";
@@ -24,14 +24,7 @@ import { guard } from "../../lib/errors";
 import { BoardDocumentRow, BoardRow, LineupRow, PlanRow, type Board } from "./entities";
 import { getOrm } from "./orm";
 import { publishRecordChanged } from "./record-changed";
-import {
-  boardAthletes,
-  canEditItem,
-  canReadItem,
-  isStaff,
-  storedContent,
-  validContent,
-} from "./shared";
+import { boardAthletes, canEditItem, canReadItem, isStaff, validContent } from "./shared";
 
 /*
  * Collaboration hooks for spec 047 — internal only (`expose: false`); the caller's AuthData
@@ -168,15 +161,14 @@ function repairMerged(c: BoardContent): BoardContent {
 
 /** The board's stored Yjs state, or one seeded from its `content` when it has none yet. */
 function stateOf(b: Board, d: { ydocState: Uint8Array; boardVersion: number } | null): Uint8Array {
-  if (!d || !d.ydocState.length)
-    return Y.encodeStateAsUpdate(docFromJson(BOARD_SHAPE, storedContent(b)));
+  if (!d || !d.ydocState.length) return Y.encodeStateAsUpdate(docFromJson(BOARD_SHAPE, b.content));
   const stored = new Uint8Array(d.ydocState);
   if (d.boardVersion === b.version) return stored;
   // Saved outside a live session since (single-editor mode, flag off): fold that save into the
   // document as one more change, so the next live session starts from it and loses nothing.
   const doc = new Y.Doc();
   Y.applyUpdate(doc, stored);
-  writeJson(doc, BOARD_SHAPE, readJson(doc, BOARD_SHAPE), storedContent(b));
+  writeJson(doc, BOARD_SHAPE, readJson(doc, BOARD_SHAPE), b.content);
   return Y.encodeStateAsUpdate(doc);
 }
 
@@ -238,10 +230,7 @@ export const saveStudioBoardDocument = api(
         if (isEmptyDoc(doc)) throw APIError.invalidArgument("not a board document");
         let content: ReturnType<typeof validContent> | null = null;
         try {
-          // A document written before a schema bump reads back in the old shape: migrate first.
-          content = validContent(
-            repairMerged(migrateBoardContent(readJson(doc, BOARD_SHAPE)) as BoardContent),
-          );
+          content = validContent(repairMerged(readJson<BoardContent>(doc, BOARD_SHAPE)));
         } catch (e) {
           // Keep the merged state (no edit is lost) but leave the readable projection as it
           // was; the next persist after the editors fix the board re-projects it.
@@ -250,7 +239,7 @@ export const saveStudioBoardDocument = api(
             error: String(e),
           });
         }
-        const changed = content !== null && !jsonEqual(content, storedContent(b));
+        const changed = content !== null && !jsonEqual(content, b.content);
         const now = new Date();
         if (changed && content)
           Object.assign(b, {

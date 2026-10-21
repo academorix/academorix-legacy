@@ -93,12 +93,19 @@ export function useLiveDoc(
       setState(null);
       return;
     }
-    const s = realtime.liveDoc(boardId).start();
-    setSession(s);
-    const off = s.subscribe(setState);
+    let s: LiveDocSession | null = null;
+    let off: (() => void) | null = null;
+    let gone = false;
+    void realtime.liveDoc(boardId).then((doc) => {
+      if (gone) return doc.close();
+      s = doc.start();
+      setSession(s);
+      off = s.subscribe(setState);
+    });
     return () => {
-      off();
-      s.close();
+      gone = true;
+      off?.();
+      s?.close();
     };
   }, [realtime, boardId, enabled]);
   return { session, state };

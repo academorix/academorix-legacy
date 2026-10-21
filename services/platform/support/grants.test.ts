@@ -1,6 +1,6 @@
 import { withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { settings, support } from "~encore/clients";
+import { settings, support, tenancy } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { AccountGrantRow, SupportGrantRow } from "./entities";
@@ -216,6 +216,35 @@ describe("support grants", () => {
     await expect(support.operatorTenants({ authData: W.owner })).rejects.toMatchObject({
       code: "not_found",
     });
+    await expect(support.operatorPayments({ authData: W.owner })).rejects.toMatchObject({
+      code: "not_found",
+    });
+  });
+
+  it("20.19 Payments: an operator reads each academy's Connect state, counts only", async () => {
+    const { payments, summary } = await support.operatorPayments({ authData: W.operator });
+    const mine = payments.find((p) => p.tenantId === W.tenantId);
+    expect(mine).toMatchObject({ available: true, connectState: "not_started", openDisputes: 0 });
+    expect(mine?.accountRef).toBeNull();
+    expect(summary.academies).toBe(payments.length);
+  });
+
+  it("row 2.41: only an operator suspends / reinstates an academy, with a reason", async () => {
+    const req = (reason: string) => ({ id: W.tenantId, idempotencyKey: idem(), reason });
+    await expect(support.suspendTenant(req("x"), { authData: W.owner })).rejects.toMatchObject({
+      code: "not_found",
+    });
+    await expect(support.suspendTenant(req(" "), { authData: W.operator })).rejects.toMatchObject({
+      code: "invalid_argument",
+    });
+    expect(
+      await support.suspendTenant(req("Chargeback under review"), { authData: W.operator }),
+    ).toEqual({ status: "suspended" });
+    expect((await tenancy.planState({ tenantId: W.tenantId })).suspended).toBe(true);
+    expect(
+      await support.reinstateTenant(req("Chargeback resolved"), { authData: W.operator }),
+    ).toEqual({ status: "active" });
+    expect((await tenancy.planState({ tenantId: W.tenantId })).suspended).toBeUndefined();
   });
 
   it("6.3: a ticket is created with an id", async () => {
@@ -233,8 +262,9 @@ describe("support grants", () => {
     );
     expect(t.id).toMatch(/^stk_/);
     expect(t.status).toBe("open");
+    // A route with no help of its own falls back to the general articles (row 12.38).
     const h = await support.help({ route: "/nowhere" }, { authData: W.coach });
-    expect(h.articles).toEqual([]);
+    expect(h.articles.map((x) => x.id)).toContain("getting-started");
     expect(h.searchUrl).toMatch(/search$/);
   });
 

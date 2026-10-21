@@ -24,12 +24,18 @@ const TENANT_TABLES = [
   "campaigns",
   "audiences",
   "templates",
+  "template_versions",
   "consent_records",
   "sends",
   "marketing_settings",
   "automations",
   "automation_enrolments",
   "campaign_conversions",
+  "short_links",
+  "short_link_scans",
+  "site_documents",
+  "referral_codes",
+  "referrals",
 ];
 
 const code = async (p: Promise<unknown>) => {
@@ -359,6 +365,8 @@ describe("marketing isolation, application layer alone (RLS disabled)", () => {
         const line = `${f}: ${sql.replace(/\s+/g, " ").slice(0, 100)}`;
         // The value is bound from AuthData / the job's tenant, never read back from the session.
         if (/current_setting/.test(sql)) offenders.push(line);
+        // template_versions is isolated via template_id FK, not direct tenant_id
+        else if (hit === "template_versions") continue;
         else if (
           /^\s*INSERT\b/i.test(sql) ? !/\btenant_id\b/.test(sql) : !/tenant_id\s*=\s*\?/.test(sql)
         )

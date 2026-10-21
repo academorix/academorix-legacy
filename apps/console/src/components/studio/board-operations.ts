@@ -7,11 +7,7 @@
  * `studio_board.batch_committed` audit event, ids and counts only. A gesture (a drag, a text
  * edit, a nudge) grows one batch until it is sealed.
  */
-import type {
-  ActivityAnchor,
-  ActivityComment,
-  ActivityPage,
-} from "@academorix/api";
+import type { ActivityAnchor, ActivityComment, ActivityPage } from "@academorix/api";
 import type {
   BatchName,
   BoardCommand,
@@ -56,7 +52,9 @@ export function newBatchId(random: () => string = defaultRandom): string {
 
 function defaultRandom(): string {
   const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
-  return c?.randomUUID ? c.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
+  return c?.randomUUID
+    ? c.randomUUID()
+    : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
 }
 
 /** Where an element is drawn now (keyframe position for movable ones; an arrow's start). */

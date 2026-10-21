@@ -25,6 +25,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { FootbarCard } from "@/components/wearables/footbar-card";
 import { useI18n } from "@/lib/i18n";
+import { useRouteOn } from "@/lib/modules";
 import { useSession } from "@/lib/session";
 
 /*
@@ -388,6 +389,7 @@ function RosterStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
 function FrontDeskStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
   const { t } = useI18n();
   const { multiScope } = useActiveScope();
+  const deskOn = useRouteOn("/front-desk");
   return (
     <StepShell
       nav={nav}
@@ -415,14 +417,16 @@ function FrontDeskStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
           </View>
         ))}
       </View>
-      <ListGroup className="rounded-md">
-        <LinkRow
-          icon={DoorOpen}
-          title={t("mobile.arrival.frontDesk.open")}
-          description={t("mobile.arrival.frontDesk.openHint")}
-          href="/front-desk"
-        />
-      </ListGroup>
+      {deskOn ? (
+        <ListGroup className="rounded-md">
+          <LinkRow
+            icon={DoorOpen}
+            title={t("mobile.arrival.frontDesk.open")}
+            description={t("mobile.arrival.frontDesk.openHint")}
+            href="/front-desk"
+          />
+        </ListGroup>
+      ) : null}
     </StepShell>
   );
 }

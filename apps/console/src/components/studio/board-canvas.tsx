@@ -1387,14 +1387,18 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
                   })}
                   className={
                     "pointer-events-auto absolute flex size-7 -translate-x-1/2 -translate-y-full items-center justify-center rounded-full rounded-bl-none border-2 border-white text-xs font-bold shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent " + // rtl-physical: a map pin's point is a physical corner of the board
-                    (p.resolved ? "bg-surface-secondary text-muted" : "bg-accent text-accent-foreground")
+                    (p.resolved
+                      ? "bg-surface-secondary text-muted"
+                      : "bg-accent text-accent-foreground")
                   }
                   style={{ left: at.x, top: at.y }} // rtl-physical: board coordinates are physical
                   type="button"
                   onClick={() => props.onPin?.(p.id)}
                 >
                   <span className="type-data">{p.n}</span>
-                  {p.attached ? null : <span className="sr-only">{translate("console.studio.comments.detached")}</span>}
+                  {p.attached ? null : (
+                    <span className="sr-only">{translate("console.studio.comments.detached")}</span>
+                  )}
                 </button>
               );
             })}

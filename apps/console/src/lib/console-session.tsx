@@ -30,6 +30,9 @@ import { isNetworkFailure } from "./network-error";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 import { clearMemberCaches, setLiveMember } from "./remote-config";
 import { dropSupportToken, endSupportSession, readSupportToken } from "./support-session";
+import { takeUaePassLogout } from "./uae-pass-session";
+import { APP_ENV } from "./config";
+import { unsubscribeWebPush } from "./web-push";
 import { clearConsoleTours } from "@/walkthroughs/tours-store";
 
 /**
@@ -64,7 +67,7 @@ export type ConsoleSignIn =
   | { email: string; method: "google_token"; idToken: string }
   | {
       email: string;
-      method: Exclude<SignInMethod, "password" | "social" | "magic_link">;
+      method: Exclude<SignInMethod, "password" | "social" | "magic_link" | "phone">;
       /** The email field's passkey autofill (conditional UI): no email, no error banner. */
       autoFill?: boolean;
     };
@@ -260,6 +263,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     clearUserDrafts(browserDraftStorage(), me?.user.id);
     // And the local record of which tours this person has seen (the server keeps the real one).
     clearConsoleTours(me?.user.id);
+    // This browser's push subscription goes too (row 11.17), revoked while the session still works.
+    await unsubscribeWebPush((token) => api.unregisterPushDevice({ token })).catch(() => undefined);
     try {
       await identity.signOut();
     } finally {
@@ -269,7 +274,13 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       clearMemberCaches();
       setLiveMember(null);
     }
-  }, [clear, me]);
+    // A UAE PASS session also ends at UAE PASS, which sends the browser back to sign-in.
+    const uaePassOut = takeUaePassLogout(
+      APP_ENV === "production",
+      `${window.location.origin}/sign-in`,
+    );
+    if (uaePassOut) window.location.assign(uaePassOut);
+  }, [api, clear, me]);
 
   const status: ConsoleStatus =
     signedIn === undefined

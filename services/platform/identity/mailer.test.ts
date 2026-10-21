@@ -98,3 +98,29 @@ describe("factor_added and factor_removed emails", () => {
     expect(out.html).toContain("/forgot-password");
   });
 });
+
+describe("password_changed email", () => {
+  const input: AuthEmail = {
+    kind: "password_changed",
+    to: "test@example.test",
+    at: new Date("2026-10-14T09:30:00Z"),
+    firstName: "Layla",
+    dedupe: "usr:1",
+  };
+
+  for (const locale of ["en", "ar", "ru"] as const)
+    it(`renders in ${locale} with the security links and no address`, async () => {
+      const out = await renderAuthEmail(input, locale);
+      expect(out.subject.length).toBeGreaterThan(5);
+      expect(out.html).toContain("/me/security");
+      expect(out.html).toContain("/forgot-password");
+      expect(out.text).not.toContain("test@example.test");
+      expect(out.html).toContain(`dir="${locale === "ar" ? "rtl" : "ltr"}"`);
+    });
+
+  it("names the change in the English subject", async () => {
+    expect((await renderAuthEmail(input, "en")).subject).toBe(
+      "Your Academorix password was changed",
+    );
+  });
+});

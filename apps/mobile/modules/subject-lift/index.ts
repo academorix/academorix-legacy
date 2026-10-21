@@ -2,13 +2,11 @@ import { Platform } from "react-native";
 import { requireOptionalNativeModule } from "expo";
 
 /*
- * On-device subject lifting for the player-card photo (iOS 17+, Vision's
- * VNGenerateForegroundInstanceMaskRequest). A local Expo module: it exists only in a
- * dev-client / store build made after it was added — in an older build (or Expo Go, or
- * Android) the native module is missing and `liftSubject` resolves null, so the card falls
+ * On-device subject lifting for the player-card photo (iOS 17+: Vision's
+ * VNGenerateForegroundInstanceMaskRequest; Android: ML Kit Subject Segmentation). A local Expo module: it exists only in a
+ * dev-client / store build made after it was added — in an older build (or Expo Go) the native module is missing and `liftSubject` resolves null, so the card falls
  * back to the original photo with a gradient mask.
  *
- * Android follow-up: ML Kit Subject Segmentation (on-device, `com.google.mlkit:subject-segmentation`).
  */
 
 interface SubjectLiftNative {
@@ -17,7 +15,9 @@ interface SubjectLiftNative {
 }
 
 const native =
-  Platform.OS === "ios" ? requireOptionalNativeModule<SubjectLiftNative>("SubjectLift") : null;
+  Platform.OS === "ios" || Platform.OS === "android"
+    ? requireOptionalNativeModule<SubjectLiftNative>("SubjectLift")
+    : null;
 
 /** True when this build and OS can lift a subject on device. */
 export function canLiftSubject(): boolean {

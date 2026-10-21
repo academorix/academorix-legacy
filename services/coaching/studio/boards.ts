@@ -28,7 +28,6 @@ import {
   checkVersion,
   requireStaff,
   squadPlayers,
-  storedContent,
   teamOr404,
   teams,
   teamRef,
@@ -273,7 +272,7 @@ export const saveStudioBoard = api(
               if (t && !canEditTeam(a, t))
                 throw APIError.permissionDenied("you can't move a board to that team");
               checkVersion(b, req.version, "board");
-              const before = storedContent(b);
+              const before = b.content as unknown as BoardContent;
               Object.assign(b, {
                 title,
                 sportKey: req.sportKey,

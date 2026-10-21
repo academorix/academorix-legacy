@@ -1,7 +1,7 @@
 import { newPublicId, withGlobal } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import { info } from "encore.dev/log";
-import { identity, tenancy } from "~encore/clients";
+import { commerce, identity, tenancy } from "~encore/clients";
 
 import { caller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -19,7 +19,16 @@ import { notifyGrantor } from "./notify";
 import { getOrm } from "./orm";
 import { effectiveStatus, requireOperatorFlag } from "./policy";
 import { anyGrantPrivileged, fromAcademy, fromAccount, withPrivileged } from "./store";
-import type { EnteredSessionWire, OperatorGrantWire, OperatorTenantWire } from "./wire";
+import { paymentsSummary, revenueSummary } from "./ops-metrics";
+import type {
+  EnteredSessionWire,
+  OperatorGrantWire,
+  OperatorPaymentsSummaryWire,
+  OperatorPaymentsWire,
+  OperatorRevenueSummaryWire,
+  OperatorSubscriptionWire,
+  OperatorTenantWire,
+} from "./wire";
 
 /*
  * The Operator Console's API (spec 046, Requirements 3 and 5). Every route requires the Operator
@@ -59,6 +68,69 @@ export const operatorTenants = api(
           usage: { branches: t.branches, athletes: t.athletes, staffLogins: t.staffLogins },
         })),
       };
+    }),
+);
+
+/*
+ * The ops console's Subscriptions module (ADR-0015): every customer academy's plan and Stripe
+ * Billing state, plus the revenue tiles. Same gate as the academy list; demo academies excluded.
+ */
+export const operatorSubscriptions = api(
+  { expose: true, auth: true, method: "GET", path: "/support/operator/subscriptions" },
+  async (): Promise<{
+    subscriptions: OperatorSubscriptionWire[];
+    summary: OperatorRevenueSummaryWire;
+  }> =>
+    guard(async () => {
+      const a = caller();
+      requireOperatorFlag(a);
+      const { subscriptions } = await tenancy.opsSubscriptions({ limit: 500 });
+      const customers = subscriptions.filter((s) => !s.isDemo).map(({ isDemo: _demo, ...s }) => s);
+      info("support: operator listed subscriptions", {
+        operator: a.userID,
+        count: customers.length,
+      });
+      return { subscriptions: customers, summary: revenueSummary(customers, new Date()) };
+    }),
+);
+
+/*
+ * The ops console's Payments module (ADR-0015 module 4): each customer academy's Stripe Connect
+ * state, Academorix's application fees over 30 days and open disputes — read-only; Academorix
+ * holds no academy money. Same gate as the academy list; demo academies excluded.
+ */
+export const operatorPayments = api(
+  { expose: true, auth: true, method: "GET", path: "/support/operator/payments" },
+  async (): Promise<{ payments: OperatorPaymentsWire[]; summary: OperatorPaymentsSummaryWire }> =>
+    guard(async () => {
+      const a = caller();
+      requireOperatorFlag(a);
+      const { tenants } = await tenancy.operatorDirectory({ limit: 500 });
+      const customers = tenants.filter((t) => !t.isDemo);
+      const { payments: rows } = await commerce.opsPayments({
+        tenantIds: customers.map((t) => t.id),
+      });
+      const byTenant = new Map(rows.map((r) => [r.tenantId, r]));
+      const payments = customers.map((t): OperatorPaymentsWire => {
+        const r = byTenant.get(t.id);
+        return {
+          tenantId: t.id,
+          name: t.name,
+          slug: t.slug,
+          connectState: r?.connect.state ?? "not_started",
+          accountRef: r?.connect.accountRef ?? null,
+          country: r?.connect.country ?? null,
+          chargesEnabled: r?.connect.chargesEnabled ?? false,
+          payoutsEnabled: r?.connect.payoutsEnabled ?? false,
+          currentlyDueCount: r?.connect.currentlyDueCount ?? 0,
+          fees30d: r?.fees30d ?? [],
+          openDisputes: r?.openDisputes ?? 0,
+          nextEvidenceDueBy: r?.nextEvidenceDueBy ?? null,
+          available: r !== undefined,
+        };
+      });
+      info("support: operator listed payments", { operator: a.userID, count: payments.length });
+      return { payments, summary: paymentsSummary(payments, new Date()) };
     }),
 );
 
@@ -106,6 +178,200 @@ export const operatorGrants = api(
           expiresAt: g.expiresAt.toISOString(),
         })),
       };
+    }),
+);
+
+/*
+ * Suspending and reinstating an academy (row 2.41, gap audit G.4). An operator with the
+ * `support` capability, outside an Impersonation Session, with a reason: tenancy flips the
+ * status (only active ⇄ suspended) and the change is audited in the academy's own log. While
+ * suspended every call into the academy answers `failed_precondition` `academy_suspended`
+ * (lib/read-only.ts); members see "Suspended — contact support".
+ */
+interface TenantStatusRequest {
+  id: string;
+  idempotencyKey: Header<"Idempotency-Key">;
+  /** Why — kept in the academy's audit log. */
+  reason: string;
+}
+
+async function changeTenantStatus(
+  req: TenantStatusRequest,
+  suspend: boolean,
+): Promise<{ status: string }> {
+  const a = caller();
+  requireOperatorFlag(a);
+  const roster = await rosterOf(a.userID);
+  if (!roster?.capabilities.includes("support")) throw APIError.notFound("not found");
+  const reason = req.reason?.trim();
+  if (!reason) throw APIError.invalidArgument("a reason is required");
+  return idempotent(
+    idempotencyStore,
+    {
+      tenant: null,
+      op: `${suspend ? "suspendTenant" : "reinstateTenant"}:${a.userID}:${req.id}`,
+      key: req.idempotencyKey,
+    },
+    async () => {
+      const r = suspend
+        ? await tenancy.opsSuspendTenant({ id: req.id, reason })
+        : await tenancy.opsReinstateTenant({ id: req.id, reason });
+      if (r.changed) {
+        await recordAudit(a, req.id, {
+          action: suspend ? "tenant.suspended" : "tenant.reinstated",
+          scopePath: "root",
+          target: { type: "settings", id: `${req.id}:status`, label: "Academy status" },
+          changes: [
+            {
+              field: "status",
+              before: suspend ? "active" : "suspended",
+              after: suspend ? "suspended" : "active",
+              class: "public",
+            },
+          ],
+          reason,
+          idempotencyKey: req.idempotencyKey,
+        });
+        info("support: operator changed academy status", {
+          operator: a.userID,
+          tenant: req.id,
+          status: r.status,
+        });
+      }
+      return { status: r.status };
+    },
+  );
+}
+
+export const suspendTenant = api(
+  { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/suspend" },
+  async (req: TenantStatusRequest): Promise<{ status: string }> =>
+    guard(() => changeTenantStatus(req, true)),
+);
+
+export const reinstateTenant = api(
+  { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/reinstate" },
+  async (req: TenantStatusRequest): Promise<{ status: string }> =>
+    guard(() => changeTenantStatus(req, false)),
+);
+
+/*
+ * Operator override of the automatic suspension stages (row 2.71, D-10): hold an unpaid academy
+ * open until a date (lifts read-only / suspended now), or end the hold (`until: null`; the next
+ * hourly sweep re-applies the stage). Same gate and audit as suspend / reinstate.
+ */
+interface DunningHoldRequest extends TenantStatusRequest {
+  /** ISO time the hold ends; null ends it now. */
+  until: string | null;
+}
+
+export const holdDunning = api(
+  { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/dunning-hold" },
+  async (req: DunningHoldRequest): Promise<{ holdUntil: string | null; stage: string | null }> =>
+    guard(async () => {
+      const a = caller();
+      requireOperatorFlag(a);
+      const roster = await rosterOf(a.userID);
+      if (!roster?.capabilities.includes("support")) throw APIError.notFound("not found");
+      const reason = req.reason?.trim();
+      if (!reason) throw APIError.invalidArgument("a reason is required");
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: `dunningHold:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        async () => {
+          const r = await tenancy.opsDunningHold({ id: req.id, until: req.until ?? null, reason });
+          await recordAudit(a, req.id, {
+            action: "plan.changed",
+            scopePath: "root",
+            target: { type: "settings", id: `${req.id}:dunning`, label: "Unpaid subscription" },
+            changes: [
+              {
+                field: "dunning_hold_until",
+                before: null,
+                after: r.holdUntil ?? "none",
+                class: "public",
+              },
+            ],
+            reason,
+            idempotencyKey: req.idempotencyKey,
+          });
+          info("support: operator changed dunning hold", {
+            operator: a.userID,
+            tenant: req.id,
+            holdUntil: r.holdUntil,
+          });
+          return r;
+        },
+      );
+    }),
+);
+
+/*
+ * Resolve a billing-country review (row 20.17): clear the flag, re-quote back to the billing
+ * country's own price book, or correct the pinned billing country. A reason is required and the
+ * action is audited in the academy's log.
+ */
+interface BillingReviewRequest {
+  id: string;
+  idempotencyKey: Header<"Idempotency-Key">;
+  action: "clear" | "requote" | "set_country";
+  country?: string;
+  reason: string;
+}
+
+export const resolveCountryReview = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/tenants/:id/billing-review",
+  },
+  async (req: BillingReviewRequest): Promise<{ priceBook: string | null }> =>
+    guard(async () => {
+      const a = caller();
+      requireOperatorFlag(a);
+      const roster = await rosterOf(a.userID);
+      if (!roster?.capabilities.includes("support")) throw APIError.notFound("not found");
+      const reason = req.reason?.trim();
+      if (!reason) throw APIError.invalidArgument("a reason is required");
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: null,
+          op: `resolveCountryReview:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const r = await tenancy.opsResolveCountryReview({
+            id: req.id,
+            action: req.action,
+            country: req.country,
+            reason,
+            key: req.idempotencyKey,
+          });
+          await recordAudit(a, req.id, {
+            action: `billing.country_review.${req.action}`,
+            scopePath: "root",
+            target: { type: "settings", id: `${req.id}:billing`, label: "Billing" },
+            changes: [
+              {
+                field: "price_book",
+                before: null,
+                after: r.priceBook,
+                class: "public",
+              },
+            ],
+            reason,
+            idempotencyKey: req.idempotencyKey,
+          });
+          info("support: operator resolved a billing country review", {
+            operator: a.userID,
+            tenant: req.id,
+            action: req.action,
+          });
+          return { priceBook: r.priceBook };
+        },
+      );
     }),
 );
 

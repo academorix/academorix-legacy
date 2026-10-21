@@ -1,0 +1,119 @@
+import { newIdempotencyKey } from "./idempotency";
+
+/*
+ * Hooks-generator rules (REMAINING-TASKS 14.3, docs/plans/api-hooks-generator.md).
+ *
+ * One entry of the endpoint registry (`services/endpoints.json`, emitted from `defineEndpoint()`
+ * options, row 14.17) and the rules every generated hook obeys:
+ *
+ *   - every write carries an idempotency key, added inside the hook   withIdempotencyKey()
+ *   - every write declares ≥ 1 invalidation, each a known resource     validateRegistry()
+ *   - `sensitive` reads are never kept once unused (`gcTime: 0`)       cacheOptions()
+ *   - tenant and scope are never parameters (they come from the session, AGENTS.md rule 10)
+ *   - streaming endpoints are reads wrapped over the realtime connection, never writes
+ *
+ * Pure and product-neutral: no resource names, so it can ship with `@figentra/encore-query` (14.13).
+ */
+
+export type EndpointOp = "list" | "get" | "create" | "update" | "action" | "delete" | "stream";
+
+export interface EndpointSpec {
+  readonly resource: string;
+  readonly op: EndpointOp;
+  readonly method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  /** Request field names (path, query and body), as the generated client declares them. */
+  readonly params?: readonly string[];
+  /** Resources whose reads a successful (or failed) write refreshes. */
+  readonly invalidates?: readonly string[];
+  /** Writes are idempotent unless this says `false` — which the rules reject. */
+  readonly idempotent?: boolean;
+  /** Special category (medical, safeguarding, pickup): never cached, never persisted. */
+  readonly sensitive?: boolean;
+  readonly paginated?: "cursor";
+  /** The one endpoint whose tenant id is a hint checked against memberships (`switchTenant`). */
+  readonly tenantHint?: boolean;
+}
+
+export type EndpointRegistry = Readonly<Record<string, EndpointSpec>>;
+
+export type RuleId =
+  | "write-invalidates"
+  | "write-idempotent"
+  | "unknown-invalidation"
+  | "tenant-scope-param"
+  | "stream-write";
+
+export interface RuleViolation {
+  readonly endpoint: string;
+  readonly rule: RuleId;
+  readonly message: string;
+}
+
+const WRITE_OPS: ReadonlySet<EndpointOp> = new Set(["create", "update", "action", "delete"]);
+
+export function isWrite(spec: EndpointSpec): boolean {
+  if (spec.op === "stream") return false;
+  return WRITE_OPS.has(spec.op) || (spec.method !== undefined && spec.method !== "GET");
+}
+
+// Normalised (lower case, no `_`/`-`) names a client must never send: the session decides them.
+const SESSION_PARAMS: ReadonlySet<string> = new Set([
+  "tenant",
+  "tenantid",
+  "activetenantid",
+  "scope",
+  "scopeid",
+  "scopepath",
+  "activescopepath",
+]);
+
+export function isSessionParam(name: string): boolean {
+  return SESSION_PARAMS.has(name.replace(/[_-]/g, "").toLowerCase());
+}
+
+/** Every rule the registry breaks; an empty list means the generator may emit hooks for it. */
+export function validateRegistry(registry: EndpointRegistry): RuleViolation[] {
+  const resources = new Set(Object.values(registry).map((s) => s.resource));
+  const out: RuleViolation[] = [];
+  for (const [endpoint, spec] of Object.entries(registry)) {
+    const v = (rule: RuleId, message: string) => out.push({ endpoint, rule, message });
+    if (spec.op === "stream" && spec.method !== undefined && spec.method !== "GET") {
+      v("stream-write", "a streaming endpoint is a read; writes go through a mutation");
+    }
+    if (isWrite(spec)) {
+      if (!spec.invalidates?.length) v("write-invalidates", "a write declares ≥ 1 invalidation");
+      if (spec.idempotent === false)
+        v("write-idempotent", "every write carries an idempotency key");
+    }
+    for (const r of spec.invalidates ?? []) {
+      if (!resources.has(r)) v("unknown-invalidation", `invalidates unknown resource "${r}"`);
+    }
+    for (const p of spec.params ?? []) {
+      if (isSessionParam(p) && !(spec.tenantHint && p.toLowerCase().startsWith("tenant"))) {
+        v("tenant-scope-param", `"${p}" comes from the session, never from a parameter`);
+      }
+    }
+  }
+  return out;
+}
+
+/** The generated query key: `[resource, op, params]`. */
+export function endpointKey(spec: EndpointSpec, params?: object): readonly unknown[] {
+  return [spec.resource, spec.op, params ?? {}];
+}
+
+/** Query-key roots a write refreshes. */
+export function invalidationKeys(spec: EndpointSpec): readonly (readonly [string])[] {
+  return (spec.invalidates ?? []).map((r) => [r] as const);
+}
+
+/** Cache options for a read: special-category data is dropped once unused and never persisted. */
+export function cacheOptions(spec: EndpointSpec): { gcTime?: 0; meta?: { persist: false } } {
+  return spec.sensitive ? { gcTime: 0, meta: { persist: false } } : {};
+}
+
+/** A write's input with its idempotency key; a caller retrying the same intent may pass its own. */
+export function withIdempotencyKey<T extends object>(input: T): T & { idempotencyKey: string } {
+  const given = (input as { idempotencyKey?: string }).idempotencyKey;
+  return { ...input, idempotencyKey: given ?? newIdempotencyKey() };
+}

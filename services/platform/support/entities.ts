@@ -70,7 +70,31 @@ export const SupportTicketRow = defineEntity({
     screenshotRef: p.text().nullable(),
     appVersion: p.text(),
     locale: p.text(),
+    /** open | waiting_on_member | resolved | closed (ticket-policy.ts). */
     status: p.text(),
+    createdAt: ts(),
+    updatedAt: ts(),
+    /** The operator who last replied; null until one does. */
+    assigneeUserId: publicIdRef("user").nullable(),
+    closedAt: ts().nullable(),
+  },
+});
+
+/** One message in a ticket's thread (tenant-owned, like the ticket). */
+export const SupportTicketMessageRow = defineEntity({
+  name: "SupportTicketMessageRow",
+  tableName: "support_ticket_messages",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("supportTicketMessage"),
+    ...tenantColumns(),
+    ticketId: publicIdRef("supportTicket"),
+    /** member | operator */
+    authorKind: p.text(),
+    authorUserId: publicIdRef("user"),
+    authorName: p.text(),
+    body: p.text(),
+    fileRefs: textArray().defaultRaw("'{}'"),
     createdAt: ts(),
   },
 });
@@ -147,6 +171,7 @@ export const ENTITIES = [
   SupportGrantRow,
   AccountGrantRow,
   SupportTicketRow,
+  SupportTicketMessageRow,
   ImpersonationSessionRow,
   ImpersonationRequestRow,
   OperatorRosterRow,

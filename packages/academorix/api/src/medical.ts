@@ -18,6 +18,8 @@ import type {
   Id,
   Immunisation,
   Injury,
+  InjuryEntry,
+  InjuryEntryKind,
   InjuryStatusView,
   MedicalCard,
   MedicalClearance,
@@ -67,6 +69,8 @@ export interface MedicalProfileView {
   /** Status-scope viewers see clearances without references; emergency / none see []. */
   clearances: readonly ClearanceView[];
   injuries: readonly Injury[];
+  /** Recovery timeline (row 12.5), oldest first; clinical kinds only for clinical viewers. */
+  injuryEntries: readonly InjuryEntry[];
   canEditProfile: boolean;
   canManageClearances: boolean;
 }
@@ -108,6 +112,16 @@ export interface MedicalApi {
       label: string;
       occurredOn: string;
       incidentId?: string | null;
+    },
+  ): Promise<MedicalProfileView>;
+  /** One step on an injury's recovery timeline (row 12.5); clinical kinds need medical staff. */
+  addInjuryEntry(
+    input: Idempotent & {
+      injuryId: Id<"injury">;
+      kind: InjuryEntryKind;
+      body: string;
+      fileId?: Id<"file"> | null;
+      enteredOn: string;
     },
   ): Promise<MedicalProfileView>;
   /** Coach roster / Studio: status words for a team the caller coaches. */

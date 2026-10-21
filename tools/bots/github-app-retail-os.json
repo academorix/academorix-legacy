@@ -1,0 +1,19 @@
+{
+  "name": "Retail OS Bot",
+  "url": "https://figentra.com",
+  "description": "Agent identity for Retail OS: commits, pull requests, issues and comments made by Figentra agents. No Actions access.",
+  "hook_attributes": {
+    "url": "https://figentra.com/",
+    "active": false
+  },
+  "redirect_url": "http://localhost:8787/github",
+  "public": false,
+  "default_permissions": {
+    "contents": "write",
+    "pull_requests": "write",
+    "issues": "write",
+    "metadata": "read",
+    "checks": "read"
+  },
+  "default_events": []
+}

@@ -3,13 +3,25 @@ import { useEntitySearch, useResolveRecord, MIN_SEARCH_LENGTH } from "@academori
 import { useTrack } from "@academorix/analytics/react";
 import { parseDisplayId } from "@academorix/domain";
 import { useActiveScope, useScopeLabel } from "@academorix/tenancy";
-import { Cube, FileText, Hashtag, MapPin, Person, Persons, Magnifier } from "@gravity-ui/icons";
+import {
+  Calendar,
+  Cube,
+  FileText,
+  Hashtag,
+  MapPin,
+  Person,
+  PersonPlus,
+  Persons,
+  Magnifier,
+} from "@gravity-ui/icons";
 import { Kbd } from "@heroui/react";
 import { Command as CommandUi } from "@heroui-pro/react/command";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { useDebounced } from "@/components/dashboard/filters";
+import { formatDateTime } from "@/components/dashboard/format";
+import { useStaffLabels } from "@/components/dashboard/staff/staff-labels";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
@@ -25,6 +37,7 @@ import {
   type CommandGroup,
   type CommandShortcut,
 } from "./registry";
+import { ShortcutKbd } from "./shortcut-kbd";
 import { useBuiltInCommands, type BuiltInHandlers } from "./use-commands";
 
 /*
@@ -48,13 +61,7 @@ const contains = (text: string, input: string) =>
 const GROUP_ORDER: readonly CommandGroup[] = ["create", "navigate", "settings", "action", "help"];
 
 function Shortcut({ shortcut }: { shortcut: CommandShortcut }) {
-  return (
-    <Kbd className="ms-auto">
-      {shortcut.mod ? <Kbd.Abbr keyValue="command" /> : null}
-      {shortcut.shift ? <Kbd.Abbr keyValue="shift" /> : null}
-      <Kbd.Content>{shortcut.key}</Kbd.Content>
-    </Kbd>
-  );
+  return <ShortcutKbd className="ms-auto" shortcut={shortcut} />;
 }
 
 const ENTITY_ICON: Partial<Record<string, ReactNode>> = {
@@ -62,8 +69,11 @@ const ENTITY_ICON: Partial<Record<string, ReactNode>> = {
   guardian: <Persons aria-hidden className="size-4 shrink-0 text-muted" />,
   team: <Cube aria-hidden className="size-4 shrink-0 text-muted" />,
   document: <FileText aria-hidden className="size-4 shrink-0 text-muted" />,
+  staff: <Person aria-hidden className="size-4 shrink-0 text-muted" />,
   invoice: <FileText aria-hidden className="size-4 shrink-0 text-muted" />,
   order: <FileText aria-hidden className="size-4 shrink-0 text-muted" />,
+  session: <Calendar aria-hidden className="size-4 shrink-0 text-muted" />,
+  lead: <PersonPlus aria-hidden className="size-4 shrink-0 text-muted" />,
   branch: <MapPin aria-hidden className="size-4 shrink-0 text-muted" />,
 };
 
@@ -79,10 +89,16 @@ function hitHref(h: SearchHit): string | null {
       return `/people/athletes/${h.athleteId}?tab=documents`;
     case "team":
       return `/teams/rosters?team=${h.id}`;
+    case "staff":
+      return `/people/staff/${h.id}`;
     case "invoice":
       return `/finance/invoices?q=${encodeURIComponent(h.title)}`;
     case "order":
       return `/commerce/orders/${h.id}`;
+    case "session":
+      return recordHref("session", h.id);
+    case "lead":
+      return `/enrollment/leads/${encodeURIComponent(h.id)}`;
     default:
       return null;
   }
@@ -94,6 +110,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
   const t = useT();
   const canOpen = useCanOpen();
   const scopeLabel = useScopeLabel();
+  const staffLabels = useStaffLabels();
   const { me } = useConsoleSession();
   const { options: scopeOptions, setScope } = useActiveScope();
   const pageGroups = usePageCommandGroups();
@@ -127,7 +144,13 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
   const entities = useEntitySearch(
     term,
     isOpen &&
-      (canOpen("/people/athletes") || canOpen("/finance/invoices") || canOpen("/commerce/orders")),
+      [
+        "/people/athletes",
+        "/finance/invoices",
+        "/commerce/orders",
+        "/schedule/calendar",
+        "/enrollment/leads",
+      ].some(canOpen),
   );
 
   // Recent and Frequent are read when the palette opens (they change on every run).
@@ -170,32 +193,53 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
         icon: <MapPin aria-hidden className="size-4 shrink-0 text-muted" />,
         run: () => setScope(o.id),
       }));
-    const server = (term === parsed.term ? (entities.data ?? []) : []).map<Command>((h) => ({
-      id: `entity.${h.kind}.${h.id}`,
-      title: h.title,
-      description: h.subtitle ?? undefined,
-      group: "navigate",
-      hint:
+    const server = (term === parsed.term ? (entities.data ?? []) : []).map<Command>((h) => {
+      const sub =
         h.kind === "athlete" && h.subtitle
           ? t.dynamic(`console.athletes.status.${h.subtitle}`, h.subtitle)
-          : (h.subtitle ?? undefined),
-      icon: ENTITY_ICON[h.kind] ?? DEFAULT_ENTITY_ICON,
-      run: () => {
-        const href = hitHref(h);
-        if (href) void navigate(href);
-      },
-    }));
+          : h.kind === "staff" && h.subtitle
+            ? staffLabels.title(h.subtitle)
+            : h.kind === "session" && h.subtitle
+              ? formatDateTime(h.subtitle)
+              : h.kind === "lead" && h.subtitle
+                ? t.dynamic(`console.enrollment.domain.leadStage.${h.subtitle}`, h.subtitle)
+                : (h.subtitle ?? undefined);
+      return {
+        id: `entity.${h.kind}.${h.id}`,
+        title: h.title,
+        description: sub,
+        group: "navigate",
+        hint: sub,
+        icon: ENTITY_ICON[h.kind] ?? DEFAULT_ENTITY_ICON,
+        run: () => {
+          const href = hitHref(h);
+          if (href) void navigate(href);
+        },
+      };
+    });
     return [...server, ...branches];
-  }, [searching, parsed.term, term, entities.data, scopeOptions, setScope, navigate, t]);
+  }, [
+    searching,
+    parsed.term,
+    term,
+    entities.data,
+    scopeOptions,
+    setScope,
+    navigate,
+    t,
+    staffLabels,
+  ]);
 
   const entityHeadings: [EntityKind, string][] = [
     ["athlete", t("console.palette.entity.athlete")],
     ["guardian", t("console.palette.entity.guardian")],
     ["team", t("console.palette.entity.team")],
     ["document", t("console.palette.entity.document")],
+    ["staff", t("console.palette.entity.staff")],
     ["invoice", t("console.palette.entity.invoice")],
     ["order", t("console.palette.entity.order")],
-    // The staff chip returns when staff results exist.
+    ["session", t("console.palette.entity.session")],
+    ["lead", t("console.palette.entity.lead")],
     ["branch", scopeLabel("branch", { plural: true })],
   ];
 
@@ -208,6 +252,8 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
       staff: t("console.palette.entity.staff"),
       invoice: t("console.palette.entity.invoice"),
       order: t("console.palette.entity.order"),
+      session: t("console.palette.entity.session"),
+      lead: t("console.palette.entity.lead"),
       branch: scopeLabel("branch", { plural: true }),
     }),
     [t, scopeLabel],

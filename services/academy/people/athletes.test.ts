@@ -664,6 +664,12 @@ describe("transfers", () => {
       jerseyNumber: null,
     });
     expect(d.timeline[0]).toMatchObject({ kind: "transferred" });
+    // The ended enrollment leaves the profile's active list for its season history.
+    const profile = await people.athleteProfile({ id: r.athlete.id }, { authData: W.owner });
+    expect(profile.enrollments.map((e) => e.id)).not.toContain(enrollmentId);
+    expect(profile.pastEnrollments).toEqual([
+      expect.objectContaining({ id: enrollmentId, endedOn: TODAY, seasonName: expect.any(String) }),
+    ]);
     expect(
       await code(
         people.completeTransfer(

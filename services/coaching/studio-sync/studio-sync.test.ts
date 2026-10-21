@@ -22,20 +22,11 @@ import { BoardHub, type BoardEvent, type DocOutFrame } from "./hub";
  * rate limit, and cursors (4.1).
  */
 
-/** A formation object (board schema v2): one whole field, last writer wins. */
-const F442 = {
-  templateId: "442",
-  name: "4-4-2",
-  format: "football-11",
-  area: "full",
-  slots: [{ id: "gk", role: "GK", depth: 0.02, lateral: 0.5 }],
-};
-
 const board = {
-  schemaVersion: 2,
+  schemaVersion: 1,
   mode: "field",
   surfaceId: "football-11",
-  formation: null as typeof F442 | null,
+  formationId: null,
   layers: [{ id: "players", name: "Players", visible: true, locked: false }],
   tokens: [],
   arrows: [],
@@ -142,12 +133,12 @@ describe("studio-sync hub", () => {
     });
     await B.hub.handle(b.conn, ID, {
       t: "update",
-      update: edit(b.doc, (j) => ({ ...j, formation: F442 })),
+      update: edit(b.doc, (j) => ({ ...j, formationId: "4-4-2" as never })),
     });
     await fanout(A, B);
     expect(readJson(a.doc, BOARD_SHAPE)).toEqual(readJson(b.doc, BOARD_SHAPE));
     expect(readJson<typeof board>(a.doc, BOARD_SHAPE)).toMatchObject({
-      formation: F442,
+      formationId: "4-4-2",
       tokens: [{ id: "pa-1" }],
     });
 
@@ -165,7 +156,7 @@ describe("studio-sync hub", () => {
     await A.hub.close(a.conn, ID);
     await B.hub.close(b.conn, ID);
     expect(st.saves.length).toBeGreaterThanOrEqual(2);
-    expect(st.json).toMatchObject({ formation: F442, tokens: [{ id: "pa-1" }] });
+    expect(st.json).toMatchObject({ formationId: "4-4-2", tokens: [{ id: "pa-1" }] });
     expect(A.hub.openDocs()).toEqual([]);
   });
 
@@ -198,7 +189,7 @@ describe("studio-sync hub", () => {
     for (let i = 0; i < 70; i++) {
       await A.hub.handle(e.conn, ID, {
         t: "update",
-        update: edit(e.doc, (j) => ({ ...j, formation: { ...F442, name: `f${i}` } })),
+        update: edit(e.doc, (j) => ({ ...j, formationId: `f${i}` as never })),
       });
       const last = e.frames.at(-1)!;
       if (last.t === "error") codes.push(last.code!);

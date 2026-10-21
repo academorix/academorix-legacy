@@ -1,15 +1,15 @@
 /**
- * Guardrail: the local content is a build-time fallback snapshot, not a source.
+ * Guardrail: the local content is a snapshot for tests and the Studio seed, not a source.
  *
  * Every word the landing renders is authored in Sanity and reaches components through the
  * loader (`lib/marketing/content/index.ts`: getPage / getAll / getNavigation / getSiteSettings).
  * The snapshot (`content/local.ts`, `content/docs/*`, `content/navigation.ts`, `content/ar/*`, `content/ru/*`,
  * `content/library/*`)
- * exists only so the loader can fall back and the Studio seed can build its NDJSON. A component
+ * exists only so tests can run with `SANITY_DISABLED=1` and the Studio seed can build its NDJSON. A component
  * importing it directly would render text that editing in Sanity cannot change — the bug this
  * test exists to prevent (the home pricing teaser read prices from `content/docs/pricing`).
  *
- * Allowed importers: files inside `lib/marketing/content/` and the Studio seed
+ * Allowed importers: files inside `lib/marketing/content/`, tests (the snapshot exists for them) and the Studio seed
  * (`apps/studio/scripts/seed.ts`, `case-study-drafts.ts`). Run: `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
@@ -65,7 +65,8 @@ test("nothing outside lib/marketing/content imports the fallback snapshot", () =
   const offenders = [];
   for (const root of SCAN) {
     for (const file of files(root)) {
-      if (file.startsWith(CONTENT_DIR) || ALLOWED.has(file)) continue;
+      if (file.startsWith(CONTENT_DIR) || ALLOWED.has(file) || /\.test\.[cm]?[jt]sx?$/.test(file))
+        continue;
       const src = readFileSync(file, "utf8");
       for (const m of src.matchAll(IMPORT)) {
         const spec = m[1] ?? m[2] ?? m[3];

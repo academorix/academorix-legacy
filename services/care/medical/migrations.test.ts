@@ -6,7 +6,15 @@ import { getOrm } from "./orm";
 describe("medical migrations", () => {
   it("every table is tenant-owned with RLS enabled + forced — nothing is global", async () => {
     const s = await rlsState(await getOrm());
-    for (const t of ["cards", "profiles", "clinical_notes", "injuries", "clearances"])
+    for (const t of [
+      "cards",
+      "profiles",
+      "clinical_notes",
+      "injuries",
+      "injury_entries",
+      "clearances",
+      "clearance_reminders",
+    ])
       expect(s.get(t), t).toMatchObject({
         enabled: true,
         forced: true,
@@ -23,9 +31,9 @@ describe("medical migrations", () => {
       .fork()
       .getConnection()
       .execute<{ permissive: string }[]>(
-        "SELECT permissive FROM pg_policies WHERE tablename = 'clinical_notes' AND policyname = 'clinical_notes_medical_only'",
+        "SELECT permissive FROM pg_policies WHERE policyname IN ('clinical_notes_medical_only', 'injury_entries_clinical_only')",
       );
-    expect(rows[0]?.permissive).toBe("RESTRICTIVE");
+    expect(rows.map((r) => r.permissive)).toEqual(["RESTRICTIVE", "RESTRICTIVE"]);
   });
 
   it("entities and migrations agree", async () => {

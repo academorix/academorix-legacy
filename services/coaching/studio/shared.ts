@@ -1,6 +1,5 @@
 import {
   BoardParseError,
-  migrateBoardContent,
   parseBoardContent,
   planTotals,
   type BoardContent,
@@ -21,6 +20,7 @@ import type {
   StudioBoardSummaryWire,
   StudioBoardViewWire,
   StudioDrillViewWire,
+  StudioFormationWire,
   StudioLineupSummaryWire,
   StudioLineupViewWire,
   StudioPlanSummaryWire,
@@ -123,15 +123,6 @@ export function validContent(input: unknown): BoardContent {
   }
 }
 
-/**
- * A stored board's content at the current schema version. Rows saved before a schema bump keep
- * their old JSON until the next save; every reader goes through this so clients only ever see
- * the current shape (`migrateBoardContent` is pure and never fails).
- */
-export function storedContent(b: Pick<Board, "content">): BoardContent {
-  return migrateBoardContent(b.content) as BoardContent;
-}
-
 /** Athletes on a board: tokens and swim lanes (for "My role"). */
 export function boardAthletes(c: BoardContent): string[] {
   const ids = new Set<string>();
@@ -149,7 +140,7 @@ export function boardView(a: AuthData, b: Board, team: TeamInfo | null): StudioB
     sportKey: b.sportKey,
     teamId: b.teamId ?? null,
     ownerUserId: b.ownerUserId,
-    content: storedContent(b) as unknown as BoardContentWire,
+    content: b.content as unknown as BoardContentWire,
     sharedWithAthletes: b.sharedWithAthletes,
     drillId: b.drillId ?? null,
     version: b.version,
@@ -165,7 +156,7 @@ export function boardView(a: AuthData, b: Board, team: TeamInfo | null): StudioB
 }
 
 export function boardSummary(b: Board, team: TeamInfo | null): StudioBoardSummaryWire {
-  const c = storedContent(b);
+  const c = b.content as unknown as BoardContent;
   return {
     id: b.id,
     title: b.title,
@@ -274,10 +265,13 @@ export function lineupView(
   l: LineupEntity,
   team: TeamInfo,
   session: StudioSessionRefWire | null,
+  formation: StudioFormationWire | null = null,
 ): StudioLineupViewWire {
   const c = l.content as unknown as LineupContentWire;
   return {
     ...c,
+    formationVersion: c.formationVersion ?? null,
+    formation,
     id: l.id,
     title: l.title,
     sportKey: l.sportKey,

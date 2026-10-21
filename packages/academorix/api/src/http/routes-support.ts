@@ -51,6 +51,16 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "GET /support/operator/tenants",
     impl: (c) => async () => wire((await c.enc.support.operatorTenants()).tenants),
   },
+  operatorSubscriptions: {
+    service: "support",
+    endpoint: "GET /support/operator/subscriptions",
+    impl: (c) => () => wire(c.enc.support.operatorSubscriptions()),
+  },
+  operatorPayments: {
+    service: "support",
+    endpoint: "GET /support/operator/payments",
+    impl: (c) => () => wire(c.enc.support.operatorPayments()),
+  },
   operatorGrants: {
     service: "support",
     endpoint: "GET /support/operator/grants",
@@ -60,6 +70,22 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     service: "support",
     endpoint: "POST /support/grants/:id/enter",
     impl: (c) => (i) => wire(c.enc.support.enterGrant(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  suspendAcademy: {
+    service: "support",
+    endpoint: "PUT /support/operator/tenants/:id/suspend",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.suspendTenant(i.id, { idempotencyKey: i.idempotencyKey, reason: i.reason }),
+      ),
+  },
+  reinstateAcademy: {
+    service: "support",
+    endpoint: "PUT /support/operator/tenants/:id/reinstate",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.reinstateTenant(i.id, { idempotencyKey: i.idempotencyKey, reason: i.reason }),
+      ),
   },
   exitSupportSession: {
     service: "support",
@@ -93,6 +119,36 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
           ...(i.screenshotRef ? { screenshotRef: i.screenshotRef } : {}),
         }),
       ),
+  },
+  supportTickets: {
+    service: "support",
+    endpoint: "GET /support/tickets",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.support.listTickets({
+          ...(q?.status !== undefined ? { status: q.status } : {}),
+          ...(q?.cursor !== undefined ? { cursor: q.cursor } : {}),
+          ...(q?.limit !== undefined ? { limit: q.limit } : {}),
+        }),
+      ),
+  },
+  supportTicket: {
+    service: "support",
+    endpoint: "GET /support/tickets/:id",
+    impl: (c) => (id) => wire(c.enc.support.getTicket(id)),
+  },
+  postSupportTicketMessage: {
+    service: "support",
+    endpoint: "POST /support/tickets/:id/messages",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.postTicketMessage(i.id, { idempotencyKey: i.idempotencyKey, body: i.body }),
+      ),
+  },
+  closeSupportTicket: {
+    service: "support",
+    endpoint: "PUT /support/tickets/:id/close",
+    impl: (c) => (i) => wire(c.enc.support.closeTicket(i.id, { idempotencyKey: i.idempotencyKey })),
   },
   intercomIdentity: {
     service: "support",

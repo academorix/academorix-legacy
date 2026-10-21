@@ -1,15 +1,14 @@
-# ci — the one gate of this repository for the web members (console, web, studio, pitch) and the
-# verify phase of the backend. Everything a job does comes from figentra.yaml + the platform's plan:
-# there is no pipeline logic here (figentra/enterprise-ci-cd docs/03 §9).
+# ci — the gate of this repository: format, lint, typecheck, test and build of every workspace
+# (`pnpm verify` minus the Encore suite, which backend.yml runs once), including apps/mobile's spec-050 checks
+# (route inventory, no hard-coded strings) through its `lint` script.
 #
-#   pull_request / push to main → figentra validate → collect → plan → verify per affected member
-#   (build and deploy phases, previews, staging and the production promotion follow in the platform's
-#   gate once its build/deploy workflows are published)
+#   pull_request / push to main → verify, on our EC2 boxes (self-hosted runners
+#   labelled academorix-box; docs/runbooks/self-hosted-runner.md)
 #
-# `@v1` is the moving major tag of figentra/enterprise-ci-cd (published 2026-10-13); the CLI comes from
-# npm.figentra.com with NPM_FIGENTRA_TOKEN read from Infisical /ci via OIDC (vars.INFISICAL_*).
-# Secrets: none static. `secrets: inherit` passes only OIDC; the gate reads one value (the registry read token).
-# backend.yml and api-e2e.yml stay as they are until the platform's Wave 3 (build-encore, deploy-encore-cloud).
+# The platform's reusable gate (figentra/platform gate.yml@v1) is pinned to GitHub-hosted
+# ubuntu-24.04 and stopped at `figentra validate`; `pnpm ci:gate` still runs it by hand.
+# Secrets: none. The boxes' runner service supplies HEROUI_AUTH_TOKEN / UNIWIND_AUTH_TOKEN for the
+# licensed installs (ADR-0005 §9).
 name: ci
 
 on:
@@ -20,17 +19,25 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  gate:
-    uses: figentra/enterprise-ci-cd/.github/workflows/gate.yml@v1
-    with:
-      platform_ref: "1" # @figentra/cli major range on npm.figentra.com (pnpm dlx)
-      install_secrets: HEROUI_AUTH_TOKEN # @heroui-pro/react fetches its licensed build at install (ADR-0005 §9)
-      verify_timeout_minutes: 90 # the full encore test suite (backend.yml allows the same)
-    secrets: inherit
+  verify:
+    name: verify
+    runs-on: [self-hosted, academorix-box]
+    timeout-minutes: 60
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Format
+        run: pnpm format:check
+      - name: Lint, typecheck, build
+        run: pnpm turbo run lint typecheck build --concurrency=2 # 16 GB, no swap: more OOM-kills the builds
+      - name: Test (the Encore suite runs in backend.yml)
+        run: pnpm turbo run test --concurrency=2 --filter='!@academorix/backend'
+

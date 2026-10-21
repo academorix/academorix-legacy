@@ -1,10 +1,10 @@
 # Spec 051 — Workflow
 
-How a task in [tasks.md](tasks.md) goes from open to committed. It follows
+How a spec 051 task (a row in [`REMAINING-TASKS.md`](../../../REMAINING-TASKS.md): 12.26–12.36, 15.40) goes from open to committed. It follows
 [docs/delegation.md](../../delegation.md) (the law) and ADR-0001.
 
 ```text
-task (tasks.md)
+task (REMAINING-TASKS.md row)
   │  Claude: is the design closed? (design.md names every file and decision)
   │     no  → write the decision into design.md first
   ▼
@@ -18,10 +18,10 @@ owner?
                Claude reads the log + diff vs "may touch" ───────────┤
                                                                      ▼
                      gates: console typecheck · lint · test (+ task Verify)
-                     review: platform-reviewer checklist (checklist.md)
+                     review: platform-reviewer checklist (console-pr-checklist.md)
                                                                      ▼
                      stage explicit paths · commit "feat(console): … (051 task N)"
-                     tick tasks.md with the hash
+                     delete the row in the same PR
 ```
 
 ## Agents
@@ -71,5 +71,5 @@ reads the BLOCKs, removes out-of-scope edits, runs `pnpm verify`, and commits ex
 ## Phase gate
 
 At the end of a phase: `pnpm verify`; `pnpm --filter @academorix/e2e test -- console`; screenshots
-in light, dark, RTL and phone; [checklist.md](checklist.md) ticked in the PR body; the human signs
-off; and tasks.md marks the gate `[x]`.
+in light, dark, RTL and phone; [console-pr-checklist.md](../../standards/console-pr-checklist.md) ticked in the PR body; the human signs
+off; and the gate's row is deleted from `REMAINING-TASKS.md`.

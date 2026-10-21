@@ -8,8 +8,9 @@ import {
   BoardDocumentRow,
   BoardRow,
   DrillRow,
-  FormationTemplateRow,
+  FormationRow,
   LineupRow,
+  MapEventRow,
   PlanRow,
 } from "./entities";
 import { getOrm } from "./orm";
@@ -107,32 +108,38 @@ describe("studio isolation", () => {
     ).toBe("not_found");
   });
 
-  it("formation templates: B can't list, edit or archive A's", async () => {
-    const slots = [{ id: "gk", role: "GK", depth: 0.02, lateral: 0.5 }];
-    const t = await studio.saveStudioFormationTemplate(
+  it("academy formations (row 2.67): B can't list, edit or pick A's formation", async () => {
+    const slots = ["gk", "a", "b", "c", "d"].map((id, i) => ({
+      id,
+      role: "P",
+      depth: i / 5,
+      lateral: 0.5,
+    }));
+    const f = await studio.createStudioFormation(
       {
         idempotencyKey: idem(),
-        source: "academy",
-        format: "football-11",
+        sportKey: "football",
+        format: "football-5",
         name: "A's shape",
         area: "full",
+        phase: "shape",
         slots,
       },
       { authData: w.owner },
     );
     expect(
-      (await studio.studioFormationTemplates({}, { authData: B.owner })).templates.map((x) => x.id),
-    ).not.toContain(t.id);
+      (await studio.studioFormations({}, { authData: B.owner })).formations.map((x) => x.id),
+    ).not.toContain(f.id);
     expect(
       await code(
-        studio.saveStudioFormationTemplate(
+        studio.updateStudioFormation(
           {
             idempotencyKey: idem(),
-            id: t.id,
+            id: f.id,
             version: 1,
-            format: "football-11",
             name: "Hijack",
             area: "full",
+            phase: "shape",
             slots,
           },
           { authData: B.owner },
@@ -141,12 +148,25 @@ describe("studio isolation", () => {
     ).toBe("not_found");
     expect(
       await code(
-        studio.archiveStudioFormationTemplate(
-          { idempotencyKey: idem(), id: t.id },
+        studio.saveStudioLineup(
+          {
+            idempotencyKey: idem(),
+            title: "Borrowed",
+            teamId: B.u10.id,
+            eventId: null,
+            surfaceId: "football-5",
+            sharedWithAthletes: false,
+            formationId: f.id,
+            slots: slots.map((s) => ({ slotId: s.id, role: s.role, athleteId: null })),
+            bench: [],
+            captainId: null,
+            setPieces: [],
+            notes: null,
+          },
           { authData: B.owner },
         ),
       ),
-    ).toBe("not_found");
+    ).toBe("invalid_argument");
   });
 
   it("batch audit: B can't record batches on A's board", async () => {
@@ -183,7 +203,8 @@ describe("studio isolation", () => {
       "lineups",
       "athlete_medical_status",
       "board_documents",
-      "formation_templates",
+      "studio_formations",
+      "map_events",
     ])
       expect((await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n, t).toBe(0);
   });
@@ -195,6 +216,7 @@ describe("studio isolation", () => {
     await expect(em.find(PlanRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(em.find(LineupRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(em.find(BoardDocumentRow, {})).rejects.toThrow(/filter 'tenant'/);
-    await expect(em.find(FormationTemplateRow, {})).rejects.toThrow(/filter 'tenant'/);
+    await expect(em.find(FormationRow, {})).rejects.toThrow(/filter 'tenant'/);
+    await expect(em.find(MapEventRow, {})).rejects.toThrow(/filter 'tenant'/);
   });
 });

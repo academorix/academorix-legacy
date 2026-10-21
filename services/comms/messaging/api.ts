@@ -1,19 +1,36 @@
+import { randomUUID } from "node:crypto";
+
 import {
   broadcastRecipients,
+  checkCanEdit,
   checkCanHide,
+  checkCanMute,
   checkCanPost,
+  inThreadFolder,
+  isMuted,
+  MAX_REACTIONS_PER_MEMBER,
+  mentionIntents,
+  MUTE_CHOICES,
   messageIntents,
   messageRetainUntil,
+  muteUntil,
   planDirectThread,
   readReceipts,
   receiptSummary,
+  replyQuote,
   reportConcernSummary,
+  summarizeReactions,
+  unmutedIntents,
   unreadIn,
   validateMessage,
+  validateReaction,
   validateReport,
   validateSubject,
+  type MuteChoice,
   type NotificationIntent,
   type ParticipantKind,
+  type ReactionSummary,
+  type ReplyQuote,
   type ThreadCandidate,
   type ThreadMember,
 } from "@academorix/domain";
@@ -31,10 +48,13 @@ import { idempotent } from "../../lib/idempotency";
 import { allowedOn } from "../../lib/relations";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { announceThreadEvent } from "./fanout";
 import {
+  EditRow,
   HiddenRow,
   MemberRow,
   MessageRow,
+  ReactionRow,
   ReportRow,
   ThreadRow,
   type AttachmentJson,
@@ -43,6 +63,7 @@ import {
   type Thread,
 } from "./entities";
 import { getOrm } from "./orm";
+import { editWindowMinutes } from "./settings-read";
 
 /*
  * Messaging (M10), ported from the fixture adapter onto Postgres. Contacts and relationships
@@ -81,6 +102,14 @@ export interface ThreadSummaryWire {
   replyToThreadId: string | null;
   retainUntil: string;
   oversight: boolean;
+  /** The caller muted this thread's push / email / SMS until `mutedUntil`. */
+  muted: boolean;
+  mutedUntil: string | null;
+  /** False for the guardian copy on a staff ↔ minor thread (and for oversight readers). */
+  canMute: boolean;
+  /** The caller's own view only (2.70). */
+  pinned: boolean;
+  archived: boolean;
 }
 
 export interface MessageWire {
@@ -90,7 +119,17 @@ export interface MessageWire {
   mine: boolean;
   body: string;
   attachments: AttachmentJson[];
+  mentions: string[];
   sentAt: string;
+  /** The message this one answers; null when none, or the original is gone / hidden for me. */
+  replyTo: ReplyQuote | null;
+  reactions: ReactionSummary[];
+  /** `body` is the newest revision; the original and every revision are kept. */
+  edited: boolean;
+  editedAt: string | null;
+  canEdit: boolean;
+  /** Oversight only: the original then each revision, oldest first. Empty otherwise. */
+  revisions: { body: string; at: string }[];
   receipts: { userId: string; name: string; readAt: string | null }[];
   receiptSummary: string | null;
   canHide: boolean;
@@ -381,14 +420,28 @@ async function post(
   body: string,
   attachments: AttachmentJson[],
   key: string | null,
+  mentionedUserIds: readonly string[] = [],
+  replyToMessageId: string | null = null,
 ): Promise<{ m: Message; intents: NotificationIntent[] }> {
   const why = validateMessage(
     body,
     attachments.map((x) => ({ name: x.name, mime: x.mime, sizeBytes: x.sizeBytes })),
   );
   if (why) throw APIError.invalidArgument(why);
+  if (replyToMessageId) {
+    fromPublicId("message", replyToMessageId);
+    const original = await em.findOne(MessageRow, { id: replyToMessageId as never });
+    // Another thread's message is indistinguishable from one that doesn't exist.
+    if (!original || original.threadId !== t.id || !live(original))
+      throw APIError.notFound("message not found");
+  }
   const at = new Date();
   const me = members.find((x) => x.userId === a.userID);
+  const memberIds = new Set(members.map((m) => m.userId as string));
+  // Filter mentions: only thread members, not the sender, max 20
+  const validMentions = [...new Set(mentionedUserIds)]
+    .filter((id) => id !== a.userID && memberIds.has(id))
+    .slice(0, 20);
   const m = em.create(MessageRow, {
     id: newPublicId("message") as never,
     tenantId: a.tenantID as never,
@@ -398,6 +451,8 @@ async function post(
     senderName: a.displayName,
     body: body.trim(),
     attachments,
+    mentions: validMentions.map((id) => fromPublicId("user", id)),
+    replyToMessageId: replyToMessageId as never,
     sentAt: at,
     retainUntil: new Date(messageRetainUntil(at.toISOString(), t.involvesMinor)),
   });
@@ -416,20 +471,23 @@ async function post(
     changes: [
       { field: "attachments", after: attachments.length, class: "internal" },
       { field: "length", after: m.body.length, class: "internal" },
+      { field: "mentions", after: validMentions.length, class: "internal" },
     ],
     idempotencyKey: key,
   });
-  const intents = messageIntents({
+  const threadMembers = members.map((x) => ({
+    userId: x.userId as never,
+    kind: x.kind as ParticipantKind,
+    name: x.name,
+    addedBy: x.addedBy as never,
+    minor: x.minor,
+  }));
+  const mentionPublicIds = validMentions;
+  const msgIntents = messageIntents({
     thread: {
       id: t.id as never,
       subject: t.subject,
-      members: members.map((x) => ({
-        userId: x.userId as never,
-        kind: x.kind as ParticipantKind,
-        name: x.name,
-        addedBy: x.addedBy as never,
-        minor: x.minor,
-      })),
+      members: threadMembers,
       athleteIds: t.athleteIds as never,
     },
     message: {
@@ -440,11 +498,29 @@ async function post(
       sentAt: at.toISOString(),
     },
     senderName: a.displayName,
+    mentionedUserIds: mentionPublicIds,
   });
+  const mIntents = mentionIntents({
+    thread: {
+      id: t.id as never,
+      members: threadMembers,
+    },
+    message: {
+      id: m.id as never,
+      senderUserId: a.userID as never,
+      body: m.body,
+      attachments: attachments as never,
+      sentAt: at.toISOString(),
+    },
+    senderName: a.displayName,
+    mentionedUserIds: mentionPublicIds,
+  });
+  // A muted member still gets the message and the stream frame, just no push / email / SMS.
+  const intents = unmutedIntents([...msgIntents, ...mIntents], members, at);
   return { m, intents };
 }
 
-async function notify(intents: readonly NotificationIntent[]) {
+export async function notify(intents: readonly NotificationIntent[]) {
   if (intents.length === 0) return;
   try {
     await notifications.emitIntents({
@@ -515,6 +591,15 @@ async function detail(
   const reports = ids.length
     ? await em.find(ReportRow, { messageId: { $in: ids as never[] } })
     : [];
+  const edits = ids.length
+    ? await em.find(
+        EditRow,
+        { messageId: { $in: ids as never[] } },
+        { orderBy: { editedAt: "asc" } },
+      )
+    : [];
+  const latest = new Map(edits.map((e) => [e.messageId as string, e]));
+  const bodyOf = (m: Message) => latest.get(m.id)?.body ?? m.body;
   const hiddenFor = (m: Message) =>
     hidden.filter((h) => h.messageId === m.id).map((h) => h.userId as string);
   const visible = msgs.filter((m) => oversight || !hiddenFor(m).includes(me));
@@ -554,8 +639,8 @@ async function detail(
     athletes: t.athleteIds.map((id) => ({ id, name: names.get(id) ?? "Athlete" })),
     lastMessage: last
       ? {
-          preview: last.body.trim()
-            ? last.body.trim().slice(0, 120)
+          preview: bodyOf(last).trim()
+            ? bodyOf(last).trim().slice(0, 120)
             : `${last.attachments.length} attachment${last.attachments.length === 1 ? "" : "s"}`,
           senderName: last.senderName,
           sentAt: last.sentAt.toISOString(),
@@ -581,8 +666,21 @@ async function detail(
     replyToThreadId: t.replyToThreadId ?? null,
     retainUntil: t.retainUntil.toISOString(),
     oversight: oversight && !member,
+    muted: !!member && isMuted(member, new Date()),
+    mutedUntil:
+      member && isMuted(member, new Date()) ? (member.mutedUntil?.toISOString() ?? null) : null,
+    canMute: !!member && checkCanMute(member) === null,
+    pinned: !!member?.pinnedAt,
+    archived: !!member?.archivedAt,
   };
   if (!withMessages) return summary;
+  const reactions = visible.length
+    ? await em.find(ReactionRow, { messageId: { $in: visible.map((m) => m.id) as never[] } })
+    : [];
+  const memberName = new Map(members.map((x) => [x.userId as string, x.name]));
+  const window = await editWindowMinutes(v.a.tenantID);
+  const now = new Date();
+  const byId = new Map(visible.map((m) => [m.id as string, m]));
   const marks = Object.fromEntries(
     members.filter((x) => x.lastReadAt).map((x) => [x.userId, x.lastReadAt!.toISOString()]),
   );
@@ -603,9 +701,37 @@ async function detail(
         threadId: t.id,
         sender: { userId: m.senderUserId, name: m.senderName, kind: m.senderKind },
         mine,
-        body: m.body,
+        body: bodyOf(m),
         attachments: m.attachments,
+        mentions: oversight ? [] : (m.mentions as string[]).map((uuid) => toPublicId("user", uuid)),
         sentAt: m.sentAt.toISOString(),
+        replyTo: (() => {
+          const o = m.replyToMessageId ? byId.get(m.replyToMessageId) : undefined;
+          return replyQuote(
+            o && {
+              id: o.id,
+              senderName: o.senderName,
+              body: bodyOf(o),
+              attachments: o.attachments.length,
+            },
+          );
+        })(),
+        reactions: summarizeReactions(
+          reactions.filter((r) => r.messageId === m.id),
+          me,
+          (id) => memberName.get(id) ?? "Former member",
+        ),
+        edited: latest.has(m.id),
+        editedAt: latest.get(m.id)?.editedAt.toISOString() ?? null,
+        canEdit: !!member && checkCanEdit(m, me, now, window) === null,
+        revisions: oversight
+          ? [
+              { body: m.body, at: m.sentAt.toISOString() },
+              ...edits
+                .filter((e) => e.messageId === m.id)
+                .map((e) => ({ body: e.body, at: e.editedAt.toISOString() })),
+            ]
+          : [],
         receipts,
         receiptSummary: mine ? receiptSummary(receipts) : null,
         canHide: !!member && !mine && checkCanHide(member.kind as ParticipantKind) === null,
@@ -677,7 +803,11 @@ export const messageInbox = api(
               t.subject.toLowerCase().includes(needle) ||
               t.members.some((m) => m.name.toLowerCase().includes(needle)),
           );
-        if (q.folder === "unread") out = out.filter((t) => t.unread > 0);
+        if (!oversight) {
+          out = out.filter((t) => inThreadFolder(t, q.folder));
+          // Stable: pinned first, otherwise the newest-first order above.
+          out.sort((x, y) => Number(y.pinned) - Number(x.pinned));
+        }
         const teams = new Map<string, { label: string; ids: CareAthlete[] }>();
         for (const x of ctx?.athletes ?? [])
           for (const t of x.teams)
@@ -796,6 +926,8 @@ export const startThread = api(
     body: string;
     /** Files already uploaded to the files service. */
     fileIds?: string[];
+    /** Public user ids to mention (thread members only, max 20, validated). */
+    mentions?: string[];
   }): Promise<ThreadDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -817,7 +949,7 @@ export const startThread = api(
           audience: null,
           involvesMinor,
         });
-        return { t, body: req.body, fileIds: req.fileIds };
+        return { t, body: req.body, fileIds: req.fileIds, mentions: req.mentions };
       });
     }),
 );
@@ -828,22 +960,26 @@ async function runThreadWrite(
   v: Viewer,
   op: string,
   key: string | undefined,
-  make: (em: Em) => Promise<{ t: Thread; body: string; fileIds?: string[] }>,
+  make: (em: Em) => Promise<{ t: Thread; body: string; fileIds?: string[]; mentions?: string[] }>,
 ): Promise<ThreadDetailWire> {
   const intents: NotificationIntent[] = [];
+  let threadId = "";
+  let members: Member[] = [];
   const out = await idempotent(idempotencyStore, { tenant: a.tenantID, op, key }, async () =>
     withTenant(await getOrm(), a, async (em) => {
       await rememberTenant(em, a.tenantID);
-      const { t, body, fileIds } = await make(em);
+      const { t, body, fileIds, mentions } = await make(em);
       await em.flush();
-      const members = await em.find(MemberRow, { threadId: t.id as never });
+      threadId = t.id;
+      const mems = await em.find(MemberRow, { threadId: t.id as never });
+      members = mems;
       const files_ = await attachmentsFor(
         a,
         fileIds,
         t.id,
-        members.map((m) => m.userId as string),
+        mems.map((m) => m.userId as string),
       );
-      const r = await post(em, a, t, members, body, files_, key ?? null);
+      const r = await post(em, a, t, mems, body, files_, key ?? null, mentions ?? []);
       intents.push(...r.intents);
       await recordAudit(a, a.tenantID, {
         action: "message_thread.created",
@@ -856,10 +992,10 @@ async function runThreadWrite(
         },
         changes: [
           { field: "kind", after: t.kind, class: "internal" },
-          { field: "members", after: members.length, class: "internal" },
+          { field: "members", after: mems.length, class: "internal" },
           {
             field: "copiedGuardians",
-            after: members.filter((m) => m.addedBy === "system").length,
+            after: mems.filter((m) => m.addedBy === "system").length,
             class: "internal",
           },
           { field: "involvesMinor", after: t.involvesMinor, class: "internal" },
@@ -871,6 +1007,14 @@ async function runThreadWrite(
     }),
   );
   await notify(intents);
+  // The sender's other devices must update too, so all members are recipients.
+  await announceThreadEvent(a.tenantID, {
+    kind: "message",
+    threadId,
+    messageId: out.messages[0]?.id,
+    recipientUserIds: members.map((m) => m.userId as string),
+    at: new Date().toISOString(),
+  });
   return out;
 }
 
@@ -950,23 +1094,32 @@ export const sendMessage = api(
     threadId: string;
     body: string;
     fileIds?: string[];
+    /** Public user ids to mention (thread members only, max 20, validated). */
+    mentions?: string[];
+    /** The message in this thread being answered (2.70). */
+    replyToMessageId?: string | null;
   }): Promise<MessageWire> =>
     guard(async () => {
       const a = tenantCaller();
       const v = await viewer(a);
       const intents: NotificationIntent[] = [];
+      let threadId = "";
+      let messageId = "";
+      let members: Member[] = [];
       const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "sendMessage", key: req.idempotencyKey },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const { t, oversight } = await readable(em, v, req.threadId);
-            const members = await em.find(MemberRow, { threadId: t.id as never });
+            threadId = t.id;
+            const mems = await em.find(MemberRow, { threadId: t.id as never });
+            members = mems;
             const why = oversight
               ? "You're reading this through safeguarding oversight"
               : checkCanPost(
                   {
-                    members: members.map((x) => ({
+                    members: mems.map((x) => ({
                       userId: x.userId as never,
                       kind: x.kind as ParticipantKind,
                       name: x.name,
@@ -984,9 +1137,20 @@ export const sendMessage = api(
               a,
               req.fileIds,
               t.id,
-              members.map((m) => m.userId as string),
+              mems.map((m) => m.userId as string),
             );
-            const r = await post(em, a, t, members, req.body, att, req.idempotencyKey);
+            const r = await post(
+              em,
+              a,
+              t,
+              mems,
+              req.body,
+              att,
+              req.idempotencyKey,
+              req.mentions ?? [],
+              req.replyToMessageId ?? null,
+            );
+            messageId = r.m.id;
             intents.push(...r.intents);
             await em.flush();
             const d = await detail(em, v, t, false, true);
@@ -994,6 +1158,13 @@ export const sendMessage = api(
           }),
       );
       await notify(intents);
+      await announceThreadEvent(a.tenantID, {
+        kind: "message",
+        threadId,
+        messageId,
+        recipientUserIds: members.map((m) => m.userId as string),
+        at: new Date().toISOString(),
+      });
       return out;
     }),
 );
@@ -1067,8 +1238,52 @@ export const markThreadRead = api(
         });
         if (!me) throw APIError.notFound("conversation not found");
         me.lastReadAt = new Date();
+        await em.flush();
+        const members = await em.find(MemberRow, { threadId: threadId as never });
+        await announceThreadEvent(a.tenantID, {
+          kind: "read",
+          threadId,
+          recipientUserIds: members.map((m) => m.userId as string),
+          at: new Date().toISOString(),
+        });
         return { unread: 0 };
       });
+    }),
+);
+
+/** The caller mutes (8 h / 1 week / forever) or unmutes one thread; a repeat is a no-op. */
+export const muteThread = api(
+  { expose: true, auth: true, method: "PUT", path: "/messages/threads/:threadId/mute" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    threadId: string;
+    until: string;
+  }): Promise<{ muted: boolean; mutedUntil: string | null }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("thread", req.threadId);
+      if (!(MUTE_CHOICES as readonly string[]).includes(req.until))
+        throw APIError.invalidArgument("until must be 8h, 1w, forever or off");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "muteThread", key: req.idempotencyKey },
+        async () =>
+          withTenant(await getOrm(), a, async (em) => {
+            const me = await em.findOne(MemberRow, {
+              threadId: req.threadId as never,
+              userId: a.userID as never,
+            });
+            if (!me) throw APIError.notFound("conversation not found");
+            const why = checkCanMute(me);
+            if (why) throw APIError.failedPrecondition(why);
+            me.mutedUntil = muteUntil(req.until as MuteChoice, new Date());
+            await em.flush();
+            return {
+              muted: me.mutedUntil !== null,
+              mutedUntil: me.mutedUntil?.toISOString() ?? null,
+            };
+          }),
+      );
     }),
 );
 
@@ -1212,6 +1427,297 @@ export const reportMessage = api(
     }),
 );
 
+// --- chat: reactions, edits, pin / archive (2.70) ------------------------------------------------------
+
+/** A live message in a thread the caller is a member of (oversight readers can't act on it). */
+async function memberMessage(em: Em, a: Caller, messageId: string) {
+  fromPublicId("message", messageId);
+  const m = await em.findOne(MessageRow, { id: messageId as never });
+  const members = m ? await em.find(MemberRow, { threadId: m.threadId as never }) : [];
+  const me = members.find((x) => x.userId === a.userID);
+  if (!m || !me || !live(m)) throw APIError.notFound("message not found");
+  if (await em.findOne(HiddenRow, { messageId: m.id as never, userId: a.userID as never }))
+    throw APIError.notFound("message not found");
+  return { m, me, members };
+}
+
+/** Adds (`on: true`) or removes the caller's reaction; a repeat is a no-op. */
+export const reactToMessage = api(
+  { expose: true, auth: true, method: "PUT", path: "/messages/:messageId/reactions" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    messageId: string;
+    emoji: string;
+    on: boolean;
+  }): Promise<{ reactions: ReactionSummary[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const why = validateReaction(req.emoji);
+      if (why) throw APIError.invalidArgument(why);
+      const emoji = req.emoji.trim();
+      let event: { threadId: string; recipients: string[] } | null = null;
+      const out = await idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "reactToMessage", key: req.idempotencyKey },
+        async () =>
+          withTenant(await getOrm(), a, async (em) => {
+            const { m, members } = await memberMessage(em, a, req.messageId);
+            const mine = await em.find(ReactionRow, {
+              messageId: m.id as never,
+              userId: a.userID as never,
+            });
+            const existing = mine.find((r) => r.emoji === emoji);
+            if (req.on && !existing) {
+              if (mine.length >= MAX_REACTIONS_PER_MEMBER)
+                throw APIError.failedPrecondition(
+                  `Up to ${MAX_REACTIONS_PER_MEMBER} reactions on one message`,
+                );
+              em.create(ReactionRow, {
+                messageId: m.id as never,
+                userId: a.userID as never,
+                emoji,
+                tenantId: a.tenantID as never,
+                at: new Date(),
+              });
+            } else if (!req.on && existing) em.remove(existing);
+            await em.flush();
+            event = { threadId: m.threadId, recipients: members.map((x) => x.userId as string) };
+            const all = await em.find(ReactionRow, { messageId: m.id as never });
+            const names = new Map(members.map((x) => [x.userId as string, x.name]));
+            return {
+              reactions: summarizeReactions(
+                all,
+                a.userID,
+                (id) => names.get(id) ?? "Former member",
+              ),
+            };
+          }),
+      );
+      if (event) await announceUpdate(a.tenantID, req.messageId, event);
+      return out;
+    }),
+);
+
+/**
+ * The sender rewrites their message inside the academy's edit window. Nothing is overwritten:
+ * the original stays on the message and each edit is a new revision (safeguarding evidence).
+ */
+export const editMessage = api(
+  { expose: true, auth: true, method: "PATCH", path: "/messages/:messageId" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    messageId: string;
+    body: string;
+  }): Promise<MessageWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const v = await viewer(a);
+      const window = await editWindowMinutes(a.tenantID);
+      let event: { threadId: string; recipients: string[] } | null = null;
+      const out = await idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "editMessage", key: req.idempotencyKey },
+        async () =>
+          withTenant(await getOrm(), a, async (em) => {
+            const { m, members } = await memberMessage(em, a, req.messageId);
+            const why = checkCanEdit(m, a.userID, new Date(), window);
+            if (why) throw APIError.failedPrecondition(why);
+            const invalid = validateMessage(
+              req.body,
+              m.attachments.map((x) => ({ name: x.name, mime: x.mime, sizeBytes: x.sizeBytes })),
+            );
+            if (invalid) throw APIError.invalidArgument(invalid);
+            em.create(EditRow, {
+              id: randomUUID(),
+              messageId: m.id as never,
+              tenantId: a.tenantID as never,
+              body: req.body.trim(),
+              editedAt: new Date(),
+              retainUntil: m.retainUntil,
+            });
+            // Ids and a length only: the message store is the evidence, never the audit chain.
+            await recordAudit(a, a.tenantID, {
+              action: "message.edited",
+              scopePath: a.grantedPaths[0] ?? "",
+              target: {
+                type: "message",
+                id: m.id,
+                label: null,
+                parent: { type: "message_thread", id: m.threadId },
+              },
+              changes: [{ field: "length", after: req.body.trim().length, class: "internal" }],
+              idempotencyKey: req.idempotencyKey,
+            });
+            await em.flush();
+            event = { threadId: m.threadId, recipients: members.map((x) => x.userId as string) };
+            const t = await em.findOneOrFail(ThreadRow, { id: m.threadId as never });
+            const d = await detail(em, v, t, false, true);
+            return d.messages.find((x) => x.id === m.id)!;
+          }),
+      );
+      if (event) await announceUpdate(a.tenantID, req.messageId, event);
+      return out;
+    }),
+);
+
+async function announceUpdate(
+  tenantId: string,
+  messageId: string,
+  e: { threadId: string; recipients: string[] },
+) {
+  await announceThreadEvent(tenantId, {
+    kind: "update",
+    threadId: e.threadId,
+    messageId,
+    recipientUserIds: e.recipients,
+    at: new Date().toISOString(),
+  });
+}
+
+/** Pin or archive a thread in the caller's own list; a repeat is a no-op. */
+function threadFlag(field: "pinnedAt" | "archivedAt", op: string) {
+  return async (req: { idempotencyKey: string; threadId: string; on: boolean }) =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("thread", req.threadId);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op, key: req.idempotencyKey },
+        async () =>
+          withTenant(await getOrm(), a, async (em) => {
+            const me = await em.findOne(MemberRow, {
+              threadId: req.threadId as never,
+              userId: a.userID as never,
+            });
+            if (!me) throw APIError.notFound("conversation not found");
+            if (req.on !== !!me[field]) me[field] = req.on ? new Date() : null;
+            await em.flush();
+            return { on: !!me[field] };
+          }),
+      );
+    });
+}
+
+export const pinThread = api(
+  { expose: true, auth: true, method: "PUT", path: "/messages/threads/:threadId/pin" },
+  (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    threadId: string;
+    on: boolean;
+  }): Promise<{ on: boolean }> => threadFlag("pinnedAt", "pinThread")(req),
+);
+
+/** Archived threads leave the inbox (still searchable, still notified unless muted). */
+export const archiveThread = api(
+  { expose: true, auth: true, method: "PUT", path: "/messages/threads/:threadId/archive" },
+  (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    threadId: string;
+    on: boolean;
+  }): Promise<{ on: boolean }> => threadFlag("archivedAt", "archiveThread")(req),
+);
+
+// --- search --------------------------------------------------------------------------------------------
+
+export interface MessageSearchResult {
+  messageId: string;
+  threadId: string;
+  subject: string;
+  senderName: string;
+  snippet: string;
+  sentAt: string;
+}
+
+export interface MessageSearchResponse {
+  items: MessageSearchResult[];
+  nextCursor: string | null;
+}
+
+/** Full-text search across messages in threads the caller belongs to. */
+export const searchMessages = api(
+  { expose: true, auth: true, method: "GET", path: "/messages/search" },
+  async (q: {
+    /** Search query (2–80 chars). */
+    q: Query<string>;
+    /** Max results (default 20, max 50). */
+    limit?: Query<number>;
+    /** Opaque cursor from a previous page. */
+    cursor?: Query<string>;
+  }): Promise<MessageSearchResponse> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const trimmed = q.q.trim();
+      if (trimmed.length < 2 || trimmed.length > 80)
+        throw APIError.invalidArgument("Query must be 2–80 characters");
+      const limit = Math.min(Math.max(q.limit ?? 20, 1), 50);
+      let cursorSentAt: string | null = null;
+      let cursorId: string | null = null;
+      if (q.cursor) {
+        const parts = q.cursor.split("|");
+        if (parts.length !== 2) throw APIError.invalidArgument("Invalid cursor");
+        cursorSentAt = parts[0]!;
+        cursorId = parts[1]!;
+        if (!/^\d{4}-\d{2}-\d{2}T/.test(cursorSentAt) || !cursorId.startsWith("msg_"))
+          throw APIError.invalidArgument("Invalid cursor");
+        fromPublicId("message", cursorId);
+      }
+      return withTenant(await getOrm(), a, async (em) => {
+        // Load the caller's thread ids (member threads only; DSL oversight scope is NOT searchable)
+        const memberThreads = await em.find(MemberRow, { userId: a.userID as never });
+        const threadIds = memberThreads.map((m) => m.threadId);
+        if (threadIds.length === 0) return { items: [], nextCursor: null };
+        const threadUuids = `{${threadIds.map((id) => fromPublicId("thread", id as string)).join(",")}}`;
+        // MikroORM raw SQL takes `?` placeholders, in order of appearance.
+        const params: unknown[] = [trimmed, threadUuids, trimmed, fromPublicId("user", a.userID)];
+        let after = "";
+        if (cursorSentAt && cursorId) {
+          after = "AND (m.sent_at, m.id) < (?::timestamptz, ?::uuid)";
+          params.push(cursorSentAt, fromPublicId("message", cursorId));
+        }
+        params.push(limit + 1);
+        const rows = await em.execute<
+          {
+            message_id: string;
+            thread_id: string;
+            subject: string;
+            sender_name: string;
+            snippet: string;
+            sent_at: Date;
+          }[]
+        >(
+          `SELECT m.id::text AS message_id, m.thread_id::text AS thread_id, t.subject, m.sender_name,
+                  ts_headline('simple', m.body, websearch_to_tsquery('simple', ?), 'StartSel=, StopSel=, MaxWords=14, MinWords=6') AS snippet,
+                  m.sent_at
+             FROM messages m
+             JOIN threads t ON t.id = m.thread_id
+            WHERE m.thread_id = ANY(?::uuid[])
+              AND to_tsvector('simple', m.body) @@ websearch_to_tsquery('simple', ?)
+              AND m.retain_until > now()
+              AND NOT EXISTS (SELECT 1 FROM message_hidden h WHERE h.message_id = m.id AND h.user_id = ?::uuid)
+              ${after}
+            ORDER BY m.sent_at DESC, m.id DESC
+            LIMIT ?::int`,
+          params,
+        );
+        const hasMore = rows.length > limit;
+        const page = hasMore ? rows.slice(0, limit) : rows;
+        const items: MessageSearchResult[] = page.map((row) => ({
+          messageId: toPublicId("message", row.message_id),
+          threadId: toPublicId("thread", row.thread_id),
+          subject: row.subject,
+          senderName: row.sender_name,
+          snippet: row.snippet.length > 90 ? `${row.snippet.slice(0, 89)}…` : row.snippet,
+          sentAt: new Date(row.sent_at).toISOString(),
+        }));
+        const nextCursor =
+          hasMore && page.length > 0
+            ? `${new Date(page[page.length - 1]!.sent_at).toISOString()}|${items[items.length - 1]!.messageId}`
+            : null;
+        return { items, nextCursor };
+      });
+    }),
+);
+
 // --- retention purge -----------------------------------------------------------------------------------
 
 /** One tenant: delete messages past retention (7y minors / 2y adults), then empty threads. */
@@ -1224,6 +1730,8 @@ export async function purgeTenant(
       `WITH gone AS (DELETE FROM messages WHERE tenant_id = ?::uuid AND retain_until <= now() RETURNING id)
        , h AS (DELETE FROM message_hidden WHERE message_id IN (SELECT id FROM gone))
        , r AS (DELETE FROM message_reports WHERE message_id IN (SELECT id FROM gone))
+       , e AS (DELETE FROM message_edits WHERE message_id IN (SELECT id FROM gone))
+       , x AS (DELETE FROM message_reactions WHERE message_id IN (SELECT id FROM gone))
        SELECT count(*)::int AS n FROM gone`,
       [tenantUuid],
     );
@@ -1251,6 +1759,7 @@ export const purgeDaily = api(
   { expose: false, method: "POST", path: "/internal/messaging/retention/daily" },
   async (): Promise<{ tenants: number; messages: number }> => {
     const orm = await getOrm();
+    // guard-queries: global known_tenants lists every tenant for the cron
     const rows = await orm.em
       .fork()
       .getConnection()

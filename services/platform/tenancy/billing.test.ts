@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 
 import { withGlobal, withTenant } from "@academorix/db";
+import { priceBookVersionAt } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
@@ -109,6 +110,23 @@ describe("subscription billing", () => {
     });
     expect(r.billing.subscription?.trialEnd).not.toBeNull();
     expect(r.plan).toMatchObject({ plan: "pro", status: "active", billingStatus: "trialing" });
+    // Row 20.17: no sign-up country → the default book; the quote is pinned on the subscription.
+    expect(r.plan.pricing).toEqual({
+      billingCountry: null,
+      priceBook: "high",
+      version: priceBookVersionAt(new Date()).version,
+      currency: "AED",
+    });
+    const pinned = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute<{ price_book: string; price_book_version: number; currency: string }[]>(
+        `SELECT price_book, price_book_version, currency FROM tenant_subscriptions`,
+      ),
+    );
+    expect(pinned[0]).toEqual({
+      price_book: "high",
+      price_book_version: priceBookVersionAt(new Date()).version,
+      currency: "AED",
+    });
   });
 
   it("a plan change moves the subscription in place; the same plan again is refused", async () => {

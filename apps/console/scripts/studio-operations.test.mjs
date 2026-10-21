@@ -13,10 +13,10 @@ import {
 } from "../src/components/studio/board-operations.ts";
 
 const board = {
-  schemaVersion: 2,
+  schemaVersion: 1,
   mode: "field",
   surfaceId: "football-11",
-  formation: null,
+  formationId: null,
   layers: [{ id: "players", name: "Players", visible: true, locked: false }],
   tokens: [
     {
@@ -46,7 +46,17 @@ const board = {
     },
   ],
   zones: [
-    { id: "z1", layerId: "players", shape: "rect", x: 30, y: 30, w: 10, h: 4, tone: "accent", label: null },
+    {
+      id: "z1",
+      layerId: "players",
+      shape: "rect",
+      x: 30,
+      y: 30,
+      w: 10,
+      h: 4,
+      tone: "accent",
+      label: null,
+    },
   ],
   equipment: [],
   notes: [],
@@ -99,7 +109,10 @@ test("batch ids fit what the server accepts", () => {
   const id = newBatchId(() => "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d");
   assert.match(id, /^[A-Za-z0-9_-]{1,40}$/);
   assert.notEqual(newBatchId(), newBatchId());
-  assert.match(newBatchId(() => "a/b c?d".repeat(20)), /^[A-Za-z0-9_-]{1,40}$/);
+  assert.match(
+    newBatchId(() => "a/b c?d".repeat(20)),
+    /^[A-Za-z0-9_-]{1,40}$/,
+  );
 });
 
 test("pins follow their element, stay put when it is gone, and skip resolved ones", () => {
@@ -108,10 +121,19 @@ test("pins follow their element, stay put when it is gone, and skip resolved one
     {
       pinned: [],
       comments: [
-        comment("c3", { createdAt: "2026-10-16T12:00:00Z", anchor: { elementId: "gone", x: 5, y: 6 } }),
-        comment("c2", { createdAt: "2026-10-16T11:00:00Z", anchor: { elementId: "p1", x: 10, y: 20 } }),
+        comment("c3", {
+          createdAt: "2026-10-16T12:00:00Z",
+          anchor: { elementId: "gone", x: 5, y: 6 },
+        }),
+        comment("c2", {
+          createdAt: "2026-10-16T11:00:00Z",
+          anchor: { elementId: "p1", x: 10, y: 20 },
+        }),
         comment("c1", { anchor: { elementId: null, x: 50, y: 30 } }),
-        comment("c4", { anchor: { elementId: null, x: 1, y: 1 }, resolvedAt: "2026-10-16T13:00:00Z" }),
+        comment("c4", {
+          anchor: { elementId: null, x: 1, y: 1 },
+          resolvedAt: "2026-10-16T13:00:00Z",
+        }),
         comment("c5", { anchor: null }),
         comment("c6", { anchor: { elementId: null, x: 1, y: 1 }, deleted: true }),
       ],
@@ -143,7 +165,13 @@ test("a new comment pins to the single selected element, else to the picked poin
 });
 
 test("conflict captions name the element without inventing anything", () => {
-  const names = { player: "Player", arrow: "Arrow", zone: "Zone", equipment: "Equipment", note: "Note" };
+  const names = {
+    player: "Player",
+    arrow: "Arrow",
+    zone: "Zone",
+    equipment: "Equipment",
+    note: "Note",
+  };
   assert.equal(elementCaption({ el: "token", ...board.tokens[0] }, names), "Adam H.");
   assert.equal(elementCaption({ el: "token", ...board.tokens[0], label: "" }, names), "CB");
   assert.equal(elementCaption({ el: "arrow", ...board.arrows[0] }, names), "Arrow");

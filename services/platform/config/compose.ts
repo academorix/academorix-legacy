@@ -1,4 +1,5 @@
 import {
+  businessTypeModules,
   CONFIG_DEFAULT_LOCALE,
   CONFIG_LOCALES,
   enabledModules,
@@ -101,6 +102,7 @@ export async function composeBootstrap(
 export interface AcademyProfileFull extends AcademyProfileLike {
   defaultLocale: string | null;
   reportingCurrency: string;
+  businessType: string;
   theme: TenantThemeInputWire | null;
   timezone: string | null;
 }
@@ -123,6 +125,8 @@ export interface PaymentAnswer {
 export interface MemberSources {
   flags(who: { tenantID: string | null; userID: string }): Promise<EffectiveFlags>;
   academyProfile(tenantId: string): Promise<AcademyProfileFull | null>;
+  /** The academy's own flag overrides: an explicit `true` beats the business type's default. */
+  tenantOverrides(tenantId: string): Promise<Record<string, unknown>>;
   academyPlan(): Promise<PlanAnswer>;
   paymentConfig(): Promise<PaymentAnswer>;
   /** The member's Appearance Preference (identity), null until they save one. */
@@ -195,16 +199,22 @@ export async function composeMember(
   }
 
   const tenantID = auth.tenantID;
-  const [profile, plan, pay, flags, appearance] = await Promise.all([
+  const [profile, plan, pay, flags, appearance, overrides] = await Promise.all([
     withDeadline(() => src.academyProfile(tenantID)),
     withDeadline(() => src.academyPlan()),
     withDeadline(() => src.paymentConfig()),
     flagsP,
     appearanceP,
+    withDeadline(() => src.tenantOverrides(tenantID)).then((r) => (r.ok ? r.value : {})),
   ]);
   noteFailures({ tenancy: profile, plan, commerce: pay });
 
   const allowedModules = plan.ok ? planModules(plan.value.plan) : [];
+  // The business type narrows the plan's modules (D-1); unknown while tenancy is down → plan only.
+  const typeModules =
+    profile.ok && profile.value
+      ? businessTypeModules(profile.value.businessType, allowedModules, overrides)
+      : allowedModules;
   const allowedCaps = plan.ok ? planCapabilities(plan.value.plan) : [];
   const status = plan.ok ? asPlanStatus(plan.value.status) : null;
   const key = src.publishableKey();
@@ -231,7 +241,7 @@ export async function composeMember(
     modules: plan.ok
       ? {
           ...ok(),
-          enabled: enabledModules(allowedModules, flags.values),
+          enabled: enabledModules(typeModules, flags.values),
           capabilities: enabledModules(allowedCaps, flags.values),
         }
       : { ...down(plan.reason), enabled: [], capabilities: [] },

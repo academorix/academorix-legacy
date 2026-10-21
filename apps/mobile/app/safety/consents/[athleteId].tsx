@@ -2,10 +2,11 @@ import { useConsentCenter, useSetConsent } from "@academorix/api/react";
 import { CONSENT_CENTER_KINDS, type ConsentCenterKind, type Id } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { ListGroup, Switch, useToast } from "heroui-native";
+import { ListGroup, Switch } from "heroui-native";
 import { EyeOff } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { Callout } from "@/components/safety/callout";
 import { errorText } from "@/components/safety/labels";
 import { Pill } from "@/components/ui/pill";

@@ -1,9 +1,4 @@
-import type {
-  ActivityAnchor,
-  ActivityComment,
-  AuditEventView,
-  FileRef,
-} from "@academorix/api";
+import type { ActivityAnchor, ActivityComment, AuditEventView, FileRef } from "@academorix/api";
 import {
   useActivityMentionable,
   useAddActivityComment,
@@ -44,14 +39,7 @@ import {
   TextArea,
   TextField,
 } from "@heroui/react";
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { AuditEventDrawer } from "@/components/dashboard/audit/event-drawer";
 import { actionLabel, changeSummary, roleLabel } from "@/components/dashboard/audit/kit";
@@ -164,104 +152,112 @@ export function ActivityPanel({
 
   return (
     <PinsContext.Provider value={pins ?? null}>
-    <section aria-label={t("console.activity.title")} className="space-y-4">
-      <Composer entityId={id} entityType={type} />
-      {first?.pinned.length ? (
-        <div className="space-y-2">
-          <h4 className="type-label flex items-center gap-1 text-muted">
-            <Pin aria-hidden className="size-3.5" />
-            {t("console.activity.pinned")}
-          </h4>
-          {first.pinned.map((c) => (
-            <div key={c.id} className="rounded-lg border border-separator bg-surface-secondary p-3">
-              <CommentView comment={c} replies={replies.get(c.id) ?? []} />
-            </div>
-          ))}
-        </div>
-      ) : null}
-      <div className="flex items-center justify-between gap-2">
-        <span className="type-small text-muted">
-          {t("console.activity.count", {
-            count: entries.filter((e) => e.kind === "comment").length + (first?.pinned.length ?? 0),
-          })}
-        </span>
-        {history ? (
-          <Switch isSelected={withHistory} size="sm" onChange={setWithHistory}>
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
-            <Label className="type-small">{t("console.activity.showHistory")}</Label>
-          </Switch>
-        ) : null}
-      </div>
-      {entries.length ? (
-        <Timeline aria-label={t("console.activity.timeline")} density="compact" size="sm">
-          {entries.map((e) =>
-            e.kind === "comment" ? (
-              <Timeline.Item
-                key={e.comment.id}
-                status={e.comment.resolvedAt ? "success" : e.comment.deleted ? "muted" : "current"}
+      <section aria-label={t("console.activity.title")} className="space-y-4">
+        <Composer entityId={id} entityType={type} />
+        {first?.pinned.length ? (
+          <div className="space-y-2">
+            <h4 className="type-label flex items-center gap-1 text-muted">
+              <Pin aria-hidden className="size-3.5" />
+              {t("console.activity.pinned")}
+            </h4>
+            {first.pinned.map((c) => (
+              <div
+                key={c.id}
+                className="rounded-lg border border-separator bg-surface-secondary p-3"
               >
-                <Timeline.Rail>
-                  <Timeline.Marker />
-                  <Timeline.Connector />
-                </Timeline.Rail>
-                <Timeline.Content>
-                  <CommentView comment={e.comment} replies={replies.get(e.comment.id) ?? []} />
-                </Timeline.Content>
-              </Timeline.Item>
-            ) : (
-              <Timeline.Item key={e.event.id} status="muted">
-                <Timeline.Rail>
-                  <Timeline.Marker />
-                  <Timeline.Connector />
-                </Timeline.Rail>
-                <Timeline.Content>
-                  <Button
-                    className="h-auto w-full flex-col items-start gap-0 whitespace-normal px-2 py-1 text-start font-normal"
-                    variant="ghost"
-                    onPress={() => setOpenEvent(e.event)}
-                  >
-                    <span className="block text-sm font-medium">{actionLabel(e.event)}</span>
-                    <span className="type-small block text-muted">
-                      <bdi>{e.event.actor.name}</bdi> · {roleLabel(t, e.event.actor.role)} ·{" "}
-                      <When iso={e.event.occurredAt} />
-                    </span>
-                    <span className="type-small line-clamp-2 block">
-                      {changeSummary(t, e.event)}
-                    </span>
-                  </Button>
-                </Timeline.Content>
-              </Timeline.Item>
-            ),
-          )}
-        </Timeline>
-      ) : first?.pinned.length ? null : (
-        <EmptyState
-          className="py-6"
-          pictogram="message"
-          title={t("console.activity.empty")}
-          why={t("console.activity.emptyWhy")}
-        />
-      )}
-      {q.hasNextPage ? (
-        <Button
-          isPending={q.isFetchingNextPage}
-          size="sm"
-          variant="secondary"
-          onPress={() => void q.fetchNextPage()}
-        >
-          {t("console.activity.older")}
-        </Button>
-      ) : null}
-      {h.data ? (
-        <AuditEventDrawer
-          canReveal={h.data.canReveal}
-          event={openEvent}
-          onOpenChange={(o) => !o && setOpenEvent(null)}
-        />
-      ) : null}
-    </section>
+                <CommentView comment={c} replies={replies.get(c.id) ?? []} />
+              </div>
+            ))}
+          </div>
+        ) : null}
+        <div className="flex items-center justify-between gap-2">
+          <span className="type-small text-muted">
+            {t("console.activity.count", {
+              count:
+                entries.filter((e) => e.kind === "comment").length + (first?.pinned.length ?? 0),
+            })}
+          </span>
+          {history ? (
+            <Switch isSelected={withHistory} size="sm" onChange={setWithHistory}>
+              <Switch.Content>
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+                <Label className="type-small">{t("console.activity.showHistory")}</Label>
+              </Switch.Content>
+            </Switch>
+          ) : null}
+        </div>
+        {entries.length ? (
+          <Timeline aria-label={t("console.activity.timeline")} density="compact" size="sm">
+            {entries.map((e) =>
+              e.kind === "comment" ? (
+                <Timeline.Item
+                  key={e.comment.id}
+                  status={
+                    e.comment.resolvedAt ? "success" : e.comment.deleted ? "muted" : "current"
+                  }
+                >
+                  <Timeline.Rail>
+                    <Timeline.Marker />
+                    <Timeline.Connector />
+                  </Timeline.Rail>
+                  <Timeline.Content>
+                    <CommentView comment={e.comment} replies={replies.get(e.comment.id) ?? []} />
+                  </Timeline.Content>
+                </Timeline.Item>
+              ) : (
+                <Timeline.Item key={e.event.id} status="muted">
+                  <Timeline.Rail>
+                    <Timeline.Marker />
+                    <Timeline.Connector />
+                  </Timeline.Rail>
+                  <Timeline.Content>
+                    <Button
+                      className="h-auto w-full flex-col items-start gap-0 whitespace-normal px-2 py-1 text-start font-normal"
+                      variant="ghost"
+                      onPress={() => setOpenEvent(e.event)}
+                    >
+                      <span className="block text-sm font-medium">{actionLabel(e.event)}</span>
+                      <span className="type-small block text-muted">
+                        <bdi>{e.event.actor.name}</bdi> · {roleLabel(t, e.event.actor.role)} ·{" "}
+                        <When iso={e.event.occurredAt} />
+                      </span>
+                      <span className="type-small line-clamp-2 block">
+                        {changeSummary(t, e.event)}
+                      </span>
+                    </Button>
+                  </Timeline.Content>
+                </Timeline.Item>
+              ),
+            )}
+          </Timeline>
+        ) : first?.pinned.length ? null : (
+          <EmptyState
+            className="py-6"
+            pictogram="message"
+            title={t("console.activity.empty")}
+            why={t("console.activity.emptyWhy")}
+          />
+        )}
+        {q.hasNextPage ? (
+          <Button
+            isPending={q.isFetchingNextPage}
+            size="sm"
+            variant="secondary"
+            onPress={() => void q.fetchNextPage()}
+          >
+            {t("console.activity.older")}
+          </Button>
+        ) : null}
+        {h.data ? (
+          <AuditEventDrawer
+            canReveal={h.data.canReveal}
+            event={openEvent}
+            onOpenChange={(o) => !o && setOpenEvent(null)}
+          />
+        ) : null}
+      </section>
     </PinsContext.Provider>
   );
 }

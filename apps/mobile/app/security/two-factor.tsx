@@ -1,11 +1,12 @@
 import { useMySecurity } from "@academorix/api/react";
 import { isIdentityError } from "@academorix/identity";
 import * as Haptics from "expo-haptics";
-import { Button, FieldError, Input, Label, TextField, useToast } from "heroui-native";
+import { Button, FieldError, Input, Label, TextField } from "heroui-native";
 import { useState } from "react";
 import { AccessibilityInfo, Linking, Share, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 
+import { useToast } from "@/lib/toast";
 import { toastSuccess } from "@/components/commerce/feedback";
 import { RequirementNotice } from "@/components/security/requirement-notice";
 import { ButtonSpinner } from "@/components/ui/button-spinner";

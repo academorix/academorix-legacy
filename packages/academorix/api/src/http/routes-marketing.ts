@@ -136,6 +136,28 @@ export const MARKETING_ROUTES: HttpRoutes = {
     endpoint: "GET /marketing/reports/export",
     impl: (c) => (q) => wire(c.enc.marketing.marketingReportCsv({ from: q?.from, to: q?.to })),
   },
+  referrals: {
+    service: "marketing",
+    endpoint: "GET /marketing/referrals",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.marketing.referrals({
+          status: q?.status,
+          cursor: q?.cursor,
+          limit: q?.limit === undefined ? undefined : String(q.limit),
+        }),
+      ),
+  },
+  applyReferralReward: {
+    service: "marketing",
+    endpoint: "PUT /marketing/referrals/:referralId/reward",
+    impl: (c) => (i) => wire(c.enc.marketing.applyReferralReward(i.referralId, w(i))),
+  },
+  myReferral: {
+    service: "marketing",
+    endpoint: "GET /me/referral",
+    impl: (c) => () => wire(c.enc.marketing.myReferral()),
+  },
   marketingSettings: {
     service: "marketing",
     endpoint: "GET /marketing/settings",
@@ -145,6 +167,22 @@ export const MARKETING_ROUTES: HttpRoutes = {
     service: "marketing",
     endpoint: "PATCH /marketing/settings",
     impl: (c) => (i) => wire(c.enc.marketing.updateMarketingSettings(w(i))),
+  },
+  siteEditor: {
+    service: "marketing",
+    endpoint: "GET /marketing/site",
+    impl: (c) => () => wire(c.enc.marketing.siteEditor()),
+  },
+  saveSite: {
+    service: "marketing",
+    endpoint: "PUT /marketing/site",
+    impl: (c) => (i) => wire(c.enc.marketing.saveSite(w(i))),
+  },
+  publishSite: {
+    service: "marketing",
+    endpoint: "PUT /marketing/site/publish",
+    impl: (c) => (i) =>
+      wire(c.enc.marketing.publishSite({ idempotencyKey: i.idempotencyKey, version: i.version })),
   },
   personMarketingConsent: {
     service: "marketing",

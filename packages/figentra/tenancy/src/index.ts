@@ -1,12 +1,13 @@
 /*
- * @academorix/tenancy — tenant context for every Academorix app.
+ * @academorix/tenancy — tenant context for a product's apps. It names no product: the app
+ * passes its scope-type preset (`scopeTypes`) and namespaces its own scope storage.
  *
  *   "@academorix/tenancy"         platform-agnostic core: TenantProvider, hooks, the model
  *   "@academorix/tenancy/web"     TenantSwitcher + ScopeSwitcher for the console (React DOM)
  *   "@academorix/tenancy/native"  TenantList, ScopeChip, ScopeList for the app (React Native)
  *
- * The scope-type factory and the Academorix preset live in @academorix/domain (the backend
- * needs them too) and are re-exported here.
+ * The scope-type factory lives in @academorix/domain (the backend needs it too) and is
+ * re-exported here; product presets are imported from the product's own package.
  */
 export {
   TenantProvider,
@@ -32,8 +33,6 @@ export {
   type TenantBranding,
 } from "./core/model";
 export {
-  ACADEMORIX_SCOPE_PRESETS,
-  ACADEMORIX_SCOPE_TYPES,
   defineScopeTypes,
   type ScopeTypeInput,
   type ScopeTypeSet,

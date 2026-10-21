@@ -15,10 +15,10 @@ const DEFAULT_LAYERS = [
 ];
 
 const emptyBoard = {
-  schemaVersion: 2,
+  schemaVersion: 1,
   mode: "field",
   surfaceId: "generic-field",
-  formation: null,
+  formationId: null,
   layers: [...DEFAULT_LAYERS],
   tokens: [],
   arrows: [],

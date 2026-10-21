@@ -5,6 +5,8 @@
  */
 import type { EquipmentKind } from "./schema";
 import type { SurfaceId } from "./surfaces";
+import { BASKETBALL_EVENT_MAP, FOOTBALL_EVENT_MAP, TENNIS_EVENT_MAP } from "./event-map";
+import type { EventMapConfig } from "./event-map";
 
 export interface SetPieceKind {
   key: string;
@@ -20,6 +22,8 @@ export interface StudioConfig {
   equipment: readonly EquipmentKind[];
   /** Bench size on match day (null = no limit). */
   maxBench: number | null;
+  /** Shot & event map (kinds, targets, zones); absent = the sport has no event map. */
+  eventMap?: EventMapConfig;
 }
 
 const FIELD_EQUIPMENT: readonly EquipmentKind[] = [
@@ -56,6 +60,7 @@ export const STUDIO_CONFIG = {
     ],
     equipment: FIELD_EQUIPMENT,
     maxBench: 9,
+    eventMap: FOOTBALL_EVENT_MAP,
   },
   basketball: {
     mode: "field",
@@ -68,6 +73,7 @@ export const STUDIO_CONFIG = {
     ],
     equipment: ["cone", "disc", "mannequin", "ball"],
     maxBench: 7,
+    eventMap: BASKETBALL_EVENT_MAP,
   },
   tennis: {
     mode: "field",
@@ -79,12 +85,48 @@ export const STUDIO_CONFIG = {
     ],
     equipment: ["cone", "disc", "ball", "ladder"],
     maxBench: null,
+    eventMap: TENNIS_EVENT_MAP,
+  },
+  volleyball: {
+    mode: "field",
+    surfaces: ["volleyball"],
+    setPieces: [
+      { key: "serve", label: "Serve" },
+      { key: "reception", label: "Serve reception" },
+      { key: "free_ball", label: "Free ball" },
+    ],
+    equipment: ["cone", "disc", "ball"],
+    maxBench: 6,
+  },
+  handball: {
+    mode: "field",
+    surfaces: ["handball"],
+    setPieces: [
+      { key: "throw_off", label: "Throw-off" },
+      { key: "free_throw", label: "Free throw (9 m)" },
+      { key: "seven_metre", label: "7-metre throw" },
+      { key: "throw_in", label: "Throw-in" },
+    ],
+    equipment: FIELD_EQUIPMENT,
+    maxBench: 9,
+  },
+  padel: {
+    mode: "field",
+    surfaces: ["padel"],
+    setPieces: [
+      { key: "serve_right", label: "Serve (right side)" },
+      { key: "serve_left", label: "Serve (left side)" },
+      { key: "return", label: "Return" },
+    ],
+    equipment: ["cone", "disc", "ball"],
+    maxBench: null,
   },
   swimming: { mode: "sets", surfaces: [], setPieces: [], equipment: [], maxBench: null },
   karate: { mode: "sequence", surfaces: [], setPieces: [], equipment: [], maxBench: null },
+  athletics: { mode: "sets", surfaces: [], setPieces: [], equipment: [], maxBench: null },
+  gymnastics: { mode: "sequence", surfaces: [], setPieces: [], equipment: [], maxBench: null },
   generic: {
     mode: "field",
-    // Handball, volleyball and futsal live here until they get their own registry entries.
     surfaces: ["generic-field", "handball", "volleyball", "futsal", "basketball-full"],
     setPieces: [],
     equipment: FIELD_EQUIPMENT,

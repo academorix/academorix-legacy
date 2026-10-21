@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Id } from "@academorix/domain";
 
-import type { ApiKeyAccess } from "../academy-admin";
+import type { CreateApiKeyInput, CustomDomainPurpose } from "../academy-admin";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
 
@@ -14,6 +14,39 @@ import { useApi } from "./api-context";
 export const academyAdminKeys = {
   apiKeys: ["admin", "api-keys"] as const,
   domains: ["admin", "custom-domains"] as const,
+  sandbox: ["admin", "sandbox"] as const,
+};
+
+/** Is the active academy a sandbox, and which is its pair (row 20.28). */
+export const useSandbox = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: academyAdminKeys.sandbox,
+    queryFn: () => api.sandboxStatus(),
+    enabled,
+  });
+};
+
+/** From the live academy: create its sandbox (or get the one it has). */
+export const useCreateSandbox = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { idempotencyKey?: string } = {}) =>
+      api.createSandbox({ idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
+    onSettled: () => qc.invalidateQueries({ queryKey: academyAdminKeys.sandbox }),
+  });
+};
+
+/** From the live academy: copy the sandbox's settings onto it; everything may have changed. */
+export const useCopySandboxToLive = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { idempotencyKey?: string } = {}) =>
+      api.copySandboxToLive({ idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
+    onSettled: () => qc.invalidateQueries(),
+  });
 };
 
 export const useApiKeys = (enabled = true) => {
@@ -25,7 +58,7 @@ export const useCreateApiKey = () => {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { name: string; access: ApiKeyAccess; idempotencyKey?: string }) =>
+    mutationFn: (input: CreateApiKeyInput & { idempotencyKey?: string }) =>
       api.createApiKey({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
     onSettled: () => qc.invalidateQueries({ queryKey: academyAdminKeys.apiKeys }),
   });
@@ -54,7 +87,11 @@ export const useAddCustomDomain = () => {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { hostname: string; idempotencyKey?: string }) =>
+    mutationFn: (input: {
+      hostname: string;
+      purpose?: CustomDomainPurpose;
+      idempotencyKey?: string;
+    }) =>
       api.addCustomDomain({
         ...input,
         idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),

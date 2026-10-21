@@ -7,7 +7,8 @@
  *                                Unset ⇒ draft mode and visual editing are off.
  * - `SANITY_REVALIDATE_SECRET` — shared secret of the GROQ webhook that calls /api/revalidate.
  *                                Unset ⇒ the route answers 503.
- * - `SANITY_DISABLED=1`        — skip Sanity entirely and serve the local TS content.
+ * - `SANITY_DISABLED=1`        — skip Sanity entirely and serve the local TS snapshot (tests,
+ *                                offline builds only; a deployed site never sets it).
  */
 export const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || "8h1qe8ww";
 export const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET || "production";

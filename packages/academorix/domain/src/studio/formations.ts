@@ -12,7 +12,6 @@ import {
   type Rect,
   type Surface,
 } from "./surfaces";
-import type { BoardFormation } from "./schema";
 
 export interface FormationSlot {
   /** Stable within the formation: "gk", "lcb", … */
@@ -37,6 +36,8 @@ export interface Formation {
   /** Defence, attack, a rotation… — for grouping in the picker. */
   phase: "shape" | "attack" | "defence" | "rotation";
   slots: readonly FormationSlot[];
+  /** Academy formations only (row 2.67): bumped on every edit; lineups pin it. */
+  version?: number;
 }
 
 type S = [id: string, role: string, depth: number, lateral: number];
@@ -452,11 +453,18 @@ export const FORMATIONS: readonly Formation[] = [
   ),
 ];
 
-export const formation = (id: string | null | undefined): Formation | null =>
-  (id && FORMATIONS.find((x) => x.id === id)) || null;
+/** A formation by id: the built-in library first, then the academy's own (`custom`). */
+export const formation = (
+  id: string | null | undefined,
+  custom: readonly Formation[] = [],
+): Formation | null =>
+  (id && (FORMATIONS.find((x) => x.id === id) ?? custom.find((x) => x.id === id))) || null;
 
-export const formationsFor = (format: FormatKey): readonly Formation[] =>
-  FORMATIONS.filter((x) => x.format === format);
+/** The picker list for a format: built-ins, then the academy's own. */
+export const formationsFor = (
+  format: FormatKey,
+  custom: readonly Formation[] = [],
+): readonly Formation[] => [...FORMATIONS, ...custom].filter((x) => x.format === format);
 
 export interface PlacedSlot extends FormationSlot, Point {}
 
@@ -487,82 +495,4 @@ export function placeFormation(
     if (side === "away") x = 2 * cx - x;
     return { ...slot, x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 };
   });
-}
-
-// --- the board's formation object (X.79) -------------------------------------------------------
-
-/** The snapshot a board keeps of a formation (`BoardContent.formation`). */
-export function boardFormationOf(fm: Formation): BoardFormation {
-  return {
-    templateId: fm.id || null,
-    name: fm.name.slice(0, 40),
-    format: fm.format,
-    area: fm.area,
-    slots: fm.slots.map((s) => ({ id: s.id, role: s.role, depth: s.depth, lateral: s.lateral })),
-  };
-}
-
-/** A board's formation object as a `Formation` (for `placeFormation` and the pickers). */
-export function asFormation(bf: BoardFormation): Formation {
-  return {
-    id: bf.templateId ?? "",
-    format: bf.format,
-    name: bf.name,
-    area: bf.area,
-    phase: "shape",
-    slots: bf.slots,
-  };
-}
-
-const clamp01 = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000;
-
-/**
- * The normalised slot of a point on a surface — the inverse of `placeFormation` (home side), so
- * capturing a shape and laying it again puts every player back where they stood.
- */
-export function normaliseOnSurface(
-  surfaceId: string,
-  area: FormationArea,
-  p: Point,
-): { depth: number; lateral: number } {
-  const s = surfaceOf(surfaceId);
-  const a = formationArea(s, area);
-  const insetX = a.w * 0.03;
-  const insetY = a.h * 0.05;
-  return {
-    depth: clamp01((p.x - a.x - insetX) / Math.max(1e-6, a.w - 2 * insetX)),
-    lateral: clamp01((p.y - a.y - insetY) / Math.max(1e-6, a.h - 2 * insetY)),
-  };
-}
-
-/** Normalised slots, validated for a saved template: 1–15 slots, unique ids, roles set. */
-export function validateFormationSlots(
-  slots: readonly FormationSlot[],
-): { ok: true; slots: FormationSlot[] } | { ok: false; error: string } {
-  if (slots.length < 1 || slots.length > 15)
-    return { ok: false, error: "A formation has 1 to 15 positions" };
-  const ids = new Set<string>();
-  const out: FormationSlot[] = [];
-  for (const s of slots) {
-    const id = String(s.id ?? "").trim();
-    const role = String(s.role ?? "").trim();
-    if (!/^[A-Za-z0-9_-]{1,20}$/.test(id)) return { ok: false, error: "A position id is invalid" };
-    if (ids.has(id)) return { ok: false, error: "Two positions share an id" };
-    if (role.length < 1 || role.length > 12)
-      return { ok: false, error: "Give every position a short code (1–12 characters)" };
-    if (
-      typeof s.depth !== "number" ||
-      typeof s.lateral !== "number" ||
-      !Number.isFinite(s.depth) ||
-      !Number.isFinite(s.lateral) ||
-      s.depth < 0 ||
-      s.depth > 1 ||
-      s.lateral < 0 ||
-      s.lateral > 1
-    )
-      return { ok: false, error: "A position is off the field" };
-    ids.add(id);
-    out.push({ id, role, depth: s.depth, lateral: s.lateral });
-  }
-  return { ok: true, slots: out };
 }

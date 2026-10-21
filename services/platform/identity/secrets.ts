@@ -1,5 +1,7 @@
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../lib/secrets";
+import type { AppleSignInKey } from "./apple-client-secret";
 
 /*
  * Application secrets — names only. A human sets each value per environment:
@@ -9,7 +11,16 @@ import { secret } from "encore.dev/config";
 const betterAuthSecret = secret("BetterAuthSecret");
 const googleClientSecret = secret("GoogleClientSecret");
 const appleClientSecret = secret("AppleClientSecret");
+/**
+ * Sign in with Apple key (.p8 PEM), its key id and the team id. When all three are set the client
+ * secret JWT is minted in code (apple-client-secret.ts) and AppleClientSecret is only a fallback.
+ */
+const appleSignInPrivateKey = secret("AppleSignInPrivateKey");
+const appleSignInKeyId = secret("AppleSignInKeyId");
+const appleTeamId = secret("AppleTeamId");
 const microsoftClientSecret = secret("MicrosoftClientSecret");
+const uaePassClientId = secret("UaePassClientId");
+const uaePassClientSecret = secret("UaePassClientSecret");
 /** Better Auth Infrastructure (dashboard) project key. Empty = the dashboard plugin is off. */
 const betterAuthApiKey = secret("BetterAuthApiKey");
 /**
@@ -27,15 +38,6 @@ const twilioVerifyServiceSid = secret("TwilioVerifyServiceSid");
  */
 const demoAccountPasswordSecret = secret("DemoAccountPassword");
 
-function read(s: () => string): string | undefined {
-  try {
-    const v = s();
-    return v ? v : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 export function isLocal(): boolean {
   const env = appMeta().environment;
   return env.cloud === "local" || env.type === "test";
@@ -46,7 +48,7 @@ export function isLocal(): boolean {
  * development default (and warns), so `encore run` and `encore test` need no secret.
  */
 export function authSecret(): string | undefined {
-  const v = read(betterAuthSecret);
+  const v = readAppSecret(betterAuthSecret);
   if (!v && !isLocal()) throw new Error("BetterAuthSecret is not set for this environment");
   return v;
 }
@@ -54,10 +56,18 @@ export function authSecret(): string | undefined {
 /** Social provider secrets are optional: a provider is enabled only when its secret is set. */
 export function socialSecrets() {
   return {
-    google: read(googleClientSecret),
-    apple: read(appleClientSecret),
-    microsoft: read(microsoftClientSecret),
+    google: readAppSecret(googleClientSecret),
+    apple: readAppSecret(appleClientSecret),
+    microsoft: readAppSecret(microsoftClientSecret),
   };
+}
+
+/** The Sign in with Apple key, or undefined when any of its three secrets is unset. */
+export function appleSignInKey(): AppleSignInKey | undefined {
+  const privateKey = readAppSecret(appleSignInPrivateKey);
+  const keyId = readAppSecret(appleSignInKeyId);
+  const teamId = readAppSecret(appleTeamId);
+  return privateKey && keyId && teamId ? { privateKey, keyId, teamId } : undefined;
 }
 
 /**
@@ -66,12 +76,12 @@ export function socialSecrets() {
  * send nothing to Better Auth Infrastructure.
  */
 export function dashApiKey(): string | undefined {
-  return read(betterAuthApiKey);
+  return readAppSecret(betterAuthApiKey);
 }
 
 /** The demo accounts' password, or undefined when unset / shorter than the 12-character minimum. */
 export function demoAccountPassword(): string | undefined {
-  const v = read(demoAccountPasswordSecret);
+  const v = readAppSecret(demoAccountPasswordSecret);
   return v && v.length >= 12 && v.length <= 128 ? v : undefined;
 }
 
@@ -79,8 +89,16 @@ export function demoAccountPassword(): string | undefined {
 export function twilioVerify():
   | { accountSid: string; authToken: string; serviceSid: string }
   | undefined {
-  const accountSid = read(twilioAccountSid);
-  const authToken = read(twilioAuthToken);
-  const serviceSid = read(twilioVerifyServiceSid);
+  const accountSid = readAppSecret(twilioAccountSid);
+  const authToken = readAppSecret(twilioAuthToken);
+  const serviceSid = readAppSecret(twilioVerifyServiceSid);
   return accountSid && authToken && serviceSid ? { accountSid, authToken, serviceSid } : undefined;
+}
+
+/** UAE PASS credentials (backlog 16.3); a human sets both per environment. Unset = provider off. */
+export function uaePassCredentials(): { clientId?: string; clientSecret?: string } {
+  return {
+    clientId: readAppSecret(uaePassClientId),
+    clientSecret: readAppSecret(uaePassClientSecret),
+  };
 }

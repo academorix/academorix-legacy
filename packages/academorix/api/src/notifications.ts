@@ -1,6 +1,7 @@
 import { consoleRolesWith } from "@academorix/iam";
 import type {
   AnnouncementAudience,
+  BackgroundJob,
   AnnouncementPersona,
   ChannelMatrix,
   ChildPreference,
@@ -112,6 +113,64 @@ export interface NotificationTemplate {
   sent30d: number;
 }
 
+/** The hops a failed WhatsApp send falls back to (transactional only), in the academy's order. */
+export type FallbackChannel = "sms" | "email";
+
+/** Meta's approval state for one template language; `MISSING` = not created in WhatsApp Manager. */
+export type WhatsAppTemplateStatus =
+  | "APPROVED"
+  | "PENDING"
+  | "REJECTED"
+  | "PAUSED"
+  | "DISABLED"
+  | "MISSING";
+
+/** One "Send test" to the caller's own address / device / number. */
+export interface ChannelTestResult {
+  channel: string;
+  status: "sent" | "skipped" | "failed";
+  /** Why it was skipped or failed, in English (a provider code at worst); null when sent. */
+  note: string | null;
+}
+
+/** Channels an academy may reword (in-app keeps the producer's text). */
+export type CopyChannel = "push" | "sms" | "whatsapp" | "email";
+
+export interface CopyVersion {
+  subject: string | null;
+  body: string;
+  version: number;
+  updatedAt: Iso;
+  /** The copy filled with the sample values (what a recipient would read). */
+  preview: { subject: string | null; body: string };
+}
+
+/** `GET /notifications/admin/templates/:key/:locale` — the academy's own wording (backlog 2.47). */
+export interface TemplateCopy {
+  key: string;
+  locale: string;
+  canEdit: boolean;
+  /** The `{{variables}}` this key allows, with the sample the preview uses. */
+  variables: readonly { name: string; sample: string }[];
+  channels: readonly {
+    channel: CopyChannel;
+    /** sms / whatsapp send the body only. */
+    hasSubject: boolean;
+    draft: CopyVersion | null;
+    published: CopyVersion | null;
+  }[];
+}
+
+export interface SaveTemplateCopyInput {
+  key: string;
+  locale: string;
+  channel: CopyChannel;
+  /** `removed` returns the channel to the standard text. */
+  status: "draft" | "published" | "removed";
+  subject?: string | null;
+  body?: string;
+}
+
 /** `GET /admin/notifications/settings` — Settings → Notifications. */
 export interface AdminNotificationSettings {
   templates: readonly NotificationTemplate[];
@@ -121,6 +180,12 @@ export interface AdminNotificationSettings {
   digestAt: string;
   categories: readonly CategoryView[];
   channels: readonly ChannelView[];
+  /** After a failed WhatsApp send, try these in order; empty = no fallback. */
+  fallback: readonly FallbackChannel[];
+  whatsappTemplate: {
+    name: string;
+    languages: readonly { language: string; status: WhatsAppTemplateStatus }[];
+  };
   canEdit: boolean;
 }
 
@@ -193,6 +258,8 @@ export interface NotificationsApi {
   notifications(query?: NotificationQuery): Promise<NotificationPage>;
   /** Cheap badge read for the header bell. */
   notificationCounts(): Promise<NotificationCounts>;
+  /** The caller's running (and last day's finished) background jobs — the "Running" group. */
+  backgroundJobs(): Promise<{ items: readonly BackgroundJob[] }>;
   markNotifications(
     input: Idempotent & { ids: readonly string[] | "all"; action: MarkAction },
   ): Promise<{ updated: number }>;
@@ -213,6 +280,8 @@ export interface NotificationsApi {
   registerPushDevice(
     input: Idempotent & { platform: "ios" | "android" | "web"; token: string },
   ): Promise<{ devices: number }>;
+  /** Revokes the caller's own push device (sign-out); unknown / foreign tokens are a no-op. */
+  unregisterPushDevice(input: { token: string }): Promise<{ devices: number }>;
 
   // console
   adminNotificationSettings(): Promise<AdminNotificationSettings>;
@@ -222,8 +291,17 @@ export interface NotificationsApi {
       modes?: PreferencePatch["mode"];
       quietHours?: QuietHours;
       digestAt?: string;
+      fallback?: readonly FallbackChannel[];
     },
   ): Promise<AdminNotificationSettings>;
+  /** A test message on one channel to the caller only (`notifications.settings.edit`). */
+  testNotificationChannel(
+    input: Idempotent & { channel: NotificationChannel },
+  ): Promise<ChannelTestResult>;
+  /** The academy's wording for one catalogue notification in one language (`console.access`). */
+  notificationTemplateCopy(input: { key: string; locale: string }): Promise<TemplateCopy>;
+  /** Save a draft, publish or remove (`notifications.settings.edit`); refuses an unlisted variable. */
+  saveNotificationTemplateCopy(input: Idempotent & SaveTemplateCopyInput): Promise<TemplateCopy>;
   adminAudienceOptions(): Promise<AudienceOptions>;
   previewAudience(audience: AnnouncementAudience): Promise<AudiencePreview>;
   sendAnnouncement(input: Idempotent & AnnouncementInput): Promise<AnnouncementSendResult>;

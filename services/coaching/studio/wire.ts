@@ -8,27 +8,12 @@
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type JsonObject = Record<string, any>;
 
-export interface FormationSlotWire {
-  id: string;
-  role: string;
-  depth: number;
-  lateral: number;
-}
-
-/** The board's formation object (schema v2, X.79). */
-export interface BoardFormationWire {
-  templateId: string | null;
-  name: string;
-  format: string;
-  area: string;
-  slots: FormationSlotWire[];
-}
-
 export interface BoardContentWire {
   schemaVersion: number;
   mode: string;
   surfaceId: string | null;
-  formation: BoardFormationWire | null;
+  formationId: string | null;
+  formations?: JsonObject[];
   layers: JsonObject[];
   tokens: JsonObject[];
   arrows: JsonObject[];
@@ -187,8 +172,32 @@ export interface SetPieceWire {
   note: string | null;
 }
 
+export interface FormationSlotWire {
+  id: string;
+  role: string;
+  depth: number;
+  lateral: number;
+}
+
+/** An academy formation (row 2.67) — the shape `formation(id, custom)` merges in. */
+export interface StudioFormationWire {
+  id: string;
+  sportKey: string;
+  format: string;
+  name: string;
+  area: string;
+  phase: string;
+  slots: FormationSlotWire[];
+  version: number;
+  ownerUserId: string;
+  updatedAt: string;
+  canEdit: boolean;
+}
+
 export interface LineupContentWire {
   formationId: string | null;
+  /** The academy formation's version this lineup was picked against (null for built-ins). */
+  formationVersion?: number | null;
   slots: LineupSlotWire[];
   bench: string[];
   captainId: string | null;
@@ -223,6 +232,8 @@ export interface StudioLineupViewWire extends LineupContentWire {
   team: TeamRefWire;
   canEdit: boolean;
   session: StudioSessionRefWire | null;
+  /** The academy formation at the lineup's pinned version (null for a built-in or none). */
+  formation?: StudioFormationWire | null;
 }
 
 export interface SessionStudioWire {
@@ -268,20 +279,4 @@ export interface BatchSummaryWire {
   opCount: number;
   byType: Record<string, number>;
   elementIds: string[];
-}
-
-/** A saved formation template: the academy's library or a coach's own (X.79). */
-export interface StudioFormationTemplateWire {
-  id: string;
-  /** own | academy */
-  source: string;
-  format: string;
-  name: string;
-  area: string;
-  phase: string;
-  slots: FormationSlotWire[];
-  ownerUserId: string | null;
-  version: number;
-  updatedAt: string;
-  canEdit: boolean;
 }

@@ -1,12 +1,22 @@
 import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
 import {
+  EMPTY_DASHBOARD_LAYOUTS,
+  APP_ICON_VARIANTS,
+  DEFAULT_APP_ICON,
+  EMPTY_DISMISSALS,
+  EMPTY_SHARED_TABLE_VIEWS,
   EMPTY_TABLE_LAYOUTS,
   EMPTY_TOURS,
+  validateDashboardLayouts,
+  validateDismissals,
+  validateSharedTableViews,
   validateTableLayouts,
   validateToursValue,
 } from "@academorix/domain";
 import { checkAcademySecurityValues } from "@academorix/identity";
 import { defineSettings } from "@academorix/settings";
+import { DEFAULT_APPEARANCE, MODE_PREFERENCES, TEXT_SIZES } from "@academorix/theming";
+import { VENDORED_PRESETS } from "@academorix/theming/presets";
 
 /*
  * identity's settings (spec 049 Definitions File — data and pure validators only, never an
@@ -16,9 +26,9 @@ import { defineSettings } from "@academorix/settings";
  * platform scope (operators); an academy may only make each key stricter. Identity reads the
  * Effective Values with `settings.tenantValues` (`security-settings.ts`).
  *
- * Appearance keys owned here: digits and the user's language. Mode, preset and text size are
- * spec 043's (`appearance.mode`, `appearance.preset`, `appearance.textSize`) and are declared
- * in this file by 043.
+ * Appearance keys owned here: digits, the user's language, and spec 043's Appearance
+ * Preference (`appearance.mode`, `appearance.preset`, `appearance.textSize`) — read and written
+ * through `appearance.ts` (`/identity/me/appearance`), which the appearance editor uses.
  */
 
 const TENANT_EDIT = "settings.tenant.edit";
@@ -28,6 +38,17 @@ const platformBound = (field: Parameters<typeof checkAcademySecurityValues>[0]) 
   const v = checkAcademySecurityValues(field)[0];
   return v ? `must be ${v.bound}` : null;
 };
+
+const PRESETS = new Set<unknown>(["academy", ...VENDORED_PRESETS.map((p) => p.id)]);
+
+/** spec 043 Appearance Preference rules (also `appearance.ts`'s up-front check). */
+export const appearanceRules = {
+  mode: (v: unknown) =>
+    (MODE_PREFERENCES as readonly unknown[]).includes(v) ? null : "mode is light | dark | system",
+  preset: (v: unknown) => (PRESETS.has(v) ? null : "unknown colour preset"),
+  textSize: (v: unknown) =>
+    (TEXT_SIZES as readonly unknown[]).includes(v) ? null : "textSize is sm | md | lg | xl",
+} as const;
 
 /** The platform maximum session lifetime academies may shorten: 30 days (owner default). */
 export const PLATFORM_MAX_SESSION_HOURS = 24 * 30;
@@ -72,7 +93,7 @@ export default defineSettings("identity", {
   },
   "security.factor.requireFor": {
     type: "string[]",
-    default: [],
+    default: ["owner", "admin", "finance"], // owner decision 2026-10-18
     scopes: ["platform", "tenant"],
     permission: { tenant: TENANT_EDIT },
     sensitivity: "public",
@@ -123,6 +144,24 @@ export default defineSettings("identity", {
     page: "security",
     group: "session",
     ui: { min: 1, max: PLATFORM_MAX_SESSION_HOURS, unit: "setting.unit.hours" },
+    surfaces: ["console"],
+  },
+  /** 16.6: a staff invite is accepted only by an account verified with UAE PASS (SOP2/3); iam enforces it. */
+  "security.staff.requireVerifiedIdentity": {
+    type: "boolean",
+    default: false,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    stricterOnly: { kind: "true" },
+    i18n: {
+      label: "setting.security.staff.requireVerifiedIdentity",
+      description: "setting.security.staff.requireVerifiedIdentity.description",
+    },
+    keywords: ["uae pass", "emirates id", "verified", "onboarding"],
+    page: "security",
+    group: "staffIdentity",
+    order: 1,
     surfaces: ["console"],
   },
   "appearance.digits": {
@@ -218,6 +257,78 @@ export default defineSettings("identity", {
     },
     surfaces: ["console"],
   },
+  // Spec 043 Appearance Preference: personal, edited in the appearance editor (custom page).
+  "appearance.mode": {
+    type: "string",
+    default: DEFAULT_APPEARANCE.mode,
+    scopes: ["user"],
+    permission: {},
+    validate: appearanceRules.mode,
+    sensitivity: "public",
+    i18n: { label: "setting.appearance.mode", description: "setting.appearance.mode.description" },
+    keywords: ["dark", "light", "theme"],
+    page: "appearance",
+    group: "theme",
+    order: 1,
+    ui: { customPage: "appearance" },
+    surfaces: ["console", "mobile"],
+  },
+  "appearance.preset": {
+    type: "string",
+    default: DEFAULT_APPEARANCE.preset,
+    scopes: ["user"],
+    permission: {},
+    validate: appearanceRules.preset,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.appearance.preset",
+      description: "setting.appearance.preset.description",
+    },
+    keywords: ["colour", "color", "theme"],
+    page: "appearance",
+    group: "theme",
+    order: 2,
+    ui: { customPage: "appearance" },
+    surfaces: ["console", "mobile"],
+  },
+  "appearance.textSize": {
+    type: "string",
+    default: DEFAULT_APPEARANCE.textSize,
+    scopes: ["user"],
+    permission: {},
+    validate: appearanceRules.textSize,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.appearance.textSize",
+      description: "setting.appearance.textSize.description",
+    },
+    keywords: ["text", "font", "size"],
+    page: "appearance",
+    group: "theme",
+    order: 3,
+    ui: { customPage: "appearance" },
+    surfaces: ["console", "mobile"],
+  },
+  // spec 057 §3.4: academy default + member choice; the applied icon is device state. No
+  // planGate — a gate would also block the member scope, which the brief keeps always available.
+  "appearance.appIcon": {
+    type: "enum",
+    default: DEFAULT_APP_ICON,
+    scopes: ["tenant", "user"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    lockable: true,
+    i18n: {
+      label: "setting.appearance.appIcon",
+      description: "setting.appearance.appIcon.description",
+    },
+    keywords: ["icon", "home screen", "logo"],
+    page: "appearance",
+    group: "icon",
+    order: 1,
+    ui: { options: APP_ICON_VARIANTS },
+    surfaces: ["console", "mobile"],
+  },
   "locale.dateFormat": {
     type: "enum",
     default: "locale",
@@ -292,6 +403,56 @@ export default defineSettings("identity", {
     order: 3,
     surfaces: ["console", "mobile"],
   },
+  // spec 057 V.8: academy default + member choice. Islamic calendar is shown alongside the
+  // Gregorian one (display only); weekStart "auto" follows the academy's country.
+  "locale.calendar": {
+    type: "enum",
+    default: "gregory",
+    scopes: ["tenant", "user"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    lockable: true,
+    i18n: {
+      label: "setting.locale.calendar",
+      description: "setting.locale.calendar.description",
+    },
+    keywords: ["calendar", "hijri", "islamic", "gregorian"],
+    page: "appearance",
+    group: "formats",
+    order: 4,
+    ui: {
+      options: [
+        { id: "gregory", i18n: "setting.option.calendar.gregory" },
+        { id: "islamic-umalqura", i18n: "setting.option.calendar.islamicUmalqura" },
+      ],
+    },
+    surfaces: ["console", "mobile"],
+  },
+  "locale.weekStart": {
+    type: "enum",
+    default: "auto",
+    scopes: ["tenant", "user"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    lockable: true,
+    i18n: {
+      label: "setting.locale.weekStart",
+      description: "setting.locale.weekStart.description",
+    },
+    keywords: ["week", "monday", "saturday", "sunday"],
+    page: "appearance",
+    group: "formats",
+    order: 5,
+    ui: {
+      options: [
+        { id: "auto", i18n: "setting.option.weekStart.auto" },
+        { id: "sat", i18n: "setting.option.weekStart.sat" },
+        { id: "sun", i18n: "setting.option.weekStart.sun" },
+        { id: "mon", i18n: "setting.option.weekStart.mon" },
+      ],
+    },
+    surfaces: ["console", "mobile"],
+  },
   /**
    * The member's product-analytics choice in the app (TASKLIST S.47): kept per person so it
    * follows them to every device. The app's consent sheet and this key stay in step
@@ -352,6 +513,21 @@ export default defineSettings("identity", {
     ui: { customPage: "tours" },
     surfaces: ["console", "mobile"],
   },
+  // Row 15.36: notices this person closed (onboarding checklist, academy notice), every device.
+  "ui.dismissals": {
+    type: "json",
+    default: EMPTY_DISMISSALS,
+    scopes: ["user"],
+    permission: {},
+    validate: validateDismissals,
+    sensitivity: "public",
+    i18n: { label: "setting.ui.dismissals" },
+    page: "appearance",
+    group: "notices",
+    order: 1,
+    ui: { customPage: "notices" },
+    surfaces: ["console"],
+  },
   // Spec 056: table layouts (page size, columns, views) per person, across devices.
   "tables.layouts": {
     type: "json",
@@ -365,6 +541,69 @@ export default defineSettings("identity", {
     group: "tables",
     order: 3,
     ui: { customPage: "tables" },
+    surfaces: ["console"],
+  },
+  // Spec 051 6.3: views the academy shares with every member, and the default one per table.
+  // Every member reads it; only settings.tenant.edit holders write it.
+  "tables.sharedViews": {
+    type: "json",
+    default: EMPTY_SHARED_TABLE_VIEWS,
+    scopes: ["tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: validateSharedTableViews,
+    sensitivity: "public",
+    i18n: { label: "setting.tables.sharedViews" },
+    page: "appearance",
+    group: "tables",
+    order: 4,
+    surfaces: ["console"],
+  },
+  "ui.onboardingChecklist.dismissed": {
+    type: "boolean",
+    default: false,
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    perTenantUser: true,
+    page: "ui",
+    group: "dismissed",
+    order: 1,
+    surfaces: ["console"],
+    i18n: { label: "setting.ui.onboardingChecklist.dismissed" },
+  },
+  "ui.supportNotice.dismissed": {
+    type: "string[]",
+    default: [],
+    scopes: ["user"],
+    permission: {},
+    perTenantUser: true,
+    validate: (v) =>
+      Array.isArray(v) &&
+      v.length <= 20 &&
+      v.every((x) => typeof x === "string" && x.length > 0 && x.length <= 64)
+        ? null
+        : "at most 20 short ids",
+    sensitivity: "public",
+    page: "ui",
+    group: "dismissed",
+    order: 2,
+    surfaces: ["console"],
+    i18n: { label: "setting.ui.supportNotice.dismissed" },
+  },
+  // Spec 051 §7 (row 12.27): Dashboard Studio layouts. The academy's value is every member's
+  // default; a member's own value overrides it. Only settings.tenant.edit holders set the default.
+  "dashboard.layouts": {
+    type: "json",
+    default: EMPTY_DASHBOARD_LAYOUTS,
+    scopes: ["tenant", "user"],
+    permission: { tenant: TENANT_EDIT },
+    validate: validateDashboardLayouts,
+    sensitivity: "public",
+    i18n: { label: "setting.dashboard.layouts" },
+    page: "appearance",
+    group: "dashboards",
+    order: 5,
+    ui: { customPage: "dashboards" },
     surfaces: ["console"],
   },
 });

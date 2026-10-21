@@ -55,15 +55,20 @@ export class ConsoleSignIn {
     await this.page.getByRole("button", { name: "Sign in", exact: true }).click();
   }
 
-  /** The whole flow; resolves once the console shell is on screen. */
+  /**
+   * The whole flow; resolves once the console shell is on screen — or the member's onboarding
+   * journey, which a fresh account opens first (spec 045 1.1; callers put it off).
+   */
   async signIn(email: string) {
     await this.open();
     await this.dismissConsent();
     await this.identify(email);
     await this.pickAcademy();
     await this.withPassword();
-    await expect(this.page.getByRole("complementary", { name: "Console navigation" })).toBeVisible({
-      timeout: 45_000,
-    });
+    await expect(
+      this.page
+        .getByRole("complementary", { name: "Console navigation" })
+        .or(this.page.getByRole("button", { name: "Finish later" })),
+    ).toBeVisible({ timeout: 45_000 });
   }
 }

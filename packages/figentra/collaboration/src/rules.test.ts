@@ -39,6 +39,12 @@ describe("rooms", () => {
     expect(parseRoom(42)).toBeNull();
   });
 
+  it("parses thread room ids", () => {
+    expect(parseRoom("thread:thr_abc123")).toEqual({ type: "thread", id: "thr_abc123" });
+    expect(parseRoom("thread:")).toBeNull();
+    expect(parseRoom("thread:x")).toBeNull();
+  });
+
   it("drops malformed client frames", () => {
     expect(parsePresenceClientMessage({ t: "join", room: "board:brd_01JABCDEFG" })).toEqual({
       t: "join",

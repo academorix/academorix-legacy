@@ -10,6 +10,8 @@ const base = {
   tenantId: "ten_01JQTEST",
   plan: "pro" as const,
   interval: "month" as const,
+  priceBook: "low",
+  billingCountry: "EG",
   successUrl: "https://app.academorix.test/settings/billing?checkout=done",
   cancelUrl: "https://app.academorix.test/settings/plan",
   idempotencyKey: "k1",
@@ -37,5 +39,11 @@ describe("checkoutSessionForm", () => {
     expect(f["subscription_data[trial_end]"]).toBe(end.getTime() / 1000);
     expect(f["subscription_data[metadata][tenant_id]"]).toBe(base.tenantId);
     expect(f["metadata[tenant_id]"]).toBe(base.tenantId);
+  });
+
+  it("stamps price_book and billing_country on the Subscription for Radar", () => {
+    const f = checkoutSessionForm({ ...base, trialEnd: null });
+    expect(f["subscription_data[metadata][price_book]"]).toBe("low");
+    expect(f["subscription_data[metadata][billing_country]"]).toBe("EG");
   });
 });

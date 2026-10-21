@@ -51,8 +51,10 @@ export function useMessagingStream(onEvent: (e: MessagingEvent | null) => void):
   return live;
 }
 
+type InboxFolder = "all" | "unread" | "pinned" | "archived";
+
 export const messagingKeys = {
-  inbox: (scope: "mine" | "oversight" = "mine", folder: "all" | "unread" = "all", q = "") =>
+  inbox: (scope: "mine" | "oversight" = "mine", folder: InboxFolder = "all", q = "") =>
     ["messages", "inbox", scope, folder, q] as const,
   thread: (id: string) => ["messages", "thread", id] as const,
   contacts: (q: string) => ["messages", "contacts", q] as const,
@@ -92,7 +94,7 @@ function useMessagingWrite<K extends keyof AcademorixClient>(method: K) {
 export const useMessageInbox = (
   opts: {
     scope?: "mine" | "oversight";
-    folder?: "all" | "unread";
+    folder?: InboxFolder;
     q?: string;
     enabled?: boolean;
   } = {},
@@ -156,6 +158,12 @@ export const useReplyPrivately = () => useMessagingWrite("replyPrivately");
 export const useHideMessage = () => useMessagingWrite("hideMessage");
 /** Mute push / email / SMS for one thread (`until`: 8h / 1w / forever / off). */
 export const useMuteThread = () => useMessagingWrite("muteThread");
+/** Add / remove the caller's reaction (`on`). */
+export const useReactToMessage = () => useMessagingWrite("reactToMessage");
+/** The sender edits inside the academy's edit window; the original is kept. */
+export const useEditMessage = () => useMessagingWrite("editMessage");
+export const usePinThread = () => useMessagingWrite("pinThread");
+export const useArchiveThread = () => useMessagingWrite("archiveThread");
 /** Raises a safeguarding concern; also refreshes safety's reads. */
 export const useReportMessage = () => {
   const m = useMessagingWrite("reportMessage");

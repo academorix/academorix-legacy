@@ -21,6 +21,8 @@ describe("tenancy migrations", () => {
       "tenant_plans",
       "custom_domains",
       "tenant_subscriptions",
+      "staff_assignments",
+      "staff_transfers",
     ])
       expect(s.get(t)).toMatchObject({
         enabled: true,
@@ -37,8 +39,15 @@ describe("tenancy migrations", () => {
       .map((t) => t.table)
       .sort();
     // custom_domain_index: hostname → tenant routing data only (rows 20.15 / 20.27).
+    // staff_transfer_schedule: tenant ids + due dates for the sweep (row 2.13).
     expect(global).toEqual(
-      ["account_members", "accounts", "custom_domain_index", "tenants"].sort(),
+      [
+        "account_members",
+        "accounts",
+        "custom_domain_index",
+        "staff_transfer_schedule",
+        "tenants",
+      ].sort(),
     );
   });
 

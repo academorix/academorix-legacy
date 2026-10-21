@@ -2,7 +2,9 @@ import { notify } from "@/components/platform/notify";
 import type { MedicalProfileView, MedicalRosterRow } from "@academorix/api";
 import {
   medicalKeys,
+  useAddInjuryEntry,
   useApi,
+  useIncidents,
   useMedicalProfile,
   useRecordClearance,
   useRecordInjury,
@@ -11,13 +13,18 @@ import {
 import {
   CLEARANCE_KINDS,
   CLEARANCE_OUTCOMES,
+  INJURY_ENTRY_KINDS,
+  linkableIncidents,
+  writableInjuryEntryKinds,
   type ClearanceKind,
   type ClearanceOutcome,
   type Id,
   type Immunisation,
+  type Injury,
+  type InjuryEntryKind,
 } from "@academorix/domain";
 import { Lock, TriangleExclamation } from "@gravity-ui/icons";
-import { Card } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
@@ -248,6 +255,7 @@ function matchesClearance(r: MedicalRosterRow, f: ClearanceFilter): boolean {
 
 const CLEARANCE_STACK = "medical-clearance";
 const INJURY_STACK = "medical-injury";
+const ENTRY_STACK = "medical-injury-entry";
 const EDIT_STACK = "medical-edit";
 
 /**
@@ -275,6 +283,13 @@ function ProfileDrawerBody({ athleteId }: { athleteId: Id<"athlete"> }) {
   const q = useMedicalProfile(athleteId, { reason: "Console medical page" });
   const stack = useStackedOverlay();
   const p = q.data;
+  const [entryFor, setEntryFor] = useState<Injury | null>(null);
+  const entryKinds = p
+    ? writableInjuryEntryKinds(
+        { clinical: p.canEditProfile, coachSafe: p.canManageClearances },
+        false, // shortcut: no scan / photo upload in this form yet, add when the file slot picker lands
+      )
+    : [];
   return (
     <ResourceDrawer
       cancelLabel={t("console.care.care.medical.close")}
@@ -318,7 +333,34 @@ function ProfileDrawerBody({ athleteId }: { athleteId: Id<"athlete"> }) {
       title={p?.athleteName ?? t("console.care.care.medical.profile")}
     >
       {q.isError ? <p className="type-small text-danger">{errorText(q.error)}</p> : null}
-      {p ? <ProfileBody p={p} /> : null}
+      {p ? (
+        <ProfileBody
+          p={p}
+          onAddEntry={
+            entryKinds.length
+              ? (i) => {
+                  setEntryFor(i);
+                  stack.setIsOpen(ENTRY_STACK, true);
+                }
+              : undefined
+          }
+        />
+      ) : null}
+      {p && entryKinds.length ? (
+        <StackedDrawer
+          id={ENTRY_STACK}
+          size="sm"
+          ariaLabel={t("console.care.care.medical.addInjuryEntry")}
+        >
+          {entryFor ? (
+            <InjuryEntryForm
+              injury={entryFor}
+              kinds={entryKinds}
+              onDone={() => stack.setIsOpen(ENTRY_STACK, false)}
+            />
+          ) : null}
+        </StackedDrawer>
+      ) : null}
       {p?.canManageClearances ? (
         <>
           <StackedDrawer
@@ -333,10 +375,7 @@ function ProfileDrawerBody({ athleteId }: { athleteId: Id<"athlete"> }) {
             size="sm"
             ariaLabel={t("console.care.care.medical.recordInjury")}
           >
-            <InjuryForm
-              athleteId={p.athleteId}
-              onDone={() => stack.setIsOpen(INJURY_STACK, false)}
-            />
+            <InjuryForm p={p} onDone={() => stack.setIsOpen(INJURY_STACK, false)} />
           </StackedDrawer>
         </>
       ) : null}
@@ -353,7 +392,13 @@ function ProfileDrawerBody({ athleteId }: { athleteId: Id<"athlete"> }) {
   );
 }
 
-function ProfileBody({ p }: { p: MedicalProfileView }) {
+function ProfileBody({
+  p,
+  onAddEntry,
+}: {
+  p: MedicalProfileView;
+  onAddEntry?: (injury: Injury) => void;
+}) {
   const t = useT();
   const prof = p.profile;
   return (
@@ -473,13 +518,26 @@ function ProfileBody({ p }: { p: MedicalProfileView }) {
       {p.injuries.length ? (
         <div>
           <p className="type-label mb-2 text-muted">{t("console.care.care.medical.injuries")}</p>
-          <ul className="space-y-1 text-sm">
+          <ul className="space-y-3 text-sm">
             {p.injuries.map((i) => (
-              <li key={i.id}>
-                {i.label} · {i.occurredOn} ·{" "}
-                {i.status === "open"
-                  ? t("console.care.care.medical.injuryOpen")
-                  : t("console.care.care.medical.injuryResolved", { date: i.resolvedOn ?? "" })}
+              <li key={i.id} className="space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span>
+                    {i.label} · {i.occurredOn} ·{" "}
+                    {i.status === "open"
+                      ? t("console.care.care.medical.injuryOpen")
+                      : t("console.care.care.medical.injuryResolved", {
+                          date: i.resolvedOn ?? "",
+                        })}
+                    {i.incidentId ? ` · ${t("console.care.care.medical.linkedIncident")}` : ""}
+                  </span>
+                  {onAddEntry && i.status === "open" ? (
+                    <Button size="sm" variant="ghost" onPress={() => onAddEntry(i)}>
+                      {t("console.care.care.medical.addInjuryEntry")}
+                    </Button>
+                  ) : null}
+                </div>
+                <InjuryTimeline entries={p.injuryEntries.filter((e) => e.injuryId === i.id)} />
               </li>
             ))}
           </ul>
@@ -615,9 +673,114 @@ function ClearanceForm({ p, onDone }: { p: MedicalProfileView; onDone: () => voi
   );
 }
 
-function InjuryForm({ athleteId, onDone }: { athleteId: Id<"athlete">; onDone: () => void }) {
+const entryKindLabel = (t: ReturnType<typeof useT>, k: InjuryEntryKind) =>
+  t.dynamic(`console.care.care.medical.injuryEntryKind.${k}`, INJURY_ENTRY_KINDS[k].label);
+
+/** The recovery timeline the server already filtered for this viewer (row 12.5), oldest first. */
+function InjuryTimeline({ entries }: { entries: MedicalProfileView["injuryEntries"] }) {
+  const t = useT();
+  if (!entries.length) return null;
+  return (
+    <ol
+      aria-label={t("console.care.care.medical.recoveryTimeline")}
+      className="ms-3 space-y-1 border-s border-border ps-3"
+    >
+      {entries.map((e) => (
+        <li key={e.id} className="type-small">
+          <span className="text-muted">
+            {e.enteredOn} · {entryKindLabel(t, e.kind)}
+          </span>
+          {e.body ? <span> — {e.body}</span> : null}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function InjuryEntryForm({
+  injury,
+  kinds,
+  onDone,
+}: {
+  injury: Injury;
+  kinds: readonly InjuryEntryKind[];
+  onDone: () => void;
+}) {
+  const t = useT();
+  const add = useAddInjuryEntry();
+  const [kind, setKind] = useState<InjuryEntryKind>(kinds[0]!);
+  const [body, setBody] = useState("");
+  const [enteredOn, setEnteredOn] = useState(today());
+  const id = "medical-injury-entry-form";
+  return (
+    <ResourceDrawer
+      primary={{ label: t("console.care.care.medical.record"), form: id, isPending: add.isPending }}
+      subtitle={`${injury.label} · ${injury.occurredOn}`}
+      title={t("console.care.care.medical.addInjuryEntry")}
+    >
+      <OverlayForm
+        id={id}
+        isDirty={!!body}
+        onSubmit={async () => {
+          try {
+            await add.mutateAsync({ injuryId: injury.id, kind, body, enteredOn });
+            notify.success(t("console.care.care.medical.injuryEntryRecorded"));
+            onDone();
+          } catch (e) {
+            notify.apiError(e);
+          }
+        }}
+      >
+        <div className="space-y-4">
+          <Bound
+            field={{
+              name: "kind",
+              label: t("console.care.care.medical.type"),
+              kind: "select",
+              options: kinds.map((k) => ({ id: k, label: entryKindLabel(t, k) })),
+            }}
+            value={kind}
+            onChange={(v) => setKind(v as InjuryEntryKind)}
+          />
+          <Bound
+            field={{
+              name: "body",
+              label: t("console.care.care.medical.injuryEntryBody"),
+              kind: INJURY_ENTRY_KINDS[kind].clinical ? "textarea" : "text",
+              required: true,
+              description: INJURY_ENTRY_KINDS[kind].clinical
+                ? t("console.care.care.medical.injuryEntryClinicalHint")
+                : t("console.care.care.medical.injuryEntryCoachSafeHint"),
+            }}
+            value={body}
+            onChange={(v) => setBody(String(v ?? ""))}
+          />
+          <Bound
+            field={{
+              name: "enteredOn",
+              label: t("console.care.care.medical.date"),
+              kind: "date",
+              required: true,
+            }}
+            value={enteredOn}
+            onChange={(v) => setEnteredOn(String(v ?? ""))}
+          />
+        </div>
+      </OverlayForm>
+    </ResourceDrawer>
+  );
+}
+
+const NO_INCIDENT = "none";
+
+function InjuryForm({ p, onDone }: { p: MedicalProfileView; onDone: () => void }) {
   const t = useT();
   const record = useRecordInjury();
+  const athleteId = p.athleteId;
+  // A viewer without safety's incident read just gets no picker (the link stays optional).
+  const incidents = useIncidents(athleteId);
+  const linkable = linkableIncidents(incidents.data ?? [], athleteId, p.injuries);
+  const [incidentId, setIncidentId] = useState(NO_INCIDENT);
   const [label, setLabel] = useState("");
   const [occurredOn, setOccurredOn] = useState(today());
   const id = "medical-injury-form";
@@ -636,7 +799,12 @@ function InjuryForm({ athleteId, onDone }: { athleteId: Id<"athlete">; onDone: (
         isDirty={!!label}
         onSubmit={async () => {
           try {
-            await record.mutateAsync({ athleteId, label, occurredOn });
+            await record.mutateAsync({
+              athleteId,
+              label,
+              occurredOn,
+              incidentId: incidentId === NO_INCIDENT ? null : incidentId,
+            });
             notify.success(t("console.care.care.medical.injuryRecorded"));
             onDone();
           } catch (e) {
@@ -645,6 +813,35 @@ function InjuryForm({ athleteId, onDone }: { athleteId: Id<"athlete">; onDone: (
         }}
       >
         <div className="space-y-4">
+          {linkable.length ? (
+            <Bound
+              field={{
+                name: "incident",
+                label: t("console.care.care.medical.fromIncident"),
+                kind: "select",
+                description: t("console.care.care.medical.fromIncidentHint"),
+                options: [
+                  { id: NO_INCIDENT, label: t("console.care.care.medical.noIncident") },
+                  ...linkable.map((i) => ({
+                    id: i.id,
+                    label: [i.occurredAt.slice(0, 10), i.bodyPart, i.location]
+                      .filter(Boolean)
+                      .join(" · "),
+                  })),
+                ],
+              }}
+              value={incidentId}
+              onChange={(v) => {
+                const next = String(v ?? NO_INCIDENT);
+                setIncidentId(next);
+                const inc = linkable.find((i) => i.id === next);
+                if (inc) {
+                  setOccurredOn(inc.occurredAt.slice(0, 10));
+                  if (!label && inc.bodyPart) setLabel(inc.bodyPart);
+                }
+              }}
+            />
+          ) : null}
           <Bound
             field={{
               name: "label",

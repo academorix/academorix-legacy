@@ -172,9 +172,14 @@ export function businessType(key: BusinessType): BusinessTypeConfig {
   return BUSINESS_TYPES[key];
 }
 
+/** A stored business type's defaults; an unknown key reads as an academy. */
+export function businessTypeOf(key: string): BusinessTypeConfig {
+  return BUSINESS_TYPES[key as BusinessType] ?? BUSINESS_TYPES.academy;
+}
+
 /** A stored business type's wording; an unknown key reads as an academy. */
 export function businessTypeTerms(key: string): StructureTerminology {
-  return (BUSINESS_TYPES[key as BusinessType] ?? BUSINESS_TYPES.academy).terminology;
+  return businessTypeOf(key).terminology;
 }
 
 type ScopeLabels = Record<string, { label?: string; pluralLabel?: string }>;

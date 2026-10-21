@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   _resetTopicsCache,
+  helpFor,
   type HelpTopic,
   loadTopics,
   matchTopics,
@@ -53,5 +54,17 @@ describe("help topics (row 12.38)", () => {
     const down = vi.fn(async () => new Response("", { status: 503 }));
     expect(await loadTopics("en", TOPICS_TTL_MS, down)).toEqual(first);
     expect(await loadTopics("ar", 0, down)).toBeNull();
+  });
+
+  it("a route with no topic and no built-in entry gets the getting-started help, never nothing", async () => {
+    // The CDN is unreachable in tests: the built-in map answers, and "/" is its home entry.
+    vi.stubGlobal("fetch", async () => new Response("", { status: 503 }));
+    try {
+      const help = await helpFor("/nowhere/at/all", "en");
+      expect(help.map((h) => h.id)).toContain("getting-started");
+      expect((await helpFor("/settings/security", "en")).map((h) => h.id)).toEqual(["two-factor"]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

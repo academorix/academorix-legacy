@@ -111,10 +111,23 @@ Staging uses **test mode** keys, prod **live mode** keys — never mix.
    - `{API}/webhooks/stripe` — account events (payment_intent.*, charge.*, refund.*) → `StripeWebhookSecret`
    - `{API}/webhooks/stripe/connect` — **"Listen to events on Connected accounts"** → `StripeConnectWebhookSecret`
    - `{API}/webhooks/stripe/billing` — Figentra billing the academy (customer.subscription.*, invoice.*) →
-     `StripeBillingWebhookSecret` (staging + prod only)
+     `StripeBillingWebhookSecret` (staging + prod only). Also subscribe it to `checkout.session.completed`,
+     `payment_method.attached` and `customer.updated` (the billing-country guard, row 20.17).
    The exact event lists are in `services/money/commerce/webhook.ts` and `services/platform/tenancy/billing.ts`.
 4. Verify: `stripe trigger payment_intent.succeeded` against staging (Stripe CLI), and a test checkout with card
    `4242 4242 4242 4242`.
+
+### Radar rule for regional price books (owner step, row 20.17)
+Academorix stamps `price_book` (`high` | `low`) and `billing_country` as metadata on the Stripe Customer and the
+Subscription (Checkout takes `payment_intent_data` in payment mode only, so the invoice PaymentIntent does not carry
+it). A mismatching card is also moved to the higher book by the billing webhook; this rule is the second net.
+1. Stripe Dashboard → Radar → Lists → **Add list**: name `low_tier_countries`, type Country, values `EG`, `MA`, `TN`, `DZ`, `IQ`, `PK`
+   (the countries mapped to the `low` book in `PRICE_BOOK_MARKETS`, `packages/academorix/domain/src/price-books.ts`;
+   keep the list in step with it).
+2. Radar → Rules → **Add rule** (block):
+   `Block if ::price_book:: = 'low' and :card_country: not in @low_tier_countries`
+3. Custom rules need **Radar for Fraud Teams**. Test mode first; confirm a `low`-book subscription with an AE card
+   is blocked or moved, an AE academy on `high` is untouched.
 
 ## Sign-in providers (Better Auth, callback base `{API}/auth/callback/<provider>`)
 

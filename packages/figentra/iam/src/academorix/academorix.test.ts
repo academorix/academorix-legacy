@@ -71,6 +71,7 @@ describe("the Academorix catalog and roles", () => {
     ["structure.edit", ["owner", "admin"]], // STRUCTURE_ADMIN_ROLES
     ["athletes.create", ["owner", "admin", "front_desk"]], // ATHLETE_WRITE_ROLES
     ["athletes.edit", ["owner", "admin", "front_desk"]],
+    ["households.view", ["owner", "admin", "branch_manager", "front_desk"]], // Families (2026-10-18)
     ["athletes.status", ["owner", "admin", "branch_manager"]], // ATHLETE_STATUS_ROLES
     ["transfers.request", ["owner", "admin", "branch_manager", "front_desk"]], // TRANSFER_REQUEST_ROLES
     ["transfers.approve", ["owner", "admin", "branch_manager"]], // TRANSFER_APPROVER_ROLES

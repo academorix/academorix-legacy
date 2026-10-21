@@ -15,7 +15,8 @@ export const ACADEMORIX_LOCALES = defineLocales(
   {
     en: { label: "English", nativeLabel: "English" },
     ar: { label: "Arabic", nativeLabel: "العربية" },
-    ru: { label: "Russian", nativeLabel: "Русский" },
+    // Beta until native review (owner decision 2026-10-18 §8.14, row 18.17).
+    ru: { label: "Russian", nativeLabel: "Русский", beta: true },
     "en-XA": {
       label: "Pseudo (accented)",
       nativeLabel: "[Þšéûðö]",

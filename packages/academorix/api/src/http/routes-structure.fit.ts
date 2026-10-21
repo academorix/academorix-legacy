@@ -71,6 +71,14 @@ export const STRUCTURE_ROUTE_SERVES = {
     fits<Serves<Wire<"tenancy", "setSportTerminology">, Out<"setSportTerminology">>>(true),
   setSportAttributes:
     fits<Serves<Wire<"tenancy", "setSportAttributes">, Out<"setSportAttributes">>>(true),
+  customAttributes:
+    fits<Serves<Wire<"structure", "listCustomAttributes">, Out<"customAttributes">>>(true),
+  createCustomAttribute:
+    fits<Serves<Wire<"structure", "createCustomAttribute">, Out<"createCustomAttribute">>>(true),
+  updateCustomAttribute:
+    fits<Serves<Wire<"structure", "updateCustomAttribute">, Out<"updateCustomAttribute">>>(true),
+  archiveCustomAttribute:
+    fits<Serves<Wire<"structure", "archiveCustomAttribute">, Out<"archiveCustomAttribute">>>(true),
   upsertBranch: fits<Serves<Wire<"tenancy", "upsertBranch">, Out<"upsertBranch">>>(true),
   adminRegions: fits<Serves<Wire<"tenancy", "adminRegions">, Out<"adminRegions">>>(true),
   saveRegion: fits<Serves<Wire<"tenancy", "saveScopeNode">, Out<"saveRegion">>>(true),

@@ -112,6 +112,7 @@ describe("Stripe REST provider: direct charges", () => {
       latest_charge: {
         balance_transaction: {
           currency: "aed",
+          exchange_rate: 0.9793,
           fee_details: [
             { amount: 284, type: "application_fee" },
             { amount: 548, type: "stripe_fee" },
@@ -127,7 +128,7 @@ describe("Stripe REST provider: direct charges", () => {
         amountMinor: 18_900,
         currency: "AED",
       }),
-    ).toEqual({ feeMinor: 575, currency: "AED" });
+    ).toEqual({ feeMinor: 575, currency: "AED", exchangeRate: 0.9793 });
     expect(calls[0]!.headers["stripe-account"]).toBe("acct_academy");
     expect(calls[0]!.url).toContain("expand[]=latest_charge.balance_transaction");
   });

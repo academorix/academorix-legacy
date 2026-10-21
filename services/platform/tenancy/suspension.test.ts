@@ -1,7 +1,7 @@
 import { SUSPENDED_REASON, TENANT_STATUS_FIELD } from "@academorix/domain";
 import { newPublicId, withGlobal } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { tenancy } from "~encore/clients";
+import { tenancy, wallet } from "~encore/clients";
 
 import { refusedWhileSuspended } from "../../lib/read-only";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
@@ -99,6 +99,18 @@ describe("academy suspension", () => {
         { authData: B.owner },
       ),
     ).resolves.toBeTruthy();
+  });
+
+  it("services without the read-only guard (suspendedGuard) refuse a suspended academy too", async () => {
+    const s = authAs({
+      tenantID: A.tenantId,
+      grants: [grant("owner", A.rootPath)],
+      suspended: true,
+    });
+    const read = await wallet.listPasses({ authData: s }).catch((x: unknown) => x);
+    expect(read).toMatchObject({ code: "failed_precondition", message: SUSPENDED_REASON });
+    expect(fields(read)).toEqual([{ field: TENANT_STATUS_FIELD, message: "academy_suspended" }]);
+    await expect(wallet.listPasses({ authData: B.owner })).resolves.toMatchObject({ items: [] });
   });
 
   it("the guard's rule: every method while suspended, the exempt tag excepted", () => {

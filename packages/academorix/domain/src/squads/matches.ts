@@ -138,14 +138,9 @@ export function validateLineup(
     }
   }
 
-  // Team size validation (football = 11, basketball = 5)
-  const TEAM_SIZES: Partial<Record<SportKey, number>> = {
-    football: 11,
-    basketball: 5,
-  };
-
-  const expected = TEAM_SIZES[sportKey];
-  if (expected !== undefined && starters.length !== expected) {
+  // Starters must match the sport's team size; individual sports (null) have no fixed size.
+  const expected = sport(sportKey).teamSize;
+  if (expected !== null && starters.length !== expected) {
     reasons.push(`Expected ${expected} starters, got ${starters.length}`);
   }
 

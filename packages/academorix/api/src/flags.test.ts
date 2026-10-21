@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  businessTypeModules,
   defaultFlags,
   FLAG_CATALOGUE,
   isStrictEnv,
@@ -62,6 +63,28 @@ describe("verification provider kill switch", () => {
     ).toBeNull();
     expect(overrideRefusal(FLAG_CATALOGUE, "verification.provider.didit", "tenant", true)).toBe(
       "not_overridable",
+    );
+  });
+});
+
+describe("business-type modules (decision D-1, row 2.49)", () => {
+  it("a gym loses competition, progress, medical and safeguarding; keeps core and front desk", () => {
+    const m = businessTypeModules("gym", MODULE_KEYS);
+    for (const k of ["competition", "goals", "medical", "safeguarding", "raiseConcern"])
+      expect(m).not.toContain(k);
+    for (const k of ["schedule", "athletes", "frontDesk", "facilities"]) expect(m).toContain(k);
+  });
+
+  it("an academy keeps competition but not front desk; a multi-sport academy keeps all", () => {
+    expect(businessTypeModules("academy", MODULE_KEYS)).toContain("competition");
+    expect(businessTypeModules("academy", MODULE_KEYS)).not.toContain("frontDesk");
+    expect(businessTypeModules("multi_sport", MODULE_KEYS)).toEqual([...MODULE_KEYS]);
+  });
+
+  it("an academy override of true wins over the type; an unknown type reads as an academy", () => {
+    expect(businessTypeModules("gym", MODULE_KEYS, { competition: true })).toContain("competition");
+    expect(businessTypeModules("nope", MODULE_KEYS)).toEqual(
+      businessTypeModules("academy", MODULE_KEYS),
     );
   });
 });

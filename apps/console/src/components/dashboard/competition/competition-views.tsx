@@ -23,6 +23,7 @@ import {
 import {
   COMPETITION_FORMAT_LABEL,
   GALA_EVENTS,
+  MAX_GROUPS,
   REGISTRY_SPORTS,
   sport,
   type CompetitionFormat,
@@ -562,6 +563,9 @@ function StandingsTable({ d }: { d: CompetitionDetail }) {
   const cfg = sport(d.competition.sportKey).competition;
   const rows = d.standings ?? [];
   const gala = d.competition.format === "gala";
+  // A tournament's group stage: rows come grouped (A, B, …) with positions per group.
+  const groupOf = new Map(d.entries.map((e) => [e.id as string, e.group]));
+  const grouped = d.entries.some((e) => e.group);
 
   const columns = gala
     ? ([
@@ -602,6 +606,15 @@ function StandingsTable({ d }: { d: CompetitionDetail }) {
         },
       ] as const)
     : ([
+        ...(grouped
+          ? [
+              {
+                id: "group" as const,
+                header: t("console.rest.competition.col.group"),
+                cell: (r: StandingRowView) => groupOf.get(r.entryId) ?? "—",
+              },
+            ]
+          : []),
         {
           id: "pos",
           header: "#",
@@ -1511,6 +1524,7 @@ type CompetitionValues = {
   venue: string;
   doubleRoundRobin: boolean;
   galaEvents: string[];
+  groups: number | null;
 };
 
 interface CompetitionData {
@@ -1550,6 +1564,7 @@ function useCompetitionFlow() {
           venue: "",
           doubleRoundRobin: false,
           galaEvents: ["50_free", "50_back", "50_breast", "50_fly"],
+          groups: 1,
         }),
         steps: [
           {
@@ -1689,6 +1704,18 @@ function useCompetitionFlow() {
                     },
                   ]
                 : []),
+              ...(v.format === "tournament"
+                ? [
+                    {
+                      kind: "number" as const,
+                      name: "groups",
+                      label: t("console.rest.competition.field.groups"),
+                      description: t("console.rest.competition.field.groupsHint"),
+                      min: 1,
+                      max: MAX_GROUPS,
+                    },
+                  ]
+                : []),
               ...(v.format === "gala"
                 ? [
                     {
@@ -1757,6 +1784,7 @@ export function CompetitionCreateRoute() {
             ...clubsOf(v).map((name) => ({ name, teamId: null })),
           ],
           galaEvents: v.format === "gala" ? v.galaEvents : undefined,
+          groups: v.format === "tournament" ? (v.groups ?? 1) : undefined,
           firstFixtureAt: first,
           intervalDays: v.intervalDays ?? 7,
           durationMin: v.durationMin ?? 90,

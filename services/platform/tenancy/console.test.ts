@@ -136,7 +136,9 @@ describe("console structure", () => {
     };
     for (const bad of [{ capacity: -4 }, { capacity: 10.5 }, { name: "  " }])
       expect(
-        await code(tenancy.upsertTeam({ idempotencyKey: idem(), ...base, ...bad }, { authData: A.owner })),
+        await code(
+          tenancy.upsertTeam({ idempotencyKey: idem(), ...base, ...bad }, { authData: A.owner }),
+        ),
       ).toBe("invalid_argument");
     expect(await liveTeams()).toBe(before);
   });

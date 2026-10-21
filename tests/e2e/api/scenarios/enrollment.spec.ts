@@ -1983,12 +1983,7 @@ test.describe("enrollment", () => {
       ],
     ] as const)
       verdict(await msg({ ...patch }), "owner", [400], `message with ${name}`);
-    verdict(
-      await msg({ leadIds: [GHOST("led")] }),
-      "owner",
-      [200, 404],
-      "message an unknown lead",
-    );
+    verdict(await msg({ leadIds: [GHOST("led")] }), "owner", [200, 404], "message an unknown lead");
     await matrix(as, CRM, "message leads", (c) => msg({ purpose: "service", leadIds: [l.id] }, c));
 
     // role matrix for the funnel's staff surface

@@ -441,9 +441,10 @@ test.describe("marketing: audiences", () => {
     const p = obj(r.json);
     for (const ch of ["in_app", "email"])
       // Sparse by contract: a channel nobody is reachable on is absent (console reads `?? 0`).
-      expect(Number(obj(p.reachable)[ch] ?? 0), `reachable.${ch} <= recipients`).toBeLessThanOrEqual(
-        Number(p.recipients),
-      );
+      expect(
+        Number(obj(p.reachable)[ch] ?? 0),
+        `reachable.${ch} <= recipients`,
+      ).toBeLessThanOrEqual(Number(p.recipients));
     expect(
       Number(obj(p.byPersona).guardian) + Number(obj(p.byPersona).adult_athlete),
       "persona split adds up",

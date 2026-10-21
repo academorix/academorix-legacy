@@ -876,7 +876,8 @@ test.describe("medical: injuries and clearances", () => {
       "not_cleared leaves it open",
     ).toBe("open");
     // Count this injury's clearances: parallel tests add others for the same child.
-    const forInjury = (j: unknown) => list(obj(j).clearances).filter((c) => c.injuryId === injuryId);
+    const forInjury = (j: unknown) =>
+      list(obj(j).clearances).filter((c) => c.injuryId === injuryId);
     expect(forInjury(notCleared.json)).toHaveLength(1);
 
     const cleared = must(

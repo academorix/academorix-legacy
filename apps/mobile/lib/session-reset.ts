@@ -12,7 +12,8 @@
  *     the next person's cache), then every query and mutation is removed. The app has no
  *     persisted query cache — if one is ever added, it must be cleared here as well;
  *   - the image cache (memory + disk): private photos load through signed URLs;
- *   - the remote Member Config (the Bootstrap Config stays).
+ *   - the remote Member Config (the Bootstrap Config stays);
+ *   - on sign-out only, the offline mutation queue (spec 054 11.6).
  *
  * The session token in SecureStore is ended by `identity.signOut()` in the session provider.
  */
@@ -33,6 +34,11 @@ export interface SessionResetDeps {
   forgetMemberConfig?: () => void;
   /** Close the realtime WebSocket (presence, Live Boards). */
   closeRealtime?: () => void;
+  /**
+   * Empties the offline queue (spec 054 11.6). Sign-out only: an academy switch or a support
+   * session keeps the person's other lanes, paused until they come back.
+   */
+  wipeOfflineQueue?: () => Promise<unknown> | unknown;
 }
 
 export async function resetPerUserState(deps: SessionResetDeps): Promise<void> {
@@ -44,5 +50,8 @@ export async function resetPerUserState(deps: SessionResetDeps): Promise<void> {
   deps.closeRealtime?.();
   await Promise.resolve()
     .then(() => deps.clearImageCache?.())
+    .catch(() => undefined);
+  await Promise.resolve()
+    .then(() => deps.wipeOfflineQueue?.())
     .catch(() => undefined);
 }

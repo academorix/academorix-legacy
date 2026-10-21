@@ -32,6 +32,7 @@ import { clearMemberCaches, setLiveMember } from "./remote-config";
 import { dropSupportToken, endSupportSession, readSupportToken } from "./support-session";
 import { takeUaePassLogout } from "./uae-pass-session";
 import { APP_ENV } from "./config";
+import { unsubscribeWebPush } from "./web-push";
 import { clearConsoleTours } from "@/walkthroughs/tours-store";
 
 /**
@@ -262,6 +263,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     clearUserDrafts(browserDraftStorage(), me?.user.id);
     // And the local record of which tours this person has seen (the server keeps the real one).
     clearConsoleTours(me?.user.id);
+    // This browser's push subscription goes too (row 11.17), revoked while the session still works.
+    await unsubscribeWebPush((token) => api.unregisterPushDevice({ token })).catch(() => undefined);
     try {
       await identity.signOut();
     } finally {
@@ -277,7 +280,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       `${window.location.origin}/sign-in`,
     );
     if (uaePassOut) window.location.assign(uaePassOut);
-  }, [clear, me]);
+  }, [api, clear, me]);
 
   const status: ConsoleStatus =
     signedIn === undefined

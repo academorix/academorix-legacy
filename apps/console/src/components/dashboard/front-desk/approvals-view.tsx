@@ -1,4 +1,5 @@
 import { ResourceKpis } from "@/components/platform";
+import { useLinkedRecord } from "@/components/platform/records/use-linked-record";
 import { useApi, useDecideApprovals, frontDeskKeys } from "@academorix/api/react";
 import {
   APPROVAL_KIND_ORDER,
@@ -146,6 +147,8 @@ const columnsOf = (t: ReturnType<typeof useT>): readonly ResourceColumn<Approval
   },
 ];
 
+const approvalId = (a: Approval) => a.id;
+
 export function ApprovalsView() {
   const t = useT();
   const COLUMNS = useMemo(() => columnsOf(t), [t]);
@@ -157,12 +160,17 @@ export function ApprovalsView() {
     queryFn: () => api.approvals(),
     enabled: allowed.can,
   });
-  const list = useQuery({
-    queryKey: frontDeskKeys.approvals(),
-    queryFn: () => api.approvals(),
-    select: (d) => d.rows,
-    enabled: allowed.can,
-  });
+  // `?id=<approval id>` (the phone's "Open in console", spec 054 B8) shows that request only.
+  const [list, linkedChip] = useLinkedRecord(
+    useQuery({
+      queryKey: frontDeskKeys.approvals(),
+      queryFn: () => api.approvals(),
+      select: (d) => d.rows,
+      enabled: allowed.can,
+    }),
+    "id",
+    approvalId,
+  );
   const approvals = useResource<Approval>({
     noun: "request",
     plural: "requests",
@@ -267,6 +275,7 @@ export function ApprovalsView() {
         status="live"
         title={t("console.rest.approvals.title")}
       />
+      {linkedChip}
       <ResourceKpis
         items={[
           {

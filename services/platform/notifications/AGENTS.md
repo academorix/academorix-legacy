@@ -16,6 +16,7 @@
 | Data                               | Table                          | Class                | Notes                                                                |
 | ---------------------------------- | ------------------------------ | -------------------- | -------------------------------------------------------------------- |
 | Expo push tokens                   | `push_devices.token`           | pii (device address) | revoked on DeviceNotRegistered                                       |
+| Browser push subscriptions (endpoint + keys) | `push_devices.token` (`webpush:…`, platform `web`) | pii (device address) | revoked on 404 / 410 and on console sign-out; endpoint limited to known push services |
 | Notification titles / bodies       | `notifications`                | internal             | ids and amounts in `data`; no card data                              |
 | Preferences, quiet hours, timezone | `preferences`                  | internal             | per user                                                             |
 | Guardian ↔ athlete links           | `guardian_links`               | internal             | read model of people.guardian-linked                                 |

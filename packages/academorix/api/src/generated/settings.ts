@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1crtbb1";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1nmrnh5";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -46,9 +46,11 @@ export type SettingKey =
   | "frontDesk.sharedDesk.unlock"
   | "frontDesk.till.varianceReviewMinor"
   | "funding.parentOverride"
+  | "locale.calendar"
   | "locale.dateFormat"
   | "locale.timeFormat"
   | "locale.timezone"
+  | "locale.weekStart"
   | "marketing.approvalThreshold"
   | "marketing.consentText"
   | "marketing.consentTextVersion"
@@ -194,9 +196,11 @@ export interface SettingValues {
   "frontDesk.sharedDesk.unlock": "biometricOrPasscode" | "biometricOnly";
   "frontDesk.till.varianceReviewMinor": number;
   "funding.parentOverride": boolean;
+  "locale.calendar": "gregory" | "islamic-umalqura";
   "locale.dateFormat": "locale" | "dmy" | "mdy" | "ymd";
   "locale.timeFormat": "locale" | "h12" | "h24";
   "locale.timezone": string;
+  "locale.weekStart": "auto" | "sat" | "sun" | "mon";
   "marketing.approvalThreshold": number;
   "marketing.consentText": unknown;
   "marketing.consentTextVersion": string;
@@ -1777,6 +1781,52 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "locale.calendar": {
+    "key": "locale.calendar",
+    "module": "identity",
+    "type": "enum",
+    "default": "gregory",
+    "scopes": [
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.locale.calendar",
+    "description": "setting.locale.calendar.description",
+    "keywords": [
+      "calendar",
+      "hijri",
+      "islamic",
+      "gregorian"
+    ],
+    "page": "appearance",
+    "group": "formats",
+    "order": 4,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "gregory",
+        "i18n": "setting.option.calendar.gregory"
+      },
+      {
+        "id": "islamic-umalqura",
+        "i18n": "setting.option.calendar.islamicUmalqura"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": true,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "locale.dateFormat": {
     "key": "locale.dateFormat",
     "module": "identity",
@@ -1909,6 +1959,60 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "planGate": null,
     "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "locale.weekStart": {
+    "key": "locale.weekStart",
+    "module": "identity",
+    "type": "enum",
+    "default": "auto",
+    "scopes": [
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.locale.weekStart",
+    "description": "setting.locale.weekStart.description",
+    "keywords": [
+      "week",
+      "monday",
+      "saturday",
+      "sunday"
+    ],
+    "page": "appearance",
+    "group": "formats",
+    "order": 5,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "auto",
+        "i18n": "setting.option.weekStart.auto"
+      },
+      {
+        "id": "sat",
+        "i18n": "setting.option.weekStart.sat"
+      },
+      {
+        "id": "sun",
+        "i18n": "setting.option.weekStart.sun"
+      },
+      {
+        "id": "mon",
+        "i18n": "setting.option.weekStart.mon"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": true,
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
@@ -5844,7 +5948,9 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "locale.dateFormat",
           "locale.timeFormat",
-          "locale.timezone"
+          "locale.timezone",
+          "locale.calendar",
+          "locale.weekStart"
         ]
       },
       {
@@ -6402,12 +6508,16 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.frontDesk.till.varianceReviewMinor.description",
   "setting.funding.parentOverride",
   "setting.funding.parentOverride.description",
+  "setting.locale.calendar",
+  "setting.locale.calendar.description",
   "setting.locale.dateFormat",
   "setting.locale.dateFormat.description",
   "setting.locale.timeFormat",
   "setting.locale.timeFormat.description",
   "setting.locale.timezone",
   "setting.locale.timezone.description",
+  "setting.locale.weekStart",
+  "setting.locale.weekStart.description",
   "setting.messaging.editWindowMinutes",
   "setting.messaging.editWindowMinutes.description",
   "setting.minor.messaging.guardianCopy",
@@ -6482,6 +6592,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.appIcon.mono",
   "setting.option.appIcon.night",
   "setting.option.appIcon.paper",
+  "setting.option.calendar.gregory",
+  "setting.option.calendar.islamicUmalqura",
   "setting.option.dateFormat.dmy",
   "setting.option.dateFormat.locale",
   "setting.option.dateFormat.mdy",
@@ -6537,6 +6649,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.visibility.academy",
   "setting.option.visibility.private",
   "setting.option.visibility.team",
+  "setting.option.weekStart.auto",
+  "setting.option.weekStart.mon",
+  "setting.option.weekStart.sat",
+  "setting.option.weekStart.sun",
   "setting.payg.unpaid",
   "setting.payg.unpaid.description",
   "setting.payments.autopay.allowed",

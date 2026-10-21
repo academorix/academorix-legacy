@@ -5,7 +5,7 @@
 - Deciders: the owner; architecture-guardian review
 - Plan: [`docs/plans/platform-packages-plan.md`](../plans/platform-packages-plan.md)
 - Related: ADR 0010 (package and service structure), ADR 0018/0019 (generator, endpoint registry), ADR 0025
-  (desktop kit, amended here), Legal OS ADR 0002 (copied packages), enterprise-ci-cd ADR 0002 and HUM-O23 (registry)
+  (desktop kit, amended here), Legal OS ADR 0002 (copied packages), figentra/platform ADR 0002 and HUM-O23 (registry)
 
 ## Context
 

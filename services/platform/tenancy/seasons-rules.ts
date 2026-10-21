@@ -323,9 +323,7 @@ export const upsertRegistrationWindow = api(
             return { existing, w: (await loadWindow(em, tenantUuid, windowUuid, seasonUuid))! };
           });
           await recordAudit(a, a.tenantID, {
-            action: saved.existing
-              ? "season.registration_window_updated"
-              : "season.registration_window_created",
+            action: "registration_window.saved",
             scopePath: x.root.path,
             target: { type: "season", id: s.id, label: s.name },
             changes: [
@@ -404,7 +402,7 @@ export const upsertAgeRule = api(
             return { existing, r: (await loadRule(em, tenantUuid, ruleUuid, seasonUuid))! };
           });
           await recordAudit(a, a.tenantID, {
-            action: saved.existing ? "season.age_rule_updated" : "season.age_rule_created",
+            action: "age_rule.saved",
             scopePath: x.root.path,
             target: { type: "season", id: s.id, label: s.name },
             changes: [

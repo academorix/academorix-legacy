@@ -25,6 +25,8 @@ export const DENIED_SDKS = [
   /^expo-tracking-transparency$/,
   /^expo-ads-/,
   /^react-native-device-info$/,
+  /^expo-observe$/, // device model, locale, battery, network + install id; ADR 0028
+  /^expo-app-metrics$/,
 ];
 
 /** Option literals that must stay in each source file (the Families verdict in 5a rests on them). */

@@ -3,7 +3,7 @@ import { newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { ACADEMORIX_SCOPE_PRESETS } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
-import { warn } from "encore.dev/log";
+import { info, warn } from "encore.dev/log";
 import { iam, identity } from "~encore/clients";
 
 import { DEMO_ACCOUNTS, DEMO_DSL_USER_IDS } from "../../lib/seed/demo-accounts";
@@ -14,6 +14,7 @@ import {
   seedAllowed,
   type SeedKind,
 } from "../../lib/seed/policy";
+import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant } from "../../lib/synthetic-auth";
 import { ScopeRow, TenantRow } from "./entities";
 import { provisionTenant } from "./internal";
@@ -49,6 +50,15 @@ import { publishScope } from "./tree";
 
 /** The flag that marks a tenant the demo seed created (tenants.flags.demoWorld). */
 export const DEMO_WORLD_FLAG = "demoWorld";
+
+/**
+ * Set once every step of a demo academy ran without an error (tenants.flags.demoSeeded). A
+ * re-run leaves a finished academy alone and RESUMES one without it — a run that died mid-way
+ * (the staging instance was replaced mid-seed, 2026-10-18 / 2026-10-21) — re-applying every step
+ * against what is already there: missing nodes, memberships, grants and records are added,
+ * nothing is duplicated (state checks, not the per-instance idempotency cache).
+ */
+export const DEMO_SEEDED_FLAG = "demoSeeded";
 
 /**
  * Whether a tenant row is one the demo seed created: it carries the demo flag. Local
@@ -193,7 +203,11 @@ export async function seedDemoTenancy(
       });
       tenantId = t.tenantId;
       scopeIds.set(root.id, t.rootScopeId);
-      // The demo world's paths are kept as-is, so seeded grants and the apps' paths agree.
+    }
+    const resume = !created && !opts.review && existing?.flags?.[DEMO_SEEDED_FLAG] !== true;
+    if (created || resume) {
+      // The demo world's paths are kept as-is, so seeded grants and the apps' paths agree. A
+      // resumed academy gets only the nodes the interrupted run never reached.
       const ordered = tree
         .filter((n) => n.parentId !== null)
         .sort((a, b) => a.path.split(".").length - b.path.split(".").length);
@@ -201,6 +215,7 @@ export async function seedDemoTenancy(
         const now = new Date();
         const rows = [];
         for (const n of ordered) {
+          if (scopeIds.has(n.id)) continue;
           const parentId = n.parentId === null ? undefined : scopeIds.get(n.parentId);
           if (!parentId) continue;
           const row = em.create(ScopeRow, {
@@ -223,7 +238,8 @@ export async function seedDemoTenancy(
       for (const n of createdNodes) await publishScope(tenantId, n, "created");
     }
     out.tenants.push({ slug: seedTenant.slug, tenantId, created, nodes: scopeIds.size });
-    if (!created) continue;
+    if (!created && !resume) continue;
+    if (resume) info("demo seed: resuming a half-built demo academy", { slug: seedTenant.slug });
 
     // 2. Memberships + grants.
     // The seed is a bootstrap actor: it holds every role at the root so iam's delegation
@@ -235,11 +251,13 @@ export async function seedDemoTenancy(
       grants: Object.keys(ACADEMORIX_ROLES).map((r) => grant(r, root.path)),
       name: "Dev seed",
     });
+    // A grant's idempotency key lives in a per-instance cache: on a resume, look at the grants.
+    const held = resume ? await heldGrants(seeder) : new Set<string>();
     const give = async (userId: string, role: string, path: string) => {
       const r = fromDomainRole(role);
       const node = tree.find((x) => x.path === path);
       const scopeId = node ? scopeIds.get(node.id) : undefined;
-      if (!r || !scopeId) return;
+      if (!r || !scopeId || held.has(`${userId}|${r}|${scopeId}`)) return;
       await iam.createGrant(
         {
           idempotencyKey: `seed-${tenantId}-${userId}-${r}-${scopeId}`.slice(0, 128),
@@ -287,6 +305,7 @@ export async function seedDemoTenancy(
       // 3. The demo world (teams, staff, athletes + guardians, memberships, sessions…)
       //    through the owners' endpoints, so every read model is built by the real events.
       out.world = await seedDemoWorld({ world, tenantId, seeder, scopeIds, userIds, emails });
+      if (out.world.failed === 0) await markSeeded(tenantId);
     } else {
       for (const m of world.tenancy.memberships.filter((x) => x.tenantId === seedTenant.id)) {
         const userId = userIds.get(m.userId);
@@ -299,9 +318,31 @@ export async function seedDemoTenancy(
         });
         for (const g of m.grants) await give(userId, g.role, g.scopePath);
       }
+      if (!opts.review) await markSeeded(tenantId);
     }
   }
   return out;
+}
+
+/** `user|role|scope` of every live grant in the seeder's academy. */
+async function heldGrants(seeder: AuthData): Promise<Set<string>> {
+  const out = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    const page = await iam.listGrants({ limit: 100, cursor }, { authData: seeder });
+    for (const g of page.items) if (g.role) out.add(`${g.subjectUserId}|${g.role}|${g.scopeId}`);
+    cursor = page.nextCursor ?? undefined;
+  } while (cursor);
+  return out;
+}
+
+/** Every step of this demo academy ran: a re-run leaves it alone (DEMO_SEEDED_FLAG). */
+async function markSeeded(tenantId: string): Promise<void> {
+  await withGlobal(await getOrm(), async (em) => {
+    const row = await em.findOneOrFail(TenantRow, { id: tenantId });
+    row.flags = { ...row.flags, [DEMO_SEEDED_FLAG]: true };
+    await em.flush();
+  });
 }
 
 // --- staging: one labelled test academy ----------------------------------------------------------

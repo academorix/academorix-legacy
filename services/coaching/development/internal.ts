@@ -141,7 +141,10 @@ export async function applyEnrollment(em: Em, tenantId: string, e: DevEnrollment
     { id: e.teamId as never },
     { filters: { scope: false } },
   );
-  const scopePath = e.scopePath ?? team?.scopePath;
+  // The team's path first: athlete-registered carries the athlete's home (branch) path, and a
+  // coach's grant is on the team, so an enrollment stored under the branch hid the athlete from
+  // their own coach ("athlete not found").
+  const scopePath = team?.scopePath ?? e.scopePath;
   if (!scopePath) throw APIError.failedPrecondition("unknown team: sync the team first");
   const row = await em.findOne(
     DevEnrollmentRow,

@@ -403,10 +403,10 @@ export const fileInfo = api(
 );
 
 /**
- * The bytes of a clean file, for OCR's extraction and development's avatar provider (row 12.25)
- * only (ADR 0024 decision 6): base64, never a
+ * The bytes of a clean file, for OCR's extraction (ADR 0024 decision 6), development's avatar provider
+ * (row 12.25) and commerce's dispute evidence submission to Stripe (row 2.2): base64, never a
  * URL, and only when the caller names the file's own uploader (OCR passes the job's submitter),
- * so an internal caller can't read an arbitrary file of the academy. OCR never stores the bytes.
+ * so an internal caller can't read an arbitrary file of the academy. Neither caller stores the bytes.
  */
 export const fileContent = api(
   { expose: false, auth: true, method: "POST", path: "/internal/files/content" },

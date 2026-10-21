@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { disputeEvidenceFields, stripeProvider } from "./stripe";
+import { disputeEvidenceFields, disputeEvidenceFileSlots, stripeProvider } from "./stripe";
 
 /*
  * Request shapes of the REST provider for direct charges (ADR 0006), with `fetch` stubbed — no
@@ -166,5 +166,43 @@ describe("dispute evidence (row 2.2)", () => {
     expect(calls[0]!.headers["stripe-account"]).toBe("acct_academy");
     expect(calls[0]!.body.get("evidence[uncategorized_text]")).toBe("INV-1");
     expect(calls[0]!.body.get("submit")).toBe("true");
+  });
+
+  it("puts one file per Stripe field, spilling to uncategorized_file, then overflow", () => {
+    expect(
+      disputeEvidenceFileSlots([
+        { kind: "receipt", fileId: "f1" },
+        { kind: "attendance_record", fileId: "f2" },
+        { kind: "receipt", fileId: "f3" },
+        { kind: "other" },
+        { kind: "receipt", fileId: "f4" },
+      ]),
+    ).toEqual({
+      slots: { receipt: "f1", service_documentation: "f2", uncategorized_file: "f3" },
+      overflow: ["f4"],
+    });
+  });
+
+  it("uploads a file to Stripe Files on the connected account", async () => {
+    let seen: { url: string; init: RequestInit } | undefined;
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      seen = { url, init };
+      return new Response(JSON.stringify({ id: "file_1" }), { status: 200 });
+    });
+    const out = await stripeProvider(KEY).uploadDisputeFile({
+      accountRef: "acct_academy",
+      name: "receipt.pdf",
+      mime: "application/pdf",
+      bytes: new Uint8Array([1, 2, 3]),
+      idempotencyKey: "k10",
+    });
+    expect(out.id).toBe("file_1");
+    expect(seen!.url).toBe("https://files.stripe.com/v1/files");
+    const headers = seen!.init.headers as Record<string, string>;
+    expect(headers["stripe-account"]).toBe("acct_academy");
+    expect(headers["idempotency-key"]).toBe("k10");
+    const body = seen!.init.body as FormData;
+    expect(body.get("purpose")).toBe("dispute_evidence");
+    expect((body.get("file") as File).size).toBe(3);
   });
 });

@@ -32,6 +32,7 @@ import { getOrm } from "./orm";
  *   PATCH /ocr/jobs/:id/fields/:key     correct one field (becomes source "user", confidence 1)
  *   PUT   /ocr/jobs/:id/confirm         confirm the fields (identity kinds: every flag resolved)
  *   PUT   /ocr/jobs/:id/discard         throw the read away (its fields are deleted at once)
+ *   PUT   /ocr/jobs/:id/retry           re-queue a failed read
  *
  * A job is the submitter's alone; anyone else gets not_found. The owning service reads a
  * confirmed job's full values once through `confirmedFields` (internal) and writes its record.
@@ -393,6 +394,49 @@ export const discardJob = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
+          return r.out;
+        },
+      );
+    }),
+);
+
+export const retryJob = api(
+  { expose: true, auth: true, method: "PUT", path: "/ocr/jobs/:id/retry" },
+  async (req: TransitionRequest): Promise<OcrJobWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: `retryJob:${req.id}`, key: req.idempotencyKey },
+        async () => {
+          const now = new Date();
+          const r = await withTenant(await getOrm(), a, async (em) => {
+            const j = await loadJob(em, a, req.id);
+            // Already back in the queue (a second call): a no-op.
+            if (j.status === "queued" || j.status === "processing")
+              return { out: await wire(em, j), rootPath: null };
+            if (!canTransitionOcrJob(j.status as OcrJobStatus, "queued"))
+              throw APIError.failedPrecondition("Only a scan that couldn't be read can be retried");
+            j.status = "queued";
+            j.failureReason = null;
+            j.updatedAt = now;
+            return { out: await wire(em, j), rootPath: j.rootPath };
+          });
+          if (r.rootPath) {
+            await ocrJobQueued.publish({
+              version: 1,
+              tenantId: a.tenantID,
+              jobId: r.out.id,
+              occurredAt: now.toISOString(),
+            });
+            await recordAudit(a, a.tenantID, {
+              action: "ocr_job.retried",
+              scopePath: r.rootPath,
+              target: { type: "ocr_job", id: r.out.id },
+              changes: [{ field: "status", before: "failed", after: "queued", class: "public" }],
+              idempotencyKey: req.idempotencyKey,
+            });
+          }
           return r.out;
         },
       );

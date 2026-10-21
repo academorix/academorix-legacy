@@ -113,6 +113,15 @@ export function ReportsHomeView() {
                     />
                   </li>
                 ))}
+              {can.onboarding ? (
+                <li>
+                  <ReportCard
+                    description={t("console.onb.analytics.description")}
+                    href="/reports/onboarding"
+                    title={t("console.onb.analytics.title")}
+                  />
+                </li>
+              ) : null}
               <li>
                 <ReportCard
                   description={t("console.ops.reports.home.pnlDescription")}

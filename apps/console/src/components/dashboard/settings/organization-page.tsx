@@ -220,7 +220,9 @@ function useAcademyColumns() {
             />
             <span className="min-w-0">
               <span className="block font-semibold">{a.name}</span>
-              <span className="block font-mono text-xs text-muted">{workspaceHost(a.slug) ?? a.slug}</span>
+              <span className="block font-mono text-xs text-muted">
+                {workspaceHost(a.slug) ?? a.slug}
+              </span>
             </span>
           </span>
         ),

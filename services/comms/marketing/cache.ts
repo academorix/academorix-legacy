@@ -1,4 +1,9 @@
-import { IntKeyspace, StructKeyspace, expireInHours } from "encore.dev/storage/cache";
+import {
+  IntKeyspace,
+  StringKeyspace,
+  StructKeyspace,
+  expireInHours,
+} from "encore.dev/storage/cache";
 
 import { cluster } from "../../lib/cache-cluster";
 import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
@@ -15,3 +20,9 @@ export const sendLimits = new IntKeyspace<RateLimitKey>(cluster, {
   keyPattern: "marketing/limit/:bucket/:key/:window",
   defaultExpiry: expireInHours(2),
 });
+
+/** Server-side ad conversions sent per provider × event id (ad-conversions.ts): no double count. */
+export const adConversionClaims = new StringKeyspace<{ provider: string; eventId: string }>(
+  cluster,
+  { keyPattern: "marketing/adconv/:provider/:eventId", defaultExpiry: expireInHours(24 * 7) },
+);

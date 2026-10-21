@@ -1,7 +1,7 @@
 import type { AdminStaffRow } from "@academorix/api";
-import { useStartThread } from "@academorix/api/react";
+import { useStaffInvites, useStartThread } from "@academorix/api/react";
 import { sport, type Id } from "@academorix/domain";
-import { Envelope, Eye, FileArrowUp, Pencil, PersonPlus } from "@gravity-ui/icons";
+import { ArrowUpFromLine, Envelope, Eye, FileArrowUp, Pencil, PersonPlus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
@@ -148,6 +148,8 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
     list: { ...list, data },
   });
   const navigate = useNavigate();
+  // The server says whether this member may invite staff (iam.grants.manage on the academy).
+  const canInvite = useStaffInvites().data?.canInvite ?? false;
   // `?open=<staff id>` (record links, ⌘K, QR codes) opens that person's 360 profile.
   const [, , requested] = useOpenRecord(staff.rows, (r) => r.staff.id);
   const cols = useMemo(() => columns(t, l), [t, l]);
@@ -254,6 +256,18 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
           module,
           onPress: () => void navigate(`${base}/invite`),
         }}
+        secondary={
+          canInvite ? (
+            <Button
+              className="max-sm:flex-1"
+              variant="secondary"
+              onPress={() => void navigate(`${base}/import`)}
+            >
+              <ArrowUpFromLine aria-hidden className="size-4" />
+              {t("console.staff.import.action")}
+            </Button>
+          ) : undefined
+        }
         status="live"
         title={coaches ? t("console.staff.list.coaches") : t("console.staff.list.staff")}
       />

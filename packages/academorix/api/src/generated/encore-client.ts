@@ -23169,6 +23169,12 @@ export namespace iam {
         revokedAt: string | null
     }
 
+    export interface ImportStaffInvitesRequest {
+        idempotencyKey: string
+        csv: string
+        dryRun: boolean
+    }
+
     export interface ListGrantsRequest {
         subjectUserId?: string
         /**
@@ -23179,6 +23185,29 @@ export namespace iam {
         includeRevoked?: boolean
         cursor?: string
         limit?: number
+    }
+
+    export interface StaffImportResultWire {
+        dryRun: boolean
+        total: number
+        valid: number
+        invalid: number
+        fileErrors: string[]
+        ignoredColumns: string[]
+        rows: StaffImportRowWire[]
+        /**
+         * Public invite ids created by a commit (empty on a dry run).
+         */
+        created: string[]
+    }
+
+    export interface StaffImportRowWire {
+        line: number
+        raw: { [key: string]: string }
+        errors: {
+            field: string
+            message: string
+        }[]
     }
 
     export interface StaffInviteWire {
@@ -23215,6 +23244,7 @@ export namespace iam {
             this.createGrant = this.createGrant.bind(this)
             this.createStaffInvite = this.createStaffInvite.bind(this)
             this.getGrant = this.getGrant.bind(this)
+            this.importStaffInvites = this.importStaffInvites.bind(this)
             this.listGrants = this.listGrants.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
             this.revokeStaffInvite = this.revokeStaffInvite.bind(this)
@@ -23327,6 +23357,23 @@ export namespace iam {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/iam/grants/${encodeURIComponent(id)}`)
             return await resp.json() as GrantWire
+        }
+
+        public async importStaffInvites(params: ImportStaffInvitesRequest): Promise<StaffImportResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                csv:    params.csv,
+                dryRun: params.dryRun,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/invites/import`, JSON.stringify(body), {headers})
+            return await resp.json() as StaffImportResultWire
         }
 
         /**

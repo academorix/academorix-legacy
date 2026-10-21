@@ -67,6 +67,10 @@ const TeamCreate = named(
   () => import("@/components/dashboard/teams/team-create-flow"),
   "TeamCreateRoute",
 );
+const StaffImport = named(
+  () => import("@/components/dashboard/staff/staff-import"),
+  "ImportStaffRoute",
+);
 const TeamImport = named(
   () => import("@/components/dashboard/teams/team-import"),
   "ImportTeamsRoute",
@@ -647,6 +651,7 @@ export const routes: RouteObject[] = [
             element: page("nav.item.staff", <Staff />),
             children: [
               { path: "invite", element: <StaffInvite /> },
+              { path: "import", element: <StaffImport /> },
               {
                 path: ":id",
                 element: <StaffProfile />,
@@ -741,6 +746,7 @@ export const routes: RouteObject[] = [
             element: page("nav.item.coaches", <Staff coaches />),
             children: [
               { path: "invite", element: <StaffInvite coaches /> },
+              { path: "import", element: <StaffImport /> },
               {
                 path: ":id",
                 element: <StaffProfile coaches />,

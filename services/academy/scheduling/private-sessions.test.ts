@@ -403,6 +403,11 @@ describe("policy (§13.4): payer cancel window + no-show", () => {
   it("quotes the payer's cancel: free before the cutoff, the kept fee after it", async () => {
     const b = await book(3, "09:00");
     const payer = await payerOf(b.id);
+    // The payer reads the board as the athlete's guardian (a family viewer).
+    await scheduling.syncPersonLinks(
+      { userId: payer.userID, links: [{ relation: "guardian", targetId: a1 }] },
+      { authData: P.owner },
+    );
     const quoteOf = async () =>
       (await scheduling.privateSessions({ authData: payer })).bookings.find((x) => x.id === b.id)
         ?.cancelQuote;

@@ -13,6 +13,7 @@ import {
   demoResourceOf,
   demoVenueOf,
 } from "../../lib/seed/demo-world";
+import { DEMO_RPC_LIMIT, mapLimit } from "../../lib/seed/map-limit";
 import type { SessionDraftWire } from "../../academy/scheduling/wire";
 import type { DemoAreaSeed } from "./demo-world-context";
 import type { TeamSnapshotV1 } from "./events";
@@ -646,15 +647,13 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
     const sara = ctx.userId("sara@elite.academy");
     if (!sara) throw new Error("no sara@ account");
     // Per team: the board without a team answers no teams (reported).
-    const board = {
-      teams: (
-        await Promise.all(
-          teams
-            .filter((t) => t.status === "active")
-            .map((t) => people.waitlistBoard({ teamId: t.teamId }, owner)),
-        )
-      ).flatMap((b) => b.teams),
-    };
+    // Bounded (owner 2026-10-18: ≤4 RPCs in flight), not an unbounded Promise.all.
+    const boards = await mapLimit(
+      teams.filter((t) => t.status === "active"),
+      DEMO_RPC_LIMIT,
+      (t) => people.waitlistBoard({ teamId: t.teamId }, owner),
+    );
+    const board = { teams: boards.flatMap((b) => b.teams) };
     let entry = board.teams
       .flatMap((t) => t.entries)
       .find((e) => e.child.firstName === "Rayan" && e.child.lastName === "Al Mansoori");

@@ -30,7 +30,7 @@ describe("price books", () => {
     expect(priceQuote("KW", now).currency).toBe("AED");
   });
 
-  it("quotes the Gulf currencies from version 2 (2026-10-18)", () => {
+  it("quotes the Gulf currencies from 2026-10-18 (v2 numbers, confirmed in v3)", () => {
     const at = new Date("2026-10-18T00:00:00Z");
     for (const [country, currency] of [
       ["QA", "QAR"],
@@ -38,7 +38,10 @@ describe("price books", () => {
       ["BH", "BHD"],
       ["OM", "OMR"],
     ] as const)
-      expect(priceQuote(country, at)).toEqual({ book: "high", version: 2, currency });
+      expect(priceQuote(country, at)).toEqual({ book: "high", version: 3, currency });
+    expect(PRICE_BOOK_VERSIONS.find((v) => v.version === 3)!.books.high).toEqual(
+      PRICE_BOOK_VERSIONS.find((v) => v.version === 2)!.books.high,
+    );
     // A year of BHD 25 a month: ten months over twelve, rounded down to a whole dinar.
     expect(
       quotedPeriodMinor({ book: "high", version: 2, currency: "BHD" }, "starter", "year"),
@@ -47,7 +50,10 @@ describe("price books", () => {
 
   it("authors every plan in every currency of a version, Stripe-safe for 3-decimal currencies", () => {
     for (const v of PRICE_BOOK_VERSIONS)
-      for (const [currency, list] of Object.entries(v.books.high)) {
+      for (const [currency, list] of [
+        ...Object.entries(v.books.high),
+        ...Object.entries(v.books.low),
+      ]) {
         expect(Object.keys(list).sort()).toEqual(["business", "enterprise", "pro", "starter"]);
         for (const amount of Object.values(list)) {
           expect(Number.isInteger(amount)).toBe(true);
@@ -58,6 +64,17 @@ describe("price books", () => {
 
   it("falls back to the default book while a market's book is unauthored", () => {
     expect(priceQuote("EG", now).book).toBe("high");
+  });
+
+  it("quotes the low book from version 3: EGP for Egypt, USD for the other low markets", () => {
+    const at = new Date("2026-10-18T00:00:00Z");
+    expect(priceQuote("EG", at)).toEqual({ book: "low", version: 3, currency: "EGP" });
+    for (const country of ["MA", "TN", "DZ", "IQ", "PK"])
+      expect(priceQuote(country, at)).toEqual({ book: "low", version: 3, currency: "USD" });
+    expect(quotedPeriodMinor(priceQuote("EG", at), "starter", "month")).toBe(124_900);
+    expect(quotedPeriodMinor(priceQuote("MA", at), "pro", "month")).toBe(4_500);
+    // A year of EGP 1,249 a month: 1,040.83 a month rounded down to EGP 1,040.
+    expect(quotedPeriodMinor(priceQuote("EG", at), "starter", "year")).toBe(104_000 * 12);
   });
 
   it("keeps a pinned (grandfathered) quote", () => {
@@ -97,9 +114,14 @@ describe("charge book (a VPN gains nothing)", () => {
     const from = { book: "high" as const, version: 1, currency: "SAR" };
     expect(quoteOnBook("high", from)).toEqual(from);
     expect(quoteOnBook("low", from)).toBeNull(); // low is unauthored in v1
+    expect(quoteOnBook("high", { book: "low", version: 3, currency: "EGP" })).toEqual({
+      book: "high",
+      version: 3,
+      currency: "AED",
+    });
   });
 
   it("lists the low-book countries for the Radar value list", () => {
-    expect(LOW_TIER_COUNTRIES).toEqual(["EG"]);
+    expect(LOW_TIER_COUNTRIES).toEqual(["EG", "MA", "TN", "DZ", "IQ", "PK"]);
   });
 });

@@ -369,8 +369,8 @@ function RatingStepper({
     ),
     accessibilityHint: t("mobile.coach.assess.longPressHint"),
     hitSlop: 6,
+    // Holding repeats the step (built into NumberStepper), so no separate long-press jump.
     keepActiveAtBoundary: value === null,
-    onLongPress: () => set(shown + delta * 5),
   });
   return (
     <NumberStepper

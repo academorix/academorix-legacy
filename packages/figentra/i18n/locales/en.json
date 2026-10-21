@@ -11695,7 +11695,7 @@
   "mobile.coach.assess.done": "Done",
   "mobile.coach.assess.inSeconds": "{label} in seconds",
   "mobile.coach.assess.increase": "Increase {label}",
-  "mobile.coach.assess.longPressHint": "Long press to change by 5",
+  "mobile.coach.assess.longPressHint": "Hold to keep changing",
   "mobile.coach.assess.no": "No",
   "mobile.coach.assess.notRated": "{label}: not rated",
   "mobile.coach.assess.rated": "{label}: {value}",

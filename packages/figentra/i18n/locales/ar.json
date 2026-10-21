@@ -11695,7 +11695,7 @@
   "mobile.coach.assess.done": "تم",
   "mobile.coach.assess.inSeconds": "{label} بالثواني",
   "mobile.coach.assess.increase": "زيادة {label}",
-  "mobile.coach.assess.longPressHint": "اضغط مطولًا للتغيير بمقدار 5",
+  "mobile.coach.assess.longPressHint": "اضغط مطولًا لمواصلة التغيير",
   "mobile.coach.assess.no": "لا",
   "mobile.coach.assess.notRated": "{label}: غير مقيَّم",
   "mobile.coach.assess.rated": "{label}: {value}",

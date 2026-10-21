@@ -11695,7 +11695,7 @@
   "mobile.coach.assess.done": "Готово",
   "mobile.coach.assess.inSeconds": "{label} в секундах",
   "mobile.coach.assess.increase": "Увеличить: {label}",
-  "mobile.coach.assess.longPressHint": "Нажмите и удерживайте, чтобы изменить на 5",
+  "mobile.coach.assess.longPressHint": "Удерживайте, чтобы менять значение дальше",
   "mobile.coach.assess.no": "Нет",
   "mobile.coach.assess.notRated": "{label}: не оценено",
   "mobile.coach.assess.rated": "{label}: {value}",

@@ -1,28 +1,60 @@
-# Self-hosted GitHub runner (backlog 13.13)
+# Self-hosted GitHub runners (the ci-box EC2 boxes)
 
-Goal: a hosted-minutes or billing block (`startup_failure`, 13.14) must not stop CI. One small always-on Linux VM
-(not a laptop) runs the jobs. Names only here, never values.
+CI runs on our own four EC2 boxes (the same ones `ci-box` drives), registered as repository runners
+`academorix-box-1` … `-4` with the labels `self-hosted, linux, x64, academorix-box`. Names only here,
+never values.
 
-## What the repo already does
+| Box | Instance | Region | Lifecycle | Idle-stop |
+| --- | --- | --- | --- | --- |
+| 1 | i-0e232f3031626f61d | eu-west-1 | on-demand | **off** (always on) |
+| 2 | i-0a566169224b42f29 | eu-west-1 | spot | on (60 idle min) — overflow |
+| 3 | i-00c057396032e0899 | eu-central-1 | on-demand | **off** (always on) |
+| 4 | i-040200554fcf1ba73 | eu-central-1 | spot | on (60 idle min) — overflow |
 
-`backend.yml`, `api-e2e.yml` and `release.yml` use `runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}`.
-Set the repository variable `CI_RUNNER` to `self-hosted` (one label, e.g. `academorix-ci`) to move them; delete the variable to go back to GitHub-hosted runners.
-The `ci.yml` gate calls the platform's reusable workflow `figentra/platform/.github/workflows/gate.yml@v1`,
-which picks its own runner: ask the platform to expose a `runs_on` input before relying on this for the gate.
+All c7i.2xlarge (8 vCPU / 16 GB), 150 GB gp3. Boxes 1 and 3 always on ≈ **$612 / month**
+(eu-west-1 $0.383/h → $280 + eu-central-1 $0.407/h → $297, + ~$28 EBS + ~$7 public IPv4).
+Spot boxes 2 and 4 cost only while `ci-box` has them started (it starts them on demand; a stopped box's
+runner is offline and GitHub just queues on the others).
 
-## Owner steps (VM, token)
+## What runs where
 
-1. VM: Ubuntu 24.04, 4 vCPU / 16 GB / 100 GB disk (Encore tests run Postgres in Docker), Docker installed, a
-   non-root `runner` user in the `docker` group, outbound HTTPS only, no inbound ports.
-2. GitHub: org `figentra` → Settings → Actions → Runners → New self-hosted runner (Linux x64). Copy the
-   registration command; the token is short-lived and typed by you on the VM, never stored in the repo.
-3. On the VM, as `runner`: run the downloaded `config.sh` with `--labels academorix-ci --ephemeral=false`, then
-   `sudo ./svc.sh install runner && sudo ./svc.sh start`.
-4. Tools the jobs expect: Node 22 + pnpm via `actions/setup-node` (no preinstall needed), Docker, git, and the
-   Encore CLI installed by the workflow. Secrets stay in Infisical `/ci` via OIDC, nothing on the VM.
-5. Repo → Settings → Secrets and variables → Actions → Variables → `CI_RUNNER` = `academorix-ci`.
+| Workflow | Job | Runner |
+| --- | --- | --- |
+| `ci.yml` (PR + push to main) | verify: format, lint, typecheck, build, tests (not the Encore suite) | boxes |
+| `backend.yml` (PR + push to main, `services/` `packages/`) | encore test | boxes |
+| | Encore rollout (staging on main; prod = `workflow_dispatch` env=prod, Environment `production`) | ubuntu-latest (API calls only) |
+| `api-e2e.yml` (PR) | encore run + API sweeps | boxes |
+| `frontends.yml` (push to main → staging; dispatch → prod in `production`) | console + landing build and deploy | boxes |
+| `release.yml` | changesets; EAS only on `workflow_dispatch` with `mobile` | ubuntu-latest |
+
+## How the box is shared
+
+- **One job per box.** Each runner job takes the box-wide lock `/tmp/ci-exclusive` (the one
+  `exclusive.sh` / `ci-box run` use) in its job-started hook and releases it in its job-completed hook.
+  The lock is held under the job's `Runner.Worker` pid, so a crashed job's lock goes stale by itself.
+  A runner job waits ("waiting for the box lock") while a `ci-box run` job holds it, and vice versa.
+- **Tokens.** The runner service reads `~/.ci-env` (HeroUI / Uniwind licence tokens, put there by
+  `ci-box put-env`) as a systemd `EnvironmentFile`; restart the service after `put-env`.
+  Every other secret comes from Infisical `/ci` via OIDC (`.github/actions/vault-secrets`).
+- **Tools.** Docker (Encore test databases) and the Encore CLI (`~/.encore/bin`, on the runner's PATH)
+  are on the box; Node and pnpm come from `actions/setup-node` / `pnpm/action-setup`.
+
+## Install or refresh a runner
+
+`tools/ci/runner-setup.sh` (runs on the box; the registration token goes in on stdin only):
+
+```bash
+K=~/.ssh/academorix-ci.pem; h=$(ci-box -b N ip)
+scp -i $K tools/ci/runner-setup.sh ubuntu@$h:
+gh api -X POST repos/figentra/academorix/actions/runners/registration-token --jq .token \
+  | ssh -i $K ubuntu@$h 'bash runner-setup.sh academorix-box-N 2.338.0'
+```
+
+Always-on: `sudo mv /etc/cron.d/idle-stop /etc/cron.d/idle-stop.disabled` (cron skips names with a dot);
+undo with the reverse `mv`. Service: `sudo systemctl status 'actions.runner.figentra-academorix.*'`.
 
 ## Safety
 
-Restrict the runner group to this repository and require approval for fork PR workflows, a self-hosted runner
-executes whatever the workflow says. Patch the VM monthly. Wipe `_work/` if disk passes 80 %.
+The repository is private and the runners are repository-scoped; a runner executes whatever a workflow
+in this repo says, so review workflow changes like code. Wipe `~/actions-runner/_work` if the disk
+passes 80 %.

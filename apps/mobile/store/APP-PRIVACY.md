@@ -57,7 +57,8 @@ life.
 | **Usage Data → Product Interaction** | Yes, *only if `EXPO_PUBLIC_POSTHOG_KEY` is set in the production EAS environment* | **No** | No | Analytics | Screen views and catalogued events, after consent. The mobile app never calls `analytics.identify()`, so events are not tied to the account. If no PostHog key is set for production, answer **No** for this row. |
 | **Usage Data → Advertising Data / Other Usage Data** | No | — | — | — | — |
 | **Diagnostics → Crash Data** | Yes | No | No | App Functionality | Sentry (`@sentry/react-native`, ADR 0008, `apps/mobile/lib/error-reporting.ts`) sends crash and error reports with `sendDefaultPii: false`, no screenshots, no view hierarchy and no user id, to an EU-hosted Sentry org whose project has "Prevent Storing of IP Addresses" on (owner decision 2026-10-18). Apple's own crash reports (from users who share them with developers) are not counted. |
-| **Diagnostics → Performance Data / Other Diagnostic Data** | No | — | — | — | Sentry performance tracing is off (`tracesSampleRate: 0`). |
+| **Diagnostics → Performance Data** | No | — | — | — | Sentry performance tracing is off (`tracesSampleRate: 0`). Expo Observe (startup/render metrics) is **not** installed, see `docs/adr/0028-expo-insights-no-observe.md`. |
+| **Diagnostics → Other Diagnostic Data** | Yes | No | No | Analytics | `expo-insights`: one request per app launch to Expo (`i.expo.dev`) with a random per-install id (the same one `expo-updates` already sends), app version, platform and OS version. No account, device name, IDFA/IDFV or IP stored by us. |
 | **Other Data → Other Data Types** | Yes | Yes | No | App Functionality | A child's date of birth and gender in "Request a place" (`registration-request.ts`). ⚠ See uncertainty 2. |
 
 ## Things to decide or confirm (uncertainties)
@@ -91,5 +92,6 @@ life.
 | `medicalRecords` on | Health: already Yes; add "allergies, conditions, medication" to the privacy policy if not already listed. |
 | `wearables` (Footbar) on | Health & Fitness → Fitness: Yes, Linked, App Functionality. |
 | `marketing` on | Add the Developer's Advertising or Marketing purpose to the contact rows. |
+| `expo-observe` / `expo-app-metrics` added | Not allowed without a new Families review: sends device model, locale, battery and network type with the install id and no way to switch the id off. |
 | Sentry performance tracing or session replay turned on | Diagnostics → Performance Data (and Other Diagnostic Data if replay is on): Yes, Not linked, App Functionality. |
 | `analytics.identify()` called in mobile | Usage Data → Product Interaction becomes **Linked**. |

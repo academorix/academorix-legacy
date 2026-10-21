@@ -1,4 +1,5 @@
 import { ResourceKpis } from "@/components/platform";
+import { useLinkedRecord } from "@/components/platform/records/use-linked-record";
 import type { RefundView } from "@academorix/api";
 import { useAdminOrders, useAdminRefunds, useDecideRefunds } from "@academorix/api/react";
 import type { RefundId, RefundStatus } from "@academorix/domain";
@@ -41,6 +42,8 @@ import { IssueRefundFlow } from "./refund-flow";
 const STATUSES: readonly RefundStatus[] = ["pending_approval", "processed", "rejected", "failed"];
 
 /** Waiting for a decision: a request to approve, or a failed card refund to settle (S.77). */
+const refundId = (r: RefundView) => r.id;
+
 const awaitsDecision = (r: RefundView) =>
   r.status === "pending_approval" || (r.status === "failed" && !r.resolution);
 
@@ -228,7 +231,8 @@ export function RefundsView() {
   const navigate = useNavigate();
   const request = useCommerceCan("refunds.request");
   const approve = useCommerceCan("invoices.refund");
-  const list = useAdminRefunds();
+  // `?refund=<id>` (the phone's "Open in console", spec 054 B8) shows that refund only.
+  const [list, linkedChip, linked] = useLinkedRecord(useAdminRefunds(), "refund", refundId);
   const refunds = useResource<RefundView>({
     noun: "refund",
     plural: "refunds",
@@ -236,7 +240,7 @@ export function RefundsView() {
     list,
   });
   const decide = useDecideRefunds();
-  const [status, setStatus] = useState<string>("pending_approval");
+  const [status, setStatus] = useState<string>(linked ? ALL : "pending_approval");
   const [declining, setDeclining] = useState<readonly RefundView[] | null>(null);
 
   const approveRows = (rows: readonly RefundView[]) =>
@@ -358,6 +362,7 @@ export function RefundsView() {
         status="live"
         title={t("console.commerce.refunds.title")}
       />
+      {linkedChip}
       <ResourceKpis
         items={[
           { id: "total", label: t("console.commerce.refunds.kpi.total"), value: (r) => r.length },

@@ -23,7 +23,7 @@ import { useI18n } from "@/lib/i18n";
 import { useDaysLabel } from "../plan/plan-banner";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { SettingsRow, SettingsRows } from "./kit";
-import { pricingQuote } from "./plan-page";
+import { pricingQuote, useCheckoutReturn } from "./plan-page";
 
 /*
  * Settings → Billing (S.10, L.39): how the academy pays Academorix. The plan record
@@ -55,6 +55,10 @@ export function SubscriptionRows() {
   const plan = useAcademyPlan();
   const billing = useAcademyBilling();
   const portal = useAcademyBillingPortal();
+  useCheckoutReturn(() => {
+    void plan.refetch();
+    void billing.refetch();
+  });
   if (plan.isPending || billing.isPending)
     return (
       <div className="p-4">

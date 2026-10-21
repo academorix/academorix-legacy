@@ -1,7 +1,7 @@
 # Plan: Academorix repository structure v2
 
 Decided in the 2026-10-14 session. Launch is **Monday 2026-10-19**. Platform side (manifest 2.2,
-`figentra encore compose`) is a separate plan: `/Users/akouta/Projects/enterprise-ci-cd/docs/plans/encore-compose.md`.
+`figentra encore compose`) is a separate plan: `/Users/akouta/Projects/platform/docs/plans/encore-compose.md`.
 
 ## Target layout
 

@@ -3,6 +3,7 @@ import { ArrowRight, CircleCheck } from "@gravity-ui/icons";
 import { clsx } from "clsx";
 
 import type { Workspace } from "@/lib/workspace-directory";
+import { workspaceHost } from "@/lib/workspace-host";
 
 /*
  * The workspace picker — one card per academy the account belongs to: logo, name, the
@@ -86,7 +87,7 @@ export function WorkspacePicker({
                 <span className="type-small block truncate text-muted" id={`ws-${w.slug}-meta`}>
                   {t.dynamic(`console.shell.role.${w.role}`, w.role)} ·{" "}
                   {w.available ? lastActive(w.lastActiveAt) : t("console.workspace.notAvailable")}
-                  <span className="font-mono"> · {w.slug}.academorix.app</span>
+                  <span className="font-mono"> · {workspaceHost(w.slug) ?? w.slug}</span>
                 </span>
               </span>
               {current ? (

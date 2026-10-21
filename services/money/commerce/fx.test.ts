@@ -57,6 +57,34 @@ const oneOff = (amountMinor: number) =>
 beforeAll(async () => {
   W = await makeWorld("fx");
   overrideEcbFetch(async () => XML);
+  // A one-off invoice is placed where the athlete's membership is: give the athlete one.
+  const plan = await commerce.upsertPlan(
+    {
+      idempotencyKey: idem(),
+      name: "FX squad",
+      cadence: "monthly",
+      priceMinor: 45_000,
+      currency: "AED",
+      teamId: null,
+      description: "FX squad",
+      active: true,
+    },
+    { authData: W.owner },
+  );
+  await commerce.startMembership(
+    {
+      athleteId: W.athleteId,
+      payerUserId: W.family.userID,
+      scopeId: W.dubai.id,
+      planId: plan.id,
+      planName: "FX squad",
+      priceMinor: 45_000,
+      cadence: "monthly",
+      startsOn: new Date().toISOString().slice(0, 10),
+      sourceKey: `fx-${idem()}`,
+    },
+    { authData: W.owner },
+  );
 });
 afterAll(() => overrideEcbFetch(null));
 
@@ -122,5 +150,79 @@ describe("FX (decision D-2)", () => {
     await expect(
       withTenant(await getOrm(), W.owner, (em) => em.execute(`UPDATE fx_conversions SET rate = 2`)),
     ).rejects.toThrow(/append-only/);
+  });
+
+  it("freezes a processed refund at the rate of the day the money moved (row 2.48)", async () => {
+    const s = await commerce.updateCommerceSettings(
+      { idempotencyKey: idem(), patch: { reportingCurrency: "USD" } },
+      { authData: W.owner },
+    );
+    expect(s.reportingCurrency).toBe("USD");
+    // A paid order (its invoice + desk payment freeze at the ECB rate), then a wallet refund.
+    const product = await commerce.upsertProduct(
+      {
+        idempotencyKey: idem(),
+        kind: "kit",
+        name: "FX kit",
+        description: "FX kit",
+        priceMinor: 10_000,
+        currency: "AED",
+        returnWindowDays: 30,
+        variants: [],
+        sessions: null,
+        active: true,
+      },
+      { authData: W.owner },
+    );
+    const order = await commerce.createOrderEndpoint(
+      {
+        idempotencyKey: idem(),
+        payerUserId: W.family.userID,
+        scopeId: W.dubai.id,
+        lines: [{ productId: product.id, quantity: 1 }],
+        submit: true,
+      },
+      { authData: W.owner },
+    );
+    await commerce.recordDeskPayment(
+      { idempotencyKey: idem(), id: order.id, method: "cash", reference: "RCPT-FX-REFUND" },
+      { authData: W.frontDesk },
+    );
+    const refund = await commerce.issueRefund(
+      {
+        idempotencyKey: idem(),
+        orderId: order.id,
+        amountMinor: 4_200,
+        destination: "wallet",
+        reason: "goodwill",
+        note: "FX refund",
+      },
+      { authData: W.finance },
+    );
+    expect(refund.status).toBe("processed");
+    const rows = await withTenant(await getOrm(), W.owner, (em) =>
+      em.execute<Conv[]>(
+        `SELECT c.subject, c.from_currency, c.to_currency, c.amount_minor::text,
+                c.reporting_amount_minor::text, c.source, c.rate_date::text AS rate_date
+           FROM fx_conversions c JOIN invoices i ON i.id = c.invoice_id
+          WHERE c.subject = 'refund' AND c.subject_key = ?`,
+        [`refund:${refund.id}`],
+      ),
+    );
+    expect(rows).toEqual([
+      expect.objectContaining({
+        subject: "refund",
+        from_currency: "AED",
+        to_currency: "USD",
+        amount_minor: "4200",
+        reporting_amount_minor: String(convertMinor(4_200, "AED", "USD", AED_USD)),
+        source: "ecb",
+        rate_date: "2026-10-16",
+      }),
+    ]);
+    await commerce.updateCommerceSettings(
+      { idempotencyKey: idem(), patch: { reportingCurrency: null } },
+      { authData: W.owner },
+    );
   });
 });

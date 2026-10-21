@@ -333,15 +333,8 @@ export const STRINGS: Record<string, string> = {
   "See Academorix with your own classs, venues and timetable in a 30-minute demo.":
     "Посмотрите Academorix на своих группах, площадках и расписании — 30-минутная демонстрация.",
   "Gymnastics academy software": "Программа для академии гимнастики",
-  "Levels and apparatus skills — runs on the universal profile today. Start today on the universal profile.":
-    "Уровни и навыки на снарядах — уже сегодня на универсальном профиле. Начните сегодня с универсального профиля.",
-  "Gymnastics · on the roadmap": "Гимнастика · в планах развития",
   "Level up, skill by skill": "Повышайте уровень — навык за навыком",
-  "Gymnastics runs on Academorix today with the universal profile — classes, attendance, progress notes and payments. A dedicated level card with apparatus skills is on the roadmap.":
-    "Гимнастика уже сегодня работает в Academorix на универсальном профиле — занятия, посещаемость, заметки о прогрессе и платежи. Отдельная карточка уровня с навыками на снарядах — в планах развития.",
   "Classes and capacity": "Занятия и вместимость",
-  "Levels and apparatus (planned)": "Уровни и снаряды (в планах)",
-  "Universal profile today": "Универсальный профиль уже сегодня",
   "How Academorix runs gymnastics": "Как Academorix ведёт гимнастику",
   "The same gymnastics programme, seen by the owner, the coach, the family and the athlete — each with only what they're allowed to see.":
     "Одна и та же программа по гимнастике глазами владельца, тренера, семьи и спортсмена — каждый видит только то, что ему положено.",
@@ -352,58 +345,21 @@ export const STRINGS: Record<string, string> = {
   "Term fees and competition entries invoiced": "Счета за учебный период и заявки на соревнования",
   "Skills signed off as they land": "Навыки засчитываются, как только получаются",
   "Class registers on the phone, even offline": "Журнал посещаемости в телефоне, даже офлайн",
-  "Progress notes per gymnast today; apparatus skills when the card lands":
-    "Заметки о прогрессе каждого гимнаста уже сегодня; навыки на снарядах — с появлением карточки",
   "Ratio checks per class and age group":
     "Контроль соотношения тренеров и детей по группе и возрасту",
   "See the level, not just the class": "Видьте уровень, а не только группу",
   "Class times and changes pushed to you": "Время занятий и изменения — сразу у вас",
   "Progress notes from the coach": "Заметки о прогрессе от тренера",
-  "Level badges when the dedicated card arrives":
-    "Значки уровня, когда появится отдельная карточка",
   "Your next skill, your next level": "Ваш следующий навык, ваш следующий уровень",
   "Skills you've landed and what's next": "Освоенные навыки и что дальше",
-  "Your level on every apparatus (planned)": "Ваш уровень на каждом снаряде (в планах)",
   "Attendance streaks this term": "Серии посещений в этом учебном периоде",
-  "Card preview · planned": "Предпросмотр карточки · в планах",
-  "The planned gymnastics card": "Планируемая карточка гимнаста",
-  "A preview of the dedicated card on the roadmap. Illustrative athlete, first name only.":
-    "Предпросмотр отдельной карточки из планов развития. Спортсмен условный, указано только имя.",
-  "Preview of the planned level card: level and skills per apparatus":
-    "Предпросмотр планируемой карточки уровня: уровень и навыки на каждом снаряде",
-  "Until it ships, gymnasts use the universal card: skill, effort and teamwork":
-    "Пока она не вышла, гимнасты используют универсальную карточку: навык, старание и командная работа",
   "Floor, vault, bars and beam shown as skills passed of total":
     "Вольные упражнения, опорный прыжок, брусья и бревно — в виде освоенных навыков из общего числа",
-  "The universal words, today": "Универсальные термины — уже сегодня",
-  "Until gymnastics is coded, it uses the universal profile's words. Your academy can relabel any of them.":
-    "Пока гимнастика не реализована в коде, она использует термины универсального профиля. Ваша академия может переименовать любой из них.",
-  "Monday's Session in the Venue — each Group rotates floor, vault, bars and beam.":
-    "Занятие в понедельник на Площадке — каждая Группа по очереди проходит вольные упражнения, опорный прыжок, брусья и бревно.",
-  "What coaches assess today": "Что оценивают тренеры сегодня",
-  "Today: coaches rate skill, effort and teamwork on the universal profile":
-    "Сегодня: тренеры оценивают навык, старание и командную работу на универсальном профиле",
-  "Planned: skills signed off per apparatus towards the next level":
-    "В планах: навыки засчитываются по каждому снаряду на пути к следующему уровню",
-  "Levels will be versioned like every attribute set":
-    "Уровни будут версионироваться, как и любой набор атрибутов",
   "Gymnastics questions": "Вопросы о гимнастике",
-  "Can we start before the gymnastics card ships?": "Можно ли начать до выхода карточки гимнаста?",
-  "Yes. Classes, attendance, progress notes, safeguarding and payments all work on the universal profile today.":
-    "Да. Занятия, посещаемость, заметки о прогрессе, защита детей и платежи уже сегодня работают на универсальном профиле.",
-  "When will the level card arrive?": "Когда появится карточка уровня?",
-  "It's on the roadmap. Tell us about your levels and apparatus in a demo and we'll share timing.":
-    "Она в планах развития. Расскажите о своих уровнях и снарядах на демонстрации, и мы сообщим сроки.",
   "Bring your gymnastics programme": "Перенесите свою программу по гимнастике",
   "Athletics academy software": "Программа для академии лёгкой атлетики",
-  "Events, PBs and season bests — runs on the universal profile today. Start today on the universal profile.":
-    "Дисциплины, личные и сезонные рекорды — уже сегодня на универсальном профиле. Начните сегодня с универсального профиля.",
-  "Athletics · on the roadmap": "Лёгкая атлетика · в планах развития",
   "Chase the PB board": "Ставьте новые личные рекорды",
-  "Athletics runs on Academorix today with the universal profile — sessions, attendance, progress notes and payments. A PB board per event is on the roadmap, built on the same time-trial model swimming uses.":
-    "Лёгкая атлетика уже сегодня работает в Academorix на универсальном профиле — занятия, посещаемость, заметки о прогрессе и платежи. Таблица личных рекордов по каждой дисциплине — в планах развития, на той же модели замеров времени, что и в плавании.",
   "Sessions and groups": "Занятия и группы",
-  "PB board per event (planned)": "Таблица рекордов по дисциплинам (в планах)",
   "How Academorix runs athletics": "Как Academorix ведёт лёгкую атлетику",
   "The same athletics programme, seen by the owner, the coach, the family and the athlete — each with only what they're allowed to see.":
     "Одна и та же программа по лёгкой атлетике глазами владельца, тренера, семьи и спортсмена — каждый видит только то, что ему положено.",
@@ -416,38 +372,76 @@ export const STRINGS: Record<string, string> = {
   "Sprint, distance and field groups on one schedule":
     "Спринтерские, стайерские и технические группы в одном расписании",
   "Registers offline at the track": "Журнал посещаемости на стадионе офлайн",
-  "Times and distances per event when the PB board lands":
-    "Время и дистанции по каждой дисциплине — с появлением таблицы рекордов",
   "Every race, every PB": "Каждый забег, каждый рекорд",
   "Session and competition reminders": "Напоминания о занятиях и соревнованиях",
-  "Personal and season bests (planned)": "Личные и сезонные рекорды (в планах)",
   "Your events, your bests": "Ваши дисциплины, ваши рекорды",
-  "Your personal bests by event (planned)": "Ваши личные рекорды по дисциплинам (в планах)",
-  "Season bests alongside all-time PBs": "Сезонные рекорды рядом с личными рекордами за всё время",
-  "The planned athletics card": "Планируемая карточка легкоатлета",
-  "Preview of the planned PB board: personal and season bests per event":
-    "Предпросмотр планируемой таблицы: личные и сезонные рекорды по каждой дисциплине",
   "Built on the time-trial model the registry already uses for swimming":
     "На той же модели замеров времени, которую реестр уже использует для плавания",
-  "Until it ships, athletes use the universal card":
-    "Пока она не вышла, спортсмены используют универсальную карточку",
-  "Until athletics is coded, it uses the universal profile's words. Your academy can relabel any of them.":
-    "Пока лёгкая атлетика не реализована в коде, она использует термины универсального профиля. Ваша академия может переименовать любой из них.",
-  "Wednesday's Session at the Venue — the Group runs 3 × 150m before long jump.":
-    "Занятие в среду на Площадке — Группа бежит 3 × 150 м перед прыжками в длину.",
-  "Planned: times and distances per event, lower-is-better for track":
-    "В планах: время и дистанции по каждой дисциплине, для беговых — чем меньше, тем лучше",
-  "PBs and season bests calculated automatically":
-    "Личные и сезонные рекорды рассчитываются автоматически",
   "Athletics questions": "Вопросы о лёгкой атлетике",
-  "Can we start before the athletics PB board ships?":
-    "Можно ли начать до выхода таблицы рекордов?",
-  "Yes. Sessions, attendance, progress notes and payments all work on the universal profile today.":
-    "Да. Занятия, посещаемость, заметки о прогрессе и платежи уже сегодня работают на универсальном профиле.",
-  "Will field events be included?": "Будут ли включены технические дисциплины?",
-  "The planned board covers track times and field distances. Share your event list in a demo.":
-    "Планируемая таблица охватывает время в беговых и результаты в технических дисциплинах. Поделитесь списком своих дисциплин на демонстрации.",
   "Bring your athletics programme": "Перенесите свою программу по лёгкой атлетике",
+  "Events, marks and personal bests on a PB board.":
+    "Дисциплины, результаты и личные рекорды на доске рекордов.",
+  "Levels and apparatus skills on a dedicated level card.":
+    "Уровни и элементы на снарядах — на отдельной карточке уровня.",
+  "Events, marks and personal bests on a PB board. Academorix speaks athletics: meets, track and squad.":
+    "Дисциплины, результаты и личные рекорды на доске рекордов. Academorix говорит на языке лёгкой атлетики: соревнования, стадион и группа.",
+  "Athletics · in the sport registry": "Лёгкая атлетика · в реестре видов спорта",
+  "Sessions, attendance, progress notes and payments, plus a PB board per athlete — track times and field marks, built on the same time-trial model swimming uses.":
+    "Занятия, посещаемость, заметки о прогрессе и оплаты, а также доска рекордов для каждого спортсмена — время в беговых дисциплинах и результаты в технических, на той же модели контрольных забегов, что и в плавании.",
+  "PB board per event": "Доска рекордов по дисциплинам",
+  "Track times and field marks": "Время на дорожке и результаты в секторах",
+  "Times and distances recorded per event": "Время и дистанции по каждой дисциплине",
+  "Personal bests as they're set": "Личные рекорды, как только они установлены",
+  "Your personal bests by event": "Ваши личные рекорды по дисциплинам",
+  "Your event group: sprints, distance, jumps, throws or combined":
+    "Ваша группа дисциплин: спринт, выносливость, прыжки, метания или многоборье",
+  "The athletics card": "Карточка легкоатлета",
+  "Personal bests over 100m, 200m and 400m, and in the long jump":
+    "Личные рекорды на 100m, 200m и 400m и в прыжках в длину",
+  "Event group on the card": "Группа дисциплин на карточке",
+  "Athletics words, everywhere": "Термины лёгкой атлетики — везде",
+  "Wednesday's Training at the Track — the Squad runs 3 × 150m before long jump.":
+    "Тренировка в среду на стадионе — группа бежит 3 × 150m перед прыжками в длину.",
+  "Times per track event, lower is better": "Время в беговых дисциплинах: чем меньше, тем лучше",
+  "Long jump and high jump recorded in metres": "Прыжки в длину и в высоту — в метрах",
+  "Personal bests are versioned like every attribute set":
+    "Личные рекорды версионируются, как любой набор атрибутов",
+  "Are field events included?": "Технические дисциплины учитываются?",
+  "Yes. Jumps are recorded in metres alongside track times. Share your event list in a demo.":
+    "Да. Прыжки записываются в метрах рядом со временем на дорожке. Покажите свой список дисциплин на демо.",
+  "Can we record meet results?": "Можно ли записывать результаты соревнований?",
+  "Yes. Meets record times and distances per event, with placings and points.":
+    "Да. На соревнованиях записываются время и дистанции по каждой дисциплине, с местами и очками.",
+  "Levels and apparatus skills on a dedicated level card. Academorix speaks gymnastics: competitions, gym and squad.":
+    "Уровни и элементы на снарядах — на отдельной карточке уровня. Academorix говорит на языке гимнастики: соревнования, зал и группа.",
+  "Gymnastics · in the sport registry": "Гимнастика · в реестре видов спорта",
+  "Classes, attendance, progress notes and payments, plus a level card that tracks each gymnast's level and the skills passed on floor, vault, bars and beam.":
+    "Занятия, посещаемость, заметки о прогрессе и оплаты, а также карточка уровня: уровень каждой гимнастки и гимнаста и сданные элементы на вольных, опорном прыжке, брусьях и бревне.",
+  "Levels and apparatus skills": "Уровни и элементы на снарядах",
+  "Artistic, rhythmic, trampoline and acrobatic": "Спортивная, художественная, батут и акробатика",
+  "Skills passed per apparatus, signed off in the session":
+    "Сданные элементы по снарядам — отмечаются прямо на занятии",
+  "Level and skills passed on every apparatus": "Уровень и сданные элементы на каждом снаряде",
+  "Your level and skills on every apparatus": "Ваш уровень и элементы на каждом снаряде",
+  "The gymnastics card": "Карточка гимнаста",
+  "Level 1 to 10, front and centre": "Уровень от 1 до 10 — на самом видном месте",
+  "Discipline on the card: artistic, rhythmic, trampoline or acrobatic":
+    "Вид гимнастики на карточке: спортивная, художественная, батут или акробатика",
+  "Gymnastics words, everywhere": "Термины гимнастики — везде",
+  "Monday's Training in the Gym — each Squad rotates floor, vault, bars and beam.":
+    "Тренировка в понедельник в зале — каждая группа переходит с вольных на опорный прыжок, брусья и бревно.",
+  "Coaches sign off skills per apparatus towards the next level":
+    "Тренеры отмечают элементы по снарядам на пути к следующему уровню",
+  "The level moves when the coach records it, never automatically":
+    "Уровень меняется, когда его записывает тренер, — никогда автоматически",
+  "Levels are versioned like every attribute set":
+    "Уровни версионируются, как любой набор атрибутов",
+  "Can we use our own levels?": "Можно ли использовать свои уровни?",
+  "The level card runs from 1 to 10 so progress stays comparable. You can relabel terms like Squad and Competition for your gym.":
+    "Карточка уровня идёт от 1 до 10, чтобы прогресс оставался сопоставимым. Термины вроде «Группа» и «Соревнование» можно переименовать для вашего зала.",
+  "Does it cover rhythmic and trampoline?": "Покрывает ли это художественную гимнастику и батут?",
+  "Yes. Every gymnast has a discipline — artistic, rhythmic, trampoline or acrobatic — and the same level card.":
+    "Да. У каждого гимнаста есть вид гимнастики — спортивная, художественная, батут или акробатика — и одна и та же карточка уровня.",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

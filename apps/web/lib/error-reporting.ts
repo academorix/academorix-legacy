@@ -40,6 +40,8 @@ export function initErrorReporting(): void {
   Sentry.init({
     dsn: DSN,
     environment: process.env.NEXT_PUBLIC_APP_ENV ?? "development",
+    // Release tag (a version or commit) set per build; unset, Sentry groups by environment only.
+    release: process.env.NEXT_PUBLIC_APP_VERSION || undefined,
     sendDefaultPii: false,
     // No tracing: spans carry full request URLs.
     tracesSampleRate: 0,

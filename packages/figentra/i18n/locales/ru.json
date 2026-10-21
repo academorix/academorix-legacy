@@ -199,7 +199,7 @@
   "auth.slide.coach.title": "Журнал посещаемости за секунды",
   "auth.slide.family.body": "Время матчей, ответы, взносы и квитанции — больше не нужно искать всё в групповых чатах.",
   "auth.slide.family.title": "Всё для семьи в одном приложении",
-  "auth.slide.founding.body": "Для первых 10 академий: Pro за 249 AED в месяц, цена зафиксирована на 12 месяцев, плюс сессия импорта данных вместе с нами.",
+  "auth.slide.founding.body": "Для первых 10 академий, подписавших договор до 31 декабря 2026 года: Pro за 249 AED в месяц, цена зафиксирована на 12 месяцев, плюс сессия импорта данных вместе с нами. Порекомендуйте другую академию — и вы обе получите месяц бесплатно.",
   "auth.slide.founding.title": "Предложение для академий-основателей",
   "auth.slide.frontDesk.body": "Одноразовые коды и список разрешённых лиц фиксируют каждую передачу ребёнка.",
   "auth.slide.frontDesk.title": "Безопасный забор ребёнка на ресепшене",
@@ -12911,6 +12911,8 @@
   "mobile.labels.document.expiring": "Скоро истечёт",
   "mobile.labels.document.valid": "Действителен",
   "mobile.labels.documentType.birthCertificate": "Свидетельство о рождении",
+  "mobile.labels.documentType.emiratesId": "Emirates ID",
+  "mobile.labels.documentType.gccId": "Удостоверение личности ССАГПЗ",
   "mobile.labels.documentType.medicalForm": "Медицинская форма",
   "mobile.labels.documentType.nationalId": "Удостоверение личности",
   "mobile.labels.documentType.other": "Другое",
@@ -15959,5 +15961,5 @@
   "setting.pricing.residents.discounts": "Скидка для резидентов по тарифам",
   "setting.pricing.residents.discounts.description": "Для каждого абонемента — процент или фиксированная сумма. Скидка прекращается со следующего счёта, когда документ истекает или отзывается.",
   "setting.pricing.residents.proof": "Допустимые подтверждения резидентства",
-  "setting.pricing.residents.proof.description": "Типы документов, проверенные вашими сотрудниками и действующие, которые подтверждают резидентство (национальное удостоверение, паспорт)."
+  "setting.pricing.residents.proof.description": "Типы документов, проверенные вашими сотрудниками и действующие, которые подтверждают резидентство (Emirates ID, удостоверение ССАГПЗ, национальное удостоверение, паспорт)."
 }

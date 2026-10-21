@@ -7,7 +7,7 @@ Goal: a hosted-minutes or billing block (`startup_failure`, 13.14) must not stop
 
 `backend.yml`, `api-e2e.yml` and `release.yml` use `runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}`.
 Set the repository variable `CI_RUNNER` to `self-hosted` (one label, e.g. `academorix-ci`) to move them; delete the variable to go back to GitHub-hosted runners.
-The `ci.yml` gate calls the platform's reusable workflow `figentra/enterprise-ci-cd/.github/workflows/gate.yml@v1`,
+The `ci.yml` gate calls the platform's reusable workflow `figentra/platform/.github/workflows/gate.yml@v1`,
 which picks its own runner: ask the platform to expose a `runs_on` input before relying on this for the gate.
 
 ## Owner steps (VM, token)

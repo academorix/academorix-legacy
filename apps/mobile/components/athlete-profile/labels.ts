@@ -91,6 +91,8 @@ export const DOCUMENT_TYPE_OPTIONS: readonly {
 }[] = [
   { type: "passport", labelKey: "mobile.labels.documentType.passport" },
   { type: "national_id", labelKey: "mobile.labels.documentType.nationalId" },
+  { type: "emirates_id", labelKey: "mobile.labels.documentType.emiratesId" },
+  { type: "gcc_id", labelKey: "mobile.labels.documentType.gccId" },
   { type: "birth_certificate", labelKey: "mobile.labels.documentType.birthCertificate" },
   { type: "medical_form", labelKey: "mobile.labels.documentType.medicalForm" },
   { type: "photo_consent", labelKey: "mobile.labels.documentType.photoConsent" },

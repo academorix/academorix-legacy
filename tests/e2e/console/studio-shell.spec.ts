@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { pinClock } from "../support/clock";
 import { expect, test } from "../support/console-test";
-import { createBoard } from "../support/studio";
+import { createBoard, studioStatusBar } from "../support/studio";
 
 /*
  * Studio shell modes (spec 056 §23): Normal · Focus · Presentation.
@@ -140,7 +140,7 @@ test.describe("studio shell modes", () => {
     await createBoard(page);
 
     // Status bar is visible in Normal mode
-    const status = page.getByRole("status");
+    const status = studioStatusBar(page);
     await expect(status).toBeVisible();
 
     // Shows zoom percentage (e.g., "100%")
@@ -173,10 +173,10 @@ test.describe("studio shell (Arabic RTL)", () => {
   });
 
   test("RTL: shell mode buttons use Arabic labels, no horizontal overflow", async ({ page }) => {
-    // Assert RTL mode
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-
     await createBoard(page);
+
+    // Assert RTL mode (after the first navigation: about:blank has no dir)
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 
     // Mode buttons use Arabic labels
     await expect(page.getByRole("button", { name: "عادي" })).toBeVisible();

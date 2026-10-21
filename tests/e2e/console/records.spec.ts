@@ -1,4 +1,4 @@
-import { expect, openConsole, test } from "../support/console-test";
+import { athleteId, expect, openConsole, test } from "../support/console-test";
 
 /*
  * Record identity + Activity (spec 056 §14, §16): `/r/<display id>` resolves inside the academy
@@ -15,21 +15,22 @@ test.describe("records + activity (owner)", () => {
   });
 
   test("a record's display id opens the record again from /r/<id>", async ({ page }) => {
-    await openConsole(page, "/athletes/ath_adam");
+    const adam = await athleteId(page, "Adam Al Mansoori");
+    await openConsole(page, `/athletes/${adam}`);
     const profile = page.getByRole("dialog", { name: "Athlete", exact: true });
     const copy = profile.getByRole("button", { name: /^Copy ID ATH-\d{6}$/ });
     await expect(copy).toBeVisible();
     const id = (await copy.getAttribute("aria-label"))!.replace("Copy ID ", "");
 
     await openConsole(page, `/r/${id.toLowerCase()}`);
-    await expect(page).toHaveURL(/\/athletes\/ath_adam$/);
+    await expect(page).toHaveURL(new RegExp(`/athletes/${adam}$`));
     await expect(
       page.getByRole("dialog", { name: "Athlete", exact: true }).getByText(id),
     ).toBeVisible();
   });
 
   test("post a comment on an athlete, then delete it after confirming", async ({ page }) => {
-    await openConsole(page, "/athletes/ath_adam");
+    await openConsole(page, `/athletes/${await athleteId(page, "Adam Al Mansoori")}`);
     const profile = page.getByRole("dialog", { name: "Athlete", exact: true });
     await profile.getByRole("tab", { name: "Activity" }).click();
     const activity = profile.getByRole("region", { name: "Activity" });

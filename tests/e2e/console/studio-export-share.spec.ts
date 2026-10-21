@@ -1,5 +1,5 @@
 import { expect, test } from "../support/console-test";
-import { createBoard } from "../support/studio";
+import { createBoard, placedAnnouncement } from "../support/studio";
 import { pinClock } from "../support/clock";
 import type { Page } from "@playwright/test";
 
@@ -62,7 +62,7 @@ async function addPlayerAndZone(page: Page) {
   await page.mouse.up();
 
   // Wait for athlete to appear on board
-  await expect(page.getByRole("status")).toContainText(/added to the board|replaced/i);
+  await expect(placedAnnouncement(page)).toBeAttached();
 
   // Add a zone using 'R' shortcut
   await page.keyboard.press("r");

@@ -37,7 +37,8 @@ test.describe("console shell (owner)", () => {
 
   test("⌘K jumps to a section", async ({ page }) => {
     await openConsole(page, "/");
-    await page.getByRole("button", { name: "Jump to a section (Command K)" }).click();
+    // The sidebar and the header both carry the jump button; either opens the palette.
+    await page.getByRole("button", { name: "Jump to a section (Command K)" }).first().click();
     const palette = page.getByRole("dialog").last();
     await expect(palette).toBeVisible();
     await page.keyboard.type("Wallets");

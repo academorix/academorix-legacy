@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { pinClock } from "../support/clock";
 import { expect, test } from "../support/console-test";
-import { createBoard, dragRosterRow } from "../support/studio";
+import { createBoard, dragRosterRow, placedAnnouncement } from "../support/studio";
 
 /*
  * Studio drag-and-drop: roster → board.
@@ -71,8 +71,7 @@ test.describe("studio drag-and-drop (default zoom)", () => {
     await dragRosterRow(page, athleteName, dropPoint);
 
     // Assert status region announces (either "added" or "replaced")
-    const status = page.getByRole("status");
-    await expect(status).toContainText(/added to the board|replaced/i);
+    await expect(placedAnnouncement(page)).toBeAttached();
 
     // Assert the athlete's row now shows "on the board"
     const row = page.getByRole("listitem").filter({
@@ -106,8 +105,7 @@ test.describe("studio drag-and-drop (zoom levels)", () => {
     await dragRosterRow(page, athleteName, dropPoint);
 
     // Assert status region
-    const status = page.getByRole("status");
-    await expect(status).toContainText(/added to the board|replaced/i);
+    await expect(placedAnnouncement(page)).toBeAttached();
 
     // Assert row shows "on the board"
     const row = page.getByRole("listitem").filter({
@@ -141,8 +139,7 @@ test.describe("studio drag-and-drop (zoom levels)", () => {
     await dragRosterRow(page, athleteName, dropPoint);
 
     // Assert
-    const status = page.getByRole("status");
-    await expect(status).toContainText(/added to the board|replaced/i);
+    await expect(placedAnnouncement(page)).toBeAttached();
 
     const row = page.getByRole("listitem").filter({
       hasText: athleteName,
@@ -191,8 +188,7 @@ test.describe("studio drag-and-drop (replace)", () => {
 
     // Assert: status says "replaced" OR "added"
     // (drop might miss token due to uncertainty, so accept either outcome)
-    const status = page.getByRole("status");
-    await expect(status).toContainText(/replaced|added to the board/i);
+    await expect(placedAnnouncement(page)).toBeAttached();
 
     // Assert: roster shows athlete on the board
     const row = page.getByRole("listitem").filter({
@@ -217,10 +213,10 @@ test.describe("studio drag-and-drop (Arabic RTL)", () => {
   });
 
   test("RTL: drag athlete onto board, status in Arabic, row suffix in Arabic", async ({ page }) => {
-    // Assert RTL mode
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-
     await createBoard(page);
+
+    // Assert RTL mode (after the first navigation: about:blank has no dir)
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 
     // Get canvas dimensions
     const canvas = page.getByTestId("studio-board-canvas");
@@ -237,8 +233,7 @@ test.describe("studio drag-and-drop (Arabic RTL)", () => {
     await dragRosterRow(page, athleteName, dropPoint);
 
     // Assert status region is visible (Arabic text)
-    const status = page.getByRole("status");
-    await expect(status).toBeVisible();
+    await expect(placedAnnouncement(page)).toBeAttached();
 
     // Assert roster row has "on the board" badge
     const row = page.getByRole("listitem").filter({

@@ -1,5 +1,18 @@
+import { readFileSync } from "node:fs";
+
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
+
+type Catalog = Record<string, string>;
+const catalogs: Record<string, Catalog> = {};
+/** The console's message catalog for a language (the Arabic specs create boards too). */
+const catalog = (lang: string): Catalog =>
+  (catalogs[lang] ??= JSON.parse(
+    readFileSync(
+      new URL(`../../../packages/figentra/i18n/locales/${lang}.json`, import.meta.url),
+      "utf8",
+    ),
+  ) as Catalog);
 
 /**
  * Create a new board from /studio with default settings (first team, first surface).
@@ -9,14 +22,21 @@ export async function createBoard(page: Page) {
   // Navigate to Studio home
   await page.goto("/studio");
 
-  // Click "New board" button
-  await page.getByRole("button", { name: "New board" }).click();
+  // The i18n provider sets <html lang dir> once it mounts; the labels follow that language.
+  await expect(page.locator("html[dir]")).toBeAttached();
+  const lang = (await page.locator("html").getAttribute("lang"))?.split("-")[0] || "en";
+  const t = catalog(lang);
+
+  // The header action reads "Board" (console.studio.home.board); "New board" is the form heading.
+  await page.getByRole("button", { name: t["console.studio.home.board"], exact: true }).click();
 
   // Wait for the create form dialog
-  await expect(page.getByRole("heading", { name: "New board" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: t["console.studio.home.newBoard"] }),
+  ).toBeVisible();
 
   // Submit the form with defaults (first team, first surface)
-  await page.getByRole("button", { name: "Create" }).click();
+  await page.getByRole("button", { name: t["console.studio.home.create"] }).click();
 
   // Wait for the board canvas to appear
   await expect(page.getByTestId("studio-board-canvas")).toBeVisible();
@@ -64,3 +84,18 @@ export async function dragRosterRow(page: Page, name: string, to: { x: number; y
   // Drop
   await page.mouse.up();
 }
+
+/*
+ * The studio has three live regions: the board's drop announcement, the status bar (zoom +
+ * selection) and dnd-kit's own. A bare getByRole("status") is a strict-mode violation.
+ */
+
+/** The board's "X added to the board" / "X replaced Y" announcement (English or Arabic). */
+export const placedAnnouncement = (page: Page) =>
+  page
+    .getByRole("status")
+    .filter({ hasText: /added to the board|replaced|إلى الرقعة|أبدل/i })
+    .first();
+
+/** The studio status bar: zoom and the selection count. */
+export const studioStatusBar = (page: Page) => page.locator('[data-slot="studio-status-bar"]');

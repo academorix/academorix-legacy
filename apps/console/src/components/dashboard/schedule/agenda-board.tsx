@@ -241,7 +241,12 @@ export function AgendaBoard({
         ) : (
           <>
             <Agenda.WeekHeader />
-            <Agenda.TimeGrid>
+            {/* The hours scroll: keyboard users reach the region to scroll it (axe). */}
+            <Agenda.TimeGrid
+              aria-label={t("console.ops.schedule.title")}
+              role="region"
+              tabIndex={0}
+            >
               {agenda.visibleDays.map((day) => (
                 <Agenda.DayColumn key={day.toString()} date={day}>
                   <BusyBlocks

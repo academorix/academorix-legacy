@@ -87,16 +87,9 @@ export function ColumnCustomizer({
 
   return (
     <Popover>
-      <Popover.Trigger>
-        <Button
-          isIconOnly
-          aria-label={t("console.table.customizeColumns")}
-          size="sm"
-          variant="ghost"
-        >
-          <LayoutColumns3 aria-hidden className="size-4" />
-        </Button>
-      </Popover.Trigger>
+      <Button isIconOnly aria-label={t("console.table.customizeColumns")} size="sm" variant="ghost">
+        <LayoutColumns3 aria-hidden className="size-4" />
+      </Button>
       <Popover.Content className="w-80 max-w-[calc(100vw-2rem)]" placement="bottom end">
         <Popover.Dialog aria-label={t("console.table.customizeColumns")} className="space-y-3">
           <ColumnCustomizerPanel

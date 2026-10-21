@@ -132,7 +132,8 @@ test.describe("console pages — owner", () => {
 
   test("regions: turn the level on, open a region", async ({ page }) => {
     await openConsole(page, "/academy/regions");
-    await page.getByRole("button", { name: "Turn on regions" }).click();
+    // The page renders the action twice (header + body); either turns the level on.
+    await page.getByRole("button", { name: "Turn on regions" }).first().click();
     const grid = page.getByRole("grid", { name: "Regions" });
     const sport = grid.getByRole("row").filter({ hasText: "Elite Sport region" });
     await expect(sport).toContainText("2");

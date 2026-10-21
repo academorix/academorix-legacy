@@ -216,6 +216,17 @@ describe("support grants", () => {
     await expect(support.operatorTenants({ authData: W.owner })).rejects.toMatchObject({
       code: "not_found",
     });
+    await expect(support.operatorPayments({ authData: W.owner })).rejects.toMatchObject({
+      code: "not_found",
+    });
+  });
+
+  it("20.19 Payments: an operator reads each academy's Connect state, counts only", async () => {
+    const { payments, summary } = await support.operatorPayments({ authData: W.operator });
+    const mine = payments.find((p) => p.tenantId === W.tenantId);
+    expect(mine).toMatchObject({ available: true, connectState: "not_started", openDisputes: 0 });
+    expect(mine?.accountRef).toBeNull();
+    expect(summary.academies).toBe(payments.length);
   });
 
   it("row 2.41: only an operator suspends / reinstates an academy, with a reason", async () => {

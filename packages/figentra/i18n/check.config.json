@@ -9,6 +9,7 @@
     "ops.language.ru",
     "ops.subs.mrr",
     "ops.subs.arr",
+    "ops.pay.col.connect",
     "console.assistant.contextLabel",
     "console.records.idColumn",
     "console.onb.fees.method.apple_pay",

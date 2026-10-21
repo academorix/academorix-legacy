@@ -1,0 +1,11 @@
+# Timed: cold start of a signed-in coach → Today's content (testID today.content).
+appId: app.academorix.mobile
+name: first content — Today
+tags: [timing]
+---
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "today.content"
+    timeout: 15000

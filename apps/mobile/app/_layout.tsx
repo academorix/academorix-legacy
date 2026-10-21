@@ -1,6 +1,7 @@
 import "../global.css";
 
 import { ApiProvider, ConfigEnvironment, RealtimeProvider } from "@academorix/api/react";
+import type { Persona } from "@academorix/domain";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { Stack, usePathname, useRouter } from "expo-router";
@@ -115,7 +116,7 @@ function RootStack() {
   if (gate.maintenance) return <MaintenanceScreen {...gate.maintenance} />;
 
   const signedIn = status === "signedIn";
-  const has = (p: "coach" | "family" | "athlete") => signedIn && !!me?.personas.includes(p);
+  const has = (p: Persona) => signedIn && !!me?.personas.includes(p);
 
   const stack = (
     <>
@@ -193,6 +194,10 @@ function RootStack() {
         </Stack.Protected>
         <Stack.Protected guard={has("athlete")}>
           <Stack.Screen name="athlete" options={{ headerShown: false, animation: "fade" }} />
+        </Stack.Protected>
+        {/* Staff mode (spec 054): a persona the server derives from staff roles. */}
+        <Stack.Protected guard={has("staff")}>
+          <Stack.Screen name="staff" options={{ headerShown: false, animation: "fade" }} />
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="events/[id]" options={{ title: "" }}>

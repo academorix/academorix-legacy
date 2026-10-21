@@ -16017,5 +16017,12 @@
   "ops.pay.state.restricted": "Restricted",
   "ops.pay.title": "Payments",
   "ops.pay.unavailable": "Couldn't read",
-  "ops.pay.yes": "Yes"
+  "ops.pay.yes": "Yes",
+  "mobile.tab.inbox": "Inbox",
+  "mobile.staff.today.attention": "Needs attention",
+  "mobile.staff.today.alerts": "Alerts",
+  "mobile.staff.today.alertsUnread": "{count, plural, one {# unread} other {# unread}}",
+  "mobile.staff.today.alertsNone": "You are all caught up",
+  "mobile.switchProfile.firstRun.title": "Choose your view",
+  "mobile.switchProfile.firstRun.body": "You have more than one role at this academy. Pick the view to open with. You can switch any time from your profile."
 }

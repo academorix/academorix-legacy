@@ -16017,5 +16017,12 @@
   "ops.pay.state.restricted": "Ограничен",
   "ops.pay.title": "Платежи",
   "ops.pay.unavailable": "Не удалось прочитать",
-  "ops.pay.yes": "Да"
+  "ops.pay.yes": "Да",
+  "mobile.tab.inbox": "Входящие",
+  "mobile.staff.today.attention": "Требует внимания",
+  "mobile.staff.today.alerts": "Оповещения",
+  "mobile.staff.today.alertsUnread": "{count, plural, one {# непрочитанное} few {# непрочитанных} many {# непрочитанных} other {# непрочитанного}}",
+  "mobile.staff.today.alertsNone": "Новых оповещений нет",
+  "mobile.switchProfile.firstRun.title": "Выберите режим",
+  "mobile.switchProfile.firstRun.body": "У вас несколько ролей в этой академии. Выберите, с какого режима начать. Переключиться можно в любой момент в профиле."
 }

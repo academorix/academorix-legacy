@@ -16017,5 +16017,12 @@
   "ops.pay.state.restricted": "مقيّد",
   "ops.pay.title": "المدفوعات",
   "ops.pay.unavailable": "تعذّرت القراءة",
-  "ops.pay.yes": "نعم"
+  "ops.pay.yes": "نعم",
+  "mobile.tab.inbox": "الوارد",
+  "mobile.staff.today.attention": "يحتاج إلى متابعة",
+  "mobile.staff.today.alerts": "التنبيهات",
+  "mobile.staff.today.alertsUnread": "{count, plural, zero {لا توجد تنبيهات غير مقروءة} one {تنبيه واحد غير مقروء} two {تنبيهان غير مقروءين} few {# تنبيهات غير مقروءة} many {# تنبيهًا غير مقروء} other {# تنبيه غير مقروء}}",
+  "mobile.staff.today.alertsNone": "لا جديد لديك",
+  "mobile.switchProfile.firstRun.title": "اختر طريقة العرض",
+  "mobile.switchProfile.firstRun.body": "لديك أكثر من دور في هذه الأكاديمية. اختر طريقة العرض التي تبدأ بها، ويمكنك التبديل في أي وقت من ملفك الشخصي."
 }

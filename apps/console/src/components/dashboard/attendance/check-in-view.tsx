@@ -56,7 +56,10 @@ export function CheckInView() {
             <MetricKpi label={t("console.rest.reception.pickedUp")} value={b.totals.pickedUp} />
           </KpiStrip>
         ) : (
-          <KpiStripSkeleton count={3} label={t("console.rest.reception.glance")} />
+          // On a load error the board below shows the retry; a strip pulsing forever would mislead.
+          !board.isError && (
+            <KpiStripSkeleton count={3} label={t("console.rest.reception.glance")} />
+          )
         )}
 
         <ArrivalsBoard board={board} q={q} />

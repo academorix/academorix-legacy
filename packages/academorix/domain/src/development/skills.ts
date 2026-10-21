@@ -77,3 +77,37 @@ export function skillProfile(
     };
   });
 }
+
+/** One category across many athletes: where the group stands and which way it is moving. */
+export interface SkillCategorySummary {
+  category: SkillCategory;
+  /** Athletes with a current rating in this category. */
+  rated: number;
+  /** Mean of those athletes' current ratings, null when nobody is rated. */
+  current: number | null;
+  /** Mean of the previous ratings, over athletes rated at least twice. */
+  previous: number | null;
+  improving: number;
+  steady: number;
+  declining: number;
+}
+
+/** Fold per-athlete profiles (one `skillProfile` each) into one summary per category. */
+export function skillSummary(
+  profiles: readonly (readonly SkillCategoryProfile[])[],
+): SkillCategorySummary[] {
+  return SKILL_CATEGORIES.map((category) => {
+    const rows = profiles.flatMap((p) => p.filter((c) => c.category === category));
+    const count = (t: TrendDirection) => rows.filter((c) => c.trend === t).length;
+    const currents = rows.flatMap((c) => (c.current === null ? [] : [c.current]));
+    return {
+      category,
+      rated: currents.length,
+      current: mean(currents),
+      previous: mean(rows.flatMap((c) => (c.previous === null ? [] : [c.previous]))),
+      improving: count("improving"),
+      steady: count("steady"),
+      declining: count("declining"),
+    };
+  });
+}

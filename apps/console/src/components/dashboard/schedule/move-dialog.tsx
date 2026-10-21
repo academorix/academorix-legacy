@@ -226,7 +226,7 @@ function ChangeBody({
 
         {pending.kind === "move" ? (
           preview.isError ? (
-            <ErrorNote error={preview.error} />
+            <ErrorNote error={preview.error} onRetry={() => void preview.refetch()} />
           ) : !p ? (
             <div aria-label={t("console.ops.schedule.move.checking")} className="space-y-2">
               <Skeleton className="h-8 w-full rounded-md" />

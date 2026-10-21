@@ -216,6 +216,17 @@ describe("support grants", () => {
     await expect(support.operatorTenants({ authData: W.owner })).rejects.toMatchObject({
       code: "not_found",
     });
+    await expect(support.operatorPayments({ authData: W.owner })).rejects.toMatchObject({
+      code: "not_found",
+    });
+  });
+
+  it("20.19 Payments: an operator reads each academy's Connect state, counts only", async () => {
+    const { payments, summary } = await support.operatorPayments({ authData: W.operator });
+    const mine = payments.find((p) => p.tenantId === W.tenantId);
+    expect(mine).toMatchObject({ available: true, connectState: "not_started", openDisputes: 0 });
+    expect(mine?.accountRef).toBeNull();
+    expect(summary.academies).toBe(payments.length);
   });
 
   it("row 2.41: only an operator suspends / reinstates an academy, with a reason", async () => {
@@ -251,8 +262,9 @@ describe("support grants", () => {
     );
     expect(t.id).toMatch(/^stk_/);
     expect(t.status).toBe("open");
+    // A route with no help of its own falls back to the general articles (row 12.38).
     const h = await support.help({ route: "/nowhere" }, { authData: W.coach });
-    expect(h.articles).toEqual([]);
+    expect(h.articles.map((x) => x.id)).toContain("getting-started");
     expect(h.searchUrl).toMatch(/search$/);
   });
 

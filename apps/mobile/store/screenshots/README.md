@@ -2,7 +2,33 @@
 
 App Store Connect and Play Console screenshots captured by Maestro.
 
-## Layout
+## One command (iOS simulators, staging)
+
+Capture both languages and export every store set. Needs the dedicated simulators
+`academorix-shots-phone` (iPhone 17 Pro Max) and `academorix-shots-ipad` (iPad Pro 13" M5), the staging
+e2e build (EAS build 9ad80ddb-2731-4e51-a616-b8d6fceab8c5, `EXPO_PUBLIC_API_URL=https://staging.api.academorix.com`)
+unpacked to `~/.cache/academorix/Academorix.app`, and `maestro` on the PATH. In your own shell:
+
+```bash
+export EMAIL_SARA=... EMAIL_LINA=... DEMO_PASSWORD=...   # never in a file
+cd <repo root>
+~/.local/bin/exclusive.sh "academorix screenshots" bash apps/mobile/scripts/store-screenshots-all.sh
+```
+
+Output (raw captures stay in `.raw/`, gitignored):
+
+```
+store/screenshots/appstore/{en,ar}/{iphone-6.9,ipad-13}/*.png      1320x2868, 2064x2752
+store/screenshots/play/{en,ar}/phone/*.png                        1080x1920
+store/screenshots/play/{en,ar}/tablet-7/*.png                     1200x1920
+store/screenshots/play/{en,ar}/tablet-10/*.png                    1600x2560
+```
+
+Play sets are the same captures scaled to fit and padded with white (`PAD_COLOR`), never stretched.
+`store-screenshots-all.sh --export-only` redoes just the resize from `.raw/`.
+The pickup shot issues one pickup code in the staging demo academy (it expires on its own).
+
+## Layout (per-size capture, `store-screenshots.sh`)
 
 ```
 store/screenshots/

@@ -5,6 +5,7 @@ import { CircleCheck, CircleInfo, Clock, TriangleExclamation } from "@gravity-ui
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
+import { EmptyState } from "@/components/platform/empty-state";
 import { FocusModeButton, FocusModeShell, registerFocus } from "@/components/platform/focus-mode";
 import { useIsTeamScoped } from "@/lib/access";
 import { useT } from "@/lib/i18n";
@@ -182,7 +183,7 @@ export function RegistersView() {
             : "",
       },
     ],
-    [],
+    [t],
   );
 
   return (
@@ -321,7 +322,13 @@ function RegistersFocus({
   const f = useMemo(() => registerFocus(rows, isoDay(new Date())), [rows]);
   return (
     <FocusModeShell
-      empty={<p className="type-small text-muted">{t("console.focus.registers.empty")}</p>}
+      empty={
+        <EmptyState
+          illustration="attendance"
+          title={t("console.focus.registers.empty")}
+          why={t("console.focus.registers.emptyWhy")}
+        />
+      }
       isOpen={isOpen}
       kpis={
         <KpiStrip label={t("console.focus.registers.title")}>

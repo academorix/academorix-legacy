@@ -29,7 +29,7 @@ import {
   type VerificationCaseEntity,
 } from "./entities";
 import { getOrm } from "./orm";
-import { activeKycProvider } from "./providers/registry";
+import { activeKybProvider, activeKycProvider } from "./providers/registry";
 
 /*
  * Verification, the subject's side (backlog 17.4). Tenant and subject come from AuthData only:
@@ -69,13 +69,17 @@ const NOTICE_VERSION = /^[A-Za-z0-9._-]{1,40}$/;
 export const rootPathOf = (paths: readonly string[]): string | null =>
   [...new Set(paths.map((p) => p.split(".")[0]!).filter(Boolean))].sort()[0] ?? null;
 
-const roleKeys = (a: Pick<AuthData, "grants">): string[] =>
+export const roleKeys = (a: Pick<AuthData, "grants">): string[] =>
   a.grants.map((g) => g.role).filter((r): r is string => !!r);
 
-const seesAll = (a: Pick<AuthData, "grants">): boolean =>
+export const seesAll = (a: Pick<AuthData, "grants">): boolean =>
   roleKeys(a).some((r) => r === "owner" || r === "admin");
 
-async function wire(
+/** Who consents, starts and appeals: the person themself; for a business (KYB) case an owner / admin. */
+const actsFor = (a: AuthData, c: VerificationCaseEntity): boolean =>
+  c.subjectKind === "organization" ? seesAll(a) : (c.subjectUserId as string | null) === a.userID;
+
+export async function wire(
   em: Parameters<Parameters<typeof withTenant>[2]>[0],
   c: VerificationCaseEntity,
 ): Promise<VerificationCaseWire> {
@@ -157,7 +161,7 @@ export const openCase = api(
 );
 
 /** Reuse the subject's open case for the purpose, or open one (audited). */
-async function openOrReuse(
+export async function openOrReuse(
   a: AuthData & { tenantID: string },
   o: {
     subjectUserId: string;
@@ -370,7 +374,7 @@ export const recordConsent = api(
           withTenant(await getOrm(), a, async (em) => {
             const c = await loadCase(em, a, req.id);
             // Only the subject consents to their own check.
-            if ((c.subjectUserId as string | null) !== a.userID)
+            if (!actsFor(a, c))
               throw APIError.permissionDenied("only the person being verified can consent");
             if (isTerminal(c.status as CaseStatus))
               throw APIError.failedPrecondition("this case is closed");
@@ -421,7 +425,7 @@ export const createSession = api(
           const orm = await getOrm();
           const c = await withTenant(orm, a, async (em) => {
             const row = await loadCase(em, a, req.id);
-            if ((row.subjectUserId as string | null) !== a.userID)
+            if (!actsFor(a, row))
               throw APIError.permissionDenied("only the person being verified can start the check");
             if (isTerminal(row.status as CaseStatus))
               throw APIError.failedPrecondition("this case is closed");
@@ -434,10 +438,14 @@ export const createSession = api(
             const n = await em.count(VerificationAttemptRow, { caseId: row.id as never });
             if (n >= row.attemptAllowance)
               throw APIError.failedPrecondition("attempt limit reached; ask a reviewer to reopen");
-            return { id: row.id as string, attemptNo: n + 1 };
+            return {
+              id: row.id as string,
+              attemptNo: n + 1,
+              org: row.subjectKind === "organization",
+            };
           });
           // Per-provider kill switch (17.7): checked before any provider call.
-          const provider = await activeKycProvider();
+          const provider = c.org ? await activeKybProvider() : await activeKycProvider();
           if (!provider)
             throw APIError.failedPrecondition(
               "identity verification is switched off for now; try again later",
@@ -500,7 +508,7 @@ export const appealCase = api(
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const c = await loadCase(em, a, req.id);
-            if ((c.subjectUserId as string | null) !== a.userID)
+            if (!actsFor(a, c))
               throw APIError.permissionDenied("only the person being verified can appeal");
             const appeals = await em.count(VerificationReviewRow, {
               caseId: c.id as never,

@@ -30,6 +30,7 @@ same rules, ADRs and procedures. When this file and a rule disagree, the rule in
 - Before writing a brief, check whether a subagent is already working on that task.
 
 ## How you work
+- **All testing and CI goes to ci-box** (owner rule 2026-10-21; see `.opencode/rules/testing-and-ci.md`). **Run one project driver at a time:** four parallel coordinators crashed the Mac (load 128) on 2026-10-19.
 - **Batch overview first** (`.opencode/rules/coordination.md`): scope, expected results, resources,
   time, risks, owner needs, next step — then launch.
 - **Agent budget: at most 5 builders plus 2 read-only helpers at a time** (owner, 2026-10-18; see `.opencode/rules/coordination.md` for the shared-file and sync/merge-train-alone rules). Builder slot:

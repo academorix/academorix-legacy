@@ -68,6 +68,9 @@ export const UPLOAD_IMAGE_MIME: readonly string[] = UPLOAD_ACCEPTED_MIME.filter(
 /** Longest file name the service accepts. */
 export const UPLOAD_MAX_NAME_LENGTH = 120;
 
+/** Derived image sizes (long edge, px) the files service writes after a clean scan. */
+export type FileVariant = "256" | "1024";
+
 /** `StoredFileWire` of the files service. `url` is always null — see `downloadUrl`. */
 export interface StoredFileView {
   id: Id<"file">;
@@ -132,8 +135,13 @@ export interface FilesApi {
   /**
    * A signed GET URL (5 min) for a clean file — its uploader, granted readers, or
    * `documents.manage` for document files. `failed_precondition` while scanning / if infected.
+   * `variant` signs a derived WebP of a photo / logo / activity image; the server signs the
+   * original until one exists.
    */
-  downloadUrl(fileId: Id<"file">): Promise<{ url: string; expiresAt: Iso; file: StoredFileView }>;
+  downloadUrl(
+    fileId: Id<"file">,
+    variant?: FileVariant,
+  ): Promise<{ url: string; expiresAt: Iso; file: StoredFileView }>;
 }
 
 // --- validation -------------------------------------------------------------------------------

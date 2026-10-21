@@ -14,6 +14,7 @@ import { formatMoney } from "@academorix/domain";
 import { Alert, Card } from "@heroui/react";
 import type { Metadata } from "next";
 
+import { joinRoute } from "@/components/join/join-route";
 import { Display, Eyebrow } from "@/components/marketing/display";
 import { SpeedBar } from "@/components/marketing/speed-bar";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/lib/i18n/locale";
@@ -132,6 +133,8 @@ function Notice({
   );
 }
 
+const openInApp = joinRoute("pay");
+
 export function payRoute() {
   return {
     async generateMetadata({ params }: Pick<Params, "params">): Promise<Metadata> {
@@ -145,6 +148,8 @@ export function payRoute() {
     },
     async Page({ params, searchParams }: Params) {
       const { locale: raw, token } = await params;
+      // `/pay/inv_…` is the app's invoice link (a universal link): here only without the app.
+      if (token.startsWith("inv_")) return openInApp.Page({ params });
       const locale = localeOf(raw);
       const labels = PAY_LABELS[locale];
       const returned = (await searchParams).redirect_status;

@@ -200,6 +200,12 @@ export const ID_PREFIX = {
   tillMovement: "tmv",
   /** Commerce (spec 058 E.8): a published booking-policy version (append-only). */
   policyVersion: "plv",
+  /** Commerce (spec 058 E.7): a pay-as-you-go rate head (selector over kind / programme / venue / coach). */
+  paygRate: "prt",
+  /** Commerce (spec 058 E.7): a published price version of a plan, pack or PAYG rate (append-only). */
+  priceVersion: "prv",
+  /** Commerce (spec 058 E.7): a credit-cost rule; its versions share this id. */
+  creditRule: "crr",
   // --- people service (agent-be-people): M4 prefixes match enrollment/ids.ts ---
   /** Enrollment & CRM: a lead in the acquisition pipeline. */
   lead: "led",

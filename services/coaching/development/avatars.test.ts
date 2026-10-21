@@ -1,0 +1,139 @@
+import { fakeAvatarProvider, type AvatarProvider } from "@academorix/domain";
+import { fromPublicId, withTenant } from "@academorix/db";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { development, files } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { idem } from "../../lib/testing";
+import { careFiles } from "../../platform/files/bucket";
+import { onFileUploaded } from "../../platform/files/scan";
+import { _setAvatarProvider } from "./api-avatars";
+import { CardAvatarRow } from "./entities";
+import { getOrm } from "./orm";
+import { onAthleteUpdated } from "./subscriptions";
+import { code, devWorld, type DevWorld } from "./test-world";
+
+let W: DevWorld;
+beforeAll(async () => {
+  W = await devWorld("avatar");
+});
+afterEach(() => _setAvatarProvider(null));
+
+/** A clean `card_photo` upload by `who` (local scan run inline). */
+async function photo(who: AuthData): Promise<string> {
+  const bytes = Buffer.from("png-bytes");
+  const up = await files.requestUpload(
+    {
+      idempotencyKey: idem(),
+      purpose: "card_photo",
+      name: "card.png",
+      mime: "image/png",
+      sizeBytes: bytes.length,
+    },
+    { authData: who },
+  );
+  const key = `${fromPublicId("tenant", W.tenantId)}/${fromPublicId("file", up.file.id)}`;
+  await careFiles.upload(key, bytes, { contentType: "image/png" });
+  await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: who });
+  await onFileUploaded({
+    version: 1,
+    dedupeKey: `x-${up.file.id}`,
+    tenantId: W.tenantId,
+    fileId: up.file.id,
+    purpose: "card_photo",
+    ownerId: null,
+    mime: "image/png",
+    sizeBytes: bytes.length,
+    occurredAt: new Date().toISOString(),
+  });
+  return up.file.id;
+}
+
+const avatarRow = async (athleteId: string) =>
+  withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+    em.findOne(CardAvatarRow, { athleteId: athleteId as never }),
+  );
+
+const create = (athleteId: string, photoFileId: string, who: AuthData) =>
+  development.createCardAvatar(
+    { idempotencyKey: idem(), athleteId, photoFileId },
+    { authData: who },
+  );
+
+describe("stylised avatars (row 12.25)", () => {
+  it("needs photo consent, the athlete's coach or guardian, and a file id", async () => {
+    const pic = await photo(W.coach);
+    // u10.athletes[0] has no photo consent.
+    expect(await code(create(W.u10.athletes[0]!, pic, W.coach))).toBe("failed_precondition");
+    // A coach of another team can't see this athlete at all.
+    expect(await code(create(W.u10.athletes[1]!, pic, W.otherCoach))).toBe("not_found");
+    expect(await code(create(W.u10.athletes[1]!, "not-a-file", W.coach))).toBe("invalid_argument");
+    // Someone else's upload is not readable as the photo.
+    expect(await code(create(W.u10.athletes[1]!, pic, W.headCoach))).toBe("failed_precondition");
+  });
+
+  it("refuses a photoreal result and removes the provider copy", async () => {
+    const fake = fakeAvatarProvider();
+    const photoreal: AvatarProvider = {
+      key: fake.key,
+      remove: fake.remove,
+      async create(req) {
+        return { ...(await fake.create(req)), style: "photoreal" };
+      },
+    };
+    _setAvatarProvider(photoreal);
+    const kid = W.u10.athletes[1]!;
+    expect(await code(create(kid, await photo(W.coach), W.coach))).toBe("failed_precondition");
+    expect(fake.removed).toEqual([`fake-avatar-${kid}`]);
+    expect(await avatarRow(kid)).toBeNull();
+  });
+
+  it("stores the model and render as files; a consent withdrawal deletes all of it", async () => {
+    const fake = fakeAvatarProvider();
+    _setAvatarProvider(fake);
+    const kid = W.u10.athletes[2]!;
+    const out = await create(kid, await photo(W.coach), W.coach);
+    expect(out.athleteId).toBe(kid);
+    const info = await files.fileInfo(
+      { fileIds: [out.modelFileId, out.renderFileId] },
+      { authData: W.coach },
+    );
+    expect(info.files.map((f) => [f.purpose, f.mime]).sort()).toEqual([
+      ["avatar_model", "model/gltf-binary"],
+      ["avatar_render", "image/png"],
+    ]);
+    expect(await avatarRow(kid)).not.toBeNull();
+
+    const withdrawn = {
+      version: 1 as const,
+      dedupeKey: idem(),
+      tenantId: W.tenantId,
+      athleteId: kid,
+      scopePath: W.rootPath,
+      firstName: "Kid2",
+      lastName: "Family2",
+      dateOfBirth: "2017-03-01",
+      gender: "male",
+      photoConsent: false,
+      selfUserId: null,
+      status: "active",
+      occurredAt: new Date().toISOString(),
+    };
+    await onAthleteUpdated(withdrawn);
+    expect(await avatarRow(kid)).toBeNull();
+    expect(fake.removed).toEqual([`fake-avatar-${kid}`]);
+    expect(
+      (
+        await files.fileInfo(
+          { fileIds: [out.modelFileId, out.renderFileId] },
+          { authData: W.coach },
+        )
+      ).files,
+    ).toEqual([]);
+    // Redelivery is harmless.
+    await onAthleteUpdated(withdrawn);
+    expect(fake.removed).toHaveLength(1);
+    // And without consent no new avatar can be made.
+    expect(await code(create(kid, await photo(W.coach), W.coach))).toBe("failed_precondition");
+  });
+});

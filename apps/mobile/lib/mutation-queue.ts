@@ -95,6 +95,29 @@ export async function clearQueueStorage(storage: QueueStorage): Promise<void> {
   await storage.setItem(STORAGE_KEY, "[]");
 }
 
+/**
+ * Gives each queue instance a view of `storage` that stops writing once `wipe()` has run, so a
+ * flush still in flight at sign-out can't persist the wiped entries back.
+ */
+export function wipeableQueueStorage(storage: QueueStorage) {
+  let generation = 0;
+  return {
+    open(): QueueStorage {
+      const opened = generation;
+      return {
+        getItem: (key) => storage.getItem(key),
+        setItem: async (key, value) => {
+          if (opened === generation) await storage.setItem(key, value);
+        },
+      };
+    },
+    async wipe(): Promise<void> {
+      generation += 1;
+      await clearQueueStorage(storage);
+    },
+  };
+}
+
 /** Exponential backoff with a cap: min(2000 * 2^attempts, 60000). */
 export function nextDelayMs(attempts: number): number {
   return Math.min(2000 * Math.pow(2, attempts), 60000);

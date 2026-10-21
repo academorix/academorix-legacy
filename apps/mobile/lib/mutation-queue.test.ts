@@ -3,6 +3,7 @@ import { describe, expect, it, beforeEach } from "vitest";
 
 import {
   clearQueueStorage,
+  wipeableQueueStorage,
   createMutationQueue,
   nextDelayMs,
   type QueueEntry,
@@ -602,5 +603,32 @@ describe("clearQueueStorage (sign-out, spec 054 11.6)", () => {
       await q.load();
       expect(q.entries()).toHaveLength(0);
     }
+  });
+
+  it("drops writes from a queue opened before the wipe, so an in-flight flush can't refill it", async () => {
+    const device = wipeableQueueStorage(memoryStorage());
+    let fail: () => void = () => {};
+    let sending: () => void = () => {};
+    const started = new Promise<void>((resolve) => (sending = resolve));
+    const q = createMutationQueue({
+      storage: device.open(),
+      scope: SCOPE_A,
+      send: () =>
+        new Promise<void>((_, reject) => {
+          fail = () => reject(new ApiError("unauthenticated", "Signed out"));
+          sending();
+        }),
+      isOnline: () => true,
+    });
+    await q.enqueue(validAttendanceMark());
+    const flushing = q.flush();
+    await started;
+    await device.wipe();
+    fail();
+    await flushing;
+
+    const next = open(device.open(), SCOPE_A);
+    await next.load();
+    expect(next.entries()).toHaveLength(0);
   });
 });

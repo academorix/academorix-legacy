@@ -34,7 +34,7 @@ import {
   type QueueSender,
   nextDelayMs,
 } from "./mutation-queue";
-import { deviceQueueStorage as storage } from "./queue-device";
+import { openDeviceQueueStorage } from "./queue-device";
 import { useSession } from "./session";
 
 // ——— Context —————————————————————————————————————————————————————————##
@@ -115,7 +115,7 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
     }
 
     const q = createMutationQueue({
-      storage,
+      storage: openDeviceQueueStorage(),
       scope: { tenantId, userId },
       send: sender,
       isOnline,

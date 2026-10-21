@@ -39,7 +39,8 @@ export function SlideToPayButton({
       animation={reduceMotion ? "disable-all" : undefined}
       accessibilityLabel={label}
       onComplete={() => {
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        // A firm tap, not "success": biometrics and the payment still run after the slide.
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         onConfirm();
       }}
     >

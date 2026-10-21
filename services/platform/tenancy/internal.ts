@@ -133,6 +133,8 @@ export interface AcademyProfile {
   brandColor: string;
   defaultLocale: string | null;
   reportingCurrency: string;
+  /** `BusinessType` key; drives the member payload's default modules (row 2.49). */
+  businessType: string;
   /** The academy theme (logo refs, colours …); null = the Academorix baseline. */
   theme: TenantThemeInputWire | null;
   /**
@@ -181,6 +183,7 @@ export const academyProfile = api(
           brandColor: t.brandColor,
           defaultLocale: t.defaultLocale ?? null,
           reportingCurrency: t.reportingCurrency,
+          businessType: t.businessType,
           theme: themeWire(t.theme),
           timezone: !site && req.tenantId ? await academyTimezone(orm, t.id, t.country) : null,
         },

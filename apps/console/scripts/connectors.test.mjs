@@ -14,7 +14,13 @@ import {
   footbarStatus,
   smsStatus,
   stripeStatus,
+  webhooksStatus,
 } from "../src/components/dashboard/settings/connectors/registry.ts";
+import {
+  deliveryLifecycle,
+  endpointInput,
+  isReplayable,
+} from "../src/components/dashboard/settings/connectors/webhooks-model.ts";
 
 const en = JSON.parse(
   readFileSync(new URL("../../../packages/figentra/i18n/locales/en.json", import.meta.url), "utf8"),
@@ -70,4 +76,35 @@ test("Footbar and calendar", () => {
   );
   assert.equal(calendarStatus({ links: [] }), "off");
   assert.equal(calendarStatus({ links: [{}] }), "connected");
+});
+
+test("webhooks (row 2.35): status, delivery chips, replay and the drawer body", () => {
+  assert.equal(webhooksStatus({ items: [] }), "off");
+  assert.equal(webhooksStatus({ items: [{ enabled: false }, { enabled: true }] }), "connected");
+  assert.equal(webhooksStatus({ items: [{ enabled: false }] }), "attention");
+  assert.equal(deliveryLifecycle("succeeded"), "active");
+  assert.equal(deliveryLifecycle("retrying"), "processing");
+  assert.equal(deliveryLifecycle("failed"), "failed");
+  assert.equal(isReplayable("failed"), true);
+  assert.equal(isReplayable("succeeded"), true);
+  assert.equal(isReplayable("retrying"), false);
+  assert.equal(isReplayable("pending"), false);
+  assert.deepEqual(
+    endpointInput({
+      url: " https://hooks.example.com/a ",
+      events: ["invoice.paid"],
+      description: " ",
+    }),
+    { url: "https://hooks.example.com/a", events: ["invoice.paid"], description: null },
+  );
+  assert.equal(endpointInput({ url: "http://hooks.example.com", events: ["invoice.paid"] }), null);
+  assert.equal(endpointInput({ url: "https://hooks.example.com", events: [] }), null);
+  assert.equal(
+    endpointInput({
+      url: "https://hooks.example.com",
+      events: ["x"],
+      description: "d".repeat(201),
+    }),
+    null,
+  );
 });

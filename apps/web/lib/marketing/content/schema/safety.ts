@@ -207,7 +207,7 @@ export interface DpaRequestSection extends SectionBase {
 
 export interface DisclosureSection extends SectionBase {
   _type: "disclosure";
-  /** Placeholder contact, e.g. "security@ address to be published". */
+  /** The security contact email, e.g. "security@academorix.com" (rendered as a mailto link). */
   contact: string;
   guidelines: string[];
   links?: LinkRef[];

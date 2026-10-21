@@ -404,17 +404,21 @@ const COPY: SportCopy[] = [
   },
   {
     slug: "gymnastics",
-    tagline: "Levels & apparatus · planned",
+    tagline: "Levels & apparatus",
     name: "Gymnastics",
     pictogram: "sport-gymnastics",
-    status: "roadmap",
+    status: "registry",
     theme: { heroVariant: "apparatus", motif: "floor", tint: "youth", motion: "levelFill" },
-    summary: "Levels and apparatus skills — runs on the universal profile today.",
+    summary: "Levels and apparatus skills on a dedicated level card.",
     heroTitle: "Level up, skill by skill",
     heroMark: "Level",
     heroBody:
-      "Gymnastics runs on Academorix today with the universal profile — classes, attendance, progress notes and payments. A dedicated level card with apparatus skills is on the roadmap.",
-    bullets: ["Classes and capacity", "Levels and apparatus (planned)", "Universal profile today"],
+      "Classes, attendance, progress notes and payments, plus a level card that tracks each gymnast's level and the skills passed on floor, vault, bars and beam.",
+    bullets: [
+      "Classes and capacity",
+      "Levels and apparatus skills",
+      "Artistic, rhythmic, trampoline and acrobatic",
+    ],
     roles: {
       owner: {
         headline: "Busy halls, fair waiting lists",
@@ -428,7 +432,7 @@ const COPY: SportCopy[] = [
         headline: "Skills signed off as they land",
         points: [
           "Class registers on the phone, even offline",
-          "Progress notes per gymnast today; apparatus skills when the card lands",
+          "Skills passed per apparatus, signed off in the session",
           "Ratio checks per class and age group",
         ],
       },
@@ -437,53 +441,53 @@ const COPY: SportCopy[] = [
         points: [
           "Class times and changes pushed to you",
           "Progress notes from the coach",
-          "Level badges when the dedicated card arrives",
+          "Level and skills passed on every apparatus",
         ],
       },
       athlete: {
         headline: "Your next skill, your next level",
         points: [
           "Skills you've landed and what's next",
-          "Your level on every apparatus (planned)",
+          "Your level and skills on every apparatus",
           "Attendance streaks this term",
         ],
       },
     },
     cardPoints: [
-      "Preview of the planned level card: level and skills per apparatus",
-      "Until it ships, gymnasts use the universal card: skill, effort and teamwork",
+      "Level 1 to 10, front and centre",
       "Floor, vault, bars and beam shown as skills passed of total",
+      "Discipline on the card: artistic, rhythmic, trampoline or acrobatic",
     ],
-    example: "Monday's Session in the Venue — each Group rotates floor, vault, bars and beam.",
+    example: "Monday's Training in the Gym — each Squad rotates floor, vault, bars and beam.",
     howAssessed: [
-      "Today: coaches rate skill, effort and teamwork on the universal profile",
-      "Planned: skills signed off per apparatus towards the next level",
-      "Levels will be versioned like every attribute set",
+      "Coaches sign off skills per apparatus towards the next level",
+      "The level moves when the coach records it, never automatically",
+      "Levels are versioned like every attribute set",
     ],
     faq: [
       {
-        q: "Can we start before the gymnastics card ships?",
-        a: "Yes. Classes, attendance, progress notes, safeguarding and payments all work on the universal profile today.",
+        q: "Can we use our own levels?",
+        a: "The level card runs from 1 to 10 so progress stays comparable. You can relabel terms like Squad and Competition for your gym.",
       },
       {
-        q: "When will the level card arrive?",
-        a: "It's on the roadmap. Tell us about your levels and apparatus in a demo and we'll share timing.",
+        q: "Does it cover rhythmic and trampoline?",
+        a: "Yes. Every gymnast has a discipline — artistic, rhythmic, trampoline or acrobatic — and the same level card.",
       },
     ],
   },
   {
     slug: "athletics",
-    tagline: "PB boards & events · planned",
+    tagline: "PB boards & events",
     name: "Athletics",
     pictogram: "sport-athletics",
-    status: "roadmap",
+    status: "registry",
     theme: { heroVariant: "trackCurve", motif: "track", tint: "individual", motion: "sprint" },
-    summary: "Events, PBs and season bests — runs on the universal profile today.",
+    summary: "Events, marks and personal bests on a PB board.",
     heroTitle: "Chase the PB board",
     heroMark: "PB",
     heroBody:
-      "Athletics runs on Academorix today with the universal profile — sessions, attendance, progress notes and payments. A PB board per event is on the roadmap, built on the same time-trial model swimming uses.",
-    bullets: ["Sessions and groups", "PB board per event (planned)", "Universal profile today"],
+      "Sessions, attendance, progress notes and payments, plus a PB board per athlete — track times and field marks, built on the same time-trial model swimming uses.",
+    bullets: ["Sessions and groups", "PB board per event", "Track times and field marks"],
     roles: {
       owner: {
         headline: "Track time, well used",
@@ -498,7 +502,7 @@ const COPY: SportCopy[] = [
         points: [
           "Sprint, distance and field groups on one schedule",
           "Registers offline at the track",
-          "Times and distances per event when the PB board lands",
+          "Times and distances recorded per event",
         ],
       },
       parent: {
@@ -506,37 +510,37 @@ const COPY: SportCopy[] = [
         points: [
           "Session and competition reminders",
           "Progress notes from the coach",
-          "Personal and season bests (planned)",
+          "Personal bests as they're set",
         ],
       },
       athlete: {
         headline: "Your events, your bests",
         points: [
-          "Your personal bests by event (planned)",
-          "Season bests alongside all-time PBs",
+          "Your personal bests by event",
+          "Your event group: sprints, distance, jumps, throws or combined",
           "Attendance streaks this term",
         ],
       },
     },
     cardPoints: [
-      "Preview of the planned PB board: personal and season bests per event",
+      "Personal bests over 100m, 200m and 400m, and in the long jump",
       "Built on the time-trial model the registry already uses for swimming",
-      "Until it ships, athletes use the universal card",
+      "Event group on the card",
     ],
-    example: "Wednesday's Session at the Venue — the Group runs 3 × 150m before long jump.",
+    example: "Wednesday's Training at the Track — the Squad runs 3 × 150m before long jump.",
     howAssessed: [
-      "Today: coaches rate skill, effort and teamwork on the universal profile",
-      "Planned: times and distances per event, lower-is-better for track",
-      "PBs and season bests calculated automatically",
+      "Times per track event, lower is better",
+      "Long jump and high jump recorded in metres",
+      "Personal bests are versioned like every attribute set",
     ],
     faq: [
       {
-        q: "Can we start before the athletics PB board ships?",
-        a: "Yes. Sessions, attendance, progress notes and payments all work on the universal profile today.",
+        q: "Are field events included?",
+        a: "Yes. Jumps are recorded in metres alongside track times. Share your event list in a demo.",
       },
       {
-        q: "Will field events be included?",
-        a: "The planned board covers track times and field distances. Share your event list in a demo.",
+        q: "Can we record meet results?",
+        a: "Yes. Meets record times and distances per event, with placings and points.",
       },
     ],
   },
@@ -649,7 +653,7 @@ export const SPORT_DOCS: SportDoc[] = [
   ...REGISTRY_SPORTS.map((k) => COPY.find((c) => c.slug === k)).filter((c): c is SportCopy =>
     Boolean(c),
   ),
-  // A sport can be in the registry while its copy still says "planned" (gymnastics, athletics).
+  // Roadmap sports not yet in the registry follow (none today).
   ...COPY.filter(
     (c) => c.status === "roadmap" && !(REGISTRY_SPORTS as readonly string[]).includes(c.slug),
   ),

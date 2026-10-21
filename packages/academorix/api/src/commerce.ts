@@ -270,6 +270,13 @@ export interface PaymentResult {
  * Stripe directly (the card number never reaches us); the webhook then saves the card.
  * `provider: "fake"` on a local backend without a Stripe key.
  */
+/** A hosted invoice pay link (the URL carries its one-time token; never stored server-side). */
+export interface PayLink {
+  url: string;
+  expiresAt: string;
+  tokenHint: string;
+}
+
 export interface CardSetupIntent {
   provider: "stripe" | "fake";
   setupIntentRef: string;
@@ -472,6 +479,8 @@ export interface CommerceSettings {
   numbering: { invoicePrefix: string; creditNotePrefix: string; orderPrefix: string };
   /** Spec 058 E.44: suggest a cheaper plan or pack from attendance. Off by default. */
   planRecommendations: boolean;
+  /** FX decision D-2: the currency reports convert into (ISO 4217); null = `currency`. */
+  reportingCurrency: string | null;
   can: { edit: boolean };
 }
 
@@ -566,6 +575,21 @@ export interface InvoicingSettingsView {
   zatcaSubmissions: Readonly<Record<string, number>>;
   can: { edit: boolean };
 }
+
+/** An invoice as a file: `content` is the base64 PDF (the console saves it, the app shares it). */
+export interface InvoiceFile {
+  filename: string;
+  contentType: "application/pdf";
+  content: string;
+}
+
+/** The invoice PDF's language for a UI locale: Arabic for Arabic, English otherwise (no Russian layout). */
+export const invoicePdfLang = (locale: string): "en" | "ar" =>
+  locale.toLowerCase().startsWith("ar") ? "ar" : "en";
+
+/** The PDF bytes of an `InvoiceFile` (its `content` is base64). */
+export const invoicePdfBytes = (file: InvoiceFile): Uint8Array<ArrayBuffer> =>
+  Uint8Array.from(atob(file.content), (c) => c.charCodeAt(0));
 
 export interface ZatcaPreview {
   ready: boolean;
@@ -722,6 +746,12 @@ export interface CommerceApi {
   recordDeskPayment(
     input: Idempotent & { orderId: OrderId; method: DeskPaymentMethod; reference: string },
   ): Promise<OrderView>;
+  /**
+   * A hosted pay link for one open invoice (`finance.manage` or `payments.record_desk`): shown at
+   * the desk as a QR to scan, or sent. A newer link revokes the older one; it expires in 14 days.
+   * The URL is returned once — a replayed key is refused, so mint with a fresh key each time.
+   */
+  createInvoicePaymentLink(input: Idempotent & { invoiceId: Id<"invoice"> }): Promise<PayLink>;
 
   // console: refunds (approval queue)
   adminRefunds(query?: { status?: Refund["status"] }): Promise<readonly RefundView[]>;
@@ -855,4 +885,9 @@ export interface CommerceApi {
     entityId: string;
   }): Promise<{ status: string; httpStatus: number; messages: readonly string[] }>;
   zatcaPreview(query: { invoiceId?: Id<"invoice">; orderId?: OrderId }): Promise<ZatcaPreview>;
+  /**
+   * The invoice as a brand-kit PDF, English or Arabic (RTL). Its payer, a guardian of its
+   * athlete or finance staff; anyone else gets not_found. Built per request, never stored.
+   */
+  invoicePdf(query: { invoiceId: Id<"invoice">; lang: "en" | "ar" }): Promise<InvoiceFile>;
 }

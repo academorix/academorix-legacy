@@ -1,7 +1,9 @@
 import { newPublicId, withTenant } from "@academorix/db";
+import { aiCreditAllowance } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
+import { tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
@@ -56,6 +58,26 @@ async function trySend(send: () => Promise<void>): Promise<void> {
 }
 
 const rootOf = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? "academy";
+/**
+ * This month's call limit: the plan's AI credits (row 20.32), lowered by the admin's monthlyCap.
+ * No plan record (an academy we provisioned) has no plan limit — the plan-limits rule.
+ * null = unlimited (Enterprise with no cap).
+ */
+export function monthlyLimit(plan: string | null, monthlyCap: number | null): number | null {
+  const allowance = plan === null ? null : aiCreditAllowance(plan);
+  if (allowance === null) return monthlyCap;
+  return monthlyCap === null ? allowance : Math.min(allowance, monthlyCap);
+}
+
+/** The caller's plan; a tenancy failure never blocks (as settings' plan gates do). */
+async function currentPlan(): Promise<string | null> {
+  try {
+    return (await tenancy.planLimits()).plan;
+  } catch {
+    return null;
+  }
+}
+
 const monthStart = (now = new Date()) =>
   new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 
@@ -169,12 +191,10 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     throw APIError.failedPrecondition(
       `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
     );
-  if (
-    settings.monthlyCap !== null &&
-    settings.monthlyCap !== undefined &&
-    used >= settings.monthlyCap
-  )
-    throw APIError.resourceExhausted(AI_CAP_REACHED);
+  // shortcut: no top-up packs yet (nothing sells them), so the plan allowance is the ceiling;
+  // add purchased credits here when platform billing sells them (docs/AI.md §4.2).
+  const limit = monthlyLimit(await currentPlan(), settings.monthlyCap ?? null);
+  if (limit !== null && used >= limit) throw APIError.resourceExhausted(AI_CAP_REACHED);
   await hit(callCounter, USER_RULE, `${a.tenantID}:${a.userID}`);
   await hit(callCounter, TENANT_RULE, a.tenantID);
 

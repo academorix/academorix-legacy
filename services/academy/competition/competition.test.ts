@@ -415,6 +415,46 @@ describe("lifecycle after creation (2.43)", () => {
     ).toBe("failed_precondition");
   });
 
+  it("tournament group stage: snake-drawn groups, round robin and a table per group (2.34)", async () => {
+    const d = await competition.createCompetition(
+      draft({
+        name: "Group tournament",
+        format: "tournament",
+        doubleRoundRobin: false,
+        groups: 2,
+        entries: [
+          { name: "U10 Boys", teamId: w.u10.id },
+          { name: "Al Wasl Juniors", teamId: null },
+          { name: "Marina Sharks", teamId: null },
+          { name: "Sharjah Eagles", teamId: null },
+        ],
+      }),
+      { authData: w.owner },
+    );
+    const groupOf = new Map(d.entries.map((e) => [e.id, e.group]));
+    expect(d.entries.map((e) => e.group)).toEqual(["A", "B", "B", "A"]);
+    // Two groups of two: one fixture each, never across groups.
+    expect(all(d)).toHaveLength(2);
+    for (const f of all(d)) expect(groupOf.get(f.home.entryId)).toBe(groupOf.get(f.away!.entryId));
+    expect(d.standings!.map((r) => groupOf.get(r.entryId))).toEqual(["A", "A", "B", "B"]);
+    // Positions count within each group.
+    expect(d.standings!.every((r) => r.position <= 2)).toBe(true);
+    const out = await competition.addCompetitionEntry(
+      { idempotencyKey: idem(), id: d.competition.id, name: "Late Lions", teamId: null },
+      { authData: w.owner },
+    );
+    const late = out.entries.find((e) => e.name === "Late Lions")!;
+    expect(late.group).toBe("A");
+    expect(all(out).filter((f) => involves(f, late.id))).toHaveLength(2);
+    expect(
+      await code(
+        competition.createCompetition(draft({ format: "tournament", groups: 3 }), {
+          authData: w.owner,
+        }),
+      ),
+    ).toBe("invalid_argument");
+  });
+
   it("archive: managers only, idempotent, hidden from the list, unplayed fixtures cancelled", async () => {
     const d = await competition.createCompetition(
       draft({ name: "Archive league", firstFixtureAt: past(-5), doubleRoundRobin: false }),

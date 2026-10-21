@@ -20,7 +20,12 @@ export interface BiometricGate {
   /** What the device offers, `"none"` when nothing is enrolled or supported. */
   available(): Promise<BiometricKind>;
   /** Prompts the user. `prompt` is the visible reason ("Confirm payment of AED 450"). */
-  authenticate(input: { reason: BiometricReason; prompt: string }): Promise<BiometricResult>;
+  authenticate(input: {
+    reason: BiometricReason;
+    prompt: string;
+    /** `false` hides the device passcode fallback (a shared desk's "biometric only" policy). */
+    allowPasscode?: boolean;
+  }): Promise<BiometricResult>;
 }
 
 /**

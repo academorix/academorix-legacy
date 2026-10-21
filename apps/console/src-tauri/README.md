@@ -151,7 +151,8 @@ and the session is kept for the run only, so the `deb` depends on `libdbus-1-3`.
 
 ## Release (backlog 3D.12, [ADR-0022](../../../docs/adr/0022-desktop-release-pipeline.md))
 
-`.github/workflows/desktop-release.yml` builds macOS (universal), Windows and Linux with `tauri-action`
+`.github/workflows/desktop-release.yml` builds macOS (universal) and Windows (x64 + arm64) with `tauri-action`
+(owner decision 3D.1 in [ADR-0013](../../../docs/adr/0013-desktop-app-scope.md); Linux later, its signing above stays ready)
 and publishes to **GitHub Releases** (the release host; R2 / S3 are not allowed). The version is the
 console's `apps/console/package.json` (changesets); `tauri.conf.json` points at it, CI stamps the
 resolved value. The rules (`scripts/desktop-release.mjs`) are unit-tested.

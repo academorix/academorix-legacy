@@ -69,6 +69,12 @@ import type {
   TransferKind,
   TransferStatus,
   AttendanceStatus,
+  CustomAttributeDef,
+  CustomAttributeDraft,
+  CustomAttributeEntity,
+  CustomAttributeLabel,
+  CustomAttributeType,
+  CustomAttributeValidation,
 } from "@academorix/domain";
 import type {
   CalendarFeedCreated,
@@ -95,6 +101,7 @@ import type { GoalsApi } from "./goals";
 import type { MarketingApi } from "./marketing";
 import type { CompetitionApi } from "./competition";
 import type { FrontDeskApi } from "./front-desk";
+import type { GateCredentialsApi } from "./gate-credentials";
 import type { NotificationsApi } from "./notifications";
 import type { CommerceApi } from "./commerce";
 import type { SafetyApi } from "./safety";
@@ -129,6 +136,8 @@ import type { OnboardingApi } from "./onboarding";
 import type { AccessApi } from "./access";
 import type { SecurityApi } from "./security";
 import type { VerificationApi } from "./verification";
+import type { WalletPassesApi } from "./wallet-passes";
+import type { WebhooksApi } from "./webhooks";
 import type { ThemingApi } from "./theming";
 
 /*
@@ -296,6 +305,7 @@ export interface AcademorixClient
     StudioApi,
     AuditApi,
     FrontDeskApi,
+    GateCredentialsApi,
     EnrollmentApi,
     DevelopmentApi,
     GoalsApi,
@@ -324,6 +334,8 @@ export interface AcademorixClient
     ThemingApi,
     SecurityApi,
     VerificationApi,
+    WalletPassesApi,
+    WebhooksApi,
     OnboardingApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;
@@ -504,6 +516,29 @@ export interface AcademorixClient
   setSportAttributes(
     input: Idempotent & { sportKey: SportKey; activeAttributeKeys: readonly string[] },
   ): Promise<TenantSport>;
+  /**
+   * The academy's custom fields (row 2.52b). Any member may read them (forms render them);
+   * archived ones only with `includeArchived` (to label values stored under them).
+   */
+  customAttributes(query?: {
+    entityType?: CustomAttributeEntity;
+    includeArchived?: boolean;
+  }): Promise<CustomAttributeList>;
+  /** Adds a custom field; the key is fixed from here on. `structure.edit`. */
+  createCustomAttribute(input: Idempotent & CustomAttributeDraft): Promise<CustomAttributeField>;
+  /** Changes a field's label, type or rules; a change that could reject a stored value bumps `version`. */
+  updateCustomAttribute(
+    input: Idempotent & {
+      id: Id<"customAttribute">;
+      type?: CustomAttributeType;
+      label?: CustomAttributeLabel;
+      validation?: CustomAttributeValidation;
+    },
+  ): Promise<CustomAttributeField>;
+  /** Hides a field from new forms (never deleted: stored values keep rendering). Idempotent. */
+  archiveCustomAttribute(
+    input: Idempotent & { id: Id<"customAttribute"> },
+  ): Promise<CustomAttributeField>;
   /** Creates (no `scopeId`) or edits a branch. */
   upsertBranch(input: Idempotent & BranchDraft & { scopeId?: Id<"scope"> }): Promise<Branch>;
 
@@ -878,6 +913,18 @@ export interface AdminSportRow {
 
 export interface AdminSports {
   sports: readonly AdminSportRow[];
+  canManage: boolean;
+}
+
+/** One academy-defined custom field (row 2.52b). */
+export interface CustomAttributeField extends CustomAttributeDef {
+  id: Id<"customAttribute">;
+  updatedAt: string;
+}
+
+export interface CustomAttributeList {
+  items: readonly CustomAttributeField[];
+  /** `structure.edit`: may add, change and archive fields. */
   canManage: boolean;
 }
 

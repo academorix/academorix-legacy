@@ -9,6 +9,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./schemas": "./src/schemas/index.ts",
+    "./stored": "./src/core/stored-form.ts",
     "./web": "./src/web/index.ts",
     "./native": "./src/native/index.ts"
   },

@@ -248,6 +248,39 @@ export function injuryTimeline(entries: readonly InjuryEntry[], clinical: boolea
     );
 }
 
+/**
+ * The timeline kinds a writer may add: clinical kinds for medical staff (`medical.profile.edit`),
+ * coach-safe kinds for clearance managers. `media` needs a file slot, so a form without an
+ * uploader passes `withMedia: false`.
+ */
+export function writableInjuryEntryKinds(
+  can: { clinical: boolean; coachSafe: boolean },
+  withMedia = true,
+): InjuryEntryKind[] {
+  return (Object.keys(INJURY_ENTRY_KINDS) as InjuryEntryKind[]).filter(
+    (k) =>
+      (INJURY_ENTRY_KINDS[k].clinical ? can.clinical : can.coachSafe) &&
+      (withMedia || k !== "media"),
+  );
+}
+
+/**
+ * Safety incident reports an injury can link to (link, not merge): the athlete's `injury`
+ * reports not already linked to another injury, newest first.
+ */
+export function linkableIncidents<
+  T extends { id: string; kind: string; athleteId: string; occurredAt: Iso },
+>(
+  incidents: readonly T[],
+  athleteId: string,
+  injuries: readonly Pick<Injury, "incidentId">[],
+): T[] {
+  const linked = new Set(injuries.map((i) => i.incidentId).filter(Boolean));
+  return incidents
+    .filter((i) => i.kind === "injury" && i.athleteId === athleteId && !linked.has(i.id))
+    .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
+}
+
 const latest = <T extends { issuedOn: IsoDate; recordedAt: Iso }>(xs: readonly T[]) =>
   [...xs].sort(
     (a, b) => b.issuedOn.localeCompare(a.issuedOn) || b.recordedAt.localeCompare(a.recordedAt),

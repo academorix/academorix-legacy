@@ -8,6 +8,7 @@ import { iam, tenancy } from "~encore/clients";
 
 import type { ActingFor, AuthData, AuthMethod, SecondFactor } from "../../lib/auth-data";
 import { toIamGrants } from "../../lib/grants";
+import { holdsStaffRole } from "../../lib/staff-role";
 import { SESSION_ENDED } from "../../lib/support-access";
 import {
   API_KEY_PREFIX,
@@ -182,6 +183,9 @@ export async function authDataFor(
     tenancy.planState({ tenantId: tenantID }),
   ]);
   const suspended = plan.suspended ? { tenantStatus: "suspended" as const } : {};
+  // Row 2.71: an unpaid academy past the read-only threshold is read-only for staff only.
+  const readOnly =
+    plan.readOnly || (plan.staffReadOnly === true && holdsStaffRole(resolved.grants));
   // A scoped API key never holds more than its creator, and only inside its scope and groups.
   const r = id.apiKeyScope
     ? {
@@ -207,7 +211,7 @@ export async function authDataFor(
       grantedPaths: [],
       permissions: [],
       grantsVersion: r.version,
-      tenantReadOnly: plan.readOnly,
+      tenantReadOnly: readOnly,
       ...suspended,
       factorEnrolmentDue: true,
     };
@@ -229,7 +233,7 @@ export async function authDataFor(
     permissions: [...permissions],
     grantsVersion: r.version,
     // A trial that ended without a plan: writes are refused centrally (lib/read-only.ts).
-    tenantReadOnly: plan.readOnly,
+    tenantReadOnly: readOnly,
     // An operator-suspended academy: every call is refused centrally (lib/read-only.ts).
     ...suspended,
   };

@@ -318,7 +318,6 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
       id: "payments",
       title: t("console.settings.specs.payments.title"),
       description: t("console.settings.specs.payments.description"),
-      defaults: () => ({ methods: ["card", "apple_pay"] }),
       cards: [
         {
           id: "stripe",
@@ -339,18 +338,6 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           title: t("console.settings.connect.payoutsTitle"),
           flush: true,
           render: () => <PayoutRows />,
-        },
-        {
-          id: "methods",
-          title: t("console.settings.specs.payments.methodsTitle"),
-          fields: () => [
-            many("methods", t("console.settings.specs.payments.accepted"), [
-              ["card", t("console.settings.specs.payments.cards")],
-              ["apple_pay", "Apple Pay"],
-              ["bank_transfer", t("console.settings.specs.payments.bankTransfer")],
-              ["cash", t("console.settings.specs.payments.cash")],
-            ]),
-          ],
         },
       ],
     },
@@ -390,7 +377,6 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
       id: "invoicing",
       title: t("console.settings.specs.invoicing.title"),
       description: t("console.settings.specs.invoicing.description"),
-      defaults: () => ({ showTaxNumber: true, zatca: false }),
       cards: [
         {
           id: "tax",
@@ -415,23 +401,6 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               to: "/settings/organization",
             },
           ],
-          fields: () => [
-            toggle("showTaxNumber", t("console.settings.specs.invoicing.showTaxNumber")),
-          ],
-        },
-        {
-          id: "einvoicing",
-          title: t("console.settings.specs.invoicing.einvoicingTitle"),
-          helper: t("console.settings.specs.invoicing.einvoicingHelper"),
-          fields: ({ scope }) => [
-            toggle(
-              "zatca",
-              t("console.settings.specs.invoicing.zatca"),
-              scope?.region?.currency === "SAR"
-                ? undefined
-                : t("console.settings.specs.invoicing.zatcaSarOnly"),
-            ),
-          ],
         },
       ],
     },
@@ -439,7 +408,6 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
       id: "memberships",
       title: t("console.settings.specs.memberships.title"),
       description: t("console.settings.specs.memberships.description"),
-      defaults: () => ({ siblingPct: 10, proration: "daily" }),
       cards: [
         {
           id: "plans",
@@ -450,18 +418,6 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               label: t("console.settings.specs.memberships.plansRow"),
               to: "/finance/plans",
             },
-          ],
-        },
-        {
-          id: "discounts",
-          title: t("console.settings.specs.memberships.discountsTitle"),
-          fields: () => [
-            num("siblingPct", t("console.settings.specs.memberships.siblingPct"), 0),
-            pick("proration", t("console.settings.specs.memberships.proration"), [
-              ["daily", t("console.settings.specs.memberships.prorateDaily")],
-              ["none", t("console.settings.specs.memberships.prorateNone")],
-              ["next", t("console.settings.specs.memberships.prorateNext")],
-            ]),
           ],
         },
       ],

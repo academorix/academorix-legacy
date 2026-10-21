@@ -33,7 +33,7 @@ For every page and drawer in the domain:
 | Domain | Pages + drawers checked | Screenshots | Status |
 | --- | --- | --- | --- |
 | Athletes and families | athlete drawer (guardians, consents, documents, enrollments, card, history, billing, performance), guardian 360: loading skeleton, ErrorState with retry, EmptyState (what · why) on every section — guarded by `apps/console/scripts/athletes-states.test.mjs` | pending (needs the app running) | states done |
-| Teams, sessions and scheduling | | | open |
+| Teams, sessions and scheduling | schedule list, map, attendance register drawer, move dialog: every load error has a retry (attendance register, move preview were missing one); EmptyState (what · why) for an empty range, an empty venue and a team with no athletes — guarded by `apps/console/scripts/schedule-states.test.mjs`. Teams, rosters, seasons and matches already had skeleton / ErrorState / EmptyState | pending (needs the app running) | states done |
 | Attendance | | | open |
 | Development and player cards | | | open |
 | Safety, medical and documents | | | open |

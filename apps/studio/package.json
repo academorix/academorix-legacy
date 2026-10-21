@@ -11,11 +11,12 @@
     "typecheck": "tsc --noEmit",
     "typegen": "sanity exec scripts/extract-schema.ts && sanity typegen generate",
     "seed": "jiti scripts/seed.ts",
+    "seed:help": "jiti scripts/seed-help.ts",
     "schema:extract": "sanity exec scripts/extract-schema.ts",
     "lint": "oxlint -c ../../.oxlintrc.json .",
     "format": "oxfmt -c ../../.oxfmtrc.json .",
     "format:check": "oxfmt -c ../../.oxfmtrc.json --check .",
-    "test": "jiti scripts/seed.ts --check"
+    "test": "jiti scripts/seed.ts --check && jiti scripts/seed-help.ts --check"
   },
   "dependencies": {
     "@sanity/document-internationalization": "6.2.38",

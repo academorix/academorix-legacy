@@ -23,6 +23,8 @@ describe("tenancy migrations", () => {
       "tenant_subscriptions",
       "academy_rollups",
       "rollup_concerns",
+      "staff_assignments",
+      "staff_transfers",
     ])
       expect(s.get(t)).toMatchObject({
         enabled: true,
@@ -38,7 +40,20 @@ describe("tenancy migrations", () => {
       .filter((t) => !t.enabled)
       .map((t) => t.table)
       .sort();
-    expect(global).toEqual(["account_members", "accounts", "tenants"].sort());
+    // custom_domain_index: hostname → tenant routing data only (rows 20.15 / 20.27).
+    // staff_transfer_schedule: tenant ids + due dates for the sweep (row 2.13).
+    // demo_seed_runs: operator tooling (run ids, counts, short error text), no tenant data
+    // (tenancy/demo-run-store.ts); the full wipe keeps it (purge-all.ts keepGlobal).
+    expect(global).toEqual(
+      [
+        "account_members",
+        "accounts",
+        "custom_domain_index",
+        "demo_seed_runs",
+        "staff_transfer_schedule",
+        "tenants",
+      ].sort(),
+    );
   });
 
   it("entities and migrations agree", async () => {

@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { FootbarIntegrationOverview } from "@academorix/api";
 import { useFootbarIntegration } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
@@ -12,12 +13,12 @@ import { useT } from "@/lib/i18n";
 
 import { formatDate, formatShortDate, formatTime } from "../format";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../settings/kit";
-import { EmptyNote, ErrorNote, FormSkeleton } from "../ui";
+import { ErrorNote, FormSkeleton } from "../ui";
 import { ConnectionChip } from "./chips";
 import { TIER_LABEL } from "./epts";
 
 /*
- * /settings/integrations/footbar — the academy's Footbar integration. One Academorix
+ * /settings/integrations/footbar/settings — the academy's Footbar integration. One Academorix
  * Footbar app serves every academy with the `read_from_trackers` scope (the academy
  * fleet). Read-only: status, fleet, connected players, the weekly request budget, the
  * webhook (placeholder until the backend), the EPTS price and the suggestion queue.
@@ -308,9 +309,10 @@ function PlayersCard({
       title={t("console.development.footbar.settings.players")}
     >
       {connections.length === 0 ? (
-        <EmptyNote title={t("console.development.footbar.settings.noPlayers")}>
-          {t("console.development.footbar.settings.noPlayersBody")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.development.footbar.settings.noPlayers")}
+          why={t("console.development.footbar.settings.noPlayersBody")}
+        />
       ) : (
         <SummaryTable
           caption={t("console.development.footbar.settings.playersCaption")}

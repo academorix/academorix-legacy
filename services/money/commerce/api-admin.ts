@@ -19,7 +19,7 @@ import {
   validateDiscount,
   walletAccount,
   type CreditSource,
-  type OrderKind,
+  type DiscountTarget,
 } from "@academorix/domain";
 import { decodeCursor, encodeCursor, fromPublicId, newPublicId, pageLimit } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
@@ -33,6 +33,7 @@ import {
   InvoiceRow,
   MembershipRow,
   OrderRow,
+  PaymentIntentRow,
   PaymentPlanRow,
   PlanRow,
   ProductRow,
@@ -50,12 +51,27 @@ import {
   orderView,
   orderWire,
   priceDraft,
+  recordPlanRedemption,
   redemptionCount,
+  registrationPromo,
   submitOrder,
   type DraftLine,
 } from "./orders";
-import { createRefund, decideRefund, refundView, targetOf } from "./refunds";
+import {
+  createRefund,
+  decideRefund,
+  refundView,
+  settleCancelledOrderInvoice,
+  targetOf,
+} from "./refunds";
 import { loadSettings, nextNumber, saveSettings } from "./settings";
+import {
+  DISPUTE_FILE_MIMES,
+  DISPUTE_FILES_MAX_BYTES,
+  disputeEvidenceFields,
+  disputeEvidenceFileSlots,
+  paymentProvider,
+} from "./stripe";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
 import {
   activityNames,
@@ -85,8 +101,9 @@ import {
   type DisputeOutWire,
   type PlanOutWire,
 } from "./present";
-import { iam, tenancy } from "~encore/clients";
+import { files, iam, tenancy } from "~encore/clients";
 import { caseWire, disputeWire, planWire, productWire, returnWire } from "./views";
+import { checkRegionPrices, type RegionPriceJson } from "./region-price";
 import type {
   BulkResultWire,
   CaseOutcomeWire,
@@ -462,6 +479,7 @@ export const transitionOrders = api(
                 byUserId: a.userID,
                 note: req.note ?? null,
               });
+            if (o.status === "cancelled") await settleCancelledOrderInvoice(tx, o);
             await tx.audit({
               action: "order.transitioned",
               scopePath: o.scopePath,
@@ -768,13 +786,50 @@ export const adminDisputes = api(
     }),
 );
 
-/** `POST /commerce/admin/disputes/:id/evidence` — name + kind (files via platform files later). */
+const EVIDENCE_KINDS = new Set([
+  "receipt",
+  "attendance_record",
+  "customer_communication",
+  "cancellation_policy",
+  "service_documentation",
+  "other",
+]);
+
+/**
+ * `POST /commerce/admin/disputes/:id/evidence` — name + kind, optional text the bank reads (sent
+ * to Stripe on submit) and an optional file: the caller's own clean `dispute_evidence` upload,
+ * attached to the dispute (staff with `disputes.manage` may download it).
+ */
 export const addDisputeEvidence = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/disputes/:id/evidence" },
-  async (req: Idem & { id: string; kind: string; name: string }): Promise<DisputeOutWire> =>
+  async (
+    req: Idem & { id: string; kind: string; name: string; text?: string; fileId?: string },
+  ): Promise<DisputeOutWire> =>
     guard(async () => {
       const a = me();
       staff(a, "disputes.manage");
+      if (!EVIDENCE_KINDS.has(req.kind)) throw APIError.invalidArgument("unknown evidence kind");
+      const text = req.text?.trim() || undefined;
+      if (text && text.length > 20_000)
+        throw APIError.invalidArgument("Evidence text is limited to 20,000 characters");
+      const fileId = req.fileId || undefined;
+      let fileBytes = 0;
+      if (fileId) {
+        fromPublicId("file", fileId);
+        const [f] = (await files.fileInfo({ fileIds: [fileId] })).files;
+        if (!f || f.uploadedBy !== a.userID) throw APIError.notFound("file not found");
+        if (f.purpose !== "dispute_evidence")
+          throw APIError.invalidArgument("Choose a file uploaded as dispute evidence");
+        if (!DISPUTE_FILE_MIMES.has(f.mime))
+          throw APIError.invalidArgument("The bank takes PDF, JPEG or PNG files");
+        fileBytes = f.sizeBytes;
+        if (f.status !== "clean")
+          throw APIError.failedPrecondition(
+            f.status === "infected" || f.status === "unscannable"
+              ? "This file failed the virus scan"
+              : "The file is still being checked; try again in a moment",
+          );
+      }
       const done = await writeOp(
         userActor(a),
         { op: "addDisputeEvidence", key: req.idempotencyKey, request: req },
@@ -783,6 +838,17 @@ export const addDisputeEvidence = api(
           if (!d) throw APIError.notFound("dispute not found");
           if (d.status !== "needs_response")
             throw APIError.failedPrecondition("This dispute isn't awaiting a response");
+          if (fileId) {
+            const held = d.evidence.flatMap((e) => (e.fileId ? [e.fileId] : []));
+            const next = [...d.evidence, { kind: req.kind, fileId }];
+            if (disputeEvidenceFileSlots(next).overflow.length)
+              throw APIError.failedPrecondition(
+                "The bank takes one file of this type; add it as one PDF, or choose another type",
+              );
+            const sizes = held.length ? (await files.fileInfo({ fileIds: held })).files : [];
+            if (sizes.reduce((n, f) => n + f.sizeBytes, fileBytes) > DISPUTE_FILES_MAX_BYTES)
+              throw APIError.failedPrecondition("The bank takes up to 4.5 MB of files per dispute");
+          }
           d.evidence = [
             ...d.evidence,
             {
@@ -790,8 +856,11 @@ export const addDisputeEvidence = api(
               name: req.name.trim(),
               addedAt: tx.now.toISOString(),
               addedByUserId: a.userID,
+              ...(text ? { text } : {}),
+              ...(fileId ? { fileId } : {}),
             },
           ];
+          if (fileId) await files.attachFiles({ fileIds: [fileId], ownerId: d.id, readers: [] });
           await tx.audit({
             action: "dispute.evidence_added",
             scopePath: await tenantRoot(tx),
@@ -806,7 +875,7 @@ export const addDisputeEvidence = api(
     }),
 );
 
-/** `POST /commerce/admin/disputes/:id/submit` */
+/** `POST /commerce/admin/disputes/:id/submit` — sends the evidence to Stripe (final, once). */
 export const submitDisputeEvidence = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/disputes/:id/submit" },
   async (req: Idem & { id: string }): Promise<DisputeOutWire> =>
@@ -828,6 +897,36 @@ export const submitDisputeEvidence = api(
             tx.now,
           );
           if (blocker) throw APIError.failedPrecondition(blocker);
+          // A direct charge's dispute lives on the academy's account the charge was made on.
+          const pi = d.invoiceId
+            ? await tx.em.findOne(
+                PaymentIntentRow,
+                { invoiceId: d.invoiceId as never, status: "succeeded" },
+                { orderBy: { createdAt: "desc" } },
+              )
+            : null;
+          const accountRef = pi?.accountRef ?? null;
+          // Each file goes to Stripe Files on the same account; the field then carries its id.
+          const fileFields: Record<string, string> = {};
+          const { slots } = disputeEvidenceFileSlots(d.evidence);
+          for (const [field, fileId] of Object.entries(slots)) {
+            const e = d.evidence.find((x) => x.fileId === fileId)!;
+            const content = await files.fileContent({ fileId, uploadedBy: e.addedByUserId });
+            const up = await paymentProvider().uploadDisputeFile({
+              accountRef,
+              name: e.name,
+              mime: content.mime,
+              bytes: Buffer.from(content.base64, "base64"),
+              idempotencyKey: `${tx.tenantID}:dispute:${d.id}:file:${fileId}`,
+            });
+            fileFields[field] = up.id;
+          }
+          await paymentProvider().submitDisputeEvidence({
+            disputeRef: d.providerRef,
+            accountRef,
+            evidence: { ...disputeEvidenceFields(d.evidence), ...fileFields },
+            idempotencyKey: `${tx.tenantID}:dispute:${d.id}:submit`,
+          });
           d.status = "under_review";
           d.submittedAt = tx.now;
           await tx.audit({
@@ -1349,7 +1448,7 @@ export const upsertDiscount = api(
         kind: req.kind,
         value: req.value,
         currency: req.currency,
-        appliesTo: req.appliesTo as OrderKind[],
+        appliesTo: req.appliesTo as DiscountTarget[],
         validFrom: req.validFrom,
         validUntil: req.validUntil,
         maxRedemptions: req.maxRedemptions,
@@ -1450,7 +1549,11 @@ export const adminPaymentPlans = api(
     }),
 );
 
-/** `POST /commerce/admin/payment-plans` — split an open invoice into 2–N instalments (sums exactly). */
+/**
+ * `POST /commerce/admin/payment-plans` — split an open invoice into 2–N instalments (sums exactly).
+ * A promo code that targets `payment_plan` comes off first (row 12.17): granted as promotional
+ * credit and applied to the invoice, so the ledger and any e-invoice stay untouched.
+ */
 export const createPaymentPlan = api(
   {
     expose: true,
@@ -1466,6 +1569,8 @@ export const createPaymentPlan = api(
       firstDueOn: string;
       interval: "monthly" | "biweekly";
       autopay: boolean;
+      /** A promo code for a discount that targets payment plans (row 12.17). */
+      promoCode?: string | null;
     },
   ): Promise<PlanOutWire> =>
     guard(async () => {
@@ -1492,7 +1597,21 @@ export const createPaymentPlan = api(
             status: "active",
           });
           if (open) throw APIError.failedPrecondition("This invoice already has an active plan");
-          const due = (await invoiceWire(tx.em, inv)).amountDue;
+          const owed = (await invoiceWire(tx.em, inv)).amountDue;
+          const promo = req.promoCode?.trim()
+            ? await registrationPromo(tx.em, {
+                code: req.promoCode,
+                payerUserId: inv.payerUserId,
+                eligibleMinor: owed.amountMinor,
+                currency: owed.currency,
+                today: tx.today,
+                target: "payment_plan",
+              })
+            : null;
+          if (promo && "blocked" in promo) throw APIError.invalidArgument(promo.blocked);
+          if (promo && promo.amountMinor >= owed.amountMinor)
+            throw APIError.failedPrecondition("This code covers the whole amount — no plan needed");
+          const due = { ...owed, amountMinor: owed.amountMinor - (promo?.amountMinor ?? 0) };
           let instalments;
           try {
             instalments = scheduleInstalments(
@@ -1503,6 +1622,23 @@ export const createPaymentPlan = api(
             );
           } catch (e) {
             throw APIError.invalidArgument(e instanceof Error ? e.message : "invalid plan");
+          }
+          if (promo && promo.amountMinor > 0) {
+            const g = await grantCredit(tx, {
+              payerUserId: inv.payerUserId,
+              amountMinor: promo.amountMinor,
+              currency: owed.currency,
+              source: "promo",
+              reason: `Promo ${promo.code} · ${inv.number}`,
+              expiresOn: null,
+            });
+            await applyPayment(
+              tx,
+              inv,
+              promo.amountMinor,
+              { kind: "wallet", allocations: [{ grantId: g.id, amountMinor: promo.amountMinor }] },
+              `plan_promo:${tx.key}`,
+            );
           }
           const p = tx.em.create(PaymentPlanRow, {
             id: newPublicId("paymentPlan"),
@@ -1531,8 +1667,19 @@ export const createPaymentPlan = api(
             changes: [
               { field: "count", after: req.count, class: "public" },
               { field: "totalMinor", after: due.amountMinor, class: "public" },
+              ...(promo
+                ? [{ field: "promoCode", after: promo.code, class: "public" as const }]
+                : []),
             ],
           });
+          if (promo) {
+            await tx.em.flush();
+            await recordPlanRedemption(tx.em, {
+              discountId: promo.discountId,
+              payerUserId: inv.payerUserId,
+              paymentPlanId: p.id,
+            });
+          }
           return planWire(p);
         },
       );
@@ -1713,6 +1860,8 @@ export const updateCommerceSettings = api(
             throw APIError.invalidArgument(
               "Document number prefixes are 2–6 capital letters or digits",
             );
+          if (next.reportingCurrency !== null && !/^[A-Z]{3}$/.test(next.reportingCurrency ?? ""))
+            throw APIError.invalidArgument("The reporting currency is a 3-letter ISO 4217 code");
           await saveSettings(tx.em, next);
           await tx.audit({
             action: "settings.updated",
@@ -1740,6 +1889,8 @@ export interface PlanWire {
   name: string;
   cadence: string;
   price: { amountMinor: number; currency: string };
+  /** The price per commercial region (row 20.18); a region not listed pays `price`. */
+  regionPrices: { regionId: string; price: { amountMinor: number; currency: string } }[];
   teamId: string | null;
   description: string;
   active: boolean;
@@ -1750,6 +1901,10 @@ export const planOut = (p: Plan): PlanWire => ({
   name: p.name,
   cadence: p.cadence,
   price: money(p.priceMinor, p.currency),
+  regionPrices: (p.regionPrices ?? []).map((r) => ({
+    regionId: r.regionId,
+    price: money(r.priceMinor, r.currency),
+  })),
   teamId: p.teamId ?? null,
   description: p.description,
   active: p.active,
@@ -1779,6 +1934,8 @@ interface UpsertPlanRequest extends Idem {
   cadence: "monthly" | "termly" | "annual";
   priceMinor: number;
   currency: string;
+  /** Price per commercial region (reg_…), in that region's currency; omitted = keep as is. */
+  regionPrices?: RegionPriceJson[];
   teamId?: string | null;
   description: string;
   active: boolean;
@@ -1798,6 +1955,7 @@ export const upsertPlan = api(
         throw APIError.invalidArgument("Price must be whole minor units");
       if (!/^[A-Z]{3}$/.test(req.currency))
         throw APIError.invalidArgument("Currency is an ISO 4217 code");
+      const regionPrices = req.regionPrices ? checkRegionPrices(req.regionPrices) : null;
       return writeOp(
         userActor(a),
         { op: "upsertPlan", key: req.idempotencyKey, request: req },
@@ -1813,19 +1971,25 @@ export const upsertPlan = api(
           };
           let p = req.id ? await tx.em.findOne(PlanRow, { id: req.id as never }) : null;
           if (req.id && !p) throw APIError.notFound("plan not found");
-          if (p) Object.assign(p, fields);
+          if (p) Object.assign(p, fields, regionPrices ? { regionPrices } : {});
           else
             p = tx.em.create(PlanRow, {
               id: newPublicId("plan"),
               tenantId: tx.tenantID as never,
               createdAt: tx.now,
+              regionPrices: regionPrices ?? [],
               ...fields,
             });
           await tx.audit({
             action: "settings.updated",
             scopePath: await tenantRoot(tx),
             target: { type: "settings", id: p.id, label: p.name },
-            changes: [{ field: "priceMinor", after: p.priceMinor, class: "public" }],
+            changes: [
+              { field: "priceMinor", after: p.priceMinor, class: "public" },
+              ...(regionPrices
+                ? [{ field: "regionPrices", after: regionPrices.length, class: "public" as const }]
+                : []),
+            ],
           });
           return planOut(p);
         },

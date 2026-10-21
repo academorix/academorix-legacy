@@ -62,6 +62,12 @@ const nextConfig = {
       ],
     };
   },
+  // AVIF first, WebP fallback; widths follow the Tailwind breakpoints (sm 640, md 768, lg 1024, xl 1280).
+  images: {
+    formats: ["image/avif", "image/webp"],
+    deviceSizes: [360, 640, 768, 1024, 1280, 1920],
+    imageSizes: [96, 200, 320, 560],
+  },
   transpilePackages: [
     "@academorix/api",
     "@academorix/domain",

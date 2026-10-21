@@ -112,6 +112,34 @@ describe("Better Auth adapter", () => {
     );
   });
 
+  it("mints a console handoff with the bearer and redeems it on the auth mount", async () => {
+    const calls: { url: string; body: unknown; auth: string | null }[] = [];
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({
+        url,
+        body: JSON.parse(String(init?.body)),
+        auth: new Headers(init?.headers).get("authorization"),
+      });
+      return url.endsWith("/redeem")
+        ? new Response(JSON.stringify({ code: "HANDOFF_EXPIRED" }), { status: 403 })
+        : new Response(JSON.stringify({ token: "t1", expiresAt: "2026-10-18T00:01:00Z" }));
+    });
+    const id = fromBetterAuthClient(fake({}), {
+      apiBaseURL: "https://api.test",
+      bearer: memoryTokenStore("tok"),
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    expect((await id.consoleHandoff()).token).toBe("t1");
+    expect(calls[0]).toEqual({
+      url: "https://api.test/identity/console-handoff",
+      body: {},
+      auth: "Bearer tok",
+    });
+    await expect(id.redeemConsoleHandoff("t1")).rejects.toBeTruthy();
+    expect(calls[1]!.url).toBe("https://api.test/auth/console-handoff/redeem");
+    expect(calls[1]!.body).toEqual({ token: "t1" });
+  });
+
   it("registers a passkey through identity's native endpoints when given the platform ceremony", async () => {
     const bearer = memoryTokenStore("tok");
     const calls: { url: string; body: Record<string, unknown>; headers: Headers }[] = [];
@@ -222,5 +250,39 @@ describe("Better Auth adapter", () => {
         idToken: { token: "x" },
       }),
     ).rejects.toSatisfy((e) => isIdentityError(e, "invalid_credentials"));
+  });
+
+  it("lists, links and unlinks sign-in methods (UAE PASS)", async () => {
+    const linkSocial = vi.fn(async () => ({
+      data: { url: "https://stg-id.uaepass.ae/idshub/authorize?x", redirect: false },
+      error: null,
+    }));
+    const unlinkAccount = vi.fn(async () => ({ data: { status: true }, error: null }));
+    const id = fromBetterAuthClient(
+      fake({
+        listAccounts: async () => ({
+          data: [
+            { id: "a1", providerId: "credential", createdAt: new Date("2026-10-01T00:00:00Z") },
+            { id: "a2", providerId: "uaepass", createdAt: "2026-10-02T00:00:00.000Z" },
+          ],
+          error: null,
+        }),
+        linkSocial,
+        unlinkAccount,
+      }),
+      { apiBaseURL: "https://api.test" },
+    );
+    expect(await id.listLinkedAccounts()).toEqual([
+      { id: "a1", provider: "credential", createdAt: "2026-10-01T00:00:00.000Z" },
+      { id: "a2", provider: "uaepass", createdAt: "2026-10-02T00:00:00.000Z" },
+    ]);
+    expect(await id.linkSocial({ provider: "uaepass", callbackURL: "https://c/me" })).toEqual({
+      url: "https://stg-id.uaepass.ae/idshub/authorize?x",
+    });
+    expect(linkSocial).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: "uaepass", disableRedirect: true }),
+    );
+    await id.unlinkAccount("a2");
+    expect(unlinkAccount).toHaveBeenCalledWith({ accountId: "a2" });
   });
 });

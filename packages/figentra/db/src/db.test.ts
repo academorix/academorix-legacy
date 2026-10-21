@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import { decodeCursor, encodeCursor, pageLimit } from "./cursor";
-import { fromPublicId, InvalidIdError, newPublicId, toPublicId } from "./public-id";
+import { defineEntityIds } from "./entity";
+import { definePublicIds, InvalidIdError } from "./public-id";
 import { tenantTableSql } from "./rls";
 import { scopePredicate } from "./scope-predicate";
+import { PublicIdType } from "./types";
 import { uuidv7, uuidv7Time } from "./uuid";
+
+// A product's prefix table, supplied by the caller: this package names none of its own.
+const PREFIXES = { athlete: "ath", tenant: "ten", scope: "scp" } as const;
+const { fromPublicId, newPublicId, toPublicId, tryFromPublicId } = definePublicIds(PREFIXES);
 
 describe("uuidv7", () => {
   it("is version 7, variant 10, time-ordered", () => {
@@ -30,6 +36,19 @@ describe("public ids", () => {
     expect(() => fromPublicId("athlete", id)).toThrow(InvalidIdError);
     expect(() => fromPublicId("tenant", "ten_nope")).toThrow(InvalidIdError);
     expect(() => fromPublicId("tenant", "ten_zzzzzzzzzzzzzzzzzzzzzzzzzz")).toThrow(InvalidIdError);
+    expect(tryFromPublicId("athlete", id)).toBeNull();
+  });
+  it("binds entity columns to the product's tenant and scope kinds", () => {
+    const cols = defineEntityIds(PREFIXES, { tenant: "tenant", scope: "scope" }).scopedColumns();
+    expect(Object.keys(cols)).toEqual(["tenantId", "scopeId", "scopePath"]);
+    const u = uuidv7();
+    const scopeId = toPublicId("scope", u);
+    const type = new PublicIdType("scope", "scp");
+    expect(type.convertToDatabaseValue(scopeId, {} as never)).toBe(u);
+    expect(type.convertToJSValue(u, {} as never)).toBe(scopeId);
+    expect(() => type.convertToDatabaseValue(newPublicId("tenant"), {} as never)).toThrow(
+      InvalidIdError,
+    );
   });
 });
 
@@ -63,6 +82,14 @@ describe("RLS template", () => {
     expect(sql).toContain("FORCE ROW LEVEL SECURITY");
     expect(sql).toContain("current_setting('app.tenant_id', true)");
     expect(sql).toContain("USING GIST (scope_path)");
+    expect(sql).not.toContain("system_rows");
+  });
+
+  it("admits tenant_id NULL rows only under app.system_run when systemRows is set", () => {
+    const sql = tenantTableSql({ table: "workflow_runs", systemRows: true });
+    expect(sql).toContain("CREATE POLICY workflow_runs_system_rows");
+    expect(sql).toContain("tenant_id IS NULL AND current_setting('app.system_run', true) = 'on'");
+    expect(sql).toContain("FORCE ROW LEVEL SECURITY");
   });
 });
 

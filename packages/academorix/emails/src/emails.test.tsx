@@ -45,9 +45,12 @@ const PLATFORM: EmailTemplateName[] = [
   "account-exists",
   "reset-password",
   "new-sign-in",
+  "sign-in-attempts",
   "factor-changed",
   "password-breached",
+  "password-changed",
   "trial-reminder",
+  "lead-received",
 ];
 
 describe("templates", () => {
@@ -126,6 +129,23 @@ describe("templates", () => {
       recipientName: evil,
     });
     expect(lead.html).not.toContain("<script>");
+    const received = await renderEmail("lead-received", {
+      ...preview("lead-received"),
+      form: evil,
+      fields: [{ name: evil, value: evil }],
+      replyTo: evil,
+    });
+    expect(received.html).not.toContain("<script>");
+    expect(received.html).not.toContain("<img src=x");
+  });
+
+  it("lead-received lists every field and the reference", async () => {
+    const p = preview("lead-received");
+    const out = await renderEmail("lead-received", p);
+    expect(out.subject).toBe(`Website lead: ${p.form} · ${p.reference}`);
+    for (const f of p.fields) expect(out.text).toContain(f.value);
+    expect(out.text).toContain(p.reference);
+    expect(out.html).not.toContain("Manage notifications");
   });
 
   it("account links appear in the HTML and the plain-text part", async () => {
@@ -212,4 +232,26 @@ describe("one-time-code", () => {
   it("formats the SMS for domain-bound autofill", () => {
     expect(otpSmsBody("482913").split("\n").pop()).toBe("@academorix.com #482913");
   });
+});
+
+describe("email markup (BL 11.12)", () => {
+  const withMarkup: EmailTemplateName[] = [
+    "payment-due",
+    "session-change",
+    "document-request",
+    "family-invite",
+    "staff-invite",
+  ];
+  for (const name of withMarkup) {
+    it(`${name} carries a ViewAction in the html, not the text`, async () => {
+      const out = await renderEmail(name, preview(name) as never);
+      const m = /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(out.html);
+      expect(m, "json-ld missing").not.toBeNull();
+      const data = JSON.parse(m![1]!);
+      expect(data["@type"]).toBe("EmailMessage");
+      expect(data.potentialAction["@type"]).toBe("ViewAction");
+      expect(data.potentialAction.url).toMatch(/^https:\/\//);
+      expect(out.text).not.toContain("EmailMessage");
+    });
+  }
 });

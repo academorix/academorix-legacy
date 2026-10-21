@@ -71,12 +71,9 @@ endpoints.json (registry) ─────┼──► generated/hooks/<domain>.t
 
 ## Migration (no screen changes)
 
-1. Generator over the registry for **one domain** (athletes), after encore-compose + 14.17 land. Generated hooks keep the **same exported names**;
-   the domain's hand-written file re-exports them. Existing screens and tests are the acceptance test.
-2. Move domains one at a time (Sonnet does the mechanical moves once step 1 lands; one task per domain).
-3. Generate the Refine provider; delete the hand-written one when every console resource is mapped.
-4. Generate the `AcademorixClient` interface + fixture adapter skeleton from the client; delete the duplicates.
-5. Lint: forbid hand-written query keys and `newIdempotencyKey()` outside generated code.
+One domain first (athletes, same exported names, the hand-written file re-exports them, existing screens and tests
+are the acceptance test), then one domain per task, then the Refine provider, the client interface + fixture
+skeleton, and the lint. Open work: `REMAINING-TASKS.md` rows 14.1–14.8.
 
 ## Open-source angle (Encore partnership)
 

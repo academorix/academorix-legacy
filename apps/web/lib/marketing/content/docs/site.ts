@@ -49,6 +49,10 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       { id: "USD", label: "US dollar" },
       { id: "SAR", label: "Saudi riyal" },
       { id: "AED", label: "UAE dirham" },
+      { id: "QAR", label: "Qatari riyal" },
+      { id: "KWD", label: "Kuwaiti dinar" },
+      { id: "BHD", label: "Bahraini dinar" },
+      { id: "OMR", label: "Omani rial" },
     ],
     pricesIn: "Prices in {currency}",
     changeCurrency: "change currency in the footer",
@@ -77,6 +81,9 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
     replay: "Session replay",
     replayDescription:
       "Masked recordings of screens to fix confusing flows. Never on medical or safeguarding screens.",
+    advertising: "Advertising",
+    advertisingDescription:
+      "Lets Meta and Google know a visit came from our ads, so we can measure them. No profile of you is built.",
     save: "Save choices",
     acceptAll: "Accept all",
     rejectAll: "Necessary only",

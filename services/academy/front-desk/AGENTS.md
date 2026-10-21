@@ -19,3 +19,4 @@
 | Athlete / requester names in the inbox          | `approvals.title`, `.athlete` | pii      | copied from owners' events; shown to `approvals.view` holders   |
 | Walk-in candidates (names, email, phone digits) | — (people, per request)       | pii      | read from people per lookup, never stored                       |
 | Open invoice amounts + due dates per payer      | `desk_invoices`               | internal | from `invoice-changed`; a balance and the day's due totals only  |
+| Shared-desk device list (row 4.40)              | settings `frontDesk.sharedDesk.devices` | internal | random install id + the device's name (may name a person: "Sara's iPad"); never a hardware id |

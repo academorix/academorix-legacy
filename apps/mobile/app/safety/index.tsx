@@ -120,12 +120,19 @@ function ChildSafety({ child: c }: { child: FamilySafetyChild }) {
       <RowGroup>
         <LinkRow
           first
+          icon={ClipboardList}
+          title={t("mobile.family.checklist.title")}
+          detail={t("mobile.family.checklist.open")}
+          onPress={() => router.push({ pathname: "/checklist/[athleteId]", params })}
+        />
+        <LinkRow
           icon={Activity}
           title={t("mobile.safety.hub.liveTracker")}
           detail={trackerLine(t, c)}
           onPress={() => router.push({ pathname: "/safety/tracker/[athleteId]", params })}
         />
         <LinkRow
+          testID={`safety.child.${c.athleteId}.pickup`}
           icon={KeyRound}
           title={t("mobile.safety.hub.pickupRow")}
           detail={

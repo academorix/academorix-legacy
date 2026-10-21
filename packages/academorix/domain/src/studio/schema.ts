@@ -173,11 +173,22 @@ export const FrameSchema = z.object({
   label: z.string().max(40).nullable(),
 });
 
+/**
+ * A formation placed on the board as one object: its slotted tokens of that side move,
+ * select and ungroup together. `formationId` (home) stays for lineups and older readers.
+ */
+export const BoardFormationSchema = z.object({
+  side: z.enum(["home", "away"]),
+  formationId: z.string().max(20),
+});
+
 const BoardContentBase = z.object({
   schemaVersion: z.literal(BOARD_SCHEMA_VERSION),
   mode: z.enum(BOARD_MODES),
   surfaceId: z.custom<SurfaceId>(isSurfaceId, { message: "Unknown surface" }).nullable(),
   formationId: z.string().max(20).nullable(),
+  /** Absent on boards saved before formations were objects — read with `boardFormations`. */
+  formations: z.array(BoardFormationSchema).max(2).optional(),
   layers: z.array(LayerSchema).min(1).max(12),
   tokens: z.array(TokenSchema).max(60),
   arrows: z.array(ArrowSchema).max(120),
@@ -204,6 +215,9 @@ export const BoardContentSchema = BoardContentBase.superRefine((b, ctx) => {
         path: ["layerId"],
       });
   });
+  const sides = (b.formations ?? []).map((f) => f.side);
+  if (new Set(sides).size !== sides.length)
+    ctx.addIssue({ code: "custom", message: "One formation per side", path: ["formations"] });
   const tokens = new Set(b.tokens.map((t) => t.id));
   b.arrows.forEach((a, i) => {
     for (const end of [a.fromTokenId, a.toTokenId])
@@ -284,6 +298,7 @@ export type BoardZone = z.infer<typeof ZoneSchema>;
 export type BoardEquipment = z.infer<typeof EquipmentSchema>;
 export type BoardNote = z.infer<typeof NoteSchema>;
 export type BoardFrame = z.infer<typeof FrameSchema>;
+export type BoardFormation = z.infer<typeof BoardFormationSchema>;
 
 /** Any element on a field board, tagged by collection. */
 export type BoardElement =

@@ -36,6 +36,13 @@ the EAS preview build pointed at the staging API.
 | Co-guardian | `khalid@elite.academy` | guardian of Adam and Layla (co-guardian); pays Layla's membership | Elite | app (Arabic, WhatsApp channel) | read-only on Adam's membership (Sara pays); withdrew transport consent for Layla (latest decision wins); shared custody note |
 | Athlete 13+ | `zain@student.elite.academy` | athlete (own login, 15, swim squad captain); guardian Nadia (no sign-in) | Elite | app | "sees own progress" autonomy: own schedule, player card, goals; guardians still RSVP |
 | Adult athlete | `maya@elite.academy` | athlete (own login, 19, Junior Tennis Group), no guardians, her own payer | Elite | app | signs her own forms, manages her own RSVP and invoices, sees her own medical profile (no clinical notes) |
+| Deletable parent | `rami@elite.academy` | family (no children yet) | Elite | app | the account-deletion journey deletes this account; nothing else depends on it — re-seed to restore |
+
+**Staff mode (spec 054).** Reem, Farah, Hessa, Karim, Noor and Huda hold a staff mode role (owner, admin,
+front_desk, finance, medical, branch_manager), so `GET /identity/me` adds the derived `staff` persona for them
+in that academy. It is never stored on the membership. Huda gets it through branch_manager, not `dsl`; a
+DSL-only account gets none. The app ignores `staff` until the staff tabs ship (wave 1), so these accounts
+stay console-only in the app for now. The `staff-session` contract scenario signs in as Hessa.
 
 ## Personas without an own sign-in
 

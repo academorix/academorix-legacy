@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { AdminAthleteDetail, GuardianView } from "@academorix/api";
 import { useSetConsents, useUpsertGuardianLink } from "@academorix/api/react";
 import { channelLabel, CONSENT_KINDS, initials, type ConsentKind } from "@academorix/domain";
@@ -75,9 +76,12 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
         {t("console.athletes.guardians.hint")}
       </TabHeader>
       {detail.guardians.length === 0 ? (
-        <p className="type-small rounded-md bg-surface-secondary px-3 py-3 text-muted">
-          {t("console.athletes.guardians.empty")}
-        </p>
+        <EmptyState
+          className="py-6"
+          pictogram="guardian"
+          title={t("console.athletes.guardians.empty")}
+          why={t("console.athletes.guardians.emptyWhy")}
+        />
       ) : (
         <ul className="space-y-3">
           {detail.guardians.map((g) => (
@@ -268,7 +272,12 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
           : t("console.athletes.consents.byGuardianFamily")}
       </TabHeader>
       {detail.guardians.length === 0 ? (
-        <p className="type-small text-muted">{t("console.athletes.guardians.empty")}</p>
+        <EmptyState
+          className="py-6"
+          pictogram="guardian"
+          title={t("console.athletes.guardians.empty")}
+          why={t("console.athletes.consents.emptyWhy")}
+        />
       ) : (
         <div className="space-y-3">
           {detail.guardians.map((g) => (
@@ -300,9 +309,11 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
                         isSelected={pending[`${g.userId}-${k}`] ?? g.consents[k]}
                         onChange={(on) => record(g, k, on)}
                       >
-                        <Switch.Control>
-                          <Switch.Thumb />
-                        </Switch.Control>
+                        <Switch.Content>
+                          <Switch.Control>
+                            <Switch.Thumb />
+                          </Switch.Control>
+                        </Switch.Content>
                       </Switch>
                     ) : (
                       <Granted on={g.consents[k]} />

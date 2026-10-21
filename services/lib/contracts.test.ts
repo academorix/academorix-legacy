@@ -3,10 +3,12 @@ import type {
   MyRoleView,
   SessionStudio,
   StudioBoardSummary,
+  StudioAiProposal,
   StudioBoardView,
   StudioDrillView,
   StudioLineupSummary,
   StudioLineupView,
+  StudioFormation,
   StudioPlanSummary,
   StudioPlanView,
   StudioSquad,
@@ -62,11 +64,13 @@ import type {
   StudioDrillViewWire,
   StudioLineupSummaryWire,
   StudioLineupViewWire,
+  StudioFormationWire,
   StudioPlanSummaryWire,
   StudioPlanViewWire,
   StudioSquadWire,
   StudioTeamWire,
 } from "../coaching/studio/wire";
+import type { StudioAiProposalWire } from "../coaching/studio/ai";
 import type {
   AccountWire,
   BusinessEntityWire,
@@ -122,15 +126,17 @@ describe("wire types cover the client contract", () => {
       fits<Fits<StudioSquad, StudioSquadWire>>(true),
       fits<Fits<StudioBoardSummary, StudioBoardSummaryWire>>(true),
       fits<Fits<StudioBoardView, StudioBoardViewWire>>(true),
+      fits<Fits<StudioAiProposal, StudioAiProposalWire>>(true),
       fits<Fits<StudioDrillView, StudioDrillViewWire>>(true),
       fits<Fits<StudioPlanSummary, StudioPlanSummaryWire>>(true),
       fits<Fits<StudioPlanView, StudioPlanViewWire>>(true),
       fits<Fits<StudioLineupSummary, StudioLineupSummaryWire>>(true),
       fits<Fits<StudioLineupView, StudioLineupViewWire>>(true),
+      fits<Fits<StudioFormation, StudioFormationWire>>(true),
       fits<Fits<SessionStudio, SessionStudioWire>>(true),
       fits<Fits<MyRoleCard, MyRoleCardWire>>(true),
       fits<Fits<MyRoleView, MyRoleViewWire>>(true),
-    ]).toHaveLength(30);
+    ]).toHaveLength(32);
   });
 });
 

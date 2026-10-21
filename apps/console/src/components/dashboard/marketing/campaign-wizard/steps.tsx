@@ -80,10 +80,10 @@ export function AudienceStep({
           <Label>{t("marketing.wizard.audienceSource")}</Label>
           {(["saved", "filters"] as const).map((m) => (
             <Radio key={m} isDisabled={m === "saved" && !audiences.length} value={m}>
-              <Radio.Control>
-                <Radio.Indicator />
-              </Radio.Control>
               <Radio.Content>
+                <Radio.Control>
+                  <Radio.Indicator />
+                </Radio.Control>
                 <Label>{t(`marketing.wizard.audience.${m}`)}</Label>
               </Radio.Content>
             </Radio>
@@ -172,10 +172,10 @@ export function ChannelsStep({
                 isSelected={value.includes(c) && a.available}
                 onChange={(on) => toggle(c, on)}
               >
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
                 <Checkbox.Content>
+                  <Checkbox.Control>
+                    <Checkbox.Indicator />
+                  </Checkbox.Control>
                   <Label className="flex items-center gap-1.5">
                     <I aria-hidden className="size-4" />
                     {label(c)}
@@ -271,10 +271,10 @@ export function ScheduleStep({
           <Label>{t("marketing.schedule.when")}</Label>
           {kinds.map((k) => (
             <Radio key={k} value={k}>
-              <Radio.Control>
-                <Radio.Indicator />
-              </Radio.Control>
               <Radio.Content>
+                <Radio.Control>
+                  <Radio.Indicator />
+                </Radio.Control>
                 <Label>{t(`marketing.schedule.kind.${k}`)}</Label>
               </Radio.Content>
             </Radio>
@@ -462,10 +462,10 @@ export function TestSendPanel({
           <Label>{t("marketing.confirm.testLanguage")}</Label>
           {MARKETING_LOCALES.map((l) => (
             <Radio key={l} value={l}>
-              <Radio.Control>
-                <Radio.Indicator />
-              </Radio.Control>
               <Radio.Content>
+                <Radio.Control>
+                  <Radio.Indicator />
+                </Radio.Control>
                 <Label>{t(`marketing.locale.${l}`)}</Label>
               </Radio.Content>
             </Radio>

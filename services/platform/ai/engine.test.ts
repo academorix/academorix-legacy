@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+
+import { BEDROCK_BASE_URL, BEDROCK_REGION, MODEL_ID } from "./config";
+import { providerFailure } from "./engine";
+
+/*
+ * Row 20.23: every Bedrock call failed — the Converse API with an `eu.` inference-profile id
+ * doesn't serve current Claude models. Bedrock is now the Messages API at its Mantle endpoint
+ * with the `anthropic.`-prefixed id; provider failures are logged with status + message.
+ */
+
+describe("provider config", () => {
+  it("calls Claude in Amazon Bedrock in-region, with the anthropic.-prefixed id", () => {
+    expect(BEDROCK_BASE_URL).toBe(`https://bedrock-mantle.${BEDROCK_REGION}.api.aws/anthropic/v1`);
+    expect(MODEL_ID.bedrock).toBe("anthropic.claude-sonnet-5-5");
+    expect(MODEL_ID.bedrock).not.toMatch(/^(eu|us|global)\./);
+    expect(MODEL_ID.anthropic).toBe("claude-sonnet-5-5");
+  });
+});
+
+describe("providerFailure", () => {
+  it("keeps the HTTP status and the provider's message", () => {
+    const e = Object.assign(new Error("The provided model identifier is invalid."), {
+      name: "AI_APICallError",
+      statusCode: 400,
+    });
+    expect(providerFailure(e)).toEqual({
+      status: 400,
+      message: "AI_APICallError: The provided model identifier is invalid.",
+    });
+  });
+
+  it("reports 0 without a status, redacts and caps the message", () => {
+    const f = providerFailure(new Error(`fetch failed for sara.h@example.ae ${"x".repeat(400)}`));
+    expect(f.status).toBe(0);
+    expect(f.message).toContain("[email]");
+    expect(f.message).not.toContain("sara.h@example.ae");
+    expect(f.message.length).toBeLessThanOrEqual(300);
+  });
+
+  it("handles a non-Error throw", () => {
+    expect(providerFailure("boom")).toEqual({ status: 0, message: "boom" });
+  });
+});

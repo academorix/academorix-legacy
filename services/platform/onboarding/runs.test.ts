@@ -1,9 +1,12 @@
 import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { onboarding, tenancy } from "~encore/clients";
+import { notifications, onboarding, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { canStartLoad, isStaleLoad } from "./sample";
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /*
  * Journey runs and sample loads through the real handlers: start is idempotent per member,
@@ -161,6 +164,8 @@ describe("academy journey", () => {
     const owner = A.as("owner");
     const run = await start(owner, "academy");
     expect(run.steps).toEqual([
+      "security",
+      "plan",
       "profile",
       "sports",
       "branding",
@@ -172,7 +177,35 @@ describe("academy journey", () => {
     const coOwner = A.as("owner");
     expect((await start(coOwner, "academy")).id).toBe(run.id);
     const summary = await onboarding.onboardingSummary({ authData: owner });
-    expect(summary.academy).toMatchObject({ runId: run.id, autoOpen: true, total: 7 });
+    expect(summary.academy).toMatchObject({ runId: run.id, autoOpen: true, total: 9 });
+  });
+});
+
+describe("journey analytics (row 12.14)", () => {
+  it("owner sees the per-step funnel of this academy only; others are refused", async () => {
+    const B = await academy("onb-an");
+    await start(B.as("coach"), "personal");
+    await start(B.as("parent_guardian"), "personal");
+    await start(A.as("coach"), "personal");
+
+    const owner = B.as("owner");
+    const f = await onboarding.onboardingAnalytics({ journey: "personal" }, { authData: owner });
+    expect(f).toMatchObject({ journey: "personal", runs: 2, notStarted: 2, complete: 0 });
+    expect(f.steps.map((s) => s.stepId)).toEqual([
+      "language",
+      "appearance",
+      "notifications",
+      "preferences",
+      "security",
+    ]);
+    expect(JSON.stringify(f)).not.toContain("usr_");
+
+    await expect(
+      onboarding.onboardingAnalytics({ journey: "personal" }, { authData: B.as("coach") }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+    await expect(
+      onboarding.onboardingAnalytics({ journey: "nope" }, { authData: owner }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
   });
 });
 
@@ -248,12 +281,25 @@ describe("sample data", () => {
       ),
     ).rejects.toMatchObject({ code: "permission_denied" });
 
-    const loaded = await onboarding.loadOnboardingSample(
+    // Rows 20.3 / 20.14: the request returns at once; the seed runs in the background.
+    const queued = await onboarding.loadOnboardingSample(
       { idempotencyKey: idem(), size: "minimal" },
       { authData: owner },
     );
-    expect(loaded).toMatchObject({ status: "loaded", size: "minimal" });
+    expect(queued).toMatchObject({ status: "loading", size: "minimal" });
+    let state = queued;
+    for (let i = 0; i < 240 && state.status === "loading"; i++) {
+      await sleep(500);
+      state = await onboarding.onboardingSample({ authData: owner });
+    }
+    expect(state.status).toBe("loaded");
     expect((await onboarding.onboardingSample({ authData: A.as("coach") })).status).toBe("loaded");
+    // The starter's job finished with progress, and its notification is in their inbox.
+    const { items: jobs } = await notifications.backgroundJobs({ authData: owner });
+    expect(jobs[0]).toMatchObject({ kind: "sample_data", status: "done" });
+    expect(jobs[0]!.done).toBe(jobs[0]!.total);
+    const inbox = await notifications.notifications({}, { authData: owner });
+    expect(inbox.items.some((n) => n.kind === "job_finished")).toBe(true);
     await expect(
       onboarding.loadOnboardingSample(
         { idempotencyKey: idem(), size: "full" },
@@ -271,6 +317,21 @@ describe("sample data", () => {
       onboarding.removeOnboardingSample({ idempotencyKey: idem() }, { authData: owner }),
     ).rejects.toMatchObject({ code: "not_found" });
   }, 180_000); // the real sample engine seeds and removes across services
+});
+
+describe("sample load staleness", () => {
+  const now = new Date("2026-10-17T12:00:00Z");
+  const ago = (min: number) => new Date(now.getTime() - min * 60_000);
+
+  it("a load in flight blocks another; one silent for 15+ minutes reads failed and may retry", () => {
+    expect(canStartLoad({ status: "loading", loadedAt: ago(2) }, now)).toBe(false);
+    expect(isStaleLoad({ status: "loading", loadedAt: ago(16) }, now)).toBe(true);
+    expect(canStartLoad({ status: "loading", loadedAt: ago(16) }, now)).toBe(true);
+    expect(canStartLoad({ status: "loaded", loadedAt: ago(60) }, now)).toBe(false);
+    expect(canStartLoad({ status: "failed", loadedAt: ago(1) }, now)).toBe(true);
+    expect(canStartLoad({ status: "removed", loadedAt: ago(1) }, now)).toBe(true);
+    expect(isStaleLoad({ status: "loaded", loadedAt: ago(60) }, now)).toBe(false);
+  });
 });
 
 describe("internal summary (spec 042)", () => {

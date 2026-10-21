@@ -11,10 +11,11 @@ import {
 } from "@academorix/forms/schemas";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { Button, useToast } from "heroui-native";
+import { Button } from "heroui-native";
 import { useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { LocalizedFormField } from "@/components/shared/localized-form-field";
 import { ButtonSpinner } from "@/components/ui/button-spinner";

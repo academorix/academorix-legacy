@@ -3,6 +3,7 @@ import type { CoachAssignment, CoachRole } from "../people";
 import type { AttendanceSheet, EventKind, ScheduledEvent } from "../schedule";
 import { assertMinor, bpsOf, daysFrom, mulDivRound } from "../commerce/amounts";
 import type { LedgerAccount, LedgerEntry } from "../commerce/ledger";
+import { allocateDiscount } from "../commerce/pricing";
 import type { PayAdjustmentId, PayProfileId, PayRunId, PrivateSessionSaleId } from "./ids";
 
 /*
@@ -169,6 +170,8 @@ export interface DeliveredSession {
   on: IsoDate;
   role: CoachRole;
   evidence: "completed" | "register";
+  /** Branch the session was delivered in (its cost centre); absent → the profile's branch. */
+  branchScopeId?: Id<"scope">;
 }
 
 /**
@@ -181,7 +184,8 @@ export function deliveredSessions(input: {
   staffId: string;
   period: PayPeriod;
   now: Iso;
-  events: readonly ScheduledEvent[];
+  /** `branchScopeId` on an event is the branch it ran in (payroll cost allocation, 2.58). */
+  events: readonly (ScheduledEvent & { branchScopeId?: Id<"scope"> })[];
   assignments: readonly CoachAssignment[];
   attendance: (eventId: string) => Pick<AttendanceSheet, "state"> | undefined;
 }): { delivered: DeliveredSession[]; unconfirmed: DeliveredSession[] } {
@@ -205,6 +209,7 @@ export function deliveredSessions(input: {
       on,
       role: a.role,
       evidence: registered ? ("register" as const) : ("completed" as const),
+      ...(e.branchScopeId ? { branchScopeId: e.branchScopeId } : {}),
     };
     if (e.status === "completed" || registered) delivered.push(row);
     else unconfirmed.push(row);
@@ -278,6 +283,20 @@ export interface PayslipLine {
   amountMinor: number;
   /** Source records (event ids, sale ids, adjustment ids). */
   refs: readonly string[];
+  /** Branch this line was earned in; absent → the profile's branch (salary, allowances, adjustments). */
+  branchScopeId?: Id<"scope">;
+}
+
+/**
+ * One branch's share of a payslip. `grossMinor` is what was earned there; `amountMinor` is its
+ * share of net pay (deductions spread in proportion to gross). Shares sum exactly to the slip.
+ */
+export interface BranchAllocation {
+  branchScopeId: Id<"scope">;
+  /** grossMinor / slip gross (1 when everything is in one branch). */
+  ratio: number;
+  grossMinor: number;
+  amountMinor: number;
 }
 
 export interface Payslip {
@@ -297,6 +316,8 @@ export interface Payslip {
   periodDays: number;
   unconfirmedSessions: number;
   warnings: readonly string[];
+  /** Per-branch split of the cost; absent on runs prepared before it existed (→ 100% `branchScopeId`). */
+  branchAllocations?: readonly BranchAllocation[];
 }
 
 /** One person's pay for one period, from their profile and the period's facts. */
@@ -344,20 +365,25 @@ export function calculatePayslip(input: {
     rows: readonly DeliveredSession[],
   ) => {
     if (base <= 0 || rows.length === 0) return;
-    for (const role of ["head_coach", "assistant"] as const) {
-      const mine = rows.filter((r) => r.role === role);
-      if (!mine.length) continue;
-      const r = rate(base, role);
-      const noun = kind === "matches" ? "Matches" : "Sessions";
-      lines.push({
-        kind,
-        label: role === "assistant" ? `${noun} (assistant)` : noun,
-        quantity: mine.length,
-        rateMinor: r,
-        amountMinor: r * mine.length,
-        refs: mine.map((x) => x.eventId),
-      });
-    }
+    const branches = [...new Set(rows.map((r) => r.branchScopeId ?? p.branchScopeId))];
+    for (const branch of branches)
+      for (const role of ["head_coach", "assistant"] as const) {
+        const mine = rows.filter(
+          (r) => r.role === role && (r.branchScopeId ?? p.branchScopeId) === branch,
+        );
+        if (!mine.length) continue;
+        const r = rate(base, role);
+        const noun = kind === "matches" ? "Matches" : "Sessions";
+        lines.push({
+          kind,
+          label: role === "assistant" ? `${noun} (assistant)` : noun,
+          quantity: mine.length,
+          rateMinor: r,
+          amountMinor: r * mine.length,
+          refs: mine.map((x) => x.eventId),
+          ...(branch === p.branchScopeId ? {} : { branchScopeId: branch }),
+        });
+      }
   };
   sessionLine(
     "sessions",
@@ -377,17 +403,20 @@ export function calculatePayslip(input: {
       s.deliveredOn >= period.start &&
       s.deliveredOn <= period.end,
   );
-  if (p.commissionBps > 0 && sales.length) {
-    const base = sales.reduce((s, x) => s + x.netMinor, 0);
-    lines.push({
-      kind: "commission",
-      label: `Commission ${p.commissionBps / 100}% on private sessions`,
-      quantity: sales.length,
-      rateMinor: null,
-      amountMinor: bpsOf(base, p.commissionBps),
-      refs: sales.map((s) => s.id),
-    });
-  }
+  if (p.commissionBps > 0 && sales.length)
+    for (const branch of new Set(sales.map((s) => s.branchScopeId))) {
+      const mine = sales.filter((s) => s.branchScopeId === branch);
+      const base = mine.reduce((s, x) => s + x.netMinor, 0);
+      lines.push({
+        kind: "commission",
+        label: `Commission ${p.commissionBps / 100}% on private sessions`,
+        quantity: mine.length,
+        rateMinor: null,
+        amountMinor: bpsOf(base, p.commissionBps),
+        refs: mine.map((s) => s.id),
+        ...(branch === p.branchScopeId ? {} : { branchScopeId: branch }),
+      });
+    }
 
   for (const a of input.adjustments) {
     if (a.staffId !== p.staffId) continue;
@@ -434,7 +463,37 @@ export function calculatePayslip(input: {
     periodDays,
     unconfirmedSessions,
     warnings,
+    branchAllocations: allocateByBranch(lines, p.branchScopeId, grossMinor, deductionsMinor),
   };
+}
+
+/** Split a slip's cost by the branch each earning line came from; deductions follow gross. */
+function allocateByBranch(
+  lines: readonly PayslipLine[],
+  primary: Id<"scope">,
+  grossMinor: number,
+  deductionsMinor: number,
+): BranchAllocation[] {
+  const earned = new Map<Id<"scope">, number>();
+  for (const l of lines)
+    if (l.amountMinor > 0) {
+      const b = l.branchScopeId ?? primary;
+      earned.set(b, (earned.get(b) ?? 0) + l.amountMinor);
+    }
+  // Nothing earned, or deductions exceed pay (approval is blocked): keep it all on the profile branch.
+  if (earned.size === 0 || deductionsMinor > grossMinor)
+    return [
+      { branchScopeId: primary, ratio: 1, grossMinor, amountMinor: grossMinor - deductionsMinor },
+    ];
+  const ids = [...earned.keys()];
+  const gross = ids.map((b) => earned.get(b) ?? 0);
+  const withheld = allocateDiscount(gross, deductionsMinor);
+  return ids.map((b, i) => ({
+    branchScopeId: b,
+    ratio: gross[i]! / grossMinor,
+    grossMinor: gross[i]!,
+    amountMinor: gross[i]! - withheld[i]!,
+  }));
 }
 
 // --- runs --------------------------------------------------------------------------------------------------
@@ -519,9 +578,49 @@ export function payrollPaymentEntries(slips: readonly Payslip[], currency: strin
   ];
 }
 
-/** Group payslips by cost centre (one ledger transaction per branch keeps P&L per branch exact). */
+/** A slip's branch split; a slip prepared before allocation existed is 100% its profile branch. */
+export function branchAllocationsOf(s: Payslip): readonly BranchAllocation[] {
+  return (
+    s.branchAllocations ?? [
+      {
+        branchScopeId: s.branchScopeId,
+        ratio: 1,
+        grossMinor: s.grossMinor,
+        amountMinor: s.netMinor,
+      },
+    ]
+  );
+}
+
+/** A run's payroll cost per branch (headcount counts a person once in every branch they cost). */
+export function payrollCostByBranch(
+  slips: readonly Payslip[],
+): { branchScopeId: string; headcount: number; grossMinor: number; netMinor: number }[] {
+  return [...payslipsByBranch(slips)].map(([branchScopeId, xs]) => ({
+    branchScopeId,
+    headcount: xs.length,
+    grossMinor: xs.reduce((n, x) => n + x.grossMinor, 0),
+    netMinor: xs.reduce((n, x) => n + x.netMinor, 0),
+  }));
+}
+
+/**
+ * Group payslips by cost centre (one ledger transaction per branch keeps P&L per branch exact).
+ * A slip split across branches (`branchAllocations`) appears once per branch, sliced to that
+ * branch's gross / deductions / net — so per-branch postings sum exactly to the whole slip.
+ */
 export function payslipsByBranch(slips: readonly Payslip[]): Map<string, Payslip[]> {
   const out = new Map<string, Payslip[]>();
-  for (const s of slips) out.set(s.branchScopeId, [...(out.get(s.branchScopeId) ?? []), s]);
+  for (const s of slips)
+    for (const a of branchAllocationsOf(s)) {
+      const slice: Payslip = {
+        ...s,
+        branchScopeId: a.branchScopeId,
+        grossMinor: a.grossMinor,
+        deductionsMinor: a.grossMinor - a.amountMinor,
+        netMinor: a.amountMinor,
+      };
+      out.set(a.branchScopeId, [...(out.get(a.branchScopeId) ?? []), slice]);
+    }
   return out;
 }

@@ -238,7 +238,9 @@ function validCapabilities(caps: string[] | undefined): string[] {
     list.length === 0 ||
     list.some((c) => !(OPERATOR_CAPABILITIES as readonly string[]).includes(c))
   )
-    throw APIError.invalidArgument("capabilities must be support and / or roster");
+    throw APIError.invalidArgument(
+      "capabilities must be support, roster and / or verification_review",
+    );
   return list;
 }
 
@@ -316,6 +318,21 @@ export const removeOperator = api(
     }),
 );
 
+/**
+ * One user's roster capabilities (empty when not on the roster). The verification review console
+ * calls it to require `verification_review` (backlog 17.5): the Operator Flag alone is not enough.
+ */
+export const operatorCapabilities = api(
+  { expose: false, method: "POST", path: "/internal/support/roster/capabilities" },
+  async (req: { userId: string }): Promise<{ capabilities: string[] }> =>
+    guard(async () => {
+      const row = await withGlobal(await getOrm(), (em) =>
+        em.findOne(OperatorRosterRow, { userId: req.userId as never }),
+      );
+      return { capabilities: row?.capabilities ?? [] };
+    }),
+);
+
 export const listOperators = api(
   { expose: false, method: "POST", path: "/internal/support/roster/list" },
   async (): Promise<{ operators: { userId: string; name: string; capabilities: string[] }[] }> =>
@@ -344,11 +361,15 @@ export const listOperators = api(
 export const devAddOperator = api(
   // Public on purpose (local tooling, like /dev/sign-in). Outside local it is a 404.
   { expose: true, auth: false, method: "POST", path: "/dev/support/roster" },
-  async (req: { userId: string }): Promise<{ userId: string; capabilities: string[] }> =>
+  async (req: {
+    userId: string;
+    /** Default `support`; tests of other operator surfaces ask for theirs (verification_review). */
+    capabilities?: string[];
+  }): Promise<{ userId: string; capabilities: string[] }> =>
     guard(async () => {
       if (!localDevOnly(appMeta().environment)) throw APIError.notFound("not found");
       fromPublicId("user", req.userId);
-      const capabilities = ["support"];
+      const capabilities = validCapabilities(req.capabilities);
       await withGlobal(await getOrm(), async (em) => {
         if (await em.findOne(OperatorRosterRow, { userId: req.userId as never })) return;
         const now = new Date();

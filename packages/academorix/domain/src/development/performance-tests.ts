@@ -262,6 +262,24 @@ export const PERFORMANCE_CONFIG = {
   karate: {
     battery: [{ minAge: 5, maxAge: 99, tests: ["sit_and_reach", "vertical_jump", "sprint_20m"] }],
   },
+  volleyball: {
+    battery: [{ minAge: 5, maxAge: 99, tests: ["sprint_20m", "agility_505", "vertical_jump"] }],
+  },
+  handball: {
+    battery: [
+      { minAge: 5, maxAge: 11, tests: ["sprint_20m", "agility_505", "vertical_jump"] },
+      { minAge: 12, maxAge: 99, tests: ["sprint_20m", "agility_505", "vertical_jump", "yoyo_ir1"] },
+    ],
+  },
+  padel: {
+    battery: [{ minAge: 5, maxAge: 99, tests: ["sprint_20m", "spider_drill"] }],
+  },
+  athletics: {
+    battery: [{ minAge: 5, maxAge: 99, tests: ["sprint_20m", "vertical_jump", "agility_505"] }],
+  },
+  gymnastics: {
+    battery: [{ minAge: 5, maxAge: 99, tests: ["sit_and_reach", "vertical_jump"] }],
+  },
   generic: {
     battery: [{ minAge: 5, maxAge: 99, tests: ["sprint_20m", "vertical_jump"] }],
   },

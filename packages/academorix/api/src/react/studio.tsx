@@ -1,4 +1,4 @@
-import type { Id } from "@academorix/domain";
+import type { Id, SportKey } from "@academorix/domain";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
@@ -24,6 +24,7 @@ export const studioKeys = {
   plan: (id: string) => ["studio", "plan", id] as const,
   lineups: (teamId?: string) => ["studio", "lineups", teamId ?? "all"] as const,
   lineup: (id: string) => ["studio", "lineup", id] as const,
+  formations: (sportKey?: string) => ["studio", "formations", sportKey ?? "all"] as const,
   session: (eventId: string) => ["studio", "session", eventId] as const,
   myRoles: ["studio", "myRoles"] as const,
   myRole: (id: string, athleteId?: string) => ["studio", "myRole", id, athleteId ?? null] as const,
@@ -102,6 +103,16 @@ export const useStudioLineup = (id: Id<"lineup"> | null | undefined) => {
   });
 };
 
+/** The academy's own formations for a sport (staff only — pass `enabled` false otherwise). */
+export const useStudioFormations = (sportKey?: SportKey, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: studioKeys.formations(sportKey),
+    queryFn: () => api.studioFormations({ sportKey }),
+    enabled,
+  });
+};
+
 export const useSessionStudio = (eventId: Id<"event"> | null | undefined) => {
   const api = useApi();
   return useQuery({
@@ -160,6 +171,15 @@ function useStudioWrite<M extends keyof AcademorixClient, R>(
 
 export const useSaveStudioBoard = () =>
   useStudioWrite("saveStudioBoard", (api, i) => api.saveStudioBoard(i));
+/** Studio AI: a proposal + preview for the board on screen. Saves nothing, so no invalidation. */
+export function useProposeStudioBoardChanges() {
+  const api = useApi();
+  return useMutation({
+    mutationKey: ["studio", "proposeStudioBoardChanges"],
+    mutationFn: (input: Input<"proposeStudioBoardChanges">) =>
+      api.proposeStudioBoardChanges({ ...input, idempotencyKey: newIdempotencyKey() }),
+  });
+}
 export const useSaveStudioDrill = () =>
   useStudioWrite("saveStudioDrill", (api, i) => api.saveStudioDrill(i));
 export const useForkStudioDrill = () =>
@@ -168,6 +188,8 @@ export const useSaveStudioPlan = () =>
   useStudioWrite("saveStudioPlan", (api, i) => api.saveStudioPlan(i));
 export const useSaveStudioLineup = () =>
   useStudioWrite("saveStudioLineup", (api, i) => api.saveStudioLineup(i), [["event"], ["events"]]);
+export const useSaveStudioFormation = () =>
+  useStudioWrite("saveStudioFormation", (api, i) => api.saveStudioFormation(i));
 export const useArchiveStudioItem = () =>
   useStudioWrite("archiveStudioItem", (api, i) => api.archiveStudioItem(i));
 export const useAttachToSession = () =>

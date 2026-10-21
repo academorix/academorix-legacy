@@ -51,6 +51,8 @@ export async function grantCredit(
     ledger?: boolean;
     refundId?: string | null;
     orderId?: string | null;
+    /** The account the credit comes from; default by source (adjustments / promotions). */
+    from?: "opening_balances";
   },
 ): Promise<CreditGrantE> {
   const id = newPublicId("creditGrant");
@@ -75,7 +77,7 @@ export async function grantCredit(
         input.payerUserId,
         input.amountMinor,
         input.currency,
-        input.source === "manual_adjustment" ? "adjustments" : "promotions",
+        input.from ?? (input.source === "manual_adjustment" ? "adjustments" : "promotions"),
       ),
       ref: { grantId: id, refundId: input.refundId ?? null, orderId: input.orderId ?? null },
       actorUserId: actorUserId(tx.actor),

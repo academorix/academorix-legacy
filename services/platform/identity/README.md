@@ -56,7 +56,9 @@ shortest session lifetime (`security-settings.ts`; the authHandler expires an ol
 
 **Second-factor policy, enforced** (BL 3.1 — `factor-enforcement.ts`): an owner or admin picks
 roles and a grace period on Settings → Security (`security.factor.requireFor`, `.graceDays`;
-settings writes are audited). During the grace period the apps show a banner (`mySecurity`).
+settings writes are audited). Defaults (owner decision 2026-10-18): owner, admin and finance,
+14 days from the member's first sign-in under the policy; both are stricter-only, so an academy
+can add roles or shorten the grace but not loosen below the default. During the grace period the apps show a banner (`mySecurity`).
 After it, a covered member without a passkey or two-step keeps the session but the authHandler
 empties their academy grants (`AuthData.factorEnrolmentDue`) until they enrol — identity's own
 account and enrolment endpoints, sign-out and switch-tenant keep working, and the console sends
@@ -65,7 +67,10 @@ every page to Sign-in & security. API keys and Impersonation Sessions are not ga
 **Rate limits** (L.6): every public endpoint uses `lib/rate-limit.ts` (hashed keys, fixed windows,
 429 + `Retry-After` via the `retryAfterHeader` middleware). `/auth/*` adds per-address limits on
 the email routes (`AUTH_EMAIL_LIMITS` in `auth-rate-limit.ts`) to Better Auth's per-network one,
-whose `X-Retry-After` is mirrored as `Retry-After`.
+whose `X-Retry-After` is mirrored as `Retry-After`. Per account (7.13, `sign-in-lockout.ts`):
+5 wrong passwords for one email in a 15-minute window pause password sign-in for that email
+(429 `SIGN_IN_LOCKED`) until the window ends; a magic link or passkey still signs in, and a
+verified owner gets one `sign-in-attempts` email. Keyed on the hashed email only — no address.
 
 **switch-tenant and the mobile app:** the JWT carries `sid` (the session it was minted from), so
 `POST /identity/switch-tenant` works with the app's JWT; it only moves a live session of the

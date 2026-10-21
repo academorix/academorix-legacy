@@ -1,14 +1,19 @@
 import { describe, expect, it } from "vitest";
 
 import type { SendOutcome } from "./channels";
-import { withFallback } from "./core";
+import { fallbackOrder, withFallback, type FallbackChannel } from "./core";
 
 /* Backlog 13.2: WhatsApp → SMS → email, transactional only, first success ends the chain. */
 const now = new Date("2026-10-15T10:00:00Z");
 const sent: SendOutcome = { status: "sent", providerRef: "p1" };
 const bounced: SendOutcome = { status: "bounced", error: "no whatsapp" };
 
-async function run(channel: string, category: string, results: Record<string, SendOutcome>) {
+async function run(
+  channel: string,
+  category: string,
+  results: Record<string, SendOutcome>,
+  order?: FallbackChannel[],
+) {
   const dl = {
     channel,
     attempts: [] as { at: string; status: string; error?: string }[],
@@ -18,10 +23,16 @@ async function run(channel: string, category: string, results: Record<string, Se
     units: null as number | null,
   };
   const tried: string[] = [];
-  const out = await withFallback(dl as never, category, now, async (c) => {
-    tried.push(c);
-    return results[c] ?? sent;
-  });
+  const out = await withFallback(
+    dl as never,
+    category,
+    now,
+    async (c) => {
+      tried.push(c);
+      return results[c] ?? sent;
+    },
+    order,
+  );
   return { out, tried, dl };
 }
 
@@ -58,5 +69,22 @@ describe("withFallback", () => {
     expect((await run("whatsapp", "attendance", { whatsapp: skipped })).tried).toEqual([
       "whatsapp",
     ]);
+  });
+
+  it("13.8: the academy's order is followed, and an empty order means no fallback", async () => {
+    const r = await run("whatsapp", "attendance", { whatsapp: bounced }, ["email", "sms"]);
+    expect(r.tried).toEqual(["whatsapp", "email"]);
+    expect(r.dl.channel).toBe("email");
+    expect((await run("whatsapp", "attendance", { whatsapp: bounced }, [])).tried).toEqual([
+      "whatsapp",
+    ]);
+  });
+});
+
+describe("fallbackOrder", () => {
+  it("defaults when unset and keeps only known hops, once each", () => {
+    expect(fallbackOrder(undefined)).toEqual(["sms", "email"]);
+    expect(fallbackOrder([])).toEqual([]);
+    expect(fallbackOrder(["email", "push", "email", "sms"])).toEqual(["email", "sms"]);
   });
 });

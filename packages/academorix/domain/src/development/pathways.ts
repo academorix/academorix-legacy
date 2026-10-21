@@ -159,6 +159,36 @@ export function evaluatePromotion(
   return { eligible: checks.length > 0 && metCount === checks.length, checks, metCount };
 }
 
+export type PromotionConfidence = "high" | "medium" | "low";
+
+export interface PromotionConfidenceView {
+  /** How much of the recommendation rests on data rather than gaps (plan §32). */
+  level: PromotionConfidence;
+  /** Criteria with data (met or not). */
+  evidence: number;
+  total: number;
+  met: number;
+  /** Labels of the criteria with no data yet: the explanation of a lower confidence. */
+  missing: string[];
+}
+
+/**
+ * Confidence in a promotion recommendation: high when every criterion has data, medium when at
+ * least half do, low otherwise (or with no criteria at all). Eligibility stays `evaluatePromotion`'s.
+ */
+export function promotionConfidence(e: PromotionEvaluation): PromotionConfidenceView {
+  const total = e.checks.length;
+  const missing = e.checks.filter((c) => c.met === null).map((c) => c.label);
+  const evidence = total - missing.length;
+  const level: PromotionConfidence =
+    total > 0 && evidence === total
+      ? "high"
+      : total > 0 && evidence * 2 >= total
+        ? "medium"
+        : "low";
+  return { level, evidence, total, met: e.metCount, missing };
+}
+
 // --- scouting ---------------------------------------------------------------------------------
 
 export type ScoutingVisibility = "private" | "coaches" | "panel";

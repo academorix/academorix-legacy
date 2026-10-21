@@ -69,6 +69,12 @@ import type {
   TransferKind,
   TransferStatus,
   AttendanceStatus,
+  CustomAttributeDef,
+  CustomAttributeDraft,
+  CustomAttributeEntity,
+  CustomAttributeLabel,
+  CustomAttributeType,
+  CustomAttributeValidation,
 } from "@academorix/domain";
 import type {
   CalendarFeedCreated,
@@ -90,10 +96,12 @@ import type {
 import type { AuditApi } from "./audit";
 import type { EnrollmentApi } from "./enrollment";
 import type { DevelopmentApi } from "./development";
+import type { CoachNotesApi } from "./coach-notes";
 import type { GoalsApi } from "./goals";
 import type { MarketingApi } from "./marketing";
 import type { CompetitionApi } from "./competition";
 import type { FrontDeskApi } from "./front-desk";
+import type { GateCredentialsApi } from "./gate-credentials";
 import type { NotificationsApi } from "./notifications";
 import type { CommerceApi } from "./commerce";
 import type { SafetyApi } from "./safety";
@@ -101,6 +109,7 @@ import type { StudioApi } from "./studio";
 import type { FinanceApi } from "./finance";
 import type { ArchiveApi } from "./archive";
 import type { HouseholdsApi } from "./households";
+import type { FamilyInvitesApi } from "./invites";
 import type { SettingsApi } from "./settings";
 import type { SettingsFrameworkApi } from "./settings-fw";
 import type { AcademyAdminApi } from "./academy-admin";
@@ -116,6 +125,7 @@ import type { FilesApi } from "./files";
 import type { SearchApi } from "./search";
 import type { MedicalApi } from "./medical";
 import type { PlayerCardApi } from "./player-card";
+import type { FamilyInviteeApi } from "./family-invites";
 import type { SharesApi } from "./shares";
 import type { WearablesClient } from "./wearables";
 import type { ReportsApi } from "./reports";
@@ -125,6 +135,9 @@ import type { ConfigApi } from "./config";
 import type { OnboardingApi } from "./onboarding";
 import type { AccessApi } from "./access";
 import type { SecurityApi } from "./security";
+import type { VerificationApi } from "./verification";
+import type { WalletPassesApi } from "./wallet-passes";
+import type { WebhooksApi } from "./webhooks";
 import type { ThemingApi } from "./theming";
 
 /*
@@ -199,6 +212,8 @@ export interface AthleteDetail {
   athlete: Athlete;
   age: number;
   enrollments: readonly (Enrollment & { team: TeamRef })[];
+  /** Ended enrollments (past seasons), oldest first — the player card's season history. */
+  pastEnrollments: readonly (Enrollment & { team: TeamRef; seasonName: string })[];
   /** Primary first, then contact order. */
   guardians: readonly GuardianView[];
   attendanceRate: number | null;
@@ -283,15 +298,18 @@ export interface AcademorixClient
     AcademyAdminApi,
     ArchiveApi,
     HouseholdsApi,
+    FamilyInvitesApi,
     SafetyApi,
     CommerceApi,
     WearablesClient,
     StudioApi,
     AuditApi,
     FrontDeskApi,
+    GateCredentialsApi,
     EnrollmentApi,
     DevelopmentApi,
     GoalsApi,
+    CoachNotesApi,
     MarketingApi,
     CompetitionApi,
     FinanceApi,
@@ -305,6 +323,7 @@ export interface AcademorixClient
     MedicalApi,
     PlayerCardApi,
     SharesApi,
+    FamilyInviteeApi,
     ConsolePagesApi,
     AssistantApi,
     ActivityApi,
@@ -314,6 +333,9 @@ export interface AcademorixClient
     ConfigApi,
     ThemingApi,
     SecurityApi,
+    VerificationApi,
+    WalletPassesApi,
+    WebhooksApi,
     OnboardingApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;
@@ -358,6 +380,10 @@ export interface AcademorixClient
       version: number;
       submit: boolean;
     },
+  ): Promise<AttendanceSheet>;
+  /** Send a submitted register back for correction (head coach / manager); note required. */
+  rejectAttendance(
+    input: Idempotent & { eventId: Id<"event">; reason: string },
   ): Promise<AttendanceSheet>;
   /** One athlete's mark; no version, last write wins. The offline queue's unit. */
   markAttendance(
@@ -486,6 +512,33 @@ export interface AcademorixClient
   setSportTerminology(
     input: Idempotent & { sportKey: SportKey; terminology: Partial<Terminology> },
   ): Promise<TenantSport>;
+  /** Sets the active attribute subset for new assessments; every key clears it. */
+  setSportAttributes(
+    input: Idempotent & { sportKey: SportKey; activeAttributeKeys: readonly string[] },
+  ): Promise<TenantSport>;
+  /**
+   * The academy's custom fields (row 2.52b). Any member may read them (forms render them);
+   * archived ones only with `includeArchived` (to label values stored under them).
+   */
+  customAttributes(query?: {
+    entityType?: CustomAttributeEntity;
+    includeArchived?: boolean;
+  }): Promise<CustomAttributeList>;
+  /** Adds a custom field; the key is fixed from here on. `structure.edit`. */
+  createCustomAttribute(input: Idempotent & CustomAttributeDraft): Promise<CustomAttributeField>;
+  /** Changes a field's label, type or rules; a change that could reject a stored value bumps `version`. */
+  updateCustomAttribute(
+    input: Idempotent & {
+      id: Id<"customAttribute">;
+      type?: CustomAttributeType;
+      label?: CustomAttributeLabel;
+      validation?: CustomAttributeValidation;
+    },
+  ): Promise<CustomAttributeField>;
+  /** Hides a field from new forms (never deleted: stored values keep rendering). Idempotent. */
+  archiveCustomAttribute(
+    input: Idempotent & { id: Id<"customAttribute"> },
+  ): Promise<CustomAttributeField>;
   /** Creates (no `scopeId`) or edits a branch. */
   upsertBranch(input: Idempotent & BranchDraft & { scopeId?: Id<"scope"> }): Promise<Branch>;
 
@@ -520,6 +573,16 @@ export interface AcademorixClient
    */
   createAthlete(
     input: Idempotent & AthleteDraft & { ageOverride?: boolean },
+  ): Promise<CreateAthleteResult>;
+  /**
+   * Quick-add (spec 052): child name + DOB + one guardian email → athlete at the caller's home
+   * scope, a `pending_claim` link and the family invite. Same checks as `createAthlete`.
+   */
+  quickAddAthlete(
+    input: Idempotent & {
+      athlete: { firstName: string; lastName: string; dateOfBirth: string; gender: string };
+      guardian: { email: string; firstName?: string; lastName?: string; relationship?: string };
+    },
   ): Promise<CreateAthleteResult>;
   updateAthlete(
     input: Idempotent & {
@@ -577,6 +640,13 @@ export interface AcademorixClient
   /** Archive keeps the record in the history but out of eligibility, alerts and the review queue. */
   archiveDocument(
     input: Idempotent & { documentId: Id<"document">; archived: boolean },
+  ): Promise<DocumentView>;
+  /**
+   * A new copy of an expired / rejected record: the old one is archived and points at it; attach
+   * the scan to the returned record. A guardian for their child, or staff.
+   */
+  replaceDocument(
+    input: Idempotent & Partial<DocumentDraft> & { documentId: Id<"document"> },
   ): Promise<DocumentView>;
   /** Staff, or the guardian who added it until it is verified. */
   deleteDocument(input: Idempotent & { documentId: Id<"document"> }): Promise<{ deleted: true }>;
@@ -835,10 +905,26 @@ export interface AdminSportRow {
   branches: readonly string[];
   /** Why the sport can't be switched off right now, or null. */
   disableBlockedReason: string | null;
+  /** The sport's attribute set, in registry order. */
+  attributes: readonly { key: string; label: string; type: string; group: string }[];
+  /** Keys new assessments show (every key when the academy keeps the whole set). */
+  activeAttributeKeys: readonly string[];
 }
 
 export interface AdminSports {
   sports: readonly AdminSportRow[];
+  canManage: boolean;
+}
+
+/** One academy-defined custom field (row 2.52b). */
+export interface CustomAttributeField extends CustomAttributeDef {
+  id: Id<"customAttribute">;
+  updatedAt: string;
+}
+
+export interface CustomAttributeList {
+  items: readonly CustomAttributeField[];
+  /** `structure.edit`: may add, change and archive fields. */
   canManage: boolean;
 }
 
@@ -878,6 +964,8 @@ export interface DocumentView extends Omit<AthleteDocument, "number"> {
   verifiedByName: string | null;
   /** When it was archived; null while it counts. */
   archivedAt: string | null;
+  /** The record that replaced this one; null while it is current. */
+  replacedById: Id<"document"> | null;
   /** The caller may edit this record (staff; or the guardian who added it, until verified). */
   canEdit: boolean;
 }

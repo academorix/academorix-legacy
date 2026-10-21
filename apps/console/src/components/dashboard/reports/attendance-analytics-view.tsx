@@ -1,5 +1,7 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { useT } from "@/lib/i18n";
-import type { AttendanceAnalytics } from "@academorix/api";
+import type { AthleteAttendanceSession, AttendanceAnalytics } from "@academorix/api";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import {
   useAthleteAttendance,
   useAttendanceAnalytics,
@@ -24,7 +26,7 @@ import { ModuleChip } from "../crud";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { formatDate, formatShortDate } from "../format";
 import { PageShell, ViewSwitcher } from "../layout";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import {
   ChartWithTable,
   ExportButtons,
@@ -65,9 +67,10 @@ export function AttendanceAnalyticsView() {
   if (!can.view)
     return (
       <PageShell title={t("console.ops.reports.chart.attendanceLink")} variant="list">
-        <EmptyNote title={t("console.reports.attendanceAnalytics.yourRoleCanTSee")}>
-          {t("console.reports.attendanceAnalytics.askAnOwnerAdminOr")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.reports.attendanceAnalytics.yourRoleCanTSee")}
+          why={t("console.reports.attendanceAnalytics.askAnOwnerAdminOr")}
+        />
       </PageShell>
     );
 
@@ -116,8 +119,11 @@ export function AttendanceAnalyticsView() {
           />
           {a ? (
             <p className="type-small text-muted">
-              {formatDate(a.range.from)} – {formatDate(a.range.to)} · {s!.sessions} sessions ·{" "}
-              {s!.marks} marks
+              {formatDate(a.range.from)} – {formatDate(a.range.to)} ·{" "}
+              {t("console.reports.attendanceAnalytics.rangeCounts", {
+                sessions: s!.sessions,
+                marks: s!.marks,
+              })}
             </p>
           ) : null}
         </div>
@@ -203,9 +209,10 @@ export function AttendanceAnalyticsView() {
               title={t("console.reports.attendanceAnalytics.breakdown")}
             >
               {a.groups.length === 0 ? (
-                <EmptyNote
+                <EmptyState
                   illustration="attendance"
                   title={t("console.reports.attendanceAnalytics.noConfirmedRegistersForThese")}
+                  why={t("console.reports.attendanceAnalytics.noConfirmedRegistersWhy")}
                 />
               ) : (
                 <>
@@ -262,7 +269,7 @@ function TrendChart({ a }: { a: AttendanceAnalytics }) {
             dataKey="rate"
             fill="var(--chart-1)"
             fillOpacity={0.12}
-            name="Attendance"
+            name={t("console.matches.col.attendance")}
             stroke="var(--chart-1)"
             strokeWidth={2}
             type="monotone"
@@ -291,16 +298,17 @@ function MixChart({ a }: { a: AttendanceAnalytics }) {
   // Present / late on the chart ramp; absent is a state, so it wears the danger token (with
   // its label in the legend); excused is neutral.
   const parts = [
-    { name: "Present", value: s.present, color: SERIES_COLOR[0] },
-    { name: "Late", value: s.late, color: SERIES_COLOR[2] },
-    { name: "Absent", value: s.absent, color: "var(--danger)" },
-    { name: "Excused", value: s.excused, color: SERIES_COLOR[3] },
+    { name: t(STATUS_LABEL.present), value: s.present, color: SERIES_COLOR[0] },
+    { name: t(STATUS_LABEL.late), value: s.late, color: SERIES_COLOR[2] },
+    { name: t(STATUS_LABEL.absent), value: s.absent, color: "var(--danger)" },
+    { name: t(STATUS_LABEL.excused), value: s.excused, color: SERIES_COLOR[3] },
   ];
   if (s.marks === 0)
     return (
-      <EmptyNote
+      <EmptyState
         illustration="attendance"
         title={t("console.reports.attendanceAnalytics.noMarksYet")}
+        why={t("console.reports.attendanceAnalytics.noMarksYetWhy")}
       />
     );
   return (
@@ -363,13 +371,13 @@ function GroupChart({ a }: { a: AttendanceAnalytics }) {
         <BarChart.Bar
           dataKey="rate"
           fill={SERIES_COLOR[0]}
-          name="Attendance"
+          name={t("console.matches.col.attendance")}
           radius={[4, 4, 0, 0]}
         />
         <BarChart.Bar
           dataKey="noShow"
           fill={SERIES_COLOR[2]}
-          name="No-show rate"
+          name={t("console.reports.attendanceAnalytics.noShowRateOfConfirmed")}
           radius={[4, 4, 0, 0]}
         />
         <BarChart.Tooltip
@@ -392,7 +400,12 @@ function GroupChart({ a }: { a: AttendanceAnalytics }) {
 function RiskList({ risk }: { risk: readonly DropoutRisk[] }) {
   const t = useT();
   if (risk.length === 0)
-    return <EmptyNote title={t("console.reports.attendanceAnalytics.nobodyIsShowingDropOut")} />;
+    return (
+      <EmptyState
+        title={t("console.reports.attendanceAnalytics.nobodyIsShowingDropOut")}
+        why={t("console.reports.attendanceAnalytics.nobodyIsShowingDropOutWhy")}
+      />
+    );
   return (
     <ul className="divide-y divide-separator">
       {risk.map((r) => (
@@ -445,11 +458,18 @@ function RiskList({ risk }: { risk: readonly DropoutRisk[] }) {
 // --- drill-down: one athlete ---------------------------------------------------------------
 
 const STATUS_LABEL = {
-  present: "Present",
-  late: "Late",
-  absent: "Absent",
-  excused: "Excused",
-} as const;
+  present: "console.athletes.attendance.present",
+  late: "console.athletes.attendance.late",
+  absent: "console.athletes.attendance.absent",
+  excused: "console.athletes.attendance.excused",
+} as const satisfies Record<AthleteAttendanceSession["status"], AcademorixMessageKey>;
+
+const RSVP_LABEL = {
+  pending: "console.reports.attendanceAnalytics.rsvp.pending",
+  confirmed: "console.reports.attendanceAnalytics.rsvp.confirmed",
+  declined: "console.reports.attendanceAnalytics.rsvp.declined",
+  cancelled: "console.reports.attendanceAnalytics.rsvp.cancelled",
+} as const satisfies Record<NonNullable<AthleteAttendanceSession["rsvp"]>, AcademorixMessageKey>;
 
 export function AthleteAttendanceRoute() {
   const t = useT();
@@ -506,7 +526,9 @@ function AthleteAttendanceDrawer({ id }: { id: Id<"athlete"> }) {
             { label: t("console.care.safety.emergency.stepSessions"), value: d.summary.sessions },
             {
               label: t("console.reports.attendanceAnalytics.currentStreak"),
-              value: `${d.streaks.current} in a row`,
+              value: t("console.reports.attendanceAnalytics.inARow", {
+                count: d.streaks.current,
+              }),
             },
             {
               label: t("console.reports.attendanceAnalytics.longestStreak"),
@@ -554,7 +576,7 @@ function AthleteAttendanceDrawer({ id }: { id: Id<"athlete"> }) {
               dataKey="rate"
               fill="var(--chart-1)"
               fillOpacity={0.12}
-              name="Attendance"
+              name={t("console.matches.col.attendance")}
               stroke="var(--chart-1)"
               strokeWidth={2}
               type="monotone"
@@ -584,8 +606,8 @@ function AthleteAttendanceDrawer({ id }: { id: Id<"athlete"> }) {
               rows: d.sessions.map((x) => [
                 `${x.title} · ${x.teamName}`,
                 formatShortDate(x.startsAt.slice(0, 10)),
-                x.rsvp ?? "—",
-                STATUS_LABEL[x.status],
+                x.rsvp ? t(RSVP_LABEL[x.rsvp]) : "—",
+                t(STATUS_LABEL[x.status]),
               ]),
             }}
           />

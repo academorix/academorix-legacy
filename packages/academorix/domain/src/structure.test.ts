@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   ageGroupFor,
   BUSINESS_TYPES,
+  businessTypeTerms,
   canTransitionSeason,
   checkRollover,
   checkSeasonTransition,
@@ -16,9 +17,11 @@ import {
   planRollover,
   REGISTRY_SPORTS,
   registrationOpen,
+  rolloverTeamMap,
   registrationSpan,
   registrationState,
   scopeLabel,
+  scopeLabelsFor,
   SEASON_TRANSITIONS,
   shiftAgeGroupLabel,
   terminology,
@@ -307,6 +310,27 @@ describe("rollover", () => {
     );
     expect(checkRollover(to, { ...from, status: "upcoming" })).toMatch(/later year/);
   });
+  it("maps each source team to its created or existing target team", () => {
+    const plan = planRollover(teams, from, to, [
+      { name: "U11 Boys", sportKey: "football", branchScopeId: "scp_downtown" },
+    ]);
+    const target = [
+      { id: "tea_u11_old", name: "u11 boys", sportKey: "football", branchScopeId: "scp_downtown" },
+      {
+        id: "tea_swim2",
+        name: "Advanced Swim Squad",
+        sportKey: "swimming",
+        branchScopeId: "scp_marina",
+      },
+      // same name, other branch: not a match
+      { id: "tea_x", name: "Adults Open", sportKey: "football", branchScopeId: "scp_marina" },
+    ];
+    expect(rolloverTeamMap(plan, target)).toEqual([
+      { fromTeamId: "tea_u10", toTeamId: "tea_u11_old" },
+      { fromTeamId: "tea_swim", toTeamId: "tea_swim2" },
+    ]);
+    expect(rolloverTeamMap(plan, [])).toEqual([]);
+  });
 });
 
 describe("tenant sport overlay", () => {
@@ -405,5 +429,21 @@ describe("structure", () => {
     }
     expect(BUSINESS_TYPES.gym.terminology.branch).toBe("Location");
     expect(BUSINESS_TYPES.academy.terminology.branch).toBe("Branch");
+  });
+  it("every business type's wording reaches the scope labels; owner labels win", () => {
+    for (const [key, cfg] of Object.entries(BUSINESS_TYPES)) {
+      const l = scopeLabelsFor(key);
+      expect(businessTypeTerms(key)).toBe(cfg.terminology);
+      expect(l.branch).toEqual({
+        label: cfg.terminology.branch,
+        pluralLabel: cfg.terminology.branches,
+      });
+      expect(l.team).toEqual({ label: cfg.terminology.team, pluralLabel: cfg.terminology.teams });
+      expect(l.organization).toBeUndefined();
+    }
+    expect(scopeLabelsFor("gym").branch?.label).toBe("Location");
+    expect(scopeLabelsFor("club").team?.pluralLabel).toBe("Squads");
+    expect(scopeLabelsFor("unknown")).toEqual(scopeLabelsFor("academy"));
+    expect(scopeLabelsFor("gym", { team: { label: "Squad" } }).team).toEqual({ label: "Squad" });
   });
 });

@@ -176,6 +176,10 @@ export interface NormTableViewWire {
   test: PerformanceTestDefWire;
   source: string;
   rows: NormRowWire[];
+  /** The academy replaced some rows of the coded norms for this test. */
+  custom: boolean;
+  /** Owners / admins (`settings.tenant.edit`) may edit or reset the table. */
+  canEdit: boolean;
 }
 
 // --- player card -------------------------------------------------------------------------------
@@ -212,6 +216,39 @@ export interface AssessmentWire {
   note: string | null;
   assessedByName: string;
   assessedAt: string;
+}
+
+/** One skill category across the athletes the caller covers (`skillSummary`). */
+export interface SkillCategorySummaryWire {
+  category: string;
+  rated: number;
+  current: number | null;
+  previous: number | null;
+  improving: number;
+  steady: number;
+  declining: number;
+}
+
+export interface RecentAssessmentWire {
+  id: string;
+  athleteId: string;
+  athleteName: string;
+  sportKey: string;
+  assessedByName: string;
+  assessedAt: string;
+}
+
+/** `GET /development/overview` — Development › Overview (plan §27). */
+export interface DevelopmentOverviewWire {
+  /** Active athletes on a team the caller covers. */
+  athletes: number;
+  /** Of those, athletes assessed in the last 90 days. */
+  assessedRecently: number;
+  /** Assessments saved in the last 30 days. */
+  assessmentsLast30Days: number;
+  categories: SkillCategorySummaryWire[];
+  /** The latest assessments, newest first (no notes). */
+  recent: RecentAssessmentWire[];
 }
 
 export interface CardEvolutionWire {
@@ -664,4 +701,29 @@ export interface PlayerCardExtrasWire {
   portrait: CardPortraitWire;
   photoConsent: boolean;
   can: { awardSpecial: boolean; setPhoto: boolean };
+}
+
+// --- coach notes ---------------------------------------------------------------------------------
+
+export interface CoachNoteWire {
+  id: string;
+  athleteId: string;
+  athleteName: string;
+  teamId: string;
+  teamName: string;
+  authorName: string;
+  body: string;
+  visibility: string;
+  period: string | null;
+  sharedAt: string | null;
+  createdAt: string;
+  /** The viewer may share / unshare it (the author, or staff who may assess on its team). */
+  canShare: boolean;
+}
+
+export interface CoachNoteListWire {
+  items: CoachNoteWire[];
+  nextCursor: string | null;
+  /** The viewer may add a note here (staff who may assess on one of the athlete's teams). */
+  canAdd: boolean;
 }

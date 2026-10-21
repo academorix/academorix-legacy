@@ -66,14 +66,17 @@ export function FormationPicker({
   value,
   onPick,
   disabled,
+  custom = [],
 }: {
   surfaceId: SurfaceId;
   value: string | null;
   onPick: (f: Formation) => void;
   disabled?: boolean;
+  /** The academy's own formations (row 2.67), listed after the built-ins. */
+  custom?: readonly Formation[];
 }) {
   const t = useT();
-  const list = formationsFor(surfaceOf(surfaceId).format);
+  const list = formationsFor(surfaceOf(surfaceId).format, custom);
   if (!list.length)
     return <p className="type-small text-muted">{t("console.studio.formation.none")}</p>;
   const phases = [...new Set(list.map((f) => f.phase))];

@@ -19,6 +19,7 @@ import { ENGAGE_ROUTES } from "./routes-engage";
 import { FINANCE_ROUTES } from "./routes-finance";
 import { COMPETITION_ROUTES } from "./routes-competition";
 import { MONEY_ROUTES } from "./routes-money";
+import { FAMILY_INVITE_ROUTES } from "./routes-family-invites";
 import { FILES_ROUTES } from "./routes-files";
 import { SEARCH_ROUTES } from "./routes-search";
 import { OPS_ROUTES } from "./routes-ops";
@@ -29,8 +30,12 @@ import { STRUCTURE_ROUTES } from "./routes-structure";
 import { STUDIO_ROUTES } from "./routes-studio";
 import { SUPPORT_ROUTES } from "./routes-support";
 import { MARKETING_ROUTES } from "./routes-marketing";
+import { INVITES_ROUTES } from "./routes-invites";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
+import { VERIFICATION_ROUTES } from "./routes-verification";
+import { WALLET_ROUTES } from "./routes-wallet";
+import { WEBHOOKS_ROUTES } from "./routes-webhooks";
 
 /*
  * The method map: which contract methods are served by an Encore endpoint. A method listed
@@ -163,6 +168,14 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   // Record identity + Activity (spec 056 §14, §16): display ids, QR tokens, comments
   // (routes-activity.ts).
   "activity",
+  // Verified badges (16.6 / 17.6) + an admin's verification request (routes-verification.ts).
+  "verification",
+  // Wallet passes (row 2.21): list / issue / revoke (routes-wallet.ts).
+  "wallet",
+  // Outbound webhooks (20.29 + 2.35): endpoints, catalog, delivery log, replay (routes-webhooks.ts).
+  "webhooks",
+  // Custom fields (row 2.52b): list / create / update / archive (routes-structure.ts).
+  "structure",
 ];
 
 export const HTTP_ROUTES: HttpRoutes = {
@@ -380,6 +393,22 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "identity",
     endpoint: "GET /identity/me/security",
     impl: (c) => () => wire(c.enc.identity.mySecurity()),
+  },
+  // --- verified badges (services/platform/verification, 16.6 / 17.6) -----------------------------
+  verificationBadges: {
+    service: "verification",
+    endpoint: "GET /verification/badges",
+    impl: (c) => (userIds) => wire(c.enc.verification.badges({ userIds: userIds.join(",") })),
+  },
+  mySignInHistory: {
+    service: "identity",
+    endpoint: "GET /identity/me/security/history",
+    impl: (c) => (q) => wire(c.enc.identity.mySignInHistory({ ...q })),
+  },
+  academySignIns: {
+    service: "identity",
+    endpoint: "GET /identity/security/sign-ins",
+    impl: (c) => (q) => wire(c.enc.identity.academySignIns({ ...q })),
   },
   // --- account + business entities (services/platform/tenancy/account.ts) ------------------------
   account: {
@@ -770,6 +799,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "PUT /people/documents/:documentId/archive",
     impl: (c) => (i) => wire(c.enc.people.archiveDocument(i.documentId, w(i))),
   },
+  replaceDocument: {
+    service: "people",
+    endpoint: "POST /people/documents/:documentId/replace",
+    impl: (c) => (i) => wire(c.enc.people.replaceDocument(i.documentId, w(i))),
+  },
   deleteDocument: {
     service: "people",
     endpoint: "DELETE /people/documents/:documentId",
@@ -874,6 +908,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "people",
     endpoint: "POST /people/athletes",
     impl: (c) => (i) => wire(c.enc.people.createAthlete(w(i) as never)),
+  },
+  quickAddAthlete: {
+    service: "people",
+    endpoint: "POST /people/athletes/quick-add",
+    impl: (c) => (i) => wire(c.enc.people.quickAddAthlete(w(i))),
   },
   adminTransfers: {
     service: "people",
@@ -1092,6 +1131,17 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  rejectAttendance: {
+    service: "attendance",
+    endpoint: "PUT /attendance/:eventId/reject",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.attendance.rejectAttendance(i.eventId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
   markAttendance: {
     service: "attendance",
     endpoint: "POST /attendance/:eventId/marks",
@@ -1105,6 +1155,30 @@ export const HTTP_ROUTES: HttpRoutes = {
           note: i.mark.note,
         }),
       ),
+  },
+
+  // --- gate check-in credentials (blueprint §13.7) — `services/academy/attendance/credentials.ts`
+  accessCredentials: {
+    service: "attendance",
+    endpoint: "GET /attendance/credentials",
+    impl: (c) => async (q) =>
+      wire((await c.enc.attendance.listCredentials({ holderId: q?.holderId })).credentials),
+  },
+  reportAccessCredentialLost: {
+    service: "attendance",
+    endpoint: "PUT /attendance/credentials/:id/report-lost",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.attendance.reportCredentialLost(i.credentialId, {
+          idempotencyKey: i.idempotencyKey,
+        }),
+      ),
+  },
+  revokeAccessCredential: {
+    service: "attendance",
+    endpoint: "PUT /attendance/credentials/:id/revoke",
+    impl: (c) => (i) =>
+      wire(c.enc.attendance.revokeCredential(i.credentialId, { idempotencyKey: i.idempotencyKey })),
   },
 
   // --- goals (services/coaching/development) — goals' reads and writes are all mapped --------------
@@ -1198,6 +1272,7 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Operations (BE-2): notifications, safety, medical status, documents + files.
   ...OPS_ROUTES,
+  ...FAMILY_INVITE_ROUTES,
   ...FILES_ROUTES,
   ...SEARCH_ROUTES,
   // Structure, staff + invites, rosters, registers, the coach's teams (BE-2, afternoon).
@@ -1231,6 +1306,7 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Teams › Trials (DEVELOP): the trials board over people.
   ...TRIALS_ROUTES,
+  ...INVITES_ROUTES,
   ...MARKETING_ROUTES,
 
   // Development beyond goals: tests, pathways, scouting, awards, player card extras (DEVELOP).
@@ -1256,6 +1332,9 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...SETTINGS_ROUTES,
   // Record identity + Activity (spec 056): display ids, QR tokens, comments, reactions.
   ...ACTIVITY_ROUTES,
+  ...VERIFICATION_ROUTES,
+  ...WALLET_ROUTES,
+  ...WEBHOOKS_ROUTES,
 };
 
 const DAY_MS = 86_400_000;

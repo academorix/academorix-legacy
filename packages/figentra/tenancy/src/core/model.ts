@@ -1,6 +1,5 @@
 import type { TenancySnapshot } from "@academorix/api";
 import {
-  ACADEMORIX_SCOPE_TYPES,
   isWithin,
   levelLabel,
   resolveScopeLevels,
@@ -63,7 +62,7 @@ export interface TenancyModel {
 
 export function buildTenancyModel(
   snapshot: TenancySnapshot,
-  scopeTypes: ScopeTypeSet = ACADEMORIX_SCOPE_TYPES,
+  scopeTypes: ScopeTypeSet,
 ): TenancyModel {
   const levels = resolveScopeLevels(scopeTypes, snapshot.scopeConfig);
   const granted = snapshot.grantedPaths;

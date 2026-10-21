@@ -4,6 +4,7 @@ import type { Id } from "../ids";
 import {
   applySeriesEdit,
   breakOn,
+  addToCalendarLinks,
   buildIcs,
   buildRRule,
   busyOverlapping,
@@ -1107,5 +1108,26 @@ describe("ICS feeds", () => {
     expect(webcalUrl(url)).toBe("webcal://cal.academorix.app/feeds/cal_1/tok.ics");
     expect(googleSubscribeUrl(url)).toContain("calendar.google.com");
     expect(firstNameOnly("  Layla   Al Mansoori ")).toBe("Layla");
+  });
+
+  it("builds one-event Google / Outlook links and a CANCEL method", () => {
+    const e = {
+      title: "U10 Training",
+      start: "2026-10-12T13:00:00.000Z",
+      end: "2026-10-12T14:00:00.000Z",
+      location: "Pitch 2",
+    };
+    const l = addToCalendarLinks(e);
+    expect(l.google).toContain("dates=20261012T130000Z%2F20261012T140000Z");
+    expect(l.google).toContain("text=U10%20Training");
+    expect(l.outlook).toContain("startdt=2026-10-12T13%3A00%3A00.000Z");
+    const ics = buildIcs({
+      name: "x",
+      timeZone: "UTC",
+      now: new Date(),
+      method: "CANCEL",
+      events: [],
+    });
+    expect(ics).toContain("METHOD:CANCEL");
   });
 });

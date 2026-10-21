@@ -31,6 +31,13 @@ export {
   type LiveChangeOp,
 } from "./live-changes";
 export {
+  createMessagingFeed,
+  parseMessagingFrame,
+  type MessagingEvent,
+  type MessagingFeed,
+  type MessagingListener,
+} from "./messaging-stream";
+export {
   createAssistantChat,
   type AssistantChat,
   type AssistantChatAsk,

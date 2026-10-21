@@ -441,7 +441,7 @@ async function assertEntitiesMovable(tenantId: string, organizationName: string)
 
 /**
  * Point the academy's own business entities at its (new) organization. The policy
- * `business_entities_own_academy` (migration 13) lets an academy update the entities it created
+ * `business_entities_own_academy` (migration 25) lets an academy update the entities it created
  * as long as they end up in its own organization.
  */
 async function realignEntities(tenantId: string, accountId: string): Promise<void> {

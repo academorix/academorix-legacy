@@ -43,3 +43,20 @@ export interface FileQuarantinedV1 {
 export const fileQuarantined = new Topic<FileQuarantinedV1>("file-quarantined", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `files.file-derive` v1 — a `clean` image whose purpose gets derived variants (`derive.ts`).
+ * Published by the scan verdict's side effects; only this service's `files-derive` subscription
+ * reads it. Ids only.
+ * @internal-job
+ */
+export interface FileDeriveV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  fileId: string;
+}
+
+export const fileDerive = new Topic<FileDeriveV1>("file-derive", {
+  deliveryGuarantee: "at-least-once",
+});

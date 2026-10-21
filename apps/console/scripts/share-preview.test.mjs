@@ -36,7 +36,9 @@ test("no template placeholders in the shell", () => {
   assert.equal(/\{\{|%[A-Z_]+%|\$\{/.test(metas.join("\n")), false);
 });
 
-test("the console Worker is static assets only (no per-request HTML rewriting)", () => {
+test("the console Worker rewrites only fixed per-route meta, never per-link data", () => {
   const config = wrangler.replace(/\/\/.*$/gm, "");
-  assert.equal(/"main"\s*:/.test(config), false);
+  assert.equal(/"main"\s*:\s*"worker\/index.ts"/.test(config), true);
+  const worker = readFileSync(new URL("../worker/index.ts", import.meta.url), "utf8");
+  assert.equal(/searchParams|\.search\b|\.hash\b/.test(worker), false);
 });

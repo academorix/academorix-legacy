@@ -1,10 +1,16 @@
-import type { QueueDocument, SignatureRequestView, TemplateView } from "@academorix/api";
+import type {
+  QueueDocument,
+  SignatureRequestView,
+  TemplateVersionView,
+  TemplateView,
+} from "@academorix/api";
 import {
   documentsKeys,
   useAdminAthletes,
   useApi,
   useCancelSignatureRequest,
   useDocumentQueue,
+  useDocumentTemplateVersions,
   useDocumentTemplates,
   useRejectDocument,
   useRunExpiryReminders,
@@ -15,17 +21,20 @@ import {
   useVerifyDocument,
 } from "@academorix/api/react";
 import {
+  fillTemplate,
   REJECTION_REASONS,
   TEMPLATE_KINDS,
+  TEMPLATE_VARIABLES,
   validateTemplate,
   type DocumentReviewState,
   type Id,
   type TemplateKind,
 } from "@academorix/domain";
-import { Bell, CircleCheck, CircleXmark, FileText } from "@gravity-ui/icons";
+import { ArrowsRotateRight, Bell, CircleCheck, CircleXmark, FileText } from "@gravity-ui/icons";
 import { Button, Card, Chip } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
 import { useQuery } from "@tanstack/react-query";
+import { useTenant } from "@academorix/tenancy";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
@@ -255,6 +264,17 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
       tone: "danger",
       icon: <CircleXmark aria-hidden className="size-4" />,
       onAction: (d) => setRejecting(d),
+    },
+    {
+      // The new copy is added on the athlete's Documents tab, which opens its replace drawer.
+      id: "replace",
+      label: t("console.care.care.documents.replace"),
+      icon: <ArrowsRotateRight aria-hidden className="size-4" />,
+      isAvailable: (d) =>
+        !d.archivedAt &&
+        (d.state === "rejected" || d.status === "expired" || d.status === "expiring"),
+      onAction: (d) =>
+        void navigate(`/people/athletes/${d.athleteId}?tab=documents&replace=${d.id}`),
     },
     {
       id: "open",
@@ -784,7 +804,7 @@ function TemplatesTab({ canEdit }: { canEdit: boolean }) {
       <OverlaySheet
         ariaLabel={tr("console.care.care.documents.template")}
         isOpen={editing !== null}
-        size="md"
+        size="lg"
         onOpenChange={(o) => !o && setEditing(null)}
       >
         {editing ? (
@@ -897,6 +917,38 @@ function TemplateForm({ t, onDone }: { t: TemplateView | null; onDone: () => voi
             value={body}
             onChange={(v) => setBody(String(v ?? ""))}
           />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="type-small text-muted">
+              {tr("console.care.care.documents.insertVariable")}
+            </span>
+            {TEMPLATE_VARIABLES.map((v) => (
+              // shortcut: appends at the end, not at the cursor; upgrade with the rich-text editor.
+              <Button
+                key={v}
+                size="sm"
+                variant="ghost"
+                onPress={() => setBody((b) => `${b}${b && !b.endsWith(" ") ? " " : ""}{${v}}`)}
+              >
+                {tr.dynamic(`console.care.care.documents.variable.${v}`, `{${v}}`)}
+              </Button>
+            ))}
+          </div>
+          <TemplatePreview title={title} body={body} />
+          {t ? (
+            <TemplateVersions
+              currentVersion={t.version}
+              templateId={t.id}
+              onRestore={(v) => {
+                setTitle(v.title);
+                setBody(v.body);
+                setMonths(v.validForMonths ? String(v.validForMonths) : "");
+                setRequired(v.requiredForRegistration);
+                notify.success(
+                  tr("console.care.care.documents.restoredVersion", { version: v.version }),
+                );
+              }}
+            />
+          ) : null}
           <Bound
             field={{
               name: "months",
@@ -935,5 +987,80 @@ function TemplateForm({ t, onDone }: { t: TemplateView | null; onDone: () => voi
         </div>
       </OverlayForm>
     </ResourceDrawer>
+  );
+}
+
+/** The form as a family reads it: the academy's name and logo, sample names filled in. */
+function TemplatePreview({ title, body }: { title: string; body: string }) {
+  const tr = useT();
+  const { branding } = useTenant();
+  const academy = branding?.name ?? "";
+  const text = fillTemplate(body, {
+    athlete: tr("console.care.care.documents.sampleAthlete"),
+    academy,
+  });
+  return (
+    <section aria-label={tr("console.care.care.documents.preview")} className="space-y-2">
+      <div>
+        <p className="font-medium">{tr("console.care.care.documents.preview")}</p>
+        <p className="type-small text-muted">{tr("console.care.care.documents.previewHint")}</p>
+      </div>
+      <Card className="space-y-3 border-s-4 border-accent p-4">
+        <div className="flex items-center gap-2">
+          {branding?.logoUrl ? (
+            <img alt="" className="size-8 rounded-md object-contain" src={branding.logoUrl} />
+          ) : null}
+          <span className="type-small text-muted">{academy}</span>
+        </div>
+        <p className="font-heading text-lg">{title}</p>
+        <p className="type-small whitespace-pre-wrap">{text}</p>
+      </Card>
+    </section>
+  );
+}
+
+/** Saved versions, newest first; "Use this text" loads one into the form (saving makes a new version). */
+function TemplateVersions({
+  templateId,
+  currentVersion,
+  onRestore,
+}: {
+  templateId: Id<"documentTemplate">;
+  currentVersion: number;
+  onRestore: (v: TemplateVersionView) => void;
+}) {
+  const tr = useT();
+  const versions = useDocumentTemplateVersions(templateId);
+  if (!versions.data?.length) return null;
+  return (
+    <section aria-label={tr("console.care.care.documents.versions")} className="space-y-2">
+      <p className="font-medium">{tr("console.care.care.documents.versions")}</p>
+      <ul className="divide-y divide-default rounded-md border border-default">
+        {versions.data.map((v) => (
+          <li key={v.version} className="flex items-center justify-between gap-2 p-3">
+            <div className="min-w-0">
+              <p className="truncate">{v.title}</p>
+              <p className="type-small text-muted">
+                {tr("console.care.care.documents.versionLine", {
+                  version: v.version,
+                  date: formatWhen(v.createdAt),
+                  signed: v.signed,
+                  sent: v.sent,
+                })}
+              </p>
+            </div>
+            {v.version === currentVersion ? (
+              <Chip size="sm" variant="soft">
+                <Chip.Label>{tr("console.care.care.documents.currentVersion")}</Chip.Label>
+              </Chip>
+            ) : (
+              <Button size="sm" variant="secondary" onPress={() => onRestore(v)}>
+                {tr("console.care.care.documents.restoreVersion")}
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

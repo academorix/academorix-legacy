@@ -122,6 +122,19 @@ describe("quiet hours", () => {
         ?.action,
     ).toBe("send");
   });
+
+  it("keeps a sandbox academy's non-staff recipient to the inbox", () => {
+    const plan = shouldDeliver(rsvp(), prefs(), DUBAI_AFTERNOON, { sandboxNonStaff: true });
+    expect(decision(plan, "in_app").action).toBe("send");
+    for (const d of plan.decisions.filter((x) => x.channel !== "in_app"))
+      expect(d).toMatchObject({ action: "skip" });
+    expect(decision(plan, "push").reason).toBe("sandbox");
+    expect(
+      shouldDeliver(rsvp(), prefs(), DUBAI_AFTERNOON, { sandboxNonStaff: false }).decisions.find(
+        (d) => d.channel === "push",
+      )?.action,
+    ).toBe("send");
+  });
 });
 
 describe("mandatory categories", () => {

@@ -2,18 +2,44 @@
 
 App Store Connect and Play Console screenshots captured by Maestro.
 
-## Layout
+## One command (iOS simulators, staging)
+
+Capture both languages and export every store set. Needs the dedicated simulators
+`academorix-shots-phone` (iPhone 17 Pro Max) and `academorix-shots-ipad` (iPad Pro 13" M5), the staging
+e2e build (EAS build 9ad80ddb-2731-4e51-a616-b8d6fceab8c5, `EXPO_PUBLIC_API_URL=https://staging.api.academorix.com`)
+unpacked to `~/.cache/academorix/Academorix.app`, and `maestro` on the PATH. In your own shell:
+
+```bash
+export EMAIL_SARA=... EMAIL_LINA=... DEMO_PASSWORD=...   # never in a file
+cd <repo root>
+~/.local/bin/exclusive.sh "academorix screenshots" bash apps/mobile/scripts/store-screenshots-all.sh
+```
+
+Output (raw captures stay in `.raw/`, gitignored):
+
+```
+store/screenshots/appstore/{en,ar}/{iphone-6.9,ipad-13}/*.png      1320x2868, 2064x2752
+store/screenshots/play/{en,ar}/phone/*.png                        1080x1920
+store/screenshots/play/{en,ar}/tablet-7/*.png                     1200x1920
+store/screenshots/play/{en,ar}/tablet-10/*.png                    1600x2560
+```
+
+Play sets are the same captures scaled to fit and padded with white (`PAD_COLOR`), never stretched.
+`store-screenshots-all.sh --export-only` redoes just the resize from `.raw/`.
+The pickup shot issues one pickup code in the staging demo academy (it expires on its own).
+
+## Layout (per-size capture, `store-screenshots.sh`)
 
 ```
 store/screenshots/
 ├── en-US/                      # English (US) locale
 │   ├── iphone-6.9/             # iPhone 16/17 Pro Max
 │   │   ├── 01-home.png
-│   │   ├── 02-schedule.png
-│   │   ├── 03-payments.png
-│   │   ├── 04-today.png
-│   │   ├── 05-register.png
-│   │   └── 06-progress.png
+│   │   ├── 02-pickup-code.png
+│   │   ├── 03-register.png
+│   │   ├── 04-schedule.png
+│   │   ├── 05-invoices.png
+│   │   └── 06-documents.png
 │   ├── iphone-6.5/             # Older Pro Max models
 │   ├── ipad-13/                # iPad Pro 12.9"
 │   ├── android-phone/
@@ -35,6 +61,9 @@ store/screenshots/
 | android-tablet-7   | 9:16 ratio, 1080–7680 long side| —              | 7" Android tablet              |
 | android-tablet-10  | 9:16 ratio, 1080–7680 long side| —              | 10" Android tablet             |
 
+**Russian (`ru`)**: no own set yet; App Store Connect and Play show the English (`en-US`) set for
+the Russian listing. Capture a `ru` set once the Maestro flow matches Russian labels.
+
 **Android tablets**: any resolution within 1080–7680 px on the long side and a 9:16 aspect ratio (within 0.01 tolerance).
 
 ## Command
@@ -45,7 +74,6 @@ From `apps/mobile`:
 # Set the environment (password from your shell; never in a file)
 export EMAIL_SARA="sara@example.com"
 export EMAIL_LINA="lina@example.com"
-export EMAIL_ZAIN="zain@example.com"
 export DEMO_PASSWORD="your-demo-password"
 
 # iOS (dedicated simulator, NOT the shared dev one)
@@ -70,14 +98,21 @@ The script:
 
 ## Screenshots (6 per locale, production modules only)
 
-1. **Family Home** — next session card, upcoming schedule.
-2. **Family Schedule** — week view.
-3. **Family Payments** — invoice list.
-4. **Coach Today** — today's sessions.
-5. **Coach Register** — attendance screen for a session.
-6. **Athlete Progress** — player card.
+The file number is the store order (row 19.6); upload in that order.
 
-No Studio, Footbar, AI, messaging, medical, or unreleased features.
+1. **Family Home** (Sara): next session card.
+2. **Safe pickup code** (Sara): Safety → pickup people & codes → "Code for me". Issues one real
+   code in the demo academy; it expires on its own.
+3. **Coach Register** (Lina): attendance for a session.
+4. **Family Schedule** (Sara).
+5. **Invoices** (Sara): the Payments tab list only, never a checkout or Pay screen.
+6. **Documents / sign** (Sara): forms waiting for a signature.
+
+No Studio, Footbar, AI, messaging, medical profile or unreleased features. Fictional demo world
+only (staging seed or the review academy): no real child's name or face.
+
+iPhone 6.9" and iPad 13" are both required (`supportsTablet: true`); 6.5" only if no 6.9" set
+is uploaded. Plain device captures, no caption frames: there is no compositor in the repo.
 
 ## Who uploads
 

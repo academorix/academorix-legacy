@@ -283,6 +283,13 @@ export const STRINGS: Record<string, string> = {
     "Входите с аккаунтом, на который вас пригласила академия",
   "Tell us what works and what doesn't — we read every report":
     "Расскажите, что работает, а что нет, — мы читаем каждый отзыв",
+  Desktop: "Компьютер",
+  "The console on your desktop": "Панель управления на вашем компьютере",
+  "For academy staff: the same console as the web, in its own window, with automatic updates. Check a download against its SHA-256 checksum before you install it.":
+    "Для сотрудников академии: та же панель управления, что и в браузере, в отдельном окне, с автоматическими обновлениями. Перед установкой сверьте загруженный файл с его контрольной суммой SHA-256.",
+  "SHA-256": "SHA-256",
+  "The desktop app for macOS, Windows and Linux is coming soon. Until then, the console works in any modern browser.":
+    "Приложение для macOS, Windows и Linux скоро появится. А пока панель управления работает в любом современном браузере.",
   "Talk to sales, get help, or find out how safeguarding concerns are handled.":
     "Свяжитесь с отделом продаж, получите помощь или узнайте, как рассматриваются вопросы защиты детей.",
   "Talk to us": "Свяжитесь с нами",
@@ -333,6 +340,7 @@ export const STRINGS: Record<string, string> = {
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */
 export const MARKS: Record<string, string> = {
+  "The console on your desktop": "на вашем компьютере",
   "Try it free, then grow into it": "растите вместе с нами",
   "Every sport. One academy.": "Одна академия.",
   "From sign-up to receipt, one thread": "одна цепочка",

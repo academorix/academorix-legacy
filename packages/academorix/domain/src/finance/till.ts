@@ -75,6 +75,15 @@ export function checkTillClose(input: {
   return { expectedCashMinor: totals.expectedCashMinor, varianceMinor, needsReview, blocker };
 }
 
+/**
+ * Change to hand back for cash received at the desk: tendered − due, or null when the cash
+ * received doesn't cover the amount due (or isn't a whole, non-negative amount).
+ */
+export function cashChangeMinor(dueMinor: number, tenderedMinor: number): number | null {
+  if (!Number.isSafeInteger(tenderedMinor) || tenderedMinor < dueMinor) return null;
+  return tenderedMinor - dueMinor;
+}
+
 /** A cash out can't take more than the drawer should hold. */
 export function cashOutBlocker(totals: TillTotals, amountMinor: number): string | null {
   return amountMinor > totals.expectedCashMinor

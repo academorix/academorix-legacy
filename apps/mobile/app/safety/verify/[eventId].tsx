@@ -3,12 +3,13 @@ import { useSessionSafety, useVerifyPickup } from "@academorix/api/react";
 import { PICKUP_CODE_LENGTH, type Id, type PickupPresentation } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { Button, Description, Input, Label, TextArea, TextField, useToast } from "heroui-native";
+import { Button, Description, Input, Label, TextArea, TextField } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { Camera, CircleCheck, QrCode, ShieldX } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { QrScanner } from "@/components/safety/qr-scanner";
 import {
@@ -134,6 +135,7 @@ export default function VerifyPickupScreen() {
               <TextField>
                 <Label>{t("mobile.safety.verify.codeLabel")}</Label>
                 <Input
+                  testID="verifyPickup.codeInput"
                   value={code}
                   onChangeText={(v) => setCode(v.replace(/\D/g, "").slice(0, PICKUP_CODE_LENGTH))}
                   keyboardType="number-pad"

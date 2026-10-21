@@ -5,3 +5,4 @@ export * from "./pathways";
 export * from "./awards";
 export * from "./goals";
 export * from "./shares";
+export * from "./skills";

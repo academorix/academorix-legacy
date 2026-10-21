@@ -613,8 +613,9 @@ function Disclosure({ section, site }: SectionProps<DisclosureSection>) {
             <Pictogram name="message" size={24} />
           </span>
           <p className="type-label text-muted">{site.settings.labels.safety.securityContact}</p>
-          <p className="font-semibold">{section.contact}</p>
-          <Badge className="self-start">{site.settings.labels.common.toBePublished}</Badge>
+          <a className={cn(textLinkCls, "font-semibold")} href={`mailto:${section.contact}`}>
+            {section.contact}
+          </a>
         </div>
         <div className="flex flex-col gap-6">
           <ol className="flex flex-col gap-4">

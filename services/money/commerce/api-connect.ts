@@ -330,6 +330,10 @@ export interface MerchantBalanceWire {
   refundedMinor: number;
   /** Paid out to the academy's bank (net of failed payouts). */
   paidOutMinor: number;
+  /** When the daily Stripe ↔ ledger reconciliation last ran for this currency (null: never). */
+  lastReconciledAt: string | null;
+  /** Stripe's balance minus the ledger's at that run (0 = reconciled; null: never ran). */
+  driftMinor: number | null;
 }
 
 /**
@@ -361,6 +365,8 @@ export const connectBalance = api(
           stripeFeesMinor: 0,
           refundedMinor: 0,
           paidOutMinor: 0,
+          lastReconciledAt: null,
+          driftMinor: null,
         };
         const n = Number(r.s);
         if (r.account === "platform_fees") b.feesMinor += n;
@@ -373,6 +379,31 @@ export const connectBalance = api(
         }
         by.set(r.currency, b);
       }
+      for (const [currency, run] of await read(a, latestReconciliation)) {
+        const b = by.get(currency);
+        if (b) {
+          b.lastReconciledAt = run.at;
+          b.driftMinor = run.driftMinor;
+        }
+      }
       return { balances: [...by.values()], feeBps: await payFeeBps(a.tenantID) };
     }),
 );
+
+/** The latest reconciliation per currency, for the merchant wallet (`GET …/connect/balance`). */
+async function latestReconciliation(
+  em: EntityManager,
+): Promise<Map<string, { at: string; driftMinor: number }>> {
+  const rows = await em.execute<{ currency: string; at: Date | string; drift: string }[]>(
+    `SELECT DISTINCT ON (currency) currency, created_at AS at, drift_minor::text AS drift
+       FROM reconciliation_runs
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+      ORDER BY currency, created_at DESC`,
+  );
+  return new Map(
+    rows.map((r) => [
+      r.currency,
+      { at: new Date(r.at).toISOString(), driftMinor: Number(r.drift) },
+    ]),
+  );
+}

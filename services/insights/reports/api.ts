@@ -647,6 +647,7 @@ export async function withIndex(
   tenantId: string,
   nextRunAt: Date | null,
 ) {
+  // guard-queries: global the schedule index spans tenants for the cron
   const em = orm.em.fork();
   await em.transactional(async (tx) => {
     const row = await tx.findOne(ScheduleIndexRow, { scheduleId: scheduleId as never });

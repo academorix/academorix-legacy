@@ -71,6 +71,9 @@ one afresh.
 | `unsubscribe`              | GET / POST | `/marketing/unsubscribe/:token`          | **public** — random token, hashed; GET only confirms |
 | `runDispatch` (cron `marketing-dispatch`, 1 min) | POST | `/internal/marketing/dispatch/run` | internal |
 | `submitWebsiteLead`        | POST   | `/public/marketing/website-leads`            | **public** — the landing's fallback when its form email fails: validated, 10 / 10 min per IP + 300 / h overall, honeypot, idempotent on `ref`; emailed to the team inbox via notifications |
+| `myReferral`               | GET    | `/me/referral`                               | the caller (code made on first ask while the programme is on) |
+| `referrals`                | GET    | `/marketing/referrals`                       | `marketing.view` (cursor-paginated; `status` pending · qualified · owed) |
+| `applyReferralReward`      | PUT    | `/marketing/referrals/:referralId/reward`    | `marketing.manage` (one side owed → applied; repeat is a no-op) |
 | `retryWebsiteLeads` (cron `marketing-website-leads-retry`, 5 min) | POST | `/internal/marketing/website-leads/retry` | internal — backoff 5 min → 6 h, 12 tries; row deleted once sent, purged after 30 days |
 
 Writes carry `Idempotency-Key` (24 h replay, `cache.ts`). Schedules are limited to 30 per academy
@@ -88,16 +91,29 @@ academy per run.
   the latest `sent` / `delivered` send to that person in the last `CONVERSION_WINDOW_DAYS` (14)
   gets the conversion (last touch), once per source event. Results count them per channel.
 
+## Referral programme (row 15.25)
+
+Owner decision 2026-10-11 #10: one month free for both families. Settings `marketing.referralsEnabled`
+(off by default), `marketing.referralRewardMonths` (1–3, default 1) and `marketing.referralQualify`
+(`first_payment` default · `registration`). A family's 8-character code (`referral_codes`) is made
+the first time it opens its invite. The join link carries `?ref=<code>`; people stores it on the
+registration (only for a family new to the academy) and passes it in `athlete-registered.referralCode`
+when the child is placed. `referrals.ts` then records one referral per new family (UNIQUE referee;
+unknown code, self-referral or programme off record nothing), qualifies it on that family's first
+paid invoice (`invoice-changed` kind `paid`) or at once under `registration`, and marks both rewards
+`owed` (audited `referral.qualified`). Staff give the free month and mark each side `applied`
+(audited `referral.reward_applied`). Ids only — names are resolved from identity per read.
+
 ## Integration stubs (parallel build)
 
 - Marketing settings (done): the `marketing.*` keys are Setting Values (`settings-definitions.ts`);
   `settings.ts` reads them with `tenantValuesInternal` and writes through `importLegacyOverrides`.
   A former `marketing_settings` row is moved on its first read, then deleted.
-- BYO SMS credentials: `notifications/sms-config.ts` `writeSecret` / `readSecret` /
-  `secretStatus` over `provider_credentials` → `settings.writeSecret` / `readSecret`.
+- BYO SMS credentials (done): settings `secret` keys owned by notifications
+  (`notifications/settings-definitions.ts`); former `provider_credentials` rows move on first use.
 
 ## Not in Phase 1
 
 WhatsApp, credits / top-ups and metering (Phase 2 — SMS already records provider, account model
-and units per send), A/B tests, referrals (Phase 4), CSV
+and units per send), A/B tests, CSV
 import with double opt-in (6.8), open / click tracking (provider events not wired yet).

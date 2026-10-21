@@ -1,8 +1,9 @@
-import { isSampleSize, type SampleSize, type SampleStatus } from "@academorix/domain";
+import { isSampleSize, isStaleJob, type SampleSize, type SampleStatus } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
-import { error } from "encore.dev/log";
-import { tenancy } from "~encore/clients";
+import { error, warn } from "encore.dev/log";
+import { Subscription } from "encore.dev/pubsub";
+import { notifications, tenancy } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -10,18 +11,23 @@ import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { SampleLoadRow, type SampleLoad } from "./entities";
+import { sampleLoadRequested, type SampleLoadRequestedV1 } from "./events";
 import { getOrm } from "./orm";
 
 /*
  * "Start with sample data" (spec 045 Req 11):
  *
  *   GET    /onboarding/sample   the academy's sample state — every member (the banner shows to all)
- *   POST   /onboarding/sample   load `minimal` or `full` (`none` records nothing) — settings.tenant.edit
+ *   POST   /onboarding/sample   queue a `minimal` or `full` load (`none` records nothing) and return
+ *                                at once with `loading` — settings.tenant.edit
  *   DELETE /onboarding/sample   remove the loaded sample, one click — settings.tenant.edit
  *
- * Order: insert `loading` → engine.seed → `loaded` with counts; any engine failure → engine.remove
- * (no partial sample is left) → `failed` with the reason. Each load and removal is audited with the
- * size and the row counts.
+ * Order: insert `loading` → open a background job (notifications) → publish
+ * `sample-load-requested` → (worker, as the member) engine.seed with progress on the job →
+ * `loaded` with counts; any engine failure → engine.remove (no partial sample is left) → `failed`
+ * with the reason; the job's finish puts a done / failed notification in the member's inbox.
+ * A load silent past `JOB_STALE_MS` reads as failed and may be retried. Each load and removal is
+ * audited with the size and the row counts.
  */
 
 export interface SampleStateWire {
@@ -46,17 +52,32 @@ const NONE: SampleStateWire = {
   error: null,
 };
 
-function toWire(row: SampleLoad | null): SampleStateWire {
+/** A load still `loading` long after it started lost its worker: it reads (and acts) as failed. */
+export function isStaleLoad(row: Pick<SampleLoad, "status" | "loadedAt">, now: Date): boolean {
+  return isStaleJob(
+    { status: row.status === "loading" ? "running" : row.status, updatedAt: row.loadedAt },
+    now,
+  );
+}
+
+/** A new load may start when there is none, or the last one was removed, failed or went stale. */
+export function canStartLoad(prev: Pick<SampleLoad, "status" | "loadedAt">, now: Date): boolean {
+  if (prev.status === "loaded") return false;
+  return prev.status !== "loading" || isStaleLoad(prev, now);
+}
+
+function toWire(row: SampleLoad | null, now = new Date()): SampleStateWire {
   if (!row) return NONE;
+  const stale = isStaleLoad(row, now);
   return {
-    status: row.status as SampleStatus,
+    status: stale ? "failed" : (row.status as SampleStatus),
     size: row.size as "minimal" | "full",
     loadId: row.id,
     counts: row.counts,
     removedCounts: row.removedCounts ?? null,
     loadedAt: row.loadedAt.toISOString(),
     removedAt: row.removedAt?.toISOString() ?? null,
-    error: row.error ?? null,
+    error: stale ? "Loading stopped responding. Try again." : (row.error ?? null),
   };
 }
 
@@ -91,72 +112,133 @@ export const loadOnboardingSample = api(
       requirePermission(a, "settings.tenant.edit", null);
       if (!isSampleSize(req.size))
         throw APIError.invalidArgument("size must be none, minimal or full");
+      const size = req.size;
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "loadOnboardingSample", key: req.idempotencyKey },
         async () => {
-          if (req.size === "none") return sampleState(a);
-          const orm = await getOrm();
-          const load = await withTenant(orm, a, async (em) => {
+          if (size === "none") return sampleState(a);
+          const now = new Date();
+          const load = await withTenant(await getOrm(), a, async (em) => {
             // One load at a time per academy.
             await em.execute("SELECT pg_advisory_xact_lock(hashtext(?))", [`sample:${a.tenantID}`]);
             const prev = await em.findOne(SampleLoadRow, {}, { orderBy: { loadedAt: "desc" } });
-            if (prev && (prev.status === "loaded" || prev.status === "loading"))
+            if (prev && !canStartLoad(prev, now))
               throw APIError.failedPrecondition(
-                "Sample data is already loaded. Remove it before loading again.",
+                prev.status === "loading"
+                  ? "Sample data is already loading."
+                  : "Sample data is already loaded. Remove it before loading again.",
               );
             const row = em.create(SampleLoadRow, {
               id: newPublicId("sampleLoad"),
               tenantId: a.tenantID,
-              size: req.size,
+              size,
               status: "loading",
               counts: {},
               removedCounts: null,
               error: null,
               loadedBy: a.userID,
-              loadedAt: new Date(),
+              loadedAt: now,
               removedAt: null,
             });
             await em.flush();
             return row;
           });
-
-          let counts: Record<string, number> = {};
-          let errorMsg: string | null = null;
+          // Row 20.3: the seed makes dozens of owner calls — too long for one request. It runs
+          // in the background; the member follows it in the notification centre.
+          let jobId: string | null = null;
           try {
-            counts = (await tenancy.seedSampleTenant({ size: req.size })).counts;
+            jobId = (
+              await notifications.startBackgroundJob({
+                kind: "sample_data",
+                label: size === "full" ? "Sample data (full)" : "Sample data",
+                total: null,
+                link: "/athletes",
+              })
+            ).jobId;
           } catch (e) {
-            errorMsg = e instanceof Error ? e.message.slice(0, 300) : "sample load failed";
-            error("onboarding: sample load failed; removing what it created", { error: errorMsg });
-            try {
-              await tenancy.removeSampleData();
-            } catch (cleanup) {
-              error("onboarding: sample cleanup failed", {
-                error: cleanup instanceof Error ? cleanup.message : String(cleanup),
-              });
-            }
-          }
-          const done = await withTenant(orm, a, async (em) => {
-            const row = await em.findOneOrFail(SampleLoadRow, { id: load.id });
-            row.status = errorMsg ? "failed" : "loaded";
-            row.counts = counts;
-            row.error = errorMsg;
-            await em.flush();
-            return row;
-          });
-          if (!error)
-            await recordAudit(a, a.tenantID, {
-              action: "sample_data.loaded",
-              scopePath: a.grantedPaths[0]?.split(".")[0] ?? "root",
-              target: { type: "settings", id: done.id, label: "Sample data" },
-              reason: describeCounts(req.size, counts),
-              idempotencyKey: req.idempotencyKey,
+            warn("onboarding: no background job for the sample load", {
+              error: e instanceof Error ? e.message : String(e),
             });
-          return toWire(done);
+          }
+          await sampleLoadRequested.publish({
+            version: 1,
+            loadId: load.id,
+            tenantId: a.tenantID,
+            size,
+            jobId,
+            idempotencyKey: req.idempotencyKey,
+            actor: a,
+          });
+          return toWire(load, now);
         },
       );
     }),
 );
+
+/** The background worker: seed as the member who asked, then record, audit and notify. */
+export async function runSampleLoad(msg: SampleLoadRequestedV1): Promise<void> {
+  const a = msg.actor;
+  const as = { authData: a };
+  const orm = await getOrm();
+  const tenant = { tenantID: msg.tenantId };
+  const current = await withTenant(orm, tenant, (em) =>
+    em.findOne(SampleLoadRow, { id: msg.loadId as never }),
+  );
+  // At-least-once delivery: a load that already finished is not run again.
+  if (!current || current.status !== "loading") return;
+
+  let counts: Record<string, number> = {};
+  let errorMsg: string | null = null;
+  try {
+    counts = (await tenancy.seedSampleTenant({ size: msg.size, jobId: msg.jobId }, as)).counts;
+  } catch (e) {
+    errorMsg = e instanceof Error ? e.message.slice(0, 300) : "sample load failed";
+    error("onboarding: sample load failed; removing what it created", { error: errorMsg });
+    try {
+      await tenancy.removeSampleData(as);
+    } catch (cleanup) {
+      error("onboarding: sample cleanup failed", {
+        error: cleanup instanceof Error ? cleanup.message : String(cleanup),
+      });
+    }
+  }
+  const done = await withTenant(orm, tenant, async (em) => {
+    const row = await em.findOneOrFail(SampleLoadRow, { id: msg.loadId as never });
+    row.status = errorMsg ? "failed" : "loaded";
+    row.counts = counts;
+    row.error = errorMsg;
+    await em.flush();
+    return row;
+  });
+  if (!errorMsg)
+    await recordAudit(a, msg.tenantId, {
+      action: "sample_data.loaded",
+      scopePath: a.grantedPaths[0]?.split(".")[0] ?? "root",
+      target: { type: "settings", id: done.id, label: "Sample data" },
+      reason: describeCounts(msg.size, counts),
+      idempotencyKey: msg.idempotencyKey,
+    });
+  if (msg.jobId)
+    await notifications
+      .updateBackgroundJob(
+        { jobId: msg.jobId, status: errorMsg ? "failed" : "done", error: errorMsg },
+        as,
+      )
+      .catch((e: unknown) =>
+        warn("onboarding: sample job not closed", {
+          error: e instanceof Error ? e.message : String(e),
+        }),
+      );
+}
+
+export const _sampleLoadWorker = new Subscription(sampleLoadRequested, "onboarding-sample-load", {
+  handler: runSampleLoad,
+  // The seed takes up to a few minutes; a failure is recorded (and cleaned up), never retried
+  // blindly — the member loads again. A redelivery finds the load finished and returns.
+  ackDeadline: "10m",
+  retryPolicy: { maxRetries: 0 },
+});
 
 interface RemoveRequest {
   idempotencyKey: Header<"Idempotency-Key">;
@@ -174,8 +256,12 @@ export const removeOnboardingSample = api(
         async () => {
           const orm = await getOrm();
           const current = await latest(a);
-          if (!current || (current.status !== "loaded" && current.status !== "failed"))
-            throw APIError.notFound("There is no sample data to remove");
+          const removable =
+            current &&
+            (current.status === "loaded" ||
+              current.status === "failed" ||
+              isStaleLoad(current, new Date()));
+          if (!current || !removable) throw APIError.notFound("There is no sample data to remove");
           const { counts } = await tenancy.removeSampleData();
           const done = await withTenant(orm, a, async (em) => {
             const row = await em.findOneOrFail(SampleLoadRow, { id: current.id });

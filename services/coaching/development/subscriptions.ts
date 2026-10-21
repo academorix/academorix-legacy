@@ -31,6 +31,7 @@ import { settleAfterWrite } from "./api-goals";
 import { DevEnrollmentRow } from "./entities";
 import { getOrm } from "./orm";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
+import { rebaseParams, rebaseSql } from "../../lib/ltree";
 
 /*
  * development follows its owners' events into its read models. Every handler is an upsert
@@ -125,23 +126,28 @@ export const _scopeMoves = new Subscription(scopeChanged, "development-follow-sc
     await inTenant(msg.tenantId, async (em) => {
       for (const t of ["dev_teams", "dev_enrollments"])
         await em.execute(
-          `UPDATE ${t} SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
+          `UPDATE ${t} SET scope_path = ${rebaseSql("scope_path")}
             WHERE scope_path <@ ?::ltree`,
-          [msg.path, msg.oldPath, msg.oldPath],
+          [...rebaseParams(msg.oldPath!, msg.path), msg.oldPath],
         );
     });
   },
 });
 
-/** Wearable data → pending card suggestions (coach-approved, pre-fill only). */
+/**
+ * Wearable data → goal-metric readings + pending card suggestions (coach-approved, pre-fill
+ * only); then wearable performance goals settle (auto-achieve when met).
+ */
 export const _wearables = new Subscription(
   wearableSessionImported,
   "development-wearable-suggestions",
   {
-    handler: async (msg) =>
-      inTenant(msg.tenantId, async (em) => {
+    handler: async (msg) => {
+      await inTenant(msg.tenantId, async (em) => {
         await applyWearableSession(em, msg);
-      }),
+      });
+      await settleAfterWrite(msg.tenantId, [msg.athleteId]);
+    },
   },
 );
 

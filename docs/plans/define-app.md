@@ -11,7 +11,7 @@ Encore's compiler reads source without running it, so every primitive is a top-l
 database), and costs us factories, presets and shared defaults: ~60–120 lines of copied boilerplate per service ×
 36 services, plus hand-kept `inventory.json` / `TOPICS.md`.
 
-The **encore-compose** plan (`/Users/akouta/Projects/enterprise-ci-cd/docs/plans/encore-compose.md`, owned by the
+The **encore-compose** plan (`/Users/akouta/Projects/platform/docs/plans/encore-compose.md`, owned by the
 CI agent) already solves the infrastructure half: a `figentra.yaml` per service (`kind-encore-service`, `app:`
 required) → `figentra encore compose [--check]` writes the literal service files. Two pieces are still missing:
 
@@ -57,6 +57,10 @@ export const returnLoan = defineEndpoint(
 );
 ```
 
+- **Shipped (package half):** `@academorix/backend-kit/endpoint` exports `defineEndpoint`, `createDefineEndpoint(context)`
+  (a service's own `defineEndpoint` whose handlers get e.g. `ctx.auth`), `isEndpoint`, `encoreApiOptions` (the literal
+  `api()` options), `validateEndpoint` (the lint rules below) and `buildEndpointRegistry` (the `endpoints.json`
+  content; throws on any broken rule or duplicate route). Emitting the files is compose's job (CI agent).
 - Request/response types come from the handler signature (compose's spike checks Encore accepts types imported
   from a workspace package).
 - Options must be literal-evaluable (no runtime values); compose rejects anything it can't serialise.
@@ -112,15 +116,14 @@ figentra.yaml (app + services) + defineEndpoint()  ──►  figentra encore co
 2. `kind-encore-app` holds service **defaults/presets**: middlewares, the idempotency store, rate limits, event
    delivery guarantee — applied to every generated service (replaces the old `defineApp({ defaults })`).
 3. `kind-encore-service.encore.workflows: true` adds the workflow tick topic + cron (14.15).
-4. Validation: event types carry `version`; a v2 topic must declare its v1 predecessor (14.20).
+4. Validation: event types carry `version`; a v2 topic must declare its v1 predecessor (14.20 — the policy and the interim check: `docs/standards/event-versioning.md`).
 5. The gateway / CORS stays in the app manifest → generated `encore.app` (one gateway per product).
 
 ## Delivery (post-launch, after compose ships)
 
-1. `defineEndpoint()` + registry emission for one service; generated `api.ts` byte-identical to today's endpoints.
-2. Hooks generator and Refine provider read the registry (14.1–14.5).
-3. Permission catalog, MCP tools and ⌘K read it.
-4. Move services one group at a time with structure Wave C (Sonnet), `compose --check` as the gate.
+One service first (generated `api.ts` byte-identical to today), then the registry consumers (hooks, Refine,
+permission catalog, MCP tools, ⌘K), then services by group with structure Wave C. Open work: `REMAINING-TASKS.md` rows 14.17,
+14.22, 14.1–14.5 and 14.23.
 
 ## What changed from the first draft (superseded)
 

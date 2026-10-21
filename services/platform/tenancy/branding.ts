@@ -1,0 +1,198 @@
+import { planCapabilities } from "@academorix/api";
+import { academyEmailPalette } from "@academorix/backend-kit/academy-email-palette";
+import type { EmailPalette } from "@academorix/theming/email";
+import { withGlobal, withTenant } from "@academorix/db";
+import { api } from "encore.dev/api";
+import { Subscription } from "encore.dev/pubsub";
+import { config, settings } from "~encore/clients";
+
+import { guard } from "../../lib/errors";
+import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
+import { authAs } from "../../lib/synthetic-auth";
+import { settingsChanged } from "../settings/events";
+import { sanitiseFromName, sanitiseReplyTo } from "./branding-name";
+import { brandingCache } from "./cache";
+import { TenantRow } from "./entities";
+import { tenantUpdated } from "./events";
+import { getOrm } from "./orm";
+import { planOf } from "./plans";
+import { themeWire } from "./theme";
+
+export { sanitiseFromName, sanitiseReplyTo };
+
+/*
+ * Spec 057 §4.2 (V.6): the one branding read every surface (email, push, PDF) takes. The plan
+ * gate lives here only: an academy without `academyBranding` gets `source: "fallback"`
+ * (Academorix frame) and no caller checks the plan itself. The academy name is always returned
+ * because copy needs it; only the frame (logo, palette, theme, from-name) falls back.
+ *
+ * V.7: `branding.email.fromName` (sanitised again here) overrides the academy name as the From
+ * display name; the operator's platform `branding.fallback` forces the Academorix frame for
+ * every academy. Answers are cached in `tenancy-runtime` for 5 min, cleared per academy on
+ * `tenant-updated` and on a `branding.*` settings change.
+ *
+ * `branding.email.replyTo` (sanitised again here) is the Reply-To on academy mail (row 2.36);
+ * empty or unusable = no Reply-To.
+ */
+
+export interface AcademyBranding {
+  academy: { id: string; name: string; shortName: string | null };
+  /** The academy logo for email (absolute URL), null = name only. */
+  logoUrl: string | null;
+  /** Email band / keyline, contrast-checked; null = the Academorix night band and volt rule. */
+  palette: EmailPalette | null;
+  theme: TenantThemeInputWire | null;
+  /** Display name before notifications@academorix.com; null = plain "Academorix". */
+  email: { fromName: string | null; replyTo: string | null };
+  /** The academy's working language (en | ar), the fallback for its mail. */
+  defaultLocale: string | null;
+  /** V.18: the academy allows its short name on push for members of 2+ academies. */
+  pushAcademyName: boolean;
+  source: "academy" | "fallback";
+}
+
+/** The `branding.*` settings values brandingFor applies (defaults when unreadable). */
+export interface BrandingPrefs {
+  /** `branding.email.fromName`; "" = the academy name. */
+  fromName: string;
+  /** `branding.email.replyTo`; "" = no Reply-To. */
+  replyTo: string;
+  /** `branding.push.academyName`. */
+  pushAcademyName: boolean;
+  /** Platform `branding.fallback`: the operator forced the Academorix frame. */
+  forceFallback: boolean;
+}
+
+export const DEFAULT_PREFS: BrandingPrefs = {
+  fromName: "",
+  replyTo: "",
+  pushAcademyName: true,
+  forceFallback: false,
+};
+
+const BRANDING = "academyBranding";
+
+/** Pure: the branding for an academy row, given its entitlement and `branding.*` settings. */
+export function resolveBranding(
+  t: {
+    id: string;
+    name: string;
+    logoUrl: string | null;
+    theme: unknown;
+    defaultLocale: string | null;
+  },
+  entitled: boolean,
+  prefs: BrandingPrefs = DEFAULT_PREFS,
+): AcademyBranding {
+  const base = {
+    academy: { id: t.id, name: t.name, shortName: null },
+    defaultLocale: t.defaultLocale,
+    pushAcademyName: prefs.pushAcademyName,
+  };
+  if (!entitled || prefs.forceFallback)
+    return {
+      ...base,
+      logoUrl: null,
+      palette: null,
+      theme: null,
+      email: { fromName: null, replyTo: null },
+      source: "fallback",
+    };
+  return {
+    ...base,
+    logoUrl: t.logoUrl,
+    palette: academyEmailPalette(t.theme),
+    theme: themeWire(t.theme),
+    email: {
+      fromName: sanitiseFromName(prefs.fromName) ?? sanitiseFromName(t.name),
+      replyTo: sanitiseReplyTo(prefs.replyTo),
+    },
+    source: "academy",
+  };
+}
+
+/** Pure: `branding.*` settings entries → prefs; a missing or mistyped value keeps its default. */
+export function prefsFrom(entries: { key: string; value: unknown }[]): BrandingPrefs {
+  const v = (key: string) => entries.find((e) => e.key === key)?.value;
+  const fromName = v("branding.email.fromName");
+  const replyTo = v("branding.email.replyTo");
+  const push = v("branding.push.academyName");
+  const fallback = v("branding.fallback");
+  return {
+    fromName: typeof fromName === "string" ? fromName : DEFAULT_PREFS.fromName,
+    replyTo: typeof replyTo === "string" ? replyTo : DEFAULT_PREFS.replyTo,
+    pushAcademyName: typeof push === "boolean" ? push : DEFAULT_PREFS.pushAcademyName,
+    forceFallback: typeof fallback === "boolean" ? fallback : DEFAULT_PREFS.forceFallback,
+  };
+}
+
+async function isEntitled(tenantId: string): Promise<boolean> {
+  const orm = await getOrm();
+  const plan = await withTenant(orm, { tenantID: tenantId }, (em) => planOf(em));
+  if (!planCapabilities(plan?.plan ?? null).includes(BRANDING)) return false;
+  const authData = authAs({ tenantID: tenantId, name: "Branding" });
+  return (await config.capabilityFlag({ key: BRANDING }, { authData })).on;
+}
+
+async function prefsOf(tenantId: string): Promise<BrandingPrefs> {
+  const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "branding." });
+  return prefsFrom(entries);
+}
+
+async function compute(tenantId: string): Promise<AcademyBranding | null> {
+  const orm = await getOrm();
+  const t = await withGlobal(orm, (em) => em.findOne(TenantRow, { id: tenantId as never }));
+  if (!t) return null;
+  // A failed entitlement or settings read gives the Academorix frame / defaults; the send goes on.
+  const [ok, prefs] = await Promise.all([
+    isEntitled(t.id).catch(() => false),
+    prefsOf(t.id).catch(() => DEFAULT_PREFS),
+  ]);
+  return resolveBranding(
+    {
+      id: t.id,
+      name: t.name,
+      logoUrl: t.logoUrl ?? null,
+      theme: t.theme,
+      defaultLocale: t.defaultLocale ?? null,
+    },
+    ok,
+    prefs,
+  );
+}
+
+/** `brandingFor(tenantId)` — internal; null for an unknown academy. */
+export const brandingFor = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/branding" },
+  async (req: { tenantId: string }): Promise<{ branding: AcademyBranding | null }> =>
+    guard(async () => {
+      const key = { tenant: req.tenantId };
+      // The cache is best-effort: a miss or an unreachable cache reads through.
+      const hit = await brandingCache.get(key).catch(() => undefined);
+      if (hit) return { branding: JSON.parse(hit.branding) as AcademyBranding };
+      const branding = await compute(req.tenantId);
+      if (branding)
+        await brandingCache.set(key, { branding: JSON.stringify(branding) }).catch(() => undefined);
+      return { branding };
+    }),
+);
+
+async function forget(tenantId: string) {
+  await brandingCache.delete({ tenant: tenantId }).catch(() => undefined);
+}
+
+export const _brandingOnTenantUpdated = new Subscription(tenantUpdated, "branding-cache-tenant", {
+  handler: async (msg) => forget(msg.tenantId),
+});
+
+// shortcut: a platform-scope `branding.fallback` change can't clear every academy's entry, so it
+// applies within the 5 min TTL; add a cache-wide version key if incidents need it faster.
+export const _brandingOnSettingsChanged = new Subscription(
+  settingsChanged,
+  "branding-cache-settings",
+  {
+    handler: async (msg) => {
+      if (msg.tenantId && msg.key.startsWith("branding.")) await forget(msg.tenantId);
+    },
+  },
+);

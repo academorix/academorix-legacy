@@ -11,12 +11,14 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `setScopeLevels`            | POST   | `/tenancy/scope-levels`                    | yes      | `dryRun` preview or commit; `Idempotency-Key`                                                        |
 | `account`                   | GET    | `/account`                                 | yes      | `settings.tenant.view`                                                                               |
 | `accountAcademies`          | GET    | `/account/academies`                       | yes      |                                                                                                      |
+| `organizationBilling`       | GET    | `/account/billing`                         | yes      | `settings.billing.manage` + organization owner / admin; usage vs plan, add-on seats and quote, invoice preview (row 2.72) |
 | `businessEntities`          | GET    | `/account/entities`                        | yes      |                                                                                                      |
 | `createBusinessEntity`      | POST   | `/account/entities`                        | yes      | `settings.tenant.edit`; `Idempotency-Key`                                                            |
 | `updateBusinessEntity`      | PATCH  | `/account/entities/:id`                    | yes      | `Idempotency-Key`                                                                                    |
 | `setBusinessEntityStatus`   | PUT    | `/account/entities/:id/status`             | yes      | idempotent transition                                                                                |
 | `resolveScope`              | POST   | `/internal/tenancy/resolve-scope`          | internal | node path for services that denormalise `scope_path`                                                 |
 | `tenantSummaries`           | POST   | `/internal/tenancy/tenant-summaries`       | internal |                                                                                                      |
+| `brandingFor`               | POST   | `/internal/tenancy/branding`               | internal | spec 057 V.6: academy name, logo, email palette, from-name, `source` (plan gate `academyBranding`, Academorix fallback); V.7 settings `branding.email.fromName`, `branding.push.academyName`, platform `branding.fallback`; cached 5 min in `tenancy-runtime/branding`, cleared on `tenant-updated` and `branding.*` `settings-changed` |
 | `provisionTenant`           | POST   | `/internal/tenancy/provision`              | internal | account + tenant + levels + root node                                                                |
 | `reconcileProvisioning`     | POST   | `/internal/tenancy/reconcile-provisioning` | internal | cron every 5 min                                                                                     |
 | `seed`                      | POST   | `/dev/seed`                                | none     | demo world; **local / development only** (`lib/seed/policy.ts`; not_found elsewhere)                 |
@@ -54,7 +56,7 @@ reconcile cron activates nodes stuck for more than 2 minutes.
 **Moving a node** rewrites every path under it in one statement and publishes `moved` with
 `oldPath`; iam (and every future service with a `scope_path` column) rewrites its copies.
 
-Events: `scope-changed` v1, `trial-reminder` v1 (`events.ts`). Publishes `audit-recorded` v1 for every write.
+Events: `scope-changed` v1, `trial-reminder` v1, `academy-signed-up` v1 (self-serve sign-up with the visitor's Advertising yes only; hashed email, no tenant id — marketing relays it as a server-side ad conversion) (`events.ts`). Publishes `audit-recorded` v1 for every write.
 
 **Self-serve sign-up** (`signup.ts`): a verified account (identity's `accountStatus`) founds an
 academy — `provisionTenant` (country, language, currency from the country, sports; levels academy
@@ -64,7 +66,7 @@ the session switched into it (identity's `switchTenant`), and `academy.created` 
 audit events. Steps 2+ run with AuthData the server builds for the new tenant.
 
 **Organizations** (BL 2.12, `organizations.ts`, `org-access.ts`, `rollups.ts`, `org-jobs.ts`;
-ADR 0011): an organization is an `accounts` row; `account_members` (migration 12 + 13) says who
+ADR 0025): an organization is an `accounts` row; `account_members` (migration 13 + 25) says who
 belongs to it — owner / admin / viewer, with a reach (`academy_ids`, null = every academy). Rules are
 `@academorix/domain` `organizations.ts`. A role is layered on per-academy grants: in each academy in
 reach the member gets the academy membership and one iam grant of the same role on the root, tagged
@@ -73,7 +75,7 @@ removed, exactly those grants are revoked. The home reads `academy_rollups` (RLS
 academy) under each academy's own tenant context: events mark rows dirty (`invoice-changed`,
 `athlete-registered`, `enrollment-changed`, `safety-alert` `concern_raised` → `rollup_concerns`), the
 cron recomputes them from `reports.academyRollupFigures`. Moving an academy moves its own business
-entities (policy `business_entities_own_academy`, migration 13) and refuses while one is shared.
+entities (policy `business_entities_own_academy`, migration 25) and refuses while one is shared.
 
 **Plans** (`plans.ts`, `tenant_plans`, RLS ENABLE + FORCE): one row per academy; no row = an academy
 we provisioned (no limits). Limits come from `@academorix/domain` `ACADEMY_PLANS` and are enforced
@@ -93,20 +95,50 @@ read-only before that). Read-only is enforced centrally: identity's authHandler 
 reads are untouched; `choosePlan` is exempt. Nothing is deleted. Migration 6 moved academies on
 the retired Free plan to a fresh 15-day Pro trial counted from the migration.
 
+**Automatic suspension stages** (row 2.71, owner decision D-10, migration 20, `dunning.ts`): the
+billing webhook starts `unpaid_since` on the first failed renewal and clears it, the stage and any
+hold on `invoice.paid` (access returns on the next call). The hourly `tenancy-dunning-sweep` turns
+unpaid days into a stage — `read_only` at `billing.dunning.readOnlyDays` (14) and `suspended` at
+`billing.dunning.suspendDays` (30); platform settings an operator may override per academy —
+audits each change and publishes `dunning-stage` v1 (notifications → `account.subscription_unpaid`,
+in-app + email, to `settings.billing.manage` holders). `planState` answers `staffReadOnly` (the
+authHandler applies it to staff roles only, so families are unaffected) or `suspended`. The
+operator override is `opsDunningHold` (`PUT /internal/ops/tenancy/:id/dunning-hold`, via support's
+`PUT /support/operator/tenants/:id/dunning-hold`): hold until a date, or end the hold.
+
 ## Console structure (BE-2, 2026-09-30) — `console.ts`
 
 `GET /tenancy/structure` · `GET|POST /tenancy/seasons` · `GET /tenancy/seasons/:id` ·
 `PUT /tenancy/seasons/:seasonId/status` · `GET /tenancy/sports` ·
 `PUT /tenancy/sports/:sportKey/{enabled,terminology}` · `POST /tenancy/branches` ·
 `GET /tenancy/regions` · `PUT /tenancy/regions/move` · `PUT /tenancy/regions/:regionId/archive` ·
-`GET|POST /tenancy/teams` (`upsertTeam`: create a team node + profile + coaches) ·
-`GET /tenancy/teams/:teamId` · `GET /tenancy/my-teams` · `GET /tenancy/staff` · internal
+`GET|POST /tenancy/teams` (`upsertTeam`: create a team node + profile + coaches; the coach list is
+the source of truth for coach grants — iam follows `team-changed`, see iam's README) ·
+`GET /tenancy/teams/:teamId` · `GET /tenancy/my-teams` · `GET /tenancy/staff` · `GET /tenancy/search/staff` (⌘K staff hits) · internal
 `joinStaff` (iam's accepted invite). Reads `structure.view`; writes `structure.edit`
 (`teams.create` on the branch for teams). New tables `structure_regions` (commercial regions;
 one derived from the country until saved) and `structure_nodes` (branch / organization profiles),
-RLS ENABLE + FORCE. Season windows / age rules are not stored per season yet (answered empty).
+RLS ENABLE + FORCE. Seasons, registration windows, age rules and the rollover live only here
+(`structure_seasons`, `structure_registration_windows`, `structure_age_rules`; `seasons-rules.ts`) —
+`services/academy/structure` keeps no copy (row 2.40).
 Fixed: moving a scope node (`saveNode`) failed with "invalid positions" (ltree `subpath` on the
 node itself).
+
+## Staff assignments and transfers (row 2.13, M8, gap audit G4) — `staff-assignments.ts`
+
+`GET /tenancy/staff/:staffId/assignments` (structure.view: branch history newest first, transfers,
+the current branch) · `POST /tenancy/staff/:staffId/assignments` (first branch + role; refused while
+one is open) · `POST /tenancy/staff/:staffId/transfers` (request a move; structure.edit on the target
+branch; one open transfer per staff member) · `PUT /tenancy/staff-transfers/:transferId/decision`
+(`approve` / `reject` with a note on the target branch; `cancel` by the requester or either branch;
+a repeat is a no-op). Rules are the domain's `staff-assignments.ts`. Completing closes the old
+assignment the day before the effective date and opens the new one — history is never rewritten.
+A transfer already due completes on approval; later ones are completed by the
+`tenancy-staff-transfer-sweep` cron (1 h) from `staff_transfer_schedule` (global: tenant ids + due
+dates only). Tables `staff_assignments`, `staff_transfers`: RLS ENABLE + FORCE. Audited
+`staff.assigned`, `staff_transfer.{requested,approved,rejected,cancelled,completed}` (the sweep's
+completions are not audited yet). Not yet: front-desk approvals inbox, coach grants re-pointed on
+completion, the D3 clash check, the People 360 timeline and the console screen (row 2.13).
 
 ## Tenant context, archive, invoicing map (OPS, 2026-10-03) — `tenant-context.ts`
 
@@ -139,8 +171,11 @@ Secrets declared here: `SeedKey` (`secrets.ts`). Runbook: `docs/staging.md`; acc
 
 **Subscription billing** (ADR 0006, `billing.ts`, `billing-provider.ts`, `tenant_subscriptions`,
 RLS ENABLE + FORCE, migration 10): Stripe Billing on the platform account. Prices are found by
-`lookup_key` (`academorix_<plan>_<interval>_aed_<amount>`) and created from `ACADEMY_PLANS` on first
-use. Dunning → plan status via `planStatusForSubscription`: active / trialing → active, past_due keeps
+`lookup_key` (`academorix_<plan>_<interval>_<book>_v<version>_<currency>_<amount>`) and created on
+first use from the regional price books (`@academorix/domain` `price-books.ts`, row 20.17): the
+academy's billing country (its sign-up country, never the visitor's IP) picks the book and currency;
+the quote is pinned on `tenant_subscriptions` (migration 15) so later price-book versions never
+reprice it (grandfathering), and `GET /tenancy/plan` returns it as `pricing`. Dunning → plan status via `planStatusForSubscription`: active / trialing → active, past_due keeps
 working (`billingStatus` on `GET /tenancy/plan`, console banner), unpaid / canceled → read_only. An
 older webhook event never overwrites a newer state (`provider_event_at`). Local / test: a fake
 provider (checkout completes at once); elsewhere without `StripeSecretKey` billing reports

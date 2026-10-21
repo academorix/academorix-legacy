@@ -1,6 +1,5 @@
 import {
   ageOn,
-  GOAL_LIMIT_DEFAULT,
   cardNumbersHidden,
   cardPortrait,
   SPECIAL_CARD_LABEL,
@@ -20,7 +19,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
   CardPhotoRow,
-  DevSettingsRow,
+  CardSettingsRow,
   SpecialCardRow,
   type DevAthlete,
   type SpecialCardRec,
@@ -173,15 +172,14 @@ export const savePlayerCardSettings = api(
         async () => {
           const orm = await getOrm();
           const before = await withTenant(orm, a, async (em) => {
-            const row = await em.findOne(DevSettingsRow, {});
+            const row = await em.findOne(CardSettingsRow, {});
             const prev = row?.hideNumbersUnderAge ?? null;
             if (row) {
               row.hideNumbersUnderAge = next;
               row.updatedAt = new Date();
             } else
-              em.create(DevSettingsRow, {
+              em.create(CardSettingsRow, {
                 tenantId: a.tenantID as never,
-                goalLimit: GOAL_LIMIT_DEFAULT,
                 hideNumbersUnderAge: next,
                 updatedAt: new Date(),
               });

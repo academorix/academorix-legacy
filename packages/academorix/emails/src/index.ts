@@ -32,6 +32,10 @@ import LeadMessageEmail, {
   subject as leadMessageSubject,
   type LeadMessageEmailProps,
 } from "./emails/lead-message";
+import LeadReceivedEmail, {
+  subject as leadReceivedSubject,
+  type LeadReceivedEmailProps,
+} from "./emails/lead-received";
 import MarketingCampaignEmail, {
   subject as marketingCampaignSubject,
   type MarketingCampaignEmailProps,
@@ -48,6 +52,10 @@ import PasswordBreachedEmail, {
   subject as passwordBreachedSubject,
   type PasswordBreachedEmailProps,
 } from "./emails/password-breached";
+import PasswordChangedEmail, {
+  subject as passwordChangedSubject,
+  type PasswordChangedEmailProps,
+} from "./emails/password-changed";
 import FactorChangedEmail, {
   subject as factorChangedSubject,
   type FactorChangedEmailProps,
@@ -56,6 +64,10 @@ import NewSignInEmail, {
   subject as newSignInSubject,
   type NewSignInEmailProps,
 } from "./emails/new-sign-in";
+import SignInAttemptsEmail, {
+  subject as signInAttemptsSubject,
+  type SignInAttemptsEmailProps,
+} from "./emails/sign-in-attempts";
 import PaymentDueEmail, {
   subject as paymentDueSubject,
   type PaymentDueEmailProps,
@@ -115,10 +127,12 @@ export type {
   FamilyInviteEmailProps,
   IncidentReportEmailProps,
   LeadMessageEmailProps,
+  LeadReceivedEmailProps,
   MagicLinkEmailProps,
   MarketingCampaignEmailProps,
   NewSignInEmailProps,
   PasswordBreachedEmailProps,
+  PasswordChangedEmailProps,
   PaymentDueEmailProps,
   PaymentFailedEmailProps,
   PaymentReceiptEmailProps,
@@ -126,6 +140,7 @@ export type {
   ReportDigestEmailProps,
   ResetPasswordEmailProps,
   SessionChangeEmailProps,
+  SignInAttemptsEmailProps,
   StaffInviteEmailProps,
   StaffInviteRole,
   TrialReminderEmailProps,
@@ -140,10 +155,12 @@ export {
   FamilyInviteEmail,
   IncidentReportEmail,
   LeadMessageEmail,
+  LeadReceivedEmail,
   MagicLinkEmail,
   MarketingCampaignEmail,
   NewSignInEmail,
   PasswordBreachedEmail,
+  PasswordChangedEmail,
   PaymentDueEmail,
   PaymentFailedEmail,
   PaymentReceiptEmail,
@@ -151,6 +168,7 @@ export {
   ReportDigestEmail,
   ResetPasswordEmail,
   SessionChangeEmail,
+  SignInAttemptsEmail,
   StaffInviteEmail,
   TrialReminderEmail,
   VerifyEmail,
@@ -179,9 +197,13 @@ export interface EmailTemplates {
   "account-exists": AccountExistsEmailProps;
   "reset-password": ResetPasswordEmailProps;
   "new-sign-in": NewSignInEmailProps;
+  "sign-in-attempts": SignInAttemptsEmailProps;
   "factor-changed": FactorChangedEmailProps;
   "password-breached": PasswordBreachedEmailProps;
+  "password-changed": PasswordChangedEmailProps;
   "trial-reminder": TrialReminderEmailProps;
+  // Website → the Academorix team inbox
+  "lead-received": LeadReceivedEmailProps;
 }
 export type EmailTemplateName = keyof EmailTemplates;
 
@@ -209,9 +231,12 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "account-exists": AccountExistsEmail,
   "reset-password": ResetPasswordEmail,
   "new-sign-in": NewSignInEmail,
+  "sign-in-attempts": SignInAttemptsEmail,
   "factor-changed": FactorChangedEmail,
   "password-breached": PasswordBreachedEmail,
+  "password-changed": PasswordChangedEmail,
   "trial-reminder": TrialReminderEmail,
+  "lead-received": LeadReceivedEmail,
 };
 
 /** Subject line per template, in the template's locale. */
@@ -236,9 +261,12 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "account-exists": accountExistsSubject,
   "reset-password": resetPasswordSubject,
   "new-sign-in": newSignInSubject,
+  "sign-in-attempts": signInAttemptsSubject,
   "factor-changed": factorChangedSubject,
   "password-breached": passwordBreachedSubject,
+  "password-changed": passwordChangedSubject,
   "trial-reminder": trialReminderSubject,
+  "lead-received": leadReceivedSubject,
 };
 
 export interface RenderedEmail {

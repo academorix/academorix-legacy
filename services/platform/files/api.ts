@@ -1,23 +1,29 @@
-import { validateFile } from "@academorix/domain";
+import { storageAllowance, validateFile } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
+import { tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { assertStorageRoom } from "../../lib/plan-limits";
 import { recordAudit } from "./audit-publish";
-import { careFiles } from "./bucket";
+import { brandAssetUrl, publishBrandAsset } from "./brand-assets";
+import { careFiles, variantKey } from "./bucket";
+import { isVariant, removeVariants } from "./derive";
 import { idempotencyStore } from "./cache";
 import { FileRow, type FileEntity } from "./entities";
 import { fileUploaded, type FileUploadedV1 } from "./events";
 import { getOrm } from "./orm";
 import { dequeueScan, enqueueScan } from "./scan";
+import { issueUploadUrl } from "./upload";
 
 /*
  * Uploads: `requestUpload` checks type (PDF / images) and size (≤ 10 MB) against the domain rule,
- * records a pending row and returns a signed PUT URL (15 minutes). The client uploads straight
- * to the bucket, then calls `completeUpload`: the object must exist with the declared size; the
+ * records a pending row and returns a single-use PUT URL on our own API (15 minutes, `upload.ts`;
+ * not a signed bucket URL — the bucket has no browser CORS). The client PUTs the bytes, then calls `completeUpload`: the object must exist with the declared size; the
  * file moves to `scanning`, joins the scan queue and `file-uploaded` goes out. The scanner
  * (`scan.ts`: local EICAR check, or GuardDuty Malware Protection for S3 via a scan-staging
  * copy) marks it `clean`, or quarantines it (`infected` / `unscannable`: object removed,
@@ -25,6 +31,10 @@ import { dequeueScan, enqueueScan } from "./scan";
  * its owning service granted, or staff with `documents.manage` for document files (`disputes.manage`
  * for dispute evidence, `cases.manage` for commerce case attachments, `expenses.view` for expense
  * receipts and finance documents).
+ *
+ * Storage (row 20.40): a new upload must fit the academy plan's `storageBytes` with every file the
+ * academy keeps (quarantined files are gone from the bucket and don't count); over it the request
+ * is `failed_precondition` with the `plan_limit` / `storage` field error (the upgrade prompt).
  */
 
 const PURPOSES = [
@@ -60,7 +70,10 @@ export interface StoredFileWire {
   sizeBytes: number;
   sha256: string | null;
   storage: string;
-  /** Always null here: a URL is minted per read by `downloadUrl`. */
+  /**
+   * Null for every file but an attached academy logo, whose public `brand-assets` address it is
+   * (row 15.31); any other URL is minted per read by `downloadUrl`.
+   */
   url: string | null;
   uploadedBy: string;
   uploadedAt: string;
@@ -75,12 +88,22 @@ export const fileWire = (f: FileEntity): StoredFileWire => ({
   sizeBytes: f.sizeBytes,
   sha256: f.sha256 ?? null,
   storage: "object",
-  url: null,
+  url: brandAssetUrl(f),
   uploadedBy: f.uploadedBy,
   uploadedAt: (f.uploadedAt ?? f.createdAt).toISOString(),
   status: f.status,
   purpose: f.purpose,
 });
+
+/** Bytes the academy keeps (inside `withTenant`); quarantined files were removed from the bucket. */
+async function storedBytes(em: EntityManager): Promise<number> {
+  const [r] = await em.execute<{ used: string }[]>(
+    `SELECT COALESCE(SUM(size_bytes), 0)::text AS used FROM files
+      WHERE status NOT IN ('infected', 'unscannable')
+        AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+  );
+  return Number(r?.used ?? 0);
+}
 
 export const requestUpload = api(
   { expose: true, auth: true, method: "POST", path: "/files/uploads" },
@@ -109,8 +132,13 @@ export const requestUpload = api(
         async () => {
           const id = newPublicId("file");
           const key = `${fromPublicId("tenant", a.tenantID)}/${fromPublicId("file", id)}`;
-          const f = await withTenant(await getOrm(), a, async (em) =>
-            em.create(FileRow, {
+          const allowance = storageAllowance((await tenancy.planLimits()).plan);
+          const f = await withTenant(await getOrm(), a, async (em) => {
+            // shortcut: abandoned pending uploads count until removed; no advisory lock, so two
+            // concurrent uploads can pass the last few MB together — fine for a storage allowance.
+            if (allowance !== null)
+              assertStorageRoom(allowance, await storedBytes(em), req.sizeBytes);
+            return em.create(FileRow, {
               id: id as never,
               tenantId: a.tenantID as never,
               purpose: req.purpose,
@@ -123,15 +151,20 @@ export const requestUpload = api(
               status: "pending",
               uploadedBy: a.userID as never,
               readers: [],
+              variants: [],
               createdAt: new Date(),
               uploadedAt: null,
               scannedAt: null,
-            }),
-          );
-          const signed = await careFiles.signedUploadUrl(key, { ttl: UPLOAD_TTL_S });
+            });
+          });
+          const uploadUrl = await issueUploadUrl({
+            objectKey: key,
+            mime: req.mime,
+            sizeBytes: req.sizeBytes,
+          });
           return {
             file: fileWire(f),
-            uploadUrl: signed.url,
+            uploadUrl,
             expiresAt: new Date(Date.now() + UPLOAD_TTL_S * 1000).toISOString(),
           };
         },
@@ -197,12 +230,19 @@ export const downloadUrl = api(
   { expose: true, auth: true, method: "GET", path: "/files/:fileId/download" },
   async ({
     fileId,
+    variant,
   }: {
     fileId: string;
+    /**
+     * A derived size ("256" | "1024": WebP, EXIF stripped) for a photo / logo / activity image;
+     * the original is signed while it has none (not derived yet, or not an image).
+     */
+    variant?: Query<"variant">;
   }): Promise<{ url: string; expiresAt: string; file: StoredFileWire }> =>
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("file", fileId);
+      if (variant != null && !isVariant(variant)) throw APIError.invalidArgument("unknown variant");
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, { id: fileId as never }),
       );
@@ -254,7 +294,11 @@ export const downloadUrl = api(
               ? "This file couldn't be checked for viruses"
               : "This file is still being checked",
         );
-      const signed = await careFiles.signedDownloadUrl(f.objectKey, { ttl: DOWNLOAD_TTL_S });
+      const key =
+        variant != null && f.variants.includes(variant)
+          ? variantKey(f.objectKey, variant)
+          : f.objectKey;
+      const signed = await careFiles.signedDownloadUrl(key, { ttl: DOWNLOAD_TTL_S });
       return {
         url: signed.url,
         expiresAt: new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString(),
@@ -275,8 +319,8 @@ export const attachFiles = api(
   }): Promise<{ files: StoredFileWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
-      return withTenant(await getOrm(), a, async (em) => {
-        const out: StoredFileWire[] = [];
+      const attached = await withTenant(await getOrm(), a, async (em) => {
+        const out: FileEntity[] = [];
         for (const id of req.fileIds) {
           fromPublicId("file", id);
           const f = await em.findOne(FileRow, { id: id as never });
@@ -290,10 +334,14 @@ export const attachFiles = api(
             throw APIError.failedPrecondition("This file couldn't be checked for viruses");
           f.ownerId = req.ownerId;
           f.readers = [...new Set([...f.readers, ...req.readers])];
-          out.push(fileWire(f));
+          out.push(f);
         }
-        return { files: out };
+        return out;
       });
+      // An academy logo already scanned clean goes public now; one still scanning goes when
+      // its verdict lands (`scan.ts`).
+      for (const f of attached) await publishBrandAsset(f);
+      return { files: attached.map(fileWire) };
     }),
 );
 
@@ -327,6 +375,7 @@ export const removeOwnedFiles = api(
           await careFiles
             .remove(f.objectKey)
             .catch((e) => warn("files: remove failed", { fileId: f.id, error: String(e) }));
+          await removeVariants(f.objectKey, f.variants);
           await dequeueScan(f.objectKey);
         }
         if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });
@@ -347,5 +396,27 @@ export const fileInfo = api(
           ? (await em.find(FileRow, { id: { $in: req.fileIds as never[] } })).map(fileWire)
           : [],
       }));
+    }),
+);
+
+/**
+ * The bytes of a clean file, for OCR's extraction (ADR 0024 decision 6) and commerce's dispute
+ * evidence submission to Stripe (row 2.2): base64, never a
+ * URL, and only when the caller names the file's own uploader (OCR passes the job's submitter),
+ * so an internal caller can't read an arbitrary file of the academy. Neither caller stores the bytes.
+ */
+export const fileContent = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/files/content" },
+  async (req: { fileId: string; uploadedBy: string }): Promise<{ mime: string; base64: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("file", req.fileId);
+      const f = await withTenant(await getOrm(), a, (em) =>
+        em.findOne(FileRow, { id: req.fileId as never }),
+      );
+      if (!f || f.uploadedBy !== req.uploadedBy) throw APIError.notFound("file not found");
+      if (f.status !== "clean") throw APIError.failedPrecondition("This file is not ready");
+      const bytes = await careFiles.download(f.objectKey);
+      return { mime: f.mime, base64: Buffer.from(bytes).toString("base64") };
     }),
 );

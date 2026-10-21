@@ -1,5 +1,6 @@
 import { ACADEMORIX_PERMISSIONS, consoleRolesWith } from "@academorix/iam";
-import { withTenant } from "@academorix/db";
+import { assertLtreePath, withTenant } from "@academorix/db";
+import { raw } from "@mikro-orm/core";
 import { api, APIError } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
@@ -49,6 +50,39 @@ export const permissionHolders = api(
         const prev = best.get(g.subjectUserId);
         if (g.role && (prev === undefined || rank(g.role) < rank(prev)))
           best.set(g.subjectUserId, g.role);
+      }
+      return { holders: [...best].map(([userId, role]) => ({ userId, role })) };
+    }),
+);
+
+/**
+ * Internal (C3, 2026-10-14): the users holding an active role grant AT or UNDER a scope path
+ * (a branch page's staff). Grants above the path (an owner at the root) are not listed. Ids and
+ * role keys only; tenancy joins names. Tenant from AuthData; RLS scopes the read.
+ */
+export const pathHolders = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/iam/path-holders" },
+  async (req: { scopePath: string }): Promise<{ holders: PermissionHolderWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const path = assertLtreePath(req.scopePath);
+      const now = new Date();
+      const rows = await withTenant(await getOrm(), a, (em) =>
+        em.find(
+          GrantRow,
+          {
+            revokedAt: null,
+            role: { $ne: null },
+            $and: [{ [raw((al) => `${al}.scope_path <@ ?::ltree`, [path])]: [] }],
+          },
+          { filters: { scope: false } },
+        ),
+      );
+      const best = new Map<string, string>();
+      for (const g of rows) {
+        if (g.startsAt && g.startsAt > now) continue;
+        if (g.expiresAt && g.expiresAt <= now) continue;
+        if (g.role && !best.has(g.subjectUserId)) best.set(g.subjectUserId, g.role);
       }
       return { holders: [...best].map(([userId, role]) => ({ userId, role })) };
     }),

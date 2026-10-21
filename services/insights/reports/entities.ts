@@ -122,6 +122,10 @@ export const RptInvoiceRow = defineEntity({
     dueOn: p.text(),
     status: p.text(),
     updatedAt: ts(),
+    // Frozen by commerce in the reporting currency (row 2.48); null = none frozen.
+    reportingCurrency: p.text().nullable(),
+    reportingTotalMinor: p.integer().nullable(),
+    reportingAmountDueMinor: p.integer().nullable(),
   },
 });
 
@@ -137,6 +141,8 @@ export const RptCollectionRow = defineEntity({
     amountMinor: p.integer(),
     currency: p.text(),
     at: ts(),
+    reportingCurrency: p.text().nullable(),
+    reportingAmountMinor: p.integer().nullable(),
   },
 });
 
@@ -154,6 +160,8 @@ export const RptRefundRow = defineEntity({
     status: p.text(),
     processedAt: p.datetime().columnType("timestamptz").nullable(),
     updatedAt: ts(),
+    reportingCurrency: p.text().nullable(),
+    reportingAmountMinor: p.integer().nullable(),
   },
 });
 

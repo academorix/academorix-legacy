@@ -37,6 +37,15 @@
         "buildType": "apk"
       }
     },
+    "e2e": {
+      "extends": "base",
+      "distribution": "internal",
+      "channel": "e2e",
+      "environment": "preview",
+      "ios": {
+        "simulator": true
+      }
+    },
     "staging": {
       "extends": "base",
       "distribution": "store",
@@ -49,7 +58,11 @@
       "distribution": "store",
       "autoIncrement": true,
       "channel": "production",
-      "environment": "production"
+      "environment": "production",
+      "env": {
+        "EXPO_NO_CAPABILITY_SYNC": "1",
+        "EXPO_PUBLIC_APP_ENV": "production"
+      }
     }
   },
   "submit": {

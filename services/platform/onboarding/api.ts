@@ -1,12 +1,20 @@
-import { isJourneyId, JOURNEY_STEPS, shouldAutoOpen, type JourneyId } from "@academorix/domain";
+import {
+  isJourneyId,
+  JOURNEY_STEPS,
+  journeyFunnel,
+  shouldAutoOpen,
+  type StepType,
+  type JourneyId,
+} from "@academorix/domain";
 import { withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
+import { JourneyRunRow } from "./entities";
 import { getOrm } from "./orm";
 import {
   applyAction,
@@ -35,6 +43,7 @@ import { sampleState, type SampleStateWire } from "./sample";
  *   PUT  /onboarding/runs/:runId/steps/:stepId/skip     mark skipped, advance
  *   PUT  /onboarding/runs/:runId/finish-later           keep in progress, stop auto-opening
  *   GET  /onboarding/summary                            the journeys + sample state, for gates
+ *   GET  /onboarding/analytics?journey=                 per-step funnel over the academy's runs
  *
  * A step's settings are written by their owners (tenancy, notifications, iam …) through the
  * owners' APIs before `complete` is called, each with the key `stepWriteKey(run, step, record)`,
@@ -193,7 +202,7 @@ export interface JourneySummaryWire {
   autoOpen: boolean;
   done: number;
   total: number;
-  /** Personal only: security was put off ("I'll do it later") — show the reminder item. */
+  /** Personal / academy: security was put off ("I'll do it later") — show the reminder item. */
   securityReminder: boolean;
 }
 
@@ -261,7 +270,8 @@ export async function journeySummary(
     done: s.completed.length + s.skipped.length,
     total,
     securityReminder:
-      journey === "personal" && (s.skipped.includes("security") || security?.later === true),
+      // The founder's one journey (academy) carries the security step too.
+      journey !== "arrival" && (s.skipped.includes("security") || security?.later === true),
   };
 }
 
@@ -280,4 +290,46 @@ export async function summaryFor(
 export const onboardingSummary = api(
   { expose: true, auth: true, method: "GET", path: "/onboarding/summary" },
   async (): Promise<OnboardingSummaryWire> => guard(async () => summaryFor(tenantCaller())),
+);
+
+// --- analytics (row 12.14) -----------------------------------------------------------------------
+
+interface AnalyticsRequest {
+  journey: Query<string>;
+}
+
+/** `JourneyFunnel` with plain step ids (Encore's parser can't read `StepId`). */
+export interface JourneyFunnelWire {
+  journey: JourneyId;
+  runs: number;
+  notStarted: number;
+  inProgress: number;
+  complete: number;
+  deferred: number;
+  completionRate: number;
+  steps: {
+    stepId: string;
+    type: StepType;
+    reached: number;
+    completed: number;
+    skipped: number;
+    waiting: number;
+  }[];
+}
+
+/** Counts only, never who: the academy's owner / admin sees where members stop. */
+export const onboardingAnalytics = api(
+  { expose: true, auth: true, method: "GET", path: "/onboarding/analytics" },
+  async (req: AnalyticsRequest): Promise<JourneyFunnelWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!isJourneyId(req.journey)) throw APIError.invalidArgument("unknown journey");
+      if (!can(a, "settings.tenant.edit", null))
+        throw APIError.permissionDenied(
+          "Only the academy's owner or an admin sees onboarding analytics",
+        );
+      const journey = req.journey;
+      const rows = await withTenant(await getOrm(), a, (em) => em.find(JourneyRunRow, { journey }));
+      return journeyFunnel(journey, rows.map(toState));
+    }),
 );

@@ -8,7 +8,8 @@ services/
   encore.app            the one app; global CORS lives here (a service never sets CORS)
   lib/                  shared wiring: AuthData, authz, idempotency, errors, audit message, cache cluster, contracts
   platform/             identity, iam, tenancy, audit, config, settings, files, notifications, presence,
-                        live, activity, support, ai, person-registry, onboarding
+                        live, activity, support, ai, person-registry, onboarding, ocr, verification,
+                        wallet, webhooks
   academy/              structure, people, scheduling, attendance, facilities, competition, calendar-sync, front-desk
   coaching/             development, studio, studio-sync, wearables
   care/                 safety, medical, documents
@@ -106,6 +107,15 @@ true)` from AuthData. `withScope` adds the scope predicate over `grantedPaths` (
 Tenant and scope come only from AuthData. The one client header read, `X-Scope-Path`, is kept
 only inside a granted path.
 
+**Query guard.** An endpoint file (`**/api*.ts`) never queries through the global `orm.em`;
+`tools/scripts/guard-queries.mjs` (run by the services lint, `pnpm queries:check`) fails on it.
+A table that is global by design (`known_tenants`, a cron index) is marked
+`// guard-queries: global <reason>` on the line or up to two lines above.
+
+**Logs.** Log through `requestLog(log, "<service>", auth)` from
+`@academorix/backend-kit/request-log`: it stamps `service`, `tenantID` and `activeScopePath`
+from AuthData (never request input). Example: `care/documents/api.ts`.
+
 **Coach scoping.** A console / staff read covers the paths where the caller holds its permission
 unconditionally plus the team nodes of their `coach` / `head_coach` grants (`lib/coach-scope.ts`,
 `staffReadScope`) — never every granted path, so a coach who is also a parent (a tenant-wide
@@ -157,13 +167,29 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 | `FootbarWebhookPathToken`       | wearables     | optional (Footbar)   | unguessable path segment of the unsigned webhook                                                                                  |
 | `GoogleCalendarClientSecret`    | calendar-sync | optional             | Google Calendar OAuth                                                                                                             |
 | `MicrosoftCalendarClientSecret` | calendar-sync | optional             | Microsoft Graph calendar OAuth                                                                                                    |
+| `CloudflareApiToken`            | tenancy       | optional (domains)   | Cloudflare for SaaS custom hostnames for verified academy domains (ADR 0014 §7); unset = no certificate                         |
 | `CalendarTokenEncryptionKey`    | calendar-sync | outside local / test | calendar token keyring                                                                                                            |
 | `SettingsEnvelopeKey`           | settings      | outside local / test | keyring `<kid>:<base64 32 bytes>[,…]` that seals each academy's data key for `secret` settings (spec 049)                         |
 | `IntercomIdentitySecret`                  | support       | optional (chat)      | Intercom Messenger API secret: signs `intercom_user_jwt` (HS256, 1 h; spec 046); unset = no Messenger                            |
+| `SlackOpsWebhook` | support | optional (ops) | Slack incoming-webhook URL: tenant lifecycle posts (sign-up, plan change, suspension, dispute, failed payout; ids only, row 20.41); unset = no posts |
+| `DiditApiKey` | verification | before KYC goes live | Didit API key: creates verification sessions (row 17.4) |
+| `DiditWebhookSecret` | verification | before KYC goes live | verifies Didit's signed webhook; unset = every webhook answers 401 |
+| `DiditKycWorkflowId` | verification | before KYC goes live | the Didit workflow id that runs the KYC checks |
+| `AppleWalletPassTypeId`, `AppleWalletTeamId` | wallet | optional (Apple Wallet) | the Pass Type ID (`pass.…`) and the Apple team that owns it (row 2.21) |
+| `AppleWalletCertificate`, `AppleWalletPrivateKey`, `AppleWalletWwdrCertificate` | wallet | optional (Apple Wallet) | PEMs that sign each .pkpass; any unset = no Apple pass offered |
+| `GoogleWalletIssuerId`, `GoogleWalletServiceAccountEmail`, `GoogleWalletPrivateKey` | wallet | optional (Google Wallet) | signs the "Add to Google Wallet" JWT; any unset = no Google link |
 | `PickupCodePepper`              | safety        | outside local / test | HMAC key for one-time pickup code hashes (codes are never stored)                                                                 |
 | `ResendApiKey`                  | notifications | for real email       | all email, incl. sign-up verification + magic links (identity → notifications); unset ⇒ skipped, links go to the local dev outbox |
 
 `encore secret set --type <local|dev|prod> BetterAuthSecret`. Tests need none.
+
+**Tests never call real providers; local secrets are ignored under `encore test`.** Every secret is
+read through `readAppSecret()` (`lib/secrets.ts`), which returns undefined when
+`appMeta().environment.type === "test"` — so Stripe, Resend, Twilio, WhatsApp, Footbar, calendar
+OAuth, the AI providers and every keyring take their fake / dev-key path even when a value is set
+for Local. `encore run` still reads them (local dev may use Stripe test keys). A test that needs the
+real-provider code path injects it explicitly. `lib/secrets.test.ts` fails when a file calls a
+declared `secret()` directly.
 
 ## Tests
 

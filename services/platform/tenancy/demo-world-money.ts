@@ -85,6 +85,7 @@ export const seedMoney: DemoAreaSeed = async (ctx) => {
   if (payers.length >= 8) {
     const inv = invoicing(ctx, karim);
     await block("wallet payment", () => seedWalletPayment(ctx, karim, inv, payers[0]!));
+    await block("journey invoices", () => seedJourneyInvoices(inv, payers[0]!));
     await block("transfer + pending refund", () =>
       seedTransferAndRefund(ctx, karim, inv, payers[1]!),
     );
@@ -229,6 +230,20 @@ async function seedWalletPayment(
     ctx.as(GUARDIAN, [["guardian", ctx.rootPath]]),
   );
   return "wallet credit + wallet payment";
+}
+
+/**
+ * Spec 050 Requirement 13.4: Sara (payers[0]) keeps at least two open invoices beside her
+ * membership, so the family payment journey has one to pay and one left after a run.
+ */
+async function seedJourneyInvoices(inv: Invoicing, sara: Payer): Promise<string | null> {
+  let n = 0;
+  for (const spec of [
+    { key: "journey-kit", description: "Training kit — shirt and shorts", amountMinor: 22_000 },
+    { key: "journey-tournament", description: "Winter tournament entry", amountMinor: 15_000 },
+  ])
+    if ((await inv({ ...spec, payer: sara, dueInDays: 14 })).created) n++;
+  return n ? `${n} open invoices for Sara` : null;
 }
 
 /** A tournament entry paid by bank transfer, then a staff refund over the threshold: pending. */

@@ -8,6 +8,9 @@ import { RouterProvider } from "react-aria-components";
 import { useState, type ReactNode } from "react";
 
 import { LandingAnalytics } from "@/lib/analytics";
+import { initErrorReporting } from "@/lib/error-reporting";
+
+initErrorReporting();
 
 declare module "react-aria-components" {
   interface RouterConfig {

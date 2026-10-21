@@ -76,10 +76,10 @@ function Toggle({
   return (
     <div className="rounded-lg border border-separator p-4">
       <Switch isSelected={isSelected} onChange={onChange}>
-        <Switch.Control>
-          <Switch.Thumb />
-        </Switch.Control>
         <Switch.Content>
+          <Switch.Control>
+            <Switch.Thumb />
+          </Switch.Control>
           <Label>{label}</Label>
           <Description>{help}</Description>
         </Switch.Content>

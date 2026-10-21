@@ -4,7 +4,14 @@
 - RSVP state machine: pending → confirmed/declined.
 - Check-in methods: manual (coach), qr, nfc, self (adult athlete).
 - Optimistic locking via version field; stale updates are `aborted`.
+- Publish `attendance-submitted`, `attendance-rejected` (send-back, 2.61), `consecutive-absence-detected` (unexcused streak at `attendance.absenceAlertAfter`, count + team only), `rsvp-changed`, `checked-in` events.
 - Publish `attendance-submitted`, `rsvp-changed`, `checked-in` events.
+- Spec 058 E.13: once a register is submitted, each athlete's mark is published once as
+  `attendance-recorded` v1 (id = hash(event, athlete, revision), so offline replays map to the
+  same id). A later status change bumps the mark's `revision` and publishes `attendance-corrected`
+  v1 with `supersedesEventId` — `correctMark` (`attendance.correct`, reason mandatory, audited;
+  the reason never leaves this service) or a coach's edit of a submitted, unconfirmed register.
+  No outbox yet: publish happens after commit.
 - Consumes `session-changed` from scheduling to create/update sheets.
 
 ## PII
@@ -14,6 +21,23 @@
 | Athlete attendance marks | `attendance_marks`   | internal | coaches + guardians see their children's marks |
 | Guardian user id (RSVP)  | `attendance_rsvps`   | internal | who responded                                   |
 | Check-in codes (QR/NFC)  | `attendance_check_ins` | internal | one-time codes                                   |
+| Access credentials (band / card / QR UID, holder id, status) | `access_credentials` | internal | **the UID is not a secret** (§13.7: any reader can read a band) — stored only as SHA-256 + last 4 for lookup and display, never returned whole; desk staff (`reception.checkin`) issue / activate / report lost / revoke / replace; academy-wide |
+| Gate taps (gate, credential, holder id, outcome, session) | `checkin_logs` | internal | append-only; a lost / revoked band's taps stay as history; ids only — `member-checked-in` v1 carries no name or UID |
+
+## Gate check-in (blueprint §13.7)
+
+- `credentials.ts`: credentials `issued → active → lost / revoked → replaced` (`credential-rules.ts`);
+  gates belong to a branch; `POST /attendance/check-in { uid, gateId }` (staff session or an academy
+  API key holding `reception.checkin`, `Idempotency-Key`) marks the holder present on the session
+  open for check-in (30 min before → end) at that branch, `method` = the credential's kind.
+- Repeat taps within 60 s are debounced in the `attendance/tap/…` cache keyspace (best-effort).
+- Another academy's UID is `not_found` (RLS + `withTenant`).
+- Readers (owner decision D-8): the staff phone (`apps/mobile/app/front-desk/gate.tsx` — Core NFC on
+  iOS, `NfcAdapter` reader mode on Android via the local module `apps/mobile/modules/nfc-reader`,
+  QR fallback by camera) and fixed gate readers, which send `Authorization: Bearer amx_…` (an academy
+  API key, identity/api-keys.ts) scoped to the
+  gate's branch and "Front desk: Full" (that group carries `reception.checkin`). All three paths
+  are this one endpoint.
 
 ## Tests
 

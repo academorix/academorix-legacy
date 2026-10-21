@@ -2,7 +2,7 @@
 
 Operational guide for the Academorix staging environment. **Staging has never been deployed yet**
 (Encore Cloud staging, Cloudflare staging Workers and the EAS preview build are all still to do);
-this is the order to do it in. The launch sequencing lives in `docs/LAUNCH-PLAN.md` §3, the open
+this is the order to do it in. The release checks live in `docs/standards/release-smoke-checklist.md`, the open
 items in `REMAINING-TASKS.md`.
 
 ## Domains
@@ -36,10 +36,10 @@ Cloudflare account `Academorix` (`8c6048c0174bc3ae148c88792e7db5a9`, written in 
 
 | Trigger                       | Workflow             | Does                                                                                                                                        |
 | ----------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pull request                  | `verify.yml`, `preview.yml` | checks; landing + console built with the staging env and uploaded as **preview versions** (`pr-<n>`) of the staging Workers; EAS Update to `preview` |
-| Push to `main`                | `verify.yml` then `deploy-staging.yml` (on `Verify` success) | landing → `academorix-web-staging`, console → `academorix-console-staging`, Studio → `academorix-staging` (token present only) |
+| Pull request                  | `ci.yml`             | verify (format, lint, typecheck, build, tests) on our EC2 boxes — self-hosted runners, `docs/runbooks/self-hosted-runner.md` |
+| Push to `main`                | `ci.yml`, `frontends.yml` | verify; then landing → `academorix-web-staging`, console → `academorix-console-staging` (`tools/scripts/deploy-frontends.sh` on a box) |
 | Push to `main` / PR touching `services/` or `packages/` | `backend.yml` | `encore test` once in GitHub (PRs: the gate); on `main`, then the Encore staging rollout of that SHA with `skip_tests` (≈10 min instead of ≈35). Manual run can deploy only (`skip-tests`) |
-| Manual (`workflow_dispatch`)  | `release.yml`        | production: landing, console, Studio, each behind the `production` environment's required reviewer; optional EAS Build + Submit behind `mobile-production` |
+| Manual (`workflow_dispatch`)  | `frontends.yml` env=prod, `backend.yml` env=prod, `release.yml` mobile | production: landing + console, backend rollout, each in the `production` environment (main only); EAS Build + Submit in `mobile-production` |
 | Manual, in Encore Cloud       | —                    | backend production promotion, until AWS is connected                                                                                         |
 
 Staging build values (public, not secrets): landing `NEXT_PUBLIC_SITE_URL=https://staging.academorix.com`,
@@ -367,7 +367,7 @@ DNS 1.1.1.1 / 8.8.8.8 fixed it.
 - Demo world: `bash tools/scripts/seed-env.sh staging` ends with `coverage: N/N`; sign in as a few personas from
   `docs/DEMO-ACCOUNTS.md` (owner, coach, guardian) in the console and the app.
 - Console and landing load, no console errors, Arabic and RTL toggles work, no fixture calls in the network log.
-- Pilot journey from `docs/LAUNCH-PLAN.md` §3 passes end to end (sign-up to pickup and notification).
+- The console journey in `docs/standards/release-smoke-checklist.md` passes end to end (sign-up to pickup and notification).
 - Mobile preview build installs and signs in against the staging API.
 
 ## Operations

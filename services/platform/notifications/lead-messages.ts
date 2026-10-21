@@ -9,9 +9,11 @@ import { identity } from "~encore/clients";
 import { authAs } from "../../lib/synthetic-auth";
 import { leadMessageRequested, type LeadMessageRequestedV1 } from "../../academy/people/events";
 import { sendEmail, type SendOutcome } from "./channels";
-import { academyOf } from "./core";
+import { academyOf, smsCallbackUrl } from "./core";
 import { getOrm } from "./orm";
 import { isE164 } from "./providers/sms";
+import { smsProvider } from "./providers/registry";
+import { credentialsFor, loadSmsConfig } from "./sms-config";
 import { callbackDataFor, sendWhatsApp } from "./whatsapp-send";
 
 /*
@@ -19,9 +21,10 @@ import { callbackDataFor, sendWhatsApp } from "./whatsapp-send";
  * academy frame). Consent is decided where the message is written: `messageLeads` publishes
  * only the leads `contactBlocker` lets through for the purpose (marketing needs a recorded
  * opt-in; a closed lead gets no service mail), so every recipient here may be emailed.
- * WhatsApp goes through Academorix's WhatsApp number (whatsapp.ts: the approved template, or a
+ * SMS goes through the academy's verified provider (sms-config.ts; not set up = skipped). WhatsApp goes through Academorix's WhatsApp number (whatsapp.ts: the approved template, or a
  * session text when the lead wrote within 24 h; a STOP from the number skips it); a lead
- * without a valid mobile number is skipped. Leads have no account: no inbox row,
+ * without a valid mobile number is skipped. Email carries the academy's reply-to, and
+ * marketing email the signed one-click unsubscribe link people put on the recipient. Leads have no account: no inbox row,
  * no preferences; the lead's activity log in people is the record. Redelivery-safe: one Resend
  * idempotency key per (message, lead). Never logs an address or the body.
  */
@@ -61,6 +64,40 @@ export async function onLeadMessage(m: LeadMessageRequestedV1): Promise<LeadMess
     info("lead message handled", { tenant: m.tenantId, purpose: m.purpose, ...result });
     return result;
   }
+  if (m.channel === "sms") {
+    const orm = await getOrm();
+    await withTenant(orm, { tenantID: m.tenantId }, async (em) => {
+      const cfg = await loadSmsConfig(em);
+      const creds = cfg?.status === "verified" ? await credentialsFor(em, m.tenantId, cfg) : null;
+      for (const r of m.recipients) {
+        const to = r.phone?.replace(/[\s()-]/g, "") ?? "";
+        // Not set up / unverified / no credentials: skipped, like every other SMS path.
+        if (!cfg || !creds || !isE164(to)) {
+          result.skipped++;
+          continue;
+        }
+        try {
+          await smsProvider(cfg.provider).send(
+            {
+              to,
+              from: cfg.sender,
+              body: m.body,
+              idempotencyKey: createHash("sha256")
+                .update(`${m.dedupeKey}:${r.leadId}`)
+                .digest("hex"),
+              statusCallbackUrl: smsCallbackUrl(cfg.provider, m.tenantId),
+            },
+            creds,
+          );
+          result.sent++;
+        } catch {
+          result.failed++;
+        }
+      }
+    });
+    info("lead message handled", { tenant: m.tenantId, purpose: m.purpose, ...result });
+    return result;
+  }
   const sender = await identity
     .contacts(
       { userIds: [m.sentByUserId] },
@@ -80,14 +117,26 @@ export async function onLeadMessage(m: LeadMessageRequestedV1): Promise<LeadMess
       purpose: m.purpose,
       body: m.body,
       senderName: sender,
+      unsubscribeUrl: m.purpose === "marketing" ? (r.unsubscribeUrl ?? null) : null,
       locale,
     });
+    const unsubscribe = m.purpose === "marketing" ? r.unsubscribeUrl : null;
     let out: SendOutcome;
     try {
       out = await sendEmail({
         to: r.email,
         ...mail,
         idempotencyKey: createHash("sha256").update(`${m.dedupeKey}:${r.leadId}`).digest("hex"),
+        fromName: academy.fromName ?? null,
+        // A lead's reply reaches the academy, not the no-reply sender (spec 057 V.7).
+        replyTo: academy.replyTo ?? null,
+        // RFC 8058 one-click unsubscribe on marketing mail (11.15).
+        headers: unsubscribe
+          ? {
+              "List-Unsubscribe": `<${unsubscribe}>`,
+              "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+            }
+          : undefined,
       });
     } catch {
       out = { status: "failed", error: "send threw" };

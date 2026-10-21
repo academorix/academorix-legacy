@@ -1,5 +1,6 @@
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../lib/secrets";
 
 import { envConfig } from "../../lib/env-config";
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
@@ -29,15 +30,6 @@ const tokenKey = secret("CalendarTokenEncryptionKey");
 export type Provider = "google" | "microsoft";
 export const PROVIDERS: readonly Provider[] = ["google", "microsoft"];
 
-function read(s: () => string): string | undefined {
-  try {
-    const v = s();
-    return v ? v : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 export function isLocal(): boolean {
   const env = appMeta().environment;
   return env.cloud === "local" || env.type === "test";
@@ -58,7 +50,7 @@ export function providerConfig(p: Provider): ProviderConfig {
   return {
     clientId: cfg.calendar[p],
     clientSecret: () => {
-      const v = read(p === "google" ? googleSecret : microsoftSecret);
+      const v = readAppSecret(p === "google" ? googleSecret : microsoftSecret);
       if (v) return v;
       if (isLocal()) return "local-sandbox-not-a-secret";
       throw new Error(
@@ -89,7 +81,7 @@ export function calendarReturnUrl(target: CalendarReturn): string {
 let ring: Keyring | null = null;
 export function tokenKeyring(): Keyring {
   ring ??= keyringFrom({
-    value: read(tokenKey),
+    value: readAppSecret(tokenKey),
     allowDevKey: isLocal(),
     name: "CalendarTokenEncryptionKey",
   });

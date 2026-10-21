@@ -10,12 +10,13 @@ import {
   type OrderId,
 } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, Input, Label, Radio, TextField, useToast } from "heroui-native";
+import { Button, FieldError, Input, Label, Radio, TextField } from "heroui-native";
 import { RadioButtonGroup } from "heroui-native-pro";
 import { Wallet } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { halfOf, minorToInput, parseMinor } from "@/components/commerce/amount";
 import { ChoiceChip } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";

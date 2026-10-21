@@ -103,7 +103,17 @@ export interface SeasonChangedV1 {
   season: SeasonRefV1;
   /** Teams in this season (subscribers patch their season name / status). */
   teamIds: string[];
+  /** Absent = `updated`. `rolled_over`: `season` is the target season and `rollover` is set. */
+  kind?: "updated" | "rolled_over";
+  /** Set on `rolled_over`: each source team and the team its athletes move into. */
+  rollover?: SeasonRolloverV1 | null;
   occurredAt: string;
+}
+
+export interface SeasonRolloverV1 {
+  fromSeasonId: string;
+  toSeasonId: string;
+  teamMap: { fromTeamId: string; toTeamId: string }[];
 }
 
 export const seasonChanged = new Topic<SeasonChangedV1>("season-changed", {
@@ -193,11 +203,34 @@ export const trialReminder = new Topic<TrialReminderV1>("trial-reminder", {
   deliveryGuarantee: "at-least-once",
 });
 
+/**
+ * `tenancy.dunning-stage` v1 (row 2.71, owner decision D-10) — an unpaid academy reached an
+ * automatic stage: `read_only` (staff view / export only) or `suspended` (data kept). notifications
+ * tells each recipient (the academy's `settings.billing.manage` holders). Emitted once per stage
+ * change by the hourly dunning sweep; a paid invoice lifts the stage without an event.
+ */
+export interface DunningStageV1 {
+  version: 1;
+  tenantId: string;
+  stage: "read_only" | "suspended";
+  /** When the first unpaid renewal failed. */
+  unpaidSince: string;
+  /** While read-only: the unpaid day count at which the academy is suspended; null once suspended. */
+  suspendsAfterDays: number | null;
+  recipientUserIds: string[];
+  occurredAt: string;
+}
+
+export const dunningStageReached = new Topic<DunningStageV1>("dunning-stage", {
+  deliveryGuarantee: "at-least-once",
+});
+
 // --- demo world (staging ops) ---------------------------------------------------------------------
 //
 // `POST /ops/seed-demo` / `POST /ops/reset-demo` (tenancy/demo-ops.ts) only queue a run: the
 // demo world takes minutes to load through the services, longer than a request may stay open.
-// tenancy's own worker subscription runs it and records the status in the cache.
+// tenancy's own worker subscription runs it one step per message (each publishing the next) and
+// records the status and progress in the database.
 
 export interface DemoSeedRequestedV1 {
   version: 1;
@@ -205,6 +238,8 @@ export interface DemoSeedRequestedV1 {
   /** `review`: the App Store review academy only (tenancy/review-run.ts) — production too. */
   mode: "seed" | "reset" | "review";
   requestedAt: string;
+  /** Which step of the run this message runs (tenancy/demo-ops.ts); absent = the first. */
+  step?: number;
 }
 
 export const demoSeedRequested = new Topic<DemoSeedRequestedV1>("demo-seed-requested", {
@@ -215,8 +250,8 @@ export const demoSeedRequested = new Topic<DemoSeedRequestedV1>("demo-seed-reque
 
 /**
  * `tenancy.tenant-updated` v1: an academy-level public field changed (today: its theme).
- * INTEGRATION(042): the config service subscribes and bumps the member/bootstrap ETag, so
- * clients pick the new theme up on their next check.
+ * Config needs no subscription: `/me/config` and the bootstrap read the theme per request and
+ * their ETag is a hash of the payload, so clients pick the new theme up on their next check.
  */
 export interface TenantUpdatedV1 {
   version: 1;
@@ -227,5 +262,72 @@ export interface TenantUpdatedV1 {
 }
 
 export const tenantUpdated = new Topic<TenantUpdatedV1>("tenant-updated", {
+  deliveryGuarantee: "at-least-once",
+});
+
+// --- tenant erasure (erasure.ts, docs/policies/tenant-erasure.md) -------------------------------
+
+/**
+ * `tenancy.tenant-erasure-requested` v1: an academy entered its 30-day `closing` grace period,
+ * or left it. Nothing is deleted on `requested`; per-service erasure handlers subscribe and act
+ * only on `due` (the grace period ended; the academy is now `erasing` and can't be cancelled).
+ * `cancelled` tells them to stand down.
+ */
+export interface TenantErasureRequestedV1 {
+  version: 1;
+  /** `erasure:<tenantId>:<closingAt>:<kind>`. */
+  dedupeKey: string;
+  tenantId: string;
+  kind: "requested" | "cancelled" | "due";
+  /** owner | operator. */
+  source: string;
+  /** Earliest start of erasure (closing_at + 30 days); null on `cancelled`. */
+  eraseAfter: string | null;
+  occurredAt: string;
+}
+
+export const tenantErasureRequested = new Topic<TenantErasureRequestedV1>(
+  "tenant-erasure-requested",
+  { deliveryGuarantee: "at-least-once" },
+);
+
+// --- custom domains (domains.ts, ADR-0014 §4 / §7) ----------------------------------------------
+
+/**
+ * `tenancy.custom-domain-removed` v1: an academy removed a custom domain. identity revokes every
+ * session signed in on that host (ADR-0014 §7).
+ */
+export interface CustomDomainRemovedV1 {
+  version: 1;
+  tenantId: string;
+  hostname: string;
+  occurredAt: string;
+}
+
+export const customDomainRemoved = new Topic<CustomDomainRemovedV1>("custom-domain-removed", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `tenancy.academy-signed-up` v1 — a self-serve sign-up whose visitor said yes to Advertising
+ * (row 20.16). Published only with that yes (`signupConversion`); marketing's ad-conversions
+ * worker relays it to Meta CAPI / GA4 Measurement Protocol. No tenant id, no plain email: the
+ * email is a SHA-256 of the normalised address and `eventId` is a hash of the tenant id.
+ */
+export interface AcademySignedUpV1 {
+  version: 1;
+  /** Dedupe id shared with the client pixel and across redelivery. */
+  eventId: string;
+  occurredAt: string;
+  /** Always true when published; the worker checks it again. */
+  advertising: boolean;
+  emailSha256: string | null;
+  fbp: string | null;
+  fbc: string | null;
+  gaClientId: string | null;
+  userAgent: string | null;
+}
+
+export const academySignedUp = new Topic<AcademySignedUpV1>("academy-signed-up", {
   deliveryGuarantee: "at-least-once",
 });

@@ -1,6 +1,10 @@
 import { newPublicId, withTenant } from "@academorix/db";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { competition } from "~encore/clients";
 
+import { idem } from "../../lib/testing";
+import * as events from "./events";
+import { draftFor, past, world } from "./test-world";
 import { CompAthleteRow, CompGuardianRow, CompSquadRow, CompTeamRow } from "./entities";
 import { getOrm } from "./orm";
 import {
@@ -411,5 +415,41 @@ describe("competition ← people/tenancy events", () => {
       em.findOne(CompTeamRow, { id: teamId4 as never }, { filters: { scope: false } }),
     );
     expect(teamA?.scopePath).toBe("old_branch.team");
+  });
+});
+
+describe("competition → scheduling: fixture-changed cancelled", () => {
+  it("cancelling our fixture publishes kind cancelled (scheduling drops the match event)", async () => {
+    const w = await world("cxl");
+    const d = await competition.createCompetition(
+      draftFor(w, { name: "Cancel wiring", firstFixtureAt: past(-3), doubleRoundRobin: false }),
+      { authData: w.owner },
+    );
+    const ours = d.rounds.flatMap((r) => r.fixtures).find((f) => f.team)!;
+    const spy = vi.spyOn(events.fixtureChanged, "publish").mockResolvedValue("msg");
+    await competition.cancelFixture(
+      { idempotencyKey: idem(), fixtureId: ours.id },
+      { authData: w.owner },
+    );
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        version: 1,
+        kind: "cancelled",
+        status: "cancelled",
+        fixtureId: ours.id,
+        competitionId: d.competition.id,
+        teamId: w.u10.id,
+        tenantId: w.tenantId,
+      }),
+    );
+    // Retrying with a new key is a no-op: nothing is published twice.
+    spy.mockClear();
+    await competition.cancelFixture(
+      { idempotencyKey: idem(), fixtureId: ours.id },
+      { authData: w.owner },
+    );
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
   });
 });

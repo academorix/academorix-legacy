@@ -1,0 +1,71 @@
+// Ops console Worker (ADR-0015, ADR-0014 §4): serves the SPA and proxies `/api/*` to the Encore API,
+// keeping the operator session in host-only `__Host-ops.*` cookies. Upstream cookies are renamed
+// under that prefix on the way down; on the way up ONLY those are forwarded (prefix removed), so an
+// academy cookie scoped to academorix.com never reaches the API through `ops.`. The session token
+// header is dropped: the page never holds a token.
+interface Env {
+  ASSETS: { fetch(req: Request): Promise<Response> };
+  /** The Encore API origin, e.g. https://api.academorix.com (wrangler.jsonc `vars`). */
+  API_ORIGIN: string;
+}
+
+export const COOKIE_PREFIX = "__Host-ops.";
+const KEEP_ATTRS = new Set(["max-age", "expires"]);
+
+/** An upstream `Set-Cookie` → a host-only, strict, prefixed cookie (Domain / SameSite replaced). */
+export function rewriteSetCookie(header: string): string {
+  const [pair = "", ...attrs] = header.split(";").map((p) => p.trim());
+  const kept = attrs.filter((a) => KEEP_ATTRS.has(a.split("=")[0]!.trim().toLowerCase()));
+  return [
+    `${COOKIE_PREFIX}${pair}`,
+    "Path=/",
+    "Secure",
+    "HttpOnly",
+    "SameSite=Strict",
+    ...kept,
+  ].join("; ");
+}
+
+/** The browser's `Cookie` header → only our prefixed cookies, prefix removed; null when none. */
+export function upstreamCookie(header: string | null): string | null {
+  if (!header) return null;
+  const ours = header
+    .split(";")
+    .map((p) => p.trim())
+    .filter((p) => p.startsWith(COOKIE_PREFIX))
+    .map((p) => p.slice(COOKIE_PREFIX.length));
+  return ours.length ? ours.join("; ") : null;
+}
+
+export async function proxy(
+  req: Request,
+  apiOrigin: string,
+  f: typeof fetch = fetch,
+): Promise<Response> {
+  const url = new URL(req.url);
+  const target = new URL(url.pathname.replace(/^\/api/, "") + url.search, apiOrigin);
+  const headers = new Headers(req.headers);
+  headers.delete("host");
+  const cookie = upstreamCookie(req.headers.get("cookie"));
+  if (cookie) headers.set("cookie", cookie);
+  else headers.delete("cookie");
+  const res = await f(target, {
+    method: req.method,
+    headers,
+    body: req.method === "GET" || req.method === "HEAD" ? undefined : req.body,
+    redirect: "manual",
+  });
+  const out = new Headers(res.headers);
+  out.delete("set-cookie");
+  out.delete("set-auth-token");
+  for (const c of res.headers.getSetCookie()) out.append("set-cookie", rewriteSetCookie(c));
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: out });
+}
+
+export default {
+  async fetch(req: Request, env: Env): Promise<Response> {
+    const { pathname } = new URL(req.url);
+    if (pathname === "/api" || pathname.startsWith("/api/")) return proxy(req, env.API_ORIGIN);
+    return env.ASSETS.fetch(req);
+  },
+};

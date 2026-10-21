@@ -69,12 +69,25 @@ export const STRUCTURE_ROUTE_SERVES = {
   setSportEnabled: fits<Serves<Wire<"tenancy", "setSportEnabled">, Out<"setSportEnabled">>>(true),
   setSportTerminology:
     fits<Serves<Wire<"tenancy", "setSportTerminology">, Out<"setSportTerminology">>>(true),
+  setSportAttributes:
+    fits<Serves<Wire<"tenancy", "setSportAttributes">, Out<"setSportAttributes">>>(true),
+  customAttributes:
+    fits<Serves<Wire<"structure", "listCustomAttributes">, Out<"customAttributes">>>(true),
+  createCustomAttribute:
+    fits<Serves<Wire<"structure", "createCustomAttribute">, Out<"createCustomAttribute">>>(true),
+  updateCustomAttribute:
+    fits<Serves<Wire<"structure", "updateCustomAttribute">, Out<"updateCustomAttribute">>>(true),
+  archiveCustomAttribute:
+    fits<Serves<Wire<"structure", "archiveCustomAttribute">, Out<"archiveCustomAttribute">>>(true),
   upsertBranch: fits<Serves<Wire<"tenancy", "upsertBranch">, Out<"upsertBranch">>>(true),
   adminRegions: fits<Serves<Wire<"tenancy", "adminRegions">, Out<"adminRegions">>>(true),
   saveRegion: fits<Serves<Wire<"tenancy", "saveScopeNode">, Out<"saveRegion">>>(true),
   moveBranchToRegion:
     fits<Serves<Wire<"tenancy", "moveBranchToRegion">, Out<"moveBranchToRegion">>>(true),
   archiveRegion: fits<Serves<Wire<"tenancy", "archiveRegion">, Out<"archiveRegion">>>(true),
+  updateRegion: fits<Serves<Wire<"tenancy", "updateRegion">, Out<"updateRegion">>>(true),
+  branchStaff: fits<Serves<Wire<"tenancy", "branchStaff">, Out<"branchStaff">>>(true),
+  saveBranchNotes: fits<Serves<Wire<"tenancy", "saveBranchNotes">, Out<"saveBranchNotes">>>(true),
   adminTeams:
     fits<
       Serves<
@@ -83,6 +96,7 @@ export const STRUCTURE_ROUTE_SERVES = {
       >
     >(true),
   saveTeam: fits<Serves<Wire<"tenancy", "upsertTeam">, Out<"saveTeam">>>(true),
+  importTeams: fits<Serves<Wire<"tenancy", "importTeams">, Out<"importTeams">>>(true),
   setStaffPhoto: fits<Serves<Wire<"tenancy", "setStaffPhoto">, Out<"setStaffPhoto">>>(true),
   updateStaff: fits<Serves<Wire<"tenancy", "updateStaff">, Out<"updateStaff">>>(true),
   adminStaff: fits<Serves<Wire<"tenancy", "adminStaff">["staff"], Out<"adminStaff">>>(true),
@@ -98,6 +112,8 @@ export const STRUCTURE_ROUTE_SERVES = {
     fits<Serves<Wire<"people", "teamRosterEntries">["entries"], Out<"team">["roster"]>>(true),
   staffInvites: fits<Serves<Wire<"iam", "staffInvites">, Out<"staffInvites">>>(true),
   createStaffInvite: fits<Serves<Wire<"iam", "createStaffInvite">, Out<"createStaffInvite">>>(true),
+  importStaffInvites:
+    fits<Serves<Wire<"iam", "importStaffInvites">, Out<"importStaffInvites">>>(true),
   revokeStaffInvite: fits<Serves<Wire<"iam", "revokeStaffInvite">, Out<"revokeStaffInvite">>>(true),
   acceptStaffInvite: fits<Serves<Wire<"iam", "acceptStaffInvite">, Out<"acceptStaffInvite">>>(true),
   adminRosters: fits<Serves<Wire<"people", "adminRosters">, Out<"adminRosters">>>(true),

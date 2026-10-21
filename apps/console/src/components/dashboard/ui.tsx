@@ -2,13 +2,11 @@ import { Card, Skeleton } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
-import { EmptyState } from "@/components/platform/empty-state";
 import { ErrorState } from "@/components/platform/error-state";
 import { useT } from "@/lib/i18n";
 
 import { TitleWithHelp } from "./help/page-help";
 import type { PageHelpId } from "./help/registry";
-import type { SpotName } from "./spot-illustration";
 
 /** Page title row: upright-italic title (≤ 28px in operator surfaces), description, actions. */
 export function PageHeader({
@@ -171,22 +169,6 @@ export function FormSkeleton({ rows = 5, label }: SkeletonProps) {
       <Skeleton className="h-10 w-28 rounded-xl" />
     </SkeletonFrame>
   );
-}
-
-export function EmptyNote({
-  title,
-  children,
-  illustration,
-  action,
-}: {
-  title: string;
-  children?: ReactNode;
-  /** A brand spot illustration in place of the pictogram (schedule, attendance, payments…). */
-  illustration?: SpotName;
-  /** The primary action that fills this list (an Add button, a link to the place it is made). */
-  action?: ReactNode;
-}) {
-  return <EmptyState action={action} illustration={illustration} title={title} why={children} />;
 }
 
 /** Error card with a retry. Delegates to the platform ErrorState: 409 / `aborted` offers a reload. */

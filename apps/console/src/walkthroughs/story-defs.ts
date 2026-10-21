@@ -561,7 +561,7 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
           id: "open-competitions",
           label: "story.console.competition.cta.open-competitions",
           kind: "route",
-          href: "/competition",
+          href: "/competition/competitions",
         },
       },
     ],

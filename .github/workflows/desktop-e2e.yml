@@ -1,0 +1,52 @@
+# desktop-e2e: build the Tauri shell and run the tauri-driver smoke (apps/console/src-tauri/e2e).
+name: desktop-e2e
+on:
+  pull_request:
+    branches: [main]
+    paths: [apps/console/src-tauri/**, .github/workflows/desktop-e2e.yml]
+  workflow_dispatch:
+concurrency:
+  group: desktop-e2e-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: apps/console/src-tauri }
+      - if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev webkit2gtk-driver xvfb
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      # The console build needs the licensed HeroUI Pro token, same as verify.yml (vault step there).
+      - run: pnpm install --frozen-lockfile
+        env:
+          HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
+          UNIWIND_AUTH_TOKEN: ${{ secrets.UNIWIND_AUTH_TOKEN }}
+      - run: pnpm --filter @academorix/console build:staging
+      - run: pnpm --filter @academorix/console exec tauri build --no-bundle
+      - if: matrix.os != 'macos-latest'
+        run: cargo install tauri-driver --locked
+      # shortcut: Windows needs a msedgedriver matching the runner's Edge; install via the msedgedriver-tool crate.
+      - if: matrix.os == 'windows-latest'
+        shell: bash
+        run: |
+          cargo install --git https://github.com/chippers/msedgedriver-tool
+          msedgedriver-tool.exe
+      - if: matrix.os == 'ubuntu-latest'
+        working-directory: apps/console/src-tauri/e2e
+        run: npm install && xvfb-run npm test
+      - if: matrix.os == 'windows-latest'
+        working-directory: apps/console/src-tauri/e2e
+        run: npm install && npm test

@@ -8,6 +8,7 @@ import {
 } from "@academorix/db";
 import type {
   GoalTarget,
+  NormRow,
   PathwayStage,
   SuggestionEvidence,
   WatchListEntry,
@@ -228,6 +229,22 @@ export const TestResultRow = defineEntity({
     pb: p.boolean(),
     baseline: p.boolean(),
     improvement: num().nullable(),
+  },
+});
+
+/** One wearable session's reading of a goal metric (`wearable.*`), in the metric's unit. */
+export const MetricReadingRow = defineEntity({
+  name: "MetricReadingRow",
+  tableName: "metric_readings",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("metricReading"),
+    ...tenantColumns(),
+    athleteId: publicIdRef("athlete"),
+    metricKey: p.text(),
+    value: num(),
+    source: p.text(),
+    measuredAt: ts(),
   },
 });
 
@@ -466,6 +483,27 @@ export const GoalCheerRow = defineEntity({
   },
 });
 
+/** A coach's note on an athlete: `coach_only` (team staff) or `family` (also guardians + athlete). */
+export const CoachNoteRow = defineEntity({
+  name: "CoachNoteRow",
+  tableName: "coach_notes",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("coachNote"),
+    ...tenantColumns(),
+    athleteId: publicIdRef("athlete"),
+    teamId: publicIdRef("team"),
+    authorUserId: publicIdRef("user"),
+    authorName: p.text(),
+    body: p.text(),
+    visibility: p.text(),
+    period: p.text().nullable(),
+    sharedAt: ts().nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
 /** The academy's development settings (one row per tenant; absent = defaults). */
 export const DevSettingsRow = defineEntity({
   name: "DevSettingsRow",
@@ -474,7 +512,20 @@ export const DevSettingsRow = defineEntity({
   properties: {
     tenantId: publicIdPk("tenant").fieldName("tenant_id"),
     goalLimit: p.integer(),
-    /** The player card's `hideNumbersUnderAge`, applied to goals for athlete / family viewers. */
+    /** The academy's own norm rows by test key (`saveNormTable`); null / missing = coded norms. */
+    normTables: p.json<Record<string, NormRow[]>>().nullable(),
+    updatedAt: ts(),
+  },
+});
+
+/** The academy's player-card settings (one row per tenant; absent = never hide numbers). */
+export const CardSettingsRow = defineEntity({
+  name: "CardSettingsRow",
+  tableName: "card_settings",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    /** Hide card (and goal) numbers for athlete / family viewers under this age. */
     hideNumbersUnderAge: p.integer().nullable(),
     updatedAt: ts(),
   },
@@ -583,6 +634,7 @@ export const ENTITIES = [
   SuggestionRow,
   TestSessionRow,
   TestResultRow,
+  MetricReadingRow,
   PathwayRow,
   RecommendationRow,
   PromotionRow,
@@ -595,7 +647,9 @@ export const ENTITIES = [
   GoalRow,
   GoalCheckInRow,
   GoalCheerRow,
+  CoachNoteRow,
   DevSettingsRow,
+  CardSettingsRow,
   ShareRow,
   ShareTokenRow,
   SpecialCardRow,
@@ -619,5 +673,6 @@ export type AwardRec = InferEntity<typeof AwardRow>;
 export type GoalRec = InferEntity<typeof GoalRow>;
 export type GoalCheckInRec = InferEntity<typeof GoalCheckInRow>;
 export type GoalCheerRec = InferEntity<typeof GoalCheerRow>;
+export type CoachNoteRec = InferEntity<typeof CoachNoteRow>;
 export type ShareRec = InferEntity<typeof ShareRow>;
 export type SpecialCardRec = InferEntity<typeof SpecialCardRow>;

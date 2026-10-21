@@ -1005,10 +1005,10 @@ function EligibilityPanel({
       ) : null}
       {p.canOverrideAge ? (
         <Switch isSelected={values.ageOverride} onChange={(on) => set("ageOverride", on)}>
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
           <Switch.Content>
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
             <Label>{t("console.athletes.register.ageOverride")}</Label>
             <Description>{t("console.athletes.register.ageOverrideHint")}</Description>
           </Switch.Content>

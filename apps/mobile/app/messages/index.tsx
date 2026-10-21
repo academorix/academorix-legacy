@@ -2,11 +2,12 @@ import type { ThreadSummary } from "@academorix/api";
 import { useMessageInbox } from "@academorix/api/react";
 import { router, Stack } from "expo-router";
 import { PressableFeedback } from "heroui-native";
-import { Megaphone, MessagesSquare, ShieldCheck, SquarePen } from "lucide-react-native";
+import { BellOff, Megaphone, MessagesSquare, ShieldCheck, SquarePen } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { FilterChip } from "@/components/coach/filter-chip";
+import { headerAction } from "@/components/header-toolbar";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
@@ -27,22 +28,15 @@ export default function MessagesInbox() {
   const canCompose = inbox.data?.canCompose ?? false;
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerRight: canCompose
-            ? () => (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={tr("mobile.messages.new")}
-                  hitSlop={10}
-                  onPress={() => router.push("/messages/new")}
-                >
-                  <Icon as={SquarePen} size={22} />
-                </Pressable>
-              )
-            : undefined,
-        }}
-      />
+      <Stack.Toolbar placement="right">
+        {headerAction({
+          sf: "square.and.pencil",
+          icon: SquarePen,
+          label: tr("mobile.messages.new"),
+          hidden: !canCompose,
+          onPress: () => router.push("/messages/new"),
+        })}
+      </Stack.Toolbar>
       <Screen onRefresh={() => inbox.refetch()}>
         <View className="flex-row gap-2" accessibilityRole="tablist">
           <FilterChip
@@ -148,6 +142,9 @@ function ThreadRow({ t, first }: { t: ThreadSummary; first: boolean }) {
             tone="accent"
             icon={null}
           />
+        ) : null}
+        {t.muted ? (
+          <Pill label={tr("mobile.messages.mutedBadge")} tone="neutral" icon={BellOff} />
         ) : null}
         {t.members.some((m) => m.copied) ? (
           <Pill label={tr("mobile.messages.guardianCopied")} tone="info" icon={ShieldCheck} />

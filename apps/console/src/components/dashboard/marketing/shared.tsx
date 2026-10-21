@@ -269,10 +269,10 @@ export function CheckList<T extends string>({
       <div className="flex flex-wrap gap-x-4 gap-y-2">
         {options.map((o) => (
           <Checkbox key={o.id} isDisabled={o.isDisabled} value={o.id}>
-            <Checkbox.Control>
-              <Checkbox.Indicator />
-            </Checkbox.Control>
             <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
               <Label>{o.label}</Label>
             </Checkbox.Content>
           </Checkbox>

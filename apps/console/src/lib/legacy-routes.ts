@@ -23,6 +23,8 @@ export const LEGACY_PREFIXES: readonly (readonly [legacy: string, canonical: str
   // Schedule ("/schedule" itself is special-cased below)
   ["/schedule/bookings", "/schedule/facility-bookings"],
   ["/schedule/new", "/schedule/calendar/new"],
+  // Development (task 3.2): drills & curriculum left Coach Studio for Development.
+  ["/studio/drills", "/development/drills"],
   // Health (task 3.3): ratios & pickup left Settings for the Health domain.
   ["/settings/safeguarding", "/health/pickup"],
   // Finance + commerce (task 4.2; "/finance" itself is special-cased below)
@@ -42,10 +44,15 @@ export const LEGACY_PREFIXES: readonly (readonly [legacy: string, canonical: str
   ["/notifications/log", "/communication/notifications/log"],
 ];
 
+/** Competition's own pages (task 3.5); any other "/competition/…" was a competitions URL. */
+const COMPETITION_PAGES = new Set(["competitions", "fixtures", "standings", "history"]);
+
 /** React Router paths (relative to the console root) that only redirect. */
 export const LEGACY_ROUTE_PATHS: readonly string[] = [
   "schedule",
   "finance",
+  // Ranks below competition/{competitions,fixtures,standings,history}: only old URLs land here.
+  "competition/*",
   ...LEGACY_PREFIXES.map(([legacy]) => `${legacy.slice(1)}/*`),
 ];
 
@@ -65,6 +72,12 @@ export function canonicalPath(pathname: string, search = ""): string | null {
     // means invoices; the bare area URL lands on the overview, Finance's first entry.
     if (search && search !== "?") return `/finance/invoices${search}`;
     return "/finance/overview";
+  }
+  if (path === "/competition" || path.startsWith("/competition/")) {
+    // The competitions list was the area root: "/competition/new", "/competition/cmp_1".
+    const segment = path.split("/")[2];
+    if (segment !== undefined && COMPETITION_PAGES.has(segment)) return null;
+    return `/competition/competitions${path.slice("/competition".length)}${search}`;
   }
   // "/orders?tab=payments" was the old Payments entry.
   if (path === "/orders" && /[?&]tab=payments(&|$)/.test(search)) return "/finance/payments";

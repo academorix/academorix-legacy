@@ -49,8 +49,8 @@ systems, English strings inside shared primitives) and a handful of **platform c
 | Overview | ✅ | Dashboard Studio (§7) |
 | Academy | ✅ | Canonical routes. Organisations and branches are split across `/structure` and `/settings/organization`. |
 | People | ✅ | One People 360 frame shared by athlete, guardian, staff and coach (§20–24). Activity as a capability (§25). Documents as a capability (§19). |
-| Teams, Enrollment, Schedule, Attendance | ✅ | Check-in & credentials page. Reusable import. |
-| Coach Studio | ✅ (focused mode) | Timeline, collaboration, export, AI (§70–77) need their own audit. |
+| Teams, Enrollment, Schedule, Attendance | ✅ | Reusable import. (Check-in & credentials page landed, #413.) |
+| Coach Studio | ✅ (focused mode) | Audited below (§70–77): Layers tab, operation-batch history, animated export. |
 | Development | ✅ | Assessments and "Progress & skill cards" route targets. Drills & curriculum outside the Studio. |
 | Health & Safeguarding | ✅ | Ratios & pickup page under the domain (today it's `/settings/safeguarding`). |
 | Competition, Finance, Commerce, Front Desk | ✅ | Wallet split, customer vs merchant (§47). Academrix Pay (§48). |
@@ -58,6 +58,29 @@ systems, English strings inside shared primitives) and a handful of **platform c
 | Reports & Exports | 🟡 | Catalog, saved, scheduled and exports as separate views (§56). |
 | Settings | 🟡 | Developer tools (§66), app directory (§67), tenant CMS (§68), domains (§63). |
 | Platform | ❌ | Journey engine (§78), OCR (§79), normalised realtime event layer (§80; presence exists). |
+
+## Coach Studio against plan §70–77 (task 3.1, audited 2026-10-18)
+
+Code read: `apps/console/src/components/studio/*`, `packages/academorix/domain/src/studio/*`.
+
+| Plan § | Capability | Status | Where it lives today | Gap |
+| --- | --- | --- | --- | --- |
+| 70 | Distinct mode: sidebar collapses, Studio header + toolbar | ✅ | `studio-shell.tsx` (`useShellChrome("canvas", …)`), `board-toolbar.tsx` | — |
+| 70 | Context Panel: Properties · Formation · Layers · Board · Comments · Inspector | 🟡 | `studio-shell.tsx` has two tabs (Properties, Comments); formation is a popover (`formation-picker.tsx`); board settings render inside the editor (`board-editor.tsx` `boardSettings`) | No Layers tab: `BoardContent.layers` carries `visible` / `locked`, but no UI lists layers or toggles them (only a per-element layer select in `inspector.tsx`). Formation and Board aren't panel tabs. |
+| 71 | Document model + operation layer (create · update · move · delete · reorder · transform · annotate) | 🟡 | `schema.ts` (`BoardContent`), `commands.ts` (add · remove · translate · update · frame_* · replace, each with an inverse) | `document.ts` (`StudioDocument`, `OperationBatch` with actor, `source: "user" \| "ai"`, `StudioConflict`) is built and tested but **not used** — `board-editor.tsx` keeps a plain `BoardHistory`. So there is no per-batch history, no replay, and an applied AI proposal isn't recorded as an `ai` batch. |
+| 72 | Tools: select, move, draw, arrow, line, zone, text, player, ball, cone, marker, measure; formation first-class | ✅ | `board-canvas.tsx` `Tool`; `schema.ts` `formationId`, `formations.ts` | — |
+| 73 | Steps as states with transitions; play · pause · previous · next; animated players and ball | ✅ | `FrameSchema` stores per-step positions / patches (not copied boards); `playback.ts` keyframes + interpolation; `timeline.tsx` | — |
+| 74 | Cursors, presence, comments, mentions, activity, conflict detection / resolution / override | ✅ | `live/use-live-board.ts` (Yjs awareness cursors + selections), `PresenceAvatars`, `ActivityPanel` (comments, mentions), `ConflictDialog` (reload or confirmed overwrite) | Only with Live Boards on; off, it's soft-lock + version guard (by design, spec 047). |
+| 75 | Contextual menus: context-, object-, permission-aware, keyboard accessible | ✅ | `studio-context-menu.tsx`, `context-menu-model.ts` (empty when read-only, items disabled by state) | — |
+| 76 | Export PDF · PNG · SVG; modes Normal · Focus · Presentation | ✅ | `export.ts`, `share-menu.tsx`, `studio-modes.ts` | MP4 / GIF (plan: future) not built. |
+| 77 | AI on the structured model: Proposal → Preview → Apply / Reject | ✅ | `ai-proposal.ts` (typed ops, ≤ 40, validated against the board), `studio-ai.tsx` | Apply lands as an ordinary undo step (see §71). |
+
+**Rows to add** (proposed for REMAINING-TASKS; the owner files them):
+
+1. Studio Layers tab: list `content.layers`, toggle visible / locked, move the selection between layers (§70). P2.
+2. Studio context panel tabs for Formation and Board, replacing the popover and in-editor settings card (§70). P3.
+3. Wire `StudioDocument` into the board editor: record each edit as an `OperationBatch` (actor, `user` / `ai`), so history, replay and AI attribution work (§71, §77). P2.
+4. Animated export (MP4 / GIF) of a stepped drill (§76, plan says future). P3.
 
 ## Housekeeping done with this audit
 

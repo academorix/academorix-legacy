@@ -4,6 +4,7 @@ import type { AcademyPlanId, BillingInterval } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../lib/secrets";
 
 /*
  * Academorix's own subscription billing on the PLATFORM Stripe account (Stripe Billing over the
@@ -11,22 +12,14 @@ import { secret } from "encore.dev/config";
  *   StripeSecretKey             the platform API key (shared with commerce); outside production
  *                               only a test key (sk_test_ / rk_test_) is accepted
  *   StripeBillingWebhookSecret  the signing secret (whsec_…) of `POST /webhooks/stripe/billing`
- * Prices are found by `lookup_key` (`academorix_<plan>_<interval>_<currency>_<amount>`) and
- * created on first use from `ACADEMY_PLANS`, so a price-list change makes new prices and never
+ * Prices are found by `lookup_key` (`academorix_<plan>_<interval>_<book>_v<version>_<currency>_<amount>`)
+ * and created on first use from the regional price books (@academorix/domain `price-books`), so a price-list change makes new prices and never
  * edits a live one. With no key in local / test a fake provider answers (deterministic ids,
  * checkout completes at once); elsewhere billing reports "not configured".
  */
 
 const stripeSecretKey = secret("StripeSecretKey");
 const billingWebhookSecretValue = secret("StripeBillingWebhookSecret");
-
-function read(s: () => string): string | undefined {
-  try {
-    return s() || undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 export interface ProviderSubscription {
   id: string;
@@ -49,18 +42,36 @@ export interface ProviderInvoice {
   pdfUrl: string | null;
 }
 
+export interface ChargeEvidence {
+  /** Our tenant id from the Customer's metadata. */
+  tenantId: string | null;
+  cardCountries: string[];
+  addressCountry: string | null;
+  taxCountries: string[];
+}
+
 export interface BillingProvider {
   readonly name: "stripe" | "fake";
-  /** The recurring price of a plan per interval (found by lookup key, created on first use). */
+  /**
+   * The recurring price of a plan per interval on a price book version (found by lookup key,
+   * created on first use; a new version or amount makes a new Price, a live one is never edited).
+   */
   price(p: {
     plan: AcademyPlanId;
     planName: string;
     interval: BillingInterval;
+    book: string;
+    version: number;
     amountMinor: number;
     currency: string;
   }): Promise<string>;
   /** A Stripe Customer for the academy (academy name + our tenant id; no person's data). */
-  createCustomer(p: { tenantId: string; name: string }): Promise<string>;
+  createCustomer(p: {
+    tenantId: string;
+    name: string;
+    priceBook: string;
+    billingCountry: string | null;
+  }): Promise<string>;
   /** A hosted Checkout page that starts the subscription and collects the card. */
   checkout(p: {
     customerRef: string;
@@ -68,6 +79,9 @@ export interface BillingProvider {
     tenantId: string;
     plan: AcademyPlanId;
     interval: BillingInterval;
+    /** Stamped as metadata (Stripe Radar reads `price_book`). */
+    priceBook: string;
+    billingCountry: string | null;
     trialEnd: Date | null;
     successUrl: string;
     cancelUrl: string;
@@ -82,8 +96,20 @@ export interface BillingProvider {
     plan: AcademyPlanId;
     interval: BillingInterval;
     upgrade: boolean;
+    /** Overrides the upgrade / downgrade default (the country guard prorates, never invoices at once). */
+    proration?: "always_invoice" | "create_prorations";
+    /** Stamped on the Subscription as `price_book` metadata. */
+    priceBook?: string;
     idempotencyKey: string;
   }): Promise<ProviderSubscription>;
+  /**
+   * Where the payer is: the card issuing country, Checkout's billing address and the VAT / TRN
+   * country, read from the Customer (and the Subscription's own default card). Countries only.
+   */
+  chargeEvidence(p: {
+    customerRef: string;
+    subscriptionRef?: string | null;
+  }): Promise<ChargeEvidence>;
   listInvoices(customerRef: string, limit: number): Promise<ProviderInvoice[]>;
   /** Stripe's hosted customer portal: card update, invoices, cancellation. */
   portal(p: { customerRef: string; returnUrl: string }): Promise<string>;
@@ -98,7 +124,10 @@ const DAY_MS = 86_400_000;
 export const fakeBillingProvider: BillingProvider = {
   name: "fake",
   async price(p) {
-    return fakeId("price", `${p.plan}:${p.interval}:${p.currency}:${p.amountMinor}`);
+    return fakeId(
+      "price",
+      `${p.plan}:${p.interval}:${p.book}:${p.version}:${p.currency}:${p.amountMinor}`,
+    );
   },
   async createCustomer(p) {
     return fakeId("cus", `billing:${p.tenantId}`);
@@ -135,6 +164,9 @@ export const fakeBillingProvider: BillingProvider = {
       trialEnd: null,
     };
   },
+  async chargeEvidence() {
+    return { tenantId: null, cardCountries: [], addressCountry: null, taxCountries: [] };
+  },
   async listInvoices() {
     return [];
   },
@@ -152,6 +184,15 @@ interface StripeSub {
   items?: { data?: { id: string; current_period_end?: number | null }[] };
 }
 
+interface StripeCustomer {
+  metadata?: Record<string, string>;
+  address?: { country?: string | null } | null;
+  invoice_settings?: {
+    default_payment_method?: { card?: { country?: string | null } } | null;
+  } | null;
+  tax_ids?: { data?: { country?: string | null }[] };
+}
+
 const at = (s: number | null | undefined) => (s ? new Date(s * 1000) : null);
 
 /** Stripe's Subscription object → what we keep (ids, status, dates). */
@@ -165,6 +206,42 @@ export function subscriptionOf(s: StripeSub): ProviderSubscription {
     currentPeriodEnd: at(s.current_period_end ?? item?.current_period_end),
     cancelAtPeriodEnd: !!s.cancel_at_period_end,
     trialEnd: at(s.trial_end),
+  };
+}
+
+type CheckoutInput = Parameters<BillingProvider["checkout"]>[0];
+
+/**
+ * The Checkout Session form (row 20.13). No `payment_method_types`: Stripe's dynamic payment
+ * methods show the card plus Apple Pay / Google Pay where the dashboard has them on, with
+ * 3-D Secure as the bank asks. Stripe Tax computes VAT from the billing address Checkout
+ * collects (saved back to the customer) and records the academy's VAT number when it has one.
+ */
+export function checkoutSessionForm(p: CheckoutInput): Record<string, string | number | undefined> {
+  return {
+    mode: "subscription",
+    customer: p.customerRef,
+    client_reference_id: p.tenantId,
+    "line_items[0][price]": p.priceRef,
+    "line_items[0][quantity]": 1,
+    success_url: p.successUrl,
+    cancel_url: p.cancelUrl,
+    "automatic_tax[enabled]": "true",
+    billing_address_collection: "required",
+    "customer_update[address]": "auto",
+    "customer_update[name]": "auto",
+    "tax_id_collection[enabled]": "true",
+    "subscription_data[metadata][tenant_id]": p.tenantId,
+    "subscription_data[metadata][plan]": p.plan,
+    "subscription_data[metadata][interval]": p.interval,
+    // Radar reads these. (Checkout takes `payment_intent_data` in payment mode only; the
+    // Customer and Subscription carry the same two keys.)
+    "subscription_data[metadata][price_book]": p.priceBook,
+    "subscription_data[metadata][billing_country]": p.billingCountry ?? undefined,
+    "subscription_data[trial_end]": p.trialEnd
+      ? Math.floor(p.trialEnd.getTime() / 1000)
+      : undefined,
+    "metadata[tenant_id]": p.tenantId,
   };
 }
 
@@ -199,7 +276,7 @@ function stripeBilling(key: string): BillingProvider {
   return {
     name: "stripe",
     async price(p) {
-      const lookup = `academorix_${p.plan}_${p.interval}_${p.currency.toLowerCase()}_${p.amountMinor}`;
+      const lookup = `academorix_${p.plan}_${p.interval}_${p.book}_v${p.version}_${p.currency.toLowerCase()}_${p.amountMinor}`;
       const found = await req<{ data: { id: string }[] }>(
         "GET",
         `prices?active=true&limit=1&lookup_keys[]=${encodeURIComponent(lookup)}`,
@@ -216,6 +293,8 @@ function stripeBilling(key: string): BillingProvider {
           "product_data[metadata][plan]": p.plan,
           lookup_key: lookup,
           "metadata[plan]": p.plan,
+          "metadata[price_book]": p.book,
+          "metadata[price_book_version]": p.version,
         },
         `price:${lookup}`,
       );
@@ -225,7 +304,12 @@ function stripeBilling(key: string): BillingProvider {
       const c = await req<{ id: string }>(
         "POST",
         "customers",
-        { name: p.name, "metadata[tenant_id]": p.tenantId },
+        {
+          name: p.name,
+          "metadata[tenant_id]": p.tenantId,
+          "metadata[price_book]": p.priceBook,
+          "metadata[billing_country]": p.billingCountry ?? undefined,
+        },
         `billing-customer:${p.tenantId}`,
       );
       return c.id;
@@ -234,22 +318,7 @@ function stripeBilling(key: string): BillingProvider {
       const s = await req<{ url: string }>(
         "POST",
         "checkout/sessions",
-        {
-          mode: "subscription",
-          customer: p.customerRef,
-          client_reference_id: p.tenantId,
-          "line_items[0][price]": p.priceRef,
-          "line_items[0][quantity]": 1,
-          success_url: p.successUrl,
-          cancel_url: p.cancelUrl,
-          "subscription_data[metadata][tenant_id]": p.tenantId,
-          "subscription_data[metadata][plan]": p.plan,
-          "subscription_data[metadata][interval]": p.interval,
-          "subscription_data[trial_end]": p.trialEnd
-            ? Math.floor(p.trialEnd.getTime() / 1000)
-            : undefined,
-          "metadata[tenant_id]": p.tenantId,
-        },
+        checkoutSessionForm(p),
         p.idempotencyKey,
       );
       // The subscription exists once the payer finishes; the signed webhook reports it.
@@ -268,13 +337,36 @@ function stripeBilling(key: string): BillingProvider {
           {
             "items[0][id]": p.itemRef,
             "items[0][price]": p.priceRef,
-            proration_behavior: p.upgrade ? "always_invoice" : "create_prorations",
+            proration_behavior: p.proration ?? (p.upgrade ? "always_invoice" : "create_prorations"),
             "metadata[plan]": p.plan,
+            "metadata[price_book]": p.priceBook,
             "metadata[interval]": p.interval,
           },
           p.idempotencyKey,
         ),
       );
+    },
+    async chargeEvidence(p) {
+      const c = await req<StripeCustomer>(
+        "GET",
+        `customers/${encodeURIComponent(p.customerRef)}?expand[]=invoice_settings.default_payment_method&expand[]=tax_ids`,
+      );
+      const cards = [c.invoice_settings?.default_payment_method?.card?.country];
+      if (p.subscriptionRef) {
+        const s = await req<{
+          default_payment_method?: { card?: { country?: string | null } } | null;
+        }>(
+          "GET",
+          `subscriptions/${encodeURIComponent(p.subscriptionRef)}?expand[]=default_payment_method`,
+        );
+        cards.push(s.default_payment_method?.card?.country);
+      }
+      return {
+        tenantId: c.metadata?.tenant_id ?? null,
+        cardCountries: cards.filter((x): x is string => !!x),
+        addressCountry: c.address?.country ?? null,
+        taxCountries: (c.tax_ids?.data ?? []).map((t) => t.country).filter((x): x is string => !!x),
+      };
     },
     async listInvoices(customerRef, limit) {
       const r = await req<{
@@ -315,13 +407,23 @@ function stripeBilling(key: string): BillingProvider {
   };
 }
 
+let billingOverride: BillingProvider | null = null;
+
+/** The test seam (provider-fakes brief): `fakeStripeBilling()` swaps the provider. Refuses outside `test`. */
+export function overrideBillingProvider(impl: BillingProvider | null) {
+  if (impl && appMeta().environment.type !== "test")
+    throw new Error("overrideBillingProvider is for tests only");
+  billingOverride = impl;
+}
+
 /**
  * The configured billing provider, or null when this environment has none (no key outside
  * local / test). A live key is refused outside production.
  */
 export function billingProvider(): BillingProvider | null {
+  if (billingOverride) return billingOverride;
   const env = appMeta().environment;
-  const key = read(stripeSecretKey);
+  const key = readAppSecret(stripeSecretKey);
   if (!key) return env.cloud === "local" || env.type === "test" ? fakeBillingProvider : null;
   const live = key.startsWith("sk_live_") || key.startsWith("rk_live_");
   if (live && env.type !== "production")
@@ -332,4 +434,4 @@ export function billingProvider(): BillingProvider | null {
 }
 
 /** The billing webhook's signing secret, or undefined (then every delivery is refused). */
-export const billingWebhookSecret = () => read(billingWebhookSecretValue);
+export const billingWebhookSecret = () => readAppSecret(billingWebhookSecretValue);

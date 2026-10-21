@@ -10,10 +10,8 @@ describe("structure migrations", () => {
       "structure_regions",
       "structure_organizations",
       "structure_branches",
-      "structure_seasons",
-      "structure_registration_windows",
-      "structure_age_rules",
       "structure_team_profiles",
+      "structure_custom_attributes",
     ])
       expect(s.get(t)).toMatchObject({
         enabled: true,
@@ -21,6 +19,12 @@ describe("structure migrations", () => {
         has_policy: true,
         has_tenant_id: true,
       });
+  });
+
+  it("seasons, windows and age rules live only in tenancy (row 2.40)", async () => {
+    const s = await rlsState(await getOrm());
+    for (const t of ["structure_seasons", "structure_registration_windows", "structure_age_rules"])
+      expect(s.has(t)).toBe(false);
   });
 
   it("global-by-design tables are exactly the known list", async () => {

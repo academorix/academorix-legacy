@@ -16,7 +16,7 @@ import type {
 } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 import { sportCard } from "@/lib/marketing/sport-cards";
-import { urlFor } from "@/lib/sanity/image";
+import { sanityLoader, urlFor } from "@/lib/sanity/image";
 
 import { programmeOf } from "../programmes";
 import { SectionShell, textLinkCls } from "../sections/shell";
@@ -131,8 +131,9 @@ function TrustLogosBlock({ section }: SectionProps<TrustLogosSection>) {
                 alt={l.logo?.alt || l.name}
                 className="h-10 w-auto opacity-80 grayscale transition hover:opacity-100 hover:grayscale-0 motion-reduce:transition-none"
                 height={80}
-                src={urlFor(l.logo!).height(80).url()}
-                unoptimized
+                loader={sanityLoader}
+                src={urlFor(l.logo!).url()}
+                sizes="200px"
                 width={200}
               />
             );

@@ -3,10 +3,11 @@ import { useAcknowledgeEmergency, useMyEmergencyAlerts } from "@academorix/api/r
 import type { AckStatus, EmergencyKind } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { Stack } from "expo-router";
-import { Button, Spinner, useToast } from "heroui-native";
+import { Button, Spinner } from "heroui-native";
 import { CircleCheck, LifeBuoy, Megaphone } from "lucide-react-native";
 import { Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { errorText } from "@/components/safety/labels";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";

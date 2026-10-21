@@ -1,0 +1,197 @@
+import type { OperatorTenant } from "@academorix/api";
+import { useOperatorTenants, useSetAcademySuspended } from "@academorix/api/react";
+import { ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
+import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import {
+  AlertDialog,
+  Button,
+  Description,
+  FieldError,
+  Label,
+  SearchField,
+  TextArea,
+  TextField,
+} from "@heroui/react";
+import { useMemo, useState } from "react";
+
+import { matchesAcademy } from "@/lib/filter";
+import { useI18n } from "@/lib/i18n";
+import { Empty, LoadError, Loading, PageHeader } from "@/ui";
+
+/* Tenants (ADR-0015 module 1): every academy with status, plan and usage COUNTS — never a person. */
+export function TenantsScreen() {
+  const { t, format } = useI18n();
+  const q = useOperatorTenants();
+  const [search, setSearch] = useState("");
+  const [target, setTarget] = useState<OperatorTenant | null>(null);
+  const rows = useMemo(
+    () => (q.data ?? []).filter((a) => matchesAcademy(search, a)),
+    [q.data, search],
+  );
+  const count = (n: number | null) => (n === null ? "—" : format.number(n));
+
+  const columns: DataGridColumn<OperatorTenant>[] = [
+    { id: "name", header: t("ops.tenants.col.name"), isRowHeader: true, cell: (a) => a.name },
+    { id: "slug", header: t("ops.tenants.col.slug"), cell: (a) => <span dir="ltr">{a.slug}</span> },
+    { id: "status", header: t("ops.tenants.col.status"), cell: (a) => a.status },
+    {
+      id: "plan",
+      header: t("ops.tenants.col.plan"),
+      cell: (a) => (isAcademyPlanId(a.plan) ? ACADEMY_PLANS[a.plan].name : "—"),
+    },
+    {
+      id: "planStatus",
+      header: t("ops.tenants.col.planStatus"),
+      cell: (a) => planStatusLabel(t, a.planStatus),
+    },
+    ...(["branches", "athletes", "staffLogins"] as const).map(
+      (k): DataGridColumn<OperatorTenant> => ({
+        id: k,
+        header: t(`ops.tenants.col.${k}`),
+        align: "end",
+        cellClassName: "tabular-nums",
+        cell: (a) => count(a.usage[k]),
+      }),
+    ),
+    {
+      id: "actions",
+      header: t("ops.tenants.col.actions"),
+      align: "end",
+      // Only active ⇄ suspended (tenancy refuses the rest): no button for closing / setup.
+      cell: (a) =>
+        a.status === "active" || a.status === "suspended" ? (
+          <Button
+            aria-label={t(
+              a.status === "active" ? "ops.tenants.suspendOf" : "ops.tenants.reinstateOf",
+              {
+                name: a.name,
+              },
+            )}
+            size="sm"
+            variant={a.status === "active" ? "danger-soft" : "secondary"}
+            onPress={() => setTarget(a)}
+          >
+            {t(a.status === "active" ? "ops.tenants.suspend" : "ops.tenants.reinstate")}
+          </Button>
+        ) : null,
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title={t("ops.tenants.title")}>
+        <SearchField className="w-full sm:w-72" name="search" value={search} onChange={setSearch}>
+          <Label className="sr-only">{t("ops.tenants.search")}</Label>
+          <SearchField.Group>
+            <SearchField.SearchIcon />
+            <SearchField.Input placeholder={t("ops.tenants.search")} />
+            <SearchField.ClearButton />
+          </SearchField.Group>
+        </SearchField>
+      </PageHeader>
+      {q.isPending ? (
+        <Loading />
+      ) : q.isError ? (
+        <LoadError onRetry={() => void q.refetch()} />
+      ) : rows.length === 0 ? (
+        <Empty>{t("ops.tenants.empty")}</Empty>
+      ) : (
+        <DataGrid<OperatorTenant>
+          aria-label={t("ops.tenants.title")}
+          columns={columns}
+          contentClassName="min-w-[880px]"
+          data={rows}
+          getRowId={(a) => a.id}
+          scrollContainerClassName="overflow-auto"
+          variant="secondary"
+        />
+      )}
+      <SuspendDialog academy={target} onClose={() => setTarget(null)} />
+    </div>
+  );
+}
+
+/** Suspend or reinstate one academy, with a reason kept in its audit log (row 2.41). */
+function SuspendDialog({
+  academy,
+  onClose,
+}: {
+  academy: OperatorTenant | null;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  const change = useSetAcademySuspended();
+  const [reason, setReason] = useState("");
+  const [tried, setTried] = useState(false);
+  const suspend = academy?.status === "active";
+  const missing = !reason.trim();
+  const close = () => {
+    setReason("");
+    setTried(false);
+    change.reset();
+    onClose();
+  };
+  const confirm = () => {
+    setTried(true);
+    if (missing || !academy) return;
+    change.mutate({ id: academy.id, suspend, reason: reason.trim() }, { onSuccess: close });
+  };
+  return (
+    <AlertDialog.Backdrop isOpen={!!academy} onOpenChange={(open) => (open ? null : close())}>
+      <AlertDialog.Container>
+        <AlertDialog.Dialog className="sm:max-w-[460px]">
+          <AlertDialog.Header>
+            <AlertDialog.Icon status={suspend ? "danger" : "accent"} />
+            <AlertDialog.Heading>
+              {t(suspend ? "ops.tenants.suspendTitle" : "ops.tenants.reinstateTitle", {
+                name: academy?.name ?? "",
+              })}
+            </AlertDialog.Heading>
+          </AlertDialog.Header>
+          <AlertDialog.Body className="space-y-3">
+            <p className="text-sm text-muted">
+              {t(suspend ? "ops.tenants.suspendBody" : "ops.tenants.reinstateBody")}
+            </p>
+            <TextField
+              className="w-full"
+              isInvalid={tried && missing}
+              isRequired
+              name="reason"
+              value={reason}
+              onChange={setReason}
+            >
+              <Label>{t("ops.tenants.reason")}</Label>
+              <TextArea className="w-full" maxLength={500} rows={3} />
+              <Description>{t("ops.tenants.reasonHint")}</Description>
+              <FieldError>{t("ops.tenants.reasonRequired")}</FieldError>
+            </TextField>
+            {change.isError ? (
+              <p className="text-sm text-danger" role="alert">
+                {t("ops.state.error")}
+              </p>
+            ) : null}
+          </AlertDialog.Body>
+          <AlertDialog.Footer>
+            <Button slot="close" variant="tertiary">
+              {t("ops.tenants.cancel")}
+            </Button>
+            <Button
+              isPending={change.isPending}
+              variant={suspend ? "danger" : "primary"}
+              onPress={confirm}
+            >
+              {t(suspend ? "ops.tenants.suspend" : "ops.tenants.reinstate")}
+            </Button>
+          </AlertDialog.Footer>
+        </AlertDialog.Dialog>
+      </AlertDialog.Container>
+    </AlertDialog.Backdrop>
+  );
+}
+
+export function planStatusLabel(t: ReturnType<typeof useI18n>["t"], status: string | null): string {
+  if (status === "trialing") return t("ops.planStatus.trialing");
+  if (status === "active") return t("ops.planStatus.active");
+  if (status === "read_only") return t("ops.planStatus.readOnly");
+  return status ?? "—";
+}

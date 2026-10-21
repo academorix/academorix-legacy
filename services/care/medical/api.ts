@@ -3,17 +3,22 @@ import {
   defaultExpiry,
   eligibilityClearance,
   immunisationsDue,
+  INJURY_ENTRY_KINDS,
   injuryStatus,
+  injuryTimeline,
   medicalProfileAccess,
   profileForScope,
   validateClearance,
   validateEmergencyPlan,
   validateImmunisations,
   validateInjury,
+  validateInjuryEntry,
   validateMedicalCard,
   type Clearance,
   type DutySession,
   type Injury,
+  type InjuryEntry,
+  type InjuryEntryKind,
   type MedicalProfile,
   type MedicalProfileAccess,
 } from "@academorix/domain";
@@ -33,11 +38,13 @@ import {
   CardRow,
   ClearanceRow,
   ClinicalRow,
+  InjuryEntryRow,
   InjuryRow,
   ProfileRow,
   type Card,
   type ClearanceEntity,
   type Injury as InjuryEntity,
+  type InjuryEntryEntity,
 } from "./entities";
 import { medicalAccessed, medicalStatusChanged } from "./events";
 import { getOrm } from "./orm";
@@ -46,6 +53,7 @@ import type {
   ClearanceViewWire,
   EmergencyPlanWire,
   ImmunisationWire,
+  InjuryEntryWire,
   InjuryWire,
   MedicalCardViewWire,
   MedicalProfileViewWire,
@@ -183,19 +191,30 @@ const toInjury = (i: InjuryEntity): Injury => ({
   recordedBy: i.recordedBy as never,
 });
 
+const toEntry = (e: InjuryEntryEntity): InjuryEntry => ({
+  id: e.id as never,
+  injuryId: e.injuryId as never,
+  kind: e.kind as InjuryEntryKind,
+  body: e.body,
+  fileId: (e.fileId ?? null) as never,
+  enteredOn: e.enteredOn,
+  recordedBy: e.recordedBy as never,
+  recordedAt: iso(e.recordedAt)!,
+});
+
 const hasAlert = (c: Card | null) =>
   !!c &&
   (c.conditions.length > 0 ||
     c.allergies.some((x) => x.severity === "severe" || x.severity === "anaphylaxis"));
 
-interface Record_ {
+export interface Record_ {
   card: Card | null;
   clearances: Clearance[];
   clearanceRows: ClearanceEntity[];
   injuries: Injury[];
 }
 
-async function load(em: Em, athleteIds: readonly string[]): Promise<Map<string, Record_>> {
+export async function load(em: Em, athleteIds: readonly string[]): Promise<Map<string, Record_>> {
   const ids = [...new Set(athleteIds)];
   const out = new Map<string, Record_>(
     ids.map((id) => [id, { card: null, clearances: [], clearanceRows: [], injuries: [] }]),
@@ -214,11 +233,14 @@ async function load(em: Em, athleteIds: readonly string[]): Promise<Map<string, 
   return out;
 }
 
-function statusOf(r: Record_): { status: StatusWire; clearance: string; expiresOn: string | null } {
+function statusOf(
+  r: Record_,
+  day = today(),
+): { status: StatusWire; clearance: string; expiresOn: string | null } {
   const pre = r.clearances.find((c) => c.kind === "pre_participation");
   return {
-    status: injuryStatus(r.injuries, r.clearances, today()),
-    clearance: eligibilityClearance(r.clearances, today()),
+    status: injuryStatus(r.injuries, r.clearances, day),
+    clearance: eligibilityClearance(r.clearances, day),
     expiresOn: pre?.expiresOn ?? null,
   };
 }
@@ -233,14 +255,16 @@ function listStatus(st: StatusWire, clinical: boolean): StatusWire {
   return { ...st, note: "Not cleared to play" };
 }
 
-async function publishStatus(
+/** `day` lets the clearance cron (and its test) publish the status as of the run's day. */
+export async function publishStatus(
   tenantId: string,
   athleteId: string,
   cause: "clearance" | "injury" | "card" | "profile",
+  day = today(),
 ) {
   const r = await withTenant(await getOrm(), { tenantID: tenantId }, (em) => load(em, [athleteId]));
   const rec = r.get(athleteId)!;
-  const s = statusOf(rec);
+  const s = statusOf(rec, day);
   await medicalStatusChanged.publish({
     version: 1,
     dedupeKey: newPublicId("event"),
@@ -459,9 +483,18 @@ async function profileView(
         access,
       );
     }
+    const showHistory = access.scope === "full" || access.scope === "status";
+    // RLS already hides clinical kinds outside `withClinical`; the filter is the second layer.
+    const entryRows = showHistory
+      ? await em.find(
+          InjuryEntryRow,
+          { injuryId: { $in: rec.injuries.map((i) => i.id) as never[] } },
+          { orderBy: { enteredOn: "asc", recordedAt: "asc" } },
+        )
+      : [];
+    const injuryEntries = injuryTimeline(entryRows.map(toEntry), access.clinical);
     const labels = new Map(rec.injuries.map((i) => [i.id as string, i.label]));
     const names = new Map(rec.clearanceRows.map((c) => [c.id as string, c.issuedByName]));
-    const showHistory = access.scope === "full" || access.scope === "status";
     const s = statusOf(rec);
     return {
       athleteId: x.id,
@@ -489,6 +522,7 @@ async function profileView(
           }))
         : [],
       injuries: showHistory ? rec.injuries.map((i) => ({ ...i })) : [],
+      injuryEntries: injuryEntries.map((e) => ({ ...e })),
       canEditProfile: can(a, "medical.profile.edit", x.scopePath),
       canManageClearances: can(a, "medical.clearance.manage", x.scopePath),
     };
@@ -727,6 +761,72 @@ export const recordInjury = api(
     }),
 );
 
+/**
+ * One step on an injury's recovery timeline (row 12.5). Clinical kinds (diagnosis, treatment,
+ * scan / photo) need `medical.profile.edit` and are written inside `withClinical`; restriction
+ * and recovery updates are coach-safe and need `medical.clearance.manage`. Append-only.
+ */
+export const addInjuryEntry = api(
+  { expose: true, auth: true, method: "POST", path: "/medical/injuries/:injuryId/entries" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    injuryId: string;
+    kind: string;
+    body: string;
+    fileId?: string | null;
+    enteredOn: string;
+  }): Promise<MedicalProfileViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("injury", req.injuryId);
+      if (req.fileId) fromPublicId("file", req.fileId);
+      const injury = await withTenant(await getOrm(), a, (em) =>
+        em.findOne(InjuryRow, { id: req.injuryId as never }),
+      );
+      if (!injury) throw APIError.notFound("injury not found");
+      const x = await athleteOr404(injury.athleteId);
+      const why = validateInjuryEntry(req, today(), injury);
+      if (why) throw APIError.invalidArgument(why);
+      const clinical = INJURY_ENTRY_KINDS[req.kind as InjuryEntryKind].clinical;
+      const perm = clinical ? "medical.profile.edit" : "medical.clearance.manage";
+      if (!can(a, perm, x.scopePath)) throw APIError.permissionDenied(`missing permission ${perm}`);
+      await idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "addInjuryEntry", key: req.idempotencyKey },
+        async () => {
+          await withTenant(await getOrm(), a, async (em) => {
+            const write = async () => {
+              em.create(InjuryEntryRow, {
+                id: newPublicId("injuryEntry") as never,
+                tenantId: a.tenantID as never,
+                injuryId: injury.id,
+                kind: req.kind,
+                body: req.body.trim(),
+                fileId: (req.fileId ?? null) as never,
+                enteredOn: req.enteredOn,
+                recordedBy: a.userID as never,
+                recordedAt: new Date(),
+              });
+              await em.flush();
+            };
+            if (clinical) await withClinical(em, write);
+            else await write();
+            // Values never enter the chain: the kind and the fact of a change only.
+            await recordAudit(a, a.tenantID, {
+              action: "injury.updated",
+              scopePath: x.scopePath,
+              target: { type: "injury", id: injury.id, label: injury.label, athleteId: x.id },
+              changes: [{ field: "timeline", after: req.kind, class: "special" }],
+              idempotencyKey: req.idempotencyKey,
+            });
+          });
+          return true;
+        },
+      );
+      return profileView(a, x, await decide(a, x, {}));
+    }),
+);
+
 // --- rosters ------------------------------------------------------------------------------------
 
 export const medicalRoster = api(
@@ -876,4 +976,4 @@ export const statusFor = api(
     }),
 );
 
-export type { ClearanceViewWire, InjuryWire };
+export type { ClearanceViewWire, InjuryEntryWire, InjuryWire };

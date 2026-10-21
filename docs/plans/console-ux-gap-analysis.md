@@ -30,25 +30,10 @@ worktrees. **In flight** = committed in a lane or the batch, not yet on main. Co
 | Platform services (§78–80) | realtime hub + change feed | journeys (tours + onboarding runs), live publishers (backend lane) | **OCR / document processing**, generic journey engine |
 | Package structure (§86–87) | figentra/academorix families | — | `packages/domains/*`, ui/tables/drawers/dashboards packages (post-launch structure work, ADR 0010) |
 
-## New briefs (2026-10-14)
+## Open work
 
-Lane `console-kit-adoption` (branch `feat/console-kit-adoption`, based on the batch):
-01 sortable by default · 02 export as page action · 03 action shortcuts + `Kbd` · 04 sidebar search opens ⌘K ·
-05 account drawer with brand banner · 06 language in the phone header · 07–10 bulk actions on the 32 remaining
-tables · 11 KPI groups on the log pages · 12–13 `EmptyNote` → `EmptyState` (48 files) · 14 nav/IA alignment ·
-15 Front Desk till UI · 16 Activity on campaigns + invoices · 17 Users & Access table.
-Coach-studio 24: context panel Layers / Board / Inspector.
-Dashboard Studio briefs (console-kit 21–26, 38, 40) now reference `/Users/akouta/dev/stackra/frontend/platform/src/dashboard`.
-
-## Needs Opus or Sonnet (backend or a decision)
-
-1. Global entity search endpoint + ⌘K results (051 2.4).
-2. Invoice PDF en/ar (finance + documents rendering).
-3. Merchant wallet view (Stripe Connect balances/payouts read model).
-4. Development skills taxonomy + overview data.
-5. Injury lifecycle merge (medical vs safety incidents) — needs a data decision.
-6. Business entity IBAN/documents/verification; branding favicon/PDF/portal.
-7. Integrations app directory + capability unlock; Wallets / Referrals settings.
-8. Studio operation layer wiring, formation object, Studio AI.
-9. OCR / document processing service; journey engine.
-10. Login history / security events.
+The lane briefs and the "needs a backend or a decision" list that used to be here are rows in `REMAINING-TASKS.md`:
+global search 12.26; invoice PDF 12.2; merchant wallet view 12.30; development skills taxonomy 12.29; injury lifecycle 12.5;
+business entity, branding favicon / PDF / portal, login history, Wallets settings 12.33; integrations directory 12.8; referrals 15.25;
+Studio operation layer, formation object 12.34; Studio AI 12.12; OCR 12.13; journey engine 12.14; Dashboard Studio 12.27;
+kit-adoption lane briefs 12.35 (Users & Access 20.33, `Kbd` hints 20.31); shared saved views 12.32.

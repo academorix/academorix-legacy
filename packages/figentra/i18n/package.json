@@ -20,7 +20,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "node scripts/check.mjs",
-    "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src",
+    "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src && node scripts/check.mjs",
     "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
     "format": "oxfmt -c ../../../.oxfmtrc.json .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
@@ -40,9 +40,10 @@
     }
   },
   "devDependencies": {
+    "@types/node": "^20.19.0",
     "@types/react": "19.3.0",
     "react": "19.2.3",
     "typescript": "~6.0.3",
-    "vitest": "^3.2.7"
+    "vitest": "^4.1.11"
   }
 }

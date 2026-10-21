@@ -12,12 +12,13 @@ import {
   type PlayerCardView,
   type SpecialCardKind,
 } from "@academorix/domain";
-import { Button, useToast } from "heroui-native";
+import { Button } from "heroui-native";
 import { Award, Camera, ImageIcon, Trophy } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
 
+import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { useIsWide } from "@/components/ui/adaptive";
@@ -36,7 +37,7 @@ type EnrollmentOf<D extends AthleteDetail> = D["enrollments"][number];
 
 function seasonLabel(e: EnrollmentOf<AthleteDetail>): string {
   const named = (e as { seasonName?: string }).seasonName;
-  return named ?? `${e.team.name} · ${e.startedOn.slice(0, 4)}`;
+  return named || `${e.team.name} · ${e.startedOn.slice(0, 4)}`;
 }
 
 /**
@@ -70,7 +71,11 @@ export function EnrollmentCard({
       className="h-64 items-center justify-center rounded-md border border-border bg-surface-secondary"
     >
       {extras.isError ? (
-        <Pressable accessibilityRole="button" onPress={() => void extras.refetch()}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("mobile.playerCard.enrollment.retry")}
+          onPress={() => void extras.refetch()}
+        >
           <Text className="font-body-semibold text-sm text-foreground">
             {t("mobile.playerCard.enrollment.retry")}
           </Text>
@@ -141,7 +146,8 @@ function Loaded({
 
   const history = useMemo(() => {
     const bySeason = new Map<string, EnrollmentOf<AthleteDetail>>();
-    for (const e of detail.enrollments)
+    // Past seasons first so the current season's own enrollment wins its season slot.
+    for (const e of [...detail.pastEnrollments, ...detail.enrollments])
       if (
         e.sportKey === enrollment.sportKey &&
         (!bySeason.has(e.seasonId) || e.id === enrollment.id)
@@ -160,14 +166,22 @@ function Loaded({
       sources,
     );
     return hide ? entries.map((e) => ({ ...e, card: hideCardNumbers(e.card) })) : entries;
-  }, [detail.enrollments, enrollment.sportKey, enrollment.id, a.firstName, a.lastName, hide]);
+  }, [
+    detail.enrollments,
+    detail.pastEnrollments,
+    enrollment.sportKey,
+    enrollment.id,
+    a.firstName,
+    a.lastName,
+    hide,
+  ]);
 
   // Awards is its own module (off in production): no "Award card" where it is off.
   const awardsOn = useModuleOn("awards");
   const canAward = x.can.awardSpecial && awardsOn;
 
   return (
-    <View className="gap-3">
+    <View testID={`progress.card.${enrollment.id}`} className="gap-3">
       <View style={wide ? { maxWidth: 560, width: "100%", alignSelf: "center" } : undefined}>
         <EvolvedMoment evolution={evolution} onDone={() => rememberTier(enrollment.id, base.tier)}>
           <PlayerCard

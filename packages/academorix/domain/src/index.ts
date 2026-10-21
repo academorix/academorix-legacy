@@ -11,6 +11,7 @@ export * from "./athletes";
 export * from "./staff-assignments";
 export * from "./athlete-drafts";
 export * from "./team-import";
+export * from "./staff-import";
 export * from "./entities";
 export * from "./notifications";
 export * from "./background-jobs";

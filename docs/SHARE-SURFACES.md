@@ -43,8 +43,8 @@ Hosts: web = `academorix.com` (Next.js on Workers, `apps/web`), console = `conso
 
 | Surface                                                               | URL                                                   | Audience                 | Preview may show                            | Source                                                                                              |
 | --------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------ | ------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Pay link                                                              | `<console>/pay/<invoiceId>` (app: `/pay/[invoiceId]`) | the payer                | console shell brand card; no amount in meta | `services/money/commerce/subscriptions.ts`, `packages/academorix/emails/src/emails/payment-due.tsx` |
-| Sign link                                                             | in-app `documents/sign/<id>`, console `/documents`    | the signing guardian     | brand card                                  | `apps/mobile/app/documents/index.tsx`, `document-request.tsx`                                       |
+| Pay link                                                              | `<site>/pay/<invoiceId>` (app: `/pay/[invoiceId]`)    | the payer                | generic "open in the app" page, `noindex`; no amount in meta | `services/money/commerce/subscriptions.ts`, `packages/academorix/emails/src/emails/payment-due.tsx` |
+| Sign link                                                             | `<site>/documents/sign/<id>` (app route of the same path) | the signing guardian | generic "open in the app" page, `noindex` | `apps/mobile/app/documents/index.tsx`, `document-request.tsx`                                       |
 | Record deep links (events, players, billing, notifications) in emails | `<console>/events/<id>`, `/players/<id>`, …           | signed-in staff / family | brand card                                  | email templates                                                                                     |
 
 ## Codes shown as QR (not URLs)
@@ -72,7 +72,8 @@ feed. 11.3, 11.4, 11.7 and 11.14 must add them and a row here, with the preview 
 
 Closed by row 11.21: the web `/join/[token]` page, one invite host (`<site>/join/…`), the automated
 `/s/<token>` preview test (`apps/web/scripts/share-preview.test.mjs`) and the `/pay` and
-`/documents/sign` universal-link claims. Still open: pay and sign emails mint console links
-(`<console>/pay/<invoiceId>`), so the new claims only take effect once those emails point at
-`<site>` and the web has fallback pages for them. Per-environment `noindex` is done
-(`apps/web/app/robots.ts`, `INDEXABLE`).
+`/documents/sign` universal-link claims. The pay and sign emails (and their SMS / WhatsApp short
+links) now point at `<site>/pay/inv_…` and `<site>/documents/sign/<id>`
+(`notificationLink` in `services/platform/notifications/core.ts`), and without the app the web
+answers both with the same generic "open in the app" page as `/join` (`joinRoute("pay" | "sign")`).
+Per-environment `noindex` is done (`apps/web/app/robots.ts`, `INDEXABLE`).

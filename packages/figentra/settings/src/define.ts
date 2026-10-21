@@ -114,6 +114,11 @@ export interface SettingSpec {
   stricterOnly?: { kind: StricterKind };
   /** User-scope values are kept per (tenant, user), not per user across academies. */
   perTenantUser?: boolean;
+  /**
+   * No two scope nodes (nor a node and the academy) may hold the same value, and a node may not
+   * repeat the value it inherits: a per-branch document number prefix keeps numbers unique.
+   */
+  distinctAcrossNodes?: boolean;
 }
 
 export interface SettingDefinition extends SettingSpec {
@@ -169,6 +174,8 @@ export function validateDefinition(def: SettingDefinition): void {
     if (s !== "user" && s !== "platform" && !def.operatorOnly && !def.permission[s])
       fail(`no permission declared for scope ${s}`);
   if (def.type === "enum" && !def.ui?.options?.length) fail("an enum needs ui.options");
+  if (def.distinctAcrossNodes && (def.type !== "string" || !def.scopes.includes("node")))
+    fail("distinctAcrossNodes needs a string key writable at the node scope");
   if (def.stricterOnly) {
     const k = def.stricterOnly.kind;
     if ((k === "min" || k === "max") && !NUMERIC.has(def.type))

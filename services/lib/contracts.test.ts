@@ -1,4 +1,6 @@
 import type {
+  EventMapView,
+  MapEventView,
   MyRoleCard,
   MyRoleView,
   SessionStudio,
@@ -71,6 +73,7 @@ import type {
   StudioTeamWire,
 } from "../coaching/studio/wire";
 import type { StudioAiProposalWire } from "../coaching/studio/ai";
+import type { EventMapWire, MapEventWire } from "../coaching/studio/event-map";
 import type {
   AccountWire,
   BusinessEntityWire,
@@ -136,7 +139,9 @@ describe("wire types cover the client contract", () => {
       fits<Fits<SessionStudio, SessionStudioWire>>(true),
       fits<Fits<MyRoleCard, MyRoleCardWire>>(true),
       fits<Fits<MyRoleView, MyRoleViewWire>>(true),
-    ]).toHaveLength(32);
+      fits<Fits<MapEventView, MapEventWire>>(true),
+      fits<Fits<EventMapView, EventMapWire>>(true),
+    ]).toHaveLength(34);
   });
 });
 

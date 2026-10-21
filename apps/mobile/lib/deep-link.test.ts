@@ -15,6 +15,13 @@ describe("notificationPath", () => {
   it("opens the in-app path a push names", () => {
     expect(notificationPath({ url: "/events/evt_1" })).toBe("/events/evt_1");
   });
+  it("reads the deepLink the notifications service sends", () => {
+    expect(notificationPath({ notificationId: "ntf_1", deepLink: "/players/ath_1" })).toBe(
+      "/players/ath_1",
+    );
+    expect(notificationPath({ notificationId: "ntf_1", deepLink: null })).toBe("/notifications");
+    expect(notificationPath({ deepLink: "//evil.example/x" })).toBe("/notifications");
+  });
   it("falls back to the inbox for a missing, absolute or protocol-relative url", () => {
     expect(notificationPath(undefined)).toBe("/notifications");
     expect(notificationPath({})).toBe("/notifications");
@@ -85,6 +92,7 @@ describe("needsPrivacyCover", () => {
       "/safety/pickup-person",
       "/safety/incident/inc_1",
       "/safety/concern",
+      "/safety/session/evt_1",
     ])
       expect(needsPrivacyCover(p, false)).toBe(true);
   });

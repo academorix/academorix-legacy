@@ -23,7 +23,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { OfflineBanner } from "@/components/ui/offline-banner";
 import { Pill } from "@/components/ui/pill";
-import { ListSkeleton, QueryState, Screen } from "@/components/ui/screen";
+import { ListScreen, ListSkeleton, QueryState } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { DataNum } from "@/components/ui/typography";
 import { dayLabel, timeRange } from "@/lib/format";
@@ -230,163 +230,173 @@ function Register({
   return (
     <View className="flex-1 bg-background">
       <Stack.Screen options={{ title: t("mobile.attendance.registerTitle", { kind }) }} />
-      <Screen onRefresh={refetch} contentClassName="pt-4">
-        <OfflineBanner />
-        <View className="gap-1 px-1">
-          <Text className="font-heading-bold uppercase text-xl text-foreground">{event.title}</Text>
-          <Text className="font-body text-sm text-muted">
-            {team.name} · {dayLabel(event.startsAt, now)} {timeRange(event.startsAt, event.endsAt)}
-          </Text>
-          {/* `attendance.submitted` once the register is in (Maestro J3 / E2). */}
-          <View testID={`attendance.${sheet.state}`} className="mt-2 flex-row flex-wrap gap-1.5">
-            <Pill
-              label={t(STATE_LABEL[sheet.state].labelKey)}
-              tone={STATE_LABEL[sheet.state].tone}
-            />
-            {event.status === "cancelled" ? (
-              <Pill label={t("mobile.labels.state.cancelled")} tone="danger" />
-            ) : null}
-            {sentBackNote ? (
-              <Pill label={t("mobile.attendance.needsCorrection")} tone="danger" />
-            ) : null}
-          </View>
-        </View>
-
-        {sentBackNote ? (
-          <Card className="flex-row items-center gap-3 border-danger/40">
-            <Icon as={TriangleAlert} size={18} color="danger" />
-            <Text className="flex-1 font-body text-sm text-foreground">
-              {t("mobile.attendance.sentBackNotice", { reason: sentBackNote })}
-            </Text>
-          </Card>
-        ) : null}
-
-        {readOnly ? (
-          <Card className="flex-row items-center gap-3">
-            <Icon as={Lock} size={18} color="muted" />
-            <Text className="flex-1 font-body text-sm text-muted">
-              {event.status === "cancelled"
-                ? t("mobile.attendance.cancelledNotice", { kind: kind.toLowerCase() })
-                : t("mobile.attendance.confirmedNotice")}
-            </Text>
-          </Card>
-        ) : notOpen ? (
-          <Card className="flex-row items-center gap-3 border-warning/40">
-            <Icon as={TriangleAlert} size={18} color="warning" />
-            <Text className="flex-1 font-body text-sm text-foreground">
-              {t("mobile.attendance.notOpen")}
-            </Text>
-          </Card>
-        ) : null}
-
-        <View
-          accessible
-          accessibilityLabel={t("mobile.attendance.countsA11y", {
-            present: counts.present,
-            late: counts.late,
-            absent: counts.absent,
-            excused: counts.excused,
-          })}
-          className="flex-row gap-2"
-        >
-          {(Object.keys(ATTENDANCE) as AttendanceStatus[]).map((s) => (
+      <ListScreen
+        onRefresh={refetch}
+        contentClassName="pt-4"
+        data={teamQ.isPending && athletes.size === 0 ? undefined : rows}
+        pending={<ListSkeleton rows={5} />}
+        grouped
+        keyExtractor={(r) => r.id}
+        renderItem={({ id, athlete }, i) => {
+          const name = athlete
+            ? `${athlete.firstName} ${athlete.lastName}`
+            : t("mobile.attendance.athleteFallback");
+          const jersey = roster.get(id)?.enrollment.jerseyNumber;
+          return (
             <View
-              key={s}
-              className="flex-1 items-center rounded-md border border-border bg-surface py-2.5"
+              testID={`attendance.row.${id}`}
+              className={`flex-row items-center gap-3 px-3 py-2.5 ${i > 0 ? "border-t border-border" : ""}`}
             >
-              <DataNum className="text-xl">{counts[s]}</DataNum>
-              <Text className="font-body text-xs text-muted">{t(ATTENDANCE[s].labelKey)}</Text>
-            </View>
-          ))}
-        </View>
-
-        <Section
-          title={t("mobile.attendance.athletes", { count: rows.length })}
-          action={readOnly ? undefined : t("mobile.attendance.markAll")}
-          onAction={readOnly ? undefined : markAllPresent}
-          actionTestID="attendance.markAllPresent"
-        >
-          {teamQ.isPending && athletes.size === 0 ? (
-            <ListSkeleton rows={5} />
-          ) : (
-            <View className="overflow-hidden rounded-md border border-border bg-surface">
-              {rows.map(({ id, athlete }, i) => {
-                const name = athlete
-                  ? `${athlete.firstName} ${athlete.lastName}`
-                  : t("mobile.attendance.athleteFallback");
-                const jersey = roster.get(id)?.enrollment.jerseyNumber;
-                return (
-                  <View
-                    key={id}
-                    testID={`attendance.row.${id}`}
-                    className={`flex-row items-center gap-3 px-3 py-2.5 ${i > 0 ? "border-t border-border" : ""}`}
-                  >
-                    <Avatar
-                      firstName={athlete?.firstName ?? "?"}
-                      lastName={athlete?.lastName ?? ""}
-                      photoUrl={athlete?.photoUrl}
-                      seed={id}
-                      size="sm"
-                    />
-                    <View className="flex-1">
-                      <Text
-                        numberOfLines={1}
-                        className="font-body-semibold text-sm text-foreground"
-                      >
-                        {name}
-                      </Text>
-                      {jersey != null ? (
-                        <Text className="font-body text-xs text-muted">#{jersey}</Text>
-                      ) : null}
-                    </View>
-                    <AttendanceToggle
-                      athleteName={name}
-                      value={displayedMarks[id] ?? "absent"}
-                      onChange={(s) => setOne(id, s)}
-                      disabled={readOnly || save.isPending}
-                    />
-                  </View>
-                );
-              })}
-            </View>
-          )}
-        </Section>
-
-        {!readOnly ? (
-          <View className="gap-3">
-            {!online ? (
-              <Text className="font-body text-sm text-muted">{t("mobile.sync.submitOffline")}</Text>
-            ) : null}
-            <Button
-              testID="attendance.submit"
-              onPress={() => submitWith(true)}
-              isDisabled={save.isPending || !online}
-              accessibilityLabel={t("mobile.attendance.submitA11y")}
-            >
-              {save.isPending && save.variables?.submit ? <ButtonSpinner /> : null}
-              <Button.Label className="font-body-semibold">
-                {t("mobile.attendance.submit")}
-              </Button.Label>
-            </Button>
-            <Button
-              variant="secondary"
-              onPress={handleSaveDraft}
-              isDisabled={save.isPending || !dirty}
-              accessibilityLabel={t("mobile.attendance.saveDraftA11y")}
-            >
-              <Button.Label className="font-body-semibold">
-                {t("mobile.attendance.saveDraft")}
-              </Button.Label>
-            </Button>
-            {hasQueued ? (
-              <Pill
-                label={t("mobile.sync.waiting", { count: queuedMarks.length })}
-                tone="neutral"
+              <Avatar
+                firstName={athlete?.firstName ?? "?"}
+                lastName={athlete?.lastName ?? ""}
+                photoUrl={athlete?.photoUrl}
+                seed={id}
+                size="sm"
               />
+              <View className="flex-1">
+                <Text numberOfLines={1} className="font-body-semibold text-sm text-foreground">
+                  {name}
+                </Text>
+                {jersey != null ? (
+                  <Text className="font-body text-xs text-muted">#{jersey}</Text>
+                ) : null}
+              </View>
+              <AttendanceToggle
+                athleteName={name}
+                value={displayedMarks[id] ?? "absent"}
+                onChange={(s) => setOne(id, s)}
+                disabled={readOnly || save.isPending}
+              />
+            </View>
+          );
+        }}
+        header={
+          <>
+            <OfflineBanner />
+            <View className="gap-1 px-1">
+              <Text className="font-heading-bold uppercase text-xl text-foreground">
+                {event.title}
+              </Text>
+              <Text className="font-body text-sm text-muted">
+                {team.name} · {dayLabel(event.startsAt, now)}{" "}
+                {timeRange(event.startsAt, event.endsAt)}
+              </Text>
+              {/* `attendance.submitted` once the register is in (Maestro J3 / E2). */}
+              <View
+                testID={`attendance.${sheet.state}`}
+                className="mt-2 flex-row flex-wrap gap-1.5"
+              >
+                <Pill
+                  label={t(STATE_LABEL[sheet.state].labelKey)}
+                  tone={STATE_LABEL[sheet.state].tone}
+                />
+                {event.status === "cancelled" ? (
+                  <Pill label={t("mobile.labels.state.cancelled")} tone="danger" />
+                ) : null}
+                {sentBackNote ? (
+                  <Pill label={t("mobile.attendance.needsCorrection")} tone="danger" />
+                ) : null}
+              </View>
+            </View>
+
+            {sentBackNote ? (
+              <Card className="flex-row items-center gap-3 border-danger/40">
+                <Icon as={TriangleAlert} size={18} color="danger" />
+                <Text className="flex-1 font-body text-sm text-foreground">
+                  {t("mobile.attendance.sentBackNotice", { reason: sentBackNote })}
+                </Text>
+              </Card>
             ) : null}
-          </View>
-        ) : null}
-      </Screen>
+
+            {readOnly ? (
+              <Card className="flex-row items-center gap-3">
+                <Icon as={Lock} size={18} color="muted" />
+                <Text className="flex-1 font-body text-sm text-muted">
+                  {event.status === "cancelled"
+                    ? t("mobile.attendance.cancelledNotice", { kind: kind.toLowerCase() })
+                    : t("mobile.attendance.confirmedNotice")}
+                </Text>
+              </Card>
+            ) : notOpen ? (
+              <Card className="flex-row items-center gap-3 border-warning/40">
+                <Icon as={TriangleAlert} size={18} color="warning" />
+                <Text className="flex-1 font-body text-sm text-foreground">
+                  {t("mobile.attendance.notOpen")}
+                </Text>
+              </Card>
+            ) : null}
+
+            <View
+              accessible
+              accessibilityLabel={t("mobile.attendance.countsA11y", {
+                present: counts.present,
+                late: counts.late,
+                absent: counts.absent,
+                excused: counts.excused,
+              })}
+              className="flex-row gap-2"
+            >
+              {(Object.keys(ATTENDANCE) as AttendanceStatus[]).map((s) => (
+                <View
+                  key={s}
+                  className="flex-1 items-center rounded-md border border-border bg-surface py-2.5"
+                >
+                  <DataNum className="text-xl">{counts[s]}</DataNum>
+                  <Text className="font-body text-xs text-muted">{t(ATTENDANCE[s].labelKey)}</Text>
+                </View>
+              ))}
+            </View>
+
+            <Section
+              title={t("mobile.attendance.athletes", { count: rows.length })}
+              action={readOnly ? undefined : t("mobile.attendance.markAll")}
+              onAction={readOnly ? undefined : markAllPresent}
+              actionTestID="attendance.markAllPresent"
+            >
+              {null}
+            </Section>
+          </>
+        }
+        footer={
+          !readOnly ? (
+            <View className="gap-3">
+              {!online ? (
+                <Text className="font-body text-sm text-muted">
+                  {t("mobile.sync.submitOffline")}
+                </Text>
+              ) : null}
+              <Button
+                testID="attendance.submit"
+                onPress={() => submitWith(true)}
+                isDisabled={save.isPending || !online}
+                accessibilityLabel={t("mobile.attendance.submitA11y")}
+              >
+                {save.isPending && save.variables?.submit ? <ButtonSpinner /> : null}
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.attendance.submit")}
+                </Button.Label>
+              </Button>
+              <Button
+                variant="secondary"
+                onPress={handleSaveDraft}
+                isDisabled={save.isPending || !dirty}
+                accessibilityLabel={t("mobile.attendance.saveDraftA11y")}
+              >
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.attendance.saveDraft")}
+                </Button.Label>
+              </Button>
+              {hasQueued ? (
+                <Pill
+                  label={t("mobile.sync.waiting", { count: queuedMarks.length })}
+                  tone="neutral"
+                />
+              ) : null}
+            </View>
+          ) : null
+        }
+      />
     </View>
   );
 }

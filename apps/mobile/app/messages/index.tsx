@@ -11,7 +11,7 @@ import { headerAction } from "@/components/header-toolbar";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
+import { ListScreen, QueryState } from "@/components/ui/screen";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useSignedIn } from "@/lib/session";
@@ -37,55 +37,53 @@ export default function MessagesInbox() {
           onPress: () => router.push("/messages/new"),
         })}
       </Stack.Toolbar>
-      <Screen onRefresh={() => inbox.refetch()}>
-        <View className="flex-row gap-2" accessibilityRole="tablist">
-          <FilterChip
-            label={tr("mobile.messages.all")}
-            selected={folder === "all"}
-            onPress={() => setFolder("all")}
-          />
-          <FilterChip
-            label={
-              inbox.data?.unread
-                ? tr("mobile.messages.unreadCount", { count: inbox.data.unread })
-                : tr("mobile.messages.unread")
+      <ListScreen
+        data={inbox.data?.threads}
+        grouped
+        keyExtractor={(t) => t.id}
+        renderItem={(t, i) => <ThreadRow t={t} first={i === 0} />}
+        onRefresh={() => inbox.refetch()}
+        pending={<QueryState query={inbox}>{() => null}</QueryState>}
+        header={
+          <View className="flex-row gap-2" accessibilityRole="tablist">
+            <FilterChip
+              label={tr("mobile.messages.all")}
+              selected={folder === "all"}
+              onPress={() => setFolder("all")}
+            />
+            <FilterChip
+              label={
+                inbox.data?.unread
+                  ? tr("mobile.messages.unreadCount", { count: inbox.data.unread })
+                  : tr("mobile.messages.unread")
+              }
+              selected={folder === "unread"}
+              onPress={() => setFolder("unread")}
+            />
+          </View>
+        }
+        empty={
+          <Empty
+            icon={MessagesSquare}
+            title={
+              folder === "unread"
+                ? tr("mobile.messages.caughtUp")
+                : tr("mobile.messages.emptyTitle")
             }
-            selected={folder === "unread"}
-            onPress={() => setFolder("unread")}
+            description={
+              canCompose ? tr("mobile.messages.emptyCompose") : tr("mobile.messages.emptyReadOnly")
+            }
           />
-        </View>
-        <QueryState query={inbox}>
-          {(d) =>
-            d.threads.length ? (
-              <View className="overflow-hidden rounded-md border border-border bg-surface">
-                {d.threads.map((t, i) => (
-                  <ThreadRow key={t.id} t={t} first={i === 0} />
-                ))}
-              </View>
-            ) : (
-              <Empty
-                icon={MessagesSquare}
-                title={
-                  folder === "unread"
-                    ? tr("mobile.messages.caughtUp")
-                    : tr("mobile.messages.emptyTitle")
-                }
-                description={
-                  d.canCompose
-                    ? tr("mobile.messages.emptyCompose")
-                    : tr("mobile.messages.emptyReadOnly")
-                }
-              />
-            )
-          }
-        </QueryState>
-        <View className="flex-row items-start gap-2 px-1">
-          <Icon as={ShieldCheck} size={16} color="muted" />
-          <Text className="flex-1 font-body text-xs text-muted">
-            {tr("mobile.messages.safeguardingNote")}
-          </Text>
-        </View>
-      </Screen>
+        }
+        footer={
+          <View className="flex-row items-start gap-2 px-1">
+            <Icon as={ShieldCheck} size={16} color="muted" />
+            <Text className="flex-1 font-body text-xs text-muted">
+              {tr("mobile.messages.safeguardingNote")}
+            </Text>
+          </View>
+        }
+      />
     </>
   );
 }

@@ -1,9 +1,10 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Button, Skeleton } from "heroui-native";
 import { CloudOff, SearchX, WifiOff } from "lucide-react-native";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import {
   AccessibilityInfo,
+  FlatList,
   RefreshControl,
   ScrollView,
   View,
@@ -12,6 +13,7 @@ import {
 
 import { useIsOnline } from "@/lib/connectivity";
 import { useT } from "@/lib/i18n";
+import { groupedCellClass } from "@/lib/list";
 import { verticalScrollProps } from "@/lib/scroll";
 
 import { Empty } from "./empty";
@@ -55,6 +57,86 @@ export function Screen({
       {children}
     </ScrollView>
   );
+}
+
+/**
+ * `Screen` for a long list (spec 050, 19.1): the rows are virtualised (FlatList), with the
+ * screen's other content above (`header`) and below (`footer`). While `data` is undefined it
+ * shows `pending` (usually `<QueryState query={q}>{() => null}</QueryState>` for the skeleton,
+ * error and offline states), and `empty` once the list is known to be empty. `grouped` draws the
+ * rows as one bordered card (rows keep drawing their own dividers); otherwise rows are spaced.
+ */
+export function ListScreen<T>({
+  data,
+  renderItem,
+  keyExtractor,
+  header,
+  footer,
+  empty,
+  pending,
+  grouped = false,
+  wideGap = false,
+  onRefresh,
+  testID,
+  contentClassName = "",
+}: {
+  data: readonly T[] | undefined;
+  renderItem: (item: T, index: number) => ReactElement;
+  keyExtractor: (item: T) => string;
+  header?: ReactNode;
+  footer?: ReactNode;
+  empty?: ReactNode;
+  pending?: ReactNode;
+  grouped?: boolean;
+  /** Section-sized spacing between rows (24 px instead of 12). */
+  wideGap?: boolean;
+  onRefresh?: () => Promise<unknown>;
+  testID?: string;
+  contentClassName?: string;
+}) {
+  const [refreshing, setRefreshing] = useState(false);
+  const count = data?.length ?? 0;
+  return (
+    <FlatList
+      testID={testID}
+      data={data}
+      keyExtractor={keyExtractor}
+      renderItem={({ item, index }) =>
+        grouped ? (
+          <View className={groupedCellClass(index, count)}>{renderItem(item, index)}</View>
+        ) : (
+          renderItem(item, index)
+        )
+      }
+      ItemSeparatorComponent={grouped ? undefined : wideGap ? ListGapWide : ListGap}
+      ListHeaderComponent={header ? <View className="gap-6 pb-3">{header}</View> : null}
+      ListFooterComponent={footer ? <View className="gap-6 pt-6">{footer}</View> : null}
+      ListEmptyComponent={<>{data === undefined ? pending : empty}</>}
+      {...verticalScrollProps({ refreshable: !!onRefresh })}
+      contentInsetAdjustmentBehavior="automatic"
+      className="flex-1 bg-background"
+      contentContainerClassName={`px-4 pb-16 pt-2 ${contentClassName}`}
+      refreshControl={
+        onRefresh ? (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              void onRefresh().finally(() => setRefreshing(false));
+            }}
+          />
+        ) : undefined
+      }
+    />
+  );
+}
+
+function ListGap() {
+  return <View className="h-3" />;
+}
+
+function ListGapWide() {
+  return <View className="h-6" />;
 }
 
 /** Loading skeleton / error / not-found handling for a query, then renders `children(data)`. */

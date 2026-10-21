@@ -307,3 +307,27 @@ export interface CustomDomainRemovedV1 {
 export const customDomainRemoved = new Topic<CustomDomainRemovedV1>("custom-domain-removed", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `tenancy.academy-signed-up` v1 — a self-serve sign-up whose visitor said yes to Advertising
+ * (row 20.16). Published only with that yes (`signupConversion`); marketing's ad-conversions
+ * worker relays it to Meta CAPI / GA4 Measurement Protocol. No tenant id, no plain email: the
+ * email is a SHA-256 of the normalised address and `eventId` is a hash of the tenant id.
+ */
+export interface AcademySignedUpV1 {
+  version: 1;
+  /** Dedupe id shared with the client pixel and across redelivery. */
+  eventId: string;
+  occurredAt: string;
+  /** Always true when published; the worker checks it again. */
+  advertising: boolean;
+  emailSha256: string | null;
+  fbp: string | null;
+  fbc: string | null;
+  gaClientId: string | null;
+  userAgent: string | null;
+}
+
+export const academySignedUp = new Topic<AcademySignedUpV1>("academy-signed-up", {
+  deliveryGuarantee: "at-least-once",
+});

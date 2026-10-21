@@ -26,7 +26,6 @@ import {
 
 import { api } from "./api";
 import { isOnline } from "./connectivity";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   createMutationQueue,
   type MutationQueue,
@@ -35,17 +34,8 @@ import {
   type QueueSender,
   nextDelayMs,
 } from "./mutation-queue";
-import { createQueueStorage, openQueueDatabase } from "./queue-storage";
+import { deviceQueueStorage as storage } from "./queue-device";
 import { useSession } from "./session";
-
-// ——— Storage Adapter ————————————————————————————————————————————————
-
-// SQLite on device (lib/queue-storage.ts), migrating the AsyncStorage queue of older builds.
-const storage = createQueueStorage(openQueueDatabase, {
-  getItem: (key: string) => AsyncStorage.getItem(key),
-  setItem: (key: string, value: string) => AsyncStorage.setItem(key, value),
-  removeItem: (key: string) => AsyncStorage.removeItem(key),
-});
 
 // ——— Context —————————————————————————————————————————————————————————##
 

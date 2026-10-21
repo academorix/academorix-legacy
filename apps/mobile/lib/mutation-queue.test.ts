@@ -2,6 +2,7 @@ import { ApiError } from "@academorix/api";
 import { describe, expect, it, beforeEach } from "vitest";
 
 import {
+  clearQueueStorage,
   createMutationQueue,
   nextDelayMs,
   type QueueEntry,
@@ -583,5 +584,21 @@ describe("desk.checkIn lane (spec 054 D8)", () => {
     await q.flush();
     expect(q.conflicts("desk.checkIn")).toHaveLength(1);
     expect(q.conflicts("attendance.mark")).toHaveLength(0);
+  });
+});
+
+describe("clearQueueStorage (sign-out, spec 054 11.6)", () => {
+  const open = (storage: QueueStorage, scope: typeof SCOPE_A) =>
+    createMutationQueue({ storage, scope, send: async () => {}, isOnline: () => false });
+
+  it("empties every scope so whoever signs in next loads an empty queue", async () => {
+    const storage = memoryStorage();
+    for (const scope of [SCOPE_A, SCOPE_B]) await open(storage, scope).enqueue(validAttendanceMark());
+    await clearQueueStorage(storage);
+    for (const scope of [SCOPE_A, SCOPE_B]) {
+      const q = open(storage, scope);
+      await q.load();
+      expect(q.entries()).toHaveLength(0);
+    }
   });
 });

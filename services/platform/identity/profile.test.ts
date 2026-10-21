@@ -40,7 +40,7 @@ describe("cleanPreferredName", () => {
   });
 
   it("refuses hidden characters and over-long names", () => {
-    expect(() => cleanPreferredName("Mo‮evil")).toThrow();
+    expect(() => cleanPreferredName("Mo\u202eevil")).toThrow();
     expect(() => cleanPreferredName("Mo\u0000")).toThrow();
     expect(() => cleanPreferredName("x".repeat(61))).toThrow();
     expect(cleanPreferredName("x".repeat(60))).toHaveLength(60);

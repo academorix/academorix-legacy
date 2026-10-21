@@ -20,7 +20,7 @@ export const PREFERRED_NAME_MAX = 60;
 
 // Control, zero-width and bidi-override characters: invisible, or they reorder what others see.
 // eslint-disable-next-line no-control-regex
-const HIDDEN = /[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/;
+const HIDDEN = /[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/;
 
 /** Trimmed, single-spaced; null when blank. Throws on hidden characters or an over-long name. */
 export function cleanPreferredName(v: string | null): string | null {

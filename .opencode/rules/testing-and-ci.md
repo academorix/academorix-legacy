@@ -1,5 +1,8 @@
 # Testing and CI
 
+> **Owner rule (2026-10-21): ALL testing and CI runs on the EC2 ci-box, never on the Mac.** That covers tests, `pnpm verify`, typecheck, lint, builds, `heavy.sh`, vitest, tsc, turbo, `encore test`, Playwright and `act`. The guard plugin (`.opencode/plugins/guard`) rewrites them to `~/.local/bin/ci-box run …` automatically. `encore run` (a dev server) is **denied** on the Mac. On the Mac, builders only edit, use git and gh, and install dependencies. Older text that says "via heavy.sh" still works, because the guard redirects it.
+
+
 Source: docs/HANDOVER.md §5.1–5.3, `docs/TESTING.md`, memory `reference-ci-box-ec2`,
 `reference-local-ci-act`, `feedback-batch-overview` (heavy-run coordination).
 

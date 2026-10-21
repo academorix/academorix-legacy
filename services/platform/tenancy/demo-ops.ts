@@ -258,7 +258,8 @@ export const _demoSeedWorker = new Subscription(demoSeedRequested, "demo-seed-wo
         ...base,
         status: "failed",
         finishedAt: new Date().toISOString(),
-        error: errorMsg,
+        // A half-built demo academy is resumed by the next plain run (tenancy/dev-seed.ts).
+        error: msg.mode === "review" ? errorMsg : `${errorMsg} — run \`seed\` (no reset) to finish`,
       });
     }
   },

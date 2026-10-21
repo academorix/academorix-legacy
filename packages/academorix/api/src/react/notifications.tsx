@@ -25,6 +25,8 @@ export const notificationKeys = {
     ["admin", "notifications", "audiencePreview", a] as const,
   deliveryLog: (q?: DeliveryLogQuery) =>
     ["admin", "notifications", "deliveryLog", q ?? {}] as const,
+  templateCopy: (key: string, locale: string) =>
+    ["admin", "notifications", "templateCopy", key, locale] as const,
 };
 
 // --- reads -------------------------------------------------------------------
@@ -88,6 +90,15 @@ export const useAdminNotificationSettings = () => {
   return useQuery({
     queryKey: notificationKeys.adminSettings,
     queryFn: () => api.adminNotificationSettings(),
+  });
+};
+/** Backlog 2.47: the academy's wording for one notification in one language; null key = idle. */
+export const useNotificationTemplateCopy = (key: string | null, locale: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: notificationKeys.templateCopy(key ?? "", locale),
+    queryFn: () => api.notificationTemplateCopy({ key: key!, locale }),
+    enabled: key !== null,
   });
 };
 export const useAdminAudienceOptions = () => {
@@ -188,3 +199,5 @@ export const useRetryDelivery = () => useNotificationWrite("retryDelivery", ["ad
 /** An in-app test lands in the caller's own inbox. */
 export const useTestNotificationChannel = () =>
   useNotificationWrite("testNotificationChannel", ["notifications"]);
+export const useSaveNotificationTemplateCopy = () =>
+  useNotificationWrite("saveNotificationTemplateCopy", ["admin"]);

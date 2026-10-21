@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Id } from "../ids";
 import { SPORTS, sport, type ScoringType } from "../sports";
-import { validateResultInput } from "../squads/matches";
+import { validateLineup, validateResultInput } from "../squads/matches";
 import type { FixtureResult } from "./results";
 import { judgeScore, scoringStrategy, type CompetitorMark } from "./scoring";
 import { computeCompetitorStandings } from "./standings";
@@ -185,5 +185,17 @@ describe("validateResultInput reads the sport's scoring", () => {
       ok: false,
       reason: "Enter at least one set",
     });
+  });
+});
+
+describe("validateLineup reads the sport's team size", () => {
+  const ids = Array.from({ length: 7 }, (_, i) => `ath_${i}` as Id<"athlete">);
+  it("expects sport(key).teamSize starters and skips the check when it is null", () => {
+    expect(validateLineup("volleyball", ids.slice(0, 6), [], ids)).toEqual({ ok: true });
+    expect(validateLineup("handball", ids.slice(0, 6), [], ids)).toEqual({
+      ok: false,
+      reasons: [`Expected ${sport("handball").teamSize} starters, got 6`],
+    });
+    expect(validateLineup("swimming", ids.slice(0, 1), [], ids)).toEqual({ ok: true });
   });
 });

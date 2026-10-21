@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import { safeEqual } from "@academorix/backend-kit/token-crypto";
 
 import type {
+  BusinessVerificationProvider,
   CaseStatus,
   CreateIndividualSessionInput,
   IndividualVerificationProvider,
@@ -27,6 +28,7 @@ export interface DiditCredentials {
   apiKey: string | undefined;
   webhookSecret: string | undefined;
   kycWorkflowId: string | undefined;
+  kybWorkflowId?: string | undefined;
 }
 
 const STATUS: Record<string, { status: CaseStatus; reason: Reason | null }> = {
@@ -60,6 +62,47 @@ export function diditSignature(
     .digest("hex");
 }
 
+async function createDiditSession(
+  apiKey: string | undefined,
+  workflowId: string | undefined,
+  input: CreateIndividualSessionInput,
+  fetchFn: typeof fetch,
+): Promise<ProviderSession> {
+  if (!apiKey || !workflowId) throw new Error("didit is not configured");
+  const res = await fetchFn(`${BASE}/v2/session/`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": apiKey },
+    body: JSON.stringify({
+      workflow_id: workflowId,
+      vendor_data: input.correlation,
+      language: input.locale,
+      ...(input.returnUrl ? { callback: input.returnUrl } : {}),
+    }),
+  });
+  if (!res.ok) throw new Error(`didit session failed: ${res.status}`);
+  const b = (await res.json()) as { session_id?: string; url?: string };
+  if (!b.session_id || !b.url) throw new Error("didit session response incomplete");
+  return { sessionId: b.session_id, launchUrl: b.url };
+}
+
+/**
+ * Didit Business Verification (KYB): the same session API with the KYB workflow. Its webhooks
+ * share the KYC endpoint and signature (`diditKyc().verifyWebhook`). Linked people (representative,
+ * UBO …) verify through their own KYC cases, aggregated in `domain.ts` `aggregateKyb`.
+ */
+export function diditKyb(
+  creds: () => DiditCredentials,
+  fetchFn: typeof fetch = fetch,
+): BusinessVerificationProvider {
+  return {
+    key: "didit",
+    createSession: (input) => {
+      const c = creds();
+      return createDiditSession(c.apiKey, c.kybWorkflowId, input, fetchFn);
+    },
+  };
+}
+
 export function diditKyc(
   creds: () => DiditCredentials,
   fetchFn: typeof fetch = fetch,
@@ -67,23 +110,9 @@ export function diditKyc(
   return {
     key: "didit",
 
-    async createSession(input: CreateIndividualSessionInput): Promise<ProviderSession> {
+    createSession(input: CreateIndividualSessionInput): Promise<ProviderSession> {
       const c = creds();
-      if (!c.apiKey || !c.kycWorkflowId) throw new Error("didit is not configured");
-      const res = await fetchFn(`${BASE}/v2/session/`, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-api-key": c.apiKey },
-        body: JSON.stringify({
-          workflow_id: c.kycWorkflowId,
-          vendor_data: input.correlation,
-          language: input.locale,
-          ...(input.returnUrl ? { callback: input.returnUrl } : {}),
-        }),
-      });
-      if (!res.ok) throw new Error(`didit session failed: ${res.status}`);
-      const b = (await res.json()) as { session_id?: string; url?: string };
-      if (!b.session_id || !b.url) throw new Error("didit session response incomplete");
-      return { sessionId: b.session_id, launchUrl: b.url };
+      return createDiditSession(c.apiKey, c.kycWorkflowId, input, fetchFn);
     },
 
     async deleteEvidence(sessionId: string): Promise<"deleted" | "not_found"> {

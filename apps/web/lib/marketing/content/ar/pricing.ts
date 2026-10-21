@@ -8,14 +8,22 @@
  * ("Start free trial", "Start 15-day free trial") live in `./landing.ts`.
  */
 export const STRINGS: Record<string, string> = {
-  "Four plans for sports academies, Starter to Enterprise, in AED, SAR or USD, and a 15-day free trial. Coach, family and athlete apps in every plan.":
-    "أربع خطط للأكاديميات الرياضية، من البداية إلى المؤسسات، بالدرهم أو الريال أو الدولار، مع تجربة مجانية لمدة 15 يومًا. تطبيقات المدرّب والعائلة والرياضي في كل خطة.",
+  "Four plans for sports academies, Starter to Enterprise, in Gulf currencies or USD, and a 15-day free trial. Coach, family and athlete apps in every plan.":
+    "أربع خطط للأكاديميات الرياضية، من البداية إلى المؤسسات، بعملات الخليج أو الدولار، مع تجربة مجانية لمدة 15 يومًا. تطبيقات المدرّب والعائلة والرياضي في كل خطة.",
   "Pay for the academy you run": "ادفع مقابل الأكاديمية التي تديرها",
   "Start with a 15-day free trial of every Pro feature, then pick the plan that fits your athletes, branches and staff. Every plan includes the coach, family and athlete apps, and guardian safety.":
     "ابدأ بتجربة مجانية لمدة 15 يومًا بكل مزايا الخطة الاحترافية، ثم اختر الخطة التي تناسب رياضييك وفروعك وموظفيك. كل خطة تشمل تطبيقات المدرّب والعائلة والرياضي، وحماية أولياء الأمور.",
   "Prices in UAE dirhams.": "الأسعار بالدرهم الإماراتي.",
   SAR: "SAR",
   "Prices in Saudi riyals.": "الأسعار بالريال السعودي.",
+  QAR: "QAR",
+  "Prices in Qatari riyals.": "الأسعار بالريال القطري.",
+  KWD: "KWD",
+  "Prices in Kuwaiti dinars.": "الأسعار بالدينار الكويتي.",
+  BHD: "BHD",
+  "Prices in Bahraini dinars.": "الأسعار بالدينار البحريني.",
+  OMR: "OMR",
+  "Prices in Omani rials.": "الأسعار بالريال العُماني.",
   USD: "USD",
   "Other regions": "مناطق أخرى",
   "Prices in US dollars.": "الأسعار بالدولار الأمريكي.",
@@ -157,8 +165,8 @@ export const STRINGS: Record<string, string> = {
     "الرياضي الذي لديه عضوية نشطة خلال الشهر. الرياضيون المؤرشفون وسجلّهم لا يُحتسبون ضمن حدّك.",
   "Which currency will we be billed in, and is VAT included?":
     "بأي عملة ستتم فوترتنا، وهل ضريبة القيمة المضافة مشمولة؟",
-  "Academies in the UAE are billed in AED, in Saudi Arabia in SAR, and elsewhere in USD. VAT is not currently charged: Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees where applicable.":
-    "تُفوتَر الأكاديميات في الإمارات بالدرهم (AED)، وفي السعودية بالريال (SAR)، وفي غيرها بالدولار (USD). لا تُفرض ضريبة القيمة المضافة حالياً، إذ إن شركة Figentra Technologies FZ-LLC غير مسجّلة لضريبة القيمة المضافة، وإذا سُجّلت فستُضاف الضريبة إلى الرسوم حيث تنطبق.",
+  "Academies are billed in their local currency in the UAE (AED), Saudi Arabia (SAR), Qatar (QAR), Kuwait (KWD), Bahrain (BHD) and Oman (OMR), and elsewhere in USD. VAT is not currently charged: Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees where applicable.":
+    "تُفوتَر الأكاديميات بعملتها المحلية في الإمارات (AED) والسعودية (SAR) وقطر (QAR) والكويت (KWD) والبحرين (BHD) وعُمان (OMR)، وفي غيرها بالدولار (USD). لا تُفرض ضريبة القيمة المضافة حالياً، إذ إن شركة Figentra Technologies FZ-LLC غير مسجّلة لضريبة القيمة المضافة، وإذا سُجّلت فستُضاف الضريبة إلى الرسوم حيث تنطبق.",
   "Is there a setup fee?": "هل هناك رسوم إعداد؟",
   "No. Every plan includes self-serve onboarding and the help center. Pro and above add guided onboarding, and Enterprise gets dedicated onboarding.":
     "لا. كل خطة تشمل إعداداً ذاتياً ومركز المساعدة. وتضيف الخطة الاحترافية وما فوقها إعداداً بمرافقة، وتحصل خطة المؤسسات على إعداد مخصّص.",
@@ -170,6 +178,9 @@ export const STRINGS: Record<string, string> = {
 
   // AI feature
   "AI assistants": "مساعد الذكاء الاصطناعي",
+  // Academorix AI beta (row 5.11)
+  "AI assistants (beta)": "مساعد الذكاء الاصطناعي (تجريبي)",
+  "AI credits a month (beta)": "نقاط الذكاء الاصطناعي شهرياً (تجريبي)",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

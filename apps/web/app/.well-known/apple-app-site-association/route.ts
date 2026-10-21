@@ -1,7 +1,7 @@
 /**
  * `/.well-known/apple-app-site-association` — lets the iOS app (team X9L33G82W3, bundle
  * app.academorix.mobile; apps/mobile app.json) open share links (`/s/*`), magic sign-in links
- * (`/auth/magic*`), join links (`/join/*`), pay links (`/pay/*`) and sign links
+ * (`/auth/magic*`), join links (`/join/*`), invoice pay links (`/pay/inv_*`) and sign links
  * (`/documents/sign/*`), and use passkeys whose
  * relying party is academorix.com (docs/adr/0005, docs/MOBILE-RELEASE.md step 8). Served as JSON,
  * no redirect, no extension, as Apple requires.
@@ -29,8 +29,9 @@ export function GET(): Response {
               { "/": "/ar/join/*" },
               { "/": "/ru/join/*" },
               // Pay and sign links, matching the app's own routes (app/pay/[invoiceId],
-              // app/documents/sign/[id]); without the app they fall to the web's 404.
-              { "/": "/pay/*" },
+              // app/documents/sign/[id]). Only invoice ids (`inv_…`) open the app: a hosted
+              // payment-link token (`/pay/<token>`, row 2.59) is paid on the web.
+              { "/": "/pay/inv_*" },
               { "/": "/documents/sign/*" },
             ],
           },

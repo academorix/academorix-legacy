@@ -21,6 +21,7 @@ pnpm --filter @academorix/backend test  # includes structure.*
 | `structure_organizations` | no | multi-academy groups |
 | `structure_branches` | no | locations |
 | `structure_team_profiles` | no | local read model; `season_id` is tenancy's season |
+| `structure_custom_attributes` | no | academy-defined enrollment fields (row 2.52b); values live in people's enrollment `attributes`; archived, never deleted |
 
 ## Events
 
@@ -29,4 +30,6 @@ pnpm --filter @academorix/backend test  # includes structure.*
 ## Endpoints
 
 - `adminStructure` — list organizations and regions
+- `listCustomAttributes` / `createCustomAttribute` / `updateCustomAttribute` / `archiveCustomAttribute` —
+  custom fields (`/structure/custom-attributes`); reads: any member, writes: `structure.edit`, idempotent + audited
 - private demo-world writers / purge / coverage (`demo-data.ts`, `demo-purge.ts`)

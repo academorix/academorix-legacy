@@ -18,7 +18,7 @@ export async function recordSystemAudit(
   await auditRecorded.publish(msg);
 }
 
-const SYSTEM: AuthData = {
+export const SYSTEM: AuthData = {
   userID: "system",
   displayName: "System",
   personID: null,

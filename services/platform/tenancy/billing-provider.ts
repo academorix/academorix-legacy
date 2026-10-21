@@ -42,6 +42,14 @@ export interface ProviderInvoice {
   pdfUrl: string | null;
 }
 
+export interface ChargeEvidence {
+  /** Our tenant id from the Customer's metadata. */
+  tenantId: string | null;
+  cardCountries: string[];
+  addressCountry: string | null;
+  taxCountries: string[];
+}
+
 export interface BillingProvider {
   readonly name: "stripe" | "fake";
   /**
@@ -58,7 +66,12 @@ export interface BillingProvider {
     currency: string;
   }): Promise<string>;
   /** A Stripe Customer for the academy (academy name + our tenant id; no person's data). */
-  createCustomer(p: { tenantId: string; name: string }): Promise<string>;
+  createCustomer(p: {
+    tenantId: string;
+    name: string;
+    priceBook: string;
+    billingCountry: string | null;
+  }): Promise<string>;
   /** A hosted Checkout page that starts the subscription and collects the card. */
   checkout(p: {
     customerRef: string;
@@ -66,6 +79,9 @@ export interface BillingProvider {
     tenantId: string;
     plan: AcademyPlanId;
     interval: BillingInterval;
+    /** Stamped as metadata (Stripe Radar reads `price_book`). */
+    priceBook: string;
+    billingCountry: string | null;
     trialEnd: Date | null;
     successUrl: string;
     cancelUrl: string;
@@ -80,8 +96,20 @@ export interface BillingProvider {
     plan: AcademyPlanId;
     interval: BillingInterval;
     upgrade: boolean;
+    /** Overrides the upgrade / downgrade default (the country guard prorates, never invoices at once). */
+    proration?: "always_invoice" | "create_prorations";
+    /** Stamped on the Subscription as `price_book` metadata. */
+    priceBook?: string;
     idempotencyKey: string;
   }): Promise<ProviderSubscription>;
+  /**
+   * Where the payer is: the card issuing country, Checkout's billing address and the VAT / TRN
+   * country, read from the Customer (and the Subscription's own default card). Countries only.
+   */
+  chargeEvidence(p: {
+    customerRef: string;
+    subscriptionRef?: string | null;
+  }): Promise<ChargeEvidence>;
   listInvoices(customerRef: string, limit: number): Promise<ProviderInvoice[]>;
   /** Stripe's hosted customer portal: card update, invoices, cancellation. */
   portal(p: { customerRef: string; returnUrl: string }): Promise<string>;
@@ -136,6 +164,9 @@ export const fakeBillingProvider: BillingProvider = {
       trialEnd: null,
     };
   },
+  async chargeEvidence() {
+    return { tenantId: null, cardCountries: [], addressCountry: null, taxCountries: [] };
+  },
   async listInvoices() {
     return [];
   },
@@ -151,6 +182,15 @@ interface StripeSub {
   current_period_end?: number | null;
   trial_end?: number | null;
   items?: { data?: { id: string; current_period_end?: number | null }[] };
+}
+
+interface StripeCustomer {
+  metadata?: Record<string, string>;
+  address?: { country?: string | null } | null;
+  invoice_settings?: {
+    default_payment_method?: { card?: { country?: string | null } } | null;
+  } | null;
+  tax_ids?: { data?: { country?: string | null }[] };
 }
 
 const at = (s: number | null | undefined) => (s ? new Date(s * 1000) : null);
@@ -194,6 +234,10 @@ export function checkoutSessionForm(p: CheckoutInput): Record<string, string | n
     "subscription_data[metadata][tenant_id]": p.tenantId,
     "subscription_data[metadata][plan]": p.plan,
     "subscription_data[metadata][interval]": p.interval,
+    // Radar reads these. (Checkout takes `payment_intent_data` in payment mode only; the
+    // Customer and Subscription carry the same two keys.)
+    "subscription_data[metadata][price_book]": p.priceBook,
+    "subscription_data[metadata][billing_country]": p.billingCountry ?? undefined,
     "subscription_data[trial_end]": p.trialEnd
       ? Math.floor(p.trialEnd.getTime() / 1000)
       : undefined,
@@ -260,7 +304,12 @@ function stripeBilling(key: string): BillingProvider {
       const c = await req<{ id: string }>(
         "POST",
         "customers",
-        { name: p.name, "metadata[tenant_id]": p.tenantId },
+        {
+          name: p.name,
+          "metadata[tenant_id]": p.tenantId,
+          "metadata[price_book]": p.priceBook,
+          "metadata[billing_country]": p.billingCountry ?? undefined,
+        },
         `billing-customer:${p.tenantId}`,
       );
       return c.id;
@@ -288,13 +337,36 @@ function stripeBilling(key: string): BillingProvider {
           {
             "items[0][id]": p.itemRef,
             "items[0][price]": p.priceRef,
-            proration_behavior: p.upgrade ? "always_invoice" : "create_prorations",
+            proration_behavior: p.proration ?? (p.upgrade ? "always_invoice" : "create_prorations"),
             "metadata[plan]": p.plan,
+            "metadata[price_book]": p.priceBook,
             "metadata[interval]": p.interval,
           },
           p.idempotencyKey,
         ),
       );
+    },
+    async chargeEvidence(p) {
+      const c = await req<StripeCustomer>(
+        "GET",
+        `customers/${encodeURIComponent(p.customerRef)}?expand[]=invoice_settings.default_payment_method&expand[]=tax_ids`,
+      );
+      const cards = [c.invoice_settings?.default_payment_method?.card?.country];
+      if (p.subscriptionRef) {
+        const s = await req<{
+          default_payment_method?: { card?: { country?: string | null } } | null;
+        }>(
+          "GET",
+          `subscriptions/${encodeURIComponent(p.subscriptionRef)}?expand[]=default_payment_method`,
+        );
+        cards.push(s.default_payment_method?.card?.country);
+      }
+      return {
+        tenantId: c.metadata?.tenant_id ?? null,
+        cardCountries: cards.filter((x): x is string => !!x),
+        addressCountry: c.address?.country ?? null,
+        taxCountries: (c.tax_ids?.data ?? []).map((t) => t.country).filter((x): x is string => !!x),
+      };
     },
     async listInvoices(customerRef, limit) {
       const r = await req<{

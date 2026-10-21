@@ -445,10 +445,10 @@ export const ingestWearableSession = api(
   async (m: WearableSessionImportedV1): Promise<{ queued: number }> =>
     guard(async () => {
       const orm = await getOrm();
-      return {
-        queued: await withTenant(orm, { tenantID: m.tenantId }, (em) =>
-          applyWearableSession(em, m),
-        ),
-      };
+      const queued = await withTenant(orm, { tenantID: m.tenantId }, (em) =>
+        applyWearableSession(em, m),
+      );
+      await settleAfterWrite(m.tenantId, [m.athleteId]);
+      return { queued };
     }),
 );

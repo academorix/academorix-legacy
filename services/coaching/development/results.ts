@@ -9,6 +9,7 @@ import {
   sport,
   suggestAttributeDeltas,
   validateTestValue,
+  wearableGoalReadings,
   type AttributeValues,
   type SportKey,
 } from "@academorix/domain";
@@ -19,6 +20,7 @@ import {
   CardRow,
   DevAthleteRow,
   DevEnrollmentRow,
+  MetricReadingRow,
   SuggestionRow,
   TestResultRow,
   type DevTeam,
@@ -181,6 +183,63 @@ export async function supersedePending(em: Em, enrollmentId: string, attribute: 
 }
 
 /**
+ * Wearable sessions → goal-metric readings (`wearable.*`), so performance goals on a wearable
+ * metric track `current`. `recent` carries up to 10 sessions; each (athlete, metric, session
+ * start) is stored once, so redelivery and overlapping `recent` windows add nothing.
+ */
+export async function recordWearableReadings(
+  em: Em,
+  m: {
+    tenantId: string;
+    athleteId: string;
+    recent: {
+      startsAt: string;
+      maxSprintSpeedMps: number | null;
+      accelerationS: number | null;
+      shotCount: number;
+      maxShotSpeedMps: number | null;
+    }[];
+  },
+): Promise<number> {
+  const rows = m.recent.flatMap((s) => {
+    const at = new Date(s.startsAt);
+    return Number.isNaN(at.getTime())
+      ? []
+      : wearableGoalReadings(s).map((r) => ({ ...r, measuredAt: at }));
+  });
+  if (!rows.length) return 0;
+  const seen = new Set(
+    (
+      await em.find(MetricReadingRow, {
+        athleteId: m.athleteId as never,
+        metricKey: { $in: [...new Set(rows.map((r) => r.metricKey))] },
+        measuredAt: {
+          $in: [...new Set(rows.map((r) => r.measuredAt.getTime()))].map((t) => new Date(t)),
+        },
+      })
+    ).map((r) => `${r.metricKey}@${r.measuredAt.getTime()}`),
+  );
+  let added = 0;
+  for (const r of rows) {
+    const k = `${r.metricKey}@${r.measuredAt.getTime()}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    em.create(MetricReadingRow, {
+      id: newPublicId("metricReading"),
+      tenantId: m.tenantId as never,
+      athleteId: m.athleteId as never,
+      metricKey: r.metricKey,
+      value: r.value,
+      source: "footbar",
+      measuredAt: r.measuredAt,
+    });
+    added++;
+  }
+  await em.flush();
+  return added;
+}
+
+/**
  * Wearable data → card suggestions (the `wearable-session-imported` event). Runs the domain's
  * `suggestAttributeDeltas` on the athlete's current card; a coach approves, approval only
  * pre-fills the assessment. Redelivery is harmless: an identical pending proposal is kept.
@@ -193,6 +252,7 @@ export async function applyWearableSession(
     sportKey: string | null;
     matchedTeamId: string | null;
     recent: {
+      startsAt: string;
       durationS: number;
       playingTimeS: number | null;
       maxSprintSpeedMps: number | null;
@@ -205,6 +265,7 @@ export async function applyWearableSession(
 ): Promise<number> {
   const athlete = await em.findOne(DevAthleteRow, { id: m.athleteId as never });
   if (!athlete) return 0;
+  await recordWearableReadings(em, m);
   const ens = await em.find(
     DevEnrollmentRow,
     { athleteId: m.athleteId as never, endedOn: null },

@@ -7,8 +7,8 @@ import type { AuditInput } from "./audit";
  * and private-session bookings (scheduling) — asks safety's `staffClearance` (synchronous: the
  * assignment needs the authoritative answer now) and refuses with `failed_precondition` carrying
  * safety's coach-safe reason: the credential kind and its status, never a reference number. The
- * caller records the blocked attempt in audit. Scheduled-session coaches are not gated yet (their
- * test worlds assign uncleared coaches); safety still blocks such a coach at session start.
+ * caller records the blocked attempt in audit. Session coaches (scheduling create / move) are
+ * gated when they aren't the team's own coaches; safety blocks a lapsed coach at session start.
  *
  * The caller passes `safety.staffClearance` itself: Encore attributes a `~encore/clients` call to
  * the service whose file makes it, so a shared lib file can't make it.

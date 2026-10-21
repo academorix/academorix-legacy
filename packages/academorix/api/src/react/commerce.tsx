@@ -274,6 +274,16 @@ export const useZatcaPreview = (q: { invoiceId?: Id<"invoice">; orderId?: OrderI
     enabled: !!q && !!(q.invoiceId || q.orderId),
   });
 };
+/**
+ * Fetch an invoice's PDF on demand (a download button). A read, so no idempotency key and no
+ * cache: the file is built per request and handed straight to the save / share sheet.
+ */
+export const useInvoicePdf = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (q: { invoiceId: Id<"invoice">; lang: "en" | "ar" }) => api.invoicePdf(q),
+  });
+};
 
 // --- console writes -----------------------------------------------------------------------------
 // Console invoices (Finance › Invoices)
@@ -286,6 +296,8 @@ export const useCreateOrder = () => useCommerceWrite("createOrder");
 export const useTransitionOrders = () => useCommerceWrite("transitionOrders");
 /** Reception: settle an invoiced order by cash or card terminal (`payments.record_desk`). */
 export const useRecordDeskPayment = () => useCommerceWrite("recordDeskPayment");
+/** Reception: a hosted pay link / QR for an open invoice (a fresh key per press). */
+export const useCreateInvoicePaymentLink = () => useCommerceWrite("createInvoicePaymentLink");
 export const useIssueRefund = () => useCommerceWrite("issueRefund");
 export const useDecideRefunds = () => useCommerceWrite("decideRefunds");
 export const useAdvanceReturns = () => useCommerceWrite("advanceReturns");

@@ -1,7 +1,7 @@
 import { useReceptionBoard } from "@academorix/api/react";
 import { useCan } from "@academorix/tenancy";
 import { router } from "expo-router";
-import { DoorOpen } from "lucide-react-native";
+import { DoorOpen, Nfc } from "lucide-react-native";
 
 import { LinkRow, RowGroup } from "@/components/safety/link-row";
 import { Section } from "@/components/ui/section";
@@ -44,6 +44,12 @@ function FrontDeskEntryBody() {
               : t("mobile.frontDesk.entry.arrivals")
           }
           onPress={() => router.push("/front-desk")}
+        />
+        <LinkRow
+          icon={Nfc}
+          title={t("mobile.header.gateCheckIn")}
+          detail={t("mobile.frontDesk.entry.gate")}
+          onPress={() => router.push("/front-desk/gate")}
         />
       </RowGroup>
     </Section>

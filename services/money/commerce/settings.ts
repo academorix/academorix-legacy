@@ -29,6 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   invoiceDueDays: 7,
   numbering: { invoicePrefix: "INV", creditNotePrefix: "CN", orderPrefix: "ORD" },
   planRecommendations: false,
+  reportingCurrency: null,
 };
 
 export async function loadSettings(em: EntityManager): Promise<Settings> {

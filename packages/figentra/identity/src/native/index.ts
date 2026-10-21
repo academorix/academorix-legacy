@@ -84,12 +84,13 @@ export function localAuthBiometricGate(
         return "none";
       }
     },
-    async authenticate({ prompt }): Promise<BiometricResult> {
+    async authenticate({ prompt, allowPasscode }): Promise<BiometricResult> {
       try {
+        const noPasscode = allowPasscode === false;
         const r = await la.authenticateAsync({
           promptMessage: prompt,
           cancelLabel: copy.cancel,
-          fallbackLabel: copy.fallback,
+          ...(noPasscode ? { disableDeviceFallback: true } : { fallbackLabel: copy.fallback }),
         });
         if (r.success) return { ok: true };
         return { ok: false, reason: FAILURE[r.error] ?? "failed" };

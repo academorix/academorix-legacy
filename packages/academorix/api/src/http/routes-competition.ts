@@ -39,6 +39,7 @@ export const COMPETITION_ROUTES: HttpRoutes = {
           doubleRoundRobin: i.doubleRoundRobin,
           entries: i.entries.map((e) => ({ name: e.name, teamId: e.teamId })),
           ...(i.galaEvents ? { galaEvents: [...i.galaEvents] } : {}),
+          ...(i.groups !== undefined ? { groups: i.groups } : {}),
           firstFixtureAt: i.firstFixtureAt,
           intervalDays: i.intervalDays,
           durationMin: i.durationMin,

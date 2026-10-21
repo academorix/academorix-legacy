@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_PREFS, prefsFrom, resolveBranding, sanitiseFromName } from "./branding";
+import {
+  DEFAULT_PREFS,
+  prefsFrom,
+  resolveBranding,
+  sanitiseFromName,
+  sanitiseReplyTo,
+} from "./branding";
 import tenancySettings from "./settings";
 
 /* Spec 057 V.6 / V.21: one branding read, plan-gated in one place, with a fallback frame. */
@@ -88,7 +94,7 @@ describe("branding settings", () => {
         { key: "branding.push.academyName", value: "no" },
         { key: "branding.fallback", value: true },
       ]),
-    ).toEqual({ fromName: "Lions", pushAcademyName: true, forceFallback: true });
+    ).toEqual({ fromName: "Lions", replyTo: "", pushAcademyName: true, forceFallback: true });
   });
 });
 
@@ -103,5 +109,48 @@ describe("branding.email.fromName validator", () => {
     expect(validate("x@y.com", ctx)).not.toBeNull();
     expect(validate("Lions https://evil.example", ctx)).not.toBeNull();
     expect(validate("Gmail Team", ctx)).not.toBeNull();
+  });
+});
+
+/* Row 2.36: the academy's Reply-To on its mail. */
+
+describe("branding.email.replyTo", () => {
+  it("an entitled academy's address becomes the Reply-To, lower-cased", () => {
+    const b = resolveBranding(row, true, { ...DEFAULT_PREFS, replyTo: " Office@Elite.example " });
+    expect(b.email.replyTo).toBe("office@elite.example");
+  });
+
+  it("empty, the fallback frame and header injection give no Reply-To", () => {
+    expect(resolveBranding(row, true).email.replyTo).toBeNull();
+    const set = { ...DEFAULT_PREFS, replyTo: "office@elite.example" };
+    expect(resolveBranding(row, false, set).email.replyTo).toBeNull();
+    const injected = { ...DEFAULT_PREFS, replyTo: "a@b.example\r\nBcc: x@y.example" };
+    expect(resolveBranding(row, true, injected).email.replyTo).toBeNull();
+  });
+
+  it("sanitiseReplyTo accepts one plain address and refuses the rest", () => {
+    expect(sanitiseReplyTo("coach+info@lions.co.uk")).toBe("coach+info@lions.co.uk");
+    expect(sanitiseReplyTo("")).toBeNull();
+    expect(sanitiseReplyTo("Lions <office@lions.example>")).toBeNull();
+    expect(sanitiseReplyTo("a@lions.example, b@lions.example")).toBeNull();
+    expect(sanitiseReplyTo("support@academorix.com")).toBeNull();
+    expect(sanitiseReplyTo("x@mail.figentra.com")).toBeNull();
+    expect(sanitiseReplyTo(`${"a".repeat(250)}@b.example`)).toBeNull();
+  });
+
+  it("prefsFrom reads it and keeps the default for a mistyped value", () => {
+    expect(prefsFrom([{ key: "branding.email.replyTo", value: "o@l.example" }]).replyTo).toBe(
+      "o@l.example",
+    );
+    expect(prefsFrom([{ key: "branding.email.replyTo", value: 3 }]).replyTo).toBe("");
+  });
+
+  it("the validator accepts empty and one address, refuses lists and our own domains", () => {
+    const validate = tenancySettings["branding.email.replyTo"].validate!;
+    const ctx = { parent: null };
+    expect(validate("", ctx)).toBeNull();
+    expect(validate("office@lions.example", ctx)).toBeNull();
+    expect(validate("a@x.example; b@x.example", ctx)).not.toBeNull();
+    expect(validate("help@academorix.com", ctx)).not.toBeNull();
   });
 });

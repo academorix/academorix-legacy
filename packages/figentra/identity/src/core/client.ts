@@ -63,6 +63,14 @@ export interface IdentityClient {
    */
   switchTenant(tenantId: string): Promise<IdentitySession>;
 
+  /**
+   * "Open in console" (spec 054 OD-4): a one-time token (60 s, single use) for this session's
+   * user and active academy. It goes only in a console URL's fragment, never a query string.
+   */
+  consoleHandoff(): Promise<{ token: string; expiresAt: string }>;
+  /** The console's side: redeems a handoff token for this browser's session cookie. */
+  redeemConsoleHandoff(token: string): Promise<void>;
+
   /** Sign-in methods linked to this account (password, Google, UAE PASS …). */
   listLinkedAccounts(): Promise<readonly LinkedAccount[]>;
   /** Links a provider to the signed-in account; web returns the provider's URL to open. */

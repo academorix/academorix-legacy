@@ -24,6 +24,8 @@ const ALLOWED_PERMISSIONS = new Set([
   "android.permission.WRITE_CALENDAR",
   "android.permission.USE_BIOMETRIC",
   "android.permission.USE_FINGERPRINT",
+  // Gate check-in reads a band's UID (owner decision D-8); a normal permission, no data collected.
+  "android.permission.NFC",
 ]);
 
 const BLOCKED_PERMISSIONS = new Set(["com.google.android.gms.permission.AD_ID"]);

@@ -17,7 +17,8 @@
           "UIInterfaceOrientationPortraitUpsideDown",
           "UIInterfaceOrientationLandscapeLeft",
           "UIInterfaceOrientationLandscapeRight"
-        ]
+        ],
+        "NFCReaderUsageDescription": "Academorix reads a member's wristband or card to check them in at the gate."
       },
       "bundleIdentifier": "app.academorix.mobile",
       "associatedDomains": ["applinks:academorix.com", "webcredentials:academorix.com"],
@@ -26,13 +27,17 @@
       },
       "icon": "./assets/brand/icon.png",
       "usesAppleSignIn": true,
+      "entitlements": {
+        "com.apple.developer.nfc.readersession.formats": ["TAG"]
+      },
       "infoPlist": {
         "UISupportedInterfaceOrientations~ipad": [
           "UIInterfaceOrientationPortrait",
           "UIInterfaceOrientationPortraitUpsideDown",
           "UIInterfaceOrientationLandscapeLeft",
           "UIInterfaceOrientationLandscapeRight"
-        ]
+        ],
+        "NFCReaderUsageDescription": "Academorix reads a member's wristband or card to check them in at the gate."
       }
     },
     "android": {
@@ -71,7 +76,7 @@
             {
               "scheme": "https",
               "host": "academorix.com",
-              "pathPrefix": "/pay/"
+              "pathPrefix": "/pay/inv_"
             },
             {
               "scheme": "https",
@@ -88,7 +93,8 @@
         "android.permission.READ_CALENDAR",
         "android.permission.WRITE_CALENDAR",
         "android.permission.USE_BIOMETRIC",
-        "android.permission.USE_FINGERPRINT"
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.NFC"
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/brand/adaptive-foreground.png",

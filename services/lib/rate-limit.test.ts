@@ -57,6 +57,21 @@ describe("clientIpFrom", () => {
     expect(clientIpFrom({ "x-real-ip": " 192.0.2.7 " })).toBe("192.0.2.7");
     expect(clientIpFrom({})).toBe("unknown");
   });
+
+  it("prefers CF-Connecting-IP over a client-prepended X-Forwarded-For hop", () => {
+    expect(
+      clientIpFrom({
+        "cf-connecting-ip": "196.51.100.8",
+        "x-forwarded-for": "1.2.3.4,196.51.100.8,162.159.122.118, 169.254.169.126",
+      }),
+    ).toBe("196.51.100.8");
+  });
+
+  it("ignores the Workers subrequest address and falls back to the forwarded hop", () => {
+    expect(
+      clientIpFrom({ "cf-connecting-ip": "2a06:98c0:3600::103", "x-forwarded-for": "203.0.113.9" }),
+    ).toBe("203.0.113.9");
+  });
 });
 
 describe("consume / hit", () => {

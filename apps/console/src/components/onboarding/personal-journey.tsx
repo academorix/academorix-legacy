@@ -133,7 +133,13 @@ function LanguageStep({ ctx }: { ctx: StepContext }) {
         onChange={(v) => pick(v as AcademorixLocale)}
       >
         {languages.map((l) => (
-          <ChoiceCard key={l.code} lang={l.code} title={l.nativeLabel} value={l.code} />
+          <ChoiceCard
+            key={l.code}
+            description={l.beta ? t("common.languageBeta") : undefined}
+            lang={l.code}
+            title={l.nativeLabel}
+            value={l.code}
+          />
         ))}
       </RadioGroup>
     </StepShell>

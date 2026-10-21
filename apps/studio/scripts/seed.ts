@@ -99,7 +99,8 @@ const REPLACE_EN = new Set([
   "resource-help",
   "resource-changelog",
   // 2026-09-29 / 2026-10-04: pricing (plans, limits and trial from `@academorix/domain`; VAT
-  // "not currently charged"), shared on page-home's teaser.
+  // "not currently charged"), shared on page-home's teaser. 2026-10-18: QAR / KWD / BHD / OMR
+  // price points and regions (row 5.16); `siteSettings-en` gained their currency labels.
   "page-pricing",
   "solution-sports-academies",
   // 2026-09-29: "Guardian" for the role and legal acts, "Family" for people-facing places

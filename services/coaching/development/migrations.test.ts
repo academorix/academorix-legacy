@@ -15,6 +15,7 @@ const TENANT_TABLES = [
   "card_suggestions",
   "test_sessions",
   "test_results",
+  "metric_readings",
   "pathways",
   "pathway_recommendations",
   "promotions",

@@ -10177,6 +10177,32 @@ export namespace development {
         note?: string
     }
 
+    /**
+     * `GET /development/overview` — Development › Overview (plan §27).
+     */
+    export interface DevelopmentOverviewWire {
+        /**
+         * Active athletes on a team the caller covers.
+         */
+        athletes: number
+
+        /**
+         * Of those, athletes assessed in the last 90 days.
+         */
+        assessedRecently: number
+
+        /**
+         * Assessments saved in the last 30 days.
+         */
+        assessmentsLast30Days: number
+
+        categories: SkillCategorySummaryWire[]
+        /**
+         * The latest assessments, newest first (no notes).
+         */
+        recent: RecentAssessmentWire[]
+    }
+
     export interface GoalCanWire {
         approve: boolean
         decline: boolean
@@ -10541,6 +10567,15 @@ export namespace development {
         snapshot: ShareSnapshotWire | null
     }
 
+    export interface RecentAssessmentWire {
+        id: string
+        athleteId: string
+        athleteName: string
+        sportKey: string
+        assessedByName: string
+        assessedAt: string
+    }
+
     export interface RecommendRequest {
         idempotencyKey: string
         athleteId: string
@@ -10730,6 +10765,19 @@ export namespace development {
         achievedOn: string
         accent: string
         expiresAt: string
+    }
+
+    /**
+     * One skill category across the athletes the caller covers (`skillSummary`).
+     */
+    export interface SkillCategorySummaryWire {
+        category: string
+        rated: number
+        current: number | null
+        previous: number | null
+        improving: number
+        steady: number
+        declining: number
     }
 
     /**
@@ -10934,6 +10982,7 @@ export namespace development {
             this.createShareLink = this.createShareLink.bind(this)
             this.decideGoal = this.decideGoal.bind(this)
             this.decidePbSuggestion = this.decidePbSuggestion.bind(this)
+            this.developmentOverview = this.developmentOverview.bind(this)
             this.dropGoal = this.dropGoal.bind(this)
             this.extendGoal = this.extendGoal.bind(this)
             this.goal = this.goal.bind(this)
@@ -11310,6 +11359,17 @@ export namespace development {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/development/suggestions/${encodeURIComponent(suggestionId)}/decision`, JSON.stringify(body), {headers})
             return await resp.json() as PbSuggestionViewWire
+        }
+
+        /**
+         * Development › Overview (plan §27): skills per category across the athletes on teams the
+         * caller covers, how many were assessed lately, and the latest assessments. Staff only; notes
+         * never leave here.
+         */
+        public async developmentOverview(): Promise<DevelopmentOverviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/overview`)
+            return await resp.json() as DevelopmentOverviewWire
         }
 
         public async dropGoal(goalId: string, params: {

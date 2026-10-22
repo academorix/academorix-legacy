@@ -16,6 +16,7 @@ import { idempotent } from "../../lib/idempotency";
 import { allowedOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { sessionBookingChanged } from "./events";
 import {
   EventRow,
   RosterRow,
@@ -94,6 +95,22 @@ async function mayActFor(em: EntityManager, a: AuthData, e: Event, athleteId: st
     { childIds: links.childIds, athleteId: links.athleteId },
   );
 }
+
+/** After commit: commerce applies the booking's locked policy to its units (spec 058 E.15). */
+const publishBookingChange = (tenantId: string, b: SessionBooking, e: Event) =>
+  sessionBookingChanged.publish({
+    version: 1,
+    dedupeKey: `session-booking.${b.status}:${b.id}`,
+    tenantId,
+    bookingId: b.id,
+    eventId: b.eventId,
+    athleteId: b.athleteId,
+    scopePath: b.scopePath,
+    kind: b.status === "cancelled" ? "cancelled" : "booked",
+    startsAt: e.startsAt.toISOString(),
+    at: (b.cancelledAt ?? b.createdAt).toISOString(),
+    occurredAt: new Date().toISOString(),
+  });
 
 const liveCount = (em: EntityManager, eventId: string) =>
   em.count(
@@ -336,6 +353,7 @@ export const bookSession = api(
             const names = await rosterNames(em, e.teamId, [b.athleteId]);
             return { b, e, names, created: true };
           });
+          if (out.created) await publishBookingChange(a.tenantID, out.b, out.e);
           if (out.created)
             await recordAudit(a, a.tenantID, {
               action: "session_booking.created",
@@ -361,8 +379,8 @@ export const bookSession = api(
 
 /**
  * `PUT /session-bookings/:id/cancel` — release the seat before the session starts (the same
- * people who book). Cancelling a cancelled booking is a no-op. The late-cancel / no-show
- * outcome by the locked policy version is spec 058 E.15.
+ * people who book). Cancelling a cancelled booking is a no-op. `session-booking-changed`
+ * carries the cancel time; commerce applies the late-cancel rule of the locked policy version.
  */
 export const cancelSessionBooking = api(
   { expose: true, auth: true, method: "PUT", path: "/session-bookings/:id/cancel" },
@@ -403,6 +421,7 @@ export const cancelSessionBooking = api(
             await em.flush();
             return { b, e, names, changed: true };
           });
+          if (out.changed) await publishBookingChange(a.tenantID, out.b, out.e);
           if (out.changed)
             await recordAudit(a, a.tenantID, {
               action: "session_booking.cancelled",

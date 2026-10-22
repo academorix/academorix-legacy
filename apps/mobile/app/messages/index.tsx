@@ -14,6 +14,7 @@ import { Pill } from "@/components/ui/pill";
 import { ListScreen, QueryState } from "@/components/ui/screen";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { threadMatches } from "@/lib/thread-search";
 import { useSignedIn } from "@/lib/session";
 
 /*
@@ -24,6 +25,7 @@ import { useSignedIn } from "@/lib/session";
 export default function MessagesInbox() {
   const { t: tr } = useI18n();
   const [folder, setFolder] = useState<"all" | "unread">("all");
+  const [query, setQuery] = useState("");
   const inbox = useMessageInbox({ folder });
   const canCompose = inbox.data?.canCompose ?? false;
   const unreadLabel = inbox.data?.unread
@@ -35,8 +37,18 @@ export default function MessagesInbox() {
   ] as const;
   // iOS: the folder filter lives in the bottom toolbar (row 4.23); Android keeps the Pro Segment.
   const bottomToolbar = Platform.OS === "ios";
+  const q = query.trim().toLowerCase();
+  const threads = q
+    ? inbox.data?.threads.filter((t) => threadMatches(t, q))
+    : inbox.data?.threads;
   return (
     <>
+      {/* Native header search (row 4.23); filters the loaded threads by subject or member name. */}
+      <Stack.SearchBar
+        placeholder={tr("mobile.messages.searchPlaceholder")}
+        onChangeText={(e) => setQuery(e.nativeEvent.text)}
+        onCancelButtonPress={() => setQuery("")}
+      />
       <Stack.Toolbar placement="right">
         {headerAction({
           sf: "square.and.pencil",
@@ -69,7 +81,7 @@ export default function MessagesInbox() {
         </Stack.Toolbar>
       ) : null}
       <ListScreen
-        data={inbox.data?.threads}
+        data={threads}
         grouped
         keyExtractor={(t) => t.id}
         renderItem={(t, i) => <ThreadRow t={t} first={i === 0} />}

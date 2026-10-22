@@ -434,6 +434,14 @@ const MarketingReferrals = named(
   () => import("@/components/dashboard/marketing/referrals-view"),
   "MarketingReferralsView",
 );
+const ShortLinks = named(
+  () => import("@/components/dashboard/marketing/short-links-view"),
+  "ShortLinksView",
+);
+const NewShortLink = named(
+  () => import("@/components/dashboard/marketing/short-links-view"),
+  "NewShortLinkRoute",
+);
 const MarketingSettings = named(
   () => import("@/components/dashboard/marketing/settings-view"),
   "MarketingSettingsPage",
@@ -562,9 +570,9 @@ export const routes: RouteObject[] = [
                 path: "organization",
                 element: <OrganizationSettings />,
                 children: [
-                  { path: "entities/new", element: <EntityCreate /> },
-                  { path: "entities/:entityId", element: <EntityEdit /> },
                   { path: "academies/new", element: <AcademyCreate /> },
+                  // Entities moved to Invoicing & tax (spec 056); old links still land.
+                  { path: "entities/*", element: <Navigate replace to="/settings/invoicing" /> },
                 ],
               },
               {
@@ -596,7 +604,14 @@ export const routes: RouteObject[] = [
               { path: "integrations/footbar/settings", element: <FootbarSettings /> },
               { path: "integrations/webhooks/settings", element: <WebhooksSettings /> },
               { path: "integrations/:connectorId", element: <ConnectorDetail /> },
-              { path: "invoicing", element: <InvoicingSettings /> },
+              {
+                path: "invoicing",
+                element: <InvoicingSettings />,
+                children: [
+                  { path: "entities/new", element: <EntityCreate /> },
+                  { path: "entities/:entityId", element: <EntityEdit /> },
+                ],
+              },
               { path: "audit", element: <AuditSettings /> },
               // Settings framework pages (spec 049): rendered from the generated Form Metadata.
               { path: "security", element: <FrameworkSettings page="security" /> },
@@ -1001,6 +1016,11 @@ export const routes: RouteObject[] = [
           {
             path: "marketing/referrals",
             element: page("marketing.referrals.pageTitle", <MarketingReferrals />),
+          },
+          {
+            path: "marketing/short-links",
+            element: page("marketing.shortLinks.pageTitle", <ShortLinks />),
+            children: [{ path: "new", element: <NewShortLink /> }],
           },
           {
             path: "marketing/settings",

@@ -1,6 +1,7 @@
 import "../global.css";
 
 import { ApiProvider, ConfigEnvironment, RealtimeProvider } from "@academorix/api/react";
+import type { Persona } from "@academorix/domain";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { Stack, usePathname, useRouter } from "expo-router";
@@ -45,6 +46,7 @@ import { useLiveModulesVersion } from "@/lib/remote-config";
 import { CardPaymentsProvider } from "@/lib/stripe-provider";
 import { SessionProvider, useSession } from "@/lib/session";
 import { SharedDeskShiftEnd, useSharedDesk } from "@/lib/shared-desk";
+import { staffLockRequired } from "@/lib/staff";
 import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT } from "@/lib/i18n";
 import { AppTenancy } from "@/lib/tenancy";
 import { ThemeRuntime } from "@/lib/theme-runtime";
@@ -71,7 +73,7 @@ function RootStack() {
   const t = useT();
   const assistantToolbar = useAssistantToolbar();
   const [foreground, background] = useThemeColor(["foreground", "background"]);
-  const { status, me, signOut } = useSession();
+  const { status, me, persona, signOut } = useSession();
   // Shared-desk mode (row 4.40): off unless the academy registered this device.
   const desk = useSharedDesk();
   // Barlow / Barlow Condensed and the Arabic faces (Tajawal, Changa) — lib/typography.ts.
@@ -116,7 +118,7 @@ function RootStack() {
   if (gate.maintenance) return <MaintenanceScreen {...gate.maintenance} />;
 
   const signedIn = status === "signedIn";
-  const has = (p: "coach" | "family" | "athlete") => signedIn && !!me?.personas.includes(p);
+  const has = (p: Persona) => signedIn && !!me?.personas.includes(p);
 
   const stack = (
     <>
@@ -194,6 +196,10 @@ function RootStack() {
         </Stack.Protected>
         <Stack.Protected guard={has("athlete")}>
           <Stack.Screen name="athlete" options={{ headerShown: false, animation: "fade" }} />
+        </Stack.Protected>
+        {/* Staff mode (spec 054): a persona the server derives from staff roles. */}
+        <Stack.Protected guard={has("staff")}>
+          <Stack.Screen name="staff" options={{ headerShown: false, animation: "fade" }} />
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="events/[id]" options={{ title: "" }}>
@@ -520,6 +526,10 @@ function RootStack() {
             options={{ title: t("mobile.header.privateSessions"), headerLargeTitle: true }}
           />
           <Stack.Screen
+            name="private-sessions/[id]"
+            options={{ title: t("mobile.header.privateSession") }}
+          />
+          <Stack.Screen
             name="academorix-id/index"
             options={{ title: t("mobile.header.academorixId"), headerLargeTitle: true }}
           />
@@ -755,9 +765,14 @@ function RootStack() {
       </Stack>
     </>
   );
-  // Face ID unlock (opt-in in Settings) covers the signed-in app after time away.
+  // Face ID unlock (opt-in in Settings; always on in staff mode) covers the app after time away.
   return (
-    <BiometricLock enabled={signedIn} onSignOut={signOut} desk={desk}>
+    <BiometricLock
+      enabled={signedIn}
+      onSignOut={signOut}
+      desk={desk}
+      required={staffLockRequired(persona)}
+    >
       {/* Support session (spec 046): the non-dismissible banner above every screen. */}
       <SupportFrame>
         <NavigationDirection>{stack}</NavigationDirection>

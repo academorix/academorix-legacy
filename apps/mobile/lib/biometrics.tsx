@@ -93,7 +93,12 @@ export async function confirmWithBiometrics(
 
 // Per JS runtime, not per mount: a remount of the root (session refresh, fonts) must not
 // re-lock, and a cold start locks exactly once.
-const runtime = { coldStartChecked: false, backgroundedAt: null as number | null, locked: false };
+const runtime = {
+  coldStartChecked: false,
+  coldStartAwaitingSession: false,
+  backgroundedAt: null as number | null,
+  locked: false,
+};
 
 /**
  * Wraps the app: shows the lock cover when unlock is on and the app comes back after a while.
@@ -105,12 +110,15 @@ export function BiometricLock({
   enabled,
   onSignOut,
   desk = { active: false, relockMs: LOCK_AFTER_MS, allowPasscode: true },
+  required = false,
 }: {
   children: ReactNode;
   enabled: boolean;
   /** "Sign in another way": ends the session, so a locked-out phone can still sign in again. */
   onSignOut?: () => Promise<void>;
   desk?: { active: boolean; relockMs: number; allowPasscode: boolean };
+  /** Lock whatever the member's own setting says (staff persona, spec 054 Requirement 11.3). */
+  required?: boolean;
 }) {
   const [lockedState, setLockedState] = useState(runtime.locked);
   const setLocked = useCallback((v: boolean) => {
@@ -125,8 +133,15 @@ export function BiometricLock({
   useEffect(() => {
     deskRef.current = desk;
   }, [desk]);
-  // Locks on return / launch: the member's own opt-in, or always on a shared desk.
-  const shouldLock = useCallback((p: BiometricPrefs) => p.unlock || deskRef.current.active, []);
+  const requiredRef = useRef(required);
+  useEffect(() => {
+    requiredRef.current = required;
+  }, [required]);
+  // Locks on return / launch: the member's own opt-in, or always on a shared desk / in staff mode.
+  const shouldLock = useCallback(
+    (p: BiometricPrefs) => p.unlock || deskRef.current.active || requiredRef.current,
+    [],
+  );
 
   const unlock = useCallback(async () => {
     if (prompting.current) return;
@@ -147,6 +162,8 @@ export function BiometricLock({
       runtime.coldStartChecked = true;
       void readPrefs().then((p) => {
         if (shouldLock(p)) setLocked(true);
+        // The session (and so `required`) usually loads after the prefs: decide on its first load.
+        else runtime.coldStartAwaitingSession = true;
       });
     }
     const sub = AppState.addEventListener("change", (state) => {
@@ -166,6 +183,13 @@ export function BiometricLock({
     });
     return () => sub.remove();
   }, [setLocked, shouldLock]);
+
+  // Cold start into staff mode locks too (Requirement 11.3), even though the persona arrives late.
+  useEffect(() => {
+    if (!enabled || !runtime.coldStartAwaitingSession) return;
+    runtime.coldStartAwaitingSession = false;
+    if (required) setLocked(true);
+  }, [enabled, required, setLocked]);
 
   // Shared desk: lock after the academy's idle time without a touch.
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);

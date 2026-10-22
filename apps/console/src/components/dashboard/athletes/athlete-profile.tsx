@@ -15,7 +15,6 @@ import {
 } from "@academorix/api/react";
 import {
   fullName,
-  initials,
   type AthleteStatusAction,
   type AttendanceStatus,
   type Gender,
@@ -368,7 +367,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
           }),
           ...active.map((e) => `${e.team.name} · ${e.team.ageGroup}`),
         ].join(" · ")}
-        initials={initials(d.athlete)}
+        avatarRole="athlete"
         name={name}
         organization={tenant?.name}
         photoUrl={d.athlete.photoUrl}

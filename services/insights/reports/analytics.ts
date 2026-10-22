@@ -28,6 +28,7 @@ import { getOrm } from "./orm";
 import type {
   AnalyticsOverviewWire,
   AttendanceStatsWire,
+  ConvertedTotalsWire,
   CurrencyTotalsWire,
   EnrollmentStatsWire,
   FinanceStatsWire,
@@ -302,6 +303,42 @@ function otherCurrencies(x: Scope, now: Date): CurrencyTotalsWire[] {
     .filter((r) => r.invoicedMinor || r.collectedMinor || r.overdueMinor);
 }
 
+/**
+ * Month-to-date money billed in another currency that counts in the headline figures at its
+ * frozen conversion: per original currency, the amount as billed beside its reporting-currency
+ * amount, so finance can see what the converted totals are made of (row 2.48).
+ */
+function convertedCurrencies(x: Scope, now: Date): ConvertedTotalsWire[] {
+  const [mtd] = clock(now).monthToDate();
+  const by = new Map<string, ConvertedTotalsWire>();
+  const row = (currency: string) => {
+    const r = by.get(currency) ?? {
+      currency,
+      invoicedMinor: 0,
+      invoicedReportingMinor: 0,
+      collectedMinor: 0,
+      collectedReportingMinor: 0,
+    };
+    by.set(currency, r);
+    return r;
+  };
+  const xs = invoicesIn(x).filter((i) => i.own.currency !== x.s.currency);
+  for (const i of xs.filter((i) => inRange(i.issuedOn, mtd))) {
+    const r = row(i.own.currency);
+    r.invoicedMinor += i.own.totalMinor;
+    r.invoicedReportingMinor += i.totalMinor;
+  }
+  const inScope = new Set(xs.map((i) => i.invoiceId));
+  for (const c of x.s.collections) {
+    if (c.currency !== x.s.currency || c.own.currency === x.s.currency) continue;
+    if (!inScope.has(c.invoiceId) || !inRange(c.at.toISOString(), mtd)) continue;
+    const r = row(c.own.currency);
+    r.collectedMinor += c.own.amountMinor;
+    r.collectedReportingMinor += c.amountMinor;
+  }
+  return [...by.values()].sort((a, b) => a.currency.localeCompare(b.currency));
+}
+
 function retentionMetric(x: Scope, now: Date): MetricWire {
   const y = now.getUTCFullYear();
   const m = now.getUTCMonth();
@@ -500,6 +537,7 @@ export const financeStats = api(
           onTimeRate: metric(onTime(r30), onTime(p30)),
           refunds: refundsOf(x, r30, p30),
           otherCurrencies: otherCurrencies(x, now),
+          convertedCurrencies: convertedCurrencies(x, now),
         };
       }),
     ),

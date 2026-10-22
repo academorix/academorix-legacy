@@ -16426,6 +16426,17 @@ export namespace reports {
         }[]
     }
 
+    export interface ConvertedTotalsWire {
+        /**
+         * The currency the money was billed in.
+         */
+        currency: string
+        invoicedMinor: number
+        invoicedReportingMinor: number
+        collectedMinor: number
+        collectedReportingMinor: number
+    }
+
     export interface CurrencyTotalsWire {
         currency: string
         invoicedMinor: number
@@ -16484,6 +16495,12 @@ export namespace reports {
          * frozen at transaction time — never converted or added into the figures above (row 2.48).
          */
         otherCurrencies: CurrencyTotalsWire[]
+
+        /**
+         * Month-to-date figures billed in other currencies that ARE in the figures above at their
+         * frozen rate: the amount as billed beside its reporting-currency amount (row 2.48).
+         */
+        convertedCurrencies: ConvertedTotalsWire[]
     }
 
     export interface FunnelDataWire {

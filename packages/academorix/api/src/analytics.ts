@@ -139,6 +139,17 @@ export interface FinanceStats {
    * with no frozen rate, never converted or added into the figures above.
    */
   otherCurrencies: readonly CurrencyTotals[];
+  /** Month-to-date money from other currencies already in the totals, as billed and as converted. */
+  convertedCurrencies: readonly ConvertedTotals[];
+}
+
+export interface ConvertedTotals {
+  /** The currency the money was billed in. */
+  currency: string;
+  invoicedMinor: number;
+  invoicedReportingMinor: number;
+  collectedMinor: number;
+  collectedReportingMinor: number;
 }
 
 export interface CurrencyTotals {

@@ -1,13 +1,12 @@
 import type { MessageSearchResult, ThreadSummary } from "@academorix/api";
 import { useMessageInbox, useMessageSearch } from "@academorix/api/react";
 import { router, Stack } from "expo-router";
-import { Input, PressableFeedback, TextField } from "heroui-native";
+import { PressableFeedback } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import {
   BellOff,
   Megaphone,
   MessagesSquare,
-  Search,
   ShieldCheck,
   SquarePen,
 } from "lucide-react-native";
@@ -21,6 +20,7 @@ import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { threadMatches } from "@/lib/thread-search";
 import { useSignedIn } from "@/lib/session";
 
 /*
@@ -31,9 +31,10 @@ import { useSignedIn } from "@/lib/session";
 export default function MessagesInbox() {
   const { t: tr } = useI18n();
   const [folder, setFolder] = useState<"all" | "unread">("all");
-  const [q, setQ] = useState("");
-  const inbox = useMessageInbox({ folder, enabled: q.trim().length < 2 });
-  const search = useMessageSearch(q, { enabled: q.trim().length >= 2 });
+  const [query, setQuery] = useState("");
+  const inbox = useMessageInbox({ folder });
+  // The header search filters loaded threads by subject / member, and (2+ letters) finds messages.
+  const search = useMessageSearch(query, { enabled: query.trim().length >= 2 });
   const canCompose = inbox.data?.canCompose ?? false;
   const unreadLabel = inbox.data?.unread
     ? tr("mobile.messages.unreadCount", { count: inbox.data.unread })
@@ -44,9 +45,14 @@ export default function MessagesInbox() {
   ] as const;
   // iOS: the folder filter lives in the bottom toolbar (row 4.23); Android keeps the Pro Segment.
   const bottomToolbar = Platform.OS === "ios";
-  const showSearch = q.trim().length >= 2 && !search.isLoading;
   return (
     <>
+      {/* Native header search (row 4.23); filters the loaded threads by subject or member name. */}
+      <Stack.SearchBar
+        placeholder={tr("mobile.messages.searchPlaceholder")}
+        onChangeText={(e) => setQuery(e.nativeEvent.text)}
+        onCancelButtonPress={() => setQuery("")}
+      />
       <Stack.Toolbar placement="right">
         {headerAction({
           sf: "square.and.pencil",
@@ -79,15 +85,6 @@ export default function MessagesInbox() {
         </Stack.Toolbar>
       ) : null}
       <Screen onRefresh={() => inbox.refetch()}>
-        <TextField>
-          <Input
-            value={q}
-            onChangeText={setQ}
-            placeholder={tr("mobile.messages.searchPlaceholder")}
-            accessibilityLabel={tr("mobile.messages.searchLabel")}
-            className="font-body"
-          />
-        </TextField>
         {bottomToolbar ? null : (
           <Segment value={folder} onValueChange={(v: string) => setFolder(v as "all" | "unread")}>
             <Segment.Group>
@@ -100,47 +97,44 @@ export default function MessagesInbox() {
             </Segment.Group>
           </Segment>
         )}
-        {/* Search results */}
-        {showSearch && search.data?.items.length ? (
-          <View className="overflow-hidden rounded-md border border-border bg-surface">
-            {search.data.items.map((hit, i) => (
-              <HitRow key={`${hit.threadId}-${hit.messageId}`} hit={hit} first={i === 0} />
-            ))}
+        <QueryState query={inbox}>
+          {(d) => {
+            const q = query.trim().toLowerCase();
+            const threads = q ? d.threads.filter((t) => threadMatches(t, q)) : d.threads;
+            return threads.length ? (
+              <View className="overflow-hidden rounded-md border border-border bg-surface">
+                {threads.map((t, i) => (
+                  <ThreadRow key={t.id} t={t} first={i === 0} />
+                ))}
+              </View>
+            ) : (
+              <Empty
+                icon={MessagesSquare}
+                title={
+                  folder === "unread"
+                    ? tr("mobile.messages.caughtUp")
+                    : tr("mobile.messages.emptyTitle")
+                }
+                description={
+                  d.canCompose
+                    ? tr("mobile.messages.emptyCompose")
+                    : tr("mobile.messages.emptyReadOnly")
+                }
+              />
+            );
+          }}
+        </QueryState>
+        {query.trim().length >= 2 && search.data?.items.length ? (
+          <View className="gap-2">
+            <Text className="px-1 font-body-semibold text-sm text-muted">
+              {tr("mobile.messages.inMessages")}
+            </Text>
+            <View className="overflow-hidden rounded-md border border-border bg-surface">
+              {search.data.items.map((hit, i) => (
+                <HitRow key={`${hit.threadId}-${hit.messageId}`} hit={hit} first={i === 0} />
+              ))}
+            </View>
           </View>
-        ) : null}
-        {showSearch && search.data?.items.length === 0 ? (
-          <Empty
-            icon={Search}
-            title={tr("mobile.messages.noResults")}
-            description={tr("mobile.messages.noResultsHint")}
-          />
-        ) : null}
-        {!showSearch ? (
-          <QueryState query={inbox}>
-            {(d) =>
-              d.threads.length ? (
-                <View className="overflow-hidden rounded-md border border-border bg-surface">
-                  {d.threads.map((t, i) => (
-                    <ThreadRow key={t.id} t={t} first={i === 0} />
-                  ))}
-                </View>
-              ) : (
-                <Empty
-                  icon={MessagesSquare}
-                  title={
-                    folder === "unread"
-                      ? tr("mobile.messages.caughtUp")
-                      : tr("mobile.messages.emptyTitle")
-                  }
-                  description={
-                    d.canCompose
-                      ? tr("mobile.messages.emptyCompose")
-                      : tr("mobile.messages.emptyReadOnly")
-                  }
-                />
-              )
-            }
-          </QueryState>
         ) : null}
         <View className="flex-row items-start gap-2 px-1">
           <Icon as={ShieldCheck} size={16} color="muted" />

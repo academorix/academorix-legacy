@@ -7,7 +7,7 @@ import {
   useThreadPreview,
 } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button, FieldError, Input, Label, TextArea, TextField } from "heroui-native";
 import { Megaphone, ShieldCheck } from "lucide-react-native";

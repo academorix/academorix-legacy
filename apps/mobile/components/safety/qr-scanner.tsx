@@ -1,6 +1,6 @@
 import { parsePickupQr } from "@academorix/domain";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { X } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";

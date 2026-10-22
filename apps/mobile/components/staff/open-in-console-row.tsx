@@ -1,5 +1,5 @@
 import { useTrack } from "@academorix/analytics/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { usePathname } from "expo-router";
 import { ExternalLink } from "lucide-react-native";
 

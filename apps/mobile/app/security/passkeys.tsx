@@ -1,5 +1,5 @@
 import { isIdentityError, passkeyErrorName, type PasskeySummary } from "@academorix/identity";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Button, FieldError, Input, Label, ListGroup, TextField } from "heroui-native";
 import { Fingerprint, Trash2 } from "lucide-react-native";
 import { useState } from "react";

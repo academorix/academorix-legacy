@@ -1,5 +1,5 @@
-import type { Persona } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import { avatarRoleForAny, type Persona } from "@academorix/domain";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button, ListGroup } from "heroui-native";
 import { Check } from "lucide-react-native";
@@ -73,6 +73,7 @@ export default function SwitchProfile() {
         className="flex-row items-center gap-3 rounded-md border border-border bg-surface p-4"
       >
         <Avatar
+          role={avatarRoleForAny(me.grants.map((g) => g.role))}
           firstName={me.user.firstName}
           lastName={me.user.lastName}
           photoUrl={me.user.avatarUrl}

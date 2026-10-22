@@ -35,7 +35,8 @@ export type MenuActionId =
   | "lock-layer"
   | "paste"
   | "add-player-here"
-  | "select-all";
+  | "select-all"
+  | "comment-here";
 
 /** One menu item to render. */
 export interface MenuItem {
@@ -219,6 +220,8 @@ export function menuItems(
         { id: "paste", labelKey: "console.studio.menu.paste", disabled: !o.canPaste },
         { id: "add-player-here", labelKey: "console.studio.menu.addPlayerHere" },
         { id: "select-all", labelKey: "console.studio.menu.selectAll" },
+        // Board comments (X.76): pin a new comment at this point.
+        { id: "comment-here", labelKey: "console.studio.menu.commentHere", separatorBefore: true },
       ];
     }
 

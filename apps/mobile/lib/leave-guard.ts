@@ -1,4 +1,4 @@
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { useCallback } from "react";
 import { Alert } from "react-native";
 

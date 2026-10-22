@@ -45,7 +45,7 @@ import {
   useSendMarketingMessage,
 } from "../marketing/household-marketing";
 import { useAllowed } from "../athletes/use-allowed";
-import { initialsOf } from "../labels";
+import { RoleAvatar } from "../role-avatar";
 import { ErrorNote, InitialsAvatar, RowsSkeleton } from "../ui";
 import { CHANNEL_LABEL, contactLabel, useAllHouseholds, type Household } from "./households";
 
@@ -472,7 +472,7 @@ export function HouseholdRoute() {
               <ol className="divide-y divide-separator rounded-md border border-separator">
                 {ordered.map(({ g, link }) => (
                   <li key={g.userId} className="flex items-start gap-3 p-3">
-                    <InitialsAvatar className="size-8 shrink-0 text-xs" text={initialsOf(g.name)} />
+                    <RoleAvatar className="size-8" name={g.name} role="guardian" />
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-1.5">
                         <span className="font-semibold">{g.name}</span>

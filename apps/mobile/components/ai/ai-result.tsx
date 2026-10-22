@@ -1,5 +1,5 @@
 import type { AiFailure } from "@academorix/api";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Button, Spinner, TextArea, TextField } from "heroui-native";
 import { RotateCcw, Share2, Sparkles } from "lucide-react-native";
 import { useState } from "react";

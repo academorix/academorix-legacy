@@ -50,6 +50,16 @@ export interface ScopeLevelsResult {
   snapshot: TenancySnapshot;
 }
 
+/**
+ * An academy's closure (docs/policies/tenant-erasure.md): `closing` is the 30-day read-only grace
+ * period, cancellable by the owner; `erasing` comes after `eraseAfter` and is final.
+ */
+export interface AcademyClosure {
+  status: "setup" | "active" | "suspended" | "closing" | "erasing" | (string & {});
+  closingAt: string | null;
+  eraseAfter: string | null;
+}
+
 export interface TenancyApi {
   /** `GET /tenancy/context` — the active tenant's structure for TenantProvider. */
   tenancy(): Promise<TenancySnapshot>;
@@ -66,4 +76,10 @@ export interface TenancyApi {
     config: TenantScopeConfig;
     dryRun: boolean;
   }): Promise<ScopeLevelsResult>;
+  /** `GET /tenancy/close` — the closure state (owner only). */
+  academyClosure(): Promise<AcademyClosure>;
+  /** `POST /tenancy/close` — start the grace period; `academyName` must match exactly. */
+  closeAcademy(input: { idempotencyKey: string; academyName: string }): Promise<AcademyClosure>;
+  /** `POST /tenancy/close/cancel` — back to `active` while still `closing`. */
+  cancelAcademyClosure(input: { idempotencyKey: string }): Promise<AcademyClosure>;
 }

@@ -6,8 +6,7 @@ import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
-import { initialsOf } from "../labels";
-import { InitialsAvatar } from "../ui";
+import { RoleAvatar } from "../role-avatar";
 
 const IMAGES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -32,7 +31,7 @@ export function StaffPhoto({ row }: { row: AdminStaffRow }) {
             src={url.data.url}
           />
         ) : (
-          <InitialsAvatar className="size-16 text-base" text={initialsOf(name)} />
+          <RoleAvatar className="size-16" name={name} role="coach" />
         )}
         {photoId ? (
           <Button

@@ -1,3 +1,5 @@
+import { scrubBreadcrumb, scrubErrorEvent } from "@academorix/analytics";
+import { isReportableError } from "@academorix/api/http";
 import type { ErrorEvent } from "@sentry/react";
 
 import { APP_ENV, APP_VERSION } from "./config";
@@ -6,7 +8,8 @@ import { APP_ENV, APP_VERSION } from "./config";
  * Error reporting (backlog 1.3), mirror of the mobile rules (docs/adr/0008-sentry-mobile-errors.md).
  * `VITE_SENTRY_DSN` is public configuration (a DSN only lets a client send events), set per build
  * environment; without it nothing is initialised. No personal data: no user, no IP, no cookies,
- * no query strings (they carry ids), no replay, and no console / network breadcrumbs.
+ * no query strings, no ids, emails, dates or long numbers in a URL, route or message (the same
+ * redaction product analytics uses), no replay, and navigation is the only breadcrumb.
  *
  * The SDK is not in the first load (owner decision 2026-10-18, bundle split): it is imported after
  * the first paint. Errors thrown before then are held in a small queue and sent once it loads.
@@ -17,19 +20,9 @@ const DSN = (import.meta.env.VITE_SENTRY_DSN as string | undefined) ?? "";
 /** Whether this build reports to Sentry. */
 export const errorReportingConfigured = DSN.length > 0;
 
-const stripQuery = (url: string) => url.split(/[?#]/)[0] ?? url;
-
 /** Drop everything that can identify a person from an event. Exported for the unit test. */
 export function scrubEvent<T extends ErrorEvent>(event: T): T {
-  delete event.user;
-  if (event.request) {
-    delete event.request.cookies;
-    delete event.request.headers;
-    delete event.request.data;
-    delete event.request.query_string;
-    if (event.request.url) event.request.url = stripQuery(event.request.url);
-  }
-  return event;
+  return scrubErrorEvent(event);
 }
 
 type SentryModule = typeof import("./sentry-sdk");
@@ -83,8 +76,7 @@ export function startErrorReporting(
             // No tracing: HTTP spans carry full request URLs (ath_ / per_ ids, queries).
             tracesSampleRate: 0,
             beforeSend: scrubEvent,
-            beforeBreadcrumb: (b) =>
-              b.category === "navigation" ? { ...b, data: undefined } : null,
+            beforeBreadcrumb: scrubBreadcrumb,
             // Desktop shell (Tauri `withGlobalTauri`, 3D.10) vs browser; inline so this stays import-free.
             initialScope: { tags: { platform: "__TAURI__" in globalThis ? "desktop" : "web" } },
           });
@@ -118,4 +110,12 @@ export function reportError(error: unknown, context: Record<string, string> = {}
   if (sentry) return capture(sentry, { error, context });
   if (early) return queue({ error, context });
   if (import.meta.env.DEV) console.warn("[error]", error, context);
+}
+
+/**
+ * For the query and mutation caches' `onError`: report a failed request only when it is a fault
+ * (a server error or a bug), never an answer the member can act on (see `isReportableError`).
+ */
+export function reportRequestError(error: unknown): void {
+  if (isReportableError(error)) reportError(error, { area: "request" });
 }

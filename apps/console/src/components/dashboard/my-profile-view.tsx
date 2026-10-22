@@ -1,6 +1,6 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import { useMyTeams } from "@academorix/api/react";
-import { fullName, initials } from "@academorix/domain";
+import { avatarRoleFor, fullName } from "@academorix/domain";
 import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
 import { Link } from "react-router";
 
@@ -9,7 +9,8 @@ import { useConsoleSession } from "@/lib/console-session";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { PageShell } from "./layout";
-import { InitialsAvatar, Panel, RowsSkeleton } from "./ui";
+import { RoleAvatar } from "./role-avatar";
+import { Panel, RowsSkeleton } from "./ui";
 
 /*
  * "My profile" (/me) — the signed-in person's own details, open to every console role.
@@ -73,7 +74,11 @@ export function MyProfileView() {
       <div className="space-y-6">
         <Panel title={t("mobile.cases.detail.you")}>
           <div className="flex items-center gap-4">
-            <InitialsAvatar className="size-14 text-lg" text={initials(me.user)} />
+            <RoleAvatar
+              className="size-14"
+              name={fullName(me.user)}
+              role={avatarRoleFor(me.consoleRole ?? "viewer")}
+            />
             <dl className="grid min-w-0 gap-1 text-sm">
               <dt className="sr-only">{t("console.onb.staff.name")}</dt>
               <dd className="truncate text-base font-semibold">{fullName(me.user)}</dd>

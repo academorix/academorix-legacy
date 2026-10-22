@@ -2,7 +2,7 @@ import { useTrack } from "@academorix/analytics/native";
 import { isApiError } from "@academorix/api";
 import { useRespondRsvp } from "@academorix/api/react";
 import type { Id, RsvpStatus } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { useCallback, useMemo } from "react";
 
 import { useToast } from "@/lib/toast";

@@ -7,7 +7,7 @@ import {
   useRevokePickupPerson,
 } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Button, PressableFeedback, Spinner } from "heroui-native";
 import { Camera, CircleCheck, KeyRound, Phone, ShieldX, UserPlus } from "lucide-react-native";
@@ -318,7 +318,7 @@ function PersonCard({
   return (
     <Card className="gap-3">
       <View className="flex-row items-start gap-3">
-        <Avatar firstName={firstName} lastName={lastName} seed={p.id} />
+        <Avatar role="guardian" firstName={firstName} lastName={lastName} seed={p.id} />
         <View className="flex-1 gap-1">
           <Text className="font-body-semibold text-base text-foreground">{p.name}</Text>
           <Text className="font-body text-sm text-muted">

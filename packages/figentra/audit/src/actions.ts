@@ -331,6 +331,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "special_card.awarded": a("Special card awarded", "development", "athlete", "create"),
   "card_photo.set": a("Player card photo set", "development", "athlete", "update"),
   "card_photo.removed": a("Player card photo removed", "development", "athlete", "update"),
+  "card_avatar.created": a("Player avatar created", "development", "athlete", "update"),
+  "card_avatar.removed": a("Player avatar removed", "development", "athlete", "update"),
   "card_settings.updated": a("Player card settings updated", "development", "settings", "update"),
   "norm_table.updated": a("Performance norms updated", "development", "settings", "update"),
   "athlete.imported": a("Athletes imported", "athletes", "athlete", "create"),
@@ -1034,6 +1036,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // Coach Studio
   "studio_board.saved": a("Studio board saved", "development", "studio_board", "update"),
   "studio_board.archived": a("Studio board archived", "development", "studio_board", "delete"),
+  /** One committed operation batch (a gesture, a formation applied, an undo): ids + counts only. */
+  "studio_board.batch_committed": a("Studio board edited", "development", "studio_board", "update"),
   "drill.saved": a("Drill saved", "development", "drill", "update"),
   "drill.archived": a("Drill archived", "development", "drill", "delete"),
   "session_plan.saved": a("Session plan saved", "development", "session_plan", "update"),

@@ -6,15 +6,17 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1rb5uf8";
+export const SETTINGS_REGISTRY_FINGERPRINT = "v9ritd";
 
 export type SettingKey =
   | "appearance.appIcon"
   | "appearance.density"
   | "appearance.digits"
+  | "appearance.haptics"
   | "appearance.locale"
   | "appearance.mode"
   | "appearance.preset"
+  | "appearance.reduceMotion"
   | "appearance.sidebar"
   | "appearance.textSize"
   | "attendance.absenceAlertAfter"
@@ -156,9 +158,6 @@ export type SettingKey =
   | "privateSessions.noShowFee"
   | "reception.checkin.requireCode"
   | "refunds.requestWindowDays"
-  | "retention.audit.years"
-  | "retention.financial.years"
-  | "retention.safeguarding.yearsAfterClose"
   | "revenue.recognition"
   | "security.factor.graceDays"
   | "security.factor.requireFor"
@@ -189,9 +188,11 @@ export interface SettingValues {
   "appearance.appIcon": "default" | "paper" | "night" | "mono";
   "appearance.density": "comfortable" | "compact" | "dense";
   "appearance.digits": "latn" | "arab";
+  "appearance.haptics": boolean;
   "appearance.locale": "en" | "ar" | "ru";
   "appearance.mode": string;
   "appearance.preset": string;
+  "appearance.reduceMotion": "system" | "reduce" | "full";
   "appearance.sidebar": "auto" | "expanded" | "collapsed";
   "appearance.textSize": string;
   "attendance.absenceAlertAfter": number;
@@ -333,9 +334,6 @@ export interface SettingValues {
   "privateSessions.noShowFee": "full" | "none";
   "reception.checkin.requireCode": boolean;
   "refunds.requestWindowDays": number;
-  "retention.audit.years": number;
-  "retention.financial.years": number;
-  "retention.safeguarding.yearsAfterClose": number;
   "revenue.recognition": "consumption" | "invoice";
   "security.factor.graceDays": number;
   "security.factor.requireFor": ("owner" | "admin" | "branch_manager" | "front_desk" | "finance" | "medical" | "coach")[];
@@ -538,6 +536,40 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "appearance.haptics": {
+    "key": "appearance.haptics",
+    "module": "identity",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.haptics",
+    "description": "setting.appearance.haptics.description",
+    "keywords": [
+      "haptics",
+      "vibration",
+      "accessibility"
+    ],
+    "page": "appearance",
+    "group": "theme",
+    "order": 5,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "appearance.locale": {
     "key": "appearance.locale",
     "module": "identity",
@@ -649,6 +681,53 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "unit": null,
     "surfaces": [
       "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "appearance.reduceMotion": {
+    "key": "appearance.reduceMotion",
+    "module": "identity",
+    "type": "enum",
+    "default": "system",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.reduceMotion",
+    "description": "setting.appearance.reduceMotion.description",
+    "keywords": [
+      "motion",
+      "animation",
+      "accessibility"
+    ],
+    "page": "appearance",
+    "group": "theme",
+    "order": 4,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "system",
+        "i18n": "setting.option.reduceMotion.system"
+      },
+      {
+        "id": "reduce",
+        "i18n": "setting.option.reduceMotion.reduce"
+      },
+      {
+        "id": "full",
+        "i18n": "setting.option.reduceMotion.full"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
       "mobile"
     ],
     "planGate": null,
@@ -6001,113 +6080,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
-  "retention.audit.years": {
-    "key": "retention.audit.years",
-    "module": "tenancy",
-    "type": "integer",
-    "default": 7,
-    "scopes": [
-      "tenant"
-    ],
-    "sensitivity": "public",
-    "label": "setting.retention.audit.years",
-    "description": "setting.retention.audit.years.description",
-    "keywords": [
-      "retention",
-      "audit log",
-      "history",
-      "delete"
-    ],
-    "page": "privacy",
-    "group": "retention",
-    "order": 3,
-    "control": "number",
-    "customPage": null,
-    "options": [],
-    "min": 7,
-    "max": 25,
-    "unit": "setting.unit.years",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "retention.financial.years": {
-    "key": "retention.financial.years",
-    "module": "tenancy",
-    "type": "integer",
-    "default": 10,
-    "scopes": [
-      "tenant"
-    ],
-    "sensitivity": "public",
-    "label": "setting.retention.financial.years",
-    "description": "setting.retention.financial.years.description",
-    "keywords": [
-      "retention",
-      "financial",
-      "invoices",
-      "statutory",
-      "delete"
-    ],
-    "page": "privacy",
-    "group": "retention",
-    "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
-    "min": 10,
-    "max": 25,
-    "unit": "setting.unit.years",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "retention.safeguarding.yearsAfterClose": {
-    "key": "retention.safeguarding.yearsAfterClose",
-    "module": "tenancy",
-    "type": "integer",
-    "default": 7,
-    "scopes": [
-      "tenant"
-    ],
-    "sensitivity": "public",
-    "label": "setting.retention.safeguarding.yearsAfterClose",
-    "description": "setting.retention.safeguarding.yearsAfterClose.description",
-    "keywords": [
-      "retention",
-      "safeguarding",
-      "sealed",
-      "statutory",
-      "delete"
-    ],
-    "page": "privacy",
-    "group": "retention",
-    "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
-    "min": 7,
-    "max": 25,
-    "unit": "setting.unit.years",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
   "revenue.recognition": {
     "key": "revenue.recognition",
     "module": "commerce",
@@ -7114,7 +7086,9 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "appearance.mode",
           "appearance.preset",
-          "appearance.textSize"
+          "appearance.textSize",
+          "appearance.reduceMotion",
+          "appearance.haptics"
         ]
       },
       {
@@ -7525,14 +7499,6 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "privacy.profile.visibility",
           "privacy.leaderboards"
         ]
-      },
-      {
-        "id": "retention",
-        "keys": [
-          "retention.financial.years",
-          "retention.safeguarding.yearsAfterClose",
-          "retention.audit.years"
-        ]
       }
     ]
   },
@@ -7683,12 +7649,16 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.appearance.density.description",
   "setting.appearance.digits",
   "setting.appearance.digits.description",
+  "setting.appearance.haptics",
+  "setting.appearance.haptics.description",
   "setting.appearance.locale",
   "setting.appearance.locale.description",
   "setting.appearance.mode",
   "setting.appearance.mode.description",
   "setting.appearance.preset",
   "setting.appearance.preset.description",
+  "setting.appearance.reduceMotion",
+  "setting.appearance.reduceMotion.description",
   "setting.appearance.sidebar",
   "setting.appearance.sidebar.description",
   "setting.appearance.textSize",
@@ -7907,6 +7877,9 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.paymentMethod.wallet",
   "setting.option.platformStatus.maintenance",
   "setting.option.platformStatus.operational",
+  "setting.option.reduceMotion.full",
+  "setting.option.reduceMotion.reduce",
+  "setting.option.reduceMotion.system",
   "setting.option.revenueRecognition.consumption",
   "setting.option.revenueRecognition.invoice",
   "setting.option.role.admin",
@@ -7983,12 +7956,6 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.reception.checkin.requireCode.description",
   "setting.refunds.requestWindowDays",
   "setting.refunds.requestWindowDays.description",
-  "setting.retention.audit.years",
-  "setting.retention.audit.years.description",
-  "setting.retention.financial.years",
-  "setting.retention.financial.years.description",
-  "setting.retention.safeguarding.yearsAfterClose",
-  "setting.retention.safeguarding.yearsAfterClose.description",
   "setting.revenue.recognition",
   "setting.revenue.recognition.description",
   "setting.security.factor.graceDays",

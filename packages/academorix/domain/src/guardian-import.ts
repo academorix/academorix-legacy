@@ -83,7 +83,11 @@ export interface GuardianImportContext {
 }
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
-const header = (s: string) => s.trim().toLowerCase().replace(/[\s-]+/g, "_");
+const header = (s: string) =>
+  s
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
 const YES = new Set(["yes", "y", "true", "1"]);
 const NO = new Set(["no", "n", "false", "0"]);
 
@@ -161,7 +165,8 @@ export function validateGuardianImport(
           : athleteCell.startsWith("ath_")
             ? athleteCell
             : undefined;
-      const named = ref || athleteCell.startsWith("ath_") ? [] : (byName.get(norm(athleteCell)) ?? []);
+      const named =
+        ref || athleteCell.startsWith("ath_") ? [] : (byName.get(norm(athleteCell)) ?? []);
       athlete = id ? byId.get(id) : named.length === 1 ? named[0] : undefined;
       if (!athlete)
         errors.push({
@@ -176,9 +181,11 @@ export function validateGuardianImport(
     const firstName = get("first_name");
     const lastName = get("last_name");
     if (!firstName) errors.push({ field: "first_name", message: "First name is required" });
-    else if (firstName.length > 40) errors.push({ field: "first_name", message: "At most 40 characters" });
+    else if (firstName.length > 40)
+      errors.push({ field: "first_name", message: "At most 40 characters" });
     if (!lastName) errors.push({ field: "last_name", message: "Last name is required" });
-    else if (lastName.length > 40) errors.push({ field: "last_name", message: "At most 40 characters" });
+    else if (lastName.length > 40)
+      errors.push({ field: "last_name", message: "At most 40 characters" });
 
     const email = get("email").toLowerCase();
     if (!isEmail(email))
@@ -188,7 +195,8 @@ export function validateGuardianImport(
       });
 
     const phone = get("phone");
-    if (phone && !PHONE.test(phone)) errors.push({ field: "phone", message: "Check the phone number" });
+    if (phone && !PHONE.test(phone))
+      errors.push({ field: "phone", message: "Check the phone number" });
 
     const relKey = header(get("relationship"));
     const relRaw = RELATIONSHIP_ALIASES[relKey] ?? relKey;
@@ -215,7 +223,10 @@ export function validateGuardianImport(
     if (athlete && isEmail(email)) {
       const key = `${athlete.id}|${email}`;
       if (taken.has(key))
-        errors.push({ field: "email", message: `${email} is already a guardian of ${athlete.name}` });
+        errors.push({
+          field: "email",
+          message: `${email} is already a guardian of ${athlete.name}`,
+        });
       else taken.add(key); // a second row for the same pair in the file is a duplicate too
     }
     if (athlete && isPrimary) {

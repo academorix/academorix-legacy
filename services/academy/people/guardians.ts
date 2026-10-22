@@ -133,9 +133,7 @@ export async function saveGuardianLinkAs(
       athleteId: athlete.id as never,
       userId: g.userId as never,
     });
-    const before = prev
-      ? { relationship: prev.relationship, isPrimary: prev.isPrimary }
-      : null;
+    const before = prev ? { relationship: prev.relationship, isPrimary: prev.isPrimary } : null;
     if (prev && req.isPrimary === false && prev.isPrimary) {
       const links = await em.find(GuardianLinkRow, { athleteId: athlete.id as never });
       if (links.length > 1) {
@@ -156,8 +154,7 @@ export async function saveGuardianLinkAs(
         relationship: req.relationship as Relationship,
         isPrimary: req.isPrimary === false ? undefined : req.isPrimary,
         order: req.order,
-        custodyNote:
-          req.custodyNote === undefined ? undefined : req.custodyNote?.trim() || null,
+        custodyNote: req.custodyNote === undefined ? undefined : req.custodyNote?.trim() || null,
         canPickUp: req.canPickUp,
         communication: req.communication as CommunicationPrefs | undefined,
         consents: req.consents as Partial<Record<ConsentKind, boolean>>,
@@ -169,12 +166,7 @@ export async function saveGuardianLinkAs(
   });
   if (isNew) {
     await afterGuardianLinked(a.tenantID, athlete.id, g.userId, "linked");
-    await inviteGuardians(
-      a.tenantID,
-      athlete.id,
-      { userId: a.userID, name: a.displayName },
-      a,
-    );
+    await inviteGuardians(a.tenantID, athlete.id, { userId: a.userID, name: a.displayName }, a);
   }
   await recordAudit(a, a.tenantID, {
     action: "guardian_link.saved",

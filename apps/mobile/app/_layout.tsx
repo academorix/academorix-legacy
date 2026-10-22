@@ -520,6 +520,15 @@ function RootStack() {
             options={{ title: t("mobile.header.privateSessions"), headerLargeTitle: true }}
           />
           <Stack.Screen
+            name="private-sessions/new"
+            options={{
+              title: t("mobile.header.privateSessionRequest"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.9, 1],
+              sheetGrabberVisible: true,
+            }}
+          />
+          <Stack.Screen
             name="private-sessions/[id]"
             options={{ title: t("mobile.header.privateSession") }}
           />

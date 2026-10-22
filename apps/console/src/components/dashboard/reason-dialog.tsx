@@ -27,6 +27,7 @@ export function ReasonDialog({
   reasonLabel,
   reasonHint,
   reasonRequired = true,
+  requiredMessage,
   extra,
   onConfirm,
 }: {
@@ -39,6 +40,8 @@ export function ReasonDialog({
   reasonLabel?: string;
   reasonHint?: string;
   reasonRequired?: boolean;
+  /** Shown when the required field is left empty (default: "Give a reason"). */
+  requiredMessage?: string;
   extra?: ReactNode;
   /** Resolve to close; throw to keep the dialog open with the error shown. */
   onConfirm: (reason: string) => Promise<unknown>;
@@ -97,7 +100,9 @@ export function ReasonDialog({
               <Label>{reasonLabel}</Label>
               <TextArea className="w-full" maxLength={500} rows={3} />
               <Description>{reasonHint}</Description>
-              <FieldError>{t("console.athletes.statusAction.reasonRequired")}</FieldError>
+              <FieldError>
+                {requiredMessage ?? t("console.athletes.statusAction.reasonRequired")}
+              </FieldError>
             </TextField>
             {error ? (
               <p className="type-small text-danger" role="alert">

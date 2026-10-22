@@ -6,7 +6,9 @@ import * as SecureStore from "expo-secure-store";
 import { useEffect, useMemo, useRef } from "react";
 
 import { analytics } from "./analytics";
+import { setHapticsEnabled } from "./haptics";
 import { useDigitsPreference, useI18n } from "./i18n";
+import { setMotionPreference } from "./motion";
 import { reconcile, type Pref, type Seen } from "./preferences-reconcile";
 
 /*
@@ -95,5 +97,16 @@ export function PreferencesSync() {
         v === "granted" ? { type: "save", analytics: true, replay: false } : { type: "reject_all" },
       ),
   );
+  // spec 057 V.24: server-only (no device copy); signed out, the defaults apply again.
+  const haptics = map?.get("appearance.haptics")?.value;
+  const motion = map?.get("appearance.reduceMotion")?.value;
+  useEffect(() => {
+    setHapticsEnabled(haptics !== false);
+    return () => setHapticsEnabled(true);
+  }, [haptics]);
+  useEffect(() => {
+    setMotionPreference(motion === "reduce" || motion === "full" ? motion : "system");
+    return () => setMotionPreference("system");
+  }, [motion]);
   return null;
 }

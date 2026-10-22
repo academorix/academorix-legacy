@@ -9,7 +9,7 @@ import {
   type NotificationCategory,
 } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, Stack } from "expo-router";
 import { Segment } from "heroui-native-pro";
 import { Archive, BellOff, Inbox, Settings2 } from "lucide-react-native";

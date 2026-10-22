@@ -216,6 +216,22 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "PATCH /identity/me/profile",
     impl: (c) => (input) => wire(c.enc.identity.saveMyProfile({ ...input })),
   },
+  // --- academy closure (docs/policies/tenant-erasure.md) — `services/platform/tenancy/erasure.ts`
+  academyClosure: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/close",
+    impl: (c) => () => wire(c.enc.tenancy.closureStatus()),
+  },
+  closeAcademy: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/close",
+    impl: (c) => (input) => wire(c.enc.tenancy.closeAcademy({ ...input })),
+  },
+  cancelAcademyClosure: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/close/cancel",
+    impl: (c) => (input) => wire(c.enc.tenancy.cancelClosing({ ...input })),
+  },
   saveScopeNode: {
     service: "tenancy",
     endpoint: "POST /tenancy/scopes",

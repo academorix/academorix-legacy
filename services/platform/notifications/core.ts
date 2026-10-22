@@ -11,9 +11,11 @@ import {
   shouldDeliver,
   toNotification,
   TRIAL_DAYS,
+  validateBlocks,
   withShortLink,
   type DeliveryRecord,
   type DeliveryStatus,
+  type EmailBlock,
   type NotificationIntent,
   type Preference,
 } from "@academorix/domain";
@@ -367,6 +369,18 @@ export async function recipientLocale(
   return emailLocale(guardian ?? account ?? academy.defaultLocale);
 }
 
+/** A campaign's email blocks from intent data (JSON); anything invalid falls back to the body. */
+export function campaignBlocks(raw: unknown): EmailBlock[] | null {
+  if (typeof raw !== "string" || !raw) return null;
+  try {
+    const blocks: unknown = JSON.parse(raw);
+    if (!Array.isArray(blocks) || !blocks.length) return null;
+    return validateBlocks(blocks as EmailBlock[]).length ? null : (blocks as EmailBlock[]);
+  } catch {
+    return null;
+  }
+}
+
 function money(data: Record<string, unknown>) {
   const amount = Number(data.amountMinor ?? 0);
   const currency = String(data.currency ?? "AED");
@@ -614,6 +628,7 @@ export async function emailFor(
         ...frame,
         subject: n.title,
         body: n.body,
+        blocks: campaignBlocks(d.blocks),
         cta: str(d.url)
           ? {
               label:

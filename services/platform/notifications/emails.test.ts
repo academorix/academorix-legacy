@@ -3,7 +3,14 @@ import { formatMoney } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import { envConfig } from "../../lib/env-config";
-import { APP_URL, emailFor, invoicePdfRequest, notificationLink, sessionIcs } from "./core";
+import {
+  APP_URL,
+  campaignBlocks,
+  emailFor,
+  invoicePdfRequest,
+  notificationLink,
+  sessionIcs,
+} from "./core";
 import { overrideEmailSender, type EmailInput } from "./channels";
 import { onLeadMessage } from "./lead-messages";
 import { NOTIFICATION_TEMPLATES } from "./templates";
@@ -169,6 +176,30 @@ describe("emailFor", () => {
       en,
     );
     expect(out.subject).toBe("Player of the week");
+  });
+
+  it("renders a campaign's blocks, and falls back to the body when they are invalid (PR #700)", async () => {
+    const blocks = JSON.stringify([
+      { t: "heading", text: "Open day" },
+      { t: "button", label: "Book", url: "https://example.com/book" },
+    ]);
+    const mail = await emailFor(
+      note("marketing.promotion", { blocks }, { title: "Hi", body: "Plain body" }),
+      academy,
+      en,
+    );
+    expect(mail.html).toContain("Open day");
+    expect(mail.html).toContain("https://example.com/book");
+    const bad = JSON.stringify([{ t: "button", label: "x", url: "javascript:alert(1)" }]);
+    expect(campaignBlocks(bad)).toBeNull();
+    expect(campaignBlocks("not json")).toBeNull();
+    const fallback = await emailFor(
+      note("marketing.promotion", { blocks: bad }, { title: "Hi", body: "Plain body" }),
+      academy,
+      en,
+    );
+    expect(fallback.html).toContain("Plain body");
+    expect(fallback.html).not.toContain("javascript:");
   });
 
   it("every catalog template name is a real email template", async () => {

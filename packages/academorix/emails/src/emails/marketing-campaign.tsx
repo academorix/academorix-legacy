@@ -56,7 +56,7 @@ export default function MarketingCampaignEmail(p: MarketingCampaignEmailProps) {
   return (
     <Layout
       academy={p.academy}
-      preview={p.body.split("\n")[0]?.slice(0, 120) ?? p.subject}
+      preview={p.body.split("\n")[0]?.slice(0, 120) || p.subject}
       locale={p.locale}
       preferencesUrl={p.preferencesUrl}
       eyebrow={{ label: t.eyebrow, tone: "neutral" }}

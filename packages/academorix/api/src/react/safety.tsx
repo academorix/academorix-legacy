@@ -227,9 +227,16 @@ export const useAdminAccessLog = (q?: AccessLogQuery) => {
   const api = useApi();
   return useQuery({ queryKey: safetyKeys.adminAccessLog(q), queryFn: () => api.adminAccessLog(q) });
 };
-export const useAdminIncidents = () => {
+/** `enabled: false` skips the read for a member who can't open the console list (staff Today). */
+export const useAdminIncidents = (enabled = true) => {
   const api = useApi();
-  return useQuery({ queryKey: safetyKeys.adminIncidents, queryFn: () => api.adminIncidents() });
+  return useQuery({
+    queryKey: safetyKeys.adminIncidents,
+    queryFn: () => api.adminIncidents(),
+    enabled,
+    // Injury reports name a child: drop them once no screen shows them (spec 054 B6).
+    gcTime: 0,
+  });
 };
 export const useEmergencyCandidates = () => {
   const api = useApi();

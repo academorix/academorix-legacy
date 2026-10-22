@@ -105,12 +105,15 @@ export function BiometricLock({
   enabled,
   onSignOut,
   desk = { active: false, relockMs: LOCK_AFTER_MS, allowPasscode: true },
+  required = false,
 }: {
   children: ReactNode;
   enabled: boolean;
   /** "Sign in another way": ends the session, so a locked-out phone can still sign in again. */
   onSignOut?: () => Promise<void>;
   desk?: { active: boolean; relockMs: number; allowPasscode: boolean };
+  /** Lock whatever the member's own setting says (staff persona, spec 054 Requirement 11.3). */
+  required?: boolean;
 }) {
   const [lockedState, setLockedState] = useState(runtime.locked);
   const setLocked = useCallback((v: boolean) => {
@@ -125,8 +128,15 @@ export function BiometricLock({
   useEffect(() => {
     deskRef.current = desk;
   }, [desk]);
-  // Locks on return / launch: the member's own opt-in, or always on a shared desk.
-  const shouldLock = useCallback((p: BiometricPrefs) => p.unlock || deskRef.current.active, []);
+  const requiredRef = useRef(required);
+  useEffect(() => {
+    requiredRef.current = required;
+  }, [required]);
+  // Locks on return / launch: the member's own opt-in, or always on a shared desk / in staff mode.
+  const shouldLock = useCallback(
+    (p: BiometricPrefs) => p.unlock || deskRef.current.active || requiredRef.current,
+    [],
+  );
 
   const unlock = useCallback(async () => {
     if (prompting.current) return;

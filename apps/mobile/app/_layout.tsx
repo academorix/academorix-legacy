@@ -46,6 +46,7 @@ import { useLiveModulesVersion } from "@/lib/remote-config";
 import { CardPaymentsProvider } from "@/lib/stripe-provider";
 import { SessionProvider, useSession } from "@/lib/session";
 import { SharedDeskShiftEnd, useSharedDesk } from "@/lib/shared-desk";
+import { staffLockRequired } from "@/lib/staff";
 import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT } from "@/lib/i18n";
 import { AppTenancy } from "@/lib/tenancy";
 import { ThemeRuntime } from "@/lib/theme-runtime";
@@ -72,7 +73,7 @@ function RootStack() {
   const t = useT();
   const assistantToolbar = useAssistantToolbar();
   const [foreground, background] = useThemeColor(["foreground", "background"]);
-  const { status, me, signOut } = useSession();
+  const { status, me, persona, signOut } = useSession();
   // Shared-desk mode (row 4.40): off unless the academy registered this device.
   const desk = useSharedDesk();
   // Barlow / Barlow Condensed and the Arabic faces (Tajawal, Changa) — lib/typography.ts.
@@ -764,9 +765,14 @@ function RootStack() {
       </Stack>
     </>
   );
-  // Face ID unlock (opt-in in Settings) covers the signed-in app after time away.
+  // Face ID unlock (opt-in in Settings; always on in staff mode) covers the app after time away.
   return (
-    <BiometricLock enabled={signedIn} onSignOut={signOut} desk={desk}>
+    <BiometricLock
+      enabled={signedIn}
+      onSignOut={signOut}
+      desk={desk}
+      required={staffLockRequired(persona)}
+    >
       {/* Support session (spec 046): the non-dismissible banner above every screen. */}
       <SupportFrame>
         <NavigationDirection>{stack}</NavigationDirection>

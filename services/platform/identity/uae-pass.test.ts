@@ -148,7 +148,13 @@ interface Provider {
 async function provider(): Promise<Provider> {
   const cfg = uaePassOAuth(
     { clientId: CLIENT_ID, clientSecret: CLIENT_SECRET },
-    { production: false, authBaseURL: AUTH_BASE, postLogoutURL: POST_LOGOUT, crypto, hostOverride: host },
+    {
+      production: false,
+      authBaseURL: AUTH_BASE,
+      postLogoutURL: POST_LOGOUT,
+      crypto,
+      hostOverride: host,
+    },
   );
   if (!cfg) throw new Error("expected a config");
   const plugin = genericOAuth({ config: [cfg] });
@@ -345,7 +351,12 @@ describe("uae pass gate", () => {
     holdPendingIdentity(identity("g-implicit", "SOP3"));
     expect(
       await uaePassGate(
-        { action: "link-account", userId: "u1", profile: { uuid: "g-implicit" }, explicitLink: false },
+        {
+          action: "link-account",
+          userId: "u1",
+          profile: { uuid: "g-implicit" },
+          explicitLink: false,
+        },
         none,
       ),
     ).toBe(UAE_PASS_REFUSALS.linkRequired);
@@ -366,7 +377,12 @@ describe("uae pass gate", () => {
     for (const action of ["link-account", "create-user"] as const)
       expect(
         await uaePassGate(
-          { action, userId: action === "create-user" ? null : "u1", profile: { uuid: "g-sop1b" }, explicitLink: true },
+          {
+            action,
+            userId: action === "create-user" ? null : "u1",
+            profile: { uuid: "g-sop1b" },
+            explicitLink: true,
+          },
           none,
         ),
       ).toBe(UAE_PASS_REFUSALS.unverified);
@@ -390,7 +406,12 @@ describe("uae pass gate", () => {
     // Re-linking the account that already holds it is fine.
     expect(
       await uaePassGate(
-        { action: "link-account", userId: "other-user", profile: { uuid: "g-dup" }, explicitLink: true },
+        {
+          action: "link-account",
+          userId: "other-user",
+          profile: { uuid: "g-dup" },
+          explicitLink: true,
+        },
         taken,
       ),
     ).toBeUndefined();

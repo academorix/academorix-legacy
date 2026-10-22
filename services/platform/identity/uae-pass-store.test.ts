@@ -102,9 +102,15 @@ describe("uae pass verified identity", () => {
   it("one Emirates ID can't verify two accounts", async () => {
     const a = await user("uae-dup-a");
     const b = await user("uae-dup-b");
-    await saveUaePassIdentity(a.id, uaeIdentity(`uae-d1-${testSlug("x")}`, "SOP2", "784-1970-1111111-1"));
+    await saveUaePassIdentity(
+      a.id,
+      uaeIdentity(`uae-d1-${testSlug("x")}`, "SOP2", "784-1970-1111111-1"),
+    );
     await expect(
-      saveUaePassIdentity(b.id, uaeIdentity(`uae-d2-${testSlug("y")}`, "SOP2", "784-1970-1111111-1")),
+      saveUaePassIdentity(
+        b.id,
+        uaeIdentity(`uae-d2-${testSlug("y")}`, "SOP2", "784-1970-1111111-1"),
+      ),
     ).rejects.toBeTruthy();
   });
 
@@ -135,7 +141,9 @@ describe("uae pass verified identity", () => {
       idToken: "fake-id-token",
     });
     expect(before?.data).toMatchObject({ accessToken: null, refreshToken: null, idToken: null });
-    expect(await uaePassAccountHooks.create.before({ providerId: "google", accessToken: "t" })).toBeUndefined();
+    expect(
+      await uaePassAccountHooks.create.before({ providerId: "google", accessToken: "t" }),
+    ).toBeUndefined();
     expect(
       (await uaePassAccountHooks.update.before({ providerId: "uaepass", accessToken: "t" }))?.data,
     ).toMatchObject({ accessToken: null });
@@ -144,10 +152,18 @@ describe("uae pass verified identity", () => {
     const subject = `uae-sub-${testSlug("hook")}`;
     await linkAccount(u.id, subject);
     holdPendingIdentity(uaeIdentity(subject, "SOP3", "784-1999-3333333-4"));
-    await uaePassAccountHooks.create.after({ providerId: "uaepass", userId: u.id, accountId: subject });
+    await uaePassAccountHooks.create.after({
+      providerId: "uaepass",
+      userId: u.id,
+      accountId: subject,
+    });
     expect((await uaePassIdentityOf(u.id))?.emiratesIdMasked).toBe("•••• 3334");
 
-    await uaePassAccountHooks.delete.after({ providerId: "uaepass", userId: u.id, accountId: subject });
+    await uaePassAccountHooks.delete.after({
+      providerId: "uaepass",
+      userId: u.id,
+      accountId: subject,
+    });
     const left = await db.queryRow<{ n: number }>`
       SELECT count(*)::int AS n FROM uae_pass_identities WHERE user_id = ${u.id}`;
     expect(left?.n).toBe(0);

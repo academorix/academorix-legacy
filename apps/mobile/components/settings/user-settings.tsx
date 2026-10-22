@@ -78,11 +78,13 @@ export function UserSettings({
           });
           onApplied?.[meta.key]?.(value);
         },
-        onError: (e) =>
+        onError: (e) => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           toast.show({
             variant: "danger",
             label: isApiError(e) ? e.message : tr("settings.fw.loadError"),
-          }),
+          });
+        },
       },
     );
   };

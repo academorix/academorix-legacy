@@ -119,12 +119,14 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           toast.show({ variant: "success", label: t("mobile.studio.board.saved") });
         },
-        onError: (e) =>
+        onError: (e) => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           toast.show({
             variant: "danger",
             label: t("mobile.studio.board.saveFailed"),
             description: e instanceof Error ? e.message : undefined,
-          }),
+          });
+        },
       },
     );
   };

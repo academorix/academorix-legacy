@@ -72,7 +72,10 @@ export default function PasskeysScreen() {
               toastSuccess(toast, t("auth.security.passkeyRemoved"));
               await changed();
             })
-            .catch(() => toast.show({ variant: "danger", label: t("auth.security.error") }))
+            .catch(() => {
+              void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+              toast.show({ variant: "danger", label: t("auth.security.error") });
+            })
             .finally(() => setRemoving(null));
         },
       },

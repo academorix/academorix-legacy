@@ -1,11 +1,12 @@
 # After sign-in the first run may open (app/index.tsx): the academy picker (2+ academies), the
+# persona picker (2+ personas, spec 054 OD-2), the
 # personal journey (spec 045 1.1), then the persona's arrival journey (spec 057 §6.3). Put each
 # off so a journey starts on the persona root: the current academy, then "Finish later" on both
 # journeys. Spec 050, criterion 11.2. Label: mobile.onb.finishLater ("Finish later").
 appId: app.academorix.mobile
 ---
 - extendedWaitUntil:
-    visible: "Finish later|Home|Today|Choose your academy"
+    visible: "Finish later|Home|Today|Choose your academy|Choose your view"
     timeout: 30000
 - runFlow:
     when:
@@ -14,6 +15,18 @@ appId: app.academorix.mobile
     commands:
       - tapOn:
           id: "tenantList.current"
+      - extendedWaitUntil:
+          visible: "Finish later|Home|Today|Choose your view"
+          timeout: 30000
+# Several personas (spec 054 OD-2): take the first, the one the app opened before the picker.
+- runFlow:
+    when:
+      visible:
+        id: "switchProfile.firstRun"
+    commands:
+      - tapOn:
+          id: "switchProfile.persona.*"
+          index: 0
       - extendedWaitUntil:
           visible: "Finish later|Home|Today"
           timeout: 30000

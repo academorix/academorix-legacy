@@ -16338,5 +16338,9 @@
   "console.studio.comments.thisPoint": "هذه النقطة",
   "console.activity.showPin": "أظهر الدبوس {n} على اللوحة",
   "console.activity.onBoard": "على اللوحة",
-  "console.activity.pinTo": "مثبّت على {what}"
+  "console.activity.pinTo": "مثبّت على {what}",
+  "console.care.care.messages.inMessages": "في الرسائل",
+  "console.care.care.messages.typingOne": "{name} يكتب",
+  "console.care.care.messages.typingSeveral": "{names} يكتبون",
+  "console.care.care.messages.mentionSuggestion": "أشر لشخص"
 }

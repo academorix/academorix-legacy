@@ -16338,5 +16338,9 @@
   "console.studio.comments.thisPoint": "эта точка",
   "console.activity.showPin": "Показать метку {n} на доске",
   "console.activity.onBoard": "На доске",
-  "console.activity.pinTo": "Закреплено: {what}"
+  "console.activity.pinTo": "Закреплено: {what}",
+  "console.care.care.messages.inMessages": "В сообщениях",
+  "console.care.care.messages.typingOne": "{name} печатает",
+  "console.care.care.messages.typingSeveral": "{names} печатают",
+  "console.care.care.messages.mentionSuggestion": "Упомянуть кого-то"
 }

@@ -16338,5 +16338,9 @@
   "console.studio.comments.thisPoint": "this point",
   "console.activity.showPin": "Show pin {n} on the board",
   "console.activity.onBoard": "On the board",
-  "console.activity.pinTo": "Pinned to {what}"
+  "console.activity.pinTo": "Pinned to {what}",
+  "console.care.care.messages.inMessages": "In messages",
+  "console.care.care.messages.typingOne": "{name} is typing",
+  "console.care.care.messages.typingSeveral": "{names} are typing",
+  "console.care.care.messages.mentionSuggestion": "Mention someone"
 }

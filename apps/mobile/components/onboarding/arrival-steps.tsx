@@ -26,6 +26,7 @@ import {
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { AttachPhone } from "@/components/onboarding/attach-phone";
 import { PermissionPrimer } from "@/components/onboarding/permission-primer";
 import { StepShell, type Nav, type StepCtx } from "@/components/onboarding/journey-frame";
 import { Avatar } from "@/components/ui/avatar";
@@ -41,8 +42,8 @@ import { useSession } from "@/lib/session";
  * (`summary.arrival.steps`). Each step points at the existing screens; every screen still asks
  * the server what the member may see or change, so nothing here grants or recomputes access.
  *
- * The profile step sets the member's preferred name (`PATCH /identity/me/profile`). Not here yet:
- * the profile photo upload, attaching a phone from inside the journey and a coach's availability.
+ * The profile step sets the member's preferred name (`PATCH /identity/me/profile`) and attaches a
+ * verified phone (`AttachPhone`). Not here yet: the profile photo upload and a coach's availability.
  */
 
 export function ArrivalStep({ step, ctx, nav }: { step: ArrivalStepId; ctx: StepCtx; nav: Nav }) {
@@ -114,14 +115,17 @@ function ProfileStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
   const save = useSaveMyProfile();
   const guardian = me?.grants.some((g) => g.role === "parent_guardian") ?? false;
   const [preferred, setPreferred] = useState(me?.user.preferredName ?? "");
+  // A number attached in this step (the session's `me` reloads on the next launch).
+  const [attached, setAttached] = useState<string | null>(null);
   if (!me) return null;
   const u = me.user;
+  const phone = u.phone ?? attached;
   const continueStep = async () => {
     const next = preferred.trim() || null;
     // Only a change is written. A fresh key per attempt: an edited name after a failure must not
     // replay the first answer.
     if (next !== (u.preferredName ?? null)) await save.mutateAsync({ preferredName: next });
-    await ctx.complete({ reviewed: true, preferredName: next !== null });
+    await ctx.complete({ reviewed: true, preferredName: next !== null, phone: phone !== null });
   };
   return (
     <StepShell
@@ -137,7 +141,7 @@ function ProfileStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
         accessibilityLabel={t("mobile.arrival.profile.a11y", {
           name: `${u.firstName} ${u.lastName}`,
           email: u.email,
-          phone: u.phone ?? t("mobile.arrival.profile.noPhone"),
+          phone: phone ?? t("mobile.arrival.profile.noPhone"),
         })}
       >
         <Avatar firstName={u.firstName} lastName={u.lastName} photoUrl={u.avatarUrl} size="lg" />
@@ -147,10 +151,11 @@ function ProfileStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
           </Text>
           <Text className="font-body text-sm text-muted">{u.email}</Text>
           <Text className="font-body text-sm text-muted">
-            {u.phone ?? t("mobile.arrival.profile.noPhone")}
+            {phone ?? t("mobile.arrival.profile.noPhone")}
           </Text>
         </View>
       </View>
+      {phone ? null : <AttachPhone onAttached={setAttached} />}
       <TextField>
         <Label className="font-body-semibold">{t("mobile.arrival.profile.preferred")}</Label>
         <Input

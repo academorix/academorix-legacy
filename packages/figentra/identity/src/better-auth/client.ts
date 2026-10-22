@@ -84,7 +84,11 @@ export interface BetterAuthClientLike {
   magicLink: { verify(input: { query: { token: string } }): Result<Loose> };
   phoneNumber: {
     sendOtp(input: { phoneNumber: string }): Result<Loose>;
-    verify(input: { phoneNumber: string; code: string }): Result<Loose>;
+    verify(input: {
+      phoneNumber: string;
+      code: string;
+      updatePhoneNumber?: boolean;
+    }): Result<Loose>;
   };
   twoFactor: {
     verifyTotp(input: { code: string; trustDevice?: boolean }): Result<Loose>;
@@ -286,6 +290,16 @@ export function fromBetterAuthClient(
       outcome(
         await unwrap(ba.phoneNumber.verify({ phoneNumber: phoneNumber.trim(), code: code.trim() })),
       ),
+
+    async attachPhone({ phoneNumber, code }) {
+      await unwrap(
+        ba.phoneNumber.verify({
+          phoneNumber: phoneNumber.trim(),
+          code: code.trim(),
+          updatePhoneNumber: true,
+        }),
+      );
+    },
 
     async verify2FA({ factor, code, trustDevice }) {
       const input = { code: code.trim(), trustDevice: trustDevice ?? false };

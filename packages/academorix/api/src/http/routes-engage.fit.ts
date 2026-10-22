@@ -56,6 +56,7 @@ export const ENGAGE_ROUTE_SERVES = {
   pinThread: fits<Serves<Wire<"messaging", "pinThread">, Out<"pinThread">>>(true),
   archiveThread: fits<Serves<Wire<"messaging", "archiveThread">, Out<"archiveThread">>>(true),
   reportMessage: fits<Serves<Wire<"messaging", "reportMessage">, Out<"reportMessage">>>(true),
+  searchMessages: fits<Serves<Wire<"messaging", "searchMessages">, Out<"searchMessages">>>(true),
   messageContacts:
     fits<Serves<Wire<"messaging", "messageContacts">["contacts"], Out<"messageContacts">>>(true),
   // hideMessage: the wire says `hidden: boolean`, the contract the literal `true` (always true on success).

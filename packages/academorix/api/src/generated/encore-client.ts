@@ -16480,7 +16480,8 @@ export namespace reports {
             amountMinor: MetricWire
         }
         /**
-         * Month-to-date figures billed in other currencies (second-region branches) — not converted.
+         * Month-to-date figures billed in other currencies (second-region branches) with no rate
+         * frozen at transaction time — never converted or added into the figures above (row 2.48).
          */
         otherCurrencies: CurrencyTotalsWire[]
     }
@@ -19402,6 +19403,8 @@ export namespace commerce {
 
         /**
          * `POST /commerce/admin/payment-plans` — split an open invoice into 2–N instalments (sums exactly).
+         * A promo code that targets `payment_plan` comes off first (row 12.17): granted as promotional
+         * credit and applied to the invoice, so the ledger and any e-invoice stay untouched.
          */
         public async createPaymentPlan(params: {
     idempotencyKey: string
@@ -23696,7 +23699,16 @@ export namespace identity {
             firstName: string
             lastName: string
             email: string
+            /**
+             * The verified phone (E.164) attached through the phone-code flow; null until then.
+             */
             phone: string | null
+
+            /**
+             * What the member asked to be called (spec 057 V.35); null until set.
+             */
+            preferredName: string | null
+
             avatarUrl: string | null
             locale: "en" | "ar" | "ru"
             /**
@@ -23746,6 +23758,10 @@ export namespace identity {
 
     export interface MyAppearanceResponse {
         appearance: UserAppearanceWire | null
+    }
+
+    export interface MyProfileResponse {
+        preferredName: string | null
     }
 
     export interface MySecurityWire {
@@ -23977,6 +23993,11 @@ export namespace identity {
         textSize?: string
     }
 
+    export interface SaveMyProfileRequest {
+        idempotencyKey: string
+        preferredName: string | null
+    }
+
     export interface SignInEventWire {
         /**
          * ISO time of the sign-in.
@@ -24093,6 +24114,7 @@ export namespace identity {
             this.resetPassword = this.resetPassword.bind(this)
             this.revokeApiKey = this.revokeApiKey.bind(this)
             this.saveMyAppearance = this.saveMyAppearance.bind(this)
+            this.saveMyProfile = this.saveMyProfile.bind(this)
             this.signupOutbox = this.signupOutbox.bind(this)
             this.signupStatus = this.signupStatus.bind(this)
             this.switchTenant = this.switchTenant.bind(this)
@@ -24390,6 +24412,25 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/identity/me/appearance`, JSON.stringify(body), {headers})
             return await resp.json() as MyAppearanceResponse
+        }
+
+        /**
+         * `PATCH /identity/me/profile`
+         */
+        public async saveMyProfile(params: SaveMyProfileRequest): Promise<MyProfileResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                preferredName: params.preferredName,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/identity/me/profile`, JSON.stringify(body), {headers})
+            return await resp.json() as MyProfileResponse
         }
 
         public async signupOutbox(params: SignupOutboxRequest): Promise<SignupOutboxResponse> {
@@ -28203,6 +28244,10 @@ export namespace tenancy {
         arrivals: number
 
         skipped: string[]
+        /**
+         * Steps that threw (in `skipped` too). Zero marks the academy finished.
+         */
+        failed: number
     }
 
     export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed"
@@ -30510,11 +30555,29 @@ export namespace tenancy {
  * result permits. `humanOnly`: starting a check is a person's act, never an API key's.
  */
 export namespace verification {
+    export interface AddPartyRequest {
+        idempotencyKey: string
+        /**
+         * A member of the academy (usr_…).
+         */
+        subjectUserId: string
+
+        /**
+         * director | officer | shareholder | ubo | authorized_representative
+         */
+        role: string
+    }
+
     export interface BadgesRequest {
         /**
          * Comma-separated user ids (usr_…), at most 100.
          */
         userIds: string
+    }
+
+    export interface BusinessCaseWire {
+        businessCase: VerificationCaseWire | null
+        parties: VerificationPartyWire[]
     }
 
     /**
@@ -30555,6 +30618,11 @@ export namespace verification {
         country?: string
     }
 
+    /**
+     * Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
+     */
+    export type PartyRole = "director" | "officer" | "shareholder" | "ubo" | "authorized_representative"
+
     export interface QueueRequest {
         cursor?: string
         limit?: number
@@ -30573,7 +30641,7 @@ export namespace verification {
     /**
      * Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
      */
-    export type Reason = "document_expired" | "unsupported_document" | "document_unreadable" | "face_match_failed" | "liveness_failed" | "possible_duplicate" | "data_mismatch" | "provider_unavailable" | "manual_review_required" | "abandoned"
+    export type Reason = "document_expired" | "unsupported_document" | "document_unreadable" | "face_match_failed" | "liveness_failed" | "possible_duplicate" | "data_mismatch" | "provider_unavailable" | "manual_review_required" | "abandoned" | "linked_persons_pending"
 
     export interface RequestCheckRequest {
         idempotencyKey: string
@@ -30691,22 +30759,59 @@ export namespace verification {
         verifiedAt: string | null
     }
 
+    export interface VerificationPartyWire {
+        id: string
+        role: PartyRole
+        userId: string
+        /**
+         * The KYB policy needs this person's own identity check.
+         */
+        required: boolean
+
+        /**
+         * Their individual case (required people only).
+         */
+        caseId: string | null
+
+        status: CaseStatus | null
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.addBusinessParty = this.addBusinessParty.bind(this)
             this.appealCase = this.appealCase.bind(this)
             this.badges = this.badges.bind(this)
             this.createSession = this.createSession.bind(this)
             this.decideCase = this.decideCase.bind(this)
             this.diditWebhook = this.diditWebhook.bind(this)
+            this.getBusinessCase = this.getBusinessCase.bind(this)
             this.getCase = this.getCase.bind(this)
+            this.openBusinessCase = this.openBusinessCase.bind(this)
             this.openCase = this.openCase.bind(this)
             this.recordConsent = this.recordConsent.bind(this)
             this.requestCheck = this.requestCheck.bind(this)
             this.reviewCase = this.reviewCase.bind(this)
             this.reviewQueue = this.reviewQueue.bind(this)
+        }
+
+        public async addBusinessParty(params: AddPartyRequest): Promise<BusinessCaseWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                role:          params.role,
+                subjectUserId: params.subjectUserId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/business/parties`, JSON.stringify(body), {headers})
+            return await resp.json() as BusinessCaseWire
         }
 
         /**
@@ -30789,10 +30894,29 @@ export namespace verification {
             return this.baseClient.callAPI(method, `/verification/webhooks/didit`, body, options)
         }
 
+        public async getBusinessCase(): Promise<BusinessCaseWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/verification/business`)
+            return await resp.json() as BusinessCaseWire
+        }
+
         public async getCase(id: string): Promise<VerificationCaseWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/verification/cases/${encodeURIComponent(id)}`)
             return await resp.json() as VerificationCaseWire
+        }
+
+        public async openBusinessCase(params: {
+    idempotencyKey: string
+}): Promise<BusinessCaseWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/business`, undefined, {headers})
+            return await resp.json() as BusinessCaseWire
         }
 
         public async openCase(params: OpenCaseRequest): Promise<VerificationCaseWire> {

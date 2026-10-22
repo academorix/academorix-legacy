@@ -22,7 +22,7 @@ import {
   type StepId,
 } from "@academorix/domain";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, ListGroup, Switch } from "heroui-native";
 import { Segment } from "heroui-native-pro";

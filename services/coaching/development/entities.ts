@@ -623,6 +623,27 @@ export const CardPhotoRow = defineEntity({
   },
 });
 
+/**
+ * The stylised avatar made from an athlete's consented photo (row 12.25): two private file slots
+ * in platform/files (owner = the athlete id) plus the provider's own ref, kept so a consent
+ * withdrawal can delete the provider copy too.
+ */
+export const CardAvatarRow = defineEntity({
+  name: "CardAvatarRow",
+  tableName: "card_avatars",
+  filters: tenantFilters(),
+  properties: {
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    ...tenantColumns(),
+    provider: p.text(),
+    providerRef: p.text(),
+    modelFileId: publicIdRef("file"),
+    renderFileId: publicIdRef("file"),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   DevTeamRow,
   DevAthleteRow,
@@ -654,6 +675,7 @@ export const ENTITIES = [
   ShareTokenRow,
   SpecialCardRow,
   CardPhotoRow,
+  CardAvatarRow,
 ];
 
 export type DevTeam = InferEntity<typeof DevTeamRow>;
@@ -676,3 +698,4 @@ export type GoalCheerRec = InferEntity<typeof GoalCheerRow>;
 export type CoachNoteRec = InferEntity<typeof CoachNoteRow>;
 export type ShareRec = InferEntity<typeof ShareRow>;
 export type SpecialCardRec = InferEntity<typeof SpecialCardRow>;
+export type CardAvatarRec = InferEntity<typeof CardAvatarRow>;

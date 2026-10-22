@@ -1,7 +1,7 @@
 import { isApiError } from "@academorix/api";
 import { useFamilyEnrollment, useRespondOffer } from "@academorix/api/react";
 import { formatMoney, type OfferId } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, Label, TextArea, TextField } from "heroui-native";
 import { useState } from "react";

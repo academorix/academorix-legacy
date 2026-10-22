@@ -6,7 +6,7 @@ import {
   type CommunicationPrefs,
   type Id,
 } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, ListGroup, Switch, TextField } from "heroui-native";
 import { Segment } from "heroui-native-pro";

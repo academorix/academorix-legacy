@@ -1,6 +1,6 @@
 import { isApiError } from "@academorix/api";
 import { useRequestPasswordReset } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, Input, Label, TextField } from "heroui-native";
 import { MailCheck } from "lucide-react-native";

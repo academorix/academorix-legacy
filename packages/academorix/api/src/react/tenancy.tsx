@@ -1,9 +1,11 @@
 import type { TenantScopeConfig } from "@academorix/domain";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import type { EndpointSpec } from "../endpoint-registry";
 import { newIdempotencyKey } from "../idempotency";
 import type { ScopeNodeInput } from "../tenancy";
 import { useApi } from "./api-context";
+import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
 
 /*
  * Tenancy hooks — the data `@academorix/tenancy`'s TenantProvider is fed from.
@@ -75,3 +77,28 @@ export const useSetScopeLevels = () => {
         : undefined,
   });
 };
+
+/*
+ * Closing the academy (docs/policies/tenant-erasure.md), owner only: the server checks
+ * `settings.ownership.transfer`; the console only hides the card from everyone else.
+ */
+const academyClosureSpec: EndpointSpec = { resource: "academyClosure", op: "get", method: "GET" };
+const moveClosure: EndpointSpec = {
+  resource: "academyClosure",
+  op: "action",
+  method: "POST",
+  invalidates: ["academyClosure"],
+};
+
+export const useAcademyClosure = (enabled = true) =>
+  useEndpointQuery(academyClosureSpec, {}, (api) => api.academyClosure(), { enabled });
+
+export const useCloseAcademy = () =>
+  useEndpointMutation(moveClosure, (api, input: Parameters<typeof api.closeAcademy>[0]) =>
+    api.closeAcademy(input),
+  );
+
+export const useCancelAcademyClosure = () =>
+  useEndpointMutation(moveClosure, (api, input: Parameters<typeof api.cancelAcademyClosure>[0]) =>
+    api.cancelAcademyClosure(input),
+  );

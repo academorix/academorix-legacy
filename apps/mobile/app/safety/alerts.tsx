@@ -1,7 +1,7 @@
 import type { EmergencyAlertView } from "@academorix/api";
 import { useAcknowledgeEmergency, useMyEmergencyAlerts } from "@academorix/api/react";
 import type { AckStatus, EmergencyKind } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Stack } from "expo-router";
 import { Button, Spinner } from "heroui-native";
 import { CircleCheck, LifeBuoy, Megaphone } from "lucide-react-native";

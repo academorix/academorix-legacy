@@ -8,7 +8,7 @@ import {
 import { isMinor, type ArrivalStepId, type Id } from "@academorix/domain";
 import { useActiveScope } from "@academorix/tenancy";
 import { ScopeList } from "@academorix/tenancy/native";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, type Href } from "expo-router";
 import { Button, Input, Label, ListGroup, TextField } from "heroui-native";
 import {

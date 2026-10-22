@@ -1,6 +1,6 @@
 import * as Calendar from "expo-calendar";
 import { Camera, type PermissionResponse } from "expo-camera";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import * as Linking from "expo-linking";
 import { Button } from "heroui-native";
 import { Check } from "lucide-react-native";

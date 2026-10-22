@@ -5,7 +5,7 @@ import {
   type AttributeValues,
   type Enrollment,
 } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Button } from "heroui-native";
 import { NumberStepper } from "heroui-native-pro";
 import { TriangleAlert, X } from "lucide-react-native";
@@ -20,7 +20,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
+import { useReducedMotion } from "@/lib/motion";
 
 import { useToast } from "@/lib/toast";
 import { AiAssessSuggest } from "@/components/ai/ai-assess-suggest";

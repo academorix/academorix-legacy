@@ -19,11 +19,11 @@ import {
 } from "react";
 import Animated, {
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withSequence,
   withTiming,
 } from "react-native-reanimated";
+import { useReducedMotion } from "@/lib/motion";
 
 import { appliedTheme, applyAppTheme, secureKV, storeAppearance } from "./appearance";
 import {

@@ -2,7 +2,7 @@ import type { PrivateBookingView, PrivateCoachView } from "@academorix/api";
 import { useCancelPrivateBooking, usePrivateSessions } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, Stack } from "expo-router";
 import { CalendarClock, UserRound } from "lucide-react-native";
 import { Alert, Pressable, Text, View } from "react-native";

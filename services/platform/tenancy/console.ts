@@ -7,6 +7,7 @@ import {
   normalizeActiveAttributeKeys,
   registrationState,
   normalizeTerminologyOverrides,
+  likePattern,
   parseSearchRequest,
   REGISTRY_SPORTS,
   sport,
@@ -1815,24 +1816,25 @@ export const searchStaff = api(
       const a = tenantCaller();
       const parsed = parseSearchRequest(req.q, req.limit);
       if ("error" in parsed) throw APIError.invalidArgument(parsed.error);
-      const needle = parsed.term.toLowerCase();
       if (!can(a, "structure.view", null)) return { items: [] };
-      const x = await read(a, (_em, x) => x);
+      const like = likePattern(parsed.term);
+      // Matches on the trigram-indexed expressions of migration 25; RLS keeps it to the tenant.
+      const rows = await withTenant(await getOrm(), a, (em) =>
+        em.execute<{ profile: StaffProfile }[]>(
+          `SELECT profile FROM structure_staff
+            WHERE tenant_id = ?::uuid AND profile->>'status' = 'active'
+              AND (profile->>'name' ILIKE ? OR profile->>'email' ILIKE ?)
+            ORDER BY profile->>'name' LIMIT ?`,
+          [fromPublicId("tenant", a.tenantID), like, like, parsed.limit],
+        ),
+      );
       return {
-        items: x.staff
-          .filter(
-            (s) =>
-              s.status === "active" &&
-              [s.name, s.email].some((v) => v?.toLowerCase().includes(needle)),
-          )
-          .sort((p, q) => p.name.localeCompare(q.name))
-          .slice(0, parsed.limit)
-          .map((s) => ({
-            kind: "staff",
-            id: s.staffId,
-            title: s.name,
-            subtitle: staffTitle(s.title),
-          })),
+        items: rows.map(({ profile: s }) => ({
+          kind: "staff",
+          id: s.staffId,
+          title: s.name,
+          subtitle: staffTitle(s.title),
+        })),
       };
     }),
 );

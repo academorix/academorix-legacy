@@ -306,8 +306,8 @@ export async function applyPayment(
               ...deskPaymentEntries(inv.payerUserId, amountMinor, c, how.method),
               ...(how.roundingMinor
                 ? [
-                    { account: "cash_desk", amountMinor: how.roundingMinor, currency: c },
-                    { account: "adjustments", amountMinor: -how.roundingMinor, currency: c },
+                    { account: "cash_desk" as const, amountMinor: how.roundingMinor, currency: c },
+                    { account: "adjustments" as const, amountMinor: -how.roundingMinor, currency: c },
                   ]
                 : []),
             ];

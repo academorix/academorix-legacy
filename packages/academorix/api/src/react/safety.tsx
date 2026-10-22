@@ -234,6 +234,8 @@ export const useAdminIncidents = (enabled = true) => {
     queryKey: safetyKeys.adminIncidents,
     queryFn: () => api.adminIncidents(),
     enabled,
+    // Injury reports name a child: drop them once no screen shows them (spec 054 B6).
+    gcTime: 0,
   });
 };
 export const useEmergencyCandidates = () => {

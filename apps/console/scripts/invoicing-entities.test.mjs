@@ -25,7 +25,10 @@ test("entity drawers are children of /settings/invoicing", () => {
 test("old /settings/organization/entities links redirect to invoicing", () => {
   const org = block("organization");
   assert.doesNotMatch(org, /<EntityCreate|<EntityEdit/);
-  assert.match(org, /path: "entities\/\*", element: <Navigate replace to="\/settings\/invoicing" \/>/);
+  assert.match(
+    org,
+    /path: "entities\/\*", element: <Navigate replace to="\/settings\/invoicing" \/>/,
+  );
 });
 
 test("the entities card renders on the invoicing page, not the organization page", () => {

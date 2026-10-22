@@ -378,10 +378,7 @@ export function BusinessEntitiesCard() {
               <ErrorNote error={entitiesList.error} onRetry={() => void entitiesList.refetch()} />
             ) : !entitiesList.data ? (
               <div className="px-4 pb-4">
-                <RowsSkeleton
-                  label={t("console.settings.organization.loadingEntities")}
-                  rows={3}
-                />
+                <RowsSkeleton label={t("console.settings.organization.loadingEntities")} rows={3} />
               </div>
             ) : (
               <EntitiesTable

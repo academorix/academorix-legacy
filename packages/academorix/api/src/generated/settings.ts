@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "v9ritd";
+export const SETTINGS_REGISTRY_FINGERPRINT = "r5b1tk";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -158,6 +158,9 @@ export type SettingKey =
   | "privateSessions.noShowFee"
   | "reception.checkin.requireCode"
   | "refunds.requestWindowDays"
+  | "retention.audit.years"
+  | "retention.financial.years"
+  | "retention.safeguarding.yearsAfterClose"
   | "revenue.recognition"
   | "security.factor.graceDays"
   | "security.factor.requireFor"
@@ -334,6 +337,9 @@ export interface SettingValues {
   "privateSessions.noShowFee": "full" | "none";
   "reception.checkin.requireCode": boolean;
   "refunds.requestWindowDays": number;
+  "retention.audit.years": number;
+  "retention.financial.years": number;
+  "retention.safeguarding.yearsAfterClose": number;
   "revenue.recognition": "consumption" | "invoice";
   "security.factor.graceDays": number;
   "security.factor.requireFor": ("owner" | "admin" | "branch_manager" | "front_desk" | "finance" | "medical" | "coach")[];
@@ -6080,6 +6086,113 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "retention.audit.years": {
+    "key": "retention.audit.years",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 7,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.audit.years",
+    "description": "setting.retention.audit.years.description",
+    "keywords": [
+      "retention",
+      "audit log",
+      "history",
+      "delete"
+    ],
+    "page": "privacy",
+    "group": "retention",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 7,
+    "max": 25,
+    "unit": "setting.unit.years",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "retention.financial.years": {
+    "key": "retention.financial.years",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 10,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.financial.years",
+    "description": "setting.retention.financial.years.description",
+    "keywords": [
+      "retention",
+      "financial",
+      "invoices",
+      "statutory",
+      "delete"
+    ],
+    "page": "privacy",
+    "group": "retention",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 10,
+    "max": 25,
+    "unit": "setting.unit.years",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "retention.safeguarding.yearsAfterClose": {
+    "key": "retention.safeguarding.yearsAfterClose",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 7,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.safeguarding.yearsAfterClose",
+    "description": "setting.retention.safeguarding.yearsAfterClose.description",
+    "keywords": [
+      "retention",
+      "safeguarding",
+      "sealed",
+      "statutory",
+      "delete"
+    ],
+    "page": "privacy",
+    "group": "retention",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 7,
+    "max": 25,
+    "unit": "setting.unit.years",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "revenue.recognition": {
     "key": "revenue.recognition",
     "module": "commerce",
@@ -7499,6 +7612,14 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "privacy.profile.visibility",
           "privacy.leaderboards"
         ]
+      },
+      {
+        "id": "retention",
+        "keys": [
+          "retention.financial.years",
+          "retention.safeguarding.yearsAfterClose",
+          "retention.audit.years"
+        ]
       }
     ]
   },
@@ -7956,6 +8077,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.reception.checkin.requireCode.description",
   "setting.refunds.requestWindowDays",
   "setting.refunds.requestWindowDays.description",
+  "setting.retention.audit.years",
+  "setting.retention.audit.years.description",
+  "setting.retention.financial.years",
+  "setting.retention.financial.years.description",
+  "setting.retention.safeguarding.yearsAfterClose",
+  "setting.retention.safeguarding.yearsAfterClose.description",
   "setting.revenue.recognition",
   "setting.revenue.recognition.description",
   "setting.security.factor.graceDays",

@@ -7,7 +7,7 @@ import { TenantRow } from "./entities";
 import { erasureDue } from "./erasure";
 import { getOrm } from "./orm";
 
-/* Closing an academy: owner-only, typed name, read-only grace period, cancellable. */
+/* Closing an academy: owner-only, fresh second factor, typed name, read-only grace, cancellable. */
 
 const code = async (p: Promise<unknown>) => {
   try {
@@ -31,9 +31,12 @@ async function academy(tag: string) {
     flags: {},
     scopeConfig: { enabled: ["academy", "branch", "team"] },
   });
-  const owner = authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] });
+  const signedIn = authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] });
+  // The owner proved a second factor a minute ago (lib/step-up.ts); `stale` did not recently.
+  const owner = { ...signedIn, secondFactorAt: new Date(Date.now() - 60_000).toISOString() };
+  const stale = { ...signedIn, secondFactorAt: new Date(Date.now() - 3_600_000).toISOString() };
   const admin = authAs({ tenantID: t.tenantId, grants: [grant("admin", t.rootPath)] });
-  return { ...t, owner, admin, name: `${tag} academy` };
+  return { ...t, owner, stale, signedIn, admin, name: `${tag} academy` };
 }
 
 describe("tenant closure", () => {
@@ -55,6 +58,12 @@ describe("tenant closure", () => {
         ),
       ),
     ).toBe("invalid_argument");
+    for (const authData of [A.signedIn, A.stale])
+      expect(
+        await code(
+          tenancy.closeAcademy({ idempotencyKey: idem(), academyName: A.name }, { authData }),
+        ),
+      ).toBe("permission_denied");
     expect(await code(tenancy.closureStatus({ authData: A.admin }))).toBe("permission_denied");
     expect(await tenancy.closureStatus({ authData: A.owner })).toMatchObject({ closingAt: null });
 

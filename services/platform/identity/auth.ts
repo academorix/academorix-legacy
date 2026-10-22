@@ -54,6 +54,8 @@ interface Identified {
   impersonationId?: string | null;
   /** The second factor the session's sign-in completed (identity/second-factor.ts). */
   secondFactor?: SecondFactor | null;
+  /** When the session last proved a second factor (lib/step-up.ts); session credentials only. */
+  secondFactorAt?: string | null;
   /** An API key's access (read-only keys have every write refused). */
   apiKeyAccess?: ApiKeyAccess;
   /** A scoped key's scope and permission groups (row 20.30): its creator's grants are narrowed. */
@@ -106,6 +108,7 @@ async function identify(p: AuthParams): Promise<Identified | null> {
     activeTenantId?: string | null;
     impersonationId?: string | null;
     secondFactor?: string | null;
+    secondFactorAt?: Date | string | null;
   };
   // An academy may shorten the session lifetime (spec 044, 5.8): the member's strictest
   // `security.session.maxAgeHours` decides, counted from the session's creation.
@@ -119,6 +122,9 @@ async function identify(p: AuthParams): Promise<Identified | null> {
     activeTenantId: session.activeTenantId ?? null,
     impersonationId: session.impersonationId ?? null,
     secondFactor: asSecondFactor(session.secondFactor),
+    secondFactorAt: session.secondFactorAt
+      ? new Date(session.secondFactorAt).toISOString()
+      : null,
   };
 }
 
@@ -166,6 +172,7 @@ export async function authDataFor(
     operator,
     // Never inside an Impersonation Session: the operator's own sign-in is not the member's.
     secondFactor: actingFor ? null : (id.secondFactor ?? null),
+    secondFactorAt: actingFor ? null : (id.secondFactorAt ?? null),
     actingFor,
     ...(id.apiKeyAccess ? { apiKeyAccess: id.apiKeyAccess } : {}),
   };

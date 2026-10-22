@@ -346,6 +346,11 @@ export interface AcademorixClient
   demoAccounts(): Promise<readonly DemoAccount[]>;
   /** Request account deletion (App Store guideline 5.1.1(v)). */
   requestAccountDeletion(input: Idempotent): Promise<void>;
+  /**
+   * Step-up (row 7.10): prove a second factor again — a 6-digit authenticator code or a backup
+   * code — so a destructive action (closing the academy) goes through for a few minutes.
+   */
+  confirmSecondFactor(input: Idempotent & { code: string }): Promise<{ confirmedAt: string }>;
   /** Profile completion (spec 057 V.35): the caller's own preferred name; null clears it. */
   saveMyProfile(
     input: Idempotent & { preferredName: string | null },

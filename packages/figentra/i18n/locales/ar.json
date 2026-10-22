@@ -8071,6 +8071,8 @@
   "console.settings.privacy.close.cancel": "الإبقاء على الأكاديمية",
   "console.settings.privacy.close.cancelled": "أُلغي الإغلاق. الأكاديمية مفتوحة من جديد.",
   "console.settings.privacy.close.closing": "هذه الأكاديمية قيد الإغلاق. هي للقراءة فقط، وستُمحى بياناتها بعد {date}. يمكنك الإلغاء حتى ذلك الحين.",
+  "console.settings.privacy.close.code": "الرمز من تطبيق المصادقة",
+  "console.settings.privacy.close.codeHint": "أو أحد رموزك الاحتياطية. سجّلت الدخول بمفتاح مرور أو برمز خلال آخر 10 دقائق؟ يمكنك ترك هذا الحقل فارغًا.",
   "console.settings.privacy.close.confirmBody": "يفقد الجميع القدرة على إجراء التغييرات فورًا. بعد 30 يومًا تُمحى بيانات الأكاديمية ولا يمكن استعادتها.",
   "console.settings.privacy.close.confirmTitle": "إغلاق هذه الأكاديمية؟",
   "console.settings.privacy.close.erasing": "يجري محو بيانات هذه الأكاديمية. لا يمكن إيقاف ذلك.",

@@ -35,6 +35,8 @@ export function campaignSlug(text: string): string {
   return text
     .toLowerCase()
     .normalize("NFKD")
+    // drop the accents NFKD split off ("é" → "e"), or they would become "-"
+    .replace(/\p{M}/gu, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 40)

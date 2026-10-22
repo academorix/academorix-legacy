@@ -1,4 +1,4 @@
-import { commerce, finance, frontdesk, tenancy } from "~encore/clients";
+import { commerce, finance, frontdesk, settings, tenancy } from "~encore/clients";
 
 import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
 
@@ -13,7 +13,8 @@ import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
  *   invoices    issued (membership invoices from registration), paid by transfer, paid at the
  *               desk in cash, paid from the wallet (credit_allocations), paid by card (demo
  *               PaymentIntent + Stripe customer) and disputed, voided, overdue (backdated, then
- *               the real dunning sweep → dunning_steps), on a 3-instalment payment plan
+ *               the real dunning sweep → dunning_steps, one late fee → late_fees), on a
+ *               3-instalment payment plan
  *   refunds     one small staff refund (processed at once → credit note, back to the wallet),
  *               ONE over the AED 500 approval threshold left pending a second approver
  *   orders      a kit order with WELCOME10 (discount_redemptions), paid at the desk
@@ -91,7 +92,7 @@ export const seedMoney: DemoAreaSeed = async (ctx) => {
     );
     await block("card + dispute + case", () => seedCardAndDispute(ctx, karim, inv, payers[2]!));
     await block("void", () => seedVoid(ctx, karim, inv, payers[3]!));
-    await block("overdue", () => seedOverdue(ctx, inv, payers[4]!));
+    await block("overdue", () => seedOverdue(ctx, owner, inv, payers[4]!));
     await block("payment plan", () => seedPlan(ctx, karim, inv, payers[5]!));
     await block("desk cash + credit note", () =>
       seedDeskCashAndCreditNote(ctx, karim, hessa, payers.slice(6)),
@@ -368,6 +369,7 @@ async function seedVoid(
 /** A gala entry issued earlier and never paid: backdated, then the real dunning sweep runs. */
 async function seedOverdue(
   ctx: DemoSeedContext,
+  owner: Caller,
   inv: Invoicing,
   payer: Payer,
 ): Promise<string | null> {
@@ -379,9 +381,19 @@ async function seedOverdue(
     dueInDays: 0,
   });
   if (invoice.status !== "issued") return null;
+  // An AED 25 late fee after 7 days' grace, so the sweep also issues one fee invoice (late_fees).
+  for (const [key, value] of [
+    ["invoicing.lateFee.mode", "fixed"],
+    ["invoicing.lateFee.amountMinor", 2_500],
+    ["invoicing.lateFee.graceDays", 7],
+  ] as const)
+    await settings.putValue(
+      { idempotencyKey: ctx.key(`late-fee:${key}`), scope: "tenant", key, value },
+      owner,
+    );
   await commerce.backdateDemoInvoice({ tenantId: ctx.tenantId, invoiceId: invoice.id, days: 9 });
   const r = await commerce.runDunning({});
-  return `overdue invoice (${r.stepsTaken} dunning steps)`;
+  return `overdue invoice (${r.stepsTaken} dunning steps, ${r.lateFees} late fee)`;
 }
 
 /** The squad season fee on a 3-month instalment plan. */

@@ -421,11 +421,7 @@ export const payerUpdateMembership = api(
           let next;
           const cancel = await refundCancelPolicyAt(tx.actor, m.scopeId);
           if (req.action === "cancel_at_period_end" && cancel.cancelEffective === "periodEnd") {
-            const late = cancelNoticeBlocker(
-              cancel.cancelNoticeDays,
-              m.currentPeriodEnd,
-              tx.today,
-            );
+            const late = cancelNoticeBlocker(cancel.cancelNoticeDays, m.currentPeriodEnd, tx.today);
             if (late) throw APIError.failedPrecondition(late);
           }
           try {

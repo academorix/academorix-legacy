@@ -9,7 +9,9 @@ export interface PdfText {
 function pick(v: unknown, lang: "en" | "ar"): string | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
-  const s = [o[lang], o[lang === "en" ? "ar" : "en"]].find((x) => typeof x === "string" && x.trim());
+  const s = [o[lang], o[lang === "en" ? "ar" : "en"]].find(
+    (x) => typeof x === "string" && x.trim(),
+  );
   return typeof s === "string" ? s.trim() : null;
 }
 

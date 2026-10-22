@@ -221,7 +221,7 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 | 7.6 | DPO decisions: breach check fail-open/closed; `front_desk` protected role; support grant durations; Special Allowance; retention floors | P1 | You + DPO |
 | 7.8 | Photography of minors: guardian consent before capture/use | P1 | You |
 | 7.9 | Landing forms rate limit: `apps/web/app/api/forms/*` send email themselves and use a per-isolate in-memory limit, so add a Workers `ratelimits` binding (none in `wrangler.jsonc`); and `X-Forwarded-For`'s first hop is client-supplied, so confirm what the production edge (Cloudflare / Encore gateway) puts there before keying on it (was pending-tasks 17; see 15.35) **Landed (#584, from #570).** | P1 | Claude |
-| 7.10 | Tenant erasure, remaining slices (`docs/policies/tenant-erasure.md`): per-service erasure handlers and retention settings (#638); the `erasing` → `erased` flip; carve-out retention sweeps (ledger, safeguarding, audit) **Slices landed: #318 (closing + `due` trigger), #712 (console Close academy card), fresh-2FA step-up on the owner path (ACA-371); the rest is open.** | P2 | Claude |
+| 7.10 | Tenant erasure, remaining slices (`docs/policies/tenant-erasure.md`): the `erasing` → `erased` flip once every service has reported; carve-out retention sweeps (ledger, safeguarding, audit) **Slices landed: #318 (closing + `due` trigger), #638 (per-service handlers + retention settings), #712 (console Close academy card), fresh-2FA step-up on the owner path (ACA-371); the rest is open.** | P2 | Claude |
 
 ## 8. Owner decisions (blocking work)
 

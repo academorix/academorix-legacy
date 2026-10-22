@@ -154,6 +154,74 @@ export default defineSettings("tenancy", {
   ...creditCap("ai", 1),
   ...creditCap("sms", 2),
   ...creditCap("whatsapp", 3),
+  // Tenant erasure (row 7.10, docs/policies/tenant-erasure.md): how long the statutory carve-outs
+  // are kept after the academy is erased. The platform defaults are floors — an academy may
+  // lengthen a period, never shorten it below the statutory minimum (Bahrain NBR 10 years for
+  // financial records since 2024; safeguarding 7 years after the case closes, or the child's 25th
+  // birthday when later; the audit log outlives the academy for its own 7 years).
+  "retention.financial.years": {
+    type: "integer",
+    default: 10,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 10 && Number(v) <= 25
+        ? null
+        : "Choose at least 10 years (the statutory minimum)",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.retention.financial.years",
+      description: "setting.retention.financial.years.description",
+    },
+    keywords: ["retention", "financial", "invoices", "statutory", "delete"],
+    page: "privacy",
+    group: "retention",
+    order: 1,
+    ui: { control: "number", min: 10, max: 25, unit: "setting.unit.years" },
+    surfaces: ["console"],
+  },
+  "retention.safeguarding.yearsAfterClose": {
+    type: "integer",
+    default: 7,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 7 && Number(v) <= 25
+        ? null
+        : "Choose at least 7 years (the statutory minimum)",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.retention.safeguarding.yearsAfterClose",
+      description: "setting.retention.safeguarding.yearsAfterClose.description",
+    },
+    keywords: ["retention", "safeguarding", "sealed", "statutory", "delete"],
+    page: "privacy",
+    group: "retention",
+    order: 2,
+    ui: { control: "number", min: 7, max: 25, unit: "setting.unit.years" },
+    surfaces: ["console"],
+  },
+  "retention.audit.years": {
+    type: "integer",
+    default: 7,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 7 && Number(v) <= 25
+        ? null
+        : "Choose at least 7 years (the statutory minimum)",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.retention.audit.years",
+      description: "setting.retention.audit.years.description",
+    },
+    keywords: ["retention", "audit log", "history", "delete"],
+    page: "privacy",
+    group: "retention",
+    order: 3,
+    ui: { control: "number", min: 7, max: 25, unit: "setting.unit.years" },
+    surfaces: ["console"],
+  },
 });
 
 function creditCap(channel: "ai" | "sms" | "whatsapp", order: number) {

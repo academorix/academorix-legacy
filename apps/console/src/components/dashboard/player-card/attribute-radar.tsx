@@ -45,7 +45,7 @@ export function AttributeRadar({ card, height = 260 }: { card: PlayerCardView; h
             dataKey="before"
             fill="var(--muted)"
             fillOpacity={0.12}
-            name="Previous"
+            name={t("console.playerCard.seriesPrevious")}
             stroke="var(--muted)"
             strokeDasharray="4 4"
           />
@@ -54,14 +54,16 @@ export function AttributeRadar({ card, height = 260 }: { card: PlayerCardView; h
           dataKey="now"
           fill="var(--foreground)"
           fillOpacity={0.18}
-          name="Now"
+          name={t("console.playerCard.seriesNow")}
           stroke="var(--foreground)"
           strokeWidth={2}
         />
         <RadarChart.Tooltip content={<RadarChart.TooltipContent />} />
       </RadarChart>
       <table className="w-full text-sm">
-        <caption className="sr-only">{card.sportName} attribute values</caption>
+        <caption className="sr-only">
+          {t("console.playerCard.attributesOf", { sport: card.sportName })}
+        </caption>
         <tbody>
           {stats.map((s) => (
             <tr key={s.key} className="border-t border-separator first:border-t-0">

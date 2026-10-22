@@ -114,6 +114,7 @@ export function GoalsView() {
               <GoalList
                 description={t("console.goals.team.proposalsHint")}
                 empty={t("console.goals.team.proposalsEmpty")}
+                why={t("console.goals.team.proposalsWhy")}
                 goals={o.proposals}
                 title={t("console.goals.team.proposals", { count: o.proposals.length })}
                 onOpen={open}
@@ -123,6 +124,7 @@ export function GoalsView() {
               {shows("behind") ? (
                 <GoalList
                   empty={t("console.goals.team.behindEmpty")}
+                why={t("console.goals.team.behindWhy")}
                   goals={o.behindGoals}
                   title={t("console.goals.team.behind", { count: o.behindGoals.length })}
                   onOpen={open}
@@ -131,6 +133,7 @@ export function GoalsView() {
               {shows("dueSoon") ? (
                 <GoalList
                   empty={t("console.goals.team.dueSoonEmpty")}
+                why={t("console.goals.team.dueSoonWhy")}
                   goals={o.dueSoonGoals}
                   title={t("console.goals.team.dueSoon", { count: o.dueSoonGoals.length })}
                   onOpen={open}
@@ -140,6 +143,7 @@ export function GoalsView() {
             {shows("achieved") ? (
               <GoalList
                 empty={t("console.goals.team.achievedEmpty")}
+                why={t("console.goals.team.achievedWhy")}
                 goals={o.recentlyAchieved}
                 title={t("console.goals.team.achieved", { count: o.recentlyAchieved.length })}
                 onOpen={open}
@@ -157,12 +161,14 @@ function GoalList({
   title,
   description,
   empty,
+  why,
   goals,
   onOpen,
 }: {
   title: string;
   description?: ReactNode;
   empty: string;
+  why: string;
   goals: readonly GoalView[];
   onOpen: (g: GoalView) => void;
 }) {
@@ -170,7 +176,7 @@ function GoalList({
   return (
     <Panel bodyClassName="px-0 pb-0" description={description} title={title}>
       {goals.length === 0 ? (
-        <EmptyState title={empty} />
+        <EmptyState title={empty} why={why} />
       ) : (
         <ul className="divide-y divide-separator border-t border-separator">
           {goals.map((g) => (

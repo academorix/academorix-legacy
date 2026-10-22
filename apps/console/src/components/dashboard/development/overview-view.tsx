@@ -120,7 +120,10 @@ function Skills() {
       ) : !q.data ? (
         <RowsSkeleton label={title} rows={4} />
       ) : q.data.categories.every((c) => c.rated === 0) ? (
-        <EmptyState title={t("console.development.overview.noRatings")} />
+        <EmptyState
+          title={t("console.development.overview.noRatings")}
+          why={t("console.development.overview.noRatingsWhy")}
+        />
       ) : (
         <ul className="divide-y divide-border">
           {q.data.categories.map((c) => (
@@ -178,7 +181,10 @@ function Recent() {
       ) : !q.data ? (
         <RowsSkeleton label={title} rows={4} />
       ) : q.data.recent.length === 0 ? (
-        <EmptyState title={t("console.development.skills.noAssessments")} />
+        <EmptyState
+          title={t("console.development.skills.noAssessments")}
+          why={t("console.development.skills.noAssessmentsWhy")}
+        />
       ) : (
         <ul className="divide-y divide-border">
           {q.data.recent.map((r) => (

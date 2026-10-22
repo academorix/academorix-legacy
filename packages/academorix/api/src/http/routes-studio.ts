@@ -219,9 +219,7 @@ export const STUDIO_ROUTES: HttpRoutes = {
     service: "studio",
     endpoint: "PUT /studio/map-events/:id/void",
     impl: (c) => (i) =>
-      wire(
-        c.enc.studio.voidMapEvent(i.id, { idempotencyKey: i.idempotencyKey, voided: i.voided }),
-      ),
+      wire(c.enc.studio.voidMapEvent(i.id, { idempotencyKey: i.idempotencyKey, voided: i.voided })),
   },
   teamEventMap: {
     service: "studio",

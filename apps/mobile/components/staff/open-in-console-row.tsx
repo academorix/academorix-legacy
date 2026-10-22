@@ -1,10 +1,10 @@
 import { useTrack } from "@academorix/analytics/react";
-import * as Haptics from "@/lib/haptics";
 import { usePathname } from "expo-router";
 import { ExternalLink } from "lucide-react-native";
 
 import { LinkRow } from "@/components/safety/link-row";
 import type { ConsoleTarget } from "@/lib/console-url";
+import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { openInConsole } from "@/lib/open-in-console";
 import { useSession } from "@/lib/session";

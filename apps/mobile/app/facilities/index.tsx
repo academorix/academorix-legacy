@@ -14,7 +14,7 @@ import {
   money,
   utcToLocal,
 } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, Stack } from "expo-router";
 import { Button } from "heroui-native";
 import { CalendarClock, MapPin } from "lucide-react-native";

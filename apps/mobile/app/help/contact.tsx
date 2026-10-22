@@ -4,7 +4,7 @@ import { SUPPORT_TICKET_CATEGORIES, type SupportTicketCategory } from "@academor
 import { useCreateSupportTicket } from "@academorix/api/react";
 import * as Application from "expo-application";
 import Constants from "expo-constants";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, Label, TextArea, TextField } from "heroui-native";
 import { Info } from "lucide-react-native";

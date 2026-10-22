@@ -1,4 +1,4 @@
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Image } from "expo-image";
 import { Button } from "heroui-native";
 import { Camera, ImagePlus, Trash2 } from "lucide-react-native";

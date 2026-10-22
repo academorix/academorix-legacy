@@ -1,7 +1,7 @@
 import type { SafetyRosterRow, SessionSafetyView } from "@academorix/api";
 import { useAdvanceSession, useSessionSafety } from "@academorix/api/react";
 import type { Id, SessionStage } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Button, Spinner } from "heroui-native";
 import {

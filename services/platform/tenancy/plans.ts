@@ -6,13 +6,17 @@ import {
   effectivePlanStatus,
   isAcademyPlanId,
   isAcademyPlanStatus,
+  isPriceBookId,
   isSelfServePlan,
   parseId,
+  priceQuote,
   trialDay,
   trialDaysLeft,
   trialEndsAt,
   type AcademyPlanId,
   type AcademyPlanStatus,
+  type PriceBookId,
+  type PriceQuote,
 } from "@academorix/domain";
 import { TENANT_FILTER, withGlobal, withTenant, type TenantFilterArgs } from "@academorix/db";
 import { appMeta } from "encore.dev";
@@ -30,7 +34,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { ScopeRow, TenantPlanRow, TenantRow } from "./entities";
 import { trialReminder } from "./events";
-import { subscriptionRow } from "./subscription-row";
+import { subscriptionRow, type SubscriptionRow } from "./subscription-row";
 import { billingProvider } from "./billing-provider";
 import { getOrm } from "./orm";
 
@@ -44,7 +48,8 @@ import { getOrm } from "./orm";
  * Nothing is deleted. The hourly `tenancy-trial-sweep` writes `read_only` back and emits the
  * day-10 / day-14 reminders (`tenancy.trial-reminder` → notifications, email + in-app).
  *
- *   GET  /tenancy/plan                    the plan, status, trial end, days left, limits, usage
+ *   GET  /tenancy/plan                    the plan, status, trial end, days left, limits, usage,
+ *                                         entitlements (features, storage, managed messages)
  *   POST /tenancy/plan/choose             choose Starter / Pro / Business (settings.billing.manage);
  *                                         works while read-only — it is the way out
  *   POST /internal/tenancy/plan-limits    the caller's plan + status (people / iam limits)
@@ -114,6 +119,42 @@ export function newTrial(now: Date) {
   };
 }
 
+/** The quote an academy is priced on, and the billing country it is bound to. */
+export type PricingQuote = PriceQuote & { billingCountry: string | null };
+
+/**
+ * The price-book quote of the tenant `em` is bound to (row 20.17): the one pinned on its
+ * subscription (grandfathered), else the quote for its billing country — the country it signed
+ * up in, never anything the client sends — at `now`.
+ */
+export async function pricingQuoteOf(
+  em: EntityManager,
+  row?: SubscriptionRow | null,
+  now = new Date(),
+): Promise<PricingQuote> {
+  const r = row === undefined ? await subscriptionRow(em) : row;
+  const billingCountry =
+    r?.billing_country ??
+    (
+      await em.execute<{ country: string | null }[]>(
+        `SELECT country FROM tenants WHERE id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+      )
+    )[0]?.country ??
+    null;
+  // A subscription from before price books was priced on the AED list: version 1 of `high`.
+  const pinned =
+    !r?.price_book && r?.subscription_ref
+      ? { book: "high" as const, version: 1, currency: "AED" }
+      : r && isPriceBookId(r.price_book)
+        ? {
+            book: r.price_book,
+            version: r.price_book_version ?? undefined,
+            currency: r.currency ?? undefined,
+          }
+        : null;
+  return { ...priceQuote(billingCountry, now, pinned), billingCountry };
+}
+
 export interface AcademyPlanWire {
   plan: string | null;
   name: string;
@@ -131,16 +172,39 @@ export interface AcademyPlanWire {
   } | null;
   usage: { branches: number; athletes: number | null; staffLogins: number | null };
   /**
+   * What the plan includes (row 20.40): feature keys (`PlanFeatureKey`), file storage in bytes and
+   * managed-sender messages per month per channel (`null` = unlimited). Null with no plan record
+   * (sales-provisioned): everything included.
+   */
+  entitlements: {
+    features: string[];
+    storageBytes: number | null;
+    managedMessagesPerMonth: number | null;
+  } | null;
+  /**
    * The Academorix subscription's Stripe status (`past_due` while a renewal is being retried,
    * the console warns); null before the academy subscribed.
    */
   billingStatus: string | null;
+  /**
+   * The regional price book the academy is priced on (row 20.17): book, version and currency
+   * (pinned once subscribed), and the billing country it follows. Prices per plan come from
+   * `quotedPeriodMinor` in @academorix/domain.
+   */
+  pricing: {
+    billingCountry: string | null;
+    priceBook: PriceBookId;
+    version: number;
+    currency: string;
+  };
 }
 
 export async function planView(em: EntityManager, now = new Date()): Promise<AcademyPlanWire> {
   const s = await planOf(em, now);
   const def = s ? ACADEMY_PLANS[s.plan] : null;
   const trialing = s?.status === "trialing";
+  const sub = await subscriptionRow(em);
+  const quote = await pricingQuoteOf(em, sub, now);
   return {
     plan: s?.plan ?? null,
     name: def?.name ?? "Custom",
@@ -149,7 +213,20 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
     daysLeft: trialing && s.trialEndsAt ? trialDaysLeft(s.trialEndsAt, now) : null,
     limits: def ? { ...def.limits, athletesHardCap: trialing || def.limits.athletesHardCap } : null,
     usage: { branches: await liveBranchCount(em), ...(await planUsageCounts(em)) },
-    billingStatus: (await subscriptionRow(em))?.status ?? null,
+    entitlements: def
+      ? {
+          features: [...def.features],
+          storageBytes: def.storageBytes,
+          managedMessagesPerMonth: def.managedMessagesPerMonth,
+        }
+      : null,
+    billingStatus: sub?.status ?? null,
+    pricing: {
+      billingCountry: quote.billingCountry,
+      priceBook: quote.book,
+      version: quote.version,
+      currency: quote.currency,
+    },
   };
 }
 
@@ -255,10 +332,33 @@ export const planLimits = api(
  */
 export const planState = api(
   { expose: false, method: "POST", path: "/internal/tenancy/plan-state" },
-  async (req: { tenantId: string }): Promise<{ readOnly: boolean }> =>
+  async (req: {
+    tenantId: string;
+  }): Promise<{ readOnly: boolean; suspended?: boolean; staffReadOnly?: boolean }> =>
     guard(async () => {
-      const s = await withTenant(await getOrm(), { tenantID: req.tenantId }, (em) => planOf(em));
-      return { readOnly: s?.status === "read_only" };
+      const [s, status, dunning] = await withTenant(
+        await getOrm(),
+        { tenantID: req.tenantId },
+        async (em) =>
+          [
+            await planOf(em),
+            (await em.findOne(TenantRow, { id: req.tenantId as never }))?.status ?? "",
+            (await subscriptionRow(em))?.dunning_stage ?? null,
+          ] as const,
+      );
+      // A closing academy is read-only for its whole grace period, and stays so while erasing
+      // (tenant-erasure policy).
+      const readOnly = ["closing", "erasing"].includes(status) || s?.status === "read_only";
+      // An operator-suspended academy, or one unpaid past the suspend threshold (row 2.71): every
+      // call is refused (lib/read-only.ts). An unpaid academy past the read-only threshold is
+      // read-only for staff only — the authHandler applies `staffReadOnly` to staff grants, so
+      // families are unaffected. Each flag is present only when true, so the common answer stays
+      // `{ readOnly }`.
+      return {
+        readOnly,
+        ...(status === "suspended" || dunning === "suspended" ? { suspended: true } : {}),
+        ...(dunning === "read_only" ? { staffReadOnly: true } : {}),
+      };
     }),
 );
 

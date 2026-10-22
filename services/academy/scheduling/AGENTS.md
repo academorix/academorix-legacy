@@ -6,10 +6,28 @@
 - Calendar feeds carry revocable tokens (hash + last 4 stored; token shown once at creation).
 - Publish `session-changed` after every write; attendance and notifications subscribe.
 - Season calendar, breaks and the branch's time zone live here.
+- Session coaches (`createSessions`, `moveSession` with `coachStaffIds`): a coach who isn't one of
+  the team's coaches (and wasn't already on the session) passes safety's vetting gate
+  (`lib/staff-clearance.ts`, row 2.56) — refused `failed_precondition`, audited as
+  `staff.assignment_blocked` with assignment `session`. Team coaches passed it in tenancy.
 - Private sessions (`private-sessions.ts`): bookings inside the coach's weekly availability,
   clear of his bookings / sessions / busy blocks. Priced bookings place commerce orders through
   `commerce.placeExternalOrder` (one per paying family; payer = people's registration payer,
   else the primary guardian); cancelling calls `commerce.cancelExternalOrder`. Never charge here.
+  A booking passes safety's vetting gate first (`safety.staffClearance` via
+  `lib/staff-clearance.ts`, row 2.56): an uncleared coach is `failed_precondition` with the
+  credential kind + status, audited as `staff.assignment_blocked`; the board shows `cleared`.
+  Policy (§13.4, row 2.51): settings `privateSessions.cancelHoursBefore` + `privateSessions.noShowFee`
+  (`settings-definitions.ts`, spec 049). The paying guardian may cancel before the start; after
+  the cutoff (`privateCancelWindow` in `@academorix/domain`) it is a late cancel and the orders
+  stand. `no_show` is set by the coach (his own) or staff after the start; `noShowFee: none`
+  cancels the orders. Every book / cancel / no-show publishes `private-booking-changed` v1.
+- Session bookings (`bookings.ts`, spec 058 E.11): a `bookable` session takes seats up to
+  `capacity`. `bookSession` locks the session row (FOR UPDATE), checks with `seatRefusal`
+  (`@academorix/domain`) and inserts in one transaction; one live booking per athlete per session
+  (partial unique index). Funding through commerce (E.10) is not wired yet — nothing charges.
+  Book / cancel publish `session-booking-changed` v1 after commit (`at` = the cancel time);
+  commerce applies the booking's locked cancel policy to its units.
 
 ## PII
 
@@ -20,7 +38,9 @@
 | Feed token hashes (not tokens)    | `scheduling_feeds`    | internal | tokens shown once at creation, never stored in full |
 | Private-session athletes + coach  | `private_bookings`    | internal | athlete / staff ids only; names come from people / the team read model |
 | Private-session price + order refs | `private_bookings`   | internal | refs into commerce (`private:<booking>:<athlete>`); payment status is read from commerce, shown to `facilities.book` staff only — never to the coach |
+| Private-session late cancel + no-show marker | `private_bookings` | internal | `late_cancel` flag and `no_show_by` (user id of the coach / desk who marked it) |
 | Coach availability + hourly rate  | `private_coach_profiles` | internal | weekly windows (branch-local) and the rate in minor units |
+| Session bookings (athlete, booker, cancel reason) | `session_bookings` | internal | athlete / user ids only; families see their own children's bookings, `events.manage` sees all |
 
 ## Tests
 

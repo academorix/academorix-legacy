@@ -227,10 +227,11 @@ async function markStage(
   stage: SessionStage,
   note: string | null,
   existing: Map<string, { stage: SessionStage; at: string; by: never; note: string | null }[]>,
+  when?: Date,
 ): Promise<boolean> {
   const m = existing.get(`${s.event.id}:${athleteId}`) ?? [];
   if (checkStageAdvance({ marks: m }, stage)) return false;
-  const at = new Date();
+  const at = when ?? new Date();
   em.create(MarkRow, {
     eventId: s.event.id as never,
     athleteId: athleteId as never,
@@ -254,11 +255,15 @@ export const advanceSession = api(
     eventId: string;
     athleteIds: string[];
     stage: string;
+    /** ISO time the desk saw the arrival (offline replay); the caller bounds it, default now. */
+    at?: string;
   }): Promise<SessionSafetyWire> =>
     guard(async () => {
       const a = tenantCaller();
       const { s, acc } = await coachSession(a, req.eventId);
       const stage = req.stage as SessionStage;
+      const when = req.at ? new Date(req.at) : undefined;
+      if (when && Number.isNaN(when.getTime())) throw APIError.invalidArgument("at isn't a time");
       if (!["arrived", "checked_in", "running", "ended"].includes(stage))
         throw APIError.invalidArgument("Choose arrived, checked in, running or ended");
       if (s.event.status === "cancelled")
@@ -300,7 +305,7 @@ export const advanceSession = api(
           const cur = currentStage({ marks: marks.get(`${s.event.id}:${id}`) ?? [] });
           // Running / ended apply only to athletes who are here.
           if ((stage === "running" || stage === "ended") && cur === null) continue;
-          if (await markStage(em, a, s, id, stage, null, marks as never))
+          if (await markStage(em, a, s, id, stage, null, marks as never, when))
             intents.push(
               ...sessionStageIntents({
                 athleteId: id,

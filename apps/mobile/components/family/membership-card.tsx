@@ -10,6 +10,7 @@ import { shortDate } from "@/lib/format";
 
 import { MembershipActions } from "./membership-actions";
 import { PayerNote } from "./payer-note";
+import { PlanSuggestion } from "./plan-suggestion";
 import { DisplayNum } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 
@@ -27,6 +28,7 @@ export function MembershipCard({ child }: { child: ChildSummary }) {
     <Card className="gap-3">
       <View className="flex-row items-center gap-3">
         <Avatar
+          role="athlete"
           firstName={athlete.firstName}
           lastName={athlete.lastName}
           photoUrl={athlete.photoUrl}
@@ -84,6 +86,7 @@ export function MembershipCard({ child }: { child: ChildSummary }) {
               />
             ) : null}
           </View>
+          {isPayer && m.status === "active" ? <PlanSuggestion membershipId={m.id} /> : null}
           <View className="flex-row items-center justify-between gap-3 border-t border-border pt-3">
             <PayerNote
               athleteId={athlete.id}

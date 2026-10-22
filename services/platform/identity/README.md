@@ -23,7 +23,7 @@ deliberately absent: tenancy, IAM and audit are ours.
 | `nativePasskeyVerify` | POST  | `/identity/me/passkeys/native/verify` | yes (bearer session token) | stores the platform-created passkey; the WebAuthn origin must be one of `envConfig().passkeyNativeOrigins` (iOS `https://<rp id>`, Android `android:apk-key-hash:…` once `ANDROID_SIGNING_CERT_SHA256` is set), else `failed_precondition`; `Idempotency-Key` |
 | `passwordPolicy`     | POST   | `/identity/password/policy`        | none     | spec 044: the effective password rule (`minLength`, `maxLength`, `breachCheck`) — the platform's, or a reset token's account's strictest academy rule; sensitive                                                                                                  |
 | `breachRecheck`      | POST   | `/internal/identity/breach-recheck` | internal | hourly cron `identity-breach-recheck` (`jobs.ts`): re-asks the range API for passwords accepted while it was down; emails `password_breached`                                                                                                 |
-| `uaePassStatus`      | GET    | `/identity/uae-pass`                | none     | backlog 16.3 (ADR 0012): `{ enabled, providerId: "uaepass", staging }` — whether the sign-in screen may offer UAE PASS (both `UaePass*` client secrets set) |
+| `uaePassStatus`      | GET    | `/identity/uae-pass`                | none     | backlog 16.3 (ADR 0030): `{ enabled, providerId: "uaepass", staging }` — whether the sign-in screen may offer UAE PASS (both `UaePass*` client secrets set) |
 | `myUaePass`          | GET    | `/identity/me/uae-pass`             | yes      | the caller's own UAE PASS-verified attributes (EN / AR names, nationality, gender, verified email / mobile, user type, `idVerified`) or `null`; the Emirates ID only as `•••• 1234` |
 | `devSignIn`          | POST   | `/dev/sign-in`                      | none     | **local only** (`devSignInAllowed`: local cloud + development / test): a session for a seeded email, for `smoke:http`; `not_found` elsewhere                                                                                         |
 | `ensureDemoAccount`  | POST   | `/internal/identity/demo/accounts`  | internal | demo-world sign-in accounts only (`DEMO_ACCOUNTS`), where the seed policy allows demo data (never production): creates the verified account and sets its email + password credential — a local password from `/dev/seed`, or the secret `DemoAccountPassword` (staging). Nothing is mailed; the password is never logged or returned |
@@ -41,7 +41,7 @@ secret and its `*_CLIENT_ID` are set), `TwilioAccountSid`, `TwilioAuthToken`,
 `UaePassClientSecret` (UAE PASS is off unless both are set), `UaePassIdnEncryptionKey`,
 `UaePassIdnHashKey` (seal and hash the Emirates ID; required outside local/test once UAE PASS is on).
 
-**UAE PASS** (backlog 16.3, ADR 0012; `uae-pass*.ts`): a Better Auth generic-OAuth provider
+**UAE PASS** (backlog 16.3, ADR 0030; `uae-pass*.ts`): a Better Auth generic-OAuth provider
 (`uaepass`) — `POST /auth/sign-in/social`, `POST /auth/link-social`, `GET /auth/callback/uaepass`
 (the one registered redirect URI, `<apiBaseUrl>/auth/callback/uaepass`), `POST /auth/unlink-account`,
 and `POST /auth/sign-out`, which answers the UAE PASS logout URL for a linked user. Back-channel
@@ -70,7 +70,9 @@ shortest session lifetime (`security-settings.ts`; the authHandler expires an ol
 
 **Second-factor policy, enforced** (BL 3.1 — `factor-enforcement.ts`): an owner or admin picks
 roles and a grace period on Settings → Security (`security.factor.requireFor`, `.graceDays`;
-settings writes are audited). During the grace period the apps show a banner (`mySecurity`).
+settings writes are audited). Defaults (owner decision 2026-10-18): owner, admin and finance,
+14 days from the member's first sign-in under the policy; both are stricter-only, so an academy
+can add roles or shorten the grace but not loosen below the default. During the grace period the apps show a banner (`mySecurity`).
 After it, a covered member without a passkey or two-step keeps the session but the authHandler
 empties their academy grants (`AuthData.factorEnrolmentDue`) until they enrol — identity's own
 account and enrolment endpoints, sign-out and switch-tenant keep working, and the console sends
@@ -79,7 +81,10 @@ every page to Sign-in & security. API keys and Impersonation Sessions are not ga
 **Rate limits** (L.6): every public endpoint uses `lib/rate-limit.ts` (hashed keys, fixed windows,
 429 + `Retry-After` via the `retryAfterHeader` middleware). `/auth/*` adds per-address limits on
 the email routes (`AUTH_EMAIL_LIMITS` in `auth-rate-limit.ts`) to Better Auth's per-network one,
-whose `X-Retry-After` is mirrored as `Retry-After`.
+whose `X-Retry-After` is mirrored as `Retry-After`. Per account (7.13, `sign-in-lockout.ts`):
+5 wrong passwords for one email in a 15-minute window pause password sign-in for that email
+(429 `SIGN_IN_LOCKED`) until the window ends; a magic link or passkey still signs in, and a
+verified owner gets one `sign-in-attempts` email. Keyed on the hashed email only — no address.
 
 **switch-tenant and the mobile app:** the JWT carries `sid` (the session it was minted from), so
 `POST /identity/switch-tenant` works with the app's JWT; it only moves a live session of the

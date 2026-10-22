@@ -86,3 +86,9 @@ test("@s alone is ambiguous and plain text", () => {
   const result = parseQuery("@s");
   assert.deepEqual(result, { kind: null, term: "@s" });
 });
+
+test("@se narrows to sessions, @st to staff, @lead to leads (row 2.69)", () => {
+  assert.deepEqual(parseQuery("@se u10"), { kind: "session", term: "u10" });
+  assert.deepEqual(parseQuery("@st jo"), { kind: "staff", term: "jo" });
+  assert.deepEqual(parseQuery("@lead lina"), { kind: "lead", term: "lina" });
+});

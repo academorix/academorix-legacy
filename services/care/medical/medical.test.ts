@@ -189,6 +189,42 @@ describe("profile, clinical notes and clearances", () => {
     expect(owner.clearances.every((c) => c.reference === null)).toBe(true);
   });
 
+  it("injury timeline: diagnosis and treatment stay clinical; restrictions are coach-safe", async () => {
+    const m = { authData: w.medic };
+    const hurt = await medical.recordInjury(
+      { idempotencyKey: idem(), athleteId: adam, label: "Knee", occurredOn: day(-3) },
+      m,
+    );
+    const injuryId = hurt.injuries.find((i) => i.label === "Knee" && i.status === "open")!.id;
+    const entry = (kind: string, body: string) => ({
+      idempotencyKey: idem(),
+      injuryId,
+      kind,
+      body,
+      enteredOn: day(-1),
+    });
+    await medical.addInjuryEntry(entry("diagnosis", "Grade 1 MCL sprain"), m);
+    const v = await medical.addInjuryEntry(entry("restriction", "No contact drills"), m);
+    expect(v.injuryEntries.map((e) => e.kind)).toEqual(["diagnosis", "restriction"]);
+
+    const g = await medical.medicalProfile({ athleteId: adam }, { authData: w.guardian });
+    expect(g.injuryEntries.map((e) => e.kind)).toEqual(["restriction"]);
+    const o = await medical.medicalProfile({ athleteId: adam }, { authData: w.owner });
+    expect(o.injuryEntries.map((e) => e.body)).toEqual(["No contact drills"]);
+
+    expect(
+      await code(medical.addInjuryEntry(entry("diagnosis", "x y"), { authData: w.owner })),
+    ).toBe("permission_denied");
+    expect(
+      await code(medical.addInjuryEntry({ ...entry("progress", "ok"), enteredOn: day(1) }, m)),
+    ).toBe("invalid_argument");
+    // The database hides clinical kinds even from a raw in-tenant query.
+    const raw = await withTenant(await getOrm(), w.owner, async (em) =>
+      em.execute("SELECT kind FROM injury_entries"),
+    );
+    expect(raw.map((r) => r.kind)).toEqual(["restriction"]);
+  });
+
   it("rosters: clinical columns for medical staff; a coach sees only their teams", async () => {
     const r = await medical.medicalRoster({}, { authData: w.medic });
     expect(r.clinical).toBe(true);

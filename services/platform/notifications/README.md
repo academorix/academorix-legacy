@@ -25,7 +25,9 @@ never stored here.
 | `actOnNotification`                                         | POST        | `/notifications/:id/act`                                                      | self; Pay only navigates                                            |
 | `notificationPreferences` / `updateNotificationPreferences` | GET / PATCH | `/notifications/preferences`                                                  | self; locked mandatory cells refuse                                 |
 | `registerPushDevice`                                        | POST        | `/notifications/push-devices`                                                 | self; Expo token                                                    |
+| `unregisterPushDevice`                                      | DELETE      | `/notifications/push-devices/:token`                                          | self; revokes own device on sign-out, idempotent                    |
 | `adminNotificationSettings` / `updateNotificationDefaults`  | GET / PATCH | `/notifications/admin/settings`                                               | console.access / notifications.settings.edit                        |
+| `testNotificationChannel` (13.8)                            | POST        | `/notifications/admin/test-send` — one test on one channel, to the caller only | notifications.settings.edit                                         |
 | `previewAudience` / `sendAnnouncement`                      | POST        | `/notifications/admin/audience/preview`, `/notifications/admin/announcements` | announcements.send                                                  |
 | `adminAudienceOptions`                                      | GET         | `/notifications/admin/audience/options`                                       | announcements.send (scopes from tenancy, teams from the schedule)   |
 | `announcements`                                             | GET         | `/notifications/announcements`                                                | self: sent ones received; senders see all (pinned, newest; 50)      |
@@ -59,7 +61,7 @@ the deliveries cron releases scheduled ones.
 
 Crons: `notifications-deliveries` (1 min: due / deferred / retries / scheduled announcements),
 `notifications-digests` (15 min). Secrets: `ResendApiKey`, `ResendWebhookSecret`,
-`ExpoAccessToken` (optional), `WhatsAppAccessToken`, `WhatsAppAppSecret`,
+`ExpoAccessToken` (optional), `WebPushVapidPrivateKey` (browser push, web-push.ts), `WhatsAppAccessToken`, `WhatsAppAppSecret`,
 `WhatsAppWebhookVerifyToken`, plus the SMS ones below — names only, a human sets each value.
 
 ## Resend events
@@ -108,11 +110,15 @@ while its config is `verified` (a provider call plus a test SMS to the admin's o
 authentication failure pauses it and tells the admin who set it up.
 
 - **Managed** (Academorix's account): secrets `UnifonicAppSid`, `UnifonicWebhookSecret`,
-  `TwilioAccountSid`, `TwilioAuthToken` — names only, a human sets each value.
-- **BYO** (the academy's account): credentials are encrypted with the `ProviderCredentialKey`
-  keyring (AES-256-GCM, AAD = tenant + provider) in `provider_credentials`. Moving them to the
-  settings service's `secret` keys waits on settings exposing an internal `writeSecret` (it has
-  `readSecret` only today). They are never returned, logged or audited.
+  `TwilioAccountSid`, `TwilioApiKeySid`, `TwilioApiKeySecret` (restricted key: Messaging →
+  Messages: Create + Read; used for every call), `TwilioAuthToken` (webhook signatures only) —
+  names only, a human sets each value. BYO Twilio takes the same four fields.
+- **BYO** (the academy's account): credentials are the settings `secret` keys
+  `notifications.providers.sms.<provider>.credentials` (`settings-definitions.ts`), sealed by
+  settings under the academy data key, written as the member through `settings.putValue` and read
+  only by this module (`settings.moduleSecret` / `moduleSecretStatus`). A former
+  `provider_credentials` row (`ProviderCredentialKey`) is moved on first use, then deleted. They
+  are never returned, logged or audited.
 - Marketing intents (category `marketing`) reach a channel only with an opt-in in
   `marketing_consents` (kept in step by marketing) — the second consent layer.
 - Webhooks: `POST /notifications/webhooks/sms/:provider/:tenantId`, signature-verified with that
@@ -121,3 +127,7 @@ authentication failure pauses it and tells the admin who set it up.
   confirmation (Twilio answers its own English keywords itself).
 - Each SMS delivery records `provider`, `account_model`, `units` (segments) and a SHA-256 of the
   number (`to_hash`, for STOP matching) — never the number.
+
+## WhatsApp template catalogue (13.5)
+
+`whatsapp-templates.ts` mirrors Meta's template list (name x language x approval status) into the global `whatsapp_templates` table hourly. Needs `envConfig().whatsapp.businessAccountId` (owner fills the WABA id in `services/lib/env-config.ts`) and the existing `WhatsAppAccessToken`; otherwise it is a no-op. `readiness()` answers whether a kind's template is usable per language. Console display and per-module templates: 13.8.

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { newIdempotencyKey } from "../idempotency";
-import type { SupportApi, SupportTicketInput } from "../support";
+import type { SupportApi, SupportTicketInput, SupportTicketStatus } from "../support";
 import { useApi } from "./api-context";
 
 /*
@@ -15,8 +15,13 @@ export const supportKeys = {
   grants: ["support", "grants"] as const,
   activity: (id: string) => ["support", "activity", id] as const,
   help: (route: string, locale?: string) => ["support", "help", route, locale ?? ""] as const,
+  allTickets: ["support", "tickets"] as const,
+  tickets: (status?: SupportTicketStatus) => ["support", "tickets", status ?? ""] as const,
+  ticket: (id: string) => ["support", "ticket", id] as const,
   intercom: (locale?: string) => ["support", "intercom", locale ?? ""] as const,
   operatorTenants: ["support", "operator", "tenants"] as const,
+  operatorSubscriptions: ["support", "operator", "subscriptions"] as const,
+  operatorPayments: ["support", "operator", "payments"] as const,
   operatorGrants: ["support", "operator", "grants"] as const,
 };
 
@@ -91,9 +96,62 @@ export const useHelpForRoute = (
 
 export const useCreateSupportTicket = () => {
   const api = useApi();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: Omit<SupportTicketInput, "idempotencyKey">) =>
       api.createSupportTicket({ ...input, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: supportKeys.allTickets }),
+  });
+};
+
+/** "My requests" (row 2.50): own tickets; owners / admins also see the academy's. */
+export const useSupportTickets = (
+  status?: SupportTicketStatus,
+  opts: { enabled?: boolean } = {},
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.tickets(status),
+    queryFn: () => api.supportTickets(status ? { status } : {}),
+    staleTime: 0,
+    enabled: opts.enabled ?? true,
+  });
+};
+
+/** One ticket and its thread; refetched on focus so an operator reply shows up. */
+export const useSupportTicket = (id: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.ticket(id ?? ""),
+    queryFn: () => api.supportTicket(id!),
+    enabled: !!id,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+  });
+};
+
+const ticketChanged = (qc: ReturnType<typeof useQueryClient>, id: string) =>
+  Promise.all([
+    qc.invalidateQueries({ queryKey: supportKeys.ticket(id) }),
+    qc.invalidateQueries({ queryKey: supportKeys.allTickets }),
+  ]);
+
+export const usePostSupportTicketMessage = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: string; body: string }) =>
+      api.postSupportTicketMessage({ ...input, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: (_m, input) => ticketChanged(qc, input.id),
+  });
+};
+
+export const useCloseSupportTicket = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.closeSupportTicket({ id, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: (_t, id) => ticketChanged(qc, id),
   });
 };
 
@@ -121,6 +179,26 @@ export const useOperatorTenants = (opts: { enabled?: boolean } = {}) => {
   });
 };
 
+export const useOperatorSubscriptions = (opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorSubscriptions,
+    queryFn: () => api.operatorSubscriptions(),
+    staleTime: 60_000,
+    enabled: opts.enabled ?? true,
+  });
+};
+
+export const useOperatorPayments = (opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorPayments,
+    queryFn: () => api.operatorPayments(),
+    staleTime: 60_000,
+    enabled: opts.enabled ?? true,
+  });
+};
+
 export const useOperatorGrants = (opts: { enabled?: boolean } = {}) => {
   const api = useApi();
   return useQuery({
@@ -136,6 +214,19 @@ export const useEnterSupportGrant = () => {
   const api = useApi();
   return useMutation({
     mutationFn: (id: string) => api.enterSupportGrant({ id, idempotencyKey: newIdempotencyKey() }),
+  });
+};
+
+/** Suspend (or reinstate) an academy from the ops console, with a reason (row 2.41). */
+export const useSetAcademySuspended = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ suspend, ...i }: { id: string; suspend: boolean; reason: string }) => {
+      const input = { ...i, idempotencyKey: newIdempotencyKey() };
+      return suspend ? api.suspendAcademy(input) : api.reinstateAcademy(input);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: supportKeys.operatorTenants }),
   });
 };
 

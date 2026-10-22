@@ -1,6 +1,7 @@
 import { useT } from "@/lib/i18n";
-import { useUpdateAttributes } from "@academorix/api/react";
+import { useTenantContext, useUpdateAttributes } from "@academorix/api/react";
 import {
+  activeAttributes,
   buildPlayerCard,
   detectEvolution,
   formatSwimTime,
@@ -9,6 +10,7 @@ import {
   type AttributeDef,
   type AttributeValues,
   type Id,
+  type TenantSport,
 } from "@academorix/domain";
 import { Button, Input, Label, NumberField, Switch, TextField } from "@heroui/react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -43,11 +45,11 @@ export interface AssessmentEnrollment {
 /**
  * Field order: the card's own stats first (in card order), then the grade, then the chips,
  * then anything else in the attribute set — all read from `SportConfig.card` + the attribute
- * set, never from a branch on the sport.
+ * set, never from a branch on the sport. Only the academy's active subset (`overlay`) is offered.
  */
-function orderedFields(sportKey: string): AttributeDef[] {
+function orderedFields(sportKey: string, overlay?: readonly TenantSport[]): AttributeDef[] {
   const cfg = sport(sportKey);
-  const defs = cfg.attributeSet.attributes;
+  const defs = activeAttributes(cfg.key, overlay);
   const keys = [
     ...cfg.card.stats.filter((s) => s.source === "attribute").map((s) => s.key),
     ...(cfg.card.grade ? [cfg.card.grade.attribute, cfg.card.grade.stripesAttribute] : []),
@@ -92,7 +94,11 @@ export function AssessmentEntry({
   onSaved?: () => void;
 }) {
   const t = useT();
-  const fields = useMemo(() => orderedFields(enrollment.sportKey), [enrollment.sportKey]);
+  const overlay = useTenantContext().data?.tenant.sports;
+  const fields = useMemo(
+    () => orderedFields(enrollment.sportKey, overlay),
+    [enrollment.sportKey, overlay],
+  );
   const [initialDraft] = useState<Draft>(() => ({ ...enrollment.attributes, ...suggested }));
   const [draft, setDraft] = useState<Draft>(initialDraft);
   const [initialTimes] = useState<Record<string, string>>(() =>
@@ -368,10 +374,12 @@ function Field({
     case "boolean":
       return (
         <Switch isDisabled={disabled} isSelected={value === true} onChange={(v) => onChange(v)}>
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
-          <Switch.Content className="text-sm">{def.label}</Switch.Content>
+          <Switch.Content className="text-sm">
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            {def.label}
+          </Switch.Content>
         </Switch>
       );
   }

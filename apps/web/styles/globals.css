@@ -8,6 +8,8 @@
 @import "@academorix/theming/theme.css";
 /* Brand-level patterns from the brand kit (lanes, programme field, slash field, tick rows). */
 @import "@academorix/brand/patterns.css";
+/* Self-hosted brand font faces (@fontsource) and their --font-* family variables. */
+@import "./fonts.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/analytics/web — the consent card (a workspace package: Tailwind's automatic
@@ -22,7 +24,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * next/font loads the brand families under generated names; point the brand's font
+ * styles/fonts.css declares the brand families (--font-barlow …); point the brand's font
  * variables at them. Everything else (colours, radius, motion, elevation) comes from
  * the brand tokens unchanged.
  */

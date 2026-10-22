@@ -1,7 +1,8 @@
+import { avatarRoleForAny } from "@academorix/domain";
 import { useTenantContext } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, usePathname, type Href } from "expo-router";
-import { ListGroup, Skeleton, useToast } from "heroui-native";
+import { ListGroup, Skeleton } from "heroui-native";
 import {
   ArrowLeftRight,
   ChevronRight,
@@ -14,6 +15,7 @@ import {
 import type { ReactNode } from "react";
 import { Alert, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { Crest } from "@/components/brand/crest";
 import { CareLinks } from "@/components/care/care-links";
 import { AcademySetupCard, SampleDataBanner } from "@/components/onboarding/onboarding-cards";
@@ -25,6 +27,7 @@ import { Pill } from "@/components/ui/pill";
 import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
 import { useT } from "@/lib/i18n";
+import { useLeaveGuard } from "@/lib/leave-guard";
 import { PERSONAS } from "@/lib/persona";
 import { useSignedIn } from "@/lib/session";
 
@@ -38,24 +41,28 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
   const { toast } = useToast();
   const t = useT();
   const pathname = usePathname();
+  const leaveGuard = useLeaveGuard();
   const membership = me.memberships.find((m) => m.tenant.id === me.activeTenantId);
   const academy = tenant.data?.tenant ?? membership?.tenant ?? null;
 
+  const doSignOut = () => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    void signOut().then(
+      () => toast.show({ label: t("mobile.me.signedOut") }),
+      () => toast.show({ variant: "danger", label: t("mobile.me.signOutFailed") }),
+    );
+  };
+
   const confirmSignOut = () => {
+    // Unsent offline entries: the queue warning is the confirmation (spec 054 11.6).
+    if (leaveGuard.unsent > 0) {
+      void leaveGuard.confirmLeave().then((ok) => ok && doSignOut());
+      return;
+    }
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     Alert.alert(t("mobile.me.signOutTitle"), t("mobile.me.signOutBody"), [
       { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("mobile.me.signOut"),
-        style: "destructive",
-        onPress: () => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          void signOut().then(
-            () => toast.show({ label: t("mobile.me.signedOut") }),
-            () => toast.show({ variant: "danger", label: t("mobile.me.signOutFailed") }),
-          );
-        },
-      },
+      { text: t("mobile.me.signOut"), style: "destructive", onPress: doSignOut },
     ]);
   };
 
@@ -71,6 +78,7 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
         className="items-center gap-3 pt-2"
       >
         <Avatar
+          role={avatarRoleForAny(me.grants.map((g) => g.role))}
           firstName={me.user.firstName}
           lastName={me.user.lastName}
           photoUrl={me.user.avatarUrl}
@@ -83,7 +91,12 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
           </Text>
           <Text className="font-body text-sm text-muted">{me.user.email}</Text>
         </View>
-        <Pill label={t(PERSONAS[persona].labelKey)} tone="accent" />
+        <View className="flex-row flex-wrap justify-center gap-2">
+          <Pill label={t(PERSONAS[persona].labelKey)} tone="accent" />
+          {me.user.verifiedIdentity?.verified ? (
+            <Pill label={t("mobile.me.uaePassVerified")} tone="success" />
+          ) : null}
+        </View>
       </View>
 
       {/* Spec 045: sample-data notice and the academy setup (owners finish it in the console). */}
@@ -137,7 +150,12 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
       <CareLinks />
 
       <ListGroup className="rounded-md">
-        <Row icon={Settings} title={t("mobile.header.settings")} href="/settings" />
+        <Row
+          testID="me.settings"
+          icon={Settings}
+          title={t("mobile.header.settings")}
+          href="/settings"
+        />
         <Row icon={Megaphone} title={t("mobile.header.announcements")} href="/announcements" />
         {/* Help & support (spec 046, 6.1): help for this profile screen. */}
         <Row
@@ -149,12 +167,13 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
 
       <ListGroup className="rounded-md">
         <ListGroup.Item
+          testID="me.signOut"
           accessibilityRole="button"
           accessibilityLabel={t("mobile.me.signOut")}
           onPress={confirmSignOut}
         >
           <ListGroup.ItemPrefix>
-            <Icon as={LogOut} size={20} color="danger" />
+            <Icon as={LogOut} mirror size={20} color="danger" />
           </ListGroup.ItemPrefix>
           <ListGroup.ItemContent>
             <ListGroup.ItemTitle className="font-body-semibold text-danger">
@@ -173,7 +192,9 @@ function Row({
   description,
   href,
   onPress,
+  testID,
 }: {
+  testID?: string;
   icon: LucideIcon;
   title: string;
   description?: string;
@@ -182,6 +203,7 @@ function Row({
 }) {
   return (
     <ListGroup.Item
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={description ? `${title}, ${description}` : title}
       onPress={onPress ?? (href ? () => router.push(href) : undefined)}

@@ -20,6 +20,7 @@ import type {
   StudioBoardSummaryWire,
   StudioBoardViewWire,
   StudioDrillViewWire,
+  StudioFormationWire,
   StudioLineupSummaryWire,
   StudioLineupViewWire,
   StudioPlanSummaryWire,
@@ -264,10 +265,13 @@ export function lineupView(
   l: LineupEntity,
   team: TeamInfo,
   session: StudioSessionRefWire | null,
+  formation: StudioFormationWire | null = null,
 ): StudioLineupViewWire {
   const c = l.content as unknown as LineupContentWire;
   return {
     ...c,
+    formationVersion: c.formationVersion ?? null,
+    formation,
     id: l.id,
     title: l.title,
     sportKey: l.sportKey,

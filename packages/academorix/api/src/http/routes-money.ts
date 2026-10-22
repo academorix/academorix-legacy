@@ -135,6 +135,11 @@ export const MONEY_ROUTES: HttpRoutes = {
   },
 
   // --- family: wallet & saved cards (Stripe SetupIntent) ------------------------------------------
+  membershipRecommendation: {
+    service: "commerce",
+    endpoint: "GET /commerce/memberships/:id/recommendation",
+    impl: (c) => (id) => wire(c.enc.commerce.membershipRecommendation(id)),
+  },
   wallet: {
     service: "commerce",
     endpoint: "GET /commerce/wallet",
@@ -226,6 +231,11 @@ export const MONEY_ROUTES: HttpRoutes = {
     service: "commerce",
     endpoint: "POST /commerce/admin/invoices",
     impl: (c) => (i) => wire(c.enc.commerce.issueOneOffInvoice(w(i))),
+  },
+  importOpeningBalances: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/opening-balances/import",
+    impl: (c) => (i) => wire(c.enc.commerce.importOpeningBalances(w(i))),
   },
   voidInvoices: {
     service: "commerce",
@@ -341,6 +351,12 @@ export const MONEY_ROUTES: HttpRoutes = {
       });
       return wire(c.enc.commerce.adminOrder(i.orderId));
     },
+  },
+  createInvoicePaymentLink: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/invoices/:id/payment-link",
+    impl: (c) => (i) =>
+      c.enc.commerce.createInvoicePaymentLink(i.invoiceId, { idempotencyKey: i.idempotencyKey }),
   },
 
   // --- console: refunds & returns -----------------------------------------------------------------
@@ -522,5 +538,10 @@ export const MONEY_ROUTES: HttpRoutes = {
     service: "commerce",
     endpoint: "GET /commerce/admin/zatca/preview",
     impl: (c) => (i) => wire(c.enc.commerce.zatcaPreview(w(i))),
+  },
+  invoicePdf: {
+    service: "commerce",
+    endpoint: "GET /commerce/invoices/:id/pdf",
+    impl: (c) => (i) => wire(c.enc.commerce.invoicePdf(i.invoiceId, { lang: i.lang })),
   },
 };

@@ -13,6 +13,19 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 - **Every transaction balances** (Σ = 0, one currency, ≥ 2 entries): checked with the domain's
   `assertBalanced` and again by a deferred constraint trigger at COMMIT. The ledger tables are
   append-only by trigger; a mistake is reversed by a new posting (e.g. voiding an invoice).
+- **Session units are a second ledger** (spec 058, ADR 0020, migration 12): `entitlement_grants`
+  / `entitlement_txns` / `entitlement_entries` move units between per-grant buckets; balances are
+  `SUM`s, each txn sums to zero and no bucket but `issued` goes negative (deferred trigger at
+  COMMIT); every txn key is unique per tenant. `price_versions`, `credit_rules` and
+  `policy_versions` are append-only (archive once, never edit); `booking_fundings` locks the
+  quoted terms on a booking.
+- **Grants and funding** (spec 058 E.9 / E.10, `entitlements/`): a paid invoice turns each
+  `session_pack` order line into a credit lot inside the payment's transaction
+  (`pack:<invoice>:<line>`); a fixed-cycle plan grants its allowance when a cycle starts
+  (`allowance:<membership>:<cycleStart>`). Scheduling calls the internal
+  `POST /internal/commerce/funding/{quote,reserve,confirm,release}`: reserve takes an advisory
+  lock on (tenant, athlete) and the athlete's grant rows `FOR UPDATE`, so the last unit is spent
+  once; a hold nobody confirms is expired by the `commerce-funding-holds` cron (every minute).
 - **One transaction per financial operation** (`op.ts` `writeOp`): the ledger posting, the record
   change, the durable idempotency row (`financial_idempotency`, keyed on tenant + op +
   Idempotency-Key; a key reused for another request is refused) and the staged audit event
@@ -22,6 +35,19 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
   over the threshold (default AED 500) or requested by a family they wait for a second person
   (four eyes: never the staff requester). Processing issues a credit note reversing revenue + VAT at
   the invoice's effective rate.
+- **Regional plan prices** (row 20.18, `region-price.ts`, migration 10): a membership plan may carry
+  `regionPrices` (one per commercial region `reg_…`, in that region's currency). A registration
+  takes the price of the branch's region (tenancy's `invoicingEntity` returns `regionId`) only when
+  its currency is the invoice's; otherwise, and for an unlisted region, the base price applies.
+- **FX for reporting** (decision D-2, rows 2.48 / 2.73, `fx.ts`, migrations 17–18): every invoice,
+  payment and processed refund freezes one `fx_conversions` row (append-only) into the academy's
+  reporting currency (`reportingCurrency` setting; null = `currency`). A card payment takes Stripe's
+  balance-transaction rate when Stripe settled into that currency; cash, transfer, manual, refunds
+  and open invoices take the ECB daily reference rate, fetched at most once a day into the global
+  `fx_rates` (GCC currencies through their USD peg; KWD has no rate and stays unconverted). The
+  `invoice-changed` / `refund-changed` v1 events carry the frozen amounts (`reporting`), so reports
+  sum them without ever recomputing a historic row; money with no frozen rate is listed apart, in
+  its own currency.
 
 ## Endpoints
 
@@ -111,12 +137,23 @@ Publishes (outbox, at-least-once): `invoice-changed` v1, `refund-changed` v1, `w
 `audit-recorded` v1. Subscribes: `athlete-registered` (people → membership + first invoice),
 `booking-created` / `booking-cancelled` (facilities → hire order + `attachBookingOrder`, void when
 cancelled unpaid), its own `invoice-changed` (paid → `facilities.confirmBookingPayment`).
+Session units (`entitlements/consumption.ts`, spec 058 E.14 / E.15): `attendance-recorded` /
+`attendance-corrected` (consume, or the locked no-show / excused rule; a correction reverses the
+applied txn and re-applies; a replay or older revision is a no-op), `session-booking-changed`
+cancelled (release before the locked deadline, else the late-cancel rule) and `session-changed`
+cancelled (academy cancel: release, plus a make-up lot under a `make_up` policy).
 
 ## Crons
 
 `commerce-outbox-relay` (1 min), `commerce-dunning` (05:00 UTC: membership billing, overdue,
 reminders, autopay retries, final notice, suspension; each step once via `dunning_steps`),
-`commerce-credit-expiry` (00:15 UTC: breakage for expired wallet credit).
+`commerce-credit-expiry` (00:15 UTC: breakage for expired wallet credit),
+`commerce-reconcile` (04:30 UTC, `POST /internal/commerce/reconcile`, row 2.46: each connected
+account's Stripe balance (available + pending) against the ledger's `cash` minus payouts in
+transit, plus unbooked payouts and intents / card refunds with no posting; one
+`reconciliation_runs` row per day × currency; drift ≠ 0 is audited (`connect.drift_detected`) and
+logged as `commerce.reconcile_drift`; `GET …/connect/balance` shows `lastReconciledAt` /
+`driftMinor`).
 
 ## Stripe
 

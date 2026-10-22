@@ -7,6 +7,7 @@ import { applyAthlete, applyGuardian, applySquad, applyTeam } from "./internal";
 import type { Em } from "./model";
 import { getOrm } from "./orm";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
+import { rebaseParams, rebaseSql } from "../../lib/ltree";
 
 /* competition follows people's events into its squads read model (upserts: redelivery-safe). */
 
@@ -98,9 +99,9 @@ export async function onScopeChanged(msg: {
   await inTenant(msg.tenantId, async (em) => {
     const tenantUuid = fromPublicId("tenant", msg.tenantId);
     await em.execute(
-      `UPDATE comp_teams SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
+      `UPDATE comp_teams SET scope_path = ${rebaseSql("scope_path")}
         WHERE tenant_id = ?::uuid AND scope_path <@ ?::ltree`,
-      [msg.path, msg.oldPath, tenantUuid, msg.oldPath],
+      [...rebaseParams(msg.oldPath!, msg.path), tenantUuid, msg.oldPath],
     );
   });
 }

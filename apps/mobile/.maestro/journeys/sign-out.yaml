@@ -8,11 +8,11 @@ tags: [journey, session]
     file: ../subflows/sign-in-live.yaml
     env:
       NAME: Sara Al Mansoori
-      DEMO_PASSWORD: ${DEMO_PASSWORD}
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
 - extendedWaitUntil:
     visible: "Home"
     timeout: 30000
-- runFlow: ../subflows/sign-out.yaml
+- runFlow: ../subflows/sign-out-persona.yaml
 - launchApp:
     clearState: false
 - extendedWaitUntil:

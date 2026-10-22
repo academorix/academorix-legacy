@@ -12,6 +12,7 @@ export interface BoardFanoutV1 {
   payload: string;
 }
 
+/** @internal-job — only this service publishes and subscribes; exempt from event versioning. */
 export const boardFanout = new Topic<BoardFanoutV1>("studio-sync-fanout", {
   deliveryGuarantee: "at-least-once",
 });

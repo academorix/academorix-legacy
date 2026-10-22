@@ -111,6 +111,28 @@ describe("audit isolation + chain", () => {
     ).rejects.toThrow(/append-only/);
   });
 
+  it("head anchor: a chain whose tail went missing fails verification", async () => {
+    // DELETE is blocked, so simulate a lost tail by moving the anchored head one seq ahead.
+    const C = { tenantId: newPublicId("tenant"), root: "gamma" };
+    const ownerC = authAs({ tenantID: C.tenantId, grants: [grant("owner", C.root)] });
+    await appendAuditEvent(msg(C.tenantId, `${C.root}.x`));
+    await appendAuditEvent(msg(C.tenantId, `${C.root}.x`));
+    expect(await audit.verifyAuditChain({ authData: ownerC })).toMatchObject({
+      ok: true,
+      count: 2,
+    });
+    const orm = await getOrm();
+    await withTenant(orm, { tenantID: C.tenantId }, (em) =>
+      em.execute("UPDATE audit_heads SET seq = seq + 1"),
+    );
+    const status = await audit.verifyAuditChain({ authData: ownerC });
+    expect(status).toMatchObject({
+      ok: false,
+      count: 2,
+      broken: { seq: 3, reason: "sequence_gap" },
+    });
+  });
+
   it("redaction: personal values are masked without audit.reveal_pii", async () => {
     const page = await audit.auditLog({ action: "athlete.updated" }, { authData: ownerA });
     const change = page.items[0]!.changes.find((c) => c.field === "firstName")!;

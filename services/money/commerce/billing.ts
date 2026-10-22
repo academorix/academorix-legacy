@@ -7,6 +7,7 @@ import {
   deskPaymentEntries,
   invoiceIssuedEntries,
   manualPaymentEntries,
+  receivableAccount,
   transitionOrder,
   walletPaymentEntries,
   zatcaReadiness,
@@ -29,10 +30,13 @@ import {
   type Order,
 } from "./entities";
 import type { Issuer } from "./issuer";
+import { freezeFx, frozenFxOf, reportingCurrencyOf } from "./fx";
 import { invoicePayments, post } from "./ledger";
 import { actorUserId, type Tx } from "./op";
-import { nextNumber, type Settings } from "./settings";
+import { loadSettings, nextNumber, type Settings } from "./settings";
 import { stamp } from "./zatca/einvoice";
+import { grantPacksForInvoice } from "./entitlements/units";
+import type { ReportingFxV1 } from "./events";
 import type { InvoiceWire, Money } from "./wire";
 
 export const money = (amountMinor: number, currency: string): Money => ({ amountMinor, currency });
@@ -60,13 +64,18 @@ export interface IssueInput {
   currency?: string;
   /** A note for the payer (one-off invoices from the console). */
   notes?: string | null;
+  /**
+   * A balance migrated from another system (2.29): no VAT (it was taxed there), no e-invoice,
+   * and the other side of the posting is `opening_balances`, not revenue.
+   */
+  openingBalance?: boolean;
 }
 
 /** Issue a tax invoice: line-level VAT by the issuer's regime, the ledger posting, ZATCA data. */
 export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> {
   const { em } = tx;
   const currency = input.currency ?? input.issuer.currency;
-  const rate = input.issuer.regime.rateBps;
+  const rate = input.openingBalance ? 0 : input.issuer.regime.rateBps;
   const tax = computeTax(input.lines, rate);
   const id = newPublicId("invoice");
   const number = await nextNumber(em, "invoice", input.settings.numbering.invoicePrefix);
@@ -107,7 +116,7 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
     createdAt: tx.now,
     updatedAt: tx.now,
   });
-  if (input.issuer.regime.eInvoicing === "zatca" && input.issuer.entity)
+  if (!input.openingBalance && input.issuer.regime.eInvoicing === "zatca" && input.issuer.entity)
     row.zatca = (await zatcaFor(
       em,
       fromPublicId("tenant", tx.tenantID),
@@ -121,18 +130,36 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
     await post(em, {
       kind: "invoice_issued",
       memo: `Invoice ${number}`,
-      entries: invoiceIssuedEntries(input.payerUserId, tax.net, tax.tax, currency),
+      entries: input.openingBalance
+        ? [
+            { account: receivableAccount(input.payerUserId), amountMinor: tax.total, currency },
+            { account: "opening_balances", amountMinor: -tax.total, currency },
+          ]
+        : invoiceIssuedEntries(input.payerUserId, tax.net, tax.tax, currency),
       ref: { invoiceId: id, orderId: input.orderId },
       costCentre: input.issuer.scopePath,
       actorUserId: actorUserId(tx.actor),
       key: `invoice_issued:${id}`,
       at: tx.now,
     });
+  // D-2: an open invoice reports at the ECB rate of its issue day, frozen.
+  if (tax.total > 0)
+    await freezeFx(tx, {
+      subject: "invoice",
+      subjectKey: id,
+      invoiceId: id,
+      currency,
+      amountMinor: tax.total,
+      to: reportingCurrencyOf(input.settings),
+    });
   if (tax.total === 0) {
     row.status = "paid";
     row.paidOn = tx.today;
   }
-  await tx.emit({ topic: "invoice-changed", message: invoiceEvent(tx, row, "issued", tax.total) });
+  await tx.emit({
+    topic: "invoice-changed",
+    message: await invoiceEvent(tx, row, "issued", tax.total),
+  });
   await tx.audit({
     action: "invoice.issued",
     scopePath: row.scopePath,
@@ -147,8 +174,8 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
   return row;
 }
 
-export function invoiceEvent(
-  tx: Pick<Tx, "tenantID" | "now">,
+export async function invoiceEvent(
+  tx: Pick<Tx, "tenantID" | "now" | "em">,
   inv: Invoice,
   kind: "issued" | "paid" | "payment_failed" | "reminder" | "overdue" | "voided",
   amountDueMinor: number,
@@ -169,7 +196,36 @@ export function invoiceEvent(
     amountDue: money(amountDueMinor, inv.currency),
     dueOn: inv.dueOn,
     dayOffset,
+    reporting: await invoiceEventReporting(tx.em, inv),
     occurredAt: tx.now.toISOString(),
+  };
+}
+
+/**
+ * The invoice's `reporting` for an event (rows 2.48 / 2.73): the total at the invoice's frozen
+ * rate, and the amount still due less every payment's own frozen amount — so the drop between
+ * two events' `amountDueMinor` is exactly the payment's frozen amount, and a report never
+ * recomputes a rate. Null when the invoice froze none (an old row, or no rate then): subscribers
+ * keep the money in its own currency, listed apart.
+ */
+export async function invoiceEventReporting(
+  em: EntityManager,
+  inv: Invoice,
+): Promise<(ReportingFxV1 & { totalMinor: number; amountDueMinor: number }) | null> {
+  const { invoice, payments } = await frozenFxOf(em, inv.id);
+  if (!invoice) return null;
+  const paid = payments
+    .filter((p) => p.currency === invoice.currency)
+    .reduce((n, p) => n + p.amountMinor, 0);
+  return {
+    currency: invoice.currency,
+    rate: invoice.rate,
+    source: invoice.source,
+    fetchedAt: invoice.fetchedAt.toISOString(),
+    totalMinor: invoice.amountMinor,
+    // Not clamped: with the payment rate above the invoice's, the paid drop must still equal the
+    // payments' frozen sum; reports only read the due of open invoices with a positive due.
+    amountDueMinor: invoice.amountMinor - paid,
   };
 }
 
@@ -223,6 +279,8 @@ export async function applyPayment(
   amountMinor: number,
   how: PaymentKind,
   key: string,
+  /** A card payment's Stripe settlement (decision D-2); absent = the ECB rate. */
+  stripeFx?: { settlementCurrency: string; exchangeRate: number | null } | null,
 ): Promise<{ posted: boolean; due: number }> {
   const { em } = tx;
   if (!PAYABLE.has(inv.status)) throw APIError.failedPrecondition("This invoice is not payable");
@@ -263,13 +321,23 @@ export async function applyPayment(
     key,
     at: tx.now,
   });
+  if (r.created)
+    await freezeFx(tx, {
+      subject: "payment",
+      subjectKey: key,
+      invoiceId: inv.id,
+      currency: c,
+      amountMinor,
+      to: reportingCurrencyOf(await loadSettings(em)),
+      stripe: stripeFx,
+    });
   const left = due - (r.created ? amountMinor : 0);
   inv.status = left === 0 ? "paid" : "partially_paid";
   inv.updatedAt = tx.now;
   if (left === 0) {
     inv.paidOn = tx.today;
     await settleDependents(tx, inv);
-    await tx.emit({ topic: "invoice-changed", message: invoiceEvent(tx, inv, "paid", 0) });
+    await tx.emit({ topic: "invoice-changed", message: await invoiceEvent(tx, inv, "paid", 0) });
   }
   if (r.created)
     await tx.audit({
@@ -297,7 +365,10 @@ export async function applyPayment(
   return { posted: r.created, due: left };
 }
 
-/** An invoice became fully paid: its order → paid, its plan → completed, a past-due membership → active. */
+/**
+ * An invoice became fully paid: its order → paid, its plan → completed, a past-due membership →
+ * active, its session packs → credit lots.
+ */
 async function settleDependents(tx: Tx, inv: Invoice) {
   const { em } = tx;
   if (inv.orderId) {
@@ -327,6 +398,8 @@ async function settleDependents(tx: Tx, inv: Invoice) {
       if (overdue === 0) m.status = "active";
     }
   }
+  // Spec 058 E.9: a paid session pack becomes a credit lot, once per order line.
+  await grantPacksForInvoice(tx, inv);
 }
 
 /** Move an order row through the domain state machine (throws a precondition error if illegal). */

@@ -1,3 +1,4 @@
+import { useTrack } from "@academorix/analytics/react";
 import { ApiError, isApiError } from "@academorix/api";
 import {
   useAdminPlans,
@@ -11,6 +12,7 @@ import { useMemo, useRef } from "react";
 import { AthleteProfileRoute } from "@/components/dashboard/athletes/athlete-profile";
 import { notify } from "@/components/platform/notify";
 import { ImportAthletesRoute } from "@/components/dashboard/athletes/import-flow";
+import { QuickAddAthleteRoute } from "@/components/dashboard/athletes/quick-add-flow";
 import { buildRegisterFlow, toDraft } from "@/components/dashboard/athletes/register-flow";
 import { TransferRoute } from "@/components/dashboard/athletes/transfer-flow";
 import { CreateFlow } from "@/components/dashboard/flows";
@@ -19,18 +21,20 @@ import { useT } from "@/lib/i18n";
 /*
  * M2 athlete routes (children of /athletes, rendered over the list):
  *   new                 Register athlete — RouteFocusSheet, stepped (register-flow.tsx)
+ *   quick-add           Quick add (name + DOB + guardian email) — drawer (quick-add-flow.tsx)
  *   import              CSV import — RouteFocusSheet: upload → dry run → confirm
  *   :id                 the athlete profile — RouteDrawer xl with tabs
  *   :id/transfer        the stepped transfer flow, nested over the profile
  */
 
-export { AthleteProfileRoute, ImportAthletesRoute, TransferRoute };
+export { AthleteProfileRoute, ImportAthletesRoute, QuickAddAthleteRoute, TransferRoute };
 
 export function RegisterAthleteRoute() {
   const teams = useAdminTeams();
   const plans = useAdminPlans();
   const t = useT();
   const create = useCreateAthlete();
+  const track = useTrack();
   const attach = useAttachDocumentFile();
   // The last server `invalid_argument` details + the draft they were for.
   const serverErrors = useRef<{ sig: string; errors: readonly FieldError[] }>({
@@ -79,6 +83,11 @@ export function RegisterAthleteRoute() {
             notify.warning(t("files.register.notAttached"), {
               description: t("files.register.notAttachedHelp"),
             });
+          // The sport key of the chosen team, never who: "none" until enrolled.
+          track("athlete_registered", {
+            sport: teams.data?.find((row) => row.team.id === v.teamId)?.team.sportKey ?? "none",
+            source: "console",
+          });
           notify.success(t("console.athletes.register.registered", { name: fullName(r.athlete) }), {
             description: r.invoice
               ? t("console.athletes.register.invoiceIssued", { number: r.invoice.number })

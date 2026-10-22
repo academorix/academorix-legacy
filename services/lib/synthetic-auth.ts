@@ -27,6 +27,8 @@ export function authAs(opts: {
   name?: string;
   /** The academy is read-only (its trial ended without a plan). */
   readOnly?: boolean;
+  /** A platform operator suspended the academy. */
+  suspended?: boolean;
   /** A Platform Operator (tests only until spec 046 wires the roster). */
   operator?: boolean;
 }): AuthData {
@@ -44,6 +46,7 @@ export function authAs(opts: {
     permissions: [],
     grantsVersion: 1,
     tenantReadOnly: opts.readOnly ?? false,
+    ...(opts.suspended ? { tenantStatus: "suspended" as const } : {}),
     ...(opts.operator ? { operator: true } : {}),
   };
 }

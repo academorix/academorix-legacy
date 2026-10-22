@@ -1,5 +1,11 @@
+import { useTrack } from "@academorix/analytics/react";
 import { useImportAthletes } from "@academorix/api/react";
-import { IMPORT_COLUMNS, MAX_IMPORT_ROWS, REQUIRED_IMPORT_COLUMNS } from "@academorix/domain";
+import {
+  ATHLETE_IMPORT_TEMPLATE_CSV,
+  IMPORT_COLUMNS,
+  MAX_IMPORT_ROWS,
+  REQUIRED_IMPORT_COLUMNS,
+} from "@academorix/domain";
 import { useMemo } from "react";
 
 import { ImportDrawer, type ImportCheck } from "@/components/platform/import-drawer";
@@ -11,14 +17,10 @@ import { useT } from "@/lib/i18n";
  * valid rows. One idempotency key per import.
  */
 
-const TEMPLATE = [
-  IMPORT_COLUMNS.join(","),
-  "Omar,Haddad,2014-03-09,male,Rania,Haddad,rania.haddad@example.com,+971500000001,mother,U12 Boys,7,",
-].join("\r\n");
-
 export function ImportAthletesRoute() {
   const t = useT();
   const importer = useImportAthletes();
+  const track = useTrack();
   // `mutateAsync` is stable per render of the hook owner; the drawer reads it through a ref.
   const { mutateAsync } = importer;
 
@@ -73,6 +75,8 @@ export function ImportAthletesRoute() {
       }}
       commit={async (csv, idempotencyKey) => {
         const r = await mutateAsync({ csv, dryRun: false, idempotencyKey });
+        // One event per athlete created; the result carries ids only, so no sport.
+        r.created.forEach(() => track("athlete_registered", { sport: "none", source: "import" }));
         return { created: r.created.length, skipped: r.report.invalid };
       }}
       copy={{
@@ -85,7 +89,7 @@ export function ImportAthletesRoute() {
       description={t("console.athletes.import.description")}
       fields={fields}
       maxRows={MAX_IMPORT_ROWS}
-      template={{ filename: "athletes-template", csv: TEMPLATE }}
+      template={{ filename: "athletes-template", csv: ATHLETE_IMPORT_TEMPLATE_CSV }}
       title={t("console.athletes.import.title")}
     />
   );

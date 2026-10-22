@@ -280,10 +280,10 @@ export function ContentEditor({
                 }
               }}
             >
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
               <Switch.Content>
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
                 <Label>{t("marketing.content.smsCustom")}</Label>
               </Switch.Content>
             </Switch>

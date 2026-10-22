@@ -27,6 +27,8 @@ const PACKAGES = join(ROOT, "packages");
 
 const USE_FLAG_LITERAL = /useFlag\("([a-zA-Z0-9_.]+)"/g;
 const VALUES_LITERAL = /\.values\["([a-zA-Z0-9_.]+)"\]/g;
+/** An owning service's server-side check: `config.capabilityFlag({ key: "<key>" })`. */
+const CAPABILITY_CALL = /capabilityFlag\(\{ key: "([a-zA-Z0-9_.]+)"/g;
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -43,6 +45,7 @@ function flagReads(src: string): string[] {
   const keys = new Set<string>();
   for (const m of src.matchAll(USE_FLAG_LITERAL)) keys.add(m[1]!);
   for (const m of src.matchAll(VALUES_LITERAL)) keys.add(m[1]!);
+  for (const m of src.matchAll(CAPABILITY_CALL)) keys.add(m[1]!);
   return [...keys];
 }
 
@@ -50,6 +53,7 @@ function undeclared(src: string, known: Set<string>): string[] {
   const missing: string[] = [];
   for (const m of src.matchAll(USE_FLAG_LITERAL)) if (!known.has(m[1]!)) missing.push(m[1]!);
   for (const m of src.matchAll(VALUES_LITERAL)) if (!known.has(m[1]!)) missing.push(m[1]!);
+  for (const m of src.matchAll(CAPABILITY_CALL)) if (!known.has(m[1]!)) missing.push(m[1]!);
   return [...new Set(missing)];
 }
 

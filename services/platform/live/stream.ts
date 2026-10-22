@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 
 import { api } from "encore.dev/api";
+import { warn } from "encore.dev/log";
+import { people } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { hub } from "./fanout";
-import { staffPaths, type LiveFrame } from "./filter";
+import { hasFamilyGrant, staffPaths, type LiveFrame } from "./filter";
 
 /** Keep-alive; a failed send is also how a dropped client is noticed (no inbound half). */
 const PING_MS = 25_000;
@@ -16,7 +18,8 @@ const MAX_LIFETIME_MS = 30 * 60_000;
 
 /**
  * The one change stream: `hello`, then a `change` frame (resource, id, op, at) for each
- * committed write in the caller's tenant inside the caller's granted paths, and `ping` every
+ * committed write in the caller's tenant inside the caller's staff grant paths (families: match
+ * and schedule notices for their athletes' teams only), and `ping` every
  * 25 s. Auth is the session (cookie on the console's same-site WebSocket, bearer on mobile);
  * the tenant and grants are AuthData's — the client sends nothing.
  */
@@ -42,6 +45,16 @@ export const changes = api.streamOut<LiveFrame>(
         stop();
       }
     };
+    // Families: their athletes' team paths, once per connection (MAX_LIFETIME_MS re-reads).
+    let familyPaths: string[] = [];
+    if (hasFamilyGrant(a.grants, a.grantedPaths))
+      familyPaths = await people
+        .familyTeamPaths()
+        .then((r) => r.paths)
+        .catch((e: unknown) => {
+          warn("live: people.familyTeamPaths unavailable; family feed off", { error: String(e) });
+          return [];
+        });
     const ping = setInterval(() => send({ t: "ping" }), PING_MS);
     const lifetime = setTimeout(stop, MAX_LIFETIME_MS);
     try {
@@ -51,6 +64,7 @@ export const changes = api.streamOut<LiveFrame>(
         viewer: {
           tenantID: a.tenantID,
           grantedPaths: staffPaths(a.grants).filter((p) => a.grantedPaths.includes(p)),
+          familyPaths,
         },
         send,
       });

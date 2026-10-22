@@ -1,6 +1,7 @@
 import { expect, test as setup, type Page } from "@playwright/test";
 
 import { ConsoleSignIn } from "../support/console-auth";
+import { setToursAutoplay } from "../support/tours";
 import { personas, storageStatePath, type ConsolePersona } from "../support/personas";
 
 /*
@@ -38,6 +39,7 @@ for (const key of [
   setup(`sign in as ${key}`, async ({ page }) => {
     await new ConsoleSignIn(page).signIn(personas[key].email);
     await putOffJourneys(page);
+    await setToursAutoplay(page.request, false);
     await page.context().storageState({ path: storageStatePath(key) });
   });
 }

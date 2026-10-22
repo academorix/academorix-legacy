@@ -4,7 +4,7 @@ import { db } from "./db";
 import { isIdVerified, type UaePassIdentity, type UaePassUserType } from "./uae-pass";
 
 /*
- * uae_pass_identities (migration 16, ADR 0012): the attributes UAE PASS verified for a user.
+ * uae_pass_identities (migration 22, ADR 0030): the attributes UAE PASS verified for a user.
  * Global by design; every read here is keyed by the caller's own user id (or, for the duplicate
  * check, by the Emirates ID hash, answering only a user id to the gate). The sealed Emirates ID is
  * never selected by a read: only its last 4 digits leave this file.

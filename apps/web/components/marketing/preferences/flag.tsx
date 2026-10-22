@@ -1,9 +1,9 @@
 import { Globe } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import { AE, RU, SA, US } from "country-flag-icons/react/3x2";
+import { AE, BH, KW, OM, QA, RU, SA, US } from "country-flag-icons/react/3x2";
 import type { ReactNode } from "react";
 
-const COUNTRY = { AE, RU, SA, US } as const;
+const COUNTRY = { AE, BH, KW, OM, QA, RU, SA, US } as const;
 
 export type FlagCode = keyof typeof COUNTRY | "arabic" | "globe";
 

@@ -1,14 +1,21 @@
-import { useAthlete, useCoachToday, useFamily, useMyTeams } from "@academorix/api/react";
-import { isMinor, type ArrivalStepId, type Id } from "@academorix/domain";
+import {
+  useAthlete,
+  useCoachToday,
+  useFamily,
+  useMyTeams,
+  useSaveMyProfile,
+} from "@academorix/api/react";
+import { avatarRoleForAny, isMinor, type ArrivalStepId, type Id } from "@academorix/domain";
 import { useActiveScope } from "@academorix/tenancy";
 import { ScopeList } from "@academorix/tenancy/native";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, type Href } from "expo-router";
-import { Button, ListGroup } from "heroui-native";
+import { Button, Input, Label, ListGroup, TextField } from "heroui-native";
 import {
   CalendarCheck,
   ClipboardCheck,
   DoorOpen,
+  FileText,
   HeartPulse,
   ShieldCheck,
   Target,
@@ -25,6 +32,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { FootbarCard } from "@/components/wearables/footbar-card";
 import { useI18n } from "@/lib/i18n";
+import { useRouteOn } from "@/lib/modules";
 import { useSession } from "@/lib/session";
 
 /*
@@ -33,9 +41,8 @@ import { useSession } from "@/lib/session";
  * (`summary.arrival.steps`). Each step points at the existing screens; every screen still asks
  * the server what the member may see or change, so nothing here grants or recomputes access.
  *
- * Not here for lack of a backend (no user-profile write endpoint yet): editing the profile photo,
- * phone and preferred name, and a coach's availability. The profile step shows the details the
- * academy holds and how to get them corrected.
+ * The profile step sets the member's preferred name (`PATCH /identity/me/profile`). Not here yet:
+ * the profile photo upload, attaching a phone from inside the journey and a coach's availability.
  */
 
 export function ArrivalStep({ step, ctx, nav }: { step: ArrivalStepId; ctx: StepCtx; nav: Nav }) {
@@ -104,16 +111,25 @@ const contactHref: Href = { pathname: "/help/contact", params: { route: "/onboar
 function ProfileStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
   const { t } = useI18n();
   const { me } = useSession();
+  const save = useSaveMyProfile();
   const guardian = me?.grants.some((g) => g.role === "parent_guardian") ?? false;
+  const [preferred, setPreferred] = useState(me?.user.preferredName ?? "");
   if (!me) return null;
   const u = me.user;
+  const continueStep = async () => {
+    const next = preferred.trim() || null;
+    // Only a change is written. A fresh key per attempt: an edited name after a failure must not
+    // replay the first answer.
+    if (next !== (u.preferredName ?? null)) await save.mutateAsync({ preferredName: next });
+    await ctx.complete({ reviewed: true, preferredName: next !== null });
+  };
   return (
     <StepShell
       nav={nav}
       illustration="primer-profile"
       title={t("mobile.arrival.profile.title")}
       subtitle={t("mobile.arrival.profile.subtitle")}
-      onContinue={() => ctx.complete({ reviewed: true })}
+      onContinue={continueStep}
     >
       <View
         className="flex-row items-center gap-4 rounded-lg bg-surface p-4"
@@ -124,7 +140,13 @@ function ProfileStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
           phone: u.phone ?? t("mobile.arrival.profile.noPhone"),
         })}
       >
-        <Avatar firstName={u.firstName} lastName={u.lastName} photoUrl={u.avatarUrl} size="lg" />
+        <Avatar
+          role={avatarRoleForAny(me.grants.map((g) => g.role))}
+          firstName={u.firstName}
+          lastName={u.lastName}
+          photoUrl={u.avatarUrl}
+          size="lg"
+        />
         <View className="flex-1 gap-0.5">
           <Text className="font-body-semibold text-base text-foreground">
             {u.firstName} {u.lastName}
@@ -135,6 +157,24 @@ function ProfileStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
           </Text>
         </View>
       </View>
+      <TextField>
+        <Label className="font-body-semibold">{t("mobile.arrival.profile.preferred")}</Label>
+        <Input
+          testID="arrival.profile.preferred"
+          value={preferred}
+          onChangeText={setPreferred}
+          maxLength={60}
+          placeholder={u.firstName}
+          autoComplete="nickname"
+          textContentType="nickname"
+          accessibilityLabel={t("mobile.arrival.profile.preferred")}
+          accessibilityHint={t("mobile.arrival.profile.preferredHint")}
+          className="font-body"
+        />
+        <Text className="font-body text-xs text-muted">
+          {t("mobile.arrival.profile.preferredHint")}
+        </Text>
+      </TextField>
       <Note>{t("mobile.arrival.profile.managed")}</Note>
       <ListGroup className="rounded-md">
         <LinkRow
@@ -175,7 +215,7 @@ function ChildrenStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
           return (
             <View key={a.id} className="gap-3">
               <View className="flex-row items-center gap-3 px-1">
-                <Avatar firstName={a.firstName} lastName={a.lastName} size="md" />
+                <Avatar role="athlete" firstName={a.firstName} lastName={a.lastName} size="md" />
                 <View className="flex-1">
                   <Text className="font-body-semibold text-base text-foreground">
                     {a.firstName} {a.lastName}
@@ -199,6 +239,7 @@ function ChildrenStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
                     className="flex-1"
                     size="md"
                     variant="secondary"
+                    testID={`arrival.children.mine.${a.id}`}
                     accessibilityLabel={t("mobile.arrival.children.mineA11y", {
                       name: a.firstName,
                     })}
@@ -243,6 +284,12 @@ function ChildrenStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
                   icon={ShieldCheck}
                   title={t("mobile.arrival.children.consents")}
                   href={{ pathname: "/safety/consents/[athleteId]", params }}
+                />
+                <LinkRow
+                  icon={FileText}
+                  title={t("mobile.arrival.children.documents")}
+                  description={t("mobile.arrival.children.documentsHint")}
+                  href="/documents"
                 />
               </ListGroup>
             </View>
@@ -388,6 +435,7 @@ function RosterStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
 function FrontDeskStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
   const { t } = useI18n();
   const { multiScope } = useActiveScope();
+  const deskOn = useRouteOn("/front-desk");
   return (
     <StepShell
       nav={nav}
@@ -415,14 +463,16 @@ function FrontDeskStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
           </View>
         ))}
       </View>
-      <ListGroup className="rounded-md">
-        <LinkRow
-          icon={DoorOpen}
-          title={t("mobile.arrival.frontDesk.open")}
-          description={t("mobile.arrival.frontDesk.openHint")}
-          href="/front-desk"
-        />
-      </ListGroup>
+      {deskOn ? (
+        <ListGroup className="rounded-md">
+          <LinkRow
+            icon={DoorOpen}
+            title={t("mobile.arrival.frontDesk.open")}
+            description={t("mobile.arrival.frontDesk.openHint")}
+            href="/front-desk"
+          />
+        </ListGroup>
+      ) : null}
     </StepShell>
   );
 }

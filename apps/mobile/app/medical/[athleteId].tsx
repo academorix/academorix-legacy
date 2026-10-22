@@ -1,7 +1,8 @@
 import type { MedicalProfileView } from "@academorix/api";
 import { useMedicalProfile } from "@academorix/api/react";
 import type { ClearanceKind, ClearanceOutcome, Id, MedicalCard } from "@academorix/domain";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import { Button } from "heroui-native";
 import { Lock, ShieldCheck } from "lucide-react-native";
 import { Text, View } from "react-native";
 
@@ -67,6 +68,16 @@ function Profile({ p }: { p: MedicalProfileView }) {
           tone={CLEARANCE_WORD[p.clearance].tone}
         />
       </View>
+      {p.canManageClearances ? (
+        <Button
+          variant="secondary"
+          accessibilityLabel={t("mobile.staff.clearance.title")}
+          onPress={() => router.push(`/staff/clearance/${p.athleteId}`)}
+          testID="medical-record-clearance"
+        >
+          <Button.Label>{t("mobile.staff.clearance.title")}</Button.Label>
+        </Button>
+      ) : null}
       {p.status.note ? (
         <Text className="px-1 font-body text-sm text-foreground">{p.status.note}</Text>
       ) : null}

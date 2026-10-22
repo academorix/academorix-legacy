@@ -1,6 +1,8 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import {
   trialStage,
   type TrialBoard,
+  type TrialBookingView,
   type TrialDecision,
   type TrialSlotId,
   type TrialSlotView,
@@ -38,10 +40,11 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatShortDate, formatTimeRange } from "../format";
 import { PageShell, useUrlView, ViewSegment } from "../layout";
 import { ToneChip } from "../tone-chip";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { useTrialLabels } from "./labels";
 import { TrialStageBoard } from "./trial-board";
 import { fieldHelp } from "../help/registry";
+import { useEnrollmentLabels } from "../enrollment/kit";
 
 /*
  * /teams/trials — the trial board (canvas): invite → attend → outcome (offer / waitlist /
@@ -92,6 +95,10 @@ export function TrialsView() {
     [board, team, text, stage],
   );
   const slots = (board?.slots ?? []).filter((s) => team === ALL || s.teamId === team);
+  const teamName = board?.teams.find((x) => x.id === team)?.name;
+  const leadBookings = (board?.leadBookings ?? []).filter(
+    (b) => team === ALL || b.session.teamName === teamName,
+  );
   // Stage counts ignore the stage filter itself (so the other tiles keep their numbers).
   const inTeam = (board?.candidates ?? []).filter((c) => team === ALL || c.teamId === team);
   const byStage = (x: string) => inTeam.filter((c) => trialStage(c) === x).length;
@@ -210,15 +217,20 @@ export function TrialsView() {
                 onOpen={(c) => void navigate(c.id)}
               />
             ) : (
-              <EmptyNote illustration="onboarding" title={t("console.enrollment.trials.empty")}>
-                {board!.can.invite
-                  ? t("console.enrollment.trials.emptyInvite")
-                  : t("console.enrollment.trials.emptyCoach")}
-              </EmptyNote>
+              <EmptyState
+                illustration="onboarding"
+                title={t("console.enrollment.trials.empty")}
+                why={
+                  board!.can.invite
+                    ? t("console.enrollment.trials.emptyInvite")
+                    : t("console.enrollment.trials.emptyCoach")
+                }
+              />
             )
           ) : (
             <Sessions
               board={board!}
+              leadBookings={leadBookings}
               slots={slots}
               onInvite={(s) => void navigate(`invite?slot=${s.id}`)}
             />
@@ -232,20 +244,26 @@ export function TrialsView() {
 function Sessions({
   board,
   slots,
+  leadBookings,
   onInvite,
 }: {
   board: TrialBoard;
   slots: readonly TrialSlotView[];
+  leadBookings: readonly TrialBookingView[];
   onInvite: (s: TrialSlotView) => void;
 }) {
   const t = useT();
-  if (!slots.length)
+  if (!slots.length && !leadBookings.length)
     return (
-      <EmptyNote illustration="empty-schedule" title={t("console.enrollment.trials.noSessions")}>
-        {board.can.schedule
-          ? t("console.enrollment.trials.noSessionsSchedule")
-          : t("console.enrollment.trials.noSessionsCoach")}
-      </EmptyNote>
+      <EmptyState
+        illustration="empty-schedule"
+        title={t("console.enrollment.trials.noSessions")}
+        why={
+          board.can.schedule
+            ? t("console.enrollment.trials.noSessionsSchedule")
+            : t("console.enrollment.trials.noSessionsCoach")
+        }
+      />
     );
   return (
     <div className="h-full min-h-0 overflow-y-auto">
@@ -297,7 +315,59 @@ function Sessions({
           );
         })}
       </ul>
+      <LeadBookings bookings={leadBookings} />
     </div>
+  );
+}
+
+/** Enrollment's lead-linked trial bookings — the same rows Leads shows; run from the lead. */
+function LeadBookings({ bookings }: { bookings: readonly TrialBookingView[] }) {
+  const t = useT();
+  const labels = useEnrollmentLabels();
+  if (!bookings.length) return null;
+  return (
+    <section aria-labelledby="trials-from-leads" className="flex flex-col gap-2 pb-4">
+      <div>
+        <h2 className="font-semibold" id="trials-from-leads">
+          {t("console.enrollment.trials.fromLeads")}
+        </h2>
+        <p className="type-small text-muted">{t("console.enrollment.trials.fromLeadsHint")}</p>
+      </div>
+      <ul className="divide-y divide-separator rounded-lg border border-separator bg-surface">
+        {bookings.map((b) => (
+          <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
+            <div className="min-w-0">
+              <p className="truncate font-medium">{b.childName}</p>
+              <p className="type-small text-muted tabular-nums">
+                {[b.session.teamName ?? b.session.title, formatShortDate(b.session.startsAt)]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <ToneChip
+                label={labels.trialStatus(b.status)}
+                tone={
+                  b.status === "attended"
+                    ? "success"
+                    : b.status === "no_show"
+                      ? "warning"
+                      : "default"
+                }
+              />
+              {b.leadId ? (
+                <Link
+                  className="type-small font-medium text-accent underline-offset-2 hover:underline"
+                  to={`/enrollment/leads/${b.leadId}`}
+                >
+                  {t("console.enrollment.trials.openLead")}
+                </Link>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

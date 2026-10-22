@@ -1,6 +1,11 @@
 # Provider fakes and seeded previews — design brief (2026-10-14, post-launch)
 
-Status: proposed. Backlog 14.16. Not for launch week.
+Status: accepted, step 1 built (14.16); step 2 started (14.25): `fakeEmail()` and `fakeWhatsApp()`, `fakeStripe()`
+(`money/commerce/fake-stripe.ts`) and `fakeStripeBilling()` (`platform/tenancy/fake-stripe-billing.ts`) on the
+shared `fakeRecorder` / `fakeCalls` (`@academorix/backend-kit/fake-recorder`); `fakeAi()` (`platform/ai/fake-ai.ts`)
+and `fakeScan()` (`platform/files/fake-scan.ts`). Footbar already has its recorded-fixture fake
+(`coaching/wearables/test-world.ts`, `setFootbarFetchForTests`); calendar sync has no provider code yet, so no fake.
+Open work: the rest of row 14.25 (steps 3–5).
 
 ## Problem
 
@@ -73,11 +78,9 @@ registries are the one test seam).
 
 ## Order
 
-1. Override seam + `fakeSms()` / `fakeWhatsApp()` with assertions; migrate the notification tests.
-2. Fakes for Stripe, Resend, AI, Footbar, calendar, scan (Sonnet, one task per provider, after 1 sets the pattern).
-3. `fake` provider selection + recorded inbox + test-only endpoints.
-4. Webhook replay fixtures.
-5. Preview seeding + wire Playwright (ci-gates 07–10) to run against the PR preview.
+Step 1 (override seam + `fakeSms()`) is in `services/platform/notifications/providers/`. Steps 2–5 (the other
+fakes, `fake` provider selection + recorded inbox + test-only endpoints, webhook replay fixtures, preview seeding
+with Playwright) are row 14.25 in `REMAINING-TASKS.md`.
 
 ## Open questions
 

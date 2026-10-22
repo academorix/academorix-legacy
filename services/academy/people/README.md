@@ -15,7 +15,7 @@ and `enrollment.ts`; their tests are ported to `athletes.test.ts`, `enrollment.t
 | `views.ts`, `wire.ts`                           | rows → read models (field-for-field the `@academorix/api` contract, checked in `lib/contracts.test.ts`)                                                             |
 | `core.ts`                                       | shared writes: home scope, guardian resolution (identity account reuse), links + consents, enrollment rules, events                                                 |
 | `athletes.ts`                                   | list / page / profile / timeline, atomic create, edit, lifecycle, bulk, CSV import, archive                                                                         |
-| `guardians.ts`, `documents.ts`, `placements.ts` | guardian links + consents + preferences; document records (verify / reject); enroll, end, transfers, previews                                                       |
+| `guardians.ts`, `documents.ts`, `placements.ts` | guardian links + consents + preferences; document records (verify / reject / replace); enroll, end, transfers, previews                                             |
 | `family.ts`                                     | the family's children + household (scoped by guardian links)                                                                                                        |
 | `crm/*`                                         | leads + trials, registrations, waitlists + offers, the scheduled sweep                                                                                              |
 | `internal.ts`                                   | read-model sync (teams, trial sessions), roster / summaries / relationships for other services                                                                      |
@@ -39,7 +39,10 @@ Placements: `POST /people/enrollments`, `PUT /people/enrollments/:id/end`,
 Households (console Families): `GET /people/households` — paginated (`q`, `branchScopeId`, `owing`,
 `missingConsents`, `cursor`, `limit`), grouped by shared guardians (`buildHouseholds` in
 `household-grouping.ts`), balances from commerce's internal `athleteBalances` (best effort).
-Visibility — here and on the athlete list / page — is `athleteReach` (`access.ts`): athletes
+Households need `households.view` (owner decisions 2026-10-18: owner, admin, branch manager, front
+desk): `householdReach` (`access.ts`) — athletes homed under a path where the caller holds it
+unconditionally; coaches and `athletes.view`-only roles (finance, medical) get `permission_denied`.
+Visibility on the athlete list / page is `athleteReach` (`access.ts`): athletes
 homed under a path with `athletes.view` unconditionally, plus athletes placed on a team the
 caller holds a `coach` / `head_coach` grant on (`lib/coach-scope.ts`).
 Family: `GET /people/family`, `GET /people/family/enrollment`.

@@ -25,9 +25,10 @@ import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { FormSkeleton, KpiSkeleton, RowsSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
 import { useAuthAcademy } from "@/lib/auth-branding";
-import { useI18n, useT } from "@/lib/i18n";
+import { LocaleSync, useI18n, useT } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CONFIG_ERROR } from "@/lib/config";
+import { reportError } from "@/lib/error-reporting";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
 import { ConsoleTenancy } from "@/lib/tenancy";
@@ -152,6 +153,7 @@ export function ConsoleGate() {
         <ThemeSync />
         <PreferencesSync />
         <TableLayoutSync userId={me?.user.id ?? null} tenantId={me?.activeTenantId ?? null} />
+        <LocaleSync />
         <AssistantProvider>
           {/* A new account's journey opens before the home screen (spec 045). */}
           <JourneyAutoOpen />
@@ -246,6 +248,10 @@ export function RouteError() {
   const t = useT();
   const error = useRouteError();
   const notFound = isRouteErrorResponse(error) && error.status === 404;
+  useEffect(() => {
+    // A route response (404, a thrown Response) is an answer; anything else is a fault.
+    if (!isRouteErrorResponse(error)) reportError(error, { area: "route" });
+  }, [error]);
   if (import.meta.env.DEV) console.error(error);
   return (
     <div className="grid min-h-dvh place-items-center bg-background px-4" role="alert">

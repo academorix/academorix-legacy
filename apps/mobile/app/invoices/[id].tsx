@@ -6,6 +6,7 @@ import { Button } from "heroui-native";
 import { Fragment } from "react";
 import { Text, View } from "react-native";
 
+import { InvoicePdfButton } from "@/components/commerce/invoice-pdf-button";
 import { PayOfflineNote } from "@/components/commerce/pay-offline-note";
 import { WalletPayButton } from "@/components/commerce/wallet-pay-button";
 import { isPayable } from "@/components/family/money";
@@ -59,6 +60,7 @@ export default function InvoiceDetail() {
                 {child ? (
                   <View className="flex-row items-center gap-2">
                     <Avatar
+                      role="athlete"
                       firstName={child.athlete.firstName}
                       lastName={child.athlete.lastName}
                       photoUrl={child.athlete.photoUrl}
@@ -129,6 +131,7 @@ export default function InvoiceDetail() {
                   <View className="gap-2">
                     {cardsReady ? (
                       <Button
+                        testID="invoice.pay"
                         size="lg"
                         variant={overdue ? "danger" : "primary"}
                         onPress={() =>
@@ -146,7 +149,9 @@ export default function InvoiceDetail() {
                         </Button.Label>
                       </Button>
                     ) : (
-                      <PayOfflineNote what="invoice" />
+                      <View testID="invoice.howToPay">
+                        <PayOfflineNote what="invoice" />
+                      </View>
                     )}
                     <WalletPayButton invoiceId={inv.id} />
                   </View>
@@ -163,6 +168,7 @@ export default function InvoiceDetail() {
                   </Card>
                 )
               ) : null}
+              <InvoicePdfButton invoiceId={inv.id} />
             </Screen>
           );
         }}

@@ -4,7 +4,9 @@
  */
 import type { Id } from "../ids";
 import type { CompetitionConfig, TieBreaker } from "./config";
-import { galaPlacings, outcomeOf, type FixtureResult, type GalaSwim } from "./results";
+import type { ScoringType } from "../sports";
+import type { FixtureResult, GalaSwim } from "./results";
+import { headToHeadPoints, scoringStrategy, type CompetitorMark } from "./scoring";
 
 export interface StandingRow {
   entryId: Id<"competitionEntry">;
@@ -87,25 +89,18 @@ function tally(
     home.against += af;
     away.for += af;
     away.against += hf;
-    const o = outcomeOf(r);
-    const pts = config.points;
-    // A level score decided by penalties counts as a draw in a league table only when the
-    // sport has draws; otherwise the decider's winner takes the win.
-    const levelScore = r.kind === "score" && r.home === r.away;
-    const asDraw = o === "draw" || (levelScore && pts.draw !== null);
-    if (asDraw) {
+    const mp = headToHeadPoints(r, config.points);
+    home.points += mp.home;
+    away.points += mp.away;
+    if (mp.draw) {
       home.drawn++;
       away.drawn++;
-      home.points += pts.draw ?? 0;
-      away.points += pts.draw ?? 0;
       home.form.push("D");
       away.form.push("D");
     } else {
-      const [w, l] = o === "home" ? [home, away] : [away, home];
+      const [w, l] = mp.winner === "home" ? [home, away] : [away, home];
       w.won++;
       l.lost++;
-      w.points += pts.win;
-      l.points += pts.loss;
       w.form.push("W");
       l.form.push("L");
     }
@@ -211,16 +206,18 @@ function bucketBy<T>(items: readonly T[], cmp: (a: T, b: T) => number): T[][] {
 }
 
 /**
- * The gala table: every swim placed per event, placing points summed per entry (club),
- * ordered by the sport's tie-breakers (points, then first places).
+ * The individual-event table (gala, athletics meet, gymnastics): every mark placed per event
+ * by the scoring type's strategy, placing points summed per entry, ordered by the sport's
+ * tie-breakers (points, then first places).
  */
-export function computeGalaStandings(
+export function computeCompetitorStandings(
   entries: readonly { id: Id<"competitionEntry">; name: string }[],
-  swims: readonly GalaSwim[],
+  marks: readonly CompetitorMark[],
   config: Pick<CompetitionConfig, "placingPoints" | "tieBreakers">,
+  scoring: ScoringType,
 ): StandingRow[] {
   const rows = new Map<string, StandingRow>(entries.map((e) => [e.id, empty(e.id)]));
-  for (const p of galaPlacings(swims, config.placingPoints)) {
+  for (const p of scoringStrategy(scoring).rankCompetitors(marks, config.placingPoints)) {
     const r = rows.get(p.entryId);
     if (!r) continue;
     r.points = Math.round((r.points + p.points) * 10) / 10;
@@ -228,6 +225,20 @@ export function computeGalaStandings(
     if (p.place === 1) r.firstPlaces++;
   }
   return orderGala(entries, rows, config.tieBreakers);
+}
+
+/** The gala table — `computeCompetitorStandings` over swim times. */
+export function computeGalaStandings(
+  entries: readonly { id: Id<"competitionEntry">; name: string }[],
+  swims: readonly GalaSwim[],
+  config: Pick<CompetitionConfig, "placingPoints" | "tieBreakers">,
+): StandingRow[] {
+  return computeCompetitorStandings(
+    entries,
+    swims.map((s) => ({ ...s, name: s.swimmerName, mark: s.timeS })),
+    config,
+    "TIME",
+  );
 }
 
 function orderGala(

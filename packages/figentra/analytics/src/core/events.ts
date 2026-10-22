@@ -63,7 +63,11 @@ export const ACADEMORIX_EVENTS = defineEvents({
   form_submit_failed: { form_id: p.label(), error_code: p.label() },
 
   // --- consent --------------------------------------------------------------------------
-  consent_updated: { analytics: p.boolean(), replay: p.boolean() },
+  consent_updated: {
+    analytics: p.boolean(),
+    replay: p.boolean(),
+    advertising: p.boolean().optional(),
+  },
 
   // --- remote config (spec 042): platform, version, outcome, cache age — no person or academy
   config_loaded: {
@@ -100,6 +104,20 @@ export const ACADEMORIX_EVENTS = defineEvents({
     surface: p.enum(["console", "mobile"]),
   },
   settings_search_miss: { query_length: p.number() },
+  // spec 057 §3.4: the variant id is a coded icon name, never a person.
+  app_icon_changed: { variant: p.label(), source: p.enum(["member", "academy_offer"]) },
+  // --- acquisition funnel (row 20.16): one event, the step is an enum; never who --------
+  // Paid / renewed / cancelled are server-side conversions (billing), not client events.
+  funnel_step: {
+    step: p.enum([
+      "sign_up_started",
+      "sign_up",
+      "email_verified",
+      "academy_created",
+      "checkout_started",
+    ]),
+    surface: p.enum(["landing", "console", "mobile"]),
+  },
   // --- onboarding (spec 045 Req 9, 11.10): ids, enums and buckets only ---------------------
   onboarding_step: {
     journey: p.enum(["personal", "academy", "arrival"]),
@@ -188,6 +206,43 @@ export const ACADEMORIX_EVENTS = defineEvents({
     sport: p.label(),
     source: p.enum(["console", "family", "import"]),
   },
+
+  // --- mobile staff mode (spec 054 Req 11.1): enums and counts only, never who or which child --
+  staff_task_completed: {
+    task: p.enum([
+      "check_in",
+      "pickup_verified",
+      "pickup_blocked",
+      "payment_recorded",
+      "athlete_registered",
+      "approval_decided",
+      "expense_decided",
+      "clearance_recorded",
+      "incident_reported",
+    ]),
+    profile: p.enum(["manager", "desk", "back_office"]),
+    offline: p.boolean(),
+    duration_ms: p.number(),
+  },
+  staff_console_handoff: {
+    target_kind: p.enum([
+      "athlete",
+      "family",
+      "invoice",
+      "order",
+      "refund",
+      "expense",
+      "incident",
+      "medical",
+      "registration",
+      "approval",
+      "transfer",
+      "event",
+    ]),
+    /** The phone screen it left from; ids become `:id`. */
+    from: p.path(),
+  },
+  desk_queue_replayed: { sent: p.number(), conflicts: p.number() },
 
   // --- authentication (spec 044, Requirement 11.3 / 11.4): enums and a boolean only -------
   auth_step: {

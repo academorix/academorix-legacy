@@ -1,0 +1,321 @@
+import { newPublicId, withTenant } from "@academorix/db";
+import type { StoredForm } from "@academorix/forms/stored";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+
+import type { AuthData } from "../../lib/auth-data";
+import { requirePermission, tenantCaller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import { fieldCount, FORM_KEY, nextVersion, prepareDocument } from "./domain";
+import { FormDefinitionRow, type FormDefinitionEntity } from "./entities";
+import { getOrm } from "./orm";
+
+/*
+ * Academy-authored forms (row 12.37, ADR 0027). Tenant and editor come from AuthData only:
+ *
+ *   GET  /forms                    every form key: latest published version, open draft (view)
+ *   GET  /forms/:key/draft         the open draft (view)
+ *   PUT  /forms/:key/draft         save the draft; it takes the next version (edit, Idempotency-Key)
+ *   PUT  /forms/:key/publish       publish the open draft (edit, Idempotency-Key)
+ *   GET  /forms/:key               a published version for the renderer — any member; never a draft
+ *
+ * view = `settings.tenant.view`, edit = `settings.tenant.edit`, both at the academy root. Any
+ * miss, including another academy's form, is not_found.
+ */
+
+type Em = Parameters<Parameters<typeof withTenant>[2]>[0];
+
+/** `{ en: "Name", ar: "الاسم" }`. */
+type LocalizedText = Record<string, string>;
+
+export interface FormFieldWire {
+  key: string;
+  /** text | textarea | email | phone | number | date | select | multiselect | switch */
+  kind: string;
+  label: LocalizedText;
+  description?: LocalizedText;
+  placeholder?: LocalizedText;
+  required?: boolean;
+  options?: { id: string; label: LocalizedText }[];
+  validation?: { minLength?: number; maxLength?: number; min?: number; max?: number };
+  visibleWhen?: {
+    field: string;
+    /** equals | notEquals | in | filled | empty */
+    op: string;
+    /** A string, number or boolean, or a list of them for `in`; checked by storedFormSchema. */
+    value?: unknown;
+  };
+}
+
+/** The `@academorix/forms` StoredForm document on the wire. */
+export interface FormDocumentWire {
+  format: number;
+  key: string;
+  version: number;
+  title: LocalizedText;
+  sections: {
+    id: string;
+    title: LocalizedText;
+    description?: LocalizedText;
+    fields: FormFieldWire[];
+  }[];
+  /** people.registration | enrollment.application */
+  submit: { target: string };
+}
+
+export interface FormVersionWire {
+  id: string;
+  key: string;
+  version: number;
+  /** draft | published */
+  status: string;
+  document: FormDocumentWire;
+  updatedAt: string;
+  publishedAt: string | null;
+}
+
+export interface FormSummaryWire {
+  key: string;
+  title: LocalizedText;
+  submitTarget: string;
+  publishedVersion: number | null;
+  publishedAt: string | null;
+  draftVersion: number | null;
+  draftUpdatedAt: string | null;
+}
+
+const rootPathOf = (paths: readonly string[]): string | null =>
+  [...new Set(paths.map((p) => p.split(".")[0]!).filter(Boolean))].sort()[0] ?? null;
+
+function authorize(manage: boolean): AuthData & { tenantID: string } {
+  const a = tenantCaller();
+  const root = rootPathOf(a.grantedPaths);
+  if (!root) throw APIError.permissionDenied("missing permission");
+  requirePermission(a, manage ? "settings.tenant.edit" : "settings.tenant.view", root);
+  return a;
+}
+
+function checkKey(key: string): void {
+  if (!FORM_KEY.test(key)) throw APIError.invalidArgument("not a form key");
+}
+
+const versionWire = (r: FormDefinitionEntity): FormVersionWire => ({
+  id: r.id as string,
+  key: r.formKey,
+  version: r.version,
+  status: r.status,
+  document: r.document as FormDocumentWire,
+  updatedAt: r.updatedAt.toISOString(),
+  publishedAt: r.publishedAt?.toISOString() ?? null,
+});
+
+async function rowsOf(em: Em, key: string): Promise<FormDefinitionEntity[]> {
+  return em.find(FormDefinitionRow, { formKey: key }, { orderBy: { version: "desc" } });
+}
+
+async function draftOf(em: Em, key: string): Promise<FormDefinitionEntity> {
+  const d = await em.findOne(FormDefinitionRow, { formKey: key, status: "draft" });
+  if (!d) throw APIError.notFound("form draft not found");
+  return d;
+}
+
+function invalid(issues: { path: string; message: string }[]): never {
+  throw APIError.invalidArgument(issues[0]?.message ?? "invalid form").withDetails({
+    issues: issues.map((i) => `${i.path}: ${i.message}`),
+  });
+}
+
+// --- list -----------------------------------------------------------------------------------------
+
+export const listForms = api(
+  { expose: true, auth: true, method: "GET", path: "/forms" },
+  async (): Promise<{ items: FormSummaryWire[] }> =>
+    guard(async () => {
+      const a = authorize(false);
+      return withTenant(await getOrm(), a, async (em) => {
+        const rows = await em.find(
+          FormDefinitionRow,
+          {},
+          { orderBy: { formKey: "asc", version: "desc" } },
+        );
+        const byKey = new Map<string, FormDefinitionEntity[]>();
+        for (const r of rows) byKey.set(r.formKey, [...(byKey.get(r.formKey) ?? []), r]);
+        return {
+          items: [...byKey.entries()].map(([key, versions]) => {
+            const draft = versions.find((v) => v.status === "draft");
+            const published = versions.find((v) => v.status === "published");
+            const latest = draft ?? published!;
+            return {
+              key,
+              title: latest.document.title,
+              submitTarget: latest.submitTarget,
+              publishedVersion: published?.version ?? null,
+              publishedAt: published?.publishedAt?.toISOString() ?? null,
+              draftVersion: draft?.version ?? null,
+              draftUpdatedAt: draft?.updatedAt.toISOString() ?? null,
+            };
+          }),
+        };
+      });
+    }),
+);
+
+// --- draft ----------------------------------------------------------------------------------------
+
+export const getDraft = api(
+  { expose: true, auth: true, method: "GET", path: "/forms/:key/draft" },
+  async ({ key }: { key: string }): Promise<FormVersionWire> =>
+    guard(async () => {
+      const a = authorize(false);
+      checkKey(key);
+      return withTenant(await getOrm(), a, async (em) => versionWire(await draftOf(em, key)));
+    }),
+);
+
+interface SaveDraftRequest {
+  key: string;
+  idempotencyKey: Header<"Idempotency-Key">;
+  /** The whole document; `key` and `version` are set by the server. */
+  document: FormDocumentWire;
+}
+
+export const saveDraft = api(
+  { expose: true, auth: true, method: "PUT", path: "/forms/:key/draft" },
+  async (req: SaveDraftRequest): Promise<FormVersionWire> =>
+    guard(async () => {
+      const a = authorize(true);
+      checkKey(req.key);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: `saveDraft:${req.key}`, key: req.idempotencyKey },
+        async () => {
+          const now = new Date();
+          const out = await withTenant(await getOrm(), a, async (em) => {
+            const rows = await rowsOf(em, req.key);
+            const version = nextVersion(
+              rows.filter((r) => r.status === "published").map((r) => r.version),
+            );
+            const prepared = prepareDocument(req.document, req.key, version);
+            if (!prepared.ok) invalid(prepared.issues);
+            const doc: StoredForm = prepared.document;
+            let draft = rows.find((r) => r.status === "draft");
+            if (draft) {
+              draft.document = doc;
+              draft.version = version;
+              draft.submitTarget = doc.submit.target;
+              draft.updatedAt = now;
+            } else {
+              draft = em.create(FormDefinitionRow, {
+                id: newPublicId("formDefinition") as never,
+                tenantId: a.tenantID as never,
+                formKey: req.key,
+                version,
+                status: "draft",
+                document: doc,
+                submitTarget: doc.submit.target,
+                createdBy: a.userID as never,
+                createdAt: now,
+                updatedAt: now,
+                publishedBy: null,
+                publishedAt: null,
+              });
+            }
+            await em.flush();
+            return versionWire(draft);
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "form_definition.draft_saved",
+            scopePath: rootPathOf(a.grantedPaths)!,
+            target: { type: "form_definition", id: out.id },
+            changes: [
+              { field: "key", after: out.key, class: "public" },
+              { field: "version", after: out.version, class: "public" },
+              { field: "fields", after: fieldCount(out.document as StoredForm), class: "public" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return out;
+        },
+      );
+    }),
+);
+
+// --- publish --------------------------------------------------------------------------------------
+
+interface PublishRequest {
+  key: string;
+  idempotencyKey: Header<"Idempotency-Key">;
+}
+
+export const publishForm = api(
+  { expose: true, auth: true, method: "PUT", path: "/forms/:key/publish" },
+  async (req: PublishRequest): Promise<FormVersionWire> =>
+    guard(async () => {
+      const a = authorize(true);
+      checkKey(req.key);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: `publish:${req.key}`, key: req.idempotencyKey },
+        async () => {
+          const now = new Date();
+          const out = await withTenant(await getOrm(), a, async (em) => {
+            const draft = await draftOf(em, req.key);
+            // Re-check: the document format or the target list may have changed since the save.
+            const prepared = prepareDocument(draft.document, req.key, draft.version);
+            if (!prepared.ok) invalid(prepared.issues);
+            draft.status = "published";
+            draft.document = prepared.document;
+            draft.publishedBy = a.userID as never;
+            draft.publishedAt = now;
+            draft.updatedAt = now;
+            await em.flush();
+            return versionWire(draft);
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "form_definition.published",
+            scopePath: rootPathOf(a.grantedPaths)!,
+            target: { type: "form_definition", id: out.id },
+            changes: [
+              { field: "key", after: out.key, class: "public" },
+              { field: "version", after: out.version, class: "public" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return out;
+        },
+      );
+    }),
+);
+
+// --- render ---------------------------------------------------------------------------------------
+
+interface GetPublishedRequest {
+  key: string;
+  /** A specific published version (an older submission); latest when omitted. */
+  version?: Query<number>;
+}
+
+/** What a renderer draws: a published version only, for any member of the academy. */
+export const getPublishedForm = api(
+  { expose: true, auth: true, method: "GET", path: "/forms/:key" },
+  async (req: GetPublishedRequest): Promise<FormVersionWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      checkKey(req.key);
+      return withTenant(await getOrm(), a, async (em) => {
+        const r = await em.findOne(
+          FormDefinitionRow,
+          {
+            formKey: req.key,
+            status: "published",
+            ...(req.version !== undefined ? { version: req.version } : {}),
+          },
+          { orderBy: { version: "desc" } },
+        );
+        if (!r) throw APIError.notFound("form not found");
+        return versionWire(r);
+      });
+    }),
+);

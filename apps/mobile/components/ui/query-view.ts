@@ -1,0 +1,21 @@
+import { isApiError, isNotAvailable } from "@academorix/api";
+
+export type QueryView = "data" | "loading" | "offline" | "notAvailable" | "notFound" | "error";
+
+/**
+ * Which state a query screen shows. Offline wins over a generic error and over a paused
+ * fetch: React Query pauses queries while offline, so without this a cold screen would
+ * show its skeleton forever.
+ */
+export function queryView(
+  q: { data: unknown; isError: boolean; error: unknown; fetchStatus: string },
+  online: boolean,
+): QueryView {
+  if (q.data !== undefined) return "data";
+  if (q.isError) {
+    if (isNotAvailable(q.error)) return "notAvailable";
+    if (isApiError(q.error, "not_found")) return "notFound";
+    return online ? "error" : "offline";
+  }
+  return !online || q.fetchStatus === "paused" ? "offline" : "loading";
+}

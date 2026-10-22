@@ -2,7 +2,9 @@ import { newPublicId } from "@academorix/db";
 import { formatMoney } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { emailFor } from "./core";
+import { envConfig } from "../../lib/env-config";
+import { APP_URL, emailFor, invoicePdfRequest, notificationLink, sessionIcs } from "./core";
+import { overrideEmailSender, type EmailInput } from "./channels";
 import { onLeadMessage } from "./lead-messages";
 import { NOTIFICATION_TEMPLATES } from "./templates";
 
@@ -32,6 +34,48 @@ const note = (
     deepLink: { mobile: "/notifications", console: "/notifications" },
   } as unknown as Parameters<typeof emailFor>[0];
 };
+
+describe("notificationLink (row 11.21)", () => {
+  it("sends the app's pay and sign routes on the site host, everything else on the console", () => {
+    const site = envConfig().siteUrl;
+    expect(notificationLink("/pay/inv_1")).toBe(`${site}/pay/inv_1`);
+    expect(notificationLink("/documents/sign/sgr_1")).toBe(`${site}/documents/sign/sgr_1`);
+    expect(notificationLink("/invoices/inv_1")).toBe(`${APP_URL}/invoices/inv_1`);
+    expect(notificationLink("/notifications")).toBe(`${APP_URL}/notifications`);
+  });
+
+  it("puts the invoice pay link and the sign link in the emails", async () => {
+    const site = envConfig().siteUrl;
+    const due = await emailFor(
+      {
+        ...note("payments.payment_due", {
+          invoiceId: "inv_7",
+          number: "INV-7",
+          amountMinor: 45_000,
+          currency: "AED",
+          dueOn: "2026-11-01",
+        }),
+        deepLink: { mobile: "/invoices/inv_7", console: "/invoices/inv_7" },
+      },
+      academy,
+      en,
+    );
+    expect(due.html).toContain(`${site}/pay/inv_7`);
+    const sign = await emailFor(
+      {
+        ...note("documents.signature_requested", {
+          requestId: "sgr_1",
+          athleteFirstName: "Adam",
+          documentLabel: "Photo consent",
+        }),
+        deepLink: { mobile: "/documents/sign/sgr_1", console: "/people/documents?tab=signatures" },
+      },
+      academy,
+      en,
+    );
+    expect(sign.html).toContain(`${site}/documents/sign/sgr_1`);
+  });
+});
 
 describe("emailFor", () => {
   it("renders a receipt for a payment, a refund decision and a wallet credit", async () => {
@@ -153,5 +197,88 @@ describe("CRM lead messages", () => {
 
   it("emails each lead with an address (skipped without ResendApiKey), never one without", async () => {
     expect(await onLeadMessage(msg())).toEqual({ sent: 0, skipped: 2, failed: 0 });
+  });
+
+  it("puts the signed unsubscribe link in marketing mail and its List-Unsubscribe header", async () => {
+    const url = "https://api.example.test/people/leads/unsubscribe/ten_a.led_1.sig";
+    const sent: EmailInput[] = [];
+    overrideEmailSender(async (i) => {
+      sent.push(i);
+      return { status: "sent", providerRef: "re_test" };
+    });
+    try {
+      const recipient = {
+        leadId: "led_1",
+        name: "Huda Saleh",
+        email: "huda@example.test",
+        phone: null,
+      };
+      await onLeadMessage(
+        msg({ purpose: "marketing", recipients: [{ ...recipient, unsubscribeUrl: url }] }),
+      );
+      expect(sent[0]!.headers?.["List-Unsubscribe"]).toBe(`<${url}>`);
+      expect(sent[0]!.html).toContain(url);
+      // Service mail never carries it, even if a link was attached.
+      sent.length = 0;
+      await onLeadMessage(msg({ recipients: [{ ...recipient, unsubscribeUrl: url }] }));
+      expect(sent[0]!.headers).toBeUndefined();
+      expect(sent[0]!.html).not.toContain(url);
+    } finally {
+      overrideEmailSender(null);
+    }
+  });
+});
+
+describe("session .ics attachment (backlog 11.14)", () => {
+  const data = {
+    eventId: "evt_1",
+    startsAt: "2026-10-12T13:00:00.000Z",
+    endsAt: "2026-10-12T14:00:00.000Z",
+    title: "U10 Training",
+    venue: "Pitch 2",
+  };
+  const at = new Date("2026-10-10T08:00:00Z");
+
+  it("attaches a PUBLISH ics for a moved session and CANCEL for a cancelled one", () => {
+    const moved = sessionIcs(
+      { category: "schedule", kind: "session_changed", data, createdAt: at },
+      at,
+    );
+    const text = Buffer.from(moved!.content, "base64").toString();
+    expect(text).toContain("METHOD:PUBLISH");
+    expect(text).toContain("UID:evt_1@academorix.app");
+    expect(text).toContain("LOCATION:Pitch 2");
+    const gone = sessionIcs(
+      { category: "schedule", kind: "session_cancelled", data, createdAt: at },
+      at,
+    );
+    expect(Buffer.from(gone!.content, "base64").toString()).toContain("STATUS:CANCELLED");
+  });
+
+  it("attaches nothing for other kinds or events without times", () => {
+    expect(
+      sessionIcs({ category: "payments", kind: "payment_due", data, createdAt: at }, at),
+    ).toBeNull();
+    expect(
+      sessionIcs(
+        { category: "schedule", kind: "session_created", data: { eventId: "e" }, createdAt: at },
+        at,
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("invoice PDF attachment (backlog 12.2)", () => {
+  const issued = { category: "payments", kind: "invoice_issued", data: { invoiceId: "inv_1" } };
+
+  it("asks for the Arabic PDF for an Arabic reader and English otherwise", () => {
+    expect(invoicePdfRequest(issued, "ar")).toEqual({ invoiceId: "inv_1", lang: "ar" });
+    expect(invoicePdfRequest(issued, "en")).toEqual({ invoiceId: "inv_1", lang: "en" });
+    expect(invoicePdfRequest(issued, "ru")).toEqual({ invoiceId: "inv_1", lang: "en" });
+  });
+
+  it("attaches nothing to other kinds or without an invoice id", () => {
+    expect(invoicePdfRequest({ ...issued, kind: "payment_due" }, "en")).toBeNull();
+    expect(invoicePdfRequest({ ...issued, data: {} }, "en")).toBeNull();
   });
 });

@@ -12,9 +12,10 @@ import {
   type UaePassGateAction,
 } from "./uae-pass";
 import { deleteUaePassIdentity, persistAfterAccountWrite, userWithIdnHash } from "./uae-pass-store";
+import { recordUaePassProfile } from "./uae-pass-verification";
 
 /*
- * The Better Auth wiring for UAE PASS (backlog 16.3, ADR 0012): the provider config for this
+ * The Better Auth wiring for UAE PASS (backlog 16.3, ADR 0030): the provider config for this
  * environment, the `user.validateUserInfo` gate and the account database hooks. better-auth.ts
  * mounts them; everything here is a no-op for every other provider.
  */
@@ -26,6 +27,7 @@ export function uaePassProvider(basePath: string) {
     authBaseURL: `${envConfig().apiBaseUrl}${basePath}`,
     postLogoutURL: consolePage("/sign-in"),
     crypto: { keyring: uaePassIdnKeyring, hashKey: uaePassIdnHashKey },
+    onProfile: recordUaePassProfile,
   });
 }
 

@@ -1,17 +1,23 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text, View, TextInput } from "react-native";
-import { Button } from "heroui-native";
+import { Linking, ScrollView, Text, View } from "react-native";
+import { Button, Input, Label, TextField } from "heroui-native";
 
 import { Title } from "@/components/ui/typography";
 import { useSession } from "@/lib/session";
 import { useI18n } from "@/lib/i18n";
 import { useRequestAccountDeletion } from "@academorix/api/react";
-import { ApiError } from "@academorix/api";
+import { ApiError, isApiError } from "@academorix/api";
+import { consoleUrl } from "@/lib/console-url";
 import { AUTH_FORM_MAX_WIDTH } from "@/lib/layout";
 import { verticalScrollProps } from "@/lib/scroll";
 
 /** On an iPad the sheet is wider than a phone: the form keeps the Auth Frame's column width. */
+/** The identity service's stable refusal for an academy owner (spec 054 B9). */
+const OWNER_REFUSED = "transfer ownership first";
+/** Where an owner assigns another owner: the console's users settings. */
+const OWNERSHIP_URL = consoleUrl("/settings/users");
+
 const SHEET_CONTENT = {
   width: "100%",
   maxWidth: AUTH_FORM_MAX_WIDTH + 40,
@@ -30,6 +36,7 @@ export default function AccountDeletionScreen() {
   const { signOut } = useSession();
   const [confirmText, setConfirmText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [ownerRefused, setOwnerRefused] = useState(false);
   const deletionMutation = useRequestAccountDeletion();
 
   const canConfirm = confirmText === "DELETE";
@@ -39,14 +46,19 @@ export default function AccountDeletionScreen() {
     if (!canConfirm || isDeleting) return;
 
     setError(null);
+    setOwnerRefused(false);
     try {
       await deletionMutation.mutateAsync();
       // Sign out and return to sign-in screen
       signOut();
       router.replace("/sign-in");
     } catch (e) {
+      if (isApiError(e, "failed_precondition") && e.message === OWNER_REFUSED) {
+        setOwnerRefused(true);
+        return;
+      }
       const err = e instanceof ApiError ? e : null;
-      setError(err?.message ?? "An error occurred");
+      setError(err?.message ?? t("accountDeletion.error"));
     }
   };
 
@@ -65,24 +77,42 @@ export default function AccountDeletionScreen() {
         <Text className="font-body text-muted">{t("accountDeletion.retention")}</Text>
       </View>
 
-      <View style={{ gap: 12 }}>
-        <Text className="font-body-semibold text-text">{t("accountDeletion.confirmLabel")}</Text>
-        <TextInput
+      <TextField isDisabled={isDeleting}>
+        <Label className="font-body-semibold">{t("accountDeletion.confirmLabel")}</Label>
+        <Input
+          testID="accountDeletion.confirmInput"
           accessibilityLabel={t("accountDeletion.confirmHint")}
           value={confirmText}
           onChangeText={setConfirmText}
           placeholder={t("accountDeletion.placeholder")}
-          className="rounded-md border border-border bg-surface px-3 py-2 font-body text-text"
-          editable={!isDeleting}
+          className="font-body"
           autoCapitalize="characters"
           autoCorrect={false}
         />
-      </View>
+      </TextField>
 
       {error ? <Text className="font-body text-destructive">{error}</Text> : null}
 
+      {ownerRefused ? (
+        <View style={{ gap: 12 }}>
+          <Text className="font-body text-destructive">{t("accountDeletion.ownerRefused")}</Text>
+          {OWNERSHIP_URL ? (
+            <Button
+              variant="secondary"
+              onPress={() => void Linking.openURL(OWNERSHIP_URL)}
+              accessibilityLabel={t("accountDeletion.openConsole")}
+            >
+              <Button.Label className="font-body-semibold">
+                {t("accountDeletion.openConsole")}
+              </Button.Label>
+            </Button>
+          ) : null}
+        </View>
+      ) : null}
+
       <View style={{ gap: 12, paddingTop: 16 }}>
         <Button
+          testID="accountDeletion.confirm"
           variant="danger"
           size="lg"
           isDisabled={!canConfirm || isDeleting}
@@ -97,6 +127,7 @@ export default function AccountDeletionScreen() {
           variant="secondary"
           size="lg"
           isDisabled={isDeleting}
+          testID="accountDeletion.cancel"
           onPress={handleCancel}
           accessibilityLabel={t("common.cancel")}
         >

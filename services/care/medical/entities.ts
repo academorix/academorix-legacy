@@ -76,6 +76,24 @@ export const InjuryRow = defineEntity({
   },
 });
 
+/** Clinical kinds sit behind a RESTRICTIVE policy: only `withClinical` sees or writes them. */
+export const InjuryEntryRow = defineEntity({
+  name: "InjuryEntryRow",
+  tableName: "injury_entries",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("injuryEntry"),
+    ...tenantColumns(),
+    injuryId: publicIdRef("injury"),
+    kind: p.text(),
+    body: p.text(),
+    fileId: publicIdRef("file").nullable(),
+    enteredOn: p.text(),
+    recordedBy: publicIdRef("user"),
+    recordedAt: ts(),
+  },
+});
+
 export const ClearanceRow = defineEntity({
   name: "ClearanceRow",
   tableName: "clearances",
@@ -97,8 +115,31 @@ export const ClearanceRow = defineEntity({
   },
 });
 
-export const ENTITIES = [CardRow, ProfileRow, ClinicalRow, InjuryRow, ClearanceRow];
+/** The clearance cron's once-only marks (row 2.55); `clearances` itself is append-only. */
+export const ClearanceReminderRow = defineEntity({
+  name: "ClearanceReminderRow",
+  tableName: "clearance_reminders",
+  filters: tenantFilters(),
+  properties: {
+    id: p.text().primary(),
+    ...tenantColumns(),
+    clearanceId: publicIdRef("clearance"),
+    step: p.text(),
+    sentAt: ts(),
+  },
+});
+
+export const ENTITIES = [
+  CardRow,
+  ProfileRow,
+  ClinicalRow,
+  InjuryRow,
+  InjuryEntryRow,
+  ClearanceRow,
+  ClearanceReminderRow,
+];
 
 export type Card = InferEntity<typeof CardRow>;
 export type Injury = InferEntity<typeof InjuryRow>;
+export type InjuryEntryEntity = InferEntity<typeof InjuryEntryRow>;
 export type ClearanceEntity = InferEntity<typeof ClearanceRow>;

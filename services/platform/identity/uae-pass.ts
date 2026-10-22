@@ -4,7 +4,7 @@ import type { Keyring } from "@academorix/backend-kit/token-crypto";
 import type { GenericOAuthConfig } from "better-auth/plugins";
 
 /*
- * UAE PASS (backlog 16.3, ADR 0012) as a Better Auth generic-OAuth provider.
+ * UAE PASS (backlog 16.3, ADR 0030) as a Better Auth generic-OAuth provider.
  *
  *   authorize  GET  <host>/idshub/authorize   state (Better Auth, bound to the browser), the exact
  *                                              registered redirect URI, acr_values, scope
@@ -18,7 +18,7 @@ import type { GenericOAuthConfig } from "better-auth/plugins";
  * logs and clients only ever see the profile without it. The verified attributes are persisted
  * after Better Auth links / signs in the account (`uae-pass-store.ts`, account database hooks).
  *
- * Policy (ADR 0012):
+ * Policy (ADR 0030):
  *   - sign-in to an account already linked to this UAE PASS uuid: any user type (SOP1 = login only);
  *   - link: only by a signed-in user (Settings → Security), only SOP2 / SOP3, never implicitly
  *     because an Academorix account has the same email (Better Auth would otherwise auto-link);
@@ -105,6 +105,44 @@ export interface UaePassPublicProfile {
 
 export function uaePassHost(production: boolean): string {
   return production ? "https://id.uaepass.ae" : "https://stg-id.uaepass.ae";
+}
+
+export type UaePassLevel = "sop1" | "sop2" | "sop3";
+
+/** `userType` → level; anything unknown counts as the lowest (sign-in only, not verified). */
+export function uaePassLevel(userType: string | undefined): UaePassLevel {
+  const t = userType?.trim().toLowerCase();
+  return t === "sop2" || t === "sop3" ? t : "sop1";
+}
+
+/** "Verified identity" needs SOP2/3 (Emirates ID checked by UAE PASS); SOP1 is sign-in only. */
+export function isVerifiedLevel(level: string | null | undefined): boolean {
+  return level === "sop2" || level === "sop3";
+}
+
+/** The verified EN / AR names from a profile (null when UAE PASS sent none). */
+export function verifiedNames(p: UaePassProfile): { en: string | null; ar: string | null } {
+  const join = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(" ").trim();
+  return {
+    en: p.fullnameEN?.trim() || join(p.firstnameEN, p.lastnameEN) || null,
+    ar: p.fullnameAR?.trim() || join(p.firstnameAR, p.lastnameAR) || null,
+  };
+}
+
+/** The level + names part of an identity, for `uae_pass_links` (ADR 0011, 16.6). No Emirates ID. */
+export function levelProfileOf(i: UaePassIdentity): UaePassProfile {
+  const a = i.attributes;
+  const v = (x: string | null) => x ?? undefined;
+  return {
+    uuid: i.subject,
+    userType: i.userType,
+    fullnameEN: v(a.fullNameEn),
+    fullnameAR: v(a.fullNameAr),
+    firstnameEN: v(a.firstNameEn),
+    lastnameEN: v(a.lastNameEn),
+    firstnameAR: v(a.firstNameAr),
+    lastnameAR: v(a.lastNameAr),
+  };
 }
 
 /** Whether a user type has the Emirates ID verified (what "verified with UAE PASS" means). */
@@ -337,6 +375,8 @@ export interface UaePassOAuthOptions {
   hostOverride?: string;
   /** Tests only: the HTTP client for the userinfo call (the token call uses Better Auth's). */
   fetch?: FetchLike;
+  /** Records the level + verified names (`uae_pass_links`, 16.6); never sees the Emirates ID. */
+  onProfile?: (profile: UaePassProfile) => Promise<void>;
 }
 
 /** The exact redirect URI registered with UAE PASS for this environment. */
@@ -426,6 +466,7 @@ export function uaePassOAuth(
       const identity = await fetchUaePassIdentity(userInfoUrl, tokens.accessToken, opts.crypto, f);
       if (!identity) return null;
       holdPendingIdentity(identity);
+      await opts.onProfile?.(levelProfileOf(identity));
       return publicProfileOf(identity);
     },
     mapProfileToUser: (profile) => mapUaePassProfile(profile),

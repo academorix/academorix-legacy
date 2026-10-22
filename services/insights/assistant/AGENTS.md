@@ -12,6 +12,12 @@
   capabilities refuse oversight reads (membership only).
 - Outputs are drafts: nothing here writes to a product record. Assessment suggestions are
   validated against `sport(key)` before they are returned.
+- `run.ts` holds back a draft that introduces special-category vocabulary (EN / AR / RU) the
+  model was not sent (`checks.ts`): one regeneration, then `failed_precondition`.
+- Every run answer is stored in `ai_drafts` with its check results (`checkDraft`); a held draft
+  keeps no text. A new check is added to `checkDraft` (and its `DraftChecks` field), never run
+  outside it. Only the asker reads a draft or leaves feedback (`drafts.ts`); drafts are purged
+  after 90 days (`jobs.ts`). `ai` (os tier) never stores an output — drafts live here.
 - Prompts are capped at `ASSISTANT_MAX_PROMPT` (2000) characters.
 
 ## PII
@@ -24,3 +30,7 @@
 | Launch-list membership                        | `assistant_waitlist` | internal | the user's own flag                                         |
 | Capability context (first names, ages, teams, attendance, attributes, sessions, thread bodies) | memory only | personal | allow-listed per capability; sent to `ai` (redacted there); never stored |
 | Chat history                                  | the client           | personal | sent per question; never stored server-side                 |
+| Onboarding guide message (`onboarding.guide`, row 20.20) | memory only | internal | founder's description of the academy; context is the step's field allow-list only (no tenant records); proposals validated by `parseGuideAnswer`; owner / `settings.tenant.edit` only; never stored |
+| AI draft text (may name a child) + check results | `ai_drafts`       | personal | the asker only; empty when held; purged after 90 days; never in logs, audit or events |
+| Draft feedback (verdict, note)                | `ai_feedback`        | personal | the asker only; deleted with its draft                      |
+| Tenant ids the retention job visits           | `known_tenants`      | internal | global by design (ids only)                                 |

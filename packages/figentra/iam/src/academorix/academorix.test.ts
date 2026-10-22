@@ -12,6 +12,8 @@ import {
   grantsFromMe,
   resolvePermissions,
   roleCan,
+  STAFF_MODE_ROLE_KEYS,
+  roleMayHave,
   subjectFromMe,
   tenancyPermissionCheck,
   type AcademorixGrant,
@@ -21,6 +23,19 @@ import {
 const NOW = new Date("2026-09-28T09:00:00Z");
 
 describe("the Academorix catalog and roles", () => {
+  it("staff mode roles are console roles, never coach / dsl / viewer (spec 054 D1)", () => {
+    expect([...STAFF_MODE_ROLE_KEYS]).toEqual([
+      "owner",
+      "admin",
+      "branch_manager",
+      "front_desk",
+      "finance",
+      "medical",
+    ]);
+    for (const key of ["coach", "head_coach", "dsl", "viewer"])
+      expect(STAFF_MODE_ROLE_KEYS).not.toContain(key);
+  });
+
   it("every permission is held by at least one role", () => {
     const orphans = ACADEMORIX_PERMISSIONS.keys.filter(
       (p) => academorixIam.rolesWith(p, { includeConditional: true }).length === 0,
@@ -56,6 +71,7 @@ describe("the Academorix catalog and roles", () => {
     ["structure.edit", ["owner", "admin"]], // STRUCTURE_ADMIN_ROLES
     ["athletes.create", ["owner", "admin", "front_desk"]], // ATHLETE_WRITE_ROLES
     ["athletes.edit", ["owner", "admin", "front_desk"]],
+    ["households.view", ["owner", "admin", "branch_manager", "front_desk"]], // Families (2026-10-18)
     ["athletes.status", ["owner", "admin", "branch_manager"]], // ATHLETE_STATUS_ROLES
     ["transfers.request", ["owner", "admin", "branch_manager", "front_desk"]], // TRANSFER_REQUEST_ROLES
     ["transfers.approve", ["owner", "admin", "branch_manager"]], // TRANSFER_APPROVER_ROLES
@@ -79,6 +95,13 @@ describe("the Academorix catalog and roles", () => {
       readonly string[],
     ][])
       expect([p, consoleRolesWith(p)]).toEqual([p, roles]);
+  });
+
+  it("lets the head coach, not a coach, correct a submitted register (spec 058 §10)", () => {
+    expect(roleMayHave("head_coach", "attendance.correct")).toBe(true);
+    expect(roleMayHave("coach", "attendance.correct")).toBe(false);
+    expect(roleMayHave("coach", "attendance.take")).toBe(true);
+    expect(consoleRolesWith("attendance.correct")).toEqual(["owner", "admin"]);
   });
 
   it("maps domain roles (parent_guardian → guardian)", () => {

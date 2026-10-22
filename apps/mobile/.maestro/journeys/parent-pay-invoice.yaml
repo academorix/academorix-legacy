@@ -14,7 +14,7 @@ tags: [journey, family, payments]
     file: ../subflows/sign-in-live.yaml
     env:
       NAME: Sara Al Mansoori
-      DEMO_PASSWORD: ${DEMO_PASSWORD}
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
 - extendedWaitUntil:
     visible: "Home"
     timeout: 30000
@@ -23,11 +23,15 @@ tags: [journey, family, payments]
     visible: "Open invoices"
     timeout: 20000
 - scrollUntilVisible:
-    element: "Invoice .*"
+    element:
+      id: "payments.invoice.*"
     direction: DOWN
-- tapOn: "Invoice .*"
+- tapOn:
+    id: "payments.invoice.*"
+    index: 0
 - assertVisible: "Amount due"
-- tapOn: "Pay .*"
+- tapOn:
+    id: "invoice.pay"
 - extendedWaitUntil:
     visible: "Card for the rest|Use a new card|Pay AED.*"
     timeout: 20000
@@ -54,4 +58,4 @@ tags: [journey, family, payments]
     timeout: 60000
 - takeScreenshot: parent-invoice-paid
 - assertVisible: "Total"
-- runFlow: ../subflows/sign-out.yaml
+- runFlow: ../subflows/sign-out-persona.yaml

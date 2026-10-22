@@ -13,7 +13,7 @@ export const AUTH_SECRET_NAMES = [
   "GoogleClientSecret",
   "AppleClientSecret",
   "MicrosoftClientSecret",
-  // UAE PASS (backlog 16.3, ADR 0012): client id + secret, the Emirates ID keyring and hash key.
+  // UAE PASS (backlog 16.3, ADR 0030): client id + secret, the Emirates ID keyring and hash key.
   "UaePassClientId",
   "UaePassClientSecret",
   "UaePassIdnEncryptionKey",
@@ -87,12 +87,17 @@ export const ACADEMORIX_AUTH_SERVER = defineAuthServerConfig({
   // Workspace console hosts (TASKLIST 3.6, recommended option): `<slug>.console.academorix.com`
   // and `<slug>.staging.console.academorix.com`; `*.academorix.app` stays trusted while old links
   // still point there. The host is only ever a hint.
+  // ADR 0014: workspaces move to one label under the apex, `<slug>.academorix.com`.
   trustedOrigins: [
+    "https://*.academorix.com",
     "https://console.academorix.com",
     "https://staging.console.academorix.com",
     "https://*.console.academorix.com",
     "https://*.staging.console.academorix.com",
     "https://*.academorix.app",
+    // The ops console (ADR-0015): its Worker forwards the browser's Origin on sign-in.
+    "https://ops.academorix.com",
+    "https://staging.ops.academorix.com",
   ],
   secret: "BetterAuthSecret",
   // Platform Minimum (spec 044, owner decision 2026-10-04): 8–128 + common list + breach check.

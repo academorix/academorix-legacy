@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
+import { stegaClean } from "next-sanity";
 import { notFound } from "next/navigation";
 
 import { TranslationNotice } from "@/components/site/translation-notice";
-import { DEFAULT_LOCALE, isLocale, type Locale } from "@/lib/i18n/locale";
+import { DEFAULT_LOCALE, isLocale, localePath, type Locale } from "@/lib/i18n/locale";
 import {
   getAll,
   getPage,
   getSiteSettings,
+  pathOf,
   type AnyDoc,
   type DocType,
   type SiteSettingsDoc,
 } from "@/lib/marketing/content";
+import { breadcrumbLd } from "@/lib/marketing/ld";
 import { docMetadata } from "@/lib/marketing/seo";
+import { SITE_NAME, absoluteUrl } from "@/lib/marketing/site";
 
 import { DocPage } from "./doc-page";
 import { JsonLd } from "./json-ld";
@@ -31,7 +35,27 @@ export function LocalizedDocPage({ doc, locale }: { doc: AnyDoc; locale: Locale 
         />
       ) : null}
       <DocPage doc={doc} locale={locale} />
+      {doc._type === "page" ? null : <DocBreadcrumbLd doc={doc} locale={locale} />}
     </>
+  );
+}
+
+/** BreadcrumbList for a collection document: home → its index page (e.g. /solutions) → itself. */
+async function DocBreadcrumbLd({ doc, locale }: { doc: AnyDoc; locale: Locale }) {
+  const path = pathOf(doc);
+  const index = await getPage("page", path.split("/")[1] ?? "", locale);
+  const crumb = (name: string, p: string) => ({
+    name: stegaClean(name),
+    url: absoluteUrl(localePath(p, locale)),
+  });
+  return (
+    <JsonLd
+      data={breadcrumbLd([
+        crumb(SITE_NAME, "/"),
+        ...(index ? [crumb(index.seo.title, pathOf(index))] : []),
+        crumb(doc.seo.title, path),
+      ])}
+    />
   );
 }
 
@@ -46,7 +70,10 @@ export function pageRoute(
     jsonLd?: (
       settings: SiteSettingsDoc,
       locale: Locale,
-    ) => Record<string, unknown> | Promise<Record<string, unknown>>;
+    ) =>
+      | Record<string, unknown>
+      | Record<string, unknown>[]
+      | Promise<Record<string, unknown> | Record<string, unknown>[]>;
   } = {},
 ) {
   type Params = { params: Promise<{ locale: string }> };

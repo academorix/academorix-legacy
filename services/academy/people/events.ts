@@ -30,13 +30,20 @@ export interface AthleteRegisteredV1 {
     startedOn: string;
   } | null;
   /** The first membership to create, when the flow chose a plan. */
-  membership: { planId: string; payerUserId: string } | null;
+  membership: {
+    planId: string;
+    payerUserId: string;
+    /** Additive (row 12.17): a promo code for the first invoice, typed by the reviewer. */
+    promoCode?: string | null;
+  } | null;
   source: "create" | "import" | "registration" | "offer";
   /** The registration / offer id when `source` is one of those. */
   sourceId: string | null;
   /** Who did it (a user id), or null for the scheduled sweep. */
   actorUserId: string | null;
   occurredAt: string;
+  // --- additive (row 15.25): the registration's referral code; marketing attributes it.
+  referralCode?: string | null;
 }
 
 export const athleteRegistered = new Topic<AthleteRegisteredV1>("athlete-registered", {
@@ -148,9 +155,16 @@ export interface LeadMessageRequestedV1 {
   dedupeKey: string;
   tenantId: string;
   purpose: "service" | "marketing";
-  channel: "email" | "whatsapp";
+  channel: "email" | "whatsapp" | "sms";
   body: string;
-  recipients: { leadId: string; name: string; email: string | null; phone: string | null }[];
+  recipients: {
+    leadId: string;
+    name: string;
+    email: string | null;
+    phone: string | null;
+    /** Signed one-click opt-out (marketing email only; absent on older messages). */
+    unsubscribeUrl?: string | null;
+  }[];
   sentByUserId: string;
   occurredAt: string;
 }
@@ -219,6 +233,8 @@ export interface DocumentChangedV1 {
     verifiedByName: string | null;
     verifiedAt: string | null;
     numberMasked: string | null;
+    /** The record that replaced this one (row 2.62; optional so an older message still parses). */
+    replacedById?: string | null;
   };
 }
 

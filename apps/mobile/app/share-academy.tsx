@@ -1,26 +1,27 @@
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Button } from "heroui-native";
 import { Link2 } from "lucide-react-native";
 import { ScrollView, Share, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
-import { consoleUrl } from "@/lib/console-url";
 import { setFirstRunFlag } from "@/lib/first-run-store";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useSession } from "@/lib/session";
+import { siteUrl } from "@/lib/site-url";
 
 /**
  * Share-your-academy-link sheet (TASKLIST 5.8) for console staff. The link is the academy's
- * join address on the web console; until `/join/:token` exists (TASKLIST 4.3) it is the
- * academy-slug placeholder `/join/<slug>`.
+ * join address on the public site — the same host as the invite emails (`<site>/join/…`), so it
+ * opens the app through universal links and otherwise the generic web join page. Until a public
+ * academy join flow exists (TASKLIST 4.3) it carries the academy slug.
  */
 export default function ShareAcademy() {
   const { t } = useI18n();
   const { me } = useSession();
   const tenant = me?.memberships.find((m) => m.tenant.id === me.activeTenantId)?.tenant;
-  const url = tenant ? consoleUrl(`/join/${tenant.slug}`) : null;
+  const url = tenant ? siteUrl(`/join/${tenant.slug}`) : null;
   const academy = tenant?.name ?? "";
 
   return (

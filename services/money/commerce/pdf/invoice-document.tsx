@@ -12,6 +12,7 @@ import {
   View,
   type FontFace,
 } from "@academorix/pdf";
+import QRCode from "qrcode";
 
 import { FONT_DATA } from "./font-data";
 import { WORDMARKS } from "./logo-data";
@@ -48,6 +49,8 @@ export interface InvoicePdfData {
     vatNumber: string | null;
     crNumber: string | null;
   } | null;
+  /** The ZATCA QR payload (base64 TLV) of a KSA issuer's invoice; null elsewhere — no QR block. */
+  zatcaQr: string | null;
 }
 
 const T = {
@@ -72,6 +75,7 @@ const T = {
     crNo: "CR no.",
     noEntity: "Invoicing entity not set",
     poweredBy: "Powered by",
+    zatcaQr: "Scan to verify this e-invoice (ZATCA)",
     page: (n: number, of: number) => `Page ${n} of ${of}`,
     statuses: {
       draft: "Draft",
@@ -103,6 +107,7 @@ const T = {
     crNo: "السجل التجاري",
     noEntity: "جهة الفوترة غير محددة",
     poweredBy: "بدعم من",
+    zatcaQr: "امسح الرمز للتحقق من الفاتورة الإلكترونية (هيئة الزكاة والضريبة والجمارك)",
     page: (n: number, of: number) => `صفحة ${n} من ${of}`,
     statuses: {
       draft: "مسودة",
@@ -321,29 +326,48 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
             ])}
           />
 
-          <View style={{ marginTop: 18, width: 230, alignSelf: rtl ? "flex-start" : "flex-end" }}>
-            {totals.map(([k, v, grand]) => (
-              <View
-                key={k}
-                style={{
-                  flexDirection: row,
-                  justifyContent: "space-between",
-                  marginBottom: 4,
-                  ...(grand
-                    ? { borderTopWidth: 2, borderTopColor: C.ink, paddingTop: 6, marginTop: 4 }
-                    : {}),
-                }}
-              >
-                <Text style={grand ? { fontWeight: 700, fontSize: 12 } : {}}>{k}</Text>
-                <Text style={grand ? { fontWeight: 700, fontSize: 12 } : {}}>{v}</Text>
-              </View>
-            ))}
-            {data.amountDueMinor !== data.totalMinor && (
-              <View style={{ flexDirection: row, justifyContent: "space-between" }}>
-                <Text style={{ fontWeight: 700 }}>{t.amountDue}</Text>
-                <Text style={{ fontWeight: 700 }}>{money(data.amountDueMinor)}</Text>
-              </View>
-            )}
+          <View
+            style={{
+              marginTop: 18,
+              flexDirection: row,
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+            }}
+          >
+            <View style={{ width: 150 }}>
+              {data.zatcaQr ? (
+                <View>
+                  <ZatcaQr payload={data.zatcaQr} size={96} />
+                  <Text style={{ fontSize: 7, color: C.muted, marginTop: 4, textAlign: start }}>
+                    {t.zatcaQr}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+            <View style={{ width: 230 }}>
+              {totals.map(([k, v, grand]) => (
+                <View
+                  key={k}
+                  style={{
+                    flexDirection: row,
+                    justifyContent: "space-between",
+                    marginBottom: 4,
+                    ...(grand
+                      ? { borderTopWidth: 2, borderTopColor: C.ink, paddingTop: 6, marginTop: 4 }
+                      : {}),
+                  }}
+                >
+                  <Text style={grand ? { fontWeight: 700, fontSize: 12 } : {}}>{k}</Text>
+                  <Text style={grand ? { fontWeight: 700, fontSize: 12 } : {}}>{v}</Text>
+                </View>
+              ))}
+              {data.amountDueMinor !== data.totalMinor && (
+                <View style={{ flexDirection: row, justifyContent: "space-between" }}>
+                  <Text style={{ fontWeight: 700 }}>{t.amountDue}</Text>
+                  <Text style={{ fontWeight: 700 }}>{money(data.amountDueMinor)}</Text>
+                </View>
+              )}
+            </View>
           </View>
 
           {data.notes ? (
@@ -392,5 +416,28 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
         </View>
       </Page>
     </Document>
+  );
+}
+
+/**
+ * The ZATCA QR as vector modules in one path (no raster). The payload is the base64 TLV itself,
+ * as ZATCA's scanner reads it; a 4-module quiet zone keeps it scannable.
+ */
+export function zatcaQrPath(payload: string): { d: string; size: number } {
+  const { modules } = QRCode.create(payload, { errorCorrectionLevel: "M" });
+  const quiet = 4;
+  let d = "";
+  for (let r = 0; r < modules.size; r++)
+    for (let c = 0; c < modules.size; c++)
+      if (modules.get(r, c)) d += `M${c + quiet} ${r + quiet}h1v1h-1z`;
+  return { d, size: modules.size + quiet * 2 };
+}
+
+function ZatcaQr({ payload, size }: { payload: string; size: number }) {
+  const qr = zatcaQrPath(payload);
+  return (
+    <Svg width={size} height={size} viewBox={`0 0 ${qr.size} ${qr.size}`}>
+      <Path d={qr.d} fill={C.ink} />
+    </Svg>
   );
 }

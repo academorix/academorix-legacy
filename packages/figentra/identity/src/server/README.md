@@ -29,7 +29,7 @@ the backend `identity` service.
 | `magicLink`                        | Single use, 15 minutes, sent with Resend.                                                  |
 | `phoneNumber`                      | Phone sign-in and verification; Twilio Verify sends the code (WhatsApp, SMS fallback). |
 | `apiKey`                           | API keys bound to a tenant, for integrations.                                              |
-| `genericOAuth`                     | UAE PASS sign-in and link (ADR 0012); on only where both `UaePass*` client secrets are set. |
+| `genericOAuth`                     | UAE PASS sign-in and link (ADR 0030); on only where both `UaePass*` client secrets are set. |
 | `sso` (later)                      | SAML / OIDC for large academy groups.                                                      |
 
 ## Secrets (names only)

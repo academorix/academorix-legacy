@@ -1,9 +1,9 @@
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { useCallback, useRef, useState } from "react";
 import { FlatList, ScrollView, Text, View, useWindowDimensions } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
+import { useReducedMotion } from "@/lib/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Illustration, type SpotName } from "@/components/brand/illustration";
@@ -16,13 +16,12 @@ const PAGES = [
   { key: "register", art: "welcome-register" },
   { key: "family", art: "welcome-family" },
   { key: "safety", art: "welcome-safety" },
-  { key: "progress", art: "welcome-progress" },
 ] as const satisfies readonly { key: string; art: SpotName }[];
 
 const viewable = { itemVisiblePercentThreshold: 60 };
 
 /**
- * The welcome carousel: four values, shown once before sign-in (and replayable from Settings →
+ * The welcome carousel (spec 057 V.32): three values, shown once before sign-in (and replayable from Settings →
  * Tours with `?replay=1`, signed in). The list is direction-agnostic: the page index comes from
  * viewability and moves with `scrollToIndex`, never a raw x offset, so RTL (page 1 at the right)
  * needs no special case. Programmatic scrolls do not animate with Reduce Motion on.
@@ -50,6 +49,13 @@ export default function Welcome() {
     if (!replaying) router.replace("/sign-in");
     else if (router.canGoBack()) router.back();
     else router.replace("/");
+  };
+
+  /** "I have an invite" / "Find my academy": formSheets over the welcome, which counts as seen. */
+  const openSheet = (path: "/have-invite" | "/find-academy") => {
+    void markWelcomeSeen();
+    void Haptics.selectionAsync();
+    router.push(path);
   };
 
   const next = () => {
@@ -155,6 +161,32 @@ export default function Welcome() {
           >
             <Button.Label className="font-body-semibold">{t("mobile.welcome.signIn")}</Button.Label>
           </Button>
+        )}
+        {replaying ? null : (
+          <View className="flex-row justify-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              testID="welcome.haveInvite"
+              accessibilityLabel={t("mobile.welcome.haveInvite")}
+              onPress={() => openSheet("/have-invite")}
+            >
+              <Button.Label className="font-body-semibold">
+                {t("mobile.welcome.haveInvite")}
+              </Button.Label>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              testID="welcome.findAcademy"
+              accessibilityLabel={t("mobile.welcome.findAcademy")}
+              onPress={() => openSheet("/find-academy")}
+            >
+              <Button.Label className="font-body-semibold">
+                {t("mobile.welcome.findAcademy")}
+              </Button.Label>
+            </Button>
+          </View>
         )}
       </View>
     </View>

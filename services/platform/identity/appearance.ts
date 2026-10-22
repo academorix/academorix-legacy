@@ -1,25 +1,28 @@
 import { fromPublicId } from "@academorix/db";
-import { DEFAULT_APPEARANCE, MODE_PREFERENCES, TEXT_SIZES } from "@academorix/theming";
-import { VENDORED_PRESETS } from "@academorix/theming/presets";
 import { api, APIError, type Header } from "encore.dev/api";
+import { settings } from "~encore/clients";
 
 import { caller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { db } from "./db";
+import { appearanceRules } from "./settings";
 
 /*
  * A member's Appearance Preference (spec 043, requirement 8): mode, colour preset and text
  * size. Personal — stored per user, not per academy (the academy's mode lock is applied when
- * the theme is computed). Every read and write is the caller's own row: there is no user id
- * in the request. Saved here and on the device, so a new device inherits it on sign-in (8.7).
+ * the theme is computed). Every read and write is the caller's own: there is no user id in the
+ * request. Saved server-side and on the device, so a new device inherits it on sign-in (8.7).
+ * `GET /me/config` carries the same object as `appearance`.
  *
  *   GET   /identity/me/appearance   null until the member first saves one
- *   PATCH /identity/me/appearance   idempotent upsert
+ *   PATCH /identity/me/appearance   idempotent partial update
  *
- * INTEGRATION(049): becomes the user-scope settings keys appearance.mode / .preset / .textSize.
- * INTEGRATION(042): `GET /me/config` carries the same object as `appearance`.
+ * Storage (spec 049): the user-scope settings keys `appearance.mode | .preset | .textSize`
+ * (declared in ./settings.ts), written through `settings.putValue` as the caller. A member's
+ * former `user_preferences` row is moved into those keys on their first read, then deleted —
+ * the copy is idempotent (an equal value is left alone), so two racing reads move it once.
  */
 
 export interface UserAppearanceWire {
@@ -36,27 +39,53 @@ export interface MyAppearanceResponse {
   appearance: UserAppearanceWire | null;
 }
 
-const PRESETS = new Set(["academy", ...VENDORED_PRESETS.map((p) => p.id)]);
+const FIELDS = ["mode", "preset", "textSize"] as const;
+type Field = (typeof FIELDS)[number];
+const KEY: Record<Field, string> = {
+  mode: "appearance.mode",
+  preset: "appearance.preset",
+  textSize: "appearance.textSize",
+};
 
-type Row = { mode: string; preset: string; text_size: string; updated_at: Date };
-const toWire = (r: Row): UserAppearanceWire => ({
-  mode: r.mode,
-  preset: r.preset,
-  textSize: r.text_size,
-  updatedAt: r.updated_at.toISOString(),
-});
+/** Copy the caller's former `user_preferences` row into Setting Values, then drop it. */
+async function moveLegacyRow(userId: string): Promise<void> {
+  const uid = fromPublicId("user", userId);
+  const row = await db.queryRow<{ mode: string; preset: string; text_size: string }>`
+    SELECT mode, preset, text_size FROM user_preferences WHERE user_id = ${uid}`;
+  if (!row) return;
+  const values: Record<Field, string> = {
+    mode: row.mode,
+    preset: row.preset,
+    textSize: row.text_size,
+  };
+  await settings.importLegacyOverrides({
+    rows: FIELDS.map((f) => ({ layer: "user" as const, userId, key: KEY[f], value: values[f] })),
+    actor: userId,
+  });
+  await db.exec`DELETE FROM user_preferences WHERE user_id = ${uid}`;
+}
+
+async function readAppearance(userId: string): Promise<UserAppearanceWire | null> {
+  await moveLegacyRow(userId);
+  const { entries } = await settings.userValuesInternal({ keys: FIELDS.map((f) => KEY[f]) });
+  if (!entries.some((e) => e.stored)) return null;
+  const at = (f: Field) => entries.find((e) => e.key === KEY[f])!;
+  return {
+    mode: String(at("mode").value),
+    preset: String(at("preset").value),
+    textSize: String(at("textSize").value),
+    updatedAt: entries
+      .map((e) => e.updatedAt ?? "")
+      .sort()
+      .at(-1)!,
+  };
+}
 
 /** `GET /identity/me/appearance` */
 export const myAppearance = api(
   { expose: true, auth: true, method: "GET", path: "/identity/me/appearance" },
   async (): Promise<MyAppearanceResponse> =>
-    guard(async () => {
-      const a = caller();
-      const row = await db.queryRow<Row>`
-        SELECT mode, preset, text_size, updated_at FROM user_preferences
-         WHERE user_id = ${fromPublicId("user", a.userID)}`;
-      return { appearance: row ? toWire(row) : null };
-    }),
+    guard(async () => ({ appearance: await readAppearance(caller().userID) })),
 );
 
 export interface SaveAppearanceRequest {
@@ -72,28 +101,27 @@ export const saveMyAppearance = api(
   async (req: SaveAppearanceRequest): Promise<MyAppearanceResponse> =>
     guard(async () => {
       const a = caller();
-      if (req.mode !== undefined && !(MODE_PREFERENCES as readonly string[]).includes(req.mode))
-        throw APIError.invalidArgument("mode is light | dark | system");
-      if (req.preset !== undefined && !PRESETS.has(req.preset))
-        throw APIError.invalidArgument("unknown colour preset");
-      if (req.textSize !== undefined && !(TEXT_SIZES as readonly string[]).includes(req.textSize))
-        throw APIError.invalidArgument("textSize is sm | md | lg | xl");
+      const changed = FIELDS.filter((f) => req[f] !== undefined);
+      // All checked before any write, so a refusal changes nothing.
+      for (const f of changed) {
+        const why = appearanceRules[f](req[f]);
+        if (why) throw APIError.invalidArgument(why);
+      }
       return idempotent(
         idempotencyStore,
         { tenant: null, op: `saveMyAppearance:${a.userID}`, key: req.idempotencyKey },
         async () => {
-          const uid = fromPublicId("user", a.userID);
-          const row = await db.queryRow<Row>`
-            INSERT INTO user_preferences (user_id, mode, preset, text_size, updated_at)
-            VALUES (${uid}, ${req.mode ?? DEFAULT_APPEARANCE.mode}, ${req.preset ?? DEFAULT_APPEARANCE.preset},
-                    ${req.textSize ?? DEFAULT_APPEARANCE.textSize}, now())
-            ON CONFLICT (user_id) DO UPDATE SET
-              mode = COALESCE(${req.mode ?? null}, user_preferences.mode),
-              preset = COALESCE(${req.preset ?? null}, user_preferences.preset),
-              text_size = COALESCE(${req.textSize ?? null}, user_preferences.text_size),
-              updated_at = now()
-            RETURNING mode, preset, text_size, updated_at`;
-          return { appearance: row ? toWire(row) : null };
+          await moveLegacyRow(a.userID);
+          // settings dedupes per (author, key, scope, Idempotency-Key): a retry after a partial
+          // failure replays the keys already written and writes the rest.
+          for (const f of changed)
+            await settings.putValue({
+              idempotencyKey: req.idempotencyKey,
+              scope: "user",
+              key: KEY[f],
+              value: req[f],
+            });
+          return { appearance: await readAppearance(a.userID) };
         },
       );
     }),

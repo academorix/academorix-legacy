@@ -1,6 +1,9 @@
 import { newPublicId, withTenant } from "@academorix/db";
+import { aiCreditAllowance } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
+import { tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
@@ -16,7 +19,7 @@ import {
   providerConfigured,
   type AiProvider,
 } from "./config";
-import { engineFor, type EngineUsage } from "./engine";
+import { engineFor, providerFailure, type EngineTool, type EngineUsage } from "./engine";
 import { AiSettingsRow, AiUsageRow } from "./entities";
 import { getOrm } from "./orm";
 import { redactPii } from "./redact";
@@ -55,6 +58,26 @@ async function trySend(send: () => Promise<void>): Promise<void> {
 }
 
 const rootOf = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? "academy";
+/**
+ * This month's call limit: the plan's AI credits (row 20.32), lowered by the admin's monthlyCap.
+ * No plan record (an academy we provisioned) has no plan limit — the plan-limits rule.
+ * null = unlimited (Enterprise with no cap).
+ */
+export function monthlyLimit(plan: string | null, monthlyCap: number | null): number | null {
+  const allowance = plan === null ? null : aiCreditAllowance(plan);
+  if (allowance === null) return monthlyCap;
+  return monthlyCap === null ? allowance : Math.min(allowance, monthlyCap);
+}
+
+/** The caller's plan; a tenancy failure never blocks (as settings' plan gates do). */
+async function currentPlan(): Promise<string | null> {
+  try {
+    return (await tenancy.planLimits()).plan;
+  } catch {
+    return null;
+  }
+}
+
 const monthStart = (now = new Date()) =>
   new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 
@@ -67,6 +90,26 @@ export interface GenerateRequest {
   maxOutputTokens?: number;
   /** How many records the product put in the context (audited as a count). */
   contextRecords?: number;
+  /**
+   * Tools the product defines for this call (generate only, not stream). With tools the model
+   * must answer with a tool call; nothing here executes it — the product validates the input
+   * and shows it as a proposal before anything changes.
+   */
+  tools?: AiToolDefinition[];
+}
+
+export interface AiToolDefinition {
+  /** `propose_board_changes` — lower snake case, ≤ 64 characters. */
+  name: string;
+  description: string;
+  /** The tool's input as a JSON Schema object, serialised (≤ 16 000 characters). */
+  inputSchema: string;
+}
+
+export interface AiToolCall {
+  name: string;
+  /** The model's tool input as JSON — untrusted; the product parses and validates it. */
+  input: string;
 }
 
 export interface GenerateResult {
@@ -79,6 +122,8 @@ export interface GenerateResult {
   model: string;
   /** Values replaced by `[email]` / `[number]` / `[iban]` before the provider saw them. */
   redactions: number;
+  /** The model's tool calls when `tools` were sent; [] otherwise. */
+  toolCalls: AiToolCall[];
 }
 
 interface Prepared {
@@ -88,11 +133,48 @@ interface Prepared {
   prompt: string;
   maxOutputTokens: number;
   redactions: number;
+  tools?: EngineTool[];
+}
+
+const TOOL_NAME = /^[a-z][a-z0-9_]{0,63}$/;
+const MAX_TOOLS = 8;
+const MAX_TOOL_SCHEMA = 16_000;
+
+/** Validates product tool definitions and parses their schemas (exported for the test). */
+export function parseTools(
+  tools: readonly AiToolDefinition[] | undefined,
+): EngineTool[] | undefined {
+  if (!tools?.length) return undefined;
+  if (tools.length > MAX_TOOLS) throw APIError.invalidArgument(`at most ${MAX_TOOLS} tools`);
+  const seen = new Set<string>();
+  return tools.map((t) => {
+    if (!TOOL_NAME.test(t.name ?? "") || seen.has(t.name))
+      throw APIError.invalidArgument("tool names are unique lower snake case");
+    seen.add(t.name);
+    if (typeof t.description !== "string" || !t.description.trim() || t.description.length > 2_000)
+      throw APIError.invalidArgument("a tool needs a description of at most 2000 characters");
+    if (typeof t.inputSchema !== "string" || t.inputSchema.length > MAX_TOOL_SCHEMA)
+      throw APIError.invalidArgument(`a tool schema is at most ${MAX_TOOL_SCHEMA} characters`);
+    let schema: unknown;
+    try {
+      schema = JSON.parse(t.inputSchema);
+    } catch {
+      throw APIError.invalidArgument("a tool schema must be JSON");
+    }
+    if (!schema || typeof schema !== "object" || Array.isArray(schema))
+      throw APIError.invalidArgument("a tool schema must be a JSON Schema object");
+    return {
+      name: t.name,
+      description: t.description,
+      inputSchema: schema as Record<string, unknown>,
+    };
+  });
 }
 
 async function prepare(req: GenerateRequest): Promise<Prepared> {
   const a = tenantCaller();
   if (!CAPABILITY.test(req.capability ?? "")) throw APIError.invalidArgument("unknown capability");
+  const tools = parseTools(req.tools);
   if (typeof req.system !== "string" || req.system.length > MAX_SYSTEM)
     throw APIError.invalidArgument(`system must be at most ${MAX_SYSTEM} characters`);
   if (typeof req.prompt !== "string" || !req.prompt.trim() || req.prompt.length > MAX_PROMPT)
@@ -109,12 +191,10 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     throw APIError.failedPrecondition(
       `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
     );
-  if (
-    settings.monthlyCap !== null &&
-    settings.monthlyCap !== undefined &&
-    used >= settings.monthlyCap
-  )
-    throw APIError.resourceExhausted(AI_CAP_REACHED);
+  // shortcut: no top-up packs yet (nothing sells them), so the plan allowance is the ceiling;
+  // add purchased credits here when platform billing sells them (docs/AI.md §4.2).
+  const limit = monthlyLimit(await currentPlan(), settings.monthlyCap ?? null);
+  if (limit !== null && used >= limit) throw APIError.resourceExhausted(AI_CAP_REACHED);
   await hit(callCounter, USER_RULE, `${a.tenantID}:${a.userID}`);
   await hit(callCounter, TENANT_RULE, a.tenantID);
 
@@ -127,6 +207,7 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     prompt: p.text,
     maxOutputTokens,
     redactions: s.count + p.count,
+    ...(tools ? { tools } : {}),
   };
 }
 
@@ -176,6 +257,15 @@ async function meter(
 
 const PROVIDER_FAILED = "The AI provider didn't answer; try again in a moment";
 
+/** Why the provider failed, for the trace (status + its message); the caller sees PROVIDER_FAILED. */
+const logFailure = (e: unknown, engine: { provider: string; model: string }, capability: string) =>
+  warn("ai provider call failed", {
+    provider: engine.provider,
+    model: engine.model,
+    capability,
+    ...providerFailure(e),
+  });
+
 export const generate = api(
   { expose: false, auth: true },
   async (req: GenerateRequest): Promise<GenerateResult> =>
@@ -185,7 +275,8 @@ export const generate = api(
       let res: Awaited<ReturnType<typeof engine.generate>>;
       try {
         res = await engine.generate(x);
-      } catch {
+      } catch (e) {
+        logFailure(e, engine, req.capability);
         await meter(x, req, engine, { inputTokens: 0, outputTokens: 0 }, "error");
         throw APIError.unavailable(PROVIDER_FAILED);
       }
@@ -197,6 +288,7 @@ export const generate = api(
         provider: engine.provider,
         model: engine.model,
         redactions: x.redactions,
+        toolCalls: res.toolCalls,
       };
     }),
 );
@@ -224,12 +316,14 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
     for await (const req of s) {
       if (req.t !== "generate") continue;
       try {
+        if (req.tools?.length) throw APIError.invalidArgument("tools are for ai.generate only");
         const x = await guard(() => prepare(req));
         const engine = engineFor(x.provider);
         const out = engine.stream(x);
         try {
           for await (const d of out.deltas) await s.send({ t: "delta", text: d });
-        } catch {
+        } catch (e) {
+          logFailure(e, engine, req.capability);
           await meter(x, req, engine, { inputTokens: 0, outputTokens: 0 }, "error");
           await trySend(() =>
             s.send({ t: "error", code: "unavailable", message: PROVIDER_FAILED }),
@@ -264,7 +358,25 @@ export interface AiSettingsWire {
   provider: string | null;
   monthlyCap: number | null;
   providers: { id: string; configured: boolean; secretName: string }[];
-  usage: { since: string; calls: number; inputTokens: number; outputTokens: number } | null;
+  usage: {
+    since: string;
+    calls: number;
+    inputTokens: number;
+    outputTokens: number;
+    /** This month's answered calls per capability (Billing → AI credits), most used first. */
+    byCapability: { capability: string; calls: number }[];
+  } | null;
+}
+
+/** Calls per capability, most used first (ties by name, so the order is stable). */
+export function callsByCapability(
+  rows: readonly { capability: string }[],
+): { capability: string; calls: number }[] {
+  const n = new Map<string, number>();
+  for (const r of rows) n.set(r.capability, (n.get(r.capability) ?? 0) + 1);
+  return [...n]
+    .map(([capability, calls]) => ({ capability, calls }))
+    .sort((x, y) => y.calls - x.calls || x.capability.localeCompare(y.capability));
 }
 
 async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSettingsWire> {
@@ -290,6 +402,7 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
         calls: rows.length,
         inputTokens: rows.reduce((n, r) => n + r.inputTokens, 0),
         outputTokens: rows.reduce((n, r) => n + r.outputTokens, 0),
+        byCapability: callsByCapability(rows),
       },
     };
   });

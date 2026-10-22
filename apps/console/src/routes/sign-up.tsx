@@ -5,6 +5,7 @@ import { Button, Card, Link, Spinner } from "@heroui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router";
 
+import { rememberPlanIntent } from "@/components/onboarding/plan-intent";
 import { AccountStep } from "@/components/signup/account-step";
 import { AcademyStep } from "@/components/signup/academy-step";
 import { SignupProgress, SignupShell, type SignupStepId } from "@/components/signup/signup-shell";
@@ -48,6 +49,8 @@ export default function SignUpPage() {
   // account is verified they go back to the invite, never on to creating an academy.
   const inviteParam = params.get("invite");
   useEffect(() => rememberInvite(inviteParam), [inviteParam]);
+  // The plan picked on the pricing page pre-selects onboarding's plan step.
+  useEffect(() => rememberPlanIntent(planParam), [planParam]);
   const afterAccount = () => {
     const invite = inviteParam ?? pendingInvite();
     if (invite) void navigate(invitePath(invite), { replace: true });

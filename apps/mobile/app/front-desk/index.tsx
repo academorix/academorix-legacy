@@ -2,12 +2,13 @@ import type { ArrivalRow, ReceptionSession } from "@academorix/api";
 import { useDeskCheckIn, useReceptionBoard } from "@academorix/api/react";
 import type { ArrivalState, Id } from "@academorix/domain";
 import { useCan } from "@academorix/tenancy";
-import * as Haptics from "expo-haptics";
-import { PressableFeedback, useToast } from "heroui-native";
+import * as Haptics from "@/lib/haptics";
+import { PressableFeedback } from "heroui-native";
 import { Check, DoorOpen } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill, type Tone } from "@/components/ui/pill";
@@ -16,6 +17,8 @@ import { Card, Section } from "@/components/ui/section";
 import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
 import { time } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { useSharedDesk } from "@/lib/shared-desk";
+import { deskActionAllowed } from "@/lib/shared-desk-policy";
 import type { AcademorixMessageKey } from "@/lib/message";
 
 /*
@@ -47,10 +50,18 @@ const ARRIVAL_LABEL: Record<ArrivalState, AcademorixMessageKey> = {
 
 export default function FrontDeskScreen() {
   const { t } = useI18n();
-  const allowed = useCan("reception.checkin");
+  // A shared desk offers only the academy's allowed desk actions (row 4.40).
+  const deskAllows = deskActionAllowed(useSharedDesk(), "checkIn");
+  const allowed = useCan("reception.checkin") && deskAllows;
   const board = useReceptionBoard(undefined, allowed);
   const [picked, setPicked] = useState<string | null>(null);
 
+  if (!deskAllows)
+    return (
+      <View className="flex-1 bg-background">
+        <Empty icon={DoorOpen} title={t("mobile.sharedDesk.actionOff")} />
+      </View>
+    );
   if (!allowed)
     return (
       <View className="flex-1 bg-background">

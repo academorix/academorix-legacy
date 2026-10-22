@@ -3,13 +3,18 @@
  *
  * `GET /me/config` carries the member's appearance (`MemberConfig.appearance`, the same
  * `UserAppearanceWire`); the endpoints below remain the read / write path for each.
- * INTEGRATION(049): both become settings keys (`branding.theme`, `appearance.*`); the shapes
- * stay.
+ * The appearance is stored as the user-scope settings keys `appearance.mode | .preset |
+ * .textSize` behind the same endpoints. INTEGRATION(049): the academy theme becomes the settings
+ * key `branding.theme`; the shape stays.
  */
+
+import type { MemberConfig } from "./config";
 
 /** The academy's branding choices (`@academorix/theming` TenantThemeInput, wire-widened). */
 export interface TenantThemeInputWire {
   logo: { light: string | null; dark: string | null };
+  /** Browser-tab icon (`fil_…` or https); missing/null = the product icon. */
+  favicon?: string | null;
   primary: string | null;
   accent: string | null;
   /** none | sm | md | lg | full */
@@ -59,4 +64,22 @@ export interface ThemingApi {
     preset?: string;
     textSize?: string;
   }): Promise<{ appearance: UserAppearanceWire | null }>;
+}
+
+// ── Member Config selectors (spec 042) ────────────────────────────────────────────────────────
+
+/** Select the academy's theme from a Member Config for painting (spec 042). */
+export function selectAcademyTheme(
+  m: MemberConfig | undefined,
+): { tenantId: string; theme: TenantThemeInputWire | null } | undefined {
+  if (!m || !m.academy) return undefined;
+  return { tenantId: m.academy.id, theme: m.academy.theme };
+}
+
+/** Select the member's appearance from a Member Config for painting (spec 042). */
+export function selectAppearance(
+  m: MemberConfig | undefined,
+): { appearance: UserAppearanceWire | null } | undefined {
+  if (!m) return undefined;
+  return { appearance: m.appearance };
 }

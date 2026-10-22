@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { RecordChangedV1 } from "./events";
 import {
   changeFrame,
+  FAMILY_RESOURCES,
+  hasFamilyGrant,
   isRecordChange,
   staffPaths,
   visibleTo,
@@ -190,5 +192,72 @@ describe("staffPaths — which grants a connection listens on", () => {
     expect(staffPaths([g("guardian", "root"), g("coach", "root.north.u10")])).toEqual([
       "root.north.u10",
     ]);
+  });
+});
+
+describe("family admission (row 2.63)", () => {
+  const U12 = "root.north.downtown.u12";
+  const U14 = "root.north.downtown.u14";
+  const family = (familyPaths: string[], tenantID = T1): Viewer => ({
+    tenantID,
+    grantedPaths: [],
+    familyPaths,
+  });
+
+  it("a U12 guardian hears a match / schedule change for that team", () => {
+    for (const resource of ["match", "fixture", "event", "standing"])
+      expect(visibleTo(family([U12]), change({ resource, scopePath: U12 }))).toBe(true);
+    expect(visibleTo(family([U12]), change({ resource: "event", scopePath: `${U12}.x` }))).toBe(
+      true,
+    );
+  });
+
+  it("hears nothing for another team, a parent path or another tenant", () => {
+    expect(visibleTo(family([U12]), change({ resource: "match", scopePath: U14 }))).toBe(false);
+    expect(
+      visibleTo(family([U12]), change({ resource: "event", scopePath: "root.north.downtown" })),
+    ).toBe(false);
+    expect(
+      visibleTo(family([U12], T2), change({ resource: "match", scopePath: U12, tenantId: T1 })),
+    ).toBe(false);
+  });
+
+  it("never hears resources outside the allow-list, even on its own team", () => {
+    for (const resource of ["athlete", "attendance", "invoice", "document", "enrollment"]) {
+      expect(FAMILY_RESOURCES.has(resource)).toBe(false);
+      expect(visibleTo(family([U12]), change({ resource, scopePath: U12 }))).toBe(false);
+    }
+  });
+
+  it("no team paths (no rostered athlete) hears nothing", () => {
+    expect(visibleTo(family([]), change({ resource: "match", scopePath: U12 }))).toBe(false);
+    expect(visibleTo(family([""]), change({ resource: "match", scopePath: U12 }))).toBe(false);
+  });
+
+  it("hasFamilyGrant: a guardian / athlete grant on an active path only", () => {
+    expect(hasFamilyGrant([{ role: "guardian", scopePath: "root" }], ["root"])).toBe(true);
+    expect(hasFamilyGrant([{ role: "athlete", scopePath: "root" }], ["root"])).toBe(true);
+    expect(hasFamilyGrant([{ role: "guardian", scopePath: "root" }], [])).toBe(false);
+    expect(hasFamilyGrant([{ role: "coach", scopePath: "root" }], ["root"])).toBe(false);
+    expect(hasFamilyGrant([{ role: null, scopePath: "root" }], ["root"])).toBe(false);
+  });
+
+  it("the hub delivers a team's match to its family and not to another team's", async () => {
+    const relay: ChangeRelay = {
+      current: async () => 0,
+      watch: () => undefined,
+      rewind: () => undefined,
+      unwatch: () => undefined,
+      publish: async () => undefined,
+    };
+    const hub = new ChangeHub(relay);
+    const mine: LiveFrame[] = [];
+    const other: LiveFrame[] = [];
+    await hub.open({ id: "g1", viewer: family([U12]), send: (f) => mine.push(f) });
+    await hub.open({ id: "g2", viewer: family([U14]), send: (f) => other.push(f) });
+    hub.deliver(T1, 1, change({ resource: "match", scopePath: U12, id: "fix_1" }));
+    hub.deliver(T1, 2, change({ resource: "athlete", scopePath: U12 }));
+    expect(mine.map((f) => f.id)).toEqual(["fix_1"]);
+    expect(other).toEqual([]);
   });
 });

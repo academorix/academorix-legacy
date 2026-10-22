@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { ReportData } from "@academorix/api";
 import { currencyExponent, formatMoney } from "@academorix/domain";
 import { BarChart } from "@heroui-pro/react/bar-chart";
@@ -7,7 +8,6 @@ import { Link } from "react-router";
 import { useT } from "@/lib/i18n";
 
 import { formatMonth } from "../format";
-import { EmptyNote } from "../ui";
 import { Legend, pct, ReportDataTable, SERIES_COLOR } from "./kit";
 
 /*
@@ -179,7 +179,7 @@ export function ReportChart({ data, currency }: { data: ReportData; currency: st
           </p>
         </>
       ) : (
-        <EmptyNote
+        <EmptyState
           illustration="empty-schedule"
           title={t("console.ops.reports.chart.noSessions")}
         />
@@ -222,7 +222,7 @@ export function ReportChart({ data, currency }: { data: ReportData; currency: st
           </p>
         </>
       ) : (
-        <EmptyNote title={t("console.ops.reports.chart.noDelivered")} />
+        <EmptyState title={t("console.ops.reports.chart.noDelivered")} />
       );
 
     case "enrollment_funnel": {
@@ -248,7 +248,7 @@ export function ReportChart({ data, currency }: { data: ReportData; currency: st
           ))}
         </ol>
       ) : (
-        <EmptyNote title={t("console.ops.reports.chart.noLeads")} />
+        <EmptyState title={t("console.ops.reports.chart.noLeads")} />
       );
     }
   }

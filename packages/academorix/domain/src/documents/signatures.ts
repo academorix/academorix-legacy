@@ -42,12 +42,26 @@ export interface TemplateDraft {
   requiredForRegistration: boolean;
 }
 
+/** The placeholders `fillTemplate` fills; the editor offers exactly these. */
+export const TEMPLATE_VARIABLES = ["athlete", "academy"] as const;
+export type TemplateVariable = (typeof TEMPLATE_VARIABLES)[number];
+
+/** `{word}` placeholders in a body that `fillTemplate` would leave unfilled, in order, once each. */
+export function unknownTemplateVariables(body: string): string[] {
+  const known = new Set<string>(TEMPLATE_VARIABLES);
+  const out = new Set<string>();
+  for (const m of body.matchAll(/\{([A-Za-z_]+)\}/g)) if (!known.has(m[1]!)) out.add(m[1]!);
+  return [...out];
+}
+
 export function validateTemplate(d: TemplateDraft): string | null {
   if (!(d.kind in TEMPLATE_KINDS)) return "Choose what kind of form this is";
   if (d.title.trim().length < 3) return "Give the form a title";
   if (d.title.trim().length > 80) return "Keep the title under 80 characters";
   if (d.body.trim().length < 40) return "Write the form's text (at least a couple of sentences)";
   if (d.body.length > 20_000) return "The form's text is too long (20,000 characters at most)";
+  const unknown = unknownTemplateVariables(d.body)[0];
+  if (unknown) return `{${unknown}} isn't a field we can fill — use {athlete} or {academy}`;
   if (
     d.validForMonths !== null &&
     (!Number.isInteger(d.validForMonths) || d.validForMonths < 1 || d.validForMonths > 60)

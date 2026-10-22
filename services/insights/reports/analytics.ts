@@ -28,6 +28,7 @@ import { getOrm } from "./orm";
 import type {
   AnalyticsOverviewWire,
   AttendanceStatsWire,
+  CurrencyTotalsWire,
   EnrollmentStatsWire,
   FinanceStatsWire,
   FunnelDataWire,
@@ -204,7 +205,7 @@ function refundsOf(x: Scope, cur: RangeWire, prev: RangeWire) {
 }
 
 /** Open (not draft / void) invoices in scope, with the day they were paid in full (if they were). */
-function invoicesIn(x: Scope) {
+function invoicesIn(x: Scope, currency = x.s.currency) {
   const lastCollection = new Map<string, string>();
   for (const c of x.s.collections) {
     const d = c.at.toISOString().slice(0, 10);
@@ -214,7 +215,7 @@ function invoicesIn(x: Scope) {
     .filter(
       (i) =>
         !CLOSED.has(i.status) &&
-        i.currency === x.s.currency &&
+        i.currency === currency &&
         teamMatches(x.s, teamOfAthlete(x.s, i.athleteId), x.f),
     )
     .map((i) => ({
@@ -257,6 +258,48 @@ function overdue(x: Scope, now: Date): MetricWire {
   const xs = invoicesIn(x);
   const t = clock(now);
   return metric(overdueAt(xs, t.today), overdueAt(xs, t.daysAgo(30)));
+}
+
+/**
+ * Money billed in a currency other than the reporting one (a branch in a second region) with no
+ * rate frozen at transaction time: shown beside the headline figures, never added to them — the
+ * per-region breakdown. Money with a frozen rate counts in the headline figures at its frozen
+ * amount (row 2.48, decision D-2); nothing is ever converted at read time.
+ */
+function otherCurrencies(x: Scope, now: Date): CurrencyTotalsWire[] {
+  const t = clock(now);
+  const [mtd] = t.monthToDate();
+  const foreign = [...new Set(x.s.invoices.map((i) => i.currency))]
+    .filter((c) => c !== x.s.currency)
+    .sort();
+  return foreign
+    .map((currency) => {
+      const xs = invoicesIn(x, currency);
+      const inScope = new Set(
+        x.s.invoices
+          .filter(
+            (i) =>
+              i.currency === currency && teamMatches(x.s, teamOfAthlete(x.s, i.athleteId), x.f),
+          )
+          .map((i) => i.invoiceId),
+      );
+      return {
+        currency,
+        invoicedMinor: xs
+          .filter((i) => inRange(i.issuedOn, mtd))
+          .reduce((n, i) => n + i.totalMinor, 0),
+        collectedMinor: x.s.collections
+          .filter(
+            (c) =>
+              c.currency === currency &&
+              inScope.has(c.invoiceId) &&
+              inRange(c.at.toISOString(), mtd),
+          )
+          .reduce((n, c) => n + c.amountMinor, 0),
+        overdueMinor: overdueAt(xs, t.today),
+      };
+    })
+    .filter((r) => r.invoicedMinor || r.collectedMinor || r.overdueMinor);
 }
 
 function retentionMetric(x: Scope, now: Date): MetricWire {
@@ -456,6 +499,7 @@ export const financeStats = api(
           }),
           onTimeRate: metric(onTime(r30), onTime(p30)),
           refunds: refundsOf(x, r30, p30),
+          otherCurrencies: otherCurrencies(x, now),
         };
       }),
     ),

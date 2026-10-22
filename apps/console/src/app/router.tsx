@@ -67,6 +67,14 @@ const TeamCreate = named(
   () => import("@/components/dashboard/teams/team-create-flow"),
   "TeamCreateRoute",
 );
+const StaffImport = named(
+  () => import("@/components/dashboard/staff/staff-import"),
+  "ImportStaffRoute",
+);
+const TeamImport = named(
+  () => import("@/components/dashboard/teams/team-import"),
+  "ImportTeamsRoute",
+);
 const TeamEdit = named(
   () => import("@/components/dashboard/teams/team-create-flow"),
   "TeamEditRoute",
@@ -77,6 +85,10 @@ const regionsPage = () => import("@/components/dashboard/regions/regions-view");
 const Regions = named(regionsPage, "RegionsView");
 const RegionCreate = named(regionsPage, "RegionCreateRoute");
 const RegionDetail = named(regionsPage, "RegionRoute");
+const RegionEdit = named(
+  () => import("@/components/dashboard/regions/region-edit-drawer"),
+  "RegionEditRoute",
+);
 const rostersPage = () => import("@/components/dashboard/rosters/rosters-view");
 const Rosters = named(rostersPage, "RostersView");
 const RosterAdd = named(rostersPage, "RosterAddRoute");
@@ -90,9 +102,14 @@ const privateSessionsPage = () =>
 const PrivateSessions = named(privateSessionsPage, "PrivateSessionsView");
 const PrivateBookingCreate = named(privateSessionsPage, "PrivateBookingCreateRoute");
 const PrivateBooking = named(privateSessionsPage, "PrivateBookingRoute");
+const PrivateCoach = named(privateSessionsPage, "PrivateCoachRoute");
 const Registers = named(
   () => import("@/components/dashboard/registers/registers-view"),
   "RegistersView",
+);
+const CheckIn = named(
+  () => import("@/components/dashboard/attendance/check-in-view"),
+  "CheckInView",
 );
 const membershipsPage = () => import("@/components/dashboard/memberships/memberships-view");
 const Memberships = named(membershipsPage, "MembershipsView");
@@ -117,6 +134,10 @@ const InvoiceCreate = named(
   () => import("@/components/dashboard/commerce/invoice-actions"),
   "InvoiceCreateRoute",
 );
+const ImportOpeningBalances = named(
+  () => import("@/components/dashboard/commerce/opening-balances-import"),
+  "ImportOpeningBalancesRoute",
+);
 // Finance ops (expenses, payroll, P&L overview).
 const expensesPage = () => import("@/components/dashboard/finance-ops/expenses-view");
 const Expenses = named(expensesPage, "ExpensesView");
@@ -138,6 +159,10 @@ const attendanceAnalytics = () =>
 const ReportsHome = named(reportsHome, "ReportsHomeView");
 const ReportSchedule = named(reportsHome, "ScheduleRoute");
 const ReportView = named(() => import("@/components/dashboard/reports/report-view"), "ReportView");
+const OnboardingAnalytics = named(
+  () => import("@/components/dashboard/reports/onboarding-analytics-view"),
+  "OnboardingAnalyticsView",
+);
 const AttendanceAnalytics = named(attendanceAnalytics, "AttendanceAnalyticsView");
 const AthleteAttendance = named(attendanceAnalytics, "AthleteAttendanceRoute");
 const FinanceOverview = named(
@@ -180,8 +205,8 @@ const Offers = named(() => import("@/components/dashboard/enrollment/offers-view
 
 const structure = () => import("@/routes/structure");
 const BranchCreate = named(structure, "BranchCreateRoute");
-const BranchDetail = named(structure, "BranchDetailRoute");
 const BranchEdit = named(structure, "BranchEditRoute");
+const BranchPage = named(() => import("@/components/dashboard/branch/branch-page"), "BranchPage");
 
 const seasons = () => import("@/routes/seasons");
 const SeasonCreate = named(seasons, "SeasonCreateRoute");
@@ -189,6 +214,7 @@ const WindowForm = named(seasons, "WindowRoute");
 const AgeRuleForm = named(seasons, "AgeRuleRoute");
 
 const SportTerms = named(() => import("@/routes/settings"), "SportTermsRoute");
+const CustomField = named(() => import("@/components/dashboard/custom-fields"), "CustomFieldRoute");
 
 const settings = () => import("@/components/dashboard/settings");
 const SettingsLayout = named(settings, "SettingsLayout");
@@ -200,6 +226,7 @@ const GeneralSettings = named(settings, "GeneralSettingsPage");
 const UsersSettings = named(settings, "UsersSettingsPage");
 const NumberingDrawer = named(settings, "NumberingDrawerRoute");
 const PlanSettings = named(settings, "PlanSettingsPage");
+const AiSettings = named(settings, "AiSettingsPage");
 const BrandingSettings = named(settings, "BrandingSettingsPage");
 const StructureSettings = named(settings, "StructureSettingsPage");
 const SportsSettings = named(settings, "SportsInSettings");
@@ -209,11 +236,15 @@ const SpecRow = named(settings, "SpecRowDrawer");
 const AuditSettings = named(() => import("@/components/dashboard/audit"), "AuditLogSettingsPage");
 const footbar = () => import("@/components/dashboard/footbar");
 const FootbarSettings = named(footbar, "FootbarSettingsPage");
+const Connectors = named(settings, "ConnectorsPage");
+const ConnectorDetail = named(settings, "ConnectorDetailPage");
+const WebhooksSettings = named(settings, "WebhooksSettingsPage");
 const TeamLoad = named(footbar, "TeamLoadView");
 const FootbarSuggestions = named(footbar, "SuggestionsView");
 const athletes = () => import("@/routes/athletes");
 const RegisterAthlete = named(athletes, "RegisterAthleteRoute");
 const ImportAthletes = named(athletes, "ImportAthletesRoute");
+const QuickAddAthlete = named(athletes, "QuickAddAthleteRoute");
 const AthleteProfile = named(athletes, "AthleteProfileRoute");
 const AthleteTransfer = named(athletes, "TransferRoute");
 const SignIn = named(() => import("@/routes/sign-in"), "default");
@@ -232,6 +263,7 @@ const authStatus = () => import("@/routes/auth-status");
 const SessionExpired = named(authStatus, "SessionExpiredPage");
 const SignedOut = named(authStatus, "SignedOutPage");
 const InviteAccept = named(authStatus, "InviteAcceptPage");
+const Handoff = named(authStatus, "HandoffPage");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // Commerce (orders, refunds, returns, disputes, cases, wallets, discounts, payment plans).
 const Orders = named(() => import("@/components/dashboard/commerce/orders-view"), "OrdersView");
@@ -276,6 +308,7 @@ const notifications = () => import("@/components/dashboard/notifications");
 const SendAnnouncement = named(notifications, "SendAnnouncementRoute");
 const DeliveryLog = named(notifications, "DeliveryLogView");
 const NotificationSettings = named(notifications, "NotificationSettingsPage");
+const NotificationTemplates = named(notifications, "NotificationTemplatesView");
 const safety = () => import("@/routes/safety");
 const Safeguarding = named(safety, "SafeguardingView");
 const SafeguardingCase = named(safety, "SafeguardingCaseRoute");
@@ -314,6 +347,11 @@ const AwardDetail = named(development, "AwardDetailRoute");
 const IssueAward = named(development, "IssueAwardRoute");
 const AwardTemplateCreate = named(development, "AwardTemplateCreateRoute");
 const Goals = named(development, "GoalsView");
+const Progress = named(development, "ProgressView");
+const AthleteProgress = named(development, "AthleteProgressRoute");
+const Assessments = named(development, "AssessmentsView");
+const DevelopmentOverview = named(development, "DevelopmentOverviewView");
+const AthleteAssessments = named(development, "AthleteAssessmentsRoute");
 const competition = () => import("@/components/dashboard/competition");
 const Competitions = named(competition, "CompetitionsView");
 const CompetitionCreate = named(competition, "CompetitionCreateRoute");
@@ -321,6 +359,7 @@ const CompetitionDetail = named(competition, "CompetitionDetailRoute");
 const Fixtures = named(competition, "FixturesView");
 const FixtureDetail = named(competition, "FixtureDetailRoute");
 const Standings = named(competition, "StandingsView");
+const CompetitionHistory = named(competition, "CompetitionHistoryView");
 const StudioLineup = named(
   () => import("@/components/studio/lineup-builder"),
   "LineupBuilderRoute",
@@ -390,6 +429,18 @@ const TemplateEditor = named(
 const MarketingReports = named(
   () => import("@/components/dashboard/marketing/reports-view"),
   "MarketingReportsView",
+);
+const MarketingReferrals = named(
+  () => import("@/components/dashboard/marketing/referrals-view"),
+  "MarketingReferralsView",
+);
+const ShortLinks = named(
+  () => import("@/components/dashboard/marketing/short-links-view"),
+  "ShortLinksView",
+);
+const NewShortLink = named(
+  () => import("@/components/dashboard/marketing/short-links-view"),
+  "NewShortLinkRoute",
 );
 const MarketingSettings = named(
   () => import("@/components/dashboard/marketing/settings-view"),
@@ -467,6 +518,8 @@ export const routes: RouteObject[] = [
       { path: "signed-out", element: fullPage("mobile.me.signedOut", <SignedOut />) },
       // A staff invite link (public landing; accepting needs the session).
       { path: "invite/accept", element: fullPage("auth.invite.docTitle", <InviteAccept />) },
+      // "Open in console" from the mobile app (public; the one-time token signs in, row 4.39).
+      { path: "handoff", element: fullPage("auth.handoff.docTitle", <Handoff />) },
       // Onboarding (spec 045): signed in, full screen (outside the shell), resumable.
       {
         element: <OnboardingGate />,
@@ -482,14 +535,12 @@ export const routes: RouteObject[] = [
           {
             path: "academy/organizations",
             element: page("settings.item.structure", <Structure />),
-            children: [
-              { path: "branches/new", element: <BranchCreate /> },
-              {
-                path: "branches/:id",
-                element: <BranchDetail />,
-                children: [{ path: "edit", element: <BranchEdit /> }],
-              },
-            ],
+            children: [{ path: "branches/new", element: <BranchCreate /> }],
+          },
+          {
+            path: "academy/organizations/branches/:id",
+            element: page("settings.item.structure", <BranchPage />),
+            children: [{ path: "edit", element: <BranchEdit /> }],
           },
           {
             path: "academy/seasons",
@@ -535,21 +586,30 @@ export const routes: RouteObject[] = [
                 children: [{ path: "invite", element: <StaffInvite returnTo="/settings/users" /> }],
               },
               { path: "plan", element: <PlanSettings /> },
+              { path: "ai", element: <AiSettings /> },
               { path: "branding", element: <BrandingSettings /> },
               { path: "structure", element: <StructureSettings /> },
               {
                 path: "sports",
                 element: <SportsSettings />,
-                children: [{ path: ":sportKey", element: <SportTerms /> }],
+                children: [
+                  { path: "fields/new", element: <CustomField /> },
+                  { path: "fields/:fieldId", element: <CustomField /> },
+                  { path: ":sportKey", element: <SportTerms /> },
+                ],
               },
               { path: "notifications", element: <NotificationSettings /> },
               { path: "calendar", element: <CalendarSync /> },
-              { path: "integrations/footbar", element: <FootbarSettings /> },
+              { path: "integrations", element: <Connectors /> },
+              { path: "integrations/footbar/settings", element: <FootbarSettings /> },
+              { path: "integrations/webhooks/settings", element: <WebhooksSettings /> },
+              { path: "integrations/:connectorId", element: <ConnectorDetail /> },
               { path: "invoicing", element: <InvoicingSettings /> },
               { path: "audit", element: <AuditSettings /> },
               // Settings framework pages (spec 049): rendered from the generated Form Metadata.
               { path: "security", element: <FrameworkSettings page="security" /> },
               { path: "appearance", element: <FrameworkSettings page="appearance" /> },
+              { path: "referrals", element: <FrameworkSettings page="referrals" /> },
               {
                 path: ":page",
                 element: <SpecSettings />,
@@ -562,6 +622,7 @@ export const routes: RouteObject[] = [
             element: page("nav.item.athletes", <Athletes />),
             children: [
               { path: "new", element: <RegisterAthlete /> },
+              { path: "quick-add", element: <QuickAddAthlete /> },
               { path: "import", element: <ImportAthletes /> },
               {
                 path: ":id",
@@ -598,6 +659,7 @@ export const routes: RouteObject[] = [
             element: page("nav.item.staff", <Staff />),
             children: [
               { path: "invite", element: <StaffInvite /> },
+              { path: "import", element: <StaffImport /> },
               {
                 path: ":id",
                 element: <StaffProfile />,
@@ -608,6 +670,10 @@ export const routes: RouteObject[] = [
                 ],
               },
             ],
+          },
+          {
+            path: "development/overview",
+            element: page("nav.item.development-overview", <DevelopmentOverview />, "kpi"),
           },
           {
             path: "development/team-load",
@@ -648,7 +714,25 @@ export const routes: RouteObject[] = [
           },
           { path: "development/goals", element: page("mobile.tab.goals", <Goals />) },
           {
-            path: "competition",
+            path: "development/progress",
+            element: page("nav.item.progress", <Progress />),
+            children: [{ path: ":athleteId", element: <AthleteProgress /> }],
+          },
+          {
+            path: "development/assessments",
+            element: page("nav.item.assessments", <Assessments />),
+            children: [{ path: ":athleteId", element: <AthleteAssessments /> }],
+          },
+          {
+            path: "development/drills",
+            element: (
+              <RoutePage>
+                <StudioDrills />
+              </RoutePage>
+            ),
+          },
+          {
+            path: "competition/competitions",
             element: page("nav.item.competitions", <Competitions />),
             children: [
               { path: "new", element: <CompetitionCreate /> },
@@ -662,10 +746,15 @@ export const routes: RouteObject[] = [
           },
           { path: "competition/standings", element: page("nav.item.standings", <Standings />) },
           {
+            path: "competition/history",
+            element: page("nav.item.competition-history", <CompetitionHistory />),
+          },
+          {
             path: "people/coaches",
             element: page("nav.item.coaches", <Staff coaches />),
             children: [
               { path: "invite", element: <StaffInvite coaches /> },
+              { path: "import", element: <StaffImport /> },
               {
                 path: ":id",
                 element: <StaffProfile coaches />,
@@ -688,6 +777,7 @@ export const routes: RouteObject[] = [
             element: page("scope.team.other", <Teams />),
             children: [
               { path: "new", element: <TeamCreate /> },
+              { path: "import", element: <TeamImport /> },
               { path: ":teamId/edit", element: <TeamEdit /> },
             ],
           },
@@ -710,10 +800,12 @@ export const routes: RouteObject[] = [
             element: page("nav.item.private-sessions", <PrivateSessions />),
             children: [
               { path: "new", element: <PrivateBookingCreate /> },
+              { path: "coaches/:staffId", element: <PrivateCoach /> },
               { path: ":bookingId", element: <PrivateBooking /> },
             ],
           },
           { path: "attendance/registers", element: page("nav.item.registers", <Registers />) },
+          { path: "attendance/check-in", element: page("nav.item.check-in", <CheckIn />) },
           {
             path: "finance/memberships/plans",
             element: page("nav.item.plans", <MembershipsSettings />),
@@ -733,6 +825,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: "new", element: <RegionCreate /> },
               { path: ":regionId", element: <RegionDetail /> },
+              { path: ":regionId/edit", element: <RegionEdit /> },
             ],
           },
           {
@@ -743,7 +836,10 @@ export const routes: RouteObject[] = [
           {
             path: "finance/invoices",
             element: page("nav.item.invoices", <Finance />),
-            children: [{ path: "new", element: <InvoiceCreate /> }],
+            children: [
+              { path: "new", element: <InvoiceCreate /> },
+              { path: "import", element: <ImportOpeningBalances /> },
+            ],
           },
           {
             path: "finance/payments",
@@ -786,6 +882,10 @@ export const routes: RouteObject[] = [
               { path: "schedules/new", element: <ReportSchedule /> },
               { path: "schedules/:id", element: <ReportSchedule /> },
             ],
+          },
+          {
+            path: "reports/onboarding",
+            element: page("console.onb.analytics.title", <OnboardingAnalytics />),
           },
           { path: "reports/:key", element: page("mobile.messages.report", <ReportView />) },
           {
@@ -854,6 +954,10 @@ export const routes: RouteObject[] = [
             children: [{ path: "new", element: <SendAnnouncement /> }],
           },
           {
+            path: "communication/notifications/templates",
+            element: page("nav.item.notification-templates", <NotificationTemplates />),
+          },
+          {
             path: "communication/notifications/log",
             element: page("nav.item.delivery-log", <DeliveryLog />),
           },
@@ -901,6 +1005,15 @@ export const routes: RouteObject[] = [
           {
             path: "marketing/reports",
             element: page("marketing.report.pageTitle", <MarketingReports />),
+          },
+          {
+            path: "marketing/referrals",
+            element: page("marketing.referrals.pageTitle", <MarketingReferrals />),
+          },
+          {
+            path: "marketing/short-links",
+            element: page("marketing.shortLinks.pageTitle", <ShortLinks />),
+            children: [{ path: "new", element: <NewShortLink /> }],
           },
           {
             path: "marketing/settings",
@@ -982,14 +1095,6 @@ export const routes: RouteObject[] = [
             element: (
               <RoutePage>
                 <StudioLineup />
-              </RoutePage>
-            ),
-          },
-          {
-            path: "studio/drills",
-            element: (
-              <RoutePage>
-                <StudioDrills />
               </RoutePage>
             ),
           },

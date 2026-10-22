@@ -59,6 +59,9 @@ export interface CoachStudioShellProps {
   panelLabel: string;
   /** Comments slot; when given, the panel shows two tabs. */
   comments?: ReactNode;
+  /** Controlled panel tab (a comment pin on the canvas opens Comments); omit for uncontrolled. */
+  panelTab?: "props" | "comments";
+  onPanelTabChange?(tab: "props" | "comments"): void;
   /** Floating playback controls bottom-centre in Presentation. */
   presentationBar?: ReactNode;
   /** Status bar data (zoom, selection, collaborators). */
@@ -88,6 +91,8 @@ export function CoachStudioShell({
   panel,
   panelLabel,
   comments,
+  panelTab,
+  onPanelTabChange,
   presentationBar,
   statusBar,
   mode,
@@ -183,7 +188,12 @@ export function CoachStudioShell({
     };
   }, [mode, onModeChange]);
 
-  const [activeTab, setActiveTab] = useState<"props" | "comments">("props");
+  const [ownTab, setOwnTab] = useState<"props" | "comments">("props");
+  const activeTab = panelTab ?? ownTab;
+  const setActiveTab = (k: "props" | "comments") => {
+    setOwnTab(k);
+    onPanelTabChange?.(k);
+  };
 
   return (
     <div
@@ -303,8 +313,12 @@ export function CoachStudioShell({
                   <Tabs.Tab id="props">{t("console.studio.shell.tab.props")}</Tabs.Tab>
                   <Tabs.Tab id="comments">{t("console.studio.shell.tab.comments")}</Tabs.Tab>
                 </Tabs.List>
-                <Tabs.Panel id="props">{panel}</Tabs.Panel>
-                <Tabs.Panel id="comments">{comments}</Tabs.Panel>
+                <Tabs.Panel className="p-3" id="props">
+                  {panel}
+                </Tabs.Panel>
+                <Tabs.Panel className="p-3" id="comments">
+                  {comments}
+                </Tabs.Panel>
               </Tabs>
             ) : (
               <div className="p-3">{panel}</div>

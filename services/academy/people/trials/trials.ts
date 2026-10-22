@@ -11,9 +11,12 @@ import type { Caller } from "../access";
 import { recordAudit } from "../audit-publish";
 import { idempotencyStore } from "../cache";
 import { scopeForRequest, submit, submittedAudit } from "../crm/registrations";
+import { bookingView, teamsByIds } from "../crm/shared";
 import {
   TeamRefRow,
+  TrialBookingRow,
   TrialCandidateRow,
+  TrialSessionRow,
   TrialSlotRow,
   type TeamRef,
   type TrialCandidateEntity,
@@ -202,12 +205,42 @@ export const trialBoard = api(
               { filters: { scope: false }, orderBy: { invitedAt: "asc" } },
             )
           : [];
+        // Enrollment's trial sessions (lead-linked bookings) in reach, same window — one list of bookings.
+        const sessions = (
+          await em.find(
+            TrialSessionRow,
+            { startsAt: { $gte: new Date(now.getTime() - 30 * DAY) } },
+            { filters: { scope: false } },
+          )
+        ).filter((s) => inReach(reach, s));
+        const sessionById = new Map(sessions.map((s) => [s.id as string, s]));
+        const bookings = sessionById.size
+          ? await em.find(
+              TrialBookingRow,
+              {
+                eventId: { $in: [...sessionById.keys()] as never[] },
+                status: { $ne: "cancelled" },
+              },
+              { orderBy: { bookedAt: "asc" } },
+            )
+          : [];
+        const sessionTeams = await teamsByIds(
+          em,
+          sessions.flatMap((s) => (s.teamId ? [s.teamId as string] : [])),
+        );
+        const leadBookings = bookings
+          .map((b) => {
+            const s = sessionById.get(b.eventId)!;
+            return bookingView(b, s, s.teamId ? (sessionTeams.get(s.teamId)?.name ?? null) : null);
+          })
+          .sort((x, y) => x.session.startsAt.localeCompare(y.session.startsAt));
         const runsAny = teams.some((t) => runs(a, t));
         return {
           slots: slots.map((s) => slotView(s, byId.get(s.teamId)!, candidates, now)),
           candidates: candidates.map((c) =>
             candidateView(a, c, slotById.get(c.slotId)!, byId.get(c.teamId)!, now),
           ),
+          leadBookings,
           teams: teams
             .filter(activeTeam)
             .sort((x, y) => x.name.localeCompare(y.name))

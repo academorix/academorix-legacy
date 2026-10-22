@@ -9,7 +9,7 @@ import { UAE_PASS_PROVIDER_ID } from "./uae-pass";
 import { uaePassIdentityOf, type UaePassIdentityView } from "./uae-pass-store";
 
 /*
- * UAE PASS read endpoints (backlog 16.3, ADR 0012). The flows themselves are Better Auth's:
+ * UAE PASS read endpoints (backlog 16.3, ADR 0030). The flows themselves are Better Auth's:
  *
  *   POST /auth/sign-in/social   { provider: "uaepass", callbackURL, errorCallbackURL }  sign in
  *        (+ requestSignUp: true from the sign-up flow only)

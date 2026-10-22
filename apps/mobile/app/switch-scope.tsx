@@ -1,5 +1,5 @@
 import { ScopeList } from "@academorix/tenancy/native";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { ScrollView } from "react-native";
 

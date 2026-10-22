@@ -15,7 +15,7 @@ import {
 } from "./uae-pass-store";
 
 /*
- * Backlog 16.3 / ADR 0012: the verified attributes UAE PASS returns are saved per user after the
+ * Backlog 16.3 / ADR 0030: the verified attributes UAE PASS returns are saved per user after the
  * link is written, refreshed on later sign-ins, read back only by their own user and only masked,
  * deleted on unlink — and no UAE PASS token stays on the account row.
  */

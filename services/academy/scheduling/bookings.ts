@@ -1,0 +1,445 @@
+import {
+  capacityProblem,
+  seatRefusal,
+  seatsLeft,
+  type SessionBookingRefusal,
+} from "@academorix/domain";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { LockMode } from "@mikro-orm/core";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, APIError, type Header } from "encore.dev/api";
+
+import type { AuthData } from "../../lib/auth-data";
+import { can, tenantCaller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import { allowedOn } from "../../lib/relations";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import { sessionBookingChanged } from "./events";
+import {
+  EventRow,
+  RosterRow,
+  SessionBookingRow,
+  type Event,
+  type SessionBooking,
+} from "./entities";
+import { callerLinks } from "./model";
+import { getOrm } from "./orm";
+
+/*
+ * Session bookings (spec 058 E.11): a session marked `bookable` takes seats up to its optional
+ * `capacity`.
+ *
+ *   PUT  /events/:id/booking              open / close booking and set the seat limit (events.manage)
+ *   GET  /events/:id/bookings             seats + the live bookings the caller may see
+ *   POST /events/:id/bookings             book one athlete (a guardian for their child, or staff)
+ *   PUT  /session-bookings/:id/cancel     release the seat before the session starts
+ *
+ * The last seat goes to exactly one caller: `bookSession` locks the session row (FOR UPDATE),
+ * counts the live bookings and inserts in one transaction; a unique index keeps one live
+ * booking per athlete per session. The booking row carries the request's Idempotency-Key, so a
+ * retry after a lost reply returns the same booking.
+ *
+ * INTEGRATION(spec 058 E.10): funding — commerce's quote / reserve / confirm / release — joins
+ * between the seat check and the commit once the funding engine exists; nothing charges here.
+ */
+
+type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
+
+export interface SessionSeatsWire {
+  eventId: string;
+  bookable: boolean;
+  /** null = no seat limit. */
+  capacity: number | null;
+  booked: number;
+  /** null = no seat limit. */
+  left: number | null;
+}
+
+export interface SessionBookingWire {
+  id: string;
+  eventId: string;
+  athleteId: string;
+  athleteName: string;
+  status: "booked" | "cancelled";
+  bookedAt: string;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+}
+
+export interface SessionBookingsWire {
+  seats: SessionSeatsWire;
+  bookings: SessionBookingWire[];
+  can: { manage: boolean };
+}
+
+const REFUSAL: Record<SessionBookingRefusal, string> = {
+  not_bookable: "This session doesn't take bookings",
+  not_scheduled: "This session is no longer running",
+  started: "This session has already started",
+  already_booked: "This athlete is already booked on this session",
+  full: "This session is full",
+};
+
+const manages = (a: AuthData, e: Event) => can(a, "events.manage", e.scopePath);
+
+/** A guardian for their own child, the athlete for themself, or a manager of the session. */
+async function mayActFor(em: EntityManager, a: AuthData, e: Event, athleteId: string) {
+  if (manages(a, e)) return true;
+  const links = await callerLinks(em, a);
+  return allowedOn(
+    a,
+    "rsvp.respond",
+    { type: "athlete", id: athleteId, scopePath: e.scopePath, ownerIds: [athleteId] },
+    { childIds: links.childIds, athleteId: links.athleteId },
+  );
+}
+
+/** After commit: commerce applies the booking's locked policy to its units (spec 058 E.15). */
+const publishBookingChange = (tenantId: string, b: SessionBooking, e: Event) =>
+  sessionBookingChanged.publish({
+    version: 1,
+    dedupeKey: `session-booking.${b.status}:${b.id}`,
+    tenantId,
+    bookingId: b.id,
+    eventId: b.eventId,
+    athleteId: b.athleteId,
+    scopePath: b.scopePath,
+    kind: b.status === "cancelled" ? "cancelled" : "booked",
+    startsAt: e.startsAt.toISOString(),
+    at: (b.cancelledAt ?? b.createdAt).toISOString(),
+    occurredAt: new Date().toISOString(),
+  });
+
+const liveCount = (em: EntityManager, eventId: string) =>
+  em.count(
+    SessionBookingRow,
+    { eventId: eventId as never, status: "booked" },
+    {
+      filters: { scope: false },
+    },
+  );
+
+const seatsWire = (e: Event, booked: number): SessionSeatsWire => ({
+  eventId: e.id,
+  bookable: e.bookable,
+  capacity: e.capacity ?? null,
+  booked,
+  left: seatsLeft(e.capacity ?? null, booked),
+});
+
+async function rosterNames(em: EntityManager, teamId: string, athleteIds: readonly string[]) {
+  if (!athleteIds.length) return new Map<string, string>();
+  const rows = await em.find(RosterRow, {
+    teamId: teamId as never,
+    athleteId: { $in: [...athleteIds] as never[] },
+  });
+  return new Map(rows.map((r) => [r.athleteId as string, `${r.firstName} ${r.lastName}`.trim()]));
+}
+
+const bookingWire = (
+  b: SessionBooking,
+  names: ReadonlyMap<string, string>,
+): SessionBookingWire => ({
+  id: b.id,
+  eventId: b.eventId,
+  athleteId: b.athleteId,
+  athleteName: names.get(b.athleteId) ?? "Unknown",
+  status: b.status === "cancelled" ? "cancelled" : "booked",
+  bookedAt: b.createdAt.toISOString(),
+  cancelledAt: b.cancelledAt?.toISOString() ?? null,
+  cancelReason: b.cancelReason ?? null,
+});
+
+// --- settings -----------------------------------------------------------------------------------
+
+interface BookingSettingsRequest extends Idem {
+  id: string;
+  bookable: boolean;
+  /** null = no seat limit. */
+  capacity: number | null;
+}
+
+/** `PUT /events/:id/booking` — open / close booking and set the seat limit. events.manage. */
+export const setSessionBooking = api(
+  { expose: true, auth: true, method: "PUT", path: "/events/:id/booking" },
+  async (req: BookingSettingsRequest): Promise<SessionSeatsWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("event", req.id);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "setSessionBooking", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const out = await withTenant(orm, a, async (em) => {
+            const e = await em.findOne(
+              EventRow,
+              { id: req.id as never },
+              { lockMode: LockMode.PESSIMISTIC_WRITE, filters: { scope: false } },
+            );
+            if (!e) throw APIError.notFound("session not found");
+            if (!manages(a, e)) throw APIError.permissionDenied("only managers set bookings");
+            if (e.status !== "scheduled")
+              throw APIError.failedPrecondition(`this session is already ${e.status}`);
+            const booked = await liveCount(em, e.id);
+            const problem = capacityProblem(req.capacity, booked);
+            if (problem) throw APIError.invalidArgument(problem);
+            const before = { bookable: e.bookable, capacity: e.capacity ?? null };
+            e.bookable = req.bookable;
+            e.capacity = req.capacity;
+            e.updatedAt = new Date();
+            await em.flush();
+            return { e, booked, before };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "session.booking_settings_saved",
+            scopePath: out.e.scopePath,
+            target: { type: "session", id: out.e.id, label: out.e.title, eventId: out.e.id },
+            changes: [
+              {
+                field: "bookable",
+                before: out.before.bookable,
+                after: req.bookable,
+                class: "public",
+              },
+              {
+                field: "capacity",
+                before: out.before.capacity,
+                after: req.capacity,
+                class: "public",
+              },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return seatsWire(out.e, out.booked);
+        },
+      );
+    }),
+);
+
+// --- list ---------------------------------------------------------------------------------------
+
+/** `GET /events/:id/bookings` — managers see every live booking; families their own children's. */
+export const sessionBookings = api(
+  { expose: true, auth: true, method: "GET", path: "/events/:id/bookings" },
+  async (req: { id: string }): Promise<SessionBookingsWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("event", req.id);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const e = await em.findOne(
+          EventRow,
+          { id: req.id as never },
+          { filters: { scope: false } },
+        );
+        if (!e) throw APIError.notFound("session not found");
+        const manage = manages(a, e);
+        const links = manage ? null : await callerLinks(em, a);
+        const own = new Set([
+          ...(links?.childIds ?? []),
+          ...(links?.athleteId ? [links.athleteId] : []),
+        ]);
+        if (!manage && !can(a, "console.access", e.scopePath) && !own.size)
+          throw APIError.notFound("session not found");
+        const live = await em.find(
+          SessionBookingRow,
+          { eventId: e.id as never, status: "booked" },
+          { filters: { scope: false }, orderBy: { createdAt: "asc" } },
+        );
+        const visible = manage ? live : live.filter((b) => own.has(b.athleteId));
+        const names = await rosterNames(
+          em,
+          e.teamId,
+          visible.map((b) => b.athleteId),
+        );
+        return {
+          seats: seatsWire(e, live.length),
+          bookings: visible.map((b) => bookingWire(b, names)),
+          can: { manage },
+        };
+      });
+    }),
+);
+
+// --- book ---------------------------------------------------------------------------------------
+
+/**
+ * `POST /events/:id/bookings` — one athlete on the session's team takes a seat. Locks the
+ * session row, checks bookable / scheduled / not started / not already booked / a seat left,
+ * then inserts. Refusals are `failed_precondition` with a stable message.
+ */
+export const bookSession = api(
+  { expose: true, auth: true, method: "POST", path: "/events/:id/bookings" },
+  async (req: Idem & { id: string; athleteId: string }): Promise<SessionBookingWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("event", req.id);
+      fromPublicId("athlete", req.athleteId);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "bookSession", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const out = await withTenant(orm, a, async (em) => {
+            const resumed = await em.findOne(
+              SessionBookingRow,
+              { idempotencyKey: req.idempotencyKey },
+              { filters: { scope: false } },
+            );
+            if (resumed) {
+              if (resumed.eventId !== req.id || resumed.athleteId !== req.athleteId)
+                throw APIError.invalidArgument("this Idempotency-Key was used for another booking");
+              const e = await em.findOneOrFail(
+                EventRow,
+                { id: resumed.eventId as never },
+                { filters: { scope: false } },
+              );
+              if (!(await mayActFor(em, a, e, resumed.athleteId)))
+                throw APIError.notFound("session not found");
+              const names = await rosterNames(em, e.teamId, [resumed.athleteId]);
+              return { b: resumed, e, names, created: false };
+            }
+            // The seat check and the insert are atomic: one booking at a time per session.
+            const e = await em.findOne(
+              EventRow,
+              { id: req.id as never },
+              { lockMode: LockMode.PESSIMISTIC_WRITE, filters: { scope: false } },
+            );
+            if (!e) throw APIError.notFound("session not found");
+            if (!(await mayActFor(em, a, e, req.athleteId)))
+              throw APIError.permissionDenied("you can only book for your own children");
+            const onTeam = await em.count(RosterRow, {
+              teamId: e.teamId as never,
+              athleteId: req.athleteId as never,
+            });
+            if (!onTeam)
+              throw APIError.failedPrecondition("This athlete isn't on the session's team");
+            const live = await em.find(
+              SessionBookingRow,
+              { eventId: e.id as never, status: "booked" },
+              { filters: { scope: false } },
+            );
+            const refusal = seatRefusal(
+              {
+                bookable: e.bookable,
+                status: e.status,
+                startsAt: e.startsAt,
+                capacity: e.capacity ?? null,
+                booked: live.length,
+                alreadyBooked: live.some((b) => b.athleteId === req.athleteId),
+              },
+              new Date(),
+            );
+            if (refusal) throw APIError.failedPrecondition(REFUSAL[refusal]);
+            const b = em.create(SessionBookingRow, {
+              id: newPublicId("sessionBooking"),
+              tenantId: a.tenantID,
+              scopeId: e.scopeId,
+              scopePath: e.scopePath,
+              eventId: e.id,
+              athleteId: req.athleteId,
+              status: "booked",
+              cancelReason: null,
+              idempotencyKey: req.idempotencyKey,
+              bookedBy: a.userID,
+              cancelledBy: null,
+              createdAt: new Date(),
+              cancelledAt: null,
+            });
+            await em.flush();
+            const names = await rosterNames(em, e.teamId, [b.athleteId]);
+            return { b, e, names, created: true };
+          });
+          if (out.created) await publishBookingChange(a.tenantID, out.b, out.e);
+          if (out.created)
+            await recordAudit(a, a.tenantID, {
+              action: "session_booking.created",
+              scopePath: out.b.scopePath,
+              target: {
+                type: "session_booking",
+                id: out.b.id,
+                label: out.e.title,
+                athleteId: out.b.athleteId,
+                eventId: out.b.eventId,
+              },
+              changes: [{ field: "status", after: "booked", class: "public" }],
+              idempotencyKey: req.idempotencyKey,
+              dedupeKey: `session_booking.created:${out.b.id}`,
+            });
+          return bookingWire(out.b, out.names);
+        },
+      );
+    }),
+);
+
+// --- cancel -------------------------------------------------------------------------------------
+
+/**
+ * `PUT /session-bookings/:id/cancel` — release the seat before the session starts (the same
+ * people who book). Cancelling a cancelled booking is a no-op. `session-booking-changed`
+ * carries the cancel time; commerce applies the late-cancel rule of the locked policy version.
+ */
+export const cancelSessionBooking = api(
+  { expose: true, auth: true, method: "PUT", path: "/session-bookings/:id/cancel" },
+  async (req: Idem & { id: string; reason?: string }): Promise<SessionBookingWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("sessionBooking", req.id);
+      const reason = req.reason?.trim() || null;
+      if (reason && reason.length > 500) throw APIError.invalidArgument("Keep the reason short");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "cancelSessionBooking", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const out = await withTenant(orm, a, async (em) => {
+            const b = await em.findOne(
+              SessionBookingRow,
+              { id: req.id as never },
+              { filters: { scope: false } },
+            );
+            const e = b
+              ? await em.findOne(
+                  EventRow,
+                  { id: b.eventId as never },
+                  { lockMode: LockMode.PESSIMISTIC_WRITE, filters: { scope: false } },
+                )
+              : null;
+            if (!b || !e || !(await mayActFor(em, a, e, b.athleteId)))
+              throw APIError.notFound("booking not found");
+            const names = await rosterNames(em, e.teamId, [b.athleteId]);
+            if (b.status === "cancelled") return { b, e, names, changed: false };
+            if (e.startsAt.getTime() <= Date.now())
+              throw APIError.failedPrecondition("This session has already started");
+            b.status = "cancelled";
+            b.cancelReason = reason;
+            b.cancelledBy = a.userID;
+            b.cancelledAt = new Date();
+            await em.flush();
+            return { b, e, names, changed: true };
+          });
+          if (out.changed) await publishBookingChange(a.tenantID, out.b, out.e);
+          if (out.changed)
+            await recordAudit(a, a.tenantID, {
+              action: "session_booking.cancelled",
+              scopePath: out.b.scopePath,
+              target: {
+                type: "session_booking",
+                id: out.b.id,
+                label: out.e.title,
+                athleteId: out.b.athleteId,
+                eventId: out.b.eventId,
+              },
+              changes: [{ field: "status", before: "booked", after: "cancelled", class: "public" }],
+              ...(reason ? { reason } : {}),
+              idempotencyKey: req.idempotencyKey,
+              dedupeKey: `session_booking.cancelled:${out.b.id}`,
+            });
+          return bookingWire(out.b, out.names);
+        },
+      );
+    }),
+);

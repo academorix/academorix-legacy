@@ -10,6 +10,12 @@
  *
  * Changes are detected against the previous render's values, so a write in flight (server
  * still old, device already new) is neither re-sent nor reverted.
+ *
+ * `pending` is a device change whose save was not yet seen on the server when the JS bundle
+ * last stopped. Switching to or from Arabic reloads the bundle a moment after the choice, so
+ * the save can still be in flight (or have failed): on the first look after the reload the
+ * server still has the old language, and without this the app would revert to it (row 4.12,
+ * "reverts to English"). A pending value that still matches the device is saved, not undone.
  */
 
 /** null = no value (nothing stored on the server / nothing chosen on the device). */
@@ -27,8 +33,14 @@ export interface Step {
   push?: string;
 }
 
-export function reconcile(prev: Seen | null, server: Pref, device: Pref): Step {
+export function reconcile(
+  prev: Seen | null,
+  server: Pref,
+  device: Pref,
+  pending: Pref = null,
+): Step {
   if (prev === null) {
+    if (pending !== null && pending === device && server !== device) return { push: device };
     if (server !== null) return server !== device ? { apply: server } : {};
     return device !== null ? { push: device } : {};
   }

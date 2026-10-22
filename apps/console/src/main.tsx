@@ -28,10 +28,15 @@ import { RouterProvider } from "react-router";
 import { Providers } from "./app/providers";
 import { prefetchRoute, router } from "./app/router";
 import { installBackend } from "./lib/api";
+import { initErrorReporting } from "./lib/error-reporting";
 import { installIdentity } from "./lib/identity";
+import { captureInstallPrompt } from "./lib/install-prompt";
 
 /** Wire the backend (this build's Encore API) BEFORE the first render, then render. */
 function boot() {
+  initErrorReporting();
+  // Before React: Chromium fires the install prompt early and only once (11.17).
+  captureInstallPrompt();
   installBackend();
   installIdentity();
   createRoot(document.getElementById("root")!).render(

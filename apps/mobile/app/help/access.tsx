@@ -1,12 +1,13 @@
 import { useTrack } from "@academorix/analytics/native";
 import type { SupportGrant, SupportGrantStatus } from "@academorix/api";
 import { useRevokeSupportGrant, useSupportGrants } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { Button, useToast } from "heroui-native";
+import { Button } from "heroui-native";
 import { KeyRound, ShieldCheck } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";

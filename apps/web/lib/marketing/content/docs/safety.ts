@@ -548,7 +548,7 @@ const TRUST: PageDoc = {
   seo: {
     title: "Trust center: security, residency and privacy",
     description:
-      "How Academorix protects academy and family data: security, EU hosting, sub-processors, DPAs, our certification roadmap and responsible disclosure.",
+      "How Academorix protects academy and family data: security, EU hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.",
   },
   sections: [
     {
@@ -593,17 +593,17 @@ const TRUST: PageDoc = {
         {
           icon: "database",
           title: "Backups and recovery",
-          body: "Data is backed up automatically, in the EU, and restores are rehearsed rather than assumed.",
+          body: "Data is backed up automatically in the EU, with point-in-time recovery, and restores are rehearsed rather than assumed.",
         },
         {
           icon: "persons",
           title: "Tenant isolation",
-          body: "Each academy's data is separated in the application and again in the database, so a missed filter returns nothing.",
+          body: "Each academy's data is isolated in the application and again in the database by row-level security, so a missed filter returns nothing.",
         },
         {
           icon: "fingerprint",
           title: "Strong sign-in",
-          body: "Staff accounts support multi-factor sign-in, and academies can require it for every admin.",
+          body: "Accounts support two-factor sign-in and passkeys, and academies can require two-factor for every admin.",
         },
       ],
     },
@@ -734,33 +734,18 @@ const TRUST: PageDoc = {
       _key: "roadmap",
       anchor: "roadmap",
       tone: "muted",
-      eyebrow: "Certification roadmap",
+      eyebrow: "Certifications",
       title: "Where we're heading",
       titleMark: "heading",
-      lede: "We don't hold these certifications today. This is the order we plan to pursue them in, and we'll update this page as each one moves.",
+      lede: "We don't hold a security certification today. SOC 2 Type I is the first we plan to pursue, and we'll update this page when it moves.",
       items: [
-        {
-          name: "Independent penetration test",
-          status: "inPreparation",
-          body: "A third-party test of the web apps and API before general availability, with a summary for customers.",
-        },
         {
           name: "SOC 2 Type I",
           status: "planned",
           body: "Controls design reviewed by an independent auditor.",
         },
-        {
-          name: "ISO/IEC 27001",
-          status: "planned",
-          body: "An information security management system, certified by an accredited body.",
-        },
-        {
-          name: "SOC 2 Type II",
-          status: "planned",
-          body: "Controls operating effectively over an observation period.",
-        },
       ],
-      note: "Roadmap only. Nothing on this list is certified or complete.",
+      note: "Planned, with no date yet. A security questionnaire is available on request.",
     },
     {
       _type: "dpaRequest",
@@ -775,6 +760,7 @@ const TRUST: PageDoc = {
         "Sub-processor notice before changes",
         "Help with guardians' access, export and erasure requests",
         "Breach notification without undue delay",
+        "DPA and full sub-processor list on request",
       ],
       links: [
         { label: "Privacy policy", href: "/legal/privacy" },
@@ -790,7 +776,7 @@ const TRUST: PageDoc = {
       title: "Found a vulnerability?",
       titleMark: "vulnerability",
       lede: "We welcome reports from researchers and will work with you in good faith.",
-      contact: "A dedicated security contact will be published here before launch.",
+      contact: "security@academorix.com",
       guidelines: [
         "Give us reasonable time to fix an issue before disclosing it.",
         "Never access, change or keep data that isn't yours, especially children's data.",
@@ -803,7 +789,7 @@ const TRUST: PageDoc = {
       _type: "cta",
       _key: "cta",
       title: "Have a security questionnaire?",
-      body: "Bring it to a demo and we'll answer it with you, line by line.",
+      body: "We answer security questionnaires on request. Bring yours to a demo and we'll go through it with you, line by line.",
       primary: { label: "Book a demo", href: "/demo" },
       secondary: { label: "Guardian safety", href: "/safety" },
     },

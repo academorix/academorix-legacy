@@ -77,6 +77,8 @@ export function validateResult(
   r: FixtureResult,
 ): string | null {
   if (config.result === "times") return "Gala results are recorded as swim times";
+  if (config.result === "measure" || config.result === "judge_score")
+    return "Results for this sport are recorded per competitor";
   if (r.kind !== config.result) return "This result doesn't match the sport";
   if (r.kind === "sets") {
     if (r.sets.length < 2 || r.sets.length > 5) return "Enter two to five sets";
@@ -123,40 +125,62 @@ export function validateScorers(scorers: readonly Scorer[], teamScore: number): 
   return null;
 }
 
-export interface GalaPlacing extends GalaSwim {
-  /** 1-based; ties share a place. null for DQ / DNF. */
+export interface Placed {
+  /** 1-based; ties share a place. null for DQ / DNF / no mark. */
   place: number | null;
   points: number;
 }
 
 /**
- * Placings per event by time (fastest first). Equal times share a place and split the
- * points of the places they cover; DQ / DNF swims score nothing.
+ * Placings per event by mark. Equal marks share a place and split the points of the places
+ * they cover; a null mark scores nothing.
+ * shortcut: equal heights share a place (no countback on failed attempts); add the
+ * attempts record when athletics competitions go live.
  */
+export function placeByMark<T extends { eventKey: string }>(
+  items: readonly T[],
+  markOf: (t: T) => number | null,
+  nameOf: (t: T) => string,
+  better: "lower" | "higher",
+  placingPoints: readonly number[],
+): (T & Placed)[] {
+  const byEvent = new Map<string, T[]>();
+  for (const s of items) byEvent.set(s.eventKey, [...(byEvent.get(s.eventKey) ?? []), s]);
+  const sign = better === "lower" ? 1 : -1;
+  const out: (T & Placed)[] = [];
+  for (const list of byEvent.values()) {
+    const marked = list
+      .filter((s) => markOf(s) !== null)
+      .sort((a, b) => sign * (markOf(a)! - markOf(b)!) || nameOf(a).localeCompare(nameOf(b)));
+    let i = 0;
+    while (i < marked.length) {
+      let j = i;
+      while (j + 1 < marked.length && markOf(marked[j + 1]!) === markOf(marked[i]!)) j++;
+      const shared = placingPoints.slice(i, j + 1).reduce((a, b) => a + b, 0);
+      const each = Math.round((shared / (j - i + 1)) * 10) / 10;
+      for (let k = i; k <= j; k++) out.push({ ...marked[k]!, place: i + 1, points: each });
+      i = j + 1;
+    }
+    for (const s of list.filter((x) => markOf(x) === null))
+      out.push({ ...s, place: null, points: 0 });
+  }
+  return out;
+}
+
+export interface GalaPlacing extends GalaSwim, Placed {}
+
+/** Placings per event by time (fastest first) — the TIME strategy over gala swims. */
 export function galaPlacings(
   swims: readonly GalaSwim[],
   placingPoints: readonly number[],
 ): GalaPlacing[] {
-  const byEvent = new Map<string, GalaSwim[]>();
-  for (const s of swims) byEvent.set(s.eventKey, [...(byEvent.get(s.eventKey) ?? []), s]);
-  const out: GalaPlacing[] = [];
-  for (const list of byEvent.values()) {
-    const timed = list
-      .filter((s) => s.timeS !== null)
-      .sort((a, b) => a.timeS! - b.timeS! || a.swimmerName.localeCompare(b.swimmerName));
-    let i = 0;
-    while (i < timed.length) {
-      let j = i;
-      while (j + 1 < timed.length && timed[j + 1]!.timeS === timed[i]!.timeS) j++;
-      const shared = placingPoints.slice(i, j + 1).reduce((a, b) => a + b, 0);
-      const each = Math.round((shared / (j - i + 1)) * 10) / 10;
-      for (let k = i; k <= j; k++) out.push({ ...timed[k]!, place: i + 1, points: each });
-      i = j + 1;
-    }
-    for (const s of list.filter((x) => x.timeS === null))
-      out.push({ ...s, place: null, points: 0 });
-  }
-  return out;
+  return placeByMark(
+    swims,
+    (s) => s.timeS,
+    (s) => s.swimmerName,
+    "lower",
+    placingPoints,
+  );
 }
 
 /** Gala event keys → labels: "50_free" → "50m Freestyle". */

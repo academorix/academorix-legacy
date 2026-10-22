@@ -7,7 +7,7 @@ import {
   useThreadPreview,
 } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button, FieldError, Input, Label, TextArea, TextField } from "heroui-native";
 import { Megaphone, ShieldCheck } from "lucide-react-native";
@@ -123,6 +123,7 @@ export default function NewMessage() {
               <Input
                 value={q}
                 onChangeText={setQ}
+                testID="messagesNew.search"
                 placeholder={t("mobile.messages.searchPlaceholder")}
                 accessibilityLabel={t("mobile.messages.searchLabel")}
                 className="font-body"
@@ -150,6 +151,7 @@ export default function NewMessage() {
                       variant="ghost"
                       className="h-auto justify-start px-4 py-3"
                       onPress={() => toggle(c)}
+                      testID={`messagesNew.contact.${c.userId}`}
                       accessibilityLabel={t("mobile.messages.addContact", {
                         name: c.name,
                         detail: c.detail,
@@ -186,6 +188,7 @@ export default function NewMessage() {
           <Input
             value={subject}
             onChangeText={setSubject}
+            testID="messagesNew.subject"
             placeholder={t("mobile.messages.subjectPlaceholder")}
             accessibilityLabel={t("mobile.messages.subject")}
             className="font-body"
@@ -197,6 +200,7 @@ export default function NewMessage() {
             value={body}
             onChangeText={setBody}
             numberOfLines={5}
+            testID="messagesNew.body"
             accessibilityLabel={t("mobile.messages.message")}
             className="font-body"
           />
@@ -210,6 +214,7 @@ export default function NewMessage() {
           size="lg"
           isDisabled={!ready || pending}
           onPress={() => void submit()}
+          testID="messagesNew.send"
           accessibilityLabel={t("mobile.messages.sendMessage")}
         >
           {pending ? <ButtonSpinner /> : null}

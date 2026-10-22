@@ -1,4 +1,10 @@
-import { maskDocumentNumber, validateDocumentDraft, type DocumentDraft } from "@academorix/domain";
+import {
+  DOCUMENT_TYPES,
+  maskDocumentNumber,
+  validateDocumentDraft,
+  type DocumentDraft,
+  type IsoDate,
+} from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 
@@ -62,6 +68,7 @@ async function publishDocumentChanged(
       verifiedByName: d.verifiedByName ?? null,
       verifiedAt: d.verifiedAt ? new Date(d.verifiedAt).toISOString() : null,
       numberMasked: maskDocumentNumber(d.number ?? null),
+      replacedById: (d.replacedById as string | null) ?? null,
     },
   });
 }
@@ -140,6 +147,7 @@ export const addDocument = api(
               rejectedAt: null,
               rejectionReason: null,
               archivedAt: null,
+              replacedById: null,
               updatedAt: now,
             });
             await em.flush();
@@ -387,6 +395,109 @@ export const archiveDocument = api(
       );
     }),
 );
+
+interface ReplaceDocumentRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  documentId: string;
+  /** Defaults to the old record's type / label. */
+  type?: string;
+  label?: string | null;
+  number?: string | null;
+  issuedOn?: string | null;
+  expiresOn?: string | null;
+}
+
+/**
+ * Replace a record with a new copy (spec 056 §12, row 2.62): a new pending record goes to the
+ * verification queue, the old one is archived (out of the expired / review counts) and points at
+ * it. The old file stays on the old record, readable to `documents.manage`. The scan for the new
+ * copy is attached to the returned record afterwards (documents' `PUT /documents/:id/file`).
+ * A guardian for their child, or staff.
+ */
+export const replaceDocument = api(
+  { expose: true, auth: true, method: "POST", path: "/people/documents/:documentId/replace" },
+  async (req: ReplaceDocumentRequest): Promise<DocumentViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "replaceDocument", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const { view, old, next, athlete } = await withTenant(orm, a, async (em) => {
+            const v = await loadViewer(em, a);
+            const { d: old, athlete } = await documentFor(em, v, req.documentId);
+            guardianOrStaff(v, athlete, "documents.manage", "replace documents");
+            if (old.archivedAt)
+              throw APIError.failedPrecondition("this document was already replaced or archived");
+            const draft: DocumentDraft = {
+              type: (req.type ?? old.type) as DocumentDraft["type"],
+              label: req.label !== undefined ? req.label : (old.label ?? null),
+              number: req.number ?? null,
+              issuedOn: req.issuedOn ?? null,
+              expiresOn: req.expiresOn ?? null,
+            };
+            const why = replacementProblem(draft, today());
+            if (why) throw APIError.invalidArgument(why);
+            const now = new Date();
+            const next = em.create(DocumentRow, {
+              id: newPublicId("document"),
+              tenantId: a.tenantID as never,
+              athleteId: athlete.id as never,
+              type: draft.type,
+              label: draft.label?.trim() || null,
+              number: draft.number?.trim() || null,
+              issuedOn: draft.issuedOn || null,
+              expiresOn: draft.expiresOn || null,
+              verifiedBy: null,
+              verifiedByName: null,
+              verifiedAt: null,
+              uploadedBy: a.userID as never,
+              uploadedByName: a.displayName,
+              uploadedAt: now,
+              fileId: null,
+              rejectedBy: null,
+              rejectedAt: null,
+              rejectionReason: null,
+              archivedAt: null,
+              replacedById: null,
+              updatedAt: now,
+            });
+            old.archivedAt = now;
+            old.replacedById = next.id as never;
+            old.updatedAt = now;
+            await em.flush();
+            return { view: documentView(next, v, athlete.scopePath), old, next, athlete };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "document.replaced",
+            scopePath: athlete.scopePath,
+            target: docTarget(old),
+            changes: [
+              { field: "replacedById", before: null, after: next.id, class: "public" },
+              { field: "type", after: next.type, class: "public" },
+              { field: "number", after: view.numberMasked, class: "pii" },
+              { field: "expiresOn", after: next.expiresOn ?? null, class: "public" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          // Old first, so the documents queue drops it before the new copy arrives.
+          await publishDocumentChanged(a.tenantID, old, athlete);
+          await publishDocumentChanged(a.tenantID, next, athlete);
+          return view;
+        },
+      );
+    }),
+);
+
+/** A replacement must be a valid draft and, when the type expires, still in date today. */
+export function replacementProblem(draft: DocumentDraft, on: IsoDate): string | null {
+  const why = validateDocumentDraft(draft, on);
+  if (why) return why;
+  if (DOCUMENT_TYPES[draft.type]?.expires && (draft.expiresOn ?? "") <= on)
+    return "the new copy must be in date";
+  return null;
+}
 
 /** Delete a record for good: staff, or the guardian who added it until it is verified. */
 export const deleteDocument = api(

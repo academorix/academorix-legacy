@@ -117,6 +117,9 @@ export interface ConsentCopy {
   analyticsDescription: string;
   replay: string;
   replayDescription: string;
+  /** Shown only when an ad pixel (Meta, Google Ads) is configured. */
+  advertising: string;
+  advertisingDescription: string;
   save: string;
   acceptAll: string;
   rejectAll: string;

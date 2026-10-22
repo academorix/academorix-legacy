@@ -1,12 +1,11 @@
 /**
- * BUILD-TIME FALLBACK SNAPSHOT — not the source of the landing's content.
+ * LOCAL SNAPSHOT — not the source of the landing's content.
  *
  * Sanity (project 8h1qe8ww, dataset production) is where every word of the landing is
  * authored. This snapshot exists for two jobs only:
  *
- * 1. the loader (`./index.ts`) serves it when Sanity is unreachable, disabled
- *    (`SANITY_DISABLED=1`) or has no document of a type yet — so the site still builds offline.
- *    In production that path logs a warning (`[content] fallback`);
+ * 1. the loader (`./index.ts`) serves it only when Sanity is switched off (`SANITY_DISABLED=1`:
+ *    tests and offline builds). A deployed site never falls back to it;
  * 2. `apps/studio/scripts/seed.ts` turns it into `seed/landing.ndjson` for a first import.
  *
  * Nothing outside `lib/marketing/content/` may import it (or `./docs/*`): components get content

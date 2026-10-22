@@ -13,7 +13,7 @@
  * refused (`invalid_argument`): the assistant never receives those records, not even
  * their ids — the clients' context registries drop them first; the server is the backstop.
  */
-import { isDeniedAssistantKind, type Iso } from "@academorix/domain";
+import { isDeniedAssistantKind, type Iso, type StructureDraft } from "@academorix/domain";
 
 import { isApiError } from "./errors";
 
@@ -68,6 +68,13 @@ export type AssistantCapability =
   | "family.week"
   | "family.thread-summary"
   | "family.translate"
+  /** Onboarding "Describe it": `text` is the description → `structure`. */
+  | "onboarding.structure"
+  /**
+   * The academy journey's guide (row 20.20): `subjectId` is the step, `text` what the founder
+   * said; `suggestions` are proposed answers (lists JSON-encoded, `decodeGuideValue`).
+   */
+  | "onboarding.guide"
   /** A free question about the record on screen (`text`, with `subjectKind` + `subjectId`). */
   | "assistant.ask";
 
@@ -105,6 +112,8 @@ export interface AssistantRunResult {
   model: string;
   /** coach.assessment-wording only: validated attribute values to pre-fill. */
   suggestions: readonly AttributeSuggestion[];
+  /** onboarding.structure only: the validated structure draft; null when nothing usable came back. */
+  structure?: StructureDraft | null;
 }
 
 export interface AiSettings {
@@ -114,7 +123,14 @@ export interface AiSettings {
   provider: string | null;
   monthlyCap: number | null;
   providers: readonly { id: string; configured: boolean; secretName: string }[];
-  usage: { since: Iso; calls: number; inputTokens: number; outputTokens: number } | null;
+  usage: {
+    since: Iso;
+    calls: number;
+    inputTokens: number;
+    outputTokens: number;
+    /** This month's answered calls per capability, most used first. */
+    byCapability: readonly { capability: string; calls: number }[];
+  } | null;
 }
 
 export interface UpdateAiSettingsInput {

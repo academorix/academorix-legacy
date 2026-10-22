@@ -1,0 +1,11 @@
+# Timed: tap the Roster tab on a warm app → the team list (testID roster.content; a coach
+# without teams shows the empty state instead, so Lina must keep her seeded teams).
+appId: app.academorix.mobile
+name: first content — Roster
+tags: [timing]
+---
+- tapOn: "Roster"
+- extendedWaitUntil:
+    visible:
+      id: "roster.content"
+    timeout: 15000

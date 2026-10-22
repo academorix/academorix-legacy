@@ -3,7 +3,7 @@
   "urls": {
     "production": {
       "landing": "https://academorix.com",
-      "console": "https://console.academorix.com",
+      "console": "https://app.academorix.com",
       "pitch": "https://pitch.academorix.com"
     },
     "staging": {

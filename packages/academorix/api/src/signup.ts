@@ -2,6 +2,7 @@ import {
   PLAN_LIMIT_FIELD,
   PLAN_STATUS_FIELD,
   type AcademyPlanId,
+  type PriceBookId,
   type AcademyPlanLimits,
   type AcademyPlanStatus,
   type BillingInterval,
@@ -120,10 +121,30 @@ export interface AcademyPlanView {
   /** What the academy uses today, where the server can count it cheaply (null = not counted). */
   usage: { branches: number; athletes: number | null; staffLogins: number | null };
   /**
+   * What the plan includes (row 20.40): feature keys (`PlanFeatureKey` in @academorix/domain),
+   * file storage in bytes and managed-sender messages per month per channel (null = unlimited).
+   * Null with no plan record (sales-provisioned): everything included.
+   */
+  entitlements: {
+    features: string[];
+    storageBytes: number | null;
+    managedMessagesPerMonth: number | null;
+  } | null;
+  /**
    * The Academorix subscription's Stripe status (`past_due` while a renewal is being retried);
    * null before the academy subscribed.
    */
   billingStatus: string | null;
+  /**
+   * The regional price book the academy is priced on (row 20.17), pinned once subscribed, and
+   * the billing country it follows. Prices: `quotedPeriodMinor` in @academorix/domain.
+   */
+  pricing: {
+    billingCountry: string | null;
+    priceBook: PriceBookId;
+    version: number;
+    currency: string;
+  };
 }
 
 /** The academy's Academorix subscription (Stripe Billing on the platform account). */

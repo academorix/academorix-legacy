@@ -27,6 +27,8 @@ export interface RegisterRow {
   submittedAt: Iso | null;
   submittedByName: string | null;
   coachNames: readonly string[];
+  /** Sent back for correction and not resubmitted yet (2.61): the reviewer's note. */
+  rejectReason?: string | null;
 }
 
 export interface RegisterQuery {

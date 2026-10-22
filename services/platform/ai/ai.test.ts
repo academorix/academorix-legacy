@@ -1,18 +1,16 @@
-import { newPublicId, withTenant } from "@academorix/db";
+import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ai, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { AI_CAP_REACHED, AI_OFF } from "./api";
+import { AI_CAP_REACHED, AI_OFF, callsByCapability, monthlyLimit } from "./api";
 import { FAKE_PREFIX } from "./engine";
-import { AiUsageRow } from "./entities";
-import { getOrm } from "./orm";
 
 /*
  * The engine (api.ts): off until an admin turns it on, settings need settings.tenant.edit,
- * redaction before the (fake, test-only) provider, metering + the monthly cap, and tenant
- * isolation — another academy sees none of it; RLS fails closed.
+ * redaction before the (fake, test-only) provider, metering + the monthly cap. Tenant isolation
+ * lives in isolation.test.ts.
  */
 
 async function academy(tag: string) {
@@ -38,7 +36,6 @@ async function academy(tag: string) {
 }
 
 let A: Awaited<ReturnType<typeof academy>>;
-let B: Awaited<ReturnType<typeof academy>>;
 
 const gen = (who: AuthData, prompt = "Summarise the week") =>
   ai.generate({ capability: "coach.brief", system: "Be brief.", prompt }, { authData: who });
@@ -53,7 +50,6 @@ const set = (
 
 beforeAll(async () => {
   A = await academy("aien");
-  B = await academy("aienb");
 });
 
 describe("ai engine", () => {
@@ -96,6 +92,7 @@ describe("ai engine", () => {
     expect(r.id).toMatch(/^aic_/);
     const s = await ai.aiSettings({ authData: A.owner });
     expect(s.usage?.calls).toBe(1);
+    expect(s.usage?.byCapability).toEqual([{ capability: "coach.brief", calls: 1 }]);
   });
 
   it("validates the request", async () => {
@@ -118,27 +115,30 @@ describe("ai engine", () => {
   });
 });
 
-describe("isolation", () => {
-  it("another academy has its own switch and sees none of A's usage", async () => {
-    const other = authAs({
-      tenantID: B.tenantId,
-      userID: A.owner.userID,
-      grants: [grant("owner", B.rootPath)],
-    });
-    const s = await ai.aiSettings({ authData: other });
-    expect(s.enabled).toBe(false);
-    expect(s.usage?.calls).toBe(0);
-    await expect(gen(other)).rejects.toMatchObject({ code: "failed_precondition" });
+describe("callsByCapability", () => {
+  it("counts per capability, most used first, ties by name", () => {
+    const rows = ["b", "a", "c", "c", "a", "c"].map((capability) => ({ capability }));
+    expect(callsByCapability(rows)).toEqual([
+      { capability: "c", calls: 3 },
+      { capability: "a", calls: 2 },
+      { capability: "b", calls: 1 },
+    ]);
+    expect(callsByCapability([])).toEqual([]);
   });
+});
 
-  it("RLS fails closed: without the tenant set, no rows", async () => {
-    const orm = await getOrm();
-    const rows = await orm.em
-      .fork()
-      .getConnection()
-      .execute<{ n: string }[]>("SELECT count(*)::text AS n FROM ai_usage");
-    expect(rows[0]!.n).toBe("0");
-    const mine = await withTenant(orm, { tenantID: A.tenantId }, (em) => em.count(AiUsageRow, {}));
-    expect(mine).toBeGreaterThan(0);
+describe("monthlyLimit (row 20.32)", () => {
+  it("is the plan's credits, lowered by the admin cap", () => {
+    expect(monthlyLimit("starter", null)).toBe(100);
+    expect(monthlyLimit("starter", 40)).toBe(40);
+    expect(monthlyLimit("starter", 500)).toBe(100);
+  });
+  it("Enterprise is unlimited unless the admin caps it", () => {
+    expect(monthlyLimit("enterprise", null)).toBeNull();
+    expect(monthlyLimit("enterprise", 10)).toBe(10);
+  });
+  it("no plan record never limits beyond the admin cap", () => {
+    expect(monthlyLimit(null, null)).toBeNull();
+    expect(monthlyLimit(null, 0)).toBe(0);
   });
 });

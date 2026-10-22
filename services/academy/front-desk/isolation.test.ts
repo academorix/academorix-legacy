@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { frontdesk } from "~encore/clients";
+import { frontdesk, scheduling, tenancy } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import type { AuthData } from "../../lib/auth-data";
+import { authAs, grant, idem } from "../../lib/testing";
 import { laterToday, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { VenueRow, VisitorRow } from "./entities";
 import { getOrm } from "./orm";
@@ -111,6 +112,114 @@ describe("front desk isolation", () => {
         t,
         n: 0,
       });
+  });
+
+  describe("coach clash across branches (D3)", () => {
+    let marinaCoach: AuthData;
+    let clashSession = "";
+    let approvalId = "";
+    const reason = "Sam is needed for the cup tie";
+
+    beforeAll(async () => {
+      // A second branch with one team, beside "Downtown" under the academy root.
+      const marina = await tenancy.saveScopeNode(
+        { idempotencyKey: idem(), type: "branch", parentId: A.rootScopeId, name: "Marina" },
+        { authData: A.owner },
+      );
+      const team = await tenancy.saveScopeNode(
+        { idempotencyKey: idem(), type: "team", parentId: marina.id, name: "U12 Marina" },
+        { authData: A.owner },
+      );
+      marinaCoach = authAs({
+        tenantID: A.tenantId,
+        grants: [grant("head_coach", team.path)],
+        name: "Marina Head",
+      });
+      clashSession = await oneOff(A, 3, "18:00");
+      approvalId = (
+        await frontdesk.raiseApprovalRequest(
+          {
+            idempotencyKey: idem(),
+            kind: "schedule_conflict",
+            reason,
+            eventId: clashSession,
+            scopePath: team.path,
+            resolution: "cancel",
+          },
+          { authData: marinaCoach },
+        )
+      ).id;
+    });
+
+    it("the requesting branch reads the whole request", async () => {
+      const inbox = await frontdesk.approvals({}, { authData: marinaCoach });
+      const row = inbox.rows.find((r) => r.id === approvalId);
+      expect(row?.summary).toContain(reason);
+      expect(row?.can.decide).toBe(false);
+      // A head coach without the inbox sees coach clashes only.
+      expect(inbox.rows.every((r) => r.kind === "schedule_conflict")).toBe(true);
+    });
+
+    it("the other branch's head coach sees the slot and the change, nothing more", async () => {
+      const inbox = await frontdesk.approvals({}, { authData: A.headCoach });
+      const row = inbox.rows.find((r) => r.id === approvalId)!;
+      expect(row.title).toMatch(/^Coach clash · /);
+      expect(row.summary).toBe("Cancel it");
+      expect(row.requestedByName).toBe("Another branch");
+      expect(JSON.stringify(row)).not.toContain("Sam");
+      expect(JSON.stringify(row)).not.toContain("Marina Head");
+      expect(row.can.decide).toBe(true);
+    });
+
+    it("an assistant coach and tenant B see nothing", async () => {
+      expect(await code(frontdesk.approvals({}, { authData: A.coach }))).toBe("permission_denied");
+      const b = await frontdesk.approvals({}, { authData: B.headCoach });
+      expect(b.rows.map((r) => r.id)).not.toContain(approvalId);
+      expect(
+        await code(
+          frontdesk.decideApprovals(
+            { idempotencyKey: idem(), approvalIds: [approvalId], approve: true },
+            { authData: B.owner },
+          ),
+        ),
+      ).toBe("ok");
+      // B's attempt failed per row: A's session is untouched.
+      const info = await scheduling.sessionInfo({ eventId: clashSession }, { authData: A.owner });
+      expect(info.event.status).toBe("scheduled");
+    });
+
+    it("the requester can't decide it; approving cancels the earlier session", async () => {
+      const mine = await frontdesk.decideApprovals(
+        { idempotencyKey: idem(), approvalIds: [approvalId], approve: true },
+        { authData: marinaCoach },
+      );
+      expect(mine.ok).toEqual([]);
+      const r = await frontdesk.decideApprovals(
+        { idempotencyKey: idem(), approvalIds: [approvalId], approve: true },
+        { authData: A.owner },
+      );
+      expect(r.ok).toEqual([approvalId]);
+      const info = await scheduling.sessionInfo({ eventId: clashSession }, { authData: A.owner });
+      expect(info.event.status).toBe("cancelled");
+    });
+
+    it("a clash inside one branch is not escalated", async () => {
+      expect(
+        await code(
+          frontdesk.raiseApprovalRequest(
+            {
+              idempotencyKey: idem(),
+              kind: "schedule_conflict",
+              reason,
+              eventId: await oneOff(A, 4, "18:00"),
+              scopePath: A.u12.path,
+              resolution: "cancel",
+            },
+            { authData: A.owner },
+          ),
+        ),
+      ).toBe("invalid_argument");
+    });
   });
 
   it("ORM guard: a tenant entity query outside withTenant is refused", async () => {

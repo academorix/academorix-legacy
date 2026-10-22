@@ -1,5 +1,5 @@
 import { notify } from "@/components/platform/notify";
-import { isApiError, type AdminNotificationSettings } from "@academorix/api";
+import { isApiError, type AdminNotificationSettings, type FallbackChannel } from "@academorix/api";
 import { useAdminNotificationSettings, useUpdateNotificationDefaults } from "@academorix/api/react";
 import {
   parseClock,
@@ -7,8 +7,8 @@ import {
   type NotificationCategory,
   type NotificationChannel,
 } from "@academorix/domain";
-import { Envelope, Lock } from "@gravity-ui/icons";
-import { Checkbox, Chip, Input, Label, Switch, TextField } from "@heroui/react";
+import { Lock } from "@gravity-ui/icons";
+import { Checkbox, Input, Label, Switch, TextField } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
@@ -18,18 +18,32 @@ import { ContextualSaveBar, SettingsCard, SettingsPage } from "../settings/kit";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { useNotificationLabels } from "./labels";
 import { EnumCombobox } from "../pickers";
+import { ChannelsCard } from "./channels-card";
 
 /*
  * /settings/notifications — the academy's defaults (category × channel, instant vs digest,
- * quiet hours) that new members start from, and the template list. Mandatory cells are
+ * quiet hours) that new members start from, and the channels (fallback order after a failed
+ * WhatsApp send, test sends, WhatsApp template status); the template catalogue is under
+ * Communication (/communication/notifications/templates). Mandatory cells are
  * locked on. People change their own copy in the app.
  */
+
+/** Every fallback order the academy can pick: both hops either way, one hop, or none. */
+const FALLBACK_ORDERS: readonly (readonly FallbackChannel[])[] = [
+  ["sms", "email"],
+  ["email", "sms"],
+  ["sms"],
+  ["email"],
+  [],
+];
+const orderId = (o: readonly FallbackChannel[]) => (o.length ? o.join(",") : "none");
 
 interface Draft {
   defaults: AdminNotificationSettings["defaults"];
   modes: AdminNotificationSettings["modes"];
   quietHours: AdminNotificationSettings["quietHours"];
   digestAt: string;
+  fallback: readonly FallbackChannel[];
 }
 
 const toDraft = (s: AdminNotificationSettings): Draft => ({
@@ -37,6 +51,7 @@ const toDraft = (s: AdminNotificationSettings): Draft => ({
   modes: { ...s.modes },
   quietHours: { ...s.quietHours },
   digestAt: s.digestAt,
+  fallback: [...s.fallback],
 });
 
 const validClock = (v: string) => {
@@ -56,6 +71,10 @@ export function NotificationSettingsPage() {
       description={
         <>
           {t("console.ops.notifications.settings.description")}{" "}
+          <Link className="text-link" to="/communication/notifications/templates">
+            {t("nav.item.notification-templates")}
+          </Link>{" "}
+          ·{" "}
           <Link className="text-link" to="/communication/notifications/log">
             {t("console.ops.notifications.deliveryLog")}
           </Link>
@@ -104,6 +123,7 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
         modes: draft.modes,
         quietHours: draft.quietHours,
         digestAt: draft.digestAt,
+        fallback: draft.fallback,
       });
       notify.success(t("console.ops.notifications.settings.saved"));
     } catch (e) {
@@ -245,10 +265,10 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
               setDraft((d) => ({ ...d, quietHours: { ...d.quietHours, enabled: on } }))
             }
           >
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
             <Switch.Content>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
               <Label>{t("console.ops.notifications.settings.quietDefault")}</Label>
             </Switch.Content>
           </Switch>
@@ -294,46 +314,34 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
       </SettingsCard>
 
       <SettingsCard
-        flush
-        helper={t("console.ops.notifications.settings.templatesHint")}
-        title={t("console.ops.notifications.settings.templates")}
+        helper={t("console.ops.notifications.settings.fallbackHint")}
+        title={t("console.ops.notifications.settings.fallbackTitle")}
       >
-        <ul>
-          {settings.templates.map((tpl) => (
-            <li
-              key={tpl.key}
-              className="flex items-center gap-3 border-t border-separator px-4 py-3 first:border-t-0 sm:px-5"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 font-medium">
-                  {tpl.name}
-                  {tpl.mandatory ? (
-                    <Lock
-                      aria-label={t("console.ops.notifications.settings.alwaysSent")}
-                      className="size-3.5 text-muted"
-                    />
-                  ) : null}
-                </span>
-                <span className="type-small block text-muted">
-                  {tpl.description} · {tpl.channels.map(labels.channel).join(", ")}
-                </span>
-              </span>
-              {tpl.emailTemplate ? (
-                <Chip size="sm" variant="soft">
-                  <Envelope aria-hidden className="size-3" />
-                  <Chip.Label>{tpl.emailTemplate}</Chip.Label>
-                </Chip>
-              ) : null}
-              <span
-                className="type-data w-16 text-end text-sm tabular-nums text-muted"
-                title={t("console.ops.notifications.settings.sent30d")}
-              >
-                {tpl.sent30d}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <EnumCombobox
+          className="max-w-xs"
+          isDisabled={readOnly}
+          label={t("console.ops.notifications.settings.fallbackLabel")}
+          options={FALLBACK_ORDERS.map((o) => ({
+            id: orderId(o),
+            label:
+              o.length === 0
+                ? t("console.ops.notifications.settings.fallbackNone")
+                : o.length === 1
+                  ? labels.channel(o[0]!)
+                  : t("console.ops.notifications.settings.fallbackThen", {
+                      first: labels.channel(o[0]!),
+                      second: labels.channel(o[1]!),
+                    }),
+          }))}
+          value={orderId(draft.fallback)}
+          onChange={(k) => {
+            const next = FALLBACK_ORDERS.find((o) => orderId(o) === k);
+            if (next) setDraft((d) => ({ ...d, fallback: next }));
+          }}
+        />
       </SettingsCard>
+
+      <ChannelsCard readOnly={readOnly} settings={settings} />
 
       {readOnly ? null : (
         <ContextualSaveBar

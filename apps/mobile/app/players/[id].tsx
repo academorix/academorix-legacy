@@ -17,6 +17,7 @@ import { GuardiansSection } from "@/components/athlete-profile/guardians-section
 import { AiCard } from "@/components/ai/ai-card";
 import { AssessSheet } from "@/components/coach/assess-sheet";
 import { SQUAD_ROLE } from "@/components/coach/labels";
+import { AthleteNotesSection } from "@/components/coach-notes/coach-notes";
 import { ProfileGoalsSection } from "@/components/goals/goals-list";
 import { EnrollmentCard } from "@/components/player-card/enrollment-card";
 import { ATTENDANCE } from "@/components/status";
@@ -99,6 +100,12 @@ export default function PlayerDetail() {
               {/* Goals: a guardian cheers (and proposes for under-12s); a coach decides. */}
               <ProfileGoalsSection athleteId={d.athlete.id} />
 
+              {/* Coach notes: staff write on their teams; the family reads what was shared. */}
+              <AthleteNotesSection
+                athleteId={d.athlete.id}
+                teams={d.enrollments.map((en) => ({ id: en.team.id, name: en.team.name }))}
+              />
+
               {/* Footbar link status + sessions; connecting stays on the Progress tab. */}
               <FootbarCard athleteId={d.athlete.id} primary={false} hideUnlessLinked />
               <EligibilityCard eligibility={d.eligibility} />
@@ -163,6 +170,7 @@ function Header({ d }: { d: AthleteDetail }) {
   return (
     <View className="items-center gap-3 pt-2">
       <Avatar
+        role="athlete"
         firstName={athlete.firstName}
         lastName={athlete.lastName}
         photoUrl={athlete.photoUrl}

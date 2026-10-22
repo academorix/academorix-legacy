@@ -28,6 +28,11 @@ const SPORT_PROGRAMME: Readonly<Record<SportKey, Programme>> = {
   swimming: "aquatic",
   tennis: "individual",
   karate: "combat",
+  volleyball: "team",
+  handball: "team",
+  padel: "individual",
+  athletics: "individual",
+  gymnastics: "individual",
   generic: "community",
 };
 

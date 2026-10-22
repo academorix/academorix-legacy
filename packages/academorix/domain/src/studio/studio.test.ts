@@ -5,6 +5,7 @@ import {
   applyCommand,
   applyFormation,
   assignSlot,
+  boardFormations,
   canRedo,
   canUndo,
   captureKeyframe,
@@ -19,6 +20,7 @@ import {
   fitViewport,
   formatSwimSet,
   formation,
+  formationTokenIds,
   formationsFor,
   FORMATIONS,
   lineupBoard,
@@ -50,6 +52,7 @@ import {
   swimTotals,
   totalDuration,
   undo,
+  ungroupFormation,
   validateDrillDraft,
   visibleArrows,
   zoomAt,
@@ -479,6 +482,48 @@ describe("formations on boards + my role", () => {
     expect(b.formationId).toBe("433");
     expect(b.tokens.filter((t) => t.kind === "player")).toHaveLength(11);
     expect(safeParseBoardContent(b).ok).toBe(true);
+  });
+
+  it("keeps each side's formation as an object that groups, lists and ungroups", () => {
+    let b = applyFormation(board(), "442");
+    b = applyFormation(b, "433", "away");
+    expect(boardFormations(b)).toEqual([
+      { side: "home", formationId: "442" },
+      { side: "away", formationId: "433" },
+    ]);
+    expect(formationTokenIds(b, "away")).toHaveLength(11);
+    b = applyFormation(b, "433");
+    expect(boardFormations(b).map((f) => `${f.side}:${f.formationId}`)).toEqual([
+      "away:433",
+      "home:433",
+    ]);
+    expect(safeParseBoardContent(b).ok).toBe(true);
+
+    const before = b.tokens.find((t) => t.kind === "opponent")!;
+    b = ungroupFormation(b, "away");
+    expect(boardFormations(b).map((f) => f.side)).toEqual(["home"]);
+    expect(formationTokenIds(b, "away")).toEqual([]);
+    const after = b.tokens.find((t) => t.id === before.id)!;
+    expect([after.x, after.y, after.slotId]).toEqual([before.x, before.y, null]);
+    expect(b.formationId).toBe("433");
+  });
+
+  it("reads a board saved before formation objects from its formationId", () => {
+    const legacy = { ...applyFormation(board(), "442"), formations: undefined };
+    expect(boardFormations(legacy)).toEqual([{ side: "home", formationId: "442" }]);
+    // A surface with another format drops it; so does losing every slotted token.
+    expect(boardFormations({ ...legacy, surfaceId: "basketball-full" })).toEqual([]);
+    expect(boardFormations({ ...legacy, tokens: [] })).toEqual([]);
+  });
+
+  it("rejects two formations on one side", () => {
+    const b = board({
+      formations: [
+        { side: "home", formationId: "442" },
+        { side: "home", formationId: "433" },
+      ],
+    });
+    expect(safeParseBoardContent(b).ok).toBe(false);
   });
 
   it("placing an athlete again moves them, never duplicates", () => {

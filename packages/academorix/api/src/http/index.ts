@@ -10,7 +10,7 @@ export {
   type MethodBacking,
 } from "./client";
 export { apiCoverage, type Backing, type CoverageReport, type CoverageRow } from "./coverage";
-export { HttpApiError, toApiError } from "./errors";
+export { HttpApiError, isReportableError, toApiError } from "./errors";
 export { clampLimit, collectAll, pages, MAX_PAGE_SIZE, type CursorPage } from "./pagination";
 export { backoffMs, retryAfterMs, retryingFetch, type RetryOptions, type UrlFetch } from "./retry";
 export {
@@ -30,6 +30,13 @@ export {
   type LiveChangeListener,
   type LiveChangeOp,
 } from "./live-changes";
+export {
+  createMessagingFeed,
+  parseMessagingFrame,
+  type MessagingEvent,
+  type MessagingFeed,
+  type MessagingListener,
+} from "./messaging-stream";
 export {
   createAssistantChat,
   type AssistantChat,

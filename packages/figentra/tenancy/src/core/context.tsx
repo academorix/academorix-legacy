@@ -1,10 +1,5 @@
 import type { TenancySnapshot } from "@academorix/api";
-import {
-  ACADEMORIX_SCOPE_TYPES,
-  levelLabel,
-  type ScopeNode,
-  type ScopeTypeSet,
-} from "@academorix/domain";
+import { levelLabel, type ScopeNode, type ScopeTypeSet } from "@academorix/domain";
 import {
   createContext,
   useCallback,
@@ -47,14 +42,18 @@ export interface TenantProviderProps {
   /** Why the snapshot failed to load (undefined while loading or once loaded) and a retry. */
   error?: unknown;
   onRetry?: () => void;
-  /** The product's level definition. Defaults to the Academorix preset. */
-  scopeTypes?: ScopeTypeSet;
+  /** The product's level definition (the app passes its preset; this package names none). */
+  scopeTypes: ScopeTypeSet;
   /** Calls `identity.switchTenant` (e.g. `useSwitchTenant().mutateAsync`). */
   onSwitchTenant?: (tenantId: string) => Promise<unknown>;
   /** Called when the active scope changes (after validation), e.g. to refetch lists. */
   onActiveScopeChange?: (scope: ScopeNode | null) => void;
   /** Permission check for `useCan`. Without one, `useCan` answers false (fail closed). */
   can?: PermissionCheck;
+  /**
+   * Where the active scope is remembered, under the key `scope.<tenantId>`. The app's adapter
+   * adds its own namespace (e.g. `<product>.scope.<tenantId>`).
+   */
   storage?: ScopeStorage;
   children: ReactNode;
 }
@@ -67,19 +66,21 @@ export interface TenancyValue {
   switchTenant(tenantId: string): Promise<void>;
   switching: boolean;
   can: PermissionCheck;
+  /** The product's level definition, available before the snapshot loads. */
+  scopeTypes: ScopeTypeSet;
   error: unknown;
   retry: (() => void) | undefined;
 }
 
 const TenancyContext = createContext<TenancyValue | null>(null);
-const storageKey = (tenantId: string) => `academorix.scope.${tenantId}`;
+const storageKey = (tenantId: string) => `scope.${tenantId}`;
 const denyAll: PermissionCheck = () => false;
 
 export function TenantProvider({
   snapshot,
   error,
   onRetry,
-  scopeTypes = ACADEMORIX_SCOPE_TYPES,
+  scopeTypes,
   onSwitchTenant,
   onActiveScopeChange,
   can = denyAll,
@@ -147,10 +148,11 @@ export function TenantProvider({
       switchTenant,
       switching,
       can,
+      scopeTypes,
       error: model ? undefined : error,
       retry: onRetry,
     }),
-    [model, activeScope, setActiveScope, switchTenant, switching, can, error, onRetry],
+    [model, activeScope, setActiveScope, switchTenant, switching, can, scopeTypes, error, onRetry],
   );
   return <TenancyContext.Provider value={value}>{children}</TenancyContext.Provider>;
 }
@@ -194,7 +196,7 @@ export function useActiveScope() {
 
 /** The tenant's levels (enabled, visible) and its tree. */
 export function useScopeLevels() {
-  const { model, error, retry } = useTenancyContext();
+  const { model, scopeTypes, error, retry } = useTenancyContext();
   return {
     /** Set when the tenancy snapshot failed to load (levels stay null); `retry` reloads it. */
     error,
@@ -202,7 +204,7 @@ export function useScopeLevels() {
     levels: model?.levels ?? null,
     visibleLevels: model?.visibleLevels ?? [],
     scopes: model?.scopes ?? [],
-    scopeTypes: model?.scopeTypes ?? ACADEMORIX_SCOPE_TYPES,
+    scopeTypes: model?.scopeTypes ?? scopeTypes,
   };
 }
 

@@ -1,6 +1,7 @@
 import type { PasswordPolicy } from "./password-policy";
 import type {
   IdentitySession,
+  LinkedAccount,
   LookupResult,
   PasskeySummary,
   SecondFactor,
@@ -42,6 +43,10 @@ export interface IdentityClient {
   requestMagicLink(input: { email: string; callbackURL: string }): Promise<void>;
   /** Completes a magic link opened on this device. */
   verifyMagicLink(input: { token: string }): Promise<SignInOutcome>;
+  /** Texts a one-time code (WhatsApp first, SMS fallback; Twilio Verify). Resolves the same for unknown numbers. */
+  requestPhoneCode(input: { phoneNumber: string }): Promise<void>;
+  /** Checks the code and signs in the account that owns the number (E.164). */
+  verifyPhoneCode(input: { phoneNumber: string; code: string }): Promise<SignInOutcome>;
   /** Answers a `two_factor_required` outcome. */
   verify2FA(input: {
     factor: SecondFactor;
@@ -57,6 +62,25 @@ export interface IdentityClient {
    * memberships and answers `not_a_member` otherwise.
    */
   switchTenant(tenantId: string): Promise<IdentitySession>;
+
+  /**
+   * "Open in console" (spec 054 OD-4): a one-time token (60 s, single use) for this session's
+   * user and active academy. It goes only in a console URL's fragment, never a query string.
+   */
+  consoleHandoff(): Promise<{ token: string; expiresAt: string }>;
+  /** The console's side: redeems a handoff token for this browser's session cookie. */
+  redeemConsoleHandoff(token: string): Promise<void>;
+
+  /** Sign-in methods linked to this account (password, Google, UAE PASS …). */
+  listLinkedAccounts(): Promise<readonly LinkedAccount[]>;
+  /** Links a provider to the signed-in account; web returns the provider's URL to open. */
+  linkSocial(input: {
+    provider: SocialProvider;
+    callbackURL: string;
+    errorCallbackURL?: string;
+  }): Promise<{ url: string }>;
+  /** Unlinks one method; the server refuses the last one. Needs a fresh session. */
+  unlinkAccount(id: string): Promise<void>;
 
   listSessions(): Promise<readonly SessionSummary[]>;
   revokeSession(sessionId: string): Promise<void>;

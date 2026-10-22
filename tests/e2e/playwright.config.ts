@@ -130,6 +130,27 @@ const apiProjects: Project[] = [
   },
 ];
 
+/** The mobile API-contract project exists only when asked for (E2E_ONLY=mobile-contract): request context, no servers. */
+const mobileContractProjects: Project[] = [
+  {
+    // Spec 050 task 4.5: fails naming the seed data the journeys need (seed-expectations.ts).
+    name: "mobile-journeys-setup",
+    testDir: "./mobile-contract",
+    testMatch: /journeys\.setup\.ts/,
+    retries: 0,
+    use: { baseURL: API_URL, trace: "off", screenshot: "off" },
+  },
+  {
+    name: "mobile-contract",
+    testDir: "./mobile-contract",
+    testIgnore: /journeys\.setup\.ts/,
+    dependencies: ["mobile-journeys-setup"],
+    timeout: 120_000,
+    retries: 0,
+    use: { baseURL: API_URL, trace: "off", screenshot: "off" },
+  },
+];
+
 /** The smoke projects exist only when asked for (E2E_ONLY=smoke): deployed staging/prod, no servers started. */
 const smokeProjects: Project[] = [
   {
@@ -145,6 +166,20 @@ const smokeProjects: Project[] = [
     dependencies: ["smoke-setup"],
     retries: 1,
     use: { ...devices["Desktop Chrome"], baseURL: process.env.SMOKE_CONSOLE_URL },
+  },
+  {
+    // The launch journeys again at phone width (row 1.4).
+    name: "smoke-phone",
+    testDir: "./smoke",
+    testMatch: /journeys\.spec\.ts/,
+    dependencies: ["smoke-setup"],
+    retries: 1,
+    use: {
+      ...devices["Desktop Chrome"],
+      baseURL: process.env.SMOKE_CONSOLE_URL,
+      viewport: { width: 375, height: 812 },
+      hasTouch: true,
+    },
   },
 ];
 
@@ -206,6 +241,7 @@ export default defineConfig({
         storageState: arabicStorage,
       },
     },
+    ...(only === "mobile-contract" ? mobileContractProjects : []),
     ...(only === "smoke" ? smokeProjects : []),
     ...(only === "journeys" ? journeyProjects : []),
     {
@@ -298,7 +334,7 @@ export default defineConfig({
     },
   ],
   webServer:
-    only === "journeys" || only === "api" || only === "smoke"
+    only === "journeys" || only === "api" || only === "smoke" || only === "mobile-contract"
       ? []
       : only === "console" || a11yOnly
         ? [consoleServer]

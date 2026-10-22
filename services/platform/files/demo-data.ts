@@ -10,6 +10,7 @@ import {
 } from "../../lib/seed/tenant-data";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
+import { storeUpload } from "./upload";
 
 /*
  * Demo-world bookkeeping on this service's own database (services/lib/seed/tenant-data.ts):
@@ -90,6 +91,7 @@ export const seedDemoFiles = api(
           status: "pending",
           uploadedBy: f.uploadedBy as never,
           readers: [],
+          variants: [],
           createdAt: new Date(),
           uploadedAt: null,
           scannedAt: null,
@@ -100,5 +102,22 @@ export const seedDemoFiles = api(
       await em.flush();
       return { fileIds, created };
     });
+  },
+);
+
+/**
+ * The demo seed's bytes for a pending slot from `requestUpload`: the same checks as
+ * `PUT /file-uploads/:token` (single-use token, declared type and size), without an HTTP round
+ * trip to the public API host, which a test run doesn't serve (the seed got HTTP 404 there).
+ * Demo environments only.
+ */
+export const seedDemoUpload = api(
+  { expose: false, method: "POST", path: "/internal/files/demo/upload" },
+  async (req: { uploadUrl: string; mime: string; base64: string }): Promise<{ ok: true }> => {
+    assertDemoSeedAllowed();
+    const token = req.uploadUrl.split("?")[0]!.split("/").pop() ?? "";
+    const out = await storeUpload(token, req.mime, Buffer.from(req.base64, "base64"));
+    if (out.status !== 200) throw APIError.failedPrecondition(out.message ?? "upload refused");
+    return { ok: true };
   },
 );

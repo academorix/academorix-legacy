@@ -1,10 +1,11 @@
 import { useFamily, useMyOrders, useOpenCase } from "@academorix/api/react";
 import { CASE_CATEGORY_LABELS, type CaseCategory, type Id, type OrderId } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, Input, Label, TextArea, TextField, useToast } from "heroui-native";
+import { Button, FieldError, Input, Label, TextArea, TextField } from "heroui-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";

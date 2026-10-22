@@ -1,14 +1,15 @@
 import type { FixtureDetail } from "@academorix/api";
 import { isApiError } from "@academorix/api";
-import { useEnterFixtureResult, useFixture } from "@academorix/api/react";
+import { useCancelFixture, useEnterFixtureResult, useFixture } from "@academorix/api/react";
 import { parseSwimTime, type GalaSwim, type Id } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button, useToast } from "heroui-native";
+import { Button } from "heroui-native";
 import { Minus, Plus } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, Text, TextInput, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { MatchShare } from "@/components/competition/match-share";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
@@ -97,9 +98,67 @@ export default function FixtureScreen() {
             </Button>
           ) : null}
           {f.canEnterResult ? <ResultEntry key={`${f.id}:${f.version}`} f={f} /> : null}
+          {f.canManage &&
+          f.format !== "cup" &&
+          (f.status === "scheduled" || f.status === "postponed") ? (
+            <CancelFixture f={f} />
+          ) : null}
         </Screen>
       )}
     </QueryState>
+  );
+}
+
+/** Managers cancel an unplayed fixture; its match event leaves the schedule. */
+function CancelFixture({ f }: { f: FixtureDetail }) {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const cancel = useCancelFixture();
+  const confirm = () =>
+    Alert.alert(
+      t("mobile.competition.fixture.cancelTitle"),
+      t("mobile.competition.fixture.cancelBody"),
+      [
+        { text: t("mobile.competition.fixture.keep"), style: "cancel" },
+        {
+          text: t("mobile.competition.fixture.cancel"),
+          style: "destructive",
+          onPress: () =>
+            cancel.mutate(
+              { fixtureId: f.id },
+              {
+                onSuccess: () => {
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  toast.show({
+                    variant: "success",
+                    label: t("mobile.competition.fixture.cancelled"),
+                  });
+                },
+                onError: (e) => {
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+                  toast.show({
+                    variant: "danger",
+                    label: t("mobile.competition.fixture.cancelFailed"),
+                    description: isApiError(e)
+                      ? e.message
+                      : t("mobile.competition.fixture.tryAgain"),
+                  });
+                },
+              },
+            ),
+        },
+      ],
+    );
+  return (
+    <Button
+      variant="danger-soft"
+      onPress={confirm}
+      isDisabled={cancel.isPending}
+      accessibilityLabel={t("mobile.competition.fixture.cancel")}
+    >
+      {cancel.isPending ? <ButtonSpinner /> : null}
+      <Button.Label>{t("mobile.competition.fixture.cancel")}</Button.Label>
+    </Button>
   );
 }
 

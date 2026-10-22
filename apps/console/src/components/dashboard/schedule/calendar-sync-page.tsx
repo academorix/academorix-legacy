@@ -75,10 +75,10 @@ function SyncSwitch({
 }) {
   return (
     <Switch isDisabled={isDisabled} isSelected={isSelected} onChange={onChange}>
-      <Switch.Control>
-        <Switch.Thumb />
-      </Switch.Control>
       <Switch.Content>
+        <Switch.Control>
+          <Switch.Thumb />
+        </Switch.Control>
         <Label className="text-sm">{label}</Label>
       </Switch.Content>
     </Switch>

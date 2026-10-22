@@ -19,44 +19,8 @@ export const AccountMemberRow = defineEntity({
   properties: {
     accountId: publicIdPk("account"),
     userId: p.text().primary(),
-    role: p.text(), // owner | admin | viewer (@academorix/domain ORG_ROLES)
-    /** Academies (`ten_…`) an admin / viewer reaches; null = every academy (always, for owners). */
-    academyIds: p.array().columnType("text[]").nullable(),
-    /** Who added the member (`usr_…`); null for the founder and the backfill. */
-    addedBy: p.text().nullable(),
+    role: p.text(), // owner | admin | viewer
     createdAt: p.datetime().columnType("timestamptz"),
-    updatedAt: p.datetime().columnType("timestamptz"),
-  },
-});
-
-/** The organization home's read model: one academy's headline figures. Tenant-owned (RLS). */
-export const AcademyRollupRow = defineEntity({
-  name: "AcademyRollupRow",
-  tableName: "academy_rollups",
-  filters: tenantFilters(),
-  properties: {
-    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
-    currency: p.text(),
-    activeAthletes: p.integer().default(0),
-    overdueInvoices: p.integer().default(0),
-    overdueMinor: p.bigint("number").default(0),
-    collected30dMinor: p.bigint("number").fieldName("collected_30d_minor").default(0),
-    safeguardingConcerns30d: p.integer().fieldName("safeguarding_concerns_30d").default(0),
-    dirty: p.boolean().default(true),
-    refreshedAt: p.datetime().columnType("timestamptz").nullable(),
-    updatedAt: p.datetime().columnType("timestamptz"),
-  },
-});
-
-/** safety `concern_raised` alerts (ids + time only) for the roll-up's 30-day count. Tenant-owned. */
-export const RollupConcernRow = defineEntity({
-  name: "RollupConcernRow",
-  tableName: "rollup_concerns",
-  filters: tenantFilters(),
-  properties: {
-    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
-    alertKey: p.text().primary(),
-    occurredAt: p.datetime().columnType("timestamptz"),
   },
 });
 
@@ -82,7 +46,19 @@ export const TenantRow = defineEntity({
     /** The App Store review academy (the one fictional academy production holds): left out of
      *  the trial sweep, billing / dunning and marketing dispatch; labelled for operators. */
     isDemo: p.boolean().default(false),
+    /** Data residency (row 20.35): the region the academy's data lives in (DATA_REGIONS). */
+    dataRegion: p.text().default("primary"),
+    /** A sandbox academy: the live academy it belongs to (tenancy/sandbox.ts); null = live. */
+    sandboxOf: publicIdRef("tenant").nullable(),
+    /** active | setup | suspended | closing | erasing (docs/policies/tenant-erasure.md). */
     status: p.text(),
+    /** Closure requested at (status `closing` only); erasure starts no earlier than `eraseAfter`. */
+    closingAt: p.datetime().columnType("timestamptz").nullable(),
+    eraseAfter: p.datetime().columnType("timestamptz").nullable(),
+    /** Operator-initiated closures: the audited reason. */
+    closureReason: p.text().nullable(),
+    /** owner | operator. */
+    closureSource: p.text().nullable(),
     /** Where a self-served academy is based (ISO 3166-1 alpha-2); null when we provisioned it. */
     country: p.text().nullable(),
     /** The language a self-served academy started in (en | ar). */
@@ -125,6 +101,10 @@ export const BusinessEntityRow = defineEntity({
     vatNumber: p.text().nullable(),
     crNumber: p.text().nullable(),
     address: p.text(),
+    bankName: p.text().nullable(),
+    bankAccountName: p.text().nullable(),
+    iban: p.text().nullable(),
+    verificationStatus: p.text().default("unverified"),
     status: p.text(),
     assignedScopeIds: p.array().columnType("text[]").defaultRaw("'{}'"),
     createdAt: p.datetime().columnType("timestamptz"),
@@ -166,5 +146,3 @@ export const ScopeRow = defineEntity({
 export type Tenant = InferEntity<typeof TenantRow>;
 export type Scope = InferEntity<typeof ScopeRow>;
 export type BusinessEntity = InferEntity<typeof BusinessEntityRow>;
-export type AccountMember = InferEntity<typeof AccountMemberRow>;
-export type AcademyRollupRecord = InferEntity<typeof AcademyRollupRow>;

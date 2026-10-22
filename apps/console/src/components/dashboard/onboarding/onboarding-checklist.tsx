@@ -4,13 +4,15 @@ import {
   useAcademyPlan,
   useAdminHouseholds,
   useAdminTeams,
+  useOnboardingSummary,
+  useDismissals,
 } from "@academorix/api/react";
 import { roleCan } from "@academorix/iam";
 import { ArrowRight, CircleCheckFill, Circle, Xmark } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
@@ -22,27 +24,10 @@ import { useI18n } from "@/lib/i18n";
  * the demo academy (provisioned by us, no plan record) is left uncluttered. Done states come
  * from reads the console already makes (teams, the plan's athlete / staff-login usage,
  * households); payments are "Later" until Stripe onboarding exists in the console.
- * Dismissible per academy (localStorage, per browser).
+ * Dismissible per academy, remembered for the person on every device (`ui.dismissals`).
  */
 
-const DISMISS_PREFIX = "academorix.console.onboarding-dismissed.";
-
-function readDismissed(tenantId: string): boolean {
-  try {
-    return window.localStorage.getItem(DISMISS_PREFIX + tenantId) === "1";
-  } catch {
-    return false;
-  }
-}
-function writeDismissed(tenantId: string) {
-  try {
-    window.localStorage.setItem(DISMISS_PREFIX + tenantId, "1");
-  } catch {
-    /* blocked storage — hidden for this visit only */
-  }
-}
-
-type ItemId = "team" | "coach" | "athletes" | "payments" | "families";
+type ItemId = "team" | "coach" | "athletes" | "payments" | "families" | "notifications";
 interface Item {
   id: ItemId;
   to: string;
@@ -57,7 +42,8 @@ export function OnboardingChecklist() {
   const tenantId = me?.activeTenantId ?? "";
   const canManage = roleCan(me?.consoleRole ?? null, "settings.tenant.edit");
   const plan = useAcademyPlan(canManage);
-  const [dismissed, setDismissed] = useState(() => readDismissed(tenantId));
+  const dismissals = useDismissals();
+  const dismissId = `onboarding:${tenantId}`;
 
   // Usage moves with every athlete / staff write elsewhere in the console: re-read on arrival.
   const qc = useQueryClient();
@@ -67,15 +53,13 @@ export function OnboardingChecklist() {
 
   // A self-served academy is on its 15-day trial (sales-provisioned ones have no plan record).
   const selfServed = plan.data?.status === "trialing";
-  if (!canManage || !(selfServed || welcome) || dismissed || !tenantId) return null;
+  if (!canManage || !(selfServed || welcome) || !tenantId) return null;
+  if (!dismissals.ready || dismissals.isDismissed(dismissId)) return null;
   return (
     <Checklist
       plan={plan.data ?? null}
       welcome={welcome}
-      onDismiss={() => {
-        writeDismissed(tenantId);
-        setDismissed(true);
-      }}
+      onDismiss={() => void dismissals.dismiss(dismissId)}
     />
   );
 }
@@ -92,6 +76,7 @@ function Checklist({
   const { t } = useI18n();
   const teams = useAdminTeams();
   const households = useAdminHouseholds();
+  const summary = useOnboardingSummary();
 
   const usage = plan?.usage;
   const limits = plan?.limits;
@@ -105,6 +90,12 @@ function Checklist({
     { id: "athletes", to: "/people/athletes/new", done: (usage?.athletes ?? 0) > 0 },
     { id: "payments", to: "/settings/payments", done: false, later: true },
     { id: "families", to: "/people/guardians", done: (households.data?.total ?? 0) > 0 },
+    // Moved out of the founder's onboarding (one journey, owner asks 2026-10-17).
+    {
+      id: "notifications",
+      to: "/onboarding/personal",
+      done: summary.data?.personal.status === "complete",
+    },
   ];
   const doneCount = items.filter((i) => i.done).length;
 

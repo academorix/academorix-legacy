@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../lib/secrets";
 
 /*
  * Stripe, without the SDK: PaymentIntents and refunds over the REST API, and webhook signature
@@ -28,15 +29,6 @@ const stripeSecretKey = secret("StripeSecretKey");
 const stripeWebhookSecret = secret("StripeWebhookSecret");
 /** The Connect endpoint's signing secret (events on connected accounts arrive on their own endpoint). */
 const stripeConnectWebhookSecret = secret("StripeConnectWebhookSecret");
-
-function read(s: () => string): string | undefined {
-  try {
-    const v = s();
-    return v ? v : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 const env = () => appMeta().environment;
 const isLocal = () => env().cloud === "local" || env().type === "test";
@@ -96,13 +88,15 @@ export interface PaymentProvider {
   /**
    * Stripe's own processing fee on a succeeded direct charge, from its balance transaction
    * (`fee_details` other than the application fee); null when Stripe has none to show yet.
+   * `currency` is the settlement currency; `exchangeRate` is Stripe's charge → settlement rate
+   * (null when no conversion happened) — the card side of FX decision D-2.
    */
   processingFee(p: {
     accountRef: string;
     paymentIntentRef: string;
     amountMinor: number;
     currency: string;
-  }): Promise<{ feeMinor: number; currency: string } | null>;
+  }): Promise<{ feeMinor: number; currency: string; exchangeRate: number | null } | null>;
 
   // --- Connect (the academy's own Stripe account; test mode until the platform is approved) ---
   /**
@@ -124,6 +118,26 @@ export interface PaymentProvider {
   retrieveAccount(ref: string): Promise<ConnectAccountState>;
   /** Recent payouts of the connected account to its bank. */
   listPayouts(accountRef: string, limit: number): Promise<ConnectPayout[]>;
+  /** The connected account's Stripe balance per currency (available + pending), for reconciliation. */
+  retrieveBalance(accountRef: string): Promise<ConnectBalanceLine[]>;
+  /**
+   * Answers a dispute with text evidence (`evidence[…]`) on the account it was charged on, and
+   * submits it to the bank (final, once). File fields carry ids from `uploadDisputeFile`.
+   */
+  submitDisputeEvidence(p: {
+    disputeRef: string;
+    accountRef: string | null;
+    evidence: Record<string, string>;
+    idempotencyKey: string;
+  }): Promise<{ status: string }>;
+  /** Uploads one evidence file (Stripe Files, `purpose=dispute_evidence`) to the dispute's account. */
+  uploadDisputeFile(p: {
+    accountRef: string | null;
+    name: string;
+    mime: string;
+    bytes: Uint8Array;
+    idempotencyKey: string;
+  }): Promise<{ id: string }>;
 }
 
 export interface ChargeAccount {
@@ -148,6 +162,12 @@ export interface ConnectPayout {
   createdAt: string;
 }
 
+export interface ConnectBalanceLine {
+  currency: string;
+  availableMinor: number;
+  pendingMinor: number;
+}
+
 export interface CardDetails {
   brand: string;
   last4: string | null;
@@ -157,6 +177,17 @@ export interface CardDetails {
 
 const fakeId = (prefix: string, key: string) =>
   `${prefix}_fake_${createHash("sha256").update(key).digest("hex").slice(0, 24)}`;
+
+/**
+ * What the fake "Stripe" holds per connected account — set by reconciliation tests (a dashboard
+ * refund, a failed payout); empty otherwise.
+ */
+export const fakeStripeState = {
+  balances: new Map<string, ConnectBalanceLine[]>(),
+  payouts: new Map<string, ConnectPayout[]>(),
+  /** Evidence fields each dispute was submitted with (dispute ref → fields). */
+  disputes: new Map<string, Record<string, string>>(),
+};
 
 /** Test double: no network, deterministic ids, intents wait for a (signed) webhook to settle. */
 export const fakeProvider: PaymentProvider = {
@@ -187,6 +218,7 @@ export const fakeProvider: PaymentProvider = {
     return {
       feeMinor: Math.floor((p.amountMinor * 290 + 5_000) / 10_000) + 100,
       currency: p.currency,
+      exchangeRate: null,
     };
   },
   async createConnectAccount(p) {
@@ -208,10 +240,79 @@ export const fakeProvider: PaymentProvider = {
       currentlyDue: ["external_account", "business_profile.url"],
     };
   },
-  async listPayouts() {
-    return [];
+  async listPayouts(accountRef) {
+    return fakeStripeState.payouts.get(accountRef) ?? [];
+  },
+  async retrieveBalance(accountRef) {
+    return fakeStripeState.balances.get(accountRef) ?? [];
+  },
+  async submitDisputeEvidence(p) {
+    fakeStripeState.disputes.set(p.disputeRef, p.evidence);
+    return { status: "under_review" };
+  },
+  async uploadDisputeFile(p) {
+    return { id: fakeId("file", p.idempotencyKey) };
   },
 };
+
+/** Our evidence kinds → Stripe's dispute text fields; anything else is `uncategorized_text`. */
+const EVIDENCE_FIELD: Record<string, string> = {
+  attendance_record: "access_activity_log",
+  cancellation_policy: "cancellation_policy_disclosure",
+  service_documentation: "product_description",
+};
+/** Stripe caps each text field. */
+const EVIDENCE_FIELD_MAX = 20_000;
+
+/**
+ * The dispute's evidence list → Stripe's `evidence[…]` text fields. Entries sharing a field are
+ * joined (name, then text) so none overwrites another. Files: see `disputeEvidenceFileSlots`.
+ */
+export function disputeEvidenceFields(
+  evidence: readonly { kind: string; name: string; text?: string }[],
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const e of evidence) {
+    const field = EVIDENCE_FIELD[e.kind] ?? "uncategorized_text";
+    const block = e.text ? `${e.name}\n${e.text}` : e.name;
+    out[field] = out[field] ? `${out[field]}\n\n${block}` : block;
+  }
+  for (const k of Object.keys(out)) out[k] = out[k]!.slice(0, EVIDENCE_FIELD_MAX);
+  return out;
+}
+
+/** Our evidence kinds → Stripe's dispute file fields (one file each); the rest is `uncategorized_file`. */
+const EVIDENCE_FILE_FIELD: Record<string, string> = {
+  receipt: "receipt",
+  customer_communication: "customer_communication",
+  cancellation_policy: "cancellation_policy",
+  service_documentation: "service_documentation",
+  attendance_record: "service_documentation",
+};
+/** File types Stripe takes as dispute evidence. */
+export const DISPUTE_FILE_MIMES = new Set(["application/pdf", "image/jpeg", "image/png"]);
+/** Stripe's limit on the combined size of a dispute's evidence files. */
+export const DISPUTE_FILES_MAX_BYTES = 4_500_000;
+
+/**
+ * The dispute's files → Stripe file fields. Each field takes one file: a file whose own field is
+ * taken goes to `uncategorized_file`; when that is taken too it lands in `overflow` (refused on add).
+ */
+export function disputeEvidenceFileSlots(evidence: readonly { kind: string; fileId?: string }[]): {
+  slots: Record<string, string>;
+  overflow: string[];
+} {
+  const slots: Record<string, string> = {};
+  const overflow: string[] = [];
+  for (const e of evidence) {
+    if (!e.fileId) continue;
+    const field = EVIDENCE_FILE_FIELD[e.kind] ?? "uncategorized_file";
+    if (!slots[field]) slots[field] = e.fileId;
+    else if (!slots.uncategorized_file) slots.uncategorized_file = e.fileId;
+    else overflow.push(e.fileId);
+  }
+  return { slots, overflow };
+}
 
 function form(
   o: Record<string, string | number | boolean | undefined | Record<string, string>>,
@@ -376,6 +477,32 @@ export function stripeProvider(key: string): PaymentProvider {
       }>(`accounts/${encodeURIComponent(ref)}`);
       return accountState(a);
     },
+    async submitDisputeEvidence(p) {
+      const d = await call<{ status: string }>(
+        `disputes/${encodeURIComponent(p.disputeRef)}`,
+        form({ evidence: p.evidence, submit: true }),
+        p.idempotencyKey,
+        p.accountRef,
+      );
+      return { status: d.status };
+    },
+    async uploadDisputeFile(p) {
+      const body = new FormData();
+      body.set("purpose", "dispute_evidence");
+      body.set("file", new Blob([p.bytes], { type: p.mime }), p.name);
+      const r = await fetch("https://files.stripe.com/v1/files", {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${key}`,
+          "idempotency-key": p.idempotencyKey,
+          ...(p.accountRef ? { "stripe-account": p.accountRef } : {}),
+        },
+        body,
+      });
+      const json = (await r.json()) as { id: string; error?: { code?: string } };
+      if (!r.ok) throw APIError.unavailable(`card provider: ${json.error?.code ?? r.status}`);
+      return { id: json.id };
+    },
     async listPayouts(accountRef, limit) {
       const r = await get<{
         data: {
@@ -396,11 +523,28 @@ export function stripeProvider(key: string): PaymentProvider {
         createdAt: new Date(x.created * 1000).toISOString(),
       }));
     },
+    async retrieveBalance(accountRef) {
+      const b = await get<{
+        available: { amount: number; currency: string }[];
+        pending: { amount: number; currency: string }[];
+      }>("balance", accountRef);
+      const by = new Map<string, ConnectBalanceLine>();
+      const line = (c: string) => {
+        const cur = c.toUpperCase();
+        const l = by.get(cur) ?? { currency: cur, availableMinor: 0, pendingMinor: 0 };
+        by.set(cur, l);
+        return l;
+      };
+      for (const x of b.available ?? []) line(x.currency).availableMinor += x.amount;
+      for (const x of b.pending ?? []) line(x.currency).pendingMinor += x.amount;
+      return [...by.values()];
+    },
     async processingFee(p) {
       const pi = await get<{
         latest_charge?: {
           balance_transaction?: {
             currency: string;
+            exchange_rate?: number | null;
             fee_details?: { amount: number; type: string }[];
           } | null;
         } | null;
@@ -413,7 +557,11 @@ export function stripeProvider(key: string): PaymentProvider {
       const feeMinor = (bt.fee_details ?? [])
         .filter((f) => f.type !== "application_fee")
         .reduce((s, f) => s + f.amount, 0);
-      return { feeMinor, currency: bt.currency.toUpperCase() };
+      return {
+        feeMinor,
+        currency: bt.currency.toUpperCase(),
+        exchangeRate: bt.exchange_rate ?? null,
+      };
     },
     async retrievePaymentMethod(ref, accountRef) {
       const pm = await get<{
@@ -431,9 +579,18 @@ export function stripeProvider(key: string): PaymentProvider {
 
 export { isProduction };
 
+let providerOverride: PaymentProvider | null = null;
+
+/** The test seam (provider-fakes brief): `fakeStripe()` swaps the provider. Refuses outside `test`. */
+export function overridePaymentProvider(impl: PaymentProvider | null) {
+  if (impl && env().type !== "test") throw new Error("overridePaymentProvider is for tests only");
+  providerOverride = impl;
+}
+
 /** The configured provider. Never a live key outside production. */
 export function paymentProvider(): PaymentProvider {
-  const key = read(stripeSecretKey);
+  if (providerOverride) return providerOverride;
+  const key = readAppSecret(stripeSecretKey);
   if (!key) {
     if (isLocal()) return fakeProvider;
     throw APIError.failedPrecondition("card payments are not configured for this environment");
@@ -447,10 +604,10 @@ export function paymentProvider(): PaymentProvider {
 }
 
 /** The webhook signing secret, or undefined (then every webhook is refused). */
-export const webhookSecret = () => read(stripeWebhookSecret);
+export const webhookSecret = () => readAppSecret(stripeWebhookSecret);
 
 /** The Connect webhook endpoint's signing secret, or undefined (then its webhooks are refused). */
-export const connectWebhookSecret = () => read(stripeConnectWebhookSecret);
+export const connectWebhookSecret = () => readAppSecret(stripeConnectWebhookSecret);
 
 export {
   SIGNATURE_TOLERANCE_SECONDS,

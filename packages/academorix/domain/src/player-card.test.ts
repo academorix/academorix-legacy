@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { awardStripe, beltProgress, nextBelt, passGrading } from "./belts";
-import { CARD_CONFIGS, ROADMAP_SPORTS, TIER_LABEL } from "./card-config";
+import { CARD_CONFIGS, TIER_LABEL } from "./card-config";
 import {
   buildPlayerCard,
   cardHistory,
@@ -36,7 +36,8 @@ describe("SportConfig.card", () => {
         expect(keys).toContain(m);
       if (cfg.grade) {
         expect(keys).toContain(cfg.grade.attribute);
-        expect(keys).toContain(cfg.grade.stripesAttribute);
+        // A level card (gymnastics) has a grade but no stripes.
+        if (cfg.grade.stripesAttribute) expect(keys).toContain(cfg.grade.stripesAttribute);
       }
     }
   });
@@ -56,13 +57,16 @@ describe("SportConfig.card", () => {
     expect(SPORTS.basketball.card.layout).toBe("statLine");
     expect(SPORTS.karate.card.layout).toBe("belt");
     expect(SPORTS.generic.card.layout).toBe("rating");
-    expect(ROADMAP_SPORTS.gymnastics.card.layout).toBe("level");
-    expect(ROADMAP_SPORTS.athletics.card.layout).toBe("pbBoard");
+    expect(SPORTS.gymnastics.card.layout).toBe("level");
+    expect(SPORTS.athletics.card.layout).toBe("pbBoard");
+    expect(SPORTS.padel.card.layout).toBe("ladder");
+    expect(SPORTS.volleyball.card.layout).toBe("rating");
+    expect(SPORTS.handball.card.layout).toBe("rating");
   });
 
-  it("keeps roadmap sports out of the enable-able registry", () => {
-    expect(REGISTRY_SPORTS).not.toContain("gymnastics");
-    expect(REGISTRY_SPORTS).not.toContain("athletics");
+  it("lists the former roadmap sports in the enable-able registry", () => {
+    for (const k of ["gymnastics", "athletics", "volleyball", "handball", "padel"] as const)
+      expect(REGISTRY_SPORTS).toContain(k);
   });
 });
 
@@ -191,7 +195,7 @@ describe("buildPlayerCard", () => {
     expect(black.tierLabel).toBe("Elite");
   });
 
-  it("builds the roadmap level card and PB board", () => {
+  it("builds the level card and PB board", () => {
     const g = buildPlayerCard({
       sportKey: "gymnastics",
       values: { level: 4, floor: 7 },

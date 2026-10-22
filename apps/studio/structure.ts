@@ -10,6 +10,7 @@ import CogIcon from "@sanity/icons/Cog";
 import DocumentIcon from "@sanity/icons/Document";
 import DocumentTextIcon from "@sanity/icons/DocumentText";
 import DocumentsIcon from "@sanity/icons/Documents";
+import FolderIcon from "@sanity/icons/Folder";
 import HelpCircleIcon from "@sanity/icons/HelpCircle";
 import PlayIcon from "@sanity/icons/Play";
 import MenuIcon from "@sanity/icons/Menu";
@@ -97,6 +98,18 @@ export const structure: StructureResolver = (S) =>
               typeGroup(S, "webinar", "Webinars", PlayIcon),
               typeGroup(S, "changelogEntry", "Changelog", ClockIcon),
               typeGroup(S, "caseStudy", "Case studies", CaseIcon),
+            ]),
+        ),
+      S.listItem()
+        .id("in-app-help")
+        .title("In-app help")
+        .icon(HelpCircleIcon)
+        .child(
+          S.list()
+            .title("In-app help")
+            .items([
+              typeGroup(S, "helpTopic", "Help topics", HelpCircleIcon),
+              typeGroup(S, "helpCategory", "Help categories", FolderIcon),
             ]),
         ),
       S.divider(),

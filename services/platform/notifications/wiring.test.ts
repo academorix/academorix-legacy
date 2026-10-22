@@ -6,7 +6,13 @@ import { makeWorld, type World } from "../../money/commerce/test-world";
 import { preferenceOf } from "./core";
 import { getOrm } from "./orm";
 import { onGuardianLinks } from "./subscriptions";
-import { onAward, onFileQuarantined, onReportDigest, onWearableConnection } from "./wiring";
+import {
+  onAward,
+  onCoachNoteShared,
+  onFileQuarantined,
+  onReportDigest,
+  onWearableConnection,
+} from "./wiring";
 
 let W: World;
 beforeAll(async () => {
@@ -64,6 +70,27 @@ describe("notifications ← wearables / development / reports", () => {
     await onAward({ ...msg, kind: "revoked", dedupeKey: "rev" });
     const mine = (await progress()).filter((n) => n.kind === "award_issued");
     expect(mine).toHaveLength(1);
+    expect(mine[0]!.deepLink?.mobile).toBe(`/players/${W.athleteId}`);
+  });
+
+  it("a shared coach note reaches the athlete's guardians once, with a ≤ 90-char preview", async () => {
+    const noteId = newPublicId("coachNote");
+    const msg = {
+      version: 1 as const,
+      dedupeKey: `coach-note-shared:${noteId}:1`,
+      tenantId: W.tenantId,
+      noteId,
+      athleteId: W.athleteId,
+      authorName: "Lina Coach",
+      preview: "Great first touch today — keep working on the weaker foot at home…",
+      occurredAt: new Date().toISOString(),
+    };
+    await onCoachNoteShared(msg);
+    await onCoachNoteShared(msg); // redelivery
+    const mine = (await progress()).filter((n) => n.kind === "note_shared");
+    expect(mine).toHaveLength(1);
+    expect(mine[0]!.title).toBe("A note from Lina Coach");
+    expect(mine[0]!.body.length).toBeLessThanOrEqual(90);
     expect(mine[0]!.deepLink?.mobile).toBe(`/players/${W.athleteId}`);
   });
 

@@ -63,7 +63,7 @@ describe("support isolation", () => {
 
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const orm = await getOrm();
-    for (const table of ["support_grants", "support_tickets"]) {
+    for (const table of ["support_grants", "support_tickets", "support_ticket_messages"]) {
       const n = await withGlobal(orm, (em) =>
         em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM ${table}`),
       );

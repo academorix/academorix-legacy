@@ -102,6 +102,24 @@ export const RecurringRow = defineEntity({
   },
 });
 
+/** A budget cell: branch × category × month (row 2.60b). `id` is a plain string (bud_…). */
+export const BudgetRow = defineEntity({
+  name: "BudgetRow",
+  tableName: "budgets",
+  filters: scopedFilters(),
+  properties: {
+    id: p.text().primary(),
+    ...scopedColumns(),
+    categoryId: publicIdRef("expenseCategory"),
+    categoryCode: p.text(),
+    period: p.text(),
+    currency: p.text(),
+    amountMinor: minor(),
+    updatedBy: publicIdRef("user"),
+    updatedAt: ts(),
+  },
+});
+
 export const PayProfileRow = defineEntity({
   name: "PayProfileRow",
   tableName: "pay_profiles",
@@ -239,6 +257,7 @@ export const ENTITIES = [
   VendorRow,
   ExpenseRow,
   RecurringRow,
+  BudgetRow,
   PayProfileRow,
   PayRunRow,
   StaffDocumentRow,
@@ -251,6 +270,7 @@ export type Category = InferEntity<typeof CategoryRow>;
 export type Vendor = InferEntity<typeof VendorRow>;
 export type Expense = InferEntity<typeof ExpenseRow>;
 export type Recurring = InferEntity<typeof RecurringRow>;
+export type Budget = InferEntity<typeof BudgetRow>;
 export type PayProfile = InferEntity<typeof PayProfileRow>;
 export type PayRun = InferEntity<typeof PayRunRow>;
 export type StaffDocument = InferEntity<typeof StaffDocumentRow>;

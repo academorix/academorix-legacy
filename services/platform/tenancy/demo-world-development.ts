@@ -10,7 +10,7 @@ import {
   sport,
 } from "@academorix/domain";
 import { BOARD_SHAPE, Y, docFromJson, toBase64 } from "@academorix/collaboration";
-import { development, people, studio, tenancy, wearables } from "~encore/clients";
+import { development, people, scheduling, studio, tenancy, wearables } from "~encore/clients";
 
 import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
 
@@ -23,7 +23,9 @@ import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
  *                special cards, a card photo, an award, a share link, a swimming pathway with
  *                recommendations and a promotion (a people transfer request), scouting
  *                (prospects, notes, a watch list)
- *   studio       drills (academy + own), a board, a session plan, a lineup
+ *                + goal settings, two coach notes on Adam (staff-only, family)
+ *   studio       drills (academy + own), a board, a session plan, a lineup, an academy
+ *                formation, shots tagged on the event map at the last U10 session
  *   wearables    Footbar SANDBOX only: Adam's guardian consent + a token-less connection and
  *                four sessions (wearables' private demo writer — no Footbar secret exists here),
  *                then a coach's EPTS quote. The imports' `wearable-session-imported` events make
@@ -244,9 +246,19 @@ export const seedDevelopment: DemoAreaSeed = async (ctx) => {
 
   // --- development: player-card settings (numbers hidden on cards of under-8s) ---------------------
   await block("card settings", async () => {
-    if (devRows("dev_settings") > 0) return null;
+    if (devRows("card_settings") > 0) return null;
     await development.savePlayerCardSettings(
       { idempotencyKey: ctx.key("dev", "card-settings"), settings: { hideNumbersUnderAge: 8 } },
+      reem,
+    );
+    return "saved";
+  });
+
+  // --- development: goal settings (5 active goals per athlete, above the default 3) ------------------
+  await block("goal settings", async () => {
+    if (devRows("dev_settings") > 0) return null;
+    await development.saveGoalSettings(
+      { idempotencyKey: ctx.key("dev", "goal-settings"), goalLimit: 5 },
       reem,
     );
     return "saved";
@@ -656,6 +668,37 @@ export const seedDevelopment: DemoAreaSeed = async (ctx) => {
       sara,
     );
     return "1 photo";
+  });
+
+  // --- development: coach notes on Adam (one for staff, one shared with the family) ---------------
+  await block("coach notes", async () => {
+    if (devRows("coach_notes") > 0) return null;
+    if (!adam || !u10) throw new Error("Adam (U10 Boys) not found");
+    const notes = [
+      {
+        key: "staff",
+        visibility: "coach_only",
+        body: "Leads the press well but drifts inside when tired; pair him with a holding midfielder in the last 15 minutes.",
+      },
+      {
+        key: "family",
+        visibility: "family",
+        body: "Great term, Adam — your first touch under pressure has really improved. Keep practising with your weaker foot at home.",
+      },
+    ];
+    for (const n of notes)
+      await development.addCoachNote(
+        {
+          idempotencyKey: ctx.key("dev", "note", adam.athleteId, n.key),
+          athleteId: adam.athleteId,
+          teamId: u10.id,
+          body: n.body,
+          visibility: n.visibility,
+          period: null,
+        },
+        omar,
+      );
+    return "2 notes";
   });
 
   // --- development: an award (the seeded template) + a share link ------------------------------------
@@ -1086,6 +1129,65 @@ export const seedDevelopment: DemoAreaSeed = async (ctx) => {
         omar,
       );
       made.push("1 lineup");
+    }
+
+    // Omar's own variant of the 2-3-1, saved as an academy formation.
+    if (rows("studio_formations") === 0) {
+      const fm = formation("7-231");
+      if (!fm) throw new Error("formation 7-231 not found");
+      await studio.createStudioFormation(
+        {
+          idempotencyKey: ctx.key("studio", "formation", "231-wide"),
+          sportKey: u10.sportKey,
+          format: fm.format,
+          name: "2-3-1 wide wingers",
+          area: fm.area,
+          phase: "attack",
+          // The wide players push 10% further out than the library shape.
+          slots: fm.slots.map((s) => ({
+            ...s,
+            lateral: round(s.lateral < 0.5 ? s.lateral * 0.9 : 1 - (1 - s.lateral) * 0.9, 3),
+          })),
+        },
+        omar,
+      );
+      made.push("1 formation");
+    }
+
+    // Shots tagged on the event map at the squad's last training session.
+    const map = sport(u10.sportKey).studio.eventMap;
+    if (rows("map_events") === 0 && map) {
+      const { items } = await scheduling.events(
+        {
+          from: new Date(ctx.now.getTime() - 30 * DAY).toISOString(),
+          to: ctx.now.toISOString(),
+        },
+        omar,
+      );
+      const last = items
+        .map((i) => i.event)
+        .filter((e) => e.teamId === u10.id && Date.parse(e.endsAt) < ctx.now.getTime())
+        .sort((x, y) => Date.parse(y.startsAt) - Date.parse(x.startsAt))[0];
+      const kind = map.kinds[0];
+      if (!last || !kind) throw new Error("no past U10 session (or event kind) to tag");
+      const shooters = squad.slice(0, 4);
+      for (const [i, a] of shooters.entries())
+        await studio.tagMapEvent(
+          {
+            idempotencyKey: ctx.key("studio", "map", last.id, String(i)),
+            teamId: u10.id,
+            sessionId: last.id,
+            athleteId: a.athleteId,
+            kind: kind.key,
+            from: { x: round(0.3 + jitter(a.athleteId, 7) * 0.4, 3), y: round(0.1 + i * 0.08, 3) },
+            target: map.targets[i % Math.max(1, map.targets.length)]?.key ?? null,
+            result: i % 2 === 0 ? "success" : "fail",
+            t: (6 + i * 9) * 60_000,
+            period: null,
+          },
+          omar,
+        );
+      made.push(`${shooters.length} event-map tags`);
     }
     return made.length ? made.join(", ") : null;
   });

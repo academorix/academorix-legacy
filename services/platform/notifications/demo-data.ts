@@ -7,6 +7,7 @@ import {
   type DemoCoverageResponse,
 } from "../../lib/seed/tenant-data";
 import { getOrm } from "./orm";
+import { resolveShortLink } from "./short-links";
 
 /*
  * Demo-world bookkeeping on this service's own database (services/lib/seed/tenant-data.ts):
@@ -31,5 +32,17 @@ export const demoCoverage = api(
         (t) => !LEGACY_TABLES.has(t.table),
       ),
     };
+  },
+);
+
+/**
+ * A scan of one of the academy's short links, through the resolver `GET /go/:code` runs (the
+ * demo world has no phone to tap it): today's (code, day) count goes up by one.
+ */
+export const seedDemoShortLinkScan = api(
+  { expose: false, method: "POST", path: "/internal/notifications/demo/short-link-scan" },
+  async (req: { code: string }): Promise<{ status: number }> => {
+    assertDemoSeedAllowed();
+    return { status: (await resolveShortLink(req.code, new Date())).status };
   },
 );

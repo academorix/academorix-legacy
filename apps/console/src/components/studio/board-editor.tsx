@@ -2,6 +2,8 @@ import type { StudioBoardView, StudioPlayer } from "@academorix/api";
 import {
   useLiveBoardsEnabled,
   usePresenceRoom,
+  useRecordActivity,
+  useRecordStudioBoardBatches,
   useSaveStudioBoard,
   useSaveStudioFormation,
   useStudioBoard,
@@ -18,45 +20,55 @@ import {
   bringToFront,
   canRedo,
   canUndo,
-  createHistory,
+  commitBatch,
+  createStudioDocument,
   curveArrow,
   DEFAULT_LAYER_FOR,
+  drainCommitted,
   dropAthlete,
-  execute,
+  dropCommitted,
+  extendBatch,
   findElement,
   checkFormationDraft,
   formation as findFormation,
   formationDraftFromBoard,
   formationTokenIds,
+  markSynced,
   nextElementId,
   nextMarkerLabel,
   patchesAt,
   placeFormation,
   positionsAt,
-  redo,
+  receiveRemote,
+  redoBatch,
   removeFromBoard,
   replaceAthlete,
+  resolveConflict as resolveRemoteDelete,
   resolveKeyframes,
   resolvePatches,
   reverseArrow,
+  sealBatch,
   sidePlayers,
-  seal,
   sendToBack,
   sport,
+  summarizeBatches,
   surface as surfaceOf,
   toggleLayerLock,
   totalDuration,
-  undo,
+  undoBatch,
   ungroupFormation,
   type ArrowType,
+  type BatchMeta,
+  type BatchName,
   type BoardCommand,
   type BoardContent,
   type BoardElement,
-  type BoardHistory,
   type EquipmentKind,
   type Formation,
   type Id,
   type Point,
+  type StudioConflict,
+  type StudioDocument,
   type SurfaceId,
 } from "@academorix/domain";
 import {
@@ -91,7 +103,6 @@ import { Link, useBlocker, useParams } from "react-router";
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
 import { useDiscardSpec } from "@/components/dashboard/drawer";
 import { notify } from "@/components/platform/notify";
-import { ActivityPanel } from "@/components/platform/records/activity-panel";
 import { ConflictDialog } from "@/components/dashboard/presence/conflict-dialog";
 import { PresenceLiveRegion } from "@/components/dashboard/presence/live-region";
 import { PresenceAvatars } from "@/components/dashboard/presence/presence-avatars";
@@ -101,13 +112,24 @@ import {
   editingOthers,
 } from "@/components/dashboard/presence/softlock-banner";
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
+import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
 
 import { BoardCanvas, type CanvasHandle, type Tool } from "./board-canvas";
+import { BoardComments } from "./board-comments";
+import {
+  anchorFor,
+  batchNameFor,
+  boardPins,
+  elementCaption,
+  gestureName,
+  newBatchId,
+} from "./board-operations";
 import { menuItems, type MenuTarget } from "./context-menu-model";
 import { StudioContextMenu } from "./studio-context-menu";
 import { downloadPng, downloadSvg, printPdf } from "./export";
 import { FormationPicker } from "./formation-picker";
+import { RemoteDeleteDialog } from "./remote-delete-dialog";
 import { SurfaceSvg } from "./surface-svg";
 import { ElementInspector, LayersPanel } from "./inspector";
 import { tokenRadius } from "./palette";
@@ -239,7 +261,10 @@ function BoardEditor({
   const discardSpec = useDiscardSpec();
   const readOnly = !board.canEdit;
   const config = sport(board.sportKey).studio;
-  const [history, setHistory] = useState<BoardHistory>(() => createHistory(board.content));
+  // The operation layer (row 12.11): every edit is a named batch — one undo step, one audit
+  // event (ids and counts only) reported with the next save, or flushed while live.
+  const [doc, setDoc] = useState<StudioDocument>(() => createStudioDocument(board.content));
+  const history = doc.history;
   const [savedRev, setSavedRev] = useState(0);
   const [version, setVersion] = useState(board.version);
   const [title, setTitle] = useState(board.title);
@@ -273,14 +298,62 @@ function BoardEditor({
 
   const content = history.present;
   const view = aiPreview ?? content;
+  const session = useConsoleSession();
+  const actorRef = useRef({ userId: "", name: "" });
+  const me = session.me?.user;
+  actorRef.current = {
+    userId: me?.id ?? "",
+    name: me ? `${me.firstName} ${me.lastName}`.trim() : "",
+  };
+  /** A batch's meta (who, when); built outside state updaters so a re-run stays identical. */
+  const meta = useCallback(
+    (id: string = newBatchId(), source: "user" | "ai" = "user"): BatchMeta => ({
+      id,
+      actor: actorRef.current,
+      source,
+      reason: null,
+      at: new Date().toISOString(),
+    }),
+    [],
+  );
+  /** The gesture a coalescing edit (drag, text edit, nudge) adds to until it is sealed. */
+  const gesture = useRef<{ key: string; id: string } | null>(null);
+  const gestureId = (key: string) => {
+    if (gesture.current?.key !== key) gesture.current = { key, id: newBatchId() };
+    return gesture.current.id;
+  };
+  const sealGesture = useCallback(() => {
+    gesture.current = null;
+    setDoc(sealBatch);
+  }, []);
 
   // --- collaboration (spec 047) -------------------------------------------------------------
   // Live Boards on: co-editing over Yjs, cursors, content persisted by the server. Off (or the
   // live stream unavailable): single editor + presence soft-lock + the version guard on save.
+  // A remote update replaces `present`; an element this Coach was editing that someone else
+  // deleted becomes a conflict (restore it or accept the deletion).
+  const remoteConflicts = useRef<StudioConflict[]>([]);
+  const [conflicts, setConflicts] = useState<StudioConflict[]>([]);
   const replacePresent = useCallback(
-    (next: BoardContent) => setHistory((h) => (h.present === next ? h : { ...h, present: next })),
-    [setHistory],
+    (next: BoardContent) =>
+      setDoc((d) => {
+        if (d.history.present === next) return d;
+        const r = receiveRemote(d, next);
+        // Same input, same answer: safe if React runs this updater twice.
+        remoteConflicts.current = r.conflicts;
+        return markSynced(r.doc);
+      }),
+    [],
   );
+  useEffect(() => {
+    const found = remoteConflicts.current;
+    if (!found.length) return;
+    remoteConflicts.current = [];
+    setConflicts((cur) => [
+      ...cur,
+      ...found.filter((f) => !cur.some((c) => c.elementId === f.elementId)),
+    ]);
+  }, [doc]);
   const live = useLiveBoard({
     boardId: board.id,
     enabled: useLiveBoardsEnabled(),
@@ -334,6 +407,7 @@ function BoardEditor({
   );
   const teams = useStudioTeams();
   const save = useSaveStudioBoard();
+  const recordBatches = useRecordStudioBoardBatches();
 
   // --- positions for the current view ------------------------------------------------------
   const keys = useMemo(() => resolveKeyframes(view), [view]);
@@ -355,55 +429,120 @@ function BoardEditor({
     return fm && view.surfaceId ? placeFormation(fm, view.surfaceId) : [];
   }, [view.formationId, view.surfaceId, formationOf]);
 
-  // --- commands ----------------------------------------------------------------------------
-  const exec = useCallback(
-    (cmd: BoardCommand, coalesceKey?: string) => {
-      if (readOnly) return;
-      setHistory((h) => execute(h, cmd, { coalesceKey }));
-    },
-    [readOnly],
+  // --- board comments (X.76) ----------------------------------------------------------------
+  const activity = useRecordActivity("board", board.id);
+  const pins = useMemo(
+    () => boardPins(activity.data?.pages ?? [], content, positions),
+    [activity.data, content, positions],
   );
+  const [panelTab, setPanelTab] = useState<"props" | "comments">("props");
+  const [focusComment, setFocusComment] = useState<string | null>(null);
+  /** A point picked with "Comment here"; dropped as soon as an element is selected. */
+  const [pointAnchor, setPointAnchor] = useState<Point | null>(null);
+  useEffect(() => {
+    if (selection.length) setPointAnchor(null);
+  }, [selection]);
+  const captions = {
+    player: tr("console.studio.board.player"),
+    arrow: tr("console.studio.comments.kind.arrow"),
+    zone: tr("console.studio.comments.kind.zone"),
+    equipment: tr("console.studio.comments.kind.equipment"),
+    note: tr("console.studio.comments.kind.note"),
+  };
+  const commentAnchor = useMemo(() => {
+    const a = anchorFor(content, positions, selection, pointAnchor);
+    if (!a) return null;
+    const el = a.elementId ? findElement(content, a.elementId) : null;
+    return {
+      value: a,
+      caption: el ? elementCaption(el, captions) : tr("console.studio.comments.thisPoint"),
+    };
+    // captions are catalogue strings (stable per locale)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [content, positions, selection, pointAnchor, tr]);
+  const showPin = (commentId: string) => {
+    setPanelTab("comments");
+    setFocusComment(commentId);
+    const c = (activity.data?.pages ?? [])
+      .flatMap((p) => [...p.pinned, ...p.comments])
+      .find((x) => x.id === commentId);
+    const el = c?.anchor?.elementId ? findElement(content, c.anchor.elementId) : null;
+    if (el) setSelection([el.id]);
+  };
+
+  // --- commands ----------------------------------------------------------------------------
+  /**
+   * Runs one command as a batch: its own batch (one undo step), or — with a coalesce key — part
+   * of the current gesture's batch. `name` is the audit label; by default it follows the command.
+   */
+  const exec = useCallback(
+    (cmd: BoardCommand, coalesceKey?: string, name?: BatchName) => {
+      if (readOnly) return;
+      if (coalesceKey) {
+        const m = meta(gestureId(coalesceKey));
+        const label = name ?? gestureName(coalesceKey, cmd);
+        setDoc((d) => extendBatch(d, { ...m, name: label, ops: [cmd] }));
+        return;
+      }
+      gesture.current = null;
+      const m = meta();
+      const label = name ?? batchNameFor(cmd);
+      setDoc((d) => commitBatch(d, { ...m, name: label, ops: [cmd] }));
+    },
+    // gestureId only touches a ref
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [readOnly, meta],
+  );
+  const execAs = (name: BatchName) => (cmd: BoardCommand, coalesceKey?: string) =>
+    exec(cmd, coalesceKey, name);
+  const undoStep = () => {
+    gesture.current = null;
+    const m = meta();
+    setDoc((d) => undoBatch(d, m));
+  };
+  const redoStep = () => {
+    gesture.current = null;
+    const m = meta();
+    setDoc((d) => redoBatch(d, m));
+  };
 
   const onTranslate = useCallback(
     (ids: readonly string[], dx: number, dy: number, phase: "move" | "end") => {
       if (readOnly) return;
       if (phase === "end") {
-        setHistory(seal);
+        sealGesture();
         return;
       }
-      setHistory((h) => {
-        const c = h.present;
+      const m = meta(gestureId("drag"));
+      setDoc((d) => {
+        const c = d.history.present;
         const movable = new Set([...c.tokens, ...c.equipment].map((e) => e.id));
+        const ops: BoardCommand[] = [];
         if (active > 0 && c.frames[active - 1]) {
           // Editing a step: movable elements record where they go in this keyframe.
           const k = resolveKeyframes(c)[active]!;
           const moved = ids.filter((id) => movable.has(id));
           const rest = ids.filter((id) => !movable.has(id));
-          let next = h;
           if (moved.length)
-            next = execute(
-              next,
-              {
-                type: "frame_positions",
-                frameId: c.frames[active - 1]!.id,
-                positions: Object.fromEntries(
-                  moved.map((id) => [id, { x: k.get(id)!.x + dx, y: k.get(id)!.y + dy }]),
-                ),
-              },
-              { coalesceKey: "drag" },
-            );
-          if (rest.length)
-            next = execute(next, { type: "translate", ids: rest, dx, dy }, { coalesceKey: "drag" });
-          return next;
-        }
-        return execute(h, { type: "translate", ids, dx, dy }, { coalesceKey: "drag" });
+            ops.push({
+              type: "frame_positions",
+              frameId: c.frames[active - 1]!.id,
+              positions: Object.fromEntries(
+                moved.map((id) => [id, { x: k.get(id)!.x + dx, y: k.get(id)!.y + dy }]),
+              ),
+            });
+          if (rest.length) ops.push({ type: "translate", ids: rest, dx, dy });
+        } else ops.push({ type: "translate", ids, dx, dy });
+        return extendBatch(d, { ...m, name: "move", ops });
       });
     },
-    [active, readOnly],
+    // gestureId only touches a ref
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [active, readOnly, meta, sealGesture],
   );
 
-  const addElements = (els: BoardElement[]) => {
-    exec({ type: "add", elements: els });
+  const addElements = (els: BoardElement[], name: BatchName = "add") => {
+    exec({ type: "add", elements: els }, undefined, name);
     setSelection(els.map((e) => e.id));
   };
 
@@ -626,7 +765,7 @@ function BoardEditor({
   const duplicate = (ids = selection) => {
     const els = ids.map((id) => findElement(content, id)).filter((e): e is BoardElement => !!e);
     const copies = cloneElements(els, { offset: 2 });
-    if (copies.length) addElements(copies);
+    if (copies.length) addElements(copies, "duplicate");
   };
 
   const paste = (at?: Point) => {
@@ -635,7 +774,7 @@ function BoardEditor({
     const pasteAt = at ?? lastPointerRef.current ?? { x: vb.x + vb.w / 2, y: vb.y + vb.h / 2 };
     const copies = cloneElements(clipboard.current, { at: pasteAt });
     if (copies.length) {
-      addElements(copies);
+      addElements(copies, "paste");
       setSelection(copies.map((e) => e.id));
     }
   };
@@ -680,7 +819,11 @@ function BoardEditor({
         break;
       case "remove-athlete":
         if (target.kind === "token") {
-          exec({ type: "replace", content: removeFromBoard(content, target.id, "unassign") });
+          exec(
+            { type: "replace", content: removeFromBoard(content, target.id, "unassign") },
+            undefined,
+            "squad.remove",
+          );
         }
         break;
       case "duplicate":
@@ -690,12 +833,20 @@ function BoardEditor({
         break;
       case "bring-front":
         if ("id" in target) {
-          exec({ type: "replace", content: bringToFront(content, [target.id]) });
+          exec(
+            { type: "replace", content: bringToFront(content, [target.id]) },
+            undefined,
+            "arrange",
+          );
         }
         break;
       case "send-back":
         if ("id" in target) {
-          exec({ type: "replace", content: sendToBack(content, [target.id]) });
+          exec(
+            { type: "replace", content: sendToBack(content, [target.id]) },
+            undefined,
+            "arrange",
+          );
         }
         break;
       case "delete":
@@ -738,7 +889,11 @@ function BoardEditor({
                   ? content.tokens.find((t) => t.id === target.id)
                   : null;
         if (element) {
-          exec({ type: "replace", content: toggleLayerLock(content, element.layerId) });
+          exec(
+            { type: "replace", content: toggleLayerLock(content, element.layerId) },
+            undefined,
+            "layer",
+          );
         }
         break;
       }
@@ -755,14 +910,25 @@ function BoardEditor({
       case "select-all":
         selectAll();
         break;
+      case "comment-here":
+        if (target.kind === "canvas") {
+          setSelection([]);
+          setPointAnchor(target.at);
+          setPanelTab("comments");
+        }
+        break;
     }
   };
 
   const applyShape = (f: Formation, side: "home" | "away") => {
-    exec({
-      type: "replace",
-      content: applyFormation(content, f.id, side, [f, ...academyFormations]),
-    });
+    exec(
+      {
+        type: "replace",
+        content: applyFormation(content, f.id, side, [f, ...academyFormations]),
+      },
+      undefined,
+      side === "home" ? "formation.apply" : "formation.mirror",
+    );
     notify.success(
       side === "home"
         ? tr("console.studio.board.formationApplied", { name: f.name })
@@ -774,6 +940,9 @@ function BoardEditor({
   const doSave = (overrideVersion?: number) => {
     if (readOnly || save.isPending) return;
     const rev = history.revision;
+    // The batches committed since the last save ride along: one audit event each.
+    const { batches } = drainCommitted(doc);
+    const reported = new Set(batches.map((b) => b.id));
     // Live: the server bumps the version as it persists the document; its record_changed
     // events (presence) carry the latest, which a title / team / sharing save must name.
     const v =
@@ -788,9 +957,11 @@ function BoardEditor({
         content,
         sharedWithAthletes: shared,
         drillId: board.drillId,
+        batches: summarizeBatches(batches),
       },
       {
         onSuccess: (b) => {
+          setDoc((d) => dropCommitted(d, reported));
           setVersion(b.version);
           setSavedRev(rev);
           setMetaDirty(false);
@@ -803,6 +974,53 @@ function BoardEditor({
         },
       },
     );
+  };
+
+  // Live Boards: no save carries the batches (the server persists the document as it merges),
+  // so committed batches are reported a few seconds after the last edit — and on leaving.
+  const docRef = useRef(doc);
+  docRef.current = doc;
+  const flushBatches = useCallback(() => {
+    if (recordBatches.isPending) return;
+    const { batches } = drainCommitted(docRef.current);
+    if (!batches.length) return;
+    const reported = new Set(batches.map((b) => b.id));
+    recordBatches.mutate(
+      { id: board.id, batches: summarizeBatches(batches) },
+      { onSuccess: () => setDoc((d) => dropCommitted(d, reported)) },
+    );
+  }, [recordBatches, board.id]);
+  const flushRef = useRef(flushBatches);
+  flushRef.current = flushBatches;
+  const liveEditing = liveOn && !readOnly;
+  const pendingBatches = doc.committed.length - (doc.open ? 1 : 0);
+  useEffect(() => {
+    if (!liveEditing || pendingBatches <= 0) return;
+    const t = setTimeout(() => flushRef.current(), 4000);
+    return () => clearTimeout(t);
+  }, [liveEditing, pendingBatches, doc.committed]);
+  const liveEditingRef = useRef(liveEditing);
+  liveEditingRef.current = liveEditing;
+  useEffect(
+    () => () => {
+      if (liveEditingRef.current) flushRef.current();
+    },
+    [],
+  );
+
+  const conflict0 = conflicts[0] ?? null;
+  const settleRemoteDelete = (choice: "restore" | "accept") => {
+    if (!conflict0) return;
+    const m = { ...meta(), name: "restore" as const };
+    setDoc((d) =>
+      resolveRemoteDelete(
+        d,
+        conflict0,
+        choice === "restore" && !readOnly ? "restore" : "accept",
+        m,
+      ),
+    );
+    setConflicts((cur) => cur.slice(1));
   };
 
   const resolveConflict = async (outcome: "reloaded" | "overwritten" | "cancelled") => {
@@ -914,8 +1132,8 @@ function BoardEditor({
   const toolGroups = useMemo(() => buildToolGroups(tr), [tr]);
   useStudioCommands({
     onTool: setTool,
-    onUndo: () => setHistory(undo),
-    onRedo: () => setHistory(redo),
+    onUndo: undoStep,
+    onRedo: redoStep,
     onSave: doSave,
     onExportPng: () => exportImage("png"),
     onExportPdf: () => exportImage("pdf"),
@@ -944,12 +1162,13 @@ function BoardEditor({
       }
       if (mod && k === "z") {
         e.preventDefault();
-        setHistory((h) => (e.shiftKey ? redo(h) : undo(h)));
+        if (e.shiftKey) redoStep();
+        else undoStep();
         return;
       }
       if (mod && k === "y") {
         e.preventDefault();
-        setHistory(redo);
+        redoStep();
         return;
       }
       if (mod && k === "a") {
@@ -1067,21 +1286,25 @@ function BoardEditor({
         return;
       }
       if (k === "k" && !readOnly && content.mode === "field") {
-        exec({
-          type: "replace",
-          content: {
-            ...content,
-            frames: [
-              ...content.frames,
-              {
-                id: nextElementId(content, live.idPrefix("f")),
-                durationMs: 1500,
-                positions: {},
-                label: null,
-              },
-            ],
+        exec(
+          {
+            type: "replace",
+            content: {
+              ...content,
+              frames: [
+                ...content.frames,
+                {
+                  id: nextElementId(content, live.idPrefix("f")),
+                  durationMs: 1500,
+                  positions: {},
+                  label: null,
+                },
+              ],
+            },
           },
-        });
+          undefined,
+          "keyframe",
+        );
         selectStep(content.frames.length + 1);
         return;
       }
@@ -1093,7 +1316,7 @@ function BoardEditor({
     };
     const up = (e: KeyboardEvent) => {
       if (e.key === " ") setPanHeld(false);
-      if (e.key.startsWith("Arrow")) setHistory(seal);
+      if (e.key.startsWith("Arrow")) sealGesture();
     };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
@@ -1138,7 +1361,11 @@ function BoardEditor({
       positions,
       radius: tokenRadius(s.field.w) * 1.6,
     });
-    exec({ type: "replace", content: r.content });
+    exec(
+      { type: "replace", content: r.content },
+      undefined,
+      r.replaced ? "squad.replace" : "squad.place",
+    );
     setSelection([r.tokenId]);
 
     // Announce to assistive tech
@@ -1217,6 +1444,12 @@ function BoardEditor({
   );
   const conflictDialog = (
     <>
+      <RemoteDeleteDialog
+        caption={conflict0 ? elementCaption(conflict0.element, captions) : null}
+        remaining={Math.max(0, conflicts.length - 1)}
+        onAccept={() => settleRemoteDelete("accept")}
+        onRestore={() => settleRemoteDelete("restore")}
+      />
       <ConflictDialog
         by={presence.lastChange?.by ?? editingOthers(presence)[0] ?? null}
         isOpen={conflict}
@@ -1316,15 +1549,19 @@ function BoardEditor({
           value={s.id}
           onChange={(id) => {
             const keep = formationOf(content.formationId)?.format === surfaceOf(id).format;
-            exec({
-              type: "replace",
-              content: {
-                ...content,
-                surfaceId: id,
-                formationId: keep ? content.formationId : null,
-                formations: boardFormations({ ...content, surfaceId: id }, academyFormations),
+            exec(
+              {
+                type: "replace",
+                content: {
+                  ...content,
+                  surfaceId: id,
+                  formationId: keep ? content.formationId : null,
+                  formations: boardFormations({ ...content, surfaceId: id }, academyFormations),
+                },
               },
-            });
+              undefined,
+              "surface",
+            );
           }}
         />
       ) : null}
@@ -1389,29 +1626,24 @@ function BoardEditor({
         {collabNotices}
         {conflictDialog}
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            isDisabled={!canUndo(history)}
-            size="sm"
-            variant="ghost"
-            onPress={() => setHistory(undo)}
-          >
+          <Button isDisabled={!canUndo(history)} size="sm" variant="ghost" onPress={undoStep}>
             <ArrowUturnCcwLeft aria-hidden className="size-4 rtl:-scale-x-100" />{" "}
             {tr("console.studio.board.undo")}
           </Button>
-          <Button
-            isDisabled={!canRedo(history)}
-            size="sm"
-            variant="ghost"
-            onPress={() => setHistory(redo)}
-          >
+          <Button isDisabled={!canRedo(history)} size="sm" variant="ghost" onPress={redoStep}>
             <ArrowUturnCwRight aria-hidden className="size-4 rtl:-scale-x-100" />{" "}
             {tr("console.studio.board.redo")}
           </Button>
         </div>
         {content.mode === "sets" ? (
-          <SwimSetBuilder content={content} exec={exec} readOnly={readOnly} squad={players} />
+          <SwimSetBuilder
+            content={content}
+            exec={execAs("sets")}
+            readOnly={readOnly}
+            squad={players}
+          />
         ) : (
-          <SequenceBuilder content={content} exec={exec} readOnly={readOnly} />
+          <SequenceBuilder content={content} exec={execAs("sequence")} readOnly={readOnly} />
         )}
         <Card className="max-w-xl p-3">{boardSettings}</Card>
       </div>
@@ -1483,19 +1715,21 @@ function BoardEditor({
                 label: player.label,
                 number: player.number,
               };
-              exec({
-                type: "replace",
-                content: replaceAthlete(content, selection[0], who),
-              });
+              exec(
+                { type: "replace", content: replaceAthlete(content, selection[0], who) },
+                undefined,
+                "squad.replace",
+              );
               const playerName = `${player.number !== null ? `#${player.number} ` : ""}${player.name}`;
               setAnnouncement(tr("console.studio.board.placedAnnounce", { player: playerName }));
             }}
             onRemoveFromBoard={() => {
               if (!selection[0]) return;
-              exec({
-                type: "replace",
-                content: removeFromBoard(content, selection[0], "delete"),
-              });
+              exec(
+                { type: "replace", content: removeFromBoard(content, selection[0], "delete") },
+                undefined,
+                "squad.remove",
+              );
               setSelection([]);
             }}
             markerKind={markerKind}
@@ -1557,10 +1791,14 @@ function BoardEditor({
                           size="sm"
                           variant="ghost"
                           onPress={() => {
-                            exec({
-                              type: "replace",
-                              content: ungroupFormation(content, side, academyFormations),
-                            });
+                            exec(
+                              {
+                                type: "replace",
+                                content: ungroupFormation(content, side, academyFormations),
+                              },
+                              undefined,
+                              "formation.detach",
+                            );
                             notify.success(tr("console.studio.board.formationUngrouped", { name }));
                           }}
                         >
@@ -1575,7 +1813,7 @@ function BoardEditor({
             <p className="type-small text-muted">{tr("console.studio.board.formationHint")}</p>
           </div>
         ) : tab === "layers" ? (
-          <LayersPanel content={content} exec={exec} readOnly={readOnly} />
+          <LayersPanel content={content} exec={execAs("layer")} readOnly={readOnly} />
         ) : (
           boardSettings
         )}
@@ -1628,11 +1866,24 @@ function BoardEditor({
       onDragStart={onDragStart}
     >
       <CoachStudioShell
-        comments={<ActivityPanel id={board.id} type="board" />}
+        comments={
+          <BoardComments
+            anchor={commentAnchor}
+            boardId={board.id}
+            focusId={focusComment}
+            pins={pins}
+            onShowPin={(c) => showPin(c.id)}
+          />
+        }
         headerActions={headerActions}
         mode={mode}
         panel={panel}
         panelLabel={tr("console.studio.board.panels")}
+        panelTab={panelTab}
+        onPanelTabChange={(k) => {
+          setPanelTab(k);
+          if (k === "props") setFocusComment(null);
+        }}
         presentationBar={presentationBar}
         statusBar={{
           zoomPercent,
@@ -1657,10 +1908,10 @@ function BoardEditor({
             tool={tool}
             onEquipmentChange={(v) => setTool(v ? (`equip:${v}` as Tool) : "select")}
             onFit={() => canvas.current?.fit()}
-            onRedo={() => setHistory(redo)}
+            onRedo={redoStep}
             onToggleKeys={() => setShowKeys((v) => !v)}
             onTool={setTool}
-            onUndo={() => setHistory(undo)}
+            onUndo={undoStep}
             onZoom={(f) => canvas.current?.zoom(f)}
           />
         }
@@ -1673,9 +1924,16 @@ function BoardEditor({
           {aiOpen && !readOnly ? (
             <StudioAiBar
               content={content}
-              onApply={(ops) =>
-                exec({ type: "replace", content: applyAiOps(content, ops).content })
-              }
+              onApply={(ops) => {
+                // An applied proposal is one batch with source "ai" (its audit event says so).
+                gesture.current = null;
+                const m = meta(undefined, "ai");
+                const cmd: BoardCommand = {
+                  type: "replace",
+                  content: applyAiOps(content, ops).content,
+                };
+                setDoc((d) => commitBatch(d, { ...m, name: "ai.proposal", ops: [cmd] }));
+              }}
               onClose={() => setAiOpen(false)}
               onPreview={setAiPreview}
             />
@@ -1745,6 +2003,8 @@ function BoardEditor({
                     })
                   }
                   onTranslate={onTranslate}
+                  pins={preview || aiPreview || mode === "presentation" ? undefined : pins}
+                  onPin={showPin}
                   onZoom={setZoomPercent}
                   onZone={onZone}
                   remote={liveOn ? live.peers : undefined}
@@ -1775,7 +2035,7 @@ function BoardEditor({
             <Timeline
               active={active}
               content={content}
-              exec={exec}
+              exec={execAs("keyframe")}
               newFrameId={() => nextElementId(content, live.idPrefix("f"))}
               playing={playing}
               readOnly={readOnly}

@@ -1,5 +1,5 @@
 import { useTenantContext } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, usePathname, type Href } from "expo-router";
 import { ListGroup, Skeleton } from "heroui-native";
 import {

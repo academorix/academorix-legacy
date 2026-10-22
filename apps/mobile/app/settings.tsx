@@ -2,7 +2,7 @@ import { useMySecurity } from "@academorix/api/react";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
 import Constants from "expo-constants";
 import { router } from "expo-router";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { ListGroup, Switch } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { Platform, Text, View } from "react-native";

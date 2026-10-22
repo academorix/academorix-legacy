@@ -1,6 +1,6 @@
 import { useDemoAccounts } from "@academorix/api/react";
 import type { LookupResult } from "@academorix/identity";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, Input, Label, ListGroup, Spinner, TextField } from "heroui-native";

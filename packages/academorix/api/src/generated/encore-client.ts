@@ -10002,6 +10002,13 @@ export namespace development {
         }
     }
 
+    export interface CardAvatarWire {
+        athleteId: string
+        modelFileId: string
+        renderFileId: string
+        createdAt: string
+    }
+
     export interface CardEvolutionWire {
         from: string
         to: string
@@ -10128,6 +10135,14 @@ export namespace development {
          * The viewer may share / unshare it (the author, or staff who may assess on its team).
          */
         canShare: boolean
+    }
+
+    export interface CreateCardAvatarRequest {
+        idempotencyKey: string
+        /**
+         * The consented photo, uploaded by the caller to platform/files (`card_photo`).
+         */
+        photoFileId: string
     }
 
     export interface CreateGoalRequest {
@@ -10987,6 +11002,7 @@ export namespace development {
             this.cheerGoal = this.cheerGoal.bind(this)
             this.coachNotes = this.coachNotes.bind(this)
             this.confirmMilestone = this.confirmMilestone.bind(this)
+            this.createCardAvatar = this.createCardAvatar.bind(this)
             this.createGoal = this.createGoal.bind(this)
             this.createShareLink = this.createShareLink.bind(this)
             this.decideGoal = this.decideGoal.bind(this)
@@ -11271,6 +11287,26 @@ export namespace development {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/development/goals/${encodeURIComponent(goalId)}/confirm`, undefined, {headers})
             return await resp.json() as GoalDetailWire
+        }
+
+        /**
+         * Make (or remake) the athlete's stylised avatar. The athlete's coaches or guardians, only while
+         * photo consent is granted — the same rule as the card photo.
+         */
+        public async createCardAvatar(athleteId: string, params: CreateCardAvatarRequest): Promise<CardAvatarWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                photoFileId: params.photoFileId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/development/athletes/${encodeURIComponent(athleteId)}/card-avatar`, JSON.stringify(body), {headers})
+            return await resp.json() as CardAvatarWire
         }
 
         /**

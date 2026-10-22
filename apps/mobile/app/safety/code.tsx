@@ -1,6 +1,6 @@
 import { useCancelPickupCode, usePickupOverview } from "@academorix/api/react";
 import { pickupQrPayload, type Id } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Share2 } from "lucide-react-native";

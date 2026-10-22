@@ -7,7 +7,7 @@ import {
   useRevokePickupPerson,
 } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Button, PressableFeedback, Spinner } from "heroui-native";
 import { Camera, CircleCheck, KeyRound, Phone, ShieldX, UserPlus } from "lucide-react-native";

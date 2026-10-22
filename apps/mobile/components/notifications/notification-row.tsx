@@ -1,7 +1,7 @@
 import { isApiError } from "@academorix/api";
 import { useActOnNotification, useMarkNotifications } from "@academorix/api/react";
 import type { InlineActionKind, Notification } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, type Href } from "expo-router";
 import { Button } from "heroui-native";
 import { SwipeableRow } from "heroui-native-pro";

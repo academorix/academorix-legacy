@@ -3,13 +3,7 @@ import { useMessageInbox, useMessageSearch } from "@academorix/api/react";
 import { router, Stack } from "expo-router";
 import { PressableFeedback } from "heroui-native";
 import { Segment } from "heroui-native-pro";
-import {
-  BellOff,
-  Megaphone,
-  MessagesSquare,
-  ShieldCheck,
-  SquarePen,
-} from "lucide-react-native";
+import { BellOff, Megaphone, MessagesSquare, ShieldCheck, SquarePen } from "lucide-react-native";
 import { useState } from "react";
 import { Platform, Text, View } from "react-native";
 

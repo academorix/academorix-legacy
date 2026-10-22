@@ -150,8 +150,9 @@ export interface ClearanceDraft {
 
 export function defaultExpiry(kind: ClearanceKind, issuedOn: IsoDate): IsoDate | null {
   const months = CLEARANCE_KINDS[kind].validMonths;
-  if (months === null) return null;
   const d = new Date(`${issuedOn}T00:00:00Z`);
+  // A half-typed date is Invalid Date, whose toISOString throws; validateClearance reports it.
+  if (months === null || Number.isNaN(d.getTime())) return null;
   d.setUTCMonth(d.getUTCMonth() + months);
   return d.toISOString().slice(0, 10);
 }

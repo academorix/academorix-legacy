@@ -406,3 +406,14 @@ test("note shows duplicate, lock-layer, bring-front, send-back, delete", () => {
     "Should have delete",
   );
 });
+
+test("canvas offers a comment pinned at the point (X.76)", () => {
+  const items = menuItems({ kind: "canvas", at: { x: 10, y: 10 } }, emptyBoard, {
+    readOnly: false,
+    canPaste: false,
+    squadAvailable: false,
+  });
+  const comment = items.find((i) => i.id === "comment-here");
+  assert.ok(comment, "Should have comment-here");
+  assert.equal(comment.separatorBefore, true);
+});

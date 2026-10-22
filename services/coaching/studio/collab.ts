@@ -17,6 +17,7 @@ import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
+import { iam } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -270,5 +271,42 @@ export const saveStudioBoardDocument = api(
       });
       if (out.changed) await publishRecordChanged(a, "board", out.id, out.version);
       return { version: out.version, sizeBytes: out.sizeBytes, changed: out.changed };
+    }),
+);
+
+/** Most users one `studioRecordReaders` call checks (a mention picker's candidate list). */
+const MAX_READER_CHECKS = 300;
+
+/**
+ * Which of `userIds` may read a Studio record (Activity mentions on a board, X.76). Each user's
+ * grants come from iam (cached by grants version) and go through the same read check as the
+ * caller's own; the caller must be able to read the record first. Unknown / cross-tenant = [].
+ */
+export const studioRecordReaders = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/studio/record-readers" },
+  async (req: { type: string; id: string; userIds: string[] }): Promise<{ userIds: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!isStaff(a) || req.type !== "board") return { userIds: [] };
+      const orm = await getOrm();
+      const b = await withTenant(orm, a, (em) =>
+        em.findOne(BoardRow, { id: req.id as never, archivedAt: null }).catch(() => null),
+      );
+      if (!b || !access(a, b, !!b.drillId).readable) return { userIds: [] };
+      const out: string[] = [];
+      for (const userId of [...new Set(req.userIds)].slice(0, MAX_READER_CHECKS)) {
+        const r = await iam.resolve({ userID: userId, tenantID: a.tenantID });
+        const who = {
+          ...a,
+          userID: userId,
+          grants: r.grants,
+          grantedPaths: r.grantedPaths,
+          permissions: [],
+          activeScopePath: null,
+          actingFor: undefined,
+        };
+        if (isStaff(who) && access(who, b, !!b.drillId).readable) out.push(userId);
+      }
+      return { userIds: out };
     }),
 );

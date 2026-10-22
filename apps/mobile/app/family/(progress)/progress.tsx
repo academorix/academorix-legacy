@@ -74,6 +74,7 @@ function ChildProgress({ child, single }: { child: ChildSummary; single: boolean
         <View className="flex-row items-center gap-3 overflow-hidden rounded-md px-3 py-3">
           <SportSurface pattern={theme.pattern} opacity={0.7} />
           <Avatar
+            role="athlete"
             firstName={child.athlete.firstName}
             lastName={child.athlete.lastName}
             photoUrl={child.athlete.photoUrl}

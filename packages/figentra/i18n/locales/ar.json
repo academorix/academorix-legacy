@@ -16322,5 +16322,22 @@
   "ops.pay.state.restricted": "مقيّد",
   "ops.pay.title": "المدفوعات",
   "ops.pay.unavailable": "تعذّرت القراءة",
-  "ops.pay.yes": "نعم"
+  "ops.pay.yes": "نعم",
+  "console.studio.menu.commentHere": "علّق هنا",
+  "console.studio.conflict.title": "حُذف أثناء تعديلك",
+  "console.studio.conflict.body": "أزال شخص آخر {what} من اللوحة أثناء تعديلك له.",
+  "console.studio.conflict.more": "{count, plural, zero {لا تغييرات أخرى} one {تغيير آخر} two {تغييران آخران} few {# تغييرات أخرى} many {# تغييرًا آخر} other {# تغيير آخر}} للمراجعة بعد هذا.",
+  "console.studio.conflict.accept": "اتركه محذوفًا",
+  "console.studio.conflict.restore": "أعِده",
+  "console.studio.comments.hint": "حدّد لاعبًا أو عنصرًا لتثبيت تعليقك عليه، أو انقر بزر الفأرة الأيمن على اللوحة واختر «علّق هنا».",
+  "console.studio.comments.pinLabel": "التعليق {n} من {author}",
+  "console.studio.comments.detached": "أُزيل العنصر الذي كان عليه",
+  "console.studio.comments.kind.arrow": "سهم",
+  "console.studio.comments.kind.zone": "منطقة",
+  "console.studio.comments.kind.equipment": "معدّات",
+  "console.studio.comments.kind.note": "ملاحظة",
+  "console.studio.comments.thisPoint": "هذه النقطة",
+  "console.activity.showPin": "أظهر الدبوس {n} على اللوحة",
+  "console.activity.onBoard": "على اللوحة",
+  "console.activity.pinTo": "مثبّت على {what}"
 }

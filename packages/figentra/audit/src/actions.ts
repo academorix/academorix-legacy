@@ -756,6 +756,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // a Platform Operator suspended / reinstated the academy (row 2.41), with a reason
   "tenant.suspended": a("Academy suspended", "settings", "settings", "transition"),
   "tenant.reinstated": a("Academy reinstated", "settings", "settings", "transition"),
+  // organizations above academies (BL 2.12): an academy moved from one organization to another
+  "academy.moved": a("Academy moved to another organization", "settings", "settings", "transition"),
   // remote config (042): a Platform Operator overrode a feature flag for this academy
   "feature_flag.overridden": a("Feature flag changed", "settings", "settings", "update"),
   // onboarding (045): "start with sample data" and its one-click removal (size + row counts)

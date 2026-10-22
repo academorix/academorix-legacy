@@ -136,15 +136,27 @@ export const _guardianLinked = new Subscription(guardianLinked, "iam-guardian-ro
 /**
  * `identity.email-verified` v1: an invitee who accepted a staff invite before proving their
  * address holds a `pending` membership (inert, spec 4.1); now that it is proven, activate it.
- * Idempotent: addMembership on an existing row only flips it to active. Academies where the
- * user accepted no staff invite are left alone (people handles the guardian path).
+ * The same goes for a member an organization added by email (BL 2.12): they hold an active
+ * organization grant (`origin_account_id`) there. Idempotent: addMembership on an existing row
+ * only flips it to active. Academies where the user accepted no staff invite and holds no
+ * organization grant are left alone (people handles the guardian path).
  */
 export async function onInviteeVerified(msg: EmailVerifiedV1): Promise<void> {
   const accepted = await withTenant(await getOrm(), { tenantID: msg.tenantId }, (em) =>
     em.execute<{ n: number }[]>(
       `SELECT 1 AS n FROM staff_invites
-        WHERE tenant_id = ?::uuid AND accepted_by = ?::uuid AND status = 'accepted' LIMIT 1`,
-      [fromPublicId("tenant", msg.tenantId), fromPublicId("user", msg.userId)],
+        WHERE tenant_id = ?::uuid AND accepted_by = ?::uuid AND status = 'accepted'
+       UNION ALL
+       SELECT 1 AS n FROM grants
+        WHERE tenant_id = ?::uuid AND subject_user_id = ?::uuid
+          AND origin_account_id IS NOT NULL AND revoked_at IS NULL
+       LIMIT 1`,
+      [
+        fromPublicId("tenant", msg.tenantId),
+        fromPublicId("user", msg.userId),
+        fromPublicId("tenant", msg.tenantId),
+        fromPublicId("user", msg.userId),
+      ],
     ),
   );
   if (accepted.length === 0) return;

@@ -161,6 +161,7 @@ export const OPS_ROUTES: HttpRoutes = {
           channels: [...i.channels],
           title: i.title,
           body: i.body,
+          ...(i.translations ? { translations: w(i.translations) as never } : {}),
           pinned: i.pinned,
           sendAt: i.sendAt,
         }),

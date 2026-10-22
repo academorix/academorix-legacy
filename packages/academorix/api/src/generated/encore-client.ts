@@ -24644,6 +24644,10 @@ export namespace notifications {
         channels: string[]
         title: string
         body: string
+        translations?: { [key: string]: {
+            title: string
+            body: string
+        } }
         pinned?: boolean
         sendAt: string | null
         idempotencyKey: string
@@ -25393,12 +25397,13 @@ export namespace notifications {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                audience: params.audience,
-                body:     params.body,
-                channels: params.channels,
-                pinned:   params.pinned,
-                sendAt:   params.sendAt,
-                title:    params.title,
+                audience:     params.audience,
+                body:         params.body,
+                channels:     params.channels,
+                pinned:       params.pinned,
+                sendAt:       params.sendAt,
+                title:        params.title,
+                translations: params.translations,
             }
 
             // Now make the actual call to the API

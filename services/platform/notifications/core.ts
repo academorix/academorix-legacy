@@ -347,6 +347,26 @@ export async function emailRecipient(
   };
 }
 
+/** The language for one user of this academy, by the same order as `emailRecipient`. */
+export async function recipientLocale(
+  tenantId: string,
+  userId: string,
+  academy: AcademyInfo,
+): Promise<EmailLocale> {
+  const as = { authData: system(tenantId) };
+  const guardian = await people
+    .contactLanguages({ userIds: [userId] }, as)
+    .then((r) => r.languages[0]?.language ?? null)
+    .catch(() => null);
+  const account = guardian
+    ? null
+    : await identity
+        .contacts({ userIds: [userId] }, as)
+        .then((r) => r.contacts[0]?.locale ?? null)
+        .catch(() => null);
+  return emailLocale(guardian ?? account ?? academy.defaultLocale);
+}
+
 function money(data: Record<string, unknown>) {
   const amount = Number(data.amountMinor ?? 0);
   const currency = String(data.currency ?? "AED");

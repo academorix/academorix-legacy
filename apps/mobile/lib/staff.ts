@@ -1,5 +1,5 @@
 import type { ModuleKey } from "@academorix/api";
-import type { Grant, Role } from "@academorix/domain";
+import type { Grant, IncidentStatus, Persona, Role } from "@academorix/domain";
 
 /*
  * Mobile staff mode (spec 054 D2, D3). The `staff` persona has one tab set; which tabs show comes
@@ -58,3 +58,11 @@ export function staffTabs(
   tabs.push("inbox", "me");
   return tabs;
 }
+
+/** Spec 054 Requirement 11.3: in the staff persona the biometric lock is on and can't be turned off. */
+export const staffLockRequired = (persona: Persona | null | undefined): boolean =>
+  persona === "staff";
+
+/** Today's open incidents (D5): every report a guardian hasn't signed off (awaiting or disputed). */
+export const openIncidentCount = (list: readonly { status: IncidentStatus }[]): number =>
+  list.filter((i) => i.status !== "signed_off").length;

@@ -49,7 +49,10 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     void signOut().then(
       () => toast.show({ label: t("mobile.me.signedOut") }),
-      () => toast.show({ variant: "danger", label: t("mobile.me.signOutFailed") }),
+      () => {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        toast.show({ variant: "danger", label: t("mobile.me.signOutFailed") });
+      },
     );
   };
 

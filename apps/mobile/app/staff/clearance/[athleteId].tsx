@@ -8,7 +8,6 @@ import {
   type ClearanceOutcome,
   type Id,
 } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, Input, Label, TextField } from "heroui-native";
 import { Lock } from "lucide-react-native";
@@ -23,6 +22,7 @@ import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { useIsOnline } from "@/lib/connectivity";
+import * as Haptics from "@/lib/haptics";
 import { LTR_INPUT, useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { useToast } from "@/lib/toast";

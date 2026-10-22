@@ -1,6 +1,5 @@
 import { formatMoney, type ApprovalKind } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { Button, TextArea } from "heroui-native";
 import { ExternalLink, Lock, WifiOff } from "lucide-react-native";
@@ -12,6 +11,7 @@ import { Icon } from "@/components/ui/icon";
 import { Card } from "@/components/ui/section";
 import { useIsOnline } from "@/lib/connectivity";
 import { relativeFromNow } from "@/lib/format";
+import * as Haptics from "@/lib/haptics";
 import type { ConsoleTarget } from "@/lib/console-url";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";

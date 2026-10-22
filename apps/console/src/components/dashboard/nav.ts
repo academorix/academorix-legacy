@@ -420,6 +420,15 @@ export const NAV: readonly NavEntry[] = [
     pictogram: "class",
     items: [
       {
+        id: "development-overview",
+        label: "Overview", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/development/overview`,
+        pictogram: "report",
+        module: "M11",
+        status: "live",
+        keywords: ["development", "skills", "trend", "kpi"],
+      },
+      {
         id: "progress",
         label: "Progress & skill cards", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/development/progress`,
@@ -952,6 +961,15 @@ export const NAV: readonly NavEntry[] = [
         module: "M10",
         status: "live",
         keywords: ["referral", "invite", "refer a friend", "free month", "reward"],
+      },
+      {
+        id: "marketing-short-links",
+        label: "Short links", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/marketing/short-links`,
+        pictogram: "report",
+        module: "M10",
+        status: "live",
+        keywords: ["short link", "qr", "qr code", "poster", "utm", "scans"],
       },
       {
         id: "marketing-settings",

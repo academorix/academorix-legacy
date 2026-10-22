@@ -28,8 +28,10 @@ import type {
   ReferralProgramme,
   ReferralRewardState,
   ReferralStatus,
+  ShortLinkStatus,
   SiteDocument,
   SmsProviderId,
+  UtmParams,
 } from "@academorix/domain";
 
 interface Idempotent {
@@ -554,6 +556,40 @@ export interface MyReferral {
   rewardsApplied: number;
 }
 
+// ───────────────────────────── short links + QR (row 11.7) ─────────────────────────────
+
+/** A signed, optionally expiring, revocable short link. Scans are PII-free day counters. */
+export interface ShortLink {
+  id: Id<"shortLink">;
+  label: string;
+  code: string;
+  /** What to share or print as a QR. */
+  url: string;
+  /** The destination, UTM included. */
+  targetUrl: string;
+  status: ShortLinkStatus;
+  expiresAt: Iso | null;
+  revokedAt: Iso | null;
+  createdAt: Iso;
+  /** All-time scans. */
+  scans: number;
+}
+
+/** Scans on one UTC day (`YYYY-MM-DD`). */
+export interface ShortLinkScanDay {
+  day: string;
+  scans: number;
+}
+
+export interface ShortLinkInput extends Idempotent {
+  label: string;
+  targetUrl: string;
+  /** Applied with the house convention (`withUtm`); omitted = the target as given. */
+  utm?: UtmParams;
+  /** Omitted = never expires. */
+  expiresAt?: Iso;
+}
+
 export interface MarketingApi {
   // overview
   marketingOverview(): Promise<MarketingOverview>;
@@ -618,4 +654,12 @@ export interface MarketingApi {
   referrals(q?: ReferralQuery): Promise<ReferralPage>;
   applyReferralReward(input: ApplyReferralRewardInput): Promise<ReferralView>;
   myReferral(): Promise<MyReferral>;
+  // short links + QR (row 11.7)
+  shortLinks(): Promise<{ items: readonly ShortLink[] }>;
+  createShortLink(input: ShortLinkInput): Promise<ShortLink>;
+  revokeShortLink(input: Idempotent & { linkId: Id<"shortLink"> }): Promise<ShortLink>;
+  shortLinkScans(
+    linkId: Id<"shortLink">,
+    days?: number,
+  ): Promise<{ items: readonly ShortLinkScanDay[] }>;
 }

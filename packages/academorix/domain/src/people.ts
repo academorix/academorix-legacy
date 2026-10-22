@@ -35,6 +35,8 @@ export interface User {
   lastName: string;
   email: string;
   phone: string | null;
+  /** What the member asked to be called (spec 057 V.35); null / absent until set. */
+  preferredName?: string | null;
   avatarUrl: string | null;
   locale: "en" | "ar" | "ru";
   /** Server flag; absent on fixtures. `false` = show the soft verify-email prompt. */

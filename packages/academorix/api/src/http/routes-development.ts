@@ -73,6 +73,11 @@ export const DEVELOPMENT_ROUTES: HttpRoutes = {
         (await c.enc.development.athleteAssessments(athleteId)).assessments,
       ),
   },
+  developmentOverview: {
+    service: "development",
+    endpoint: "GET /development/overview",
+    impl: (c) => () => wire(c.enc.development.developmentOverview()),
+  },
   normTable: {
     service: "development",
     endpoint: "GET /development/norms/:testKey",

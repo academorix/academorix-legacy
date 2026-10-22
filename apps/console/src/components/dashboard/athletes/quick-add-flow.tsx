@@ -1,3 +1,4 @@
+import { useTrack } from "@academorix/analytics/react";
 import { ApiError, isApiError } from "@academorix/api";
 import { useQuickAddAthlete } from "@academorix/api/react";
 import { fullName, isEmail } from "@academorix/domain";
@@ -101,6 +102,7 @@ export function QuickAddAthleteRoute() {
   const t = useT();
   const flow = useMemo(() => quickAddFlow(t), [t]);
   const add = useQuickAddAthlete();
+  const track = useTrack();
   return (
     <CreateFlow
       data={undefined}
@@ -118,6 +120,8 @@ export function QuickAddAthleteRoute() {
             },
             guardian: { email: v.guardianEmail.trim() },
           });
+          // Quick add has no team yet, so no sport.
+          track("athlete_registered", { sport: "none", source: "console" });
           notify.success(t("console.athletes.quickAdd.added", { name: fullName(r.athlete) }), {
             description: t("console.athletes.quickAdd.invited"),
           });

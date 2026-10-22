@@ -1,4 +1,4 @@
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Pressable, Text, View } from "react-native";
 
 import { useI18n } from "@/lib/i18n";

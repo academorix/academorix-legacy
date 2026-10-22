@@ -2,7 +2,7 @@ import { useTrack } from "@academorix/analytics/native";
 import { useEffectiveSettings } from "@academorix/api/react";
 import { isAppIconVariant, type AppIconVariant } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { useEffect, useRef } from "react";

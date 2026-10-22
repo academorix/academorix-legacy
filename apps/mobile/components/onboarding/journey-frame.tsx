@@ -1,17 +1,12 @@
 import { isApiError, type Answers } from "@academorix/api";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button, ListGroup } from "heroui-native";
 import { Check } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, Text, View } from "react-native";
-import Animated, {
-  FadeIn,
-  FadeOut,
-  SlideInLeft,
-  SlideInRight,
-  useReducedMotion,
-} from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut, SlideInLeft, SlideInRight } from "react-native-reanimated";
+import { useReducedMotion } from "@/lib/motion";
 
 import { useToast } from "@/lib/toast";
 import { Illustration, type SpotName } from "@/components/brand/illustration";

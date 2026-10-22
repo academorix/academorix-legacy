@@ -907,7 +907,7 @@ export const remindInvoices = api(
             inv.updatedAt = tx.now;
             await tx.emit({
               topic: "invoice-changed",
-              message: invoiceEvent(
+              message: await invoiceEvent(
                 tx,
                 inv,
                 "reminder",

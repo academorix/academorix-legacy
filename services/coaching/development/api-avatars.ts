@@ -1,0 +1,245 @@
+import {
+  avatarWithdrawal,
+  checkAvatarRequest,
+  checkAvatarResult,
+  fakeAvatarProvider,
+  type AvatarProvider,
+  type Id,
+  type StoredAvatar,
+} from "@academorix/domain";
+import { fromPublicId, withTenant } from "@academorix/db";
+import { api, APIError, type Header } from "encore.dev/api";
+import { warn } from "encore.dev/log";
+import { files } from "~encore/clients";
+
+import { tenantCaller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { authAs } from "../../lib/synthetic-auth";
+import { recordChanged } from "../../platform/live/events";
+import { access } from "./api-player-card";
+import { rootOf } from "./api-pathways";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import { CardAvatarRow, DevAthleteRow, type CardAvatarRec } from "./entities";
+import { getOrm } from "./orm";
+
+/*
+ * Stylised player avatars (row 12.25): the athlete's consented card photo → the avatar provider
+ * → a rigged GLB + a PNG render stored as two private platform/files slots (owner = the athlete)
+ * → one `card_avatars` row. A photo-consent withdrawal (people.athlete-updated) deletes both
+ * files, the provider copy and the row (`withdrawCardAvatar`). A photoreal result is refused for
+ * everyone (`checkAvatarResult`), so no age check can go stale.
+ */
+
+// shortcut: only the local fake exists until the owner picks a provider (DPIA,
+// docs/policies/dpia-stylised-avatars.md); wire the real one here behind its own secret().
+let provider: AvatarProvider | null = null;
+export const avatarProvider = (): AvatarProvider => (provider ??= fakeAvatarProvider());
+/** Tests swap the provider (a photoreal fake, a failing one). */
+export const _setAvatarProvider = (p: AvatarProvider | null): void => {
+  provider = p;
+};
+
+const PURPOSES = ["avatar_model", "avatar_render"] as const;
+
+const stored = (r: CardAvatarRec): StoredAvatar => ({
+  athleteId: r.athleteId as Id<"athlete">,
+  provider: r.provider,
+  providerRef: r.providerRef,
+  modelFileId: r.modelFileId as Id<"file">,
+  renderFileId: r.renderFileId as Id<"file">,
+});
+
+type CallOpts = { authData: ReturnType<typeof authAs> } | undefined;
+
+/**
+ * Delete what an avatar left behind: its file slots and the provider copy. Every step is safe to
+ * repeat (both deletes accept an already-gone target), so a redelivered withdrawal finishes.
+ */
+async function purge(a: StoredAvatar, opts: CallOpts): Promise<void> {
+  for (const purpose of PURPOSES)
+    await files.removeOwnedFiles({ ownerId: a.athleteId, purpose }, opts);
+  const plan = avatarWithdrawal(a);
+  const p = avatarProvider();
+  if (p.key === plan.provider.key) await p.remove(plan.provider.ref);
+  else warn("avatars: provider copy left behind", { provider: plan.provider.key });
+}
+
+/**
+ * Photo consent withdrawn: remove the athlete's avatar. Purge first, then the row, so a failure
+ * part-way is retried on redelivery instead of orphaning files.
+ */
+export async function withdrawCardAvatar(tenantId: string, athleteId: string): Promise<boolean> {
+  const orm = await getOrm();
+  const t = { tenantID: tenantId };
+  const row = await withTenant(orm, t, (em) =>
+    em.findOne(CardAvatarRow, { athleteId: athleteId as never }),
+  );
+  if (!row) return false;
+  const system = authAs({ tenantID: tenantId, name: "Player avatars" });
+  await purge(stored(row), { authData: system });
+  await withTenant(orm, t, (em) =>
+    em.nativeDelete(CardAvatarRow, { athleteId: athleteId as never }),
+  );
+  await recordAudit(system, tenantId, {
+    action: "card_avatar.removed",
+    scopePath: "",
+    target: { type: "athlete", id: athleteId, label: "Photo consent withdrawn" },
+    changes: [{ field: "avatar", before: true, after: false, class: "pii" }],
+  });
+  return true;
+}
+
+interface CreateCardAvatarRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  athleteId: string;
+  /** The consented photo, uploaded by the caller to platform/files (`card_photo`). */
+  photoFileId: string;
+}
+
+export interface CardAvatarWire {
+  athleteId: string;
+  modelFileId: string;
+  renderFileId: string;
+  createdAt: string;
+}
+
+/**
+ * Make (or remake) the athlete's stylised avatar. The athlete's coaches or guardians, only while
+ * photo consent is granted — the same rule as the card photo.
+ */
+export const createCardAvatar = api(
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/athletes/:athleteId/card-avatar",
+  },
+  async (req: CreateCardAvatarRequest): Promise<CardAvatarWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      try {
+        fromPublicId("file", req.photoFileId);
+      } catch {
+        throw APIError.invalidArgument("photoFileId must be a file id");
+      }
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "createCardAvatar", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const pre = await withTenant(orm, a, async (em) => {
+            const x = await access(em, a, req.athleteId);
+            if (!x.photo)
+              throw APIError.permissionDenied(
+                "Only this athlete's coaches or guardians can make the avatar",
+              );
+            const check = checkAvatarRequest({
+              photoConsent: x.athlete.photoConsent,
+              hasPhoto: true,
+            });
+            if (!check.ok)
+              throw APIError.failedPrecondition("Photo consent hasn't been given for this athlete");
+            const old = await em.findOne(CardAvatarRow, { athleteId: x.athlete.id });
+            return {
+              athleteId: x.athlete.id as Id<"athlete">,
+              name: `${x.athlete.firstName} ${x.athlete.lastName}`,
+              old: old ? stored(old) : null,
+            };
+          });
+
+          // Only the caller's own clean upload (files checks the uploader), never a URL.
+          const photo = await files
+            .fileContent({ fileId: req.photoFileId, uploadedBy: a.userID })
+            .catch(() => {
+              throw APIError.failedPrecondition("The photo isn't ready yet");
+            });
+
+          const p = avatarProvider();
+          const result = await p.create({
+            athleteId: pre.athleteId,
+            photo: { mime: photo.mime, bytes: Buffer.from(photo.base64, "base64") },
+          });
+          const ok = checkAvatarResult(result);
+          if (!ok.ok) {
+            await p.remove(result.providerRef);
+            throw APIError.failedPrecondition("The avatar provider returned an unusable result");
+          }
+
+          // Remake: the old avatar goes first — at worst a failure below leaves no avatar.
+          if (pre.old) {
+            await purge(pre.old, undefined);
+            await withTenant(orm, a, (em) =>
+              em.nativeDelete(CardAvatarRow, { athleteId: pre.athleteId as never }),
+            );
+          }
+          const model = await files.storeGenerated({
+            purpose: "avatar_model",
+            ownerId: pre.athleteId,
+            name: "avatar.glb",
+            mime: result.model.mime,
+            base64: Buffer.from(result.model.bytes).toString("base64"),
+          });
+          const render = await files.storeGenerated({
+            purpose: "avatar_render",
+            ownerId: pre.athleteId,
+            name: "avatar.png",
+            mime: result.render.mime,
+            base64: Buffer.from(result.render.bytes).toString("base64"),
+          });
+          const now = new Date();
+          const avatar: StoredAvatar = {
+            athleteId: pre.athleteId,
+            provider: p.key,
+            providerRef: result.providerRef,
+            modelFileId: model.file.id as Id<"file">,
+            renderFileId: render.file.id as Id<"file">,
+          };
+
+          // Consent may have been withdrawn while the provider worked: re-check with the write.
+          const kept = await withTenant(orm, a, async (em) => {
+            const athlete = await em.findOne(DevAthleteRow, { id: pre.athleteId as never });
+            if (!athlete?.photoConsent) return false;
+            em.create(CardAvatarRow, {
+              athleteId: pre.athleteId as never,
+              tenantId: a.tenantID as never,
+              provider: avatar.provider,
+              providerRef: avatar.providerRef,
+              modelFileId: avatar.modelFileId as never,
+              renderFileId: avatar.renderFileId as never,
+              createdBy: a.userID as never,
+              createdAt: now,
+            });
+            await em.flush();
+            return true;
+          });
+          if (!kept) {
+            await purge(avatar, undefined);
+            throw APIError.failedPrecondition("Photo consent hasn't been given for this athlete");
+          }
+
+          // A child's likeness (PII): the audit records that it changed, never a file id.
+          await recordAudit(a, a.tenantID, {
+            action: "card_avatar.created",
+            scopePath: rootOf(a),
+            target: { type: "athlete", id: req.athleteId, label: pre.name },
+            changes: [{ field: "avatar", before: pre.old !== null, after: true, class: "pii" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, rootOf(a), "player_card", req.athleteId, "update"),
+            ),
+          );
+          return {
+            athleteId: pre.athleteId,
+            modelFileId: avatar.modelFileId,
+            renderFileId: avatar.renderFileId,
+            createdAt: now.toISOString(),
+          };
+        },
+      );
+    }),
+);

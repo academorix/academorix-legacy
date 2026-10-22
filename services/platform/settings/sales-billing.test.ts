@@ -92,6 +92,10 @@ describe("sales & billing settings", () => {
     await expect(put(A, "invoicing.numbering.invoicePrefix", "NTH")).rejects.toMatchObject({
       code: "failed_precondition",
     });
+    // nor a team take the academy's unstored default under a branch that has its own
+    await expect(
+      put(A, "invoicing.numbering.invoicePrefix", "INV", `node:${A.team.id}`),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
     // another academy is unaffected
     await put(B, "invoicing.numbering.invoicePrefix", "NTH");
     expect((await entry(B, "invoicing.numbering.invoicePrefix")).value).toBe("NTH");

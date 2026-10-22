@@ -1,5 +1,5 @@
 import { assistantLocale } from "@academorix/api";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { BottomSheet, Button, Input, PressableFeedback, TextField } from "heroui-native";
 import { Check, Eye, Lock, MessageCircleQuestion, Send, Sparkles } from "lucide-react-native";
 import { useEffect, useState } from "react";

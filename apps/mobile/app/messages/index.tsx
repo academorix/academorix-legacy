@@ -1,9 +1,16 @@
-import type { ThreadSummary } from "@academorix/api";
-import { useMessageInbox } from "@academorix/api/react";
+import type { MessageSearchResult, ThreadSummary } from "@academorix/api";
+import { useMessageInbox, useMessageSearch } from "@academorix/api/react";
 import { router, Stack } from "expo-router";
-import { PressableFeedback } from "heroui-native";
+import { Input, PressableFeedback, TextField } from "heroui-native";
 import { Segment } from "heroui-native-pro";
-import { BellOff, Megaphone, MessagesSquare, ShieldCheck, SquarePen } from "lucide-react-native";
+import {
+  BellOff,
+  Megaphone,
+  MessagesSquare,
+  Search,
+  ShieldCheck,
+  SquarePen,
+} from "lucide-react-native";
 import { useState } from "react";
 import { Platform, Text, View } from "react-native";
 
@@ -24,7 +31,9 @@ import { useSignedIn } from "@/lib/session";
 export default function MessagesInbox() {
   const { t: tr } = useI18n();
   const [folder, setFolder] = useState<"all" | "unread">("all");
-  const inbox = useMessageInbox({ folder });
+  const [q, setQ] = useState("");
+  const inbox = useMessageInbox({ folder, enabled: q.trim().length < 2 });
+  const search = useMessageSearch(q, { enabled: q.trim().length >= 2 });
   const canCompose = inbox.data?.canCompose ?? false;
   const unreadLabel = inbox.data?.unread
     ? tr("mobile.messages.unreadCount", { count: inbox.data.unread })
@@ -35,6 +44,7 @@ export default function MessagesInbox() {
   ] as const;
   // iOS: the folder filter lives in the bottom toolbar (row 4.23); Android keeps the Pro Segment.
   const bottomToolbar = Platform.OS === "ios";
+  const showSearch = q.trim().length >= 2 && !search.isLoading;
   return (
     <>
       <Stack.Toolbar placement="right">
@@ -69,6 +79,15 @@ export default function MessagesInbox() {
         </Stack.Toolbar>
       ) : null}
       <Screen onRefresh={() => inbox.refetch()}>
+        <TextField>
+          <Input
+            value={q}
+            onChangeText={setQ}
+            placeholder={tr("mobile.messages.searchPlaceholder")}
+            accessibilityLabel={tr("mobile.messages.searchLabel")}
+            className="font-body"
+          />
+        </TextField>
         {bottomToolbar ? null : (
           <Segment value={folder} onValueChange={(v: string) => setFolder(v as "all" | "unread")}>
             <Segment.Group>
@@ -81,31 +100,48 @@ export default function MessagesInbox() {
             </Segment.Group>
           </Segment>
         )}
-        <QueryState query={inbox}>
-          {(d) =>
-            d.threads.length ? (
-              <View className="overflow-hidden rounded-md border border-border bg-surface">
-                {d.threads.map((t, i) => (
-                  <ThreadRow key={t.id} t={t} first={i === 0} />
-                ))}
-              </View>
-            ) : (
-              <Empty
-                icon={MessagesSquare}
-                title={
-                  folder === "unread"
-                    ? tr("mobile.messages.caughtUp")
-                    : tr("mobile.messages.emptyTitle")
-                }
-                description={
-                  d.canCompose
-                    ? tr("mobile.messages.emptyCompose")
-                    : tr("mobile.messages.emptyReadOnly")
-                }
-              />
-            )
-          }
-        </QueryState>
+        {/* Search results */}
+        {showSearch && search.data?.items.length ? (
+          <View className="overflow-hidden rounded-md border border-border bg-surface">
+            {search.data.items.map((hit, i) => (
+              <HitRow key={`${hit.threadId}-${hit.messageId}`} hit={hit} first={i === 0} />
+            ))}
+          </View>
+        ) : null}
+        {showSearch && search.data?.items.length === 0 ? (
+          <Empty
+            icon={Search}
+            title={tr("mobile.messages.noResults")}
+            description={tr("mobile.messages.noResultsHint")}
+          />
+        ) : null}
+        {!showSearch ? (
+          <QueryState query={inbox}>
+            {(d) =>
+              d.threads.length ? (
+                <View className="overflow-hidden rounded-md border border-border bg-surface">
+                  {d.threads.map((t, i) => (
+                    <ThreadRow key={t.id} t={t} first={i === 0} />
+                  ))}
+                </View>
+              ) : (
+                <Empty
+                  icon={MessagesSquare}
+                  title={
+                    folder === "unread"
+                      ? tr("mobile.messages.caughtUp")
+                      : tr("mobile.messages.emptyTitle")
+                  }
+                  description={
+                    d.canCompose
+                      ? tr("mobile.messages.emptyCompose")
+                      : tr("mobile.messages.emptyReadOnly")
+                  }
+                />
+              )
+            }
+          </QueryState>
+        ) : null}
         <View className="flex-row items-start gap-2 px-1">
           <Icon as={ShieldCheck} size={16} color="muted" />
           <Text className="flex-1 font-body text-xs text-muted">
@@ -177,6 +213,30 @@ function ThreadRow({ t, first }: { t: ThreadSummary; first: boolean }) {
           <Pill label={tr("mobile.messages.guardianCopied")} tone="info" icon={ShieldCheck} />
         ) : null}
       </View>
+    </PressableFeedback>
+  );
+}
+
+function HitRow({ hit, first }: { hit: MessageSearchResult; first: boolean }) {
+  const { t: tr } = useI18n();
+  return (
+    <PressableFeedback
+      accessibilityRole="button"
+      accessibilityLabel={tr("mobile.messages.searchHit", {
+        sender: hit.senderName,
+        snippet: hit.snippet,
+      })}
+      onPress={() => router.push(`/messages/${hit.threadId}`)}
+      className={`gap-1 px-4 py-3 ${first ? "" : "border-t border-border"}`}
+    >
+      <Text numberOfLines={1} className="font-body-semibold text-sm text-foreground">
+        {hit.subject}
+      </Text>
+      <Text numberOfLines={1} className="font-body text-xs text-muted">
+        {tr("mobile.messages.senderPrefix", { name: hit.senderName })}
+        {hit.snippet}
+      </Text>
+      <Text className="font-body text-xs text-muted">{relativeFromNow(hit.sentAt)}</Text>
     </PressableFeedback>
   );
 }

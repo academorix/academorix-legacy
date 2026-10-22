@@ -16342,5 +16342,10 @@
   "console.care.care.messages.inMessages": "في الرسائل",
   "console.care.care.messages.typingOne": "{name} يكتب",
   "console.care.care.messages.typingSeveral": "{names} يكتبون",
-  "console.care.care.messages.mentionSuggestion": "أشر لشخص"
+  "console.care.care.messages.mentionSuggestion": "أشر لشخص",
+  "mobile.messages.typing": "{names} يكتب…",
+  "mobile.messages.mentionSuggestion": "ذكر {name}",
+  "mobile.messages.noResults": "لا توجد رسائل",
+  "mobile.messages.noResultsHint": "جرّب كلمة بحث مختلفة.",
+  "mobile.messages.searchHit": "{sender}: {snippet}"
 }

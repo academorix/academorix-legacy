@@ -16342,5 +16342,10 @@
   "console.care.care.messages.inMessages": "В сообщениях",
   "console.care.care.messages.typingOne": "{name} печатает",
   "console.care.care.messages.typingSeveral": "{names} печатают",
-  "console.care.care.messages.mentionSuggestion": "Упомянуть кого-то"
+  "console.care.care.messages.mentionSuggestion": "Упомянуть кого-то",
+  "mobile.messages.typing": "{names} печатает…",
+  "mobile.messages.mentionSuggestion": "Упомянуть {name}",
+  "mobile.messages.noResults": "Сообщений не найдено",
+  "mobile.messages.noResultsHint": "Попробуйте другой поисковый запрос.",
+  "mobile.messages.searchHit": "{sender}: {snippet}"
 }

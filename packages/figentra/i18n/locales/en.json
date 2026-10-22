@@ -16342,5 +16342,10 @@
   "console.care.care.messages.inMessages": "In messages",
   "console.care.care.messages.typingOne": "{name} is typing",
   "console.care.care.messages.typingSeveral": "{names} are typing",
-  "console.care.care.messages.mentionSuggestion": "Mention someone"
+  "console.care.care.messages.mentionSuggestion": "Mention someone",
+  "mobile.messages.typing": "{names} typing…",
+  "mobile.messages.mentionSuggestion": "Mention {name}",
+  "mobile.messages.noResults": "No messages found",
+  "mobile.messages.noResultsHint": "Try a different search term.",
+  "mobile.messages.searchHit": "{sender}: {snippet}"
 }

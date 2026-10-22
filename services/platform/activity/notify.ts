@@ -1,11 +1,12 @@
 import { warn } from "encore.dev/log";
-import { iam, identity, notifications } from "~encore/clients";
+import { iam, identity, notifications, studio } from "~encore/clients";
 
 /*
  * Who can be mentioned, and the in-app notice a mention sends.
  *
  * Mentionable = active members of the caller's academy who hold `console.workspace` (the people
- * who can read a record's Activity). Names come from identity; nothing else is returned.
+ * who can read a record's Activity) — on a board also the coaches who can read that board.
+ * Names come from identity; nothing else is returned.
  *
  * A mention notice names the author and the record's display id, never the comment body or a
  * child's name (the body may hold either). Best effort: a failed notice is logged (ids only)
@@ -17,10 +18,25 @@ export interface MentionablePerson {
   name: string;
 }
 
-export async function mentionablePeople(): Promise<MentionablePerson[]> {
+/**
+ * The people who can read a thread: `console.workspace` holders; on a board (X.76) studio decides
+ * for everyone (`studioRecordReaders`), root holders included, matching `readerOf` in api.ts.
+ */
+export async function mentionablePeople(type?: string, id?: string): Promise<MentionablePerson[]> {
   const { holders } = await iam.permissionHolders({ permission: "console.workspace" });
-  if (!holders.length) return [];
-  const { contacts } = await identity.contacts({ userIds: holders.map((h) => h.userId) });
+  let userIds = new Set(holders.map((h) => h.userId));
+  if (type === "board" && id) {
+    const coaches = await iam.permissionHolders({ permission: "studio.use" });
+    const candidates = [...new Set([...userIds, ...coaches.holders.map((h) => h.userId)])];
+    const { userIds: readers } = await studio.studioRecordReaders({
+      type,
+      id,
+      userIds: candidates,
+    });
+    userIds = new Set(readers);
+  }
+  if (!userIds.size) return [];
+  const { contacts } = await identity.contacts({ userIds: [...userIds] });
   return contacts
     .map((c) => ({ userId: c.userId, name: c.name }))
     .sort((a, b) => a.name.localeCompare(b.name));

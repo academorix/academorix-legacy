@@ -74,6 +74,8 @@ describe("clearances → eligibility", () => {
   it("pre-participation is valid 12 months by default; RTP has no expiry", () => {
     expect(defaultExpiry("pre_participation", "2026-09-28")).toBe("2027-09-28");
     expect(defaultExpiry("return_to_play", "2026-09-28")).toBeNull();
+    expect(defaultExpiry("pre_participation", "2026-1")).toBeNull();
+    expect(defaultExpiry("pre_participation", "")).toBeNull();
   });
 
   it("validates drafts", () => {

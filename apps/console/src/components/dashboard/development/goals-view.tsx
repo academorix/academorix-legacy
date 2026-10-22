@@ -124,7 +124,7 @@ export function GoalsView() {
               {shows("behind") ? (
                 <GoalList
                   empty={t("console.goals.team.behindEmpty")}
-                why={t("console.goals.team.behindWhy")}
+                  why={t("console.goals.team.behindWhy")}
                   goals={o.behindGoals}
                   title={t("console.goals.team.behind", { count: o.behindGoals.length })}
                   onOpen={open}
@@ -133,7 +133,7 @@ export function GoalsView() {
               {shows("dueSoon") ? (
                 <GoalList
                   empty={t("console.goals.team.dueSoonEmpty")}
-                why={t("console.goals.team.dueSoonWhy")}
+                  why={t("console.goals.team.dueSoonWhy")}
                   goals={o.dueSoonGoals}
                   title={t("console.goals.team.dueSoon", { count: o.dueSoonGoals.length })}
                   onOpen={open}

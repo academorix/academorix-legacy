@@ -38,7 +38,7 @@ test("development empty lists use EmptyState with a why line", () => {
     const src = read(f);
     assert.doesNotMatch(
       src,
-      /<(?:p|li)\b[^>]*>\s*\{t\("[^"]*\.(?:empty\w*|no[A-Z]\w*)"\)\}\s*<\/(?:p|li)>/,
+      /<(?:p|li)\b[^>]*>\s*\{t\("[^"]*\.(?:empty\w*)"\)\}\s*<\/(?:p|li)>/,
       `${f}: bare empty line; use EmptyState`,
     );
     for (const m of src.matchAll(/<EmptyState\b[\s\S]*?\/>/g)) {

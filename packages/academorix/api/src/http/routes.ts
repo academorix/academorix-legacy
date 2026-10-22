@@ -211,6 +211,11 @@ export const HTTP_ROUTES: HttpRoutes = {
         idempotencyKey: input.idempotencyKey,
       }),
   },
+  saveMyProfile: {
+    service: "identity",
+    endpoint: "PATCH /identity/me/profile",
+    impl: (c) => (input) => wire(c.enc.identity.saveMyProfile({ ...input })),
+  },
   saveScopeNode: {
     service: "tenancy",
     endpoint: "POST /tenancy/scopes",

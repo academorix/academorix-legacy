@@ -331,6 +331,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "special_card.awarded": a("Special card awarded", "development", "athlete", "create"),
   "card_photo.set": a("Player card photo set", "development", "athlete", "update"),
   "card_photo.removed": a("Player card photo removed", "development", "athlete", "update"),
+  "card_avatar.created": a("Player avatar created", "development", "athlete", "update"),
+  "card_avatar.removed": a("Player avatar removed", "development", "athlete", "update"),
   "card_settings.updated": a("Player card settings updated", "development", "settings", "update"),
   "norm_table.updated": a("Performance norms updated", "development", "settings", "update"),
   "athlete.imported": a("Athletes imported", "athletes", "athlete", "create"),

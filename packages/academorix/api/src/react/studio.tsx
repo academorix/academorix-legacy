@@ -192,12 +192,17 @@ export const useSaveStudioLineup = () =>
  * Live Boards: report committed operation batches for the audit trail. Changes no data, so it
  * invalidates nothing (a refetch would fight the live document). Retries reuse the key.
  */
+const batchReportKeys = new WeakMap<object, string>();
 export const useRecordStudioBoardBatches = () => {
   const api = useApi();
   return useMutation({
     mutationKey: ["studio", "recordStudioBoardBatches"],
-    mutationFn: (input: Input<"recordStudioBoardBatches">) =>
-      api.recordStudioBoardBatches({ ...input, idempotencyKey: newIdempotencyKey() }),
+    // A retry gets the same variables object, so it reuses that call's key.
+    mutationFn: (input: Input<"recordStudioBoardBatches">) => {
+      let idempotencyKey = batchReportKeys.get(input);
+      if (!idempotencyKey) batchReportKeys.set(input, (idempotencyKey = newIdempotencyKey()));
+      return api.recordStudioBoardBatches({ ...input, idempotencyKey });
+    },
     retry: 2,
   });
 };

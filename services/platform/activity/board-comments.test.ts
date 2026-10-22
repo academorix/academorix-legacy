@@ -5,6 +5,7 @@ import { activity, studio } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { activityWorld } from "./test-world";
 
 /*
  * Board comments (X.76): a Coach Studio board is an Activity record. Its thread is open to the
@@ -209,5 +210,29 @@ describe("board threads", () => {
       { authData: w.headCoach },
     );
     expect(Array.isArray(r.people)).toBe(true);
+    // Only people studio says can read the board: never a family member.
+    expect(r.people.map((p) => p.userId)).not.toContain(w.guardian.userID);
+  });
+
+  it("on a board, studio decides who is mentionable — workspace holders included", async () => {
+    // opsWorld's people have no iam rows or identity users, so use the activity world (real
+    // users + grants) to see the list itself.
+    const aw = await activityWorld("actboardm");
+    const board = await studio.saveStudioBoard(
+      {
+        idempotencyKey: idem(),
+        title: "Root board",
+        teamId: null,
+        sportKey: "football",
+        content: emptyBoardContent("field", "football-11") as never,
+        sharedWithAthletes: false,
+      },
+      { authData: aw.owner },
+    );
+    const r = await activity.mentionable(
+      { entityType: "board", entityId: board.id },
+      { authData: aw.owner },
+    );
+    expect(r.people.map((p) => p.name)).toEqual(["Ali Admin", "Reem Owner"]);
   });
 });

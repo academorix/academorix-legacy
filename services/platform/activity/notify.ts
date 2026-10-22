@@ -19,23 +19,21 @@ export interface MentionablePerson {
 }
 
 /**
- * The people who can read a thread: `console.workspace` holders, plus — on a board (X.76) — the
- * Coach Studio users studio says can read that board (`studioRecordReaders`).
+ * The people who can read a thread: `console.workspace` holders; on a board (X.76) studio decides
+ * for everyone (`studioRecordReaders`), root holders included, matching `readerOf` in api.ts.
  */
 export async function mentionablePeople(type?: string, id?: string): Promise<MentionablePerson[]> {
   const { holders } = await iam.permissionHolders({ permission: "console.workspace" });
-  const userIds = new Set(holders.map((h) => h.userId));
+  let userIds = new Set(holders.map((h) => h.userId));
   if (type === "board" && id) {
     const coaches = await iam.permissionHolders({ permission: "studio.use" });
-    const candidates = coaches.holders.map((h) => h.userId).filter((u) => !userIds.has(u));
-    if (candidates.length) {
-      const { userIds: readers } = await studio.studioRecordReaders({
-        type,
-        id,
-        userIds: candidates,
-      });
-      for (const u of readers) userIds.add(u);
-    }
+    const candidates = [...new Set([...userIds, ...coaches.holders.map((h) => h.userId)])];
+    const { userIds: readers } = await studio.studioRecordReaders({
+      type,
+      id,
+      userIds: candidates,
+    });
+    userIds = new Set(readers);
   }
   if (!userIds.size) return [];
   const { contacts } = await identity.contacts({ userIds: [...userIds] });

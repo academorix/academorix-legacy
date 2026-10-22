@@ -152,6 +152,9 @@ export interface FoundAcademyInput {
   country: string;
   language: string;
   slug: string;
+  /** Ad attribution + user agent (self-serve sign-up only; see CreateAcademyRequest). */
+  attribution?: SignupAttribution;
+  userAgent?: string;
 }
 
 async function founderFlow(a: AuthData, req: CreateAcademyRequest): Promise<CreatedAcademyWire> {

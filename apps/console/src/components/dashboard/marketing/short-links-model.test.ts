@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   campaignSlug,
+  scanSeries,
   shortLinkFormErrors,
   toShortLinkInput,
   utmFor,
@@ -66,5 +67,32 @@ describe("short link form", () => {
       ),
       { label: true, targetUrl: true, campaign: true, expiresOn: true },
     );
+  });
+});
+
+describe("scan series", () => {
+  it("fills missing days with zero, oldest first, across a month boundary", () => {
+    assert.deepEqual(
+      scanSeries(
+        [
+          { day: "2026-09-30", scans: 4 },
+          { day: "2026-10-02", scans: 1 },
+        ],
+        4,
+        "2026-10-02",
+      ),
+      [
+        { day: "2026-09-29", scans: 0 },
+        { day: "2026-09-30", scans: 4 },
+        { day: "2026-10-01", scans: 0 },
+        { day: "2026-10-02", scans: 1 },
+      ],
+    );
+  });
+
+  it("drops counters outside the window", () => {
+    assert.deepEqual(scanSeries([{ day: "2026-01-01", scans: 9 }], 1, "2026-10-02"), [
+      { day: "2026-10-02", scans: 0 },
+    ]);
   });
 });

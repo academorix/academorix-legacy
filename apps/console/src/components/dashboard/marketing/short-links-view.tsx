@@ -1,5 +1,10 @@
 import type { ShortLink } from "@academorix/api";
-import { useCreateShortLink, useRevokeShortLink, useShortLinks } from "@academorix/api/react";
+import {
+  useCreateShortLink,
+  useRevokeShortLink,
+  useShortLinkScans,
+  useShortLinks,
+} from "@academorix/api/react";
 import type { ShortLinkStatus } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
 import { CircleCheck, CircleXmark, Clock, Plus, Printer } from "@gravity-ui/icons";
@@ -13,15 +18,17 @@ import { ResourceKpis, type KpiSpec } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
+import { TrendChart } from "../analytics";
 import { ResourceTable, useResource, type ResourceColumn, type RowAction } from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { PrintStyles } from "../reports/kit";
 import { ToneChip, type ChipTone } from "../tone-chip";
-import { ErrorNote, PageHeader } from "../ui";
+import { ErrorNote, PageHeader, RowsSkeleton } from "../ui";
 import { WorkspaceLogo } from "../workspace/workspace-picker";
 import { useErrorText, useFormatDateTime, useFormatNumber, useMayManageMarketing } from "./shared";
 import {
   PLACEMENT_IDS,
+  scanSeries,
   shortLinkFormErrors,
   toShortLinkInput,
   type ShortLinkFormValues,
@@ -60,6 +67,7 @@ export function ShortLinksView() {
   const q = useShortLinks();
   const revoke = useRevokeShortLink();
   const [poster, setPoster] = useState<ShortLink | null>(null);
+  const [scansOf, setScansOf] = useState<ShortLink | null>(null);
   const links = useResource({
     noun: t("marketing.shortLinks.noun"),
     plural: t("marketing.shortLinks.plural"),
@@ -133,6 +141,11 @@ export function ShortLinksView() {
       label: t("marketing.shortLinks.poster.open"),
       isAvailable: (r) => r.status === "active",
       onAction: (r) => setPoster(r),
+    },
+    {
+      id: "scans",
+      label: t("marketing.shortLinks.scansChart.open"),
+      onAction: (r) => setScansOf(r),
     },
     {
       id: "copy",
@@ -223,7 +236,68 @@ export function ShortLinksView() {
         />
       )}
       <PosterDialog link={poster} onClose={() => setPoster(null)} />
+      <ScansDialog link={scansOf} onClose={() => setScansOf(null)} />
     </div>
+  );
+}
+
+// --- scans per day ------------------------------------------------------------------------------
+
+/** The window the chart shows; the server keeps up to 366 days of day counters. */
+const SCAN_DAYS = 30;
+
+function ScansDialog({ link, onClose }: { link: ShortLink | null; onClose: () => void }) {
+  const t = useT();
+  const n = useFormatNumber();
+  const q = useShortLinkScans(link?.id, SCAN_DAYS);
+  // Server days are UTC, so "today" is the UTC date too.
+  const series = useMemo(
+    () => scanSeries(q.data?.items ?? [], SCAN_DAYS, new Date().toISOString().slice(0, 10)),
+    [q.data],
+  );
+  const total = series.reduce((sum, d) => sum + d.scans, 0);
+
+  return (
+    <Modal.Backdrop isOpen={!!link} onOpenChange={(open) => !open && onClose()}>
+      <Modal.Container size="lg">
+        <Modal.Dialog>
+          <Modal.CloseTrigger aria-label={t("marketing.shortLinks.scansChart.close")} />
+          <Modal.Header>
+            <Modal.Heading>
+              {t("marketing.shortLinks.scansChart.title", { label: link?.label ?? "" })}
+            </Modal.Heading>
+            <Description>
+              {t("marketing.shortLinks.scansChart.description", { days: SCAN_DAYS })}
+            </Description>
+          </Modal.Header>
+          <Modal.Body>
+            {q.isError ? (
+              <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+            ) : !q.data ? (
+              <RowsSkeleton label={t("marketing.shortLinks.scansChart.open")} rows={4} />
+            ) : total === 0 ? (
+              <p className="type-small text-muted">
+                {t("marketing.shortLinks.scansChart.empty", { days: SCAN_DAYS })}
+              </p>
+            ) : (
+              <div className="space-y-3">
+                <p className="type-small font-medium tabular-nums">
+                  {t("marketing.shortLinks.scansChart.total", {
+                    days: SCAN_DAYS,
+                    count: n(total),
+                  })}
+                </p>
+                <TrendChart
+                  data={series}
+                  series={[{ key: "scans", label: t("marketing.shortLinks.scans") }]}
+                  x="day"
+                />
+              </div>
+            )}
+          </Modal.Body>
+        </Modal.Dialog>
+      </Modal.Container>
+    </Modal.Backdrop>
   );
 }
 

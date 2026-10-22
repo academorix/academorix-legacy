@@ -84,3 +84,21 @@ export function toShortLinkInput(v: ShortLinkFormValues): ShortLinkInput {
     ...(expiresAt ? { expiresAt } : {}),
   };
 }
+
+/**
+ * The server's per-UTC-day counters (only days with scans) → one row per day for the last
+ * `days` days ending `today` (`YYYY-MM-DD`, UTC), zeros filled, oldest first — so the chart's
+ * time axis is continuous.
+ */
+export function scanSeries(
+  items: readonly { day: string; scans: number }[],
+  days: number,
+  today: string,
+): { day: string; scans: number }[] {
+  const byDay = new Map(items.map((i) => [i.day, i.scans]));
+  const end = Date.parse(`${today}T00:00:00Z`);
+  return Array.from({ length: days }, (_, i) => {
+    const day = new Date(end - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10);
+    return { day, scans: byDay.get(day) ?? 0 };
+  });
+}

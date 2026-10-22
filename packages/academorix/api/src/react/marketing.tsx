@@ -37,7 +37,8 @@ export const marketingKeys = {
   referrals: (q?: ReferralQuery) => ["marketing", "referrals", q ?? {}] as const,
   myReferral: ["marketing", "my-referral"] as const,
   shortLinks: ["marketing", "short-links"] as const,
-  shortLinkScans: (id: string) => ["marketing", "short-link-scans", id] as const,
+  shortLinkScans: (id: string, days?: number) =>
+    ["marketing", "short-link-scans", id, days ?? null] as const,
 };
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -235,11 +236,11 @@ export const useShortLinks = () => {
 };
 
 /** Scans per UTC day for one link (PII-free counters). */
-export const useShortLinkScans = (linkId: Id<"shortLink"> | null | undefined) => {
+export const useShortLinkScans = (linkId: Id<"shortLink"> | null | undefined, days?: number) => {
   const api = useApi();
   return useQuery({
-    queryKey: marketingKeys.shortLinkScans(linkId ?? ""),
-    queryFn: () => api.shortLinkScans(linkId!),
+    queryKey: marketingKeys.shortLinkScans(linkId ?? "", days),
+    queryFn: () => api.shortLinkScans(linkId!, days),
     enabled: !!linkId,
   });
 };

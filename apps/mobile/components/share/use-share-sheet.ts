@@ -1,7 +1,7 @@
 import type { ShareSubject } from "@academorix/api";
 import { useCreateShareLink } from "@academorix/api/react";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { useRef, useState } from "react";
 import { Platform, Share as NativeShare, type View } from "react-native";
 import { captureRef } from "react-native-view-shot";

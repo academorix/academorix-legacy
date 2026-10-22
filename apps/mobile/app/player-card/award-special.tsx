@@ -9,7 +9,7 @@ import {
   type SportKey,
   isId,
 } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Button, Description, Input, Label, TextField } from "heroui-native";
 import { useState } from "react";
 import { Text, View } from "react-native";

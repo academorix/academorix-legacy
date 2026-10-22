@@ -28920,6 +28920,7 @@ export namespace tenancy {
             this.cancelClosing = this.cancelClosing.bind(this)
             this.choosePlan = this.choosePlan.bind(this)
             this.closeAcademy = this.closeAcademy.bind(this)
+            this.closureStatus = this.closureStatus.bind(this)
             this.context = this.context.bind(this)
             this.copySandboxToLive = this.copySandboxToLive.bind(this)
             this.createAcademy = this.createAcademy.bind(this)
@@ -29524,6 +29525,15 @@ export namespace tenancy {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/close`, JSON.stringify(body), {headers})
+            return await resp.json() as ClosureWire
+        }
+
+        /**
+         * `GET /tenancy/close` — the academy's closure state (owner only; a read, so it works while read-only).
+         */
+        public async closureStatus(): Promise<ClosureWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/close`)
             return await resp.json() as ClosureWire
         }
 

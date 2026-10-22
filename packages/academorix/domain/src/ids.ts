@@ -200,8 +200,12 @@ export const ID_PREFIX = {
   tillMovement: "tmv",
   /** Commerce (spec 058 E.8): a published booking-policy version (append-only). */
   policyVersion: "plv",
-  /** Commerce (spec 058 E.6): one lot of session units for one athlete (allowance, pack …). */
-  entitlementGrant: "egr",
+  /** Commerce (spec 058 E.7): a pay-as-you-go rate head (selector over kind / programme / venue / coach). */
+  paygRate: "prt",
+  /** Commerce (spec 058 E.7): a published price version of a plan, pack or PAYG rate (append-only). */
+  priceVersion: "prv",
+  /** Commerce (spec 058 E.7): a credit-cost rule; its versions share this id. */
+  creditRule: "crr",
   // --- people service (agent-be-people): M4 prefixes match enrollment/ids.ts ---
   /** Enrollment & CRM: a lead in the acquisition pipeline. */
   lead: "led",
@@ -223,6 +227,10 @@ export const ID_PREFIX = {
   privateBooking: "pvb",
   /** Schedule (spec 058): one athlete's seat on a bookable session. */
   sessionBooking: "sbk",
+  /** Commerce (spec 058 E.9): one lot of session units for one athlete (allowance, pack, …). */
+  entitlementGrant: "egr",
+  /** Commerce (spec 058 E.10): how one session booking is funded (quoted terms locked). */
+  bookingFunding: "bfd",
   /** Assistant: one saved request / "notify me" (interest capture before the engine exists). */
   assistantRequest: "air",
   /** AI engine (services/platform/ai): one metered model call (usage + audit; never its text). */

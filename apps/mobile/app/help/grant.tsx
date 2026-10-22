@@ -8,7 +8,7 @@ import {
   type SupportGrantScope,
 } from "@academorix/api";
 import { useCreateSupportGrant, useRevokeSupportGrant } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button, FieldError, Label, ListGroup, Switch, TextArea, TextField } from "heroui-native";
 import { CircleCheck, ShieldAlert } from "lucide-react-native";

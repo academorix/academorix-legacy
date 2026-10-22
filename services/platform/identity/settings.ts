@@ -309,6 +309,46 @@ export default defineSettings("identity", {
     ui: { customPage: "appearance" },
     surfaces: ["console", "mobile"],
   },
+  // spec 057 V.24: member overrides of the device's reduce-motion and the app's haptics.
+  "appearance.reduceMotion": {
+    type: "enum",
+    default: "system",
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.appearance.reduceMotion",
+      description: "setting.appearance.reduceMotion.description",
+    },
+    keywords: ["motion", "animation", "accessibility"],
+    page: "appearance",
+    group: "theme",
+    order: 4,
+    ui: {
+      options: [
+        { id: "system", i18n: "setting.option.reduceMotion.system" },
+        { id: "reduce", i18n: "setting.option.reduceMotion.reduce" },
+        { id: "full", i18n: "setting.option.reduceMotion.full" },
+      ],
+    },
+    surfaces: ["mobile"],
+  },
+  "appearance.haptics": {
+    type: "boolean",
+    default: true,
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.appearance.haptics",
+      description: "setting.appearance.haptics.description",
+    },
+    keywords: ["haptics", "vibration", "accessibility"],
+    page: "appearance",
+    group: "theme",
+    order: 5,
+    surfaces: ["mobile"],
+  },
   // spec 057 §3.4: academy default + member choice; the applied icon is device state. No
   // planGate — a gate would also block the member scope, which the brief keeps always available.
   "appearance.appIcon": {

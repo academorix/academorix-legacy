@@ -1,7 +1,7 @@
 import { useTrack } from "@academorix/analytics/native";
 import type { SupportGrant, SupportGrantStatus } from "@academorix/api";
 import { useRevokeSupportGrant, useSupportGrants } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { KeyRound, ShieldCheck } from "lucide-react-native";

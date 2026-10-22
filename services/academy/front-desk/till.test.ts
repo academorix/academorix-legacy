@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { commerce, frontdesk, tenancy } from "~encore/clients";
+import { commerce, frontdesk, settings, tenancy } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { dayFromNow, opsWorld, type OpsWorld } from "../scheduling/test-world";
@@ -123,7 +123,7 @@ describe("cashier sessions", () => {
       { idempotencyKey: key, orderId: cash.id, method: "cash", reference: "" },
       { authData: w.frontDesk },
     );
-    expect(r1.receiptNumber).toMatch(/^R-\d{6}$/);
+    expect(r1.receiptNumber).toMatch(/^RCT-\d{6}$/);
     expect(r1.amount.amountMinor).toBe(cash.totalMinor);
     // Same key: same receipt, no second payment.
     const again = await frontdesk.takeTillPayment(
@@ -139,7 +139,8 @@ describe("cashier sessions", () => {
       { idempotencyKey: idem(), orderId: card.id, method: "card_terminal", reference: "AUTH77" },
       { authData: w.frontDesk },
     );
-    expect(Number(r2.receiptNumber!.slice(2))).toBe(Number(r1.receiptNumber!.slice(2)) + 1);
+    const seq = (n: string | null) => Number(n!.split("-").pop());
+    expect(seq(r2.receiptNumber)).toBe(seq(r1.receiptNumber) + 1);
 
     const receipt = await frontdesk.tillReceipt({ movementId: r1.id }, { authData: w.frontDesk });
     expect(receipt).toMatchObject({ receiptNumber: r1.receiptNumber, method: "cash" });
@@ -151,6 +152,26 @@ describe("cashier sessions", () => {
       expectedCash: { amountMinor: expected },
       cardTaken: { amountMinor: card.totalMinor },
     });
+
+    // The Registry prefix applies to the next receipt; issued receipts keep their number.
+    await settings.putValue(
+      {
+        idempotencyKey: idem(),
+        scope: "tenant",
+        key: "invoicing.numbering.receiptPrefix",
+        value: "DSK",
+      },
+      { authData: w.owner },
+    );
+    const third = await order();
+    const r3 = await frontdesk.takeTillPayment(
+      { idempotencyKey: idem(), orderId: third.id, method: "card_terminal", reference: "AUTH78" },
+      { authData: w.frontDesk },
+    );
+    expect(r3.receiptNumber).toBe(`DSK-${String(seq(r2.receiptNumber) + 1).padStart(6, "0")}`);
+    expect(
+      (await frontdesk.tillReceipt({ movementId: r1.id }, { authData: w.frontDesk })).receiptNumber,
+    ).toBe(r1.receiptNumber);
 
     const closed = await frontdesk.closeTill(
       { idempotencyKey: idem(), countedMinor: expected, reason: null },

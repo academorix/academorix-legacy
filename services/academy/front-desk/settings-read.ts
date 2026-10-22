@@ -1,4 +1,5 @@
 import { TILL_REVIEW_THRESHOLD_MINOR } from "@academorix/domain";
+import { APIError } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { settings } from "~encore/clients";
 
@@ -38,4 +39,19 @@ export const reviewThresholdOf = (v: unknown): number =>
 export async function tillReviewThreshold(tenantId: string): Promise<number> {
   const v = await (await getClient()).value(tenantId, "frontDesk.till.varianceReviewMinor");
   return reviewThresholdOf(v);
+}
+
+export const RECEIPT_PREFIX_KEY = "invoicing.numbering.receiptPrefix";
+
+/**
+ * The academy's receipt prefix (settings audit slice 2), read fresh at issue so a number follows
+ * the saved value. Fails closed: a receipt number is never taken from guessed settings. The issued
+ * number is stored on the movement, so a later prefix change never renumbers a receipt.
+ */
+export async function receiptPrefix(): Promise<string> {
+  const { entries } = await settings.effectiveInternal({ scope: "tenant" });
+  const v = entries.find((e) => e.key === RECEIPT_PREFIX_KEY)?.value;
+  if (typeof v !== "string" || !v)
+    throw APIError.unavailable("Receipt numbering settings are unavailable; try again");
+  return v;
 }

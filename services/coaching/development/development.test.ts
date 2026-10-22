@@ -268,6 +268,23 @@ describe("suggestions queue → assessment", () => {
     expect(staff.assessments[0]!.note).toBe("Quick off the mark");
   });
 
+  it("overview: skills by category for staff, refused to families", async () => {
+    const o = await development.developmentOverview({ authData: w.owner });
+    expect(o.athletes).toBeGreaterThan(0);
+    expect(o.assessedRecently).toBeGreaterThan(0);
+    expect(o.categories.map((c) => c.category)).toEqual([
+      "technical",
+      "tactical",
+      "physical",
+      "mental",
+    ]);
+    expect(o.recent[0]).toMatchObject({ athleteName: expect.any(String) });
+    expect(o.recent[0]).not.toHaveProperty("note");
+    expect(await code(development.developmentOverview({ authData: w.guardian }))).toBe(
+      "permission_denied",
+    );
+  });
+
   it("wearable proposals join the same queue", async () => {
     const r = await development.proposeCardSuggestion(
       {

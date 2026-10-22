@@ -15,6 +15,7 @@ import type {
   Drill,
   DrillCategory,
   Formation,
+  FormationDraft,
   DrillDraft,
   DrillSource,
   EligibilityStatus,
@@ -22,6 +23,7 @@ import type {
   Iso,
   Lineup,
   LineupContent,
+  MapEvent,
   MyRole,
   PlanContent,
   RsvpStatus,
@@ -275,6 +277,16 @@ export interface StudioApi {
   studioLineup(id: Id<"lineup">): Promise<StudioLineupView>;
   saveStudioLineup(input: Idempotent & LineupDraft): Promise<StudioLineupView>;
 
+  /** The academy's own formations (row 2.67), for one sport or all. Staff only. */
+  studioFormations(query?: { sportKey?: SportKey }): Promise<readonly StudioFormation[]>;
+  /**
+   * Creates (no id) or edits (id + version — every edit bumps the version; lineups keep the
+   * one they were picked against). `invalid_argument` when the slots don't fill the format.
+   */
+  saveStudioFormation(
+    input: Idempotent & FormationDraft & { id?: string; version?: number },
+  ): Promise<StudioFormation>;
+
   /** Archives (never hard-deletes) a board, drill, plan or lineup. */
   archiveStudioItem(
     input: Idempotent & { kind: StudioItemKind; id: string },
@@ -293,4 +305,47 @@ export interface StudioApi {
   /** Athlete (and guardians, for their children): shared boards and lineups they're on. */
   myRoles(): Promise<readonly MyRoleCard[]>;
   myRole(input: { id: Id<"board"> | Id<"lineup">; athleteId?: Id<"athlete"> }): Promise<MyRoleView>;
+
+  /**
+   * Shot & event maps (row 12.24). Tag is the second tap of two-tap tagging (the team's
+   * coaches, owner / admin); void / restore is the server side of undo / redo — nothing is
+   * deleted. A team map is staff only; an athlete's map also answers the athlete and their
+   * guardians (who never see voided tags).
+   */
+  tagMapEvent(input: Idempotent & MapEventDraft): Promise<MapEventView>;
+  voidMapEvent(input: Idempotent & { id: Id<"mapEvent">; voided: boolean }): Promise<MapEventView>;
+  teamEventMap(input: {
+    teamId: Id<"team">;
+    sessionId?: Id<"event"> | Id<"fixture">;
+  }): Promise<readonly EventMapView[]>;
+  athleteEventMap(athleteId: Id<"athlete">): Promise<readonly EventMapView[]>;
+}
+
+/** What two-tap tagging sends: `MapEvent` without the server-minted id, plus the team. */
+export type MapEventDraft = Omit<MapEvent, "id"> & { teamId: Id<"team"> };
+
+export interface MapEventView extends Omit<MapEvent, "id"> {
+  id: Id<"mapEvent">;
+  teamId: Id<"team">;
+  /** Undone; still listed for staff so redo can restore it. */
+  voided: boolean;
+}
+
+export interface EventMapTally {
+  attempts: number;
+  successes: number;
+  /** null with no attempts. */
+  pct: number | null;
+}
+
+/** One sport's map: events (incl. voided, for staff) and aggregations over the live ones. */
+export interface EventMapView {
+  sportKey: SportKey;
+  events: readonly MapEventView[];
+  zones: readonly (EventMapTally & { zone: string })[];
+  trend: readonly (EventMapTally & { sessionId: string })[];
+  /** Attempt counts, row-major, `heatCols` × `heatRows` (row 0 at the target end). */
+  heat: readonly number[];
+  heatCols: number;
+  heatRows: number;
 }

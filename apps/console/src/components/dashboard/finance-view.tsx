@@ -1,6 +1,14 @@
-import type { AdminInvoiceRow } from "@academorix/api";
+import { invoicePdfBytes, invoicePdfLang, type AdminInvoiceRow } from "@academorix/api";
+import { useInvoicePdf } from "@academorix/api/react";
 import { formatMoney, type InvoiceStatus } from "@academorix/domain";
-import { ArrowUpFromLine, Bell, CircleXmark, CreditCard, Xmark } from "@gravity-ui/icons";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Bell,
+  CircleXmark,
+  CreditCard,
+  Xmark,
+} from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useMemo, useState } from "react";
@@ -8,6 +16,7 @@ import { useMemo, useState } from "react";
 import { SummaryTable } from "@/components/platform";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useI18n } from "@/lib/i18n";
+import { saveFile } from "@/lib/save-file";
 
 import {
   ResourceDetail,
@@ -18,6 +27,7 @@ import {
   type RowAction,
 } from "./crud";
 import { useConsoleList, type InvoiceRecord } from "./refine";
+import { toastError } from "./commerce/kit";
 import { formatDate } from "./format";
 import { moneyTotals } from "./labels";
 import { INVOICE_LABEL, InvoiceChip } from "./status";
@@ -131,22 +141,43 @@ function InvoiceDetail({
   onRecord: (r: AdminInvoiceRow) => void;
   onVoid: (r: AdminInvoiceRow) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const can = useInvoiceCan();
   const open = OPEN.has(row.status);
   const remind = useRemind();
+  const pdf = useInvoicePdf();
+  // The server answers finance.manage (or the payer / a guardian) only, so the button follows it.
+  const downloadPdf = async () => {
+    try {
+      const f = await pdf.mutateAsync({ invoiceId: row.id, lang: invoicePdfLang(locale) });
+      saveFile(f.filename, new Blob([invoicePdfBytes(f)], { type: f.contentType }));
+    } catch (e) {
+      toastError(e, t("console.finance.invoices.downloadFailed"));
+    }
+  };
   return (
     <ResourceDetail
       isOpen
       actions={
-        open ? (
+        open || can.manage ? (
           <>
-            {can.record ? (
+            {can.manage ? (
+              <Button
+                isPending={pdf.isPending}
+                size="sm"
+                variant="secondary"
+                onPress={() => void downloadPdf()}
+              >
+                <ArrowDownToLine aria-hidden className="size-4" />
+                {t("console.finance.invoices.downloadPdf")}
+              </Button>
+            ) : null}
+            {open && can.record ? (
               <Button size="sm" variant="secondary" onPress={() => onRecord(row)}>
                 {t("console.finance.invoices.recordPayment")}
               </Button>
             ) : null}
-            {can.manage ? (
+            {open && can.manage ? (
               <Button
                 isPending={remind.isPending}
                 size="sm"
@@ -156,7 +187,7 @@ function InvoiceDetail({
                 {t("console.finance.invoices.sendReminder")}
               </Button>
             ) : null}
-            {can.manage ? (
+            {open && can.manage ? (
               <Button size="sm" variant="danger-soft" onPress={() => onVoid(row)}>
                 {t("console.finance.invoices.void")}
               </Button>
@@ -324,12 +355,12 @@ export function FinanceView() {
   const navigate = useNavigate();
   const can = useInvoiceCan();
   const remind = useRemind();
-  // `?open=<invoice id>` opens an invoice's drawer (record links, ⌘K, QR codes).
+  // `?open=<invoice id>` (record links, ⌘K, QR codes) or `?invoice=` (the phone) opens its drawer.
   const [paying, setPaying] = useState<AdminInvoiceRow | null>(null);
   const [voiding, setVoiding] = useState<readonly AdminInvoiceRow[]>([]);
   const [status, setStatus] = useState<string>(ALL);
   const toggle = filterToggle(status, setStatus);
-  const [, setOpenId, selected] = useOpenRecord(invoices.rows, (r) => r.id);
+  const [, setOpenId, selected] = useOpenRecord(invoices.rows, (r) => r.id, "invoice");
 
   const summary = useMemo(() => {
     const all = invoices.rows ?? [];

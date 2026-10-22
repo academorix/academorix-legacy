@@ -15,7 +15,7 @@ Source: docs/HANDOVER.md §7, AGENTS.md rule 9, memory `feedback-worktree-stale-
   `services/.secrets.local.cue`, `apps/web/next-env.d.ts`, `apps/mobile/uniwind-types.d.ts`,
   `*.ipa`, `*.aab`, `docs/uae-pass-onboarding/`, a stray root `app.json` / `eas.json`.
 - **Never touch** branches `mkt/*` (marketing session), `backup/*`, `parked/*`.
-- Commit only when the task or the owner asks. Commit trailer (keep what the owner set; for this
+- Commit trailer (keep what the owner set; for this
   tool use your own model line if the owner changes it):
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - PR bodies end with: `🤖 Generated with [Claude Code](https://claude.com/claude-code)`. Open

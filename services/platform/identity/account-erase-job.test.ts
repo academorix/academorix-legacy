@@ -15,9 +15,11 @@ const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000);
 async function user(requestedAt: Date | null) {
   const id = uuidv7();
   await db.exec`
-    INSERT INTO "user" (id, name, email, "emailVerified", image, "deletion_requested_at")
+    INSERT INTO "user" (id, name, email, "emailVerified", image, "deletion_requested_at",
+                        "phoneNumber", "phoneNumberVerified", "preferredName")
     VALUES (${id}, 'Erase Me', ${`${testSlug("erase")}@example.test`}, true,
-            'https://example.test/me.png', ${requestedAt})`;
+            'https://example.test/me.png', ${requestedAt},
+            ${`+9715${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`}, true, 'Mo')`;
   await db.exec`
     INSERT INTO "account" (id, "accountId", "providerId", "userId", password, "updatedAt")
     VALUES (${uuidv7()}, ${id}, 'credential', ${id}, 'hash', now())`;
@@ -25,8 +27,16 @@ async function user(requestedAt: Date | null) {
 }
 
 const row = (id: string) =>
-  db.queryRow<{ name: string; email: string; image: string | null; erased_at: Date | null }>`
-    SELECT name, email, image, "erased_at" FROM "user" WHERE id = ${id}`;
+  db.queryRow<{
+    name: string;
+    email: string;
+    image: string | null;
+    phoneNumber: string | null;
+    preferredName: string | null;
+    erased_at: Date | null;
+  }>`
+    SELECT name, email, image, "phoneNumber", "preferredName", "erased_at"
+      FROM "user" WHERE id = ${id}`;
 const accounts = async (id: string) =>
   (await db.queryRow<{
     n: number;
@@ -41,7 +51,12 @@ describe("erase-deleted-accounts (S.64)", () => {
     const first = await eraseDeletedAccounts();
     expect(first.erased).toBeGreaterThanOrEqual(1);
     const erased = await row(due);
-    expect(erased).toMatchObject({ name: "Deleted user", image: null });
+    expect(erased).toMatchObject({
+      name: "Deleted user",
+      image: null,
+      phoneNumber: null,
+      preferredName: null,
+    });
     expect(erased!.email).toMatch(/^deleted\+usr_.+@invalid\.academorix\.com$/);
     expect(erased!.erased_at).not.toBeNull();
     expect(await accounts(due)).toBe(0);

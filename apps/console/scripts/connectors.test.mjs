@@ -22,15 +22,35 @@ import {
   isReplayable,
 } from "../src/components/dashboard/settings/connectors/webhooks-model.ts";
 
-const en = JSON.parse(
-  readFileSync(new URL("../../../packages/figentra/i18n/locales/en.json", import.meta.url), "utf8"),
-);
+const locale = (l) =>
+  JSON.parse(
+    readFileSync(
+      new URL(`../../../packages/figentra/i18n/locales/${l}.json`, import.meta.url),
+      "utf8",
+    ),
+  );
+const en = locale("en");
 
 test("every connector's description and capabilities are in the catalog", () => {
   for (const c of CONNECTORS)
     for (const key of [c.description, ...c.capabilities]) assert.ok(en[key], `${c.id}: ${key}`);
   for (const s of ["connected", "attention", "off", "soon"])
     assert.ok(en[`console.settings.connectors.status.${s}`], s);
+});
+
+test("connector permissions (row 12.8): every connectable app says what data it can access; `soon` ones say nothing yet", () => {
+  for (const c of CONNECTORS) {
+    if (c.soon) assert.equal(c.access, undefined, c.id);
+    else assert.ok(c.access && c.access.length > 0, c.id);
+  }
+});
+
+test("connector permissions (row 12.8): every access line is translated in en, ar and ru", () => {
+  const keys = CONNECTORS.flatMap((c) => c.access ?? []);
+  for (const l of ["en", "ar", "ru"]) {
+    const dict = locale(l);
+    for (const k of keys) assert.ok(dict[k], `${l}: ${k}`);
+  }
 });
 
 test("ids are unique; a live connector has a config page, a soon one has none", () => {

@@ -53,7 +53,7 @@
     { "action": "shell", "resource": "*sync-to-encore.sh*", "effect": "deny" },
     { "action": "shell", "resource": "*sync-to-worker.sh*", "effect": "deny" },
     { "action": "shell", "resource": "*ci-box put-env*", "effect": "deny" },
-    { "action": "shell", "resource": "*seed-env.sh*", "effect": "ask" }
+    { "action": "shell", "resource": "*seed-env.sh*", "effect": "ask" },
   ],
 
   // Guard plugin: .opencode/plugins/guard/ (auto-loaded). Denies secret reads and owner-only commands
@@ -69,25 +69,25 @@
       // --- engineering ---
       "encore-cloud": {
         "type": "remote",
-        "url": "https://api.encore.dev/mcp"
+        "url": "https://api.encore.dev/mcp",
       },
       "encore-local": {
         "type": "local",
         "command": ["./tools/scripts/mcp.sh", "-C", "services", "encore", "mcp", "run"],
         "cwd": "/Users/akouta/Projects/academorix",
-        "disabled": true
+        "disabled": true,
       },
       "encore-mcp": {
         // mirrors .mcp.json; talks to the local Encore daemon for app duuvm. Enable when `encore run` is up.
         "type": "local",
         "command": ["encore", "mcp", "run", "--app=duuvm"],
         "cwd": "/Users/akouta/Projects/academorix/services",
-        "disabled": true
+        "disabled": true,
       },
       "sentry": {
         // org `academorix` (EU region; the server routes to the org's region). OAuth: `opencode mcp auth sentry`.
         "type": "remote",
-        "url": "https://mcp.sentry.dev/mcp/academorix"
+        "url": "https://mcp.sentry.dev/mcp/academorix",
       },
       "github": {
         // Official remote GitHub MCP, authenticated with the owner's existing `gh` login. The token goes in an
@@ -96,8 +96,8 @@
         "command": [
           "sh",
           "-c",
-          "GITHUB_MCP_AUTH=\"Bearer $(gh auth token)\" exec npx -y mcp-remote@0.14.3 https://api.githubcopilot.com/mcp/ --header 'Authorization:${GITHUB_MCP_AUTH}'"
-        ]
+          "GITHUB_MCP_AUTH=\"Bearer $(gh auth token)\" exec npx -y mcp-remote@0.14.3 https://api.githubcopilot.com/mcp/ --header 'Authorization:${GITHUB_MCP_AUTH}'",
+        ],
       },
 
       // --- device + browser (disabled by default: they drive the shared Mac; turn one on with /mcps when a
@@ -107,46 +107,59 @@
         // getsentry/XcodeBuildMCP: build, boot simulators, install, screenshot, UI automation
         "type": "local",
         "command": ["npx", "-y", "xcodebuildmcp@2.7.0", "mcp"],
-        "disabled": true
+        "disabled": true,
       },
       "maestro": {
         "type": "local",
-        "command": ["/Users/akouta/.maestro/bin/maestro", "mcp", "--no-viewer", "--working-dir", "apps/mobile"],
-        "disabled": true
+        "command": [
+          "/Users/akouta/.maestro/bin/maestro",
+          "mcp",
+          "--no-viewer",
+          "--working-dir",
+          "apps/mobile",
+        ],
+        "disabled": true,
       },
       "playwright": {
         // interactive browsing only; Playwright test suites run on ci-box (/e2e-console)
         "type": "local",
         "command": ["npx", "-y", "@playwright/mcp@0.0.83"],
-        "disabled": true
+        "disabled": true,
       },
       "chrome-devtools": {
         "type": "local",
         "command": ["npx", "-y", "chrome-devtools-mcp@1.10.1"],
-        "disabled": true
+        "disabled": true,
       },
       "linear": {
         "type": "remote",
-        "url": "https://mcp.linear.app/mcp"
+        "url": "https://mcp.linear.app/mcp",
       },
       "cloudflare-api": {
         "type": "remote",
-        "url": "https://mcp.cloudflare.com/mcp"
+        "url": "https://mcp.cloudflare.com/mcp",
       },
       "expo": {
         "type": "remote",
-        "url": "https://mcp.expo.dev/mcp"
+        "url": "https://mcp.expo.dev/mcp",
       },
       // Slack's hosted MCP needs a Slack app the workspace admin approves; enable once that exists.
       "slack": {
         "type": "remote",
         "url": "https://mcp.slack.com/mcp",
-        "disabled": true
+        "disabled": true,
       },
       "context7": {
         "type": "local",
-        "command": ["./tools/scripts/mcp.sh", "npx", "-y", "@upstash/context7-mcp@latest", "--api-key", "$CONTEXT7_API_KEY"],
-        "cwd": "/Users/akouta/Projects/academorix"
+        "command": [
+          "./tools/scripts/mcp.sh",
+          "npx",
+          "-y",
+          "@upstash/context7-mcp@latest",
+          "--api-key",
+          "$CONTEXT7_API_KEY",
+        ],
+        "cwd": "/Users/akouta/Projects/academorix",
       },
       "heroui-pro": {
         "type": "local",
@@ -157,9 +170,9 @@
           "mcp-remote@latest",
           "https://mcp.heroui.pro/mcp",
           "--header",
-          "x-heroui-personal-token:$HEROUI_PERSONAL_TOKEN"
+          "x-heroui-personal-token:$HEROUI_PERSONAL_TOKEN",
         ],
-        "cwd": "/Users/akouta/Projects/academorix"
+        "cwd": "/Users/akouta/Projects/academorix",
       },
       "heroui-native-pro": {
         "type": "local",
@@ -170,13 +183,13 @@
           "mcp-remote@latest",
           "https://native-mcp.heroui.pro/mcp",
           "--header",
-          "x-heroui-personal-token:$HEROUI_PERSONAL_TOKEN"
+          "x-heroui-personal-token:$HEROUI_PERSONAL_TOKEN",
         ],
-        "cwd": "/Users/akouta/Projects/academorix"
+        "cwd": "/Users/akouta/Projects/academorix",
       },
       "uniwind": {
         "type": "remote",
-        "url": "https://docs.uniwind.dev/mcp"
+        "url": "https://docs.uniwind.dev/mcp",
       },
 
       // --- marketing (unchanged). Buffer writes publish to real channels: schedule or draft only. ---
@@ -189,9 +202,9 @@
           "mcp-remote@latest",
           "https://mcp.buffer.com/mcp",
           "--header",
-          "Authorization:Bearer $BUFFER_API_KEY"
+          "Authorization:Bearer $BUFFER_API_KEY",
         ],
-        "cwd": "/Users/akouta/Projects/academorix"
+        "cwd": "/Users/akouta/Projects/academorix",
       },
       "google-ads": {
         "type": "local",
@@ -201,13 +214,13 @@
           "run",
           "--spec",
           "git+https://github.com/googleads/google-ads-mcp.git@9a78cbdceebae71a6bc8483bdec333695834ef9c",
-          "google-ads-mcp"
+          "google-ads-mcp",
         ],
         "cwd": "/Users/akouta/Projects/academorix",
         "environment": {
           "GOOGLE_PROJECT_ID": "figentra-tools",
-          "GOOGLE_APPLICATION_CREDENTIALS": "/Users/akouta/.config/academorix/adc.json"
-        }
+          "GOOGLE_APPLICATION_CREDENTIALS": "/Users/akouta/.config/academorix/adc.json",
+        },
       },
       "google-analytics": {
         "type": "local",
@@ -217,22 +230,22 @@
           "run",
           "--spec",
           "git+https://github.com/googleanalytics/google-analytics-mcp.git@75c0e1be8322e5eaa5c2e3ef7e79cf4760060f9a",
-          "analytics-mcp"
+          "analytics-mcp",
         ],
         "cwd": "/Users/akouta/Projects/academorix",
         "environment": {
           "GOOGLE_PROJECT_ID": "figentra-tools",
-          "GOOGLE_APPLICATION_CREDENTIALS": "/Users/akouta/.config/academorix/adc.json"
-        }
+          "GOOGLE_APPLICATION_CREDENTIALS": "/Users/akouta/.config/academorix/adc.json",
+        },
       },
       "elevenlabs": {
         "type": "remote",
-        "url": "https://api.elevenlabs.io/v1/mcp"
+        "url": "https://api.elevenlabs.io/v1/mcp",
       },
       "meta-ads": {
         "type": "remote",
-        "url": "https://mcp.facebook.com/ads"
-      }
-    }
-  }
+        "url": "https://mcp.facebook.com/ads",
+      },
+    },
+  },
 }

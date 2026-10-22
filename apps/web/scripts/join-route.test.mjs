@@ -36,9 +36,32 @@ test("/join/[token] card is the generic download card", () => {
   assert.match(og, /pageOgImage\("download"\)/);
 });
 
-test("labels exist for every locale", () => {
+test("labels exist for every kind and locale", () => {
   const route = read(WEB, "components", "join", "join-route.tsx");
-  for (const l of ["en", "ar", "ru"]) assert.match(route, new RegExp(`\\n  ${l}: \\{`));
+  for (const k of ["join", "pay", "sign"]) {
+    const block = route.slice(route.indexOf(`\n  ${k}: {`));
+    for (const l of ["en", "ar", "ru"]) assert.match(block, new RegExp(`\\n    ${l}: \\{`));
+  }
+});
+
+test("without the app, /documents/sign/<id> and /pay/inv_… get the same generic page (11.21)", () => {
+  const sign = read(LOCALE_DIR, "documents", "sign", "[id]", "page.tsx");
+  assert.match(sign, /joinRoute\("sign"\)/);
+  assert.match(sign, /dynamicParams = true/);
+  const og = read(LOCALE_DIR, "documents", "sign", "[id]", "opengraph-image.tsx");
+  assert.match(og, /pageOgImage\("download"\)/);
+  const pay = read(WEB, "components", "pay", "pay-route.tsx");
+  assert.match(pay, /joinRoute\("pay"\)/);
+  // The invoice id is handed over before any pay-link lookup.
+  const page = pay.slice(pay.indexOf("async Page"));
+  assert.ok(page.indexOf('startsWith("inv_")') < page.indexOf("resolvePayLink("));
+});
+
+test("pay and sign e-mails link the site host the app claims, not the console", () => {
+  const core = read(WEB, "..", "..", "services", "platform", "notifications", "core.ts");
+  assert.match(core, /startsWith\("\/pay\/inv_"\) \|\| path\.startsWith\("\/documents\/sign\/"\)/);
+  assert.match(core, /envConfig\(\)\.siteUrl : APP_URL/);
+  assert.match(core, /notificationLink\(`\/pay\/\$\{String\(d\.invoiceId\)\}`\)/);
 });
 
 test("the locale layout metadata is the generic brand card, from the locale alone", () => {

@@ -1,7 +1,8 @@
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Pressable, Text, View } from "react-native";
-import Animated, { FadeIn, FadeOut, useReducedMotion } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { useReducedMotion } from "@/lib/motion";
 
 import { Pictogram } from "@/components/brand/pictogram";
 import { SpeedBar } from "@/components/brand/speed-bar";

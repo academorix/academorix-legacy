@@ -107,6 +107,25 @@ export const VerificationReviewRow = defineEntity({
   },
 });
 
+/** A person linked to a business (KYB) case; required ones verify through `linkedCaseId`. */
+export const VerificationPartyRow = defineEntity({
+  name: "VerificationPartyRow",
+  tableName: "verification_parties",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("verificationParty"),
+    ...tenantColumns(),
+    caseId: publicIdRef("verificationCase"),
+    role: p.text(),
+    subjectUserId: publicIdRef("user"),
+    required: p.boolean(),
+    linkedCaseId: publicIdRef("verificationCase").nullable(),
+    source: p.text(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+  },
+});
+
 /** Provider event ledger: global, composite key (provider, event_key). */
 export const WebhookEventRow = defineEntity({
   name: "WebhookEventRow",
@@ -124,6 +143,7 @@ export const ENTITIES = [
   VerificationEvidenceRow,
   VerificationConsentRow,
   VerificationReviewRow,
+  VerificationPartyRow,
   WebhookEventRow,
 ];
 

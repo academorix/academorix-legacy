@@ -12,7 +12,7 @@ import {
   type PlayerCardView,
   type SpecialCardKind,
 } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Button } from "heroui-native";
 import { Award, Camera, ImageIcon, Trophy } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";

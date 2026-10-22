@@ -9,7 +9,7 @@ import {
   type Id,
   type OrderId,
 } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, Input, Label, Radio, TextField } from "heroui-native";
 import { RadioButtonGroup } from "heroui-native-pro";

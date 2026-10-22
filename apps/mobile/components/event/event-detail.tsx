@@ -1,7 +1,7 @@
 import type { EventDetail } from "@academorix/api";
 import { useEvent } from "@academorix/api/react";
 import { type CoachRole, type Id } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { PressableFeedback } from "heroui-native";
 import {

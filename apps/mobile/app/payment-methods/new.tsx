@@ -1,6 +1,6 @@
 import { useCreateCardSetup } from "@academorix/api/react";
 import { useQueryClient } from "@tanstack/react-query";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { ShieldCheck } from "lucide-react-native";

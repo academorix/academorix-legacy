@@ -105,6 +105,22 @@ describe("Stripe REST provider: direct charges", () => {
     expect(pending.settlement).toBeNull();
   });
 
+  it("reads a dashboard refund's settlement on the account it was made on (row 2.48)", async () => {
+    const calls = stub({
+      id: "re_4",
+      balance_transaction: { currency: "usd", exchange_rate: 0.2723 },
+    });
+    const p = stripeProvider(KEY);
+    expect(await p.refundSettlement({ refundRef: "re_4", accountRef: "acct_academy" })).toEqual({
+      currency: "USD",
+      exchangeRate: 0.2723,
+    });
+    expect(calls[0]!.url).toContain("refunds/re_4?expand[]=balance_transaction");
+    expect(calls[0]!.headers["stripe-account"]).toBe("acct_academy");
+    stub({ id: "re_5", balance_transaction: null });
+    expect(await p.refundSettlement({ refundRef: "re_5", accountRef: null })).toBeNull();
+  });
+
   it("Customers and SetupIntents live on the connected account", async () => {
     const calls = stub({ id: "x_1", client_secret: "s", status: "requires_payment_method" });
     const p = stripeProvider(KEY);

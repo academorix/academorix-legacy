@@ -436,8 +436,19 @@ export async function processRefund(
   }
   let settlement: { currency: string; exchangeRate: number | null } | null = null;
   // Refunded by the academy itself (its Stripe Dashboard): Stripe keeps our application fee then.
-  if (r.destination === "card" && providerRef) r.providerRef = providerRef;
-  else if (r.destination === "card") {
+  if (r.destination === "card" && providerRef) {
+    r.providerRef = providerRef;
+    const pi = await em.findOne(
+      PaymentIntentRow,
+      { invoiceId: inv.id as never, status: "succeeded" },
+      { orderBy: { createdAt: "desc" } },
+    );
+    // D-2: a dashboard refund reports at Stripe's rate too, read back from its balance transaction.
+    // Best effort: a Stripe read failure must not lose the refund; it falls back to the ECB rate.
+    settlement = await paymentProvider()
+      .refundSettlement({ refundRef: providerRef, accountRef: pi?.accountRef ?? null })
+      .catch(() => null);
+  } else if (r.destination === "card") {
     const pi = await em.findOne(
       PaymentIntentRow,
       { invoiceId: inv.id as never, status: "succeeded" },

@@ -42,6 +42,13 @@ export const PERSONAS = [
   { key: "athlete", prefix: "/athlete", name: "Zain Rahman", email: "ZAIN" },
 ];
 
+/**
+ * Persona tab sets with no tour yet: never toured as "shared" routes under another persona.
+ * shortcut: staff mode (spec 054) has no seeded demo persona for a tour; its Maestro journeys
+ * (S1-read, S7) land with the rest of ACA-209 — add a PERSONAS entry then and drop it from here.
+ */
+export const UNTOURED_PERSONA_PREFIXES = ["/staff"];
+
 /** `[[path, module|null]]` from the generated inventory's table. */
 export function parseInventory(md) {
   return [...md.matchAll(/^\| `([^`]+)` \| [^|]* \| (\S+) \|/gm)].map((m) => [
@@ -107,18 +114,17 @@ export function sweepFlow(routes, pilot) {
 }
 
 export function tourRoutes(routes, pilot, persona) {
-  const others = PERSONAS.filter((p) => p !== persona).map((p) => p.prefix);
-  return (
-    routes
-      .filter(
-        ([path, mod]) =>
-          deepLinkable(path) && !NOT_TOURED.has(path) && (!mod || pilot[mod] !== false),
-      )
-      .filter(([path]) => !others.some((o) => path === o || path.startsWith(`${o}/`)))
-      // shortcut: staff screens need a staff demo sign-in; add a `staff` persona tour with spec 054 S7.
-      .filter(([path]) => path !== "/staff" && !path.startsWith("/staff/"))
-      .map(([path]) => path)
-  );
+  const others = [
+    ...PERSONAS.filter((p) => p !== persona).map((p) => p.prefix),
+    ...UNTOURED_PERSONA_PREFIXES,
+  ];
+  return routes
+    .filter(
+      ([path, mod]) =>
+        deepLinkable(path) && !NOT_TOURED.has(path) && (!mod || pilot[mod] !== false),
+    )
+    .filter(([path]) => !others.some((o) => path === o || path.startsWith(`${o}/`)))
+    .map(([path]) => path);
 }
 
 export function tourFlow(routes, pilot, persona) {

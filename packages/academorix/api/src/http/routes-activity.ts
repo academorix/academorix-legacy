@@ -65,6 +65,7 @@ export const ACTIVITY_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } =
           body: i.body,
           ...(i.parentId ? { parentId: i.parentId } : {}),
           ...(i.attachments?.length ? { attachments: [...i.attachments] } : {}),
+          ...(i.anchor ? { anchor: { ...i.anchor } } : {}),
         }),
       ),
   },
@@ -100,6 +101,13 @@ export const ACTIVITY_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } =
   activityMentionable: {
     service: "activity",
     endpoint: "GET /activity/mentionable",
-    impl: (c) => async () => wire((await c.enc.activity.mentionable()).people),
+    impl: (c) => async (record) =>
+      wire(
+        (
+          await c.enc.activity.mentionable(
+            record ? { entityType: record.entityType, entityId: record.entityId } : {},
+          )
+        ).people,
+      ),
   },
 };

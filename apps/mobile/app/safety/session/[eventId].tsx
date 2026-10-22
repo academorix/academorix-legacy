@@ -441,6 +441,7 @@ function RosterRow({
         />
         <View>
           <Avatar
+            role="athlete"
             firstName={firstName}
             lastName={lastName}
             photoUrl={r.mediaConsent ? r.photoUrl : null}

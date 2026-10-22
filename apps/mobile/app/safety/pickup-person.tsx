@@ -7,7 +7,7 @@ import {
   type PickupPersonContext,
   type PickupPersonValues,
 } from "@academorix/forms/schemas";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, TextField } from "heroui-native";
 import { useEffect, useMemo, useState } from "react";

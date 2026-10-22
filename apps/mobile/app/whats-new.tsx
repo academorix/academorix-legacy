@@ -1,5 +1,5 @@
 import { CHANGELOG_PATH, latestRelease, WHATS_NEW_ID } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { Sparkles } from "lucide-react-native";

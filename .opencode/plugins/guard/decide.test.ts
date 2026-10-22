@@ -105,7 +105,8 @@ test("simulator, Maestro, Remotion are wrapped in exclusive.sh on the Mac", () =
   ]) {
     const d = decideShell(c, mac);
     assert.equal(d.kind, "rewrite", c);
-    if (d.kind === "rewrite") assert.match(d.command, /^\/Users\/me\/\.local\/bin\/exclusive\.sh 'opencode \w+' sh -c '/);
+    if (d.kind === "rewrite")
+      assert.match(d.command, /^\/Users\/me\/\.local\/bin\/exclusive\.sh 'opencode \w+' sh -c '/);
   }
   const d = decideShell("maestro test it's.yaml", mac);
   assert.ok(d.kind === "rewrite" && d.command.endsWith(`sh -c 'maestro test it'\\''s.yaml'`));
@@ -126,10 +127,17 @@ test("encore test, Playwright and act go to ci-box on the Mac", () => {
   ]) {
     const d = decideShell(c, mac);
     assert.equal(d.kind, "rewrite", c);
-    if (d.kind === "rewrite") assert.ok(d.command.startsWith(`/Users/me/.local/bin/ci-box run 'opencode `) && d.command.includes(`'${ROOT}'`), d.command);
+    if (d.kind === "rewrite")
+      assert.ok(
+        d.command.startsWith(`/Users/me/.local/bin/ci-box run 'opencode `) &&
+          d.command.includes(`'${ROOT}'`),
+        d.command,
+      );
   }
   const sub = decideShell("encore test ./money/...", { ...mac, cwd: `${ROOT}/services` });
-  assert.ok(sub.kind === "rewrite" && sub.command.endsWith(`'cd services && encore test ./money/...'`));
+  assert.ok(
+    sub.kind === "rewrite" && sub.command.endsWith(`'cd services && encore test ./money/...'`),
+  );
   assert.equal(kind("npx playwright test --grep 'a b'"), "deny"); // single quotes can't ride through ci-box
   assert.equal(kind("~/.local/bin/ci-box run 'x e2e' . 'pnpm e2e'"), "allow");
   assert.equal(kind("npx playwright --version"), "allow");
@@ -157,9 +165,15 @@ test("all testing and CI goes to ci-box on the Mac (owner rule 2026-10-21)", () 
   ]) {
     const d = decideShell(c, mac);
     assert.equal(d.kind, "rewrite", c);
-    if (d.kind === "rewrite") assert.ok(d.command.includes("/.local/bin/ci-box run 'opencode "), d.command);
+    if (d.kind === "rewrite")
+      assert.ok(d.command.includes("/.local/bin/ci-box run 'opencode "), d.command);
   }
-  for (const c of ["pnpm install --frozen-lockfile", "pnpm --filter @academorix/console add zod", "git status", "pnpm settings:gen"])
+  for (const c of [
+    "pnpm install --frozen-lockfile",
+    "pnpm --filter @academorix/console add zod",
+    "git status",
+    "pnpm settings:gen",
+  ])
     assert.equal(kind(c), "allow", c);
   assert.equal(kind("pnpm test", linux), "allow"); // on the box itself
 });

@@ -35,7 +35,11 @@ async function academy(tag: string) {
     flags: {},
     scopeConfig: { enabled: ["academy", "region", "branch", "team"] },
   });
-  const owner = authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)], name: "Olivia" });
+  const owner = authAs({
+    tenantID: t.tenantId,
+    grants: [grant("owner", t.rootPath)],
+    name: "Olivia",
+  });
   return { ...t, owner };
 }
 
@@ -81,7 +85,13 @@ describe("staff assignments", () => {
   it("records a first assignment and refuses a second open one", async () => {
     const as = { authData: A.owner };
     const v = await tenancy.assignStaff(
-      { idempotencyKey: idem(), staffId, branchScopeId: north, role: "coach", effectiveFrom: "2026-01-01" },
+      {
+        idempotencyKey: idem(),
+        staffId,
+        branchScopeId: north,
+        role: "coach",
+        effectiveFrom: "2026-01-01",
+      },
       as,
     );
     expect(v.current?.branchScopeId).toBe(north);
@@ -89,7 +99,13 @@ describe("staff assignments", () => {
     expect(
       await code(
         tenancy.assignStaff(
-          { idempotencyKey: idem(), staffId, branchScopeId: south, role: "coach", effectiveFrom: "2026-02-01" },
+          {
+            idempotencyKey: idem(),
+            staffId,
+            branchScopeId: south,
+            role: "coach",
+            effectiveFrom: "2026-02-01",
+          },
           as,
         ),
       ),
@@ -99,13 +115,25 @@ describe("staff assignments", () => {
   it("a rejection needs a note", async () => {
     const as = { authData: A.owner };
     const v = await tenancy.requestStaffTransfer(
-      { idempotencyKey: idem(), staffId, toBranchScopeId: south, role: "head_coach", effectiveOn: today(), reason: "Cover" },
+      {
+        idempotencyKey: idem(),
+        staffId,
+        toBranchScopeId: south,
+        role: "head_coach",
+        effectiveOn: today(),
+        reason: "Cover",
+      },
       as,
     );
     const t = v.transfers[0]!;
     expect(t.status).toBe("requested");
     expect(
-      await code(tenancy.decideStaffTransfer({ idempotencyKey: idem(), transferId: t.id, decision: "reject" }, as)),
+      await code(
+        tenancy.decideStaffTransfer(
+          { idempotencyKey: idem(), transferId: t.id, decision: "reject" },
+          as,
+        ),
+      ),
     ).toBe("invalid_argument");
     const r = await tenancy.decideStaffTransfer(
       { idempotencyKey: idem(), transferId: t.id, decision: "reject", note: "Not this term" },
@@ -117,7 +145,14 @@ describe("staff assignments", () => {
   it("approving a transfer due today completes it: old closes yesterday, new opens today", async () => {
     const as = { authData: A.owner };
     const v = await tenancy.requestStaffTransfer(
-      { idempotencyKey: idem(), staffId, toBranchScopeId: south, role: "head_coach", effectiveOn: today(), reason: "Cover" },
+      {
+        idempotencyKey: idem(),
+        staffId,
+        toBranchScopeId: south,
+        role: "head_coach",
+        effectiveOn: today(),
+        reason: "Cover",
+      },
       as,
     );
     const r = await tenancy.decideStaffTransfer(
@@ -125,7 +160,11 @@ describe("staff assignments", () => {
       as,
     );
     expect(r.transfers[0]!.status).toBe("completed");
-    expect(r.current).toMatchObject({ branchScopeId: south, role: "head_coach", effectiveFrom: today() });
+    expect(r.current).toMatchObject({
+      branchScopeId: south,
+      role: "head_coach",
+      effectiveFrom: today(),
+    });
     const closed = r.assignments.find((x) => x.branchScopeId === north)!;
     expect(closed.effectiveTo! < today()).toBe(true);
     expect(r.assignments.filter((x) => x.effectiveTo === null)).toHaveLength(1);
@@ -134,7 +173,14 @@ describe("staff assignments", () => {
   it("a future-dated approval waits for the sweep", async () => {
     const as = { authData: A.owner };
     const v = await tenancy.requestStaffTransfer(
-      { idempotencyKey: idem(), staffId, toBranchScopeId: north, role: "coach", effectiveOn: "2099-01-01", reason: "Back" },
+      {
+        idempotencyKey: idem(),
+        staffId,
+        toBranchScopeId: north,
+        role: "coach",
+        effectiveOn: "2099-01-01",
+        reason: "Back",
+      },
       as,
     );
     const r = await tenancy.decideStaffTransfer(
@@ -156,7 +202,9 @@ describe("staff assignments isolation", () => {
     const bs = { authData: B.owner };
     expect(await code(tenancy.staffAssignments({ staffId }, bs))).toBe("not_found");
     expect(
-      await code(tenancy.decideStaffTransfer({ idempotencyKey: idem(), transferId, decision: "cancel" }, bs)),
+      await code(
+        tenancy.decideStaffTransfer({ idempotencyKey: idem(), transferId, decision: "cancel" }, bs),
+      ),
     ).toBe("not_found");
   });
 

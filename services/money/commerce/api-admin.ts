@@ -65,7 +65,13 @@ import {
   targetOf,
 } from "./refunds";
 import { loadSettings, nextNumber, saveSettings } from "./settings";
-import { disputeEvidenceFields, paymentProvider } from "./stripe";
+import {
+  DISPUTE_FILE_MIMES,
+  DISPUTE_FILES_MAX_BYTES,
+  disputeEvidenceFields,
+  disputeEvidenceFileSlots,
+  paymentProvider,
+} from "./stripe";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
 import {
   activityNames,
@@ -807,12 +813,16 @@ export const addDisputeEvidence = api(
       if (text && text.length > 20_000)
         throw APIError.invalidArgument("Evidence text is limited to 20,000 characters");
       const fileId = req.fileId || undefined;
+      let fileBytes = 0;
       if (fileId) {
         fromPublicId("file", fileId);
         const [f] = (await files.fileInfo({ fileIds: [fileId] })).files;
         if (!f || f.uploadedBy !== a.userID) throw APIError.notFound("file not found");
         if (f.purpose !== "dispute_evidence")
           throw APIError.invalidArgument("Choose a file uploaded as dispute evidence");
+        if (!DISPUTE_FILE_MIMES.has(f.mime))
+          throw APIError.invalidArgument("The bank takes PDF, JPEG or PNG files");
+        fileBytes = f.sizeBytes;
         if (f.status !== "clean")
           throw APIError.failedPrecondition(
             f.status === "infected" || f.status === "unscannable"
@@ -828,6 +838,17 @@ export const addDisputeEvidence = api(
           if (!d) throw APIError.notFound("dispute not found");
           if (d.status !== "needs_response")
             throw APIError.failedPrecondition("This dispute isn't awaiting a response");
+          if (fileId) {
+            const held = d.evidence.flatMap((e) => (e.fileId ? [e.fileId] : []));
+            const next = [...d.evidence, { kind: req.kind, fileId }];
+            if (disputeEvidenceFileSlots(next).overflow.length)
+              throw APIError.failedPrecondition(
+                "The bank takes one file of this type; add it as one PDF, or choose another type",
+              );
+            const sizes = held.length ? (await files.fileInfo({ fileIds: held })).files : [];
+            if (sizes.reduce((n, f) => n + f.sizeBytes, fileBytes) > DISPUTE_FILES_MAX_BYTES)
+              throw APIError.failedPrecondition("The bank takes up to 4.5 MB of files per dispute");
+          }
           d.evidence = [
             ...d.evidence,
             {
@@ -884,10 +905,26 @@ export const submitDisputeEvidence = api(
                 { orderBy: { createdAt: "desc" } },
               )
             : null;
+          const accountRef = pi?.accountRef ?? null;
+          // Each file goes to Stripe Files on the same account; the field then carries its id.
+          const fileFields: Record<string, string> = {};
+          const { slots } = disputeEvidenceFileSlots(d.evidence);
+          for (const [field, fileId] of Object.entries(slots)) {
+            const e = d.evidence.find((x) => x.fileId === fileId)!;
+            const content = await files.fileContent({ fileId, uploadedBy: e.addedByUserId });
+            const up = await paymentProvider().uploadDisputeFile({
+              accountRef,
+              name: e.name,
+              mime: content.mime,
+              bytes: Buffer.from(content.base64, "base64"),
+              idempotencyKey: `${tx.tenantID}:dispute:${d.id}:file:${fileId}`,
+            });
+            fileFields[field] = up.id;
+          }
           await paymentProvider().submitDisputeEvidence({
             disputeRef: d.providerRef,
-            accountRef: pi?.accountRef ?? null,
-            evidence: disputeEvidenceFields(d.evidence),
+            accountRef,
+            evidence: { ...disputeEvidenceFields(d.evidence), ...fileFields },
             idempotencyKey: `${tx.tenantID}:dispute:${d.id}:submit`,
           });
           d.status = "under_review";

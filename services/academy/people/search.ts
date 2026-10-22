@@ -127,7 +127,10 @@ export const search = api(
           (t) => t.includes(needle) || docLabel(t).toLowerCase().includes(needle),
         );
         const docs = await em.find(DocumentRow, {
-          $or: [{ label: { $ilike: pattern } }, ...(types.length ? [{ type: { $in: types } }] : [])],
+          $or: [
+            { label: { $ilike: pattern } },
+            ...(types.length ? [{ type: { $in: types } }] : []),
+          ],
         });
         if (docs.length) {
           const seen = await visibleNames(docs.map((d) => d.athleteId as string));

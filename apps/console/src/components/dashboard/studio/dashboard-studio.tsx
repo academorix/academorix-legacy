@@ -1,9 +1,11 @@
 import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
 import {
   resolveDashboardLayout,
+  resolveWidgetConfig,
   withDashboardLayout,
   type DashboardLayoutsValue,
   type DashboardWidgetInstance,
+  type WidgetConfig,
   type WidgetSpan,
 } from "@academorix/domain";
 import {
@@ -39,9 +41,9 @@ import { EmptyState } from "@/components/platform/empty-state";
 /*
  * Dashboard Studio (spec 051 §7, row 12.27): one framework for every dashboard — a registry
  * of widgets the caller may see, a three-column grid, and a right-side customiser (show / hide,
- * drag to reorder, width). Layouts persist in the `dashboard.layouts` setting: a member's own
- * value, else the academy default, else the coded default passed here. Which widgets exist is
- * the caller's (role-aware) registry; the server still checks every read behind each widget.
+ * drag to reorder, width, and each widget's data settings such as a period). Layouts persist in
+ * the `dashboard.layouts` setting: a member's own value, else the academy default, else the
+ * coded default passed here. Which widgets exist is the caller's (role-aware) registry; the server still checks every read behind each widget.
  */
 
 export interface DashboardWidget {
@@ -49,7 +51,19 @@ export interface DashboardWidget {
   id: string;
   /** Translated name shown in the customiser. */
   label: string;
-  render: () => ReactNode;
+  /** Data settings the member may choose (e.g. the period a chart covers). */
+  settings?: readonly DashboardWidgetSetting[];
+  /** Gets the resolved config: every setting's stored choice, else its default. */
+  render: (config: WidgetConfig) => ReactNode;
+}
+
+export interface DashboardWidgetSetting {
+  /** Stable config key, e.g. `period` — stored in layouts, never renamed. */
+  key: string;
+  /** Translated accessible name of the choice control, e.g. "Period of Attendance". */
+  label: string;
+  default: string;
+  choices: readonly { id: string; label: string }[];
 }
 
 const KEY = "dashboard.layouts";
@@ -128,7 +142,9 @@ export function DashboardStudio({
         <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
           {shown.map((w) => (
             <div key={w.id} className={clsx("min-w-0", SPAN_CLASS[w.span])}>
-              {byId.get(w.id)!.render()}
+              {byId
+                .get(w.id)!
+                .render(resolveWidgetConfig(w.config, byId.get(w.id)!.settings ?? []))}
             </div>
           ))}
         </div>
@@ -175,7 +191,9 @@ function Customizer({
       .map((w) => ({ id: w.id, span: 1 as WidgetSpan, visible: false })),
   ]);
   const labelOf = (id: unknown) => widgets.find((w) => w.id === id)?.label ?? String(id);
-  const layout = draft.filter((d) => d.visible).map(({ id, span }) => ({ id, span }));
+  const layout = draft
+    .filter((d) => d.visible)
+    .map(({ id, span, config }) => ({ id, span, config }));
   const hasOwn = !!userValue && !!(userValue as DashboardLayoutsValue).dashboards?.[dashboardId];
 
   const write = (
@@ -291,6 +309,7 @@ function Customizer({
                 key={d.id}
                 item={d}
                 label={labelOf(d.id)}
+                settings={widgets.find((w) => w.id === d.id)?.settings ?? []}
                 onChange={(next) =>
                   setDraft((all) => all.map((x) => (x.id === d.id ? { ...x, ...next } : x)))
                 }
@@ -306,10 +325,12 @@ function Customizer({
 function Row({
   item,
   label,
+  settings,
   onChange,
 }: {
   item: Draft;
   label: string;
+  settings: readonly DashboardWidgetSetting[];
   onChange: (next: Partial<Draft>) => void;
 }) {
   const t = useT();
@@ -356,6 +377,20 @@ function Row({
         value={`${item.span}`}
         onChange={(v) => onChange({ span: Number(v) as WidgetSpan })}
       />
+      {item.visible && settings.length ? (
+        <div className="flex w-full flex-wrap gap-2 ps-10">
+          {settings.map((st) => (
+            <ViewSegment<string>
+              key={st.key}
+              ariaLabel={st.label}
+              options={st.choices}
+              size="sm"
+              value={resolveWidgetConfig(item.config, [st])[st.key]!}
+              onChange={(v) => onChange({ config: { ...item.config, [st.key]: v } })}
+            />
+          ))}
+        </div>
+      ) : null}
     </li>
   );
 }

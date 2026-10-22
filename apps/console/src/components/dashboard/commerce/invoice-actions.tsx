@@ -1,3 +1,4 @@
+import { useTrack } from "@academorix/analytics/react";
 import { newIdempotencyKey, type AdminInvoiceRow } from "@academorix/api";
 import { notify } from "@/components/platform";
 import {
@@ -226,6 +227,7 @@ function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
   const t = useT();
   const { toastError } = useCommerceToasts();
   const record = useRecordInvoicePayment();
+  const track = useTrack();
   const [method, setMethod] = useState<ManualPaymentMethod>("transfer");
   const [amount, setAmount] = useState<number | null>(invoice.amountDue.amountMinor);
   const [reference, setReference] = useState("");
@@ -255,6 +257,12 @@ function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
         method,
         amountMinor: amount ?? 0,
         reference: reference.trim(),
+      });
+      track("invoice_paid", {
+        invoice_id: invoice.id,
+        currency: invoice.amountDue.currency,
+        amount_minor: amount ?? 0,
+        method: method === "cash" ? "cash" : "bank_transfer",
       });
       notify.success(t("console.commerce.invoices.record.toast", { number: invoice.number }), {
         description: `${money({ amountMinor: amount ?? 0, currency: invoice.amountDue.currency })} · ${

@@ -67,6 +67,10 @@ const TeamCreate = named(
   () => import("@/components/dashboard/teams/team-create-flow"),
   "TeamCreateRoute",
 );
+const StaffImport = named(
+  () => import("@/components/dashboard/staff/staff-import"),
+  "ImportStaffRoute",
+);
 const TeamImport = named(
   () => import("@/components/dashboard/teams/team-import"),
   "ImportTeamsRoute",
@@ -155,6 +159,10 @@ const attendanceAnalytics = () =>
 const ReportsHome = named(reportsHome, "ReportsHomeView");
 const ReportSchedule = named(reportsHome, "ScheduleRoute");
 const ReportView = named(() => import("@/components/dashboard/reports/report-view"), "ReportView");
+const OnboardingAnalytics = named(
+  () => import("@/components/dashboard/reports/onboarding-analytics-view"),
+  "OnboardingAnalyticsView",
+);
 const AttendanceAnalytics = named(attendanceAnalytics, "AttendanceAnalyticsView");
 const AthleteAttendance = named(attendanceAnalytics, "AthleteAttendanceRoute");
 const FinanceOverview = named(
@@ -342,6 +350,7 @@ const Goals = named(development, "GoalsView");
 const Progress = named(development, "ProgressView");
 const AthleteProgress = named(development, "AthleteProgressRoute");
 const Assessments = named(development, "AssessmentsView");
+const DevelopmentOverview = named(development, "DevelopmentOverviewView");
 const AthleteAssessments = named(development, "AthleteAssessmentsRoute");
 const competition = () => import("@/components/dashboard/competition");
 const Competitions = named(competition, "CompetitionsView");
@@ -424,6 +433,14 @@ const MarketingReports = named(
 const MarketingReferrals = named(
   () => import("@/components/dashboard/marketing/referrals-view"),
   "MarketingReferralsView",
+);
+const ShortLinks = named(
+  () => import("@/components/dashboard/marketing/short-links-view"),
+  "ShortLinksView",
+);
+const NewShortLink = named(
+  () => import("@/components/dashboard/marketing/short-links-view"),
+  "NewShortLinkRoute",
 );
 const MarketingSettings = named(
   () => import("@/components/dashboard/marketing/settings-view"),
@@ -642,6 +659,7 @@ export const routes: RouteObject[] = [
             element: page("nav.item.staff", <Staff />),
             children: [
               { path: "invite", element: <StaffInvite /> },
+              { path: "import", element: <StaffImport /> },
               {
                 path: ":id",
                 element: <StaffProfile />,
@@ -652,6 +670,10 @@ export const routes: RouteObject[] = [
                 ],
               },
             ],
+          },
+          {
+            path: "development/overview",
+            element: page("nav.item.development-overview", <DevelopmentOverview />, "kpi"),
           },
           {
             path: "development/team-load",
@@ -732,6 +754,7 @@ export const routes: RouteObject[] = [
             element: page("nav.item.coaches", <Staff coaches />),
             children: [
               { path: "invite", element: <StaffInvite coaches /> },
+              { path: "import", element: <StaffImport /> },
               {
                 path: ":id",
                 element: <StaffProfile coaches />,
@@ -860,6 +883,10 @@ export const routes: RouteObject[] = [
               { path: "schedules/:id", element: <ReportSchedule /> },
             ],
           },
+          {
+            path: "reports/onboarding",
+            element: page("console.onb.analytics.title", <OnboardingAnalytics />),
+          },
           { path: "reports/:key", element: page("mobile.messages.report", <ReportView />) },
           {
             path: "commerce/orders",
@@ -982,6 +1009,11 @@ export const routes: RouteObject[] = [
           {
             path: "marketing/referrals",
             element: page("marketing.referrals.pageTitle", <MarketingReferrals />),
+          },
+          {
+            path: "marketing/short-links",
+            element: page("marketing.shortLinks.pageTitle", <ShortLinks />),
+            children: [{ path: "new", element: <NewShortLink /> }],
           },
           {
             path: "marketing/settings",

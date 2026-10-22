@@ -61,7 +61,7 @@ the deliveries cron releases scheduled ones.
 
 Crons: `notifications-deliveries` (1 min: due / deferred / retries / scheduled announcements),
 `notifications-digests` (15 min). Secrets: `ResendApiKey`, `ResendWebhookSecret`,
-`ExpoAccessToken` (optional), `WhatsAppAccessToken`, `WhatsAppAppSecret`,
+`ExpoAccessToken` (optional), `WebPushVapidPrivateKey` (browser push, web-push.ts), `WhatsAppAccessToken`, `WhatsAppAppSecret`,
 `WhatsAppWebhookVerifyToken`, plus the SMS ones below — names only, a human sets each value.
 
 ## Resend events

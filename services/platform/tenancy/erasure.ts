@@ -18,6 +18,7 @@ import { getOrm } from "./orm";
  * erasureSweep moves the academy to `erasing` (no way back) and publishes `due`; per-service
  * erasure handlers subscribe to that (later slices).
  *
+ *   GET  /tenancy/close                      the closure state (owner), for Settings → Data & privacy
  *   POST /tenancy/close                      the owner (settings.ownership.transfer) types the academy name
  *   POST /tenancy/close/cancel               the owner brings it back (works while read-only)
  *   POST /internal/tenancy/erasure/request   a platform operator, with a reason (support checks the roster)
@@ -82,6 +83,21 @@ export async function beginClosing(
     });
   return { closure: wire(out.t), changed: out.changed };
 }
+
+/** `GET /tenancy/close` — the academy's closure state (owner only; a read, so it works while read-only). */
+export const closureStatus = api(
+  { expose: true, auth: true, method: "GET", path: "/tenancy/close" },
+  async (): Promise<ClosureWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "settings.ownership.transfer", null);
+      const t = await withTenant(await getOrm(), a, (em) =>
+        em.findOne(TenantRow, { id: a.tenantID as never }),
+      );
+      if (!t) throw APIError.notFound("academy not found");
+      return wire(t);
+    }),
+);
 
 export const closeAcademy = api(
   { expose: true, auth: true, method: "POST", path: "/tenancy/close" },

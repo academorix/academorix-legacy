@@ -52,6 +52,10 @@ export const ROUTE_FITS = {
     fits<Fits<Out<"requestAccountDeletion">, Wire<"identity", "requestDeletion">>>(true),
   saveScopeNode: fits<Fits<Out<"saveScopeNode">, Wire<"tenancy", "saveScopeNode">>>(true),
   setScopeLevels: fits<Fits<Out<"setScopeLevels">, Wire<"tenancy", "setScopeLevels">>>(true),
+  academyClosure: fits<Fits<Out<"academyClosure">, Wire<"tenancy", "closureStatus">>>(true),
+  closeAcademy: fits<Fits<Out<"closeAcademy">, Wire<"tenancy", "closeAcademy">>>(true),
+  cancelAcademyClosure:
+    fits<Fits<Out<"cancelAcademyClosure">, Wire<"tenancy", "cancelClosing">>>(true),
   account: fits<Fits<Out<"account">, Wire<"tenancy", "account">>>(true),
   createBusinessEntity:
     fits<Fits<Out<"createBusinessEntity">, Wire<"tenancy", "createBusinessEntity">>>(true),

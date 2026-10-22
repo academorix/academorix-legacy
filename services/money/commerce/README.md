@@ -134,7 +134,7 @@ a ZATCA (SA) entity. The facility-hire cancel path shares `voidExternalOrder` (e
 ## Events
 
 Publishes (outbox, at-least-once): `invoice-changed` v1, `refund-changed` v1, `wallet-credited` v1,
-`audit-recorded` v1. Subscribes: `athlete-registered` (people → membership + first invoice),
+`session-units-expiring` v1, `audit-recorded` v1. Subscribes: `athlete-registered` (people → membership + first invoice),
 `booking-created` / `booking-cancelled` (facilities → hire order + `attachBookingOrder`, void when
 cancelled unpaid), its own `invoice-changed` (paid → `facilities.confirmBookingPayment`).
 Session units (`entitlements/consumption.ts`, spec 058 E.14 / E.15): `attendance-recorded` /
@@ -148,6 +148,9 @@ cancelled (academy cancel: release, plus a make-up lot under a `make_up` policy)
 `commerce-outbox-relay` (1 min), `commerce-dunning` (05:00 UTC: membership billing, overdue,
 reminders, autopay retries, final notice, suspension; each step once via `dunning_steps`),
 `commerce-credit-expiry` (00:15 UTC: breakage for expired wallet credit),
+`commerce-unit-expiry` (00:20 UTC, spec 058 E.18, `entitlements/expiry.ts`: available units of lots past
+their last day move to `expired`, audited `session_units.expired`; non-allowance lots 7 and 1 days
+out emit `session-units-expiring` for the payer),
 `commerce-reconcile` (04:30 UTC, `POST /internal/commerce/reconcile`, row 2.46: each connected
 account's Stripe balance (available + pending) against the ledger's `cash` minus payouts in
 transit, plus unbooked payouts and intents / card refunds with no posting; one

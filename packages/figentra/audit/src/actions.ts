@@ -77,6 +77,7 @@ export type AuditTargetType =
   | "facility"
   | "facility_booking"
   | "session_booking"
+  | "session_units"
   // care services (agent-be-care)
   | "pickup_event"
   | "file"
@@ -217,6 +218,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   facility: "Facility",
   facility_booking: "Facility booking",
   session_booking: "Session booking",
+  session_units: "Session units",
   pickup_event: "Pickup",
   file: "File",
   person_link: "Academorix ID link",
@@ -488,6 +490,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "credit_note.issued": a("Credit note issued", "billing", "invoice", "create", "financial"),
   "wallet.credit_expired": a("Wallet credit expired", "billing", "wallet", "update", "financial"),
+  "session_units.expired": a(
+    "Session units expired",
+    "billing",
+    "session_units",
+    "update",
+    "financial",
+  ),
   "return.requested": a("Return requested", "billing", "return", "create", "financial"),
   "return.advanced": a("Return status changed", "billing", "return", "transition", "financial"),
   "dispute.opened": a("Dispute opened", "billing", "dispute", "create", "financial"),

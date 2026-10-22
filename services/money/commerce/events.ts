@@ -78,6 +78,24 @@ export interface WalletCreditedV1 {
   occurredAt: string;
 }
 
+/**
+ * Spec 058 E.18 — a lot of session units with units left is 7 or 1 days from its last day
+ * (`expiresOn`, inclusive). Ids and counts only; notifications tells the payer.
+ */
+export interface SessionUnitsExpiringV1 {
+  version: 1;
+  /** `session-units-expiring:<grantId>:<daysLeft>` — one notice per lot and threshold. */
+  dedupeKey: string;
+  tenantId: string;
+  grantId: string;
+  athleteId: string;
+  payerUserId: string;
+  units: number;
+  expiresOn: string;
+  daysLeft: number;
+  occurredAt: string;
+}
+
 export const invoiceChanged = new Topic<InvoiceChangedV1>("invoice-changed", {
   deliveryGuarantee: "at-least-once",
 });
@@ -87,6 +105,10 @@ export const refundChanged = new Topic<RefundChangedV1>("refund-changed", {
 });
 
 export const walletCredited = new Topic<WalletCreditedV1>("wallet-credited", {
+  deliveryGuarantee: "at-least-once",
+});
+
+export const sessionUnitsExpiring = new Topic<SessionUnitsExpiringV1>("session-units-expiring", {
   deliveryGuarantee: "at-least-once",
 });
 

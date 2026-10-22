@@ -226,6 +226,13 @@ export interface NotificationPayloads {
       /** Why the credit was given (staff-written), for the email. */
       reason?: string;
     };
+    /** Spec 058 E.18: unused session units of a lot expire in `daysLeft` days (7 or 1). */
+    session_units_expiring: {
+      grantId: string;
+      units: number;
+      expiresOn: string;
+      daysLeft: number;
+    };
     order_updated: { orderId: string; status: string };
     return_updated: { returnId: string; orderId: string; status: string };
     case_updated: { caseId: string; status: string };
@@ -921,6 +928,7 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     console: "/refunds",
   }),
   "payments.wallet_credit_added": () => ({ mobile: "/wallet", console: "/wallets" }),
+  "payments.session_units_expiring": () => ({ mobile: "/wallet", console: "/wallets" }),
   "payments.order_updated": (d) => ({
     mobile: `/orders/${s(d.orderId)}`,
     console: `/orders/${s(d.orderId)}`,

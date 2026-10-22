@@ -14,9 +14,11 @@ import {
 import {
   invoiceChanged,
   refundChanged,
+  sessionUnitsExpiring,
   walletCredited,
   type InvoiceChangedV1,
   type RefundChangedV1,
+  type SessionUnitsExpiringV1,
   type WalletCreditedV1,
 } from "../../money/commerce/events";
 import {
@@ -40,6 +42,7 @@ import { getOrm } from "./orm";
  *   commerce.invoice-changed   payments: invoice_issued / payment_received / payment_failed / payment_due
  *   commerce.refund-changed    payments: refund_requested / refund_decided / refund_failed
  *   commerce.wallet-credited   payments: wallet_credit_added
+ *   commerce.session-units-expiring  payments: session_units_expiring → the lot's payer
  *   scheduling.session-changed schedule: session_created / session_changed / session_cancelled; rsvp: rsvp_reminder
  *                              → the athletes' guardians (guardian_links read model)
  *   attendance.attendance-submitted  attendance: marked_absent → guardians of absent athletes
@@ -226,6 +229,37 @@ export async function onWallet(m: WalletCreditedV1): Promise<void> {
 export const _wallet = new Subscription(walletCredited, "notifications-wallet", {
   handler: onWallet,
 });
+
+/** Handler of `notifications-session-units` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
+export async function onUnitsExpiring(m: SessionUnitsExpiringV1): Promise<void> {
+  const when = m.daysLeft === 1 ? "tomorrow" : `in ${m.daysLeft} days`;
+  await deliverIntent(
+    m.tenantId,
+    notificationIntent("payments", "session_units_expiring", {
+      recipientUserId: m.payerUserId,
+      athleteId: m.athleteId,
+      createdAt: m.occurredAt,
+      dedupeKey: m.dedupeKey,
+      // No child name: the athlete id rides in the intent, the app shows whose lot it is.
+      title: `${m.units} unused session ${m.units === 1 ? "credit expires" : "credits expire"} ${when}`,
+      body: `Book a session by ${m.expiresOn} to use ${m.units === 1 ? "it" : "them"}.`,
+      data: {
+        grantId: m.grantId,
+        units: m.units,
+        expiresOn: m.expiresOn,
+        daysLeft: m.daysLeft,
+      },
+    }),
+  );
+}
+
+export const _unitsExpiring = new Subscription(
+  sessionUnitsExpiring,
+  "notifications-session-units",
+  {
+    handler: onUnitsExpiring,
+  },
+);
 
 /** Handler of `notifications-sessions` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onSessions(m: SessionChangedV1): Promise<void> {

@@ -1,7 +1,9 @@
+import { useMessageInbox } from "@academorix/api/react";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { useThemeColor } from "heroui-native";
 
 import { TAB_ICON } from "@/components/brand/tab-icons";
+import { composeAccessory } from "@/components/compose-accessory";
 import { NATIVE_TABS_DIRECTION, useScript, useT } from "@/lib/i18n";
 import { nativeTabsLabelStyle } from "@/lib/typography";
 import { useModuleOn } from "@/lib/modules";
@@ -15,6 +17,8 @@ export default function FamilyTabs() {
   const [tint, idle] = useThemeColor(["link", "muted"]);
   const t = useT();
   const script = useScript();
+  // The server decides who may compose (row 4.23 bottom accessory, iOS 26+).
+  const canCompose = useMessageInbox().data?.canCompose ?? false;
   const invoicesOn = useModuleOn("invoices");
   return (
     <NativeTabs
@@ -28,6 +32,7 @@ export default function FamilyTabs() {
       // Arabic labels in the brand's Arabic face, sized so five fit (lib/typography.ts).
       labelStyle={nativeTabsLabelStyle(script)}
     >
+      {composeAccessory(canCompose)}
       <NativeTabs.Trigger name="(home)">
         <NativeTabs.Trigger.Icon src={TAB_ICON.home} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.home")}</NativeTabs.Trigger.Label>

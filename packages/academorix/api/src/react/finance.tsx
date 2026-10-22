@@ -59,9 +59,13 @@ export const useFinanceSetup = () => {
   return useQuery({ queryKey: financeKeys.setup, queryFn: () => api.financeSetup() });
 };
 
-export const useExpenses = (q?: ExpenseQuery) => {
+export const useExpenses = (q?: ExpenseQuery, enabled = true) => {
   const api = useApi();
-  return useQuery({ queryKey: financeKeys.expenses(q), queryFn: () => api.adminExpenses(q) });
+  return useQuery({
+    queryKey: financeKeys.expenses(q),
+    queryFn: () => api.adminExpenses(q),
+    enabled,
+  });
 };
 
 export const useRecurringExpenses = (enabled = true) => {

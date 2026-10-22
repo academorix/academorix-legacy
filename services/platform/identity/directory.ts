@@ -25,14 +25,13 @@ export const userDirectory = api(
     guard(async () => {
       const ids = [...new Set(req.userIds)].slice(0, 500).map((id) => fromPublicId("user", id));
       if (ids.length === 0) return { users: [] };
-      const list = `{${ids.join(",")}}`; // uuids only (fromPublicId validated each)
       const out: DirectoryUserWire[] = [];
       for await (const r of db.query<{
         id: string;
         name: string;
         email: string;
         emailVerified: boolean;
-      }>`SELECT id, name, email, "emailVerified" FROM "user" WHERE id = ANY(${list}::text[])`)
+      }>`SELECT id, name, email, "emailVerified" FROM "user" WHERE id = ANY(${ids})`)
         out.push({
           userId: toPublicId("user", r.id),
           name: r.name,

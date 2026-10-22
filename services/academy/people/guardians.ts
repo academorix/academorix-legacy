@@ -54,7 +54,7 @@ async function viewOf(
   });
 }
 
-function checkLinkInput(input: {
+export function checkLinkInput(input: {
   guardian: Omit<GuardianDraftWire, "relationship">;
   relationship: string;
   custodyNote?: string | null;
@@ -102,100 +102,110 @@ export const upsertGuardianLink = api(
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "upsertGuardianLink", key: req.idempotencyKey },
-        async () => {
-          const orm = await getOrm();
-          const athlete = await withTenant(orm, a, async (em) => {
-            const v = await loadViewer(em, a);
-            const { athlete } = await visibleAthlete(em, v, req.athleteId);
-            if (!can(a, "guardians.manage", athlete.scopePath))
-              throw APIError.permissionDenied("your role can't manage guardians");
-            return athlete;
-          });
-          const g = await resolveGuardian(
-            a.tenantID,
-            identityOf({ ...req.guardian, relationship: req.relationship }),
-          );
-          const { before, isNew } = await withTenant(orm, a, async (em) => {
-            const prev = await em.findOne(GuardianLinkRow, {
-              athleteId: athlete.id as never,
-              userId: g.userId as never,
-            });
-            const before = prev
-              ? { relationship: prev.relationship, isPrimary: prev.isPrimary }
-              : null;
-            if (prev && req.isPrimary === false && prev.isPrimary) {
-              const links = await em.find(GuardianLinkRow, { athleteId: athlete.id as never });
-              if (links.length > 1) {
-                prev.isPrimary = false;
-                const next = links
-                  .filter((l) => l.userId !== g.userId)
-                  .sort((x, y) => x.order - y.order)[0]!;
-                next.isPrimary = true;
-                renumber(links);
-              }
-            }
-            await linkGuardian(
-              em,
-              a.tenantID,
-              athlete.id,
-              g,
-              {
-                relationship: req.relationship as Relationship,
-                isPrimary: req.isPrimary === false ? undefined : req.isPrimary,
-                order: req.order,
-                custodyNote:
-                  req.custodyNote === undefined ? undefined : req.custodyNote?.trim() || null,
-                canPickUp: req.canPickUp,
-                communication: req.communication as CommunicationPrefs | undefined,
-                consents: req.consents as Partial<Record<ConsentKind, boolean>>,
-              },
-              actorOf(a),
-            );
-            await em.flush();
-            return { before, isNew: !prev };
-          });
-          if (isNew) {
-            await afterGuardianLinked(a.tenantID, athlete.id, g.userId, "linked");
-            await inviteGuardians(
-              a.tenantID,
-              athlete.id,
-              { userId: a.userID, name: a.displayName },
-              a,
-            );
-          }
-          await recordAudit(a, a.tenantID, {
-            action: "guardian_link.saved",
-            scopePath: athlete.scopePath,
-            target: {
-              type: "guardian_link",
-              id: `${athlete.id}:${g.userId}`,
-              label: `${g.firstName} ${g.lastName}`,
-              athleteId: athlete.id,
-            },
-            changes: [
-              {
-                field: "relationship",
-                before: before?.relationship,
-                after: req.relationship,
-                class: "public",
-              },
-              {
-                field: "isPrimary",
-                before: before?.isPrimary,
-                after: req.isPrimary ?? before?.isPrimary ?? false,
-                class: "public",
-              },
-              ...(req.custodyNote !== undefined
-                ? [{ field: "custodyNote", after: req.custodyNote, class: "pii" }]
-                : []),
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
-          return viewOf(a.tenantID, athlete.id, g.userId);
-        },
+        () => saveGuardianLinkAs(a, req),
       );
     }),
 );
+
+/**
+ * Link a guardian or edit an existing link as the caller — the body of `upsertGuardianLink`,
+ * shared with the guardian CSV import. Checks `guardians.manage` on the athlete; the caller
+ * runs `checkLinkInput` first.
+ */
+export async function saveGuardianLinkAs(
+  a: ReturnType<typeof tenantCaller>,
+  req: Omit<UpsertGuardianLinkRequest, "idempotencyKey"> & { idempotencyKey: string },
+): Promise<GuardianViewWire> {
+  const orm = await getOrm();
+  const athlete = await withTenant(orm, a, async (em) => {
+    const v = await loadViewer(em, a);
+    const { athlete } = await visibleAthlete(em, v, req.athleteId);
+    if (!can(a, "guardians.manage", athlete.scopePath))
+      throw APIError.permissionDenied("your role can't manage guardians");
+    return athlete;
+  });
+  const g = await resolveGuardian(
+    a.tenantID,
+    identityOf({ ...req.guardian, relationship: req.relationship }),
+  );
+  const { before, isNew } = await withTenant(orm, a, async (em) => {
+    const prev = await em.findOne(GuardianLinkRow, {
+      athleteId: athlete.id as never,
+      userId: g.userId as never,
+    });
+    const before = prev
+      ? { relationship: prev.relationship, isPrimary: prev.isPrimary }
+      : null;
+    if (prev && req.isPrimary === false && prev.isPrimary) {
+      const links = await em.find(GuardianLinkRow, { athleteId: athlete.id as never });
+      if (links.length > 1) {
+        prev.isPrimary = false;
+        const next = links
+          .filter((l) => l.userId !== g.userId)
+          .sort((x, y) => x.order - y.order)[0]!;
+        next.isPrimary = true;
+        renumber(links);
+      }
+    }
+    await linkGuardian(
+      em,
+      a.tenantID,
+      athlete.id,
+      g,
+      {
+        relationship: req.relationship as Relationship,
+        isPrimary: req.isPrimary === false ? undefined : req.isPrimary,
+        order: req.order,
+        custodyNote:
+          req.custodyNote === undefined ? undefined : req.custodyNote?.trim() || null,
+        canPickUp: req.canPickUp,
+        communication: req.communication as CommunicationPrefs | undefined,
+        consents: req.consents as Partial<Record<ConsentKind, boolean>>,
+      },
+      actorOf(a),
+    );
+    await em.flush();
+    return { before, isNew: !prev };
+  });
+  if (isNew) {
+    await afterGuardianLinked(a.tenantID, athlete.id, g.userId, "linked");
+    await inviteGuardians(
+      a.tenantID,
+      athlete.id,
+      { userId: a.userID, name: a.displayName },
+      a,
+    );
+  }
+  await recordAudit(a, a.tenantID, {
+    action: "guardian_link.saved",
+    scopePath: athlete.scopePath,
+    target: {
+      type: "guardian_link",
+      id: `${athlete.id}:${g.userId}`,
+      label: `${g.firstName} ${g.lastName}`,
+      athleteId: athlete.id,
+    },
+    changes: [
+      {
+        field: "relationship",
+        before: before?.relationship,
+        after: req.relationship,
+        class: "public",
+      },
+      {
+        field: "isPrimary",
+        before: before?.isPrimary,
+        after: req.isPrimary ?? before?.isPrimary ?? false,
+        class: "public",
+      },
+      ...(req.custodyNote !== undefined
+        ? [{ field: "custodyNote", after: req.custodyNote, class: "pii" }]
+        : []),
+    ],
+    idempotencyKey: req.idempotencyKey,
+  });
+  return viewOf(a.tenantID, athlete.id, g.userId);
+}
 
 interface RemoveGuardianLinkRequest {
   idempotencyKey: Header<"Idempotency-Key">;

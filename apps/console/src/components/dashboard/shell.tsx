@@ -1,5 +1,5 @@
 import { useRegisterPushDevice, useSupportSession, useTenantContext } from "@academorix/api/react";
-import { fullName, initials } from "@academorix/domain";
+import { avatarRoleFor, fullName } from "@academorix/domain";
 import {
   ArrowDownToSquare,
   ArrowRightFromSquare,
@@ -82,7 +82,7 @@ import { NotificationBell } from "./notifications/bell";
 import { HeaderScopeCombobox } from "./pickers";
 import { Pictogram } from "./pictogram";
 import { rememberRoute } from "./settings/settings-shell";
-import { InitialsAvatar } from "./ui";
+import { RoleAvatar } from "./role-avatar";
 import { ShellLayoutProvider, useShellLayout, useShellLayoutState } from "./layout/shell-layout";
 import { Wordmark } from "./wordmark";
 
@@ -489,7 +489,7 @@ function UserMenu({ phone }: { phone: boolean }) {
       variant="ghost"
       onPress={phone ? () => setSheetOpen(true) : undefined}
     >
-      <InitialsAvatar className="size-7" text={initials(me.user)} />
+      <RoleAvatar className="size-7" name={name} role={avatarRoleFor(me.consoleRole ?? "viewer")} />
       <span className="hidden text-start lg:block">
         <span className="block text-sm leading-tight font-semibold">{name}</span>
         <span className="block text-xs leading-tight text-muted">

@@ -10,6 +10,7 @@
  */
 import type {
   Availability,
+  BatchSummary,
   InjuryStatus,
   BoardContent,
   Drill,
@@ -217,6 +218,11 @@ export type BoardDraft = {
   drillId?: Id<"drill"> | null;
   /** Required on update (optimistic lock). */
   version?: number;
+  /**
+   * The operation batches committed since the last save (`summarizeBatches`): one audit event
+   * each, ids and counts only.
+   */
+  batches?: readonly BatchSummary[];
 };
 
 export type PlanDraft = PlanContent & {
@@ -248,6 +254,13 @@ export interface StudioApi {
   studioBoard(id: Id<"board">): Promise<StudioBoardView>;
   /** Creates (no id) or updates (id + version). `aborted` when someone saved first. */
   saveStudioBoard(input: Idempotent & BoardDraft): Promise<StudioBoardView>;
+  /**
+   * Live Boards: report committed operation batches (no save carries them while the server
+   * persists the document). Editors of the board only.
+   */
+  recordStudioBoardBatches(
+    input: Idempotent & { id: Id<"board">; batches: readonly BatchSummary[] },
+  ): Promise<{ recorded: number }>;
   /**
    * Studio AI: proposed edits to the board on screen and a preview — nothing is saved. Apply
    * replays `ops` with `applyAiOps` (undoable), then the normal save; reject discards it.

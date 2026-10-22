@@ -18,6 +18,7 @@ export const recordKeys = {
 export const activityKeys = {
   thread: (type: RecordType, id: string) => ["activity", type, id] as const,
   mentionable: ["activity", "mentionable"] as const,
+  mentionableOn: (type: RecordType, id: string) => ["activity", "mentionable", type, id] as const,
 };
 
 type RefLoader = (publicId: string) => Promise<RecordRef | null>;
@@ -160,11 +161,20 @@ export const useRecordActivity = (entityType: RecordType, entityId: string | nul
   });
 };
 
-export const useActivityMentionable = (enabled = true) => {
+/**
+ * Who a comment can mention. Pass the record for a thread whose readers differ from the
+ * workspace (a Coach Studio board: its coaches too).
+ */
+export const useActivityMentionable = (
+  enabled = true,
+  record?: { entityType: RecordType; entityId: string },
+) => {
   const api = useApi();
   return useQuery({
-    queryKey: activityKeys.mentionable,
-    queryFn: () => api.activityMentionable(),
+    queryKey: record
+      ? activityKeys.mentionableOn(record.entityType, record.entityId)
+      : activityKeys.mentionable,
+    queryFn: () => api.activityMentionable(record),
     enabled,
     staleTime: 5 * 60_000,
   });

@@ -126,3 +126,27 @@ export interface PrivateBookingChangedV1 {
 export const privateBookingChanged = new Topic<PrivateBookingChangedV1>("private-booking-changed", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `scheduling.session-booking-changed` v1 — a seat on a bookable session was taken or given back
+ * (spec 058 E.11, ADR 0020 §5). Commerce applies the booking's locked cancellation policy to its
+ * units (E.15); `at` is when the change happened, so a late cancel is judged on that time, not on
+ * delivery. Ids and times only.
+ */
+export interface SessionBookingChangedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  bookingId: string;
+  eventId: string;
+  athleteId: string;
+  scopePath: string;
+  kind: "booked" | "cancelled";
+  startsAt: string;
+  at: string;
+  occurredAt: string;
+}
+
+export const sessionBookingChanged = new Topic<SessionBookingChangedV1>("session-booking-changed", {
+  deliveryGuarantee: "at-least-once",
+});

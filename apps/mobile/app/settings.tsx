@@ -21,6 +21,7 @@ import { useSession } from "@/lib/session";
 import { biometricGate } from "@/lib/identity";
 import { biometricName, setBiometricPref, useBiometrics } from "@/lib/biometrics";
 import { useDigitsPreference, useI18n } from "@/lib/i18n";
+import { staffLockRequired } from "@/lib/staff";
 
 export default function Settings() {
   const { me, persona } = useSession();
@@ -28,6 +29,7 @@ export default function Settings() {
   const staff = !!me?.consoleRole || persona === "coach";
   const { t, locale, setLocale } = useI18n();
   const { digits, setDigits } = useDigitsPreference();
+  const lockRequired = staffLockRequired(persona);
   const version = Constants.expoConfig?.version ?? "—";
   const build =
     Platform.OS === "ios"
@@ -142,16 +144,18 @@ export default function Settings() {
                 {t("mobile.settings.unlockWith", { method: faceId })}
               </ListGroup.ItemTitle>
               <ListGroup.ItemDescription className="font-body">
-                {canUseBiometrics
-                  ? t("mobile.settings.unlockDescription")
-                  : t("mobile.settings.unlockUnavailable")}
+                {lockRequired
+                  ? t("mobile.settings.unlockRequiredStaff")
+                  : canUseBiometrics
+                    ? t("mobile.settings.unlockDescription")
+                    : t("mobile.settings.unlockUnavailable")}
               </ListGroup.ItemDescription>
             </ListGroup.ItemContent>
             <ListGroup.ItemSuffix>
               <Switch
                 testID="settings.biometricUnlock"
-                isDisabled={!canUseBiometrics || !prefs}
-                isSelected={!!prefs?.unlock}
+                isDisabled={lockRequired || !canUseBiometrics || !prefs}
+                isSelected={lockRequired || !!prefs?.unlock}
                 onSelectedChange={(on) => void toggleBiometric("unlock", on)}
                 accessibilityLabel={t("mobile.settings.unlockWith", { method: faceId })}
               />

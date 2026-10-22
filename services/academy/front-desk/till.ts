@@ -340,6 +340,8 @@ export const takeTillPayment = api(
           const orm = await getOrm();
           const till = await withTenant(orm, a, (em) => openTillOf(em, a));
           if (!till) throw APIError.failedPrecondition("Open your till before taking a payment");
+          // Read before taking money: unreadable settings refuse the payment, not just the receipt.
+          const prefix = await receiptPrefix();
           const before = await commerce.adminOrder({ id: req.orderId });
           // Cash without a slip number: the order number is the commerce reference.
           const reference = req.reference.trim() || before.number;
@@ -349,7 +351,6 @@ export const takeTillPayment = api(
             method: req.method as TillPaymentMethod,
             reference,
           });
-          const prefix = await receiptPrefix();
           const amountMinor =
             after.paidAtDesk?.amountMinor || before.invoice?.amountDue.amountMinor || 0;
           const m = await withTenant(orm, a, async (em) => {

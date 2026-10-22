@@ -1,5 +1,13 @@
-import { useAdminAthletes, useAthleteDataExport } from "@academorix/api/react";
+import { isApiError } from "@academorix/api";
+import {
+  useAcademyClosure,
+  useAdminAthletes,
+  useAthleteDataExport,
+  useCancelAcademyClosure,
+  useCloseAcademy,
+} from "@academorix/api/react";
 import { DEFAULT_RETENTION, VISITOR_RETENTION_DAYS, type Id } from "@academorix/domain";
+import { useTenant } from "@academorix/tenancy";
 import { ArrowDownToLine } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState } from "react";
@@ -7,7 +15,10 @@ import { useState } from "react";
 import { notify } from "@/components/platform/notify";
 import { useI18n } from "@/lib/i18n";
 
+import { formatDate } from "../format";
 import { EntityCombobox } from "../pickers";
+import { ReasonDialog } from "../reason-dialog";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { SettingsRow, SettingsRows } from "./kit";
 
 /*
@@ -102,6 +113,79 @@ export function DataExportBody() {
         </Button>
       </div>
       <p className="type-small text-muted">{t("console.settings.privacy.exportScope")}</p>
+    </div>
+  );
+}
+
+/**
+ * Close the academy (docs/policies/tenant-erasure.md, row 7.10): the owner types the academy's
+ * name; 30 read-only days follow, cancellable here, then the data is erased. Who may do it is the
+ * server's answer (`GET /tenancy/close` refuses everyone but the owner).
+ */
+export function CloseAcademyBody() {
+  const { t } = useI18n();
+  const academy = useTenant().tenant?.name ?? "";
+  const closure = useAcademyClosure();
+  const close = useCloseAcademy();
+  const cancel = useCancelAcademyClosure();
+  const [confirm, setConfirm] = useState(false);
+
+  if (closure.isPending)
+    return <RowsSkeleton label={t("console.settings.privacy.close.loading")} rows={1} />;
+  if (closure.isError)
+    return isApiError(closure.error, "permission_denied") ? (
+      <p className="type-small text-muted">{t("console.settings.privacy.close.ownerOnly")}</p>
+    ) : (
+      <ErrorNote error={closure.error} onRetry={() => void closure.refetch()} />
+    );
+  const c = closure.data;
+
+  if (c.status === "erasing")
+    return <p className="type-small text-muted">{t("console.settings.privacy.close.erasing")}</p>;
+
+  if (c.status === "closing")
+    return (
+      <div className="space-y-3">
+        <p className="type-small text-muted" role="status">
+          {t("console.settings.privacy.close.closing", {
+            date: c.eraseAfter ? formatDate(c.eraseAfter) : "",
+          })}
+        </p>
+        <Button
+          isPending={cancel.isPending}
+          variant="secondary"
+          onPress={() =>
+            void cancel.mutateAsync({}).then(
+              () => notify.success(t("console.settings.privacy.close.cancelled")),
+              (e: unknown) => notify.apiError(e),
+            )
+          }
+        >
+          {t("console.settings.privacy.close.cancel")}
+        </Button>
+      </div>
+    );
+
+  return (
+    <div className="space-y-3">
+      <p className="type-small text-muted">{t("console.settings.privacy.close.body")}</p>
+      <Button variant="danger" onPress={() => setConfirm(true)}>
+        {t("console.settings.privacy.close.action")}
+      </Button>
+      <ReasonDialog
+        body={t("console.settings.privacy.close.confirmBody")}
+        confirmLabel={t("console.settings.privacy.close.action")}
+        isOpen={confirm}
+        reasonHint={t("console.settings.privacy.close.typeHint")}
+        reasonLabel={t("console.settings.privacy.close.typeName", { name: academy })}
+        requiredMessage={t("console.settings.privacy.close.typeRequired")}
+        title={t("console.settings.privacy.close.confirmTitle")}
+        onConfirm={async (name) => {
+          await close.mutateAsync({ academyName: name });
+          notify.success(t("console.settings.privacy.close.started"));
+        }}
+        onOpenChange={setConfirm}
+      />
     </div>
   );
 }

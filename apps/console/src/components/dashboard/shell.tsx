@@ -1,9 +1,10 @@
-import { useSupportSession, useTenantContext } from "@academorix/api/react";
+import { useRegisterPushDevice, useSupportSession, useTenantContext } from "@academorix/api/react";
 import { fullName, initials } from "@academorix/domain";
 import {
   ArrowDownToSquare,
   ArrowRightFromSquare,
   Bars,
+  Bell,
   ChevronsExpandVertical,
   LayoutSideContentLeft,
   Magnifier,
@@ -24,13 +25,16 @@ import { useConsent, useTrack } from "@academorix/analytics/react";
 import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
+import { WorkspaceHintSwitch } from "@/lib/workspace-hint-switch";
 import { listenMenu } from "@/lib/desktop";
 import { promptInstall, useCanInstall } from "@/lib/install-prompt";
+import { currentWebPushToken, subscribeWebPush, webPushAvailable } from "@/lib/web-push";
 import { TenantLabels, useI18n, useLabel, useT } from "@/lib/i18n";
 import { physicalSide } from "@academorix/i18n";
 import { useTenant } from "@academorix/tenancy";
 import {
   LanguageMenu,
+  notify,
   OPEN_PALETTE_EVENT,
   OPEN_PREFERENCES_EVENT,
   OPEN_SHORTCUTS_EVENT,
@@ -393,6 +397,30 @@ function UserMenu({ phone }: { phone: boolean }) {
   const support = useSupportSession().data;
   const operator = support?.operator === true && !support.actingFor;
   const canInstall = useCanInstall();
+  // Browser push (11.17): offered until this browser is subscribed; refused ⇒ never offered again.
+  const registerPush = useRegisterPushDevice();
+  const [pushOn, setPushOn] = useState(true);
+  useEffect(() => {
+    void currentWebPushToken()
+      .then((token) => setPushOn(token !== null))
+      .catch(() => undefined);
+  }, []);
+  const turnOnPush = async () => {
+    try {
+      const token = await subscribeWebPush();
+      if (!token) {
+        notify.danger(t("console.shell.pushRefused"));
+        return;
+      }
+      await registerPush.mutateAsync({ platform: "web", token });
+      setPushOn(true);
+      notify.success(t("console.shell.pushOn"));
+    } catch (e) {
+      notify.danger(t("console.shell.pushFailed"), {
+        description: e instanceof Error ? e.message : undefined,
+      });
+    }
+  };
   if (!me) return null;
   const name = fullName(me.user);
   const run = (key: string) => {
@@ -401,6 +429,7 @@ function UserMenu({ phone }: { phone: boolean }) {
     if (key === "operator") void navigate("/operator");
     if (key === "privacy") openPrivacyChoices();
     if (key === "install") void promptInstall();
+    if (key === "push") void turnOnPush();
     if (key === "sign-out") void signOut().then(() => navigate("/signed-out", { replace: true }));
   };
   const entries = [
@@ -425,6 +454,15 @@ function UserMenu({ phone }: { phone: boolean }) {
             id: "install",
             label: t("console.shell.installApp"),
             icon: <ArrowDownToSquare aria-hidden className="size-4" />,
+          },
+        ]
+      : []),
+    ...(!pushOn && webPushAvailable()
+      ? [
+          {
+            id: "push",
+            label: t("console.shell.enablePush"),
+            icon: <Bell aria-hidden className="size-4" />,
           },
         ]
       : []),
@@ -691,6 +729,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                 {/* The Impersonation Banner (spec 046) sits above the top bar and sticks with it, so
                     it stays on screen on every page while a support session is active. */}
                 <ImpersonationBanner />
+                <WorkspaceHintSwitch />
                 <div className="flex min-h-14 items-center gap-1 border-b border-separator ps-1.5 pe-1.5 sm:gap-1.5 sm:px-4">
                   <Button
                     isIconOnly

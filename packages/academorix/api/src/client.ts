@@ -346,6 +346,10 @@ export interface AcademorixClient
   demoAccounts(): Promise<readonly DemoAccount[]>;
   /** Request account deletion (App Store guideline 5.1.1(v)). */
   requestAccountDeletion(input: Idempotent): Promise<void>;
+  /** Profile completion (spec 057 V.35): the caller's own preferred name; null clears it. */
+  saveMyProfile(
+    input: Idempotent & { preferredName: string | null },
+  ): Promise<{ preferredName: string | null }>;
 
   // tenant
   tenantContext(): Promise<TenantContext>;

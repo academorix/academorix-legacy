@@ -1,3 +1,4 @@
+import { useTrack } from "@academorix/analytics/react";
 import { newIdempotencyKey, type OrderView, type PayLink } from "@academorix/api";
 import { CopyValue, notify } from "@/components/platform";
 import {
@@ -60,6 +61,7 @@ function TakePaymentBody({ order }: { order: OrderView }) {
   const t = useT();
   const { toastError } = useCommerceToasts();
   const direct = useRecordDeskPayment();
+  const track = useTrack();
   const viaTill = useTakeTillPayment();
   const till = useTillState(useDeskCan("payments.record_desk").can).data?.session;
   const onTill = till?.status === "open" && till.mine;
@@ -90,6 +92,13 @@ function TakePaymentBody({ order }: { order: OrderView }) {
       const input = { idempotencyKey: key, orderId: order.id, method, reference: reference.trim() };
       const receipt = onTill ? (await viaTill.mutateAsync(input)).receiptNumber : null;
       if (!onTill) await direct.mutateAsync(input);
+      if (order.invoice)
+        track("invoice_paid", {
+          invoice_id: order.invoice.id,
+          currency: due.currency,
+          amount_minor: due.amountMinor,
+          method: method === "cash" ? "cash" : "card",
+        });
       notify.success(t("console.commerce.takePayment.toast", { amount: money(due) }), {
         description: `${receipt ? `${receipt} · ` : ""}${order.number} · ${
           method === "cash"

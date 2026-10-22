@@ -128,7 +128,12 @@ describe("sales & billing v1.0 keys", () => {
     const copy = reg["emails.finance.copyTo"]!.validate!;
     expect(copy(["accounts@academy.ae"], ctx)).toBeNull();
     expect(copy(["nope"], ctx)).not.toBeNull();
-    expect(copy(Array.from({ length: 6 }, (_, i) => `a${i}@x.ae`), ctx)).not.toBeNull();
+    expect(
+      copy(
+        Array.from({ length: 6 }, (_, i) => `a${i}@x.ae`),
+        ctx,
+      ),
+    ).not.toBeNull();
     expect(reg["payments.methods"]!.validate!([], ctx)).not.toBeNull();
   });
 });

@@ -121,15 +121,18 @@ run_id="$(printf '%s' "$resp" | json 'v=>v.runId')"
 status_path="$(printf '%s' "$resp" | json 'v=>v.statusPath')"
 echo "queued run $run_id ($(printf '%s' "$resp" | json 'v=>v.status'))"
 
-deadline=$((SECONDS + 45 * 60))
+# The run is a chain of short steps; it may take 30+ minutes. Poll every 60 s (the status
+# endpoint shares the per-IP rate limit with the trigger, 20 calls per 15 minutes: 15 s and
+# 30 s polls both ran into 429s).
+deadline=$((SECONDS + 90 * 60))
 while ((SECONDS < deadline)); do
-  sleep 15
+  sleep 60
   out="$(get "$status_path")"
   code="${out##*$'\n'}"
   resp="${out%$'\n'*}"
   [[ "$code" == "200" ]] || { echo "status check failed ($code), retrying"; continue; }
   status="$(printf '%s' "$resp" | json 'v=>v.status')"
-  echo "  $(date -u +%H:%M:%S)  $status"
+  echo "  $(date -u +%H:%M:%S)  $status$(printf '%s' "$resp" | json 'v=>v.stepsTotal?`  ${v.stepsDone}/${v.stepsTotal} steps, at ${v.currentStep??"-"}`:""')"
   case "$status" in
     succeeded)
       printf '%s' "$resp" | json 'v=>{const r=v.result,c=r.coverage;
@@ -148,5 +151,5 @@ while ((SECONDS < deadline)); do
       ;;
   esac
 done
-echo "gave up waiting after 45 minutes; check run $run_id later: GET $status_path" >&2
+echo "gave up waiting after 90 minutes; check run $run_id later: GET $status_path" >&2
 exit 1

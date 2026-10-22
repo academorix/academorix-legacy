@@ -43,7 +43,10 @@ export default function FamilyHome() {
             c.nextEvent.mine.some((r) => r.status === "pending"),
         )?.athlete.id;
         return (
-          <Screen onRefresh={() => Promise.all([q.refetch(), news.refetch()])}>
+          <Screen
+            testID="home.content"
+            onRefresh={() => Promise.all([q.refetch(), news.refetch()])}
+          >
             <AcademyHeader title={t("mobile.family.home.hi", { name: me.user.firstName })} />
             <FirstRunChecklist />
 

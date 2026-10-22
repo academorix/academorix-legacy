@@ -81,6 +81,12 @@ export interface PrivateBookingView {
    * `markNoShow` for the session's coach or staff once it has started.
    */
   can: { cancel: boolean; markNoShow: boolean };
+  /**
+   * The server's quote for the paying guardian while he may cancel (§13.4): free until
+   * `freeUntil` (the academy's `privateSessions.cancelHoursBefore`); after it `late` is true and
+   * `fee` — his own invoiced share, null for a free session — stays to pay. Null for staff.
+   */
+  cancelQuote: { freeUntil: Iso; late: boolean; fee: Money | null } | null;
 }
 
 export interface PrivateSessionsBoard {

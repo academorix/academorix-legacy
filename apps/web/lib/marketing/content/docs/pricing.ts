@@ -68,7 +68,12 @@ const yearly = (plan: AcademyPlanId, usd: number): PriceTable =>
 type Gulf = Pick<Required<PriceTable>, "QAR" | "KWD" | "BHD" | "OMR">;
 
 /** Per-athlete overage, a landing-only commercial term: AED (= SAR), the Gulf points (row 5.16) and USD. */
-const p = (aed: number, gulf: Gulf, USD: number): PriceTable => ({ AED: aed, SAR: aed, ...gulf, USD });
+const p = (aed: number, gulf: Gulf, USD: number): PriceTable => ({
+  AED: aed,
+  SAR: aed,
+  ...gulf,
+  USD,
+});
 
 /** A plan's file storage in GB from the platform price list (null = unlimited). */
 const storageGb = (plan: AcademyPlanId): number | null => {

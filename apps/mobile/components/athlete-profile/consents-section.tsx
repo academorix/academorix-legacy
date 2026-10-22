@@ -1,7 +1,7 @@
 import { isApiError, type ConsentSummary } from "@academorix/api";
 import { useSetConsents } from "@academorix/api/react";
 import type { ConsentKind, Id } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { ListGroup, Switch } from "heroui-native";
 import { X } from "lucide-react-native";
 import { Alert, Text } from "react-native";

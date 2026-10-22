@@ -759,14 +759,9 @@ test.describe("attendance: tenant isolation", () => {
       "save",
     );
     hidden(await send(tenantB, "tenantB", "PUT", `/attendance/${w.open}/lock`), "lock");
-    const rate = await send(tenantB, "tenantB", "GET", `/attendance/athletes/${a}`);
-    verify(
-      rate.status < 500 && (!rate.ok || rec(rate.json).rate === null),
-      rate,
-      "tenantB",
-      "isolation",
-      "tenant B must see no attendance for tenant A's athlete",
-    );
+    // 2.37 finding L.1: a cross-tenant athlete id answers not_found (never the old 200 with a
+    // null rate, which leaked that the athlete exists).
+    hidden(await send(tenantB, "tenantB", "GET", `/attendance/athletes/${a}`), "athlete rate");
     const sum = await send(tenantB, "tenantB", "GET", "/attendance/registers", {
       query: { eventIds: [w.open], tenantId: "ten_spoof" },
     });

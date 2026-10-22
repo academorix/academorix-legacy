@@ -36,12 +36,7 @@ import { ConfirmDialog } from "../crud/confirm-dialog";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { formatDate } from "../format";
 import { useUrlView } from "../layout";
-import {
-  Person360,
-  Person360Actions,
-  type Person360Action,
-  type PersonTab,
-} from "../people/person-360";
+import { Person360, type Person360Action, type PersonTab } from "../people/person-360";
 import { SportTag } from "../programme";
 import { CredentialChip, useSafetyLabels } from "../safety/kit";
 import { ToneChip } from "../tone-chip";
@@ -127,7 +122,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
   const file = useStaffFile(staffId);
   const { tenant } = useTenant();
   const row = staff.data?.find((r) => r.staff.id === staffId) ?? null;
-  const photo = useFileDownloadUrl(row?.staff.photoFileId ?? null);
+  const photo = useFileDownloadUrl(row?.staff.photoFileId ?? null, "256");
   const base = `${coaches ? "/people/coaches" : "/people/staff"}/${staffId ?? ""}`;
   const child = useChild(base);
   const canEdit = useAllowed("branches", "edit");
@@ -233,15 +228,11 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
 
   return (
     <Person360
-      actions={
-        <Person360Actions
-          actions={actions}
-          name={name}
-          onAction={(a) =>
-            a === "expense" ? recordExpense() : a === "verify" ? verify.run(name) : child(a)
-          }
-        />
-      }
+      menu={{
+        actions,
+        onAction: (a) =>
+          a === "expense" ? recordExpense() : a === "verify" ? verify.run(name) : child(a),
+      }}
       cancelLabel={t("console.people360.close")}
       chips={
         <>

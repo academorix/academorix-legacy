@@ -16349,5 +16349,22 @@
   "mobile.staff.inbox.allNotifications": "Все уведомления",
   "mobile.staff.inbox.allNotificationsHint": "Все уведомления с папками и фильтрами",
   "mobile.switchProfile.firstRun.title": "Выберите режим",
-  "mobile.switchProfile.firstRun.body": "У вас несколько ролей в этой академии. Выберите, с какого режима начать. Переключиться можно в любой момент в профиле."
+  "mobile.switchProfile.firstRun.body": "У вас несколько ролей в этой академии. Выберите, с какого режима начать. Переключиться можно в любой момент в профиле.",
+  "console.studio.menu.commentHere": "Комментировать здесь",
+  "console.studio.conflict.title": "Удалено, пока вы редактировали",
+  "console.studio.conflict.body": "Кто-то другой убрал {what} с доски, пока вы это меняли.",
+  "console.studio.conflict.more": "После этого нужно проверить ещё {count, plural, one {# изменение} few {# изменения} many {# изменений} other {# изменения}}.",
+  "console.studio.conflict.accept": "Оставить удалённым",
+  "console.studio.conflict.restore": "Вернуть",
+  "console.studio.comments.hint": "Выберите игрока или элемент, чтобы закрепить на нём комментарий, или щёлкните доску правой кнопкой и выберите «Комментировать здесь».",
+  "console.studio.comments.pinLabel": "Комментарий {n}, автор {author}",
+  "console.studio.comments.detached": "Элемент, к которому он был привязан, удалён",
+  "console.studio.comments.kind.arrow": "Стрелка",
+  "console.studio.comments.kind.zone": "Зона",
+  "console.studio.comments.kind.equipment": "Инвентарь",
+  "console.studio.comments.kind.note": "Заметка",
+  "console.studio.comments.thisPoint": "эта точка",
+  "console.activity.showPin": "Показать метку {n} на доске",
+  "console.activity.onBoard": "На доске",
+  "console.activity.pinTo": "Закреплено: {what}"
 }

@@ -16349,5 +16349,22 @@
   "mobile.staff.inbox.allNotifications": "All notifications",
   "mobile.staff.inbox.allNotificationsHint": "Every notification, with folders and filters",
   "mobile.switchProfile.firstRun.title": "Choose your view",
-  "mobile.switchProfile.firstRun.body": "You have more than one role at this academy. Pick the view to open with. You can switch any time from your profile."
+  "mobile.switchProfile.firstRun.body": "You have more than one role at this academy. Pick the view to open with. You can switch any time from your profile.",
+  "console.studio.menu.commentHere": "Comment here",
+  "console.studio.conflict.title": "Deleted while you were editing",
+  "console.studio.conflict.body": "Someone else removed {what} from the board while you were changing it.",
+  "console.studio.conflict.more": "{count, plural, one {# more change} other {# more changes}} to review after this one.",
+  "console.studio.conflict.accept": "Leave it deleted",
+  "console.studio.conflict.restore": "Put it back",
+  "console.studio.comments.hint": "Select a player or an element to pin your comment to it, or right-click the board and choose “Comment here”.",
+  "console.studio.comments.pinLabel": "Comment {n} by {author}",
+  "console.studio.comments.detached": "The element it was on was removed",
+  "console.studio.comments.kind.arrow": "Arrow",
+  "console.studio.comments.kind.zone": "Zone",
+  "console.studio.comments.kind.equipment": "Equipment",
+  "console.studio.comments.kind.note": "Note",
+  "console.studio.comments.thisPoint": "this point",
+  "console.activity.showPin": "Show pin {n} on the board",
+  "console.activity.onBoard": "On the board",
+  "console.activity.pinTo": "Pinned to {what}"
 }

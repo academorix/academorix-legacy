@@ -43,12 +43,14 @@ tags: [journey, coach, smoke]
 # Tap the first athlete in the roster (assumes at least one)
 - tapOn: ".*" # athlete row (name pattern)
 - extendedWaitUntil:
-    visible: "Award special card"
+    visible:
+      id: "playerCard.award.*"
     timeout: 15000
 - takeScreenshot: coach-award-03-athlete
 
 # Open the award sheet
-- tapOn: "Award special card"
+- tapOn:
+    id: "playerCard.award.*"
 - extendedWaitUntil:
     visible: "Award a special card"
     timeout: 15000

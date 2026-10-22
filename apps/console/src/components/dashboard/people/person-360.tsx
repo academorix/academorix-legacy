@@ -1,3 +1,4 @@
+import type { AvatarRole } from "@academorix/domain";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Ellipsis, type Pencil } from "@gravity-ui/icons";
 import { Button, Description, Dropdown, Label, Tabs } from "@heroui/react";
@@ -8,7 +9,7 @@ import { CopyId } from "@/components/platform/copy-id";
 import { useT } from "@/lib/i18n";
 
 import { ResourceDrawer, type DrawerAction } from "../drawer";
-import { InitialsAvatar } from "../ui";
+import { RoleAvatar } from "../role-avatar";
 import { person360ContextActions } from "./person-360-menu";
 
 /*
@@ -98,9 +99,9 @@ export function Person360Actions({
 
 export interface Person360Props {
   name: string;
-  /** Round photo; initials when absent. */
+  /** Round photo; the branded role avatar when absent (ACA-503). */
   photoUrl?: string | null;
-  initials: string;
+  avatarRole: AvatarRole;
   /** Wide banner; a brand-tinted gradient when absent. */
   coverUrl?: string | null;
   /** Lifecycle / eligibility / attention chips beside the name. */
@@ -131,7 +132,7 @@ export interface Person360Props {
 export function Person360({
   name,
   photoUrl,
-  initials,
+  avatarRole,
   coverUrl,
   chips,
   menu,
@@ -184,10 +185,7 @@ export function Person360({
                   src={photoUrl}
                 />
               ) : (
-                <InitialsAvatar
-                  className="-mt-10 size-20 shrink-0 border-4 border-background text-xl"
-                  text={initials}
-                />
+                <RoleAvatar className="-mt-10 size-20" name={name} role={avatarRole} />
               )}
               <div className="min-w-0 flex-1 pt-2">
                 <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">

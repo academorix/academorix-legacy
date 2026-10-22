@@ -153,6 +153,27 @@ export const MARKETING_ROUTES: HttpRoutes = {
     endpoint: "PUT /marketing/referrals/:referralId/reward",
     impl: (c) => (i) => wire(c.enc.marketing.applyReferralReward(i.referralId, w(i))),
   },
+  shortLinks: {
+    service: "marketing",
+    endpoint: "GET /marketing/short-links",
+    impl: (c) => () => wire(c.enc.marketing.shortLinks()),
+  },
+  createShortLink: {
+    service: "marketing",
+    endpoint: "POST /marketing/short-links",
+    impl: (c) => (i) => wire(c.enc.marketing.createShortLink(w(i))),
+  },
+  revokeShortLink: {
+    service: "marketing",
+    endpoint: "PUT /marketing/short-links/:linkId/revoke",
+    impl: (c) => (i) =>
+      wire(c.enc.marketing.revokeShortLink(i.linkId, { idempotencyKey: i.idempotencyKey })),
+  },
+  shortLinkScans: {
+    service: "marketing",
+    endpoint: "GET /marketing/short-links/:linkId/scans",
+    impl: (c) => (linkId, days) => wire(c.enc.marketing.shortLinkScans(linkId, { days })),
+  },
   myReferral: {
     service: "marketing",
     endpoint: "GET /me/referral",

@@ -36,6 +36,7 @@ import { actorUserId, type Tx } from "./op";
 import { numberingAt, takeNumber } from "./numbering";
 import { loadSettings, type Settings } from "./settings";
 import { stamp } from "./zatca/einvoice";
+import { grantPacksForInvoice } from "./entitlements/units";
 import type { ReportingFxV1 } from "./events";
 import type { InvoiceWire, Money } from "./wire";
 
@@ -366,7 +367,10 @@ export async function applyPayment(
   return { posted: r.created, due: left };
 }
 
-/** An invoice became fully paid: its order → paid, its plan → completed, a past-due membership → active. */
+/**
+ * An invoice became fully paid: its order → paid, its plan → completed, a past-due membership →
+ * active, its session packs → credit lots.
+ */
 async function settleDependents(tx: Tx, inv: Invoice) {
   const { em } = tx;
   if (inv.orderId) {
@@ -396,6 +400,8 @@ async function settleDependents(tx: Tx, inv: Invoice) {
       if (overdue === 0) m.status = "active";
     }
   }
+  // Spec 058 E.9: a paid session pack becomes a credit lot, once per order line.
+  await grantPacksForInvoice(tx, inv);
 }
 
 /** Move an order row through the domain state machine (throws a precondition error if illegal). */

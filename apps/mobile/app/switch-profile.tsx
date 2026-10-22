@@ -1,5 +1,5 @@
 import type { Persona } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button, ListGroup } from "heroui-native";
 import { Check } from "lucide-react-native";

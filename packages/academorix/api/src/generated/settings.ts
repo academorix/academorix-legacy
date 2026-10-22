@@ -6,15 +6,17 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "c1iec5";
+export const SETTINGS_REGISTRY_FINGERPRINT = "v9ritd";
 
 export type SettingKey =
   | "appearance.appIcon"
   | "appearance.density"
   | "appearance.digits"
+  | "appearance.haptics"
   | "appearance.locale"
   | "appearance.mode"
   | "appearance.preset"
+  | "appearance.reduceMotion"
   | "appearance.sidebar"
   | "appearance.textSize"
   | "attendance.absenceAlertAfter"
@@ -186,9 +188,11 @@ export interface SettingValues {
   "appearance.appIcon": "default" | "paper" | "night" | "mono";
   "appearance.density": "comfortable" | "compact" | "dense";
   "appearance.digits": "latn" | "arab";
+  "appearance.haptics": boolean;
   "appearance.locale": "en" | "ar" | "ru";
   "appearance.mode": string;
   "appearance.preset": string;
+  "appearance.reduceMotion": "system" | "reduce" | "full";
   "appearance.sidebar": "auto" | "expanded" | "collapsed";
   "appearance.textSize": string;
   "attendance.absenceAlertAfter": number;
@@ -532,6 +536,40 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "appearance.haptics": {
+    "key": "appearance.haptics",
+    "module": "identity",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.haptics",
+    "description": "setting.appearance.haptics.description",
+    "keywords": [
+      "haptics",
+      "vibration",
+      "accessibility"
+    ],
+    "page": "appearance",
+    "group": "theme",
+    "order": 5,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "appearance.locale": {
     "key": "appearance.locale",
     "module": "identity",
@@ -643,6 +681,53 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "unit": null,
     "surfaces": [
       "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "appearance.reduceMotion": {
+    "key": "appearance.reduceMotion",
+    "module": "identity",
+    "type": "enum",
+    "default": "system",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.reduceMotion",
+    "description": "setting.appearance.reduceMotion.description",
+    "keywords": [
+      "motion",
+      "animation",
+      "accessibility"
+    ],
+    "page": "appearance",
+    "group": "theme",
+    "order": 4,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "system",
+        "i18n": "setting.option.reduceMotion.system"
+      },
+      {
+        "id": "reduce",
+        "i18n": "setting.option.reduceMotion.reduce"
+      },
+      {
+        "id": "full",
+        "i18n": "setting.option.reduceMotion.full"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
       "mobile"
     ],
     "planGate": null,
@@ -7001,7 +7086,9 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "appearance.mode",
           "appearance.preset",
-          "appearance.textSize"
+          "appearance.textSize",
+          "appearance.reduceMotion",
+          "appearance.haptics"
         ]
       },
       {
@@ -7562,12 +7649,16 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.appearance.density.description",
   "setting.appearance.digits",
   "setting.appearance.digits.description",
+  "setting.appearance.haptics",
+  "setting.appearance.haptics.description",
   "setting.appearance.locale",
   "setting.appearance.locale.description",
   "setting.appearance.mode",
   "setting.appearance.mode.description",
   "setting.appearance.preset",
   "setting.appearance.preset.description",
+  "setting.appearance.reduceMotion",
+  "setting.appearance.reduceMotion.description",
   "setting.appearance.sidebar",
   "setting.appearance.sidebar.description",
   "setting.appearance.textSize",
@@ -7786,6 +7877,9 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.paymentMethod.wallet",
   "setting.option.platformStatus.maintenance",
   "setting.option.platformStatus.operational",
+  "setting.option.reduceMotion.full",
+  "setting.option.reduceMotion.reduce",
+  "setting.option.reduceMotion.system",
   "setting.option.revenueRecognition.consumption",
   "setting.option.revenueRecognition.invoice",
   "setting.option.role.admin",

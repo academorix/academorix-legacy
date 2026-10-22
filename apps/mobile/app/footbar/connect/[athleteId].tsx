@@ -5,7 +5,7 @@ import {
   useFootbarStatus,
 } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";

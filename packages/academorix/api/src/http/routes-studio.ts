@@ -196,4 +196,34 @@ export const STUDIO_ROUTES: HttpRoutes = {
     impl: (c) => (i) =>
       wire(c.enc.studio.myRole(i.id, i.athleteId ? { athleteId: i.athleteId } : {})),
   },
+
+  // --- shot & event maps (row 12.24) ----------------------------------------------------------
+  tagMapEvent: {
+    service: "studio",
+    endpoint: "POST /studio/map-events",
+    impl: (c) => (i) => wire(c.enc.studio.tagMapEvent(w(i))),
+  },
+  voidMapEvent: {
+    service: "studio",
+    endpoint: "PUT /studio/map-events/:id/void",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.studio.voidMapEvent(i.id, { idempotencyKey: i.idempotencyKey, voided: i.voided }),
+      ),
+  },
+  teamEventMap: {
+    service: "studio",
+    endpoint: "GET /studio/teams/:teamId/event-map",
+    impl: (c) => async (i) =>
+      wire<R<"teamEventMap">>(
+        (await c.enc.studio.teamEventMap(i.teamId, i.sessionId ? { sessionId: i.sessionId } : {}))
+          .maps,
+      ),
+  },
+  athleteEventMap: {
+    service: "studio",
+    endpoint: "GET /studio/athletes/:athleteId/event-map",
+    impl: (c) => async (athleteId) =>
+      wire<R<"athleteEventMap">>((await c.enc.studio.athleteEventMap(athleteId)).maps),
+  },
 };

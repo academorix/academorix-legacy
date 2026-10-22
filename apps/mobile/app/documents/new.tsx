@@ -7,7 +7,7 @@ import {
   type DocumentType,
   type Id,
 } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, Description, FieldError, Input, Label, TextField } from "heroui-native";
 import { useState } from "react";

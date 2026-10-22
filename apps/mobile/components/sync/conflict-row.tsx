@@ -4,7 +4,7 @@ import { useI18n } from "@/lib/i18n";
 import { useNow } from "@/components/coach/use-now";
 import { Button } from "heroui-native";
 import { Text, View } from "react-native";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 
 function kindLabel(
   t: ReturnType<typeof useI18n>["t"],

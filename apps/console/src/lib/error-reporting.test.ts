@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import { EARLY_QUEUE_MAX, reportError, scrubEvent, startErrorReporting } from "./error-reporting";
 
 describe("scrubEvent", () => {
-  it("removes user, cookies, headers, body and the query string", () => {
+  it("removes user, cookies, headers, body, the query string and ids in the URL", () => {
     const e = scrubEvent({
       type: undefined,
       user: { email: "a@b.c", ip_address: "1.2.3.4" },
@@ -17,7 +17,7 @@ describe("scrubEvent", () => {
       },
     });
     assert.equal(e.user, undefined);
-    assert.deepEqual(e.request, { url: "https://console.example/athletes/ath_1" });
+    assert.deepEqual(e.request, { url: "https://console.example/athletes/:id" });
   });
 });
 

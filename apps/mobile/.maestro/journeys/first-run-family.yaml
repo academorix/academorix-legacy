@@ -42,7 +42,9 @@ tags: [journey, first-run, family]
     timeout: 20000
 - assertVisible: "Medical card"
 - assertVisible: "Pickup people"
-- tapOn: "This is my child"
+- tapOn:
+    id: "arrival.children.mine.*"
+    index: 0
 - assertVisible: "Confirmed"
 - tapOn:
     id: "arrival.continue"

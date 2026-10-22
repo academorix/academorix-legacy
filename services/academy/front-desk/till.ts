@@ -27,7 +27,7 @@ import {
   type TillMovement,
 } from "./entities";
 import { getOrm } from "./orm";
-import { tillReviewThreshold } from "./settings-read";
+import { receiptPrefix, tillReviewThreshold } from "./settings-read";
 import { deskDay } from "./shared";
 import type {
   TillDayWire,
@@ -86,7 +86,7 @@ function movementWire(m: TillMovement): TillMovementWire {
     invoiceNumber: m.invoiceNumber ?? null,
     payerName: m.payerName ?? null,
     reference: m.reference ?? null,
-    receiptNumber: m.receiptSeq ? receiptNumber(m.receiptSeq) : null,
+    receiptNumber: m.receiptNumber ?? null,
     at: m.at.toISOString(),
     byName: m.byName,
   };
@@ -349,6 +349,7 @@ export const takeTillPayment = api(
             method: req.method as TillPaymentMethod,
             reference,
           });
+          const prefix = await receiptPrefix();
           const amountMinor =
             after.paidAtDesk?.amountMinor || before.invoice?.amountDue.amountMinor || 0;
           const m = await withTenant(orm, a, async (em) => {
@@ -378,6 +379,7 @@ export const takeTillPayment = api(
               payerName: after.payer.name,
               reference,
               receiptSeq: n,
+              receiptNumber: receiptNumber(n, prefix),
               at: new Date(),
               byUserId: a.userID as never,
               byName: a.displayName,
@@ -391,7 +393,7 @@ export const takeTillPayment = api(
             target: {
               type: "cashier_session",
               id: till.id,
-              label: m.receiptSeq ? receiptNumber(m.receiptSeq) : till.cashierName,
+              label: m.receiptNumber ?? till.cashierName,
             },
             changes: [
               { field: "orderId", after: after.id, class: "public" },
@@ -601,10 +603,10 @@ export const tillReceipt = api(
           id: req.movementId as never,
           kind: "payment",
         });
-        if (!m || !m.receiptSeq) throw APIError.notFound("receipt not found");
+        if (!m || !m.receiptNumber) throw APIError.notFound("receipt not found");
         return {
           ...movementWire(m),
-          receiptNumber: receiptNumber(m.receiptSeq),
+          receiptNumber: m.receiptNumber,
           academyName: tenant.name,
         };
       });

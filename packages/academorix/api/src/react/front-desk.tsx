@@ -99,11 +99,12 @@ export const useDayPasses = (date?: IsoDate) => {
     queryFn: () => api.dayPasses(date ? { date } : undefined),
   });
 };
-export const useApprovals = (kind?: ApprovalKind) => {
+export const useApprovals = (kind?: ApprovalKind, enabled = true) => {
   const api = useApi();
   return useQuery({
     queryKey: frontDeskKeys.approvals(kind),
     queryFn: () => api.approvals(kind ? { kind } : undefined),
+    enabled,
   });
 };
 

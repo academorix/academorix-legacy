@@ -2,7 +2,7 @@ import { useTrack } from "@academorix/analytics/native";
 import { isApiError } from "@academorix/api";
 import { useNotificationPreferences, useRegisterPushDevice } from "@academorix/api/react";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import { Button } from "heroui-native";

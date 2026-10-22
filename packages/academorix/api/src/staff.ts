@@ -102,6 +102,9 @@ export interface TeamImportResult {
   created: readonly string[];
 }
 
+/** The staff CSV report (row 12.28): one invite per valid row; same shape as the team import. */
+export type StaffImportResult = TeamImportResult;
+
 export interface StaffApi {
   /** `GET /tenancy/branches/:branchId/staff` — branch staff + notes (`structure.view`). */
   branchStaff(input: { branchScopeId: Id<"scope"> }): Promise<BranchStaffView>;
@@ -113,6 +116,10 @@ export interface StaffApi {
   /** `POST /tenancy/teams/import` — team CSV (row 12.28); dry run = the report only. */
   importTeams(input: Idempotent & { csv: string; dryRun: boolean }): Promise<TeamImportResult>;
   staffInvites(): Promise<StaffInviteList>;
+  /** `POST /iam/invites/import` — staff CSV (row 12.28), one invite per row; dry run = report only. */
+  importStaffInvites(
+    input: Idempotent & { csv: string; dryRun: boolean },
+  ): Promise<StaffImportResult>;
   createStaffInvite(
     input: Idempotent & {
       email: string;

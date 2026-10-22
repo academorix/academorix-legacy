@@ -1,5 +1,5 @@
 import { useConsent } from "@academorix/analytics/native";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button, Switch } from "heroui-native";
 import { ChartNoAxesColumn, ShieldCheck, Smartphone, type LucideIcon } from "lucide-react-native";

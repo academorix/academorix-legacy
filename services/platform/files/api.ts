@@ -268,6 +268,9 @@ export const downloadUrl = api(
           (f.purpose === "profile_photo" && f.ownerId !== null) ||
           // The academy logo, once the saved theme attached it, brands every member's shell.
           (f.purpose === "brand_logo" && f.ownerId !== null) ||
+          // A stylised avatar's render / model (row 12.25), once development attached it to the
+          // athlete: development only hands the id to members who can see that athlete.
+          ((f.purpose === "avatar_render" || f.purpose === "avatar_model") && f.ownerId !== null) ||
           // Safety staff read credential scans and incident / clearance attachments (special
           // category: the safety service grants no wider reader).
           ((f.purpose === "staff_credential" || f.purpose === "incident_attachment") &&
@@ -400,9 +403,10 @@ export const fileInfo = api(
 );
 
 /**
- * The bytes of a clean file, for OCR's extraction only (ADR 0024 decision 6): base64, never a
+ * The bytes of a clean file, for OCR's extraction (ADR 0024 decision 6), development's avatar provider
+ * (row 12.25) and commerce's dispute evidence submission to Stripe (row 2.2): base64, never a
  * URL, and only when the caller names the file's own uploader (OCR passes the job's submitter),
- * so an internal caller can't read an arbitrary file of the academy. OCR never stores the bytes.
+ * so an internal caller can't read an arbitrary file of the academy. Neither caller stores the bytes.
  */
 export const fileContent = api(
   { expose: false, auth: true, method: "POST", path: "/internal/files/content" },
@@ -417,5 +421,80 @@ export const fileContent = api(
       if (f.status !== "clean") throw APIError.failedPrecondition("This file is not ready");
       const bytes = await careFiles.download(f.objectKey);
       return { mime: f.mime, base64: Buffer.from(bytes).toString("base64") };
+    }),
+);
+
+/**
+ * Files a service generated server-side (row 12.25: a stylised avatar's GLB model and PNG render).
+ * Never a client upload purpose; the bytes take the same scan queue as an upload, and the owning
+ * service names the record (`ownerId`) so `removeOwnedFiles` can delete them on consent withdrawal.
+ */
+const GENERATED: Record<string, readonly string[]> = {
+  avatar_model: ["model/gltf-binary"],
+  avatar_render: ["image/png"],
+};
+const GENERATED_MAX_BYTES = 10 * 1024 * 1024;
+
+export const storeGenerated = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/files/generated" },
+  async (req: {
+    purpose: string;
+    ownerId: string;
+    name: string;
+    mime: string;
+    base64: string;
+  }): Promise<{ file: StoredFileWire }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!GENERATED[req.purpose]?.includes(req.mime))
+        throw APIError.invalidArgument("unknown generated file kind");
+      const bytes = Buffer.from(req.base64, "base64");
+      if (bytes.length === 0 || bytes.length > GENERATED_MAX_BYTES)
+        throw APIError.invalidArgument("generated file is empty or too large");
+      const id = newPublicId("file");
+      const key = `${fromPublicId("tenant", a.tenantID)}/${fromPublicId("file", id)}`;
+      const allowance = storageAllowance((await tenancy.planLimits()).plan);
+      await careFiles.upload(key, bytes, { contentType: req.mime });
+      let event: FileUploadedV1 | null = null;
+      const f = await withTenant(await getOrm(), a, async (em) => {
+        if (allowance !== null) assertStorageRoom(allowance, await storedBytes(em), bytes.length);
+        const now = new Date();
+        const row = em.create(FileRow, {
+          id: id as never,
+          tenantId: a.tenantID as never,
+          purpose: req.purpose,
+          ownerId: req.ownerId,
+          name: req.name.trim(),
+          mime: req.mime,
+          sizeBytes: bytes.length,
+          sha256: null,
+          objectKey: key,
+          status: "scanning",
+          uploadedBy: a.userID as never,
+          readers: [],
+          variants: [],
+          createdAt: now,
+          uploadedAt: now,
+          scannedAt: null,
+        });
+        await enqueueScan(a.tenantID, id, key, em);
+        event = {
+          version: 1,
+          dedupeKey: `file-uploaded:${id}`,
+          tenantId: a.tenantID,
+          fileId: id,
+          purpose: req.purpose,
+          ownerId: req.ownerId,
+          mime: req.mime,
+          sizeBytes: bytes.length,
+          occurredAt: now.toISOString(),
+        };
+        return row;
+      }).catch(async (e: unknown) => {
+        await careFiles.remove(key).catch(() => undefined);
+        throw e;
+      });
+      if (event) await fileUploaded.publish(event);
+      return { file: fileWire(f) };
     }),
 );

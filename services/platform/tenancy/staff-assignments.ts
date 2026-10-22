@@ -172,7 +172,10 @@ const branchName = (x: Academy, id: string) =>
 
 async function view(a: Caller, em: EntityManager, x: Academy, staffId: string) {
   const h = await history(em, staffId);
-  const assignments = h.assignments.map((r) => ({ ...r, branchName: branchName(x, r.branchScopeId) }));
+  const assignments = h.assignments.map((r) => ({
+    ...r,
+    branchName: branchName(x, r.branchScopeId),
+  }));
   const current = assignmentOn(assignments, today());
   const canEditAnywhere = x.branches.some((b) => can(a, "structure.edit", b.path));
   return {
@@ -427,7 +430,12 @@ const DECISION_STATUS: Record<Decision, TransferStatus> = {
  * completes it in the same transaction.
  */
 export const decideStaffTransfer = api(
-  { expose: true, auth: true, method: "PUT", path: "/tenancy/staff-transfers/:transferId/decision" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/tenancy/staff-transfers/:transferId/decision",
+  },
   async (
     req: Idem & { transferId: string; decision: Decision; note?: string | null },
   ): Promise<StaffAssignmentsWire> =>
@@ -437,7 +445,8 @@ export const decideStaffTransfer = api(
         throw APIError.invalidArgument("decision is approve, reject or cancel");
       const transferUuid = fromPublicId("staffTransfer", req.transferId);
       const note = req.note?.trim() || null;
-      if (note && note.length > 500) throw APIError.invalidArgument("keep the note under 500 characters");
+      if (note && note.length > 500)
+        throw APIError.invalidArgument("keep the note under 500 characters");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "decideStaffTransfer", key: req.idempotencyKey },
@@ -462,19 +471,26 @@ export const decideStaffTransfer = api(
             if (!allowed) throw APIError.permissionDenied("missing permission structure.edit");
             const base = { t, s, scopePath: to?.path ?? x.root.path };
             if (t.status === target)
-              return { ...base, changed: false, completed: false, v: await view(a, em, x, t.staffId) };
+              return {
+                ...base,
+                changed: false,
+                completed: false,
+                v: await view(a, em, x, t.staffId),
+              };
             const why = checkStaffTransferTransition(t, target);
             if (why) throw APIError.failedPrecondition(why);
             if (req.decision === "reject" && !note)
               throw APIError.invalidArgument("say why the transfer is rejected");
-            if (req.decision === "approve" && !to) throw APIError.failedPrecondition("the target branch is archived");
+            if (req.decision === "approve" && !to)
+              throw APIError.failedPrecondition("the target branch is archived");
             await em.execute(
               `UPDATE staff_transfers
                   SET status = ?, decided_by = ?::uuid, decided_at = now(), decision_note = ?
                 WHERE id = ?::uuid`,
               [target, fromPublicId("user", a.userID), note, transferUuid],
             );
-            const completed = req.decision === "approve" && (await completeIn(em, a.tenantID, transferUuid));
+            const completed =
+              req.decision === "approve" && (await completeIn(em, a.tenantID, transferUuid));
             await reschedule(em, a.tenantID);
             return { ...base, changed: true, completed, v: await view(a, em, x, t.staffId) };
           });
@@ -518,7 +534,9 @@ export const staffTransferSweep = api(
           );
           for (const { id } of ids) {
             try {
-              if (await withTenant(orm, { tenantID: tenantId }, (em) => completeIn(em, tenantId, id)))
+              if (
+                await withTenant(orm, { tenantID: tenantId }, (em) => completeIn(em, tenantId, id))
+              )
                 out.completed++;
             } catch (e) {
               warn("staff transfer auto-complete skipped", {

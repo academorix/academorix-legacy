@@ -114,6 +114,11 @@ export interface PrivateBookingViewWire {
   /** The payer cancelled after the academy's cutoff: the order stands in commerce. */
   lateCancel: boolean;
   can: { cancel: boolean; markNoShow: boolean };
+  /**
+   * For the paying guardian while he may cancel: free until `freeUntil`; after it the cancel is
+   * late and `fee` (his own orders, null when free) stays to pay. Null for staff and others.
+   */
+  cancelQuote: { freeUntil: string; late: boolean; fee: MoneyWire | null } | null;
 }
 
 export interface PrivateSessionsBoardWire {
@@ -220,6 +225,8 @@ async function bookingViews(
   own: ReadonlySet<string> = new Set(),
   /** A family viewer's own athletes: only they are listed, and only the orders the caller pays. */
   family: ReadonlySet<string> | null = null,
+  /** The academy's `privateSessions.cancelHoursBefore`, for a payer's cancel quote. */
+  hoursBefore: number = PRIVATE_SESSION_CANCEL_HOURS_DEFAULT,
 ): Promise<PrivateBookingViewWire[]> {
   const names = await athleteNames(rows.flatMap((b) => b.athleteIds));
   const mine = (o: PrivateOrderJson) => o.payerUserId === a.userID;
@@ -258,6 +265,10 @@ async function bookingViews(
           ]
         : [];
     });
+    const canCancel =
+      st === "booked" && (staffOn(b) || (isPayer(b) && b.startsAt.getTime() > now.getTime()));
+    const payerCancel = canCancel && !staffOn(b);
+    const feeMinor = b.orders.filter(mine).reduce((n, o) => n + o.amountMinor, 0);
     const pay: PayStatus = invoices.length
       ? invoices.map((i) => payStatus(i.status)).sort((p, q) => PAY_RANK[q] - PAY_RANK[p])[0]!
       : "free";
@@ -281,14 +292,23 @@ async function bookingViews(
       cancelReason: b.cancelReason ?? null,
       lateCancel: b.lateCancel ?? false,
       can: {
-        cancel:
-          st === "booked" && (staffOn(b) || (isPayer(b) && b.startsAt.getTime() > now.getTime())),
+        cancel: canCancel,
         markNoShow:
           st !== "cancelled" &&
           st !== "no_show" &&
           b.startsAt.getTime() <= now.getTime() &&
           (staffOn(b) || own.has(b.staffId)),
       },
+      cancelQuote: payerCancel
+        ? {
+            freeUntil: new Date(
+              b.startsAt.getTime() - Math.max(0, hoursBefore) * 3_600_000,
+            ).toISOString(),
+            late: privateCancelWindow(b.startsAt, now, hoursBefore) === "late",
+            fee:
+              feeMinor > 0 && b.currency ? { amountMinor: feeMinor, currency: b.currency } : null,
+          }
+        : null,
     };
   });
 }
@@ -413,7 +433,15 @@ export const privateSessions = api(
         coaches: visibleCoaches.map((c) =>
           coachView(c, byStaff.get(c.staffId), rows, currency, !blocked.has(c.staffId)),
         ),
-        bookings: await bookingViews(a, rows, coaches, v.staff, v.own, v.family),
+        bookings: await bookingViews(
+          a,
+          rows,
+          coaches,
+          v.staff,
+          v.own,
+          v.family,
+          (await policy(a.tenantID)).cancelHoursBefore,
+        ),
         can: { book: v.staff, seePayments: v.staff },
       };
     }),

@@ -2,7 +2,7 @@ import type { ArrivalRow, ReceptionSession } from "@academorix/api";
 import { useDeskCheckIn, useReceptionBoard } from "@academorix/api/react";
 import type { ArrivalState, Id } from "@academorix/domain";
 import { useCan } from "@academorix/tenancy";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { PressableFeedback } from "heroui-native";
 import { Check, DoorOpen } from "lucide-react-native";
 import { useState } from "react";

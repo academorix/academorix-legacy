@@ -1,82 +1,89 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
-const sentry = vi.hoisted(() => {
-  const scope = { setTag: vi.fn() };
-  return {
-    init: vi.fn(),
-    captureException: vi.fn(),
-    reactErrorHandler: vi.fn(() => () => undefined),
-    scope,
-    withScope: vi.fn((fn: (s: typeof scope) => void) => fn(scope)),
-  };
+import { EARLY_QUEUE_MAX, reportError, scrubEvent, startErrorReporting } from "./error-reporting";
+
+describe("scrubEvent", () => {
+  it("removes user, cookies, headers, body, the query string and ids in the URL", () => {
+    const e = scrubEvent({
+      type: undefined,
+      user: { email: "a@b.c", ip_address: "1.2.3.4" },
+      request: {
+        url: "https://console.example/athletes/ath_1?name=Sam#x",
+        cookies: { s: "1" },
+        headers: { cookie: "s=1" },
+        data: "{}",
+        query_string: "name=Sam",
+      },
+    });
+    assert.equal(e.user, undefined);
+    assert.deepEqual(e.request, { url: "https://console.example/athletes/:id" });
+  });
 });
-vi.mock("@sentry/react", () => sentry);
 
-const DSN = "https://publickey@o1.ingest.sentry.io/2";
-
-async function load(dsn: string | undefined) {
-  vi.resetModules();
-  if (dsn) vi.stubEnv("VITE_SENTRY_DSN", dsn);
-  else vi.stubEnv("VITE_SENTRY_DSN", "");
-  return import("./error-reporting");
+/** A fake SDK recording what it was asked to send, with the tags set on each scope. */
+function fakeSdk() {
+  const sent: { message: string; tags: Record<string, string> }[] = [];
+  let tags: Record<string, string> = {};
+  let inits = 0;
+  const sdk = {
+    init: () => void (inits += 1),
+    captureException: (error: unknown) =>
+      void sent.push({ message: (error as Error).message, tags }),
+    withScope: (cb: (s: { setTag: (k: string, v: string) => void }) => void) => {
+      tags = {};
+      cb({ setTag: (k, v) => void (tags[k] = v) });
+    },
+  };
+  return { sdk, sent, inits: () => inits };
 }
 
-beforeEach(() => vi.clearAllMocks());
-afterEach(() => vi.unstubAllEnvs());
+describe("startErrorReporting (lazy SDK)", () => {
+  it("holds errors from before the SDK loads, then sends them once it has", async () => {
+    const target = new EventTarget();
+    const { sdk, sent, inits } = fakeSdk();
+    let run: () => void = () => undefined;
+    const done = startErrorReporting(
+      "https://key@example.invalid/1",
+      target,
+      async () => sdk as never,
+      (r) => void (run = r),
+    );
 
-describe("without a DSN", () => {
-  it("initialises nothing and reports nothing", async () => {
-    const m = await load(undefined);
-    expect(m.errorReportingConfigured).toBe(false);
-    m.initErrorReporting();
-    m.reportError(new Error("x"), { area: "a" });
-    m.reportRequestError(new TypeError("x"));
-    expect(sentry.init).not.toHaveBeenCalled();
-    expect(sentry.captureException).not.toHaveBeenCalled();
-    expect(m.reactRootErrorHandlers()).toEqual({});
-  });
-});
+    target.dispatchEvent(Object.assign(new Event("error"), { error: new Error("early") }));
+    reportError(new Error("handled"), { area: "boot" });
+    assert.equal(sent.length, 0);
 
-describe("with a DSN", () => {
-  it("initialises with no personal data and scrubbed events", async () => {
-    const m = await load(DSN);
-    m.initErrorReporting();
-    expect(sentry.init).toHaveBeenCalledTimes(1);
-    const opts = sentry.init.mock.calls[0]![0] as Record<string, unknown> & {
-      beforeSend: (e: unknown) => { user?: unknown };
-    };
-    expect(opts.dsn).toBe(DSN);
-    expect(opts.sendDefaultPii).toBe(false);
-    expect(opts.tracesSampleRate).toBe(0);
-    expect(opts.replaysSessionSampleRate).toBeUndefined();
-    expect(opts.beforeSend({ user: { email: "a@b.c" } }).user).toBeUndefined();
-  });
-
-  it("reports a handled error with value-free tags", async () => {
-    const m = await load(DSN);
-    const err = new Error("boom");
-    m.reportError(err, { area: "router" });
-    expect(sentry.scope.setTag).toHaveBeenCalledWith("area", "router");
-    expect(sentry.captureException).toHaveBeenCalledWith(err);
-  });
-
-  it("hands React 19 the Sentry error handlers", async () => {
-    const m = await load(DSN);
-    const h = m.reactRootErrorHandlers();
-    expect(Object.keys(h).sort()).toEqual([
-      "onCaughtError",
-      "onRecoverableError",
-      "onUncaughtError",
+    run();
+    await done;
+    assert.equal(inits(), 1);
+    assert.deepEqual(sent, [
+      { message: "early", tags: {} },
+      { message: "handled", tags: { area: "boot" } },
     ]);
+
+    // After load the SDK owns global errors (our listener is gone); reports go straight out.
+    target.dispatchEvent(Object.assign(new Event("error"), { error: new Error("late") }));
+    reportError(new Error("now"));
+    assert.deepEqual(
+      sent.slice(2).map((s) => s.message),
+      ["now"],
+    );
   });
 
-  it("reports a request fault but not an answer the member can act on", async () => {
-    const m = await load(DSN);
-    const { HttpApiError } = await import("@academorix/api/http");
-    m.reportRequestError(new HttpApiError("unavailable", "x", [], "internal", 500));
-    expect(sentry.captureException).toHaveBeenCalledTimes(1);
-    m.reportRequestError(new HttpApiError("not_found", "x", [], "not_found", 404));
-    m.reportRequestError(new HttpApiError("unavailable", "x", [], "network", 0));
-    expect(sentry.captureException).toHaveBeenCalledTimes(1);
+  it("caps the early queue", async () => {
+    const target = new EventTarget();
+    const { sdk, sent } = fakeSdk();
+    let run: () => void = () => undefined;
+    const done = startErrorReporting(
+      "dsn",
+      target,
+      async () => sdk as never,
+      (r) => void (run = r),
+    );
+    for (let i = 0; i < EARLY_QUEUE_MAX + 5; i += 1) reportError(new Error(String(i)));
+    run();
+    await done;
+    assert.equal(sent.length, EARLY_QUEUE_MAX);
   });
 });

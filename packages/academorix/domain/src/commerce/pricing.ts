@@ -10,11 +10,23 @@ import {
   splitEvenly,
 } from "./amounts";
 import type { DiscountId, OrderId, PaymentPlanId } from "./ids";
-import type { OrderKind } from "./orders";
+import { ORDER_KINDS, type OrderKind } from "./orders";
 
 // --- discounts & promo codes -------------------------------------------------------------------
 
 export type DiscountKind = "percent" | "fixed";
+
+/**
+ * What a discount can apply to: an order line kind, `registration` — the first membership
+ * invoice issued when a registration is accepted — or `payment_plan`, an open invoice split into
+ * instalments (row 12.17).
+ */
+export type DiscountTarget = OrderKind | "registration" | "payment_plan";
+export const DISCOUNT_TARGETS: readonly DiscountTarget[] = [
+  ...ORDER_KINDS,
+  "registration",
+  "payment_plan",
+];
 
 /**
  * A discount rule. With a `code` it's a promo code the payer types; without, staff
@@ -29,7 +41,7 @@ export interface Discount {
   /** Basis points for percent (1000 = 10%); minor units for fixed. */
   value: number;
   currency: string | null;
-  appliesTo: readonly OrderKind[];
+  appliesTo: readonly DiscountTarget[];
   validFrom: IsoDate | null;
   validUntil: IsoDate | null;
   /** Total redemptions allowed; null = unlimited. */
@@ -49,7 +61,7 @@ export function discountBlocker(
   d: Discount,
   ctx: {
     today: IsoDate;
-    kinds: readonly OrderKind[];
+    kinds: readonly DiscountTarget[];
     subtotalMinor: number;
     currency: string;
     payerRedemptions: number;
@@ -107,6 +119,8 @@ export function validateDiscount(
     errs.push({ field: "currency", message: "A fixed discount needs a currency" });
   if (d.appliesTo.length === 0)
     errs.push({ field: "appliesTo", message: "Pick at least one item type" });
+  else if (d.appliesTo.some((k) => !DISCOUNT_TARGETS.includes(k)))
+    errs.push({ field: "appliesTo", message: "Unknown item type" });
   if (d.validFrom && d.validUntil && d.validUntil < d.validFrom)
     errs.push({ field: "validUntil", message: "Ends before it starts" });
   if (d.maxRedemptions !== null && (!Number.isInteger(d.maxRedemptions) || d.maxRedemptions < 1))
@@ -354,7 +368,12 @@ export type CommercePermission =
   | "cases.manage"
   | "discounts.manage"
   | "payment_plans.manage"
-  | "tax.manage";
+  | "tax.manage"
+  | "pricing.manage"
+  | "entitlements.view"
+  | "entitlements.adjust"
+  | "entitlements.exception"
+  | "extras.decide";
 
 type ConsoleRole = "owner" | "admin" | "branch_manager" | "front_desk" | "finance";
 
@@ -370,6 +389,12 @@ export const COMMERCE_PERMISSIONS: Record<CommercePermission, readonly ConsoleRo
   "discounts.manage": ["owner", "admin", "finance"],
   "payment_plans.manage": ["owner", "admin", "finance"],
   "tax.manage": ["owner", "admin"],
+  // Session entitlements (spec 058 §10).
+  "pricing.manage": ["owner", "admin", "finance"],
+  "entitlements.view": ["owner", "admin", "branch_manager", "front_desk", "finance"],
+  "entitlements.adjust": ["owner", "admin", "finance"],
+  "entitlements.exception": ["owner", "admin"],
+  "extras.decide": ["owner", "admin", "branch_manager", "finance"],
 };
 
 export function commerceCan(

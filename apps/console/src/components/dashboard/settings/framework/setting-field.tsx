@@ -9,7 +9,7 @@ import {
 import { useTrack } from "@academorix/analytics/react";
 import { useResetSetting, useSaveSetting } from "@academorix/api/react";
 import { Lock } from "@gravity-ui/icons";
-import { Button, Checkbox, Chip } from "@heroui/react";
+import { Button, Checkbox, Chip, Label, Switch } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
 import { useState } from "react";
 
@@ -20,6 +20,7 @@ import { ConfirmDialog } from "../../crud/confirm-dialog";
 import { Field } from "../../crud/resource-form";
 import type { FieldValue, FormField } from "../../crud/types";
 import { badgesOf, canReset, kindOf, lowerScopes } from "./model";
+import { overrideMode } from "./override";
 
 /*
  * One setting at one scope (spec 049, Requirement 8): the control from its Form Metadata,
@@ -27,6 +28,10 @@ import { badgesOf, canReset, kindOf, lowerScopes } from "./model";
  * with the inherited value, the enforce confirmation, and the write-only secret field.
  * Whether the caller may edit comes from the server (`editable`) — never recomputed here.
  * The parent keys this component by the set version, so a fresh value remounts the draft.
+ *
+ * Row 20.25: at a lower scope (a node, Me) an inherited value shows read-only with one
+ * **Override** switch. Switching it on unlocks the control (Save stores the override here);
+ * switching it off on a stored override resets to the inherited value.
  */
 
 type Translate = (key: string, fallback?: string) => string;
@@ -105,6 +110,9 @@ export function SettingField({
   const [enforce, setEnforce] = useState(entry.enforced);
   const [confirming, setConfirming] = useState(false);
   const [secret, setSecret] = useState("");
+  const override = overrideMode(entry, kind, meta);
+  const [overriding, setOverriding] = useState(override === "on");
+  const held = override !== "none" && !overriding;
 
   const badges = badgesOf(entry, kind);
   const dirty = !same(draft, entry.value) || enforce !== entry.enforced;
@@ -135,6 +143,13 @@ export function SettingField({
         onError: fail,
       },
     );
+  const toggleOverride = (on: boolean) => {
+    setOverriding(on);
+    if (on) return;
+    setDraft(entry.value);
+    // A value stored here goes; an override only being drafted is simply dropped.
+    if (override === "on") doReset();
+  };
   const doReset = () =>
     reset.mutate(
       { scope, key: meta.key, expectedVersion: entry.rowVersion },
@@ -235,7 +250,7 @@ export function SettingField({
           ) : null}
         </div>
       ) : field && !meta.customPage ? (
-        <fieldset disabled={!entry.editable || busy}>
+        <fieldset disabled={!entry.editable || busy || held}>
           <Field
             field={field}
             value={(draft ?? null) as FieldValue}
@@ -263,6 +278,20 @@ export function SettingField({
 
       {entry.editable && meta.sensitivity !== "secret" && !meta.customPage ? (
         <div className="flex flex-wrap items-center gap-3">
+          {override !== "none" ? (
+            <Switch isDisabled={busy} isSelected={overriding} size="sm" onChange={toggleOverride}>
+              <Switch.Content>
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+                <Label className="text-sm">
+                  {t("settings.fw.override", {
+                    source: sourceLabel(entry.source, entry.sourceRef),
+                  })}
+                </Label>
+              </Switch.Content>
+            </Switch>
+          ) : null}
           {lockable ? (
             <Checkbox isSelected={enforce} variant="secondary" onChange={setEnforce}>
               <Checkbox.Content>
@@ -279,7 +308,7 @@ export function SettingField({
               {t("settings.fw.reset")}
             </Button>
           ) : null}
-          {dirty ? (
+          {dirty && !held ? (
             <Button
               isPending={save.isPending}
               size="sm"

@@ -1,5 +1,5 @@
 import { isIdentityError } from "@academorix/identity";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Button, FieldError, Input, Label, TextField } from "heroui-native";
 import { ChevronLeft } from "lucide-react-native";
 import { useState } from "react";
@@ -112,6 +112,7 @@ export function TwoFactorStep({ onBack }: { onBack: () => void }) {
       <Pressable
         testID="twoFactor.switch"
         accessibilityRole="button"
+        accessibilityLabel={t(totp ? "auth.twoFactor.useBackup" : "auth.twoFactor.useApp")}
         className="min-h-11 items-center justify-center"
         hitSlop={8}
         onPress={() => {

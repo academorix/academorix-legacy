@@ -2,15 +2,22 @@ import { describe, expect, it } from "vitest";
 
 import {
   defaultExpiry,
+  clearanceReminderIntents,
+  dueClearanceStep,
   eligibilityClearance,
   immunisationsDue,
   injuryStatus,
+  injuryTimeline,
+  linkableIncidents,
   medicalProfileAccess,
   profileForScope,
   validateClearance,
   validateEmergencyPlan,
+  validateInjuryEntry,
+  writableInjuryEntryKinds,
   type Clearance,
   type Injury,
+  type InjuryEntry,
   type MedicalProfile,
 } from "./medical";
 
@@ -206,5 +213,154 @@ describe("profile rules", () => {
         "2026-09-28",
       ).map((i) => i.name),
     ).toEqual(["A"]);
+  });
+});
+
+describe("injury lifecycle timeline", () => {
+  const today = "2026-03-10";
+  const inj = { occurredOn: "2026-03-01" };
+  const ok = { kind: "progress", body: "Jogging pain-free", enteredOn: "2026-03-05" };
+
+  it("accepts a coach-safe update and a scan with a file", () => {
+    expect(validateInjuryEntry(ok, today, inj)).toBeNull();
+    expect(
+      validateInjuryEntry(
+        { kind: "media", body: "", fileId: "fil_1", enteredOn: today },
+        today,
+        inj,
+      ),
+    ).toBeNull();
+  });
+
+  it("rejects unknown kinds, bad dates and misplaced files", () => {
+    expect(validateInjuryEntry({ ...ok, kind: "x" }, today, inj)).toMatch(/Choose/);
+    expect(validateInjuryEntry({ ...ok, enteredOn: "2026-03-11" }, today, inj)).toMatch(/future/);
+    expect(validateInjuryEntry({ ...ok, enteredOn: "2026-02-28" }, today, inj)).toMatch(/before/);
+    expect(validateInjuryEntry({ ...ok, kind: "media", body: "" }, today, inj)).toMatch(/Attach/);
+    expect(validateInjuryEntry({ ...ok, fileId: "fil_1" }, today, inj)).toMatch(/file/);
+    expect(validateInjuryEntry({ ...ok, body: "x".repeat(201) }, today, inj)).toMatch(/200/);
+    expect(
+      validateInjuryEntry({ ...ok, kind: "diagnosis", body: "x".repeat(201) }, today, inj),
+    ).toBeNull();
+  });
+
+  it("hides clinical kinds from non-clinical viewers and orders by date", () => {
+    const e = (id: string, kind: InjuryEntry["kind"], enteredOn: string): InjuryEntry => ({
+      id: id as never,
+      injuryId: "inj_1" as never,
+      kind,
+      body: kind,
+      fileId: null,
+      enteredOn,
+      recordedBy: "usr_doc" as never,
+      recordedAt: `${enteredOn}T09:00:00.000Z`,
+    });
+    const all = [
+      e("ine_3", "progress", "2026-03-08"),
+      e("ine_1", "diagnosis", "2026-03-02"),
+      e("ine_2", "restriction", "2026-03-03"),
+    ];
+    expect(injuryTimeline(all, true).map((x) => x.id)).toEqual(["ine_1", "ine_2", "ine_3"]);
+    expect(injuryTimeline(all, false).map((x) => x.kind)).toEqual(["restriction", "progress"]);
+  });
+});
+
+describe("clearance lifecycle (row 2.55)", () => {
+  const c = [clr({ expiresOn: "2027-01-10" })];
+  it("one step per threshold, then the lapse once", () => {
+    const sent: string[] = [];
+    const walk = (day: string) => {
+      const s = dueClearanceStep(c, day, sent);
+      if (s !== null) sent.push(String(s));
+      return s;
+    };
+    expect(walk("2026-11-01")).toBeNull();
+    expect(walk("2026-12-11")).toBe(30);
+    expect(walk("2026-12-12")).toBeNull();
+    expect(walk("2026-12-27")).toBe(14);
+    expect(walk("2027-01-03")).toBe(7);
+    expect(walk("2027-01-10")).toBe(0);
+    expect(walk("2027-01-10")).toBeNull();
+    expect(eligibilityClearance(c, "2027-01-10")).toBe("valid");
+    expect(walk("2027-01-11")).toBe("lapsed");
+    expect(eligibilityClearance(c, "2027-01-11")).toBe("expired");
+    expect(walk("2027-01-12")).toBeNull();
+    expect(sent).toEqual(["30", "14", "7", "0", "lapsed"]);
+  });
+
+  it("a missed run sends only the tightest threshold; superseded or not-cleared owe nothing", () => {
+    expect(dueClearanceStep(c, "2027-01-05", [])).toBe(7);
+    const renewed = [...c, clr({ id: "mcl_2", issuedOn: "2026-12-20", expiresOn: "2027-12-20" })];
+    expect(dueClearanceStep(renewed, "2027-01-10", [])).toBeNull();
+    expect(dueClearanceStep([clr({ outcome: "not_cleared" })], "2027-01-11", [])).toBeNull();
+    expect(dueClearanceStep([clr({ kind: "return_to_play" })], "2027-01-11", [])).toBeNull();
+  });
+});
+
+describe("clearance reminder intents", () => {
+  const base = {
+    clearanceId: "mcl_1",
+    athleteId: "ath_a",
+    expiresOn: "2027-01-10",
+    staffUserIds: ["usr_doc"],
+    familyUserIds: ["usr_g1", "usr_g1"],
+    at: "2027-01-03T04:00:00.000Z",
+  };
+  it("staff at every threshold, the family only on the day; no clinical detail", () => {
+    const seven = clearanceReminderIntents({ ...base, step: 7 });
+    expect(seven.map((i) => [i.category, i.kind, i.recipientUserId])).toEqual([
+      ["staff", "clearance_due", "usr_doc"],
+    ]);
+    const day = clearanceReminderIntents({ ...base, step: 0 });
+    expect(day.map((i) => i.recipientUserId)).toEqual(["usr_doc", "usr_g1"]);
+    expect(new Set(day.map((i) => i.dedupeKey)).size).toBe(2);
+    expect(seven[0]!.dedupeKey).not.toBe(day[0]!.dedupeKey);
+    expect(JSON.stringify(day)).not.toMatch(/outcome|restriction|Ankle/i);
+  });
+});
+
+describe("injury ↔ incident link and writable kinds (row 12.5)", () => {
+  it("clinical writers get every kind; coach-safe writers only restriction / progress", () => {
+    expect(writableInjuryEntryKinds({ clinical: true, coachSafe: true })).toEqual([
+      "diagnosis",
+      "treatment",
+      "media",
+      "restriction",
+      "progress",
+    ]);
+    expect(writableInjuryEntryKinds({ clinical: false, coachSafe: true })).toEqual([
+      "restriction",
+      "progress",
+    ]);
+    expect(writableInjuryEntryKinds({ clinical: true, coachSafe: false }, false)).toEqual([
+      "diagnosis",
+      "treatment",
+    ]);
+    expect(writableInjuryEntryKinds({ clinical: false, coachSafe: false })).toEqual([]);
+  });
+
+  it("offers the athlete's unlinked injury reports, newest first", () => {
+    const inc = (
+      id: string,
+      over: Partial<{ kind: string; athleteId: string; occurredAt: string }> = {},
+    ) => ({
+      id,
+      kind: "injury",
+      athleteId: "ath_a",
+      occurredAt: "2026-05-01T10:00:00Z",
+      ...over,
+    });
+    const all = [
+      inc("inc_old", { occurredAt: "2026-04-01T10:00:00Z" }),
+      inc("inc_new", { occurredAt: "2026-06-01T10:00:00Z" }),
+      inc("inc_ill", { kind: "illness" }),
+      inc("inc_other", { athleteId: "ath_b" }),
+      inc("inc_taken"),
+    ];
+    expect(
+      linkableIncidents(all, "ath_a", [{ incidentId: "inc_taken" }, { incidentId: null }]).map(
+        (i) => i.id,
+      ),
+    ).toEqual(["inc_new", "inc_old"]);
   });
 });

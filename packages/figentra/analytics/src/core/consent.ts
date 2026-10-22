@@ -3,17 +3,19 @@
  *   necessary  always on — the app working, and local-only diagnostics (the debug adapter)
  *   analytics  product events to a provider (PostHog, GA4) — off until the person says yes
  *   replay     masked session replay — needs analytics, off until the person says yes
+ *   advertising  ad conversion pixels (Meta Pixel, Google Ads) — landing only, off until yes
  *
  * A pure reducer + a tiny store. Nothing is sent before a choice ("unset" = everything but
  * necessary is off). Bumping `policyVersion` re-asks everyone.
  */
 
-export type ConsentCategory = "necessary" | "analytics" | "replay";
+export type ConsentCategory = "necessary" | "analytics" | "replay" | "advertising";
 
 export interface ConsentChoices {
   necessary: true;
   analytics: boolean;
   replay: boolean;
+  advertising: boolean;
 }
 
 export interface ConsentState {
@@ -27,13 +29,18 @@ export interface ConsentState {
 export type ConsentEvent =
   | { type: "accept_all" }
   | { type: "reject_all" }
-  | { type: "save"; analytics: boolean; replay: boolean }
+  | { type: "save"; analytics: boolean; replay: boolean; advertising?: boolean }
   /** Withdraw everything optional (the "change my mind" link). */
   | { type: "withdraw" }
   /** Forget the choice — the banner shows again. */
   | { type: "reset" };
 
-const NONE: ConsentChoices = { necessary: true, analytics: false, replay: false };
+const NONE: ConsentChoices = {
+  necessary: true,
+  analytics: false,
+  replay: false,
+  advertising: false,
+};
 
 export function initialConsent(policyVersion = 1): ConsentState {
   return { status: "unset", choices: NONE, policyVersion, updatedAt: null };
@@ -51,18 +58,24 @@ export function consentReducer(
       necessary: true,
       analytics: choices.analytics,
       replay: choices.analytics && choices.replay,
+      advertising: choices.advertising,
     },
     policyVersion: state.policyVersion,
     updatedAt: now.toISOString(),
   });
   switch (event.type) {
     case "accept_all":
-      return set({ necessary: true, analytics: true, replay: true });
+      return set({ necessary: true, analytics: true, replay: true, advertising: true });
     case "reject_all":
     case "withdraw":
       return set(NONE);
     case "save":
-      return set({ necessary: true, analytics: event.analytics, replay: event.replay });
+      return set({
+        necessary: true,
+        analytics: event.analytics,
+        replay: event.replay,
+        advertising: event.advertising === true,
+      });
     case "reset":
       return initialConsent(state.policyVersion);
   }
@@ -101,7 +114,12 @@ export function readStoredConsent(raw: string | null, policyVersion: number): Co
     const analytics = s.choices.analytics === true;
     return {
       status: "set",
-      choices: { necessary: true, analytics, replay: analytics && s.choices.replay === true },
+      choices: {
+        necessary: true,
+        analytics,
+        replay: analytics && s.choices.replay === true,
+        advertising: s.choices.advertising === true,
+      },
       policyVersion,
       updatedAt: typeof s.updatedAt === "string" ? s.updatedAt : null,
     };

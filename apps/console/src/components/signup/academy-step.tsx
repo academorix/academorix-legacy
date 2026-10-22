@@ -1,3 +1,4 @@
+import { useTrack } from "@academorix/analytics/react";
 import { isApiError, newIdempotencyKey, type WorkspaceSlugAvailability } from "@academorix/api";
 import { useCreateAcademy, useWorkspaceSlugAvailability } from "@academorix/api/react";
 import {
@@ -31,6 +32,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { useI18n } from "@/lib/i18n";
 import { isNetworkFailure } from "@/lib/network-error";
+import { workspaceHost } from "@/lib/workspace-host";
 
 /*
  * Sign-up step 3 — the academy: name, sports (chips), country (UAE / KSA / the rest of the
@@ -41,7 +43,6 @@ import { isNetworkFailure } from "@/lib/network-error";
  */
 
 type FieldName = SignupFieldError["field"];
-const WORKSPACE_HOST = "academorix.app";
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
@@ -55,6 +56,7 @@ function useDebounced<T>(value: T, ms: number): T {
 export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }) {
   const { t, locale } = useI18n();
   const create = useCreateAcademy();
+  const track = useTrack();
   const [name, setName] = useState("");
   const [sports, setSports] = useState<SportKey[]>([]);
   const [country, setCountry] = useState<SignupCountry | null>(null);
@@ -120,6 +122,7 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
     if (attempt.current?.sig !== sig) attempt.current = { sig, key: newIdempotencyKey() };
     try {
       const r = await create.mutateAsync({ ...input, idempotencyKey: attempt.current.key });
+      track("funnel_step", { step: "academy_created", surface: "console" });
       onCreated(r.name);
     } catch (err) {
       if (isApiError(err) && err.details.some((d) => d.field === "slug")) {
@@ -229,7 +232,7 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
             <p className="type-small text-muted">
               {t("console.signup.academy.preview")}{" "}
               <bdi className="font-semibold text-foreground" dir="ltr">
-                {effectiveSlug}.{WORKSPACE_HOST}
+                {workspaceHost(effectiveSlug) ?? effectiveSlug}
               </bdi>
             </p>
           ) : null}

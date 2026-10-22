@@ -1,8 +1,9 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { formatBps } from "@/components/dashboard/format";
 import { useT } from "@/lib/i18n";
 import type { AdminStructure, StructureBranch, StructureOrganization } from "@academorix/api";
 import { sport } from "@academorix/domain";
-import { ChevronDown, MapPin, Plus } from "@gravity-ui/icons";
+import { ChevronDown, Circle, MapPin, Plus } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useState } from "react";
@@ -13,9 +14,10 @@ import { SportTag } from "./programme";
 import { useStructure } from "./refine";
 import { LEVEL_KEY } from "./labels";
 import { ViewOnlyNote } from "./structure-kit";
+import { StructureTree } from "./structure-tree";
 import { PageShell, usePersistentFlag, ViewSwitcher } from "./layout";
 import { LazyVenueMap, type VenuePin } from "./map";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "./ui";
+import { ErrorNote, Panel, RowsSkeleton } from "./ui";
 
 const bps = formatBps;
 
@@ -45,9 +47,11 @@ export function StructureView() {
         ]
       : [],
   );
-  // List ↔ map, remembered per browser; the toggle only exists once a branch has a location.
+  // List ↔ map ↔ tree, remembered per browser; the toggle only exists once a branch has a location.
   const [asMap, setAsMap] = usePersistentFlag("academorix.console.structure.map");
+  const [asTreeList, setAsTreeList] = usePersistentFlag("academorix.console.structure.tree", false);
   const showMap = asMap && pins.length > 0;
+  const showTree = asTreeList && data;
 
   return (
     <PageShell
@@ -55,7 +59,18 @@ export function StructureView() {
       help="structure"
       actions={
         <>
-          {pins.length ? (
+          {data && (
+            <ViewSwitcher
+              ariaLabel={tr("console.structure.showAs")}
+              options={[
+                { id: "list", label: tr("console.structure.view.list") },
+                { id: "tree", label: tr("console.structure.view.tree"), icon: Circle },
+              ]}
+              value={showTree ? "tree" : "list"}
+              onChange={(v) => setAsTreeList(v === "tree")}
+            />
+          )}
+          {pins.length && !showTree ? (
             <ViewSwitcher
               ariaLabel={tr("console.structure.showBranchesAs")}
               options={[
@@ -102,6 +117,10 @@ export function StructureView() {
         ) : !data ? (
           <Panel title={tr("console.onb.step.structure")}>
             <RowsSkeleton label={tr("console.common.loading.structure")} rows={8} />
+          </Panel>
+        ) : showTree ? (
+          <Panel title={tr("console.structure.tree.title")}>
+            <StructureTree structure={data} />
           </Panel>
         ) : showMap ? (
           <div className="h-[min(70vh,640px)] overflow-hidden rounded-xl border border-separator">
@@ -195,15 +214,14 @@ function OrganizationPanel({
       title={o.name}
     >
       {org.branches.length === 0 ? (
-        <EmptyNote
+        <EmptyState
           illustration="onboarding"
           title={t("console.structure.view.noneYet", { branches: terms.branches.toLowerCase() })}
-        >
-          {t("console.structure.view.addToPlace", {
+          why={t("console.structure.view.addToPlace", {
             branch: terms.branch.toLowerCase(),
             org: o.name,
           })}
-        </EmptyNote>
+        />
       ) : (
         <ul className="divide-y divide-separator border-t border-separator">
           {org.branches.map((b) => (

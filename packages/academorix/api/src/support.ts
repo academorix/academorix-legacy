@@ -104,6 +104,77 @@ export interface OperatorTenant {
   usage: { branches: number | null; athletes: number | null; staffLogins: number | null };
 }
 
+/** One academy's plan + Stripe Billing state (ops console, ADR-0015). No person, no Stripe id. */
+export interface OperatorSubscription {
+  tenantId: string;
+  name: string;
+  slug: string;
+  plan: string | null;
+  planStatus: string | null;
+  trialEndsAt: Iso | null;
+  interval: string | null;
+  billingStatus: string | null;
+  currentPeriodEnd: Iso | null;
+  cancelAtPeriodEnd: boolean;
+  lastPaymentFailedAt: Iso | null;
+  /** `country_mismatch` while ops must review the billing country (row 20.17). */
+  reviewFlag?: string | null;
+  reviewNote?: string | null;
+}
+
+/** Revenue tiles over customer academies; money in minor units of `currency` (base plan price only). */
+export interface OperatorRevenueSummary {
+  currency: string;
+  mrrMinor: number;
+  arrMinor: number;
+  customers: number;
+  trialing: number;
+  trialsEndingSoon: number;
+  paying: number;
+  readOnly: number;
+  pastDue: number;
+  cancelling: number;
+}
+
+/** Per-currency totals of succeeded direct charges and Academorix's application fees (minor units). */
+export interface OperatorFeeTotal {
+  currency: string;
+  charges: number;
+  chargedMinor: number;
+  feeMinor: number;
+}
+
+/** One academy's Academorix Pay state (ops console Payments, ADR-0015). No person, no full Stripe id. */
+export interface OperatorPayments {
+  tenantId: string;
+  name: string;
+  slug: string;
+  connectState: "not_started" | "onboarding" | "restricted" | "active";
+  /** `acct_…1234` (last 4 only). */
+  accountRef: string | null;
+  country: string | null;
+  chargesEnabled: boolean;
+  payoutsEnabled: boolean;
+  currentlyDueCount: number;
+  /** Last 30 days; fees gross of refunds. */
+  fees30d: readonly OperatorFeeTotal[];
+  openDisputes: number;
+  nextEvidenceDueBy: Iso | null;
+  /** False when the academy's payments could not be read. */
+  available: boolean;
+}
+
+export interface OperatorPaymentsSummary {
+  academies: number;
+  active: number;
+  pending: number;
+  notStarted: number;
+  openDisputes: number;
+  /** Academies with dispute evidence due within 3 days. */
+  evidenceDueSoon: number;
+  fees30d: readonly OperatorFeeTotal[];
+}
+
 export interface OperatorGrant {
   id: string;
   scope: SupportGrantScope;
@@ -165,6 +236,45 @@ export interface SupportTicket {
   status: string;
 }
 
+/** Ticket lifecycle (row 2.50): open → waiting_on_member → resolved → closed (final). */
+export const SUPPORT_TICKET_STATUSES = ["open", "waiting_on_member", "resolved", "closed"] as const;
+export type SupportTicketStatus = (typeof SUPPORT_TICKET_STATUSES)[number];
+/** Server limit on one reply. */
+export const SUPPORT_TICKET_MESSAGE_MAX = 5000;
+
+/** A ticket in "My requests" (own; owners / admins also see the academy's). */
+export interface SupportTicketSummary {
+  id: string;
+  status: SupportTicketStatus;
+  category: SupportTicketCategory;
+  surface: string;
+  route: string;
+  /** First 120 characters of the opening message. */
+  preview: string;
+  createdAt: Iso;
+  updatedAt: Iso;
+  closedAt: Iso | null;
+  mine: boolean;
+  /** The server's answer — never recomputed on the client. */
+  can: { reply: boolean; close: boolean };
+}
+
+export interface SupportTicketMessage {
+  id: string;
+  authorKind: "member" | "operator";
+  authorName: string;
+  body: string;
+  /** platform/files ids, never URLs. */
+  fileRefs: readonly string[];
+  createdAt: Iso;
+}
+
+export interface SupportTicketDetail {
+  ticket: SupportTicketSummary;
+  /** Oldest first; the opening message is the first entry. */
+  messages: readonly SupportTicketMessage[];
+}
+
 /** The only attributes Intercom ever receives (criterion 6.9). */
 export const INTERCOM_ATTRIBUTE_KEYS = [
   "user_id",
@@ -200,9 +310,45 @@ export interface SupportApi {
   supportSession(): Promise<SupportSession>;
   operatorTenants(): Promise<readonly OperatorTenant[]>;
   operatorGrants(): Promise<readonly OperatorGrant[]>;
+  operatorSubscriptions(): Promise<{
+    subscriptions: readonly OperatorSubscription[];
+    summary: OperatorRevenueSummary;
+  }>;
+  operatorPayments(): Promise<{
+    payments: readonly OperatorPayments[];
+    summary: OperatorPaymentsSummary;
+  }>;
   enterSupportGrant(input: { idempotencyKey: string; id: string }): Promise<EnteredSupportSession>;
   exitSupportSession(id: string): Promise<{ ended: boolean }>;
+  /** `PUT /support/operator/tenants/:id/suspend` — every call into the academy is refused. */
+  suspendAcademy(input: {
+    idempotencyKey: string;
+    id: string;
+    reason: string;
+  }): Promise<{ status: string }>;
+  /** `PUT /support/operator/tenants/:id/reinstate` — back to active. */
+  reinstateAcademy(input: {
+    idempotencyKey: string;
+    id: string;
+    reason: string;
+  }): Promise<{ status: string }>;
   helpForRoute(q: { route: string; locale?: string }): Promise<HelpForRoute>;
   createSupportTicket(input: SupportTicketInput): Promise<SupportTicket>;
+  /** `GET /support/tickets` — "My requests", newest activity first. */
+  supportTickets(q?: {
+    status?: SupportTicketStatus;
+    cursor?: string;
+    limit?: number;
+  }): Promise<{ items: readonly SupportTicketSummary[]; nextCursor: string | null }>;
+  /** `GET /support/tickets/:id` — the ticket and its thread; another academy's is `not_found`. */
+  supportTicket(id: string): Promise<SupportTicketDetail>;
+  /** `POST /support/tickets/:id/messages` — a closed ticket answers `failed_precondition`. */
+  postSupportTicketMessage(input: {
+    idempotencyKey: string;
+    id: string;
+    body: string;
+  }): Promise<SupportTicketMessage>;
+  /** `PUT /support/tickets/:id/close` — idempotent. */
+  closeSupportTicket(input: { idempotencyKey: string; id: string }): Promise<SupportTicketSummary>;
   intercomIdentity(q?: { locale?: string }): Promise<IntercomIdentity>;
 }

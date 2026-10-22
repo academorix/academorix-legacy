@@ -6,7 +6,7 @@
  *   staging      everything on (the full demo world, for testing; owner decision 2026-10-04)
  *   production   the pilot set only
  *
- * `pilot: true` = wired to the real backend and on in production (LAUNCH-PLAN.md §0). Every
+ * `pilot: true` = wired to the real backend and on in production (the pilot set; open work in REMAINING-TASKS.md). Every
  * module is, except the two that wait on an owner decision (globalIds, marketing). A module
  * switched off (here, by env or by the academy's config) is hidden from the nav, ⌘K and the
  * mobile app; a typed console link to it says it is switched off. Never demo data.
@@ -18,6 +18,8 @@
  * Shared by the console (`VITE_APP_ENV`) and the mobile app (`EXPO_PUBLIC_APP_ENV`); each app
  * maps its own routes to these keys (they know their paths, this package does not).
  */
+
+import { businessTypeOf, plansWithFeature, type FeatureKey } from "@academorix/domain";
 
 export type AppEnv = "development" | "staging" | "production";
 
@@ -250,12 +252,14 @@ const MODULE_FLAG_DEFINITIONS = Object.fromEntries(
 export const CAPABILITY_FLAGS = {
   /**
    * The academy's own logo and colours on its console, app and emails (spec 043). Owner
-   * decision 2026-10-04: on every plan for now, gatable later by listing `plans`.
+   * decision 2026-10-04: on every plan. The plans come from the plan catalogue's features
+   * (`ACADEMY_PLANS` in @academorix/domain, row 20.40), so the two cannot drift.
    */
   academyBranding: {
     label: "Academy branding",
     kind: "capability",
     type: "boolean",
+    plans: plansWithFeature("academyBranding"),
     default: { development: true, staging: true, production: true },
     tenantOverridable: true,
     userOverridable: false,
@@ -309,6 +313,20 @@ export const CAPABILITY_FLAGS = {
     type: "boolean",
     default: { development: true, staging: false, production: false },
     tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * Per-provider kill switch for identity verification (backlog 17.7, ADR 0012 §10): with it off,
+   * no new Didit session starts (results of sessions already started still land through the
+   * webhook). Off in production until the pilot launch gate passes; a Platform Operator flips it
+   * globally, without a deploy. One key per provider (`verification.provider.<key>`).
+   */
+  "verification.provider.didit": {
+    label: "Identity verification: Didit",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
     userOverridable: false,
   },
 } as const satisfies Record<string, FlagDefinition>;
@@ -418,4 +436,35 @@ export function enabledModules(
   flags: Readonly<Record<string, unknown>>,
 ): string[] {
   return allowed.filter((k) => flags[k] === true);
+}
+
+/**
+ * The modules a business-type feature governs (decision D-1: the type drives features). A
+ * module no feature lists (structure, athletes, schedule …) is core to every type. Facilities
+ * and AI are opt-in flags for every type, so they are not type-gated here.
+ */
+export const FEATURE_MODULES: Readonly<Partial<Record<FeatureKey, readonly ModuleKey[]>>> = {
+  matches: ["competition"],
+  competitions: ["competition"],
+  progress: ["goals", "performance", "pathways", "awards"],
+  medical: ["medical", "medicalRecords"],
+  safeguarding: ["safeguarding", "raiseConcern"],
+  reception: ["frontDesk"],
+};
+
+/**
+ * `allowed` minus the modules the academy's business type leaves out (a gym has no
+ * competition). An explicit academy-level override of `true` still wins: the type is only the
+ * default (owner decisions 2026-10-18). Order follows `allowed`.
+ */
+export function businessTypeModules(
+  businessType: string,
+  allowed: readonly string[],
+  tenantOverrides: Readonly<Record<string, unknown>> = {},
+): string[] {
+  const on = new Set<string>(
+    businessTypeOf(businessType).features.flatMap((f) => FEATURE_MODULES[f] ?? []),
+  );
+  const gated = new Set<string>(Object.values(FEATURE_MODULES).flat());
+  return allowed.filter((k) => !gated.has(k) || on.has(k) || tenantOverrides[k] === true);
 }

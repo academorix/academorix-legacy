@@ -2,3 +2,5 @@
 # will have compiled files and executables
 /target/
 /gen/schemas
+# Written by scripts/desktop-signing.mjs in the release workflow only.
+/tauri.signing.conf.json

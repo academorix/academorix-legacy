@@ -39,6 +39,7 @@ async function academy(tag: string) {
 
 const theme = (over: Record<string, unknown> = {}) => ({
   logo: { light: null, dark: null },
+  favicon: null,
   primary: "#1D4ED8",
   accent: null,
   radius: "lg",
@@ -80,6 +81,7 @@ describe("academy theme", () => {
       [{ fontId: "comic" }, "BRAND_TENANT_FONT_UNKNOWN"],
       [{ radius: "huge" }, "BRAND_TENANT_RADIUS_INVALID"],
       [{ logo: { light: "javascript:alert(1)", dark: null } }, "BRAND_TENANT_LOGO_INVALID"],
+      [{ favicon: "data:image/png;base64,AAAA" }, "BRAND_TENANT_LOGO_INVALID"],
     ] as const) {
       type Refusal = { code?: string; details?: { findings?: { code: string }[] } };
       const err = await tenancy
@@ -181,6 +183,21 @@ describe("academy theme", () => {
       A.owner,
     );
     expect(ok.theme?.logo.light).toBe("https://cdn.example/l.png");
+    // The favicon follows the same rule: a document upload is refused, https is kept.
+    expect(
+      await code(
+        tenancy.saveTenantTheme(
+          { idempotencyKey: idem(), theme: theme({ favicon: doc.file.id }) },
+          A.owner,
+        ),
+      ),
+    ).toBe("invalid_argument");
+    const icon = await tenancy.saveTenantTheme(
+      { idempotencyKey: idem(), theme: theme({ favicon: "https://cdn.example/i.png" }) },
+      A.owner,
+    );
+    expect(icon.theme?.favicon).toBe("https://cdn.example/i.png");
+    expect((await tenancy.tenantTheme(A.owner)).theme?.favicon).toBe("https://cdn.example/i.png");
   });
 
   it("is gated by the academyBranding entitlement (S.84); a reset stays allowed", async () => {

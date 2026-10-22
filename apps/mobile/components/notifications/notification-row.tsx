@@ -1,13 +1,14 @@
 import { isApiError } from "@academorix/api";
 import { useActOnNotification, useMarkNotifications } from "@academorix/api/react";
 import type { InlineActionKind, Notification } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, type Href } from "expo-router";
-import { Button, useToast } from "heroui-native";
+import { Button } from "heroui-native";
 import { SwipeableRow } from "heroui-native-pro";
 import { Lock } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { relativeFromNow } from "@/lib/format";

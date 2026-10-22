@@ -1,12 +1,12 @@
 import type { ShareSubject } from "@academorix/api";
 import { useCreateShareLink } from "@academorix/api/react";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
-import * as Haptics from "expo-haptics";
-import { useToast } from "heroui-native";
+import * as Haptics from "@/lib/haptics";
 import { useRef, useState } from "react";
 import { Platform, Share as NativeShare, type View } from "react-native";
 import { captureRef } from "react-native-view-shot";
 
+import { useToast } from "@/lib/toast";
 import { toastFailure } from "@/components/commerce/feedback";
 import { useI18n } from "@/lib/i18n";
 import { shareLocale, shareMessage, type ShareGate } from "@/lib/share";

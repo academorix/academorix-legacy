@@ -1,7 +1,10 @@
 import {
+  PLAN_FEATURE_FIELD,
   PLAN_LIMIT_FIELD,
   isAcademyPlanStatus,
+  planFeatureFailure,
   planLimitFailure,
+  type PlanFeatureKey,
   type PlanLimitKind,
 } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
@@ -38,4 +41,28 @@ export function assertPlanRoom(
     isAcademyPlanStatus(status) ? status : "active",
   );
   if (why) throw planLimitError(why, kind);
+}
+
+/**
+ * Throw the upgrade prompt when the plan does not include `feature` (row 20.40): one field error
+ * `{ field: "plan_feature", message: <feature> }`. `plan === null` (no plan record) never blocks.
+ */
+export function assertPlanFeature(plan: string | null, feature: PlanFeatureKey): void {
+  const why = planFeatureFailure(plan, feature);
+  if (why)
+    throw APIError.failedPrecondition(why).withDetails({
+      fields: [{ field: PLAN_FEATURE_FIELD, message: feature }],
+    });
+}
+
+/**
+ * Throw the upgrade prompt when `used + adding` bytes pass the plan's storage (field error
+ * `{ field: "plan_limit", message: "storage" }`). `allowance === null` = unlimited.
+ */
+export function assertStorageRoom(allowance: number | null, used: number, adding: number): void {
+  if (allowance === null || used + adding <= allowance) return;
+  const gb = Math.round(allowance / 1024 ** 3);
+  throw APIError.failedPrecondition(
+    `This academy's plan includes ${gb} GB of files. Upgrade or remove files to add more.`,
+  ).withDetails({ fields: [{ field: PLAN_LIMIT_FIELD, message: "storage" }] });
 }

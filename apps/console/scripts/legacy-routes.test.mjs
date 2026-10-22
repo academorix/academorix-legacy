@@ -64,6 +64,12 @@ const EXPECTED = [
   ["/schedule?view=list&team=tea_1", "/schedule/training?team=tea_1"],
   ["/schedule/new", "/schedule/calendar/new"],
   ["/schedule/bookings", "/schedule/facility-bookings"],
+  // Development + Competition (tasks 3.2, 3.5)
+  ["/studio/drills", "/development/drills"],
+  ["/competition", "/competition/competitions"],
+  ["/competition/", "/competition/competitions"],
+  ["/competition/new", "/competition/competitions/new"],
+  ["/competition/cmp_1", "/competition/competitions/cmp_1"],
 ];
 
 /** Top-level console page paths (not the catch-all) as router.tsx declares them (ConsoleGate children). */
@@ -110,6 +116,14 @@ test("canonical neighbours are not redirected", () => {
     "/enrollment/leads",
     "/attendance/registers",
     "/settings/structure",
+    "/studio",
+    "/studio/boards/brd_1",
+    "/competition/fixtures",
+    "/competition/fixtures/fix_1",
+    "/competition/standings",
+    "/competition/history",
+    "/development/progress/ath_1",
+    "/development/assessments",
   ]) {
     assert.equal(canonicalPath(url), null, url);
     assert.doesNotMatch(routeFor(url) ?? "", /^legacy:/, url);

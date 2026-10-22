@@ -184,15 +184,31 @@ export function demoVenueOf(seedTeamId: string): string {
   return demoResourceOf(seedTeamId)?.name ?? "Downtown Sports Park";
 }
 
-/** "U10 Boys Training", "U12 Girls vs Al Wasl Juniors", "Advanced Swim Squad · Dubai Junior Gala". */
+/**
+ * What a demo training session works on, per sport (seed data, not product wording); a sport
+ * not listed uses the generic list. Spec 050 Requirement 13.2: a real title, never "Training".
+ */
+const DEMO_SESSION_FOCUS: Readonly<Record<string, readonly string[]>> = {
+  football: ["passing and movement", "finishing", "small-sided games", "defending as a unit"],
+  swimming: ["technique", "starts and turns", "endurance set", "race pace"],
+  tennis: ["serve and return", "baseline rallies", "net play", "match play"],
+  generic: ["technique", "conditioning", "game play"],
+};
+
+/**
+ * "U10 Boys — finishing", "U12 Girls vs Al Wasl Juniors", "Advanced Swim Squad · Dubai Junior
+ * Gala". `n` (a day number, say) rotates the training focus so a week reads like a plan.
+ */
 export function demoEventTitle(
-  team: Pick<Team, "name">,
+  team: { name: string; sportKey: string },
   kind: ScheduledEvent["kind"],
   opponent: string | null,
+  n = 0,
 ): string {
   if (kind === "match")
     return opponent ? `${team.name} vs ${opponent}` : `${team.name} · Dubai Junior Gala`;
-  return `${team.name} Training`;
+  const focus = DEMO_SESSION_FOCUS[team.sportKey] ?? DEMO_SESSION_FOCUS.generic!;
+  return `${team.name} — ${focus[Math.abs(n) % focus.length]}`;
 }
 
 /** Deterministic PRNG so every fresh database shows the same academy. */
@@ -505,6 +521,9 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
     user("usr_maya", "Maya", "Khoury", "+971 50 900 6000"),
     // The welfare officer: Downtown's branch manager and a designated safeguarding lead.
     user("usr_huda", "Huda", "Saeed", "+971 50 900 7000"),
+    // The account-deletion journey's account (spec 050): a parent with no children yet, so
+    // deleting it touches nobody else. Re-seed to bring it back.
+    user("usr_rami", "Rami", "Saab", "+971 50 900 8000"),
   ];
 
   const staff: Staff[] = [
@@ -963,7 +982,7 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
           teamId: t.id,
           branchScopeId: t.branchScopeId,
           sportKey: t.sportKey,
-          title: demoEventTitle(t, slot.kind, opponent),
+          title: demoEventTitle(t, slot.kind, opponent, day),
           startsAt,
           endsAt,
           meetAt: isMatch
@@ -1253,6 +1272,7 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
     ["usr_zain", ["athlete"]],
     ["usr_nadia", ["family"]],
     ["usr_maya", ["athlete"]],
+    ["usr_rami", ["family"]],
   ]);
 
   const consoleRoles = new Map<string, Role>([

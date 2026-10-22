@@ -26,6 +26,7 @@ import {
   Ellipsis,
   Envelope,
   Funnel,
+  PersonPlus,
 } from "@gravity-ui/icons";
 import { Button, Card, Checkbox, Dropdown, Label, Skeleton } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
@@ -34,7 +35,7 @@ import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { clsx } from "clsx";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
 import {
   ATHLETE_STATUS,
@@ -308,6 +309,10 @@ export function AthletesView() {
     downloadCsv(name, toCsv(columns, list));
   };
   const navigate = useNavigate();
+  // The Progress and Assessments nav items land here with ?tab=card|assessment: open the profile on
+  // its card tab, where the card and the assessment entry live (rows 3.5).
+  const [params] = useSearchParams();
+  const profileTab = ["card", "assessment"].includes(params.get("tab") ?? "") ? "?tab=card" : "";
   const api = useApi();
   const desktop = useIsDesktopTable();
   const canCreate = useAllowed("athletes", "create");
@@ -543,7 +548,7 @@ export function AthletesView() {
     (k) => filters[k] !== ALL,
   ).length;
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const open = (r: AdminAthleteRow) => void navigate(r.athlete.id);
+  const open = (r: AdminAthleteRow) => void navigate(`${r.athlete.id}${profileTab}`);
 
   const filterControls = (
     <>
@@ -679,7 +684,7 @@ export function AthletesView() {
         selectedKeys={new Set(pageIds.filter((id) => selected.has(id)))}
         selectionMode="multiple"
         variant="secondary"
-        onRowAction={(key) => void navigate(String(key))}
+        onRowAction={(key) => void navigate(`${String(key)}${profileTab}`)}
         onSelectionChange={(keys) => {
           const on = keys === "all" ? new Set(pageIds) : new Set([...keys].map(String));
           setSelected((s) => {
@@ -752,15 +757,29 @@ export function AthletesView() {
             : undefined
         }
         secondary={
-          canImport ? (
-            <Button
-              className="max-sm:flex-1"
-              variant="secondary"
-              onPress={() => void navigate("import")}
-            >
-              <ArrowUpFromLine aria-hidden className="size-4" />
-              {t("console.athletes.list.importCsv")}
-            </Button>
+          canCreate || canImport ? (
+            <>
+              {canCreate ? (
+                <Button
+                  className="max-sm:flex-1"
+                  variant="secondary"
+                  onPress={() => void navigate("quick-add")}
+                >
+                  <PersonPlus aria-hidden className="size-4" />
+                  {t("console.athletes.quickAdd.title")}
+                </Button>
+              ) : null}
+              {canImport ? (
+                <Button
+                  className="max-sm:flex-1"
+                  variant="secondary"
+                  onPress={() => void navigate("import")}
+                >
+                  <ArrowUpFromLine aria-hidden className="size-4" />
+                  {t("console.athletes.list.importCsv")}
+                </Button>
+              ) : null}
+            </>
           ) : undefined
         }
         status="live"

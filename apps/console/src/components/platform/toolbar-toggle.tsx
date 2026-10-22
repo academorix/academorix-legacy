@@ -25,10 +25,10 @@ export function ToolbarToggle({
       isSelected={isSelected}
       onChange={onChange}
     >
-      <Switch.Control>
-        <Switch.Thumb />
-      </Switch.Control>
       <Switch.Content>
+        <Switch.Control>
+          <Switch.Thumb />
+        </Switch.Control>
         <Label className="whitespace-nowrap text-sm">{children}</Label>
       </Switch.Content>
     </Switch>

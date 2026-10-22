@@ -4,10 +4,9 @@
 #
 # WHAT IT DOES:
 # 1. For Arabic: switches language in Settings → العربية → restarts the app (same as locale-arabic-rtl.yaml).
-# 2. Signs in as Sara (family), Lina (coach), Zain (athlete) and takes 6 shots total per locale:
-#    - 01-home, 02-schedule, 03-payments (family)
-#    - 04-today, 05-register (coach)
-#    - 06-progress (athlete)
+# 2. Signs in as Sara (family) and Lina (coach) and takes 6 shots per locale, in store order (row 19.6):
+#    - 01-home, 02-pickup-code, 04-schedule, 05-invoices, 06-documents (family)
+#    - 03-register (coach)
 # 3. Signs each persona out before moving to the next.
 #
 # REQUIREMENTS:
@@ -16,7 +15,7 @@
 # - Environment variables from the shell:
 #   - LOCALE: "en" or "ar"
 #   - OUT: relative path from apps/mobile (e.g. "store/screenshots/en-US/iphone-6.9")
-#   - EMAIL_SARA, EMAIL_LINA, EMAIL_ZAIN: the seeded accounts (real emails, not IDs).
+#   - EMAIL_SARA, EMAIL_LINA: the seeded accounts (real emails, not IDs).
 #   - DEMO_PASSWORD: the shared password for those accounts.
 #
 # RUN:
@@ -36,12 +35,12 @@ name: Store screenshots capture
     when:
       true: ${LOCALE === "ar"}
     commands:
-      # Sign in as Zain first to access Settings
+      # The language is stored on the device, so it holds for every persona signed in after
       - runFlow:
           file: subflows/sign-in-persona.yaml
           env:
-            NAME: Zain Rahman
-            EMAIL: ${EMAIL_ZAIN}
+            NAME: Sara Al Mansoori
+            EMAIL: ${EMAIL_SARA}
             DEMO_PASSWORD: ${DEMO_PASSWORD}
       - extendedWaitUntil:
           visible: "Home|الرئيسية"
@@ -113,19 +112,3 @@ name: Store screenshots capture
 - runFlow:
     file: subflows/sign-out-persona.yaml
 
-# === Athlete shots (Zain) ===
-- runFlow:
-    file: subflows/sign-in-persona.yaml
-    env:
-      NAME: Zain Rahman
-      EMAIL: ${EMAIL_ZAIN}
-      DEMO_PASSWORD: ${DEMO_PASSWORD}
-- extendedWaitUntil:
-    visible: "Progress|التقدم"
-    timeout: 30000
-- runFlow:
-    file: subflows/store-shots-athlete.yaml
-    env:
-      OUT: ${OUT}
-- runFlow:
-    file: subflows/sign-out-persona.yaml

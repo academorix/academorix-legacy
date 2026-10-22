@@ -61,6 +61,10 @@ export const ID_PREFIX = {
   sessionPlan: "spl",
   /** Coach Studio: a match-day lineup + bench. */
   lineup: "lnp",
+  /** Coach Studio: an academy formation (its own shape beside the built-in library). */
+  studioFormation: "fmn",
+  /** Coach Studio: one tagged shot / event on an event map (row 12.24). */
+  mapEvent: "mev",
   /** Facilities: a booking of a space — an internal hold or an external hire. */
   facilityBooking: "fbk",
   /** Facilities: a blackout date range or maintenance window on a space. */
@@ -89,6 +93,10 @@ export const ID_PREFIX = {
   goalCheckIn: "gck",
   /** Development: a guardian's cheer (short encouragement) on a goal. */
   goalCheer: "gch",
+  /** Development: a coach's note on an athlete (coach-only, or shared with the family). */
+  coachNote: "cno",
+  /** Development: a wearable session's reading of one goal metric (top sprint speed…). */
+  metricReading: "mrd",
   /** Development: a public share link to a snapshot (the token itself is never an id). */
   shareLink: "shl",
   /** Development: a coach-awarded special player card (Player of the Match, Graduate…). */
@@ -119,6 +127,8 @@ export const ID_PREFIX = {
   clearance: "mcl",
   /** Medical (M11): an injury on the medical record (open until return-to-play clearance). */
   injury: "inj",
+  /** Medical (12.5): one step on an injury's recovery timeline. */
+  injuryEntry: "ine",
   // --- money services (agent-be-money): prefixes match the commerce / finance id types ---
   /** Commerce: an order (one checkout). */
   order: "ord",
@@ -168,6 +178,10 @@ export const ID_PREFIX = {
   staffBenefit: "sbf",
   /** Finance › staff file: an achievement or milestone. */
   staffAchievement: "sac",
+  /** Tenancy › staff: one effective-dated branch assignment (M8, G4). */
+  staffAssignment: "sas",
+  /** Tenancy › staff: a branch-to-branch transfer request (M8, G4). */
+  staffTransfer: "stx",
   /** Notifications: a registered push device (Expo push token). */
   pushDevice: "pdv",
   /** Front desk (M9): one visitor-log entry (name redacted after retention). */
@@ -184,6 +198,14 @@ export const ID_PREFIX = {
   cashierSession: "csh",
   /** Front desk (X.71): one till movement — cash in / out, or a desk payment with its receipt. */
   tillMovement: "tmv",
+  /** Commerce (spec 058 E.8): a published booking-policy version (append-only). */
+  policyVersion: "plv",
+  /** Commerce (spec 058 E.7): a pay-as-you-go rate head (selector over kind / programme / venue / coach). */
+  paygRate: "prt",
+  /** Commerce (spec 058 E.7): a published price version of a plan, pack or PAYG rate (append-only). */
+  priceVersion: "prv",
+  /** Commerce (spec 058 E.7): a credit-cost rule; its versions share this id. */
+  creditRule: "crr",
   // --- people service (agent-be-people): M4 prefixes match enrollment/ids.ts ---
   /** Enrollment & CRM: a lead in the acquisition pipeline. */
   lead: "led",
@@ -203,14 +225,26 @@ export const ID_PREFIX = {
   trialCandidate: "tcd",
   /** Schedule › Private sessions: a 1:1 / small-group booking with a coach. */
   privateBooking: "pvb",
+  /** Schedule (spec 058): one athlete's seat on a bookable session. */
+  sessionBooking: "sbk",
+  /** Commerce (spec 058 E.9): one lot of session units for one athlete (allowance, pack, …). */
+  entitlementGrant: "egr",
+  /** Commerce (spec 058 E.10): how one session booking is funded (quoted terms locked). */
+  bookingFunding: "bfd",
   /** Assistant: one saved request / "notify me" (interest capture before the engine exists). */
   assistantRequest: "air",
   /** AI engine (services/platform/ai): one metered model call (usage + audit; never its text). */
   aiCall: "aic",
+  /** Assistant (docs/AI.md §2.10): one AI draft and its output-check results. */
+  aiDraft: "aid",
+  /** Assistant: one verdict on an AI draft (useful / wrong / not needed / tone). */
+  aiFeedback: "aif",
   /** Onboarding (045): one member's (or one academy's) progress through a journey. */
   onboardingRun: "onr",
   /** Onboarding (045): one "start with sample data" load and its removal. */
   sampleLoad: "sml",
+  /** Notifications (20.14): one background job (sample data, import, export, bulk send). */
+  backgroundJob: "bgj",
   /** Athletes: one lifecycle change (suspend / reactivate / archive), append-only. */
   athleteStatusChange: "asc",
   // --- growth services (agent-be-growth) ---
@@ -246,6 +280,24 @@ export const ID_PREFIX = {
   impersonationSession: "ims",
   /** Support: a contact-support ticket. */
   supportTicket: "stk",
+  /** Support: one message in a ticket's thread (member or operator). */
+  supportTicketMessage: "stm",
+  // --- identity verification (backlog 17) ---
+  /** Verification: a KYC / KYB case for one subject and purpose. */
+  verificationCase: "vcs",
+  /** Verification: one provider session (attempt) of a case. */
+  verificationAttempt: "vat",
+  /** Verification: a reference to provider-held evidence (never the evidence itself). */
+  verificationEvidence: "vev",
+  /** Verification: a recorded consent / notice acknowledgement. */
+  verificationConsent: "vcn",
+  /** Verification: one reviewer decision or subject appeal on a case (append-only). */
+  verificationReview: "vrv",
+  /** Verification: a person linked to a business (KYB) case — representative, director, UBO … */
+  verificationParty: "vpt",
+  // --- wallet passes (row 2.21) ---
+  /** Wallet: an Apple / Google Wallet pass whose QR is a revocable opaque token. */
+  walletPass: "wps",
   // --- marketing (spec 048) ---
   /** Marketing: a campaign or single send (promotional, category `marketing`). */
   campaign: "mca",
@@ -270,6 +322,34 @@ export const ID_PREFIX = {
   customDomain: "cdo",
   /** Marketing: a signup or payment attributed to a campaign send. */
   marketingConversion: "mcv",
+  /** Workflows (BL 14.15): one durable workflow run, kept in the owning service's database. */
+  workflowRun: "wfr",
+  /** Marketing: a signed, expiring, revocable short link (backlog 11.7). */
+  shortLink: "slk",
+  /** Marketing: one family referring another (row 15.25). */
+  referral: "rfr",
+  // --- outbound webhooks (BL 20.29, ADR 0022) ---
+  /** Webhooks: an academy's endpoint (URL + selected event types + sealed signing secret). */
+  webhookEndpoint: "whe",
+  /** Webhooks: one event sent (or to send) to one endpoint — the delivery log row. */
+  webhookDelivery: "whd",
+  /** Webhooks: the message id an integrator dedupes on (`webhook-id`; same across retries and replays). */
+  webhookMessage: "whm",
+  // --- attendance gate check-in (blueprint §13.7) ---
+  /** Attendance: a wristband / card / QR a member taps at a gate (only the UID hash is stored). */
+  accessCredential: "acr",
+  /** Attendance: a check-in gate (reader) on a branch. */
+  gate: "gte",
+  /** Attendance: one tap at a gate (append-only). */
+  checkinLog: "cil",
+  // --- OCR / document processing (row 12.13, ADR 0024) ---
+  /** OCR: one document read (a clean platform/files upload), reviewed by a person before use. */
+  ocrJob: "ocj",
+  // --- tenant form builder (row 12.37, ADR 0027) ---
+  /** Forms: one version (draft or published) of an academy-authored form. */
+  formDefinition: "fdf",
+  /** Structure: an academy-defined custom field on an enrollment (row 2.52b). */
+  customAttribute: "caf",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

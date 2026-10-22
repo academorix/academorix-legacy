@@ -6,10 +6,20 @@ import { structureTool } from "sanity/structure";
 
 import { apiVersion, BASE_LANGUAGE, dataset, LANGUAGES, previewOrigin, projectId } from "./env";
 import { resolve } from "./presentation/resolve";
-import { LIBRARY_TYPES, PAGE_BUILDER_TYPES, SINGLETON_TYPES, schemaTypes } from "./schemaTypes";
+import {
+  HELP_TYPES,
+  LIBRARY_TYPES,
+  PAGE_BUILDER_TYPES,
+  SINGLETON_TYPES,
+  schemaTypes,
+} from "./schemaTypes";
 import { structure } from "./structure";
 
-const TRANSLATED_TYPES: readonly string[] = [...PAGE_BUILDER_TYPES, ...LIBRARY_TYPES];
+const TRANSLATED_TYPES: readonly string[] = [
+  ...PAGE_BUILDER_TYPES,
+  ...LIBRARY_TYPES,
+  ...HELP_TYPES,
+];
 const LOCALIZED_TYPES: readonly string[] = [...TRANSLATED_TYPES, ...SINGLETON_TYPES];
 
 export default defineConfig({

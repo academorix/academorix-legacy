@@ -1,9 +1,13 @@
+import { fromPublicId } from "@academorix/db";
 import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
-import { commerce } from "~encore/clients";
+import { commerce, files } from "~encore/clients";
 
+import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
-import { signStripePayload } from "./stripe";
+import { careFiles } from "../../platform/files/bucket";
+import { onFileUploaded } from "../../platform/files/scan";
+import { fakeStripeState, signStripePayload } from "./stripe";
 import { makeWorld, type World } from "./test-world";
 import { handleStripeWebhook } from "./webhook";
 
@@ -115,6 +119,26 @@ describe("disputes", () => {
     );
     expect(again.evidence).toHaveLength(1);
 
+    // Text evidence is kept for Stripe but never returned; an unknown kind is refused.
+    const withText = await commerce.addDisputeEvidence(
+      {
+        idempotencyKey: idem(),
+        id: d.id,
+        kind: "attendance_record",
+        name: "Register",
+        text: "Attended 4 of 4 sessions",
+      },
+      { authData: W.finance },
+    );
+    expect(withText.evidence).toHaveLength(2);
+    expect(JSON.stringify(withText)).not.toContain("Attended 4 of 4");
+    await expect(
+      commerce.addDisputeEvidence(
+        { idempotencyKey: idem(), id: d.id, kind: "selfie", name: "x" },
+        { authData: W.finance },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+
     const sent = await commerce.submitDisputeEvidence(
       { idempotencyKey: idem(), id: d.id },
       { authData: W.finance },
@@ -129,6 +153,64 @@ describe("disputes", () => {
     );
     expect(res.ok).toEqual([]);
     expect(res.failed).toHaveLength(1);
+  });
+
+  it("attaches the caller's own clean dispute_evidence upload, and nothing else", async () => {
+    const o = await order();
+    const paid = await commerce.payWithSplit(
+      { idempotencyKey: idem(), orderId: o.id, walletMinor: 0, paymentMethodId: null },
+      { authData: W.family },
+    );
+    const ref = `dp_test_${randomBytes(6).toString("hex")}`;
+    await webhook("charge.dispute.created", {
+      id: ref,
+      object: "dispute",
+      amount: 21_000,
+      currency: "aed",
+      reason: "fraudulent",
+      payment_intent: paid.paymentIntent!.providerRef,
+    });
+    const { disputes } = await commerce.adminDisputes({ authData: W.finance });
+    const d = disputes.find((x) => x.providerRef === ref)!;
+    const add = (fileId: string) =>
+      commerce.addDisputeEvidence(
+        { idempotencyKey: idem(), id: d.id, kind: "receipt", name: "receipt.pdf", fileId },
+        { authData: W.finance },
+      );
+
+    // Wrong purpose, someone else's upload, and an unscanned file are all refused.
+    await expect(add(await upload(W.finance, "expense_receipt"))).rejects.toMatchObject({
+      code: "invalid_argument",
+    });
+    await expect(add(await upload(W.owner, "dispute_evidence"))).rejects.toMatchObject({
+      code: "not_found",
+    });
+    await expect(add(await upload(W.finance, "dispute_evidence", false))).rejects.toMatchObject({
+      code: "failed_precondition",
+    });
+
+    const fileId = await upload(W.finance, "dispute_evidence");
+    const out = await add(fileId);
+    expect(out.evidence.at(-1)?.fileId).toBe(fileId);
+    // Attached to the dispute: finance (disputes.manage) may now download it.
+    const url = await files.downloadUrl({ fileId }, { authData: W.finance });
+    expect(url.url).toBeTruthy();
+
+    // A second receipt spills to uncategorized_file; a third has no Stripe field left.
+    await add(await upload(W.finance, "dispute_evidence"));
+    await expect(add(await upload(W.finance, "dispute_evidence"))).rejects.toMatchObject({
+      code: "failed_precondition",
+    });
+
+    // On submit each file goes to Stripe Files and its field carries the Stripe file id.
+    await commerce.submitDisputeEvidence(
+      { idempotencyKey: idem(), id: d.id },
+      { authData: W.finance },
+    );
+    const sent = fakeStripeState.disputes.get(ref)!;
+    expect(sent.receipt).toMatch(/^file_fake_/);
+    expect(sent.uncategorized_file).toMatch(/^file_fake_/);
+    expect(sent.receipt).not.toBe(sent.uncategorized_file);
   });
 
   it("is staff-only", async () => {
@@ -279,3 +361,27 @@ describe("payment plans", () => {
     expect(after.status).toBe("cancelled");
   });
 });
+
+/** A real upload by `by`; `scanned` runs the scan verdict so the file is clean. */
+async function upload(by: AuthData, purpose: string, scanned = true) {
+  const up = await files.requestUpload(
+    { idempotencyKey: idem(), purpose, name: "receipt.pdf", mime: "application/pdf", sizeBytes: 5 },
+    { authData: by },
+  );
+  const key = `${fromPublicId("tenant", W.tenantId)}/${fromPublicId("file", up.file.id)}`;
+  await careFiles.upload(key, Buffer.from("12345"), { contentType: "application/pdf" });
+  await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: by });
+  if (scanned)
+    await onFileUploaded({
+      version: 1,
+      dedupeKey: up.file.id,
+      tenantId: W.tenantId,
+      fileId: up.file.id,
+      purpose,
+      ownerId: null,
+      mime: "application/pdf",
+      sizeBytes: 5,
+      occurredAt: new Date().toISOString(),
+    });
+  return up.file.id;
+}

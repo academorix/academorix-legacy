@@ -1,5 +1,5 @@
 import type { Announcement } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { PressableFeedback } from "heroui-native";
 import { ChevronDown, Pin } from "lucide-react-native";
 import { useState } from "react";

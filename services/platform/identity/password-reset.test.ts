@@ -182,6 +182,14 @@ describe("new-sign-in alert", () => {
       expect(r.device_hash).toMatch(/^[0-9a-f]{64}$/);
       expect(r.device_hash).not.toContain("Chrome");
     }
+    // BL 12.10: every sign-in is in the history, labelled coarsely; only the new device is flagged.
+    const history = await db.queryAll<{ browser: string | null; new_device: boolean }>`
+      SELECT browser, new_device FROM sign_in_events WHERE user_id = ${userId} AND session_id IN ('s1','s2')
+      ORDER BY session_id`;
+    expect(history).toEqual([
+      { browser: "Chrome", new_device: true },
+      { browser: "Chrome", new_device: false },
+    ]);
   });
 
   it("never alerts an unverified address", async () => {

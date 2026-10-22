@@ -25,7 +25,7 @@ import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { FormSkeleton, KpiSkeleton, RowsSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
 import { useAuthAcademy } from "@/lib/auth-branding";
-import { useI18n, useT } from "@/lib/i18n";
+import { LocaleSync, useI18n, useT } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CONFIG_ERROR } from "@/lib/config";
 import { reportError } from "@/lib/error-reporting";
@@ -153,6 +153,7 @@ export function ConsoleGate() {
         <ThemeSync />
         <PreferencesSync />
         <TableLayoutSync userId={me?.user.id ?? null} tenantId={me?.activeTenantId ?? null} />
+        <LocaleSync />
         <AssistantProvider>
           {/* A new account's journey opens before the home screen (spec 045). */}
           <JourneyAutoOpen />
@@ -248,8 +249,7 @@ export function RouteError() {
   const error = useRouteError();
   const notFound = isRouteErrorResponse(error) && error.status === 404;
   useEffect(() => {
-    // A route response (404, a thrown Response) is an answer; anything else is a fault. A render
-    // error also reaches React's `onCaughtError`: Sentry's dedupe drops the second copy.
+    // A route response (404, a thrown Response) is an answer; anything else is a fault.
     if (!isRouteErrorResponse(error)) reportError(error, { area: "route" });
   }, [error]);
   if (import.meta.env.DEV) console.error(error);

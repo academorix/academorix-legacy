@@ -1,10 +1,11 @@
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Image } from "expo-image";
-import { Button, useToast } from "heroui-native";
+import { Button } from "heroui-native";
 import { Camera, ImagePlus, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { Linking, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { Icon } from "@/components/ui/icon";
 import { useT } from "@/lib/i18n";
 import { discardLocal, isLocalUri, pickImage, type ImageSource } from "@/lib/media";

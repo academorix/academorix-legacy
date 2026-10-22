@@ -77,3 +77,7 @@ infrastructure/.generated/
 # Platform gate outputs (figentra ci verify: licenses, sbom), written into each member
 licenses.json
 sbom.cdx.json
+
+# Local Expo modules keep their native sources in git (the generated app dirs above stay ignored)
+!apps/mobile/modules/*/ios/
+!apps/mobile/modules/*/android/

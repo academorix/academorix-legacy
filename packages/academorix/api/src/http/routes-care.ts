@@ -112,6 +112,20 @@ export const CARE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  addInjuryEntry: {
+    service: "medical",
+    endpoint: "POST /medical/injuries/:injuryId/entries",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.medical.addInjuryEntry(i.injuryId, {
+          idempotencyKey: i.idempotencyKey,
+          kind: i.kind,
+          body: i.body,
+          fileId: i.fileId ?? null,
+          enteredOn: i.enteredOn,
+        }),
+      ),
+  },
 
   // --- safeguarding (services/care/safety — DSL rota + the readers they add; special category) -------
   raiseConcern: {

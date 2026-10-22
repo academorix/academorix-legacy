@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { AdminAthleteDetail, GoalView } from "@academorix/api";
 import { useAthleteGoals } from "@academorix/api/react";
 import { fullName } from "@academorix/domain";
@@ -10,7 +11,7 @@ import { useT } from "@/lib/i18n";
 import { GoalCreateFlow } from "../development/goal-create-flow";
 import { GoalDetailDrawer, GoalRow } from "../development/goals-kit";
 import { DrawerSection, useStackedOverlay } from "../drawer";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { TabHeader } from "./profile-kit";
 
 /*
@@ -65,9 +66,10 @@ export function GoalsTab({ detail: d }: { detail: AdminAthleteDetail }) {
           ) : null}
           <DrawerSection title={t("console.goals.current", { count: g.current.length })}>
             {g.current.length === 0 ? (
-              <EmptyNote title={t("console.goals.emptyCurrent")}>
-                {g.can.create ? t("console.goals.emptyCurrentHint") : null}
-              </EmptyNote>
+              <EmptyState
+                title={t("console.goals.emptyCurrent")}
+                why={g.can.create ? t("console.goals.emptyCurrentHint") : null}
+              />
             ) : (
               <ul className="divide-y divide-separator rounded-lg border border-separator">
                 {g.current.map((goal) => (

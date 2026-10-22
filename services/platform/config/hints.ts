@@ -8,7 +8,7 @@ import { hit, type RateLimitKey, type RateLimitRule } from "../../lib/rate-limit
 
 /*
  * Branding Hints (Requirement 3). Before sign-in a client may name an academy by an invite token
- * or a workspace slug (`<slug>.academorix.app`, `?workspace=`). A hint only chooses which public
+ * or a workspace slug (`<slug>.academorix.com`, `?workspace=`, a verified custom domain). A hint only chooses which public
  * branding to show — it never selects a tenant for anything else.
  *
  *   - at most one hint applies; an invite wins over a workspace slug (3.4);
@@ -19,17 +19,29 @@ import { hit, type RateLimitKey, type RateLimitRule } from "../../lib/rate-limit
  *   - only the public field set leaves (3.6): id, slug, name, logos, theme input, powered-by.
  */
 
-export type Hint = { kind: "invite"; token: string } | { kind: "workspace"; slug: string };
+export type Hint =
+  | { kind: "invite"; token: string }
+  | { kind: "workspace"; slug: string }
+  | { kind: "host"; host: string };
 
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 /** `<ten_…>.<random>` (iam/invites.ts); the shape only — iam checks the credential. */
 const INVITE = /^[a-z]{3}_[A-Za-z0-9]{8,64}\.[A-Za-z0-9_-]{16,128}$/;
+/** A dotted hostname (a verified custom domain, rows 20.15 / 20.27); tenancy checks the rest. */
+const HOST = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 
-export function pickHint(q: { invite?: string | null; workspace?: string | null }): Hint | null {
+/** At most one hint: an invite, then a workspace slug, then a custom-domain host. */
+export function pickHint(q: {
+  invite?: string | null;
+  workspace?: string | null;
+  host?: string | null;
+}): Hint | null {
   const token = q.invite?.trim();
   if (token && INVITE.test(token)) return { kind: "invite", token };
   const slug = q.workspace?.trim().toLowerCase();
   if (slug && SLUG.test(slug)) return { kind: "workspace", slug };
+  const host = q.host?.trim().toLowerCase();
+  if (host && HOST.test(host)) return { kind: "host", host };
   return null;
 }
 
@@ -72,6 +84,8 @@ export const hintAllowed = (
 export interface HintOwners {
   inviteAcademy(token: string): Promise<string | null>;
   academyBySlug(slug: string): Promise<AcademyProfileLike | null>;
+  /** The academy a verified custom domain belongs to, or null. */
+  academyByHost(host: string): Promise<AcademyProfileLike | null>;
   academyById(tenantId: string): Promise<AcademyProfileLike | null>;
 }
 
@@ -102,13 +116,17 @@ export function toBranding(p: AcademyProfileLike): AcademyBranding {
 }
 
 /**
- * A signed-out hint answer: an uploaded `fil_…` logo is readable by members only (it needs a
- * signed URL), so only https addresses leave here; the screen falls back to the academy initial.
+ * A signed-out hint answer: an uploaded `fil_…` ref is readable by members only (it needs a
+ * signed URL), so only https addresses leave here. The light logo falls back to `logoUrl`, which
+ * tenancy sets to the logo's public `brand-assets` copy (row 15.31); else the academy initial.
  */
 function publicBranding(p: AcademyProfileLike): AcademyBranding {
   const b = toBranding(p);
   const https = (v: string | null) => (v?.startsWith("https://") ? v : null);
-  return { ...b, logo: { light: https(b.logo.light), dark: https(b.logo.dark) } };
+  return {
+    ...b,
+    logo: { light: https(b.logo.light) ?? https(p.logoUrl), dark: https(b.logo.dark) },
+  };
 }
 
 /** Resolve a hint to public branding; any miss or owner failure is `null`. */
@@ -124,7 +142,10 @@ export async function resolveHint(
       const p = await owners.academyById(tenantId);
       return p ? publicBranding(p) : null;
     }
-    const p = await owners.academyBySlug(hint.slug);
+    const p =
+      hint.kind === "workspace"
+        ? await owners.academyBySlug(hint.slug)
+        : await owners.academyByHost(hint.host);
     return p ? publicBranding(p) : null;
   } catch (e) {
     warn("config: branding hint not resolved", {

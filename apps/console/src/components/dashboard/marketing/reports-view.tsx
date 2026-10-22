@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { MarketingReportQuery, MarketingReportRow } from "@academorix/api";
 import { useMarketingReport, useMarketingReportCsv } from "@academorix/api/react";
 import { ArrowDownToLine } from "@gravity-ui/icons";
@@ -8,7 +9,7 @@ import { useI18n, useT } from "@/lib/i18n";
 import { SummaryTable } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
 
-import { EmptyNote, ErrorNote, PageHeader, RowsSkeleton } from "../ui";
+import { ErrorNote, PageHeader, RowsSkeleton } from "../ui";
 import { useChannelLabel, useErrorText, useFormatNumber } from "./shared";
 
 /*
@@ -104,7 +105,7 @@ export function MarketingReportsView() {
             <RowsSkeleton label={t("marketing.report.loading")} rows={5} />
           </div>
         ) : q.data.rows.length === 0 ? (
-          <EmptyNote title={t("marketing.report.empty")} />
+          <EmptyState title={t("marketing.report.empty")} />
         ) : (
           <SummaryTable
             caption={t("marketing.report.pageTitle")}

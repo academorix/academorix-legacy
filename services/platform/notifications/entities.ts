@@ -100,8 +100,37 @@ export const AnnouncementRow = defineEntity({
   },
 });
 
-export const ENTITIES = [NotificationRow, DeliveryRow, PushDeviceRow, AnnouncementRow];
+/** Rows 20.3 / 20.14: one background job a member started, and its progress. */
+export const BackgroundJobRow = defineEntity({
+  name: "BackgroundJobRow",
+  tableName: "background_jobs",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("backgroundJob"),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    kind: p.text(),
+    label: p.text(),
+    status: p.text(),
+    done: p.integer(),
+    total: p.integer().nullable(),
+    link: p.text().nullable(),
+    error: p.text().nullable(),
+    startedAt: ts(),
+    updatedAt: ts(),
+    finishedAt: tsNull(),
+  },
+});
+
+export const ENTITIES = [
+  NotificationRow,
+  DeliveryRow,
+  PushDeviceRow,
+  AnnouncementRow,
+  BackgroundJobRow,
+];
 
 export type NotificationE = InferEntity<typeof NotificationRow>;
 export type DeliveryE = InferEntity<typeof DeliveryRow>;
 export type AnnouncementE = InferEntity<typeof AnnouncementRow>;
+export type BackgroundJobE = InferEntity<typeof BackgroundJobRow>;

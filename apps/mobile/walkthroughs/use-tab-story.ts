@@ -1,4 +1,4 @@
-import { isStoryDue, pickStory, type Persona } from "@academorix/domain";
+import { isStoryDue, pickStory, whatsNewDue, type Persona } from "@academorix/domain";
 import { router, useSegments } from "expo-router";
 import { useEffect } from "react";
 import { AppState } from "react-native";
@@ -45,12 +45,16 @@ export function usePersonaTabStory(persona: Persona) {
   useEffect(() => {
     if (!enabled || !ready || !tab) return;
     const story = pickStory(MOBILE_STORIES, `mobile:${persona}:${tab}`, viewer);
-    if (!story || !isStoryDue(MOBILE_STORIES, story, viewer, seen)) return;
+    const due = story && isStoryDue(MOBILE_STORIES, story, viewer, seen) ? story : null;
+    // Row 15.49: "What's new" takes a turn only when no story is due, under the same presenter lock.
+    if (!due && !whatsNewDue("mobile", seen)) return;
     const timer = setTimeout(() => {
       const now = Date.now();
       if (!storyGate.canPlay(now)) return;
       storyGate.markPlayed(now);
-      router.push({ pathname: "/story/[id]", params: { id: story.id, trigger: "first_visit" } });
+      if (due)
+        router.push({ pathname: "/story/[id]", params: { id: due.id, trigger: "first_visit" } });
+      else router.push("/whats-new");
     }, SETTLE_MS);
     return () => clearTimeout(timer);
   }, [enabled, ready, tab, persona, viewer, seen]);

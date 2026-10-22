@@ -28,9 +28,12 @@ import {
   transferKind,
   validateAthleteDraft,
   importDisplayIds,
+  ATHLETE_IMPORT_TEMPLATE_CSV,
+  IMPORT_COLUMNS,
   validateAthleteImport,
   validateCommunicationPrefs,
   validateDocumentDraft,
+  eligibilityDimensions,
   worstEligibility,
   type AthleteDraft,
   type AthleteTransfer,
@@ -325,6 +328,18 @@ describe("eligibility", () => {
     expect(worstEligibility(["eligible", "action_needed"])).toBe("action_needed");
     expect(worstEligibility(["eligible", "ineligible", "action_needed"])).toBe("ineligible");
     expect(worstEligibility([])).toBeNull();
+  });
+  it("splits eligibility and attention into separate dimensions", () => {
+    expect(eligibilityDimensions("eligible")).toEqual({ eligibility: "eligible", attention: null });
+    expect(eligibilityDimensions("action_needed")).toEqual({
+      eligibility: "partial",
+      attention: "action_required",
+    });
+    expect(eligibilityDimensions("ineligible")).toEqual({
+      eligibility: "ineligible",
+      attention: "blocked",
+    });
+    expect(eligibilityDimensions(null)).toEqual({ eligibility: "unknown", attention: null });
   });
 });
 
@@ -679,6 +694,13 @@ describe("CSV import", () => {
     expect(rel("Grandmother").relationship).toBe("grandparent");
     expect(rel("other-relative").relationship).toBe("other_relative");
     expect(rel("Carer").relationship).toBe("carer");
+  });
+  it("ships a template whose example rows all import cleanly", () => {
+    const r = validateAthleteImport(ATHLETE_IMPORT_TEMPLATE_CSV, { ...ctx, existing: [] });
+    expect(r.columns).toEqual([...IMPORT_COLUMNS]);
+    expect(r.fileErrors).toEqual([]);
+    expect(r.rows.flatMap((x) => [...x.errors, ...x.warnings])).toEqual([]);
+    expect(r.valid).toBe(r.total);
   });
 });
 

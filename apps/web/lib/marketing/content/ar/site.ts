@@ -58,6 +58,9 @@ export const STRINGS: Record<string, string> = {
   "Session replay": "إعادة عرض الجلسات",
   "Masked recordings of screens to fix confusing flows. Never on medical or safeguarding screens.":
     "تسجيلات للشاشات مع إخفاء البيانات لإصلاح الخطوات المربكة. ولا تعمل أبداً على الشاشات الطبية أو شاشات الحماية.",
+  Advertising: "الإعلانات",
+  "Lets Meta and Google know a visit came from our ads, so we can measure them. No profile of you is built.":
+    "تتيح لـ Meta وGoogle معرفة أن الزيارة جاءت من إعلاناتنا، لنقيس أداءها. ولا يُبنى أي ملف تعريفي عنك.",
   "Save choices": "احفظ الخيارات",
   "Accept all": "اقبل الكل",
   "Necessary only": "الضروري فقط",
@@ -227,6 +230,10 @@ export const STRINGS: Record<string, string> = {
   "US dollar": "الدولار الأمريكي",
   "Saudi riyal": "الريال السعودي",
   "UAE dirham": "الدرهم الإماراتي",
+  "Qatari riyal": "الريال القطري",
+  "Kuwaiti dinar": "الدينار الكويتي",
+  "Bahraini dinar": "الدينار البحريني",
+  "Omani rial": "الريال العُماني",
   "Prices in {currency}": "الأسعار بعملة {currency}",
   "change currency in the footer": "غيّر العملة من أسفل الصفحة",
   "1 month free": "شهر مجاناً",

@@ -7,6 +7,7 @@ import { retryOnConflict } from "@academorix/backend-kit/retry";
 import { loadViewer } from "./access";
 import {
   AthleteRow,
+  DocumentRow,
   EnrollmentRow,
   GuardianLinkRow,
   GuardianRow,
@@ -25,6 +26,8 @@ import { getOrm } from "./orm";
  *   teamRoster, athleteSummaries  names + placements for scheduling / attendance / commerce
  *   relationships                 the caller's children / coached teams / own athlete (iam
  *                                 conditions `own-children`, `own-teams`, `self` elsewhere)
+ *   familyTeamPaths               team paths the caller's children / own athlete play on (live's
+ *                                 family admission)
  *   linkAthleteLogin              give an athlete their own login (`self` access); the dev seed
  *                                 links its adult / older demo athletes
  */
@@ -318,6 +321,31 @@ export const relationships = api(
     }),
 );
 
+/**
+ * Team scope paths the caller's family is rostered on: the active enrollments of the caller's
+ * actively linked children and of their own athlete record. Live uses it once per connection to
+ * admit a guardian / athlete to match and schedule notices for those teams only (row 2.63).
+ */
+export const familyTeamPaths = api(
+  { expose: false, auth: true, method: "GET", path: "/internal/people/family-team-paths" },
+  async (): Promise<{ paths: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const v = await loadViewer(em, a);
+        const ids = [...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])];
+        if (!ids.length) return { paths: [] };
+        const rows = await em.find(
+          EnrollmentRow,
+          { athleteId: { $in: ids as never[] }, endedOn: null },
+          { filters: { scope: false } },
+        );
+        return { paths: [...new Set(rows.map((r) => String(r.scopePath)))] };
+      });
+    }),
+);
+
 export interface WalkInCandidateWire {
   kind: "athlete" | "guardian";
   id: string;
@@ -560,6 +588,40 @@ export const contactLanguages = api(
         languages: rows.flatMap((r) =>
           r.language ? [{ userId: toPublicId("user", r.user_id), language: r.language }] : [],
         ),
+      };
+    }),
+);
+
+/*
+ * Resident pricing (owner decision 2026-10-18): does the athlete hold a staff-verified, in-date,
+ * unarchived identity document of an accepted type? The answer is yes / no plus the document's id
+ * and expiry — never the number. Commerce asks before every invoice, so an expired or revoked
+ * proof stops the discount at the next one.
+ */
+export const residencyProof = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/residency-proof" },
+  async (req: {
+    athleteId: string;
+    types: string[];
+  }): Promise<{ verified: boolean; documentId: string | null; expiresOn: string | null }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("athlete", req.athleteId);
+      const today = new Date().toISOString().slice(0, 10);
+      const docs = await withTenant(await getOrm(), a, (em) =>
+        em.find(DocumentRow, {
+          athleteId: req.athleteId as never,
+          type: { $in: req.types.slice(0, 10) },
+          verifiedAt: { $ne: null },
+          rejectedAt: null,
+          archivedAt: null,
+        }),
+      );
+      const ok = docs.find((d) => !d.expiresOn || String(d.expiresOn).slice(0, 10) >= today);
+      return {
+        verified: !!ok,
+        documentId: ok?.id ?? null,
+        expiresOn: ok?.expiresOn ? String(ok.expiresOn).slice(0, 10) : null,
       };
     }),
 );

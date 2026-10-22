@@ -5,25 +5,27 @@ import {
   defaultPreference,
   formatMoney,
   NOTIFICATION_CATEGORIES,
+  buildIcs,
   nextRetryAt,
   recordDelivery,
   shouldDeliver,
   toNotification,
   TRIAL_DAYS,
+  withShortLink,
   type DeliveryRecord,
   type DeliveryStatus,
   type NotificationIntent,
   type Preference,
 } from "@academorix/domain";
-import { academyEmailPalette } from "@academorix/backend-kit/academy-email-palette";
 import type { EmailPalette } from "@academorix/theming/email";
 import { emailLocale, renderEmail, type EmailLocale, type RenderedEmail } from "@academorix/emails";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { error, warn } from "encore.dev/log";
-import { identity, people, tenancy } from "~encore/clients";
+import { commerce, iam, identity, people, tenancy } from "~encore/clients";
 
+import { consoleRoleOf } from "../../lib/audit";
 import { envConfig } from "../../lib/env-config";
 import { authAs } from "../../lib/synthetic-auth";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
@@ -33,6 +35,9 @@ import { deliveryUpdated, type DeliveryUpdatedV1 } from "./events";
 import { ProviderError } from "./providers/sms";
 import { smsProvider } from "./providers/registry";
 import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
+import { managedLimit, managedUsed, overQuota } from "./quota";
+import { MESSAGE_LINK_DAYS, shorten } from "./short-links";
+import { renderCopy } from "./copy";
 import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 import {
   DeliveryRow,
@@ -59,12 +64,37 @@ export const APP_URL = ((): string => {
     : "https://staging.console.academorix.com";
 })();
 
+/**
+ * Where a notification link points (row 11.21). The family app's own invoice and signing routes
+ * (`/pay/inv_…`, `/documents/sign/…`) are claimed as universal links on the public site, so they
+ * go out on `<site>`: the app opens them, and without it the site says to get the app. The
+ * console has no such routes. Everything else stays on the console.
+ */
+export function notificationLink(path: string): string {
+  const site = path.startsWith("/pay/inv_") || path.startsWith("/documents/sign/");
+  return `${site ? envConfig().siteUrl : APP_URL}${path}`;
+}
+
 export interface AcademyDefaults {
   matrix: Preference["matrix"];
   mode: Preference["mode"];
   quietHours: Preference["quietHours"];
   digestAt: string;
   timezone: string;
+  /** Backlog 13.8: the hops after a failed WhatsApp send, in order (empty = no fallback). */
+  fallback: FallbackChannel[];
+}
+
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type FallbackChannel = "sms" | "email";
+export const FALLBACK_CHANNELS = ["sms", "email"] as const satisfies readonly FallbackChannel[];
+
+/** A stored or requested fallback order, cleaned: known hops only, each once; missing ⇒ the default. */
+export function fallbackOrder(v: unknown): FallbackChannel[] {
+  if (!Array.isArray(v)) return [...FALLBACK_CHANNELS];
+  return [...new Set(v)].filter((c): c is FallbackChannel =>
+    (FALLBACK_CHANNELS as readonly unknown[]).includes(c),
+  );
 }
 
 export function defaultsFrom(stored: Partial<AcademyDefaults> | null): AcademyDefaults {
@@ -78,6 +108,7 @@ export function defaultsFrom(stored: Partial<AcademyDefaults> | null): AcademyDe
     quietHours: stored?.quietHours ?? base.quietHours,
     digestAt: stored?.digestAt ?? base.digestAt,
     timezone: stored?.timezone ?? base.timezone,
+    fallback: fallbackOrder(stored?.fallback),
   };
 }
 
@@ -138,6 +169,16 @@ export interface DeliverResult {
   decisions: { channel: string; action: string; reason: string }[];
 }
 
+/**
+ * A sandbox academy (tenancy/sandbox.ts, row 20.28) sends outside the inbox only to its staff —
+ * a recipient holding a console role there. A live academy answers false without asking iam.
+ */
+async function sandboxNonStaffRecipient(tenantId: string, userId: string): Promise<boolean> {
+  const t = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
+  if (!t?.sandbox) return false;
+  return consoleRoleOf(await iam.resolve({ userID: userId, tenantID: tenantId })) === null;
+}
+
 /** Record an intent for its recipient (inbox + delivery rows) and dispatch what is due now. */
 export async function deliverIntent(
   tenantId: string,
@@ -145,6 +186,7 @@ export async function deliverIntent(
   now = new Date(),
 ): Promise<DeliverResult> {
   fromPublicId("user", intent.recipientUserId);
+  const sandboxNonStaff = await sandboxNonStaffRecipient(tenantId, intent.recipientUserId);
   const orm = await getOrm();
   const r = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     await rememberTenant(em, tenantId);
@@ -160,6 +202,7 @@ export async function deliverIntent(
         intent.category === "marketing"
           ? await marketingConsentOf(em, intent.recipientUserId)
           : undefined,
+      sandboxNonStaff,
     });
     const inApp = plan.decisions.find((d) => d.channel === "in_app");
     const n = toNotification(intent, newPublicId("notification"));
@@ -241,19 +284,35 @@ export interface AcademyInfo {
   palette?: EmailPalette | null;
   /** The academy's working language (en | ar), the fallback for its emails. */
   defaultLocale: string | null;
+  /** Spec 057 V.13: the From display name for academy mail (null = plain Academorix). */
+  fromName?: string | null;
+  /** Spec 057 V.7: the academy's verified reply-to address (null = no Reply-To). */
+  replyTo?: string | null;
 }
+
+const FALLBACK_ACADEMY: AcademyInfo = { name: "Your academy", logoUrl: null, defaultLocale: null };
+/** Spec 057 §4.2: branding that doesn't answer in time gives the Academorix frame; the send goes on. */
+const BRANDING_DEADLINE_MS = 2_000;
 
 export async function academyOf(tenantId: string): Promise<AcademyInfo> {
   try {
-    const t = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
+    const { branding: b } = await Promise.race([
+      tenancy.brandingFor({ tenantId }),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("branding deadline")), BRANDING_DEADLINE_MS).unref(),
+      ),
+    ]);
+    if (!b) return FALLBACK_ACADEMY;
     return {
-      name: t?.name ?? "Your academy",
-      logoUrl: t?.logoUrl ?? null,
-      defaultLocale: t?.defaultLocale ?? null,
-      palette: academyEmailPalette(t?.theme ?? null),
+      name: b.academy.name,
+      logoUrl: b.logoUrl,
+      defaultLocale: b.defaultLocale,
+      palette: b.palette,
+      fromName: b.email.fromName,
+      replyTo: b.email.replyTo,
     };
   } catch {
-    return { name: "Your academy", logoUrl: null, defaultLocale: null };
+    return FALLBACK_ACADEMY;
   }
 }
 
@@ -317,12 +376,88 @@ const CHILD = { en: "your child", ar: "طفلك", ru: "ваш ребёнок" } 
  * one — rendered in the recipient's language. Safeguarding incidents never carry the child's
  * name or any detail (the template has no field for them).
  */
+/**
+ * The `.ics` of a session notification (created / moved / cancelled), or null for any other kind
+ * or when the event carries no valid times. Same UID as the member's feed, so a calendar app
+ * updates the one entry instead of adding a second. Title and venue only: no child's name.
+ */
+export function sessionIcs(
+  n: Pick<NotificationE, "category" | "kind" | "data" | "createdAt">,
+  now: Date,
+): { filename: string; content: string; content_type: string } | null {
+  if (n.category !== "schedule") return null;
+  const cancelled = n.kind === "session_cancelled";
+  if (!cancelled && n.kind !== "session_created" && n.kind !== "session_changed") return null;
+  const d = n.data as Record<string, unknown>;
+  const id = str(d.eventId);
+  const start = str(d.startsAt);
+  const end = str(d.endsAt);
+  if (!id || !start || !end || Number.isNaN(Date.parse(start)) || Number.isNaN(Date.parse(end)))
+    return null;
+  const at = new Date(n.createdAt).toISOString();
+  const method = cancelled ? "CANCEL" : "PUBLISH";
+  const ics = buildIcs({
+    name: "Academorix",
+    timeZone: "UTC",
+    now,
+    method,
+    events: [
+      {
+        uid: `${id}@academorix.app`,
+        start,
+        end,
+        summary: str(d.title) ?? "Session",
+        location: str(d.venue),
+        status: cancelled ? "CANCELLED" : "CONFIRMED",
+        // Grows with each notification of the same event, so the newest copy wins.
+        sequence: Math.floor(Date.parse(at) / 1000),
+        updatedAt: at,
+      },
+    ],
+  });
+  return {
+    filename: "session.ics",
+    content: Buffer.from(ics).toString("base64"),
+    content_type: `text/calendar; charset=utf-8; method=${method}`,
+  };
+}
+
+/**
+ * Which invoice PDF to attach to an e-mail, or null: only `payments.invoice_issued` with an
+ * invoice id. Arabic for an Arabic reader, English otherwise (the PDF has no Russian layout).
+ */
+export function invoicePdfRequest(
+  n: Pick<NotificationE, "category" | "kind" | "data">,
+  locale: EmailLocale,
+): { invoiceId: string; lang: "en" | "ar" } | null {
+  if (n.category !== "payments" || n.kind !== "invoice_issued") return null;
+  const invoiceId = str((n.data as Record<string, unknown>).invoiceId);
+  return invoiceId ? { invoiceId, lang: locale === "ar" ? "ar" : "en" } : null;
+}
+
+/** The invoice PDF from commerce as a Resend attachment; best-effort — the e-mail still goes. */
+async function invoicePdfAttachment(
+  tenantId: string,
+  n: Pick<NotificationE, "category" | "kind" | "data">,
+  locale: EmailLocale,
+): Promise<{ filename: string; content: string; content_type: string } | null> {
+  const req = invoicePdfRequest(n, locale);
+  if (!req) return null;
+  try {
+    const f = await commerce.invoicePdfAttachment(req, { authData: system(tenantId) });
+    return { filename: f.filename, content: f.content, content_type: f.contentType };
+  } catch (err) {
+    warn("invoice PDF attachment skipped", { invoiceId: req.invoiceId, err: String(err) });
+    return null;
+  }
+}
+
 export async function emailFor(
   n: Pick<NotificationE, "category" | "kind" | "title" | "body" | "data" | "deepLink">,
   academy: { name: string; logoUrl: string | null; palette?: EmailPalette | null },
   recipient: { name: string; locale: EmailLocale },
 ): Promise<RenderedEmail> {
-  const url = `${APP_URL}${n.deepLink?.mobile ?? "/notifications"}`;
+  const url = notificationLink(n.deepLink?.mobile ?? "/notifications");
   const preferencesUrl = `${APP_URL}/notifications/preferences`;
   const locale = recipient.locale;
   const first = recipient.name.trim().split(/\s+/)[0] || recipient.name;
@@ -342,7 +477,10 @@ export async function emailFor(
         athleteName: str(d.athleteName) ?? FAMILY[locale],
         amount: money(d),
         dueOn: day(d.dueOn, locale),
-        payUrl: url,
+        // The app's pay screen (`/pay/inv_…`, a universal link on the site), not the inbox link.
+        payUrl: str(d.invoiceId)?.startsWith("inv_")
+          ? notificationLink(`/pay/${String(d.invoiceId)}`)
+          : url,
         preferencesUrl,
       });
     case "payments.payment_failed":
@@ -511,7 +649,7 @@ type FallbackRow = Pick<
 
 /**
  * Backlog 13.2: a WhatsApp send that fails or bounces (no WhatsApp on the number) falls back to
- * SMS, then email — transactional only (a marketing fallback would skip that channel's consent).
+ * SMS, then email (the academy can reorder or drop hops, 13.8) — transactional only (a marketing fallback would skip that channel's consent).
  * Runs in order until one is sent; the first success ends the chain, so one message is charged
  * once. Each failed hop is a line in the delivery log's attempts, tagged with its channel, and the
  * row's channel always names the hop that last ran (so SMS receipts and STOP replies find it).
@@ -521,22 +659,24 @@ export async function withFallback(
   category: string,
   now: Date,
   run: (channel: string) => Promise<SendOutcome>,
+  order: readonly FallbackChannel[] = FALLBACK_CHANNELS,
 ): Promise<SendOutcome> {
   const out = await run(dl.channel);
   if (dl.channel !== "whatsapp" || category === "marketing") return out;
-  return continueFallback(dl, now, run, out);
+  return continueFallback(dl, now, run, out, order);
 }
 
-/** The SMS → email hops after a failed WhatsApp outcome (also used by the async status webhook). */
+/** The fallback hops after a failed WhatsApp outcome (also used by the async status webhook). */
 async function continueFallback(
   dl: FallbackRow,
   now: Date,
   run: (channel: string) => Promise<SendOutcome>,
   first: SendOutcome,
+  order: readonly FallbackChannel[],
 ): Promise<SendOutcome> {
   let out = first;
   let from = dl.channel;
-  for (const next of ["sms", "email"]) {
+  for (const next of order) {
     // WhatsApp itself only falls back on failed/bounced; a hop that is merely unconfigured (skipped) moves on.
     if (out.status === "sent" || (out.status === "skipped" && from === "whatsapp")) break;
     dl.attempts = [
@@ -579,6 +719,7 @@ export async function fallbackAfterAsyncFailure(
         status: "failed",
         error: reason,
       },
+      (await loadDefaults(em)).fallback,
     );
   } catch (e) {
     out = { status: "failed", error: e instanceof Error ? e.message.slice(0, 120) : "error" };
@@ -587,8 +728,21 @@ export async function fallbackAfterAsyncFailure(
   return out;
 }
 
-const attempt = (em: EntityManager, tenantId: string, dl: DeliveryE, n: NotificationE, now: Date) =>
-  withFallback(dl, n.category, now, (channel) => attemptOn(channel, em, tenantId, dl, n, now));
+const attempt = async (
+  em: EntityManager,
+  tenantId: string,
+  dl: DeliveryE,
+  n: NotificationE,
+  now: Date,
+) =>
+  withFallback(
+    dl,
+    n.category,
+    now,
+    (channel) => attemptOn(channel, em, tenantId, dl, n, now),
+    // Only a WhatsApp send can fall back, so only then read the academy's order.
+    dl.channel === "whatsapp" ? (await loadDefaults(em)).fallback : FALLBACK_CHANNELS,
+  );
 
 async function attemptOn(
   channel: string,
@@ -598,16 +752,30 @@ async function attemptOn(
   n: NotificationE,
   now: Date,
 ): Promise<SendOutcome> {
+  // 2.47: the recipient's language + academy name, looked up only when an override exists.
+  const context = async () => {
+    const academy = await academyOf(tenantId);
+    const c = await emailRecipient(tenantId, dl.recipientUserId, academy).catch(() => null);
+    return {
+      locale: c?.locale ?? emailLocale(academy.defaultLocale),
+      academyName: academy.name,
+    };
+  };
   if (channel === "push") {
     const devices = await em.find(PushDeviceRow, {
       userId: dl.recipientUserId as never,
       revokedAt: null,
     });
+    const copy = await renderCopy(em, n, "push", context);
     const out = await sendPush({
       tokens: devices.map((x) => x.token),
-      title: n.title,
-      body: n.body,
-      data: { notificationId: n.id, deepLink: n.deepLink?.mobile ?? null },
+      title: copy.title,
+      body: copy.body,
+      data: {
+        notificationId: n.id,
+        deepLink: n.deepLink?.mobile ?? null,
+        consoleLink: n.deepLink?.console ?? null,
+      },
     });
     for (const x of devices) if (out.deadTokens.includes(x.token)) x.revokedAt = now;
     return out;
@@ -619,14 +787,42 @@ async function attemptOn(
       return { status: "bounced", error: "no email address for the recipient in this academy" };
     const suppressed = await emailSuppressed(em, c.email, n.category);
     if (suppressed) return { status: "bounced", error: `suppressed: ${suppressed}` };
-    const mail = await emailFor(n, academy, c);
+    const copy = await renderCopy(em, n, "email", async () => ({
+      locale: c.locale,
+      academyName: academy.name,
+    }));
+    // An academy's own email copy goes out in the announcement frame (headline + intro) instead
+    // of the kind's built-in layout; attachments (calendar invite, invoice PDF) are unchanged.
+    const mail = await emailFor(
+      copy.overridden
+        ? {
+            ...n,
+            category: "announcements",
+            kind: "announcement",
+            title: copy.title,
+            body: copy.body,
+          }
+        : n,
+      academy,
+      c,
+    );
     const d = n.data as Record<string, unknown>;
     const unsubscribe = n.category === "marketing" ? str(d.unsubscribeUrl) : null;
     return sendEmail({
       to: c.email,
       ...mail,
       idempotencyKey: dl.id,
-      fromName: n.category === "marketing" ? (str(d.fromName) ?? academy.name) : null,
+      attachments: [sessionIcs(n, now), await invoicePdfAttachment(tenantId, n, c.locale)].flatMap(
+        (a) => (a ? [a] : []),
+      ),
+      // Academy mail carries the academy's From name (V.13); the trial reminder is Academorix
+      // billing the academy, so it stays Academorix-framed.
+      fromName:
+        n.category === "marketing"
+          ? (str(d.fromName) ?? academy.name)
+          : `${n.category}.${n.kind}` === "account.trial_reminder"
+            ? null
+            : (academy.fromName ?? null),
       replyTo: n.category === "marketing" ? str(d.replyTo) : null,
       // RFC 8058 one-click unsubscribe on every marketing email (6.2).
       headers: unsubscribe
@@ -639,13 +835,46 @@ async function attemptOn(
       tags: { tenant: tenantId, delivery: dl.id },
     });
   }
-  if (channel === "sms") return attemptSms(em, tenantId, dl, n.body, dl.id);
-  if (channel === "whatsapp") return attemptWhatsApp(em, tenantId, dl, n.body);
+  // Lazy: the academy's copy and the short link are made only once a send is really going out.
+  if (channel === "sms")
+    return attemptSms(em, tenantId, dl, () => messageText(em, n, "sms", context), dl.id);
+  if (channel === "whatsapp")
+    return attemptWhatsApp(em, tenantId, dl, () => messageText(em, n, "whatsapp", context));
   return { status: "sent", providerRef: n.id };
 }
 
+/**
+ * SMS / WhatsApp text: the body plus a go.academorix.com short link to the notification's
+ * screen (row 20.21). Email keeps its full branded links. A failed shorten sends the body alone.
+ */
+async function messageText(
+  em: EntityManager,
+  n: NotificationE,
+  channel: "sms" | "whatsapp",
+  context: Parameters<typeof renderCopy>[3],
+): Promise<string> {
+  const { body } = await renderCopy(em, n, channel, context);
+  if (!n.deepLink) return body;
+  try {
+    const link = await shorten(em, {
+      target: notificationLink(n.deepLink.mobile),
+      channel,
+      expiresAt: new Date(Date.now() + MESSAGE_LINK_DAYS * 86_400_000),
+    });
+    return withShortLink(body, link);
+  } catch (e) {
+    warn("short link failed; sending without it", {
+      error: e instanceof Error ? e.message : "unknown",
+    });
+    return body;
+  }
+}
+
+type Text = string | (() => Promise<string>);
+const textOf = (t: Text) => (typeof t === "string" ? t : t());
+
 /** A recipient's mobile number in this academy (people), used to send and never stored. */
-async function phoneOf(tenantId: string, userId: string): Promise<string | null> {
+export async function phoneOf(tenantId: string, userId: string): Promise<string | null> {
   try {
     const r = await people.contactPhones({ userIds: [userId] }, { authData: system(tenantId) });
     return r.phones[0]?.phone ?? null;
@@ -667,7 +896,7 @@ async function attemptSms(
   em: EntityManager,
   tenantId: string,
   dl: DeliveryE,
-  body: string,
+  body: Text,
   idempotencyKey: string,
 ): Promise<SendOutcome> {
   const cfg = await loadSmsConfig(em);
@@ -675,6 +904,11 @@ async function attemptSms(
     return { status: "skipped", error: "sms is not set up for this academy" };
   const creds = await credentialsFor(em, tenantId, cfg);
   if (!creds) return { status: "skipped", error: "sms provider credentials are missing" };
+  if (
+    cfg.accountModel === "managed" &&
+    overQuota(await managedUsed(em, "sms"), await managedLimit(tenantId))
+  )
+    return { status: "skipped", error: "monthly managed sms limit reached" };
   const to = await phoneOf(tenantId, dl.recipientUserId);
   if (!to)
     return { status: "bounced", error: "no mobile number for the recipient in this academy" };
@@ -687,7 +921,7 @@ async function attemptSms(
       {
         to,
         from: cfg.sender,
-        body,
+        body: await textOf(body),
         idempotencyKey,
         statusCallbackUrl: smsCallbackUrl(cfg.provider, tenantId),
       },
@@ -711,15 +945,17 @@ async function attemptWhatsApp(
   em: EntityManager,
   tenantId: string,
   dl: DeliveryE,
-  text: string,
+  text: Text,
 ): Promise<SendOutcome> {
+  if (overQuota(await managedUsed(em, "whatsapp"), await managedLimit(tenantId)))
+    return { status: "skipped", error: "monthly managed whatsapp limit reached" };
   const to = await phoneOf(tenantId, dl.recipientUserId);
   if (!to)
     return { status: "bounced", error: "no mobile number for the recipient in this academy" };
   const academy = await academyOf(tenantId);
   const r = await sendWhatsApp(em, {
     to,
-    text,
+    text: await textOf(text),
     academyName: academy.name,
     locale: academy.defaultLocale,
     callbackData: callbackDataFor(tenantId, dl.id),
@@ -965,6 +1201,7 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
             to: c.email,
             ...mail,
             idempotencyKey: `digest:${batch.recipientUserId}:${batch.sendAt}`,
+            fromName: academy.fromName ?? null,
           });
         }
       } else if (batch.channel === "push") {

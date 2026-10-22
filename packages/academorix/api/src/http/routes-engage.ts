@@ -111,9 +111,48 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           idempotencyKey: i.idempotencyKey,
           body: i.body,
           ...(fileIds ? { fileIds } : {}),
+          ...(i.mentions?.length ? { mentions: [...i.mentions] } : {}),
+          ...(i.replyToMessageId ? { replyToMessageId: i.replyToMessageId } : {}),
         }),
       );
     },
+  },
+  reactToMessage: {
+    service: "messaging",
+    endpoint: "PUT /messages/:messageId/reactions",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.messaging.reactToMessage(i.messageId, {
+          idempotencyKey: i.idempotencyKey,
+          emoji: i.emoji,
+          on: i.on,
+        }),
+      ),
+  },
+  editMessage: {
+    service: "messaging",
+    endpoint: "PATCH /messages/:messageId",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.messaging.editMessage(i.messageId, {
+          idempotencyKey: i.idempotencyKey,
+          body: i.body,
+        }),
+      ),
+  },
+  pinThread: {
+    service: "messaging",
+    endpoint: "PUT /messages/threads/:threadId/pin",
+    impl: (c) => (i) =>
+      wire(c.enc.messaging.pinThread(i.threadId, { idempotencyKey: i.idempotencyKey, on: i.on })),
+  },
+  archiveThread: {
+    service: "messaging",
+    endpoint: "PUT /messages/threads/:threadId/archive",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.messaging.archiveThread(i.threadId, { idempotencyKey: i.idempotencyKey, on: i.on }),
+      ),
   },
   replyPrivately: {
     service: "messaging",
@@ -130,6 +169,17 @@ export const ENGAGE_ROUTES: HttpRoutes = {
     service: "messaging",
     endpoint: "PUT /messages/threads/:threadId/read",
     impl: (c) => (i) => wire(c.enc.messaging.markThreadRead(i.threadId)),
+  },
+  muteThread: {
+    service: "messaging",
+    endpoint: "PUT /messages/threads/:threadId/mute",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.messaging.muteThread(i.threadId, {
+          idempotencyKey: i.idempotencyKey,
+          until: i.until,
+        }),
+      ),
   },
   hideMessage: {
     service: "messaging",
@@ -327,6 +377,27 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           eventId: i.eventId,
           athleteIds: [...i.athleteIds],
           stage: i.stage,
+          observedAt: i.observedAt,
+        }),
+      ),
+  },
+  checkInGates: {
+    service: "attendance",
+    endpoint: "GET /attendance/gates",
+    impl: (c) => async () =>
+      (await c.enc.attendance.listGates()).gates
+        .filter((g) => g.status === "active")
+        .map((g) => ({ id: g.id, label: g.label, scopePath: g.scopePath })),
+  },
+  gateCheckIn: {
+    service: "attendance",
+    endpoint: "POST /attendance/check-in",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.attendance.checkIn({
+          idempotencyKey: i.idempotencyKey,
+          uid: i.uid,
+          gateId: i.gateId,
         }),
       ),
   },

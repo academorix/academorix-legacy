@@ -10,8 +10,8 @@ tags: [journey, first-run, front-desk]
     file: ../subflows/sign-in-persona.yaml
     env:
       NAME: Hessa Al Suwaidi
-      EMAIL: '${typeof EMAIL_HESSA !== "undefined" ? EMAIL_HESSA : ""}'
-      DEMO_PASSWORD: ${DEMO_PASSWORD}
+      EMAIL: '${typeof EMAIL_HESSA !== "undefined" ? EMAIL_HESSA : typeof MAESTRO_EMAIL_HESSA !== "undefined" ? MAESTRO_EMAIL_HESSA : ""}'
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
 - extendedWaitUntil:
     visible:
       id: "arrival.screen|first-run.checklist"

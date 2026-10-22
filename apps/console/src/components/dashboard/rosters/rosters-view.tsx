@@ -22,10 +22,11 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
+import { FocusModeButton, FocusModeShell, rosterFocus } from "@/components/platform/focus-mode";
 import { useIsTeamScoped } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
-import { KpiStripSkeleton } from "../analytics";
+import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import {
   errorMessage,
   ResourcePageHeader,
@@ -94,6 +95,7 @@ export function RostersView() {
   const [removing, setRemoving] = useState<Row | null>(null);
   const [endReason, setEndReason] = useState<string>("left");
   const remove = useRemoveFromRoster();
+  const [focus, setFocus] = useState(false);
 
   const teams = board.data?.teams ?? [];
   const selected = teams.find((x) => x.teamId === teamId) ?? null;
@@ -216,8 +218,15 @@ export function RostersView() {
               }
             : undefined
         }
+        secondary={<FocusModeButton onPress={() => setFocus(true)} />}
         status="live"
         title={t("console.athletes.rosters.title")}
+      />
+      <RostersFocus
+        isOpen={focus}
+        teams={selected ? [selected] : teams}
+        updatedAt={board.dataUpdatedAt}
+        onClose={() => setFocus(false)}
       />
       {board.isError ? (
         <ErrorNote error={board.error} onRetry={() => void board.refetch()} />
@@ -663,6 +672,56 @@ export function RosterAddRoute() {
         notify.success(t("console.athletes.rosters.added"), { description: team.name });
         return { to: `/teams/rosters?team=${team.teamId}` };
       }}
+    />
+  );
+}
+
+/** Teams → rosters in Focus Mode: eligibility counts, one fill bar per team. */
+function RostersFocus({
+  isOpen,
+  teams,
+  updatedAt,
+  onClose,
+}: {
+  isOpen: boolean;
+  teams: readonly RosterTeam[];
+  updatedAt: number;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const f = useMemo(() => rosterFocus(teams), [teams]);
+  return (
+    <FocusModeShell
+      isOpen={isOpen}
+      kpis={
+        <KpiStrip label={t("console.athletes.rosters.title")}>
+          <MetricKpi label={t("console.focus.rosters.players")} size="lg" value={f.players} />
+          <MetricKpi
+            label={t(ELIGIBILITY_LABEL.cleared)}
+            progress={f.players ? f.cleared / f.players : null}
+            size="lg"
+            tone="success"
+            value={f.cleared}
+          />
+          <MetricKpi
+            label={t(ELIGIBILITY_LABEL.clearance_expired)}
+            size="lg"
+            tone={f.expired ? "danger" : undefined}
+            value={f.expired}
+          />
+          <MetricKpi
+            label={t(ELIGIBILITY_LABEL.clearance_unknown)}
+            size="lg"
+            tone={f.unknown ? "warning" : undefined}
+            value={f.unknown}
+          />
+        </KpiStrip>
+      }
+      progress={f.progress}
+      progressLabel={t("console.athletes.rosters.teams")}
+      title={t("console.athletes.rosters.title")}
+      updatedAt={updatedAt}
+      onClose={onClose}
     />
   );
 }

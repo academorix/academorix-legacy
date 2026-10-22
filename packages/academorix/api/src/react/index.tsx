@@ -182,7 +182,10 @@ export const useSaveAttendance = () =>
     "team",
     "athlete",
     "events",
+    "registers",
   ]);
+export const useRejectAttendance = () =>
+  useWrite("rejectAttendance", () => ["attendance", "event", "coachToday", "registers"]);
 export const useMarkAttendance = () =>
   useWrite("markAttendance", () => [
     "attendance",
@@ -191,6 +194,7 @@ export const useMarkAttendance = () =>
     "team",
     "athlete",
     "events",
+    "registers",
   ]);
 export const useUpdateAttributes = () =>
   useWrite("updateAttributes", () => ["athlete", "team", "admin"]);
@@ -363,6 +367,9 @@ const PLACEMENT_ROOTS = () => [
 ];
 export const useCreateAthlete = () =>
   useWrite("createAthlete", () => [...PLACEMENT_ROOTS(), "invoices"]);
+/** Quick-add: name + DOB + one guardian email; the family invite goes out (spec 052). */
+export const useQuickAddAthlete = () =>
+  useWrite("quickAddAthlete", () => [...PLACEMENT_ROOTS(), "invites"]);
 export const useUpdateAthlete = () => useWrite("updateAthlete", PLACEMENT_ROOTS);
 export const useSetAthleteStatus = () => useWrite("setAthleteStatus", PLACEMENT_ROOTS);
 export const useBulkUpdateAthletes = () => useWrite("bulkUpdateAthletes", PLACEMENT_ROOTS);
@@ -387,6 +394,7 @@ export const useCompleteTransfer = () => useWrite("completeTransfer", PLACEMENT_
 // --- notification center ---------------------------------------------------------------
 export * from "./notifications";
 export * from "./batched-refresh";
+export * from "./optimistic";
 
 // --- tenancy (TenantProvider data, switchers, structure builder) ------------------------
 export * from "./tenancy";
@@ -403,11 +411,19 @@ export * from "./commerce";
 // --- wearables (Footbar connections, sessions, team load, suggestions, EPTS) ----------
 export * from "./wearables";
 
+// --- gate check-in credentials (bands / cards / QR at a gate, row 2.42) ---------------
+export * from "./gate-credentials";
+export * from "./verification";
+export * from "./wallet-passes";
+export * from "./webhooks";
+
 // --- Coach Studio (boards, drills, session plans, lineups, my role) -------------------
 export * from "./studio";
 
 // --- collaboration (spec 047: presence Rooms, Live Boards) -----------------------------
 export * from "./collaboration";
+// --- generator rules (14.3): the hooks generated domains call ----------------------
+export * from "./endpoint-hooks";
 // --- live tables (record-changed → invalidate the lists that show it) -----------------
 export * from "./live";
 
@@ -438,10 +454,12 @@ export * from "./person-links";
 // --- development (performance tests, pathways, scouting, awards) + competition ----------
 export * from "./development";
 export * from "./goals";
+export * from "./coach-notes";
 export * from "./assistant";
 export * from "./marketing";
 
 // --- share links (public, expiring snapshots of a card / award / goal) ------------------
+export * from "./family-invites";
 export * from "./shares";
 export * from "./activity";
 export * from "./competition";
@@ -453,9 +471,11 @@ export * from "./medical";
 export * from "./player-card";
 // --- console pages: regions, rosters, trials, private sessions, registers, memberships ----
 export * from "./regions";
+export * from "./custom-attributes";
 export * from "./rosters";
 export * from "./staff";
 export * from "./trials";
+export * from "./invites";
 export * from "./private-sessions";
 export * from "./registers";
 export * from "./memberships";
@@ -474,3 +494,4 @@ export * from "./onboarding";
 // Identity (account deletion)
 export * from "./identity";
 export * from "./tours";
+export * from "./dismissals";

@@ -13,6 +13,7 @@ export interface PresenceFanoutV1 {
   payload: string;
 }
 
+/** @internal-job — only this service publishes and subscribes; exempt from event versioning. */
 export const presenceFanout = new Topic<PresenceFanoutV1>("presence-fanout", {
   deliveryGuarantee: "at-least-once",
 });

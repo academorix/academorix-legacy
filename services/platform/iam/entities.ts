@@ -27,8 +27,6 @@ export const GrantRow = defineEntity({
     updatedAt: p.datetime().columnType("timestamptz"),
     revokedAt: p.datetime().columnType("timestamptz").nullable(),
     revokedBy: publicIdRef("user").nullable(),
-    /** The organization (`acc_…`) whose role this grant materialises; null = given here. */
-    originAccountId: publicIdRef("account").nullable(),
   },
 });
 

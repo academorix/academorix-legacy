@@ -127,6 +127,18 @@ export function useLiveModulesVersion(): number {
   );
 }
 
+let hostAcademy: string | null = null;
+
+/**
+ * This tab's academy (`ten_…`) when the page's host names one (`<slug>.` or a custom domain,
+ * resolved by the Bootstrap Config), else null — sent as `X-Tenant-Hint` (ADR 0014 §5).
+ */
+export const hostTenantHint = (): string | null => hostAcademy;
+
+export function setHostAcademy(id: string | null): void {
+  hostAcademy = id;
+}
+
 /** The maintenance message while the platform is in maintenance ("" = default text), else null. */
 export const maintenanceBlock = (): string | null => maintenance;
 

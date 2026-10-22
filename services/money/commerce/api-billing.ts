@@ -2,7 +2,6 @@ import {
   applyDeskMembershipChange,
   applyPayerMembershipAction,
   invoiceVoidBlocker,
-  invoiceVoidEntries,
   MANUAL_PAYMENT_METHODS,
   MembershipChangeError,
   membershipCan,
@@ -30,9 +29,10 @@ import {
 } from "./entities";
 import { resolveIssuer } from "./issuer";
 import { renderInvoicePdf, type InvoiceLang, type InvoicePdfData } from "./pdf/invoice-pdf";
-import { invoicePayments, post } from "./ledger";
+import { invoicePayments } from "./ledger";
+import { voidInvoice } from "./refunds";
 import { loadNames, type Names } from "./names";
-import { userActor, writeOp } from "./op";
+import { systemActor, userActor, writeOp, type Actor } from "./op";
 import { loadSettings } from "./settings";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
 import { paymentProvider } from "./stripe";
@@ -581,46 +581,82 @@ export const invoicePdf = api(
         if (!inv.athleteId || !kids.includes(inv.athleteId))
           throw APIError.notFound("invoice not found");
       }
-      const [issuer, names] = await Promise.all([
-        resolveIssuer(userActor(a), inv.scopeId, inv.currency),
-        loadNames([inv.athleteId], [inv.payerUserId]),
-      ]);
-      const data: InvoicePdfData = {
-        number: inv.number,
-        status: inv.status,
-        issuedOn: inv.issuedOn,
-        dueOn: inv.dueOn,
-        currency: inv.currency,
-        lines: wire.lines.map((l) => ({
-          description: l.description,
-          quantity: l.quantity,
-          unitMinor: l.unit.amountMinor,
-          totalMinor: l.total.amountMinor,
-        })),
-        subtotalMinor: inv.subtotalMinor,
-        discountMinor: inv.discountMinor,
-        taxMinor: inv.taxMinor,
-        totalMinor: inv.totalMinor,
-        amountDueMinor: wire.amountDue.amountMinor,
-        rateBps: inv.rateBps,
-        notes: inv.notes ?? null,
-        payerName: names.payer(inv.payerUserId).name,
-        athleteName: inv.athleteId ? names.athleteName(inv.athleteId) : null,
-        issuer: issuer.entity && {
-          legalName: issuer.entity.legalName,
-          address: issuer.entity.address,
-          vatNumber: issuer.entity.vatNumber,
-          crNumber: issuer.entity.crNumber,
-        },
-      };
-      const bytes = await renderInvoicePdf(data, lang);
-      return {
-        filename: `${inv.number}-${lang}.pdf`,
-        contentType: "application/pdf",
-        content: Buffer.from(bytes).toString("base64"),
-      };
+      return invoiceFile(userActor(a), inv, wire, lang);
     }),
 );
+
+/**
+ * Internal (expose: false): the invoice PDF that notifications attaches to the
+ * `payments.invoice_issued` e-mail. The caller is the tenant's system identity (no person), so
+ * there is no per-person check; the tenant comes from AuthData and RLS bounds the row.
+ */
+export const invoicePdfAttachment = api(
+  { expose: false, method: "POST", path: "/commerce/internal/invoices/pdf" },
+  async (req: { invoiceId: string; lang: InvoiceLang }): Promise<InvoiceFileWire> =>
+    guard(async () => {
+      const a = me();
+      fromPublicId("invoice", req.invoiceId);
+      const got = await read(a, async (em) => {
+        const inv = await em.findOne(
+          InvoiceRow,
+          { id: req.invoiceId as never },
+          { filters: { scope: false } },
+        );
+        return inv && { inv, wire: await invoiceWire(em, inv) };
+      });
+      if (!got) throw APIError.notFound("invoice not found");
+      const lang: InvoiceLang = req.lang === "ar" ? "ar" : "en";
+      return invoiceFile(systemActor(a.tenantID, "notifications"), got.inv, got.wire, lang);
+    }),
+);
+
+/** One invoice row rendered to its PDF file (issuer entity, names, lines) in `lang`. */
+async function invoiceFile(
+  actor: Actor,
+  inv: Invoice,
+  wire: InvoiceWire,
+  lang: InvoiceLang,
+): Promise<InvoiceFileWire> {
+  const [issuer, names] = await Promise.all([
+    resolveIssuer(actor, inv.scopeId, inv.currency),
+    loadNames([inv.athleteId], [inv.payerUserId]),
+  ]);
+  const data: InvoicePdfData = {
+    number: inv.number,
+    status: inv.status,
+    issuedOn: inv.issuedOn,
+    dueOn: inv.dueOn,
+    currency: inv.currency,
+    lines: wire.lines.map((l) => ({
+      description: l.description,
+      quantity: l.quantity,
+      unitMinor: l.unit.amountMinor,
+      totalMinor: l.total.amountMinor,
+    })),
+    subtotalMinor: inv.subtotalMinor,
+    discountMinor: inv.discountMinor,
+    taxMinor: inv.taxMinor,
+    totalMinor: inv.totalMinor,
+    amountDueMinor: wire.amountDue.amountMinor,
+    rateBps: inv.rateBps,
+    notes: inv.notes ?? null,
+    payerName: names.payer(inv.payerUserId).name,
+    athleteName: inv.athleteId ? names.athleteName(inv.athleteId) : null,
+    issuer: issuer.entity && {
+      legalName: issuer.entity.legalName,
+      address: issuer.entity.address,
+      vatNumber: issuer.entity.vatNumber,
+      crNumber: issuer.entity.crNumber,
+    },
+    zatcaQr: typeof inv.zatca?.qr === "string" ? inv.zatca.qr : null,
+  };
+  const bytes = await renderInvoicePdf(data, lang);
+  return {
+    filename: `${inv.number}-${lang}.pdf`,
+    contentType: "application/pdf",
+    content: Buffer.from(bytes).toString("base64"),
+  };
+}
 
 // --- Finance › Invoices --------------------------------------------------------------------------
 
@@ -799,46 +835,7 @@ export const voidInvoices = api(
               out.failed.push({ id, message: blocker });
               continue;
             }
-            if (inv.totalMinor > 0)
-              await post(tx.em, {
-                kind: "invoice_issued",
-                memo: `Void ${inv.number}`,
-                entries: invoiceVoidEntries(
-                  inv.payerUserId,
-                  inv.totalMinor - inv.taxMinor,
-                  inv.taxMinor,
-                  inv.currency,
-                ),
-                ref: { invoiceId: inv.id, orderId: inv.orderId ?? null },
-                costCentre: inv.scopePath,
-                actorUserId: a.userID,
-                key: `invoice_voided:${inv.id}`,
-                at: tx.now,
-              });
-            const before = inv.status;
-            inv.status = "void";
-            inv.voidedAt = tx.now;
-            inv.voidReason = reason;
-            inv.updatedAt = tx.now;
-            await tx.emit({
-              topic: "invoice-changed",
-              message: invoiceEvent(tx, inv, "voided", 0),
-            });
-            await tx.audit({
-              action: "invoice.voided",
-              scopePath: inv.scopePath,
-              target: {
-                type: "invoice",
-                id: inv.id,
-                label: inv.number,
-                athleteId: inv.athleteId ?? null,
-              },
-              changes: [
-                { field: "status", before, after: "void", class: "public" },
-                { field: "total", after: inv.totalMinor, class: "public" },
-              ],
-              reason,
-            });
+            await voidInvoice(tx, inv, reason);
             out.ok.push(id);
           }
           return out;
@@ -891,7 +888,7 @@ export const remindInvoices = api(
             inv.updatedAt = tx.now;
             await tx.emit({
               topic: "invoice-changed",
-              message: invoiceEvent(
+              message: await invoiceEvent(
                 tx,
                 inv,
                 "reminder",

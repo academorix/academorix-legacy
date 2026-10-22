@@ -30,6 +30,7 @@ import {
 } from "./internal";
 import { getOrm } from "./orm";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
+import { rebaseParams, rebaseSql } from "../../lib/ltree";
 
 /*
  * reports builds its read models from the owners' events — never by reading their
@@ -73,9 +74,9 @@ export const _scopeMoves = new Subscription(scopeChanged, "reports-follow-scopes
     await inTenant(m.tenantId, async (em) => {
       const tenantUuid = fromPublicId("tenant", m.tenantId);
       await em.execute(
-        `UPDATE rpt_teams SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
+        `UPDATE rpt_teams SET scope_path = ${rebaseSql("scope_path")}
           WHERE tenant_id = ?::uuid AND scope_path <@ ?::ltree`,
-        [m.path, tenantUuid, m.oldPath],
+        [...rebaseParams(m.oldPath!, m.path), tenantUuid, m.oldPath],
       );
     });
   },

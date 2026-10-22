@@ -1,11 +1,25 @@
 import { fromPublicId } from "@academorix/db";
-import { api, type Header } from "encore.dev/api";
+import { api, APIError, type Header } from "encore.dev/api";
+import { iam } from "~encore/clients";
 import { caller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { db } from "./db";
 import { idempotencyStore } from "./cache";
 import { accountDeletionRequested } from "./events";
+import { activeMembershipsOf } from "./membership-store";
+
+/** Stable message the apps match to show "Transfer ownership in the console first" (spec 054 B9). */
+export const OWNER_DELETION_REFUSED = "transfer ownership first";
+
+/** True when the user holds an `owner` grant in any academy they are an active member of. */
+export async function ownsAnAcademy(userID: string): Promise<boolean> {
+  for (const m of await activeMembershipsOf(userID)) {
+    const { grants } = await iam.resolve({ userID, tenantID: m.tenantId });
+    if (grants.some((g) => g.role === "owner")) return true;
+  }
+  return false;
+}
 
 /**
  * `POST /identity/me/deletion` — request account deletion.
@@ -13,7 +27,9 @@ import { accountDeletionRequested } from "./events";
  * Sets `deletion_requested_at = now()` for the caller (from AuthData, never from input),
  * deletes all the caller's sessions, and publishes `account-deletion-requested`.
  * A second call is a no-op (200). Sign-in is refused for users with this flag set.
- * A daily cron erases the account data 30 days later.
+ * A daily cron erases the account data 30 days later. An academy owner is refused
+ * (`failed_precondition`, {@link OWNER_DELETION_REFUSED}) until ownership is transferred in the
+ * console, so no academy is left without an owner.
  */
 export const requestDeletion = api(
   { expose: true, auth: true, method: "POST", path: "/identity/me/deletion" },
@@ -25,6 +41,9 @@ export const requestDeletion = api(
         { tenant: null, op: `requestDeletion:${a.userID}`, key: req.idempotencyKey },
         async () => {
           const userUuid = fromPublicId("user", a.userID);
+
+          if (await ownsAnAcademy(a.userID))
+            throw APIError.failedPrecondition(OWNER_DELETION_REFUSED);
 
           // Check if already requested (no-op 200 on second call)
           const existing = await db.queryRow<{ deletion_requested_at: Date | null }>`

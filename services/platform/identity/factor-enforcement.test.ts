@@ -60,6 +60,9 @@ async function member(academy: Academy, role: string) {
   return { userId: u.userId, token, auth: () => resolveAuth({ authorization: `Bearer ${token}` }) };
 }
 
+// The default (owner decision 2026-10-18) is a floor: a tenant value may only add roles.
+const DEFAULT_ROLES = ["owner", "admin", "finance"];
+
 async function setPolicy(academy: Academy, requireFor: string[], graceDays: number) {
   for (const [key, value] of [
     ["security.factor.requireFor", requireFor],
@@ -86,7 +89,7 @@ describe("identity: second-factor enforcement (BL 3.1)", () => {
   beforeEach(() => resetFactorEnforcement());
 
   it("during the grace period nothing is blocked; me/security names the deadline", async () => {
-    await setPolicy(A, ["admin"], 14);
+    await setPolicy(A, DEFAULT_ROLES, 14);
     const admin = await member(A, "admin");
     const a = await admin.auth();
     expect(a.factorEnrolmentDue).toBeUndefined();
@@ -97,7 +100,7 @@ describe("identity: second-factor enforcement (BL 3.1)", () => {
   });
 
   it("after the grace period a covered role loses academy access until it enrols", async () => {
-    await setPolicy(A, ["admin"], 0);
+    await setPolicy(A, DEFAULT_ROLES, 0);
     const admin = await member(A, "admin");
     const blocked = await admin.auth();
     expect(blocked).toMatchObject({
@@ -121,7 +124,7 @@ describe("identity: second-factor enforcement (BL 3.1)", () => {
   });
 
   it("roles the policy doesn't name are unaffected", async () => {
-    await setPolicy(A, ["admin"], 0);
+    await setPolicy(A, DEFAULT_ROLES, 0);
     const coach = await member(A, "coach");
     const a = await coach.auth();
     expect(a.factorEnrolmentDue).toBeUndefined();
@@ -129,7 +132,7 @@ describe("identity: second-factor enforcement (BL 3.1)", () => {
   });
 
   it("one academy's policy never reaches another academy (tenant isolation)", async () => {
-    await setPolicy(A, ["admin"], 0);
+    await setPolicy(A, DEFAULT_ROLES, 0);
     const inB = await member(B, "admin");
     const a = await inB.auth();
     expect(a.tenantID).toBe(B.tenantId);

@@ -17,8 +17,11 @@ import type {
   FileDraft,
   Id,
   Iso,
+  MuteChoice,
   ParticipantKind,
+  ReactionSummary,
   Receipt,
+  ReplyQuote,
   StoredFile,
   ThreadKind,
 } from "@academorix/domain";
@@ -55,6 +58,14 @@ export interface ThreadSummary {
   retainUntil: Iso;
   /** The caller reads this thread through safeguarding oversight, not membership. */
   oversight: boolean;
+  /** The caller muted push / email / SMS for this thread until `mutedUntil`. */
+  muted: boolean;
+  mutedUntil: Iso | null;
+  /** False for the guardian copy on a staff ↔ minor thread: it always notifies. */
+  canMute: boolean;
+  /** Pinned / archived in the caller's own list (archived threads leave the inbox). */
+  pinned: boolean;
+  archived: boolean;
 }
 
 export interface MessageView {
@@ -64,7 +75,19 @@ export interface MessageView {
   mine: boolean;
   body: string;
   attachments: readonly StoredFile[];
+  /** Public user ids mentioned (thread members only, visible to members only). */
+  mentions: readonly Id<"user">[];
   sentAt: Iso;
+  /** The message this one answers; null when none, or the original is gone / hidden. */
+  replyTo: ReplyQuote | null;
+  reactions: readonly ReactionSummary[];
+  /** `body` is the newest revision; the original is always kept for safeguarding. */
+  edited: boolean;
+  editedAt: Iso | null;
+  /** The sender, inside the academy's edit window (`messaging.editWindowMinutes`). */
+  canEdit: boolean;
+  /** Oversight only: the original then each revision, oldest first. Empty otherwise. */
+  revisions: readonly { body: string; at: Iso }[];
   /** Only on the caller's own messages. */
   receipts: readonly Receipt[];
   receiptSummary: string | null;
@@ -114,9 +137,23 @@ export interface ThreadPreview {
   members: readonly ThreadMemberView[];
 }
 
+export interface MessageSearchResult {
+  messageId: Id<"message">;
+  threadId: Id<"thread">;
+  subject: string;
+  senderName: string;
+  snippet: string;
+  sentAt: Iso;
+}
+
+export interface MessageSearchResponse {
+  items: readonly MessageSearchResult[];
+  nextCursor: string | null;
+}
+
 export interface MessagingApi {
   messageInbox(query?: {
-    folder?: "all" | "unread";
+    folder?: "all" | "unread" | "pinned" | "archived";
     /** DSL only: every thread in the academy (reads are logged). */
     scope?: "mine" | "oversight";
     q?: string;
@@ -134,6 +171,8 @@ export interface MessagingApi {
       athleteId?: Id<"athlete"> | null;
       body: string;
       attachments?: readonly FileDraft[];
+      /** Public user ids to mention (thread members only, max 20). */
+      mentions?: readonly Id<"user">[];
     },
   ): Promise<ThreadDetail>;
   sendBroadcast(
@@ -149,13 +188,33 @@ export interface MessagingApi {
       threadId: Id<"thread">;
       body: string;
       attachments?: readonly FileDraft[];
+      /** Public user ids to mention (thread members only, max 20). */
+      mentions?: readonly Id<"user">[];
+      /** The message in this thread being answered. */
+      replyToMessageId?: Id<"message"> | null;
     },
   ): Promise<MessageView>;
+  /** Add (`on: true`) or remove the caller's reaction (one emoji); a repeat is a no-op. */
+  reactToMessage(
+    input: Idempotent & { messageId: Id<"message">; emoji: string; on: boolean },
+  ): Promise<{ reactions: readonly ReactionSummary[] }>;
+  /** The sender rewrites their message inside the edit window; the original is kept. */
+  editMessage(input: Idempotent & { messageId: Id<"message">; body: string }): Promise<MessageView>;
+  /** Pin / unpin a thread in the caller's own list. */
+  pinThread(input: Idempotent & { threadId: Id<"thread">; on: boolean }): Promise<{ on: boolean }>;
+  /** Archive / unarchive a thread in the caller's own list. */
+  archiveThread(
+    input: Idempotent & { threadId: Id<"thread">; on: boolean },
+  ): Promise<{ on: boolean }>;
   /** A broadcast recipient answers the sender only (a new direct thread, guardian rules apply). */
   replyPrivately(
     input: Idempotent & { threadId: Id<"thread">; body: string },
   ): Promise<ThreadDetail>;
   markThreadRead(input: { threadId: Id<"thread"> }): Promise<{ unread: number }>;
+  /** Silence push / email / SMS for one thread (8 h / 1 week / forever); `off` unmutes. */
+  muteThread(
+    input: Idempotent & { threadId: Id<"thread">; until: MuteChoice },
+  ): Promise<{ muted: boolean; mutedUntil: Iso | null }>;
   /** Guardians / athletes only: removes it from their own view. Staff can't delete. */
   hideMessage(input: Idempotent & { messageId: Id<"message"> }): Promise<{ hidden: true }>;
   /** Raises a safeguarding concern quoting the message; the reporter gets a receipt only. */
@@ -166,4 +225,13 @@ export interface MessagingApi {
       athleteId?: Id<"athlete">;
     },
   ): Promise<{ concernRef: string; message: string }>;
+  /** Full-text search across messages in threads the caller belongs to. */
+  searchMessages(query: {
+    /** Search query (2–80 chars). */
+    q: string;
+    /** Max results (default 20, max 50). */
+    limit?: number;
+    /** Opaque cursor from a previous page. */
+    cursor?: string;
+  }): Promise<MessageSearchResponse>;
 }

@@ -6,14 +6,21 @@ import type { RecordChangedV1 } from "./events";
 /*
  * The one access rule live applies, kept pure so it is tested without Encore: a change notice
  * reaches a connection only when it is the connection's tenant (from AuthData) and the record's
- * scope sits inside one of the connection's granted paths. Empty grants see nothing. The
+ * scope sits inside one of the connection's staff grant paths, or (families) a schedule / match
+ * notice sits inside a team their athlete plays on. Empty grants see nothing. The
  * notice carries ids only; the refetch it triggers goes through the owner's read checks.
  */
 
 /** What a connection is allowed to hear, captured from AuthData when it opens. */
 export interface Viewer {
   tenantID: string;
+  /** Staff-role grant paths: every resource inside them. */
   grantedPaths: readonly string[];
+  /**
+   * Family connections (guardian / athlete grant): the team paths their athletes are rostered
+   * on, resolved once at connect. Only `FAMILY_RESOURCES` inside them.
+   */
+  familyPaths?: readonly string[];
 }
 
 /** An outbound frame (flat: Encore parses the stream's message type). */
@@ -64,10 +71,42 @@ export function staffPaths(
   return [...out];
 }
 
-/** Whether `viewer` may hear about `e`: same tenant, and the record inside a granted path. */
+/** Roles that make a connection a family one (admitted by `familyPaths`, not grant paths). */
+export const FAMILY_ROLES: ReadonlySet<string> = new Set(["guardian", "athlete"]);
+
+/**
+ * What a family connection may hear about, inside its athletes' team paths: schedule (sessions,
+ * RSVPs), matches and standings. Never athlete, invoice, document or attendance notices — those
+ * ids would describe other children on the same team.
+ */
+export const FAMILY_RESOURCES: ReadonlySet<string> = new Set([
+  "event",
+  "fixture",
+  "match",
+  "standing",
+]);
+
+/** True when one of the caller's grants is a family role on a path AuthData lists as active. */
+export function hasFamilyGrant(
+  grants: readonly { role: string | null; scopePath: string }[],
+  grantedPaths: readonly string[],
+): boolean {
+  return grants.some(
+    (g) => !!g.role && FAMILY_ROLES.has(g.role) && grantedPaths.includes(g.scopePath),
+  );
+}
+
+const within = (paths: readonly string[] | undefined, path: string) =>
+  !!paths?.some((g) => g.length > 0 && isWithin(path, g));
+
+/**
+ * Whether `viewer` may hear about `e`: same tenant, and the record inside a staff grant path,
+ * or a family-safe resource inside one of the family's team paths.
+ */
 export function visibleTo(viewer: Viewer, e: RecordChangedV1): boolean {
   if (!viewer.tenantID || e.tenantId !== viewer.tenantID) return false;
-  return viewer.grantedPaths.some((g) => g.length > 0 && isWithin(e.scopePath, g));
+  if (within(viewer.grantedPaths, e.scopePath)) return true;
+  return FAMILY_RESOURCES.has(e.resource) && within(viewer.familyPaths, e.scopePath);
 }
 
 /** The client frame for a notice: no tenant, no scope path — the resource, id and op only. */

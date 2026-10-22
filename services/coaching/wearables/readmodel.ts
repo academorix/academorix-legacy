@@ -5,6 +5,7 @@ import { enrollmentChanged, type EnrollmentChangedV1 } from "../../academy/peopl
 import { scopeChanged } from "../../platform/tenancy/events";
 import { PlacementRow } from "./entities";
 import { getOrm } from "./orm";
+import { rebaseParams, rebaseSql } from "../../lib/ltree";
 
 /*
  * The placements read model: which teams (scope nodes) an athlete is on, and in which sport.
@@ -53,9 +54,9 @@ export const _scopeMoves = new Subscription(scopeChanged, "wearables-rewrite-sco
     const tenantUuid = fromPublicId("tenant", msg.tenantId);
     await withTenant(orm, { tenantID: msg.tenantId }, (em) =>
       em.execute(
-        `UPDATE athlete_placements SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
+        `UPDATE athlete_placements SET scope_path = ${rebaseSql("scope_path")}
           WHERE tenant_id = ?::uuid AND scope_path <@ ?::ltree`,
-        [msg.path, tenantUuid, msg.oldPath],
+        [...rebaseParams(msg.oldPath!, msg.path), tenantUuid, msg.oldPath],
       ),
     );
   },

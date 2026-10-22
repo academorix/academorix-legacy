@@ -20,6 +20,8 @@ import type { CreditGrantId, LedgerTxnId } from "./ids";
  *   promotions           expense   — make-up / promo credit we gave away
  *   adjustments          expense   — manual wallet adjustments (either sign)
  *   breakage             income    — credit that expired unused
+ *   opening_balances     equity    — balances migrated from another system (2.29): the other
+ *                                    side of an opening invoice or opening wallet credit
  *
  * Finance ops (expenses + payroll, see ../finance) post to the same ledger:
  *   expense:<category>   expense   — money-out by category (net of reclaimable VAT)
@@ -50,6 +52,7 @@ export type SystemAccount =
   | "promotions"
   | "adjustments"
   | "breakage"
+  | "opening_balances"
   | "vat_input"
   | "payroll_expense"
   | "payroll_withholdings"
@@ -372,7 +375,7 @@ export const creditGrantEntries = (
   payerUserId: string,
   amount: number,
   currency: string,
-  from: "promotions" | "adjustments",
+  from: "promotions" | "adjustments" | "opening_balances",
 ): LedgerEntry[] => [
   { account: from, amountMinor: amount, currency },
   { account: walletAccount(payerUserId), amountMinor: -amount, currency },
@@ -507,6 +510,7 @@ const SYSTEM_ACCOUNTS: readonly SystemAccount[] = [
   "promotions",
   "adjustments",
   "breakage",
+  "opening_balances",
   "vat_input",
   "payroll_expense",
   "payroll_withholdings",

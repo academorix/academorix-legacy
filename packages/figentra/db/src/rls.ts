@@ -10,6 +10,10 @@
  *   - The policy reads `current_setting('app.tenant_id', true)`; unset ⇒ NULL ⇒ zero rows.
  *   - Backfills: a second, permissive policy keyed on `app.bypass_rls = 'on'`, which only a
  *     migration sets (`SET LOCAL app.bypass_rls = 'on'`). Application code never sets it.
+ *   - System rows (`systemRows: true`, BL 14.19): rows with `tenant_id NULL` that belong to no
+ *     tenant (system workflow runs). A third policy admits them only when the transaction set
+ *     `app.system_run = 'on'` (withSystem). It never admits a tenant's row, and a tenant
+ *     transaction never sees a system row (NULL never equals the tenant id).
  */
 
 const IDENT = /^[a-z_][a-z0-9_]*$/;
@@ -25,9 +29,12 @@ export interface TenantTableOptions {
   ltreeColumns?: readonly string[];
   /** Skip the migration bypass policy (append-only tables like the audit log). */
   noBypass?: boolean;
+  /** Allow `tenant_id NULL` rows, visible only inside withSystem (system workflow runs). */
+  systemRows?: boolean;
 }
 
 export const TENANT_SETTING = "app.tenant_id";
+export const SYSTEM_SETTING = "app.system_run";
 
 export function tenantPolicyExpression(): string {
   return `tenant_id = NULLIF(current_setting('${TENANT_SETTING}', true), '')::uuid`;
@@ -51,6 +58,12 @@ export function tenantTableSql(opts: TenantTableOptions): string {
       `CREATE POLICY ${t}_migration_bypass ON ${t}`,
       `  USING (current_setting('app.bypass_rls', true) = 'on')`,
       `  WITH CHECK (current_setting('app.bypass_rls', true) = 'on');`,
+    );
+  if (opts.systemRows)
+    lines.push(
+      `CREATE POLICY ${t}_system_rows ON ${t}`,
+      `  USING (tenant_id IS NULL AND current_setting('${SYSTEM_SETTING}', true) = 'on')`,
+      `  WITH CHECK (tenant_id IS NULL AND current_setting('${SYSTEM_SETTING}', true) = 'on');`,
     );
   return lines.join("\n");
 }

@@ -372,10 +372,10 @@ export function ElementInspector({
               }
             }}
           >
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
             <Switch.Content>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
               <Label>{t("console.studio.inspector.visibleAtStep")}</Label>
             </Switch.Content>
           </Switch>

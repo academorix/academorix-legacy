@@ -885,7 +885,7 @@ test.describe("staff invites", () => {
     );
   });
 
-  test("a coach invite needs real teams of this academy", async ({ as, cleanup, ids }) => {
+  test("a coach invite takes real teams of this academy, or none", async ({ as, cleanup, ids }) => {
     const ctx = { service: svc, endpoint: "createStaffInvite", persona: "owner" };
     const owner = await as("owner");
     const team = ids.tea?.[0];
@@ -895,9 +895,10 @@ test.describe("staff invites", () => {
     const r = want(ok, "2xx", ctx, "coach invite on a seeded team");
     expect(rec(r.json).role).toBe("coach");
     expect(list(rec(r.json).scopeIds).length, "scope ids recorded").toBe(1);
+    // The team is optional: a coach invited without teams holds the role academy-wide.
     want(
       await invite(owner, cleanup, inviteBody({ role: "coach" })),
-      400,
+      "2xx",
       ctx,
       "coach with no teams",
     );

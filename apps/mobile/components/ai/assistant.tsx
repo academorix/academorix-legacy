@@ -61,7 +61,8 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   // Built fresh from the route each time; the raw params/record never leave this call.
   const context: AssistantContext | null = useMemo(
     () =>
-      persona
+      // The assistant has no staff context yet (spec 054 wave 1 adds the staff tabs).
+      persona && persona !== "staff"
         ? buildAssistantContext(t, {
             persona,
             pathname,

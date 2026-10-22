@@ -2,11 +2,12 @@ import type { MembershipAction } from "@academorix/api";
 import { isApiError } from "@academorix/api";
 import { useUpdateMembership } from "@academorix/api/react";
 import type { Membership } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
-import { Button, useToast } from "heroui-native";
+import * as Haptics from "@/lib/haptics";
+import { Button } from "heroui-native";
 import { Settings2 } from "lucide-react-native";
 import { Alert } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { Icon } from "@/components/ui/icon";
 import { shortDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";

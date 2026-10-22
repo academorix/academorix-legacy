@@ -65,10 +65,34 @@ export const DEVELOPMENT_ROUTES: HttpRoutes = {
     endpoint: "GET /development/athletes/:athleteId/performance",
     impl: (c) => (athleteId) => wire(c.enc.development.athletePerformance(athleteId)),
   },
+  athleteAssessments: {
+    service: "development",
+    endpoint: "GET /development/athletes/:athleteId/assessments",
+    impl: (c) => async (athleteId) =>
+      wire<R<"athleteAssessments">>(
+        (await c.enc.development.athleteAssessments(athleteId)).assessments,
+      ),
+  },
+  developmentOverview: {
+    service: "development",
+    endpoint: "GET /development/overview",
+    impl: (c) => () => wire(c.enc.development.developmentOverview()),
+  },
   normTable: {
     service: "development",
     endpoint: "GET /development/norms/:testKey",
     impl: (c) => (testKey) => wire(c.enc.development.normTable(testKey)),
+  },
+  saveNormTable: {
+    service: "development",
+    endpoint: "PUT /development/norms/:testKey",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.development.saveNormTable(i.testKey, {
+          idempotencyKey: i.idempotencyKey,
+          rows: i.rows.map((r) => ({ ...r })),
+        }),
+      ),
   },
   pbSuggestions: {
     service: "development",
@@ -257,6 +281,41 @@ export const DEVELOPMENT_ROUTES: HttpRoutes = {
     impl: (c) => (i) => {
       const { athleteId, ...rest } = i;
       return wire(c.enc.development.setCardPhoto(athleteId, rest));
+    },
+  },
+
+  // --- coach notes ---------------------------------------------------------------------------
+  athleteNotes: {
+    service: "development",
+    endpoint: "GET /development/athletes/:athleteId/notes",
+    impl: (c) => (athleteId, q) => wire(c.enc.development.athleteNotes(athleteId, { ...q })),
+  },
+  coachNotes: {
+    service: "development",
+    endpoint: "GET /development/notes",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.development.coachNotes({
+          teamId: q?.teamId ?? undefined,
+          cursor: q?.cursor,
+          limit: q?.limit,
+        }),
+      ),
+  },
+  addCoachNote: {
+    service: "development",
+    endpoint: "POST /development/athletes/:athleteId/notes",
+    impl: (c) => (i) => {
+      const { athleteId, ...rest } = i;
+      return wire(c.enc.development.addCoachNote(athleteId, rest));
+    },
+  },
+  setCoachNoteVisibility: {
+    service: "development",
+    endpoint: "PUT /development/notes/:noteId/visibility",
+    impl: (c) => (i) => {
+      const { noteId, ...rest } = i;
+      return wire(c.enc.development.setCoachNoteVisibility(noteId, rest));
     },
   },
 };

@@ -10,6 +10,8 @@ what each AI entry point may know, and the console chat. Model calls go to `serv
 | `POST /assistant/interest` | `assistantInterest`  | any member of the tenant (saved prompts)     |
 | `GET /assistant/waitlist`  | `assistantWaitlist`  | the caller (own row)                         |
 | `GET /assistant/requests`  | `assistantRequests`  | the caller (own rows)                        |
+| `GET /assistant/drafts/:id` | `assistantDraft` | the asker (own draft + check results)        |
+| `POST /assistant/drafts/:id/feedback` | `assistantDraftFeedback` | the asker (useful / wrong / not_needed / tone) |
 
 Capabilities (`capabilities.ts`): `coach.brief`, `coach.player-summary`, `coach.session-notes`,
 `coach.assessment-wording`, `athlete.progress`, `athlete.drill`, `family.week`,
@@ -19,7 +21,11 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
 
 - Safeguarding and medical record kinds are refused (`invalid_argument`); thread capabilities
   need thread membership.
-- Tables: `assistant_requests`, `assistant_waitlist` — tenant-owned, RLS ENABLE + FORCE.
+- Every `run` answer is stored in `ai_drafts` with its output-check results (`checks.ts`); a
+  draft that fails twice is held (kept without text) and the call answers `failed_precondition`.
+  Drafts are purged after 90 days (`jobs.ts`).
+- Tables: `assistant_requests`, `assistant_waitlist`, `ai_drafts`, `ai_feedback` — tenant-owned,
+  RLS ENABLE + FORCE; `known_tenants` is global (ids only).
 
 ```bash
 encore test ./assistant/...

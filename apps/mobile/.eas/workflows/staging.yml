@@ -1,8 +1,10 @@
-# Every push to main that touches the app: fingerprint the native layer, then either
-#   - native change (no `staging` build with this fingerprint yet): build `staging` for iOS and
-#     Android, and send the iOS build to TestFlight's internal group, or
-#   - JavaScript-only change (a build with this fingerprint exists): publish an EAS Update to the
-#     `staging` channel, which the installed staging builds pick up on their next cold launches.
+# Read the runtime version (app.json `runtimeVersion.policy: "appVersion"`, so it is the app version), then either
+#   - no `staging` build for this runtime yet (version bumped): build `staging` for iOS and Android,
+#     and send the iOS build to TestFlight's internal group, or
+#   - a build for this runtime exists: publish an EAS Update to the `staging` channel, which the
+#     installed staging builds pick up on their next cold launches.
+# A native change therefore needs a version bump; `check-store-version.mjs` (mobile lint) fails if this
+# workflow goes back to matching by fingerprint while the policy is `appVersion`.
 # `staging` builds use the `preview` EAS environment (staging API). Runbook: docs/MOBILE-RELEASE.md.
 name: Staging
 
@@ -11,30 +13,34 @@ on:
   workflow_dispatch: {}
 
 jobs:
-  fingerprint:
-    name: Fingerprint
-    type: fingerprint
-    # Must match the `staging` build profile's environment in eas.json.
-    environment: preview
+  runtime:
+    name: Runtime version
+    outputs:
+      runtime_version: ${{ steps.version.outputs.runtime_version }}
+    steps:
+      - uses: eas/checkout
+      - id: version
+        # appVersion policy: the runtime version is expo.version.
+        run: set-output runtime_version "$(node -p 'require("./app.json").expo.version')"
 
   get_ios_build:
-    name: Find a staging iOS build with this fingerprint
-    needs: [fingerprint]
+    name: Find a staging iOS build for this runtime
+    needs: [runtime]
     type: get-build
     params:
       platform: ios
       profile: staging
-      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      runtime_version: ${{ needs.runtime.outputs.runtime_version }}
       wait_for_in_progress: true
 
   get_android_build:
-    name: Find a staging Android build with this fingerprint
-    needs: [fingerprint]
+    name: Find a staging Android build for this runtime
+    needs: [runtime]
     type: get-build
     params:
       platform: android
       profile: staging
-      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+      runtime_version: ${{ needs.runtime.outputs.runtime_version }}
       wait_for_in_progress: true
 
   build_ios:

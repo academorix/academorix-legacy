@@ -3,12 +3,22 @@ import { describe, expect, it } from "vitest";
 import {
   approvalId,
   checkApprovalDecision,
+  checkScheduleConflictDraft,
+  clashBranchPath,
   countApprovals,
   isApprovalOverdue,
   parseApprovalId,
+  reachesBranch,
+  scheduleConflictView,
   sortApprovals,
 } from "./approvals";
-import { checkDayPassSale, checkDayPassUse, dayPassRemaining } from "./day-passes";
+import {
+  checkDayPassSale,
+  checkDayPassUse,
+  dayPassQrPayload,
+  dayPassRemaining,
+  parseDayPassQr,
+} from "./day-passes";
 import {
   arrivalState,
   countArrivals,
@@ -269,5 +279,94 @@ describe("approvals inbox", () => {
       /why/,
     );
     expect(checkApprovalDecision({ can: yes, noteRequiredToReject: true }, true, null)).toBeNull();
+  });
+});
+
+describe("coach clash across branches (D3)", () => {
+  const a = "acad.jbr.u12";
+  const b = "acad.marina.u10";
+
+  it("parses the new kind and finds the branch of a team node", () => {
+    expect(parseApprovalId("schedule_conflict:apr_1")).toEqual({
+      kind: "schedule_conflict",
+      sourceId: "apr_1",
+    });
+    expect(clashBranchPath(a)).toBe("acad.jbr");
+    expect(clashBranchPath("acad")).toBe("acad");
+  });
+
+  it("only escalates a clash across two branches, with a resolution", () => {
+    const start = "2026-11-02T15:00:00Z";
+    const end = "2026-11-02T16:00:00Z";
+    expect(
+      checkScheduleConflictDraft({
+        requesterScopePath: a,
+        otherScopePath: b,
+        resolution: "cancel",
+      }),
+    ).toBeNull();
+    expect(
+      checkScheduleConflictDraft({
+        requesterScopePath: a,
+        otherScopePath: b,
+        resolution: "move",
+        start,
+        end,
+      }),
+    ).toBeNull();
+    expect(
+      checkScheduleConflictDraft({
+        requesterScopePath: a,
+        otherScopePath: "acad.jbr.u14",
+        resolution: "cancel",
+      }),
+    ).toMatch(/same branch/);
+    expect(
+      checkScheduleConflictDraft({
+        requesterScopePath: a,
+        otherScopePath: b,
+        resolution: "move",
+        start: end,
+        end: start,
+      }),
+    ).toMatch(/new time/);
+    expect(
+      checkScheduleConflictDraft({ requesterScopePath: a, otherScopePath: b, resolution: "swap" }),
+    ).toMatch(/moves or is cancelled/);
+  });
+
+  it("addresses both branches' staff and the academy's, not a third branch", () => {
+    expect(reachesBranch(["acad.marina.u10"], "acad.marina")).toBe(true);
+    expect(reachesBranch(["acad"], "acad.marina")).toBe(true);
+    expect(reachesBranch(["acad.jbr"], "acad.marina")).toBe(false);
+    expect(reachesBranch(["acad.marinaview"], "acad.marina")).toBe(false);
+  });
+
+  it("shows the other branch's coach the slot and the change only", () => {
+    const row = {
+      summary: "Move to Mon 18:00–19:00 · Sam is needed for the U12 cup tie",
+      requestedByName: "Jo Coach",
+      publicSummary: "Move to Mon 18:00–19:00",
+      requesterBranchPath: "acad.jbr",
+    };
+    expect(scheduleConflictView(row, ["acad.jbr.u12"])).toEqual({
+      summary: row.summary,
+      requestedByName: "Jo Coach",
+    });
+    const other = scheduleConflictView(row, ["acad.marina.u10"]);
+    expect(other).toEqual({ summary: row.publicSummary, requestedByName: "Another branch" });
+    expect(JSON.stringify(other)).not.toMatch(/Sam|cup|Jo Coach/);
+  });
+});
+
+describe("day pass QR", () => {
+  it("round-trips the pass id and accepts a bare id from a typed scanner", () => {
+    expect(parseDayPassQr(dayPassQrPayload("dps_01JQABC"))).toBe("dps_01JQABC");
+    expect(parseDayPassQr(" dps_01JQABC ")).toBe("dps_01JQABC");
+  });
+  it("rejects anything that is not a day pass", () => {
+    expect(parseDayPassQr("academorix://pickup?code=123456")).toBeNull();
+    expect(parseDayPassQr("ath_01JQABC")).toBeNull();
+    expect(parseDayPassQr("academorix://day-pass?id=dps_1;drop")).toBeNull();
   });
 });

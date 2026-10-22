@@ -1,14 +1,16 @@
-import { checkLineup, formation, sport, surface, type LineupContent } from "@academorix/domain";
+import { checkLineup, sport, surface, type LineupContent } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
+import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { publishRecordChanged } from "./record-changed";
 import { idempotencyStore } from "./cache";
-import { LineupRow } from "./entities";
+import { LineupRow, type LineupEntity } from "./entities";
+import { resolveLineupFormation } from "./formations";
 import { getOrm } from "./orm";
 import { linkEvent } from "./plans";
 import {
@@ -23,7 +25,23 @@ import {
   teamOr404,
   teams,
 } from "./shared";
-import type { LineupContentWire, StudioLineupSummaryWire, StudioLineupViewWire } from "./wire";
+import type {
+  LineupContentWire,
+  StudioFormationWire,
+  StudioLineupSummaryWire,
+  StudioLineupViewWire,
+} from "./wire";
+
+/** A lineup's academy formation at its pinned version (null for a built-in or none). */
+async function pinned(a: AuthData, l: LineupEntity): Promise<StudioFormationWire | null> {
+  const c = l.content as unknown as LineupContentWire;
+  if (!c.formationId?.startsWith("fmn_")) return null;
+  const orm = await getOrm();
+  const r = await withTenant(orm, a, (em) =>
+    resolveLineupFormation(em, a, c.formationId!, c.formationVersion),
+  );
+  return r?.custom ?? null;
+}
 
 /** Lineups of the teams the caller can read. */
 export const studioLineups = api(
@@ -63,7 +81,7 @@ export const studioLineup = api(
       );
       const t = l ? (await teams()).get(l.teamId) : undefined;
       if (!l || !t || !canReadTeam(a, t)) throw APIError.notFound("lineup not found");
-      return lineupView(a, l, t, await sessionRef(l.eventId));
+      return lineupView(a, l, t, await sessionRef(l.eventId), await pinned(a, l));
     }),
 );
 
@@ -88,8 +106,13 @@ export const saveStudioLineup = api(
       const title = req.title.trim();
       if (title.length < 2 || title.length > 80)
         throw APIError.invalidArgument("give the lineup a title");
-      const fm = req.formationId ? formation(req.formationId) : null;
-      if (req.formationId && !fm) throw APIError.invalidArgument("unknown formation");
+      const resolved = req.formationId
+        ? await withTenant(await getOrm(), a, (em) =>
+            resolveLineupFormation(em, a, req.formationId!, req.formationVersion),
+          )
+        : null;
+      if (req.formationId && !resolved) throw APIError.invalidArgument("unknown formation");
+      const fm = resolved?.fm ?? null;
       if (fm && req.surfaceId && fm.format !== surface(req.surfaceId).format)
         throw APIError.invalidArgument(`${fm.name} doesn't fit ${surface(req.surfaceId).label}`);
       if (
@@ -106,6 +129,8 @@ export const saveStudioLineup = api(
           if (!canEditTeam(a, t)) throw APIError.permissionDenied("you can't pick this team");
           const content: LineupContentWire = {
             formationId: req.formationId,
+            // Academy formations pin the version picked against; built-ins have none.
+            formationVersion: resolved?.custom?.version ?? null,
             slots: req.slots,
             bench: req.bench,
             captainId: req.captainId,
@@ -187,7 +212,7 @@ export const saveStudioLineup = api(
             idempotencyKey: req.idempotencyKey,
           });
           if (l.version > 1) await publishRecordChanged(a, "lineup", l.id, l.version);
-          return lineupView(a, l, t, await sessionRef(l.eventId));
+          return lineupView(a, l, t, await sessionRef(l.eventId), resolved?.custom ?? null);
         },
       );
     }),

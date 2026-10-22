@@ -2,11 +2,9 @@ import { serviceOrm } from "@academorix/db";
 
 import { db } from "./db";
 import {
-  AcademyRollupRow,
   AccountMemberRow,
   AccountRow,
   BusinessEntityRow,
-  RollupConcernRow,
   ScopeConfigRow,
   ScopeRow,
   TenantPlanRow,
@@ -23,7 +21,5 @@ export const getOrm = serviceOrm({
     ScopeConfigRow,
     ScopeRow,
     TenantPlanRow,
-    AcademyRollupRow,
-    RollupConcernRow,
   ],
 });

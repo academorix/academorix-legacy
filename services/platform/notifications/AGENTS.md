@@ -16,15 +16,27 @@
 | Data                               | Table                          | Class                | Notes                                                                |
 | ---------------------------------- | ------------------------------ | -------------------- | -------------------------------------------------------------------- |
 | Expo push tokens                   | `push_devices.token`           | pii (device address) | revoked on DeviceNotRegistered                                       |
+| Browser push subscriptions (endpoint + keys) | `push_devices.token` (`webpush:…`, platform `web`) | pii (device address) | revoked on 404 / 410 and on console sign-out; endpoint limited to known push services |
 | Notification titles / bodies       | `notifications`                | internal             | ids and amounts in `data`; no card data                              |
 | Preferences, quiet hours, timezone | `preferences`                  | internal             | per user                                                             |
 | Guardian ↔ athlete links           | `guardian_links`               | internal             | read model of people.guardian-linked                                 |
 | Announcement recipients            | `announcements.recipient_ids`  | internal             | user uuids resolved at send time                                     |
 | Recipient email addresses          | —                              | pii                  | read from identity per send, never stored                            |
+| Background jobs (20.14)            | `background_jobs`              | internal             | starter user id, label, counts, failure reason; read by starter only |
 | Announcement audience label        | `announcements.audience_label` | public               | scope / team names only ("Guardians in U12")                         |
 | Recipient / author display names   | —                              | pii                  | identity per read (delivery log, feed, preview sample), never stored |
 | SMS numbers                        | `deliveries.to_hash`           | internal             | SHA-256 only; numbers read from people per send, never stored        |
-| BYO provider credentials           | `provider_credentials`         | secret               | AES-256-GCM ciphertext (ProviderCredentialKey); write-only, never returned or logged |
+| BYO provider credentials           | settings `secret_values` (`notifications.providers.sms.<provider>.credentials`); former `provider_credentials` rows moved on first use | secret | sealed by settings under the academy data key; read only by this module (`settings.moduleSecret`); write-only, never returned or logged |
 | Suppressed email addresses         | `email_suppressions.to_hash`   | internal             | SHA-256 only (Resend hard bounce / complaint), per academy           |
 | WhatsApp numbers                   | `whatsapp_contacts.to_hash`, `deliveries.to_hash` | internal | SHA-256 only; window + STOP state; numbers read from people per send |
 | Marketing consent read model       | `marketing_consents`           | internal             | user id × channel × value; kept in step by marketing                  |
+| Short links (row 20.21)            | `short_links`, `short_link_scans` | internal          | target URL on an Academorix host only; scans are (code, UTC day) counts — no IP, UA, device or user |
+| Academy notification wording (2.47) | `notification_template_overrides` | internal          | academy-written copy + editor user id; `{{variables}}` limited to the per-key allow-list in `copy.ts` (no contact details); audit records ids / status / version, never the copy |
+
+Inbound WhatsApp replies (backlog 13.6): a plain reply publishes `whatsapp-inbound` v1 (sender user id + the sender's
+own text, never a number or hash) for the academy that last messaged the number; `comms/messaging` appends it to the
+sender's latest direct thread (inherits members, guardian copy and retention; never opens a thread).
+
+Short links (row 20.21): `short-links.ts`. SMS and WhatsApp text get a 30-day `go.academorix.com` link to the
+notification's screen; email never does (owner decision). `GET /go/:code` is public; its one cross-academy read
+(`tenantOfCode`) sets the bypass clause for a single `SELECT tenant_id`, then the redirect runs in withTenant.

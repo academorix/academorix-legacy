@@ -31,6 +31,7 @@ import { rosterChanged } from "./events";
 import { eventWire, loadCalendar, resourceOf, resourceWire, slotOf } from "./model";
 import { getOrm } from "./orm";
 import type { ResourceWire, ScheduledEventWire } from "./wire";
+import { rebaseParams, rebaseSql } from "../../lib/ltree";
 
 /*
  * Internal endpoints (expose: false) — the read-model feeds owners call (structure, enrollment,
@@ -441,6 +442,49 @@ async function sessionInfos(
   });
 }
 
+/**
+ * Who hears about a team's fixture (notifications): users linked to an athlete on the roster
+ * (guardian / self) and users linked to one of the team's coaches. notFound across tenants.
+ */
+export const teamAudience = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/team-audience" },
+  async (req: {
+    teamId: string;
+  }): Promise<{ teamName: string; users: { userId: string; relation: string }[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("team", req.teamId);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        // System caller (notifications) has no granted paths: the tenant filter + RLS still apply.
+        const t = await em.findOne(
+          TeamRow,
+          { id: req.teamId as never },
+          { filters: { scope: false } },
+        );
+        if (!t) throw APIError.notFound("team not found");
+        const athleteIds = (await em.find(RosterRow, { teamId: t.id as never })).map(
+          (r) => r.athleteId as string,
+        );
+        const or = [
+          ...(athleteIds.length
+            ? [{ relation: { $in: ["guardian", "self"] }, targetId: { $in: athleteIds } }]
+            : []),
+          ...(t.coachStaffIds.length
+            ? [{ relation: "staff", targetId: { $in: [...t.coachStaffIds] } }]
+            : []),
+        ];
+        const links = or.length ? await em.find(PersonLinkRow, { $or: or as never }) : [];
+        const users = new Map<string, string>();
+        for (const l of links) if (!users.has(l.userId)) users.set(l.userId, l.relation);
+        return {
+          teamName: t.name,
+          users: [...users].map(([userId, relation]) => ({ userId, relation })),
+        };
+      });
+    }),
+);
+
 /** Sessions overlapping [from, to) (front desk's day board). */
 export const sessionsBetween = api(
   { expose: false, auth: true, method: "POST", path: "/internal/scheduling/sessions-between" },
@@ -676,9 +720,9 @@ export const _scopeMoves = new Subscription(scopeChanged, "scheduling-rewrite-sc
       if (msg.kind === "moved" && msg.oldPath) {
         for (const table of ["teams", "resources", "series", "events", "rsvps"])
           await em.execute(
-            `UPDATE ${table} SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
+            `UPDATE ${table} SET scope_path = ${rebaseSql("scope_path")}
               WHERE scope_path <@ ?::ltree`,
-            [msg.path, msg.oldPath, msg.oldPath],
+            [...rebaseParams(msg.oldPath, msg.path), msg.oldPath],
           );
       }
       if (msg.kind === "archived" && msg.type === "team")

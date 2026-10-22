@@ -11,6 +11,7 @@ import {
 } from "@academorix/domain";
 import { withGlobal, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
+import log from "encore.dev/log";
 import { iam, identity } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -21,17 +22,18 @@ import { hit, hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { authAs, grant } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
+import { academySignedUp } from "./events";
 import { AccountMemberRow, TenantPlanRow, TenantRow } from "./entities";
 import { provisionTenant } from "./internal";
-import { applyNewAcademyAccess } from "./org-access";
 import { getOrm } from "./orm";
 import { newTrial, planView, type AcademyPlanWire } from "./plans";
+import { signupConversion, type SignupAttribution } from "./signup-conversion";
 import { activateNode, publishScope, saveNode } from "./tree";
 
 /*
  * Self-serve sign-up — the academy half (identity's `POST /signup/account` is the account half).
  *
- *   GET  /signup/slug-availability   public, rate-limited: is `<slug>.academorix.app` free?
+ *   GET  /signup/slug-availability   public, rate-limited: is `<slug>.academorix.com` free?
  *   POST /signup/academy             a signed-in, VERIFIED account founds an academy:
  *     1. tenant (country, language, currency, sports) + scope levels academy → branch → team
  *        and the root node (provisionTenant);
@@ -40,26 +42,20 @@ import { activateNode, publishScope, saveNode } from "./tree";
  *     3. the founder's membership (identity) and owner grant on the root (iam.grantFounder —
  *        only possible while the academy has no grants);
  *     4. the session enters the new academy (identity.switchTenant, membership-checked);
- *     5. audit: academy.created, plan.changed.
+ *     5. audit: academy.created, plan.changed;
+ *     6. only with the visitor's Advertising yes: `academy-signed-up` for server-side ad
+ *        conversions (hashed email, click cookies; signup-conversion.ts).
  *   The call is deduped by its Idempotency-Key per user (a replay returns the first result).
  *   Ordering keeps a partial failure safe: until step 3 the academy has no member, so nobody
  *   can reach it; such an orphan keeps its slug until an operator removes it (open item).
  *
  * The tenant is never an input: steps 2–5 run with AuthData the server builds for the new
  * tenant (the founder's own user id), exactly as the dev seed does.
- *
- * The same flow (`foundAcademy`) serves `POST /academies` (a new organization + academy) and
- * `POST /organizations/:id/academies` (inside an organization, organizations.ts): there step 3
- * is the organization's access instead of the founder grant (org-access.ts, BL 2.12).
  */
 
-export const RULES = {
+const RULES = {
   slugIp: { bucket: "slug-ip", max: 120, windowMs: 3_600_000 },
   academyUser: { bucket: "academy-user", max: 3, windowMs: 86_400_000 },
-  /** Academies created inside an existing organization, per user per day. */
-  orgAcademyUser: { bucket: "org-academy-user", max: 10, windowMs: 86_400_000 },
-  /** Organizations created without an academy, per user per day. */
-  organizationUser: { bucket: "organization-user", max: 5, windowMs: 86_400_000 },
   academyIp: { bucket: "academy-ip", max: 10, windowMs: 86_400_000 },
 } as const satisfies Record<string, RateLimitRule>;
 
@@ -76,7 +72,7 @@ async function slugTaken(slug: string): Promise<boolean> {
 }
 
 async function suggestion(slug: string): Promise<string | null> {
-  const base = slug.replace(/-\d+$/, "").slice(0, 36);
+  const base = slug.replace(/-\d+$/, "").slice(0, 28); // room for "-NN" under the 32-character limit
   for (let i = 2; i < 12; i++) {
     const s = `${base}-${i}`;
     if (!workspaceSlugProblem(s) && !(await slugTaken(s))) return s;
@@ -111,6 +107,9 @@ interface CreateAcademyRequest {
   country: string;
   language: string;
   slug: string;
+  /** Optional ad attribution from the sign-up page; ignored without `advertising: true`. */
+  attribution?: SignupAttribution;
+  userAgent?: Header<"User-Agent">;
 }
 
 export interface CreatedAcademyWire {
@@ -136,42 +135,10 @@ export const createAcademy = api(
     }),
 );
 
-/** Founding an academy: on sign-up / `POST /academies` (a new organization) or inside one. */
-export interface FoundAcademyInput {
-  idempotencyKey: string;
-  name: string;
-  sports: string[];
-  country: string;
-  language: string;
-  slug: string;
-}
-
 async function founderFlow(a: AuthData, req: CreateAcademyRequest): Promise<CreatedAcademyWire> {
-  return foundAcademy(a, req, { organizationId: null, userRule: RULES.academyUser });
-}
-
-/**
- * Found an academy for the signed-in, verified caller.
- *
- *   organizationId null  a NEW organization named after the academy; the caller owns it and
- *                        holds the founder's owner grant (self-serve sign-up, `POST /academies`).
- *   organizationId set   inside that organization (`POST /organizations/:id/academies`) — the
- *                        caller's organization role was checked by the caller of this function.
- *                        No founder grant: every member whose role reaches every academy (owners,
- *                        all-academy admins / viewers) gets the organization's grant on the new
- *                        academy (`applyNewAcademyAccess`); a creator with chosen academies gets
- *                        the new one added to their reach.
- *
- * `userRule` is the per-user rate limit of the entry point; the per-IP one is shared.
- */
-export async function foundAcademy(
-  a: AuthData,
-  req: FoundAcademyInput,
-  opts: { organizationId: string | null; userRule: RateLimitRule },
-): Promise<CreatedAcademyWire> {
   const account = await identity.accountStatus();
   if (!account.emailVerified) throw APIError.failedPrecondition("verify your email address first");
-  await hit(signupCounters, opts.userRule, a.userID);
+  await hit(signupCounters, RULES.academyUser, a.userID);
   await hitIp(signupCounters, RULES.academyIp);
 
   const slug = normalizeWorkspaceSlug(req.slug);
@@ -188,7 +155,7 @@ export async function foundAcademy(
   let t;
   try {
     t = await provisionTenant({
-      accountId: opts.organizationId,
+      accountId: null,
       accountName: name,
       slug,
       name,
@@ -219,20 +186,16 @@ export async function foundAcademy(
 
   const orm = await getOrm();
   const now = new Date();
-  // A new organization is the founder's alone: they own it.
-  if (!opts.organizationId)
-    await withGlobal(orm, async (em) => {
-      em.create(AccountMemberRow, {
-        accountId: t.accountId as never,
-        userId: a.userID,
-        role: "owner",
-        academyIds: null,
-        addedBy: null,
-        createdAt: now,
-        updatedAt: now,
-      });
-      await em.flush();
+  // The founder owns the new organization (it is theirs alone: accountId was null above).
+  await withGlobal(orm, async (em) => {
+    em.create(AccountMemberRow, {
+      accountId: t.accountId as never,
+      userId: a.userID,
+      role: "owner",
+      createdAt: now,
     });
+    await em.flush();
+  });
   const branch = await withTenant(orm, { tenantID: t.tenantId }, async (em) => {
     if (!(await em.findOne(TenantPlanRow, {})))
       em.create(TenantPlanRow, {
@@ -263,8 +226,7 @@ export async function foundAcademy(
     personas: [],
     requireVerified: false,
   });
-  if (opts.organizationId) await applyNewAcademyAccess(a, opts.organizationId, t.tenantId);
-  else await iam.grantFounder({ authData: founder });
+  await iam.grantFounder({ authData: founder });
 
   await recordAudit(founder, t.tenantId, {
     action: "academy.created",
@@ -293,6 +255,19 @@ export async function foundAcademy(
   // session (an API key, a JWT minted before `sid`) switches on its next sign-in.
   if (a.sessionID)
     await identity.switchTenant({ idempotencyKey: `signup-${t.tenantId}`, tenantId: t.tenantId });
+
+  const conversion = signupConversion({
+    tenantId: t.tenantId,
+    email: account.email,
+    occurredAt: now.toISOString(),
+    attribution: req.attribution,
+    userAgent: req.userAgent,
+  });
+  // A lost ad conversion never fails a sign-up that has already happened.
+  if (conversion)
+    await academySignedUp
+      .publish(conversion)
+      .catch(() => log.warn("academy-signed-up not published"));
 
   const plan = await withTenant(orm, { tenantID: t.tenantId }, (em) => planView(em));
   return { tenantId: t.tenantId, slug, name, plan };

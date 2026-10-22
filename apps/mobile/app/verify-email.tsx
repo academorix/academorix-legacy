@@ -1,11 +1,12 @@
 import { isApiError } from "@academorix/api";
 import { useResendVerification } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { Button, useToast } from "heroui-native";
+import { Button } from "heroui-native";
 import { MailCheck } from "lucide-react-native";
 import { ScrollView, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";

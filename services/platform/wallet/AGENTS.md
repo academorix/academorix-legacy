@@ -1,0 +1,18 @@
+# wallet — agent guide
+
+Apple / Google Wallet passes (row 2.21, ADR 0023). Product-agnostic: it says which record a QR
+stands for; the caller decides what that permits.
+
+- Tenant, holder and relationships come from `AuthData` / `people.relationships` only. `withTenant` + RLS ENABLE + FORCE.
+- The QR is `awp1.<random>`; store only `hashToken(token)`. Never log, audit or persist the token.
+- `domain.ts` is pure (token, pass.json, manifest, zip, Google payload); `apple.ts` signs, `google.ts` builds the save link.
+- Secrets (`secrets.ts`): eight names, values set by a human. An unset provider is left out, never an error.
+- Audit: `wallet_pass.issued`, `wallet_pass.revoked` — ids and kind only.
+
+## PII
+
+| Data | Where | Notes |
+| --- | --- | --- |
+| Pass (holder user id, athlete id, kind, status, token hash) | `wallet_passes` | holder and owner / admin; no name, DOB or token |
+| Athlete name + academy name on the pass face | the .pkpass / Google object only, never stored here | shown on the holder's phone; never in the QR |
+| Issue response (token, .pkpass) | idempotency cache, 24 h | replayed only to the same caller and key |

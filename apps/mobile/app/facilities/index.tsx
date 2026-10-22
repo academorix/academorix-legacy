@@ -14,13 +14,14 @@ import {
   money,
   utcToLocal,
 } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, Stack } from "expo-router";
-import { Button, useToast } from "heroui-native";
+import { Button } from "heroui-native";
 import { CalendarClock, MapPin } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";

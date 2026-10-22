@@ -25,15 +25,14 @@ import {
   Fingerprint,
   Key,
   Lock,
-  Moon,
   ShieldCheck,
-  Sun,
 } from "@gravity-ui/icons";
 import { Button, Chip, Input, Label, Radio, RadioGroup, Switch, TextField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
+import { ChoiceCards, ModePreview } from "@/components/platform/choice-cards";
 import { useConsoleSession } from "@/lib/console-session";
 import { useDigitsPreference, useI18n } from "@/lib/i18n";
 import { useTheme, type Theme } from "@/lib/theme";
@@ -134,7 +133,13 @@ function LanguageStep({ ctx }: { ctx: StepContext }) {
         onChange={(v) => pick(v as AcademorixLocale)}
       >
         {languages.map((l) => (
-          <ChoiceCard key={l.code} lang={l.code} title={l.nativeLabel} value={l.code} />
+          <ChoiceCard
+            key={l.code}
+            description={l.beta ? t("common.languageBeta") : undefined}
+            lang={l.code}
+            title={l.nativeLabel}
+            value={l.code}
+          />
         ))}
       </RadioGroup>
     </StepShell>
@@ -159,19 +164,21 @@ function ChoiceCard({
 }) {
   return (
     <Radio
-      className="group mt-0! w-full flex-row items-start gap-3 rounded-lg border border-separator p-3 transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft/40"
+      className="group mt-0! w-full rounded-lg border border-separator transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft/40"
       isDisabled={isDisabled}
       value={value}
     >
-      <Radio.Control>
-        <Radio.Indicator />
-      </Radio.Control>
-      <Radio.Content className="min-w-0 flex-1">
-        <Label className="flex items-center gap-2 font-semibold" lang={lang}>
-          {leading}
-          {title}
-        </Label>
-        {description ? <p className="type-small text-muted">{description}</p> : null}
+      <Radio.Content className="w-full items-start p-3">
+        <Radio.Control>
+          <Radio.Indicator />
+        </Radio.Control>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <Label className="flex items-center gap-2 font-semibold" lang={lang}>
+            {leading}
+            {title}
+          </Label>
+          {description ? <p className="type-small text-muted">{description}</p> : null}
+        </span>
       </Radio.Content>
     </Radio>
   );
@@ -210,28 +217,29 @@ function AppearanceStep({ ctx }: { ctx: StepContext }) {
     >
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">{t("console.onb.appearance.mode")}</legend>
-        <RadioGroup
-          aria-label={t("console.onb.appearance.mode")}
-          className="grid gap-2 sm:grid-cols-2"
+        <ChoiceCards<"light" | "dark">
+          ariaLabel={t("console.onb.appearance.mode")}
+          className="grid-cols-2"
+          options={[
+            {
+              id: "light",
+              label: t("console.onb.appearance.light"),
+              description: t("console.onb.appearance.lightHint"),
+              preview: <ModePreview mode="light" />,
+            },
+            {
+              id: "dark",
+              label: t("console.onb.appearance.dark"),
+              description: t("console.onb.appearance.darkHint"),
+              preview: <ModePreview mode="dark" />,
+            },
+          ]}
           value={theme}
           onChange={(v) => {
-            setTheme(v as Theme);
-            save({ mode: v as Theme });
+            setTheme(v);
+            save({ mode: v });
           }}
-        >
-          <ChoiceCard
-            description={t("console.onb.appearance.lightHint")}
-            leading={<Sun aria-hidden className="size-4" />}
-            title={t("console.onb.appearance.light")}
-            value="light"
-          />
-          <ChoiceCard
-            description={t("console.onb.appearance.darkHint")}
-            leading={<Moon aria-hidden className="size-4" />}
-            title={t("console.onb.appearance.dark")}
-            value="dark"
-          />
-        </RadioGroup>
+        />
       </fieldset>
 
       <fieldset className="space-y-2">
@@ -390,9 +398,11 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
                           size="sm"
                           onChange={(on) => toggle(c, ch, on)}
                         >
-                          <Switch.Control>
-                            <Switch.Thumb />
-                          </Switch.Control>
+                          <Switch.Content>
+                            <Switch.Control>
+                              <Switch.Thumb />
+                            </Switch.Control>
+                          </Switch.Content>
                         </Switch>
                         {locked ? <Lock aria-hidden className="size-3 text-muted" /> : null}
                       </span>
@@ -419,11 +429,13 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
             ctx.setAnswers(answers({ quiet: q }));
           }}
         >
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
-          <Switch.Content className="flex flex-col gap-0.5">
-            <Label>{t("console.onb.notifications.quiet")}</Label>
+          <Switch.Content className="items-start">
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <span className="flex flex-col gap-0.5">
+              <Label>{t("console.onb.notifications.quiet")}</Label>
+            </span>
           </Switch.Content>
         </Switch>
         {quiet.enabled ? (
@@ -457,12 +469,14 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
             ctx.setAnswers(answers({ digest: on }));
           }}
         >
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
-          <Switch.Content className="flex flex-col gap-0.5">
-            <Label>{t("console.onb.notifications.digest")}</Label>
-            <p className="type-caption text-muted">{t("console.onb.notifications.digestHint")}</p>
+          <Switch.Content className="items-start">
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <span className="flex flex-col gap-0.5">
+              <Label>{t("console.onb.notifications.digest")}</Label>
+              <p className="type-caption text-muted">{t("console.onb.notifications.digestHint")}</p>
+            </span>
           </Switch.Content>
         </Switch>
         <Switch
@@ -470,15 +484,19 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
           isSelected={desktop}
           onChange={(on) => void requestDesktop(on)}
         >
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
-          <Switch.Content className="flex flex-col gap-0.5">
-            <Label className="flex items-center gap-1.5">
-              <Bell aria-hidden className="size-3.5" />
-              {t("console.onb.notifications.desktop")}
-            </Label>
-            <p className="type-caption text-muted">{t("console.onb.notifications.desktopHint")}</p>
+          <Switch.Content className="items-start">
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <span className="flex flex-col gap-0.5">
+              <Label className="flex items-center gap-1.5">
+                <Bell aria-hidden className="size-3.5" />
+                {t("console.onb.notifications.desktop")}
+              </Label>
+              <p className="type-caption text-muted">
+                {t("console.onb.notifications.desktopHint")}
+              </p>
+            </span>
           </Switch.Content>
         </Switch>
       </div>
@@ -543,12 +561,14 @@ function PreferencesStep({ ctx }: { ctx: StepContext }) {
           ctx.setAnswers({ digits, deviceZone: on });
         }}
       >
-        <Switch.Control>
-          <Switch.Thumb />
-        </Switch.Control>
-        <Switch.Content className="flex flex-col gap-0.5">
-          <Label>{t("console.onb.preferences.zone", { zone })}</Label>
-          <p className="type-caption text-muted">{t("console.onb.preferences.zoneHint")}</p>
+        <Switch.Content className="items-start">
+          <Switch.Control>
+            <Switch.Thumb />
+          </Switch.Control>
+          <span className="flex flex-col gap-0.5">
+            <Label>{t("console.onb.preferences.zone", { zone })}</Label>
+            <p className="type-caption text-muted">{t("console.onb.preferences.zoneHint")}</p>
+          </span>
         </Switch.Content>
       </Switch>
     </StepShell>

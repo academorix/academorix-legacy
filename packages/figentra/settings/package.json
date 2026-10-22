@@ -4,13 +4,22 @@
   "private": true,
   "type": "module",
   "description": "The settings framework core (spec 049): the defineSettings factory and types, the pure resolution engine (inheritance, enforced locks, stricter-only clamps), the registry check and the build-time codegen emitter. No product literal: every key, plan and label arrives in a definition.",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
   "exports": {
-    ".": "./src/index.ts",
-    "./codegen": "./src/codegen/index.ts"
+    ".": {
+      "academorix-source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./codegen": {
+      "academorix-source": "./src/codegen/index.ts",
+      "types": "./dist/codegen/index.d.mts",
+      "default": "./dist/codegen/index.mjs"
+    }
   },
   "scripts": {
+    "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "oxlint -c ../../../.oxlintrc.json .",
@@ -19,7 +28,8 @@
   },
   "devDependencies": {
     "@types/node": "^20.19.0",
+    "tsdown": "0.15.12",
     "typescript": "~6.0.3",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.11"
   }
 }

@@ -317,15 +317,8 @@ export const STRINGS: Record<string, string> = {
   "See Academorix with your own classs, venues and timetable in a 30-minute demo.":
     "شاهد Academorix بفصولك وأماكنك وجدولك أنت في عرض توضيحي مدته 30 دقيقة.",
   "Gymnastics academy software": "برنامج أكاديميات الجمباز",
-  "Levels and apparatus skills — runs on the universal profile today. Start today on the universal profile.":
-    "مستويات ومهارات الأجهزة — تعمل اليوم على الملف العام. ابدأ اليوم على الملف العام.",
-  "Gymnastics · on the roadmap": "الجمباز · على خارطة الطريق",
   "Level up, skill by skill": "ارتقِ مستوى، مهارة بعد مهارة",
-  "Gymnastics runs on Academorix today with the universal profile — classes, attendance, progress notes and payments. A dedicated level card with apparatus skills is on the roadmap.":
-    "يعمل الجمباز على Academorix اليوم بالملف العام — الفصول والحضور وملاحظات التقدّم والمدفوعات. وبطاقة مستوى مخصّصة بمهارات الأجهزة على خارطة الطريق.",
   "Classes and capacity": "الفصول والطاقة الاستيعابية",
-  "Levels and apparatus (planned)": "المستويات والأجهزة (مخطَّط)",
-  "Universal profile today": "الملف العام اليوم",
   "How Academorix runs gymnastics": "كيف يدير Academorix الجمباز",
   "The same gymnastics programme, seen by the owner, the coach, the family and the athlete — each with only what they're allowed to see.":
     "برنامج الجمباز نفسه، كما يراه المالك والمدرّب والعائلة والرياضي — كلٌّ بما يحق له رؤيته فقط.",
@@ -335,55 +328,20 @@ export const STRINGS: Record<string, string> = {
   "Term fees and competition entries invoiced": "رسوم الفصل والمشاركات في المسابقات تُفوتَر",
   "Skills signed off as they land": "المهارات تُعتمد لحظة إتقانها",
   "Class registers on the phone, even offline": "سجلات حضور الفصول على الهاتف، حتى دون اتصال",
-  "Progress notes per gymnast today; apparatus skills when the card lands":
-    "ملاحظات التقدّم لكل لاعب جمباز اليوم؛ ومهارات الأجهزة حين تصل البطاقة",
   "Ratio checks per class and age group": "التحقق من النسب لكل فصل وفئة عمرية",
   "See the level, not just the class": "شاهد المستوى، لا الفصل فقط",
   "Class times and changes pushed to you": "أوقات الفصول وتغييراتها تُرسل إليك",
   "Progress notes from the coach": "ملاحظات التقدّم من المدرّب",
-  "Level badges when the dedicated card arrives": "شارات المستوى حين تصل البطاقة المخصّصة",
   "Your next skill, your next level": "مهارتك التالية، مستواك التالي",
   "Skills you've landed and what's next": "المهارات التي أتقنتها وما التالي",
-  "Your level on every apparatus (planned)": "مستواك على كل جهاز (مخطَّط)",
   "Attendance streaks this term": "سلاسل الحضور هذا الفصل",
-  "Card preview · planned": "معاينة البطاقة · مخطَّطة",
-  "The planned gymnastics card": "بطاقة الجمباز المخطَّطة",
-  "A preview of the dedicated card on the roadmap. Illustrative athlete, first name only.":
-    "معاينة للبطاقة المخصّصة على خارطة الطريق. رياضي توضيحي، بالاسم الأول فقط.",
-  "Preview of the planned level card: level and skills per apparatus":
-    "معاينة بطاقة المستوى المخطَّطة: المستوى والمهارات لكل جهاز",
-  "Until it ships, gymnasts use the universal card: skill, effort and teamwork":
-    "حتى إطلاقها، يستخدم لاعبو الجمباز البطاقة العامة: المهارة والجهد والعمل الجماعي",
   "Floor, vault, bars and beam shown as skills passed of total":
     "الحركات الأرضية وطاولة القفز والمتوازي وعارضة التوازن معروضة كمهارات مجتازة من الإجمالي",
-  "The universal words, today": "المصطلحات العامة، اليوم",
-  "Until gymnastics is coded, it uses the universal profile's words. Your academy can relabel any of them.":
-    "إلى أن يُبرمج الجمباز، يستخدم مصطلحات الملف العام. ويمكن لأكاديميتك إعادة تسمية أيٍّ منها.",
-  "Monday's Session in the Venue — each Group rotates floor, vault, bars and beam.":
-    "حصة يوم الإثنين في المكان — تتناوب كل مجموعة على الحركات الأرضية وطاولة القفز والمتوازي وعارضة التوازن.",
-  "What coaches assess today": "ما يقيّمه المدرّبون اليوم",
-  "Today: coaches rate skill, effort and teamwork on the universal profile":
-    "اليوم: يقيّم المدرّبون المهارة والجهد والعمل الجماعي على الملف العام",
-  "Planned: skills signed off per apparatus towards the next level":
-    "مخطَّط: اعتماد المهارات لكل جهاز نحو المستوى التالي",
-  "Levels will be versioned like every attribute set": "للمستويات إصدارات مثل كل مجموعة سمات",
   "Gymnastics questions": "أسئلة الجمباز",
-  "Can we start before the gymnastics card ships?": "هل يمكننا البدء قبل إطلاق بطاقة الجمباز؟",
-  "Yes. Classes, attendance, progress notes, safeguarding and payments all work on the universal profile today.":
-    "نعم. الفصول والحضور وملاحظات التقدّم والحماية والمدفوعات كلها تعمل على الملف العام اليوم.",
-  "When will the level card arrive?": "متى تصل بطاقة المستوى؟",
-  "It's on the roadmap. Tell us about your levels and apparatus in a demo and we'll share timing.":
-    "إنها على خارطة الطريق. أخبرنا عن مستوياتك وأجهزتك في عرض توضيحي وسنشاركك التوقيت.",
   "Bring your gymnastics programme": "أحضِر برنامج الجمباز لديك",
   "Athletics academy software": "برنامج أكاديميات ألعاب القوى",
-  "Events, PBs and season bests — runs on the universal profile today. Start today on the universal profile.":
-    "مسابقات وأرقام شخصية وأفضل أرقام الموسم — تعمل اليوم على الملف العام. ابدأ اليوم على الملف العام.",
-  "Athletics · on the roadmap": "ألعاب القوى · على خارطة الطريق",
   "Chase the PB board": "طارِد لوحة الأرقام الشخصية",
-  "Athletics runs on Academorix today with the universal profile — sessions, attendance, progress notes and payments. A PB board per event is on the roadmap, built on the same time-trial model swimming uses.":
-    "تعمل ألعاب القوى على Academorix اليوم بالملف العام — الحصص والحضور وملاحظات التقدّم والمدفوعات. ولوحة أرقام شخصية لكل مسابقة على خارطة الطريق، مبنية على نموذج التجارب الزمنية نفسه الذي تستخدمه السباحة.",
   "Sessions and groups": "الحصص والمجموعات",
-  "PB board per event (planned)": "لوحة أرقام شخصية لكل مسابقة (مخطَّطة)",
   "How Academorix runs athletics": "كيف يدير Academorix ألعاب القوى",
   "The same athletics programme, seen by the owner, the coach, the family and the athlete — each with only what they're allowed to see.":
     "برنامج ألعاب القوى نفسه، كما يراه المالك والمدرّب والعائلة والرياضي — كلٌّ بما يحق له رؤيته فقط.",
@@ -395,36 +353,75 @@ export const STRINGS: Record<string, string> = {
   "Sprint, distance and field groups on one schedule":
     "مجموعات السرعة والمسافات والميدان على جدول واحد",
   "Registers offline at the track": "سجلات الحضور دون اتصال في المضمار",
-  "Times and distances per event when the PB board lands":
-    "الأزمنة والمسافات لكل مسابقة حين تصل لوحة الأرقام الشخصية",
   "Every race, every PB": "كل سباق، وكل رقم شخصي",
   "Session and competition reminders": "تذكيرات الحصص والمسابقات",
-  "Personal and season bests (planned)": "الأرقام الشخصية وأفضل أرقام الموسم (مخطَّط)",
   "Your events, your bests": "مسابقاتك، أفضل أرقامك",
-  "Your personal bests by event (planned)": "أرقامك الشخصية حسب المسابقة (مخطَّط)",
-  "Season bests alongside all-time PBs": "أفضل أرقام الموسم إلى جانب الأرقام الشخصية على الإطلاق",
-  "The planned athletics card": "بطاقة ألعاب القوى المخطَّطة",
-  "Preview of the planned PB board: personal and season bests per event":
-    "معاينة لوحة الأرقام الشخصية المخطَّطة: الأرقام الشخصية وأفضل أرقام الموسم لكل مسابقة",
   "Built on the time-trial model the registry already uses for swimming":
     "مبنية على نموذج التجارب الزمنية الذي يستخدمه السجل للسباحة أصلاً",
-  "Until it ships, athletes use the universal card": "حتى إطلاقها، يستخدم الرياضيون البطاقة العامة",
-  "Until athletics is coded, it uses the universal profile's words. Your academy can relabel any of them.":
-    "إلى أن تُبرمج ألعاب القوى، تستخدم مصطلحات الملف العام. ويمكن لأكاديميتك إعادة تسمية أيٍّ منها.",
-  "Wednesday's Session at the Venue — the Group runs 3 × 150m before long jump.":
-    "حصة يوم الأربعاء في المكان — تجري المجموعة 3 × 150m قبل الوثب الطويل.",
-  "Planned: times and distances per event, lower-is-better for track":
-    "مخطَّط: الأزمنة والمسافات لكل مسابقة، والأقل أفضل في المضمار",
-  "PBs and season bests calculated automatically": "الأرقام الشخصية وأفضل أرقام الموسم تُحسب تلقائياً",
   "Athletics questions": "أسئلة ألعاب القوى",
-  "Can we start before the athletics PB board ships?":
-    "هل يمكننا البدء قبل إطلاق لوحة الأرقام الشخصية لألعاب القوى؟",
-  "Yes. Sessions, attendance, progress notes and payments all work on the universal profile today.":
-    "نعم. الحصص والحضور وملاحظات التقدّم والمدفوعات كلها تعمل على الملف العام اليوم.",
-  "Will field events be included?": "هل ستشمل مسابقات الميدان؟",
-  "The planned board covers track times and field distances. Share your event list in a demo.":
-    "تغطي اللوحة المخطَّطة أزمنة المضمار ومسافات الميدان. شاركنا قائمة مسابقاتك في عرض توضيحي.",
   "Bring your athletics programme": "أحضِر برنامج ألعاب القوى لديك",
+  "Events, marks and personal bests on a PB board.":
+    "المسابقات والنتائج والأرقام الشخصية على لوحة الأرقام الشخصية.",
+  "Levels and apparatus skills on a dedicated level card.":
+    "المستويات ومهارات الأجهزة على بطاقة مستوى مخصّصة.",
+  "Events, marks and personal bests on a PB board. Academorix speaks athletics: meets, track and squad.":
+    "المسابقات والنتائج والأرقام الشخصية على لوحة الأرقام الشخصية. Academorix يتحدّث لغة ألعاب القوى: اللقاءات والمضمار والفريق.",
+  "Athletics · in the sport registry": "ألعاب القوى · ضمن سجل الرياضات",
+  "Sessions, attendance, progress notes and payments, plus a PB board per athlete — track times and field marks, built on the same time-trial model swimming uses.":
+    "الحصص والحضور وملاحظات التقدّم والمدفوعات، ولوحة أرقام شخصية لكل رياضي — أزمنة المضمار ونتائج الميدان، مبنية على نموذج التجارب الزمنية نفسه الذي تستخدمه السباحة.",
+  "PB board per event": "لوحة أرقام شخصية لكل مسابقة",
+  "Track times and field marks": "أزمنة المضمار ونتائج الميدان",
+  "Times and distances recorded per event": "الأزمنة والمسافات مسجّلة لكل مسابقة",
+  "Personal bests as they're set": "الأرقام الشخصية لحظة تحقيقها",
+  "Your personal bests by event": "أرقامك الشخصية حسب المسابقة",
+  "Your event group: sprints, distance, jumps, throws or combined":
+    "مجموعة مسابقاتك: السرعة أو المسافات أو الوثب أو الرمي أو المسابقات المركّبة",
+  "The athletics card": "بطاقة ألعاب القوى",
+  "Personal bests over 100m, 200m and 400m, and in the long jump":
+    "الأرقام الشخصية في 100m و200m و400m وفي الوثب الطويل",
+  "Event group on the card": "مجموعة المسابقات على البطاقة",
+  "Athletics words, everywhere": "مصطلحات ألعاب القوى، في كل مكان",
+  "Wednesday's Training at the Track — the Squad runs 3 × 150m before long jump.":
+    "تدريب يوم الأربعاء في المضمار — يجري الفريق 3 × 150m قبل الوثب الطويل.",
+  "Times per track event, lower is better": "الأزمنة لكل مسابقة مضمار، والأقل أفضل",
+  "Long jump and high jump recorded in metres": "الوثب الطويل والوثب العالي يُسجّلان بالأمتار",
+  "Personal bests are versioned like every attribute set":
+    "للأرقام الشخصية إصدارات مثل كل مجموعة سمات",
+  "Are field events included?": "هل تشمل مسابقات الميدان؟",
+  "Yes. Jumps are recorded in metres alongside track times. Share your event list in a demo.":
+    "نعم. يُسجَّل الوثب بالأمتار إلى جانب أزمنة المضمار. شاركنا قائمة مسابقاتك في عرض توضيحي.",
+  "Can we record meet results?": "هل يمكننا تسجيل نتائج اللقاءات؟",
+  "Yes. Meets record times and distances per event, with placings and points.":
+    "نعم. تسجّل اللقاءات الأزمنة والمسافات لكل مسابقة، مع المراكز والنقاط.",
+  "Levels and apparatus skills on a dedicated level card. Academorix speaks gymnastics: competitions, gym and squad.":
+    "المستويات ومهارات الأجهزة على بطاقة مستوى مخصّصة. Academorix يتحدّث لغة الجمباز: المسابقات والصالة والفريق.",
+  "Gymnastics · in the sport registry": "الجمباز · ضمن سجل الرياضات",
+  "Classes, attendance, progress notes and payments, plus a level card that tracks each gymnast's level and the skills passed on floor, vault, bars and beam.":
+    "الفصول والحضور وملاحظات التقدّم والمدفوعات، وبطاقة مستوى تتابع مستوى كل لاعب جمباز والمهارات المجتازة في الحركات الأرضية وطاولة القفز والمتوازي وعارضة التوازن.",
+  "Levels and apparatus skills": "المستويات ومهارات الأجهزة",
+  "Artistic, rhythmic, trampoline and acrobatic": "الفني والإيقاعي والترامبولين والأكروباتي",
+  "Skills passed per apparatus, signed off in the session":
+    "المهارات المجتازة لكل جهاز، تُعتمد خلال الحصة",
+  "Level and skills passed on every apparatus": "المستوى والمهارات المجتازة على كل جهاز",
+  "Your level and skills on every apparatus": "مستواك ومهاراتك على كل جهاز",
+  "The gymnastics card": "بطاقة الجمباز",
+  "Level 1 to 10, front and centre": "المستوى من 1 إلى 10، في الواجهة",
+  "Discipline on the card: artistic, rhythmic, trampoline or acrobatic":
+    "التخصص على البطاقة: فني أو إيقاعي أو ترامبولين أو أكروباتي",
+  "Gymnastics words, everywhere": "مصطلحات الجمباز، في كل مكان",
+  "Monday's Training in the Gym — each Squad rotates floor, vault, bars and beam.":
+    "تدريب يوم الإثنين في الصالة — يتناوب كل فريق على الحركات الأرضية وطاولة القفز والمتوازي وعارضة التوازن.",
+  "Coaches sign off skills per apparatus towards the next level":
+    "يعتمد المدرّبون المهارات لكل جهاز نحو المستوى التالي",
+  "The level moves when the coach records it, never automatically":
+    "يتغيّر المستوى حين يسجّله المدرّب، وليس تلقائياً أبداً",
+  "Levels are versioned like every attribute set": "للمستويات إصدارات مثل كل مجموعة سمات",
+  "Can we use our own levels?": "هل يمكننا استخدام مستوياتنا الخاصة؟",
+  "The level card runs from 1 to 10 so progress stays comparable. You can relabel terms like Squad and Competition for your gym.":
+    "تمتد بطاقة المستوى من 1 إلى 10 ليبقى التقدّم قابلاً للمقارنة. ويمكنك إعادة تسمية مصطلحات مثل الفريق والمسابقة لصالتك.",
+  "Does it cover rhythmic and trampoline?": "هل يشمل الإيقاعي والترامبولين؟",
+  "Yes. Every gymnast has a discipline — artistic, rhythmic, trampoline or acrobatic — and the same level card.":
+    "نعم. لكل لاعب جمباز تخصص — فني أو إيقاعي أو ترامبولين أو أكروباتي — وبطاقة المستوى نفسها.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

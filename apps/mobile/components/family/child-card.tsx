@@ -25,6 +25,7 @@ export function ChildCard({ child, width }: { child: ChildSummary; width?: numbe
   const theme = sportTheme(t, primarySportKey(enrollments));
   return (
     <PressableFeedback
+      testID={`home.child.${athlete.id}`}
       accessibilityRole="button"
       accessibilityLabel={t("mobile.family.childCard.a11y", {
         name: `${athlete.firstName} ${athlete.lastName}`,

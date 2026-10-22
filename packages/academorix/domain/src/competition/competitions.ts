@@ -117,6 +117,33 @@ export function roundRobin<T>(
   ];
 }
 
+/** Most groups a tournament's group stage can have (A–H). */
+export const MAX_GROUPS = 8;
+
+/**
+ * The group letter of each of `count` entries (in seed order) drawn into `groups` groups.
+ * Snake order — seeds go A, B, …, then back — so the top seeds are spread and group sizes
+ * differ by at most one. Fewer than two groups means no group stage (all null).
+ */
+export function drawGroups(count: number, groups: number): (string | null)[] {
+  const g = Math.min(Math.floor(groups), MAX_GROUPS);
+  if (!(g >= 2)) return Array.from({ length: count }, () => null);
+  return Array.from({ length: count }, (_, i) => {
+    const pos = i % g;
+    return String.fromCharCode(65 + (Math.floor(i / g) % 2 === 0 ? pos : g - 1 - pos));
+  });
+}
+
+/**
+ * The group a late entry joins: the one with the fewest active entries (earliest letter on
+ * a tie), or null when the competition has no group stage.
+ */
+export function groupForLateEntry(activeGroups: readonly (string | null)[]): string | null {
+  const sizes = new Map<string, number>();
+  for (const g of activeGroups) if (g) sizes.set(g, (sizes.get(g) ?? 0) + 1);
+  return [...sizes].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
+}
+
 /** 1 → 1, 5 → 8. */
 export const nextPowerOfTwo = (n: number) => (n <= 1 ? 1 : 2 ** Math.ceil(Math.log2(n)));
 
@@ -200,6 +227,8 @@ export interface CompetitionDraft {
   /** Entry names; ours are marked with a team id. */
   entries: readonly { name: string; teamId: string | null }[];
   galaEvents?: readonly string[];
+  /** Tournament group stage: the number of groups (absent or 1 = one table). */
+  groups?: number;
 }
 
 export function validateCompetitionDraft(
@@ -218,6 +247,12 @@ export function validateCompetitionDraft(
   else if (!d.entries.some((e) => e.teamId)) errors.entries = "Enter at least one of your teams";
   if (d.format === "gala" && !(d.galaEvents?.length ?? 0))
     errors.galaEvents = "Add at least one event";
+  if (d.groups !== undefined && d.groups !== 1) {
+    if (d.format !== "tournament") errors.groups = "Only a tournament has a group stage";
+    else if (!Number.isInteger(d.groups) || d.groups < 2 || d.groups > MAX_GROUPS)
+      errors.groups = `A group stage has 2–${MAX_GROUPS} groups`;
+    else if (d.entries.length < d.groups * 2) errors.groups = "Each group needs at least two teams";
+  }
   return errors;
 }
 

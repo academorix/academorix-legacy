@@ -1,9 +1,8 @@
 import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
-import { sentryVitePlugin } from "@sentry/vite-plugin";
 import react from "@vitejs/plugin-react";
-import { defineConfig, loadEnv } from "vite";
+import { defaultClientConditions, defineConfig, loadEnv } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 /*
@@ -73,48 +72,8 @@ function apiPolicy(env: Record<string, string>) {
     throw new Error(`VITE_APP_ENV=${appEnv} needs VITE_API_URL (the API origin).`);
 }
 
-/**
- * Source-map upload to Sentry (backlog 1.3). On only when CI provides `SENTRY_AUTH_TOKEN` (an
- * Infisical `/ci` secret, never in a file) and `SENTRY_ORG`; local and preview builds without them
- * skip it and never fail on the upload. The maps are deleted from `dist/` once uploaded, so the
- * deployed site doesn't serve them; stack traces match through debug ids, not the release name.
- */
-function sentryUpload(env: Record<string, string>) {
-  const authToken = process.env.SENTRY_AUTH_TOKEN?.trim();
-  const org = process.env.SENTRY_ORG?.trim();
-  if (!authToken || !org) return [];
-  // The same name the app reports at runtime (`APP_VERSION` in src/lib/config.ts).
-  const appEnv = (env.VITE_APP_ENV ?? "").trim().toLowerCase();
-  const envName = ["production", "prod"].includes(appEnv)
-    ? "production"
-    : ["staging", "stage"].includes(appEnv)
-      ? "staging"
-      : "development";
-  const release = (env.VITE_APP_VERSION ?? "").trim() || `console-${envName}`;
-  return [
-    sentryVitePlugin({
-      authToken,
-      org,
-      project: process.env.SENTRY_PROJECT?.trim() || "academorix-console",
-      telemetry: false,
-      release: { name: release },
-      sourcemaps: { filesToDeleteAfterUpload: ["./dist/**/*.map"] },
-      // No tracing, replay or debug logging ships (error-reporting.ts turns them off).
-      bundleSizeOptimizations: {
-        excludeDebugStatements: true,
-        excludeTracing: true,
-        excludeReplayCanvas: true,
-        excludeReplayShadowDom: true,
-        excludeReplayIframe: true,
-        excludeReplayWorker: true,
-      },
-    }),
-  ];
-}
-
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), "VITE_");
-  apiPolicy(env);
+  apiPolicy(loadEnv(mode, process.cwd(), "VITE_"));
   return {
     plugins: [
       react(),
@@ -150,6 +109,8 @@ export default defineConfig(({ mode }) => {
           // App shell only — network first, so a deploy is picked up on the next load.
           // API responses are never cached (the console always reads live data).
           navigateFallback: "/index.html",
+          // Web push: show and open notifications (row 11.17, public/push-sw.js).
+          importScripts: ["/push-sw.js"],
           globPatterns: ["**/*.{js,css,html,svg,woff2,png,ico}"],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           runtimeCaching: [
@@ -162,10 +123,10 @@ export default defineConfig(({ mode }) => {
         },
         devOptions: { enabled: false },
       }),
-      // Last, as Sentry asks: it reads the finished bundles.
-      ...sentryUpload(env),
     ],
     resolve: {
+      // Structure Wave D: workspace packages resolve to src/ (docs/plans/structure-v2.md).
+      conditions: ["academorix-source", ...defaultClientConditions],
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
         // Pro's CodeBlock (pulled in by ChatTool) wants the optional `shiki` peer; the console

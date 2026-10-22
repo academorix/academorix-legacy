@@ -22,8 +22,11 @@ import {
   Receipt,
   Shield,
   ShieldCheck,
+  Sparkles,
   Star,
   Ticket,
+  Wallet,
+  Gift,
 } from "@gravity-ui/icons";
 
 /*
@@ -148,7 +151,15 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     level: "tenant",
     icon: Code,
     description: "Connected apps, API keys and webhooks.", // i18n-ignore: English fallback, catalog key by id
-    keywords: ["api", "webhooks", "xero", "keys"],
+    keywords: ["api", "webhooks", "xero", "keys", "connectors", "stripe", "footbar"],
+  },
+  {
+    id: "ai",
+    label: "AI", // i18n-ignore: English fallback, catalog key by id
+    level: "tenant",
+    icon: Sparkles,
+    description: "Turn Academorix AI on or off, its provider and monthly limit.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["assistant", "ai", "provider", "limit", "bedrock", "anthropic"],
   },
   // scope
   {
@@ -190,6 +201,22 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     icon: CreditCard,
     description: "Payment methods, payout account, Stripe status.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["stripe", "payout", "cards"],
+  },
+  {
+    id: "wallets",
+    label: "Wallets", // i18n-ignore: English fallback, catalog key by id
+    level: "scope",
+    icon: Wallet,
+    description: "Payer wallet top-ups, minimums and low-balance alerts.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["wallet", "credit", "top-up", "balance"],
+  },
+  {
+    id: "referrals",
+    label: "Referrals", // i18n-ignore: English fallback, catalog key by id
+    level: "scope",
+    icon: Gift,
+    description: "Reward families for inviting other families.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["invite", "reward", "free month"],
   },
   {
     id: "invoicing",
@@ -262,8 +289,8 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     label: "Website", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: LayoutHeaderCells,
-    description: "Public site content (Sanity).", // i18n-ignore: English fallback, catalog key by id
-    keywords: ["cms", "sanity", "site"],
+    description: "Public site pages, menus and SEO.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["cms", "site", "pages", "seo"],
   },
   {
     id: "policies",

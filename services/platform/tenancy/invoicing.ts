@@ -35,6 +35,11 @@ export interface InvoicingEntityResult {
   entity: InvoicingEntityWire | null;
   /** The ancestor scope the entity was inherited from; null when assigned to the scope itself. */
   inheritedFrom: string | null;
+  /**
+   * The commercial region (reg_…) of the nearest branch at or above the scope (row 20.18:
+   * regional membership prices); null when none was set.
+   */
+  regionId: string | null;
 }
 
 export const invoicingEntity = api(
@@ -69,9 +74,17 @@ export const invoicingEntity = api(
           assignedScopeIds: [...e.assignedScopeIds] as Id<"scope">[],
         }));
         const hit = invoicingEntityFor(node.id as Id<"scope">, ancestorIds, entities);
+        const region = await em.execute<{ region_id: string | null }[]>(
+          `SELECT n.profile->>'regionId' AS region_id
+             FROM structure_nodes n JOIN scopes s ON s.id = n.scope_id
+            WHERE n.tenant_id = ?::uuid AND s.path @> ?::ltree AND n.profile->>'regionId' IS NOT NULL
+            ORDER BY nlevel(s.path) DESC LIMIT 1`,
+          [fromPublicId("tenant", a.tenantID), node.path],
+        );
         return {
           scopeId: node.id,
           scopePath: node.path,
+          regionId: region[0]?.region_id ?? null,
           inheritedFrom: hit?.inheritedFrom ?? null,
           entity: hit
             ? {

@@ -306,6 +306,17 @@ export const REQUIRED_IMPORT_COLUMNS: readonly ImportColumn[] = [
   "date_of_birth",
   "gender",
 ];
+/**
+ * The athlete import template: the console's "Download template" and the sales copy in
+ * `docs/sales/athletes-import-template.csv` (keep them identical). Example rows are fictional and
+ * leave `team` empty, because team names are the academy's own.
+ */
+export const ATHLETE_IMPORT_TEMPLATE_CSV = [
+  IMPORT_COLUMNS.join(","),
+  "Omar,Haddad,2014-03-09,male,Rania,Haddad,rania.haddad@example.com,+971500000001,mother,,,",
+  "Lina,Haddad,09/11/2016,female,Rania,Haddad,rania.haddad@example.com,+971500000001,mother,,,",
+  "Sami,Nasser,2005-06-21,male,,,,,,,,",
+].join("\r\n");
 /** One file is at most this many athletes; split bigger rosters. */
 export const MAX_IMPORT_ROWS = 500;
 

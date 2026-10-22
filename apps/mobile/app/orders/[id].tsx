@@ -1,7 +1,8 @@
 import type { OrderView } from "@academorix/api";
-import { useOrder } from "@academorix/api/react";
+import { useOrder, useWallet } from "@academorix/api/react";
 import {
   formatMoney,
+  type Money,
   type OrderId,
   type RefundReason,
   type ReturnReason,
@@ -72,14 +73,13 @@ function OrderBody({
   const paidFromWallet = o.paidFromWallet.amountMinor > 0;
   const paidByCard = o.paidByCard.amountMinor > 0;
   const kitLines = o.lines.filter((l) => l.kind === "kit");
-  // The pay sheet takes a card (Stripe) and / or wallet credit: with neither available here,
-  // no Pay button — the family pays the academy directly. Help requests and returns are their
-  // own module (off in production): not offered when it is off.
+  // The pay sheet takes a card (Stripe) and / or wallet credit: with no card payments and no
+  // usable credit here, no Pay button — the family pays the academy directly. Help requests and
+  // returns are their own module (off in production): not offered when it is off.
   const cardsReady = useCardPayments().state === "ready";
   const walletOn = useRouteOn("/wallet");
   const casesOn = useRouteOn("/cases");
   const returnsOn = useRouteOn("/return");
-  const canPay = o.can.pay && (cardsReady || walletOn);
   const canReturn = o.can.requestReturn && kitLines.length > 0 && returnsOn;
   const canOpenCase = o.can.openCase && casesOn;
 
@@ -105,18 +105,14 @@ function OrderBody({
             <KeyValue label={t("mobile.orders.detail.promoCode")} value={o.promoCode} />
           ) : null}
         </View>
-        {canPay ? (
-          <Button
-            size="lg"
-            onPress={() => router.push({ pathname: "/pay-split", params: { orderId: o.id } })}
-            accessibilityLabel={t("mobile.orders.detail.payAmount", { amount: formatMoney(due) })}
-          >
-            <Button.Label className="font-body-semibold">
-              {t("mobile.orders.detail.payAmount", { amount: formatMoney(due) })}
-            </Button.Label>
-          </Button>
-        ) : o.can.pay ? (
-          <PayOfflineNote what="order" />
+        {o.can.pay ? (
+          cardsReady ? (
+            <PayButton orderId={o.id} due={due} />
+          ) : walletOn ? (
+            <WalletPayOrOffline orderId={o.id} due={due} />
+          ) : (
+            <PayOfflineNote what="order" />
+          )
         ) : toPay ? (
           <Text className="font-body text-sm text-muted">
             {t("mobile.orders.detail.onlyPayer", { name: o.payer.name })}
@@ -423,5 +419,31 @@ function OrderBody({
         </View>
       ) : null}
     </Screen>
+  );
+}
+
+/** "Pay …" — opens the pay sheet (card and / or wallet credit). */
+function PayButton({ orderId, due }: { orderId: OrderView["id"]; due: Money }) {
+  const { t } = useI18n();
+  return (
+    <Button
+      size="lg"
+      onPress={() => router.push({ pathname: "/pay-split", params: { orderId } })}
+      accessibilityLabel={t("mobile.orders.detail.payAmount", { amount: formatMoney(due) })}
+    >
+      <Button.Label className="font-body-semibold">
+        {t("mobile.orders.detail.payAmount", { amount: formatMoney(due) })}
+      </Button.Label>
+    </Button>
+  );
+}
+
+/** No card payments: "Pay …" only with usable wallet credit, else how to pay the academy. */
+function WalletPayOrOffline({ orderId, due }: { orderId: OrderView["id"]; due: Money }) {
+  const usable = useWallet().data?.usable;
+  return usable && usable.amountMinor > 0 ? (
+    <PayButton orderId={orderId} due={due} />
+  ) : (
+    <PayOfflineNote what="order" />
   );
 }

@@ -27,7 +27,7 @@ import { WEARABLES_SCENARIOS } from "./contract-scenarios-wearables";
  * Reads only, except `contract-scenarios-money.ts` (a case is opened and worked).
  */
 
-export type Persona = "owner" | "coach" | "family" | "medical";
+export type Persona = "owner" | "coach" | "family" | "medical" | "desk";
 
 export interface Scenario {
   name: string;
@@ -44,6 +44,8 @@ export const PERSONA_EMAIL: Record<Persona, string> = {
   family: "khalid@elite.academy",
   // Medical staff (restricted `medical` role): profiles, clinical notes, clearances, injuries.
   medical: "noor@elite.academy",
+  // Front desk only (spec 054): `me` carries the derived "staff" persona and no membership one.
+  desk: "hessa@elite.academy",
 };
 
 const DAY = 86_400_000;
@@ -53,6 +55,14 @@ const range = (now: number, back: number, ahead: number) => ({
 });
 
 export const SCENARIOS: readonly Scenario[] = [
+  {
+    // Mobile staff mode (spec 054 D1): a staff-role member's session bootstrap.
+    name: "staff-session",
+    persona: "desk",
+    async run(api) {
+      return { me: await api.me(), tenancy: await api.tenancy() };
+    },
+  },
   {
     name: "owner-session",
     persona: "owner",

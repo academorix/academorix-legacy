@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { stripeProvider } from "./stripe";
+import { disputeEvidenceFields, disputeEvidenceFileSlots, stripeProvider } from "./stripe";
 
 /*
  * Request shapes of the REST provider for direct charges (ADR 0006), with `fetch` stubbed — no
@@ -112,6 +112,7 @@ describe("Stripe REST provider: direct charges", () => {
       latest_charge: {
         balance_transaction: {
           currency: "aed",
+          exchange_rate: 0.9793,
           fee_details: [
             { amount: 284, type: "application_fee" },
             { amount: 548, type: "stripe_fee" },
@@ -127,8 +128,81 @@ describe("Stripe REST provider: direct charges", () => {
         amountMinor: 18_900,
         currency: "AED",
       }),
-    ).toEqual({ feeMinor: 575, currency: "AED" });
+    ).toEqual({ feeMinor: 575, currency: "AED", exchangeRate: 0.9793 });
     expect(calls[0]!.headers["stripe-account"]).toBe("acct_academy");
     expect(calls[0]!.url).toContain("expand[]=latest_charge.balance_transaction");
+  });
+});
+
+describe("dispute evidence (row 2.2)", () => {
+  it("maps kinds to Stripe text fields and joins entries sharing a field", () => {
+    expect(
+      disputeEvidenceFields([
+        { kind: "attendance_record", name: "Register", text: "Attended 4 of 4" },
+        { kind: "receipt", name: "INV-1" },
+        { kind: "customer_communication", name: "Email", text: "Thanks!" },
+      ]),
+    ).toEqual({
+      access_activity_log: "Register\nAttended 4 of 4",
+      uncategorized_text: "INV-1\n\nEmail\nThanks!",
+    });
+  });
+
+  it("caps each field at Stripe's limit", () => {
+    const out = disputeEvidenceFields([{ kind: "other", name: "x", text: "a".repeat(30_000) }]);
+    expect(out.uncategorized_text).toHaveLength(20_000);
+  });
+
+  it("submits on the connected account the charge was made on", async () => {
+    const calls = stub({ id: "dp_1", status: "under_review" });
+    const out = await stripeProvider(KEY).submitDisputeEvidence({
+      disputeRef: "dp_1",
+      accountRef: "acct_academy",
+      evidence: { uncategorized_text: "INV-1" },
+      idempotencyKey: "k9",
+    });
+    expect(out.status).toBe("under_review");
+    expect(calls[0]!.url).toBe("https://api.stripe.com/v1/disputes/dp_1");
+    expect(calls[0]!.headers["stripe-account"]).toBe("acct_academy");
+    expect(calls[0]!.body.get("evidence[uncategorized_text]")).toBe("INV-1");
+    expect(calls[0]!.body.get("submit")).toBe("true");
+  });
+
+  it("puts one file per Stripe field, spilling to uncategorized_file, then overflow", () => {
+    expect(
+      disputeEvidenceFileSlots([
+        { kind: "receipt", fileId: "f1" },
+        { kind: "attendance_record", fileId: "f2" },
+        { kind: "receipt", fileId: "f3" },
+        { kind: "other" },
+        { kind: "receipt", fileId: "f4" },
+      ]),
+    ).toEqual({
+      slots: { receipt: "f1", service_documentation: "f2", uncategorized_file: "f3" },
+      overflow: ["f4"],
+    });
+  });
+
+  it("uploads a file to Stripe Files on the connected account", async () => {
+    let seen: { url: string; init: RequestInit } | undefined;
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      seen = { url, init };
+      return new Response(JSON.stringify({ id: "file_1" }), { status: 200 });
+    });
+    const out = await stripeProvider(KEY).uploadDisputeFile({
+      accountRef: "acct_academy",
+      name: "receipt.pdf",
+      mime: "application/pdf",
+      bytes: new Uint8Array([1, 2, 3]),
+      idempotencyKey: "k10",
+    });
+    expect(out.id).toBe("file_1");
+    expect(seen!.url).toBe("https://files.stripe.com/v1/files");
+    const headers = seen!.init.headers as Record<string, string>;
+    expect(headers["stripe-account"]).toBe("acct_academy");
+    expect(headers["idempotency-key"]).toBe("k10");
+    const body = seen!.init.body as FormData;
+    expect(body.get("purpose")).toBe("dispute_evidence");
+    expect((body.get("file") as File).size).toBe(3);
   });
 });

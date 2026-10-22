@@ -12,7 +12,7 @@ import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { useI18n } from "@/lib/i18n";
 
-import { Agenda } from "./agenda";
+import { DayGroupedEvents } from "./day-grouped-events";
 
 const DAY = 86_400_000;
 const UPCOMING_DAYS = 21;
@@ -31,7 +31,7 @@ export interface ScheduleFilter {
 }
 
 /**
- * Agenda for the family (child filter chips) and athlete (self) schedules:
+ * Schedule for the family (child filter chips) and athlete (self) schedules:
  * next 21 days, or the past 60 with the "Past" toggle.
  */
 export function ScheduleView({
@@ -158,7 +158,7 @@ export function ScheduleView({
               />
             </View>
           ) : (
-            <Agenda
+            <DayGroupedEvents
               events={list}
               mode={view}
               order={when === "upcoming" ? "asc" : "desc"}

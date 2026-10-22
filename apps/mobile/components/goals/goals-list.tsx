@@ -12,7 +12,7 @@ import { Icon } from "@/components/ui/icon";
 import { Section } from "@/components/ui/section";
 import { useI18n } from "@/lib/i18n";
 
-import { GoalFormSheet } from "./goal-form-sheet";
+import { openGoalForm } from "./goal-form";
 import { GoalRow } from "./goal-row";
 
 /** Where a goal opens: inside the athlete's Goals tab, or the shared root route. */
@@ -63,6 +63,7 @@ export function GoalsList({
         })}
         actionLabel={onNew ? newLabel : undefined}
         onAction={onNew ?? undefined}
+        actionTestID="goals.propose"
       />
     );
 
@@ -72,6 +73,7 @@ export function GoalsList({
         title={t("mobile.goals.section.current")}
         action={onNew ? newLabel : undefined}
         onAction={onNew ?? undefined}
+        actionTestID="goals.propose"
       >
         <Text className="px-1 font-body text-xs text-muted">
           {t("mobile.goals.limit", { active: data.activeCount, limit: data.limit })}
@@ -110,45 +112,38 @@ export function GoalsList({
 
 /**
  * Goals on the player profile (family: a child; coach: a player). Proposing / creating opens
- * the stepped sheet; a goal opens `/goals/[id]`, where a guardian cheers and a coach decides.
+ * the stepped `/goals/new` formSheet; a goal opens `/goals/[id]`, where a guardian cheers and a coach decides.
  */
 export function ProfileGoalsSection({ athleteId }: { athleteId: Id<"athlete"> }) {
   const { t } = useI18n();
   const q = useAthleteGoals(athleteId);
-  const [composing, setComposing] = useState(false);
   if (q.isError) return null;
   const data = q.data;
-  const onNew = data && (data.can.create || data.can.propose) ? () => setComposing(true) : null;
-  return (
-    <>
-      {!data ? (
-        <Section title={t("mobile.goals.section.goals")}>
-          <Skeleton className="h-20 w-full rounded-md" />
-        </Section>
-      ) : !data.current.length && !data.past.length ? (
-        <Section title={t("mobile.goals.section.goals")}>
-          <View className="gap-3 rounded-md border border-border bg-surface p-4">
-            <Text className="font-body text-sm text-muted">
-              {t(data.can.create ? "mobile.goals.empty.coach" : "mobile.goals.empty.body", {
-                name: data.athleteName.split(" ")[0] ?? data.athleteName,
-              })}
-            </Text>
-            {onNew ? (
-              <Button variant="secondary" size="sm" onPress={onNew} className="self-start">
-                <Icon as={Plus} size={14} />
-                <Button.Label className="font-body-semibold">
-                  {data.can.create ? t("mobile.goals.create") : t("mobile.goals.propose")}
-                </Button.Label>
-              </Button>
-            ) : null}
-          </View>
-        </Section>
-      ) : (
-        <GoalsList data={data} onOpen={openSharedGoal} onNew={onNew} />
-      )}
-      {composing ? (
-        <GoalFormSheet athleteId={athleteId} open onClose={() => setComposing(false)} />
-      ) : null}
-    </>
+  const onNew =
+    data && (data.can.create || data.can.propose) ? () => openGoalForm(athleteId) : null;
+  return !data ? (
+    <Section title={t("mobile.goals.section.goals")}>
+      <Skeleton className="h-20 w-full rounded-md" />
+    </Section>
+  ) : !data.current.length && !data.past.length ? (
+    <Section title={t("mobile.goals.section.goals")}>
+      <View className="gap-3 rounded-md border border-border bg-surface p-4">
+        <Text className="font-body text-sm text-muted">
+          {t(data.can.create ? "mobile.goals.empty.coach" : "mobile.goals.empty.body", {
+            name: data.athleteName.split(" ")[0] ?? data.athleteName,
+          })}
+        </Text>
+        {onNew ? (
+          <Button variant="secondary" size="sm" onPress={onNew} className="self-start">
+            <Icon as={Plus} size={14} />
+            <Button.Label className="font-body-semibold">
+              {data.can.create ? t("mobile.goals.create") : t("mobile.goals.propose")}
+            </Button.Label>
+          </Button>
+        ) : null}
+      </View>
+    </Section>
+  ) : (
+    <GoalsList data={data} onOpen={openSharedGoal} onNew={onNew} />
   );
 }

@@ -13,11 +13,12 @@ import {
   validateTemplate,
   type NotificationIntent,
 } from "@academorix/domain";
+import { requestLog } from "@academorix/backend-kit/request-log";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
-import { error, warn } from "encore.dev/log";
+import log from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { createHash } from "node:crypto";
 import { files, notifications, people, safety } from "~encore/clients";
@@ -97,7 +98,7 @@ async function notify(intents: readonly NotificationIntent[], as?: AuthData) {
       as ? { authData: as } : undefined,
     );
   } catch (e) {
-    warn("documents: notification hand-off failed", {
+    requestLog(log, "documents", as).warn("documents: notification hand-off failed", {
       error: e instanceof Error ? e.message : String(e),
     });
   }
@@ -162,6 +163,8 @@ export interface QueueDocumentWire {
   verifiedAt: string | null;
   fileId: string | null;
   archivedAt: string | null;
+  /** The record that replaced this one (people's replace); null while it is current. */
+  replacedById: string | null;
   /** "•••• 5678" — the full number stays in people. */
   numberMasked: string | null;
   /** The caller may edit the record (staff with documents.manage; the family until verified). */
@@ -194,6 +197,18 @@ export interface TemplateWire {
   updatedByName: string;
   stats: { sent: number; signed: number; pending: number };
   canEdit: boolean;
+}
+
+export interface TemplateVersionWire {
+  version: number;
+  title: string;
+  body: string;
+  validForMonths: number | null;
+  requiredForRegistration: boolean;
+  createdAt: string;
+  /** Requests sent on this version / signed. */
+  sent: number;
+  signed: number;
 }
 
 export interface SignatureWire {
@@ -293,6 +308,7 @@ async function queueRows(docs: Doc[], a?: AuthData): Promise<QueueDocumentWire[]
       verifiedAt: iso(d.verifiedAt ?? null),
       fileId: d.fileId ?? null,
       archivedAt: d.state === "archived" ? iso(d.updatedAt) : null,
+      replacedById: (d.replacedById as string | null) ?? null,
       numberMasked: d.numberMasked ?? null,
       canEdit: a ? can(a, "documents.manage", d.scopePath) || d.state !== "verified" : false,
     };
@@ -312,6 +328,7 @@ function detailsOf(msg: DocumentChangedV1) {
     verifiedByName: x.verifiedByName,
     verifiedAt: x.verifiedAt ? new Date(x.verifiedAt) : null,
     numberMasked: x.numberMasked,
+    replacedById: (x.replacedById ?? null) as never,
   };
 }
 
@@ -614,6 +631,7 @@ export const expiryRemindersDaily = api(
   { expose: false, method: "POST", path: "/internal/documents/reminders/daily" },
   async (): Promise<{ tenants: number; sent: number }> => {
     const orm = await getOrm();
+    // guard-queries: global known_tenants lists every tenant for the cron
     const rows = await orm.em
       .fork()
       .getConnection()
@@ -630,10 +648,12 @@ export const expiryRemindersDaily = api(
         out.tenants++;
         out.sent += res.sent;
       } catch (e) {
-        error("document reminders failed for a tenant", {
-          tenant: tenantId,
-          error: e instanceof Error ? e.message : "unknown",
-        });
+        requestLog(log, "documents", { tenantID: tenantId, activeScopePath: null }).error(
+          "document reminders failed for a tenant",
+          {
+            error: e instanceof Error ? e.message : "unknown",
+          },
+        );
       }
     }
     return out;
@@ -804,6 +824,42 @@ export const saveDocumentTemplate = api(
         ),
       );
       return out;
+    }),
+);
+
+/** A template's version history, newest first (editors only) — the text each request signed. */
+export const documentTemplateVersions = api(
+  { expose: true, auth: true, method: "GET", path: "/documents/templates/:id/versions" },
+  async ({ id }: { id: string }): Promise<{ versions: TemplateVersionWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "documents.templates.manage", null);
+      fromPublicId("documentTemplate", id);
+      return withTenant(await getOrm(), a, async (em) => {
+        const t = await em.findOne(TemplateRow, { id: id as never });
+        if (!t) throw APIError.notFound("template not found");
+        const versions = await em.find(
+          VersionRow,
+          { templateId: t.id as never },
+          { orderBy: { version: "desc" } },
+        );
+        const reqs = await em.find(RequestRow, { templateId: t.id as never });
+        return {
+          versions: versions.map((v) => {
+            const mine = reqs.filter((r) => r.templateVersion === v.version);
+            return {
+              version: v.version,
+              title: v.title,
+              body: v.body,
+              validForMonths: v.validForMonths ?? null,
+              requiredForRegistration: v.requiredForRegistration,
+              createdAt: iso(v.createdAt)!,
+              sent: mine.length,
+              signed: mine.filter((r) => r.status === "signed").length,
+            };
+          }),
+        };
+      });
     }),
 );
 

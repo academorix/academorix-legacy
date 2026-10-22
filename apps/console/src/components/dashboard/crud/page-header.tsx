@@ -5,6 +5,10 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router";
 
+import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
+import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-center/shortcuts";
+import { useShortcut } from "@/components/platform/command-center/use-shortcut";
+
 import { useShellChrome } from "../layout/shell-layout";
 
 import { RouteHelpButton } from "../help/page-help";
@@ -61,6 +65,15 @@ export function ResourcePageHeader({
   useShellChrome("list");
   const { pathname } = useLocation();
   const phone = useMediaQuery("(max-width: 639px)");
+  // ⌘↵ / Ctrl+↵ = the page's Add, only while nothing is open over the page (a drawer's own
+  // primary, mounted later, owns the key while it is open; this also checks at press time).
+  useShortcut(
+    SHORTCUTS.primary,
+    () => {
+      if (!document.querySelector('[role="dialog"], [role="alertdialog"]')) primary?.onPress();
+    },
+    Boolean(primary),
+  );
   const sticky = !pathname.startsWith("/settings");
   return (
     <header className="space-y-4">
@@ -91,9 +104,15 @@ export function ResourcePageHeader({
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             {secondary}
             {primary && !phone ? (
-              <Button className="max-sm:flex-1" variant="primary" onPress={primary.onPress}>
+              <Button
+                aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.primary)}
+                className="max-sm:flex-1"
+                variant="primary"
+                onPress={primary.onPress}
+              >
                 <Plus aria-hidden className="size-4" />
                 {primary.label}
+                <ShortcutKbd className="ms-1" shortcut={SHORTCUTS.primary} />
               </Button>
             ) : null}
           </div>

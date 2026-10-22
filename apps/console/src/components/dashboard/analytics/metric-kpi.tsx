@@ -44,6 +44,8 @@ export interface MetricKpiProps {
   /** Filter toggle (list pages); `isActive` marks the applied filter. */
   onPress?: () => void;
   isActive?: boolean;
+  /** `lg`: the wall-screen figure (Focus Mode). */
+  size?: "md" | "lg";
   className?: string;
 }
 
@@ -67,6 +69,7 @@ export function MetricKpi({
   href,
   onPress,
   isActive,
+  size = "md",
   className,
 }: MetricKpiProps) {
   const t = useT();
@@ -138,7 +141,10 @@ export function MetricKpi({
           ) : (
             // The i18n formatter decides digits, currency and grouping; KPI.Value keeps the styling.
             <KPI.Value
-              className="max-w-full overflow-hidden text-2xl leading-tight text-ellipsis whitespace-nowrap tabular-nums"
+              className={clsx(
+                "max-w-full overflow-hidden leading-tight text-ellipsis whitespace-nowrap tabular-nums",
+                size === "lg" ? "text-5xl lg:text-7xl" : "text-2xl",
+              )}
               value={value ?? 0}
             >
               {() => text}

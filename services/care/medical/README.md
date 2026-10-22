@@ -11,6 +11,7 @@ to it; other services get status words and an alert flag through events / `statu
 | `updateMedicalProfile` | PUT    | `/medical/profiles/:athleteId`  | `medical.profile.edit` (restricted)                                                                             |
 | `recordClearance`      | POST   | `/medical/clearances`           | `medical.clearance.manage` (restricted)                                                                         |
 | `recordInjury`         | POST   | `/medical/injuries`             | `medical.clearance.manage`                                                                                      |
+| `addInjuryEntry`       | POST   | `/medical/injuries/:injuryId/entries` | diagnosis / treatment / scan: `medical.profile.edit`; restriction / recovery update: `medical.clearance.manage` |
 | `medicalRoster`        | GET    | `/medical/roster`               | status holders; clinical columns for medical staff                                                              |
 | `teamMedicalStatus`    | GET    | `/medical/teams/:teamId/status` | coaches of the team / console                                                                                   |
 | `statusFor`            | POST   | `/internal/medical/status`      | internal                                                                                                        |
@@ -23,5 +24,11 @@ to it; other services get status words and an alert flag through events / `statu
 - Status changes (clearance, injury, card) publish `medical-status-changed` v1 (status words,
   eligibility `clearance`, `hasAlert`) for eligibility, Studio and safety's roster flag.
 - Athlete names / guardians / teams come from `safety.careContext`; sessions from scheduling.
+- **Clearance cron** `medical-clearance-lifecycle` (04:30 daily, `jobs.ts` → `lifecycle.ts`):
+  reminders at 30 / 14 / 7 / 0 days before the latest pre-participation clearance expires
+  (medical staff each time, kind-only copy; the family on the day), then on the first expired
+  day `medical-status-changed` is republished (cause `clearance`) so eligibility flips without a
+  write. Each step runs once (`clearance_reminders`). Run one day by hand:
+  `runClearanceLifecycle({ day })` (internal).
 
-Tests: `medical.test.ts` (6), `isolation.test.ts` (4), `migrations.test.ts` (3).
+Tests: `medical.test.ts` (6), `lifecycle.test.ts` (1), `isolation.test.ts` (4), `migrations.test.ts` (3).

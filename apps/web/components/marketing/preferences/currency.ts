@@ -6,10 +6,12 @@
  *
  * Stored in a first-party cookie (`amx-currency`, one year, `SameSite=Lax`) so a later server
  * render could read it too; it is a preference the visitor chose, not tracking. Until the visitor
- * picks one — or when the cookie cannot be read — the locale's default applies: AED on `/ar`,
- * USD on English pages. Pages are static, so the server renders the default and the stored
+ * picks one — or when the cookie cannot be read — the visitor's market currency from
+ * `CF-IPCountry` applies where the site prices in it (row 20.17, display only), else the locale's
+ * default: AED on `/ar`, USD on English pages. Pages are static, so the server renders the default and the stored
  * choice replaces it after hydration (`useSyncExternalStore`'s server snapshot).
  */
+import { MARKET_CURRENCY } from "@academorix/domain";
 import { useSyncExternalStore } from "react";
 
 import type { Locale } from "@/lib/i18n/locale";
@@ -20,13 +22,24 @@ export const SUPPORTED_CURRENCIES = [
   "USD",
   "SAR",
   "AED",
+  "QAR",
+  "KWD",
+  "BHD",
+  "OMR",
 ] as const satisfies readonly PricingCurrency[];
 
 /** ISO 3166 region whose flag stands for the currency in the picker. */
-export const CURRENCY_FLAG: Record<PricingCurrency, "US" | "SA" | "AE"> = {
+export const CURRENCY_FLAG: Record<
+  PricingCurrency,
+  "US" | "SA" | "AE" | "QA" | "KW" | "BH" | "OM"
+> = {
   USD: "US",
   SAR: "SA",
   AED: "AE",
+  QAR: "QA",
+  KWD: "KW",
+  BHD: "BH",
+  OMR: "OM",
 };
 
 const DEFAULT_BY_LOCALE: Record<Locale, PricingCurrency> = { en: "USD", ar: "AED", ru: "USD" };
@@ -53,16 +66,39 @@ function readStored(): PricingCurrency | null {
 }
 
 let stored: PricingCurrency | null | undefined;
+/** The visitor's market currency from `CF-IPCountry` (`/api/geo`); display only, never stored. */
+let geo: PricingCurrency | null = null;
+let geoAsked = false;
 const listeners = new Set<() => void>();
+
+/** A market country's currency (`@academorix/domain` price books) when the site prices in it. */
+export function currencyForCountry(country: unknown): PricingCurrency | null {
+  const c = typeof country === "string" ? MARKET_CURRENCY[country.toUpperCase()] : undefined;
+  return isSupportedCurrency(c) ? c : null;
+}
+
+/** Ask once, only when the visitor hasn't chosen a currency; any failure keeps the default. */
+function askGeo() {
+  if (geoAsked || snapshot()) return;
+  geoAsked = true;
+  fetch("/api/geo")
+    .then((r) => (r.ok ? (r.json() as Promise<{ country?: unknown }>) : null))
+    .then((b) => {
+      geo = currencyForCountry(b?.country);
+      if (geo) for (const fn of listeners) fn();
+    })
+    .catch(() => {});
+}
 
 function subscribe(fn: () => void) {
   listeners.add(fn);
+  askGeo();
   return () => listeners.delete(fn);
 }
 
 function snapshot(): PricingCurrency | null {
   if (stored === undefined) stored = readStored();
-  return stored;
+  return stored ?? geo;
 }
 
 function serverSnapshot(): PricingCurrency | null {
@@ -81,7 +117,7 @@ export function setCurrency(currency: PricingCurrency) {
   for (const fn of listeners) fn();
 }
 
-/** The display currency for `locale`: the stored choice, else the locale's default. */
+/** The display currency for `locale`: the stored choice, else the geo currency, else the locale's default. */
 export function useCurrency(locale: Locale): PricingCurrency {
   const choice = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
   return choice ?? defaultCurrency(locale);

@@ -147,6 +147,9 @@ function FixtureRow({ f, first }: { f: FixtureView; first: boolean }) {
         {f.status === "postponed" ? (
           <Pill label={t("mobile.competition.postponed")} tone="warning" />
         ) : null}
+        {f.status === "cancelled" ? (
+          <Pill label={t("mobile.competition.cancelled")} tone="neutral" />
+        ) : null}
       </View>
       {f.scoreLabel ? <DataNum className="text-base">{f.scoreLabel}</DataNum> : null}
       {f.outcome ? (

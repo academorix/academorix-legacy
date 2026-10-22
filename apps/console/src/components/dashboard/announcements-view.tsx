@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { useT } from "@/lib/i18n";
 import { useAnnouncements } from "@academorix/api/react";
 import { Pin } from "@gravity-ui/icons";
@@ -6,7 +7,7 @@ import { useCan } from "@refinedev/core";
 import { useNavigate } from "react-router";
 
 import { formatDate } from "./format";
-import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "./ui";
+import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "./ui";
 
 export function AnnouncementsView() {
   const t = useT();
@@ -37,7 +38,7 @@ export function AnnouncementsView() {
         </Card>
       ) : q.data.length === 0 ? (
         <Card>
-          <EmptyNote title={t("console.announcements.noAnnouncementsYet")} />
+          <EmptyState title={t("console.announcements.noAnnouncementsYet")} />
         </Card>
       ) : (
         <ul className="space-y-3">

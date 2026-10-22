@@ -27,6 +27,8 @@ export interface Issuer {
   currency: string;
   missing: string[];
   scopePath: string;
+  /** The scope's commercial region (nearest branch's), for regional plan prices; null = none. */
+  regionId: string | null;
 }
 
 export interface IssuerViewWire {
@@ -67,6 +69,7 @@ export async function resolveIssuer(
       missing: ["Invoicing entity"],
       scopePath: r.scopePath,
       scopeId: r.scopeId,
+      regionId: r.regionId,
     };
   const e = r.entity;
   return {
@@ -90,6 +93,7 @@ export async function resolveIssuer(
     }),
     scopePath: r.scopePath,
     scopeId: r.scopeId,
+    regionId: r.regionId,
   };
 }
 

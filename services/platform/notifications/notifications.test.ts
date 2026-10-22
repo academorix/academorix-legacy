@@ -165,6 +165,22 @@ describe("intents → inbox + delivery log", () => {
     await notifications.runDeliveries();
     expect((await deliveries(u.userID)).find((x) => x.id === push.id)?.status).toBe("sent");
   });
+
+  it("unregisterPushDevice revokes only the caller's own device and is idempotent", async () => {
+    const u = authAs({ tenantID: W.tenantId, grants: [grant("guardian", W.rootPath)] });
+    const other = authAs({ tenantID: W.tenantId, grants: [grant("guardian", W.rootPath)] });
+    const token = "ExponentPushToken[unregisterdevice01]";
+    await notifications.registerPushDevice(
+      { idempotencyKey: idem(), platform: "ios", token },
+      { authData: u },
+    );
+    expect((await notifications.unregisterPushDevice({ token }, { authData: other })).devices).toBe(
+      0,
+    );
+    expect((await notifications.unregisterPushDevice({ token }, { authData: u })).devices).toBe(0);
+    expect((await notifications.unregisterPushDevice({ token }, { authData: u })).devices).toBe(0);
+    expect((await notifications.notificationPreferences({ authData: u })).pushDevices).toBe(0);
+  });
 });
 
 describe("events → intents", () => {
@@ -572,6 +588,50 @@ describe("inbox ownership, preferences, sends and the delivery log (fixture pari
       await codeOf(
         notifications.updateNotificationDefaults(
           { idempotencyKey: idem(), matrix: { marketing: { push: false } } },
+          { authData: W.family },
+        ),
+      ),
+    ).toBe("permission_denied");
+  });
+
+  it("13.8: fallback order is saved, validated and shown with the WhatsApp template status", async () => {
+    const s = await notifications.adminNotificationSettings({ authData: W.owner });
+    expect(s.fallback).toEqual(["sms", "email"]);
+    expect(s.whatsappTemplate.languages.length).toBeGreaterThan(0);
+    const next = await notifications.updateNotificationDefaults(
+      { idempotencyKey: idem(), fallback: ["email"] },
+      { authData: W.owner },
+    );
+    expect(next.fallback).toEqual(["email"]);
+    for (const bad of [["email", "email"], ["whatsapp"]])
+      expect(
+        await codeOf(
+          notifications.updateNotificationDefaults(
+            { idempotencyKey: idem(), fallback: bad as never },
+            { authData: W.owner },
+          ),
+        ),
+      ).toBe("invalid_argument");
+  });
+
+  it("13.8: a test send reaches only the caller and needs settings.edit", async () => {
+    const r = await notifications.testNotificationChannel(
+      { idempotencyKey: idem(), channel: "in_app" },
+      { authData: W.owner },
+    );
+    expect(r).toMatchObject({ channel: "in_app", status: "sent" });
+    expect(
+      await codeOf(
+        notifications.testNotificationChannel(
+          { idempotencyKey: idem(), channel: "fax" },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    expect(
+      await codeOf(
+        notifications.testNotificationChannel(
+          { idempotencyKey: idem(), channel: "in_app" },
           { authData: W.family },
         ),
       ),

@@ -1,0 +1,47 @@
+# Account deletion (App Store guideline 5.1.1(v)), spec 050 task 15.4:
+# Settings → Delete account → type DELETE → confirm → signed out on the sign-in form.
+# `dev-only`: it DELETES the account. Only Rami Saab (rami@elite.academy, a parent with no
+# children) may be deleted; re-seed to bring him back (journeys/README.md § Gaps). It signs in
+# from the development account list only (EMAIL forced empty), so it cannot target staging;
+# CI excludes it with `--exclude-tags dev-only`.
+appId: app.academorix.mobile
+name: account deletion — Rami (dev-only)
+tags: [journey, account, dev-only]
+---
+- runFlow:
+    file: ../subflows/sign-in-persona.yaml
+    env:
+      NAME: Rami Saab
+      EMAIL: ""
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+- openLink: academorix://settings
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open" # iOS "Open in Academorix?" confirmation (native, no testID)
+- scrollUntilVisible:
+    element:
+      id: "settings.deleteAccount"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "settings.deleteAccount"
+- extendedWaitUntil:
+    visible:
+      id: "accountDeletion.confirmInput"
+    timeout: 15000
+- takeScreenshot: account-delete-01-sheet
+# The confirm button stays disabled until the exact word is typed.
+- tapOn:
+    id: "accountDeletion.confirmInput"
+- inputText: "DELETE"
+- hideKeyboard
+- tapOn:
+    id: "accountDeletion.confirm"
+- extendedWaitUntil:
+    visible:
+      id: "signIn.email"
+    timeout: 20000
+    label: "deletion did not sign Rami out (owner refusal or an API error is on screen instead)"
+- takeScreenshot: account-delete-02-signed-out

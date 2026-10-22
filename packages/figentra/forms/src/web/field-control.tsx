@@ -440,10 +440,10 @@ export function FieldControl({
           onBlur={onBlur}
           onChange={(on) => onChange(on)}
         >
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
           <Switch.Content>
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
             <Label className={labelCls}>{f.label}</Label>
             {help}
           </Switch.Content>

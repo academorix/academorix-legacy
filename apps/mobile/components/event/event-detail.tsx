@@ -2,7 +2,7 @@ import type { EventDetail } from "@academorix/api";
 import { useEvent } from "@academorix/api/react";
 import { type CoachRole, type Id } from "@academorix/domain";
 import { router } from "expo-router";
-import { PressableFeedback, useToast } from "heroui-native";
+import { PressableFeedback } from "heroui-native";
 import {
   Ban,
   CalendarDays,
@@ -18,6 +18,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { Linking, Platform, Pressable, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { CoachPanel } from "@/components/event/coach-panel";
 import { ConflictBanner } from "@/components/schedule/conflict-banner";
 import { FamilyPanel } from "@/components/event/family-panel";

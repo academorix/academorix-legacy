@@ -4,13 +4,15 @@ import { useI18n } from "@/lib/i18n";
 import { useNow } from "@/components/coach/use-now";
 import { Button } from "heroui-native";
 import { Text, View } from "react-native";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 
 function kindLabel(
   t: ReturnType<typeof useI18n>["t"],
   kind: QueueEntry["payload"]["kind"],
 ): string {
-  return kind === "attendance.mark" ? t("mobile.sync.kind.attendance") : t("mobile.sync.kind.rsvp");
+  if (kind === "attendance.mark") return t("mobile.sync.kind.attendance");
+  if (kind === "desk.checkIn") return t("mobile.sync.kind.deskCheckIn");
+  return t("mobile.sync.kind.rsvp");
 }
 
 /**

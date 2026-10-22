@@ -1,4 +1,5 @@
 import { newPublicId, withTenant } from "@academorix/db";
+import { diffContent, type BoardContent } from "@academorix/domain";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
@@ -157,6 +158,7 @@ export const saveStudioBoard = api(
           }
           const orm = await getOrm();
           const now = new Date();
+          let before: BoardContent | null = null;
           const b = await withTenant(orm, a, async (em) => {
             if (req.drillId) {
               const d = await em.findOne(DrillRow, { id: req.drillId as never, archivedAt: null });
@@ -185,6 +187,7 @@ export const saveStudioBoard = api(
               if (t && !canEditTeam(a, t))
                 throw APIError.permissionDenied("you can't move a board to that team");
               checkVersion(b, req.version, "board");
+              before = b.content as unknown as BoardContent;
               Object.assign(b, {
                 title,
                 sportKey: req.sportKey,
@@ -228,7 +231,19 @@ export const saveStudioBoard = api(
             action: "studio_board.saved",
             scopePath: b.scopePath ?? a.grantedPaths[0] ?? "root",
             target: { type: "studio_board", id: b.id, label: b.title },
-            changes: [{ field: "version", after: b.version, class: "public" }],
+            changes: [
+              { field: "version", after: b.version, class: "public" },
+              // One save is one batch: element ids only, never names or notes.
+              ...(before
+                ? [
+                    {
+                      field: "elements",
+                      after: diffContent(before, content as unknown as BoardContent),
+                      class: "public",
+                    },
+                  ]
+                : []),
+            ],
             idempotencyKey: req.idempotencyKey,
           });
           if (b.version > 1) await publishRecordChanged(a, "board", b.id, b.version);

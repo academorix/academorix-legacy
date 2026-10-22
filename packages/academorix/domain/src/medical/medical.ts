@@ -15,6 +15,8 @@
  *   profile permission is restricted. Every read is audited by the caller.
  */
 import type { MedicalClearance } from "../athletes";
+import { dueExpiryReminder } from "../documents/reminders";
+import { notificationIntent, staffIntents, type NotificationIntent } from "../notifications";
 import type { Id, Iso, IsoDate } from "../ids";
 import type { Role } from "../people";
 import {
@@ -184,6 +186,101 @@ export function validateInjury(
   return null;
 }
 
+// --- injury lifecycle (row 12.5) -----------------------------------------------------------
+
+/**
+ * One step on an injury's recovery timeline. The injury links to safety's incident report by
+ * `incidentId` (link, not merge: the incident stays safety's record of what happened, the injury
+ * medical's record of the body). `clinical` kinds are diagnosis-level detail — medical staff
+ * only, enforced again by a restrictive RLS policy; the rest are coach-safe words.
+ */
+export const INJURY_ENTRY_KINDS = {
+  diagnosis: { label: "Diagnosis", clinical: true },
+  treatment: { label: "Treatment", clinical: true },
+  media: { label: "Scan / photo", clinical: true },
+  restriction: { label: "Restriction", clinical: false },
+  progress: { label: "Recovery update", clinical: false },
+} as const;
+export type InjuryEntryKind = keyof typeof INJURY_ENTRY_KINDS;
+
+export interface InjuryEntry {
+  id: Id<"injuryEntry">;
+  injuryId: Id<"injury">;
+  kind: InjuryEntryKind;
+  body: string;
+  /** `media` only: a private file slot in platform/files, never a URL. */
+  fileId: Id<"file"> | null;
+  enteredOn: IsoDate;
+  recordedBy: Id<"user">;
+  recordedAt: Iso;
+}
+
+export interface InjuryEntryDraft {
+  kind: string;
+  body: string;
+  fileId?: string | null;
+  enteredOn: IsoDate;
+}
+
+export function validateInjuryEntry(
+  d: InjuryEntryDraft,
+  today: IsoDate,
+  injury: Pick<Injury, "occurredOn">,
+): string | null {
+  if (!(d.kind in INJURY_ENTRY_KINDS)) return "Choose what this update is";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.enteredOn)) return "Date must be a date (YYYY-MM-DD)";
+  if (d.enteredOn > today) return "The date can't be in the future";
+  if (d.enteredOn < injury.occurredOn) return "The date can't be before the injury";
+  if (d.kind === "media" && !d.fileId) return "Attach the scan or photo";
+  if (d.kind !== "media" && d.fileId) return "Only a scan / photo update takes a file";
+  if (d.kind !== "media" && d.body.trim().length < 2) return "Write the update";
+  const max = INJURY_ENTRY_KINDS[d.kind as InjuryEntryKind].clinical ? 2000 : 200;
+  if (d.body.length > max) return `Keep it under ${max} characters`;
+  return null;
+}
+
+/** The timeline a viewer may see: clinical viewers everything, others the coach-safe kinds. */
+export function injuryTimeline(entries: readonly InjuryEntry[], clinical: boolean): InjuryEntry[] {
+  return entries
+    .filter((e) => clinical || !INJURY_ENTRY_KINDS[e.kind].clinical)
+    .sort(
+      (a, b) => a.enteredOn.localeCompare(b.enteredOn) || a.recordedAt.localeCompare(b.recordedAt),
+    );
+}
+
+/**
+ * The timeline kinds a writer may add: clinical kinds for medical staff (`medical.profile.edit`),
+ * coach-safe kinds for clearance managers. `media` needs a file slot, so a form without an
+ * uploader passes `withMedia: false`.
+ */
+export function writableInjuryEntryKinds(
+  can: { clinical: boolean; coachSafe: boolean },
+  withMedia = true,
+): InjuryEntryKind[] {
+  return (Object.keys(INJURY_ENTRY_KINDS) as InjuryEntryKind[]).filter(
+    (k) =>
+      (INJURY_ENTRY_KINDS[k].clinical ? can.clinical : can.coachSafe) &&
+      (withMedia || k !== "media"),
+  );
+}
+
+/**
+ * Safety incident reports an injury can link to (link, not merge): the athlete's `injury`
+ * reports not already linked to another injury, newest first.
+ */
+export function linkableIncidents<
+  T extends { id: string; kind: string; athleteId: string; occurredAt: Iso },
+>(
+  incidents: readonly T[],
+  athleteId: string,
+  injuries: readonly Pick<Injury, "incidentId">[],
+): T[] {
+  const linked = new Set(injuries.map((i) => i.incidentId).filter(Boolean));
+  return incidents
+    .filter((i) => i.kind === "injury" && i.athleteId === athleteId && !linked.has(i.id))
+    .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
+}
+
 const latest = <T extends { issuedOn: IsoDate; recordedAt: Iso }>(xs: readonly T[]) =>
   [...xs].sort(
     (a, b) => b.issuedOn.localeCompare(a.issuedOn) || b.recordedAt.localeCompare(a.recordedAt),
@@ -203,6 +300,63 @@ export function eligibilityClearance(
   if (pre.outcome === "not_cleared") return "expired";
   if (pre.expiresOn && pre.expiresOn < today) return "expired";
   return "valid";
+}
+
+/** A step of the pre-participation clearance lifecycle: a reminder threshold, or the lapse. */
+export type ClearanceStep = 30 | 14 | 7 | 0 | "lapsed";
+
+/**
+ * What the daily clearance cron owes an athlete today (row 2.55): a reminder 30 / 14 / 7 / 0
+ * days before the latest pre-participation clearance expires (once each; a missed run sends only
+ * the tightest threshold), then "lapsed" once on the first day it reads `expired`, so the status
+ * is republished without a write. `sent` are the steps already handled. A superseded or
+ * not-cleared clearance owes nothing.
+ */
+export function dueClearanceStep(
+  clearances: readonly Clearance[],
+  today: IsoDate,
+  sent: readonly string[],
+): ClearanceStep | null {
+  const pre = latest(clearances.filter((c) => c.kind === "pre_participation"));
+  if (!pre?.expiresOn || pre.outcome === "not_cleared") return null;
+  if (pre.expiresOn < today) return sent.includes("lapsed") ? null : "lapsed";
+  return dueExpiryReminder(pre.expiresOn, today, sent.map(Number));
+}
+
+/**
+ * The reminder intents for one threshold: medical staff every time (kind-only copy), the family
+ * on the expiry day. No outcome, restriction, diagnosis or child's name — ids and the date only.
+ */
+export function clearanceReminderIntents(input: {
+  clearanceId: string;
+  athleteId: string;
+  expiresOn: IsoDate;
+  step: Exclude<ClearanceStep, "lapsed">;
+  staffUserIds: readonly string[];
+  familyUserIds: readonly string[];
+  at: Iso;
+}): NotificationIntent[] {
+  const data = { athleteId: input.athleteId, clearanceId: input.clearanceId };
+  const staff = staffIntents({
+    kind: "clearance_due",
+    recordId: `${input.clearanceId}:${input.step}`,
+    data,
+    recipientUserIds: input.staffUserIds,
+    at: input.at,
+  });
+  if (input.step !== 0) return staff;
+  const family = [...new Set(input.familyUserIds)].map((recipientUserId) =>
+    notificationIntent("documents", "clearance_expiring", {
+      dedupeKey: `clearance_expiring:${input.clearanceId}:${recipientUserId}`,
+      recipientUserId,
+      athleteId: input.athleteId,
+      title: "A medical clearance expires today",
+      body: "Book a renewal check so training isn't interrupted.",
+      createdAt: input.at,
+      data: { ...data, expiresOn: input.expiresOn },
+    }),
+  );
+  return [...staff, ...family];
 }
 
 export type InjuryStatus = "available" | "injured" | "cleared";

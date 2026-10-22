@@ -6,13 +6,14 @@ import {
   type Id,
   type MedicalCondition,
 } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, Input, Label, TextField, useToast } from "heroui-native";
+import { Button, FieldError, Input, Label, TextField } from "heroui-native";
 import { Plus, Trash2 } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { ALLERGY_SEVERITIES, ALLERGY_SEVERITY, errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";

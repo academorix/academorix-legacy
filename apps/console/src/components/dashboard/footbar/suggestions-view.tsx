@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { isApiError, type SuggestionView } from "@academorix/api";
 import { useAttributeSuggestions, useDecideSuggestion } from "@academorix/api/react";
 import { ArrowRight, Check, CircleInfo } from "@gravity-ui/icons";
@@ -9,7 +10,7 @@ import { useT } from "@/lib/i18n";
 
 import { formatDate } from "../format";
 import { notify } from "@/components/platform/notify";
-import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
+import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
 import { SuggestionChip } from "./chips";
 
 /*
@@ -65,9 +66,10 @@ export function SuggestionsView() {
             title={t("console.development.footbar.suggestions.pending")}
           >
             {pending.length === 0 ? (
-              <EmptyNote title={t("console.development.footbar.suggestions.nothingTitle")}>
-                {t("console.development.footbar.suggestions.nothingBody")}
-              </EmptyNote>
+              <EmptyState
+                title={t("console.development.footbar.suggestions.nothingTitle")}
+                why={t("console.development.footbar.suggestions.nothingBody")}
+              />
             ) : (
               <ul>
                 {pending.map((s) => (
@@ -87,7 +89,7 @@ export function SuggestionsView() {
             title={t("console.development.footbar.suggestions.history")}
           >
             {history.length === 0 ? (
-              <EmptyNote title={t("console.development.footbar.suggestions.noDecisions")} />
+              <EmptyState title={t("console.development.footbar.suggestions.noDecisions")} />
             ) : (
               <ul>
                 {history.map((s) => (

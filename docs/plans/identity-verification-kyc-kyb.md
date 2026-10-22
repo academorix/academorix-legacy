@@ -500,6 +500,9 @@ Even then, keep a SaaS provider available as a step-up or fallback option for hi
 
 ## 10. Delivery roadmap
 
+Status and open work live only in `REMAINING-TASKS.md` rows 17.1, 17.4–17.7 (and 16.x for UAE PASS); the phases below are the
+design sequence the rows follow.
+
 ### Phase 0 — Requirements and vendor due diligence (1–2 weeks, estimate)
 
 - Confirm initial launch jurisdictions, supported ID types, organization/entity types, user categories, and expected monthly checks.
@@ -587,6 +590,8 @@ The first production release should not be considered complete until:
 ## 12. Open decisions before production
 
 The architecture can proceed with defaults, but the following must be confirmed before setting live policies:
+
+The launch-scope answers (countries, ID types, roles, KYB timing, AML) are drafted for sign-off in `docs/plans/kyc-phase-0-decisions.md` (row 17.1).
 
 - Initial launch country/countries and the exact identity documents to support.
 - Which Academy roles genuinely require document-and-selfie KYC, versus email/phone or guardian consent only.

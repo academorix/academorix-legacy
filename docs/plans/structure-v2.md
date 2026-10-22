@@ -1,7 +1,7 @@
 # Plan: Academorix repository structure v2
 
 Decided in the 2026-10-14 session. Launch is **Monday 2026-10-19**. Platform side (manifest 2.2,
-`figentra encore compose`) is a separate plan: `/Users/akouta/Projects/enterprise-ci-cd/docs/plans/encore-compose.md`.
+`figentra encore compose`) is a separate plan: `/Users/akouta/Projects/platform/docs/plans/encore-compose.md`.
 
 ## Target layout
 
@@ -26,46 +26,32 @@ Laws
 
 ## Waves
 
-### Wave A — now, docs/checks only (safe to merge during the freeze)
-1. Amend `docs/adr/0010-package-and-service-structure.md`: family folders, hybrid exports (replaces "keep source"),
-   services generated from package manifests (replaces the `api/ domain/ data/ + module.ts` service layout),
-   `tools/` kept, `figentra.yaml` (not cloud.yaml), Encore Model A.
-2. Write `docs/standards/repository.md` from the above (short; link ADR 0010).
-3. Extend `tools/scripts/check-package-shape.mjs`: rule "figentra family never imports academorix family";
-   rule "no product literal (`academorix`, brand URLs) in packages/figentra/*" — **report-only** until Wave B lands
-   (known offenders: `packages/iam/src/academorix`, brand/emails shape).
-4. Phase 0 inventory script `tools/scripts/structure-inventory.mjs` → `docs/plans/structure-inventory.md`:
-   per package: importers, exports map, product literals, process.env reads; per service: files, db, topics,
-   imports from `services/lib`. Read-only.
-Verify: `pnpm structure:check`, `pnpm verify`.
+Wave A (ADR 0010 amendment, `docs/standards/repository.md`, `check-package-shape.mjs` rules, the inventory script) and
+Wave B (the scripted move into `packages/figentra/*` and `packages/academorix/*`) are done. Open work: `REMAINING-TASKS.md`
+rows 14.23 (Wave C: services generated from package manifests by `figentra encore compose`, one group per PR) and
+14.24 (Wave D: hybrid exports with tsdown + the `academorix-source` condition).
 
-### Wave B — scripted move, prepare now on a branch, merge Tue 2026-10-20 (after launch)
-Branch `refactor/package-families`. One script, no hand edits:
-1. `node tools/scripts/codemods/move.mjs` for each package → `packages/figentra/<name>` or `packages/academorix/<name>`
-   (map above). Package names do not change, so imports should not change; the codemod still rewrites
-   relative paths, tsconfig `paths`, vite/metro/vitest aliases.
-2. `pnpm-workspace.yaml`: `packages/*` → `packages/figentra/*`, `packages/academorix/*`.
-3. Grep for hard-coded `packages/<name>` strings (scripts, turbo.json, CODEOWNERS, figentra.yaml, .oxlintrc, docs) and fix.
-4. `pnpm install`, then prove equivalence: `pnpm --filter @academorix/backend gen:client:check`,
-   API inventory unchanged, `pnpm verify`, `pnpm ci:gate`, mobile typecheck.
-One PR, merged after launch.
+### Wave D pilot (`backend-kit`, 2026-10-17)
 
-### Wave C — post-launch, after platform ships compose
-1. Pilot: one small service (suggest `academy/calendar-sync` or `insights/reports`) → `packages/academorix/<name>`
-   with `figentra.yaml` (kind-encore-service, `app: academorix-backend`); `figentra encore compose` regenerates
-   `services/<group>/<name>/`. Proof: identical client + inventory, `encore test` green.
-2. Then one group per PR (core/platform, academy, coaching, care, money, comms, insights).
-3. Split `packages/domain` along the same domains; `services/lib` → `backend-kit` (auth-data group first).
+- `packages/figentra/backend-kit`: `build` = tsdown (`tsdown.config.ts`, unbundled ESM + `.d.mts`); every export is
+  `{ "academorix-source": src, "types": dist, "default": dist }`. `check-package-shape.mjs` checks the source target.
+- The condition is on in TS (`customConditions` in `tsconfig.base.json` and `services/tsconfig.json`), Vitest
+  (`services/vite.config.ts` `ssr.resolve.conditions`), Vite (console, operator) and Metro (`unstable_conditionNames`).
+- `services/tsconfig.json` keeps its backend-kit path entry. Measured with the entry removed: `tsc` resolves
+  backend-kit through the condition (6.7 s before / 6.6 s after, no measurable change), but `encore gen wrappers`
+  fails, because Encore's parser (swc `NodeModulesResolver`) ignores custom conditions and there is no `dist/` in an
+  Encore Cloud build. To drop the path hack, either build workspace `dist/` before every Encore parse/build
+  (local, CI, Encore Cloud) or get condition support in Encore, and only then convert the other packages by family.
+### Wave D, server family (`db`, `settings`, `pdf`, `workflows`, 2026-10-18)
 
-### Wave D — post-launch, hybrid exports
-Pilot `backend-kit` (leaf, no React/Encore types): tsdown build + `academorix-source` condition
-(Vite `resolve.conditions`, Metro `unstable_conditionNames`, TS `customConditions`, Vitest); drop the
-`services/tsconfig.json` path hack. Record typecheck time before/after. Then the rest by family.
-
-## Delegation
-- Wave A: Sonnet (ADR + standards + check rules), Haiku (inventory script). One PR.
-- Wave B: Sonnet runs the script on the branch; Claude reviews; merge after launch.
-- Waves C/D: Sonnet, once compose is released.
+- Converted the same way as `backend-kit`. These four have no app consumers: services resolve them through the
+  `services/tsconfig.json` paths (Encore's parser honours paths, so the hybrid exports don't affect it; the one
+  subpath it needs, `@academorix/settings/codegen`, now has its own path entry).
+- `tools/scripts/ts-resolve.mjs` adds the `academorix-source` condition, so Node scripts (`settings:gen`) and
+  `node:test` files resolve src/. `workflows` has a `vitest.config.ts` with the condition for its `@academorix/db` import.
+- Next: `footbar` (academorix family, services-only), then the app-facing packages. Those need the condition in the
+  apps first: Next (`apps/web`), Sanity (`apps/studio`), and `customConditions` in the console/operator/studio/web
+  tsconfigs, which don't extend `tsconfig.base.json`.
 
 ## Rules (all waves)
 Secrets by name only; stage explicit paths; never stage `.agents/`, `.mcp.json`, `apps/web/next-env.d.ts`,

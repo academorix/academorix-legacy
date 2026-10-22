@@ -1,6 +1,6 @@
 import { useDemoAccounts } from "@academorix/api/react";
 import type { LookupResult } from "@academorix/identity";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, Input, Label, ListGroup, Spinner, TextField } from "heroui-native";
@@ -20,6 +20,8 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { PasswordField } from "@/components/ui/password-field";
 import { Eyebrow } from "@/components/ui/typography";
+import { academyLogoFor } from "@/lib/academy-address";
+import { useAcademyHint } from "@/components/auth/academy-hint";
 import { authErrorKey, looksLikeEmail, type AuthMethodTried } from "@/lib/auth-errors";
 import { identity } from "@/lib/identity";
 import { LTR_INPUT, useT } from "@/lib/i18n";
@@ -49,7 +51,10 @@ type Step = "email" | "methods" | "sent";
 export default function SignIn() {
   const { signIn, signInWith } = useSession();
   const t = useT();
-  const params = useLocalSearchParams<{ email?: string; error?: string }>();
+  const params = useLocalSearchParams<{ academy?: string; email?: string; error?: string }>();
+  // "Find my academy" hands over the slug it resolved; the server re-resolves it (a hint only).
+  const found = useAcademyHint(params.academy).academy;
+  const { output } = useAppTheme();
   const demo = useDemoAccounts();
   const demoAccounts = (demo.data ?? []).filter((a) => a.personas.length > 0);
   const [step, setStep] = useState<Step>("email");
@@ -153,7 +158,10 @@ export default function SignIn() {
 
   return (
     <AuthFrame held={touched}>
-      <Hero academyLogo={workspace?.logoUrl ?? null} academyName={workspace?.name ?? null} />
+      <Hero
+        academyLogo={workspace ? workspace.logoUrl : academyLogoFor(found, output.mode)}
+        academyName={workspace?.name ?? found?.name ?? null}
+      />
       {split || step !== "email" ? null : <TipLine stopped={touched} />}
 
       {step === "email" ? (
@@ -208,6 +216,17 @@ export default function SignIn() {
               <Button.Label className="font-body-semibold">{t("mobile.auth.passkey")}</Button.Label>
             </Button>
           ) : null}
+          <Button
+            testID="signIn.phone"
+            size="lg"
+            variant="secondary"
+            isDisabled={!!pending}
+            onPress={() => router.push("/phone-sign-in")}
+          >
+            <Button.Label className="font-body-semibold">
+              {t("mobile.auth.phone.button")}
+            </Button.Label>
+          </Button>
           <OrRule />
           <SocialButtons disabled={!!pending} onToken={social} onError={(e) => fail(e, "social")} />
         </View>
@@ -315,6 +334,7 @@ export default function SignIn() {
               return (
                 <ListGroup.Item
                   key={a.email}
+                  testID={`signIn.account.${a.email.split("@")[0]}`}
                   disabled={!!pending}
                   accessibilityRole="button"
                   accessibilityLabel={t("mobile.auth.devSeed.useEmail", {
@@ -360,8 +380,9 @@ export default function SignIn() {
 
 /**
  * Brand header. Before an academy is known: the wordmark, then the headline with the speed bar
- * leading it. Once it is (the last academy's theme on this device, or the one workspace the
- * lookup named), its logo leads instead and the platform mark moves to "Powered by" below.
+ * leading it. Once it is (the last academy's theme on this device, the academy "Find my academy"
+ * resolved, or the one workspace the lookup named), its logo leads instead and the platform mark
+ * moves to "Powered by" below.
  */
 function Hero({
   academyLogo,

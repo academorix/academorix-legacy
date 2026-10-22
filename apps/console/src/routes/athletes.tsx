@@ -1,3 +1,4 @@
+import { useTrack } from "@academorix/analytics/react";
 import { ApiError, isApiError } from "@academorix/api";
 import {
   useAdminPlans,
@@ -33,6 +34,7 @@ export function RegisterAthleteRoute() {
   const plans = useAdminPlans();
   const t = useT();
   const create = useCreateAthlete();
+  const track = useTrack();
   const attach = useAttachDocumentFile();
   // The last server `invalid_argument` details + the draft they were for.
   const serverErrors = useRef<{ sig: string; errors: readonly FieldError[] }>({
@@ -81,6 +83,11 @@ export function RegisterAthleteRoute() {
             notify.warning(t("files.register.notAttached"), {
               description: t("files.register.notAttachedHelp"),
             });
+          // The sport key of the chosen team, never who: "none" until enrolled.
+          track("athlete_registered", {
+            sport: teams.data?.find((row) => row.team.id === v.teamId)?.team.sportKey ?? "none",
+            source: "console",
+          });
           notify.success(t("console.athletes.register.registered", { name: fullName(r.athlete) }), {
             description: r.invoice
               ? t("console.athletes.register.invoiceIssued", { number: r.invoice.number })

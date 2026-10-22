@@ -1,7 +1,7 @@
 import { isApiError } from "@academorix/api";
 import { useDisconnectFootbar, useFootbarStatus } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button, PressableFeedback, Skeleton, Spinner } from "heroui-native";
 import { ChevronRight, RefreshCw, TriangleAlert, Watch } from "lucide-react-native";

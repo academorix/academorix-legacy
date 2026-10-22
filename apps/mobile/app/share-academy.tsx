@@ -1,4 +1,4 @@
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Button } from "heroui-native";
 import { Link2 } from "lucide-react-native";
 import { ScrollView, Share, Text, View } from "react-native";

@@ -4,12 +4,12 @@ import { StyleSheet, View } from "react-native";
 import {
   Easing,
   useDerivedValue,
-  useReducedMotion,
   useSharedValue,
   withDelay,
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
+import { useReducedMotion } from "@/lib/motion";
 
 /**
  * Holographic foil colours, low alpha: amber, rose, violet, cyan, mint, back to amber. The

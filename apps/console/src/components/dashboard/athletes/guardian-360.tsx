@@ -5,7 +5,7 @@ import {
   useRemoveGuardianLink,
   useUpsertGuardianLink,
 } from "@academorix/api/react";
-import { channelLabel, CONSENT_KINDS, fullName, initials, type Id } from "@academorix/domain";
+import { channelLabel, CONSENT_KINDS, fullName, type Id } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
 import {
   CircleCheck,
@@ -314,7 +314,7 @@ export function GuardianProfile({
         cancelLabel={t("console.athletes.common.close")}
         chips={<GuardianBadges guardian={g} />}
         facts={g.user.email}
-        initials={initials(g.user)}
+        avatarRole="guardian"
         name={name}
         organization={tenant?.name}
         primary={

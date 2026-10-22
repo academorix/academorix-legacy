@@ -6,7 +6,7 @@ import {
   useRevokeAccessGrant,
   useStaffInvites,
 } from "@academorix/api/react";
-import type { ScopeNode } from "@academorix/domain";
+import { avatarRoleForAny, type ScopeNode } from "@academorix/domain";
 import {
   ACADEMORIX_CONDITIONS,
   ACADEMORIX_PERMISSIONS,
@@ -38,9 +38,8 @@ import { ResourceTable } from "../crud/resource-table";
 import type { FieldValue, FormField, FormValues, ResourceColumn } from "../crud/types";
 import { useResource } from "../crud/use-resource";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
-import { initialsOf } from "../labels";
 import { useConsoleList, type StaffRecord } from "../refine";
-import { InitialsAvatar } from "../ui";
+import { RoleAvatar } from "../role-avatar";
 import { isPlanLimitFailure, UpgradePrompt } from "../plan/upgrade-prompt";
 import { ApiKeysPanel } from "./api-keys-card";
 import { InvitesCard } from "./invites-card";
@@ -320,7 +319,7 @@ function MembersPanel() {
       value: (r) => r.person.name,
       cell: (r) => (
         <span className="flex items-center gap-3">
-          <InitialsAvatar text={initialsOf(r.person.name)} />
+          <RoleAvatar name={r.person.name} role={avatarRoleForAny(r.grants.map((g) => g.role))} />
           <span className="flex min-w-0 flex-col">
             <span className="truncate font-medium">{r.person.name}</span>
             {r.person.email ? (

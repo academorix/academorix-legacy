@@ -1,6 +1,6 @@
 import type { DocumentExtractionProvider, ExtractedField } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { files, ocr, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -8,6 +8,7 @@ import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { careFiles } from "../files/bucket";
 import { onFileUploaded } from "../files/scan";
 import { OcrFieldRow, OcrJobRow } from "./entities";
+import { ocrJobQueued } from "./events";
 import { runExtraction } from "./extract";
 import { getOrm } from "./orm";
 import { runOcrSweep } from "./retention";
@@ -107,6 +108,9 @@ describe("ocr", () => {
   let fileA: string;
 
   beforeAll(async () => {
+    // The live ocr-extract subscriber (no engine configured) would race each test's own
+    // runExtraction call and fail the job not_configured first; the tests drive extraction.
+    vi.spyOn(ocrJobQueued, "publish").mockResolvedValue("msg");
     ({ a: A, other: A2 } = await academy("ocra"));
     ({ a: B } = await academy("ocrb"));
     fileA = await cleanFile(A);

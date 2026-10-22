@@ -182023,7 +182023,7 @@
     ],
     "name": "ClosureWire"
    },
-   "source": "services/platform/tenancy/erasure.ts:182"
+   "source": "services/platform/tenancy/erasure.ts:198"
   },
   {
    "service": "tenancy",
@@ -182051,7 +182051,7 @@
      "due"
     ]
    },
-   "source": "services/platform/tenancy/erasure.ts:202"
+   "source": "services/platform/tenancy/erasure.ts:218"
   },
   {
    "service": "tenancy",
@@ -187155,7 +187155,46 @@
     ],
     "name": "ClosureWire"
    },
-   "source": "services/platform/tenancy/erasure.ts:120"
+   "source": "services/platform/tenancy/erasure.ts:136"
+  },
+  {
+   "service": "tenancy",
+   "endpoint": "closureStatus",
+   "kind": "typed",
+   "methods": [
+    "GET"
+   ],
+   "path": "/tenancy/close",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [],
+   "pathParams": [],
+   "idempotencyKey": false,
+   "fields": [],
+   "response": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string"
+     },
+     "closingAt": {
+      "type": "string",
+      "nullable": true
+     },
+     "eraseAfter": {
+      "type": "string",
+      "nullable": true
+     }
+    },
+    "required": [
+     "status",
+     "closingAt",
+     "eraseAfter"
+    ],
+    "name": "ClosureWire"
+   },
+   "source": "services/platform/tenancy/erasure.ts:88"
   },
   {
    "service": "tenancy",
@@ -187213,7 +187252,7 @@
     ],
     "name": "ClosureWire"
    },
-   "source": "services/platform/tenancy/erasure.ts:86"
+   "source": "services/platform/tenancy/erasure.ts:102"
   },
   {
    "service": "tenancy",

@@ -47,23 +47,24 @@ describe("applyMention", () => {
   });
 });
 
+// collectMentions returns user ids (the wire contract), not names: names were silently dropped server-side.
 describe("collectMentions", () => {
   it("collects @mentions from body", () => {
     const members: ThreadMemberView[] = [member("John Smith"), member("Jane Doe")];
     const body = "Hello @John Smith and @Jane Doe!";
-    expect(collectMentions(body, members)).toEqual(["John Smith", "Jane Doe"]);
+    expect(collectMentions(body, members)).toEqual(["john-smith", "jane-doe"]);
   });
 
   it("ignores @tokens that are not member names", () => {
     const members: ThreadMemberView[] = [member("John Smith")];
     const body = "Hello @John Smith and @Unknown!";
-    expect(collectMentions(body, members)).toEqual(["John Smith"]);
+    expect(collectMentions(body, members)).toEqual(["john-smith"]);
   });
 
   it("ignores @ in emails", () => {
     const members: ThreadMemberView[] = [member("John")];
     const body = "Email: test@example.com @John";
-    expect(collectMentions(body, members)).toEqual(["John"]);
+    expect(collectMentions(body, members)).toEqual(["john"]);
   });
 
   it("returns empty array when no mentions", () => {
@@ -74,6 +75,6 @@ describe("collectMentions", () => {
   it("returns unique mentions", () => {
     const members: ThreadMemberView[] = [member("John")];
     const body = "@John @John @John";
-    expect(collectMentions(body, members)).toEqual(["John"]);
+    expect(collectMentions(body, members)).toEqual(["john"]);
   });
 });

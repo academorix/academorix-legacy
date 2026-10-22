@@ -5,7 +5,7 @@ import type { ThreadMemberView } from "@academorix/api";
  *
  * `activeMention(text, cursor)`: the @token at the cursor, if any.
  * `applyMention(text, cursor, member)`: replace the active @token with `@displayName`.
- * `collectMentions(body)`: the `@displayName` strings that were @mentioned.
+ * `collectMentions(body, members)`: the user ids of members who were @mentioned.
  *
  * An @ in an email is not a mention (preceded by a word character).
  */
@@ -57,17 +57,10 @@ export function applyMention(
 }
 
 /**
- * The `@displayName` strings in `body`, without the leading "@".
- * Only exact matches (case-sensitive) of display names from the members list.
+ * The user ids of members whose `@displayName` appears in `body` (exact, case-sensitive).
+ * The server takes user ids and drops anyone who is not a thread member or is the sender.
  */
 export function collectMentions(body: string, members: readonly ThreadMemberView[]): string[] {
-  const mentions: string[] = [];
-  // For each member, check if @displayName appears in the body
-  for (const m of members) {
-    const pattern = `@${m.name}`;
-    if (body.includes(pattern) && !mentions.includes(m.name)) {
-      mentions.push(m.name);
-    }
-  }
-  return mentions;
+  const ids = members.filter((m) => body.includes(`@${m.name}`)).map((m) => m.userId);
+  return [...new Set(ids)];
 }

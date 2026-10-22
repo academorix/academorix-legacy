@@ -1036,6 +1036,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // Coach Studio
   "studio_board.saved": a("Studio board saved", "development", "studio_board", "update"),
   "studio_board.archived": a("Studio board archived", "development", "studio_board", "delete"),
+  /** One committed operation batch (a gesture, a formation applied, an undo): ids + counts only. */
+  "studio_board.batch_committed": a("Studio board edited", "development", "studio_board", "update"),
   "drill.saved": a("Drill saved", "development", "drill", "update"),
   "drill.archived": a("Drill archived", "development", "drill", "delete"),
   "session_plan.saved": a("Session plan saved", "development", "session_plan", "update"),

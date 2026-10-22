@@ -70,6 +70,7 @@ function ChildRow({ child }: { child: ChildSummary }) {
       className="flex-row items-center gap-3 px-4 py-3"
     >
       <Avatar
+        role="athlete"
         firstName={athlete.firstName}
         lastName={athlete.lastName}
         photoUrl={athlete.photoUrl}
@@ -144,7 +145,12 @@ function Guardians({
               })}
               className="flex-row items-center gap-3 px-4 py-3"
             >
-              <Avatar firstName={g.user.firstName} lastName={g.user.lastName} seed={g.user.id} />
+              <Avatar
+                role="guardian"
+                firstName={g.user.firstName}
+                lastName={g.user.lastName}
+                seed={g.user.id}
+              />
               <View className="flex-1">
                 <Text className="font-body-semibold text-base text-foreground">
                   {t("mobile.family.household.guardianName", {

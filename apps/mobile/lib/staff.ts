@@ -1,5 +1,5 @@
 import type { ModuleKey } from "@academorix/api";
-import type { Grant, Role } from "@academorix/domain";
+import type { Grant, IncidentStatus, Persona, Role } from "@academorix/domain";
 
 /*
  * Mobile staff mode (spec 054 D2, D3). The `staff` persona has one tab set; which tabs show comes
@@ -57,4 +57,24 @@ export function staffTabs(
   if (manager && moduleOn("incidents")) tabs.push("incidents");
   tabs.push("inbox", "me");
   return tabs;
+}
+
+/** Spec 054 Requirement 11.3: in the staff persona the biometric lock is on and can't be turned off. */
+export const staffLockRequired = (persona: Persona | null | undefined): boolean =>
+  persona === "staff";
+
+/** Today's open incidents (D5): every report a guardian hasn't signed off (awaiting or disputed). */
+export const openIncidentCount = (list: readonly { status: IncidentStatus }[]): number =>
+  list.filter((i) => i.status !== "signed_off").length;
+
+/** Spec 054 D6: the notification categories the staff Inbox "Alerts" shows. */
+export const STAFF_ALERT_CATEGORIES = ["safeguarding", "staff", "account"] as const;
+
+/** One newest-first list from the per-category pages, each notification once. */
+export function mergeAlerts<T extends { id: string; createdAt: string }>(
+  pages: readonly (readonly T[] | undefined)[],
+): T[] {
+  const byId = new Map<string, T>();
+  for (const page of pages) for (const n of page ?? []) byId.set(n.id, n);
+  return [...byId.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }

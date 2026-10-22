@@ -403,7 +403,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               id: "entity",
               label: t("console.settings.specs.invoicing.entity"),
               value: () => t("console.settings.specs.invoicing.entityValue"),
-              to: "/settings/organization",
+              to: "/settings/invoicing",
             },
           ],
         },

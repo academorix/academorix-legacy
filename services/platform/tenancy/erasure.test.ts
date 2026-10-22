@@ -55,6 +55,8 @@ describe("tenant closure", () => {
         ),
       ),
     ).toBe("invalid_argument");
+    expect(await code(tenancy.closureStatus({ authData: A.admin }))).toBe("permission_denied");
+    expect(await tenancy.closureStatus({ authData: A.owner })).toMatchObject({ closingAt: null });
 
     const closed = await tenancy.closeAcademy(
       { idempotencyKey: idem(), academyName: A.name },
@@ -64,6 +66,7 @@ describe("tenant closure", () => {
     const days = (Date.parse(closed.eraseAfter!) - Date.parse(closed.closingAt!)) / 86_400_000;
     expect(days).toBe(30);
     expect(await tenancy.planState({ tenantId: A.tenantId })).toEqual({ readOnly: true });
+    expect(await tenancy.closureStatus({ authData: A.owner })).toEqual(closed);
 
     const back = await tenancy.cancelClosing({ idempotencyKey: idem() }, { authData: A.owner });
     expect(back).toEqual({ status: "active", closingAt: null, eraseAfter: null });

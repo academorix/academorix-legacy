@@ -1,7 +1,7 @@
 import { useLogoUrl } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
 import { ScopeChip } from "@academorix/tenancy/native";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { useUniwind } from "uniwind";

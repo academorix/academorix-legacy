@@ -1,16 +1,16 @@
 import type { CardEvolution } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { useEffect, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withDelay,
   withSequence,
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { useReducedMotion } from "@/lib/motion";
 
 import { PLAYER_TIER_KEY } from "@/lib/domain-labels";
 import { transition, useT } from "@/lib/i18n";

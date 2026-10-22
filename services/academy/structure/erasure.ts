@@ -16,8 +16,6 @@ export async function onTenantErasure(msg: TenantErasureRequestedV1): Promise<vo
   await eraseTenantData("structure", await getOrm(), msg);
 }
 
-export const _tenantErasure = new Subscription(
-  tenantErasureRequested,
-  "structure-tenant-erasure",
-  { handler: onTenantErasure },
-);
+export const _tenantErasure = new Subscription(tenantErasureRequested, "structure-tenant-erasure", {
+  handler: onTenantErasure,
+});

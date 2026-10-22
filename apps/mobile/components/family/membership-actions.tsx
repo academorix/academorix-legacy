@@ -2,7 +2,7 @@ import type { MembershipAction } from "@academorix/api";
 import { isApiError } from "@academorix/api";
 import { useUpdateMembership } from "@academorix/api/react";
 import type { Membership } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Button } from "heroui-native";
 import { Settings2 } from "lucide-react-native";
 import { Alert } from "react-native";

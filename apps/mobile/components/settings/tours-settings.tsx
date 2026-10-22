@@ -1,7 +1,7 @@
 import { useTrack } from "@academorix/analytics/native";
 import { isApiError } from "@academorix/api";
 import { useSetToursAutoplay, useDeviceTours } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { ListGroup, Switch } from "heroui-native";
 import { Alert, View } from "react-native";

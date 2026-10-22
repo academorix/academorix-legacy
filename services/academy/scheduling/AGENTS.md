@@ -26,6 +26,8 @@
   `capacity`. `bookSession` locks the session row (FOR UPDATE), checks with `seatRefusal`
   (`@academorix/domain`) and inserts in one transaction; one live booking per athlete per session
   (partial unique index). Funding through commerce (E.10) is not wired yet — nothing charges.
+  Book / cancel publish `session-booking-changed` v1 after commit (`at` = the cancel time);
+  commerce applies the booking's locked cancel policy to its units.
 
 ## PII
 

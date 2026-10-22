@@ -434,6 +434,14 @@ const MarketingReferrals = named(
   () => import("@/components/dashboard/marketing/referrals-view"),
   "MarketingReferralsView",
 );
+const ShortLinks = named(
+  () => import("@/components/dashboard/marketing/short-links-view"),
+  "ShortLinksView",
+);
+const NewShortLink = named(
+  () => import("@/components/dashboard/marketing/short-links-view"),
+  "NewShortLinkRoute",
+);
 const MarketingSettings = named(
   () => import("@/components/dashboard/marketing/settings-view"),
   "MarketingSettingsPage",
@@ -1001,6 +1009,11 @@ export const routes: RouteObject[] = [
           {
             path: "marketing/referrals",
             element: page("marketing.referrals.pageTitle", <MarketingReferrals />),
+          },
+          {
+            path: "marketing/short-links",
+            element: page("marketing.shortLinks.pageTitle", <ShortLinks />),
+            children: [{ path: "new", element: <NewShortLink /> }],
           },
           {
             path: "marketing/settings",

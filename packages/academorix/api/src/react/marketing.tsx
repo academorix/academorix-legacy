@@ -36,6 +36,9 @@ export const marketingKeys = {
   site: ["marketing", "site"] as const,
   referrals: (q?: ReferralQuery) => ["marketing", "referrals", q ?? {}] as const,
   myReferral: ["marketing", "my-referral"] as const,
+  shortLinks: ["marketing", "short-links"] as const,
+  shortLinkScans: (id: string, days?: number) =>
+    ["marketing", "short-link-scans", id, days ?? null] as const,
 };
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -225,6 +228,25 @@ export const useUpdateSmsProvider = () => useMarketingWrite("updateSmsProvider")
 export const useSetSmsCredentials = () => useMarketingWrite("setSmsCredentials");
 export const useVerifySmsProvider = () => useMarketingWrite("verifySmsProvider");
 export const useApplyReferralReward = () => useMarketingWrite("applyReferralReward");
+
+/** Short links + QR (row 11.7): the academy's links, newest first. */
+export const useShortLinks = () => {
+  const api = useApi();
+  return useQuery({ queryKey: marketingKeys.shortLinks, queryFn: () => api.shortLinks() });
+};
+
+/** Scans per UTC day for one link (PII-free counters). */
+export const useShortLinkScans = (linkId: Id<"shortLink"> | null | undefined, days?: number) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.shortLinkScans(linkId ?? "", days),
+    queryFn: () => api.shortLinkScans(linkId!, days),
+    enabled: !!linkId,
+  });
+};
+
+export const useCreateShortLink = () => useMarketingWrite("createShortLink");
+export const useRevokeShortLink = () => useMarketingWrite("revokeShortLink");
 
 /** CSV export (5.3): a one-shot read, not cached. */
 export const useMarketingReportCsv = () => {

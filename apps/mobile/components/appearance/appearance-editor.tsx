@@ -1,5 +1,5 @@
 import { TEXT_SIZES, toHex, toOklch } from "@academorix/theming";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Segment } from "heroui-native-pro";
 import { Check } from "lucide-react-native";
 import { Image, Pressable, Text, View, type ImageSourcePropType } from "react-native";

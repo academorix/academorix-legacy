@@ -7,11 +7,13 @@ import {
   DEMO_RUN_TABLE,
   finishRun,
   getRun,
+  HEARTBEAT_STALE_MINUTES,
   INTERRUPTED,
   queueRun,
-  STALE_MINUTES,
 } from "./demo-run-store";
-import type { DemoRunMode, DemoSeedRunRecord } from "./demo-run-types";
+import type { DemoRunMode, DemoRunResult, DemoRunState, DemoSeedRunRecord } from "./demo-run-types";
+import { runChainStep, type DemoStepRunner } from "./demo-ops";
+import type { DemoSeedRequestedV1 } from "./events";
 import { getOrm } from "./orm";
 
 /*
@@ -30,6 +32,10 @@ const rec = (mode: DemoRunMode = "seed"): DemoSeedRunRecord => ({
   finishedAt: null,
   result: null,
   error: null,
+  currentStep: null,
+  stepsDone: 0,
+  stepsTotal: null,
+  heartbeatAt: null,
 });
 
 const ids: string[] = [];
@@ -150,23 +156,135 @@ describe("getRun / finishRun", () => {
   });
 });
 
-describe("stale runs: an instance that died mid-run frees the lock", () => {
-  it(`a run active for over ${STALE_MINUTES}m reads as failed ("interrupted") and no longer blocks`, async () => {
+const age = async (runId: string, column: string, minutes: number) =>
+  withGlobal(await getOrm(), (em) =>
+    em.execute(
+      `UPDATE ${DEMO_RUN_TABLE}
+         SET ${column} = now() - make_interval(mins => ?) WHERE run_id = ?::uuid`,
+      [minutes, runId],
+    ),
+  );
+
+describe("stale runs: a run whose chain broke frees the lock (heartbeat rule)", () => {
+  it(`no heartbeat for over ${HEARTBEAT_STALE_MINUTES}m reads as failed ("interrupted") and no longer blocks`, async () => {
     const { r } = await queue();
     expect((await claimRun(r.runId))?.status).toBe("running");
-    // Age the row past the stale window, as if the instance had died then.
-    const orm = await getOrm();
-    await withGlobal(orm, (em) =>
-      em.execute(
-        `UPDATE ${DEMO_RUN_TABLE}
-           SET started_at = now() - make_interval(mins => ?) WHERE run_id = ?::uuid`,
-        [STALE_MINUTES + 1, r.runId],
-      ),
-    );
+    // As if the instance had died then: neither a step start nor a step end since.
+    await age(r.runId, "heartbeat_at", HEARTBEAT_STALE_MINUTES + 1);
     const stored = await getRun(r.runId);
     expect(stored?.status).toBe("failed");
     expect(stored?.error).toBe(INTERRUPTED);
     // … and the next request queues instead of answering the dead run forever.
+    const { q } = await queue();
+    expect(q.queued).toBe(true);
+  });
+
+  it("a long run with a fresh heartbeat stays running (the old 30-minute rule is gone)", async () => {
+    const { r } = await queue();
+    await claimRun(r.runId);
+    await age(r.runId, "started_at", 45);
+    expect((await getRun(r.runId))?.status).toBe("running");
+  });
+});
+
+// --- the step chain (tenancy/demo-ops.ts runChainStep), with fake steps and a fake publisher ---
+
+const state = (done: string[]): DemoRunState => ({
+  purge: null,
+  tenants: [],
+  users: [],
+  passwordAccounts: 0,
+  steps: done.map((name) => ({ name, ok: true, detail: "-" })),
+  coverage: null,
+});
+
+const result = (steps: DemoRunState["steps"]): DemoRunResult => ({
+  mode: "seed",
+  purge: null,
+  tenants: [],
+  users: 0,
+  passwordAccounts: 0,
+  steps,
+  coverage: { tables: 1, withRows: 1, rows: 7, empty: [], unreadable: [] },
+});
+
+/** Steps a, b, c; `failOn` throws there. Records every step it really ran. */
+function fakeSteps(failOn?: string) {
+  const ran: string[] = [];
+  const runner: DemoStepRunner = {
+    names: () => ["a", "b", "c"],
+    async run(_mode, name, prior) {
+      ran.push(name);
+      if (name === failOn) throw new Error("boom");
+      const next = state([...(prior?.steps.map((s) => s.name) ?? []), name]);
+      return { state: next, result: name === "c" ? result(next.steps) : null };
+    },
+  };
+  return { ran, runner };
+}
+
+describe("the step chain", () => {
+  const first = (runId: string): DemoSeedRequestedV1 => ({
+    version: 1,
+    runId,
+    mode: "seed",
+    requestedAt: new Date().toISOString(),
+  });
+
+  it("chains every step to completion, one message each, carrying the state", async () => {
+    const { r } = await queue();
+    const { ran, runner } = fakeSteps();
+    const outbox: DemoSeedRequestedV1[] = [first(r.runId)];
+    const publish = async (m: DemoSeedRequestedV1) => outbox.push(m);
+    for (let m = outbox.shift(); m; m = outbox.shift()) await runChainStep(m, runner, publish);
+    expect(ran).toEqual(["a", "b", "c"]);
+    const stored = await getRun(r.runId);
+    expect(stored?.status).toBe("succeeded");
+    expect(stored?.stepsDone).toBe(3);
+    expect(stored?.stepsTotal).toBe(3);
+    expect(stored?.currentStep).toBe("c");
+    expect(stored?.heartbeatAt).toBeTruthy();
+    expect(stored?.result?.steps.map((s) => s.name)).toEqual(["a", "b", "c"]);
+    expect(stored?.result?.coverage.rows).toBe(7);
+  });
+
+  it("a redelivered step — done or in flight — is a no-op", async () => {
+    const { r } = await queue();
+    const { ran, runner } = fakeSteps();
+    const outbox: DemoSeedRequestedV1[] = [];
+    const publish = async (m: DemoSeedRequestedV1) => outbox.push(m);
+    await runChainStep(first(r.runId), runner, publish);
+    // Step 0 again (a Pub/Sub redelivery): already done, runs nothing, publishes nothing.
+    await runChainStep(first(r.runId), runner, publish);
+    expect(ran).toEqual(["a"]);
+    expect(outbox).toHaveLength(1);
+    // Step 1 begun by another delivery that is still running: a second delivery skips it.
+    const step1 = outbox[0]!;
+    expect(step1.step).toBe(1);
+    await withGlobal(await getOrm(), (em) =>
+      em.execute(`UPDATE ${DEMO_RUN_TABLE} SET current_step = 'b' WHERE run_id = ?::uuid`, [
+        r.runId,
+      ]),
+    );
+    await runChainStep(step1, runner, publish);
+    expect(ran).toEqual(["a"]);
+    const stored = await getRun(r.runId);
+    expect(stored?.status).toBe("running");
+    expect(stored?.stepsDone).toBe(1);
+  });
+
+  it("a failing step fails the run, naming the step, and the chain stops", async () => {
+    const { r } = await queue();
+    const { ran, runner } = fakeSteps("b");
+    const outbox: DemoSeedRequestedV1[] = [first(r.runId)];
+    const publish = async (m: DemoSeedRequestedV1) => outbox.push(m);
+    for (let m = outbox.shift(); m; m = outbox.shift()) await runChainStep(m, runner, publish);
+    expect(ran).toEqual(["a", "b"]);
+    const stored = await getRun(r.runId);
+    expect(stored?.status).toBe("failed");
+    expect(stored?.error).toContain("step b: boom");
+    expect(stored?.stepsDone).toBe(1);
+    // The lock is free again.
     const { q } = await queue();
     expect(q.queued).toBe(true);
   });

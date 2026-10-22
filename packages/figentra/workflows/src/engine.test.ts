@@ -212,6 +212,27 @@ describe("engine", () => {
     expect(sent).toEqual(["whatsapp", "sms"]);
   });
 
+  it("skips a step whose `when` is false and runs the rest", async () => {
+    const ran: string[] = [];
+    const mk = (n: string) =>
+      createStep(n, async () => {
+        ran.push(n);
+        return new StepResponse(n);
+      });
+    const wf = createWorkflow<{ payNow: boolean }>("branch")
+      .step(mk("invoice"), () => null)
+      .step(mk("pay"), () => null, { when: ({ input }) => input.payNow })
+      .step(mk("confirm"), () => null)
+      .returns(({ pay }) => pay);
+    const t = setup([wf]);
+    const { runId } = await t.engine.start(wf, { payNow: false }, { tenantID: A, actor: "u" });
+    await drain(t.engine, t.mem);
+    expect(ran).toEqual(["invoice", "confirm"]);
+    expect(t.step(runId, "pay").state).toBe("skipped");
+    expect(t.run(runId).state).toBe("done");
+    expect(t.run(runId).result).toBeNull();
+  });
+
   describe("async steps", () => {
     const deliver = createStep(
       "deliver",

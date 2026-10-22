@@ -22,6 +22,7 @@ import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
 import { applyTransition, invoiceEvent, money, zatcaFor } from "./billing";
+import { freezeFx, frozenFxOfRefund, reportingCurrencyOf } from "./fx";
 import {
   CreditNoteRow,
   DebitNoteRow,
@@ -254,7 +255,7 @@ export async function createRefund(
     r.decidedByUserId = requester as never;
     r.decidedAt = tx.now;
     await processRefund(tx, r, o, inv!);
-  } else await tx.emit({ topic: "refund-changed", message: refundEvent(tx, r, "requested") });
+  } else await tx.emit({ topic: "refund-changed", message: await refundEvent(tx, r, "requested") });
   return r;
 }
 
@@ -284,7 +285,7 @@ export async function voidInvoice(tx: Tx, inv: Invoice, reason: string) {
   inv.voidedAt = tx.now;
   inv.voidReason = reason;
   inv.updatedAt = tx.now;
-  await tx.emit({ topic: "invoice-changed", message: invoiceEvent(tx, inv, "voided", 0) });
+  await tx.emit({ topic: "invoice-changed", message: await invoiceEvent(tx, inv, "voided", 0) });
   await tx.audit({
     action: "invoice.voided",
     scopePath: inv.scopePath,
@@ -333,11 +334,17 @@ export async function settleCancelledOrderInvoice(
   return "refund_requested";
 }
 
-export function refundEvent(
-  tx: Pick<Tx, "tenantID" | "now">,
+export async function refundEvent(
+  tx: Pick<Tx, "tenantID" | "now" | "em">,
   r: Refund,
   kind: "requested" | "processed" | "rejected" | "failed" | "resolved",
 ) {
+  // Only a processed refund has a frozen conversion (it is frozen when the money moves); a
+  // failed one's row stays — the reversal posts a negative ledger amount, never edits FX.
+  const fx =
+    kind === "processed" || kind === "failed"
+      ? await frozenFxOfRefund(tx.em, `refund:${r.id}`)
+      : null;
   return {
     version: 1 as const,
     dedupeKey: `refund-${kind}:${r.id}`,
@@ -349,6 +356,15 @@ export function refundEvent(
     payerUserId: r.payerUserId,
     amount: money(r.amountMinor, r.currency),
     destination: r.destination as "card" | "wallet",
+    reporting: fx
+      ? {
+          currency: fx.currency,
+          rate: fx.rate,
+          source: fx.source,
+          fetchedAt: fx.fetchedAt.toISOString(),
+          amountMinor: fx.amountMinor,
+        }
+      : null,
     occurredAt: tx.now.toISOString(),
   };
 }
@@ -475,6 +491,16 @@ export async function processRefund(
     key: `refund:${r.id}`,
     at: tx.now,
   });
+  // D-2: the refund reports at the rate of the day the money actually moved (its processing),
+  // frozen. A card refund has no balance transaction read back yet — the ECB rate, like cash.
+  await freezeFx(tx, {
+    subject: "refund",
+    subjectKey: `refund:${r.id}`,
+    invoiceId: inv.id,
+    currency: r.currency,
+    amountMinor: r.amountMinor,
+    to: reportingCurrencyOf(s),
+  });
   if (r.destination === "wallet")
     await grantCredit(tx, {
       payerUserId: r.payerUserId,
@@ -522,7 +548,7 @@ export async function processRefund(
     ],
     dedupeKey: `credit_note.issued:${cn.id}`,
   });
-  await tx.emit({ topic: "refund-changed", message: refundEvent(tx, r, "processed") });
+  await tx.emit({ topic: "refund-changed", message: await refundEvent(tx, r, "processed") });
 }
 
 export async function decideRefund(
@@ -558,7 +584,7 @@ export async function decideRefund(
     await processRefund(tx, r, o, inv!);
   } else {
     r.status = "rejected";
-    await tx.emit({ topic: "refund-changed", message: refundEvent(tx, r, "rejected") });
+    await tx.emit({ topic: "refund-changed", message: await refundEvent(tx, r, "rejected") });
   }
   await tx.audit({
     action: "refund.decided",
@@ -766,7 +792,7 @@ async function failRefund(tx: Tx, r: Refund): Promise<"applied" | "ignored"> {
     ],
     dedupeKey: `debit_note.issued:${dn.id}`,
   });
-  await tx.emit({ topic: "refund-changed", message: refundEvent(tx, r, "failed") });
+  await tx.emit({ topic: "refund-changed", message: await refundEvent(tx, r, "failed") });
   return "applied";
 }
 
@@ -891,7 +917,7 @@ async function resolveFailedRefund(
     ],
     reason: note,
   });
-  await tx.emit({ topic: "refund-changed", message: refundEvent(tx, r, "resolved") });
+  await tx.emit({ topic: "refund-changed", message: await refundEvent(tx, r, "resolved") });
 }
 
 export type { CreditNoteWire };

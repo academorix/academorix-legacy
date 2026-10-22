@@ -26,7 +26,6 @@ import {
 
 import { api } from "./api";
 import { isOnline } from "./connectivity";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   createMutationQueue,
   type MutationQueue,
@@ -35,14 +34,8 @@ import {
   type QueueSender,
   nextDelayMs,
 } from "./mutation-queue";
+import { openDeviceQueueStorage } from "./queue-device";
 import { useSession } from "./session";
-
-// ——— Storage Adapter ————————————————————————————————————————————————
-
-const storage = {
-  getItem: (key: string) => AsyncStorage.getItem(key),
-  setItem: (key: string, value: string) => AsyncStorage.setItem(key, value),
-};
 
 // ——— Context —————————————————————————————————————————————————————————##
 
@@ -122,7 +115,7 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
     }
 
     const q = createMutationQueue({
-      storage,
+      storage: openDeviceQueueStorage(),
       scope: { tenantId, userId },
       send: sender,
       isOnline,

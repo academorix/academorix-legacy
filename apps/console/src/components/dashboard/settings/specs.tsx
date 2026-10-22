@@ -13,7 +13,7 @@ import { MerchantWalletRows, PayoutRows, StripeConnectRows } from "./connect-car
 import { CustomDomainsBody } from "./domains-card";
 import { WebsiteEditorBody } from "./website-editor";
 import { SandboxBody } from "./sandbox-card";
-import { DataExportBody, RetentionRows } from "./privacy-cards";
+import { CloseAcademyBody, DataExportBody, RetentionRows } from "./privacy-cards";
 
 /*
  * Coded settings pages: each is cards of inline fields and clickable rows (a row with a
@@ -281,6 +281,11 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               to: "/settings/audit",
             },
           ],
+        },
+        {
+          id: "close",
+          title: t("console.settings.privacy.close.title"),
+          render: () => <CloseAcademyBody />,
         },
       ],
     },

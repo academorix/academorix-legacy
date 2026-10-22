@@ -13,7 +13,12 @@ function repoRootOf(dir: string): string | undefined {
   return undefined;
 }
 
-const ctxFor = (cwd: string): ShellContext => ({ cwd, repoRoot: repoRootOf(cwd), home: homedir(), platform: process.platform });
+const ctxFor = (cwd: string): ShellContext => ({
+  cwd,
+  repoRoot: repoRootOf(cwd),
+  home: homedir(),
+  platform: process.platform,
+});
 
 // Minimal shapes of the hook events we use (PermissionEvaluation, ShellCreateBefore in the docs).
 interface PermissionEvaluation {
@@ -28,8 +33,15 @@ interface ShellCreateBefore {
 }
 interface Ctx {
   location: { directory: string };
-  permission: { hook(name: "evaluate", cb: (e: PermissionEvaluation) => void | Promise<void>): Promise<unknown> };
-  shell: { hook(name: "create.before", cb: (e: ShellCreateBefore) => void | Promise<void>): Promise<unknown> };
+  permission: {
+    hook(name: "evaluate", cb: (e: PermissionEvaluation) => void | Promise<void>): Promise<unknown>;
+  };
+  shell: {
+    hook(
+      name: "create.before",
+      cb: (e: ShellCreateBefore) => void | Promise<void>,
+    ): Promise<unknown>;
+  };
 }
 
 export default {

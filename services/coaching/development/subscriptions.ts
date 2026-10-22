@@ -27,6 +27,7 @@ import {
 } from "./internal";
 import type { Em } from "./model";
 import { applyWearableSession } from "./results";
+import { withdrawCardAvatar } from "./api-avatars";
 import { settleAfterWrite } from "./api-goals";
 import { DevEnrollmentRow } from "./entities";
 import { getOrm } from "./orm";
@@ -214,6 +215,8 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
       }),
     ),
   );
+  // A withdrawn photo consent takes the stylised avatar with it (row 12.25).
+  if (!msg.photoConsent) await withdrawCardAvatar(msg.tenantId, msg.athleteId);
 }
 
 export const _athleteFacts = new Subscription(athleteUpdated, "development-athlete-facts", {

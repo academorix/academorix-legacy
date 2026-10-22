@@ -4,7 +4,7 @@ import {
   useCreateCalendarFeed,
   useRevokeCalendarFeed,
 } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Button } from "heroui-native";
 import { CalendarCheck, Check, Share2 } from "lucide-react-native";
 import { useState } from "react";

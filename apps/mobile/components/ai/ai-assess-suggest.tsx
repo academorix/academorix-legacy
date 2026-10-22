@@ -1,5 +1,5 @@
 import type { AttributeSuggestion } from "@academorix/api";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Button, TextArea, TextField } from "heroui-native";
 import { Check, Sparkles } from "lucide-react-native";
 import { useCallback, useState } from "react";

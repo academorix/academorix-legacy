@@ -60,6 +60,7 @@ export default function InvoiceDetail() {
                 {child ? (
                   <View className="flex-row items-center gap-2">
                     <Avatar
+                      role="athlete"
                       firstName={child.athlete.firstName}
                       lastName={child.athlete.lastName}
                       photoUrl={child.athlete.photoUrl}

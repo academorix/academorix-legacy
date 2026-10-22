@@ -99,6 +99,7 @@ function ChildSafety({ child: c }: { child: FamilySafetyChild }) {
     <View className="gap-3">
       <View className="flex-row items-center gap-3 px-1">
         <Avatar
+          role="athlete"
           firstName={firstName}
           lastName={lastName}
           photoUrl={c.photoUrl}

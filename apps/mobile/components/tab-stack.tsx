@@ -1,3 +1,4 @@
+import { avatarRoleForAny } from "@academorix/domain";
 import { router, type Stack } from "expo-router";
 import type { ComponentProps } from "react";
 import { useThemeColor } from "heroui-native";
@@ -68,6 +69,7 @@ export function ProfileAvatarButton() {
       onPress={() => router.push("/switch-profile")}
     >
       <Avatar
+        role={avatarRoleForAny(me.grants.map((g) => g.role))}
         firstName={me.user.firstName}
         lastName={me.user.lastName}
         photoUrl={me.user.avatarUrl}

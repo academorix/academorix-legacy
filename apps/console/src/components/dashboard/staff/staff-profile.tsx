@@ -42,7 +42,6 @@ import { CredentialChip, useSafetyLabels } from "../safety/kit";
 import { ToneChip } from "../tone-chip";
 import { VerifiedChip } from "../people/verified-chip";
 import { ErrorNote, RowsSkeleton } from "../ui";
-import { initialsOf } from "../labels";
 import { CareerTimeline } from "./career-timeline";
 import {
   CoachMatchesTab,
@@ -249,7 +248,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
           ) : null}
         </>
       }
-      initials={initialsOf(name)}
+      avatarRole="coach"
       name={name}
       organization={tenant?.name ?? null}
       photoUrl={photo.data?.url ?? null}

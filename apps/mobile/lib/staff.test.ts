@@ -2,7 +2,13 @@ import type { ModuleKey } from "@academorix/api";
 import type { Role } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { openIncidentCount, staffLockRequired, staffTabs, workspaceProfiles } from "./staff";
+import {
+  mergeAlerts,
+  openIncidentCount,
+  staffLockRequired,
+  staffTabs,
+  workspaceProfiles,
+} from "./staff";
 
 const STAFF_ROLES: Role[] = [
   "owner",
@@ -97,5 +103,19 @@ describe("openIncidentCount", () => {
         { status: "signed_off" },
       ]),
     ).toBe(2);
+  });
+});
+
+describe("mergeAlerts", () => {
+  it("merges the category pages newest first, each notification once", () => {
+    const a = { id: "ntf_a", createdAt: "2026-10-20T08:00:00.000Z" };
+    const b = { id: "ntf_b", createdAt: "2026-10-21T08:00:00.000Z" };
+    const c = { id: "ntf_c", createdAt: "2026-10-19T08:00:00.000Z" };
+    expect(mergeAlerts([[a, c], undefined, [b, a]]).map((n) => n.id)).toEqual([
+      "ntf_b",
+      "ntf_a",
+      "ntf_c",
+    ]);
+    expect(mergeAlerts([undefined, []])).toEqual([]);
   });
 });

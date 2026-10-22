@@ -119,10 +119,10 @@
 | `/sign-in` | BootstrapConfig, DemoAccounts, LogoUrl | — | — |
 | `/staff/athlete/[id]` | AdminAthlete | — | — |
 | `/staff/athletes` | AdminAthletePage | — | — |
-| `/staff/inbox` | — | — | — |
+| `/staff/inbox` | AcknowledgeEmergency, ActOnNotification, MyEmergencyAlerts, Notifications | — | MarkNotifications |
 | `/staff/incidents` | — | — | — |
 | `/staff/me` | Family, MessageInbox, MyDocuments, MyTeams, OnboardingSummary, SampleData, TenantContext | — | MarketingOverview |
-| `/staff` | LogoUrl, NotificationCounts, OwnerSnapshot, ReceptionBoard | — | — |
+| `/staff` | AdminIncidents, LogoUrl, NotificationCounts, OwnerSnapshot, ReceptionBoard | — | — |
 | `/story/[id]` | NotificationPreferences | — | RegisterPushDevice |
 | `/studio/board/[id]` | LiveBoardsEnabled, LiveDoc, PresenceRoom, ProposeStudioBoardChanges, StudioBoard, StudioSquad | studio | SaveStudioBoard |
 | `/studio/lineup/[id]` | PresenceRoom, StudioLineup, StudioSquad | studio | — |

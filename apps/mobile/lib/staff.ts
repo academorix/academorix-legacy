@@ -66,3 +66,15 @@ export const staffLockRequired = (persona: Persona | null | undefined): boolean 
 /** Today's open incidents (D5): every report a guardian hasn't signed off (awaiting or disputed). */
 export const openIncidentCount = (list: readonly { status: IncidentStatus }[]): number =>
   list.filter((i) => i.status !== "signed_off").length;
+
+/** Spec 054 D6: the notification categories the staff Inbox "Alerts" shows. */
+export const STAFF_ALERT_CATEGORIES = ["safeguarding", "staff", "account"] as const;
+
+/** One newest-first list from the per-category pages, each notification once. */
+export function mergeAlerts<T extends { id: string; createdAt: string }>(
+  pages: readonly (readonly T[] | undefined)[],
+): T[] {
+  const byId = new Map<string, T>();
+  for (const page of pages) for (const n of page ?? []) byId.set(n.id, n);
+  return [...byId.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}

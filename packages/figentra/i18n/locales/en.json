@@ -16258,6 +16258,12 @@
   "mobile.staff.athletes.more": "{count, plural, one {# more match. Type more of the name to narrow it down.} other {# more matches. Type more of the name to narrow them down.}}",
   "mobile.staff.athlete.title": "Athlete",
   "mobile.staff.athlete.guardians": "Guardians",
+  "mobile.staff.inbox.emergency": "Emergency",
+  "mobile.staff.inbox.alerts": "Alerts",
+  "mobile.staff.inbox.emptyTitle": "No alerts",
+  "mobile.staff.inbox.emptyBody": "Safeguarding, staff and account alerts show here.",
+  "mobile.staff.inbox.allNotifications": "All notifications",
+  "mobile.staff.inbox.allNotificationsHint": "Every notification, with folders and filters",
   "mobile.switchProfile.firstRun.title": "Choose your view",
   "mobile.switchProfile.firstRun.body": "You have more than one role at this academy. Pick the view to open with. You can switch any time from your profile."
 }

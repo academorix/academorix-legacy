@@ -54,7 +54,8 @@ tags: [journey, athlete, smoke]
 - extendedWaitUntil:
     visible: "Zain Rahman.*"
     timeout: 20000
-- assertVisible: "Settings"
+- assertVisible:
+    id: "me.settings"
 # A 15-year-old athlete is not a payer: no Payments tab (persona is presentation; server re-checks).
 - assertNotVisible: "Payments"
 - takeScreenshot: j4-05-me

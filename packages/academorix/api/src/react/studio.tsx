@@ -28,6 +28,9 @@ export const studioKeys = {
   session: (eventId: string) => ["studio", "session", eventId] as const,
   myRoles: ["studio", "myRoles"] as const,
   myRole: (id: string, athleteId?: string) => ["studio", "myRole", id, athleteId ?? null] as const,
+  teamEventMap: (teamId: string, sessionId?: string) =>
+    ["studio", "eventMap", "team", teamId, sessionId ?? null] as const,
+  athleteEventMap: (athleteId: string) => ["studio", "eventMap", "athlete", athleteId] as const,
 };
 
 export const useStudioTeams = (enabled = true) => {
@@ -139,6 +142,29 @@ export const useMyRole = (
   });
 };
 
+/** Shot & event map of a team (optionally one session) — coaches and console staff. */
+export const useTeamEventMap = (
+  teamId: Id<"team"> | null | undefined,
+  sessionId?: Id<"event"> | Id<"fixture">,
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: studioKeys.teamEventMap(teamId ?? "", sessionId),
+    queryFn: () => api.teamEventMap({ teamId: teamId!, sessionId }),
+    enabled: !!teamId,
+  });
+};
+
+/** One athlete's maps — their coaches, console staff, the athlete and their guardians. */
+export const useAthleteEventMap = (athleteId: Id<"athlete"> | null | undefined) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: studioKeys.athleteEventMap(athleteId ?? ""),
+    queryFn: () => api.athleteEventMap(athleteId!),
+    enabled: !!athleteId,
+  });
+};
+
 // --- writes: one idempotency key per call (a retry of the same intent reuses the mutation) ---
 
 type Input<M extends keyof AcademorixClient> = AcademorixClient[M] extends (
@@ -188,6 +214,25 @@ export const useSaveStudioPlan = () =>
   useStudioWrite("saveStudioPlan", (api, i) => api.saveStudioPlan(i));
 export const useSaveStudioLineup = () =>
   useStudioWrite("saveStudioLineup", (api, i) => api.saveStudioLineup(i), [["event"], ["events"]]);
+/**
+ * Live Boards: report committed operation batches for the audit trail. Changes no data, so it
+ * invalidates nothing (a refetch would fight the live document). Retries reuse the key.
+ */
+const batchReportKeys = new WeakMap<object, string>();
+export const useRecordStudioBoardBatches = () => {
+  const api = useApi();
+  return useMutation({
+    mutationKey: ["studio", "recordStudioBoardBatches"],
+    // A retry gets the same variables object, so it reuses that call's key.
+    mutationFn: (input: Input<"recordStudioBoardBatches">) => {
+      let idempotencyKey = batchReportKeys.get(input);
+      if (!idempotencyKey) batchReportKeys.set(input, (idempotencyKey = newIdempotencyKey()));
+      return api.recordStudioBoardBatches({ ...input, idempotencyKey });
+    },
+    retry: 2,
+  });
+};
+
 export const useSaveStudioFormation = () =>
   useStudioWrite("saveStudioFormation", (api, i) => api.saveStudioFormation(i));
 export const useArchiveStudioItem = () =>
@@ -198,3 +243,8 @@ export const useAttachToSession = () =>
     ["events"],
     ["admin"],
   ]);
+/** Two-tap tagging: records one event on the map. */
+export const useTagMapEvent = () => useStudioWrite("tagMapEvent", (api, i) => api.tagMapEvent(i));
+/** Undo (`voided: true`) / redo (`voided: false`) of a tag — the Studio operation layer's server side. */
+export const useVoidMapEvent = () =>
+  useStudioWrite("voidMapEvent", (api, i) => api.voidMapEvent(i));

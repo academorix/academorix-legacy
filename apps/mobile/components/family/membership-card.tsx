@@ -28,6 +28,7 @@ export function MembershipCard({ child }: { child: ChildSummary }) {
     <Card className="gap-3">
       <View className="flex-row items-center gap-3">
         <Avatar
+          role="athlete"
           firstName={athlete.firstName}
           lastName={athlete.lastName}
           photoUrl={athlete.photoUrl}

@@ -12041,6 +12041,19 @@ export namespace development {
  * who; Studio owns what happens inside. The one link is attaching a plan / lineup to a session.
  */
 export namespace studio {
+    /**
+     * One committed operation batch, as the editor reports it (`summarizeBatch`).
+     */
+    export interface BatchSummaryWire {
+        id: string
+        name: string
+        source: string
+        actorId: string
+        opCount: number
+        byType: { [key: string]: number }
+        elementIds: string[]
+    }
+
     export interface BoardContentWire {
         schemaVersion: number
         mode: string
@@ -12195,6 +12208,11 @@ export namespace studio {
         sharedWithAthletes: boolean
         drillId?: string | null
         version?: number
+        /**
+         * The operation batches committed since the last save (the editor's `summarizeBatches`):
+         * one `studio_board.batch_committed` audit event each. Ids and counts only.
+         */
+        batches?: BatchSummaryWire[]
     }
 
     export interface SaveDrillRequest {
@@ -12559,6 +12577,7 @@ export namespace studio {
             this.myRole = this.myRole.bind(this)
             this.myRoles = this.myRoles.bind(this)
             this.proposeStudioBoardChanges = this.proposeStudioBoardChanges.bind(this)
+            this.recordStudioBoardBatches = this.recordStudioBoardBatches.bind(this)
             this.saveStudioBoard = this.saveStudioBoard.bind(this)
             this.saveStudioDrill = this.saveStudioDrill.bind(this)
             this.saveStudioLineup = this.saveStudioLineup.bind(this)
@@ -12731,6 +12750,34 @@ export namespace studio {
         }
 
         /**
+         * Live Boards (spec 047): the server persists the document as it merges, so there is no save to
+         * carry the batches. The editor reports them here as they are committed (debounced); each is one
+         * `studio_board.batch_committed` audit event. Editors of the board only.
+         */
+        public async recordStudioBoardBatches(id: string, params: {
+    idempotencyKey: string
+    batches: BatchSummaryWire[]
+}): Promise<{
+    recorded: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                batches: params.batches,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/boards/${encodeURIComponent(id)}/batches`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    recorded: number
+}
+        }
+
+        /**
          * Create (no id) or update (id + version; `aborted` when someone saved first).
          */
         public async saveStudioBoard(params: SaveBoardRequest): Promise<StudioBoardViewWire> {
@@ -12741,6 +12788,7 @@ export namespace studio {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
+                batches:            params.batches,
                 content:            params.content,
                 drillId:            params.drillId,
                 id:                 params.id,
@@ -16480,7 +16528,8 @@ export namespace reports {
             amountMinor: MetricWire
         }
         /**
-         * Month-to-date figures billed in other currencies (second-region branches) — not converted.
+         * Month-to-date figures billed in other currencies (second-region branches) with no rate
+         * frozen at transaction time — never converted or added into the figures above (row 2.48).
          */
         otherCurrencies: CurrencyTotalsWire[]
     }
@@ -19402,6 +19451,8 @@ export namespace commerce {
 
         /**
          * `POST /commerce/admin/payment-plans` — split an open invoice into 2–N instalments (sums exactly).
+         * A promo code that targets `payment_plan` comes off first (row 12.17): granted as promotional
+         * credit and applied to the invoice, so the ledger and any e-invoice stay untouched.
          */
         public async createPaymentPlan(params: {
     idempotencyKey: string
@@ -22221,6 +22272,15 @@ export namespace activity {
         canModerate: boolean
     }
 
+    /**
+     * Where a board comment is pinned (X.76): a point in board metres, optionally an element.
+     */
+    export interface AnchorJson {
+        elementId: string | null
+        x: number
+        y: number
+    }
+
     export interface AttachmentJson {
         id: string
         name: string
@@ -22244,6 +22304,11 @@ export namespace activity {
 
         mentions: MentionablePerson[]
         attachments: AttachmentJson[]
+        /**
+         * Board comments: where the pin sits (board metres, optionally an element).
+         */
+        anchor: AnchorJson | null
+
         reactions: {
             emoji: string
             count: number
@@ -22312,6 +22377,11 @@ export namespace activity {
      * File ids uploaded with purpose `activity_attachment` (≤ 5).
      */
     attachments?: string[]
+
+    /**
+     * Board comments only: pin it to a point / an element of the board.
+     */
+    anchor?: AnchorJson | null
 }): Promise<CommentWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -22320,6 +22390,7 @@ export namespace activity {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
+                anchor:      params.anchor,
                 attachments: params.attachments,
                 body:        params.body,
                 parentId:    params.parentId,
@@ -22368,11 +22439,25 @@ export namespace activity {
             return await resp.json() as RecordQrWire
         }
 
-        public async mentionable(): Promise<{
+        /**
+         * Who a comment can mention: the people who can read the thread. Without a record (or for a
+         * root-only type) that is the `console.workspace` holders; on a board it adds the Coach Studio
+         * users studio says can read that board.
+         */
+        public async mentionable(params: {
+    entityType?: string
+    entityId?: string
+}): Promise<{
     people: MentionablePerson[]
 }> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                entityId:   params.entityId,
+                entityType: params.entityType,
+            })
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/activity/mentionable`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/activity/mentionable`, undefined, {query})
             return await resp.json() as {
     people: MentionablePerson[]
 }
@@ -23696,7 +23781,16 @@ export namespace identity {
             firstName: string
             lastName: string
             email: string
+            /**
+             * The verified phone (E.164) attached through the phone-code flow; null until then.
+             */
             phone: string | null
+
+            /**
+             * What the member asked to be called (spec 057 V.35); null until set.
+             */
+            preferredName: string | null
+
             avatarUrl: string | null
             locale: "en" | "ar" | "ru"
             /**
@@ -23746,6 +23840,10 @@ export namespace identity {
 
     export interface MyAppearanceResponse {
         appearance: UserAppearanceWire | null
+    }
+
+    export interface MyProfileResponse {
+        preferredName: string | null
     }
 
     export interface MySecurityWire {
@@ -23977,6 +24075,11 @@ export namespace identity {
         textSize?: string
     }
 
+    export interface SaveMyProfileRequest {
+        idempotencyKey: string
+        preferredName: string | null
+    }
+
     export interface SignInEventWire {
         /**
          * ISO time of the sign-in.
@@ -24093,6 +24196,7 @@ export namespace identity {
             this.resetPassword = this.resetPassword.bind(this)
             this.revokeApiKey = this.revokeApiKey.bind(this)
             this.saveMyAppearance = this.saveMyAppearance.bind(this)
+            this.saveMyProfile = this.saveMyProfile.bind(this)
             this.signupOutbox = this.signupOutbox.bind(this)
             this.signupStatus = this.signupStatus.bind(this)
             this.switchTenant = this.switchTenant.bind(this)
@@ -24390,6 +24494,25 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/identity/me/appearance`, JSON.stringify(body), {headers})
             return await resp.json() as MyAppearanceResponse
+        }
+
+        /**
+         * `PATCH /identity/me/profile`
+         */
+        public async saveMyProfile(params: SaveMyProfileRequest): Promise<MyProfileResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                preferredName: params.preferredName,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/identity/me/profile`, JSON.stringify(body), {headers})
+            return await resp.json() as MyProfileResponse
         }
 
         public async signupOutbox(params: SignupOutboxRequest): Promise<SignupOutboxResponse> {
@@ -28203,6 +28326,10 @@ export namespace tenancy {
         arrivals: number
 
         skipped: string[]
+        /**
+         * Steps that threw (in `skipped` too). Zero marks the academy finished.
+         */
+        failed: number
     }
 
     export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed"
@@ -28793,6 +28920,7 @@ export namespace tenancy {
             this.cancelClosing = this.cancelClosing.bind(this)
             this.choosePlan = this.choosePlan.bind(this)
             this.closeAcademy = this.closeAcademy.bind(this)
+            this.closureStatus = this.closureStatus.bind(this)
             this.context = this.context.bind(this)
             this.copySandboxToLive = this.copySandboxToLive.bind(this)
             this.createAcademy = this.createAcademy.bind(this)
@@ -29397,6 +29525,15 @@ export namespace tenancy {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/close`, JSON.stringify(body), {headers})
+            return await resp.json() as ClosureWire
+        }
+
+        /**
+         * `GET /tenancy/close` — the academy's closure state (owner only; a read, so it works while read-only).
+         */
+        public async closureStatus(): Promise<ClosureWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/close`)
             return await resp.json() as ClosureWire
         }
 
@@ -30510,11 +30647,29 @@ export namespace tenancy {
  * result permits. `humanOnly`: starting a check is a person's act, never an API key's.
  */
 export namespace verification {
+    export interface AddPartyRequest {
+        idempotencyKey: string
+        /**
+         * A member of the academy (usr_…).
+         */
+        subjectUserId: string
+
+        /**
+         * director | officer | shareholder | ubo | authorized_representative
+         */
+        role: string
+    }
+
     export interface BadgesRequest {
         /**
          * Comma-separated user ids (usr_…), at most 100.
          */
         userIds: string
+    }
+
+    export interface BusinessCaseWire {
+        businessCase: VerificationCaseWire | null
+        parties: VerificationPartyWire[]
     }
 
     /**
@@ -30555,6 +30710,11 @@ export namespace verification {
         country?: string
     }
 
+    /**
+     * Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
+     */
+    export type PartyRole = "director" | "officer" | "shareholder" | "ubo" | "authorized_representative"
+
     export interface QueueRequest {
         cursor?: string
         limit?: number
@@ -30573,7 +30733,7 @@ export namespace verification {
     /**
      * Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
      */
-    export type Reason = "document_expired" | "unsupported_document" | "document_unreadable" | "face_match_failed" | "liveness_failed" | "possible_duplicate" | "data_mismatch" | "provider_unavailable" | "manual_review_required" | "abandoned"
+    export type Reason = "document_expired" | "unsupported_document" | "document_unreadable" | "face_match_failed" | "liveness_failed" | "possible_duplicate" | "data_mismatch" | "provider_unavailable" | "manual_review_required" | "abandoned" | "linked_persons_pending"
 
     export interface RequestCheckRequest {
         idempotencyKey: string
@@ -30691,22 +30851,59 @@ export namespace verification {
         verifiedAt: string | null
     }
 
+    export interface VerificationPartyWire {
+        id: string
+        role: PartyRole
+        userId: string
+        /**
+         * The KYB policy needs this person's own identity check.
+         */
+        required: boolean
+
+        /**
+         * Their individual case (required people only).
+         */
+        caseId: string | null
+
+        status: CaseStatus | null
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.addBusinessParty = this.addBusinessParty.bind(this)
             this.appealCase = this.appealCase.bind(this)
             this.badges = this.badges.bind(this)
             this.createSession = this.createSession.bind(this)
             this.decideCase = this.decideCase.bind(this)
             this.diditWebhook = this.diditWebhook.bind(this)
+            this.getBusinessCase = this.getBusinessCase.bind(this)
             this.getCase = this.getCase.bind(this)
+            this.openBusinessCase = this.openBusinessCase.bind(this)
             this.openCase = this.openCase.bind(this)
             this.recordConsent = this.recordConsent.bind(this)
             this.requestCheck = this.requestCheck.bind(this)
             this.reviewCase = this.reviewCase.bind(this)
             this.reviewQueue = this.reviewQueue.bind(this)
+        }
+
+        public async addBusinessParty(params: AddPartyRequest): Promise<BusinessCaseWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                role:          params.role,
+                subjectUserId: params.subjectUserId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/business/parties`, JSON.stringify(body), {headers})
+            return await resp.json() as BusinessCaseWire
         }
 
         /**
@@ -30789,10 +30986,29 @@ export namespace verification {
             return this.baseClient.callAPI(method, `/verification/webhooks/didit`, body, options)
         }
 
+        public async getBusinessCase(): Promise<BusinessCaseWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/verification/business`)
+            return await resp.json() as BusinessCaseWire
+        }
+
         public async getCase(id: string): Promise<VerificationCaseWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/verification/cases/${encodeURIComponent(id)}`)
             return await resp.json() as VerificationCaseWire
+        }
+
+        public async openBusinessCase(params: {
+    idempotencyKey: string
+}): Promise<BusinessCaseWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/business`, undefined, {headers})
+            return await resp.json() as BusinessCaseWire
         }
 
         public async openCase(params: OpenCaseRequest): Promise<VerificationCaseWire> {

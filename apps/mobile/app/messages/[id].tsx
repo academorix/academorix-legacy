@@ -8,7 +8,7 @@ import {
   useSendMessage,
 } from "@academorix/api/react";
 import { formatFileSize, type FileDraft, type Id } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button, TextArea, TextField } from "heroui-native";
 import {

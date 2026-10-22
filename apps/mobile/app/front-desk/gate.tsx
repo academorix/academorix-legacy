@@ -1,7 +1,7 @@
 import type { GateCheckInResult } from "@academorix/api";
 import { useCheckInGates, useGateCheckIn } from "@academorix/api/react";
 import { useCan } from "@academorix/tenancy";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Button, PressableFeedback } from "heroui-native";
 import { DoorOpen, Nfc, QrCode } from "lucide-react-native";
 import { useEffect, useState } from "react";

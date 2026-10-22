@@ -3,7 +3,7 @@ import {
   useDeclineFamilyInvite,
   useFamilyInvitePreview,
 } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Text } from "react-native";

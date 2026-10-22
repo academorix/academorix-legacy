@@ -1,0 +1,440 @@
+import { randomUUID } from "node:crypto";
+
+import {
+  academyCancelOutcome,
+  assertUnitsBalanced,
+  attendanceOutcome,
+  bookingPolicy,
+  cancellationOutcome,
+  entitlementKeys,
+  reverseEntries,
+  unitMoves,
+  type BookingPolicy,
+  type EntitlementTxnKind,
+  type UnitEntry,
+} from "@academorix/domain";
+import { tryFromPublicId } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { Subscription } from "encore.dev/pubsub";
+
+import {
+  attendanceCorrected,
+  attendanceRecorded,
+  type AttendanceCorrectedV1,
+  type AttendanceRecordedV1,
+} from "../../../academy/attendance/events";
+import {
+  sessionBookingChanged,
+  sessionChanged,
+  type SessionBookingChangedV1,
+  type SessionChangedV1,
+} from "../../../academy/scheduling/events";
+import { systemActor, writeOp, type Tx } from "../op";
+
+/*
+ * Spec 058 E.14 + E.15 — what attendance and cancellations do to a booking's units, by the policy
+ * version locked on its funding (`booking_fundings.policy_version_id`, AC-07).
+ *
+ *   attendance-recorded / -corrected → consume (present / late), or the no-show / excused rule.
+ *       Applied only when the revision is newer than the funding's `attendance_revision`; the
+ *       previously applied txn is reversed first. A replay, or an older revision arriving late,
+ *       is a no-op (AC-09, AC-14).
+ *   session-booking-changed cancelled → release before the locked deadline, else the late-cancel
+ *       rule (AC-05, AC-07). Judged on the event's `at`, never on delivery time.
+ *   session-changed cancelled (academy cancel) → every live reservation is released; a `make_up`
+ *       policy also grants a make-up lot of the same units (R-54).
+ *
+ * Every unit movement is a balanced txn with a unique key (`consume:<attendanceEventId>`,
+ * `reverse:<attendanceEventId>`, `release:<booking>`, `forfeit:<booking>`, `make_up:<booking>`) and
+ * runs in a `writeOp` keyed by the message, under the per-athlete advisory lock the funding
+ * engine (E.10) takes too. Ids only — no names reach these tables.
+ *
+ * booking_fundings rows are written by the funding engine (`funding.ts`, E.10); a cancel through
+ * its `releaseFunding` and one through `session-booking-changed` post the same txn keys.
+ * INTEGRATION(spec 058 E.16): a chargeable mark without a reservation (`consume_direct`) becomes an
+ * extra session there; this consumer leaves it alone.
+ * INTEGRATION(spec 058 E.22): PAYG money on cancel / academy cancel (refund or keep) is applied
+ * with the PAYG modes; this slice moves units only.
+ */
+
+const TENANT = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
+
+interface FundingRow {
+  id: string;
+  booking_id: string;
+  athlete_id: string;
+  payer_user_id: string;
+  status: "held" | "reserved" | "consumed" | "released" | "forfeited" | "expired";
+  draws: { grantId: string; units: number }[];
+  units: number;
+  cancel_deadline: string | Date;
+  attendance_event_id: string | null;
+  attendance_revision: number | null;
+  applied_txn_id: string | null;
+  terms: Partial<BookingPolicy>;
+}
+
+const LIVE = new Set<FundingRow["status"]>(["held", "reserved"]);
+
+/** One writer per athlete's units at a time — the same lock the funding engine takes. */
+export const lockAthleteUnits = (tx: Tx, athleteId: string) =>
+  tx.em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
+    `${tx.tenantID}|athlete-units|${athleteId}`,
+  ]);
+
+/**
+ * Post one balanced unit txn; a second post with the same key returns the first txn's id
+ * (`fresh: false`) without writing.
+ */
+export async function postUnits(
+  tx: Tx,
+  t: {
+    kind: EntitlementTxnKind;
+    key: string;
+    athleteId: string;
+    bookingId?: string | null;
+    attendanceEventId?: string | null;
+    reversesTxnId?: string | null;
+  },
+  entries: readonly UnitEntry[],
+): Promise<{ id: string; fresh: boolean }> {
+  assertUnitsBalanced(entries);
+  const hit = await tx.em.execute<{ id: string }[]>(
+    `SELECT id::text AS id FROM entitlement_txns WHERE tenant_id = ${TENANT} AND key = ?`,
+    [t.key],
+  );
+  if (hit[0]) return { id: hit[0].id, fresh: false };
+  const id = randomUUID();
+  await tx.em.execute(
+    `INSERT INTO entitlement_txns
+       (id, tenant_id, kind, key, athlete_id, booking_id, attendance_event_id, reverses_txn_id, at)
+     VALUES (?, ${TENANT}, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      id,
+      t.kind,
+      t.key,
+      t.athleteId,
+      t.bookingId ?? null,
+      t.attendanceEventId ?? null,
+      t.reversesTxnId ?? null,
+      tx.now.toISOString(),
+    ],
+  );
+  for (const e of entries)
+    await tx.em.execute(
+      `INSERT INTO entitlement_entries (tenant_id, txn_id, grant_id, bucket, units)
+       VALUES (${TENANT}, ?, ?, ?, ?)`,
+      [id, e.grantId, e.bucket, e.units],
+    );
+  return { id, fresh: true };
+}
+
+const SELECT_FUNDING = `SELECT f.id::text AS id, f.booking_id::text AS booking_id,
+       f.athlete_id::text AS athlete_id, f.payer_user_id::text AS payer_user_id, f.status, f.draws,
+       f.units, f.cancel_deadline, f.attendance_event_id, f.attendance_revision,
+       f.applied_txn_id::text AS applied_txn_id, p.terms
+  FROM booking_fundings f JOIN policy_versions p ON p.id = f.policy_version_id
+ WHERE f.tenant_id = ${TENANT}`;
+
+/** The funding row, locked; take the athlete lock first (`lockAthleteUnits`). */
+const fundingForUpdate = async (tx: Tx, id: string) =>
+  (await tx.em.execute<FundingRow[]>(`${SELECT_FUNDING} AND f.id = ? FOR UPDATE OF f`, [id]))[0]!;
+
+const drawMoves = (f: FundingRow, move: keyof typeof unitMoves): UnitEntry[] =>
+  f.draws.flatMap((d) => unitMoves[move](d.grantId, d.units));
+
+const policyOf = (f: FundingRow) => bookingPolicy(f.terms);
+
+async function setFunding(
+  em: EntityManager,
+  id: string,
+  patch: {
+    status: FundingRow["status"];
+    attendanceEventId?: string | null;
+    attendanceRevision?: number | null;
+    appliedTxnId?: string | null;
+  },
+  now: Date,
+) {
+  const sets = ["status = ?", "updated_at = ?"];
+  const args: unknown[] = [patch.status, now.toISOString()];
+  if (patch.attendanceRevision !== undefined) {
+    sets.push("attendance_event_id = ?", "attendance_revision = ?", "applied_txn_id = ?");
+    args.push(
+      patch.attendanceEventId ?? null,
+      patch.attendanceRevision,
+      patch.appliedTxnId ?? null,
+    );
+  }
+  await em.execute(
+    `UPDATE booking_fundings SET ${sets.join(", ")} WHERE tenant_id = ${TENANT} AND id = ?`,
+    [...args, id],
+  );
+}
+
+// --- attendance (E.14) ------------------------------------------------------------------------
+
+export type AttendanceApplied =
+  | "consumed"
+  | "forfeited"
+  | "released"
+  | "unfunded"
+  | "stale"
+  | "no_booking";
+
+type AttendanceMessage = Pick<
+  AttendanceRecordedV1,
+  "tenantId" | "attendanceEventId" | "eventId" | "athleteId" | "status" | "revision"
+>;
+
+/**
+ * Apply one attendance outcome to the athlete's funding on that session. The funding is the
+ * live one (held / reserved), or the one an earlier revision already moved.
+ */
+export async function applyAttendance(tx: Tx, msg: AttendanceMessage): Promise<AttendanceApplied> {
+  const session = tryFromPublicId("event", msg.eventId);
+  const athlete = tryFromPublicId("athlete", msg.athleteId);
+  if (!session || !athlete) return "no_booking";
+  await lockAthleteUnits(tx, athlete);
+  const ids = await tx.em.execute<{ id: string }[]>(
+    `SELECT id::text AS id FROM booking_fundings
+      WHERE tenant_id = ${TENANT} AND session_id = ? AND athlete_id = ?
+        AND (status IN ('held', 'reserved') OR attendance_revision IS NOT NULL)
+      ORDER BY created_at DESC LIMIT 1`,
+    [session, athlete],
+  );
+  if (!ids[0]) return "no_booking";
+  const f = await fundingForUpdate(tx, ids[0].id);
+  if (f.attendance_revision !== null && msg.revision <= f.attendance_revision) return "stale";
+
+  // A correction: undo what the previous revision did, back to the reservation.
+  // shortcut: reversing a release whose unit was spent since fails at commit (bucket < 0) and the
+  // message retries; upgrade when E.16 extras can fund the corrected mark instead.
+  let status = f.status;
+  if (f.applied_txn_id) {
+    const prior = await tx.em.execute<UnitEntry[]>(
+      `SELECT grant_id::text AS "grantId", bucket, units FROM entitlement_entries
+        WHERE tenant_id = ${TENANT} AND txn_id = ?`,
+      [f.applied_txn_id],
+    );
+    await postUnits(
+      tx,
+      {
+        kind: "reverse",
+        key: entitlementKeys.reverse(f.attendance_event_id!),
+        athleteId: athlete,
+        bookingId: f.booking_id,
+        attendanceEventId: f.attendance_event_id,
+        reversesTxnId: f.applied_txn_id,
+      },
+      reverseEntries(prior),
+    );
+  }
+  // An earlier revision moved this funding off its reservation; with or without unit draws (PAYG),
+  // the correction starts from the reservation again.
+  if (f.attendance_revision !== null) status = "reserved";
+
+  const reserved = LIVE.has(status);
+  const outcome = attendanceOutcome(msg.status, reserved, policyOf(f));
+  const move =
+    outcome === "consume" || outcome === "forfeit" || outcome === "release" ? outcome : null;
+  let applied: string | null = null;
+  if (move && f.draws.length) {
+    applied = (
+      await postUnits(
+        tx,
+        {
+          kind: move,
+          key: entitlementKeys.consume(msg.attendanceEventId),
+          athleteId: athlete,
+          bookingId: f.booking_id,
+          attendanceEventId: msg.attendanceEventId,
+        },
+        drawMoves(f, move),
+      )
+    ).id;
+  }
+  await setFunding(
+    tx.em,
+    f.id,
+    {
+      status: move ? AFTER[move] : status,
+      attendanceEventId: msg.attendanceEventId,
+      attendanceRevision: msg.revision,
+      appliedTxnId: applied,
+    },
+    tx.now,
+  );
+  return move ? AFTER[move] : "unfunded";
+}
+
+const AFTER = { consume: "consumed", forfeit: "forfeited", release: "released" } as const;
+
+const attendanceOp = (msg: AttendanceMessage, op: string) =>
+  writeOp(
+    systemActor(msg.tenantId, "Attendance"),
+    { op, key: `att:${msg.attendanceEventId}`, request: msg },
+    (tx) => applyAttendance(tx, msg),
+  );
+
+export const onAttendanceRecorded = (msg: AttendanceRecordedV1) =>
+  attendanceOp(msg, "consumeAttendance").then(() => undefined);
+
+export const onAttendanceCorrected = (msg: AttendanceCorrectedV1) =>
+  attendanceOp(msg, "consumeAttendance").then(() => undefined);
+
+export const _attendanceRecorded = new Subscription(
+  attendanceRecorded,
+  "commerce-consume-attendance",
+  {
+    handler: onAttendanceRecorded,
+  },
+);
+
+export const _attendanceCorrected = new Subscription(
+  attendanceCorrected,
+  "commerce-correct-attendance",
+  { handler: onAttendanceCorrected },
+);
+
+// --- family / desk cancel (E.15) --------------------------------------------------------------
+
+/** Release before the locked deadline, else the policy's late-cancel rule. A replay is a no-op. */
+export async function applyBookingCancelled(
+  tx: Tx,
+  msg: Pick<SessionBookingChangedV1, "bookingId" | "at">,
+): Promise<"released" | "forfeited" | "noop"> {
+  const booking = tryFromPublicId("sessionBooking", msg.bookingId);
+  if (!booking) return "noop";
+  const found = await tx.em.execute<{ id: string; athlete_id: string }[]>(
+    `SELECT id::text AS id, athlete_id::text AS athlete_id FROM booking_fundings
+      WHERE tenant_id = ${TENANT} AND booking_id = ?`,
+    [booking],
+  );
+  if (!found[0]) return "noop";
+  await lockAthleteUnits(tx, found[0].athlete_id);
+  const f = await fundingForUpdate(tx, found[0].id);
+  if (!LIVE.has(f.status)) return "noop";
+  const deadline = new Date(f.cancel_deadline).toISOString();
+  const { units } = cancellationOutcome(deadline, msg.at, policyOf(f));
+  if (f.draws.length)
+    await postUnits(
+      tx,
+      {
+        kind: units,
+        key: entitlementKeys[units](booking),
+        athleteId: f.athlete_id,
+        bookingId: booking,
+      },
+      drawMoves(f, units),
+    );
+  const status = units === "release" ? "released" : "forfeited";
+  await setFunding(tx.em, f.id, { status }, tx.now);
+  return status;
+}
+
+export async function onSessionBookingChanged(msg: SessionBookingChangedV1): Promise<void> {
+  if (msg.kind !== "cancelled") return;
+  await writeOp(
+    systemActor(msg.tenantId, "Session booking"),
+    { op: "cancelBookingUnits", key: msg.dedupeKey, request: msg },
+    (tx) => applyBookingCancelled(tx, msg),
+  );
+}
+
+export const _sessionBookingChanged = new Subscription(
+  sessionBookingChanged,
+  "commerce-session-booking-units",
+  { handler: onSessionBookingChanged },
+);
+
+// --- academy cancel (E.15) --------------------------------------------------------------------
+
+/**
+ * The academy cancelled the session: every live reservation is released; a `make_up` policy also
+ * grants a make-up lot (`make_up:<booking>`, valid `creditExpiryDays`). Athletes in id order, so
+ * two cancels never deadlock on the athlete locks.
+ */
+export async function applySessionCancelled(
+  tx: Tx,
+  eventId: string,
+): Promise<{ released: number; madeUp: number }> {
+  const session = tryFromPublicId("event", eventId);
+  if (!session) return { released: 0, madeUp: 0 };
+  const live = await tx.em.execute<{ id: string; athlete_id: string }[]>(
+    `SELECT id::text AS id, athlete_id::text AS athlete_id FROM booking_fundings
+      WHERE tenant_id = ${TENANT} AND session_id = ? AND status IN ('held', 'reserved')
+      ORDER BY athlete_id, id`,
+    [session],
+  );
+  let released = 0;
+  let madeUp = 0;
+  for (const row of live) {
+    await lockAthleteUnits(tx, row.athlete_id);
+    const f = await fundingForUpdate(tx, row.id);
+    if (!LIVE.has(f.status)) continue;
+    if (f.draws.length)
+      await postUnits(
+        tx,
+        {
+          kind: "release",
+          key: entitlementKeys.release(f.booking_id),
+          athleteId: f.athlete_id,
+          bookingId: f.booking_id,
+        },
+        drawMoves(f, "release"),
+      );
+    await setFunding(tx.em, f.id, { status: "released" }, tx.now);
+    released++;
+    const policy = policyOf(f);
+    if (academyCancelOutcome(policy).makeUp && f.units > 0 && f.draws.length) {
+      const grantKey = `make_up:${f.booking_id}`;
+      const grantId = randomUUID();
+      const inserted = await tx.em.execute<{ id: string }[]>(
+        `INSERT INTO entitlement_grants (id, tenant_id, grant_key, athlete_id, payer_user_id, source,
+           units, valid_from, expires_on, granted_at)
+         VALUES (?, ${TENANT}, ?, ?, ?, 'make_up', ?, ?::date, ?::date + ?::int, ?)
+         ON CONFLICT (tenant_id, grant_key) DO NOTHING
+         RETURNING id::text AS id`,
+        [
+          grantId,
+          grantKey,
+          f.athlete_id,
+          f.payer_user_id,
+          f.units,
+          tx.today,
+          tx.today,
+          policy.creditExpiryDays,
+          tx.now.toISOString(),
+        ],
+      );
+      if (inserted[0]) {
+        await postUnits(
+          tx,
+          {
+            kind: "grant",
+            key: `grant:${grantKey}`,
+            athleteId: f.athlete_id,
+            bookingId: f.booking_id,
+          },
+          unitMoves.grant(grantId, f.units),
+        );
+        madeUp++;
+      }
+    }
+  }
+  return { released, madeUp };
+}
+
+export async function onSessionChanged(msg: SessionChangedV1): Promise<void> {
+  if (msg.kind !== "cancelled") return;
+  await writeOp(
+    systemActor(msg.tenantId, "Session cancelled"),
+    { op: "academyCancelUnits", key: msg.dedupeKey, request: msg },
+    (tx) => applySessionCancelled(tx, msg.eventId),
+  );
+}
+
+export const _sessionCancelled = new Subscription(sessionChanged, "commerce-session-cancel-units", {
+  handler: onSessionChanged,
+});

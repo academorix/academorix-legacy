@@ -46,11 +46,16 @@ export const ROUTE_FITS = {
       >
     >(true),
   tenancy: fits<Fits<Out<"tenancy">, Wire<"tenancy", "context">>>(true),
+  saveMyProfile: fits<Serves<Wire<"identity", "saveMyProfile">, Out<"saveMyProfile">>>(true),
   switchTenant: fits<Fits<Out<"switchTenant">, Wire<"identity", "switchTenant">>>(true),
   requestAccountDeletion:
     fits<Fits<Out<"requestAccountDeletion">, Wire<"identity", "requestDeletion">>>(true),
   saveScopeNode: fits<Fits<Out<"saveScopeNode">, Wire<"tenancy", "saveScopeNode">>>(true),
   setScopeLevels: fits<Fits<Out<"setScopeLevels">, Wire<"tenancy", "setScopeLevels">>>(true),
+  academyClosure: fits<Fits<Out<"academyClosure">, Wire<"tenancy", "closureStatus">>>(true),
+  closeAcademy: fits<Fits<Out<"closeAcademy">, Wire<"tenancy", "closeAcademy">>>(true),
+  cancelAcademyClosure:
+    fits<Fits<Out<"cancelAcademyClosure">, Wire<"tenancy", "cancelClosing">>>(true),
   account: fits<Fits<Out<"account">, Wire<"tenancy", "account">>>(true),
   createBusinessEntity:
     fits<Fits<Out<"createBusinessEntity">, Wire<"tenancy", "createBusinessEntity">>>(true),

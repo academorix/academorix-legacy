@@ -1,6 +1,7 @@
+import { avatarRoleForAny } from "@academorix/domain";
 import { useDemoAccounts } from "@academorix/api/react";
 import type { LookupResult } from "@academorix/identity";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, Input, Label, ListGroup, Spinner, TextField } from "heroui-native";
@@ -349,7 +350,12 @@ export default function SignIn() {
                   }}
                 >
                   <ListGroup.ItemPrefix>
-                    <Avatar firstName={first} lastName={last} seed={a.email} />
+                    <Avatar
+                      role={avatarRoleForAny(a.personas)}
+                      firstName={first}
+                      lastName={last}
+                      seed={a.email}
+                    />
                   </ListGroup.ItemPrefix>
                   <ListGroup.ItemContent>
                     <ListGroup.ItemTitle className="font-body-semibold">

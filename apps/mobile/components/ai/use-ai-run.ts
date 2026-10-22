@@ -5,7 +5,7 @@ import {
   type AssistantRunResult,
 } from "@academorix/api";
 import { useAssistantRun } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { useCallback, useRef, useState } from "react";
 
 import { useI18n } from "@/lib/i18n";

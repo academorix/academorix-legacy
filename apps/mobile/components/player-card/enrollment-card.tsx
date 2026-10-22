@@ -216,6 +216,7 @@ function Loaded({
           <Button
             variant="secondary"
             size="sm"
+            testID={`playerCard.award.${a.id}`}
             onPress={() =>
               router.push({
                 pathname: "/player-card/award-special",

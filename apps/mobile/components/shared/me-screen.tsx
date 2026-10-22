@@ -1,5 +1,6 @@
+import { avatarRoleForAny } from "@academorix/domain";
 import { useTenantContext } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, usePathname, type Href } from "expo-router";
 import { ListGroup, Skeleton } from "heroui-native";
 import {
@@ -80,6 +81,7 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
         className="items-center gap-3 pt-2"
       >
         <Avatar
+          role={avatarRoleForAny(me.grants.map((g) => g.role))}
           firstName={me.user.firstName}
           lastName={me.user.lastName}
           photoUrl={me.user.avatarUrl}

@@ -2,11 +2,11 @@ import type { ThreadSummary } from "@academorix/api";
 import { useMessageInbox } from "@academorix/api/react";
 import { router, Stack } from "expo-router";
 import { PressableFeedback } from "heroui-native";
+import { Segment } from "heroui-native-pro";
 import { BellOff, Megaphone, MessagesSquare, ShieldCheck, SquarePen } from "lucide-react-native";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 
-import { FilterChip } from "@/components/coach/filter-chip";
 import { headerAction } from "@/components/header-toolbar";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
@@ -14,6 +14,7 @@ import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { threadMatches } from "@/lib/thread-search";
 import { useSignedIn } from "@/lib/session";
 
 /*
@@ -24,10 +25,26 @@ import { useSignedIn } from "@/lib/session";
 export default function MessagesInbox() {
   const { t: tr } = useI18n();
   const [folder, setFolder] = useState<"all" | "unread">("all");
+  const [query, setQuery] = useState("");
   const inbox = useMessageInbox({ folder });
   const canCompose = inbox.data?.canCompose ?? false;
+  const unreadLabel = inbox.data?.unread
+    ? tr("mobile.messages.unreadCount", { count: inbox.data.unread })
+    : tr("mobile.messages.unread");
+  const folders = [
+    { value: "all", label: tr("mobile.messages.all") },
+    { value: "unread", label: unreadLabel },
+  ] as const;
+  // iOS: the folder filter lives in the bottom toolbar (row 4.23); Android keeps the Pro Segment.
+  const bottomToolbar = Platform.OS === "ios";
   return (
     <>
+      {/* Native header search (row 4.23); filters the loaded threads by subject or member name. */}
+      <Stack.SearchBar
+        placeholder={tr("mobile.messages.searchPlaceholder")}
+        onChangeText={(e) => setQuery(e.nativeEvent.text)}
+        onCancelButtonPress={() => setQuery("")}
+      />
       <Stack.Toolbar placement="right">
         {headerAction({
           sf: "square.and.pencil",
@@ -37,28 +54,48 @@ export default function MessagesInbox() {
           onPress: () => router.push("/messages/new"),
         })}
       </Stack.Toolbar>
+      {bottomToolbar ? (
+        <Stack.Toolbar placement="bottom">
+          <Stack.Toolbar.Menu
+            icon="tray"
+            title={tr("mobile.messages.folder")}
+            accessibilityLabel={tr("mobile.messages.folder")}
+          >
+            <Stack.Toolbar.Label>
+              {folder === "unread" ? unreadLabel : tr("mobile.messages.all")}
+            </Stack.Toolbar.Label>
+            {folders.map((f) => (
+              <Stack.Toolbar.MenuAction
+                key={f.value}
+                isOn={folder === f.value}
+                onPress={() => setFolder(f.value)}
+              >
+                {f.label}
+              </Stack.Toolbar.MenuAction>
+            ))}
+          </Stack.Toolbar.Menu>
+        </Stack.Toolbar>
+      ) : null}
       <Screen onRefresh={() => inbox.refetch()}>
-        <View className="flex-row gap-2" accessibilityRole="tablist">
-          <FilterChip
-            label={tr("mobile.messages.all")}
-            selected={folder === "all"}
-            onPress={() => setFolder("all")}
-          />
-          <FilterChip
-            label={
-              inbox.data?.unread
-                ? tr("mobile.messages.unreadCount", { count: inbox.data.unread })
-                : tr("mobile.messages.unread")
-            }
-            selected={folder === "unread"}
-            onPress={() => setFolder("unread")}
-          />
-        </View>
+        {bottomToolbar ? null : (
+          <Segment value={folder} onValueChange={(v: string) => setFolder(v as "all" | "unread")}>
+            <Segment.Group>
+              <Segment.Indicator />
+              {folders.map((f) => (
+                <Segment.Item key={f.value} value={f.value}>
+                  <Segment.Label className="font-body-semibold">{f.label}</Segment.Label>
+                </Segment.Item>
+              ))}
+            </Segment.Group>
+          </Segment>
+        )}
         <QueryState query={inbox}>
-          {(d) =>
-            d.threads.length ? (
+          {(d) => {
+            const q = query.trim().toLowerCase();
+            const threads = q ? d.threads.filter((t) => threadMatches(t, q)) : d.threads;
+            return threads.length ? (
               <View className="overflow-hidden rounded-md border border-border bg-surface">
-                {d.threads.map((t, i) => (
+                {threads.map((t, i) => (
                   <ThreadRow key={t.id} t={t} first={i === 0} />
                 ))}
               </View>
@@ -76,8 +113,8 @@ export default function MessagesInbox() {
                     : tr("mobile.messages.emptyReadOnly")
                 }
               />
-            )
-          }
+            );
+          }}
         </QueryState>
         <View className="flex-row items-start gap-2 px-1">
           <Icon as={ShieldCheck} size={16} color="muted" />

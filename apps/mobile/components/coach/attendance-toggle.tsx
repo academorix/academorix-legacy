@@ -1,5 +1,5 @@
 import type { AttendanceStatus } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Pressable, Text, View } from "react-native";
 
 import { ATTENDANCE } from "@/components/status";

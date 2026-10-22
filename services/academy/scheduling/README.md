@@ -35,7 +35,8 @@ table: [`AGENTS.md`](./AGENTS.md).
 | `sync*`, `*Info`, …    | POST   | `/internal/scheduling/*`                  | internal | read-model backfill, busy blocks, leave, occupancy, session info for other services       |
 
 **Events.** Publishes `session-changed` v1 after every write (notifications, calendar-sync and
-insights/reports subscribe), `trial-session-changed`, `roster-changed`, `record-changed` and
+insights/reports subscribe), `trial-session-changed`, `session-booking-changed` (a seat booked /
+cancelled; commerce applies the booking's locked cancel policy), `roster-changed`, `record-changed` and
 `audit-recorded`. Subscribes to people (`team-changed`, `staff-changed`, `guardian-linked`,
 `athlete-registered`, `enrollment-changed`), medical's `medical-status-changed` (eligibility),
 competition's `fixture-changed` (becomes a `match` event), facilities'

@@ -184,6 +184,69 @@ describe("templates", () => {
     }
   });
 
+  it("marketing email with blocks renders heading, button href and image alt", async () => {
+    const p = preview("marketing-campaign");
+    const blockProps = {
+      ...p,
+      body: "",
+      blocks: [
+        { t: "heading" as const, text: "Welcome to our open day" },
+        { t: "text" as const, text: "Join us this Saturday" },
+        { t: "button" as const, label: "Book now", url: "https://example.com/book" },
+        { t: "image" as const, url: "https://example.com/img.png", alt: "Taster session" },
+      ],
+    };
+    const out = await renderEmail("marketing-campaign", blockProps);
+    expect(out.html).toContain("Welcome to our open day");
+    expect(out.html).toContain('href="https://example.com/book"');
+    expect(out.html).toContain('alt="Taster session"');
+    expect(out.html).toContain("Book now");
+  });
+
+  it("script tags in text blocks are escaped (no XSS)", async () => {
+    const p = preview("marketing-campaign");
+    const evil = '<script>alert("x")</script>';
+    const blockProps = {
+      ...p,
+      body: "",
+      blocks: [{ t: "text" as const, text: evil }],
+    };
+    const out = await renderEmail("marketing-campaign", blockProps);
+    expect(out.html).not.toContain("<script>");
+    expect(out.html).toContain("&lt;script&gt;");
+  });
+
+  it("blocks and plain body both carry the unsubscribe link", async () => {
+    const p = preview("marketing-campaign");
+    // Plain body
+    const plain = await renderEmail("marketing-campaign", { ...p, blocks: null });
+    expect(plain.html).toContain(p.unsubscribeUrl);
+    // Blocks
+    const withBlocks = await renderEmail("marketing-campaign", {
+      ...p,
+      body: "",
+      blocks: [{ t: "text" as const, text: "Hello" }],
+    });
+    expect(withBlocks.html).toContain(p.unsubscribeUrl);
+  });
+
+  it("rendering the same props twice yields identical HTML (preview equals send)", async () => {
+    const p = preview("marketing-campaign");
+    const blockProps = {
+      ...p,
+      body: "",
+      blocks: [
+        { t: "heading" as const, text: "Test" },
+        { t: "divider" as const },
+        { t: "text" as const, text: "Content" },
+      ],
+    };
+    const first = await renderEmail("marketing-campaign", blockProps);
+    const second = await renderEmail("marketing-campaign", blockProps);
+    expect(first.html).toBe(second.html);
+    expect(first.text).toBe(second.text);
+  });
+
   it("the incident report never names the child", async () => {
     const out = await renderEmail("incident-report", preview("incident-report"));
     expect(Object.keys(preview("incident-report"))).not.toContain("athleteName");

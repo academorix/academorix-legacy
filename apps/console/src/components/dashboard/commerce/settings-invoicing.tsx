@@ -13,6 +13,7 @@ import { parseZatcaQr, ZATCA_QR_TAGS, type OrderId } from "@academorix/domain";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useMemo, useState } from "react";
+import { Outlet } from "react-router";
 
 import { useLabel, useT } from "@/lib/i18n";
 
@@ -24,6 +25,7 @@ import {
   SettingsFields,
   SettingsPage,
 } from "../settings/kit";
+import { BusinessEntitiesCard } from "../settings/organization-page";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { Bound, fieldErrors, humanize, money, useCommerceToasts } from "./kit";
 
@@ -708,6 +710,7 @@ export function InvoicingSettingsPage() {
       {!s.can.edit ? (
         <ReadOnlyNote>{t("console.commerce.settings.invoicing.readOnly")}</ReadOnlyNote>
       ) : null}
+      <BusinessEntitiesCard />
       <SettingsCard
         flush
         helper={t("console.commerce.settings.invoicing.entities.helper")}
@@ -821,6 +824,7 @@ export function InvoicingSettingsPage() {
           title={t("console.commerce.settings.invoicing.zatca.title")}
         />
       )}
+      <Outlet />
     </SettingsPage>
   );
 }

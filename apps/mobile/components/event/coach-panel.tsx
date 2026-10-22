@@ -123,12 +123,14 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
             description: reason.trim(),
           });
         },
-        onError: (e) =>
+        onError: (e) => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           toast.show({
             variant: "danger",
             label: t("mobile.event.coach.cancelFailed"),
             description: e instanceof Error ? e.message : undefined,
-          }),
+          });
+        },
       },
     );
   };

@@ -15,12 +15,13 @@ const MAX_MESSAGE = 300;
 
 /** An error message with emails, person ids, dates and long digit runs replaced by `[redacted]`. */
 export function scrubMessage(value: string): string {
+  // Redact before capping: a cut through an email or number would leave a part the patterns miss.
   return value
-    .slice(0, MAX_MESSAGE)
     .replace(EMAIL_G, REDACTED)
     .replace(PERSON_ID_G, REDACTED)
     .replace(ISO_DATE_G, REDACTED)
-    .replace(DIGIT_RUN_G, REDACTED);
+    .replace(DIGIT_RUN_G, REDACTED)
+    .slice(0, MAX_MESSAGE);
 }
 
 /** A URL reduced to its origin and a normalised path: no query, no fragment, no ids. */

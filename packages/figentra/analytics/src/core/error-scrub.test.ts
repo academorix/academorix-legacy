@@ -19,6 +19,12 @@ describe("scrubMessage", () => {
   it("caps the length", () => {
     expect(scrubMessage("x".repeat(1000)).length).toBe(300);
   });
+
+  it("redacts a value that straddles the length cap", () => {
+    const out = scrubMessage(`${"x".repeat(290)} sam@example.com`);
+    expect(out).not.toMatch(/sam@/);
+    expect(out.length).toBeLessThanOrEqual(300);
+  });
 });
 
 describe("scrubUrl", () => {

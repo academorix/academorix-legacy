@@ -16221,6 +16221,17 @@
   "mobile.staff.today.alerts": "Оповещения",
   "mobile.staff.today.alertsUnread": "{count, plural, one {# непрочитанное} few {# непрочитанных} many {# непрочитанных} other {# непрочитанного}}",
   "mobile.staff.today.alertsNone": "Новых оповещений нет",
+  "mobile.tab.athletes": "Спортсмены",
+  "mobile.tab.incidents": "Инциденты",
+  "mobile.staff.openInConsole": "Открыть в консоли",
+  "mobile.staff.openInConsoleHint": "Открывает эту запись в веб-консоли",
+  "mobile.staff.athletes.search": "Поиск спортсменов по имени",
+  "mobile.staff.athletes.emptyTitle": "Спортсмены не найдены",
+  "mobile.staff.athletes.emptyBody": "Проверьте написание или введите часть имени.",
+  "mobile.staff.athletes.age": "Возраст {age}",
+  "mobile.staff.athletes.more": "{count, plural, one {Ещё # совпадение. Уточните имя.} few {Ещё # совпадения. Уточните имя.} many {Ещё # совпадений. Уточните имя.} other {Ещё # совпадения. Уточните имя.}}",
+  "mobile.staff.athlete.title": "Спортсмен",
+  "mobile.staff.athlete.guardians": "Опекуны",
   "mobile.switchProfile.firstRun.title": "Выберите режим",
   "mobile.switchProfile.firstRun.body": "У вас несколько ролей в этой академии. Выберите, с какого режима начать. Переключиться можно в любой момент в профиле."
 }

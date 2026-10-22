@@ -16221,6 +16221,17 @@
   "mobile.staff.today.alerts": "Alerts",
   "mobile.staff.today.alertsUnread": "{count, plural, one {# unread} other {# unread}}",
   "mobile.staff.today.alertsNone": "You are all caught up",
+  "mobile.tab.athletes": "Athletes",
+  "mobile.tab.incidents": "Incidents",
+  "mobile.staff.openInConsole": "Open in console",
+  "mobile.staff.openInConsoleHint": "Opens this record in the web console",
+  "mobile.staff.athletes.search": "Search athletes by name",
+  "mobile.staff.athletes.emptyTitle": "No athletes found",
+  "mobile.staff.athletes.emptyBody": "Check the spelling or try part of the name.",
+  "mobile.staff.athletes.age": "Age {age}",
+  "mobile.staff.athletes.more": "{count, plural, one {# more match. Type more of the name to narrow it down.} other {# more matches. Type more of the name to narrow them down.}}",
+  "mobile.staff.athlete.title": "Athlete",
+  "mobile.staff.athlete.guardians": "Guardians",
   "mobile.switchProfile.firstRun.title": "Choose your view",
   "mobile.switchProfile.firstRun.body": "You have more than one role at this academy. Pick the view to open with. You can switch any time from your profile."
 }

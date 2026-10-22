@@ -2,6 +2,8 @@
 
 Status: owner-approved 2026-10-15 (BACKLOG 2.6). Implementation: slices 1–3 shipped (`services/platform/tenancy/erasure.ts`: `closing`, and the hourly sweep that publishes `due`; `services/platform/settings/erasure.ts`: the first per-service handler); the other services' handlers follow. The owner closes, follows and cancels a closure in the console under Settings → Data & privacy → Close academy (`GET /tenancy/close` reads the state).
 
+An append-only table is erased only when its trigger allows `DELETE` under `app.erasing = 'on'` for the erasing tenant (settings `2_erasure`, people `10_erasure`); a table without that exemption is reported as retained in the handler's log.
+
 An academy (tenant) is the isolation boundary. Closing it removes its data in a defined order, with a grace period, an audit trail and statutory carve-outs.
 
 ## Who can start it

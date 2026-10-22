@@ -27,7 +27,7 @@ import {
   type TillMovement,
 } from "./entities";
 import { getOrm } from "./orm";
-import { tillReviewThreshold } from "./settings-read";
+import { receiptPrefix, tillReviewThreshold } from "./settings-read";
 import { deskDay } from "./shared";
 import type {
   TillDayWire,
@@ -86,7 +86,7 @@ function movementWire(m: TillMovement): TillMovementWire {
     invoiceNumber: m.invoiceNumber ?? null,
     payerName: m.payerName ?? null,
     reference: m.reference ?? null,
-    receiptNumber: m.receiptSeq ? receiptNumber(m.receiptSeq) : null,
+    receiptNumber: m.receiptNumber ?? null,
     at: m.at.toISOString(),
     byName: m.byName,
   };
@@ -340,6 +340,8 @@ export const takeTillPayment = api(
           const orm = await getOrm();
           const till = await withTenant(orm, a, (em) => openTillOf(em, a));
           if (!till) throw APIError.failedPrecondition("Open your till before taking a payment");
+          // Read before taking money: unreadable settings refuse the payment, not just the receipt.
+          const prefix = await receiptPrefix();
           const before = await commerce.adminOrder({ id: req.orderId });
           // Cash without a slip number: the order number is the commerce reference.
           const reference = req.reference.trim() || before.number;
@@ -378,6 +380,7 @@ export const takeTillPayment = api(
               payerName: after.payer.name,
               reference,
               receiptSeq: n,
+              receiptNumber: receiptNumber(n, prefix),
               at: new Date(),
               byUserId: a.userID as never,
               byName: a.displayName,
@@ -391,7 +394,7 @@ export const takeTillPayment = api(
             target: {
               type: "cashier_session",
               id: till.id,
-              label: m.receiptSeq ? receiptNumber(m.receiptSeq) : till.cashierName,
+              label: m.receiptNumber ?? till.cashierName,
             },
             changes: [
               { field: "orderId", after: after.id, class: "public" },
@@ -601,10 +604,10 @@ export const tillReceipt = api(
           id: req.movementId as never,
           kind: "payment",
         });
-        if (!m || !m.receiptSeq) throw APIError.notFound("receipt not found");
+        if (!m || !m.receiptNumber) throw APIError.notFound("receipt not found");
         return {
           ...movementWire(m),
-          receiptNumber: receiptNumber(m.receiptSeq),
+          receiptNumber: m.receiptNumber,
           academyName: tenant.name,
         };
       });

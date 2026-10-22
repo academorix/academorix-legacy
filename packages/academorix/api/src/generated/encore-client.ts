@@ -23717,7 +23717,16 @@ export namespace identity {
             firstName: string
             lastName: string
             email: string
+            /**
+             * The verified phone (E.164) attached through the phone-code flow; null until then.
+             */
             phone: string | null
+
+            /**
+             * What the member asked to be called (spec 057 V.35); null until set.
+             */
+            preferredName: string | null
+
             avatarUrl: string | null
             locale: "en" | "ar" | "ru"
             /**
@@ -23767,6 +23776,10 @@ export namespace identity {
 
     export interface MyAppearanceResponse {
         appearance: UserAppearanceWire | null
+    }
+
+    export interface MyProfileResponse {
+        preferredName: string | null
     }
 
     export interface MySecurityWire {
@@ -23998,6 +24011,11 @@ export namespace identity {
         textSize?: string
     }
 
+    export interface SaveMyProfileRequest {
+        idempotencyKey: string
+        preferredName: string | null
+    }
+
     export interface SignInEventWire {
         /**
          * ISO time of the sign-in.
@@ -24114,6 +24132,7 @@ export namespace identity {
             this.resetPassword = this.resetPassword.bind(this)
             this.revokeApiKey = this.revokeApiKey.bind(this)
             this.saveMyAppearance = this.saveMyAppearance.bind(this)
+            this.saveMyProfile = this.saveMyProfile.bind(this)
             this.signupOutbox = this.signupOutbox.bind(this)
             this.signupStatus = this.signupStatus.bind(this)
             this.switchTenant = this.switchTenant.bind(this)
@@ -24411,6 +24430,25 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/identity/me/appearance`, JSON.stringify(body), {headers})
             return await resp.json() as MyAppearanceResponse
+        }
+
+        /**
+         * `PATCH /identity/me/profile`
+         */
+        public async saveMyProfile(params: SaveMyProfileRequest): Promise<MyProfileResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                preferredName: params.preferredName,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/identity/me/profile`, JSON.stringify(body), {headers})
+            return await resp.json() as MyProfileResponse
         }
 
         public async signupOutbox(params: SignupOutboxRequest): Promise<SignupOutboxResponse> {

@@ -44,7 +44,14 @@ import {
   type Plan,
 } from "./entities";
 import { issuerView, resolveIssuer, type IssuerViewWire } from "./issuer";
-import { allocate, grantsRemaining, post, trialBalance, walletBalance } from "./ledger";
+import {
+  allocate,
+  grantsRemaining,
+  invoiceDeskRounding,
+  post,
+  trialBalance,
+  walletBalance,
+} from "./ledger";
 import { tenantRoot, userActor, writeOp, type Tx } from "./op";
 import {
   createOrder,
@@ -115,6 +122,7 @@ import type {
   DiscountWire,
   InvoiceWire,
   LedgerSummaryWire,
+  Money,
   PayerRefWire,
   ProductWire,
   QuotedLineWire,
@@ -519,7 +527,7 @@ export const recordDeskPayment = api(
   },
   async (
     req: Idem & { id: string; method: "cash" | "card_terminal"; reference: string },
-  ): Promise<OrderViewOutWire> =>
+  ): Promise<OrderViewOutWire & { deskTaken: Money }> =>
     guard(async () => {
       const a = me();
       staff(a, "payments.record_desk"); // permission before any lookup: no existence leak
@@ -568,7 +576,16 @@ export const recordDeskPayment = api(
           return orderView(tx.em, o, viewer(a, o.scopePath), tx.today);
         },
       );
-      return orderDetail(a, req.id);
+      const v = await orderDetail(a, req.id);
+      // What the drawer / terminal took: the receivable credit plus any cash rounding (the till
+      // records this, so cash_desk, the till's expected cash and the drawer agree).
+      const rounding = v.invoiceId
+        ? await read(a, (em) => invoiceDeskRounding(em, v.invoiceId!))
+        : 0;
+      return {
+        ...v,
+        deskTaken: money((v.paidAtDesk?.amountMinor ?? 0) + rounding, v.currency),
+      };
     }),
 );
 

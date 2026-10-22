@@ -3044,6 +3044,7 @@
   "console.commerce.takePayment.approvalCode": "Terminal approval code",
   "console.commerce.takePayment.cash": "Cash",
   "console.commerce.takePayment.cashLower": "cash",
+  "console.commerce.takePayment.cashRounded": "Cash is rounded: collect {amount} (amount due {due}).",
   "console.commerce.takePayment.change": "Change to give: {amount}",
   "console.commerce.takePayment.error.failed": "Couldn't record the payment",
   "console.commerce.takePayment.error.receipt": "Enter the receipt number.",

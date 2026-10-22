@@ -18086,6 +18086,12 @@ export namespace commerce {
             takePayment: boolean
             openCase: boolean
         }
+
+        /**
+         * Cash to collect at the desk: the amount due rounded to the branch's cash step. Only when the viewer can take payment.
+         */
+        cashDue?: Money
+
         refundable: Money
         timeline: {
             status: string

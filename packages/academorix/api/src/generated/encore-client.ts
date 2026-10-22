@@ -6986,8 +6986,8 @@ export namespace scheduling {
 
         /**
          * `PUT /session-bookings/:id/cancel` — release the seat before the session starts (the same
-         * people who book). Cancelling a cancelled booking is a no-op. The late-cancel / no-show
-         * outcome by the locked policy version is spec 058 E.15.
+         * people who book). Cancelling a cancelled booking is a no-op. `session-booking-changed`
+         * carries the cancel time; commerce applies the late-cancel rule of the locked policy version.
          */
         public async cancelSessionBooking(id: string, params: {
     idempotencyKey: string
@@ -10002,6 +10002,13 @@ export namespace development {
         }
     }
 
+    export interface CardAvatarWire {
+        athleteId: string
+        modelFileId: string
+        renderFileId: string
+        createdAt: string
+    }
+
     export interface CardEvolutionWire {
         from: string
         to: string
@@ -10128,6 +10135,14 @@ export namespace development {
          * The viewer may share / unshare it (the author, or staff who may assess on its team).
          */
         canShare: boolean
+    }
+
+    export interface CreateCardAvatarRequest {
+        idempotencyKey: string
+        /**
+         * The consented photo, uploaded by the caller to platform/files (`card_photo`).
+         */
+        photoFileId: string
     }
 
     export interface CreateGoalRequest {
@@ -10987,6 +11002,7 @@ export namespace development {
             this.cheerGoal = this.cheerGoal.bind(this)
             this.coachNotes = this.coachNotes.bind(this)
             this.confirmMilestone = this.confirmMilestone.bind(this)
+            this.createCardAvatar = this.createCardAvatar.bind(this)
             this.createGoal = this.createGoal.bind(this)
             this.createShareLink = this.createShareLink.bind(this)
             this.decideGoal = this.decideGoal.bind(this)
@@ -11271,6 +11287,26 @@ export namespace development {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/development/goals/${encodeURIComponent(goalId)}/confirm`, undefined, {headers})
             return await resp.json() as GoalDetailWire
+        }
+
+        /**
+         * Make (or remake) the athlete's stylised avatar. The athlete's coaches or guardians, only while
+         * photo consent is granted — the same rule as the card photo.
+         */
+        public async createCardAvatar(athleteId: string, params: CreateCardAvatarRequest): Promise<CardAvatarWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                photoFileId: params.photoFileId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/development/athletes/${encodeURIComponent(athleteId)}/card-avatar`, JSON.stringify(body), {headers})
+            return await resp.json() as CardAvatarWire
         }
 
         /**
@@ -25291,7 +25327,8 @@ export namespace notifications {
         }
 
         /**
-         * `POST /notifications/push-devices` — register an Expo push token for the caller.
+         * `POST /notifications/push-devices` — register the caller's device: an Expo push token (mobile)
+         * or a browser PushSubscription encoded by `webPushToken` (console PWA, row 11.17).
          */
         public async registerPushDevice(params: {
     idempotencyKey: string
@@ -25745,6 +25782,10 @@ export namespace ocr {
         idempotencyKey: string
     }
 
+    export interface TransitionRequest {
+        idempotencyKey: string
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -25754,6 +25795,7 @@ export namespace ocr {
             this.discardJob = this.discardJob.bind(this)
             this.editField = this.editField.bind(this)
             this.getJob = this.getJob.bind(this)
+            this.retryJob = this.retryJob.bind(this)
             this.submitJob = this.submitJob.bind(this)
         }
 
@@ -25798,6 +25840,17 @@ export namespace ocr {
         public async getJob(id: string): Promise<OcrJobWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/ocr/jobs/${encodeURIComponent(id)}`)
+            return await resp.json() as OcrJobWire
+        }
+
+        public async retryJob(id: string, params: TransitionRequest): Promise<OcrJobWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/ocr/jobs/${encodeURIComponent(id)}/retry`, undefined, {headers})
             return await resp.json() as OcrJobWire
         }
 
@@ -28139,6 +28192,12 @@ export namespace tenancy {
         country: string
         language: string
         slug: string
+        /**
+         * Optional ad attribution from the sign-up page; ignored without `advertising: true`.
+         */
+        attribution?: SignupAttribution
+
+        userAgent?: string
     }
 
     export interface CreateEntityRequest {
@@ -28322,9 +28381,25 @@ export namespace tenancy {
         finishedAt: string | null
         result: DemoRunResult | null
         /**
-         * A failed run's message (never a credential).
+         * A failed run's message (never a credential); a failed step is named in it.
          */
         error: string | null
+
+        /**
+         * The step last begun (`tenancy.elite`, `area.money`, `coverage` …); null while queued.
+         */
+        currentStep: string | null
+
+        /**
+         * Steps finished so far, of `stepsTotal` (null while queued).
+         */
+        stepsDone: number
+
+        stepsTotal: number | null
+        /**
+         * Every step start and end; a run with no heartbeat for 10 minutes is "interrupted".
+         */
+        heartbeatAt: string | null
     }
 
     export interface DemoWorldResult {
@@ -28695,6 +28770,31 @@ export namespace tenancy {
     }
 
     export type SettingsValue = string | number | boolean | string[] | null
+
+    /**
+     * What the sign-up client may send. Every field is untrusted input.
+     */
+    export interface SignupAttribution {
+        /**
+         * The visitor's Advertising consent answer on the sign-up page. Only `true` counts.
+         */
+        advertising?: boolean
+
+        /**
+         * Meta browser id cookie `_fbp` (`fb.1.<ms>.<random>`).
+         */
+        fbp?: string
+
+        /**
+         * Meta click id cookie `_fbc` (`fb.1.<ms>.<fbclid>`).
+         */
+        fbc?: string
+
+        /**
+         * GA4 client id from the `_ga` cookie (`<random>.<seconds>`).
+         */
+        gaClientId?: string
+    }
 
     export interface SlugAvailabilityWire {
         slug: string
@@ -29595,15 +29695,17 @@ export namespace tenancy {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
+                "user-agent":      params.userAgent,
             })
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                country:  params.country,
-                language: params.language,
-                name:     params.name,
-                slug:     params.slug,
-                sports:   params.sports,
+                attribution: params.attribution,
+                country:     params.country,
+                language:    params.language,
+                name:        params.name,
+                slug:        params.slug,
+                sports:      params.sports,
             }
 
             // Now make the actual call to the API

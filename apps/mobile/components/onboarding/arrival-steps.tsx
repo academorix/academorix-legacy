@@ -239,6 +239,7 @@ function ChildrenStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
                     className="flex-1"
                     size="md"
                     variant="secondary"
+                    testID={`arrival.children.mine.${a.id}`}
                     accessibilityLabel={t("mobile.arrival.children.mineA11y", {
                       name: a.firstName,
                     })}

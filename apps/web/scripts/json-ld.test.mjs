@@ -2,7 +2,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { breadcrumbLd, faqLd, mobileAppLd, websiteLd } from "../lib/marketing/ld.ts";
+import {
+  breadcrumbLd,
+  faqLd,
+  ldPrice,
+  mobileAppLd,
+  offersLd,
+  organizationLd,
+  softwareAppLd,
+  websiteLd,
+} from "../lib/marketing/ld.ts";
 
 test("breadcrumb positions are 1-based and ordered", () => {
   const ld = breadcrumbLd([
@@ -30,6 +39,59 @@ test("mobile app drops non-https store links", () => {
   assert.equal(app(["https://s.test/a"]).installUrl, "https://s.test/a");
 });
 
+const ORG = {
+  name: "A",
+  url: "https://a.test",
+  logo: "https://a.test/logo.svg",
+  description: "d",
+  email: "hi@a.test",
+};
+
+const PLANS = [
+  { name: "Starter", monthly: { USD: 6800, AED: 25000 } },
+  { name: "Pro", monthly: { USD: 12250 } },
+  { name: "Enterprise", monthly: null, fromPrice: { USD: 68100 } },
+];
+
+test("organization drops an empty sameAs", () => {
+  assert.equal("sameAs" in organizationLd({ ...ORG, sameAs: [] }), false);
+  assert.deepEqual(organizationLd({ ...ORG, sameAs: ["https://x.test/a"] }).sameAs, [
+    "https://x.test/a",
+  ]);
+});
+
+test("prices are decimal strings from minor units", () => {
+  assert.equal(ldPrice(2900), "29");
+  assert.equal(ldPrice(50), "0.50");
+  assert.equal(ldPrice(12250), "122.50");
+});
+
+test("offers roll up per currency; a from-price plan carries minPrice", () => {
+  const usd = offersLd(PLANS, "USD", "https://a.test/pricing");
+  assert.equal(usd["@type"], "AggregateOffer");
+  assert.equal(usd.lowPrice, "68");
+  assert.equal(usd.highPrice, "122.50");
+  assert.equal(usd.offerCount, 3);
+  const enterprise = usd.offers[2];
+  assert.equal(enterprise.price, undefined);
+  assert.equal(enterprise.priceSpecification.minPrice, "681");
+});
+
+test("a plan missing the currency is skipped, never NaN", () => {
+  const aed = offersLd(PLANS, "AED", "https://a.test/pricing");
+  assert.equal(aed.offerCount, 1);
+  assert.equal(aed.lowPrice, "250");
+  assert.equal(aed.highPrice, "250");
+});
+
+test("no priced plan falls back to a bare Offer", () => {
+  assert.deepEqual(offersLd([], "USD", "https://a.test/pricing"), {
+    "@type": "Offer",
+    url: "https://a.test/pricing",
+    priceCurrency: "USD",
+  });
+});
+
 /**
  * Required properties per schema.org type (Google rich-result rules). A builder whose node
  * lacks one fails CI here instead of silently dropping out of search results.
@@ -42,6 +104,11 @@ const REQUIRED = {
   FAQPage: ["mainEntity"],
   Question: ["name", "acceptedAnswer"],
   Answer: ["text"],
+  Organization: ["name", "url", "logo"],
+  SoftwareApplication: ["name", "operatingSystem", "applicationCategory", "offers"],
+  Offer: ["url", "priceCurrency"],
+  AggregateOffer: ["lowPrice", "highPrice", "priceCurrency", "offerCount"],
+  UnitPriceSpecification: ["priceCurrency", "unitCode"],
 };
 
 /** Every problem in a JSON-LD tree: unknown types, missing or empty required properties. */
@@ -69,6 +136,13 @@ test("every builder emits schema.org nodes with their required properties", () =
     breadcrumbLd([{ name: "Home", url: "https://a.test/" }]),
     mobileAppLd({ name: "A", description: "d", stores: [] }),
     faqLd([{ q: "Why?", a: "Because." }]),
+    organizationLd({ ...ORG, sameAs: ["https://x.test/a"] }),
+    softwareAppLd({
+      name: "A",
+      url: "https://a.test",
+      description: "d",
+      offers: offersLd(PLANS, "USD", "https://a.test/pricing"),
+    }),
   ];
   for (const n of nodes) assert.equal(n["@context"], "https://schema.org");
   assert.deepEqual(schemaErrors(nodes), []);

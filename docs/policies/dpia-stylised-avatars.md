@@ -1,7 +1,9 @@
 # DPIA note: stylised player avatars (row 12.25)
 
 Status: **draft, needs owner sign-off before any real provider is wired.** Today only the
-contract and a local fake exist (`packages/academorix/domain/src/avatars.ts`).
+contract and a local fake exist (`packages/academorix/domain/src/avatars.ts`); the
+development service runs the pipeline against that fake (`services/coaching/development/api-avatars.ts`:
+consent check, stylised-only check, two private file slots, deletion on consent withdrawal).
 
 ## Processing
 

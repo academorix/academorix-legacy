@@ -1,4 +1,4 @@
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { DataNum } from "@/components/ui/typography";

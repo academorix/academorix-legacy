@@ -35,6 +35,7 @@ import { NotificationTaps, PrivacyCover, useSettlePendingLink } from "@/lib/deep
 import { api } from "@/lib/api";
 import { withErrorReporting } from "@/lib/error-reporting";
 import { applyStoredAppearance } from "@/lib/appearance";
+import { MotionConfig } from "@/lib/motion";
 import { PreferencesSync } from "@/lib/preferences-sync";
 import { APP_ENV, CONFIG_ERROR } from "@/lib/config";
 import { backend } from "@/lib/live";
@@ -780,6 +781,7 @@ function SessionThemeRuntime({ children }: { children: ReactNode }) {
     <ThemeRuntime signedIn={signedIn}>
       {/* Language, digits and analytics consent follow the member across devices. */}
       {signedIn ? <PreferencesSync /> : null}
+      <MotionConfig />
       {children}
     </ThemeRuntime>
   );

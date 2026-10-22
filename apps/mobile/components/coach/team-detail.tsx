@@ -228,6 +228,7 @@ function RosterRow({ r, first }: { r: RosterEntry; first: boolean }) {
   const name = `${r.athlete.firstName} ${r.athlete.lastName}`;
   return (
     <PressableFeedback
+      testID={`team.athlete.${r.athlete.id}`}
       accessibilityRole="button"
       accessibilityLabel={t(
         role ? "mobile.coach.team.rowLabelWithRole" : "mobile.coach.team.rowLabel",

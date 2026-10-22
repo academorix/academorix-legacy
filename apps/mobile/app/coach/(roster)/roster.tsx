@@ -45,6 +45,7 @@ function TeamCard({
     : null;
   return (
     <PressableFeedback
+      testID={`roster.team.${team.id}`}
       accessibilityRole="button"
       accessibilityLabel={t("mobile.coach.roster.cardA11y", {
         team: team.name,

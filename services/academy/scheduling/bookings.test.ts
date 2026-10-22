@@ -1,8 +1,9 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { scheduling } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { SessionBookingRow } from "./entities";
+import { sessionBookingChanged } from "./events";
 import { getOrm } from "./orm";
 import { oneOff, opsWorld, type OpsWorld } from "./test-world";
 
@@ -118,11 +119,21 @@ describe("session bookings", () => {
         ),
       ),
     ).toBe("not_found");
+    const published = vi.spyOn(sessionBookingChanged, "publish").mockResolvedValue("msg");
     const c = await scheduling.cancelSessionBooking(
       { idempotencyKey: idem(), id: mine.id, reason: "Sick" },
       { authData: w.guardian },
     );
     expect(c).toMatchObject({ status: "cancelled", cancelReason: "Sick" });
+    // Commerce judges a late cancel on `at`, so it is the cancel time, not the delivery time.
+    expect(published).toHaveBeenCalledTimes(1);
+    expect(published.mock.calls[0]![0]).toMatchObject({
+      kind: "cancelled",
+      bookingId: mine.id,
+      athleteId: mine.athleteId,
+      at: c.cancelledAt,
+      dedupeKey: `session-booking.cancelled:${mine.id}`,
+    });
     expect(
       (
         await scheduling.cancelSessionBooking(
@@ -133,6 +144,9 @@ describe("session bookings", () => {
     ).toBe("cancelled");
     const after = await scheduling.sessionBookings({ id: session }, { authData: w.owner });
     expect(after.seats).toMatchObject({ booked: 1, left: 1 });
+    // The no-op second cancel published nothing.
+    expect(published).toHaveBeenCalledTimes(1);
+    published.mockRestore();
   });
 });
 

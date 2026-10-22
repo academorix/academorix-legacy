@@ -2,7 +2,7 @@ import { useInvoicePdf } from "@academorix/api/react";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
 import type { Id } from "@academorix/domain";
 import { File, Paths } from "expo-file-system";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Button } from "heroui-native";
 import { FileText } from "lucide-react-native";
 import { Platform, Share } from "react-native";

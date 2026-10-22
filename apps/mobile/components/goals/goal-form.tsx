@@ -9,7 +9,7 @@ import {
   type GoalType,
   type Id,
 } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button, CloseButton, Input, Label, TextArea, TextField } from "heroui-native";
 import { NumberStepper, Segment, Stepper } from "heroui-native-pro";

@@ -136,6 +136,38 @@ describe("no child PII — redaction", () => {
     ).toEqual({ sent: 3, conflicts: 1 });
   });
 
+  it("domain events (row 20.16): a public invoice id, a sport key and an amount; never who", () => {
+    const paid = sanitizeProps(ACADEMORIX_EVENTS.invoice_paid, {
+      invoice_id: "inv_2026_001",
+      currency: "AED",
+      amount_minor: 45000,
+      method: "bank_transfer",
+      payer_name: "Reem",
+      athlete_id: "ath_adam",
+    });
+    expect(paid.props).toEqual({
+      invoice_id: "inv_2026_001",
+      currency: "AED",
+      amount_minor: 45000,
+      method: "bank_transfer",
+    });
+    expect(paid.dropped.sort()).toEqual(["athlete_id", "payer_name"]);
+    // A person id smuggled into the invoice id is redacted, not sent.
+    expect(sanitizeProps(ACADEMORIX_EVENTS.invoice_paid, { invoice_id: "per_9" }).props).toEqual({
+      invoice_id: REDACTED,
+    });
+
+    const reg = sanitizeProps(ACADEMORIX_EVENTS.athlete_registered, {
+      sport: "football",
+      source: "import",
+      first_name: "Adam",
+    });
+    expect(reg.props).toEqual({ sport: "football", source: "import" });
+    expect(
+      sanitizeProps(ACADEMORIX_EVENTS.athlete_registered, { sport: "ath_adam" }).props.sport,
+    ).toBe(REDACTED);
+  });
+
   it("never lets a person id through, even into an id property", () => {
     const spec = { thing: p.id() };
     expect(sanitizeProps(spec, { thing: "ath_adam" }).props.thing).toBe(REDACTED);

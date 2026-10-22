@@ -17,7 +17,7 @@ export function StaffPhoto({ row }: { row: AdminStaffRow }) {
   const set = useSetStaffPhoto();
   const name = row.staff.displayName;
   const photoId = row.staff.photoFileId ?? null;
-  const url = useFileDownloadUrl(photoId);
+  const url = useFileDownloadUrl(photoId, "256");
   // The server checks `structure.edit`, the file's purpose and uploader; a refusal is toasted.
   const save = (fileId: NonNullable<AdminStaffRow["staff"]["photoFileId"]> | null) =>
     set.mutate({ staffId: row.staff.id, fileId }, { onError: (e) => notify.apiError(e) });

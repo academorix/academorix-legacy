@@ -39,6 +39,7 @@ import { planWire } from "./views";
 import { reconcileTenant } from "./reconcile";
 import { regionalPlanPrice } from "./region-price";
 import { expireCredit } from "./wallet";
+import { grantAllowanceForCycle } from "./entitlements/units";
 import { submitDue } from "./zatca/einvoice";
 import type { MembershipWire } from "./wire";
 import { membershipWire } from "./api-family";
@@ -187,6 +188,7 @@ export async function startMembershipCore(
         updatedAt: tx.now,
       });
       await tx.em.flush();
+      await grantAllowanceForCycle(tx, m, req.startsOn, periodEnd);
       const s = await loadSettings(tx.em);
       const sibling = Math.round((req.priceMinor * (req.siblingDiscountBps ?? 0)) / 10_000);
       const promo = req.promoCode?.trim()
@@ -377,6 +379,8 @@ export async function billMemberships(tenantId: string, day: string): Promise<nu
         row.currentPeriodEnd = end;
         row.nextBillOn = next;
         row.updatedAt = tx.now;
+        // Spec 058 E.9: the new cycle's allowance (keyed per cycle, so a rerun grants once).
+        await grantAllowanceForCycle(tx, row, start, end);
         n++;
       },
     );
@@ -413,7 +417,7 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
           inv.status = "overdue";
           await tx.emit({
             topic: "invoice-changed",
-            message: invoiceEvent(tx, inv, "overdue", due),
+            message: await invoiceEvent(tx, inv, "overdue", due),
           });
           if (inv.membershipId) {
             const m = await em.findOne(MembershipRow, { id: inv.membershipId as never });
@@ -448,7 +452,7 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
           if (step.action === "reminder" || step.action === "final_notice")
             await tx.emit({
               topic: "invoice-changed",
-              message: invoiceEvent(
+              message: await invoiceEvent(
                 tx,
                 inv,
                 "reminder",

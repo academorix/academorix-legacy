@@ -89,4 +89,9 @@ export const ONBOARDING_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> }
     impl: (c) => (i) =>
       wire(c.enc.onboarding.removeOnboardingSample({ idempotencyKey: i.idempotencyKey })),
   },
+  onboardingAnalytics: {
+    service: "onboarding",
+    endpoint: "GET /onboarding/analytics",
+    impl: (c) => (journey) => wire(c.enc.onboarding.onboardingAnalytics({ journey })),
+  },
 };

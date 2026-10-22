@@ -1,7 +1,7 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import type { AnalyticsOverview } from "@academorix/api";
 import { useAnalyticsOverview } from "@academorix/api/react";
-import type { DashboardWidgetInstance } from "@academorix/domain";
+import type { DashboardWidgetInstance, WidgetConfig } from "@academorix/domain";
 import { roleCan } from "@academorix/iam";
 import { useActiveScope, useScopeLevels } from "@academorix/tenancy";
 import { Button } from "@heroui/react";
@@ -22,7 +22,11 @@ import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
 
 import { OnboardingChecklist } from "../onboarding/onboarding-checklist";
 import { FamiliesToChase } from "../families/families-to-chase";
-import { DashboardStudio, type DashboardWidget } from "../studio/dashboard-studio";
+import {
+  DashboardStudio,
+  type DashboardWidget,
+  type DashboardWidgetSetting,
+} from "../studio/dashboard-studio";
 import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
 import { ChartCard } from "./chart-card";
 import { BarsChart, TrendChart } from "./charts";
@@ -41,6 +45,20 @@ import { useAnalyticsScope } from "./scope";
  */
 
 const link = "type-small text-link underline-offset-4 hover:underline";
+
+/** Period choices: the most recent N points of the overview series. */
+const WEEKS = ["4", "8", "12"] as const;
+const MONTHS = ["3", "6"] as const;
+type Weeks = (typeof WEEKS)[number];
+type Months = (typeof MONTHS)[number];
+
+/** The period setting; its default (the last choice) is the full series the server returns. */
+const periodSetting = (
+  label: string,
+  choices: { id: string; label: string }[],
+): DashboardWidgetSetting[] => [
+  { key: "period", label, default: choices[choices.length - 1]!.id, choices },
+];
 
 /** The coded default — the layout before anyone customises it. */
 const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
@@ -69,8 +87,12 @@ export function AcademyDashboard() {
       { id: "academy.kpis", label: t("console.analytics.overview.kpis"), render: () => <Kpis /> },
       {
         id: "academy.attendance",
-        label: t("console.analytics.overview.attendance12w"),
-        render: () => <AttendanceTrend />,
+        label: t("console.analytics.series.attendance"),
+        settings: periodSetting(
+          t("console.studio.period", { widget: t("console.analytics.series.attendance") }),
+          WEEKS.map((id) => ({ id, label: t(`console.studio.weeks.${id}`) })),
+        ),
+        render: (c) => <AttendanceTrend weeks={c.period as Weeks} />,
       },
       {
         id: "academy.funnel",
@@ -81,8 +103,14 @@ export function AcademyDashboard() {
         ? [
             {
               id: "academy.revenue",
-              label: t("console.analytics.overview.revenue6m"),
-              render: () => <Revenue />,
+              label: t("console.analytics.overview.revenueWidget"),
+              settings: periodSetting(
+                t("console.studio.period", {
+                  widget: t("console.analytics.overview.revenueWidget"),
+                }),
+                MONTHS.map((id) => ({ id, label: t(`console.studio.months.${id}`) })),
+              ),
+              render: (c: WidgetConfig) => <Revenue months={c.period as Months} />,
             },
           ]
         : []),
@@ -213,18 +241,19 @@ function Kpis() {
   );
 }
 
-function AttendanceTrend() {
+function AttendanceTrend({ weeks }: { weeks: Weeks }) {
   const { t, format } = useI18n();
   const f = useMetricFormat();
   const { q, o } = useOverviewData();
+  const periodLabel = t(`console.studio.weeks.${weeks}`);
   const week = (d: string) => format.date(d, { day: "numeric", month: "short" });
-  const weekly = (o?.attendanceWeekly ?? []).map((p) => ({
+  const points = (o?.attendanceWeekly ?? []).slice(-Number(weeks));
+  const weekly = points.map((p) => ({
     week: week(p.weekStart),
     rate: p.rate,
   }));
-  const firstRate = o?.attendanceWeekly.find((p) => p.rate !== null)?.rate ?? null;
-  const lastRate =
-    [...(o?.attendanceWeekly ?? [])].reverse().find((p) => p.rate !== null)?.rate ?? null;
+  const firstRate = points.find((p) => p.rate !== null)?.rate ?? null;
+  const lastRate = [...points].reverse().find((p) => p.rate !== null)?.rate ?? null;
   return (
     <ChartCard
       description={t("console.analytics.overview.attendanceHint")}
@@ -232,11 +261,12 @@ function AttendanceTrend() {
       href="/attendance/analytics"
       isEmpty={!!o && firstRate === null}
       isLoading={!o}
-      summary={t("console.analytics.overview.attendanceSummary", {
+      summary={t("console.analytics.overview.attendanceSummaryPeriod", {
         from: f.value(firstRate, "percent"),
         to: f.value(lastRate, "percent"),
+        period: periodLabel,
       })}
-      title={t("console.analytics.overview.attendance12w")}
+      title={t("console.analytics.overview.attendanceTitle", { period: periodLabel })}
       onRetry={() => void q.refetch()}
     >
       <TrendChart
@@ -283,14 +313,15 @@ function Funnel() {
   );
 }
 
-function Revenue() {
+function Revenue({ months }: { months: Months }) {
   const { t, format } = useI18n();
   const f = useMetricFormat();
   const { q, o } = useOverviewData();
   // The server leaves revenue out where the caller has no money access at this scope.
   if (o && !o.revenueMonthly) return null;
+  const periodLabel = t(`console.studio.months.${months}`);
   const month = (ym: string) => format.date(`${ym}-15`, { month: "short" });
-  const revenue = (o?.revenueMonthly ?? []).map((m) => ({
+  const revenue = (o?.revenueMonthly ?? []).slice(-Number(months)).map((m) => ({
     month: month(m.month),
     invoiced: m.invoicedMinor,
     collected: m.collectedMinor,
@@ -308,7 +339,8 @@ function Revenue() {
       ]}
       summary={
         o
-          ? t("console.analytics.overview.revenueSummary", {
+          ? t("console.analytics.overview.revenueSummaryPeriod", {
+              period: periodLabel,
               collected: f.value(
                 revenue.reduce((a, m) => a + m.collected, 0),
                 "money",
@@ -322,7 +354,7 @@ function Revenue() {
             })
           : undefined
       }
-      title={t("console.analytics.overview.revenue6m")}
+      title={t("console.analytics.overview.revenueTitle", { period: periodLabel })}
       onRetry={() => void q.refetch()}
     >
       <BarsChart

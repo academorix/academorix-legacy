@@ -229,7 +229,8 @@ export const dunningStageReached = new Topic<DunningStageV1>("dunning-stage", {
 //
 // `POST /ops/seed-demo` / `POST /ops/reset-demo` (tenancy/demo-ops.ts) only queue a run: the
 // demo world takes minutes to load through the services, longer than a request may stay open.
-// tenancy's own worker subscription runs it and records the status in the cache.
+// tenancy's own worker subscription runs it one step per message (each publishing the next) and
+// records the status and progress in the database.
 
 export interface DemoSeedRequestedV1 {
   version: 1;
@@ -237,6 +238,8 @@ export interface DemoSeedRequestedV1 {
   /** `review`: the App Store review academy only (tenancy/review-run.ts) — production too. */
   mode: "seed" | "reset" | "review";
   requestedAt: string;
+  /** Which step of the run this message runs (tenancy/demo-ops.ts); absent = the first. */
+  step?: number;
 }
 
 export const demoSeedRequested = new Topic<DemoSeedRequestedV1>("demo-seed-requested", {
@@ -302,5 +305,29 @@ export interface CustomDomainRemovedV1 {
 }
 
 export const customDomainRemoved = new Topic<CustomDomainRemovedV1>("custom-domain-removed", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `tenancy.academy-signed-up` v1 — a self-serve sign-up whose visitor said yes to Advertising
+ * (row 20.16). Published only with that yes (`signupConversion`); marketing's ad-conversions
+ * worker relays it to Meta CAPI / GA4 Measurement Protocol. No tenant id, no plain email: the
+ * email is a SHA-256 of the normalised address and `eventId` is a hash of the tenant id.
+ */
+export interface AcademySignedUpV1 {
+  version: 1;
+  /** Dedupe id shared with the client pixel and across redelivery. */
+  eventId: string;
+  occurredAt: string;
+  /** Always true when published; the worker checks it again. */
+  advertising: boolean;
+  emailSha256: string | null;
+  fbp: string | null;
+  fbc: string | null;
+  gaClientId: string | null;
+  userAgent: string | null;
+}
+
+export const academySignedUp = new Topic<AcademySignedUpV1>("academy-signed-up", {
   deliveryGuarantee: "at-least-once",
 });

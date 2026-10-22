@@ -331,6 +331,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "special_card.awarded": a("Special card awarded", "development", "athlete", "create"),
   "card_photo.set": a("Player card photo set", "development", "athlete", "update"),
   "card_photo.removed": a("Player card photo removed", "development", "athlete", "update"),
+  "card_avatar.created": a("Player avatar created", "development", "athlete", "update"),
+  "card_avatar.removed": a("Player avatar removed", "development", "athlete", "update"),
   "card_settings.updated": a("Player card settings updated", "development", "settings", "update"),
   "norm_table.updated": a("Performance norms updated", "development", "settings", "update"),
   "athlete.imported": a("Athletes imported", "athletes", "athlete", "create"),
@@ -736,6 +738,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "ocr_job.submitted": a("Document scan submitted", "settings", "ocr_job", "create"),
   "ocr_job.confirmed": a("Document scan confirmed", "settings", "ocr_job", "transition"),
   "ocr_job.discarded": a("Document scan discarded", "settings", "ocr_job", "transition"),
+  "ocr_job.retried": a("Document scan retried", "settings", "ocr_job", "transition"),
   "ai.generated": a("AI draft generated", "settings", "ai_call", "create"),
   "ai_settings.changed": a("AI settings changed", "settings", "ai_settings", "update"),
   // settings framework (spec 049): one key at one scope; values masked by sensitivity
@@ -1252,6 +1255,12 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "safety",
     "verification_case",
     "transition",
+  ),
+  "verification_case.party_added": a(
+    "Business check person added",
+    "safety",
+    "verification_case",
+    "update",
   ),
   "verification_case.review_viewed": a(
     "Identity check review viewed",

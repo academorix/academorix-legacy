@@ -21,6 +21,7 @@ import type {
   Prospect,
   ScoutingSubject,
   ScoutingVisibility,
+  SkillCategorySummary,
   SportKey,
   SuggestionStatus,
   Trend,
@@ -344,6 +345,26 @@ export interface AthleteAssessment {
   assessedAt: Iso;
 }
 
+/** Development › Overview (`GET /development/overview`, staff only). */
+export interface DevelopmentOverview {
+  /** Active athletes on a team the caller covers. */
+  athletes: number;
+  /** Of those, athletes assessed in the last 90 days. */
+  assessedRecently: number;
+  assessmentsLast30Days: number;
+  /** All four categories, always (`skillSummary`). */
+  categories: readonly SkillCategorySummary[];
+  /** The latest assessments, newest first (no notes). */
+  recent: readonly {
+    id: string;
+    athleteId: Id<"athlete">;
+    athleteName: string;
+    sportKey: SportKey;
+    assessedByName: string;
+    assessedAt: Iso;
+  }[];
+}
+
 // --- surface -------------------------------------------------------------------------------------
 
 export interface DevelopmentApi {
@@ -358,6 +379,8 @@ export interface DevelopmentApi {
   athletePerformance(athleteId: Id<"athlete">): Promise<AthletePerformance>;
   /** Every saved assessment of an athlete, newest first (same readers as the athlete). */
   athleteAssessments(athleteId: Id<"athlete">): Promise<readonly AthleteAssessment[]>;
+  /** Staff: skills by category across the teams they cover, assessment coverage, latest ones. */
+  developmentOverview(): Promise<DevelopmentOverview>;
   normTable(testKey: string): Promise<NormTableView>;
   /** Owners / admins: the academy's own rows for a test; empty rows reset it to the coded norms. */
   saveNormTable(

@@ -1,7 +1,7 @@
 import type { SafetyRosterRow, VerifyPickupResult } from "@academorix/api";
 import { useSessionSafety, useVerifyPickup } from "@academorix/api/react";
 import { PICKUP_CODE_LENGTH, type Id, type PickupPresentation } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Button, Description, Input, Label, TextArea, TextField } from "heroui-native";
 import { Segment } from "heroui-native-pro";

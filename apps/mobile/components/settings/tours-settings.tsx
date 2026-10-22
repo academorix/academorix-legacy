@@ -24,11 +24,13 @@ export function ToursSettings() {
   const { toast } = useToast();
   if (!enabled) return null;
 
-  const fail = (e: unknown) =>
+  const fail = (e: unknown) => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     toast.show({
       variant: "danger",
       label: isApiError(e) ? e.message : t("mobile.tours.failed"),
     });
+  };
 
   const confirmReset = () =>
     Alert.alert(t("mobile.tours.reset"), t("mobile.tours.resetBody"), [

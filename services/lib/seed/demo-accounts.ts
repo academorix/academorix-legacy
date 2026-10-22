@@ -28,7 +28,8 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
     email: "reem@elite.academy",
     name: "Reem Aziz",
     description: "Academy owner · the web dashboard",
-    personas: [],
+    // The derived staff persona (spec 054), so the app's dev list offers the staff tabs.
+    personas: ["staff"],
     consoleRole: "owner",
   },
   {

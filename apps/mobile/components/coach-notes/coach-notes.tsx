@@ -48,7 +48,10 @@ export function NoteCard({
             label: t(shared ? "mobile.coachNotes.unshared" : "mobile.coachNotes.shared"),
           });
         },
-        onError: (e) => toast.show({ variant: "danger", label: errorText(e) }),
+        onError: (e) => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          toast.show({ variant: "danger", label: errorText(e) });
+        },
       },
     );
   return (

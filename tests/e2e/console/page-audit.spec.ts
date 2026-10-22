@@ -169,7 +169,7 @@ export const AUDIT_ROUTES: readonly string[] = [
   // Settings
   "/settings",
   "/settings/organization",
-  "/settings/organization/entities/new",
+  "/settings/invoicing/entities/new",
   "/settings/organization/academies/new",
   "/settings/profile",
   "/settings/general",

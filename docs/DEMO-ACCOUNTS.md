@@ -41,8 +41,9 @@ the EAS preview build pointed at the staging API.
 **Staff mode (spec 054).** Reem, Farah, Hessa, Karim, Noor and Huda hold a staff mode role (owner, admin,
 front_desk, finance, medical, branch_manager), so `GET /identity/me` adds the derived `staff` persona for them
 in that academy. It is never stored on the membership. Huda gets it through branch_manager, not `dsl`; a
-DSL-only account gets none. The app ignores `staff` until the staff tabs ship (wave 1), so these accounts
-stay console-only in the app for now. The `staff-session` contract scenario signs in as Hessa.
+DSL-only account gets none. In the app these accounts open the staff tabs (`/staff`: Today, Athletes,
+Incidents, Inbox, Me); the development sign-in list offers Reem for them (Maestro `staff-owner-inbox`).
+The `staff-session` contract scenario signs in as Hessa.
 
 ## Personas without an own sign-in
 

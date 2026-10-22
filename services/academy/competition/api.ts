@@ -1,13 +1,15 @@
 import {
+  drawGroups,
   GALA_EVENTS,
+  groupForLateEntry,
   knockoutFirstRound,
   knockoutRounds,
   nextKnockoutPairings,
   roundLabel,
   roundRobin,
+  scoringStrategy,
   sport,
   validateCompetitionDraft,
-  validateResult,
   validateScorers,
   type CompetitionFormat,
   type GalaSwim,
@@ -20,6 +22,8 @@ import { development } from "~encore/clients";
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../../platform/live/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { CompetitionRow, CompSquadRow, EntryRow, FixtureRow, type FixtureRec } from "./entities";
@@ -35,8 +39,10 @@ import {
   detail,
   fixtureDetail,
   fixtureView,
+  isBye,
   publishFixture,
   resultFromWire,
+  settleCompetition,
   type Bundle,
   type Caller,
   type Ctx,
@@ -212,6 +218,8 @@ interface CreateCompetitionRequest {
   doubleRoundRobin: boolean;
   entries: { name: string; teamId: string | null }[];
   galaEvents?: string[];
+  /** Tournament group stage: entries are drawn into this many groups (absent or 1 = one table). */
+  groups?: number;
   firstFixtureAt: string;
   intervalDays: number;
   durationMin: number;
@@ -220,7 +228,8 @@ interface CreateCompetitionRequest {
 
 /**
  * Creates the competition, its entries (seeded in the order given) and the generated fixtures:
- * round robin for a league / tournament, a seeded bracket for a cup, one session for a gala.
+ * round robin for a league / tournament (within each group when a tournament has a group
+ * stage — seeds drawn in snake order), a seeded bracket for a cup, one session for a gala.
  * Ours are published as `fixture-changed` so scheduling adds them as match events.
  */
 export const createCompetition = api(
@@ -289,6 +298,10 @@ export const createCompetition = api(
               updatedAt: new Date(),
             });
             const b: Bundle = { c, entries: [], fixtures: [] };
+            const groups = drawGroups(
+              req.entries.length,
+              format === "tournament" ? (req.groups ?? 1) : 1,
+            );
             req.entries.forEach((e, i) =>
               b.entries.push(
                 em.create(EntryRow, {
@@ -298,7 +311,7 @@ export const createCompetition = api(
                   name: e.name.trim(),
                   teamId: (e.teamId ?? null) as never,
                   seed: i + 1,
-                  groupName: null,
+                  groupName: groups[i] ?? null,
                 }),
               ),
             );
@@ -310,9 +323,13 @@ export const createCompetition = api(
             };
             const pending: Pending[] = [];
             if (format === "league" || format === "tournament") {
-              const pairs = roundRobin(
-                b.entries.map((e) => e.id as string),
-                { double: c.doubleRoundRobin },
+              // One round robin per group (a single one without a group stage); groups share
+              // matchdays, so round n of every group falls on the same date.
+              const pairs = [...new Set(b.entries.map((e) => e.groupName ?? null))].flatMap((g) =>
+                roundRobin(
+                  b.entries.filter((e) => (e.groupName ?? null) === g).map((e) => e.id as string),
+                  { double: c.doubleRoundRobin },
+                ),
               );
               const total = Math.max(...pairs.map((p) => p.round));
               for (const p of pairs) {
@@ -376,6 +393,11 @@ export const createCompetition = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, rootOf(a), "competition", out.competition.id, "create"),
+            ),
+          );
           return out;
         },
       );
@@ -533,7 +555,11 @@ export const enterFixtureResult = api(
               throw APIError.invalidArgument("Swims are entered on a gala, not this competition");
             if (!req.result) throw APIError.invalidArgument("Enter the result");
             const result = resultFromWire(req.result);
-            const why = validateResult(cfg, b.c.format as CompetitionFormat, result);
+            const why = scoringStrategy(sport(b.c.sportKey).scoring).validateResult(
+              cfg,
+              b.c.format as CompetitionFormat,
+              result,
+            );
             if (why) throw APIError.invalidArgument(why);
             const scorers = req.scorers ?? [];
             if (scorers.length) {
@@ -591,6 +617,7 @@ export const enterFixtureResult = api(
             f.resultEnteredAt = new Date();
             const pending: Pending[] = [{ f, kind: "result" }];
             advanceKnockout(em, a, b, f.round, pending);
+            settleCompetition(b);
             b.c.updatedAt = new Date();
             await em.flush();
             for (const p of pending) await publishFixture(a, b, p.f, p.kind, ctx.teamRows);
@@ -615,6 +642,16 @@ export const enterFixtureResult = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, rootOf(a), "fixture", out.fixture.id, "update"),
+            ),
+          );
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, rootOf(a), "competition", out.competitionId, "update"),
+            ),
+          );
           return { fixture: out.fixture, personalBests: pbs };
         },
       );
@@ -667,6 +704,298 @@ export const rescheduleFixture = api(
             changes: [{ field: "startsAt", after: out.fixture.startsAt, class: "internal" }],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, rootOf(a), "fixture", out.fixture.id, "update"),
+            ),
+          );
+          return out.fixture;
+        },
+      );
+    }),
+);
+
+// --- lifecycle after creation (2.43) -----------------------------------------------------------
+
+/** Cancels a fixture that hasn't been played (scheduling drops our match event). */
+function cancelFixtureRec(f: FixtureRec, out: Pending[]) {
+  if (f.status === "completed" || f.status === "cancelled") return;
+  f.status = "cancelled";
+  f.version += 1;
+  out.push({ f, kind: "cancelled" });
+}
+
+type Change = { field: string; after: string | number; class: "internal" };
+
+/**
+ * A manager's write on one competition: idempotent, tenant-scoped, publishes the fixture
+ * changes it queued, audits and announces. `apply` returns null when already in that state.
+ */
+async function manageCompetition(
+  req: { idempotencyKey: string; id: string },
+  op: string,
+  action: string,
+  apply: (ctx: Ctx, b: Bundle, out: Pending[]) => Change[] | null,
+): Promise<CompetitionDetailWire> {
+  const a = tenantCaller();
+  return idempotent(
+    idempotencyStore,
+    { tenant: a.tenantID, op, key: req.idempotencyKey },
+    async () => {
+      if (!canManage(a))
+        throw APIError.permissionDenied("Only competition managers can change competitions");
+      const orm = await getOrm();
+      const res = await withTenant(orm, a, async (em) => {
+        const ctx = await context(em, a);
+        const b = await bundleOf(em, req.id);
+        if (!canSee(ctx, b)) throw APIError.notFound("competition not found");
+        const pending: Pending[] = [];
+        const changes = apply(ctx, b, pending);
+        if (changes) {
+          b.c.updatedAt = new Date();
+          await em.flush();
+          for (const p of pending) await publishFixture(a, b, p.f, p.kind, ctx.teamRows);
+        }
+        return { out: detail(ctx, b), changes, fixtureIds: pending.map((p) => p.f.id as string) };
+      });
+      if (!res.changes) return res.out;
+      const c = res.out.competition;
+      await recordAudit(a, a.tenantID, {
+        action,
+        scopePath: rootOf(a),
+        target: { type: "competition", id: c.id, label: c.name },
+        changes: res.changes,
+        idempotencyKey: req.idempotencyKey,
+      });
+      await announce(
+        recordChanged.publish(recordChange(a.tenantID, rootOf(a), "competition", c.id, "update")),
+      );
+      for (const id of res.fixtureIds)
+        await announce(
+          recordChanged.publish(recordChange(a.tenantID, rootOf(a), "fixture", id, "update")),
+        );
+      return res.out;
+    },
+  );
+}
+
+/** Archives a competition (hidden from lists); unplayed fixtures are cancelled. Idempotent. */
+export const archiveCompetition = api(
+  { expose: true, auth: true, method: "PUT", path: "/competition/competitions/:id/archive" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    id: string;
+  }): Promise<CompetitionDetailWire> =>
+    guard(() =>
+      manageCompetition(req, "archiveCompetition", "competition.archived", (_ctx, b, out) => {
+        if (b.c.status === "archived") return null;
+        for (const f of b.fixtures) if (!isBye(b, f)) cancelFixtureRec(f, out);
+        b.c.status = "archived";
+        return [
+          { field: "status", after: "archived", class: "internal" },
+          { field: "cancelledFixtures", after: out.length, class: "internal" },
+        ];
+      }),
+    ),
+);
+
+interface AddEntryRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  id: string;
+  name: string;
+  teamId: string | null;
+}
+
+/**
+ * Adds an entry to a running league / tournament / gala. A league or tournament entry plays
+ * every active entry in rounds appended after the last one (home and away for a double round
+ * robin); a gala entry just swims. A cup's bracket is fixed once drawn.
+ */
+export const addCompetitionEntry = api(
+  { expose: true, auth: true, method: "POST", path: "/competition/competitions/:id/entries" },
+  async (req: AddEntryRequest): Promise<CompetitionDetailWire> =>
+    guard(() =>
+      manageCompetition(req, "addCompetitionEntry", "competition.entry_added", (ctx, b, out) => {
+        const { c } = b;
+        if (c.status !== "active")
+          throw APIError.failedPrecondition("Entries can only be added to a running competition");
+        if (c.format === "cup")
+          throw APIError.failedPrecondition("A cup's bracket is drawn — entries can't be added");
+        const name = req.name.trim();
+        if (!name) throw APIError.invalidArgument("Name the entry");
+        if (b.entries.some((e) => e.name.toLowerCase() === name.toLowerCase()))
+          throw APIError.invalidArgument(`${name} is already entered`);
+        if (req.teamId) {
+          const t = ctx.teamRows.get(req.teamId);
+          if (!t || t.status !== "active") throw APIError.invalidArgument("That team isn't active");
+          if (t.sportKey !== c.sportKey)
+            throw APIError.invalidArgument(`${t.name} plays another sport`);
+          if (b.entries.some((e) => e.teamId === req.teamId))
+            throw APIError.invalidArgument(`${t.name} is already entered`);
+        }
+        const active = b.entries.filter((e) => !e.withdrawnAt);
+        // In a group stage the late entry joins the smallest group and plays only that group.
+        const group = groupForLateEntry(active.map((e) => e.groupName ?? null));
+        const opponents = active.filter((e) => (e.groupName ?? null) === group);
+        const entry = ctx.em.create(EntryRow, {
+          id: newPublicId("competitionEntry"),
+          tenantId: ctx.a.tenantID as never,
+          competitionId: c.id,
+          name,
+          teamId: (req.teamId ?? null) as never,
+          seed: b.entries.length + 1,
+          groupName: group,
+          withdrawnAt: null,
+        });
+        b.entries.push(entry);
+        if (c.format === "league" || c.format === "tournament") {
+          const legs = opponents.flatMap((o) =>
+            c.doubleRoundRobin
+              ? [
+                  [entry, o],
+                  [o, entry],
+                ]
+              : [[entry, o]],
+          );
+          const lastRound = Math.max(0, ...b.fixtures.map((f) => f.round));
+          const lastStart = Math.max(Date.now(), ...b.fixtures.map((f) => f.startsAt.getTime()));
+          const total = lastRound + legs.length;
+          legs.forEach(([home, away], i) =>
+            out.push({
+              f: makeFixture(ctx.em, ctx.a, b, {
+                round: lastRound + i + 1,
+                roundLabel: roundLabel(c.format as CompetitionFormat, lastRound + i + 1, total),
+                home: home!.id,
+                away: away!.id,
+                startsAt: new Date(lastStart + (i + 1) * c.intervalDays * DAY),
+                venue: home!.teamId ? c.venue : `${home!.name} ground`,
+              }),
+              kind: "scheduled",
+            }),
+          );
+        }
+        return [
+          { field: "entries", after: b.entries.length, class: "internal" },
+          { field: "fixtures", after: out.length, class: "internal" },
+        ];
+      }),
+    ),
+);
+
+/**
+ * Withdraws an entry while none of its fixtures has been played: its remaining fixtures are
+ * cancelled and the table marks it. Not for a cup (a tie is decided by its result — enter a
+ * walkover). Idempotent.
+ */
+export const withdrawCompetitionEntry = api(
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/competition/competitions/:id/entries/:entryId/withdraw",
+  },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    id: string;
+    entryId: string;
+  }): Promise<CompetitionDetailWire> =>
+    guard(() =>
+      manageCompetition(
+        req,
+        "withdrawCompetitionEntry",
+        "competition.entry_withdrawn",
+        (_ctx, b, out) => {
+          const e = b.entries.find((x) => x.id === req.entryId);
+          if (!e) throw APIError.notFound("entry not found");
+          if (e.withdrawnAt) return null;
+          if (b.c.status !== "active")
+            throw APIError.failedPrecondition("This competition isn't running");
+          if (b.c.format === "cup")
+            throw APIError.failedPrecondition(
+              "A cup tie is decided by its result — enter a walkover instead",
+            );
+          const theirs = b.fixtures.filter(
+            (f) => !isBye(b, f) && (f.homeEntryId === e.id || f.awayEntryId === e.id),
+          );
+          if (theirs.some((f) => f.status === "completed"))
+            throw APIError.failedPrecondition(
+              `${e.name} has played — their results stay in the table`,
+            );
+          for (const f of theirs) cancelFixtureRec(f, out);
+          e.withdrawnAt = new Date();
+          settleCompetition(b);
+          return [
+            { field: "withdrawn", after: e.name, class: "internal" },
+            { field: "cancelledFixtures", after: out.length, class: "internal" },
+          ];
+        },
+      ),
+    ),
+);
+
+/**
+ * Cancels an unplayed league / tournament / gala fixture (scheduling drops our match event);
+ * the competition completes once nothing is left to play. A cup tie can't be cancelled.
+ */
+export const cancelFixture = api(
+  { expose: true, auth: true, method: "PUT", path: "/competition/fixtures/:fixtureId/cancel" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    fixtureId: string;
+  }): Promise<FixtureDetailWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "cancelFixture", key: req.idempotencyKey },
+        async () => {
+          if (!canManage(a))
+            throw APIError.permissionDenied("Only competition managers can cancel fixtures");
+          const orm = await getOrm();
+          const out = await withTenant(orm, a, async (em) => {
+            const ctx = await context(em, a);
+            const { b, f } = await visibleFixture(ctx, req.fixtureId);
+            if (isBye(b, f)) throw APIError.notFound("fixture not found");
+            if (f.status === "cancelled")
+              return { fixture: await fixtureDetail(ctx, b, f), label: "", changed: false };
+            if (f.status === "completed")
+              throw APIError.failedPrecondition("A played fixture can't be cancelled");
+            if (b.c.format === "cup")
+              throw APIError.failedPrecondition(
+                "A cup tie is decided by its result — enter a walkover instead",
+              );
+            const pending: Pending[] = [];
+            cancelFixtureRec(f, pending);
+            settleCompetition(b);
+            b.c.updatedAt = new Date();
+            await em.flush();
+            for (const p of pending) await publishFixture(a, b, p.f, p.kind, ctx.teamRows);
+            return {
+              fixture: await fixtureDetail(ctx, b, f),
+              label: `${b.c.name} · ${f.roundLabel}`,
+              changed: true,
+            };
+          });
+          if (!out.changed) return out.fixture;
+          await recordAudit(a, a.tenantID, {
+            action: "fixture.cancelled",
+            scopePath: rootOf(a),
+            target: {
+              type: "fixture",
+              id: out.fixture.id,
+              label: out.label,
+              parent: { type: "competition", id: out.fixture.competitionId },
+            },
+            changes: [{ field: "status", after: "cancelled", class: "internal" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          for (const [resource, id] of [
+            ["fixture", out.fixture.id],
+            ["competition", out.fixture.competitionId],
+          ] as const)
+            await announce(
+              recordChanged.publish(recordChange(a.tenantID, rootOf(a), resource, id, "update")),
+            );
           return out.fixture;
         },
       );

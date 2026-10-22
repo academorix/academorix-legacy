@@ -5,6 +5,7 @@ import { ScrollView, useWindowDimensions } from "react-native";
 import { FirstRunChecklist } from "@/components/onboarding/first-run-checklist";
 import { AiCard } from "@/components/ai/ai-card";
 import { AcademyHeader } from "@/components/brand/academy-header";
+import { DocumentExpiryEntry } from "@/components/care/document-expiry-entry";
 import { AnnouncementPreview } from "@/components/family/announcement-preview";
 import { EnrollmentEntry } from "@/components/enrollment/enrollment-entry";
 import { ChildCard } from "@/components/family/child-card";
@@ -42,7 +43,10 @@ export default function FamilyHome() {
             c.nextEvent.mine.some((r) => r.status === "pending"),
         )?.athlete.id;
         return (
-          <Screen onRefresh={() => Promise.all([q.refetch(), news.refetch()])}>
+          <Screen
+            testID="home.content"
+            onRefresh={() => Promise.all([q.refetch(), news.refetch()])}
+          >
             <AcademyHeader title={t("mobile.family.home.hi", { name: me.user.firstName })} />
             <FirstRunChecklist />
 
@@ -97,6 +101,8 @@ export default function FamilyHome() {
                   ) : null}
 
                   <InvoiceBanner invoices={d.openInvoices} />
+
+                  <DocumentExpiryEntry />
 
                   <EnrollmentEntry />
 

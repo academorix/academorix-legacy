@@ -79,9 +79,9 @@ export const STRINGS: Record<string, string> = {
   "Martial arts": "Единоборства",
   "Belts, stripes & gradings": "Пояса, нашивки и аттестации",
   Gymnastics: "Гимнастика",
-  "Levels & apparatus · planned": "Уровни и снаряды · запланировано",
+  "Levels & apparatus": "Уровни и снаряды",
   Athletics: "Лёгкая атлетика",
-  "PB boards & events · planned": "Доски рекордов и дисциплины · запланировано",
+  "PB boards & events": "Доски рекордов и дисциплины",
   "All sports": "Все виды спорта",
   "Player card": "Карточка игрока",
   "Illustrative athlete, first name only.": "Иллюстративный спортсмен, только имя.",
@@ -163,6 +163,10 @@ export const STRINGS: Record<string, string> = {
   "Academorix AI is live": "Academorix AI запущен",
   "Briefs, summaries and suggestions in the console and apps, on every plan.":
     "Сводки, резюме и рекомендации в консоли и приложениях — на всех тарифах.",
+  // Academorix AI beta (row 5.11)
+  "Academorix AI is in beta": "Academorix AI в бета-версии",
+  "Briefs, summaries and suggestions in the console and apps, with monthly AI credits on every plan.":
+    "Сводки, резюме и рекомендации в консоли и приложениях — с ежемесячными ИИ-кредитами на всех тарифах.",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

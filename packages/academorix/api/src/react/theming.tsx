@@ -11,6 +11,7 @@ import {
 } from "../theming";
 import { useApi } from "./api-context";
 import { configKeys, useLoadedMemberConfig } from "./config";
+import { optimisticUpdate } from "./optimistic";
 
 /*
  * Spec 043 hooks: the academy theme and the member's appearance.
@@ -80,53 +81,33 @@ export const useMyAppearance = (enabled = true) => {
 export const useSaveMyAppearance = () => {
   const api = useApi();
   const qc = useQueryClient();
+  type Input = { mode?: string; preset?: string; textSize?: string; idempotencyKey?: string };
   return useMutation({
-    mutationFn: (input: {
-      mode?: string;
-      preset?: string;
-      textSize?: string;
-      idempotencyKey?: string;
-    }) =>
+    mutationFn: (input: Input) =>
       api.saveMyAppearance({
         ...input,
         idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
       }),
-    onMutate: (input) => {
+    ...optimisticUpdate(qc, [themingKeys.appearance, configKeys.member], (input: Input) => {
       const prev = qc.getQueryData<{ appearance: UserAppearanceWire | null }>(
         themingKeys.appearance,
       );
       const prevConfig = qc.getQueryData<MemberConfig>(configKeys.member);
-      const base = prev?.appearance ?? {
-        mode: "system",
-        preset: "academy",
-        textSize: "md",
-        updatedAt: "",
+      const appearance = {
+        ...(prev?.appearance ?? {
+          mode: "system",
+          preset: "academy",
+          textSize: "md",
+          updatedAt: "",
+        }),
+        ...(input.mode ? { mode: input.mode } : {}),
+        ...(input.preset ? { preset: input.preset } : {}),
+        ...(input.textSize ? { textSize: input.textSize } : {}),
       };
-      qc.setQueryData(themingKeys.appearance, {
-        appearance: {
-          ...base,
-          ...(input.mode ? { mode: input.mode } : {}),
-          ...(input.preset ? { preset: input.preset } : {}),
-          ...(input.textSize ? { textSize: input.textSize } : {}),
-        },
-      });
-      if (prevConfig) {
-        qc.setQueryData<MemberConfig>(configKeys.member, {
-          ...prevConfig,
-          appearance: {
-            ...base,
-            ...(input.mode ? { mode: input.mode } : {}),
-            ...(input.preset ? { preset: input.preset } : {}),
-            ...(input.textSize ? { textSize: input.textSize } : {}),
-          },
-        });
-      }
-      return { prev, prevConfig };
-    },
-    onError: (_e, _input, ctx) => {
-      if (ctx?.prev) qc.setQueryData(themingKeys.appearance, ctx.prev);
-      if (ctx?.prevConfig) qc.setQueryData(configKeys.member, ctx.prevConfig);
-    },
+      qc.setQueryData(themingKeys.appearance, { appearance });
+      if (prevConfig)
+        qc.setQueryData<MemberConfig>(configKeys.member, { ...prevConfig, appearance });
+    }),
     onSuccess: (r) => {
       qc.setQueryData(themingKeys.appearance, r);
       void qc.invalidateQueries({ queryKey: ["config", "member"] });

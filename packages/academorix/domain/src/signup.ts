@@ -1,4 +1,4 @@
-import type { SportKey } from "./sports";
+import { REGISTRY_SPORTS, type SportKey } from "./sports";
 
 /*
  * Self-serve sign-up rules shared by the backend (tenancy's sign-up endpoints), the fixture
@@ -24,29 +24,35 @@ export const SIGNUP_LANGUAGES = ["en", "ar", "ru"] as const;
 export type SignupLanguage = (typeof SIGNUP_LANGUAGES)[number];
 
 /** Sports an academy can pick at sign-up (the registry's real sports; not `generic`). */
-export const SIGNUP_SPORTS: readonly SportKey[] = [
-  "football",
-  "swimming",
-  "tennis",
-  "basketball",
-  "karate",
-];
+export const SIGNUP_SPORTS: readonly SportKey[] = REGISTRY_SPORTS;
 
 export const isSignupCountry = (v: unknown): v is SignupCountry =>
   typeof v === "string" && (SIGNUP_COUNTRIES as readonly string[]).includes(v);
 export const isSignupLanguage = (v: unknown): v is SignupLanguage =>
   typeof v === "string" && (SIGNUP_LANGUAGES as readonly string[]).includes(v);
 
-export const WORKSPACE_SLUG_MIN = 3;
-export const WORKSPACE_SLUG_MAX = 40;
+// ADR 0014 §2: `^[a-z][a-z0-9-]{2,30}[a-z0-9]$` — one DNS label, 4–32 characters.
+export const WORKSPACE_SLUG_MIN = 4;
+export const WORKSPACE_SLUG_MAX = 32;
 
 /**
  * Slugs nobody can claim: our own hosts and products, auth and app paths, and words that
- * would let a workspace impersonate Academorix (`<slug>.academorix.app`).
+ * would let a workspace impersonate Academorix. A slug is a host (`<slug>.academorix.com`,
+ * ADR 0014 §2), so every host of the domain map is here too.
  */
 export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "academorix",
   "figentra",
+  "email",
+  "files",
+  "go",
+  "oauth",
+  "ops",
+  "sandbox",
+  "sso",
+  "tenants",
+  "webhooks",
+  "ws",
   "admin",
   "administrator",
   "api",
@@ -100,13 +106,16 @@ export function normalizeWorkspaceSlug(input: string): string {
 
 /**
  * Why a slug can't be used (format or reserved), or null when it can — uniqueness is the
- * server's answer. URL-safe: lowercase letters, digits and single hyphens, 3–40 characters,
+ * server's answer. URL-safe: lowercase letters, digits and single hyphens, 4–32 characters,
  * starting with a letter and not ending with a hyphen.
  */
 export function workspaceSlugProblem(slug: string): WorkspaceSlugProblem | null {
+  // Reserved words first, so a short one ("api", "ops") says "reserved", not "invalid".
+  if (RESERVED_WORKSPACE_SLUGS.has(slug)) return "reserved";
   if (slug.length < WORKSPACE_SLUG_MIN || slug.length > WORKSPACE_SLUG_MAX) return "invalid";
   if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug)) return "invalid";
-  if (RESERVED_WORKSPACE_SLUGS.has(slug)) return "reserved";
+  // `<slug>-sandbox` is the sandbox host of `<slug>` (ADR 0014 §2), never a workspace of its own.
+  if (slug.endsWith("-sandbox")) return "reserved";
   return null;
 }
 
@@ -152,7 +161,7 @@ export function validateAcademySignup(d: AcademySignupDraft): SignupFieldError[]
   if (problem === "invalid")
     out.push({
       field: "slug",
-      message: "3–40 lowercase letters, numbers and hyphens, starting with a letter",
+      message: `${WORKSPACE_SLUG_MIN}–${WORKSPACE_SLUG_MAX} lowercase letters, numbers and hyphens, starting with a letter`,
     });
   if (problem === "reserved") out.push({ field: "slug", message: "That address is reserved" });
   return out;

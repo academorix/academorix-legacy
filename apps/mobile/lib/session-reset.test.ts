@@ -43,6 +43,16 @@ describe("resetPerUserState (sign-out / account switch)", () => {
     expect(qc.getQueryData(["family", "home"])).toBeUndefined();
   });
 
+  it("wipes the offline queue only when asked (sign-out), and survives its failure", async () => {
+    const wipeOfflineQueue = vi.fn(() => Promise.reject(new Error("no sqlite")));
+    await resetPerUserState({
+      forgetApiState: () => undefined,
+      queryClient: new QueryClient(),
+      wipeOfflineQueue,
+    });
+    expect(wipeOfflineQueue).toHaveBeenCalledTimes(1);
+  });
+
   it("still clears the cache when a cleanup step fails", async () => {
     const qc = new QueryClient();
     qc.setQueryData(["me"], { user: { id: "usr_a" } });

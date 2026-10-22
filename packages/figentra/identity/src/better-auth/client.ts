@@ -1,6 +1,11 @@
 import { passkeyClient } from "@better-auth/passkey/client";
 import { createAuthClient } from "better-auth/client";
-import { jwtClient, magicLinkClient, twoFactorClient } from "better-auth/client/plugins";
+import {
+  jwtClient,
+  magicLinkClient,
+  phoneNumberClient,
+  twoFactorClient,
+} from "better-auth/client/plugins";
 
 import type { IdentityClient, TokenStore } from "../core/client";
 import { IdentityError, type IdentityErrorCode } from "../core/errors";
@@ -8,6 +13,7 @@ import { normalizeEmail } from "../core/policy";
 import type {
   AuthMethod,
   IdentitySession,
+  LinkedAccount,
   LookupResult,
   PasskeySummary,
   SessionSummary,
@@ -76,6 +82,10 @@ export interface BetterAuthClientLike {
     magicLink(input: { email: string; callbackURL: string }): Result<Loose>;
   };
   magicLink: { verify(input: { query: { token: string } }): Result<Loose> };
+  phoneNumber: {
+    sendOtp(input: { phoneNumber: string }): Result<Loose>;
+    verify(input: { phoneNumber: string; code: string }): Result<Loose>;
+  };
   twoFactor: {
     verifyTotp(input: { code: string; trustDevice?: boolean }): Result<Loose>;
     verifyOtp(input: { code: string; trustDevice?: boolean }): Result<Loose>;
@@ -90,6 +100,14 @@ export interface BetterAuthClientLike {
     deletePasskey(input: { id: string }): Result<Loose>;
   };
   signOut(): Result<Loose>;
+  listAccounts(): Result<Loose[]>;
+  linkSocial(input: {
+    provider: string;
+    callbackURL: string;
+    errorCallbackURL?: string;
+    disableRedirect?: boolean;
+  }): Result<Loose>;
+  unlinkAccount(input: { accountId: string }): Result<Loose>;
   getSession(): Result<{ session: Loose; user: Loose }>;
   listSessions(): Result<Loose[]>;
   revokeSession(input: { token: string }): Result<Loose>;
@@ -260,6 +278,15 @@ export function fromBetterAuthClient(
     verifyMagicLink: async ({ token }) =>
       outcome(await unwrap(ba.magicLink.verify({ query: { token } }))),
 
+    async requestPhoneCode({ phoneNumber }) {
+      await unwrap(ba.phoneNumber.sendOtp({ phoneNumber: phoneNumber.trim() }));
+    },
+
+    verifyPhoneCode: async ({ phoneNumber, code }) =>
+      outcome(
+        await unwrap(ba.phoneNumber.verify({ phoneNumber: phoneNumber.trim(), code: code.trim() })),
+      ),
+
     async verify2FA({ factor, code, trustDevice }) {
       const input = { code: code.trim(), trustDevice: trustDevice ?? false };
       const r =
@@ -286,6 +313,35 @@ export function fromBetterAuthClient(
       const s = await currentSession();
       if (!s) throw new IdentityError("unauthenticated");
       return s;
+    },
+
+    consoleHandoff: () =>
+      api<{ token: string; expiresAt: string }>("/identity/console-handoff", {}),
+
+    async redeemConsoleHandoff(token) {
+      // A Better Auth plugin route (identity console-handoff.ts): its answer sets the cookie.
+      await api("/auth/console-handoff/redeem", { token });
+    },
+
+    async listLinkedAccounts() {
+      return ((await unwrap(ba.listAccounts())) ?? []).map((r): LinkedAccount => ({
+        id: str(r["id"]) ?? "",
+        provider: str(r["providerId"]) ?? "",
+        createdAt: str(r["createdAt"]) ?? "",
+      }));
+    },
+
+    async linkSocial({ provider, callbackURL, errorCallbackURL }) {
+      const r = await unwrap(
+        ba.linkSocial({ provider, callbackURL, errorCallbackURL, disableRedirect: true }),
+      );
+      const url = r?.["url"];
+      if (typeof url !== "string") throw new IdentityError("unknown", "No link URL returned.");
+      return { url };
+    },
+
+    async unlinkAccount(id) {
+      await unwrap(ba.unlinkAccount({ accountId: id }));
     },
 
     async listSessions() {
@@ -383,7 +439,13 @@ export function createBetterAuthClient(opts: BetterAuthIdentityOptions) {
   const bearer = opts.bearer;
   return createAuthClient({
     baseURL: opts.baseURL,
-    plugins: [passkeyClient(), twoFactorClient(), magicLinkClient(), jwtClient()],
+    plugins: [
+      passkeyClient(),
+      twoFactorClient(),
+      magicLinkClient(),
+      phoneNumberClient(),
+      jwtClient(),
+    ],
     fetchOptions: {
       ...(opts.fetch ? { customFetchImpl: opts.fetch } : {}),
       ...(bearer

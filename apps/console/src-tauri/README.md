@@ -1,0 +1,207 @@
+# Academorix Console — desktop shell (Tauri 2)
+
+`src/lib.rs` wires the plugins; `src/shell.rs` owns links and the updater, `src/native.rs` the menu, tray, badge and notifications (see the console README, "Native shell"), `src/files.rs` the save and print dialogs (README, "Files and printing"); the SPA in `../src` is unchanged and runs the same in a browser.
+
+## Develop
+
+Prerequisites: Rust stable (`rustup`), the [Tauri 2 system packages](https://v2.tauri.app/start/prerequisites/)
+for your OS (Linux also `libdbus-1-dev`, see below), and the workspace installed (`pnpm install`).
+
+```bash
+pnpm --filter @academorix/console tauri:dev   # Vite on :3200 (dev:desktop) + the app window, hot reload
+```
+
+`tauri dev` runs `beforeDevCommand` (`pnpm dev:desktop` = the console's `vite --port 3200`) and loads
+`devUrl`. The development CSP allows the local API on `:4000`; point the console at another API through
+the console's usual `VITE_*` env. Rust logs go to stdout; the webview has devtools (right-click → Inspect).
+Development runs register the `academorix://` scheme at start, so deep links work without an installer.
+
+## Build locally
+
+```bash
+VITE_API_URL=https://staging.api.academorix.com pnpm --filter @academorix/console tauri:build:staging
+VITE_API_URL=https://api.academorix.com pnpm --filter @academorix/console tauri:build
+```
+
+`tauri build` runs `beforeBuildCommand` (`pnpm build:desktop` = the console's `vite build` with the
+channel's `VITE_APP_ENV`) and bundles `../dist`. `scripts/tauri-config.mjs` adds a CSP that allows only
+`VITE_API_URL` (required, https). The staging script also applies `tauri.staging.conf.json` (own app
+id, installs next to production). Local builds are unsigned and have no updater: no signing key or
+`ACADEMORIX_UPDATER_PUBKEY` is needed. Installers land in `target/release/bundle/<format>/`.
+
+## Plugins
+
+| Plugin | What it does here |
+| --- | --- |
+| `single-instance` (first plugin, `deep-link` feature) | A second launch focuses the running window; an `academorix://` argument of that launch reaches the running instance's deep-link handler. |
+| `window-state` | Saves and restores position, size, maximised / fullscreen per window label. |
+| `deep-link` | `academorix://…` opens in the app (scheme registered by the installer; development runs and AppImages register it at start). |
+| `updater` | Checks GitHub Releases (`…/releases/latest/download/latest.json`) 20 s after launch and every 6 h; the page offers "Restart to update". **Registered only when the build has `ACADEMORIX_UPDATER_PUBKEY`** (see below). |
+| `notification` | Native OS notifications, driven from Rust only (`native::desktop_notify`, `desktop_allow_notifications`); the page holds no permission for it. |
+| `dialog` | The OS save dialog for exports, driven from Rust only (`files::desktop_save_file`); the page holds no permission for it. `tauri-plugin-fs` is **not** used: the single write goes to the path the dialog returned. |
+| `log` | stdout + a rotating file in the OS log dir (5 files × 2 MB). Debug level in dev, info in release. Link logs name the scheme only, never a path. |
+
+## Links
+
+`src/links.rs` maps a link to an in-app `path?query`; nothing else (host, scheme, fragment) ever
+reaches the page, and anything that is not ours is dropped.
+
+- `academorix://athletes/ath_1?tab=x` → `/athletes/ath_1?tab=x` (first segment is the host slot);
+  `academorix://console.academorix.com/teams` → `/teams`.
+- `https://console.academorix.com/…`, `https://staging.console.academorix.com/…` (and the apex in
+  `VITE_CONSOLE_APEX` when the build sets one) → the same path. `https://<slug>.<apex>/…` adds
+  `?workspace=<slug>`, the hint the console already reads; the academy still comes from the session.
+- Desktop OSes cannot claim `https://` links for an app (only custom schemes), so a console link is
+  opened in-app when it is followed inside the webview (the navigation guard turns it into a route
+  instead of loading the remote site, which would have no IPC) or handed to the app as an argument.
+
+Rust → page: event `desktop:navigate` (path) and `desktop:update-ready` (version). Page → Rust:
+`desktop_ready` (drains links that arrived before the SPA was listening — a cold start) and
+`install_update`. The page side is `../src/lib/desktop-shell.ts`.
+
+The native shell adds the event `desktop:menu` (an item id) and the commands `desktop_menu_text`,
+`desktop_set_attention`, `desktop_notify`, `desktop_allow_notifications`; the page side is
+`../src/lib/desktop.ts`. The Tauri `tray-icon` feature is on for the tray.
+
+## Windows: the check-in station and the schedule (backlog 3D.7)
+
+`src/kiosk.rs` opens two more windows on the same SPA, by label (asking for one that is open only
+focuses it). Commands, all called from the page (`../src/lib/desktop.ts`):
+
+| Command | What it does |
+| --- | --- |
+| `open_kiosk` | Window `kiosk` on `/front-desk/kiosk`: fullscreen, undecorated. It may navigate only to its own page and the sign-in screens (`on_navigation`; unit-tested in `kiosk.rs`). |
+| `open_schedule_window` | Window `schedule` on `/schedule/calendar`, beside the front desk; closing the station leaves it open. |
+| `set_kiosk_locked` | The station page reports its lock state; while locked the window refuses to close (Alt+F4, Ctrl+W). Quitting the whole app (Cmd+Q) is not intercepted. |
+| `exit_kiosk` | The page closes the station once it is unlocked. |
+
+The PIN, the idle timeout and the scanner logic live in the page (ADR-0024, `../src/lib/kiosk-lock.ts`,
+`scanner.ts`); Rust never sees a PIN. `desktop_ready` answers only the `main` window, so the extra
+windows don't take the links waiting for it. In a browser the same station is a page with a
+Fullscreen button.
+
+Scanner setup (front desk, once per scanner): a USB or Bluetooth HID scanner in keyboard mode, set to
+end each code with Enter (or Tab) and with no prefix or suffix characters.
+
+## Files and printing (3D.8)
+
+`src/files.rs`, page side `../src/lib/desktop.ts` (`saveFileNative`, `printPage`) and
+`../src/lib/save-file.ts`:
+
+- `desktop_save_file` — raw request body = the file's bytes, header `x-filename` = the suggested name
+  (percent-encoded). Opens the save dialog (extension filter), writes to the chosen path only, answers
+  `true` (written) / `false` (cancelled). The name is reduced to a base name; files over 64 MB are refused.
+- `desktop_print` — the OS print dialog for the main window (macOS: the webview's native print;
+  Windows / Linux: `window.print()` in the webview). The document is mounted by the page first.
+
+No capability is added: the webview calls both through app commands, so a webview (or a script in it)
+can never choose a path or reach the dialog / fs plugin directly.
+
+## Silent printing (3D.16)
+
+`src/printing.rs`, page side `../src/lib/printing.ts` (`printDocument`, `listPrinters`) and the
+desktop-only "Printers on this computer" rows in Preferences (`../src/components/platform/printer-preferences.tsx`):
+
+- `desktop_printers` — the spooler's printers and the system default.
+- `desktop_print_silent` — raw request body = a PDF, header `x-paper` = `receipt` (80 mm roll) ·
+  `badge` (86 × 54 mm) · `slip` (A5) · `invoice` (A4), header `x-printer` = a listed printer
+  (percent-encoded; empty = system default). No dialog. A name the spooler doesn't list is refused.
+- macOS / Linux: CUPS `lp -d <printer> -o media=… -o fit-to-page`. Windows: the installed PDF handler's
+  `PrintTo` verb (the front desk needs one, e.g. SumatraPDF; paper size comes from the printer's driver).
+- The printer per kind is kept on the device (`localStorage`), never with the person; unset = system default.
+  In a browser `printDocument` opens the print dialog on the PDF instead.
+- Each command has its own permission (`build.rs`), granted to `main` and to `kiosk` / `schedule`.
+  Serial / USB devices (cash drawer, scale) are not built.
+
+## Capabilities (least privilege)
+
+The main window is created in `setup` (`"create": false` in `tauri.conf.json`) so its navigations
+pass the guard. `capabilities/default.json` grants window `main` only `core:event:allow-listen` /
+`allow-unlisten`; plugins are driven from Rust and are not granted to any webview. A new window gets
+its **own** capability file naming just what it uses; remote origins get none. `capabilities/kiosk.json`
+covers `kiosk` and `schedule`: event listen / unlisten only. Add a new app command
+to `generate_handler!` in `src/lib.rs`.
+
+`src/telemetry.rs` starts Sentry for the Rust side only when `ACADEMORIX_DESKTOP_SENTRY_DSN` was baked in at
+build time (release workflow, repository variable `DESKTOP_SENTRY_DSN`; backlog 3D.10, ADR-0025): no user,
+IP, server name, request or breadcrumb; account names in paths are cut out.
+
+Linux builds need `libdbus-1-dev` (the keychain talks to the Secret Service over D-Bus) and run on a
+desktop with a Secret Service provider (GNOME Keyring, KWallet); without one the keychain commands fail
+and the session is kept for the run only, so the `deb` depends on `libdbus-1-3`.
+
+## Updater signing (human step — backlog 3D.11)
+
+1. `pnpm tauri signer generate -w <key file>` once. The **private key and its password** go to
+   Infisical `/ci` (names `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, for both
+   `staging` and `prod`); never into the repo.
+2. The **public key** (not secret) is the repository variable `ACADEMORIX_UPDATER_PUBKEY`; the release
+   workflow compiles it in. Without it the app is built with no updater (local builds, CI smoke).
+3. OS code signing — `scripts/desktop-signing.mjs` checks the names per OS and the release workflow
+   applies them. Secrets go in the same vault folder; the non-secret names are repository variables.
+
+   | OS | Vault (`/ci`, staging + prod) | Repository variables | How |
+   | --- | --- | --- | --- |
+   | macOS | `APPLE_CERTIFICATE` (Developer ID Application `.p12`, base64), `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` (app-specific), `APPLE_TEAM_ID` | — | the Tauri CLI signs with the hardened runtime and notarises with `notarytool` |
+   | Windows | `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID` (service principal with the *Trusted Signing Certificate Profile Signer* role) | `AZURE_TRUSTED_SIGNING_ENDPOINT`, `_ACCOUNT`, `_PROFILE` | Azure Trusted Signing through `trusted-signing-cli` (`bundle.windows.signCommand` overlay) |
+   | Linux | `LINUX_GPG_PRIVATE_KEY` (armored), `LINUX_GPG_PASSPHRASE` | `LINUX_GPG_KEY_ID` | appimagetool embeds a GPG signature in the AppImage; publish the public key next to the downloads |
+
+   **Production fails** when any of these (or `ACADEMORIX_UPDATER_PUBKEY`) is missing; staging builds
+   unsigned with a warning.
+
+## Release (backlog 3D.12, [ADR-0022](../../../docs/adr/0022-desktop-release-pipeline.md))
+
+`.github/workflows/desktop-release.yml` builds macOS (universal) and Windows (x64 + arm64) with `tauri-action`
+(owner decision 3D.1 in [ADR-0013](../../../docs/adr/0013-desktop-app-scope.md); Linux later, its signing above stays ready)
+and publishes to **GitHub Releases** (the release host; R2 / S3 are not allowed). The version is the
+console's `apps/console/package.json` (changesets); `tauri.conf.json` points at it, CI stamps the
+resolved value. The rules (`scripts/desktop-release.mjs`) are unit-tested.
+
+| | production | staging |
+| --- | --- | --- |
+| Trigger | push tag `desktop-v<console version>` (commit on `main`), or dispatch `production` | dispatch `staging` (any branch) |
+| Version | `x.y.z` | `x.y.z-<run number>` (numeric: the Windows MSI rejects other identifiers) |
+| Release | `desktop-v<version>`, a pre-release until all OSes uploaded and `latest.json` verified, then **latest** | one rolling pre-release `desktop-staging`, recreated each run |
+| App id / name | `app.academorix.console` | `…console.staging` (installs next to production) |
+| API | `https://api.academorix.com` | `https://staging.api.academorix.com` |
+| Updater endpoint | `releases/latest/download/latest.json` | `releases/download/desktop-staging/latest.json` (`tauri.staging.conf.json`) |
+
+Release: bump the console version through changesets, merge to `main`, then
+`git tag desktop-v<version> && git push origin desktop-v<version>` (or Run workflow → production).
+The environment `desktop-production` should have required reviewers. A published version is immutable;
+re-running one fails, bump the version. `tauri.release.conf.json` (updater artifacts) is passed by the
+workflow only, so local `tauri build` needs no signing key.
+
+**Rollback:** the updater only offers a *higher* version, so fix forward. To stop offering a bad
+production release meanwhile: `gh release edit desktop-v<x> --prerelease` (`latest` falls back to the
+previous release), then ship a fixed higher version.
+
+## Manual checklist per release (macOS has no WKWebView driver, so this leg is by hand)
+
+1. Fresh install opens the sign-in screen; "Sign in with your browser" opens the system browser; once
+   signed in there, "Open the desktop app" returns to the app signed in.
+2. Quit and relaunch: still signed in. Sign out, relaunch: the sign-in screen (the keychain entry is gone).
+3. Reception → Open check-in station: a full-screen window; scan a printed badge → "<first name> is checked
+   in"; set a PIN, press Lock, five wrong PINs → wait; the right PIN unlocks; Leave station closes it.
+4. Export a CSV and an invoice: the native "Save as" appears; print an invoice, a badge, a pickup slip: the
+   print dialog shows only that document.
+5. Disconnect the network: the banner appears after about 10 s, Retry works, reconnecting refreshes the screen.
+6. Menu shortcuts (⌘/Ctrl+K, ⌘/Ctrl+N), tray click restores the window, the approvals badge matches the inbox.
+7. A newer build on the channel: "Restart to update" installs and relaunches.
+8. Arabic: the layout mirrors in the app.
+
+`tests/desktop` (`@academorix/desktop-e2e`) runs the automatable part (launch, sign-in screen, deep link
+through the sign-in gate, the shell's ready call, axe in LTR and RTL) through `tauri-driver` + WebdriverIO
+on the Windows and Linux legs of `desktop-release.yml`; run it locally with
+`DESKTOP_APP_PATH=<built executable> pnpm --filter @academorix/desktop-e2e e2e`
+(`cargo install tauri-driver --locked`; Linux also needs `webkit2gtk-driver`).
+
+## On the device
+
+Window geometry (`window-state`, per window label) and log files (scheme-only link logs, update
+status), plus one entry in the OS keychain under the app identifier: the session token (`session-token`).
+The check-in station's lock verifier (a salted PIN hash, the idle timeout and a miss counter) sits in the
+webview's storage for that member and academy; the printer chosen per paper kind (3D.16) sits in
+`localStorage`; no personal data. Nothing else is written: no API
+response, no name, no copy of an exported file. See the PII table in the root `AGENTS.md`,
+[ADR-0023](../../../docs/adr/0023-desktop-sign-in.md) and [ADR-0025](../../../docs/adr/0025-desktop-connectivity-telemetry-and-release.md).

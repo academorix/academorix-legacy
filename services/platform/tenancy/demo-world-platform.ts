@@ -20,8 +20,8 @@ import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
  *                  (private writer: nothing else writes them yet), branch profiles
  *                  (upsertBranch → structure_nodes), settings page values, business entities,
  *                  registration windows + age rules for the live seasons (demo-world.ts values)
- *   structure      a mirror of tenancy's organizations / regions / branches / seasons / windows /
- *                  age rules / teams under the same ids (private writer — see its comment)
+ *   structure      a mirror of tenancy's organizations / regions / branches / teams under the
+ *                  same ids (private writer — see its comment; seasons stay tenancy's only)
  *   reports        settings (internal sync), a saved report + weekly schedule, one digest run
  *                  (→ report-digest-requested → notifications.digest_sends)
  *   notifications  academy defaults, a guardian's preferences and push device (fake token)
@@ -261,11 +261,7 @@ async function seedSeasonRules(ctx: DemoSeedContext): Promise<string | null> {
 /** structure's tables, copied from tenancy's (same ids, no events). */
 async function seedStructureMirror(ctx: DemoSeedContext): Promise<string | null> {
   const s = await tenancy.adminStructure(ctx.owner);
-  const { seasons } = await tenancy.adminSeasons(ctx.owner);
   const { teams } = await tenancy.adminTeams(ctx.owner);
-  const details = await Promise.all(
-    seasons.map((r) => tenancy.adminSeason({ id: r.season.id }, ctx.owner)),
-  );
   const { created } = await structure.seedDemoStructure({
     tenantId: ctx.tenantId,
     organizations: s.organizations.map((o) => ({
@@ -293,37 +289,6 @@ async function seedStructureMirror(ctx: DemoSeedContext): Promise<string | null>
         sports: b.sports,
         capacity: b.capacity,
         facilities: b.facilities,
-      })),
-    ),
-    seasons: seasons.map(({ season: x }) => ({
-      id: x.id,
-      organizationScopeId: x.organizationScopeId,
-      name: x.name,
-      status: x.status,
-      startsOn: x.startsOn,
-      endsOn: x.endsOn,
-      ageCutoff: x.ageCutoff,
-    })),
-    windows: details.flatMap((d) =>
-      d.windows.map((w) => ({
-        id: w.id,
-        seasonId: w.seasonId,
-        teamId: w.scope.kind === "team" ? w.scope.teamId : null,
-        name: w.name,
-        opensAt: w.opensAt,
-        closesAt: w.closesAt,
-        capacity: w.capacity,
-        registered: w.registered,
-      })),
-    ),
-    ageRules: details.flatMap((d) =>
-      d.ageRules.map((r) => ({
-        id: r.id,
-        seasonId: r.seasonId,
-        ageGroup: r.ageGroup,
-        cutoff: r.cutoff,
-        minAge: r.minAge,
-        maxAge: r.maxAge,
       })),
     ),
     teams: teams.map(({ team: t }) => ({
@@ -522,7 +487,10 @@ async function seedAssistant(ctx: DemoSeedContext): Promise<string | null> {
   const admin = ctx.as(ADMIN, [["admin", ctx.rootPath]]);
   const prompt = "Which U10 players have missed three sessions in a row this month?";
   const { requests } = await assistant.assistantRequests({}, admin);
-  if (requests.some((r) => r.prompt === prompt)) return null;
+  // A sample AI draft with a "useful" verdict (no model call; idempotent).
+  const draft = await assistant.seedDemoDraft(admin);
+  if (requests.some((r) => r.prompt === prompt))
+    return draft.created ? "1 AI draft + feedback" : null;
   await assistant.assistantInterest(
     {
       idempotencyKey: ctx.key("assistant", "u10-absences"),
@@ -533,5 +501,5 @@ async function seedAssistant(ctx: DemoSeedContext): Promise<string | null> {
     },
     admin,
   );
-  return "1 assistant request";
+  return draft.created ? "1 assistant request, 1 AI draft + feedback" : "1 assistant request";
 }

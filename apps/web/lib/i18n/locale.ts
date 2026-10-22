@@ -1,10 +1,10 @@
 /**
  * Landing locales and URL shape. English is served unprefixed (`/pricing`), Arabic under
- * `/ar` (`/ar/pricing`). Two literal route trees — `app/(en)` and `app/ar` — each with its own
- * root layout, so `<html lang dir>` is static and no middleware sits in front of the pages.
+ * `/ar` (`/ar/pricing`), Russian under `/ru`. One dynamic route tree — `app/[locale]/…` —
+ * with `generateStaticParams` for `en`, `ar` and `ru` and `dynamicParams = false`.
  *
- * Message catalogs, number/date formatting and RTL helpers belong to `@academorix/i18n`; this
- * file only owns the routing facts the landing needs.
+ * A `beforeFiles` rewrite in `next.config.mjs` maps unprefixed paths to `/en/…`, and a
+ * permanent redirect removes any explicit `/en` prefix, so English URLs stay unprefixed.
  */
 export const LOCALES = ["en", "ar", "ru"] as const;
 export type Locale = (typeof LOCALES)[number];

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  cashChangeMinor,
   cashOutBlocker,
   checkTillClose,
   receiptNumber,
@@ -58,5 +59,16 @@ describe("till", () => {
 
   it("numbers receipts", () => {
     expect(receiptNumber(42)).toBe("R-000042");
+  });
+});
+
+describe("cashChangeMinor", () => {
+  it("hands back tendered − due", () => {
+    expect(cashChangeMinor(15_000, 20_000)).toBe(5_000);
+    expect(cashChangeMinor(15_000, 15_000)).toBe(0);
+  });
+  it("is null when the cash doesn't cover the amount due or isn't whole", () => {
+    expect(cashChangeMinor(15_000, 10_000)).toBeNull();
+    expect(cashChangeMinor(15_000, 15_000.5)).toBeNull();
   });
 });

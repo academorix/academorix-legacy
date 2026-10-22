@@ -3,7 +3,8 @@ import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
+import { billMemberships } from "./internal";
 import { getOrm } from "./orm";
 import { signStripePayload } from "./stripe";
 import { makeWorld, type World } from "./test-world";
@@ -330,14 +331,49 @@ describe("Finance › Memberships", () => {
       ),
     ).rejects.toMatchObject({ code: "not_found" });
   });
+
+  it("applies a plan change scheduled for the period end at the renewal invoice", async () => {
+    // Its own athlete: changing the shared one's plan would leak into the family-home test below.
+    const m = await commerce.startMembership(
+      {
+        athleteId: newPublicId("athlete"),
+        payerUserId: W.family.userID,
+        scopeId: W.dubai.id,
+        planId,
+        planName: "Monthly squad",
+        priceMinor: 45_000,
+        cadence: "monthly",
+        startsOn: new Date().toISOString().slice(0, 10),
+        sourceKey: `bil-${randomBytes(6).toString("hex")}`,
+      },
+      { authData: W.owner },
+    );
+    await commerce.adminUpdateMembership(
+      { id: m.id, idempotencyKey: idem(), kind: "change_plan", planId: otherPlanId },
+      { authData: W.admin },
+    );
+    await billMemberships(W.owner.tenantID!, m.nextBillOn!);
+    const row = (await commerce.adminMemberships({}, { authData: W.admin })).rows.find(
+      (r) => r.membership.id === m.id,
+    )!;
+    expect(row.plan.id).toBe(otherPlanId);
+    expect(row.membership.price.amountMinor).toBe(60_000);
+    expect(row.pendingPlan).toBeNull();
+    const { invoices } = await commerce.adminInvoices({}, { authData: W.finance });
+    const renewal = invoices.filter((i) => i.membershipId === m.id);
+    expect(renewal).toHaveLength(2); // the first period + the renewal on the new plan
+  });
 });
 
 describe("the family home (billing half)", () => {
   it("returns the payer's memberships with their plan, open invoices and cards", async () => {
     const f = await commerce.familyBilling({ authData: W.family });
     const m = f.memberships.find((x) => x.id === membershipId)!;
-    expect(m).toMatchObject({ planId, youPay: true });
-    expect(m.plan).toMatchObject({ id: planId, cadence: "monthly" });
+    // billMemberships earlier in the file renews tenant-wide and applies the pending plan change
+    // to this membership too, so assert the join rather than which plan it ended on.
+    expect(m).toMatchObject({ youPay: true });
+    expect([planId, otherPlanId]).toContain(m.planId);
+    expect(m.plan).toMatchObject({ id: m.planId, cadence: "monthly" });
     expect(f.openInvoices.some((i) => i.id === firstInvoiceId)).toBe(true);
     const other = await commerce.familyBilling({ authData: W.family2 });
     expect(other.memberships).toEqual([]);
@@ -352,6 +388,32 @@ describe("the family home (billing half)", () => {
     ).rejects.toMatchObject({ code: "not_found" });
     const all = await commerce.familyInvoices({}, { authData: W.family });
     expect(all.invoices.some((x) => x.id === firstInvoiceId)).toBe(true);
+  });
+
+  it("downloads the invoice as a PDF in English and Arabic; another family gets not_found", async () => {
+    for (const lang of ["en", "ar"] as const) {
+      const f = await commerce.invoicePdf({ id: firstInvoiceId, lang }, { authData: W.family });
+      expect(f.contentType).toBe("application/pdf");
+      expect(f.filename).toMatch(new RegExp(`-${lang}\\.pdf$`));
+      expect(Buffer.from(f.content, "base64").subarray(0, 5).toString("latin1")).toBe("%PDF-");
+    }
+    await expect(
+      commerce.invoicePdf({ id: firstInvoiceId }, { authData: W.family2 }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    // finance.manage branch: staff holding it over the invoice's scope may download; outside it, not_found.
+    const staff = await commerce.invoicePdf({ id: firstInvoiceId }, { authData: W.finance });
+    expect(staff.contentType).toBe("application/pdf");
+    const elsewhere = authAs({
+      tenantID: W.tenantId,
+      grants: [grant("finance", W.riyadh.path)],
+      name: "Rana Finance",
+    });
+    await expect(
+      commerce.invoicePdf({ id: firstInvoiceId }, { authData: elsewhere }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      commerce.invoicePdf({ id: firstInvoiceId, lang: "fr" }, { authData: W.family }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
   });
 
   it("pays an invoice with no saved card: a PaymentIntent for the device's sheet, settled by the webhook", async () => {

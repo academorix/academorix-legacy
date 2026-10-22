@@ -23,7 +23,7 @@ import {
  *     configured proxy list). Behind the gateway the chain has several, so every caller would
  *     fall into ONE shared "no-trusted-ip" bucket per path — a handful of sign-ins a minute
  *     for the whole platform. `stampClientIp` writes the address (`clientIpFrom`, the same
- *     first-hop rule as every other public limit) into a header Better Auth reads instead.
+ *     rule as every other public limit) into a header Better Auth reads instead.
  */
 
 /** The header Better Auth reads the client address from (`advanced.ipAddress`). */
@@ -69,6 +69,11 @@ export const AUTH_EMAIL_LIMITS: Record<string, RateLimitRule> = {
   "/request-password-reset": { bucket: "auth-reset-email", max: 5, windowMs: FIFTEEN_MIN },
   "/forget-password": { bucket: "auth-reset-email", max: 5, windowMs: FIFTEEN_MIN },
   "/send-verification-email": { bucket: "auth-verify-email", max: 5, windowMs: FIFTEEN_MIN },
+  // Twilio Verify rate-limits too; this stops us paying for a flood of sends to one number.
+  // Password sign-in by number: the per-address cap on /sign-in/email must not be bypassable.
+  "/sign-in/phone-number": { bucket: "auth-signin-phone", max: 10, windowMs: FIFTEEN_MIN },
+  "/phone-number/send-otp": { bucket: "auth-phone-send", max: 5, windowMs: FIFTEEN_MIN },
+  "/phone-number/verify": { bucket: "auth-phone-verify", max: 10, windowMs: FIFTEEN_MIN },
 };
 
 /** The rule for a Better Auth request path (`/auth/sign-in/email` → sign-in), if any. */
@@ -87,7 +92,7 @@ export const tooManyResponse = (retryAfter: number) =>
     },
   );
 
-/** Better Auth plugin: the per-address limits above (POST bodies carrying an `email`). */
+/** Better Auth plugin: the per-address limits above (POST bodies carrying an `email` or a `phoneNumber`). */
 export function emailRateLimitPlugin(
   counter: IntKeyspace<RateLimitKey>,
   enabled: boolean,
@@ -98,14 +103,17 @@ export function emailRateLimitPlugin(
       if (!enabled || request.method !== "POST") return;
       const rule = emailRuleFor(new URL(request.url).pathname);
       if (!rule) return;
-      let email: unknown;
+      let body: { email?: unknown; phoneNumber?: unknown };
       try {
-        email = ((await request.clone().json()) as { email?: unknown }).email;
+        body = (await request.clone().json()) as typeof body;
       } catch {
         return; // not JSON: Better Auth answers it
       }
-      if (typeof email !== "string" || !email.trim()) return;
-      const d = await consume(counter, rule, normalizeEmail(email));
+      const phone = typeof body.phoneNumber === "string" ? body.phoneNumber.trim() : "";
+      const email = typeof body.email === "string" ? normalizeEmail(body.email) : "";
+      const key = phone || email;
+      if (!key) return;
+      const d = await consume(counter, rule, key);
       if (!d.allowed) return { response: tooManyResponse(d.retryAfter) };
     },
   };

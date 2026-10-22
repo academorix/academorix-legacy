@@ -1,16 +1,23 @@
+import { keyringFrom } from "@academorix/backend-kit/token-crypto";
 import { newPublicId, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { marketing, notifications, people } from "~encore/clients";
+import { marketing, notifications, people, settings } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
-import { sendDigests } from "./core";
+import { dispatchDue, sendDigests } from "./core";
 import { DeliveryRow, NotificationRow } from "./entities";
 import { getOrm } from "./orm";
 import { setProviderFetchForTests, type WebhookRequest } from "./providers/sms";
 import { twilio, twilioSignature } from "./providers/twilio";
+import { whatsappSignature } from "./providers/whatsapp";
+import { handleWhatsAppWebhook } from "./whatsapp";
+import { setWhatsAppForTests } from "./whatsapp-send";
 import { unifonic, unifonicSignature } from "./providers/unifonic";
 import { handleSmsWebhook } from "./webhooks";
+import { smsCredentialsKey } from "./settings-definitions";
+import { readSecret } from "./sms-config";
 
 /*
  * The SMS port (spec 048): adapters, the academy's provider config with write-only encrypted
@@ -42,13 +49,19 @@ interface Call {
   url: string;
   method: string;
   body: string;
+  authorization: string;
 }
 let calls: Call[] = [];
 let answer: (c: Call) => Response = () => new Response("{}", { status: 200 });
 function fake() {
   calls = [];
   setProviderFetchForTests(async (url, init) => {
-    const c = { url, method: String(init.method ?? "GET"), body: String(init.body ?? "") };
+    const c = {
+      url,
+      method: String(init.method ?? "GET"),
+      body: String(init.body ?? ""),
+      authorization: String((init.headers as Record<string, string> | undefined)?.authorization),
+    };
     calls.push(c);
     return answer(c);
   });
@@ -168,6 +181,32 @@ describe("adapters", () => {
     });
   });
 
+  it("twilio: calls authenticate with the restricted API key, else the auth token (13.10)", async () => {
+    fake();
+    answer = twilioOk;
+    const input = {
+      to: "+971501112222",
+      from: SENDER,
+      body: "x",
+      idempotencyKey: "k",
+      statusCallbackUrl: null,
+    };
+    const basic = (u: string, p: string) => `Basic ${Buffer.from(`${u}:${p}`).toString("base64")}`;
+    const keyed = { accountSid: "AC1", apiKeySid: "SK1", apiKeySecret: "ks", authToken: TOKEN };
+    await twilio.verifyCredentials(keyed);
+    await twilio.send(input, keyed);
+    // Messages: Read proves a restricted key; the Account resource would 401 for one.
+    expect(calls[0]!.url).toContain("/Accounts/AC1/Messages.json");
+    expect(calls.map((c) => c.authorization)).toEqual([basic("SK1", "ks"), basic("SK1", "ks")]);
+    await twilio.send(input, { accountSid: "AC1", authToken: TOKEN });
+    expect(calls[2]!.authorization).toBe(basic("AC1", TOKEN));
+    expect(
+      await twilio
+        .send(input, { accountSid: "AC1", apiKeySid: "SK1" })
+        .catch((e: { code: string }) => e.code),
+    ).toBe("AUTH");
+  });
+
   it("maps a provider authentication failure to AUTH", async () => {
     fake();
     answer = () => new Response(JSON.stringify({ code: 20003 }), { status: 401 });
@@ -224,7 +263,12 @@ describe("provider config and credentials (Property 7; 7.1–7.4)", () => {
       {
         idempotencyKey: idem(),
         provider: "twilio",
-        values: { accountSid: "AC123", authToken: TOKEN },
+        values: {
+          accountSid: "AC123",
+          apiKeySid: "SK123",
+          apiKeySecret: "key-secret-test",
+          authToken: TOKEN,
+        },
       },
       { authData: W.owner },
     );
@@ -232,12 +276,62 @@ describe("provider config and credentials (Property 7; 7.1–7.4)", () => {
     expect(v2.credentials.setAt).toBeTruthy();
     expect(JSON.stringify(v2)).not.toContain(TOKEN);
     expect(JSON.stringify(v2)).not.toContain("AC123");
-    const stored = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+    // Stored as the settings `secret` key (sealed there, spec 049), not in the former table.
+    const legacy = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
       em.execute<{ ciphertext: string }[]>(`SELECT ciphertext FROM provider_credentials`),
     );
-    expect(stored).toHaveLength(1);
-    expect(stored[0]!.ciphertext).not.toContain(TOKEN);
-    expect(Buffer.from(stored[0]!.ciphertext, "base64").toString("utf8")).not.toContain(TOKEN);
+    expect(legacy).toHaveLength(0);
+    const status = await settings.moduleSecretStatus({
+      caller: "notifications",
+      tenantId: W.tenantId,
+      key: smsCredentialsKey("twilio"),
+    });
+    expect(status.set).toBe(true);
+    expect(JSON.stringify(status)).not.toContain(TOKEN);
+  });
+
+  it("refuses another module's read of the credentials", async () => {
+    expect(
+      await code(
+        settings.moduleSecret({
+          caller: "marketing",
+          tenantId: W.tenantId,
+          key: smsCredentialsKey("twilio"),
+        }),
+      ),
+    ).toBe("permission_denied");
+  });
+
+  it("moves a former provider_credentials row into settings once, never over a newer value", async () => {
+    // Sealed the way pre-049 rows were: the development ProviderCredentialKey under `encore test`.
+    const ring = keyringFrom({
+      value: undefined,
+      allowDevKey: true,
+      name: "ProviderCredentialKey",
+    });
+    const legacyRow = (em: EntityManager, appSid: string) => {
+      const sealed = ring.seal(JSON.stringify({ appSid }), `${W.tenantId}:sms:unifonic`);
+      return em.execute(
+        `INSERT INTO provider_credentials (tenant_id, provider, key_id, ciphertext, set_at, set_by)
+         VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'unifonic', ?, ?, now(), NULL)`,
+        [sealed.keyId, sealed.blob],
+      );
+    };
+    const orm = await getOrm();
+    const t = { tenantID: W.tenantId };
+    await withTenant(orm, t, (em) => legacyRow(em, "legacy-sid-1"));
+    expect(await withTenant(orm, t, (em) => readSecret(em, W.tenantId, "unifonic"))).toEqual({
+      appSid: "legacy-sid-1",
+    });
+    const left = await withTenant(orm, t, (em) =>
+      em.execute(`SELECT 1 FROM provider_credentials WHERE provider = 'unifonic'`),
+    );
+    expect(left).toHaveLength(0);
+    // A stale row reappearing (a racing writer) never replaces the value already moved.
+    await withTenant(orm, t, (em) => legacyRow(em, "legacy-sid-2"));
+    expect(await withTenant(orm, t, (em) => readSecret(em, W.tenantId, "unifonic"))).toEqual({
+      appSid: "legacy-sid-1",
+    });
   });
 
   it("verifies with a provider call and a test SMS to the admin's own number", async () => {
@@ -318,6 +412,129 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
     expect(v.channels.find((c) => c.channel === "sms")?.available).toBe(true);
     const admin = await notifications.adminNotificationSettings({ authData: W.owner });
     expect(admin.channels.find((c) => c.channel === "sms")?.available).toBe(true);
+  });
+
+  /** A transactional WhatsApp delivery for `guardian`, queued for dispatch. */
+  async function seedWhatsApp() {
+    const nid = newPublicId("notification");
+    const did = newPublicId("delivery");
+    const at = new Date();
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, async (em) => {
+      em.create(NotificationRow, {
+        id: nid as never,
+        tenantId: W.tenantId as never,
+        recipientUserId: guardian as never,
+        category: "attendance",
+        kind: "session_changed",
+        title: "Session moved",
+        body: "Training moved to 6pm",
+        athleteId: null,
+        data: {},
+        deepLink: null,
+        actions: [],
+        mandatory: false,
+        inInbox: true,
+        dedupeKey: `fb:${nid}`,
+        createdAt: at,
+      });
+      await em.flush();
+      em.create(DeliveryRow, {
+        id: did as never,
+        tenantId: W.tenantId as never,
+        notificationId: nid as never,
+        recipientUserId: guardian as never,
+        channel: "whatsapp",
+        mode: "instant",
+        status: "queued",
+        attempts: [],
+        providerRef: null,
+        sendAt: at,
+        nextRetryAt: null,
+        lastError: null,
+        createdAt: at,
+        updatedAt: at,
+      });
+      await em.flush();
+    });
+    return did;
+  }
+  const rowOf = async (id: string) =>
+    withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.findOneOrFail(DeliveryRow, { id: id as never }),
+    );
+  const WA = {
+    accessToken: "wa-test-token",
+    appSecret: "wa-test-app-secret",
+    phoneNumberId: "1055",
+  };
+  const metaFails = (c: Call) =>
+    c.url.includes("graph.facebook.com")
+      ? new Response(JSON.stringify({ error: { code: 131026 } }), { status: 400 })
+      : twilioOk(c);
+
+  it("falls back from WhatsApp to SMS: the row ends on sms with the SMS ref, one sent attempt (13.2)", async () => {
+    setWhatsAppForTests(WA);
+    fake();
+    answer = metaFails;
+    const id = await seedWhatsApp();
+    await dispatchDue(W.tenantId, { deliveryId: id });
+    const dl = await rowOf(id);
+    expect(dl).toMatchObject({ channel: "sms", status: "sent", provider: "twilio", units: 2 });
+    expect(dl.providerRef).toMatch(/^SM\d+abc$/);
+    expect(dl.toHash).toHaveLength(64);
+    expect(dl.attempts.filter((a) => a.status === "sent")).toHaveLength(1);
+    expect(dl.attempts.filter((a) => a.status === "bounced")).toHaveLength(1);
+    expect(calls.filter((c) => c.url.includes("graph.facebook.com"))).toHaveLength(1);
+    // The SMS status callback now finds the row by (providerRef, channel = sms).
+    const body = new URLSearchParams({ MessageSid: dl.providerRef!, MessageStatus: "delivered" });
+    const r = await handleSmsWebhook("twilio", W.tenantId, {
+      url: WEBHOOK_URL,
+      headers: { "x-twilio-signature": twilioSignature(TOKEN, WEBHOOK_URL, body) },
+      rawBody: body.toString(),
+    });
+    expect(r.status).toBe(200);
+    expect((await rowOf(id)).status).toBe("delivered");
+  });
+
+  it("an asynchronous 'not on WhatsApp' status falls back to SMS too (13.2)", async () => {
+    setWhatsAppForTests(WA);
+    fake();
+    answer = (c) =>
+      c.url.includes("graph.facebook.com")
+        ? new Response(JSON.stringify({ messages: [{ id: "wamid.async1" }] }), { status: 200 })
+        : twilioOk(c);
+    const id = await seedWhatsApp();
+    await dispatchDue(W.tenantId, { deliveryId: id });
+    expect(await rowOf(id)).toMatchObject({ channel: "whatsapp", status: "sent" });
+    const rawBody = JSON.stringify({
+      entry: [
+        {
+          changes: [
+            {
+              value: {
+                statuses: [
+                  {
+                    id: "wamid.async1",
+                    status: "failed",
+                    errors: [{ code: 131026 }],
+                    biz_opaque_callback_data: `${W.tenantId}:${id}`,
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const hook = await handleWhatsAppWebhook({
+      headers: { "x-hub-signature-256": `sha256=${whatsappSignature(WA.appSecret, rawBody)}` },
+      rawBody,
+    });
+    expect(hook.status).toBe(200);
+    const dl = await rowOf(id);
+    expect(dl).toMatchObject({ channel: "sms", status: "sent", provider: "twilio" });
+    expect(dl.providerRef).toMatch(/^SM\d+abc$/);
+    expect(dl.attempts.some((a) => a.error?.startsWith("whatsapp: whatsapp:131026"))).toBe(true);
   });
 
   it("sends a due SMS digest through the provider, one text for the batch (S.70)", async () => {

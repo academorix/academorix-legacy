@@ -1,6 +1,6 @@
 import { formatBps } from "@/components/dashboard/format";
 import type { AdminStructure, CapabilityKey, SettingsValues } from "@academorix/api";
-import { BUSINESS_TYPES, sport, type BusinessType } from "@academorix/domain";
+import { BUSINESS_TYPES, type BusinessType } from "@academorix/domain";
 import type { ReactNode } from "react";
 
 import type { FormField, FormValues } from "../crud/types";
@@ -8,11 +8,12 @@ import type { useT } from "@/lib/i18n";
 import { workspaceHost } from "@/lib/workspace-host";
 
 import type { SettingsScope } from "./scope";
-import { ApiKeysRows } from "./api-keys-card";
-import { BillingRequest, InvoiceRows, SubscriptionRows } from "./billing-cards";
+import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
 import { MerchantWalletRows, PayoutRows, StripeConnectRows } from "./connect-card";
 import { CustomDomainsBody } from "./domains-card";
-import { DataExportBody, RetentionRows } from "./privacy-cards";
+import { WebsiteEditorBody } from "./website-editor";
+import { SandboxBody } from "./sandbox-card";
+import { CloseAcademyBody, DataExportBody, RetentionRows } from "./privacy-cards";
 
 /*
  * Coded settings pages: each is cards of inline fields and clickable rows (a row with a
@@ -174,6 +175,13 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
             },
           ],
         },
+        {
+          id: "sandbox",
+          title: t("console.sandbox.title"),
+          helper: t("console.sandbox.cardHelper"),
+          flush: true,
+          render: () => <SandboxBody />,
+        },
       ],
     },
     billing: {
@@ -188,17 +196,24 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           render: () => <SubscriptionRows />,
         },
         {
+          id: "usage",
+          title: t("console.settings.billing.usageTitle"),
+          helper: t("console.settings.billing.usageHelper"),
+          flush: true,
+          render: () => <UsageRows />,
+        },
+        {
+          id: "ai-credits",
+          title: t("console.settings.billing.ai.title"),
+          helper: t("console.settings.billing.ai.helper"),
+          flush: true,
+          render: () => <AiCreditRows />,
+        },
+        {
           id: "invoices",
           title: t("console.settings.billing.invoicesTitle"),
           flush: true,
           render: () => <InvoiceRows />,
-        },
-        {
-          id: "requests",
-          title: t("console.settings.billing.requestsTitle"),
-          helper: t("console.settings.billing.requestsHelper"),
-          flush: true,
-          render: () => <BillingRequest />,
         },
       ],
     },
@@ -217,7 +232,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               label: t("console.settings.specs.domains.address"),
               value: () => (
                 <span className="font-mono" dir="ltr">
-                  {slug ? workspaceHost(slug) : "—"}
+                  {(slug && workspaceHost(slug)) || "—"}
                 </span>
               ),
             },
@@ -267,37 +282,10 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
             },
           ],
         },
-      ],
-    },
-    integrations: {
-      id: "integrations",
-      title: t("console.settings.specs.integrations.title"),
-      description: t("console.settings.specs.integrations.description"),
-      cards: [
         {
-          id: "apps",
-          title: t("console.settings.specs.integrations.appsTitle"),
-          rows: () => [
-            {
-              id: "stripe",
-              label: "Stripe", // i18n-ignore: product name
-              value: () => t("console.settings.specs.integrations.stripeValue"),
-              to: "/settings/payments",
-            },
-            {
-              id: "footbar",
-              label: "Footbar", // i18n-ignore: product name
-              value: () => t("console.settings.specs.integrations.footbarValue"),
-              to: "/settings/integrations/footbar",
-            },
-          ],
-        },
-        {
-          id: "api",
-          title: t("console.settings.specs.integrations.apiTitle"),
-          helper: t("console.settings.apiKeys.helper"),
-          flush: true,
-          render: () => <ApiKeysRows />,
+          id: "close",
+          title: t("console.settings.privacy.close.title"),
+          render: () => <CloseAcademyBody />,
         },
       ],
     },
@@ -371,6 +359,87 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
         },
       ],
     },
+    wallets: {
+      id: "wallets",
+      title: t("console.settings.specs.wallets.title"),
+      description: t("console.settings.specs.wallets.description"),
+      defaults: () => ({ topUp: true, minTopUp: 1000, lowBalance: 0 }),
+      cards: [
+        {
+          id: "rules",
+          title: t("console.settings.specs.wallets.rulesTitle"),
+          fields: () => [
+            toggle(
+              "topUp",
+              t("console.settings.specs.wallets.topUp"),
+              t("console.settings.specs.wallets.topUpHelp"),
+            ),
+            num("minTopUp", t("console.settings.specs.wallets.minTopUp")),
+            num(
+              "lowBalance",
+              t("console.settings.specs.wallets.lowBalance"),
+              0,
+              t("console.settings.specs.wallets.lowBalanceHelp"),
+            ),
+          ],
+        },
+        {
+          id: "merchant",
+          title: t("console.settings.specs.wallets.balances"),
+          flush: true,
+          render: () => <MerchantWalletRows />,
+        },
+      ],
+    },
+    invoicing: {
+      id: "invoicing",
+      title: t("console.settings.specs.invoicing.title"),
+      description: t("console.settings.specs.invoicing.description"),
+      defaults: () => ({ showTaxNumber: true, zatca: false }),
+      cards: [
+        {
+          id: "tax",
+          title: t("console.settings.specs.invoicing.taxTitle"),
+          helper: t("console.settings.specs.invoicing.taxHelper"),
+          rows: ({ scope }) => [
+            {
+              id: "region",
+              label: t("console.settings.specs.invoicing.region"),
+              value: () =>
+                scope?.region ? `${scope.region.name} · ${scope.region.currency}` : "—",
+            },
+            {
+              id: "vat",
+              label: t("console.settings.specs.invoicing.vatRate"),
+              value: () => (scope?.region ? pct(scope.region.taxBps) : "—"),
+            },
+            {
+              id: "entity",
+              label: t("console.settings.specs.invoicing.entity"),
+              value: () => t("console.settings.specs.invoicing.entityValue"),
+              to: "/settings/invoicing",
+            },
+          ],
+          fields: () => [
+            toggle("showTaxNumber", t("console.settings.specs.invoicing.showTaxNumber")),
+          ],
+        },
+        {
+          id: "einvoicing",
+          title: t("console.settings.specs.invoicing.einvoicingTitle"),
+          helper: t("console.settings.specs.invoicing.einvoicingHelper"),
+          fields: ({ scope }) => [
+            toggle(
+              "zatca",
+              t("console.settings.specs.invoicing.zatca"),
+              scope?.region?.currency === "SAR"
+                ? undefined
+                : t("console.settings.specs.invoicing.zatcaSarOnly"),
+            ),
+          ],
+        },
+      ],
+    },
     memberships: {
       id: "memberships",
       title: t("console.settings.specs.memberships.title"),
@@ -399,6 +468,73 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               ["next", t("console.settings.specs.memberships.prorateNext")],
             ]),
           ],
+        },
+      ],
+    },
+    notifications: {
+      id: "notifications",
+      title: t("console.settings.specs.notifications.title"),
+      description: t("console.settings.specs.notifications.description"),
+      defaults: () => ({
+        sessionPush: true,
+        sessionEmail: false,
+        paymentEmail: true,
+        paymentPush: true,
+        reminderHours: 24,
+      }),
+      cards: [
+        {
+          id: "defaults",
+          title: t("console.settings.specs.notifications.defaultsTitle"),
+          helper: t("console.settings.specs.notifications.defaultsHelper"),
+          fields: () => [
+            toggle("sessionPush", t("console.settings.specs.notifications.sessionPush")),
+            toggle("sessionEmail", t("console.settings.specs.notifications.sessionEmail")),
+            toggle("paymentPush", t("console.settings.specs.notifications.paymentPush")),
+            toggle("paymentEmail", t("console.settings.specs.notifications.paymentEmail")),
+            num("reminderHours", t("console.settings.specs.notifications.reminderHours"), 1),
+          ],
+        },
+        {
+          id: "templates",
+          title: t("console.settings.specs.notifications.templatesTitle"),
+          rows: () =>
+            (
+              [
+                [
+                  "session-reminder",
+                  t("console.settings.specs.notifications.template.sessionReminder"),
+                ],
+                [
+                  "session-cancelled",
+                  t("console.settings.specs.notifications.template.sessionCancelled"),
+                ],
+                [
+                  "invoice-issued",
+                  t("console.settings.specs.notifications.template.invoiceIssued"),
+                ],
+                [
+                  "payment-received",
+                  t("console.settings.specs.notifications.template.paymentReceived"),
+                ],
+                ["welcome", t("console.settings.specs.notifications.template.welcome")],
+              ] as const
+            ).map(([id, label]) => ({
+              id,
+              label,
+              value: () => "EN · AR",
+              drawer: {
+                title: label,
+                fields: [
+                  text("subjectEn", t("console.settings.specs.notifications.subjectEn"), {
+                    wide: true,
+                  }),
+                  text("subjectAr", t("console.settings.specs.notifications.subjectAr"), {
+                    wide: true,
+                  }),
+                ],
+              },
+            })),
         },
       ],
     },
@@ -483,6 +619,23 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
         },
       ],
     },
+    calendar: {
+      id: "calendar",
+      title: t("console.settings.specs.calendar.title"),
+      description: t("console.settings.specs.calendar.description"),
+      defaults: () => ({ staffFeed: true, familyFeed: true }),
+      cards: [
+        {
+          id: "feeds",
+          title: t("console.settings.specs.calendar.feedsTitle"),
+          helper: t("console.settings.specs.calendar.feedsHelper"),
+          fields: () => [
+            toggle("staffFeed", t("console.settings.specs.calendar.staffFeed")),
+            toggle("familyFeed", t("console.settings.specs.calendar.familyFeed")),
+          ],
+        },
+      ],
+    },
     languages: {
       id: "languages",
       title: t("console.settings.specs.languages.title"),
@@ -515,27 +668,8 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           id: "site",
           title: t("console.settings.specs.website.siteTitle"),
           helper: t("console.settings.specs.website.siteHelper"),
-          rows: ({ structure }) => [
-            {
-              id: "studio",
-              label: t("console.settings.specs.website.studio"),
-              value: () => t("console.settings.specs.website.studioValue"),
-            },
-            {
-              id: "programmes",
-              label: t("console.settings.specs.website.programmes"),
-              value: () =>
-                [
-                  ...new Set(
-                    (structure?.organizations ?? []).flatMap((o) =>
-                      o.branches.flatMap((b) => b.branch.sports),
-                    ),
-                  ),
-                ]
-                  .map((k) => sport(k).name)
-                  .join(", "),
-            },
-          ],
+          flush: true,
+          render: () => <WebsiteEditorBody />,
         },
       ],
     },

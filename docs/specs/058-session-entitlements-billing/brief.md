@@ -1,7 +1,7 @@
 # Spec 058 — Session entitlements and session billing (academy → family)
 
 Status: **draft for owner, finance and QA review**. Target: SOW Phase 1 = **v1.1**, Phase 2 =
-**v1.2**, Phase 3 = later. Tasks: `tasks.md` (E.1 …). Gap analysis: `gap-analysis.md`.
+**v1.2**, Phase 3 = later. Tasks: `REMAINING-TASKS.md` rows 15.16–15.18, 15.53, 15.54 (E.n ids). Gap analysis: `gap-analysis.md`.
 
 Input: the owner's SOW **"Billing & Subscription Management", version 1.0, 11 October 2026**
 (proposed implementation baseline). Acceptance criteria AC-01 … AC-15 below are the SOW's §14,
@@ -74,7 +74,7 @@ not `platform/billing` or `platform/payments`.
 
 Scheduling calls commerce **synchronously at booking time** for the authoritative funding
 decision. Proposed row for the allowed-synchronous-calls list (Basalt checklist §7; the
-repo's record is the wiring table in `docs/TASKS.md`):
+repo's record is the wiring table in `docs/standards/backend-events.md`):
 
 | Caller → owner | Endpoints | Rationale |
 | --- | --- | --- |
@@ -450,7 +450,7 @@ file (task E.1).
 
 ## 13. Phases
 
-| SOW phase | Release | Scope (task ids in `tasks.md`) |
+| SOW phase | Release | Scope (E.n ids, in `REMAINING-TASKS.md` rows 15.16–15.18, 15.53, 15.54) |
 | --- | --- | --- |
 | 1 — Core | **v1.1** | all three models, funding order, booking / attendance reconciliation, payments, invoices, parent wallet, extras authorization, basic reports, guest enrollment, corrections, offline reconciliation, deferred revenue |
 | 2 — Advanced | **v1.2** | family billing, promotions on packs / PAYG, make-up credits, freezes / injury pause on units, upgrades / downgrades / carryover, session waitlists, dunning tied to units, detailed reporting and exports |

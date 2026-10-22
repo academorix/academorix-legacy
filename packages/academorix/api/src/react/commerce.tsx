@@ -49,6 +49,7 @@ export const commerceKeys = {
   plans: ["commerce", "admin", "plans"] as const,
   dunning: ["commerce", "admin", "dunning"] as const,
   settings: ["commerce", "admin", "settings"] as const,
+  recommendation: (membershipId: string) => ["commerce", "recommendation", membershipId] as const,
   invoicing: ["commerce", "admin", "invoicing"] as const,
   zatca: (q: { invoiceId?: string; orderId?: string }) =>
     ["commerce", "admin", "zatca", q] as const,
@@ -252,6 +253,15 @@ export const useCommerceSettings = () => {
   const api = useApi();
   return useQuery({ queryKey: commerceKeys.settings, queryFn: () => api.commerceSettings() });
 };
+/** Spec 058 E.44 — null `recommendation` (or `enabled: false`) means show nothing. */
+export const useMembershipRecommendation = (membershipId: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.recommendation(membershipId ?? ""),
+    queryFn: () => api.membershipRecommendation(membershipId!),
+    enabled: !!membershipId,
+  });
+};
 export const useInvoicingSettings = () => {
   const api = useApi();
   return useQuery({ queryKey: commerceKeys.invoicing, queryFn: () => api.invoicingSettings() });
@@ -264,10 +274,21 @@ export const useZatcaPreview = (q: { invoiceId?: Id<"invoice">; orderId?: OrderI
     enabled: !!q && !!(q.invoiceId || q.orderId),
   });
 };
+/**
+ * Fetch an invoice's PDF on demand (a download button). A read, so no idempotency key and no
+ * cache: the file is built per request and handed straight to the save / share sheet.
+ */
+export const useInvoicePdf = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (q: { invoiceId: Id<"invoice">; lang: "en" | "ar" }) => api.invoicePdf(q),
+  });
+};
 
 // --- console writes -----------------------------------------------------------------------------
 // Console invoices (Finance › Invoices)
 export const useIssueInvoice = () => useCommerceWrite("issueInvoice");
+export const useImportOpeningBalances = () => useCommerceWrite("importOpeningBalances");
 export const useRecordInvoicePayment = () => useCommerceWrite("recordInvoicePayment");
 export const useVoidInvoices = () => useCommerceWrite("voidInvoices");
 export const useRemindInvoices = () => useCommerceWrite("remindInvoices");
@@ -275,6 +296,8 @@ export const useCreateOrder = () => useCommerceWrite("createOrder");
 export const useTransitionOrders = () => useCommerceWrite("transitionOrders");
 /** Reception: settle an invoiced order by cash or card terminal (`payments.record_desk`). */
 export const useRecordDeskPayment = () => useCommerceWrite("recordDeskPayment");
+/** Reception: a hosted pay link / QR for an open invoice (a fresh key per press). */
+export const useCreateInvoicePaymentLink = () => useCommerceWrite("createInvoicePaymentLink");
 export const useIssueRefund = () => useCommerceWrite("issueRefund");
 export const useDecideRefunds = () => useCommerceWrite("decideRefunds");
 export const useAdvanceReturns = () => useCommerceWrite("advanceReturns");

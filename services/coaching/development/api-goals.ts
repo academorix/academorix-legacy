@@ -29,6 +29,7 @@ import { error as logError } from "encore.dev/log";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { openDevSeedAllowed } from "../../lib/seed/policy";
 import { assertDemoSeedAllowed } from "../../lib/seed/tenant-data";
 import { rootOf } from "./api-pathways";
@@ -42,6 +43,7 @@ import {
   GoalCheckInRow,
   GoalCheerRow,
   GoalRow,
+  MetricReadingRow,
   TestResultRow,
   type GoalRec,
 } from "./entities";
@@ -80,6 +82,7 @@ import {
   type Viewer,
 } from "./model";
 import { getOrm } from "./orm";
+import { recordChanged } from "../../platform/live/events";
 import type {
   AthleteGoalsWire,
   GoalDetailWire,
@@ -218,8 +221,17 @@ export const goalOptions = api(
           { athleteId: ctx.athlete.id as never },
           { orderBy: { recordedAt: "asc" } },
         );
+        // Wearable metrics are offered once the athlete has a reading (a connected wearable).
+        const readings = await em.find(
+          MetricReadingRow,
+          { athleteId: ctx.athlete.id as never },
+          { orderBy: { measuredAt: "asc" } },
+        );
+        for (const r of readings) tests.add(r.metricKey);
         const latest = (key: string) =>
-          results.filter((r) => r.testKey === key).at(-1)?.value ?? null;
+          key.startsWith("wearable.")
+            ? (readings.filter((r) => r.metricKey === key).at(-1)?.value ?? null)
+            : (results.filter((r) => r.testKey === key).at(-1)?.value ?? null);
         return {
           athleteId: ctx.athlete.id,
           sport: sportKey,
@@ -371,14 +383,21 @@ export const createGoal = api(
               target.baseline = typeof val === "number" ? val : null;
             }
             if (type === "performance" && target.baseline === null && target.metricKey)
-              target.baseline =
-                (
-                  await em.find(
-                    TestResultRow,
-                    { athleteId: ctx.athlete.id as never, testKey: target.metricKey },
-                    { orderBy: { recordedAt: "desc" }, limit: 1 },
-                  )
-                )[0]?.value ?? null;
+              target.baseline = target.metricKey.startsWith("wearable.")
+                ? ((
+                    await em.find(
+                      MetricReadingRow,
+                      { athleteId: ctx.athlete.id as never, metricKey: target.metricKey },
+                      { orderBy: { measuredAt: "desc" }, limit: 1 },
+                    )
+                  )[0]?.value ?? null)
+                : ((
+                    await em.find(
+                      TestResultRow,
+                      { athleteId: ctx.athlete.id as never, testKey: target.metricKey },
+                      { orderBy: { recordedAt: "desc" }, limit: 1 },
+                    )
+                  )[0]?.value ?? null);
             const dueDate = req.dueDate ?? defaultGoalDueDate(team?.seasonEndsOn ?? null, today());
             const errors = validateGoalDraft(
               {
@@ -468,6 +487,11 @@ export const createGoal = api(
             },
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, out.scopePath, "goal", out.g.id, "create"),
+            ),
+          );
           return out.detail;
         },
       );
@@ -498,8 +522,16 @@ async function coachWrite(
       await em.flush();
       return { step, detail: await goalDetail(em, v, g) };
     });
-    if (out.step)
-      await publishGoalOutbox(a.tenantID, [out.step], (s) => audit(a, s, idempotencyKey));
+    if (out.step) {
+      await publishGoalOutbox(a.tenantID, [out.step], async (s) => {
+        await audit(a, s, idempotencyKey);
+        await announce(
+          recordChanged.publish(
+            recordChange(a.tenantID, s.scopePath || rootOf(a), "goal", s.msg.goalId, "update"),
+          ),
+        );
+      });
+    }
     return out.detail;
   });
 }
@@ -623,6 +655,11 @@ export const checkInGoal = api(
             },
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, out.scopePath, "goal", out.detail.id, "update"),
+            ),
+          );
           await publishGoalOutbox(a.tenantID, out.steps, (s) => audit(a, s));
           return out.detail;
         },
@@ -698,6 +735,11 @@ export const cheerGoal = api(
             },
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, out.scopePath, "goal", out.g.id, "update"),
+            ),
+          );
           return out.detail;
         },
       );
@@ -813,8 +855,6 @@ export const goalSettings = api(
 interface SaveGoalSettingsRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   goalLimit: number;
-  /** The player card's `hideNumbersUnderAge` mirror; omitted keeps what is stored. */
-  hideNumbersUnderAge?: number | null;
 }
 
 /** Owners and admins (`goals.settings`): the active-goal limit, 1–10. */
@@ -836,14 +876,11 @@ export const saveGoalSettings = api(
             const prev = row?.goalLimit ?? null;
             if (row) {
               row.goalLimit = req.goalLimit;
-              if (req.hideNumbersUnderAge !== undefined)
-                row.hideNumbersUnderAge = req.hideNumbersUnderAge;
               row.updatedAt = new Date();
             } else
               em.create(DevSettingsRow, {
                 tenantId: a.tenantID as never,
                 goalLimit: req.goalLimit,
-                hideNumbersUnderAge: req.hideNumbersUnderAge ?? null,
                 updatedAt: new Date(),
               });
             await em.flush();
@@ -856,6 +893,7 @@ export const saveGoalSettings = api(
             changes: [{ field: "goalLimit", before, after: req.goalLimit, class: "internal" }],
             idempotencyKey: req.idempotencyKey,
           });
+          // Settings are tenant-wide; no live publish (not a list record).
           return { goalLimit: req.goalLimit, canManage: true };
         },
       );
@@ -866,6 +904,7 @@ export const saveGoalSettings = api(
 
 async function knownTenants(): Promise<string[]> {
   const orm = await getOrm();
+  // guard-queries: global known_tenants lists every tenant for the cron
   const rows = await orm.em
     .fork()
     .getConnection()

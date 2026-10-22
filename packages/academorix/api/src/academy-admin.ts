@@ -14,13 +14,22 @@ interface Idempotent {
 }
 
 export type ApiKeyAccess = "read" | "write";
+/** A key's level on one permission group (row 20.30); a group left out is none. */
+export type ApiKeyLevel = "full" | "read";
 
 export interface ApiKeyView {
   id: Id<"apiKey">;
   name: string;
   /** The key's first characters, to recognise it — never enough to use it. */
   prefix: string;
+  /** "write" when any group is Full (derived on the server). */
   access: ApiKeyAccess;
+  /** The node the key acts within; null = the whole academy. */
+  scopePath: string | null;
+  /** Permission group id -> level; null = an older key acting with all its creator's grants. */
+  permissions: Readonly<Record<string, ApiKeyLevel>> | null;
+  /** After this the key stops working; null = no expiry. */
+  expiresAt: string | null;
   createdAt: string;
   createdByName: string;
   lastUsedAt: string | null;
@@ -33,6 +42,15 @@ export interface ApiKeyList {
   canManage: boolean;
 }
 
+export interface CreateApiKeyInput {
+  name: string;
+  /** A node the creator holds; null = the whole academy. */
+  scopePath: string | null;
+  /** At least one group; each capped by the creator's own grants (the server refuses more). */
+  permissions: Record<string, ApiKeyLevel>;
+  expiresAt: string | null;
+}
+
 export interface CreatedApiKey {
   key: ApiKeyView;
   /** Shown once. Not stored anywhere — lose it and create a new key. */
@@ -41,9 +59,13 @@ export interface CreatedApiKey {
 
 export type CustomDomainProblem = "txt_missing" | "txt_mismatch" | "not_routed";
 
+/** What a custom domain serves: the console, or the academy website (ADR-0021 §4). */
+export type CustomDomainPurpose = "console" | "website";
+
 export interface CustomDomainView {
   id: Id<"customDomain">;
   hostname: string;
+  purpose: CustomDomainPurpose;
   status: "pending" | "verified";
   /** The TXT record that proves ownership: its name and value. */
   txtName: string;
@@ -52,15 +74,57 @@ export interface CustomDomainView {
   lastCheckedAt: string | null;
   verifiedAt: string | null;
   createdAt: string;
-  tls: "none" | "pending_tls" | "active" | "failed" | "not_configured";
-  tlsError: string | null;
+  /** Added → DNS verified → Certificate issued → Live (ADR 0014 §7). */
+  stage: CustomDomainStage;
+  /** The records to add, each with what the last check found. */
+  records: readonly CustomDomainRecord[];
+  certificateIssuedAt: string | null;
+  liveAt: string | null;
+  /** Cloudflare's reason when the certificate is stuck. */
+  certificateProblem: string | null;
+}
+
+export type CustomDomainStage = "added" | "dns_verified" | "certificate_issued" | "live";
+
+export interface CustomDomainRecord {
+  purpose: "ownership" | "routing";
+  type: "TXT" | "CNAME";
+  name: string;
+  value: string;
+  status: "pending" | "verified";
 }
 
 export interface CustomDomainList {
   domains: readonly CustomDomainView[];
-  /** The CNAME target every custom domain points at. */
+  /** The CNAME target a console domain points at (each record carries its own value). */
   target: string;
   canManage: boolean;
+}
+
+/** A sandbox academy or the live academy it belongs to (row 20.28). */
+export interface SandboxAcademyView {
+  tenantId: string;
+  name: string;
+  slug: string;
+}
+
+export interface SandboxStatus {
+  /** The active academy is a sandbox (test mode: staff-only notifications, no real money). */
+  isSandbox: boolean;
+  /** In a sandbox: the live academy it belongs to. */
+  live: SandboxAcademyView | null;
+  /** In a live academy: its sandbox, once created. */
+  sandbox: SandboxAcademyView | null;
+  /** The caller may create the sandbox and copy its settings to live (`settings.tenant.edit`). */
+  canManage: boolean;
+}
+
+export type SandboxCopiedPart = "branding" | "sports" | "levelLabels";
+
+export interface SandboxCopyResult {
+  copied: readonly SandboxCopiedPart[];
+  /** Branding is left out when the live academy's plan doesn't include it. */
+  skipped: readonly SandboxCopiedPart[];
 }
 
 /** Everything people holds about one athlete (a JSON document for the person who asked). */
@@ -76,10 +140,12 @@ export interface AthleteDataExport {
 
 export interface AcademyAdminApi {
   apiKeys(): Promise<ApiKeyList>;
-  createApiKey(input: Idempotent & { name: string; access: ApiKeyAccess }): Promise<CreatedApiKey>;
+  createApiKey(input: Idempotent & CreateApiKeyInput): Promise<CreatedApiKey>;
   revokeApiKey(input: Idempotent & { keyId: Id<"apiKey"> }): Promise<ApiKeyView>;
   customDomains(): Promise<CustomDomainList>;
-  addCustomDomain(input: Idempotent & { hostname: string }): Promise<CustomDomainView>;
+  addCustomDomain(
+    input: Idempotent & { hostname: string; purpose?: CustomDomainPurpose },
+  ): Promise<CustomDomainView>;
   verifyCustomDomain(
     input: Idempotent & { domainId: Id<"customDomain"> },
   ): Promise<CustomDomainView>;
@@ -87,4 +153,9 @@ export interface AcademyAdminApi {
     input: Idempotent & { domainId: Id<"customDomain"> },
   ): Promise<{ removed: boolean }>;
   athleteDataExport(input: Idempotent & { athleteId: Id<"athlete"> }): Promise<AthleteDataExport>;
+  sandboxStatus(): Promise<SandboxStatus>;
+  /** Run from the live academy: its sandbox (created once, then the same one). */
+  createSandbox(input: Idempotent): Promise<SandboxAcademyView>;
+  /** Run from the live academy: the sandbox's branding, sports and level labels onto live. */
+  copySandboxToLive(input: Idempotent): Promise<SandboxCopyResult>;
 }

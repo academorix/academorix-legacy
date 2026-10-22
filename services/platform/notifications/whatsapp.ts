@@ -1,13 +1,15 @@
 import { isStopKeyword, stopConfirmation } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
+import { toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 
 import { safeEqual, sha256Hex } from "@academorix/backend-kit/token-crypto";
-import { academyOf, knownTenants, publishDelivery } from "./core";
+import { academyOf, fallbackAfterAsyncFailure, knownTenants, publishDelivery } from "./core";
+import { applyProviderStatus } from "./delivery-status";
+import { whatsappInbound } from "./events";
 import { DeliveryRow, NotificationRow } from "./entities";
 import { getOrm } from "./orm";
-import { whatsappCloud, type WhatsAppCredentials } from "./providers/whatsapp";
+import { whatsappCloud, whatsappSender, type WhatsAppCredentials } from "./providers/whatsapp";
 import { json, lowerHeaders, readBody, type WebhookResult } from "./webhooks";
 import { isStartKeyword, webhookVerifyToken, whatsappCredentials } from "./whatsapp-send";
 
@@ -35,21 +37,37 @@ async function applyStatus(
       channel: "whatsapp",
     });
     if (!dl) return;
-    const at = now.toISOString();
-    if ((ev.status === "delivered" || ev.status === "read") && dl.status === "sent") {
-      dl.status = "delivered";
-      dl.attempts = [...dl.attempts, { at, status: "delivered" }];
-    } else if (ev.status === "failed" && dl.status !== "failed") {
-      // Meta already retried the network: an undelivered WhatsApp message is final.
-      dl.status = "failed";
-      dl.lastError = ev.error ?? "whatsapp:undelivered";
-      dl.nextRetryAt = null;
-      dl.attempts = [...dl.attempts, { at, status: "failed", error: dl.lastError }];
-    } else if (ev.status === "sent") return;
-    dl.updatedAt = now;
-    await em.flush();
+    if (ev.status === "sent") return;
     const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
-    if (note)
+    if (ev.status === "failed" && dl.status === "sent" && note && note.category !== "marketing") {
+      // Backlog 13.2: "not on WhatsApp" often arrives here, after the send returned `sent`.
+      const out = await fallbackAfterAsyncFailure(
+        em,
+        tenantId,
+        dl,
+        note,
+        now,
+        ev.error ?? "whatsapp:undelivered",
+      );
+      await em.flush();
+      await publishDelivery(
+        tenantId,
+        dl,
+        note,
+        out.status,
+        out.status === "sent" ? null : out.error,
+        now,
+      );
+      return;
+    }
+    const changed = applyProviderStatus(
+      dl,
+      ev.status as "delivered" | "read" | "failed",
+      ev.error ?? "whatsapp:undelivered",
+      now,
+    );
+    await em.flush();
+    if (changed && note)
       await publishDelivery(
         tenantId,
         dl,
@@ -68,7 +86,7 @@ async function applyStatus(
  * tenants index owned by a platform-level table if inbound volume or academy count grows.
  */
 async function applyInbound(
-  ev: { from: string; text: string },
+  ev: { from: string; text: string; providerMessageId?: string },
   creds: WhatsAppCredentials,
   now: Date,
 ) {
@@ -76,22 +94,26 @@ async function applyInbound(
   const stop = isStopKeyword(ev.text);
   const start = !stop && isStartKeyword(ev.text);
   const orm = await getOrm();
+  // Backlog 13.6: a plain reply goes only to the academy that messaged this number last.
+  let latest: { tenantId: string; at: number } | null = null;
   for (const tenantId of await knownTenants()) {
     const hit = await withTenant(orm, { tenantID: tenantId }, (em) =>
-      em.execute<{ to_hash: string }[]>(
+      em.execute<{ to_hash: string; last_outbound_at: Date | null }[]>(
         `UPDATE whatsapp_contacts
             SET last_inbound_at = ?,
                 opted_out_at = CASE WHEN ? THEN ?::timestamptz WHEN ? THEN NULL ELSE opted_out_at END
           WHERE to_hash = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
-          RETURNING to_hash`,
+          RETURNING to_hash, last_outbound_at`,
         [now.toISOString(), stop, now.toISOString(), start, hash],
       ),
     );
+    const at = hit[0]?.last_outbound_at ? new Date(hit[0].last_outbound_at).getTime() : 0;
+    if (hit.length > 0 && !stop && !start && (!latest || at > latest.at)) latest = { tenantId, at };
     if (hit.length === 0 || !stop) continue;
     const locale = /[؀-ۿ]/.test(ev.text) ? "ar" : /[а-яё]/i.test(ev.text) ? "ru" : "en";
     try {
       // The person just wrote: the window is open, a session text is allowed.
-      await whatsappCloud.send(
+      await whatsappSender().send(
         {
           to: ev.from,
           message: {
@@ -106,6 +128,34 @@ async function applyInbound(
       warn("whatsapp opt-out confirmation not sent");
     }
   }
+  if (latest) await relayInbound(latest.tenantId, hash, ev, now);
+}
+
+/** Hand a plain reply to messaging, as the person we last messaged on that number. */
+async function relayInbound(
+  tenantId: string,
+  hash: string,
+  ev: { text: string; providerMessageId?: string },
+  now: Date,
+) {
+  const orm = await getOrm();
+  const rows = await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.execute<{ recipient_user_id: string }[]>(
+      `SELECT recipient_user_id::text AS recipient_user_id FROM deliveries
+        WHERE channel = 'whatsapp' AND to_hash = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        ORDER BY created_at DESC LIMIT 1`,
+      [hash],
+    ),
+  );
+  if (!rows[0]) return; // a number we reached only through a lead message: no thread to join
+  await whatsappInbound.publish({
+    version: 1,
+    dedupeKey: `whatsapp:${ev.providerMessageId ?? sha256Hex(`${hash}:${ev.text}`)}`,
+    tenantId,
+    senderUserId: toPublicId("user", rows[0].recipient_user_id),
+    text: ev.text,
+    occurredAt: now.toISOString(),
+  });
 }
 
 /** The verified handling of one webhook POST (exported for tests). */

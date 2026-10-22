@@ -15,7 +15,7 @@ from the tenant's own labels, so the code never hard-codes an academy name, a le
 | `@academorix/tenancy/web`    | `TenantSwitcher` and `ScopeSwitcher` for the console (React DOM)                                            |
 | `@academorix/tenancy/native` | `TenantList`, `ScopeChip` and `ScopeList` for the app (React Native)                                        |
 
-The scope-type factory and the Academorix preset live in `@academorix/domain` and are re-exported here.
+The scope-type factory lives in `@academorix/domain` and is re-exported here. The package names no product: the app passes its preset as `scopeTypes` and namespaces its scope storage (keys arrive as `scope.<tenantId>`).
 
 ## Test
 

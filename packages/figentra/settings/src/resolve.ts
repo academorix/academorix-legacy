@@ -84,7 +84,15 @@ export function resolveKey(
     const v = layer.values[def.key];
     if (!v) continue;
     if (entry.locked) break;
-    if (def.stricterOnly && lessStrict(def.stricterOnly.kind, v.value, entry.value)) {
+    if (
+      def.stricterOnly &&
+      lessStrict(
+        def.stricterOnly.kind,
+        v.value,
+        entry.value,
+        def.ui?.options?.map((o) => o.id),
+      )
+    ) {
       entry.clamped = true;
       continue;
     }

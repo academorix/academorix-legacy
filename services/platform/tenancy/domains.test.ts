@@ -1,11 +1,20 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
-import { withTenant } from "@academorix/db";
+import { beforeAll, describe, expect, it } from "vitest";
+import { fromPublicId, withTenant } from "@academorix/db";
 import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { checkDomain, normaliseHostname, type Resolver } from "./domains";
+import type { CustomHostnames } from "./cloudflare";
+import {
+  checkDomain,
+  isApexHostname,
+  normaliseHostname,
+  recordsOf,
+  refreshDomain,
+  stageOf,
+  tenantByCustomHost,
+  type Resolver,
+} from "./domains";
 import { getOrm } from "./orm";
-import { setCloudflareFetchForTests } from "./cloudflare-hostnames";
 
 /*
  * Custom domains (Settings → Domains, BL 3.1): hostname rules, the DNS check (TXT ownership,
@@ -58,6 +67,47 @@ describe("custom domains: rules and the DNS check", () => {
     expect(normaliseHostname("elitefc.ae")).toBe("elitefc.ae");
     for (const bad of ["elite.academorix.com", "academorix.app", "10.0.0.1", "nodot", "-a.com", ""])
       expect(normaliseHostname(bad)).toBeNull();
+    // Row 20.27: a company domain we don't serve is the academy's to use.
+    expect(normaliseHostname("academy.figentra.com")).toBe("academy.figentra.com");
+  });
+
+  it("treats a two-label name as an apex (refused on add)", () => {
+    expect(isApexHostname("elitefc.ae")).toBe(true);
+    expect(isApexHostname("portal.elitefc.ae")).toBe(false);
+  });
+
+  it("derives the stage and per-record status from the last check", () => {
+    const base = {
+      hostname: "portal.elitefc.ae",
+      verification_token: "abc",
+      certificate_issued_at: null,
+      live_at: null,
+    };
+    const pending = { ...base, status: "pending" as const, last_problem: "txt_missing" as const };
+    expect(stageOf(pending)).toBe("added");
+    expect(recordsOf(pending, "t.example").map((r) => r.status)).toEqual(["pending", "pending"]);
+    const routedNot = { ...pending, last_problem: "not_routed" as const };
+    expect(recordsOf(routedNot, "t.example").map((r) => r.status)).toEqual(["verified", "pending"]);
+    const ok = { ...base, status: "verified" as const, last_problem: null };
+    expect(stageOf(ok)).toBe("dns_verified");
+    expect(recordsOf(ok, "t.example")).toEqual([
+      {
+        purpose: "ownership",
+        type: "TXT",
+        name: "_academorix.portal.elitefc.ae",
+        value: "academorix-verify=abc",
+        status: "verified",
+      },
+      {
+        purpose: "routing",
+        type: "CNAME",
+        name: "portal.elitefc.ae",
+        value: "t.example",
+        status: "verified",
+      },
+    ]);
+    expect(stageOf({ ...ok, certificate_issued_at: new Date() })).toBe("certificate_issued");
+    expect(stageOf({ ...ok, certificate_issued_at: new Date(), live_at: new Date() })).toBe("live");
   });
 
   it("verifies only with the TXT token and a route to the target", async () => {
@@ -147,10 +197,66 @@ describe("custom domains: endpoints", () => {
     ).toEqual({ removed: false });
   });
 
+  it("walks Added → DNS verified → Certificate issued → Live; the host then brands", async () => {
+    const live = `${testSlug("live")}.example.test`;
+    const d = await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: live }, A.owner);
+    const uuid = fromPublicId("customDomain", d.id);
+    const target = "tenants.example.test";
+    const dnsOk = fake({
+      txt: { [`_academorix.${live}`]: [d.txtValue] },
+      cname: { [live]: [target] },
+    });
+    let ssl = "pending_validation";
+    const created: string[] = [];
+    const cf: CustomHostnames = {
+      create: async (h) => {
+        created.push(h);
+        return { id: "cf_1", status: "pending", sslStatus: ssl, error: null };
+      },
+      get: async (id) => ({
+        id,
+        status: ssl === "active" ? "active" : "pending",
+        sslStatus: ssl,
+        error: null,
+      }),
+      remove: async () => {},
+    };
+    const tenant = { tenantID: A.tenantId };
+
+    expect(await tenantByCustomHost(live)).toBeNull(); // pending: no branding yet
+    const first = await refreshDomain(tenant, uuid, { resolver: dnsOk, cloudflare: cf, target });
+    expect(created).toEqual([live]);
+    expect(first?.after).toMatchObject({ status: "verified", cf_hostname_id: "cf_1" });
+    expect(stageOf(first!.after)).toBe("dns_verified");
+    expect(await tenantByCustomHost(live.toUpperCase())).toBe(A.tenantId);
+
+    ssl = "active";
+    const second = await refreshDomain(tenant, uuid, { resolver: dnsOk, cloudflare: cf, target });
+    expect(created).toHaveLength(1); // reuses the Cloudflare hostname
+    expect(stageOf(second!.after)).toBe("live");
+
+    // Without Cloudflare configured, a later check keeps what was known.
+    const third = await refreshDomain(tenant, uuid, { resolver: dnsOk, cloudflare: null, target });
+    expect(stageOf(third!.after)).toBe("live");
+    // Another academy can't refresh it.
+    expect(
+      await refreshDomain({ tenantID: B.tenantId }, uuid, {
+        resolver: dnsOk,
+        cloudflare: cf,
+        target,
+      }),
+    ).toBeNull();
+  });
+
   it("refuses bad hostnames and callers without settings.tenant.edit; removes", async () => {
     expect(
       await code(
         tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: "x.academorix.com" }, A.owner),
+      ),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: "elitefc.ae" }, A.owner),
       ),
     ).toBe("invalid_argument");
     expect(
@@ -169,91 +275,22 @@ describe("custom domains: endpoints", () => {
   });
 });
 
-describe("custom domains: Cloudflare TLS integration", () => {
-  let A: Awaited<ReturnType<typeof academy>>;
-  const host = `${testSlug("portal")}.example.test`;
+describe("custom domains: plan entitlement (row 20.40)", () => {
+  it("a plan without customDomains is refused with the upgrade prompt; Business can add", async () => {
+    const C = await academy("dp");
+    await tenancy.setAcademyPlan({ plan: "pro", status: "trialing" }, C.owner);
+    const host = `portal-${testSlug("dp")}.example.com`;
+    const err = await tenancy
+      .addCustomDomain({ idempotencyKey: idem(), hostname: host }, C.owner)
+      .then(
+        () => null,
+        (e: { code?: string; details?: { fields?: { field: string; message: string }[] } }) => e,
+      );
+    expect(err?.code).toBe("failed_precondition");
+    expect(err?.details?.fields).toEqual([{ field: "plan_feature", message: "customDomains" }]);
 
-  beforeAll(async () => {
-    A = await academy("dcf");
-  });
-
-  it("without Cloudflare configured the state is not_configured after verification", async () => {
-    // The default test environment has cloudflareZoneId: "" (not configured).
-    const d = await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host }, A.owner);
-
-    // Mock DNS to pass verification.
-    const dns = await import("node:dns");
-    const orm = await getOrm();
-    vi.spyOn(dns.promises, "resolveTxt").mockResolvedValue([
-      [
-        `academorix-verify=${
-          (
-            await withTenant(orm, A.owner.authData, (em) =>
-              em.execute<{ verification_token: string }[]>(
-                `SELECT verification_token FROM custom_domains WHERE hostname = ?`,
-                [host],
-              ),
-            )
-          )[0]!.verification_token
-        }`,
-      ],
-    ]);
-    vi.spyOn(dns.promises, "resolveCname").mockResolvedValue(["domains.console.academorix.test"]);
-
-    const verified = await tenancy.verifyCustomDomain(
-      { domainId: d.id, idempotencyKey: idem() },
-      A.owner,
-    );
-    expect(verified.status).toBe("verified");
-    expect(verified.tls).toBe("not_configured");
-    expect(verified.tlsError).toBeNull();
-
-    vi.clearAllMocks();
-  });
-
-  it("removing a verified domain succeeds even without Cloudflare (best effort)", async () => {
-    // Add and verify a domain without Cloudflare.
-    const host2 = `${testSlug("portal")}.example.test`;
-    const d = await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host2 }, A.owner);
-
-    // Verify directly in DB.
-    const orm = await getOrm();
-    await withTenant(orm, A.owner.authData, (em) =>
-      em.execute(
-        `UPDATE custom_domains SET status = 'verified', verified_at = now(), tls_status = 'not_configured' WHERE hostname = ?`,
-        [host2],
-      ),
-    );
-
-    expect(
-      await tenancy.removeCustomDomain({ domainId: d.id, idempotencyKey: idem() }, A.owner),
-    ).toEqual({ removed: true });
-  });
-
-  it("another tenant cannot see the tls status or refresh the row (isolation)", async () => {
-    const B = await academy("dcf-b");
-    const host3 = `${testSlug("portal")}.example.test`;
-    const d = await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host3 }, A.owner);
-
-    // Set up as verified with Cloudflare hostname.
-    const orm = await getOrm();
-    await withTenant(orm, A.owner.authData, (em) =>
-      em.execute(
-        `UPDATE custom_domains SET status = 'verified', verified_at = now(), cf_hostname_id = 'cf-iso-123', tls_status = 'pending_tls' WHERE hostname = ?`,
-        [host3],
-      ),
-    );
-
-    // B should not see A's domain.
-    const bList = await tenancy.customDomains(B.owner);
-    expect(bList.domains.map((x) => x.hostname)).not.toContain(host3);
-
-    // B cannot operate on A's domain.
-    expect(
-      await code(tenancy.verifyCustomDomain({ domainId: d.id, idempotencyKey: idem() }, B.owner)),
-    ).toBe("not_found");
-    expect(
-      await tenancy.removeCustomDomain({ domainId: d.id, idempotencyKey: idem() }, B.owner),
-    ).toEqual({ removed: false });
+    await tenancy.setAcademyPlan({ plan: "business", status: "active" }, C.owner);
+    const d = await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host }, C.owner);
+    expect(d.status).toBe("pending");
   });
 });

@@ -1,5 +1,5 @@
 /*
- * @academorix/identity — authentication for every Academorix app (STATUS.md §2).
+ * @academorix/identity — authentication for every Academorix app.
  *
  *   "@academorix/identity"              platform-agnostic core: session types, IdentityClient,
  *                                       error codes, sign-in policy, BiometricGate
@@ -15,6 +15,7 @@ export type {
   AuthMethod,
   ClientSurface,
   IdentitySession,
+  LinkedAccount,
   LookupResult,
   PasskeySummary,
   SecondFactor,
@@ -46,6 +47,7 @@ export {
   type BiometricReason,
   type BiometricResult,
 } from "./core/biometric";
+export { UAE_PASS, uaePassHost, uaePassLogoutUrl } from "./core/uae-pass";
 export { passkeyErrorName, type PasskeyErrorName } from "./core/passkey-errors";
 export { COMMON_PASSWORDS, isCommonPassword } from "./core/common-passwords";
 export {

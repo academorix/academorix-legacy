@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
 import type { CredentialBoard, CredentialCell, CredentialRow } from "@academorix/api";
@@ -16,7 +17,7 @@ import { ResourcePageHeader } from "../crud";
 import { FilterSelect, ALL } from "../filters";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { CredentialChip, useSafetyLabels, VerifiedBadge } from "./kit";
 import { fieldHelp } from "../help/registry";
 
@@ -187,7 +188,7 @@ export function CredentialsView() {
         </Card>
       ) : rows.length === 0 ? (
         <Card>
-          <EmptyNote title={t("console.care.safety.credentials.noMatch")} />
+          <EmptyState title={t("console.care.safety.credentials.noMatch")} />
         </Card>
       ) : (
         <Board board={q.data} rows={rows} onRenew={canManage ? renew : undefined} />

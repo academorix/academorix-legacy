@@ -22,6 +22,7 @@ export type FindingSubject =
   | "radius"
   | "defaultMode"
   | "logo"
+  | "favicon"
   | "preset"
   | `token:${string}`;
 

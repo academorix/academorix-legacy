@@ -6,18 +6,21 @@ import { identity, notifications } from "~encore/clients";
 import { caller, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../live/events";
 import { idempotencyStore } from "./cache";
 import { SupportTicketRow } from "./entities";
-import { articlesFor } from "./help-articles";
+import { helpFor } from "./help-topics";
 import { getOrm } from "./orm";
-import { refuseInsideSession } from "./policy";
+import { refuseInsideSession, rootPathOf } from "./policy";
 import { supportSettings } from "./settings-read";
 import type { HelpWire, SupportTicketWire } from "./wire";
 
 /*
  * In-app help (spec 046, Requirement 6):
  *
- *   GET  /support/help?route=&locale=   articles for the route, the Help Centre link and search
+ *   GET  /support/help?route=&locale=   help topics for the route (Studio `helpTopic`, cached;
+ *                                       ./help-topics.ts), the Help Centre link and search
  *   POST /support/tickets               contact support → a Support Ticket, the support mailbox
  *                                       notified and the member copied by email
  *
@@ -52,10 +55,10 @@ export const help = api(
       const route = (req.route ?? "/").slice(0, 512);
       return {
         route,
-        articles: articlesFor(route).map((x) => ({
+        articles: (await helpFor(route, lang)).map((x) => ({
           id: x.id,
-          title: x.title[lang === "ru" ? "en" : lang],
-          url: `${base}/${lang}/articles/${x.id}`,
+          title: x.title,
+          url: x.href ?? `${base}/${lang}/articles/${x.id}`,
         })),
         helpCentreUrl: `${base}/${lang}`,
         searchUrl: `${base}/${lang}/search`,
@@ -111,9 +114,18 @@ export const createTicket = api(
               locale: req.locale.slice(0, 16),
               status: "open",
               createdAt: now,
+              updatedAt: now,
+              assigneeUserId: null,
+              closedAt: null,
             });
             await em.flush();
           });
+          const scopePath = rootPathOf(a.grantedPaths) ?? "";
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, scopePath, "support_ticket", id, "create"),
+            ),
+          );
           await notifyTicket({
             id,
             tenantId: a.tenantID,

@@ -1,9 +1,10 @@
 import { withGlobal, withTenant } from "@academorix/db";
 import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
-import { commerce } from "~encore/clients";
+import { commerce, tenancy } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
+import { payFeeBps } from "./api-connect";
 import { getOrm } from "./orm";
 import { signStripePayload } from "./stripe";
 import { makeWorld, type World } from "./test-world";
@@ -130,14 +131,27 @@ describe("Stripe Connect onboarding", () => {
   });
 });
 
-describe("Academorix Pay: destination charges, fee, payouts, merchant wallet (D6)", () => {
+describe("Academorix Pay: direct charges, fees, refunds, payouts, merchant wallet (D6)", () => {
   const signed = (o: Record<string, unknown>) => {
     const body = JSON.stringify({ id: `evt_${randomBytes(8).toString("hex")}`, ...o });
     return handleStripeWebhook(body, signStripePayload(body, SECRET), SECRET);
   };
-
-  it("a card payment on an active academy lands on its account with the 1% fee, then pays out", async () => {
-    const ref = await accountRef(A); // active since the account.updated test above
+  const succeeded = (account: string | undefined, piRef: string, w: World, invoiceId: string) =>
+    signed({
+      type: "payment_intent.succeeded",
+      ...(account ? { account } : {}),
+      data: {
+        object: {
+          id: piRef,
+          object: "payment_intent",
+          amount: 18_900,
+          currency: "aed",
+          status: "succeeded",
+          metadata: { tenant_id: w.tenantId, invoice_id: invoiceId },
+        },
+      },
+    });
+  async function kitOrderPaid(w: World) {
     const kit = await commerce.upsertProduct(
       {
         idempotencyKey: idem(),
@@ -151,81 +165,178 @@ describe("Academorix Pay: destination charges, fee, payouts, merchant wallet (D6
         sessions: null,
         active: true,
       },
-      { authData: A.owner },
+      { authData: w.owner },
     );
     const o = await commerce.createOrderEndpoint(
       {
         idempotencyKey: idem(),
-        payerUserId: A.family.userID,
-        scopeId: A.dubai.id,
+        payerUserId: w.family.userID,
+        scopeId: w.dubai.id,
         lines: [{ productId: kit.id, quantity: 1 }],
         submit: true,
       },
-      { authData: A.owner },
+      { authData: w.owner },
     );
-    const paid = await commerce.payWithSplit(
+    return commerce.payWithSplit(
       { idempotencyKey: idem(), orderId: o.id, walletMinor: 0, paymentMethodId: null },
-      { authData: A.family },
+      { authData: w.family },
     );
+  }
+  let aInvoiceId = "";
+
+  it("a card payment is created ON the academy's account with the 1.5% fee; Stripe's fee is the academy's", async () => {
+    const ref = await accountRef(A); // active since the account.updated test above
+    const paid = await kitOrderPaid(A);
+    aInvoiceId = paid.invoice.id;
     expect(paid.byCard.amountMinor).toBe(18_900);
+    expect(paid.paymentIntent?.stripeAccountId).toBe(ref);
     const [pi] = await withTenant(await getOrm(), A.owner, (em) =>
-      em.execute<{ destination_ref: string; application_fee_minor: string }[]>(
-        `SELECT destination_ref, application_fee_minor::text FROM payment_intents WHERE provider_ref = ?`,
+      em.execute<{ account_ref: string; application_fee_minor: string }[]>(
+        `SELECT account_ref, application_fee_minor::text FROM payment_intents WHERE provider_ref = ?`,
         [paid.paymentIntent!.providerRef],
       ),
     );
-    expect(pi).toEqual({ destination_ref: ref, application_fee_minor: "189" });
+    expect(pi).toEqual({ account_ref: ref, application_fee_minor: "284" }); // 1.5 % of 189.00
 
+    // The same intent reported without its account (platform endpoint) settles nothing.
     expect(
-      await signed({
-        type: "payment_intent.succeeded",
-        data: {
-          object: {
-            id: paid.paymentIntent!.providerRef,
-            object: "payment_intent",
-            amount: 18_900,
-            currency: "aed",
-            status: "succeeded",
-            metadata: { tenant_id: A.tenantId, invoice_id: paid.invoice.id },
-          },
-        },
-      }),
-    ).toMatchObject({ outcome: "applied" });
+      await succeeded(undefined, paid.paymentIntent!.providerRef, A, paid.invoice.id),
+    ).toMatchObject({ outcome: "ignored" });
+    expect(await succeeded(ref, paid.paymentIntent!.providerRef, A, paid.invoice.id)).toMatchObject(
+      { outcome: "applied" },
+    );
     let w = await commerce.connectBalance({ authData: A.finance });
-    expect(w.feeBps).toBe(100);
+    expect(w.feeBps).toBe(150);
+    // Fake provider's Stripe fee: 2.9 % + 1.00 → 548 + 100.
     expect(w.balances).toEqual([
       {
         currency: "AED",
         collectedMinor: 18_900,
-        feesMinor: 189,
+        feesMinor: 284,
+        stripeFeesMinor: 648,
         refundedMinor: 0,
         paidOutMinor: 0,
-        balanceMinor: 18_711,
+        lastReconciledAt: null,
+        driftMinor: null,
+        balanceMinor: 17_968,
       },
     ]);
 
     const payout = {
       id: `po_${randomBytes(6).toString("hex")}`,
       object: "payout",
-      amount: 18_711,
+      amount: 17_968,
       currency: "aed",
     };
     expect(
       await signed({ type: "payout.paid", account: ref, data: { object: payout } }),
     ).toMatchObject({ outcome: "applied" });
     w = await commerce.connectBalance({ authData: A.finance });
-    expect(w.balances[0]).toMatchObject({ paidOutMinor: 18_711, balanceMinor: 0 });
+    expect(w.balances[0]).toMatchObject({ paidOutMinor: 17_968, balanceMinor: 0 });
 
     // The payout came back: the money is on the Stripe balance again.
     expect(
       await signed({ type: "payout.failed", account: ref, data: { object: payout } }),
     ).toMatchObject({ outcome: "applied" });
     w = await commerce.connectBalance({ authData: A.finance });
-    expect(w.balances[0]).toMatchObject({ paidOutMinor: 0, balanceMinor: 18_711 });
+    expect(w.balances[0]).toMatchObject({ paidOutMinor: 0, balanceMinor: 17_968 });
   });
 
-  it("is tenant-isolated: B's wallet is empty and a payout on A's account never reaches B", async () => {
-    expect((await commerce.connectBalance({ authData: B.finance })).balances).toEqual([]);
+  it("refunds give Academorix's fee back proportionally, all of it once fully refunded", async () => {
+    const half = await commerce.issueRefund(
+      {
+        idempotencyKey: idem(),
+        invoiceId: aInvoiceId,
+        amountMinor: 9_450,
+        destination: "card",
+        reason: "goodwill",
+        note: "Half back",
+      },
+      { authData: A.finance },
+    );
+    expect(half.status).toBe("processed");
+    let w = await commerce.connectBalance({ authData: A.finance });
+    expect(w.balances[0]).toMatchObject({
+      refundedMinor: 9_450,
+      feesMinor: 142, // 284 − 142 given back
+      stripeFeesMinor: 648, // Stripe keeps its processing fee
+      balanceMinor: 17_968 - 9_450 + 142,
+    });
+    await commerce.issueRefund(
+      {
+        idempotencyKey: idem(),
+        invoiceId: aInvoiceId,
+        amountMinor: 9_450,
+        destination: "card",
+        reason: "goodwill",
+        note: "The rest",
+      },
+      { authData: A.finance },
+    );
+    w = await commerce.connectBalance({ authData: A.finance });
+    expect(w.balances[0]).toMatchObject({ refundedMinor: 18_900, feesMinor: 0 });
+
+    // Stripe could not return the second refund (signed, on A's account): its fee is re-booked.
+    const [last] = await withTenant(await getOrm(), A.owner, (em) =>
+      em.execute<{ provider_ref: string }[]>(
+        `SELECT provider_ref FROM refunds WHERE note = 'The rest'`,
+      ),
+    );
+    const failed = {
+      type: "refund.failed",
+      account: await accountRef(A),
+      data: {
+        object: {
+          id: last!.provider_ref,
+          object: "refund",
+          amount: 9_450,
+          currency: "aed",
+          status: "failed",
+          metadata: { tenant_id: A.tenantId },
+        },
+      },
+    };
+    expect(await signed(failed)).toMatchObject({ outcome: "applied" });
+    expect(await signed(failed)).toMatchObject({ outcome: "ignored" }); // new event id, same refund
+    w = await commerce.connectBalance({ authData: A.finance });
+    expect(w.balances[0]).toMatchObject({ refundedMinor: 9_450, feesMinor: 142 });
+  });
+
+  it("a webhook from account A never settles academy B's invoice, whatever its metadata says", async () => {
+    const ref = await accountRef(A);
+    // B is not connected: its card payment is on the platform account (non-production only).
+    const paid = await kitOrderPaid(B);
+    expect(paid.paymentIntent?.stripeAccountId).toBeNull();
+    expect(await succeeded(ref, paid.paymentIntent!.providerRef, B, paid.invoice.id)).toMatchObject(
+      { outcome: "ignored" },
+    );
+    // An intent the academy made on its own account (not ours) settles nothing either.
+    expect(await succeeded(ref, "pi_madeOnTheirDashboard", A, aInvoiceId)).toMatchObject({
+      outcome: "ignored",
+    });
+    const inv = await commerce.familyInvoice({ id: paid.invoice.id }, { authData: B.family });
+    expect(inv.status).not.toBe("paid");
+    // B's own (platform) intent still settles from the platform endpoint.
+    expect(
+      await succeeded(undefined, paid.paymentIntent!.providerRef, B, paid.invoice.id),
+    ).toMatchObject({ outcome: "applied" });
+  });
+
+  it("is tenant-isolated: B's wallet holds only its own payment and a payout on A's account never reaches B", async () => {
+    // Only B's own (platform) payment from the test above: none of A's fees, refunds or payouts.
+    expect((await commerce.connectBalance({ authData: B.finance })).balances).toEqual([
+      {
+        currency: "AED",
+        collectedMinor: 18_900,
+        feesMinor: 0,
+        stripeFeesMinor: 0,
+        refundedMinor: 0,
+        paidOutMinor: 0,
+        lastReconciledAt: null,
+        driftMinor: null,
+        balanceMinor: 18_900,
+      },
+    ]);
     await expect(commerce.connectBalance({ authData: A.family })).rejects.toMatchObject({
       code: "permission_denied",
     });
@@ -237,5 +348,24 @@ describe("Academorix Pay: destination charges, fee, payouts, merchant wallet (D6
         data: { object: { id: "po_unknown", object: "payout", amount: 100, currency: "aed" } },
       }),
     ).toMatchObject({ outcome: "unknown_tenant" });
+  });
+
+  it("the application fee follows the academy's plan: trial = Pro, no plan = Starter", async () => {
+    const C = await makeWorld("cnp");
+    const set = (plan: string, status?: "trialing" | "active") =>
+      tenancy.setAcademyPlan({ plan, status }, { authData: C.owner });
+    expect(await payFeeBps(C.tenantId)).toBe(150); // no plan record
+    for (const [plan, bps] of [
+      ["starter", 150],
+      ["pro", 100],
+      ["business", 75],
+      ["enterprise", 75], // pages say "agreed in the Order Form" → Business's rate
+    ] as const) {
+      await set(plan);
+      expect(await payFeeBps(C.tenantId)).toBe(bps);
+      expect((await commerce.connectBalance({ authData: C.finance })).feeBps).toBe(bps);
+    }
+    await set("starter", "trialing"); // a trial runs on Pro
+    expect(await payFeeBps(C.tenantId)).toBe(100);
   });
 });

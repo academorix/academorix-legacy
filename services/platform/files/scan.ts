@@ -2,6 +2,7 @@ import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../lib/secrets";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
@@ -10,9 +11,11 @@ import { iam } from "~encore/clients";
 import { envConfig, type EnvName } from "../../lib/env-config";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordSystemAudit } from "./audit-publish";
+import { publishBrandAsset } from "./brand-assets";
+import { isDerivable } from "./derive";
 import { careFiles } from "./bucket";
 import { FileRow, type FileEntity } from "./entities";
-import { fileQuarantined, fileUploaded, type FileUploadedV1 } from "./events";
+import { fileDerive, fileQuarantined, fileUploaded, type FileUploadedV1 } from "./events";
 import { getOrm } from "./orm";
 import { deleteObject, objectTags, putObject, type S3Target } from "./s3";
 
@@ -41,7 +44,7 @@ import { deleteObject, objectTags, putObject, type S3Target } from "./s3";
 export type Verdict = "clean" | "infected" | "unscannable";
 
 export interface ScanProvider {
-  readonly name: "local" | "guardduty";
+  readonly name: "local" | "guardduty" | "fake";
   /** A verdict now, or null while it is pending (GuardDuty: submitted, tag not written yet). */
   scan(objectKey: string): Promise<Verdict | null>;
 }
@@ -63,7 +66,7 @@ export const localProvider: ScanProvider = {
   scan: async (key) => localVerdict(await careFiles.download(key)),
 };
 
-/** Scan-staging buckets (non-secret; created by the owner, docs/OWNER-ACTIONS.md §5). */
+/** Scan-staging buckets (non-secret; created by the owner, REMAINING-TASKS.md 18.5). */
 const SCAN_BUCKET: Record<EnvName, string> = {
   local: "",
   test: "",
@@ -75,19 +78,11 @@ const SCAN_REGION = "eu-west-1";
 const scanKeyId = secret("ScanAwsAccessKeyId");
 const scanKeySecret = secret("ScanAwsSecretAccessKey");
 
-const read = (s: () => string) => {
-  try {
-    return s() || "";
-  } catch {
-    return "";
-  }
-};
-
 /** The scan-staging target, or null until the bucket and both secrets exist here. */
 export function scanTarget(env: EnvName = envConfig().name): S3Target | null {
   const bucket = SCAN_BUCKET[env];
-  const accessKeyId = read(scanKeyId);
-  const secretAccessKey = read(scanKeySecret);
+  const accessKeyId = readAppSecret(scanKeyId) ?? "";
+  const secretAccessKey = readAppSecret(scanKeySecret) ?? "";
   if (!bucket || !accessKeyId || !secretAccessKey) return null;
   return { bucket, region: SCAN_REGION, accessKeyId, secretAccessKey };
 }
@@ -148,7 +143,17 @@ export function guardDutyProvider(
   };
 }
 
+let scanOverride: ScanProvider | null = null;
+
+/** The test seam (provider-fakes brief): `fakeScan()` swaps the provider. Refuses outside `test`. */
+export function overrideScanProvider(impl: ScanProvider | null) {
+  if (impl && envConfig().name !== "test")
+    throw new Error("overrideScanProvider is for tests only");
+  scanOverride = impl;
+}
+
 export function scanProvider(): ScanProvider {
+  if (scanOverride) return scanOverride;
   const env = envConfig().name;
   return env === "local" || env === "test" ? localProvider : guardDutyProvider();
 }
@@ -208,6 +213,16 @@ async function settle(
 ): Promise<void> {
   if (f && isVerdict(f.status)) {
     const verdict = f.status;
+    // A clean academy logo already attached to its academy goes to the public bucket.
+    if (verdict === "clean") await publishBrandAsset(f);
+    // Photos and logos get bounded, EXIF-free variants (`derive.ts`); the dedupe key holds on replay.
+    if (verdict === "clean" && isDerivable(f))
+      await fileDerive.publish({
+        version: 1,
+        dedupeKey: `file-derive:${f.id}`,
+        tenantId,
+        fileId: f.id,
+      });
     if (verdict !== "clean")
       await careFiles
         .remove(f.objectKey)

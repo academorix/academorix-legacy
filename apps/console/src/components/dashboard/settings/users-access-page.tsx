@@ -4,13 +4,16 @@ import {
   useChangeAccessGrant,
   useGiveAccessGrant,
   useRevokeAccessGrant,
+  useStaffInvites,
 } from "@academorix/api/react";
-import type { ScopeNode } from "@academorix/domain";
+import { avatarRoleForAny, type ScopeNode } from "@academorix/domain";
 import {
   ACADEMORIX_CONDITIONS,
   ACADEMORIX_PERMISSIONS,
   ACADEMORIX_ROLES,
+  API_KEY_GROUPS,
   academorixIam,
+  apiKeyCeiling,
   grantStatus,
   STAFF_ROLE_KEYS,
   type AcademorixCondition,
@@ -19,34 +22,44 @@ import {
   type AcademorixRole,
 } from "@academorix/iam";
 import { useTenancyContext } from "@academorix/tenancy";
-import { Button, Chip } from "@heroui/react";
+import { Plus } from "@gravity-ui/icons";
+import { Button, Chip, Tabs } from "@heroui/react";
+import { LifecycleChip } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
-import { Outlet } from "react-router";
+import { Outlet, useNavigate, useSearchParams } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
 
 import { useAllowed } from "../athletes/use-allowed";
 import { Bound } from "../commerce/kit";
-import type { FieldValue, FormField, FormValues } from "../crud/types";
+import { ResourceTable } from "../crud/resource-table";
+import type { FieldValue, FormField, FormValues, ResourceColumn } from "../crud/types";
+import { useResource } from "../crud/use-resource";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
-import { initialsOf } from "../labels";
 import { useConsoleList, type StaffRecord } from "../refine";
-import { ErrorNote, InitialsAvatar, RowsSkeleton } from "../ui";
+import { RoleAvatar } from "../role-avatar";
 import { isPlanLimitFailure, UpgradePrompt } from "../plan/upgrade-prompt";
+import { ApiKeysPanel } from "./api-keys-card";
 import { InvitesCard } from "./invites-card";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
 
 /*
- * Settings → Users & access: everyone with access, with their grants (role @ scope), drawers to
+ * Settings → Users & access (row 20.33, Azure/Claude style): three tabs — Members (a table of
+ * everyone with access: name, email, role, scope, status; role / status filters; an assignment
+ * drawer per person), Roles (the role catalogue with what each role can do per permission
+ * group) and API keys (the same table + drawer pattern, api-keys-card.tsx). Deep link a tab
+ * with `?tab=roles` / `?tab=api-keys`.
+ *
+ * Members: everyone with access, with their grants (role @ scope), drawers to
  * give / edit / revoke a grant, and "Explain access" — iam's own explanation of why a person
  * may or may not do something at a scope. Grants are the iam service's (`/iam/grants`);
  * decisions come only from @academorix/iam.
  *
  * Who is listed: everyone holding a grant, plus staff records without one. Names and emails
- * come from the staff list when the backend serves it (it doesn't yet — see MODULE_FLAGS.staff);
- * otherwise a person shows as "Staff member". Staff invites by email: `InvitesCard` (iam invites),
+ * come from the staff list (`GET /tenancy/staff`), then the grant's own subject name; a person
+ * in neither shows as "Staff member". Staff invites by email: `InvitesCard` (iam invites),
  * the invite drawer is the child route /settings/users/invite.
  */
 
@@ -71,7 +84,8 @@ const toIamGrant = (g: AccessGrantView): AcademorixGrant =>
 
 type Drawer =
   | { kind: "grant"; person: AccessPerson; grant: AcademorixGrant | null }
-  | { kind: "explain"; person: AccessPerson };
+  | { kind: "explain"; person: AccessPerson }
+  | { kind: "member"; person: AccessPerson };
 
 const roleLabel = (r: string) =>
   academorixIam.isRole(r) ? ACADEMORIX_ROLES[r].label : r.replace(/_/g, " ");
@@ -140,13 +154,103 @@ function GrantChip({
   );
 }
 
+type AccessTab = "members" | "roles" | "api-keys";
+const TABS: readonly AccessTab[] = ["members", "roles", "api-keys"];
+
+interface MemberRow {
+  person: AccessPerson;
+  grants: AcademorixGrant[];
+  /** Active if any grant is active; otherwise the first grant's status; none without grants. */
+  status: "active" | "scheduled" | "expired" | "none";
+}
+
+/** A person's overall status from their grants (the table's Status column and filter). */
+export function memberStatus(
+  grants: readonly Pick<AcademorixGrant, "startsAt" | "expiresAt">[],
+  now: Date,
+): MemberRow["status"] {
+  if (grants.length === 0) return "none";
+  const all = grants.map((g) => grantStatus(g, now));
+  if (all.includes("active")) return "active";
+  return all.includes("scheduled") ? "scheduled" : "expired";
+}
+
+const MEMBER_STATUS = {
+  active: { lifecycle: "active", key: "console.settings.users.memberStatus.active" },
+  scheduled: { lifecycle: "pending", key: "console.settings.users.memberStatus.scheduled" },
+  expired: { lifecycle: "archived", key: "console.settings.users.memberStatus.expired" },
+  none: { lifecycle: "inactive", key: "console.settings.users.memberStatus.none" },
+} as const;
+
 export function UsersAccessContent() {
+  const t = useT();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const tab: AccessTab = TABS.find((x) => x === params.get("tab")) ?? "members";
+  const invites = useStaffInvites();
+
+  return (
+    <SettingsPage
+      actions={
+        tab === "members" && invites.data?.canInvite ? (
+          <Button size="sm" onPress={() => void navigate("invite")}>
+            <Plus aria-hidden className="size-4" />
+            {t("console.users.invite.action")}
+          </Button>
+        ) : null
+      }
+      description={t("console.settings.users.description")}
+      title={t("console.settings.users.title")}
+    >
+      <Tabs
+        selectedKey={tab}
+        onSelectionChange={(k) =>
+          setParams(
+            (p) => {
+              const next = new URLSearchParams(p);
+              if (k === "members") next.delete("tab");
+              else next.set("tab", String(k));
+              return next;
+            },
+            { replace: true },
+          )
+        }
+      >
+        <Tabs.ListContainer>
+          <Tabs.List aria-label={t("console.settings.users.title")}>
+            {TABS.map((x) => (
+              <Tabs.Tab key={x} id={x}>
+                {t(`console.settings.users.tab.${x}`)}
+                <Tabs.Indicator />
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
+        </Tabs.ListContainer>
+        <Tabs.Panel className="space-y-6 pt-4" id="members">
+          <MembersPanel />
+          <InvitesCard />
+        </Tabs.Panel>
+        <Tabs.Panel className="pt-4" id="roles">
+          <RolesPanel />
+        </Tabs.Panel>
+        <Tabs.Panel className="pt-4" id="api-keys">
+          <ApiKeysPanel />
+        </Tabs.Panel>
+      </Tabs>
+      <Outlet />
+    </SettingsPage>
+  );
+}
+
+/** Members: everyone with access, as a table (name, email, roles, scopes, status), filters, drawers. */
+function MembersPanel() {
   const t = useT();
   const me = useConsoleSession().me;
   const staff = useConsoleList<StaffRecord>("staff");
   const { scopes, root } = useScopes();
   const list = useAccessGrants();
   const grants = useMemo(() => (list.data ?? []).map(toIamGrant), [list.data]);
+  const [now] = useState(() => new Date());
   const people = useMemo<AccessPerson[]>(() => {
     const known = new Map<string, AccessPerson>();
     for (const s of staff.data ?? [])
@@ -177,98 +281,160 @@ export function UsersAccessContent() {
       )
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [staff.data, list.data, me, t]);
+  const rows = useMemo<MemberRow[]>(
+    () =>
+      people.map((person) => {
+        const mine = grants.filter((g) => g.subjectId === person.userId);
+        return { person, grants: mine, status: memberStatus(mine, now) };
+      }),
+    [people, grants, now],
+  );
   const canManage = useAllowed("users-access", "create");
   const [drawer, setDrawer] = useState<Drawer | null>(null);
-  const [now] = useState(() => new Date());
+
+  const resource = useResource<MemberRow>({
+    noun: t("console.settings.users.member"),
+    plural: t("console.settings.users.members"),
+    list: {
+      data: list.data ? rows : undefined,
+      isPending: list.isPending,
+      isError: list.isError,
+      error: list.error,
+      refetch: () => list.refetch(),
+    },
+  });
+
+  const roleNames = (r: MemberRow) =>
+    [...new Set(r.grants.map((g) => (g.role ? roleLabel(g.role) : null)).filter(Boolean))].join(
+      ", ",
+    );
+  const scopeNames = (r: MemberRow) =>
+    [...new Set(r.grants.map((g) => scopeName(scopes, g.scopePath)))].join(", ");
+
+  const columns: readonly ResourceColumn<MemberRow>[] = [
+    {
+      id: "name",
+      header: t("console.settings.users.column.name"),
+      isPrimary: true,
+      value: (r) => r.person.name,
+      cell: (r) => (
+        <span className="flex items-center gap-3">
+          <RoleAvatar name={r.person.name} role={avatarRoleForAny(r.grants.map((g) => g.role))} />
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate font-medium">{r.person.name}</span>
+            {r.person.email ? (
+              <span className="type-small truncate text-muted" dir="ltr">
+                {r.person.email}
+              </span>
+            ) : null}
+          </span>
+        </span>
+      ),
+      minWidth: 220,
+    },
+    {
+      id: "role",
+      header: t("console.settings.users.column.role"),
+      value: roleNames,
+      card: "subtitle",
+    },
+    {
+      id: "scope",
+      header: t("console.settings.users.column.scope"),
+      value: scopeNames,
+      card: "field",
+    },
+    {
+      id: "access",
+      header: t("console.settings.users.column.access"),
+      sortable: false,
+      csv: false,
+      minWidth: 260,
+      cell: (r) =>
+        r.grants.length === 0 ? (
+          <span className="text-muted">{t("console.settings.users.noAccess")}</span>
+        ) : (
+          <span className="flex flex-wrap gap-1.5">
+            {r.grants.map((g) => (
+              <GrantChip
+                key={g.id}
+                disabled={!canManage}
+                grant={g}
+                now={now}
+                scopes={scopes}
+                onPress={() => setDrawer({ kind: "grant", person: r.person, grant: g })}
+              />
+            ))}
+          </span>
+        ),
+      defaultHidden: true,
+    },
+    {
+      id: "status",
+      header: t("console.settings.users.column.status"),
+      value: (r) => t(MEMBER_STATUS[r.status].key),
+      card: "status",
+      cell: (r) => (
+        <LifecycleChip
+          label={t(MEMBER_STATUS[r.status].key)}
+          status={MEMBER_STATUS[r.status].lifecycle}
+        />
+      ),
+    },
+  ];
+
+  const roleOptions = STAFF_ROLE_KEYS.map((r) => ({ id: r, label: ACADEMORIX_ROLES[r].label }));
+  const statusOptions = (Object.keys(MEMBER_STATUS) as MemberRow["status"][]).map((s) => ({
+    id: s,
+    label: t(MEMBER_STATUS[s].key),
+  }));
 
   return (
-    <SettingsPage
-      description={t("console.settings.users.description")}
-      title={t("console.settings.users.title")}
-    >
-      <SettingsCard
-        flush
-        helper={t("console.settings.users.staffHelper")}
-        title={t("console.settings.users.staffTitle")}
-      >
-        {list.isPending ? (
-          <div className="p-4">
-            <RowsSkeleton label={t("console.settings.users.loadingStaff")} rows={4} />
-          </div>
-        ) : list.isError ? (
-          <ErrorNote error={list.error} onRetry={() => void list.refetch()} />
-        ) : people.length === 0 ? (
-          <p className="type-small px-4 py-6 text-center text-muted">
-            {t("console.users.noPeople")}
-          </p>
-        ) : (
-          <SettingsRows>
-            {people.map((p) => {
-              const mine = grants.filter((g) => g.subjectId === p.userId);
-              return (
-                <SettingsRow
-                  key={p.userId}
-                  description={
-                    <span className="mt-1 flex flex-wrap gap-1.5">
-                      {mine.length === 0 ? (
-                        <span>{t("console.settings.users.noAccess")}</span>
-                      ) : null}
-                      {mine.map((g) => (
-                        <GrantChip
-                          key={g.id}
-                          disabled={!canManage}
-                          grant={g}
-                          now={now}
-                          scopes={scopes}
-                          onPress={() => setDrawer({ kind: "grant", person: p, grant: g })}
-                        />
-                      ))}
-                    </span>
-                  }
-                  icon={<InitialsAvatar text={initialsOf(p.name)} />}
-                  label={p.name}
-                  trailing={
-                    <span className="flex shrink-0 gap-2">
-                      <Button
-                        size="sm"
-                        variant="tertiary"
-                        onPress={() => setDrawer({ kind: "explain", person: p })}
-                      >
-                        {t("console.settings.users.explain")}
-                      </Button>
-                      {canManage ? (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onPress={() => setDrawer({ kind: "grant", person: p, grant: null })}
-                        >
-                          {t("console.settings.users.addGrant")}
-                        </Button>
-                      ) : null}
-                    </span>
-                  }
-                />
-              );
-            })}
-          </SettingsRows>
-        )}
-      </SettingsCard>
-      <InvitesCard />
-      <SettingsCard
-        flush
-        helper={t("console.settings.users.rolesHelper")}
-        title={t("console.settings.users.rolesTitle")}
-      >
-        <SettingsRows>
-          {STAFF_ROLE_KEYS.map((r) => (
-            <SettingsRow
-              key={r}
-              description={ACADEMORIX_ROLES[r].description}
-              label={ACADEMORIX_ROLES[r].label}
-            />
-          ))}
-        </SettingsRows>
-      </SettingsCard>
+    <>
+      <ResourceTable
+        ariaLabel={t("console.settings.users.members")}
+        columns={columns}
+        csvFilename="members"
+        empty={{ title: t("console.users.noPeople") }}
+        filters={[
+          {
+            id: "role",
+            label: t("console.settings.users.column.role"),
+            allLabel: t("console.settings.users.filter.allRoles"),
+            options: roleOptions,
+            match: (r, v) => r.grants.some((g) => g.role === v),
+          },
+          {
+            id: "status",
+            label: t("console.settings.users.column.status"),
+            allLabel: t("console.settings.users.filter.allStatuses"),
+            options: statusOptions,
+            match: (r, v) => r.status === v,
+          },
+        ]}
+        getRowId={(r) => r.person.userId}
+        resource={resource}
+        rowActions={[
+          ...(canManage
+            ? [
+                {
+                  id: "assign",
+                  label: t("console.settings.users.addGrant"),
+                  onAction: (r: MemberRow) =>
+                    setDrawer({ kind: "grant", person: r.person, grant: null }),
+                },
+              ]
+            : []),
+          {
+            id: "explain",
+            label: t("console.settings.users.explain"),
+            onAction: (r: MemberRow) => setDrawer({ kind: "explain", person: r.person }),
+          },
+        ]}
+        search={(r) => `${r.person.name} ${r.person.email ?? ""} ${roleNames(r)} ${scopeNames(r)}`}
+        selectable={false}
+        onView={(r) => setDrawer({ kind: "member", person: r.person })}
+      />
 
       <OverlaySheet
         ariaLabel={
@@ -290,11 +456,128 @@ export function UsersAccessContent() {
           />
         ) : drawer?.kind === "explain" ? (
           <ExplainDrawer grants={grants} person={drawer.person} root={root} scopes={scopes} />
+        ) : drawer?.kind === "member" ? (
+          <MemberDrawer
+            canManage={canManage}
+            grants={grants.filter((g) => g.subjectId === drawer.person.userId)}
+            now={now}
+            person={drawer.person}
+            scopes={scopes}
+            onAdd={() => setDrawer({ kind: "grant", person: drawer.person, grant: null })}
+            onEdit={(g) => setDrawer({ kind: "grant", person: drawer.person, grant: g })}
+            onExplain={() => setDrawer({ kind: "explain", person: drawer.person })}
+          />
         ) : null}
       </OverlaySheet>
-      <Outlet />
-    </SettingsPage>
+    </>
   );
+}
+
+/** The assignment drawer: a member's grants (role @ scope, end date), add / edit, explain. */
+function MemberDrawer({
+  person,
+  grants,
+  scopes,
+  now,
+  canManage,
+  onAdd,
+  onEdit,
+  onExplain,
+}: {
+  person: AccessPerson;
+  grants: readonly AcademorixGrant[];
+  scopes: readonly ScopeNode[];
+  now: Date;
+  canManage: boolean;
+  onAdd: () => void;
+  onEdit: (g: AcademorixGrant) => void;
+  onExplain: () => void;
+}) {
+  const t = useT();
+  return (
+    <ResourceDrawer
+      primary={
+        canManage ? { label: t("console.settings.users.addGrant"), onPress: onAdd } : undefined
+      }
+      secondary={[{ label: t("console.settings.users.explain"), onPress: onExplain }]}
+      subtitle={person.email ?? undefined}
+      title={person.name}
+    >
+      <div className="space-y-3">
+        <h3 className="type-label text-muted">{t("console.settings.users.assignments")}</h3>
+        {grants.length === 0 ? (
+          <p className="type-small text-muted">{t("console.settings.users.noAccess")}</p>
+        ) : (
+          <span className="flex flex-wrap gap-1.5">
+            {grants.map((g) => (
+              <GrantChip
+                key={g.id}
+                disabled={!canManage}
+                grant={g}
+                now={now}
+                scopes={scopes}
+                onPress={() => onEdit(g)}
+              />
+            ))}
+          </span>
+        )}
+      </div>
+    </ResourceDrawer>
+  );
+}
+
+/** Roles: the role catalogue, each with what it can do per permission group (Manage / View). */
+function RolesPanel() {
+  const t = useT();
+  return (
+    <SettingsCard
+      flush
+      helper={t("console.settings.users.rolesHelper")}
+      title={t("console.settings.users.rolesTitle")}
+    >
+      <SettingsRows>
+        {STAFF_ROLE_KEYS.map((r) => {
+          const can = roleGroups(r);
+          return (
+            <SettingsRow
+              key={r}
+              description={
+                <span className="mt-1 flex flex-col gap-2">
+                  <span>{ACADEMORIX_ROLES[r].description}</span>
+                  <span className="flex flex-wrap gap-1.5">
+                    {can.map(([group, level]) => (
+                      <Chip key={group.id} size="sm" variant="soft">
+                        <Chip.Label>
+                          {t("console.settings.users.roleCan", {
+                            group: t.dynamic(
+                              `console.settings.apiKeys.group.${group.id}`,
+                              group.label,
+                            ),
+                            level: t(
+                              level === "full"
+                                ? "console.settings.users.roleLevel.manage"
+                                : "console.settings.users.roleLevel.view",
+                            ),
+                          })}
+                        </Chip.Label>
+                      </Chip>
+                    ))}
+                  </span>
+                </span>
+              }
+              label={ACADEMORIX_ROLES[r].label}
+            />
+          );
+        })}
+      </SettingsRows>
+    </SettingsCard>
+  );
+}
+
+/** What a role can do per permission group, from the catalog (the same cap a key uses). */
+export function roleGroups(role: AcademorixRole) {
+  const ceiling = apiKeyCeiling([{ id: "r", subjectId: "r", role, scopePath: "root" }], "root");
+  return API_KEY_GROUPS.flatMap((g) => (ceiling[g.id] ? [[g, ceiling[g.id]!] as const] : []));
 }
 
 // --- add / edit / revoke ------------------------------------------------------------------------

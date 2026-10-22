@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { BoardSession, ScheduleBoard } from "@academorix/api";
 import { localDateOf } from "@academorix/domain";
 import { Card } from "@heroui/react";
@@ -5,7 +6,6 @@ import { clsx } from "clsx";
 
 import { useT } from "@/lib/i18n";
 
-import { EmptyNote } from "../ui";
 import { colorOf, SessionMarks } from "./agenda-board";
 import { formatClockRange, formatDay } from "./time";
 
@@ -33,7 +33,11 @@ export function ListView({
   if (days.size === 0)
     return (
       <Card className="p-0">
-        <EmptyNote illustration="empty-schedule" title={t("console.ops.schedule.emptyRange")} />
+        <EmptyState
+          illustration="empty-schedule"
+          title={t("console.ops.schedule.emptyRange")}
+          why={t("console.ops.schedule.emptyRangeWhy")}
+        />
       </Card>
     );
   return (

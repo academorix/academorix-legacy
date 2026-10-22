@@ -6,7 +6,10 @@ import {
   zatcaAmount,
   creditNoteSplit,
   refundDecisionBlocker,
+  platformFeeEntries,
   refundEntries,
+  refundedApplicationFee,
+  invoiceVoidEntries,
   refundNeedsApproval,
   refundableMinor,
   statusAfterRefund,
@@ -18,7 +21,8 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { applyTransition, money, zatcaFor } from "./billing";
+import { applyTransition, invoiceEvent, money, zatcaFor } from "./billing";
+import { freezeFx, frozenFxOfRefund, reportingCurrencyOf } from "./fx";
 import {
   CreditNoteRow,
   DebitNoteRow,
@@ -180,6 +184,8 @@ export interface CreateRefundInput {
   returnId?: string | null;
   /** A received return was approved already — no second approval. */
   preApproved?: boolean;
+  /** Always wait in the approvals inbox, even under the threshold (raised by the system). */
+  holdForApproval?: boolean;
 }
 
 export async function createRefund(
@@ -220,12 +226,13 @@ export async function createRefund(
   });
   await em.flush();
   const needsApproval =
-    !input.preApproved &&
-    refundNeedsApproval(
-      input.amountMinor,
-      input.requestedBy,
-      settings.refundApprovalThreshold.amountMinor,
-    );
+    !!input.holdForApproval ||
+    (!input.preApproved &&
+      refundNeedsApproval(
+        input.amountMinor,
+        input.requestedBy,
+        settings.refundApprovalThreshold.amountMinor,
+      ));
   await tx.audit({
     action: input.requestedBy === "family" ? "refund.requested" : "refund.issued",
     scopePath: inv?.scopePath ?? o!.scopePath,
@@ -247,15 +254,96 @@ export async function createRefund(
     r.decidedByUserId = requester as never;
     r.decidedAt = tx.now;
     await processRefund(tx, r, o, inv!);
-  } else await tx.emit({ topic: "refund-changed", message: refundEvent(tx, r, "requested") });
+  } else await tx.emit({ topic: "refund-changed", message: await refundEvent(tx, r, "requested") });
   return r;
 }
 
-export function refundEvent(
-  tx: Pick<Tx, "tenantID" | "now">,
+/**
+ * Void an open invoice nothing was paid on: a reversing posting (the original stays), status
+ * `void`, an `invoice-changed` event and an audit row. The caller checks it is voidable.
+ */
+export async function voidInvoice(tx: Tx, inv: Invoice, reason: string) {
+  if (inv.totalMinor > 0)
+    await post(tx.em, {
+      kind: "invoice_issued",
+      memo: `Void ${inv.number} (${reason})`,
+      entries: invoiceVoidEntries(
+        inv.payerUserId,
+        inv.totalMinor - inv.taxMinor,
+        inv.taxMinor,
+        inv.currency,
+      ),
+      ref: { invoiceId: inv.id, orderId: inv.orderId ?? null },
+      costCentre: inv.scopePath,
+      actorUserId: actorUserId(tx.actor),
+      key: `invoice_voided:${inv.id}`,
+      at: tx.now,
+    });
+  const before = inv.status;
+  inv.status = "void";
+  inv.voidedAt = tx.now;
+  inv.voidReason = reason;
+  inv.updatedAt = tx.now;
+  await tx.emit({ topic: "invoice-changed", message: await invoiceEvent(tx, inv, "voided", 0) });
+  await tx.audit({
+    action: "invoice.voided",
+    scopePath: inv.scopePath,
+    target: { type: "invoice", id: inv.id, label: inv.number, athleteId: inv.athleteId ?? null },
+    changes: [
+      { field: "status", before, after: "void", class: "public" },
+      { field: "total", after: inv.totalMinor, class: "public" },
+    ],
+    reason,
+    dedupeKey: `invoice.voided:${inv.id}`,
+  });
+}
+
+export const ORDER_CANCELLED_REASON = "order cancelled";
+
+/**
+ * Owner decision 2026-10-18: cancelling an order settles its invoice. Nothing paid → the invoice
+ * is voided. Anything paid → it stays, and a refund request for what is still refundable waits
+ * in the approvals inbox (wallet credit + credit note once approved). Idempotent: a void invoice
+ * is skipped, and a second run finds nothing left to refund.
+ */
+export async function settleCancelledOrderInvoice(
+  tx: Tx,
+  o: Order,
+): Promise<"none" | "voided" | "refund_requested"> {
+  if (!o.invoiceId) return "none";
+  const inv = await tx.em.findOne(InvoiceRow, { id: o.invoiceId as never });
+  if (!inv || inv.status === "void") return "none";
+  const { paid, left } = await refundable(tx.em, o, inv);
+  if (paid === 0) {
+    await voidInvoice(tx, inv, ORDER_CANCELLED_REASON);
+    return "voided";
+  }
+  if (left <= 0) return "none";
+  await createRefund(tx, await loadSettings(tx.em), {
+    orderId: o.id,
+    invoiceId: null,
+    amountMinor: left,
+    // shortcut: wallet always works whatever the payment method; card needs the original charge.
+    destination: "wallet",
+    reason: "other",
+    note: "Order cancelled",
+    requestedBy: "staff",
+    holdForApproval: true,
+  });
+  return "refund_requested";
+}
+
+export async function refundEvent(
+  tx: Pick<Tx, "tenantID" | "now" | "em">,
   r: Refund,
   kind: "requested" | "processed" | "rejected" | "failed" | "resolved",
 ) {
+  // Only a processed refund has a frozen conversion (it is frozen when the money moves); a
+  // failed one's row stays — the reversal posts a negative ledger amount, never edits FX.
+  const fx =
+    kind === "processed" || kind === "failed"
+      ? await frozenFxOfRefund(tx.em, `refund:${r.id}`)
+      : null;
   return {
     version: 1 as const,
     dedupeKey: `refund-${kind}:${r.id}`,
@@ -267,6 +355,15 @@ export function refundEvent(
     payerUserId: r.payerUserId,
     amount: money(r.amountMinor, r.currency),
     destination: r.destination as "card" | "wallet",
+    reporting: fx
+      ? {
+          currency: fx.currency,
+          rate: fx.rate,
+          source: fx.source,
+          fetchedAt: fx.fetchedAt.toISOString(),
+          amountMinor: fx.amountMinor,
+        }
+      : null,
     occurredAt: tx.now.toISOString(),
   };
 }
@@ -337,6 +434,7 @@ export async function processRefund(
         { invoiceNumber: inv.number, reason: cn.reason },
       )) as never;
   }
+  // Refunded by the academy itself (its Stripe Dashboard): Stripe keeps our application fee then.
   if (r.destination === "card" && providerRef) r.providerRef = providerRef;
   else if (r.destination === "card") {
     const pi = await em.findOne(
@@ -348,11 +446,21 @@ export async function processRefund(
       const re = await paymentProvider().refund({
         paymentIntentRef: pi.providerRef,
         amountMinor: r.amountMinor,
-        // A destination charge is refunded out of the academy's connected account, not ours.
-        reverseTransfer: !!pi.destinationRef,
+        // A direct charge is refunded on the academy's account, with Academorix's fee given back.
+        accountRef: pi.accountRef ?? null,
         metadata: { tenant_id: tx.tenantID, refund_id: r.id, invoice_id: inv.id },
         idempotencyKey: `${tx.tenantID}:refund:${r.id}`,
       });
+      const feeBack = refundedApplicationFee(pi.applicationFeeMinor, pi.amountMinor, r.amountMinor);
+      if (pi.accountRef && feeBack > 0)
+        await post(em, {
+          kind: "platform_fee",
+          memo: `Academorix Pay fee refunded · ${inv.number}`,
+          entries: platformFeeEntries(-feeBack, r.currency),
+          ref: { invoiceId: inv.id, refundId: r.id },
+          key: `platform_fee_refund:${r.id}`,
+          at: tx.now,
+        });
       r.providerRef = re.id;
       await em.execute(
         `INSERT INTO provider_refs (provider_ref, tenant_id, kind, created_at) VALUES (?, ?, 'refund', now())
@@ -376,6 +484,16 @@ export async function processRefund(
     actorUserId: actorUserId(tx.actor),
     key: `refund:${r.id}`,
     at: tx.now,
+  });
+  // D-2: the refund reports at the rate of the day the money actually moved (its processing),
+  // frozen. A card refund has no balance transaction read back yet — the ECB rate, like cash.
+  await freezeFx(tx, {
+    subject: "refund",
+    subjectKey: `refund:${r.id}`,
+    invoiceId: inv.id,
+    currency: r.currency,
+    amountMinor: r.amountMinor,
+    to: reportingCurrencyOf(s),
   });
   if (r.destination === "wallet")
     await grantCredit(tx, {
@@ -424,7 +542,7 @@ export async function processRefund(
     ],
     dedupeKey: `credit_note.issued:${cn.id}`,
   });
-  await tx.emit({ topic: "refund-changed", message: refundEvent(tx, r, "processed") });
+  await tx.emit({ topic: "refund-changed", message: await refundEvent(tx, r, "processed") });
 }
 
 export async function decideRefund(
@@ -460,7 +578,7 @@ export async function decideRefund(
     await processRefund(tx, r, o, inv!);
   } else {
     r.status = "rejected";
-    await tx.emit({ topic: "refund-changed", message: refundEvent(tx, r, "rejected") });
+    await tx.emit({ topic: "refund-changed", message: await refundEvent(tx, r, "rejected") });
   }
   await tx.audit({
     action: "refund.decided",
@@ -576,6 +694,24 @@ async function failRefund(tx: Tx, r: Refund): Promise<"applied" | "ignored"> {
     : null;
   const inv = cn ? await em.findOne(InvoiceRow, { id: cn.invoiceId as never }) : null;
   if (!cn || !inv) return "ignored";
+  // Stripe gave no money back, so it took none of Academorix's fee back either: re-book it.
+  const feeBack = await em.execute<{ s: string | null }[]>(
+    `SELECT SUM(e.amount_minor)::text AS s FROM ledger_entries e
+       JOIN ledger_transactions t ON t.id = e.txn_id
+      WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND t.idempotency_key = ? AND e.account = 'platform_fees'`,
+    [`platform_fee_refund:${r.id}`],
+  );
+  const feeBackMinor = -Number(feeBack[0]?.s ?? 0);
+  if (feeBackMinor > 0)
+    await post(em, {
+      kind: "platform_fee",
+      memo: `Academorix Pay fee · refund failed · ${cn.number}`,
+      entries: platformFeeEntries(feeBackMinor, r.currency),
+      ref: { invoiceId: inv.id, refundId: r.id },
+      key: `platform_fee_refund_failed:${r.id}`,
+      at: tx.now,
+    });
   // The reversal keeps the refund's kind so every derived refunded figure nets back to zero.
   await post(em, {
     kind: "refund_to_card",
@@ -650,7 +786,7 @@ async function failRefund(tx: Tx, r: Refund): Promise<"applied" | "ignored"> {
     ],
     dedupeKey: `debit_note.issued:${dn.id}`,
   });
-  await tx.emit({ topic: "refund-changed", message: refundEvent(tx, r, "failed") });
+  await tx.emit({ topic: "refund-changed", message: await refundEvent(tx, r, "failed") });
   return "applied";
 }
 
@@ -775,7 +911,7 @@ async function resolveFailedRefund(
     ],
     reason: note,
   });
-  await tx.emit({ topic: "refund-changed", message: refundEvent(tx, r, "resolved") });
+  await tx.emit({ topic: "refund-changed", message: await refundEvent(tx, r, "resolved") });
 }
 
 export type { CreditNoteWire };

@@ -84,6 +84,8 @@ export interface IcsCalendar {
   /** Suggested refresh (clients may ignore it). Default 60. */
   refreshMinutes?: number;
   productId?: string;
+  /** PUBLISH for feeds and invitations; CANCEL for a cancelled session's attachment. Default PUBLISH. */
+  method?: "PUBLISH" | "CANCEL";
 }
 
 /** Escapes TEXT values (RFC 5545 §3.3.11). */
@@ -133,7 +135,7 @@ export function buildIcs(cal: IcsCalendar): string {
     "VERSION:2.0",
     `PRODID:${cal.productId ?? "-//Academorix//Schedule//EN"}`,
     "CALSCALE:GREGORIAN",
-    "METHOD:PUBLISH",
+    `METHOD:${cal.method ?? "PUBLISH"}`,
     `X-WR-CALNAME:${icsEscape(cal.name)}`,
     `X-WR-TIMEZONE:${cal.timeZone}`,
     `REFRESH-INTERVAL;VALUE=DURATION:PT${cal.refreshMinutes ?? 60}M`,
@@ -216,4 +218,40 @@ export function feedLabel(owner: FeedOwner, name: string): string {
     case "team":
       return name;
   }
+}
+
+// --- Add to calendar (one event: email attachment + links) ----------------------------
+
+export interface CalendarLinkEvent {
+  title: string;
+  start: Iso;
+  end: Iso;
+  location?: string | null;
+  description?: string | null;
+}
+
+/** "Add to Google / Outlook" links for one event; Apple Calendar opens the `.ics` attachment. */
+export function addToCalendarLinks(e: CalendarLinkEvent): { google: string; outlook: string } {
+  const q = (o: Record<string, string>) =>
+    Object.entries(o)
+      .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+      .join("&");
+  return {
+    google: `https://calendar.google.com/calendar/render?${q({
+      action: "TEMPLATE",
+      text: e.title,
+      dates: `${icsDateTime(e.start)}/${icsDateTime(e.end)}`,
+      location: e.location ?? "",
+      details: e.description ?? "",
+    })}`,
+    outlook: `https://outlook.live.com/calendar/0/deeplink/compose?${q({
+      path: "/calendar/action/compose",
+      rru: "addevent",
+      subject: e.title,
+      startdt: new Date(e.start).toISOString(),
+      enddt: new Date(e.end).toISOString(),
+      location: e.location ?? "",
+      body: e.description ?? "",
+    })}`,
+  };
 }

@@ -110,6 +110,7 @@ export function RsvpActions({
               variant={emphasis === "primary" ? "primary" : "secondary"}
               isDisabled={busy}
               className="flex-1"
+              testID={`home.rsvp.going.${eventId}`}
               accessibilityLabel={t("mobile.family.rsvp.markGoingA11y", { who: whoKind, name })}
               onPress={() => send("confirmed")}
             >
@@ -125,6 +126,7 @@ export function RsvpActions({
               variant={declineTo === "cancelled" ? "danger-soft" : "tertiary"}
               isDisabled={busy}
               className="flex-1"
+              testID={`home.rsvp.notGoing.${eventId}`}
               accessibilityLabel={
                 declineTo === "cancelled"
                   ? t("mobile.family.rsvp.cancelA11y", { who: whoKind, name })

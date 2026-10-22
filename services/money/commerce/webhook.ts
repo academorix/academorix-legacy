@@ -3,7 +3,7 @@ import type { IncomingMessage } from "node:http";
 import { api } from "encore.dev/api";
 import { error } from "encore.dev/log";
 
-import { payoutEntries, platformFeeEntries } from "@academorix/domain";
+import { payoutEntries, platformFeeEntries, processingFeeEntries } from "@academorix/domain";
 
 import { applyPayment, invoiceEvent } from "./billing";
 import { post } from "./ledger";
@@ -24,8 +24,10 @@ import {
  * Stripe webhook. PUBLIC by necessity (Stripe calls it; no session) — the body is UNTRUSTED
  * until its Stripe-Signature verifies against `StripeWebhookSecret`. Idempotent on the event id
  * (global `stripe_events`, then `writeOp` with key `stripe:<evt>`), so a redelivery is a no-op.
- * The tenant comes from the verified event: our own PaymentIntent metadata (`tenant_id`), or the
- * provider_refs map for objects that carry none (disputes).
+ * The tenant comes from the verified event. An event on a connected account (`event.account`,
+ * direct charges) belongs to the academy that owns that account — never to whatever its metadata
+ * says, since the academy can create objects on its own account (full Stripe Dashboard). A
+ * platform event: our own metadata (`tenant_id`), or the provider_refs map (disputes).
  */
 
 interface StripeObject {
@@ -67,9 +69,9 @@ export type WebhookOutcome =
 
 async function tenantFor(obj: StripeObject, account?: string): Promise<string | null> {
   const meta = obj.metadata?.tenant_id;
-  if (meta?.startsWith("ten_")) return meta;
-  // Objects on a connected account (payouts) belong to the academy that owns the account.
-  const ref = obj.object === "payout" && account ? account : (obj.payment_intent ?? obj.id);
+  if (!account && meta?.startsWith("ten_")) return meta;
+  // Objects on a connected account belong to the academy that owns the account.
+  const ref = account ?? obj.payment_intent ?? obj.id;
   const orm = await getOrm();
   const rows = await withGlobal(orm, (em) =>
     em.execute<{ tenant_id: string }[]>(
@@ -145,14 +147,32 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
     { op: "stripeWebhook", key: `stripe:${event.id}`, request: { id: event.id } },
     async (tx) => {
       const { em } = tx;
+      // A connected-account event only ever touches the academy whose account it is.
+      if (event.account && (await connectRow(em))?.account_ref !== event.account) return "ignored";
       switch (event.type) {
         case "payment_intent.succeeded": {
           const pi = await em.findOne(PaymentIntentRow, { providerRef: obj.id });
+          // A direct charge settles only an intent we created on that same account (no metadata
+          // fallback: the academy could create intents on its own account); a platform event never
+          // settles a direct charge.
+          if ((pi?.accountRef ?? undefined) !== event.account) return "ignored";
           const invoiceId = pi?.invoiceId ?? obj.metadata?.invoice_id;
           if (!invoiceId) return "ignored";
           const inv = await em.findOne(InvoiceRow, { id: invoiceId as never });
           if (!inv) return "ignored";
+          // Another delivery of an intent already settled (a new event id, same intent): no-op.
+          if (pi?.status === "succeeded" || inv.status === "paid") return "ignored";
           const amount = obj.amount ?? pi?.amountMinor ?? 0;
+          // Stripe's processing fee and settlement rate (the academy pays the fee), from the
+          // charge's balance transaction; read before the payment so its FX freezes Stripe's rate.
+          const fee = pi?.accountRef
+            ? await paymentProvider().processingFee({
+                accountRef: pi.accountRef,
+                paymentIntentRef: obj.id,
+                amountMinor: amount,
+                currency: inv.currency,
+              })
+            : null;
           if (pi) {
             pi.status = "succeeded";
             pi.updatedAt = tx.now;
@@ -163,15 +183,25 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
             amount,
             { kind: "card", providerRef: obj.id },
             `card_payment:${obj.id}`,
+            fee ? { settlementCurrency: fee.currency, exchangeRate: fee.exchangeRate } : null,
           );
-          // Academorix Pay: the application fee Stripe kept from the academy's balance.
-          if (pi && pi.applicationFeeMinor > 0)
+          // Academorix Pay: the application fee we set on the intent, from the academy's balance.
+          if (pi?.accountRef && pi.applicationFeeMinor > 0)
             await post(em, {
               kind: "platform_fee",
               memo: `Academorix Pay fee · ${inv.number}`,
               entries: platformFeeEntries(pi.applicationFeeMinor, inv.currency),
               ref: { invoiceId: inv.id },
               key: `platform_fee:${obj.id}`,
+            });
+          // shortcut: a fee settled in another currency is left to Stripe's own reports.
+          if (fee && fee.feeMinor > 0 && fee.currency === inv.currency)
+            await post(em, {
+              kind: "processing_fee",
+              memo: `Stripe fee · ${inv.number}`,
+              entries: processingFeeEntries(fee.feeMinor, inv.currency),
+              ref: { invoiceId: inv.id },
+              key: `processing_fee:${obj.id}`,
             });
           return "applied";
         }
@@ -207,11 +237,25 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
             entries: payoutEntries(obj.amount, currency, true),
             key: `payout_failed:${obj.id}`,
           });
+          await tx.audit({
+            action: "connect.payout_failed",
+            scopePath: await tenantRoot(tx),
+            target: {
+              type: "connect_account",
+              id: event.account,
+              label: `acct_…${event.account.slice(-4)}`,
+            },
+            changes: [
+              { field: "amountMinor", after: obj.amount, class: "public" },
+              { field: "currency", after: currency, class: "public" },
+            ],
+            dedupeKey: `connect.payout_failed:${obj.id}`,
+          });
           return "applied";
         }
         case "payment_intent.payment_failed": {
           const pi = await em.findOne(PaymentIntentRow, { providerRef: obj.id });
-          if (!pi) return "ignored";
+          if (!pi || (pi.accountRef ?? undefined) !== event.account) return "ignored";
           pi.status = "failed";
           pi.updatedAt = tx.now;
           const inv = await em.findOne(InvoiceRow, { id: pi.invoiceId as never });
@@ -220,7 +264,7 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
             obj.last_payment_error?.decline_code ?? obj.last_payment_error?.code ?? "declined";
           await tx.emit({
             topic: "invoice-changed",
-            message: invoiceEvent(
+            message: await invoiceEvent(
               tx,
               inv,
               "payment_failed",
@@ -248,7 +292,7 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
             ? await em.findOne(PaymentIntentRow, { providerRef: obj.payment_intent })
             : null;
           const inv = pi ? await em.findOne(InvoiceRow, { id: pi.invoiceId as never }) : null;
-          if (!pi || !inv) return "ignored";
+          if (!pi || !inv || (pi.accountRef ?? undefined) !== event.account) return "ignored";
           const existing = await em.findOne(DisputeRow, { providerRef: obj.id });
           if (existing) return "ignored";
           const due = obj.evidence_details?.due_by
@@ -296,13 +340,15 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
             removedAt: null,
           });
           if (existing.some((m) => m.providerRef === pmRef)) return "ignored";
-          const card = await paymentProvider().retrievePaymentMethod(pmRef);
+          const card = await paymentProvider().retrievePaymentMethod(pmRef, event.account ?? null);
           const m = em.create(PaymentMethodRow, {
             id: newPublicId("paymentMethod"),
             tenantId: tenant as never,
             userId: userId as never,
             provider: "stripe",
             providerRef: pmRef,
+            // The card lives on the account the SetupIntent was confirmed on.
+            accountRef: event.account ?? null,
             brand: card.brand,
             last4: card.last4,
             expMonth: card.expMonth,
@@ -437,9 +483,11 @@ export const stripeWebhook = api.raw(
 );
 
 /**
- * `POST /webhooks/stripe/connect` — PUBLIC (Stripe → us): events on connected accounts
- * (`account.updated`, `payout.paid`, `payout.failed`), signed with `StripeConnectWebhookSecret`; same verification, dedupe and
- * handling as the platform endpoint.
+ * `POST /webhooks/stripe/connect` — PUBLIC (Stripe → us): events on connected accounts, signed
+ * with `StripeConnectWebhookSecret` — `account.updated`, `payout.*`, and with direct charges the
+ * academy's `payment_intent.*`, `setup_intent.succeeded`, `refund.*` / `charge.refunded` and
+ * `charge.dispute.*`. Same verification, dedupe and handling as the platform endpoint; the tenant
+ * is the owner of `event.account`.
  */
 export const stripeConnectWebhook = api.raw(
   { expose: true, auth: false, method: "POST", path: "/webhooks/stripe/connect" },

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Academorix Ops</title>
+    <!-- Staff only: never indexed, never previewed. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#090b08" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      /* The saved language's lang/dir before first paint (the i18n provider keeps them in sync). */
+      try {
+        var l = localStorage.getItem("academorix.ops.locale");
+        if (l === "ar") {
+          document.documentElement.dir = "rtl";
+          document.documentElement.lang = "ar";
+        }
+        if (l === "ru") document.documentElement.lang = "ru";
+      } catch (e) {}
+    </script>
+  </head>
+  <body class="min-h-screen bg-background text-foreground antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

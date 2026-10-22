@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ACADEMY_PLAN_IDS } from "@academorix/domain";
 
 import {
   CONFIG_CACHE_MAX_AGE_MS,
@@ -95,9 +96,10 @@ describe("flag catalogue", () => {
       expect(def.default.production).toBe(MODULE_FLAGS[k].pilot);
       expect(def.tenantOverridable).toBe(true);
     }
-    // Owner decision 2026-10-04: academy branding on every plan (gatable later).
+    // Owner decision 2026-10-04: academy branding on every plan (row 20.40 reads the list from
+    // the plan catalogue, so it stays gatable there).
     expect(FLAG_CATALOGUE.academyBranding.kind).toBe("capability");
-    expect("plans" in FLAG_CATALOGUE.academyBranding).toBe(false);
+    expect(FLAG_CATALOGUE.academyBranding.plans).toEqual([...ACADEMY_PLAN_IDS]);
     expect(FLAG_KEYS).toContain("academyBranding");
   });
 

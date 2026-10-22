@@ -1,11 +1,12 @@
 import { useCreateCardSetup } from "@academorix/api/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { Button, useToast } from "heroui-native";
+import { Button } from "heroui-native";
 import { ShieldCheck } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { Callout } from "@/components/safety/callout";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
@@ -45,6 +46,7 @@ function CardsNotSetUp() {
 function AddCardWithSheet() {
   const { t } = useI18n();
   const setup = useCreateCardSetup();
+  const { key: publishableKey } = useCardPayments();
   const qc = useQueryClient();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -61,7 +63,10 @@ function AddCardWithSheet() {
         });
         return;
       }
-      const done = await saveCardWithSheet(intent.clientSecret);
+      const done = await saveCardWithSheet(intent.clientSecret, {
+        publishableKey,
+        stripeAccountId: intent.stripeAccountId,
+      });
       if (!done.ok) {
         if (!done.cancelled)
           toastFailure(toast, t("mobile.payments.addCard.saveFailed"), new Error(done.message));

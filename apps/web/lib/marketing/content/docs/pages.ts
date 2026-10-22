@@ -185,17 +185,6 @@ const HOME: PageDoc = {
     },
     AI_HOME_SECTION,
     {
-      _type: "roiCalculator",
-      _key: "roi",
-      tone: "muted",
-      eyebrow: "Estimate the difference",
-      title: "What would a calmer week be worth?",
-      lede: "Move the sliders to your academy. The maths and its assumptions are right there — nothing hidden, nothing promised.",
-      defaults: { athletes: 250, adminHours: 18, overduePct: 12, monthlyFee: 450 },
-      assumptions: { adminSavedPct: 40, overdueRecoveredPct: 50, hourlyCost: 60, currency: "AED" },
-      note: "Illustrative estimate only — not a quote or a guarantee. Your results depend on how your academy runs today.",
-    },
-    {
       _type: "comparison",
       _key: "compare",
       eyebrow: "Why switch",
@@ -547,6 +536,18 @@ const DOWNLOAD: PageDoc = {
         "Sign in with the account your academy invited you with",
         "Tell us what works and what doesn't — we read every report",
       ],
+    },
+    {
+      _type: "desktopDownloads",
+      _key: "desktop",
+      anchor: "desktop",
+      eyebrow: "Desktop",
+      title: "The console on your desktop",
+      titleMark: "desktop",
+      body: "For academy staff: the same console as the web, in its own window, with automatic updates. Check a download against its SHA-256 checksum before you install it.",
+      checksumLabel: "SHA-256",
+      unavailable:
+        "The desktop app for macOS, Windows and Linux is coming soon. Until then, the console works in any modern browser.",
     },
   ],
 };

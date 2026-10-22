@@ -20,13 +20,14 @@ import {
   lastUpdateNotice,
   markUpdateNotice,
   setLiveMember,
+  setHostAcademy,
   setMaintenance,
   storeBootstrap,
   storeMember,
 } from "@/lib/remote-config";
 import { formatDateTime } from "@/components/dashboard/format";
 import { useI18n } from "@/lib/i18n";
-import { currentWorkspaceHint } from "@/lib/workspace-host";
+import { currentCustomDomainHint, currentWorkspaceHint } from "@/lib/workspace-host";
 
 /*
  * Remote config gates (spec 042) for the console and its installed PWA.
@@ -87,7 +88,12 @@ export function ConfigGate({ children }: { children: ReactNode }) {
     () => ({
       platform: "web",
       version: APP_VERSION,
-      hint: { workspace: currentWorkspaceHint(), invite: inviteHint() },
+      // Same hint as useAuthAcademy, so both share one bootstrap request.
+      hint: {
+        workspace: currentWorkspaceHint(),
+        invite: inviteHint(),
+        host: currentCustomDomainHint(),
+      },
     }),
     [],
   );
@@ -110,6 +116,8 @@ export function ConfigGate({ children }: { children: ReactNode }) {
   // With nothing live, a cache older than 7 days is not used (defaults instead).
   const config = live || source.source === "cache" ? q.data : undefined;
   setMaintenance(config?.status ?? null);
+  // An invite's academy is not this tab's: only a host (or ?workspace=) hint names it.
+  setHostAcademy(input.hint?.invite ? null : (config?.academy?.id ?? null));
 
   const tracked = useRef<string | null>(null);
   useEffect(() => {
@@ -174,7 +182,7 @@ export function ConfigGate({ children }: { children: ReactNode }) {
           <AuthOfflineBanner />
         )
       ) : failed ? (
-        <OfflineBanner limited={source.limited} />
+        <OfflineBanner limited={source.limited} online={online} onRetry={() => void q.refetch()} />
       ) : null}
       {children}
     </>
@@ -256,14 +264,34 @@ function AuthOfflineBanner() {
   );
 }
 
-function OfflineBanner({ limited }: { limited: boolean }) {
+function OfflineBanner({
+  limited,
+  online,
+  onRetry,
+}: {
+  limited: boolean;
+  online: boolean;
+  onRetry: () => void;
+}) {
   const { t } = useI18n();
+  // Device online but the API failed: say so, not "offline".
   return (
     <div
       className="sticky top-0 z-50 bg-warning-soft px-4 py-2 text-center type-small text-warning-soft-foreground"
       role="status"
     >
-      {limited ? t("console.configGate.offlineLimited") : t("console.configGate.offlineCached")}
+      {online
+        ? t(
+            limited
+              ? "console.configGate.unreachableLimited"
+              : "console.configGate.unreachableCached",
+          )
+        : limited
+          ? t("console.configGate.offlineLimited")
+          : t("console.configGate.offlineCached")}{" "}
+      <Button onPress={onRetry} size="sm" variant="secondary">
+        {t("console.configGate.retry")}
+      </Button>
     </div>
   );
 }

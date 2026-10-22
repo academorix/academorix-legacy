@@ -16,27 +16,29 @@ catalog:
   "heroui-native": "^1.0.10"
   "heroui-native-pro": "1.0.0-beta.11"
   "uniwind": "npm:uniwind-pro@1.7.0"
-  # Platform gate check runners: same pins as enterprise-ci-cd's `web-checks` catalog.
+  # Platform gate check runners: same pins as figentra/platform's `web-checks` catalog.
   "size-limit": "14.2.0"
   "@size-limit/file": "14.2.0"
   "cspell": "10.3.6"
 
 # Packages allowed to run install scripts (security approval — same set as drs-lounge + esbuild for vitest).
 onlyBuiltDependencies:
-  - "@heroui-pro/react"
   - "@shopify/react-native-skia"
   - esbuild
-  - heroui-native-pro
 
 # uniwind-pro's installer needs a licence (keyring or UNIWIND_AUTH_TOKEN) and fails the whole
 # install on Encore's Linux build image. apps/mobile runs it itself, only where it can work
 # (apps/mobile/scripts/uniwind-pro-install.mjs).
+# HeroUI Pro's installers fall back to an interactive sign-in without HEROUI_AUTH_TOKEN and hang
+# Encore's build; each app runs them via tools/scripts/heroui-pro-install.mjs instead.
 ignoredBuiltDependencies:
+  - "@heroui-pro/react"
+  - heroui-native-pro
   - uniwind-pro
 
 # Security overrides for `pnpm audit` findings in transitive build tooling (owner-approved 2026-09-29).
-# Not overridden, recorded in STATUS.md: decode-uri-component (query-string 7 needs the CJS 0.2
-# line; no patched CJS release) and vitest 3 (dev-only; fixed in 4.1.11, a major upgrade).
+# Not overridden: decode-uri-component (query-string 7 needs the CJS 0.2
+# line; no patched CJS release). vitest is on 4.1.11+ (row 6.7), which carries the fix.
 overrides:
   tar@<7.5.21: ^7.5.21
   js-yaml@>=3.0.0 <3.15.2: ^3.15.2
@@ -50,6 +52,8 @@ overrides:
   shell-quote@>=1.8.4 <1.11.0: ^1.11.0 # critical, react-native > react-devtools-core
   figlet@<1.11.3: ^1.11.3 # high, heroui-pro + uniwind-pro CLIs
   source-map-js@>=1.0.0 <1.2.2: ^1.2.2 # high, postcss under expo/metro
+  glob@>=10.2.0 <10.5.0: ^10.5.0 # high, command injection in the glob CLI (opennext > node-minify)
+  sharp@<0.35.5: ^0.35.5 # high, librsvg (wrangler > miniflare; dev-only)
 
 # Advisories with no patched release (npm "patched: <0.0.0"), reached only through apps/mobile >
 # expo > @expo/cli (the local dev server / CLI, never shipped in the app bundle). Ignored per GHSA

@@ -5,7 +5,7 @@ import { Grip } from "@gravity-ui/icons";
 import { clsx } from "clsx";
 
 import { formatShortDate } from "@/components/dashboard/format";
-import { InitialsAvatar } from "@/components/dashboard/ui";
+import { RoleAvatar } from "@/components/dashboard/role-avatar";
 import { useT } from "@/lib/i18n";
 
 import { PlayerStatus, SelectInput, useTeamSessions } from "./studio-kit";
@@ -40,7 +40,7 @@ export function DraggablePlayer({
       className={clsx(
         "flex items-center gap-2 rounded-lg border border-transparent px-2 py-1.5",
         !disabled &&
-          "cursor-grab hover:border-border hover:bg-surface-secondary active:cursor-grabbing",
+          "cursor-grab hover:border-border hover:bg-surface-secondary active:cursor-grabbing touch-none",
         isDragging && "opacity-40",
       )}
       {...attributes}
@@ -50,15 +50,7 @@ export function DraggablePlayer({
       })}
     >
       {!disabled ? <Grip aria-hidden className="size-3.5 shrink-0 text-muted" /> : null}
-      <InitialsAvatar
-        className="size-7 shrink-0 text-[11px]"
-        text={player.name
-          .split(/\s+/)
-          .map((w) => w[0] ?? "")
-          .join("")
-          .slice(0, 2)
-          .toUpperCase()}
-      />
+      <RoleAvatar className="size-7" name={player.name} role="athlete" />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5 text-sm font-semibold">
           {player.number !== null ? (

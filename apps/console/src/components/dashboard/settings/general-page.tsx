@@ -181,6 +181,7 @@ export function GeneralSettingsPage() {
       >
         <SettingsFields
           disabled={!editable}
+          errors={draft.errors}
           fields={[
             { name: "email", label: t("console.settings.general.email"), kind: "email" },
             { name: "phone", label: t("console.settings.general.phone"), kind: "phone" },
@@ -223,7 +224,7 @@ export function GeneralSettingsPage() {
                   : t("console.settings.general.noEntity")
             }
             label={t("console.settings.general.invoicingEntity")}
-            to="/settings/organization"
+            to="/settings/invoicing"
             value={inv?.entity.legalName ?? "—"}
           />
           {scope.kind === "branch" ? (

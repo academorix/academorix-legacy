@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { StudioDrillView } from "@academorix/api";
 import {
   useArchiveStudioItem,
@@ -31,11 +32,11 @@ import { useNavigate } from "react-router";
 import { useLeaveGuard } from "@/components/dashboard/drawer";
 import { ALL, FilterSelect, SearchFilter } from "@/components/dashboard/filters";
 import { notify } from "@/components/platform/notify";
-import { EmptyNote, ErrorNote, PageHeader, RowsSkeleton } from "@/components/dashboard/ui";
+import { ErrorNote, PageHeader, RowsSkeleton } from "@/components/dashboard/ui";
 import { useT } from "@/lib/i18n";
 
 import { NumberInput, SelectInput, StudioNav, TextArea, TextInput, toastError } from "./studio-kit";
-import { SurfaceSvg } from "./surface-svg";
+import { BoardPlayer } from "./board-player";
 
 /** Catalog key per drill source. */
 const SOURCE_LABEL = {
@@ -88,7 +89,7 @@ function DiagramPreview({ boardId, title }: { boardId: Id<"board">; title: strin
   if (!q.data)
     return <div className="aspect-[3/2] animate-pulse rounded-lg bg-surface-secondary" />;
   return q.data.content.mode === "field" ? (
-    <SurfaceSvg
+    <BoardPlayer
       className="rounded-lg"
       content={q.data.content}
       label={t("console.studio.drills.diagramLabel", { title })}
@@ -254,7 +255,7 @@ function DrillEditor({
   );
 }
 
-/** Route: /studio/drills — own + academy + template drills. */
+/** Route: /development/drills (Development › Drills & curriculum, outside the Studio) — own + academy + template drills. */
 export function DrillLibraryRoute() {
   const t = useT();
   const navigate = useNavigate();
@@ -366,9 +367,10 @@ export function DrillLibraryRoute() {
           ) : drills.error ? (
             <ErrorNote error={drills.error} onRetry={() => void drills.refetch()} />
           ) : !drills.data?.length ? (
-            <EmptyNote title={t("console.studio.drills.noMatch")}>
-              {t("console.studio.drills.noMatchBody")}
-            </EmptyNote>
+            <EmptyState
+              title={t("console.studio.drills.noMatch")}
+              why={t("console.studio.drills.noMatchBody")}
+            />
           ) : (
             <ul
               aria-label={t("console.studio.plan.drills")}
@@ -560,9 +562,10 @@ export function DrillLibraryRoute() {
               </div>
             </Card>
           ) : (
-            <EmptyNote title={t("console.studio.drills.pickDrill")}>
-              {t("console.studio.drills.pickDrillBody")}
-            </EmptyNote>
+            <EmptyState
+              title={t("console.studio.drills.pickDrill")}
+              why={t("console.studio.drills.pickDrillBody")}
+            />
           )}
         </aside>
       </div>

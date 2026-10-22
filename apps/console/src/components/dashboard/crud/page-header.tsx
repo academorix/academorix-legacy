@@ -1,15 +1,20 @@
 import { Plus } from "@gravity-ui/icons";
-import { Chip } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useLocation } from "react-router";
+
+import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
+import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-center/shortcuts";
+import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 
 import { useShellChrome } from "../layout/shell-layout";
 
 import { RouteHelpButton } from "../help/page-help";
 import type { PageHelpId } from "../help/registry";
 import { MODULES, type ModuleId, type NavStatus } from "../nav";
-import { GatedButton } from "./gated-button";
+import { useMediaQuery } from "./use-media-query";
 
 const STATUS_LABEL: Record<NavStatus, string> = { live: "Live" };
 
@@ -27,8 +32,8 @@ export function ModuleChip({ module, status }: { module: ModuleId; status?: NavS
 
 /**
  * The console page header: italic title (≤28px), count, module chip, the page's single
- * volt primary action ("Add athlete" — gated until its module's API exists), quieter
- * secondary actions, and an optional filters row underneath.
+ * volt primary action ("Add athlete"), quieter secondary actions, and an optional
+ * filters row underneath.
  *
  * It is the `list` layout of PageShell for the table pages built on it: the shell frame
  * goes wide and the title/actions row sticks under the top bar while the table scrolls
@@ -52,13 +57,23 @@ export function ResourcePageHeader({
   description?: ReactNode;
   module?: ModuleId;
   status?: NavStatus;
-  /** The one volt action on the page. Omit `onPress` to gate it. */
-  primary?: { label: string; onPress?: () => void; module: ModuleId };
+  /** The one volt action on the page. */
+  primary?: { label: string; onPress: () => void; module?: ModuleId }; // ignored; callers still pass it, removed by a later codemod
   secondary?: ReactNode;
   children?: ReactNode;
 }) {
   useShellChrome("list");
   const { pathname } = useLocation();
+  const phone = useMediaQuery("(max-width: 639px)");
+  // ⌘↵ / Ctrl+↵ = the page's Add, only while nothing is open over the page (a drawer's own
+  // primary, mounted later, owns the key while it is open; this also checks at press time).
+  useShortcut(
+    SHORTCUTS.primary,
+    () => {
+      if (!document.querySelector('[role="dialog"], [role="alertdialog"]')) primary?.onPress();
+    },
+    Boolean(primary),
+  );
   const sticky = !pathname.startsWith("/settings");
   return (
     <header className="space-y-4">
@@ -88,21 +103,39 @@ export function ResourcePageHeader({
         {primary || secondary ? (
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             {secondary}
-            {primary ? (
-              <GatedButton
+            {primary && !phone ? (
+              <Button
+                aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.primary)}
                 className="max-sm:flex-1"
-                module={primary.module}
                 variant="primary"
                 onPress={primary.onPress}
               >
                 <Plus aria-hidden className="size-4" />
                 {primary.label}
-              </GatedButton>
+                <ShortcutKbd className="ms-1" shortcut={SHORTCUTS.primary} />
+              </Button>
             ) : null}
           </div>
         ) : null}
       </div>
       {children}
+      {/* Reserve space for the sticky primary bar on phone so content isn't hidden. */}
+      {phone && primary ? <div aria-hidden className="h-16 sm:hidden" /> : null}
+      {/* Sticky primary action bar on phone: full-width button at the bottom, respects safe area. */}
+      {phone && primary
+        ? createPortal(
+            <div
+              className="fixed inset-x-0 bottom-0 z-20 border-t border-separator bg-background/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur"
+              data-slot="page-primary-bar"
+            >
+              <Button className="w-full" variant="primary" onPress={primary.onPress}>
+                <Plus aria-hidden className="size-4" />
+                {primary.label}
+              </Button>
+            </div>,
+            document.body,
+          )
+        : null}
     </header>
   );
 }

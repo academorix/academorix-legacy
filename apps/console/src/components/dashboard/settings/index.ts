@@ -7,14 +7,22 @@ export {
   SettingsRows,
   useSettingsDraft,
 } from "./kit";
-export { AcademyCreateRoute, OrganizationSettingsPage } from "./organization-page";
-export { EntityCreateRoute, EntityEditRoute } from "./entities";
+export {
+  AcademyCreateRoute,
+  BusinessEntitiesCard,
+  EntityCreateRoute,
+  EntityEditRoute,
+  OrganizationSettingsPage,
+} from "./organization-page";
 export { SETTINGS_ITEMS, settingsItem, type SettingsItem } from "./registry";
 export { rememberRoute, SettingsLayout } from "./settings-shell";
 export { SpecRowDrawer, SpecSettingsPage } from "./spec-page";
 export { SportsInSettings } from "./sports-page";
 export { StructureSettingsPage, UsersSettingsPage } from "./tenant-pages";
 export { PlanSettingsPage } from "./plan-page";
+export { AiSettingsPage } from "./ai-page";
 export { FrameworkSettingsPage } from "./framework/framework-page";
 export { BrandingSettingsPage } from "./branding-page";
 export { NumberingDrawerRoute } from "./id-formats-card";
+export { ConnectorDetailPage, ConnectorsPage } from "./connectors/connectors-page";
+export { WebhooksSettingsPage } from "./connectors/webhooks-page";

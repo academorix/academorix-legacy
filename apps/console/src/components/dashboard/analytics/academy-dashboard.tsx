@@ -1,11 +1,16 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { AnalyticsOverview } from "@academorix/api";
 import { useAnalyticsOverview } from "@academorix/api/react";
+import type { DashboardWidgetInstance, WidgetConfig } from "@academorix/domain";
+import { roleCan } from "@academorix/iam";
 import { useActiveScope, useScopeLevels } from "@academorix/tenancy";
 import { Button } from "@heroui/react";
+import { useMemo } from "react";
 import { Link } from "react-router";
 
 import { SummaryTable } from "@/components/platform/summary-table";
 
+import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { pathEnabled } from "@/lib/modules";
 
@@ -16,7 +21,13 @@ import { useOverview } from "../refine";
 import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
 
 import { OnboardingChecklist } from "../onboarding/onboarding-checklist";
-import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
+import { FamiliesToChase } from "../families/families-to-chase";
+import {
+  DashboardStudio,
+  type DashboardWidget,
+  type DashboardWidgetSetting,
+} from "../studio/dashboard-studio";
+import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
 import { ChartCard } from "./chart-card";
 import { BarsChart, TrendChart } from "./charts";
 import { useMetricFormat } from "./format";
@@ -25,262 +36,380 @@ import { MetricKpi } from "./metric-kpi";
 import { useAnalyticsScope } from "./scope";
 
 /*
- * Home for owners, admins and branch managers: one KPI strip, three trends (attendance
- * 12 weeks, revenue 6 months, the enrolment funnel), then the branches side by side. The
- * header scope switcher narrows it to one branch; money needs `reports.finance` (a branch
- * manager sees the rest). Every tile and chart opens the report behind it.
+ * Home for owners, admins and branch managers, built on Dashboard Studio (spec 051 §7): a
+ * widget registry (KPI strip, attendance 12 weeks, enrolment funnel, revenue 6 months, today,
+ * branches side by side) laid out by the member's layout, else the academy default, else
+ * DEFAULT_LAYOUT. The header scope switcher narrows it to one branch; money needs
+ * `reports.finance` (a branch manager never gets the revenue widget). Every tile and chart
+ * opens the report behind it.
  */
 
 const link = "type-small text-link underline-offset-4 hover:underline";
 
+/** Period choices: the most recent N points of the overview series. */
+const WEEKS = ["4", "8", "12"] as const;
+const MONTHS = ["3", "6"] as const;
+type Weeks = (typeof WEEKS)[number];
+type Months = (typeof MONTHS)[number];
+
+/** The period setting; its default (the last choice) is the full series the server returns. */
+const periodSetting = (
+  label: string,
+  choices: { id: string; label: string }[],
+): DashboardWidgetSetting[] => [
+  { key: "period", label, default: choices[choices.length - 1]!.id, choices },
+];
+
+/** The coded default — the layout before anyone customises it. */
+const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
+  { id: "academy.kpis", span: 3 },
+  { id: "academy.attendance", span: 2 },
+  { id: "academy.funnel", span: 1 },
+  { id: "academy.revenue", span: 2 },
+  { id: "academy.today", span: 1 },
+  { id: "academy.branches", span: 3 },
+];
+
 export function AcademyDashboard() {
-  const { t, format } = useI18n();
-  const f = useMetricFormat();
-  const scope = useAnalyticsScope();
-  const q = useAnalyticsOverview(scope);
-  const overview = useOverview();
+  const { t } = useI18n();
+  const role = useConsoleSession().me?.consoleRole ?? null;
+  const { o } = useOverviewData();
   useAssistantContext({
     kind: "dashboard",
     recordId: null,
     label: t("console.analytics.academyDashboard.academyOverview"),
   });
-  const o = q.data;
-  const k = o?.kpis;
-  const month = (ym: string) => format.date(`${ym}-15`, { month: "short" });
-  const week = (d: string) => format.date(d, { day: "numeric", month: "short" });
+  const money = roleCan(role, "reports.finance");
 
-  const weekly = (o?.attendanceWeekly ?? []).map((p) => ({
-    week: week(p.weekStart),
-    rate: p.rate,
-  }));
-  const firstRate = o?.attendanceWeekly.find((p) => p.rate !== null)?.rate ?? null;
-  const lastRate =
-    [...(o?.attendanceWeekly ?? [])].reverse().find((p) => p.rate !== null)?.rate ?? null;
-  const revenue = (o?.revenueMonthly ?? []).map((m) => ({
-    month: month(m.month),
-    invoiced: m.invoicedMinor,
-    collected: m.collectedMinor,
-  }));
-  const funnel = (o?.funnel?.steps ?? []).map((s) => ({ step: s.label, reached: s.reached }));
+  // This dashboard's widget registry: only what this role may see.
+  const widgets = useMemo<DashboardWidget[]>(
+    () => [
+      { id: "academy.kpis", label: t("console.analytics.overview.kpis"), render: () => <Kpis /> },
+      {
+        id: "academy.attendance",
+        label: t("console.analytics.series.attendance"),
+        settings: periodSetting(
+          t("console.studio.period", { widget: t("console.analytics.series.attendance") }),
+          WEEKS.map((id) => ({ id, label: t(`console.studio.weeks.${id}`) })),
+        ),
+        render: (c) => <AttendanceTrend weeks={c.period as Weeks} />,
+      },
+      {
+        id: "academy.funnel",
+        label: t("console.analytics.overview.funnel"),
+        render: () => <Funnel />,
+      },
+      ...(money
+        ? [
+            {
+              id: "academy.revenue",
+              label: t("console.analytics.overview.revenueWidget"),
+              settings: periodSetting(
+                t("console.studio.period", {
+                  widget: t("console.analytics.overview.revenueWidget"),
+                }),
+                MONTHS.map((id) => ({ id, label: t(`console.studio.months.${id}`) })),
+              ),
+              render: (c: WidgetConfig) => <Revenue months={c.period as Months} />,
+            },
+          ]
+        : []),
+      {
+        id: "academy.today",
+        label: t("console.analytics.overview.today"),
+        render: () => <Today />,
+      },
+      {
+        id: "academy.branches",
+        label: t("console.analytics.branches.title"),
+        render: () => <Branches />,
+      },
+    ],
+    [t, money],
+  );
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        actions={
-          <>
-            <SummariseChip prompt="Summarise this week at the academy" />
-            {pathEnabled("/reports") ? (
-              <Link className={link} to="/reports">
-                {t("console.analytics.reportsLink")}
-              </Link>
-            ) : null}
-          </>
-        }
-        description={
-          o ? `${formatWeekday(new Date())} · ${o.scopeLabel}` : formatWeekday(new Date())
-        }
-        title={t("console.analytics.overview.title")}
-      />
-
+    <DashboardStudio
+      dashboardId="overview"
+      defaults={DEFAULT_LAYOUT}
+      header={(customize) => (
+        <PageHeader
+          actions={
+            <>
+              <SummariseChip prompt="Summarise this week at the academy" />
+              {pathEnabled("/reports") ? (
+                <Link className={link} to="/reports">
+                  {t("console.analytics.reportsLink")}
+                </Link>
+              ) : null}
+              {customize}
+            </>
+          }
+          description={
+            o ? `${formatWeekday(new Date())} · ${o.scopeLabel}` : formatWeekday(new Date())
+          }
+          title={t("console.analytics.overview.title")}
+        />
+      )}
+      widgets={widgets}
+    >
       {/* First-run setup for a self-served academy (hidden for the demo academy). */}
       <OnboardingChecklist />
       {/* A journey left with "Finish later" (spec 045). */}
       <OnboardingResumeCard />
-
-      {q.isError ? (
-        <Panel title={t("console.analytics.overview.kpis")}>
-          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        </Panel>
-      ) : !o || !k ? (
-        <KpiStripSkeleton count={6} label={t("console.analytics.overview.kpis")} />
-      ) : (
-        <KpiStrip label={t("console.analytics.overview.kpis")}>
-          <MetricKpi
-            comparison={t("console.analytics.vs30dAgo")}
-            href="/people/athletes"
-            label={t("console.analytics.kpi.activeAthletes")}
-            previous={k.activeAthletes.previous}
-            value={k.activeAthletes.value}
-          />
-          <MetricKpi
-            comparison={t("console.analytics.vsPrev30d")}
-            href="/attendance/analytics"
-            kind="percent"
-            label={t("console.analytics.kpi.attendance30d")}
-            previous={k.attendanceRate.previous}
-            spark={o.attendanceWeekly.map((p) => p.rate)}
-            value={k.attendanceRate.value}
-          />
-          {k.collectedThisMonth ? (
-            <MetricKpi
-              comparison={t("console.analytics.vsLastMonthToDate")}
-              currency={o.currency}
-              href="/reports/revenue"
-              kind="money"
-              label={t("console.analytics.kpi.collectedThisMonth")}
-              previous={k.collectedThisMonth.previous}
-              spark={o.revenueMonthly?.map((m) => m.collectedMinor)}
-              value={k.collectedThisMonth.value}
-            />
-          ) : null}
-          {k.overdue ? (
-            <MetricKpi
-              comparison={t("console.analytics.vs30dAgo")}
-              currency={o.currency}
-              goodWhen="down"
-              href="/reports/arrears"
-              kind="money"
-              label={t("console.analytics.kpi.overdue")}
-              previous={k.overdue.previous}
-              value={k.overdue.value}
-            />
-          ) : null}
-          <MetricKpi
-            comparison={t("console.analytics.vsPrev30d")}
-            href="/reports/enrollment_funnel"
-            label={t("console.analytics.kpi.newRegistrations")}
-            previous={k.newRegistrations.previous}
-            value={k.newRegistrations.value}
-          />
-          <MetricKpi
-            comparison={t("console.analytics.vsPrev6m")}
-            href="/reports/retention"
-            kind="percent"
-            label={t("console.analytics.kpi.retention")}
-            previous={k.retention.previous}
-            value={k.retention.value}
-          />
-        </KpiStrip>
-      )}
-
-      <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
-        <ChartCard
-          className="lg:col-span-2"
-          description={t("console.analytics.overview.attendanceHint")}
-          error={q.error}
-          href="/attendance/analytics"
-          isEmpty={!!o && firstRate === null}
-          isLoading={!o}
-          summary={t("console.analytics.overview.attendanceSummary", {
-            from: f.value(firstRate, "percent"),
-            to: f.value(lastRate, "percent"),
-          })}
-          title={t("console.analytics.overview.attendance12w")}
-          onRetry={() => void q.refetch()}
-        >
-          <TrendChart
-            data={weekly}
-            kind="percent"
-            series={[{ key: "rate", label: t("console.analytics.series.attendance") }]}
-            x="week"
-          />
-        </ChartCard>
-        <ChartCard
-          description={t("console.analytics.overview.funnelHint")}
-          error={q.error}
-          href="/reports/enrollment_funnel"
-          isEmpty={!!o && (!o.funnel || funnel.every((s) => !s.reached))}
-          isLoading={!o}
-          summary={
-            o?.funnel
-              ? t("console.analytics.overview.funnelSummary", {
-                  leads: funnel[0]?.reached ?? 0,
-                  won: funnel[funnel.length - 1]?.reached ?? 0,
-                  rate: f.value(o.funnel.overall, "percent"),
-                })
-              : undefined
-          }
-          title={t("console.analytics.overview.funnel")}
-          onRetry={() => void q.refetch()}
-        >
-          <BarsChart
-            horizontal
-            data={funnel}
-            series={[{ key: "reached", label: t("console.analytics.series.reached") }]}
-            x="step"
-          />
-        </ChartCard>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
-        {!o || o.revenueMonthly ? (
-          <ChartCard
-            className="lg:col-span-2"
-            description={t("console.analytics.overview.revenueHint")}
-            error={q.error}
-            href="/reports/revenue"
-            isEmpty={!!o && revenue.every((m) => !m.invoiced && !m.collected)}
-            isLoading={!o}
-            legend={[
-              { label: t("console.analytics.series.invoiced"), color: "var(--chart-1)" },
-              { label: t("console.analytics.series.collected"), color: "var(--chart-3)" },
-            ]}
-            summary={
-              o
-                ? t("console.analytics.overview.revenueSummary", {
-                    collected: f.value(
-                      revenue.reduce((a, m) => a + m.collected, 0),
-                      "money",
-                      o.currency,
-                    ),
-                    invoiced: f.value(
-                      revenue.reduce((a, m) => a + m.invoiced, 0),
-                      "money",
-                      o.currency,
-                    ),
-                  })
-                : undefined
-            }
-            title={t("console.analytics.overview.revenue6m")}
-            onRetry={() => void q.refetch()}
-          >
-            <BarsChart
-              currency={o?.currency}
-              data={revenue}
-              kind="money"
-              series={[
-                { key: "invoiced", label: t("console.analytics.series.invoiced") },
-                { key: "collected", label: t("console.analytics.series.collected") },
-              ]}
-              x="month"
-            />
-          </ChartCard>
-        ) : null}
-        <Panel
-          action={
-            <Link className={link} to="/schedule/calendar">
-              {t("console.analytics.overview.schedule")}
-            </Link>
-          }
-          bodyClassName="pb-2"
-          className={o && !o.revenueMonthly ? "lg:col-span-3" : undefined}
-          title={t("console.analytics.overview.today")}
-        >
-          {overview.isError ? (
-            <ErrorNote error={overview.error} onRetry={() => void overview.refetch()} />
-          ) : !overview.data ? (
-            <RowsSkeleton rows={3} />
-          ) : overview.data.today.length ? (
-            <div className="divide-y divide-separator">
-              {[...overview.data.today]
-                .sort((a, b) => a.event.startsAt.localeCompare(b.event.startsAt))
-                .slice(0, 6)
-                .map((e) => (
-                  <EventRow key={e.event.id} compact item={e} />
-                ))}
-            </div>
-          ) : (
-            <EmptyNote
-              illustration="empty-schedule"
-              title={t("console.analytics.overview.noSessions")}
-            />
-          )}
-        </Panel>
-      </div>
-
-      {o && o.branches.length > 1 ? <BranchComparison o={o} /> : null}
-    </div>
+      <FamiliesToChase />
+    </DashboardStudio>
   );
+}
+
+/** Every widget reads the same overview query (one request — the query cache dedupes it). */
+function useOverviewData() {
+  const scope = useAnalyticsScope();
+  const q = useAnalyticsOverview(scope);
+  return { q, o: q.data };
+}
+
+function Kpis() {
+  const { t } = useI18n();
+  const { q, o } = useOverviewData();
+  const k = o?.kpis;
+  if (q.isError)
+    return (
+      <Panel title={t("console.analytics.overview.kpis")}>
+        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      </Panel>
+    );
+  if (!o || !k) return <KpiStripSkeleton count={6} label={t("console.analytics.overview.kpis")} />;
+  return (
+    <KpiStrip label={t("console.analytics.overview.kpis")}>
+      <MetricKpi
+        comparison={t("console.analytics.vs30dAgo")}
+        href="/people/athletes"
+        label={t("console.analytics.kpi.activeAthletes")}
+        previous={k.activeAthletes.previous}
+        value={k.activeAthletes.value}
+      />
+      <MetricKpi
+        comparison={t("console.analytics.vsPrev30d")}
+        href="/attendance/analytics"
+        kind="percent"
+        label={t("console.analytics.kpi.attendance30d")}
+        previous={k.attendanceRate.previous}
+        spark={o.attendanceWeekly.map((p) => p.rate)}
+        value={k.attendanceRate.value}
+      />
+      {k.collectedThisMonth ? (
+        <MetricKpi
+          comparison={t("console.analytics.vsLastMonthToDate")}
+          currency={o.currency}
+          href="/reports/revenue"
+          kind="money"
+          label={t("console.analytics.kpi.collectedThisMonth")}
+          previous={k.collectedThisMonth.previous}
+          spark={o.revenueMonthly?.map((m) => m.collectedMinor)}
+          value={k.collectedThisMonth.value}
+        />
+      ) : null}
+      {k.overdue ? (
+        <MetricKpi
+          comparison={t("console.analytics.vs30dAgo")}
+          currency={o.currency}
+          goodWhen="down"
+          href="/reports/arrears"
+          kind="money"
+          label={t("console.analytics.kpi.overdue")}
+          previous={k.overdue.previous}
+          value={k.overdue.value}
+        />
+      ) : null}
+      <MetricKpi
+        comparison={t("console.analytics.vsPrev30d")}
+        href="/reports/enrollment_funnel"
+        label={t("console.analytics.kpi.newRegistrations")}
+        previous={k.newRegistrations.previous}
+        value={k.newRegistrations.value}
+      />
+      <MetricKpi
+        comparison={t("console.analytics.vsPrev6m")}
+        href="/reports/retention"
+        kind="percent"
+        label={t("console.analytics.kpi.retention")}
+        previous={k.retention.previous}
+        value={k.retention.value}
+      />
+    </KpiStrip>
+  );
+}
+
+function AttendanceTrend({ weeks }: { weeks: Weeks }) {
+  const { t, format } = useI18n();
+  const f = useMetricFormat();
+  const { q, o } = useOverviewData();
+  const periodLabel = t(`console.studio.weeks.${weeks}`);
+  const week = (d: string) => format.date(d, { day: "numeric", month: "short" });
+  const points = (o?.attendanceWeekly ?? []).slice(-Number(weeks));
+  const weekly = points.map((p) => ({
+    week: week(p.weekStart),
+    rate: p.rate,
+  }));
+  const firstRate = points.find((p) => p.rate !== null)?.rate ?? null;
+  const lastRate = [...points].reverse().find((p) => p.rate !== null)?.rate ?? null;
+  return (
+    <ChartCard
+      description={t("console.analytics.overview.attendanceHint")}
+      error={q.error}
+      href="/attendance/analytics"
+      isEmpty={!!o && firstRate === null}
+      isLoading={!o}
+      summary={t("console.analytics.overview.attendanceSummaryPeriod", {
+        from: f.value(firstRate, "percent"),
+        to: f.value(lastRate, "percent"),
+        period: periodLabel,
+      })}
+      title={t("console.analytics.overview.attendanceTitle", { period: periodLabel })}
+      onRetry={() => void q.refetch()}
+    >
+      <TrendChart
+        data={weekly}
+        kind="percent"
+        series={[{ key: "rate", label: t("console.analytics.series.attendance") }]}
+        x="week"
+      />
+    </ChartCard>
+  );
+}
+
+function Funnel() {
+  const { t } = useI18n();
+  const f = useMetricFormat();
+  const { q, o } = useOverviewData();
+  const funnel = (o?.funnel?.steps ?? []).map((s) => ({ step: s.label, reached: s.reached }));
+  return (
+    <ChartCard
+      description={t("console.analytics.overview.funnelHint")}
+      error={q.error}
+      href="/reports/enrollment_funnel"
+      isEmpty={!!o && (!o.funnel || funnel.every((s) => !s.reached))}
+      isLoading={!o}
+      summary={
+        o?.funnel
+          ? t("console.analytics.overview.funnelSummary", {
+              leads: funnel[0]?.reached ?? 0,
+              won: funnel[funnel.length - 1]?.reached ?? 0,
+              rate: f.value(o.funnel.overall, "percent"),
+            })
+          : undefined
+      }
+      title={t("console.analytics.overview.funnel")}
+      onRetry={() => void q.refetch()}
+    >
+      <BarsChart
+        horizontal
+        data={funnel}
+        series={[{ key: "reached", label: t("console.analytics.series.reached") }]}
+        x="step"
+      />
+    </ChartCard>
+  );
+}
+
+function Revenue({ months }: { months: Months }) {
+  const { t, format } = useI18n();
+  const f = useMetricFormat();
+  const { q, o } = useOverviewData();
+  // The server leaves revenue out where the caller has no money access at this scope.
+  if (o && !o.revenueMonthly) return null;
+  const periodLabel = t(`console.studio.months.${months}`);
+  const month = (ym: string) => format.date(`${ym}-15`, { month: "short" });
+  const revenue = (o?.revenueMonthly ?? []).slice(-Number(months)).map((m) => ({
+    month: month(m.month),
+    invoiced: m.invoicedMinor,
+    collected: m.collectedMinor,
+  }));
+  return (
+    <ChartCard
+      description={t("console.analytics.overview.revenueHint")}
+      error={q.error}
+      href="/reports/revenue"
+      isEmpty={!!o && revenue.every((m) => !m.invoiced && !m.collected)}
+      isLoading={!o}
+      legend={[
+        { label: t("console.analytics.series.invoiced"), color: "var(--chart-1)" },
+        { label: t("console.analytics.series.collected"), color: "var(--chart-3)" },
+      ]}
+      summary={
+        o
+          ? t("console.analytics.overview.revenueSummaryPeriod", {
+              period: periodLabel,
+              collected: f.value(
+                revenue.reduce((a, m) => a + m.collected, 0),
+                "money",
+                o.currency,
+              ),
+              invoiced: f.value(
+                revenue.reduce((a, m) => a + m.invoiced, 0),
+                "money",
+                o.currency,
+              ),
+            })
+          : undefined
+      }
+      title={t("console.analytics.overview.revenueTitle", { period: periodLabel })}
+      onRetry={() => void q.refetch()}
+    >
+      <BarsChart
+        currency={o?.currency}
+        data={revenue}
+        kind="money"
+        series={[
+          { key: "invoiced", label: t("console.analytics.series.invoiced") },
+          { key: "collected", label: t("console.analytics.series.collected") },
+        ]}
+        x="month"
+      />
+    </ChartCard>
+  );
+}
+
+function Today() {
+  const { t } = useI18n();
+  const overview = useOverview();
+  return (
+    <Panel
+      action={
+        <Link className={link} to="/schedule/calendar">
+          {t("console.analytics.overview.schedule")}
+        </Link>
+      }
+      bodyClassName="pb-2"
+      title={t("console.analytics.overview.today")}
+    >
+      {overview.isError ? (
+        <ErrorNote error={overview.error} onRetry={() => void overview.refetch()} />
+      ) : !overview.data ? (
+        <RowsSkeleton rows={3} />
+      ) : overview.data.today.length ? (
+        <div className="divide-y divide-separator">
+          {[...overview.data.today]
+            .sort((a, b) => a.event.startsAt.localeCompare(b.event.startsAt))
+            .slice(0, 6)
+            .map((e) => (
+              <EventRow key={e.event.id} compact item={e} />
+            ))}
+        </div>
+      ) : (
+        <EmptyState
+          illustration="empty-schedule"
+          title={t("console.analytics.overview.noSessions")}
+        />
+      )}
+    </Panel>
+  );
+}
+
+function Branches() {
+  const { o } = useOverviewData();
+  return o && o.branches.length > 1 ? <BranchComparison o={o} /> : null;
 }
 
 /** The branches side by side; a branch name narrows the whole dashboard to it. */

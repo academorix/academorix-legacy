@@ -4,12 +4,13 @@ import {
   useCreateCalendarFeed,
   useRevokeCalendarFeed,
 } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
-import { Button, useToast } from "heroui-native";
+import * as Haptics from "@/lib/haptics";
+import { Button } from "heroui-native";
 import { CalendarCheck, Check, Share2 } from "lucide-react-native";
 import { useState } from "react";
 import { Linking, Pressable, ScrollView, Share, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { QueryState } from "@/components/ui/screen";

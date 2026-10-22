@@ -2,7 +2,7 @@ import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
 import type { SettingKey } from "@academorix/api";
 import { useCallback, useMemo, useState } from "react";
 
-import { readFlag, readList } from "./ui-state-model";
+import { mergeDismissed, readFlag, readList } from "./ui-state-model";
 
 /*
  * UI state persisted as user-scope settings (spec 049, tracker S.28). Each hook reads
@@ -47,7 +47,7 @@ export function useUiList(key: SettingKey) {
 
   const add = useCallback(
     (id: string) => {
-      const next = [...value, id].slice(-20);
+      const next = mergeDismissed(value, id);
       setLocal(next);
       save.mutate({ scope: "user", key, value: next }, { onError: () => undefined });
     },

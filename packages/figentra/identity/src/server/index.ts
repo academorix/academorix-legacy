@@ -23,6 +23,7 @@ export type AuthServerPlugin =
   | "passkey" // @better-auth/passkey — WebAuthn / platform passkeys
   | "twoFactor" // TOTP + email OTP + backup codes
   | "magicLink" // single-use, 15 minutes, sent via Resend
+  | "phoneNumber" // Twilio Verify code (WhatsApp, SMS fallback); on only with the Twilio secrets
   | "apiKey" // tenant-bound API keys for integrations
   | "sso"; // SAML / OIDC for large academy groups (later)
 
@@ -80,12 +81,17 @@ export const ACADEMORIX_AUTH_SERVER = defineAuthServerConfig({
   // Workspace console hosts (TASKLIST 3.6, recommended option): `<slug>.console.academorix.com`
   // and `<slug>.staging.console.academorix.com`; `*.academorix.app` stays trusted while old links
   // still point there. The host is only ever a hint.
+  // ADR 0014: workspaces move to one label under the apex, `<slug>.academorix.com`.
   trustedOrigins: [
+    "https://*.academorix.com",
     "https://console.academorix.com",
     "https://staging.console.academorix.com",
     "https://*.console.academorix.com",
     "https://*.staging.console.academorix.com",
     "https://*.academorix.app",
+    // The ops console (ADR-0015): its Worker forwards the browser's Origin on sign-in.
+    "https://ops.academorix.com",
+    "https://staging.ops.academorix.com",
   ],
   secret: "BetterAuthSecret",
   // Platform Minimum (spec 044, owner decision 2026-10-04): 8–128 + common list + breach check.
@@ -101,7 +107,7 @@ export const ACADEMORIX_AUTH_SERVER = defineAuthServerConfig({
     additionalFields: ["activeTenantId"],
   },
   userAdditionalFields: ["personId"],
-  plugins: ["bearer", "jwt", "passkey", "twoFactor", "magicLink", "apiKey"],
+  plugins: ["bearer", "jwt", "passkey", "twoFactor", "magicLink", "phoneNumber", "apiKey"],
   socialProviders: {
     google: { clientIdEnv: "GOOGLE_CLIENT_ID", clientSecret: "GoogleClientSecret" },
     apple: { clientIdEnv: "APPLE_CLIENT_ID", clientSecret: "AppleClientSecret" },

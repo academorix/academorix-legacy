@@ -3,6 +3,8 @@ import type {
   AwardTemplateView,
   AwardView,
   CardSettingsView,
+  CoachNote,
+  CoachNoteList,
   PlayerCardExtras,
   SpecialCardView,
   NormTableView,
@@ -65,6 +67,9 @@ describe("development wire types cover the client contract", () => {
       fits<Fits<CardSettingsView, D.CardSettingsViewWire>>(true),
       fits<Fits<SpecialCardView, D.SpecialCardViewWire>>(true),
       fits<Fits<PlayerCardExtras, D.PlayerCardExtrasWire>>(true),
-    ]).toHaveLength(19);
+      // coach notes
+      fits<Fits<CoachNote, D.CoachNoteWire>>(true),
+      fits<Fits<CoachNoteList, D.CoachNoteListWire>>(true),
+    ]).toHaveLength(21);
   });
 });

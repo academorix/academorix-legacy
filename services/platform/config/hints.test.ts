@@ -28,6 +28,10 @@ const fakeOwners = (opts: { invite?: string | null; fail?: boolean } = {}): Hint
     slug === "elite"
       ? { id: "ten_slug", slug: "elite", name: "Elite", logoUrl: null, brandColor: "#111" }
       : null,
+  academyByHost: async (host) =>
+    host === "portal.elitefc.ae"
+      ? { id: "ten_host", slug: "elite", name: "Elite", logoUrl: null, brandColor: "#111" }
+      : null,
   academyById: async (id) =>
     id === opts.invite
       ? { id, slug: "invited", name: "Invited", logoUrl: "https://x/logo.png", brandColor: "#222" }
@@ -61,6 +65,48 @@ describe("Property 7: hint resolution", () => {
       poweredBy: true,
     });
     expect(JSON.stringify(b)).not.toMatch(/email|role/i);
+  });
+
+  it("never exposes an uploaded fil_ logo to a signed-out caller", async () => {
+    const owners = fakeOwners();
+    const withLogo = {
+      ...(await owners.academyBySlug("elite")),
+      theme: { logo: { light: "fil_01ABC", dark: "https://x/d.png" } },
+    } as NonNullable<Awaited<ReturnType<HintOwners["academyBySlug"]>>>;
+    const b = await resolveHint(
+      { kind: "workspace", slug: "elite" },
+      { ...owners, academyBySlug: async () => withLogo },
+    );
+    expect(b?.logo).toEqual({ light: null, dark: "https://x/d.png" });
+  });
+
+  it("a custom-domain host is the last hint and resolves through its owner", async () => {
+    expect(pickHint({ host: "Portal.EliteFC.ae" })).toEqual({
+      kind: "host",
+      host: "portal.elitefc.ae",
+    });
+    expect(pickHint({ host: "not a host" })).toBeNull();
+    expect(pickHint({ workspace: "elite", host: "portal.elitefc.ae" })).toEqual({
+      kind: "workspace",
+      slug: "elite",
+    });
+    const b = await resolveHint({ kind: "host", host: "portal.elitefc.ae" }, fakeOwners());
+    expect(b).toMatchObject({ id: "ten_host", slug: "elite" });
+    expect(await resolveHint({ kind: "host", host: "other.example.com" }, fakeOwners())).toBeNull();
+  });
+
+  it("an uploaded logo shows signed out through its public brand-assets copy (15.31)", async () => {
+    const owners = fakeOwners();
+    const withLogo = {
+      ...(await owners.academyBySlug("elite")),
+      logoUrl: "https://assets.example/brand-assets/t/f",
+      theme: { logo: { light: "fil_01ABC", dark: null } },
+    } as NonNullable<Awaited<ReturnType<HintOwners["academyBySlug"]>>>;
+    const b = await resolveHint(
+      { kind: "workspace", slug: "elite" },
+      { ...owners, academyBySlug: async () => withLogo },
+    );
+    expect(b?.logo).toEqual({ light: "https://assets.example/brand-assets/t/f", dark: null });
   });
 
   it("an unknown slug, a spent invite or an owner failure is academy: null", async () => {

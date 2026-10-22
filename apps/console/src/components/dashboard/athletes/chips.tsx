@@ -1,3 +1,4 @@
+import { eligibilityDimensions } from "@academorix/domain";
 import type {
   AthleteStatus,
   CheckState,
@@ -17,6 +18,7 @@ import {
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Chip } from "@heroui/react";
 
+import { AttentionChip, EligibilityChip } from "@/components/platform/status";
 import { useT } from "@/lib/i18n";
 
 /*
@@ -70,12 +72,19 @@ export const ELIGIBILITY: Readonly<Record<EligibilityStatus, Look>> = {
 export const eligibilityLabel = (s: EligibilityStatus | null): AcademorixMessageKey =>
   s ? ELIGIBILITY[s].label : "console.athletes.eligibility.notPlaced";
 
+/** Eligibility (may the athlete play?) and attention (must staff act?) as two chips (spec 051 D9). */
 export function EligibilityBadge({ status }: { status: EligibilityStatus | null }) {
-  if (!status)
-    return (
-      <StatusChip icon={CircleInfo} label="console.athletes.eligibility.notPlaced" tone="default" />
-    );
-  return <StatusChip {...ELIGIBILITY[status]} />;
+  const t = useT();
+  const { eligibility, attention } = eligibilityDimensions(status);
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <EligibilityChip
+        label={status ? undefined : t("console.athletes.eligibility.notPlaced")}
+        status={eligibility}
+      />
+      {attention ? <AttentionChip status={attention} /> : null}
+    </span>
+  );
 }
 
 const DOCUMENT: Readonly<Record<DocumentStatus | "missing", Look>> = {

@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { RegionBranch, RegionRow, RegionsBoard } from "@academorix/api";
 import {
   useAdminRegions,
@@ -8,12 +9,14 @@ import {
   useTenancy,
 } from "@academorix/api/react";
 import { ACADEMORIX_SCOPE_TYPES, type Id } from "@academorix/domain";
-import { Button, Input, Label, TextField } from "@heroui/react";
+import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { notify } from "@/components/platform/notify";
+import { Pencil } from "@gravity-ui/icons";
+import { useFieldErrors } from "@/components/platform/use-field-errors";
 
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import {
@@ -32,7 +35,7 @@ import { useI18n, useT } from "@/lib/i18n";
 import { formatBps } from "../format";
 import { EnumCombobox } from "../pickers";
 import { ToneChip } from "../tone-chip";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 
 /*
  * /regions — the scope tree's optional region level (academy / organization → region →
@@ -80,6 +83,8 @@ export function RegionsView() {
   const label = data?.label ?? t("console.regions.regions.regionFallback");
   const pluralLabel = data?.pluralLabel ?? t("console.regions.regions.regionsFallback");
 
+  const countryName = useCallback((c: string) => t.dynamic(`console.signup.country.${c}`, c), [t]);
+
   const columns = useMemo<ResourceColumn<RegionRow>[]>(
     () => [
       {
@@ -126,11 +131,18 @@ export function RegionsView() {
           ),
       },
       {
+        id: "country",
+        header: t("console.settings.organization.country"),
+        card: "field",
+        value: (r) => countryName(r.country),
+        cell: (r) => countryName(r.country) || <span className="text-muted">—</span>,
+      },
+      {
         id: "currency",
         header: t("console.commerce.discounts.field.currency"),
         card: "field",
-        value: (r) => r.currencies.join(", "),
-        cell: (r) => r.currencies.join(", ") || <span className="text-muted">—</span>,
+        value: (r) => r.currency,
+        cell: (r) => r.currency || <span className="text-muted">—</span>,
       },
       {
         id: "status",
@@ -145,7 +157,7 @@ export function RegionsView() {
           ),
       },
     ],
-    [label, t],
+    [label, t, countryName],
   );
 
   const active = (data?.regions ?? []).filter((r) => r.node.status !== "archived");
@@ -223,6 +235,18 @@ export function RegionsView() {
             search={(r) => `${r.node.name} ${r.branches.map((b) => b.name).join(" ")}`}
             searchPlaceholder={t("console.regions.regions.labelOrBranch", { label })}
             selectable={false}
+            rowActions={
+              data?.canManage
+                ? [
+                    {
+                      id: "edit",
+                      label: t("console.regions.edit.title"),
+                      icon: <Pencil aria-hidden className="size-4" />,
+                      onAction: (r) => void navigate(`${r.node.id}/edit`),
+                    },
+                  ]
+                : []
+            }
             onView={(r) => void navigate(r.node.id)}
           />
           {data.unassigned.length ? (
@@ -288,20 +312,23 @@ function LevelOff({ board }: { board: RegionsBoard }) {
   };
   return (
     <Panel title={t("console.regions.regions.turnOn", { plural: board.pluralLabel.toLowerCase() })}>
-      <EmptyNote
+      <EmptyState
         illustration="onboarding"
         title={t("console.regions.regions.notPartYet", { plural: board.pluralLabel })}
-      >
-        {t("console.regions.regions.offBody", { label: board.label.toLowerCase() })}
-        {board.unassigned.length
-          ? ` ${t("console.regions.regions.offUnassigned", {
-              branches: t("console.regions.regions.branchCount", {
-                count: board.unassigned.length,
-              }),
-              label: board.label.toLowerCase(),
-            })}`
-          : ""}
-      </EmptyNote>
+        why={
+          <>
+            {t("console.regions.regions.offBody", { label: board.label.toLowerCase() })}
+            {board.unassigned.length
+              ? ` ${t("console.regions.regions.offUnassigned", {
+                  branches: t("console.regions.regions.branchCount", {
+                    count: board.unassigned.length,
+                  }),
+                  label: board.label.toLowerCase(),
+                })}`
+              : ""}
+          </>
+        }
+      />
       <div className="flex flex-wrap items-center justify-center gap-2 pb-6">
         {board.canManage ? (
           <Button className="min-h-11 sm:min-h-9" isPending={busy} onPress={() => void enable()}>
@@ -434,6 +461,7 @@ export function RegionRoute() {
   const [adding, setAdding] = useState<string | null>(null);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const manage = !!board.data?.canManage && row?.node.status !== "archived";
+  const fe = useFieldErrors(["name"]);
   /** A typed rename or a picked branch not yet moved in: closing or leaving asks first. */
   const isDirty = !!row && ((name !== null && name.trim() !== row.node.name) || adding !== null);
 
@@ -444,7 +472,10 @@ export function RegionRoute() {
       notify.success(t("console.regions.regions.renamed"), { description: name.trim() });
       setName(null);
     } catch (e) {
-      notify.danger(t("console.regions.regions.couldntRename"), { description: errorMessage(e) });
+      const rest = fe.capture(e);
+      notify.danger(t("console.regions.regions.couldntRename"), {
+        description: rest.length ? rest.join("; ") : undefined,
+      });
     }
   };
   const moveBranch = async (branchId: string, into: boolean) => {
@@ -524,10 +555,15 @@ export function RegionRoute() {
                   <TextField
                     className="min-w-0 flex-1"
                     value={name ?? row.node.name}
-                    onChange={setName}
+                    onChange={(v) => {
+                      setName(v);
+                      fe.clear("name");
+                    }}
+                    isInvalid={!!fe.errorOf("name")}
                   >
                     <Label>{t("console.regions.regions.regionName")}</Label>
                     <Input maxLength={80} />
+                    {fe.errorOf("name") && <FieldError>{fe.errorOf("name")}</FieldError>}
                   </TextField>
                   <Button
                     className="min-h-11 sm:min-h-9"

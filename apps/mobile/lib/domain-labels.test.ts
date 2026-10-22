@@ -22,6 +22,7 @@ import {
   validateSignature,
   validateSpecialCard,
   type SportKey,
+  validateClearance,
 } from "@academorix/domain";
 import { createI18n } from "@academorix/i18n";
 import { ACADEMORIX_CATALOGS, ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
@@ -188,7 +189,7 @@ describe("validationMessage", () => {
         today,
       ),
     );
-    for (const type of ["passport", "national_id", "medical_form"])
+    for (const type of ["passport", "national_id", "emirates_id", "gcc_id", "medical_form"])
       push(validateDocumentDraft({ ...doc, type } as never, today));
     const win = { startedOn: "2026-01-01", today };
     push(validateCheckIn({ value: null, note: null, date: today }, win));
@@ -290,6 +291,17 @@ describe("validationMessage", () => {
     push(validateSignature({ ...sig, typedName: "S" }));
     push(validateSignature({ ...sig, typedName: "Someone Else" }));
     push(validateSignature(sig));
+    const cl = { kind: "pre_participation", outcome: "cleared", issuedOn: today } as const;
+    const inj = [{ id: "inj_1" as never }];
+    push(validateClearance({ ...cl, kind: "x" } as never, today, inj));
+    push(validateClearance({ ...cl, outcome: "x" } as never, today, inj));
+    push(validateClearance({ ...cl, issuedOn: "2027-01-01" }, today, inj));
+    push(validateClearance({ ...cl, outcome: "cleared_with_restrictions" }, today, inj));
+    push(validateClearance({ ...cl, restrictions: "x".repeat(201) }, today, inj));
+    push(validateClearance({ ...cl, kind: "return_to_play" }, today, inj));
+    push(
+      validateClearance({ ...cl, kind: "return_to_play", injuryId: "inj_2" as never }, today, inj),
+    );
     expect(raws.length).toBeGreaterThan(50);
   });
 

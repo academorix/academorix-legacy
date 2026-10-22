@@ -2,10 +2,13 @@ import type { EffectiveSettingEntry, SettingKey } from "@academorix/api";
 import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
 import { useConsent } from "@academorix/analytics/native";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
+import * as SecureStore from "expo-secure-store";
 import { useEffect, useMemo, useRef } from "react";
 
 import { analytics } from "./analytics";
+import { setHapticsEnabled } from "./haptics";
 import { useDigitsPreference, useI18n } from "./i18n";
+import { setMotionPreference } from "./motion";
 import { reconcile, type Pref, type Seen } from "./preferences-reconcile";
 
 /*
@@ -21,6 +24,25 @@ const SERVER_LOCALES = new Set(["en", "ar", "ru"]);
 const stored = (e: EffectiveSettingEntry | undefined): Pref =>
   e?.overridden && typeof e.value === "string" && e.value !== "unset" ? e.value : null;
 
+/** Where a device value whose save is not yet confirmed survives a bundle reload. */
+const pendingKey = (key: SettingKey) => `academorix.pendingPref.${key}`;
+function readPending(key: SettingKey): Pref {
+  try {
+    return SecureStore.getItem(pendingKey(key));
+  } catch {
+    return null;
+  }
+}
+/** Synchronous set: a language switch reloads the bundle a moment after the push starts. */
+function writePending(key: SettingKey, value: string | null) {
+  try {
+    if (value === null) void SecureStore.deleteItemAsync(pendingKey(key)).catch(() => undefined);
+    else SecureStore.setItem(pendingKey(key), value);
+  } catch {
+    // Best effort: without it a reload mid-save falls back to the server value.
+  }
+}
+
 function useSynced(
   entries: Map<string, EffectiveSettingEntry> | null,
   key: SettingKey,
@@ -32,12 +54,20 @@ function useSynced(
   const server = entries ? stored(entries.get(key)) : null;
   useEffect(() => {
     if (!entries) return;
-    const step = reconcile(seen.current, server, device);
+    const pending = seen.current === null ? readPending(key) : null;
+    const step = reconcile(seen.current, server, device, pending);
     seen.current = { server, device };
-    if (step.apply !== undefined) apply(step.apply);
+    // The server has caught up, or its value replaces the device's: nothing is pending.
+    if (server !== null && server === device) writePending(key, null);
+    if (step.apply !== undefined) {
+      writePending(key, null);
+      apply(step.apply);
+    }
     // A failed save keeps the device's choice; the next change or launch retries.
-    if (step.push !== undefined)
+    if (step.push !== undefined) {
+      writePending(key, step.push);
       save({ scope: "user", key, value: step.push }, { onError: () => undefined });
+    }
     // `apply` is a fresh closure each render; the values are what matter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entries, server, device, key, save]);
@@ -67,5 +97,16 @@ export function PreferencesSync() {
         v === "granted" ? { type: "save", analytics: true, replay: false } : { type: "reject_all" },
       ),
   );
+  // spec 057 V.24: server-only (no device copy); signed out, the defaults apply again.
+  const haptics = map?.get("appearance.haptics")?.value;
+  const motion = map?.get("appearance.reduceMotion")?.value;
+  useEffect(() => {
+    setHapticsEnabled(haptics !== false);
+    return () => setHapticsEnabled(true);
+  }, [haptics]);
+  useEffect(() => {
+    setMotionPreference(motion === "reduce" || motion === "full" ? motion : "system");
+    return () => setMotionPreference("system");
+  }, [motion]);
   return null;
 }

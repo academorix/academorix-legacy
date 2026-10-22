@@ -1,14 +1,19 @@
 # Maestro journeys — real backend
 
-End-to-end flows for the iPhone 17 Pro simulator against the **real local backend**. The
-fixture-era smoke flows one folder up (`family.yaml`, `coach.yaml`, `athlete.yaml`,
-`complete-qa.yaml`, `subflows/launch.yaml`, `subflows/sign-in.yaml`) sign in through a fixture
-list that no longer exists; use these instead. Plan and persona list: `docs/TESTING.md`.
+End-to-end flows for the iPhone 17 Pro simulator against the **real local backend**. These are
+the only flows `../config.yaml` runs; the fixture-era smoke flows were deleted (their native
+checks live in `docs/standards/device-checklist.md`). Plan and persona list: `docs/TESTING.md`.
+
+**Selectors:** `id:` (the app's `testID`s, convention `<route>.<element>[.<entity-id>]`, listed in
+`docs/specs/050-mobile-e2e/design.md` § Selectors). Tabs (`NativeTabs.Trigger` takes no testID) and
+native alerts stay addressed by their English text. On a failure, `state.error` / `state.notFound`
+/ `state.notAvailable` / `comingSoon.root` say which state the screen fell into.
 
 | Flow | Persona | What it proves |
 | --- | --- | --- |
 | `parent-pay-invoice.yaml` | Sara Al Mansoori (parent) | sign in → Home → Payments → open invoice → pay with the Stripe **test** card 4242… → invoice shows Paid |
-| `coach-attendance-message.yaml` | Lina Park (head coach) | Today → take attendance → submit → message a parent |
+| `coach-message-parent.yaml` (E2, `dev-only`) | Lina Park (head coach) | compose → add a guardian → send → the thread shows it (attendance is J3) |
+| `account-delete.yaml` (`dev-only`) | Rami Saab (parent, no children) | Settings → Delete account → DELETE → signed out; **deletes the account**, re-seed after |
 | `athlete-profile.yaml` | Zain Rahman (athlete, 15) | Progress/player card → Me profile → sign out |
 | `sign-out.yaml` | Sara | sign out, relaunch without clearing state, still signed out |
 
@@ -16,12 +21,12 @@ list that no longer exists; use these instead. Plan and persona list: `docs/TEST
 
 Written against labels that exist in the code on 2026-10-04 and checked with `maestro
 check-syntax`; running and stabilising them is tracked in
-[`docs/specs/050-mobile-e2e/tasks.md`](../../../../docs/specs/050-mobile-e2e/tasks.md) (tasks 7.2–7.8).
+[`REMAINING-TASKS.md`](../../../../REMAINING-TASKS.md) row 4.28.
 They sign in through `subflows/sign-in-persona.yaml`: the dev account list when `EMAIL` is unset
 (development), typed e-mail when it is set (staging / Release builds: `-e EMAIL_SARA=… -e
 EMAIL_LINA=… -e EMAIL_ZAIN=…`, values from Infisical `/ci`, never in a file). They sign out through
 `subflows/sign-out-persona.yaml`, which also works for the family tab set (its account tab is
-"Family", not "Me" — the reason `sign-out.yaml` above cannot pass yet).
+"Family", not "Me"); every flow here signs out through it.
 
 | Flow | Persona | What it proves |
 | --- | --- | --- |
@@ -31,9 +36,10 @@ EMAIL_LINA=… -e EMAIL_ZAIN=…`, values from Infisical `/ci`, never in a file)
 | `athlete-progress-goals.yaml` (J4) | Zain (or Maya) | Progress card not empty → Goals → propose sheet → Me |
 | `session-isolation.yaml` (J5) | Sara → Zain → Sara | no data of the previous person after sign-out on a warm app (**expected red** until spec 050 tasks 14.1–14.3) |
 | `locale-arabic-rtl.yaml` (J6) | Zain | Settings → العربية → restart → mirrored Arabic tabs → back to English |
+| `push-tap.yaml` | any signed-in | a simulator push of `../push/schedule-changed.apns` (names no child; custom data under `body`, where expo-notifications reads it) with the app closed → tap → the linked screen opens; commands in the flow's header |
 
 Shared steps live in `../subflows/`: `launch-live.yaml` (clean launch + Metro), `sign-in-live.yaml`
-(pick a seeded account from the sign-in screen's list, type the password), `sign-out.yaml`.
+(pick a seeded account from the sign-in screen's list, type the password), `sign-out-persona.yaml`.
 
 ## Run
 
@@ -50,13 +56,27 @@ pnpm mobile                       # Metro on :8082, EXPO_PUBLIC_APP_ENV=developm
 maestro --device BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1 test \
   -e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD" \
   apps/mobile/.maestro/journeys
-# one flow:  …test -e DEMO_PASSWORD=… apps/mobile/.maestro/journeys/coach-attendance-message.yaml
+# one flow:  …test -e DEMO_PASSWORD=… apps/mobile/.maestro/journeys/coach-message-parent.yaml
 ```
 
 The dev client must already be installed on the simulator (`pnpm --filter @academorix/mobile ios`
 once). The account is chosen from the list on the sign-in screen, which the backend fills from its
 local-only `GET /dev/demo-accounts`, so a changed seed email does not break a flow; a changed
 display name does (edit `NAME:` in the flow).
+
+## CI
+
+- **EAS (primary):** `apps/mobile/.eas/workflows/e2e.yml` — PR: `--include-tags smoke` on an
+  iPhone 17 Pro and an iPad Pro 13" simulator, English; `main` / manual: every journey except the
+  `android` tag, English then Arabic. Values come from the EAS `preview` environment as
+  `MAESTRO_DEMO_PASSWORD` and `MAESTRO_EMAIL_SARA` / `_LINA` / `_ZAIN` / `_HESSA` (secrets, set by a
+  human). The job cannot pass `-e`, so every flow reads `X` when given with `-e` and falls back to
+  `MAESTRO_X`. Keep that pattern in new flows.
+- **GitHub (fallback):** `.github/workflows/mobile-e2e.yml`, manual, `macos-15`; the plain names
+  from Infisical `/ci` are passed with `-e`. Reports, screenshots and diffs are uploaded.
+- **Release gate:** `production.yml` stops unless an `e2e.yml` run on the same commit is green,
+  and a release also needs a signed [`docs/standards/device-checklist.md`](../../../../docs/standards/device-checklist.md).
+- Tag a journey `smoke` to run it on every PR; keep the smoke set short.
 
 ## Prerequisites per flow
 
@@ -68,13 +88,32 @@ display name does (edit `NAME:` in the flow).
   in the Metro shell, and `stripe listen --forward-to localhost:4000/webhooks/stripe` so the signed
   webhook settles the invoice. Without them the Pay screen says "Card payments aren't set up" and
   the flow fails there on purpose. Apple Pay and real cards are **not** automated.
-- **coach-attendance-message:** the seed has a session for Lina today and the Al Mansoori family
-  in her squad. The deep link shows iOS's "Open in Academorix?" prompt; the flow taps through it.
+- **coach-message-parent:** the seed has the Al Mansoori family in Lina's squad. The deep link
+  shows iOS's "Open in Academorix?" prompt; the flow taps through it.
+- **`dev-only` flows** (`coach-message-parent`, `account-delete`) write real data; CI runs with
+  `--exclude-tags dev-only`. A local `maestro test …/journeys` runs them — add the same flag to skip.
+
+## Generated: coming-soon sweep and screenshot tours
+
+`../generated/` is written by `pnpm --filter @academorix/mobile maestro:tours` from the route
+inventory (`docs/specs/050-mobile-e2e/inventory.generated.md`) and `MODULE_FLAGS`; `lint` fails
+when it is stale. Not part of `config.yaml`; run by hand:
+
+- `coming-soon-sweep.yaml` — against a **production-flag** build: every deep-linkable route of a
+  module with `pilot: false` must show `comingSoon.module.<key>`.
+- `tour-family.yaml` / `tour-coach.yaml` / `tour-athlete.yaml` — deep-link every parameterless
+  route of the persona's tab set and the shared routes, screenshot `tour-<persona>-<route>`; a
+  screen on `state.error` is a warning. Routes with an id (`[param]`) are not toured yet.
 
 ## Gaps and cautions
 
-- No **adult** athlete account is seeded (Zain is 15), so `athlete-profile` covers the athlete
-  persona only. Needs a seeded adult athlete to cover "adult athlete".
+- The **adult** athlete is Maya Khoury (19, `maya@elite.academy`); Zain is 15. The account a
+  deletion journey may delete is Rami Saab (`rami@elite.academy`, a parent with no children) —
+  re-seed to bring it back.
+- What every journey needs from the seed is listed in
+  `tests/e2e/mobile-contract/seed-expectations.ts`; run
+  `pnpm --filter @academorix/e2e test:mobile-journeys-setup` first — it fails naming the missing
+  data instead of a flow timing out on an empty screen.
 - The PaymentSheet is Stripe's native UI; the card entry relies on its auto-advance (number →
   expiry → CVC). If Stripe changes the sheet, adjust the three `inputText` lines in
   `parent-pay-invoice.yaml`.
@@ -82,3 +121,10 @@ display name does (edit `NAME:` in the flow).
   from the console journey `02-owner-invoice`, or re-seed).
 - Screenshots land in `~/.maestro/tests/…`; none of these flows type a card number outside the
   Stripe test value above, and the password is only ever read from `-e DEMO_PASSWORD`.
+
+### Spec 053 walkthrough stories (scaffolded, not yet run)
+
+| Flow | Persona | What it proves |
+| --- | --- | --- |
+| `story-family.yaml` | Sara | Home story on first visit → hold → swipe → CTA to Safety; not shown again after a fresh-install sign-in; Settings → Replay tours |
+| `story-coach.yaml` | Lina | Today story on first visit → Skip; not shown after a relaunch; Settings → Replay tours → Done |

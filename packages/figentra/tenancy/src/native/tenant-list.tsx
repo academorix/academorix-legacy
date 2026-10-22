@@ -14,10 +14,12 @@ export interface TenantListProps {
   /** Persona line under each academy (e.g. "Family · Coach"). */
   describe?: (m: { tenant: { id: string; name: string }; personas: readonly string[] }) => string;
   onSwitched?: (tenantId: string) => void;
+  /** Asked before switching to another academy (e.g. unsent offline work); `false` stays. */
+  confirmSwitch?: (tenantId: string) => boolean | Promise<boolean>;
   onError?: (message: string) => void;
 }
 
-export function TenantList({ describe, onSwitched, onError }: TenantListProps) {
+export function TenantList({ describe, onSwitched, onError, confirmSwitch }: TenantListProps) {
   const { tenant, memberships, switchTenant, switching } = useTenant();
   const [pending, setPending] = useState<string | null>(null);
   if (!tenant) return null;
@@ -39,6 +41,7 @@ export function TenantList({ describe, onSwitched, onError }: TenantListProps) {
             className={`flex-row items-center gap-3 rounded-md border border-border p-3 ${current ? "bg-surface-secondary" : "bg-surface"} ${switching && !busy ? "opacity-60" : ""}`}
             onPress={async () => {
               if (current) return onSwitched?.(m.tenant.id);
+              if (confirmSwitch && !(await confirmSwitch(m.tenant.id))) return;
               setPending(m.tenant.id);
               try {
                 await switchTenant(m.tenant.id);

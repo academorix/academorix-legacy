@@ -4,19 +4,18 @@ import { tenancy, structure } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { SeasonRow } from "./entities";
+import { CustomAttributeRow, RegionRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
- * Tenant isolation: tenant B gets zero rows / not_found for tenant A's data on
- * list, get, update, and a query outside withTenant sees nothing (RLS fail-closed).
+ * Tenant isolation: tenant B gets zero rows for tenant A's data on list and through the API,
+ * and a query outside withTenant sees nothing (RLS fail-closed). Seasons are tenancy's
+ * (row 2.40) and covered by tenancy's isolation tests.
  */
 
 interface Side {
   tenantId: string;
-  rootScopeId: string;
   owner: AuthData;
-  coach: AuthData;
 }
 
 async function provision(label: string): Promise<Side> {
@@ -34,114 +33,113 @@ async function provision(label: string): Promise<Side> {
   });
   return {
     tenantId: t.tenantId,
-    rootScopeId: t.rootScopeId,
     owner: authAs({
       tenantID: t.tenantId,
       grants: [grant("owner", t.rootPath)],
       name: `${label} owner`,
     }),
-    coach: authAs({
-      tenantID: t.tenantId,
-      grants: [grant("coach", t.rootPath)],
-      name: `${label} coach`,
-    }),
   };
 }
+
+const region = (tenantId: string, id: string, name: string) => ({
+  id,
+  tenantId,
+  name,
+  currency: "AED",
+  taxRate: 500,
+  countries: ["AE"],
+  createdAt: new Date(),
+  updatedAt: new Date(),
+});
 
 describe("structure isolation", () => {
   let A: Side;
   let B: Side;
-  let seasonA: string;
+  let regionA: string;
 
   beforeAll(async () => {
     A = await provision("sta");
     B = await provision("stb");
-    // A season in tenant A, written through the ORM inside A's tenant context.
-    seasonA = newPublicId("season");
+    // A region in tenant A, written through the ORM inside A's tenant context.
+    regionA = newPublicId("region");
     const orm = await getOrm();
     await withTenant(orm, A.owner, async (em) => {
-      em.create(SeasonRow, {
-        id: seasonA,
-        tenantId: A.tenantId,
-        organizationScopeId: A.rootScopeId,
-        name: "2026/27",
-        status: "upcoming",
-        startsOn: "2026-09-01",
-        endsOn: "2027-06-30",
-        ageCutoff: "2026-12-31",
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
+      em.create(RegionRow, region(A.tenantId, regionA, "Gulf"));
       await em.flush();
     });
   });
 
-  it("list: B's seasons holds none of A's", async () => {
+  it("list: B's regions hold none of A's", async () => {
     const orm = await getOrm();
-    const inA = await withTenant(orm, A.owner, (em) => em.find(SeasonRow, {}));
-    expect(inA.map((s) => s.id as string)).toContain(seasonA);
-    const bSeasons = await withTenant(orm, B.owner, (em) => em.find(SeasonRow, {}));
-    expect(bSeasons).toEqual([]);
+    const inA = await withTenant(orm, A.owner, (em) => em.find(RegionRow, {}));
+    expect(inA.map((r) => r.id as string)).toContain(regionA);
+    const inB = await withTenant(orm, B.owner, (em) => em.find(RegionRow, {}));
+    expect(inB).toEqual([]);
   });
 
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const orm = await getOrm();
     const rows = await withGlobal(orm, (em) =>
-      em.execute<{ n: number }[]>("SELECT count(*)::int AS n FROM structure_seasons"),
+      em.execute<{ n: number }[]>("SELECT count(*)::int AS n FROM structure_regions"),
     );
     expect(rows[0]?.n).toBe(0);
   });
 
   it("ORM guard: a tenant entity query outside withTenant is refused", async () => {
     const orm = await getOrm();
-    await expect(orm.em.fork().find(SeasonRow, {})).rejects.toThrow(/filter 'tenant'/);
+    await expect(orm.em.fork().find(RegionRow, {})).rejects.toThrow(/filter 'tenant'/);
   });
 
-  it("tenant B cannot insert a season for tenant A (RLS WITH CHECK)", async () => {
+  it("tenant B cannot insert a region for tenant A (RLS WITH CHECK)", async () => {
     const orm = await getOrm();
     await expect(
       withTenant(orm, B.owner, async (em) => {
-        em.create(SeasonRow, {
-          id: newPublicId("season"),
-          tenantId: A.tenantId,
-          organizationScopeId: A.rootScopeId,
-          name: "Stolen",
-          status: "upcoming",
-          startsOn: "2026-09-01",
-          endsOn: "2027-06-30",
-          ageCutoff: "2026-12-31",
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        });
+        em.create(RegionRow, region(A.tenantId, newPublicId("region"), "Stolen"));
         await em.flush();
       }),
     ).rejects.toThrow();
   });
 
-  it("authorisation: a coach cannot create seasons", async () => {
+  it("custom fields: B lists none of A's, and B can't archive A's (not_found)", async () => {
+    const f = await structure.createCustomAttribute(
+      {
+        idempotencyKey: idem(),
+        key: "kit_size",
+        entityType: "enrollment",
+        sportKey: null,
+        type: "select",
+        label: { en: "Kit size" },
+        validation: { options: ["S", "M"] },
+      },
+      { authData: A.owner },
+    );
+    const inB = await structure.listCustomAttributes(
+      { includeArchived: true },
+      { authData: B.owner },
+    );
+    expect(inB.items).toEqual([]);
     await expect(
-      structure.createSeason(
-        {
-          idempotencyKey: idem(),
-          organizationScopeId: A.rootScopeId,
-          name: "2027/28",
-          startsOn: "2027-09-01",
-          endsOn: "2028-06-30",
-          ageCutoff: "2027-12-31",
-        },
-        { authData: A.coach },
+      structure.archiveCustomAttribute({ idempotencyKey: idem(), id: f.id }, { authData: B.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      structure.updateCustomAttribute(
+        { idempotencyKey: idem(), id: f.id, label: { en: "Stolen" } },
+        { authData: B.owner },
       ),
-    ).rejects.toMatchObject({ code: "permission_denied" });
-  });
-
-  it("update: B changing the status of A's season is not_found", async () => {
-    await expect(
-      structure.updateSeasonStatus({ id: seasonA, status: "active" }, { authData: B.owner }),
     ).rejects.toMatchObject({ code: "not_found" });
   });
 
-  it("B's season list through the API holds none of A's", async () => {
-    const mine = await structure.adminSeasons({ authData: B.owner });
-    expect(mine.seasons.map((s) => s.id)).not.toContain(seasonA);
+  it("custom fields: RLS fail-closed without withTenant", async () => {
+    const orm = await getOrm();
+    const rows = await withGlobal(orm, (em) =>
+      em.execute<{ n: number }[]>("SELECT count(*)::int AS n FROM structure_custom_attributes"),
+    );
+    expect(rows[0]?.n).toBe(0);
+    await expect(orm.em.fork().find(CustomAttributeRow, {})).rejects.toThrow(/filter 'tenant'/);
+  });
+
+  it("B's structure through the API holds none of A's regions", async () => {
+    const mine = await structure.adminStructure({ authData: B.owner });
+    expect(mine.regions.map((r) => r.id)).not.toContain(regionA);
   });
 });

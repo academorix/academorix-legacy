@@ -6,6 +6,8 @@ import { tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../../platform/live/events";
 import { CategoryRow, RecurringRow, VendorRow, type Recurring } from "./entities";
 import { writeOp, type Caller, type Tx } from "./op";
 import { getOrm } from "./orm";
@@ -232,6 +234,18 @@ export const saveRecurringExpense = api(
         em.findOne(RecurringRow, { id }, { filters: { scope: false } }),
       );
       if (!row) throw APIError.notFound("recurring expense not found");
+      // After the transaction commits, so a rollback never leaves a phantom notice.
+      await announce(
+        recordChanged.publish(
+          recordChange(
+            a.tenantID,
+            row.scopePath,
+            "recurring_expense",
+            row.id,
+            req.id ? "update" : "create",
+          ),
+        ),
+      );
       return (await present(a, [row]))[0]!;
     }),
 );

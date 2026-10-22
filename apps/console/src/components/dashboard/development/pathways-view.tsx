@@ -1,4 +1,5 @@
-import { notify } from "@/components/platform";
+import { EmptyState } from "@/components/platform/empty-state";
+import { notify, ResourceKpis, ToolbarToggle } from "@/components/platform";
 import type {
   PathwayBoard,
   ProspectView,
@@ -19,6 +20,7 @@ import {
 } from "@academorix/api/react";
 import {
   PERFORMANCE_TESTS,
+  promotionConfidence,
   sport,
   REGISTRY_SPORTS,
   type Id,
@@ -43,7 +45,6 @@ import {
   StarFill,
 } from "@gravity-ui/icons";
 import { Button, Card, Chip } from "@heroui/react";
-import { ToolbarToggle } from "@/components/platform";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -58,7 +59,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { PageShell, PageTabs } from "../layout";
 import { NAV } from "../nav";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { PickSelect } from "./kit";
 import { FromTo } from "../from-to";
 
@@ -236,9 +237,10 @@ function Board({ board }: { board: PathwayBoard }) {
       </div>
       {rows.length === 0 ? (
         <Card>
-          <EmptyNote title={t("console.development.pathways.noCandidates")}>
-            {t("console.development.pathways.noCandidatesBody")}
-          </EmptyNote>
+          <EmptyState
+            title={t("console.development.pathways.noCandidates")}
+            why={t("console.development.pathways.noCandidatesBody")}
+          />
         </Card>
       ) : (
         <ul className="space-y-2">
@@ -298,6 +300,7 @@ function CandidateRow({
                 </li>
               ))}
             </ul>
+            <ConfidenceNote evaluation={c.evaluation} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {c.evaluation.eligible ? (
@@ -471,7 +474,7 @@ function Scouting() {
   if (q.isError) return <ErrorNote error={q.error} />;
   if (q.isPending)
     return <RowsSkeleton label={t("console.development.pathways.loadingScouting")} rows={6} />;
-  return <ScoutingBody o={q.data} />;
+  return <ScoutingBody o={q.data} query={q} />;
 }
 
 const crmNavLive = () =>
@@ -581,9 +584,11 @@ function useProspectColumns(): readonly ResourceColumn<ProspectView>[] {
 
 function ProspectsTable({
   o,
+  query,
   navigate,
 }: {
   o: ScoutingOverview;
+  query: ReturnType<typeof useScoutingOverview>;
   navigate: (path: string) => void;
 }) {
   const t = useT();
@@ -591,10 +596,10 @@ function ProspectsTable({
   const list = {
     data: o.prospects,
     isPending: false,
-    isError: false,
-    error: undefined,
-    isFetching: false,
-    refetch: () => {},
+    isError: query.isError,
+    error: query.error,
+    isFetching: query.isFetching,
+    refetch: query.refetch,
   };
   const resource = useResource<ProspectView>({
     noun: "prospect",
@@ -606,6 +611,33 @@ function ProspectsTable({
   return (
     <section aria-label={t("console.development.pathways.prospects")} className="space-y-2">
       <h2 className="type-heading-sm">{t("console.development.pathways.prospects")}</h2>
+      <ResourceKpis
+        label={t("console.kpi.prospects.label")}
+        rows={o.prospects}
+        items={[
+          {
+            id: "total",
+            label: t("console.kpi.prospects.total"),
+            value: (r) => r.length,
+          },
+          {
+            id: "invited",
+            label: t("console.kpi.prospects.invited"),
+            value: (r) => r.filter((p) => p.invite !== null).length,
+          },
+          {
+            id: "unrated",
+            label: t("console.kpi.prospects.unrated"),
+            warn: "warning",
+            value: (r) => r.filter((p) => p.avgRating === null).length,
+          },
+          {
+            id: "watched",
+            label: t("console.kpi.prospects.watched"),
+            value: (r) => r.filter((p) => p.watchLists.length > 0).length,
+          },
+        ]}
+      />
       <ResourceTable
         ariaLabel={t("console.development.pathways.prospects")}
         columns={columns}
@@ -624,12 +656,15 @@ function ProspectsTable({
         resource={resource}
         selectable={false}
         rowActions={[
-          {
-            id: "add-note",
-            label: t("console.development.pathways.addNote"),
-            availableIn: o.can.write ? undefined : "M11",
-            onAction: o.can.write ? (p) => void navigate(`notes/new?prospect=${p.id}`) : undefined,
-          },
+          ...(o.can.write
+            ? [
+                {
+                  id: "add-note",
+                  label: t("console.development.pathways.addNote"),
+                  onAction: (p: ProspectView) => void navigate(`notes/new?prospect=${p.id}`),
+                },
+              ]
+            : []),
           ...(o.can.invite
             ? [
                 {
@@ -645,7 +680,13 @@ function ProspectsTable({
   );
 }
 
-function ScoutingBody({ o }: { o: ScoutingOverview }) {
+function ScoutingBody({
+  o,
+  query,
+}: {
+  o: ScoutingOverview;
+  query: ReturnType<typeof useScoutingOverview>;
+}) {
   const t = useT();
   const navigate = useNavigate();
   return (
@@ -654,7 +695,7 @@ function ScoutingBody({ o }: { o: ScoutingOverview }) {
         <Lock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
         {t("console.development.pathways.restricted")}
       </p>
-      <ProspectsTable o={o} navigate={navigate} />
+      <ProspectsTable o={o} query={query} navigate={navigate} />
       {!o.crm || !crmNavLive() ? (
         <p className="type-small text-muted">{t("console.development.pathways.crmNote")}</p>
       ) : null}
@@ -666,7 +707,7 @@ function ScoutingBody({ o }: { o: ScoutingOverview }) {
             <WatchListCard key={w.id} canWrite={o.can.write} w={w} />
           ))}
           {o.watchLists.length === 0 ? (
-            <EmptyNote title={t("console.development.pathways.noWatchLists")} />
+            <EmptyState title={t("console.development.pathways.noWatchLists")} />
           ) : null}
         </div>
       </section>
@@ -819,7 +860,7 @@ export function ScoutingSubjectRoute() {
         ) : q.isPending ? (
           <RowsSkeleton label={t("console.development.pathways.loadingNotes")} rows={4} />
         ) : q.data.length === 0 ? (
-          <EmptyNote title={t("console.development.pathways.noNotes")} />
+          <EmptyState title={t("console.development.pathways.noNotes")} />
         ) : (
           <div className="space-y-4">
             {q.data.map((n) => (
@@ -1156,5 +1197,30 @@ export function TrialInviteRoute() {
         return { to: "/development/pathways?tab=scouting" };
       }}
     />
+  );
+}
+
+const CONFIDENCE_TONE = { high: "success", medium: "warning", low: "default" } as const;
+
+/** Plan §32: a recommendation says how sure it is and why (which criteria still lack data). */
+function ConfidenceNote({ evaluation }: { evaluation: Parameters<typeof promotionConfidence>[0] }) {
+  const t = useT();
+  const c = promotionConfidence(evaluation);
+  if (c.total === 0) return null;
+  return (
+    <p className="type-small mt-2 flex flex-wrap items-center gap-2 text-muted">
+      <Chip color={CONFIDENCE_TONE[c.level]} size="sm" variant="soft">
+        <Chip.Label>{t(`console.development.pathways.confidence.${c.level}`)}</Chip.Label>
+      </Chip>
+      <span>
+        {c.missing.length === 0
+          ? t("console.development.pathways.confidence.allData")
+          : t("console.development.pathways.confidence.missing", {
+              evidence: c.evidence,
+              total: c.total,
+              list: c.missing.join(", "),
+            })}
+      </span>
+    </p>
   );
 }

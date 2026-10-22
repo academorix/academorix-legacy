@@ -6,6 +6,10 @@
   unique posting key; stage audit + events with `tx.audit` / `tx.emit` (outbox), never publish
   directly from a handler.
 - Refund / expense / payroll approvals are four-eyes; the domain's `*Blocker` functions decide.
+- Academorix Pay is DIRECT charges (ADR 0006): every Stripe object of a family payment is created
+  ON the academy's connected account (`Stripe-Account`), taken from its `connect_accounts` row —
+  never from request input. A Connect event (`event.account`) only touches the academy owning that
+  account, and only intents we created on it; never trust its metadata `tenant_id`.
 - Stripe payloads are untrusted until `verifyStripeSignature` passes. Never log a webhook body,
   a client secret or a card reference beyond `pm_…` / last4.
 - The ZATCA certificate / CSID and every provider key are application secrets (`secret()`), set
@@ -16,6 +20,12 @@
 - ZATCA Phase 2 lives in `zatca/`: never log or return the OTP, the private key, the CSID
   secret or a signed XML body; views carry stage / environment / expiry only. Local / test talk
   to the offline fake (`zatca/fake-fatoora.ts`); other non-prod environments to ZATCA's sandbox.
+- The invoice PDF (`pdf/`, `GET /commerce/invoices/:id/pdf`) is built in memory per request and
+  never stored. Fonts and wordmarks are generated from the brand kit into `pdf/font-data.ts` /
+  `pdf/logo-data.ts` (OFL in `pdf/OFL.md`); do not hand-edit them. Notifications attaches it to
+  the `invoice_issued` e-mail through the internal `invoicePdfAttachment` (best-effort, in the
+  reader's language). A KSA issuer's invoice carries its ZATCA QR (`invoices.zatca.qr`, the
+  base64 TLV — the cleared one once ZATCA returns it) as a vector block beside the totals.
 - Names are never stored here: `names.ts` asks people / identity per request, outside writeOp.
 
 ## PII
@@ -28,9 +38,15 @@
 | Case notes, return / refund notes                | `cases.notes`, `returns.note`, `refunds.note` | internal / may contain PII | internal case notes never reach the family                   |
 | Business entity VAT / CR numbers (via tenancy)   | `invoices.zatca`                              | public on the invoice      | masked in settings views                                     |
 | Stripe event ids                                 | `stripe_events`                               | none                       | ids + type only; no payload stored                           |
-| Stripe Customer ref per payer (`cus_…`)          | `stripe_customers`                            | internal                   | ids only; created by `createCardSetup`                       |
+| Invoice payment-link tokens (row 2.59)           | `invoice_pay_links` (global, ids only)        | secret-ish                 | SHA-256 + last 4 only; the URL is returned once at creation and never stored, logged or audited; dead once revoked / expired / the invoice is paid or void; the public view shows amount + academy only |
+| Stripe Customer ref per payer × Stripe account (`cus_…`) | `stripe_customers`                     | internal                   | ids only; created by `createCardSetup` on the academy's account |
 | Connect account ref + flags (`acct_…`)           | `connect_accounts`                            | internal                   | ids, capability flags, requirement keys — no bank / KYC data |
-| Destination account + application fee of a charge | `payment_intents.destination_ref`, `application_fee_minor` | internal          | `acct_…` id and an amount; payouts are ledger rows (`po_…` in the memo) |
+| Connected account + application fee of a direct charge | `payment_intents.account_ref`, `application_fee_minor`, `payment_methods.account_ref` | internal | `acct_…` id and an amount; returned to the payer's device as `stripeAccountId` (the SDK needs it); payouts are ledger rows (`po_…` in the memo) |
+| Invoice PDF (payer + athlete names, issuer VAT / CR) | none (rendered per request) | pii | built in memory for the payer, a guardian of the athlete or finance staff; never stored or logged |
+| Dispute evidence text (staff-written answer to the bank) | `disputes.evidence[].text`             | internal / may contain PII | sent to Stripe on submit (on the charge's account); never returned to a client or audited |
+| Dispute evidence files (receipts, emails, registers) | platform/files `dispute_evidence`; Stripe Files on submit | internal / may contain PII | PDF / JPEG / PNG, ≤ 4.5 MB together, one per Stripe field; bytes read via `fileContent` and uploaded to the charge's account only on submit; `disputes.manage` staff may download |
 | Invoice payer note, void reason                  | `invoices.notes`, `invoices.void_reason`      | internal / may contain PII | staff-entered free text                                      |
 | ZATCA EGS private key + CSID secret              | `zatca_credentials`                           | secret (sealed AES-256-GCM) | `ZatcaCredentialKey`; never leaves the service unsealed      |
 | Signed / cleared invoice XML (seller + payer-free lines) | `zatca_submissions`                    | internal                   | the tax document ZATCA receives; no payer name on B2C        |
+| Attendance read model (athlete id × session × month, attended yes/no) | `attendance_marks` | internal | from `attendance.attendance-submitted`; statuses only, no names or notes; feeds plan recommendations (spec 058 E.44, off by default) whose reasons are numbers only |
+| Reconciliation runs (`acct_…`, amounts, unmatched `pi_` / `re_` / `po_` refs) | `reconciliation_runs` | internal | ids and amounts only; finance staff see the latest drift on the merchant wallet |

@@ -1,0 +1,58 @@
+import type { ConsentCenterKind, ConsentState } from "./consent";
+
+/** When an item is due (TASKLIST 4.4): before the first session, within 14 days, or whenever. */
+export type ChecklistWhen = "before_first_session" | "within_14_days" | "optional";
+
+export type FamilyChecklistItemId =
+  | "medicalCard"
+  | "pickupPerson"
+  | "signForms"
+  | "idDocument"
+  | "photoConsent"
+  | "dataConsent"
+  | "marketingConsent";
+
+export interface FamilyChecklistItem {
+  id: FamilyChecklistItemId;
+  when: ChecklistWhen;
+  done: boolean;
+}
+
+export interface FamilyChecklistInput {
+  /** `guardian` = a parent's child; `athlete_self` = an adult athlete (18+) on their own login. */
+  audience: "guardian" | "athlete_self";
+  /** The medical card has at least one emergency contact. */
+  hasEmergencyContact: boolean;
+  pickupPeople: number;
+  /** Signature requests still waiting on the family for this child. */
+  pendingSignatures: number;
+  /** Document records for this person, by review state. */
+  documents: readonly { state: "pending" | "verified" | "rejected" }[];
+  consents: Record<ConsentCenterKind, Pick<ConsentState, "at">>;
+}
+
+/**
+ * The family checklist for one child (or one adult athlete): derived from what the server already
+ * holds, so it never goes stale. A consent counts as done once a decision is recorded either way.
+ * Pickup people are for a child only; the ID document is for an adult athlete only (a staff review
+ * moves it to Verified).
+ */
+export function familyChecklist(i: FamilyChecklistInput): FamilyChecklistItem[] {
+  const decided = (k: ConsentCenterKind) => i.consents[k].at !== null;
+  const own: FamilyChecklistItem =
+    i.audience === "athlete_self"
+      ? {
+          id: "idDocument",
+          when: "before_first_session",
+          done: i.documents.some((d) => d.state === "verified"),
+        }
+      : { id: "pickupPerson", when: "before_first_session", done: i.pickupPeople > 0 };
+  return [
+    { id: "medicalCard", when: "before_first_session", done: i.hasEmergencyContact },
+    own,
+    { id: "signForms", when: "before_first_session", done: i.pendingSignatures === 0 },
+    { id: "photoConsent", when: "within_14_days", done: decided("photo") },
+    { id: "dataConsent", when: "within_14_days", done: decided("data_sharing") },
+    { id: "marketingConsent", when: "optional", done: decided("marketing") },
+  ];
+}

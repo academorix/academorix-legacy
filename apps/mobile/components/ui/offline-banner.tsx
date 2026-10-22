@@ -21,6 +21,7 @@ export function OfflineBanner() {
 
   return (
     <View
+      testID="banner.offline"
       accessible
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"

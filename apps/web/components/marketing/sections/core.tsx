@@ -1,4 +1,13 @@
-import { ArrowRight, CircleCheck, CircleMinus, CircleXmark } from "@gravity-ui/icons";
+import {
+  ArrowDownToLine,
+  ArrowRight,
+  CircleCheck,
+  CircleMinus,
+  CircleXmark,
+  LogoLinux,
+  LogoMacos,
+  LogoWindows,
+} from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import Link from "next/link";
 
@@ -12,6 +21,7 @@ import type {
   CoreSection,
   CtaSection,
   DemoBookingSection,
+  DesktopDownloadsSection,
   FactsSection,
   FaqSection,
   FeatureGridSection,
@@ -44,6 +54,8 @@ import { SmartLink } from "../smart-link";
 import { MarkedTitle, SectionShell, TONE, cardCls, textLinkCls } from "./shell";
 import type { SectionProps, SectionRenderers } from "./types";
 import { fill } from "@/lib/marketing/copy";
+import { getDesktopRelease } from "@/lib/marketing/desktop-release";
+import { faqLd } from "@/lib/marketing/ld";
 
 const COLS: Record<2 | 3 | 4, string> = {
   2: "md:grid-cols-2",
@@ -250,19 +262,7 @@ function FaqBlock({ section }: SectionProps<FaqSection>) {
   return (
     <SectionShell section={section}>
       <Faq items={section.items} />
-      {section.structuredData ? (
-        <JsonLd
-          data={{
-            "@context": "https://schema.org",
-            "@type": "FAQPage",
-            mainEntity: section.items.map((i) => ({
-              "@type": "Question",
-              name: i.q,
-              acceptedAnswer: { "@type": "Answer", text: i.a },
-            })),
-          }}
-        />
-      ) : null}
+      {section.structuredData ? <JsonLd data={faqLd(section.items)} /> : null}
     </SectionShell>
   );
 }
@@ -763,8 +763,61 @@ function AppBeta({ section, site }: SectionProps<AppBetaSection>) {
   );
 }
 
+const DESKTOP_OS = [
+  ["macos", "macOS", LogoMacos],
+  ["windows", "Windows", LogoWindows],
+  ["linux", "Linux", LogoLinux],
+] as const;
+
+/** `/download`: the desktop console's installers from the newest production release, with SHA-256. */
+async function DesktopDownloads({ section }: SectionProps<DesktopDownloadsSection>) {
+  const release = await getDesktopRelease();
+  return (
+    <SectionShell section={section}>
+      <p className="type-body-lg mb-8 max-w-[72ch] text-muted">
+        {release ? section.body : section.unavailable}
+      </p>
+      {release ? (
+        <div className={cn("grid gap-4", COLS[3])}>
+          {DESKTOP_OS.map(([os, label, Logo]) => {
+            const files = release.installers.filter((i) => i.os === os);
+            if (!files.length) return null;
+            return (
+              <div key={os} className={cn(cardCls, "flex flex-col gap-4 p-6")}>
+                <h3 className="type-title flex items-center gap-3">
+                  <Logo aria-hidden className="size-6" />
+                  {label}
+                </h3>
+                <ul className="flex flex-col gap-4">
+                  {files.map((f) => (
+                    <li key={f.name} className="flex min-w-0 flex-col gap-1">
+                      <a className={cn(textLinkCls, "break-all")} download href={f.url}>
+                        <ArrowDownToLine aria-hidden className="size-4 shrink-0" />
+                        {f.name}
+                      </a>
+                      {f.sha256 ? (
+                        <p className="type-caption break-all text-muted">
+                          {section.checksumLabel}{" "}
+                          <code className="font-mono select-all" dir="ltr">
+                            {f.sha256}
+                          </code>
+                        </p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+    </SectionShell>
+  );
+}
+
 export const CORE_SECTIONS: SectionRenderers<CoreSection> = {
   appBeta: AppBeta,
+  desktopDownloads: DesktopDownloads,
   hero: Hero,
   anchorNav: AnchorNav,
   demoBooking: DemoBooking,

@@ -4,7 +4,6 @@ import {
   receiptNumber,
   tillReviewBlocker,
   tillTotals,
-  TILL_REVIEW_THRESHOLD_MINOR,
   type TillMovementKind,
   type TillPaymentMethod,
   type TillStatus,
@@ -28,6 +27,7 @@ import {
   type TillMovement,
 } from "./entities";
 import { getOrm } from "./orm";
+import { tillReviewThreshold } from "./settings-read";
 import { deskDay } from "./shared";
 import type {
   TillDayWire,
@@ -161,6 +161,7 @@ export const tillState = api(
     guard(async () => {
       const a = tenantCaller();
       requireTillReader(a);
+      const threshold = await tillReviewThreshold(a.tenantID);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const s = await em.findOne(
@@ -176,7 +177,7 @@ export const tillState = api(
           : 0;
         return {
           session: s ? await present(em, a, s) : null,
-          reviewThreshold: moneyOf(TILL_REVIEW_THRESHOLD_MINOR, s?.currency ?? "AED"),
+          reviewThreshold: moneyOf(threshold, s?.currency ?? "AED"),
           awaitingReview: pending,
           can: { run: can(a, DESK, null), review: can(a, "finance.manage", null) },
         };
@@ -423,6 +424,7 @@ export const closeTill = api(
         idempotencyStore,
         { tenant: a.tenantID, op: "closeTill", key: req.idempotencyKey },
         async () => {
+          const threshold = await tillReviewThreshold(a.tenantID);
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const s = await openTillOf(em, a);
@@ -431,6 +433,7 @@ export const closeTill = api(
               totals: totalsOf(s, await movesOfOne(em, s)),
               countedMinor: req.countedMinor,
               reason: req.reason ?? null,
+              threshold,
             });
             if (check.blocker) throw APIError.invalidArgument(check.blocker);
             s.status = check.needsReview ? "pending_review" : "closed";

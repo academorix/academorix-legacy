@@ -11,6 +11,7 @@ import {
 } from "@academorix/domain";
 import { withGlobal, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
+import log from "encore.dev/log";
 import { iam, identity } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -21,16 +22,18 @@ import { hit, hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { authAs, grant } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
-import { TenantPlanRow, TenantRow } from "./entities";
+import { academySignedUp } from "./events";
+import { AccountMemberRow, TenantPlanRow, TenantRow } from "./entities";
 import { provisionTenant } from "./internal";
 import { getOrm } from "./orm";
 import { newTrial, planView, type AcademyPlanWire } from "./plans";
+import { signupConversion, type SignupAttribution } from "./signup-conversion";
 import { activateNode, publishScope, saveNode } from "./tree";
 
 /*
  * Self-serve sign-up — the academy half (identity's `POST /signup/account` is the account half).
  *
- *   GET  /signup/slug-availability   public, rate-limited: is `<slug>.academorix.app` free?
+ *   GET  /signup/slug-availability   public, rate-limited: is `<slug>.academorix.com` free?
  *   POST /signup/academy             a signed-in, VERIFIED account founds an academy:
  *     1. tenant (country, language, currency, sports) + scope levels academy → branch → team
  *        and the root node (provisionTenant);
@@ -39,7 +42,9 @@ import { activateNode, publishScope, saveNode } from "./tree";
  *     3. the founder's membership (identity) and owner grant on the root (iam.grantFounder —
  *        only possible while the academy has no grants);
  *     4. the session enters the new academy (identity.switchTenant, membership-checked);
- *     5. audit: academy.created, plan.changed.
+ *     5. audit: academy.created, plan.changed;
+ *     6. only with the visitor's Advertising yes: `academy-signed-up` for server-side ad
+ *        conversions (hashed email, click cookies; signup-conversion.ts).
  *   The call is deduped by its Idempotency-Key per user (a replay returns the first result).
  *   Ordering keeps a partial failure safe: until step 3 the academy has no member, so nobody
  *   can reach it; such an orphan keeps its slug until an operator removes it (open item).
@@ -67,7 +72,7 @@ async function slugTaken(slug: string): Promise<boolean> {
 }
 
 async function suggestion(slug: string): Promise<string | null> {
-  const base = slug.replace(/-\d+$/, "").slice(0, 36);
+  const base = slug.replace(/-\d+$/, "").slice(0, 28); // room for "-NN" under the 32-character limit
   for (let i = 2; i < 12; i++) {
     const s = `${base}-${i}`;
     if (!workspaceSlugProblem(s) && !(await slugTaken(s))) return s;
@@ -102,6 +107,9 @@ interface CreateAcademyRequest {
   country: string;
   language: string;
   slug: string;
+  /** Optional ad attribution from the sign-up page; ignored without `advertising: true`. */
+  attribution?: SignupAttribution;
+  userAgent?: Header<"User-Agent">;
 }
 
 export interface CreatedAcademyWire {
@@ -178,6 +186,16 @@ async function founderFlow(a: AuthData, req: CreateAcademyRequest): Promise<Crea
 
   const orm = await getOrm();
   const now = new Date();
+  // The founder owns the new organization (it is theirs alone: accountId was null above).
+  await withGlobal(orm, async (em) => {
+    em.create(AccountMemberRow, {
+      accountId: t.accountId as never,
+      userId: a.userID,
+      role: "owner",
+      createdAt: now,
+    });
+    await em.flush();
+  });
   const branch = await withTenant(orm, { tenantID: t.tenantId }, async (em) => {
     if (!(await em.findOne(TenantPlanRow, {})))
       em.create(TenantPlanRow, {
@@ -237,6 +255,19 @@ async function founderFlow(a: AuthData, req: CreateAcademyRequest): Promise<Crea
   // session (an API key, a JWT minted before `sid`) switches on its next sign-in.
   if (a.sessionID)
     await identity.switchTenant({ idempotencyKey: `signup-${t.tenantId}`, tenantId: t.tenantId });
+
+  const conversion = signupConversion({
+    tenantId: t.tenantId,
+    email: account.email,
+    occurredAt: now.toISOString(),
+    attribution: req.attribution,
+    userAgent: req.userAgent,
+  });
+  // A lost ad conversion never fails a sign-up that has already happened.
+  if (conversion)
+    await academySignedUp
+      .publish(conversion)
+      .catch(() => log.warn("academy-signed-up not published"));
 
   const plan = await withTenant(orm, { tenantID: t.tenantId }, (em) => planView(em));
   return { tenantId: t.tenantId, slug, name, plan };

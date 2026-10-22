@@ -1,4 +1,3 @@
-import { Outlet } from "react-router";
 import { formatBps } from "@/components/dashboard/format";
 import type { InvoicingEntityView, ZatcaProfile } from "@academorix/api";
 import { notify, SummaryTable } from "@/components/platform";
@@ -14,10 +13,10 @@ import { parseZatcaQr, ZATCA_QR_TAGS, type OrderId } from "@academorix/domain";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useMemo, useState } from "react";
+import { Outlet } from "react-router";
 
 import { useLabel, useT } from "@/lib/i18n";
 
-import { BusinessEntitiesCard } from "../settings/entities";
 import type { FieldValue } from "../crud/types";
 import {
   ContextualSaveBar,
@@ -26,6 +25,7 @@ import {
   SettingsFields,
   SettingsPage,
 } from "../settings/kit";
+import { BusinessEntitiesCard } from "../settings/organization-page";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { Bound, fieldErrors, humanize, money, useCommerceToasts } from "./kit";
 

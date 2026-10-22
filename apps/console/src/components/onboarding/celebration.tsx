@@ -41,7 +41,7 @@ export function Celebration({
         </h1>
         {subtitle ? <p className="type-small mx-auto max-w-md text-muted">{subtitle}</p> : null}
       </div>
-      {children ? <div className="mx-auto max-w-sm text-start">{children}</div> : null}
+      {children ? <div className="mx-auto max-w-2xl text-start">{children}</div> : null}
       <div className="flex flex-wrap justify-center gap-2">
         {secondary ? (
           <Button variant="secondary" onPress={secondary.onPress}>

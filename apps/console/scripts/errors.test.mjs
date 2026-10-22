@@ -6,6 +6,7 @@ import { test } from "node:test";
 import {
   ACTION,
   classifyError,
+  ERROR_CATEGORIES,
   fieldErrorsOf,
   mapFieldErrors,
   serverMessage,
@@ -74,4 +75,35 @@ test("S.37: a switched-off service says which one and why", () => {
   assert.equal(serverMessage(unmapped, "unavailable"), unmapped.message);
   // A server 503 "unavailable" is a retry (network), not a switched-off service.
   assert.equal(unavailableService({ code: "unavailable", service: "x" }), null);
+});
+
+test("a non-field error maps to no field errors", () => {
+  assert.deepEqual(fieldErrorsOf(new Error("something went wrong")), {});
+  assert.deepEqual(fieldErrorsOf({ code: "internal", message: "boom" }), {});
+});
+
+test("mapFieldErrors returns unmatched messages as rest", () => {
+  const all = {
+    "athlete.firstName": "First name is required",
+    guardians: "Add at least one guardian",
+    email: "Invalid email",
+  };
+  const { mapped, rest } = mapFieldErrors(all, ["firstName", "lastName"]);
+  assert.deepEqual(mapped, { firstName: "First name is required" });
+  assert.deepEqual(rest, ["Add at least one guardian", "Invalid email"]);
+});
+
+test("ERROR_CATEGORIES lists every category", () => {
+  const expected = [
+    "validation",
+    "permission",
+    "network",
+    "conflict",
+    "server",
+    "not_found",
+    "expired",
+    "integration",
+    "unavailable",
+  ];
+  assert.deepEqual(ERROR_CATEGORIES, expected);
 });

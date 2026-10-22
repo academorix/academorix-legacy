@@ -8,6 +8,7 @@ export interface TenantSportWire {
   sportKey: string;
   enabled: boolean;
   terminology?: Record<string, string>;
+  activeAttributeKeys?: string[];
 }
 
 export interface TenantWire {
@@ -98,6 +99,12 @@ export interface BusinessEntityWire {
   vatNumber: string | null;
   crNumber: string | null;
   address: string;
+  bankName?: string | null;
+  bankAccountName?: string | null;
+  /** Masked (`AE07 •••• 1234`); the full IBAN never leaves the service. */
+  ibanMasked?: string | null;
+  /** unverified | pending | verified | rejected */
+  verificationStatus?: string;
   status: string;
   assignedScopeIds: string[];
 }
@@ -112,11 +119,21 @@ export interface AccountAcademyWire {
   brandColor: string;
 }
 
+/** One organization in the switcher (`GET /me/organizations`). */
+export interface OrganizationWire {
+  id: string;
+  name: string;
+  role: "owner" | "admin" | "viewer";
+  academies: AccountAcademyWire[];
+}
+
 // --- academy theme (spec 043) --------------------------------------------------------------
 
 /** The Tenant Theme Input on the wire (@academorix/theming TenantThemeInput, unions widened). */
 export interface TenantThemeInputWire {
   logo: { light: string | null; dark: string | null };
+  /** Browser-tab icon (`fil_…` or https); missing/null = the product icon. */
+  favicon?: string | null;
   /** oklch() after a save (hex accepted on input). */
   primary: string | null;
   accent: string | null;

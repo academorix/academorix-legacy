@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { AdminStaffRow, StaffFile, StaffFileSection } from "@academorix/api";
 import {
   useAdminStaff,
@@ -12,6 +13,7 @@ import {
   Cup,
   Envelope,
   FileArrowUp,
+  Fingerprint,
   Handset,
   Heart,
   Pencil,
@@ -34,12 +36,12 @@ import { ConfirmDialog } from "../crud/confirm-dialog";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { formatDate } from "../format";
 import { useUrlView } from "../layout";
-import { Person360, type Person360Action, type Person360Tab } from "../people360/person-360";
+import { Person360, type Person360Action, type PersonTab } from "../people/person-360";
 import { SportTag } from "../programme";
 import { CredentialChip, useSafetyLabels } from "../safety/kit";
 import { ToneChip } from "../tone-chip";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
-import { initialsOf } from "../labels";
+import { VerifiedChip } from "../people/verified-chip";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { CareerTimeline } from "./career-timeline";
 import {
   CoachMatchesTab,
@@ -51,6 +53,7 @@ import {
 } from "./coach-tabs";
 import { EXPIRY_TONE, useStaffLabels } from "./staff-labels";
 import { StaffPhoto } from "./staff-photo";
+import { useRequestVerificationAction } from "../people/verification";
 
 /*
  * Staff 360 (/staff/:id) and Coach 360 (/coaches/:id) — one People 360 shell over the same staff
@@ -118,7 +121,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
   const file = useStaffFile(staffId);
   const { tenant } = useTenant();
   const row = staff.data?.find((r) => r.staff.id === staffId) ?? null;
-  const photo = useFileDownloadUrl(row?.staff.photoFileId ?? null);
+  const photo = useFileDownloadUrl(row?.staff.photoFileId ?? null, "256");
   const base = `${coaches ? "/people/coaches" : "/people/staff"}/${staffId ?? ""}`;
   const child = useChild(base);
   const canEdit = useAllowed("branches", "edit");
@@ -127,6 +130,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
     void navigate(`/finance/expenses/new?payee=${encodeURIComponent(`staff:${staffId ?? ""}`)}`);
   const ids = coaches ? COACH_TABS : STAFF_TABS;
   const [tab, setTab] = useUrlView<TabId>("tab", ids, "overview");
+  const verify = useRequestVerificationAction(row?.staff.userId ?? "", "staff_onboarding");
 
   const error = staff.error ?? (row ? file.error : null);
   if (error || (staff.data && !row))
@@ -138,9 +142,11 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
         {error ? (
           <ErrorNote error={error} onRetry={() => void (staff.refetch(), file.refetch())} />
         ) : (
-          <EmptyNote illustration="error" title={t("console.staff.profile.notFound")}>
-            {t("console.staff.profile.notFoundBody")}
-          </EmptyNote>
+          <EmptyState
+            illustration="error"
+            title={t("console.staff.profile.notFound")}
+            why={t("console.staff.profile.notFoundBody")}
+          />
         )}
       </ResourceDrawer>
     );
@@ -157,7 +163,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
 
   const name = row.staff.displayName;
   const alerts = f.expiries.filter((x) => x.status === "expiring" || x.status === "expired").length;
-  const all: Record<TabId, Person360Tab<TabId> & { show: boolean }> = {
+  const all: Record<TabId, PersonTab & { id: TabId; show: boolean }> = {
     overview: { id: "overview", label: t("console.staff.tab.overview"), show: true },
     teams: {
       id: "teams",
@@ -216,16 +222,21 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
     ...(f.can.viewExpenses
       ? [{ id: "expense", label: t("console.staff.expenses.record"), icon: Receipt }]
       : []),
+    ...(verify.show ? [{ id: "verify", label: verify.label, icon: Fingerprint }] : []),
   ];
 
   return (
     <Person360
-      actions={actions}
-      displayId={row.staff.id}
-      initials={initialsOf(name)}
-      meta={
+      menu={{
+        actions,
+        onAction: (a) =>
+          a === "expense" ? recordExpense() : a === "verify" ? verify.run(name) : child(a),
+      }}
+      cancelLabel={t("console.people360.close")}
+      chips={
         <>
           <ToneChip label={l.title(row.staff.title)} tone="default" />
+          <VerifiedChip userId={row.staff.userId} />
           {row.staff.sports.map((k) => (
             <SportTag key={k} sportKey={k} />
           ))}
@@ -237,14 +248,16 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
           ) : null}
         </>
       }
+      avatarRole="coach"
       name={name}
       organization={tenant?.name ?? null}
       photoUrl={photo.data?.url ?? null}
+      publicId={row.staff.id}
       role={l.title(row.staff.title)}
       tab={tabs.some((x) => x.id === tab) ? tab : "overview"}
       tabs={tabs}
-      onAction={(a) => (a === "expense" ? recordExpense() : child(a))}
-      onTabChange={setTab}
+      tabsLabel={t("console.people360.sections", { name })}
+      onTabChange={(id) => setTab(id as TabId)}
     >
       <Tabs.Panel id="overview">
         {coaches ? (
@@ -560,9 +573,10 @@ function DocumentsTab({ file: f, onChild }: { file: StaffFile; onChild: OnChild 
           ))}
         </ul>
       ) : (
-        <EmptyNote title={t("console.staff.file.document.empty")}>
-          {t("console.staff.file.document.emptyBody")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.staff.file.document.empty")}
+          why={t("console.staff.file.document.emptyBody")}
+        />
       )}
     </div>
   );
@@ -682,9 +696,10 @@ function ExperienceTab({ file: f, onChild }: { file: StaffFile; onChild: OnChild
           ))}
         </ul>
       ) : (
-        <EmptyNote title={t("console.staff.file.experience.empty")}>
-          {t("console.staff.file.experience.emptyBody")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.staff.file.experience.empty")}
+          why={t("console.staff.file.experience.emptyBody")}
+        />
       )}
     </div>
   );
@@ -738,9 +753,10 @@ function AchievementsTab({ file: f, onChild }: { file: StaffFile; onChild: OnChi
           ))}
         </ul>
       ) : (
-        <EmptyNote title={t("console.staff.file.achievement.empty")}>
-          {t("console.staff.file.achievement.emptyBody")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.staff.file.achievement.empty")}
+          why={t("console.staff.file.achievement.emptyBody")}
+        />
       )}
     </div>
   );
@@ -851,9 +867,10 @@ function CompensationTab({ file: f, onChild }: { file: StaffFile; onChild: OnChi
           />
         </>
       ) : (
-        <EmptyNote title={t("console.staff.compensation.empty")}>
-          {t("console.staff.compensation.emptyBody")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.staff.compensation.empty")}
+          why={t("console.staff.compensation.emptyBody")}
+        />
       )}
       <SectionHeader
         action={
@@ -908,9 +925,10 @@ function CompensationTab({ file: f, onChild }: { file: StaffFile; onChild: OnChi
           ))}
         </ul>
       ) : (
-        <EmptyNote title={t("console.staff.file.benefit.empty")}>
-          {t("console.staff.file.benefit.emptyBody")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.staff.file.benefit.empty")}
+          why={t("console.staff.file.benefit.emptyBody")}
+        />
       )}
     </div>
   );
@@ -963,9 +981,10 @@ function PayrollTab({ file: f }: { file: StaffFile }) {
           ))}
         </ul>
       ) : (
-        <EmptyNote title={t("console.staff.payroll.empty")}>
-          {t("console.staff.payroll.emptyBody")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.staff.payroll.empty")}
+          why={t("console.staff.payroll.emptyBody")}
+        />
       )}
     </div>
   );
@@ -1036,9 +1055,10 @@ function ExpensesTab({ file: f, onRecord }: { file: StaffFile; onRecord: () => v
           ))}
         </ul>
       ) : (
-        <EmptyNote title={t("console.staff.expenses.empty")}>
-          {t("console.staff.expenses.emptyBody")}
-        </EmptyNote>
+        <EmptyState
+          title={t("console.staff.expenses.empty")}
+          why={t("console.staff.expenses.emptyBody")}
+        />
       )}
     </div>
   );

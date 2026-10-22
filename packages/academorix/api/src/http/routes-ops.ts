@@ -36,6 +36,11 @@ export const OPS_ROUTES: HttpRoutes = {
     endpoint: "GET /notifications/counts",
     impl: (c) => () => wire(c.enc.notifications.notificationCounts()),
   },
+  backgroundJobs: {
+    service: "notifications",
+    endpoint: "GET /notifications/jobs",
+    impl: (c) => () => wire(c.enc.notifications.backgroundJobs()),
+  },
   markNotifications: {
     service: "notifications",
     endpoint: "POST /notifications/mark",
@@ -80,6 +85,11 @@ export const OPS_ROUTES: HttpRoutes = {
     endpoint: "POST /notifications/push-devices",
     impl: (c) => (i) => wire(c.enc.notifications.registerPushDevice(w(i))),
   },
+  unregisterPushDevice: {
+    service: "notifications",
+    endpoint: "DELETE /notifications/push-devices/:token",
+    impl: (c) => (i) => wire(c.enc.notifications.unregisterPushDevice(i.token)),
+  },
   adminNotificationSettings: {
     service: "notifications",
     endpoint: "GET /notifications/admin/settings",
@@ -96,6 +106,37 @@ export const OPS_ROUTES: HttpRoutes = {
           ...(i.modes ? { mode: w(i.modes) as never } : {}),
           ...(i.quietHours ? { quietHours: i.quietHours } : {}),
           ...(i.digestAt ? { digestAt: i.digestAt } : {}),
+          ...(i.fallback ? { fallback: [...i.fallback] } : {}),
+        }),
+      ),
+  },
+  testNotificationChannel: {
+    service: "notifications",
+    endpoint: "POST /notifications/admin/test-send",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.notifications.testNotificationChannel({
+          idempotencyKey: i.idempotencyKey,
+          channel: i.channel,
+        }),
+      ),
+  },
+  notificationTemplateCopy: {
+    service: "notifications",
+    endpoint: "GET /notifications/admin/templates/:key/:locale",
+    impl: (c) => (i) => wire(c.enc.notifications.templateCopy(i.key, i.locale)),
+  },
+  saveNotificationTemplateCopy: {
+    service: "notifications",
+    endpoint: "PUT /notifications/admin/templates/:key/:locale",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.notifications.saveTemplateCopy(i.key, i.locale, {
+          idempotencyKey: i.idempotencyKey,
+          channel: i.channel,
+          status: i.status,
+          subject: i.subject,
+          body: i.body,
         }),
       ),
   },
@@ -319,7 +360,7 @@ export const OPS_ROUTES: HttpRoutes = {
   adminPickupEvents: {
     service: "safety",
     endpoint: "GET /safety/admin/pickups",
-    impl: (c) => async () => wire((await c.enc.safety.adminPickupEvents()).events),
+    impl: (c) => (q) => wire(c.enc.safety.adminPickupEvents(q ?? {})),
   },
   consentReport: {
     service: "safety",
@@ -439,6 +480,11 @@ export const OPS_ROUTES: HttpRoutes = {
     service: "documents",
     endpoint: "GET /documents/templates",
     impl: (c) => async (q) => wire((await c.enc.documents.documentTemplates({ ...q })).templates),
+  },
+  documentTemplateVersions: {
+    service: "documents",
+    endpoint: "GET /documents/templates/:id/versions",
+    impl: (c) => async (id) => wire((await c.enc.documents.documentTemplateVersions(id)).versions),
   },
   saveDocumentTemplate: {
     service: "documents",

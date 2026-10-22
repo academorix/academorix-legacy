@@ -39,7 +39,7 @@ export const OPS_SCENARIOS: readonly Scenario[] = [
       await api.me();
       return {
         safetySettings: await api.safetySettings(),
-        adminPickupEvents: await api.adminPickupEvents(),
+        adminPickupEvents: (await api.adminPickupEvents()).events,
         consentReport: await api.consentReport(),
         adminIncidents: await api.adminIncidents(),
         adminAccessLog: await api.adminAccessLog({}),

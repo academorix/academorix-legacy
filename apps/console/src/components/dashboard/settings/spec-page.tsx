@@ -115,6 +115,7 @@ export function SpecSettingsPage() {
             {fields.length ? (
               <SettingsFields
                 disabled={!editable}
+                errors={draft.errors}
                 fields={fields}
                 values={draft.values}
                 onChange={draft.set}

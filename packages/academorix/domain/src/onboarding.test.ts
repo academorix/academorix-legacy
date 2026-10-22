@@ -7,10 +7,15 @@ import {
   newArrivalRun,
   COLOUR_PRESETS,
   onboardingTax,
+  normaliseVatNumber,
+  parseInviteEmails,
+  vatNumberValid,
+  vatRegistrable,
   defaultSeason,
   journeySteps,
   newRun,
   onboardingNotificationDefaults,
+  parseStructureDraft,
   PERSONAL_STEPS,
   pickDraft,
   reduceRun,
@@ -47,6 +52,8 @@ describe("journey definitions (Property 1)", () => {
 
   it("academy: the essentials on the console, none on the app", () => {
     expect(journeySteps("academy", "console")).toEqual(ACADEMY_STEPS);
+    // One journey: security and the plan come first, then the academy steps.
+    expect(ACADEMY_STEPS.slice(0, 3)).toEqual(["security", "plan", "profile"]);
     expect(journeySteps("academy", "mobile")).toEqual([]);
   });
 });
@@ -251,5 +258,65 @@ describe("defaults", () => {
     const k = stepWriteKey("onr_01JQ", "structure", "team:football/U10");
     expect(k).toBe(stepWriteKey("onr_01JQ", "structure", "team:football/U10"));
     expect(k).toMatch(/^[A-Za-z0-9_.:-]{8,128}$/);
+  });
+});
+
+describe("VAT registration (owner asks 2026-10-17 §5)", () => {
+  it("validates each country's format", () => {
+    expect(vatNumberValid("AE", "100 1234 5678 9012")).toBe(true);
+    expect(vatNumberValid("AE", "200123456789012")).toBe(false);
+    expect(vatNumberValid("SA", "300000000000003")).toBe(true);
+    expect(vatNumberValid("SA", "300000000000004")).toBe(false);
+    expect(vatNumberValid("BH", "123456789012345")).toBe(true);
+    expect(vatNumberValid("BH", "12345678901234")).toBe(false);
+    expect(vatNumberValid("EG", "123-456-789")).toBe(true);
+    expect(vatNumberValid("OM", "om1234567890")).toBe(true);
+    expect(vatNumberValid("OM", "1234567890")).toBe(false);
+  });
+
+  it("countries without VAT have no number to give", () => {
+    expect(vatRegistrable("QA")).toBe(false);
+    expect(vatRegistrable("KW")).toBe(false);
+    expect(vatNumberValid("KW", "123456789012345")).toBe(false);
+    expect(normaliseVatNumber(" om-12 ")).toBe("OM12");
+  });
+});
+
+describe("invite emails", () => {
+  it("splits pasted lists, keeps address-book addresses, de-duplicates", () => {
+    expect(parseInviteEmails("a@x.co, B@x.co;\nOmar Khan <omar@x.co> a@x.co nope")).toEqual({
+      emails: ["a@x.co", "b@x.co", "omar@x.co"],
+      invalid: ["nope"],
+    });
+    expect(parseInviteEmails("  ")).toEqual({ emails: [], invalid: [] });
+  });
+});
+
+describe("parseStructureDraft (row 20.10)", () => {
+  it("keeps known sports, their own age groups in template order and distinct branches", () => {
+    const d = parseStructureDraft(
+      'Sure: {"branches":["Jumeirah"," jumeirah ","Al Barsha"],"seasonName":"2026/27",' +
+        '"sports":[{"sport":"Football","ageGroups":["u12","U8","U99"]},{"sport":"generic","ageGroups":["U8"]},' +
+        '{"sport":"chess","ageGroups":["U8"]},{"sport":"football","ageGroups":["U14"]}]}',
+    );
+    expect(d).toEqual({
+      branches: ["Jumeirah", "Al Barsha"],
+      seasonName: "2026/27",
+      sports: [{ sport: "football", ageGroups: ["U8", "U12"] }],
+    });
+  });
+
+  it("returns null for broken or empty answers", () => {
+    expect(parseStructureDraft("no json here")).toBeNull();
+    expect(parseStructureDraft("{not json}")).toBeNull();
+    expect(parseStructureDraft('{"branches":[],"sports":[{"sport":"chess"}]}')).toBeNull();
+  });
+
+  it("caps branch count and name length", () => {
+    const many = Array.from({ length: 15 }, (_, i) => `B${i} ${"x".repeat(100)}`);
+    const d = parseStructureDraft(JSON.stringify({ branches: many, seasonName: null, sports: [] }));
+    expect(d?.branches).toHaveLength(10);
+    expect(d?.branches[0]).toHaveLength(80);
+    expect(d?.seasonName).toBeNull();
   });
 });

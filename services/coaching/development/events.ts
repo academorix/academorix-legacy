@@ -154,3 +154,25 @@ export interface GoalCheeredV1 extends GoalAudienceV1 {
 export const goalCheered = new Topic<GoalCheeredV1>("goal-cheered", {
   deliveryGuarantee: "at-least-once",
 });
+
+// --- coach notes ---------------------------------------------------------------------------------
+
+/**
+ * `development.coach-note-shared` v1 — a coach note became visible to the family (written as
+ * `family`, or shared later). notifications tells the athlete's guardians. `preview` is the
+ * body's first ≤ 90 characters; no child name travels.
+ */
+export interface CoachNoteSharedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  noteId: string;
+  athleteId: string;
+  authorName: string;
+  preview: string;
+  occurredAt: string;
+}
+
+export const coachNoteShared = new Topic<CoachNoteSharedV1>("coach-note-shared", {
+  deliveryGuarantee: "at-least-once",
+});

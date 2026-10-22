@@ -1,39 +1,16 @@
-import { useSupportGrants } from "@academorix/api/react";
+import { useDismissals, useSupportGrants } from "@academorix/api/react";
 import { LockOpen, Xmark } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { Link } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
-import { useUiList } from "@/lib/ui-state";
-import { mergeDismissed } from "@/lib/ui-state-model";
 
 /*
  * The academy-wide notice (spec 046, criterion 2.4): while an academy-scope Support Grant is
  * active, owners and admins see who gave it, why and until when. Dismissal is remembered per
- * grant in this browser (a new grant shows again).
+ * grant for the person on every device (`ui.dismissals`; a new grant shows again).
  */
-
-const DISMISSED_KEY = "academorix.support.notice.dismissed";
-
-function readDismissed(): string[] {
-  try {
-    const raw = window.localStorage.getItem(DISMISSED_KEY);
-    const v: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeDismissed(ids: readonly string[]): void {
-  try {
-    // Keep the list short: only recent grants matter.
-    window.localStorage.setItem(DISMISSED_KEY, JSON.stringify(ids.slice(-20)));
-  } catch {
-    /* storage blocked — dismissed for this page view only */
-  }
-}
 
 /** Mounted for owners and admins only (it reads the academy's grants). */
 export function AcademyNotice() {
@@ -45,20 +22,16 @@ export function AcademyNotice() {
 function AcademyNoticeInner() {
   const { t, format } = useI18n();
   const grants = useSupportGrants();
-  const { value: serverDismissed, add: addDismissed } = useUiList("ui.supportNotice.dismissed");
-  // Merge server list (authoritative) with localStorage (optimistic cache)
-  const localDismissed = readDismissed();
-  const dismissed = mergeDismissed([...serverDismissed, ...localDismissed].slice(-20), "");
+  const dismissals = useDismissals();
   const grant = grants.data?.find(
-    (g) => g.scope === "academy" && g.status === "active" && !dismissed.includes(g.id),
+    (g) =>
+      g.scope === "academy" &&
+      g.status === "active" &&
+      !dismissals.isDismissed(`support-notice:${g.id}`),
   );
-  if (!grant) return null;
+  if (!grant || !dismissals.ready) return null;
 
-  const dismiss = () => {
-    const next = mergeDismissed(dismissed, grant.id);
-    writeDismissed(next);
-    addDismissed(grant.id);
-  };
+  const dismiss = () => void dismissals.dismiss(`support-notice:${grant.id}`);
 
   return (
     <div

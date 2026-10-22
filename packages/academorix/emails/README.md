@@ -15,6 +15,8 @@ open items) is `docs/EMAILS.md`; it also has the "how to add an email" steps.
 | `account-exists`   | Academorix | sign-up with an address that already has an account      | yes       |
 | `reset-password`   | Academorix | "Forgot password?" link                                  | yes       |
 | `new-sign-in`      | Academorix | security alert: a new browser / device                   | yes       |
+| `sign-in-attempts` | Academorix | security alert: repeated wrong passwords paused password sign-in | yes |
+| `factor-changed`   | Academorix | security alert: a 2FA factor or passkey was added or removed | yes     |
 | `trial-reminder`   | Academorix | the academy's trial is ending                            | yes       |
 | `staff-invite`     | academy    | invite a coach / head coach / front desk                 | yes       |
 | `announcement`     | academy    | console "Send announcement", fallback for other kinds    | no        |

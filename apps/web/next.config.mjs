@@ -15,6 +15,13 @@ const nextConfig = {
         destination: "https://academorix.com/:path*",
         permanent: true,
       },
+      // Remove explicit /en prefix: /en/... → /... (English is served unprefixed).
+      { source: "/en", destination: "/", permanent: true },
+      {
+        source: "/en/:path((?!.*(?:opengraph|twitter)-image).*)",
+        destination: "/:path*",
+        permanent: true,
+      },
       { source: "/resources/status", destination: status, permanent: true },
       { source: "/ar/resources/status", destination: status, permanent: true },
       { source: "/ru/resources/status", destination: status, permanent: true },
@@ -39,6 +46,27 @@ const nextConfig = {
         })),
       ),
     ];
+  },
+  // Rewrite unprefixed paths to /en/... so English stays unprefixed without middleware.
+  async rewrites() {
+    return {
+      beforeFiles: [
+        // "/" has no :path segment (an optional param compiles to "" and OpenNext's matcher throws).
+        { source: "/", destination: "/en" },
+        // Map unprefixed non-static paths to /en/... (excluding /ar, /ru, /api, /_next, /.well-known, /files).
+        {
+          source:
+            "/:path((?!ar(?:/|$)|ru(?:/|$)|en(?:/|$)|api/|_next/|\\.well-known/|files/)[^.]+)",
+          destination: "/en/:path",
+        },
+      ],
+    };
+  },
+  // AVIF first, WebP fallback; widths follow the Tailwind breakpoints (sm 640, md 768, lg 1024, xl 1280).
+  images: {
+    formats: ["image/avif", "image/webp"],
+    deviceSizes: [360, 640, 768, 1024, 1280, 1920],
+    imageSizes: [96, 200, 320, 560],
   },
   transpilePackages: [
     "@academorix/api",

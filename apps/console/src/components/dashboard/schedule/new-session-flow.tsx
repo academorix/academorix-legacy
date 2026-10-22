@@ -147,10 +147,10 @@ function WeekdayPicker({ values, set }: StepRenderProps<NewSessionValues, FlowDa
       <div className="flex flex-wrap gap-3">
         {WEEKDAY_CODES.map((d) => (
           <Checkbox key={d} value={d}>
-            <Checkbox.Control>
-              <Checkbox.Indicator />
-            </Checkbox.Control>
             <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
               <Label>{t(DAY_NAMES[d])}</Label>
             </Checkbox.Content>
           </Checkbox>

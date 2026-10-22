@@ -126,7 +126,8 @@ async function assertPopulated(tenants: { slug: string; tenantId: string }[]) {
   }
   expect(rated).toBeGreaterThan(rows.length * 0.8);
 
-  // Sessions, six weeks back to four ahead: named, and booked on a space.
+  // Sessions, six weeks back to four ahead: named for the sport ("U12 Swim — technique"), and
+  // booked on a space.
   const now = Date.now();
   const { items } = await clients.scheduling.events(
     {
@@ -137,7 +138,7 @@ async function assertPopulated(tenants: { slug: string; tenantId: string }[]) {
   );
   const events = items.map((i) => i.event);
   expect(events.filter((e) => Date.parse(e.endsAt) < now).length).toBeGreaterThan(40);
-  const generic = /^(Today's session|Training|Squad session|Session)$/i;
+  const generic = /(^|\s)(Today's session|Training|Squad session|Session)$/i;
   expect(events.filter((e) => generic.test(e.title)).map((e) => e.title)).toEqual([]);
   expect(
     events.filter((e) => !e.venue || e.venue === "To be confirmed").map((e) => e.title),
@@ -198,9 +199,7 @@ describe.skipIf(!process.env.SEED_COVERAGE)("demo world coverage", () => {
     const counts = await rowsByTable();
     const again = await tenancy.runDemoSeed({ mode: "seed" });
     report(again);
-    expect(again.tenants).toEqual(before.tenants.map((t) => ({ ...t, created: false })));
-    expect(again.steps.filter((s) => !s.ok)).toEqual([]);
-    expect(again.coverage.empty).toEqual([]);
+    // Growth is checked first: a failing step elsewhere (coverage, an upload) must not hide it.
     const after = await rowsByTable();
     const grew = [...after]
       .filter(([t, n]) => n !== (counts.get(t) ?? 0))
@@ -210,6 +209,9 @@ describe.skipIf(!process.env.SEED_COVERAGE)("demo world coverage", () => {
     // special-category data are logged by design; nothing else may change.
     const LOGS = /^(audit\.audit_(events|heads)|safety\.access_log|medical\.access_log)$/;
     expect(grew.filter((g) => !LOGS.test(g.split(" ")[0]!))).toEqual([]);
+    expect(again.tenants).toEqual(before.tenants.map((t) => ({ ...t, created: false })));
+    expect(again.steps.filter((s) => !s.ok)).toEqual([]);
+    expect(again.coverage.empty).toEqual([]);
   }, 900_000);
 
   it("a reset over the populated world wipes it and loads it again, complete", async () => {

@@ -3,6 +3,7 @@ import type { StudioLineupView, StudioPlayer } from "@academorix/api";
 import {
   useArchiveStudioItem,
   useSaveStudioLineup,
+  useStudioFormations,
   useStudioLineup,
   useStudioSquad,
 } from "@academorix/api/react";
@@ -11,7 +12,7 @@ import {
   changeFormation,
   checkLineup,
   emptyBoardContent,
-  formation as formationOf,
+  formation as findFormation,
   moveToBench,
   placeFormation,
   removeFromLineup,
@@ -51,6 +52,7 @@ import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
 import { useT } from "@/lib/i18n";
 
 import { FormationPicker } from "./formation-picker";
+import { CoachStudioShell, useStudioMode } from "./studio-shell";
 import { DraggablePlayer, type PlayerDragData } from "./roster-panel";
 import {
   PlayerStatus,
@@ -119,10 +121,10 @@ function SlotTarget({
         className={clsx(
           "flex size-10 items-center justify-center rounded-full border-2 text-sm font-extrabold shadow",
           player
-            ? "border-[#141612] bg-[#c6f432] text-[#141612]"
+            ? "border-foreground bg-accent text-accent-foreground"
             : "border-dashed border-white/80 bg-black/25 text-white",
           drop.isOver && "ring-4 ring-white/70",
-          warn && "outline-2 outline-offset-2 outline-[#ffb020] outline-dashed",
+          warn && "outline-2 outline-offset-2 outline-warning outline-dashed",
           player && !readOnly && "cursor-grab",
           drag.isDragging && "opacity-40",
         )}
@@ -199,6 +201,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
   const readOnly = !lineup.canEdit;
   const navigate = useNavigate();
   const cfg = sport(lineup.sportKey).studio;
+  const [mode, setMode] = useStudioMode();
   const [title, setTitle] = useState(lineup.title);
   const [surfaceId, setSurfaceId] = useState<SurfaceId>(
     lineup.surfaceId ?? cfg.surfaces[0] ?? "generic-field",
@@ -206,6 +209,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
   const [shared, setShared] = useState(lineup.sharedWithAthletes);
   const [l, setL] = useState<LineupContent>({
     formationId: lineup.formationId,
+    formationVersion: lineup.formationVersion ?? null,
     slots: lineup.slots,
     bench: lineup.bench,
     captainId: lineup.captainId,
@@ -229,6 +233,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
       shared: lineup.sharedWithAthletes,
       l: {
         formationId: lineup.formationId,
+        formationVersion: lineup.formationVersion ?? null,
         slots: lineup.slots,
         bench: lineup.bench,
         captainId: lineup.captainId,
@@ -241,6 +246,20 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
   // Leaving the page (links, sidebar, Back, tab close) with unsaved edits asks first.
   const leave = useLeaveGuard(dirty && !readOnly);
 
+  // The academy's own formations (row 2.67). The lineup's pinned version comes first so a lineup
+  // picked against v1 still draws v1 after the formation moves on; re-picking takes the latest.
+  const academyQ = useStudioFormations(lineup.sportKey, !readOnly);
+  const academy = useMemo(() => academyQ.data ?? [], [academyQ.data]);
+  const pinned = lineup.formation ?? null;
+  const pickable = useMemo(
+    () => (pinned && !academy.some((f) => f.id === pinned.id) ? [...academy, pinned] : academy),
+    [academy, pinned],
+  );
+  const formationOf = (id: string | null | undefined) =>
+    findFormation(
+      id,
+      pinned && l.formationVersion === pinned.version ? [pinned, ...academy] : academy,
+    );
   const s = surfaceOf(surfaceId);
   const fm = formationOf(l.formationId);
   const placed = fm ? placeFormation(fm, surfaceId) : [];
@@ -307,6 +326,77 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
 
   const surfaces = cfg.surfaces;
 
+  const headerTitle = (
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <Link
+        aria-label={t("console.studio.common.back")}
+        className="rounded-md p-1 text-muted hover:bg-surface-secondary"
+        to="/studio"
+      >
+        <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
+      </Link>
+      <TextInput
+        hideLabel
+        className="w-80 max-w-full"
+        disabled={readOnly}
+        label={t("console.studio.lineup.titleLabel")}
+        maxLength={80}
+        value={title}
+        onChange={setTitle}
+      />
+      <Chip size="sm" variant="soft">
+        <Chip.Label>{lineup.team.name}</Chip.Label>
+      </Chip>
+      <h1 className="sr-only">{title}</h1>
+    </div>
+  );
+
+  const statusChip = (
+    <Chip color={dirty && !readOnly ? "warning" : "default"} size="sm" variant="soft">
+      <Chip.Label aria-live="polite">
+        {readOnly
+          ? t("console.studio.common.readOnly")
+          : save.isPending
+            ? t("console.studio.common.saving")
+            : dirty
+              ? t("console.studio.common.unsaved")
+              : t("console.studio.common.allSaved")}
+      </Chip.Label>
+    </Chip>
+  );
+
+  const headerActions = !readOnly ? (
+    <div className="flex gap-1.5">
+      <Button
+        isPending={archive.isPending}
+        size="sm"
+        variant="danger-soft"
+        onPress={() =>
+          archive.mutate(
+            { kind: "lineup", id: lineup.id },
+            {
+              onSuccess: () => {
+                leave.release();
+                void navigate("/studio");
+              },
+              onError: (err) => notify.apiError(err),
+            },
+          )
+        }
+      >
+        {t("console.studio.common.archive")}
+      </Button>
+      <Button isDisabled={!dirty || save.isPending} size="sm" onPress={doSave}>
+        <FloppyDisk aria-hidden className="size-4" /> {t("console.studio.common.save")}
+      </Button>
+    </div>
+  ) : null;
+
+  // Presentation mode is not offered for lineups
+  const handleModeChange = (m: "normal" | "focus" | "presentation") => {
+    if (m !== "presentation") setMode(m);
+  };
+
   return (
     <DndContext
       collisionDetection={closestCenter}
@@ -315,68 +405,16 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
       onDragEnd={onDragEnd}
       onDragStart={onDragStart}
     >
-      <div className="space-y-4">
+      <CoachStudioShell
+        bodyScroll
+        headerActions={headerActions}
+        mode={mode}
+        onModeChange={handleModeChange}
+        panelLabel={t("console.studio.lineup.panelLabel")}
+        status={statusChip}
+        title={headerTitle}
+      >
         <title>{t("console.studio.lineup.documentTitle", { title })}</title>
-        <header className="flex flex-wrap items-center gap-2">
-          <Link
-            aria-label={t("console.studio.common.back")}
-            className="rounded-md p-1 text-muted hover:bg-surface-secondary"
-            to="/studio"
-          >
-            <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
-          </Link>
-          <TextInput
-            hideLabel
-            className="w-80 max-w-full"
-            disabled={readOnly}
-            label={t("console.studio.lineup.titleLabel")}
-            maxLength={80}
-            value={title}
-            onChange={setTitle}
-          />
-          <Chip size="sm" variant="soft">
-            <Chip.Label>{lineup.team.name}</Chip.Label>
-          </Chip>
-          <span
-            aria-live="polite"
-            className={clsx("type-small", dirty ? "text-warning" : "text-muted")}
-          >
-            {readOnly
-              ? t("console.studio.common.readOnly")
-              : save.isPending
-                ? t("console.studio.common.saving")
-                : dirty
-                  ? t("console.studio.common.unsaved")
-                  : t("console.studio.common.allSaved")}
-          </span>
-          {!readOnly ? (
-            <div className="ms-auto flex gap-1.5">
-              <Button
-                isPending={archive.isPending}
-                size="sm"
-                variant="danger-soft"
-                onPress={() =>
-                  archive.mutate(
-                    { kind: "lineup", id: lineup.id },
-                    {
-                      onSuccess: () => {
-                        leave.release();
-                        void navigate("/studio");
-                      },
-                      onError: (err) => notify.apiError(err),
-                    },
-                  )
-                }
-              >
-                {t("console.studio.common.archive")}
-              </Button>
-              <Button isDisabled={!dirty || save.isPending} size="sm" onPress={doSave}>
-                <FloppyDisk aria-hidden className="size-4" /> {t("console.studio.common.save")}
-              </Button>
-            </div>
-          ) : null}
-        </header>
-
         <div className="grid gap-4 xl:grid-cols-[16rem_minmax(0,1fr)_20rem]">
           <Card className="order-2 max-h-[70vh] gap-2 overflow-hidden p-3 xl:order-1">
             <h2 className="type-h3">{t("console.studio.lineup.squad")}</h2>
@@ -496,9 +534,10 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
                 />
                 <FormationPicker
                   disabled={readOnly}
+                  custom={pickable}
                   surfaceId={surfaceId}
                   value={l.formationId}
-                  onPick={(f) => setL(changeFormation(l, f.id))}
+                  onPick={(f) => setL(changeFormation(l, f.id, [f]))}
                 />
               </div>
             </Panel>
@@ -589,15 +628,15 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
             </Panel>
           </aside>
         </div>
-      </div>
-      <DragOverlay dropAnimation={null}>
-        {dragging ? (
-          <span className="inline-flex items-center gap-2 rounded-full bg-[#c6f432] px-3 py-1 text-sm font-semibold text-[#141612] shadow-lg">
-            {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
-          </span>
-        ) : null}
-      </DragOverlay>
-      {leave.prompt}
+        <DragOverlay dropAnimation={null}>
+          {dragging ? (
+            <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-sm font-semibold text-accent-foreground shadow-lg">
+              {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
+            </span>
+          ) : null}
+        </DragOverlay>
+        {leave.prompt}
+      </CoachStudioShell>
     </DndContext>
   );
 }

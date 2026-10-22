@@ -19,7 +19,8 @@ import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { ConsoleShell } from "@/components/dashboard/shell";
-import { PreferencesSync } from "@/components/platform";
+import { setMemoryScope } from "@/components/dashboard/crud/table-memory";
+import { PreferencesSync, TableLayoutSync } from "@/components/platform";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { FormSkeleton, KpiSkeleton, RowsSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
@@ -27,6 +28,7 @@ import { useAuthAcademy } from "@/lib/auth-branding";
 import { LocaleSync, useI18n, useT } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CONFIG_ERROR } from "@/lib/config";
+import { reportError } from "@/lib/error-reporting";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
 import { ConsoleTenancy } from "@/lib/tenancy";
@@ -140,6 +142,8 @@ export function ConsoleGate() {
     else void navigate(`/sign-in?next=${next}`, { replace: true });
   }, [status, ended, pathname, search, navigate]);
 
+  // Before any table mounts: saved views are keyed by user and academy (idempotent).
+  setMemoryScope(me?.user.id ?? null, me?.activeTenantId ?? null);
   if (status !== "ready") return <FullScreenSpinner label={t("console.common.loading.console")} />;
   return (
     <ConsoleRefine>
@@ -148,6 +152,7 @@ export function ConsoleGate() {
         {/* Spec 043: the academy theme + the member's appearance into the theme runtime. */}
         <ThemeSync />
         <PreferencesSync />
+        <TableLayoutSync userId={me?.user.id ?? null} tenantId={me?.activeTenantId ?? null} />
         <LocaleSync />
         <AssistantProvider>
           {/* A new account's journey opens before the home screen (spec 045). */}
@@ -243,6 +248,10 @@ export function RouteError() {
   const t = useT();
   const error = useRouteError();
   const notFound = isRouteErrorResponse(error) && error.status === 404;
+  useEffect(() => {
+    // A route response (404, a thrown Response) is an answer; anything else is a fault.
+    if (!isRouteErrorResponse(error)) reportError(error, { area: "route" });
+  }, [error]);
   if (import.meta.env.DEV) console.error(error);
   return (
     <div className="grid min-h-dvh place-items-center bg-background px-4" role="alert">

@@ -31,4 +31,14 @@ describe("reconcile (S.46, S.47)", () => {
   it("a device with nothing chosen never clears the server", () => {
     expect(reconcile({ server: "granted", device: "granted" }, "granted", null)).toEqual({});
   });
+  it("a device change still unsaved when the bundle reloaded is saved, not reverted (4.12)", () => {
+    // Arabic chosen, the RTL reload happened before the save landed: server still "en"
+    expect(reconcile(null, "en", "ar", "ar")).toEqual({ push: "ar" });
+    // nothing on the server yet
+    expect(reconcile(null, null, "ar", "ar")).toEqual({ push: "ar" });
+    // the save had landed: nothing to do
+    expect(reconcile(null, "ar", "ar", "ar")).toEqual({});
+    // a stale pending value the device no longer holds does not override the server
+    expect(reconcile(null, "en", "ru", "ar")).toEqual({ apply: "en" });
+  });
 });

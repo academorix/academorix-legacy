@@ -7,7 +7,7 @@ import {
   type IncidentDraft,
   type IncidentKind,
 } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   Button,
@@ -18,12 +18,12 @@ import {
   Switch,
   TextArea,
   TextField,
-  useToast,
 } from "heroui-native";
 import { CircleCheck } from "lucide-react-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { errorText } from "@/components/safety/labels";
 import { RtpProgress } from "@/components/safety/rtp-progress";

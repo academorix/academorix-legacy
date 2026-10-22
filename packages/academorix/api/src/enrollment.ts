@@ -325,6 +325,8 @@ export interface EnrollmentApi {
       decision: RegistrationDecision;
       teamId?: Id<"team">;
       planId?: Id<"plan">;
+      /** Accept only: a promo code for the first invoice (a discount targeting registrations). */
+      promoCode?: string;
       reason?: string;
       ageOverride?: boolean;
     },

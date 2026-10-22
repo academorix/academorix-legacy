@@ -3,7 +3,8 @@
  * Sport-specific scoring comes from the sport registry.
  */
 import type { Id, Iso } from "../ids";
-import type { SportKey } from "../sports";
+import { sport, type SportKey } from "../sports";
+import { scoringStrategy } from "../competition/scoring";
 import type { MatchResult } from "../schedule";
 
 export type MatchStatus = "scheduled" | "live" | "completed" | "postponed" | "cancelled";
@@ -79,48 +80,31 @@ export type ResultInput =
   | { kind: "sets"; sets: readonly { home: number; away: number }[] };
 
 /**
- * Validate a result input against the sport's scoring type.
+ * Validate a result input against the sport's scoring strategy (`sport(key).scoring`).
  */
 export function validateResultInput(
   sportKey: SportKey,
   input: ResultInput,
 ): { ok: true } | { ok: false; reason: string } {
-  // Scoring types from sport registry
-  const scoringTypes: Record<SportKey, "GOALS" | "POINTS" | "SETS" | "TIME" | "BELT"> = {
-    football: "GOALS",
-    basketball: "POINTS",
-    tennis: "SETS",
-    swimming: "TIME",
-    karate: "BELT",
-    generic: "POINTS",
-  };
-
-  const scoring = scoringTypes[sportKey];
-
-  if (scoring === "SETS") {
-    if (input.kind !== "sets") {
-      return { ok: false, reason: "This sport uses sets scoring" };
-    }
-    if (input.sets.length === 0) {
-      return { ok: false, reason: "Enter at least one set" };
-    }
-    for (const set of input.sets) {
-      if (set.home < 0 || set.away < 0) {
-        return { ok: false, reason: "Set scores can't be negative" };
-      }
-    }
-  } else if (scoring === "TIME" || scoring === "BELT") {
-    // No manual result entry for swimming/karate
+  const strategy = scoringStrategy(sport(sportKey).scoring);
+  // Individual sports (times, distances, judged scores) record marks, not a match score.
+  if (strategy.mode === "individual")
     return { ok: false, reason: "This sport doesn't use score-based results" };
-  } else {
-    if (input.kind !== "score") {
-      return { ok: false, reason: "This sport uses score scoring" };
-    }
-    if (input.home < 0 || input.away < 0) {
-      return { ok: false, reason: "Scores can't be negative" };
-    }
+  if (input.kind !== strategy.result)
+    return {
+      ok: false,
+      reason:
+        strategy.result === "sets"
+          ? "This sport uses sets scoring"
+          : "This sport uses score scoring",
+    };
+  if (input.kind === "sets") {
+    if (input.sets.length === 0) return { ok: false, reason: "Enter at least one set" };
+    if (input.sets.some((s) => s.home < 0 || s.away < 0))
+      return { ok: false, reason: "Set scores can't be negative" };
+  } else if (input.home < 0 || input.away < 0) {
+    return { ok: false, reason: "Scores can't be negative" };
   }
-
   return { ok: true };
 }
 
@@ -154,14 +138,9 @@ export function validateLineup(
     }
   }
 
-  // Team size validation (football = 11, basketball = 5)
-  const TEAM_SIZES: Partial<Record<SportKey, number>> = {
-    football: 11,
-    basketball: 5,
-  };
-
-  const expected = TEAM_SIZES[sportKey];
-  if (expected !== undefined && starters.length !== expected) {
+  // Starters must match the sport's team size; individual sports (null) have no fixed size.
+  const expected = sport(sportKey).teamSize;
+  if (expected !== null && starters.length !== expected) {
     reasons.push(`Expected ${expected} starters, got ${starters.length}`);
   }
 

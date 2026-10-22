@@ -5,8 +5,10 @@ import { useCan } from "@refinedev/core";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
+import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
+import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-center/shortcuts";
+import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 import { useT } from "@/lib/i18n";
-import { availableIn, type ModuleId } from "../nav";
 import { useOverlayLayer } from "./layer";
 
 /*
@@ -17,9 +19,8 @@ import { useOverlayLayer } from "./layer";
  *   body       — the only scrolling region
  *   footer  — sticky; secondaries, then ONE primary (the view's single volt action)
  *
- * The primary is permission-aware: give it `access` and `useCan` decides; without an
- * `onPress` it renders gated ("Available in M#"). Close goes through the layer, so a
- * dirty form asks "Discard unsaved changes?" first.
+ * The primary is permission-aware: give it `access` and `useCan` decides; close goes
+ * through the layer, so a dirty form asks "Discard unsaved changes?" first.
  */
 
 export interface DrawerAccess {
@@ -28,20 +29,18 @@ export interface DrawerAccess {
   params?: Record<string, unknown>;
 }
 
-export interface DrawerAction {
+export type DrawerAction = (
+  | { onPress: () => void; form?: never }
+  | { form: string; onPress?: never }
+) & {
   label: ReactNode;
-  onPress?: () => void;
-  /** Submit a form by id (the form lives in the body; the button in the footer). */
-  form?: string;
   isPending?: boolean;
   isDisabled?: boolean;
   /** Ask Refine's access control before enabling. */
   access?: DrawerAccess;
-  /** When there's no handler: which module brings it. */
-  module?: ModuleId;
   variant?: "secondary" | "tertiary" | "ghost" | "danger" | "danger-soft";
   icon?: ReactNode;
-}
+};
 
 function DisabledWithReason({
   reason,
@@ -81,21 +80,25 @@ function ActionButton({ action, primary }: { action: DrawerAction; primary?: boo
   const variant = primary ? "primary" : (action.variant ?? "secondary");
   const denied =
     action.access && can.data && !can.data.can ? (can.data.reason ?? "Not allowed") : null;
-  const gated = !action.onPress && !action.form ? availableIn(action.module ?? "M11") : null;
-  const reason = denied ?? gated;
-  if (reason)
+  const disabled = action.isDisabled || (Boolean(action.access) && can.isPending);
+  if (denied)
     return (
-      <DisabledWithReason
-        icon={action.icon}
-        label={action.label}
-        reason={reason}
-        variant={variant}
-      />
+      <>
+        {/* Still claims ⌘↵, so it can't reach the page's Add underneath. */}
+        {primary ? <PrimaryClaim /> : null}
+        <DisabledWithReason
+          icon={action.icon}
+          label={action.label}
+          reason={denied}
+          variant={variant}
+        />
+      </>
     );
   return (
     <Button
+      aria-keyshortcuts={primary ? ariaKeyShortcuts(SHORTCUTS.primary) : undefined}
       form={action.form}
-      isDisabled={action.isDisabled || (Boolean(action.access) && can.isPending)}
+      isDisabled={disabled}
       isPending={action.isPending}
       type={action.form ? "submit" : "button"}
       variant={variant}
@@ -103,8 +106,35 @@ function ActionButton({ action, primary }: { action: DrawerAction; primary?: boo
     >
       {action.icon}
       {action.label}
+      {primary ? (
+        <PrimaryShortcut action={action} enabled={!disabled && !action.isPending} />
+      ) : null}
     </Button>
   );
+}
+
+/**
+ * ⌘↵ / Ctrl+↵ presses the drawer's one primary (a form action submits its form). Rendered only
+ * for the primary, inside the open sheet, so the innermost open drawer owns the key.
+ */
+function PrimaryShortcut({ action, enabled }: { action: DrawerAction; enabled: boolean }) {
+  useShortcut(
+    SHORTCUTS.primary,
+    () => {
+      if (action.form) {
+        const form = document.getElementById(action.form);
+        if (form instanceof HTMLFormElement) form.requestSubmit();
+      } else action.onPress?.();
+    },
+    enabled,
+  );
+  return <ShortcutKbd className="ms-1" shortcut={SHORTCUTS.primary} />;
+}
+
+/** A denied primary: holds ⌘↵ (does nothing) and draws no hint. */
+function PrimaryClaim() {
+  useShortcut(SHORTCUTS.primary, () => undefined, false);
+  return null;
 }
 
 export function ResourceDrawer({
@@ -136,7 +166,7 @@ export function ResourceDrawer({
   secondary?: readonly DrawerAction[];
   /** Left side of the footer (e.g. "Step 2 of 4", Back). */
   footerStart?: ReactNode;
-  /** Custom buttons before the primary (e.g. GatedButtons for writes still to come). */
+  /** Custom buttons before the primary. */
   footerEnd?: ReactNode;
   hideCancel?: boolean;
   cancelLabel?: string;

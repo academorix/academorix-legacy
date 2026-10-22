@@ -5,9 +5,8 @@
 #   2. workflow_dispatch ("Run workflow" on main) → EAS Build production (iOS + Android) behind the
 #      `mobile-production` environment (required reviewers), then EAS Submit (TestFlight / Play
 #      internal track, draft). Only when the `mobile` input is ticked.
-#   The web members (landing, console, Studio, pitch) are promoted by the figentra platform from their
-#   figentra.yaml (ci.yml → gate.yml; production = promote.yml behind required reviewers). The BACKEND
-#   stays a manual promotion in Encore Cloud until the platform's Wave 3 (docs/staging.md).
+#   Console + landing: frontends.yml (staging on main, production by hand). Backend: backend.yml.
+#   EAS never runs on push or pull_request.
 #
 # Secrets are referenced by NAME only: EXPO_TOKEN, TURBO_TOKEN. Their values come from the Infisical
 # vault (/ci, env prod) via GitHub OIDC (.github/actions/vault-secrets); a human sets each one.
@@ -37,7 +36,7 @@ env:
 
 jobs:
   version:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, academorix-box] # hosted minutes are billed on this private repo
     timeout-minutes: 15
     permissions:
       contents: write
@@ -60,7 +59,7 @@ jobs:
 
   mobile-build:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mobile
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, academorix-box] # hosted minutes are billed on this private repo
     timeout-minutes: 120
     environment: mobile-production # required reviewers = manual approval gate
     permissions:

@@ -9,6 +9,7 @@ import { useI18n } from "@/lib/i18n";
 import { EnumCombobox } from "../../pickers";
 import { RowsSkeleton } from "../../ui";
 import { SettingsCard, SettingsPage } from "../kit";
+import { AcademySignInsCard, SignInHistoryCard } from "../sign-in-history-card";
 import { kindOf, pageGroups } from "./model";
 import { SettingField } from "./setting-field";
 
@@ -115,6 +116,13 @@ export function FrameworkSettingsPage({ page: fixedPage }: { page?: string }) {
       ) : (
         <FrameworkCards page={page} scope={scope} />
       )}
+      {/* Sign-ins (own, then the academy's for audit.view), whatever scope the switcher shows (row 12.33). */}
+      {page === "security" ? (
+        <>
+          <SignInHistoryCard />
+          <AcademySignInsCard />
+        </>
+      ) : null}
     </SettingsPage>
   );
 }

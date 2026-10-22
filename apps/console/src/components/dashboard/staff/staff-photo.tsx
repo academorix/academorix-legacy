@@ -6,8 +6,7 @@ import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
-import { initialsOf } from "../labels";
-import { InitialsAvatar } from "../ui";
+import { RoleAvatar } from "../role-avatar";
 
 const IMAGES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -17,7 +16,7 @@ export function StaffPhoto({ row }: { row: AdminStaffRow }) {
   const set = useSetStaffPhoto();
   const name = row.staff.displayName;
   const photoId = row.staff.photoFileId ?? null;
-  const url = useFileDownloadUrl(photoId);
+  const url = useFileDownloadUrl(photoId, "256");
   // The server checks `structure.edit`, the file's purpose and uploader; a refusal is toasted.
   const save = (fileId: NonNullable<AdminStaffRow["staff"]["photoFileId"]> | null) =>
     set.mutate({ staffId: row.staff.id, fileId }, { onError: (e) => notify.apiError(e) });
@@ -32,7 +31,7 @@ export function StaffPhoto({ row }: { row: AdminStaffRow }) {
             src={url.data.url}
           />
         ) : (
-          <InitialsAvatar className="size-16 text-base" text={initialsOf(name)} />
+          <RoleAvatar className="size-16" name={name} role="coach" />
         )}
         {photoId ? (
           <Button

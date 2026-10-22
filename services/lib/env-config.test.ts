@@ -23,6 +23,7 @@ describe("configFor", () => {
     const c = configFor("staging", API);
     expect(c.apiBaseUrl).toBe("https://staging.api.academorix.com");
     expect(c.consoleUrl).toBe("https://staging.console.academorix.com");
+    expect(c.sessionCookieDomain).toBe(""); // never widened onto production's domain
     expect(c.siteUrl).toBe("https://staging.academorix.com");
     expect(c.passkeyRpId).toBe("academorix.com");
     expect(c.footbar.clientId).not.toBe("");
@@ -41,13 +42,14 @@ describe("configFor", () => {
       microsoft: "",
     });
     expect(c.personRegistryEnabled).toBe(false);
-    expect(c.cloudflareZoneId).toBe("");
   });
 
   it("production: Footbar not configured until the app is registered", () => {
     const c = configFor("production", "https://prod-academorix-xt52.encr.app");
     expect(c.apiBaseUrl).toBe("https://api.academorix.com");
-    expect(c.consoleUrl).toBe("https://console.academorix.com");
+    expect(c.consoleUrl).toBe("https://app.academorix.com");
+    expect(c.authUrl).toBe("https://auth.academorix.com");
+    expect(c.sessionCookieDomain).toBe("academorix.com");
     expect(c.siteUrl).toBe("https://academorix.com");
     expect(c.passkeyRpId).toBe("academorix.com");
     expect(c.footbar.clientId).toBe("");
@@ -66,7 +68,6 @@ describe("configFor", () => {
       expect(c.footbar.clientId).toBe("academorix-local");
       expect(c.footbar.redirectUri).toBe("http://127.0.0.1:4000/integrations/footbar/callback");
       expect(c.calendar.google).toBe("academorix-local-google");
-      expect(c.cloudflareZoneId).toBe("");
     }
   });
 });

@@ -1,10 +1,37 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import config from "../../check.config.json";
 import ar from "../../locales/ar.json";
 import en from "../../locales/en.json";
 import ru from "../../locales/ru.json";
-import { compareCatalogs, findHardcodedStrings, icuArguments, usedKeys } from "./check";
+import {
+  compareCatalogs,
+  duplicateKeys,
+  findHardcodedStrings,
+  icuArguments,
+  usedKeys,
+} from "./check";
+
+describe("duplicateKeys", () => {
+  it("finds a repeated key that JSON.parse would silently drop", () => {
+    expect(duplicateKeys('{"a": "1", "b": "x \\" a", "a": "2"}')).toEqual(["a"]);
+  });
+
+  it("scopes keys per object and reports nested paths", () => {
+    expect(
+      duplicateKeys('{"a": {"x": 1}, "b": {"x": 2, "x": 3}, "c": [{"x": 1}, {"x": 2}]}'),
+    ).toEqual(["b.x"]);
+  });
+
+  it("passes the shipped catalogs", () => {
+    for (const lang of ["en", "ar", "ru"])
+      expect(
+        duplicateKeys(readFileSync(new URL(`../../locales/${lang}.json`, import.meta.url), "utf8")),
+      ).toEqual([]);
+  });
+});
 
 describe("compareCatalogs", () => {
   it("reports missing, extra, mismatched, invalid and untranslated keys", () => {

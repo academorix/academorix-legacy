@@ -1,6 +1,6 @@
 import { useDeclineSignature, useSignatureRequest, useSignDocument } from "@academorix/api/react";
 import { validateSignature, type Id } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   Button,
@@ -10,13 +10,13 @@ import {
   Label,
   TextField,
   useThemeColor,
-  useToast,
 } from "heroui-native";
 import { FileCheck2 } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
+import { useToast } from "@/lib/toast";
 import { SignaturePad } from "@/components/care/signature-pad";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
@@ -172,6 +172,9 @@ export default function SignForm() {
                   <Pressable
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: agreed }}
+                    accessibilityLabel={t("mobile.documents.signForm.agree", {
+                      athlete: doc.athleteName,
+                    })}
                     onPress={() => setAgreed((x) => !x)}
                     className="flex-row items-start gap-3"
                   >

@@ -46,11 +46,16 @@ export const ROUTE_FITS = {
       >
     >(true),
   tenancy: fits<Fits<Out<"tenancy">, Wire<"tenancy", "context">>>(true),
+  saveMyProfile: fits<Serves<Wire<"identity", "saveMyProfile">, Out<"saveMyProfile">>>(true),
   switchTenant: fits<Fits<Out<"switchTenant">, Wire<"identity", "switchTenant">>>(true),
   requestAccountDeletion:
     fits<Fits<Out<"requestAccountDeletion">, Wire<"identity", "requestDeletion">>>(true),
   saveScopeNode: fits<Fits<Out<"saveScopeNode">, Wire<"tenancy", "saveScopeNode">>>(true),
   setScopeLevels: fits<Fits<Out<"setScopeLevels">, Wire<"tenancy", "setScopeLevels">>>(true),
+  academyClosure: fits<Fits<Out<"academyClosure">, Wire<"tenancy", "closureStatus">>>(true),
+  closeAcademy: fits<Fits<Out<"closeAcademy">, Wire<"tenancy", "closeAcademy">>>(true),
+  cancelAcademyClosure:
+    fits<Fits<Out<"cancelAcademyClosure">, Wire<"tenancy", "cancelClosing">>>(true),
   account: fits<Fits<Out<"account">, Wire<"tenancy", "account">>>(true),
   createBusinessEntity:
     fits<Fits<Out<"createBusinessEntity">, Wire<"tenancy", "createBusinessEntity">>>(true),
@@ -92,6 +97,7 @@ export const ROUTE_FITS = {
   submitRegistration:
     fits<Fits<Out<"submitRegistration">, Wire<"people", "submitRegistration">>>(true),
   zatcaPreview: fits<Fits<Out<"zatcaPreview">, Wire<"commerce", "zatcaPreview">>>(true),
+  invoicePdf: fits<Fits<Out<"invoicePdf">, Wire<"commerce", "invoicePdf">>>(true),
   acceptDisputes: fits<Fits<Out<"acceptDisputes">, Wire<"commerce", "acceptDisputes">>>(true),
   addDisputeEvidence:
     fits<Fits<Out<"addDisputeEvidence">, Wire<"commerce", "addDisputeEvidence">>>(true),
@@ -164,6 +170,7 @@ export const ROUTE_FITS = {
   upsertGuardianLink:
     fits<Fits<Out<"upsertGuardianLink">, Wire<"people", "upsertGuardianLink">>>(true),
   archiveDocument: fits<Fits<Out<"archiveDocument">, Wire<"people", "archiveDocument">>>(true),
+  replaceDocument: fits<Fits<Out<"replaceDocument">, Wire<"people", "replaceDocument">>>(true),
   deleteDocument: fits<Fits<Out<"deleteDocument">, Wire<"people", "deleteDocument">>>(true),
   verifyDocument: fits<Fits<Out<"verifyDocument">, Wire<"people", "verifyDocument">>>(true),
   wallet: fits<Fits<Out<"wallet">, Wire<"commerce", "wallet">>>(true),
@@ -240,6 +247,7 @@ export const ROUTE_SERVES = {
   >(true),
   adminHouseholds: fits<Serves<Wire<"people", "households">, Out<"adminHouseholds">>>(true),
   createAthlete: fits<Serves<Wire<"people", "createAthlete">, Out<"createAthlete">>>(true),
+  quickAddAthlete: fits<Serves<Wire<"people", "quickAddAthlete">, Out<"quickAddAthlete">>>(true),
   adminTransfers:
     fits<Serves<Wire<"people", "listTransfers">["transfers"], Out<"adminTransfers">>>(true),
   adminEligibilityPreview:
@@ -254,6 +262,10 @@ export const ROUTE_SERVES = {
     fits<Serves<Wire<"commerce", "adminPaymentPlans">["plans"], Out<"adminPaymentPlans">>>(true),
   createCase: fits<Serves<Wire<"commerce", "createCase">, Out<"createCase">>>(true),
   updateCase: fits<Serves<Wire<"commerce", "updateCase">, Out<"updateCase">>>(true),
+  createInvoicePaymentLink:
+    fits<Serves<Wire<"commerce", "createInvoicePaymentLink">, Out<"createInvoicePaymentLink">>>(
+      true,
+    ),
   openCase: fits<Serves<Wire<"commerce", "openCase">, Out<"openCase">>>(true),
   replyToCase: fits<Serves<Wire<"commerce", "replyToCase">, Out<"replyToCase">>>(true),
   addDisputeEvidence:
@@ -263,6 +275,7 @@ export const ROUTE_SERVES = {
   createPaymentPlan:
     fits<Serves<Wire<"commerce", "createPaymentPlan">, Out<"createPaymentPlan">>>(true),
   zatcaPreview: fits<Serves<Wire<"commerce", "zatcaPreview">, Out<"zatcaPreview">>>(true),
+  invoicePdf: fits<Serves<Wire<"commerce", "invoicePdf">, Out<"invoicePdf">>>(true),
   adminPlans: fits<Serves<Wire<"commerce", "membershipPlans">["plans"], Out<"adminPlans">>>(true),
   adminLeads: fits<Serves<Wire<"people", "leadBoard">, Out<"adminLeads">>>(true),
   adminLead: fits<Serves<Wire<"people", "getLead">, Out<"adminLead">>>(true),
@@ -299,6 +312,8 @@ export const ROUTE_SERVES = {
   attendance: fits<Serves<SheetWire, Out<"attendance">>>(true),
   saveAttendance: fits<Serves<Wire<"attendance", "saveAttendance">, Out<"saveAttendance">>>(true),
   markAttendance: fits<Serves<Wire<"attendance", "markAthlete">, Out<"markAttendance">>>(true),
+  rejectAttendance:
+    fits<Serves<Wire<"attendance", "rejectAttendance">, Out<"rejectAttendance">>>(true),
   scopeSettings:
     fits<Serves<Wire<"tenancy", "scopeSettings">["values"], Out<"scopeSettings">>>(true),
   saveScopeSettings:
@@ -309,6 +324,9 @@ export const ROUTE_SERVES = {
   saveTenantTheme: fits<Serves<Wire<"tenancy", "saveTenantTheme">, Out<"saveTenantTheme">>>(true),
   myAppearance: fits<Serves<Wire<"identity", "myAppearance">, Out<"myAppearance">>>(true),
   mySecurity: fits<Serves<Wire<"identity", "mySecurity">, Out<"mySecurity">>>(true),
+  mySignInHistory: fits<Serves<Wire<"identity", "mySignInHistory">, Out<"mySignInHistory">>>(true),
+  academySignIns: fits<Serves<Wire<"identity", "academySignIns">, Out<"academySignIns">>>(true),
+  verificationBadges: fits<Serves<Wire<"verification", "badges">, Out<"verificationBadges">>>(true),
   saveMyAppearance:
     fits<Serves<Wire<"identity", "saveMyAppearance">, Out<"saveMyAppearance">>>(true),
   switchTenant: fits<Serves<Wire<"identity", "switchTenant">, Out<"switchTenant">>>(true),

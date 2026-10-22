@@ -1,22 +1,26 @@
 import { randomBytes } from "node:crypto";
 import { promises as dns } from "node:dns";
 
-import { fromPublicId, toPublicId, uuidv7, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, uuidv7, withGlobal, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { assertPlanFeature } from "../../lib/plan-limits";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { cloudflareApi, type TlsStatus } from "./cloudflare-hostnames";
+import { customHostnames, type CustomHostnames } from "./cloudflare";
+import { customDomainRemoved } from "./events";
 import { getOrm } from "./orm";
+import { planOf } from "./plans";
 
 /*
- * Custom domains (Settings → Domains, BL 3.1, S.12; TASKLIST 3.6 recommended option).
+ * Custom domains (Settings → Domains, BL 3.1, S.12; rows 20.15 / 20.27, ADR 0014 §7).
  *
  *   GET    /tenancy/domains                    the academy's domains + the CNAME target
  *   POST   /tenancy/domains                    add a hostname (pending, with a TXT token)
@@ -29,19 +33,40 @@ import { getOrm } from "./orm";
  * needs `settings.tenant.edit`; each add / verification / removal is audited. Any academy may
  * add a hostname (pending); only one can verify it, and the TXT token decides which. Errors
  * never say whether another workspace holds a name.
+ *
+ * Once DNS is verified the hostname is registered with Cloudflare for SaaS (cloudflare.ts), which
+ * issues the certificate: Added → DNS verified → Certificate issued → Live. A cron re-checks
+ * every domain that isn't live yet every 10 minutes for its first 72 hours. New apex domains
+ * (`example.com`) are refused in v1 — they need CNAME flattening at the customer's DNS host.
  */
 
 const MAX_DOMAINS = 5;
 const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
-/** Hosts that are ours: an academy can't claim them. */
-const OWN_SUFFIXES = ["academorix.com", "academorix.app", "figentra.com"];
+/** Hosts that are ours: an academy can't claim them (figentra.com is not served by us). */
+const OWN_SUFFIXES = ["academorix.com", "academorix.app", "academorix.dev"];
+/** How long a domain that isn't live yet is re-checked in the background. */
+const RECHECK_HOURS = 72;
 
 export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed";
+/** What a domain serves: the academy's console (ADR-0014) or its public website (ADR-0021). */
+export type DomainPurpose = "console" | "website";
+
+export type DomainStage = "added" | "dns_verified" | "certificate_issued" | "live";
+
+/** One DNS record the academy adds, with what the last check found for it. */
+export interface DomainRecordView {
+  purpose: "ownership" | "routing";
+  type: "TXT" | "CNAME";
+  name: string;
+  value: string;
+  status: "pending" | "verified";
+}
 
 export interface CustomDomainView {
   /** cdo_… */
   id: string;
   hostname: string;
+  purpose: DomainPurpose;
   status: "pending" | "verified";
   /** The TXT record to add: name and value. */
   txtName: string;
@@ -50,39 +75,79 @@ export interface CustomDomainView {
   lastCheckedAt: string | null;
   verifiedAt: string | null;
   createdAt: string;
-  tls: TlsStatus;
-  tlsError: string | null;
+  /** Where the domain is on Added → DNS verified → Certificate issued → Live. */
+  stage: DomainStage;
+  /** The records to add (TXT ownership, CNAME routing), each with its status. */
+  records: DomainRecordView[];
+  certificateIssuedAt: string | null;
+  liveAt: string | null;
+  /** Cloudflare's reason when the certificate is stuck; null otherwise. */
+  certificateProblem: string | null;
 }
 
 export interface CustomDomainList {
   domains: CustomDomainView[];
-  /** The CNAME target every custom domain points at. */
+  /** The CNAME target every console domain points at. */
   target: string;
+  /** The CNAME target website domains point at ("" = website domains not offered here). */
+  siteTarget: string;
   canManage: boolean;
 }
 
 interface Row {
   id: string;
   hostname: string;
+  purpose: DomainPurpose;
   verification_token: string;
   status: "pending" | "verified";
   last_problem: DomainProblem | null;
   last_checked_at: Date | null;
   verified_at: Date | null;
   created_at: Date;
-  tls_status: TlsStatus;
   cf_hostname_id: string | null;
-  tls_error: string | null;
-  tls_checked_at: Date | null;
+  cf_error: string | null;
+  certificate_issued_at: Date | null;
+  live_at: Date | null;
 }
 
 const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
 export const txtNameOf = (host: string) => `_academorix.${host}`;
 export const txtValueOf = (token: string) => `academorix-verify=${token}`;
 
-const view = (r: Row): CustomDomainView => ({
+export function stageOf(r: Pick<Row, "status" | "certificate_issued_at" | "live_at">): DomainStage {
+  if (r.status !== "verified") return "added";
+  if (r.live_at) return "live";
+  return r.certificate_issued_at ? "certificate_issued" : "dns_verified";
+}
+
+/** The two records, each verified once the check got past it (ownership first, then routing). */
+export function recordsOf(
+  r: Pick<Row, "hostname" | "verification_token" | "status" | "last_problem">,
+  target: string,
+): DomainRecordView[] {
+  const ownershipOk = r.status === "verified" || r.last_problem === "not_routed";
+  return [
+    {
+      purpose: "ownership",
+      type: "TXT",
+      name: txtNameOf(r.hostname),
+      value: txtValueOf(r.verification_token),
+      status: ownershipOk ? "verified" : "pending",
+    },
+    {
+      purpose: "routing",
+      type: "CNAME",
+      name: r.hostname,
+      value: target,
+      status: r.status === "verified" ? "verified" : "pending",
+    },
+  ];
+}
+
+const view = (r: Row, target = envConfig().customDomainTarget): CustomDomainView => ({
   id: toPublicId("customDomain", r.id),
   hostname: r.hostname,
+  purpose: r.purpose,
   status: r.status,
   txtName: txtNameOf(r.hostname),
   txtValue: txtValueOf(r.verification_token),
@@ -90,8 +155,11 @@ const view = (r: Row): CustomDomainView => ({
   lastCheckedAt: iso(r.last_checked_at),
   verifiedAt: iso(r.verified_at),
   createdAt: new Date(r.created_at).toISOString(),
-  tls: r.tls_status,
-  tlsError: r.tls_error,
+  stage: stageOf(r),
+  records: recordsOf(r, target),
+  certificateIssuedAt: iso(r.certificate_issued_at),
+  liveAt: iso(r.live_at),
+  certificateProblem: r.status === "verified" && !r.live_at ? r.cf_error : null,
 });
 
 /** A hostname as stored, or null when it isn't one an academy may add. */
@@ -104,6 +172,13 @@ export function normaliseHostname(input: string): string | null {
   if (OWN_SUFFIXES.some((s) => h === s || h.endsWith(`.${s}`))) return null;
   return h;
 }
+
+/**
+ * True for a registrable apex (`example.com`), which can't hold a CNAME.
+ * shortcut: two labels = apex, so `example.co.uk` passes as a subdomain; use the public suffix
+ * list if academies on multi-part TLDs report a failed check.
+ */
+export const isApexHostname = (host: string) => host.split(".").length === 2;
 
 /** DNS lookups, injectable for tests. Each answers [] when the name has no such record. */
 export interface Resolver {
@@ -153,8 +228,13 @@ function manager() {
   return a;
 }
 
-const SELECT = `SELECT id, hostname, verification_token, status, last_problem, last_checked_at,
-  verified_at, created_at, tls_status, cf_hostname_id, tls_error, tls_checked_at FROM custom_domains`;
+/** The CNAME a domain of this purpose must point at. */
+const targetOf = (purpose: DomainPurpose) =>
+  purpose === "website" ? envConfig().sites.domainTarget : envConfig().customDomainTarget;
+
+const SELECT = `SELECT id, hostname, purpose, verification_token, status, last_problem, last_checked_at,
+  verified_at, created_at, cf_hostname_id, cf_error, certificate_issued_at, live_at
+  FROM custom_domains`;
 
 function domainUuid(id: string): string {
   try {
@@ -162,6 +242,99 @@ function domainUuid(id: string): string {
   } catch {
     throw APIError.notFound("domain not found");
   }
+}
+
+/** What Cloudflare says about a DNS-verified host; null = unknown (not configured, or failed). */
+interface Certificate {
+  cfHostnameId: string | null;
+  issued: boolean | null;
+  live: boolean | null;
+  error: string | null;
+}
+
+async function certificateOf(row: Row, cf: CustomHostnames | null): Promise<Certificate> {
+  const keep = {
+    cfHostnameId: row.cf_hostname_id,
+    issued: null,
+    live: null,
+    error: row.cf_error,
+  };
+  if (!cf) return keep;
+  try {
+    const h =
+      (row.cf_hostname_id ? await cf.get(row.cf_hostname_id) : null) ??
+      (await cf.create(row.hostname));
+    const issued = h.sslStatus === "active";
+    return { cfHostnameId: h.id, issued, live: issued && h.status === "active", error: h.error };
+  } catch (e) {
+    warn("tenancy: cloudflare custom hostname not refreshed", {
+      error: e instanceof Error ? e.message : "unknown",
+    });
+    return keep;
+  }
+}
+
+export interface RefreshDeps {
+  resolver: Resolver;
+  cloudflare: CustomHostnames | null;
+  target: string;
+}
+
+const liveDeps = (): RefreshDeps => ({
+  resolver: systemResolver,
+  cloudflare: customHostnames(),
+  target: envConfig().customDomainTarget,
+});
+
+/**
+ * Check one domain's DNS and, once verified, its Cloudflare certificate; store what was found.
+ * Answers the row before and after, or null when the tenant holds no such domain. A unique
+ * violation (another workspace verified the host first) propagates as Postgres 23505.
+ */
+export async function refreshDomain(
+  tenant: { tenantID: string },
+  uuid: string,
+  deps: RefreshDeps = liveDeps(),
+): Promise<{ before: Row; after: Row } | null> {
+  const orm = await getOrm();
+  const tenantUuid = fromPublicId("tenant", tenant.tenantID);
+  const one = (em: EntityManager) =>
+    em.execute<Row[]>(`${SELECT} WHERE id = ? AND tenant_id = ?::uuid`, [uuid, tenantUuid]);
+  const [before] = await withTenant(orm, tenant, one);
+  if (!before) return null;
+  const problem = await checkDomain(
+    before.hostname,
+    before.verification_token,
+    before.purpose === "website" ? targetOf("website") : deps.target,
+    deps.resolver,
+  );
+  const status = problem ? "pending" : "verified";
+  const cert = problem
+    ? { cfHostnameId: before.cf_hostname_id, issued: null, live: false, error: before.cf_error }
+    : await certificateOf(before, deps.cloudflare);
+  const stamp = (flag: boolean | null, at: Date | null) =>
+    flag === null ? at : flag ? (at ?? new Date()) : null;
+  const [after] = await withTenant(orm, tenant, async (em) => {
+    await em.execute(
+      `UPDATE custom_domains SET status = ?, last_problem = ?, last_checked_at = now(),
+         verified_at = CASE WHEN ? = 'verified' THEN coalesce(verified_at, now()) ELSE NULL END,
+         cf_hostname_id = ?, cf_error = ?, certificate_issued_at = ?, live_at = ?
+       WHERE id = ? AND tenant_id = ?::uuid`,
+      [
+        status,
+        problem,
+        status,
+        cert.cfHostnameId,
+        cert.error,
+        stamp(cert.issued, before.certificate_issued_at),
+        stamp(cert.live, before.live_at),
+        uuid,
+        tenantUuid,
+      ],
+    );
+    return one(em);
+  });
+  return { before, after: after! };
 }
 
 /** `GET /tenancy/domains` */
@@ -172,42 +345,19 @@ export const customDomains = api(
       const a = tenantCaller();
       const canManage = can(a, "settings.tenant.edit", rootOf(a));
       const target = envConfig().customDomainTarget;
-      if (!canManage) return { domains: [], target, canManage };
-      const orm = await getOrm();
-      let rows = await withTenant(orm, a, (em) =>
-        em.execute<Row[]>(`${SELECT} ORDER BY created_at`),
+      const siteTarget = envConfig().sites.domainTarget;
+      if (!canManage) return { domains: [], target, siteTarget, canManage };
+      const rows = await withTenant(await getOrm(), a, (em) =>
+        em.execute<Row[]>(`${SELECT} WHERE tenant_id = ?::uuid ORDER BY created_at`, [
+          fromPublicId("tenant", a.tenantID),
+        ]),
       );
-      // Refresh pending_tls rows at most once per row per 30 seconds.
-      const cf = cloudflareApi();
-      const THIRTY = 30 * 1000;
-      if (cf) {
-        const toRefresh = rows.filter(
-          (r) =>
-            r.tls_status === "pending_tls" &&
-            r.cf_hostname_id &&
-            (!r.tls_checked_at || Date.now() - new Date(r.tls_checked_at).getTime() > THIRTY),
-        );
-        for (const r of toRefresh) {
-          try {
-            const s = await cf.status(r.cf_hostname_id!);
-            await withTenant(orm, a, (em) =>
-              em.execute(
-                `UPDATE custom_domains SET tls_status = ?, tls_error = ?, tls_checked_at = now()
-                 WHERE id = ?`,
-                [s.status, s.error, r.id],
-              ),
-            );
-          } catch (e) {
-            log.warn("Cloudflare status check failed", { hostname: r.hostname });
-          }
-        }
-        if (toRefresh.length > 0) {
-          rows = await withTenant(orm, a, (em) =>
-            em.execute<Row[]>(`${SELECT} ORDER BY created_at`),
-          );
-        }
-      }
-      return { domains: rows.map(view), target, canManage };
+      return {
+        domains: rows.map((r) => view(r, r.purpose === "website" ? siteTarget : target)),
+        target,
+        siteTarget,
+        canManage,
+      };
     }),
 );
 
@@ -217,22 +367,36 @@ export const addCustomDomain = api(
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     hostname: string;
+    /** Defaults to `console`. */
+    purpose?: DomainPurpose;
   }): Promise<CustomDomainView> =>
     guard(async () => {
       const a = manager();
+      const purpose: DomainPurpose = req.purpose ?? "console";
+      if (purpose !== "console" && purpose !== "website")
+        throw APIError.invalidArgument("purpose must be console or website");
+      if (purpose === "website" && !targetOf("website"))
+        throw APIError.failedPrecondition("Website domains aren't available yet");
       const hostname = normaliseHostname(req.hostname ?? "");
       if (!hostname)
         throw APIError.invalidArgument(
           "Enter a domain you own, like portal.youracademy.com",
         ).withDetails({ fields: [{ field: "hostname", message: "invalid" }] });
+      if (isApexHostname(hostname))
+        throw APIError.invalidArgument(
+          "Use a subdomain, like portal.youracademy.com — a bare domain can't point to Academorix",
+        ).withDetails({ fields: [{ field: "hostname", message: "apex" }] });
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "addCustomDomain", key: req.idempotencyKey },
         async () => {
           const id = uuidv7();
+          const tenantUuid = fromPublicId("tenant", a.tenantID);
           const row = await withTenant(await getOrm(), a, async (em) => {
+            assertPlanFeature((await planOf(em))?.plan ?? null, "customDomains");
             const [count] = await em.execute<{ n: number }[]>(
-              `SELECT count(*)::int AS n FROM custom_domains`,
+              `SELECT count(*)::int AS n FROM custom_domains WHERE tenant_id = ?::uuid`,
+              [tenantUuid],
             );
             if ((count?.n ?? 0) >= MAX_DOMAINS)
               throw APIError.failedPrecondition(
@@ -240,11 +404,17 @@ export const addCustomDomain = api(
               );
             try {
               await em.execute(
-                `INSERT INTO custom_domains (id, tenant_id, hostname, verification_token, status,
-                   created_by)
-                 VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?,
+                `INSERT INTO custom_domains (id, tenant_id, hostname, purpose, verification_token,
+                   status, created_by)
+                 VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?,
                    'pending', ?)`,
-                [id, hostname, randomBytes(16).toString("hex"), fromPublicId("user", a.userID)],
+                [
+                  id,
+                  hostname,
+                  purpose,
+                  randomBytes(16).toString("hex"),
+                  fromPublicId("user", a.userID),
+                ],
               );
             } catch (e) {
               if (String((e as { code?: string }).code) === "23505")
@@ -253,7 +423,14 @@ export const addCustomDomain = api(
                 });
               throw e;
             }
-            const [r] = await em.execute<Row[]>(`${SELECT} WHERE id = ?`, [id]);
+            await em.execute(
+              `INSERT INTO custom_domain_index (domain_id, tenant_id, hostname) VALUES (?, ?, ?)`,
+              [id, tenantUuid, hostname],
+            );
+            const [r] = await em.execute<Row[]>(`${SELECT} WHERE id = ? AND tenant_id = ?::uuid`, [
+              id,
+              tenantUuid,
+            ]);
             return r!;
           });
           await recordAudit(a, a.tenantID, {
@@ -268,7 +445,7 @@ export const addCustomDomain = api(
     }),
 );
 
-/** `PUT /tenancy/domains/:domainId/verify` — check the DNS records now. */
+/** `PUT /tenancy/domains/:domainId/verify` — check the DNS records (and certificate) now. */
 export const verifyCustomDomain = api(
   { expose: true, auth: true, method: "PUT", path: "/tenancy/domains/:domainId/verify" },
   async (req: {
@@ -278,99 +455,28 @@ export const verifyCustomDomain = api(
     guard(async () => {
       const a = manager();
       const uuid = domainUuid(req.domainId);
-      const orm = await getOrm();
-      const current = await withTenant(orm, a, async (em) => {
-        const [r] = await em.execute<Row[]>(`${SELECT} WHERE id = ?`, [uuid]);
-        return r;
-      });
-      if (!current) throw APIError.notFound("domain not found");
-      const problem = await checkDomain(
-        current.hostname,
-        current.verification_token,
-        envConfig().customDomainTarget,
-        systemResolver,
-      );
-      const status = problem ? "pending" : "verified";
-      const row = await withTenant(orm, a, async (em) => {
-        try {
-          await em.execute(
-            `UPDATE custom_domains SET status = ?, last_problem = ?, last_checked_at = now(),
-               verified_at = CASE WHEN ? = 'verified' THEN coalesce(verified_at, now()) ELSE NULL END
-             WHERE id = ?`,
-            [status, problem, status, uuid],
-          );
-        } catch (e) {
-          // Another workspace verified this hostname first (custom_domains_verified_host).
-          if (String((e as { code?: string }).code) === "23505")
-            throw APIError.failedPrecondition("This domain can't be verified for this workspace");
-          throw e;
-        }
-        const [r] = await em.execute<Row[]>(`${SELECT} WHERE id = ?`, [uuid]);
-        return r!;
-      });
-
-      // After verification, handle Cloudflare custom hostname.
-      if (status === "verified" && current.status !== "verified") {
-        const cf = cloudflareApi();
-        if (!cf) {
-          // Not configured: mark as not_configured.
-          await withTenant(orm, a, (em) =>
-            em.execute(`UPDATE custom_domains SET tls_status = 'not_configured' WHERE id = ?`, [
-              uuid,
-            ]),
-          );
-        } else if (!current.cf_hostname_id) {
-          // Create the hostname.
-          try {
-            const created = await cf.create(current.hostname);
-            await withTenant(orm, a, (em) =>
-              em.execute(
-                `UPDATE custom_domains SET cf_hostname_id = ?, tls_status = ?, tls_error = ?
-                 WHERE id = ?`,
-                [created.id, created.status, created.error, uuid],
-              ),
-            );
-          } catch (e) {
-            // A Cloudflare failure must not undo verification.
-            const msg = e instanceof Error ? e.message : "Cloudflare error";
-            log.warn("Cloudflare create failed", { hostname: current.hostname });
-            await withTenant(orm, a, (em) =>
-              em.execute(
-                `UPDATE custom_domains SET tls_status = 'failed', tls_error = ? WHERE id = ?`,
-                [msg.slice(0, 200), uuid],
-              ),
-            );
-          }
-        } else if (row.tls_status === "pending_tls") {
-          // Poll status if pending.
-          try {
-            const s = await cf.status(current.cf_hostname_id);
-            await withTenant(orm, a, (em) =>
-              em.execute(`UPDATE custom_domains SET tls_status = ?, tls_error = ? WHERE id = ?`, [
-                s.status,
-                s.error,
-                uuid,
-              ]),
-            );
-          } catch (e) {
-            log.warn("Cloudflare status check failed", { hostname: current.hostname });
-          }
-        }
-
+      let result: Awaited<ReturnType<typeof refreshDomain>>;
+      try {
+        result = await refreshDomain(a, uuid);
+      } catch (e) {
+        // Another workspace verified this hostname first (custom_domains_verified_host).
+        if (String((e as { code?: string }).code) === "23505")
+          throw APIError.failedPrecondition("This domain can't be verified for this workspace");
+        throw e;
+      }
+      if (!result) throw APIError.notFound("domain not found");
+      const { before, after } = result;
+      if (after.status === "verified" && before.status !== "verified")
         await recordAudit(a, a.tenantID, {
           action: "custom_domain.verified",
           scopePath: rootOf(a) ?? "root",
-          target: { type: "custom_domain", id: req.domainId, label: current.hostname },
-          changes: [{ field: "status", before: current.status, after: status, class: "public" }],
+          target: { type: "custom_domain", id: req.domainId, label: before.hostname },
+          changes: [
+            { field: "status", before: before.status, after: after.status, class: "public" },
+          ],
           idempotencyKey: req.idempotencyKey,
         });
-      }
-
-      // Fetch the final row.
-      const [finalRow] = await withTenant(orm, a, (em) =>
-        em.execute<Row[]>(`${SELECT} WHERE id = ?`, [uuid]),
-      );
-      return view(finalRow!);
+      return view(after);
     }),
 );
 
@@ -384,30 +490,28 @@ export const removeCustomDomain = api(
     guard(async () => {
       const a = manager();
       const uuid = domainUuid(req.domainId);
+      const tenantUuid = fromPublicId("tenant", a.tenantID);
       const orm = await getOrm();
-
-      // Fetch the row first to get the Cloudflare hostname id.
       const [current] = await withTenant(orm, a, (em) =>
-        em.execute<Row[]>(`${SELECT} WHERE id = ?`, [uuid]),
-      );
-      if (!current) return { removed: false };
-
-      // Delete from Cloudflare best-effort before the database deletion.
-      const cf = cloudflareApi();
-      if (cf && current.cf_hostname_id) {
-        try {
-          await cf.remove(current.cf_hostname_id);
-        } catch {
-          // Ignore: best effort, and 404 is fine.
-        }
-      }
-
-      const gone = await withTenant(orm, a, (em) =>
-        em.execute<{ hostname: string }[]>(
-          `DELETE FROM custom_domains WHERE id = ? RETURNING hostname`,
-          [uuid],
+        em.execute<Pick<Row, "cf_hostname_id">[]>(
+          `SELECT cf_hostname_id FROM custom_domains WHERE id = ? AND tenant_id = ?::uuid`,
+          [uuid, tenantUuid],
         ),
       );
+      if (!current) return { removed: false };
+      // Cloudflare first: a failure leaves the row, so the owner can retry the removal.
+      if (current.cf_hostname_id) {
+        const cf = customHostnames();
+        if (!cf) throw APIError.unavailable("Domains can't be removed right now. Try again later.");
+        await cf.remove(current.cf_hostname_id);
+      }
+      const gone = await withTenant(orm, a, async (em) => {
+        await em.execute(`DELETE FROM custom_domain_index WHERE domain_id = ?`, [uuid]);
+        return em.execute<{ hostname: string }[]>(
+          `DELETE FROM custom_domains WHERE id = ? AND tenant_id = ?::uuid RETURNING hostname`,
+          [uuid, tenantUuid],
+        );
+      });
       if (!gone.length) return { removed: false };
       await recordAudit(a, a.tenantID, {
         action: "custom_domain.removed",
@@ -415,6 +519,92 @@ export const removeCustomDomain = api(
         target: { type: "custom_domain", id: req.domainId, label: gone[0]!.hostname },
         idempotencyKey: req.idempotencyKey,
       });
+      // identity revokes the sessions signed in on this host.
+      await customDomainRemoved.publish({
+        version: 1,
+        tenantId: a.tenantID,
+        hostname: gone[0]!.hostname,
+        occurredAt: new Date().toISOString(),
+      });
       return { removed: true };
+    }),
+);
+
+/**
+ * The academy (`ten_…`) a verified custom domain belongs to, or null. Signed-out branding by
+ * host (rows 20.15 / 20.27): the global index only names candidates; the tenant-owned row,
+ * read under that tenant's RLS, decides.
+ */
+export async function tenantByCustomHost(input: string): Promise<string | null> {
+  const host = normaliseHostname(input);
+  if (!host) return null;
+  const orm = await getOrm();
+  const candidates = await withGlobal(orm, (em) =>
+    em.execute<{ domain_id: string; tenant_id: string }[]>(
+      `SELECT domain_id, tenant_id FROM custom_domain_index WHERE hostname = ? LIMIT 20`,
+      [host],
+    ),
+  );
+  for (const c of candidates) {
+    const tenantID = toPublicId("tenant", c.tenant_id);
+    const [hit] = await withTenant(orm, { tenantID }, (em) =>
+      em.execute<{ id: string }[]>(
+        `SELECT id FROM custom_domains WHERE id = ? AND status = 'verified' AND purpose = 'console'`,
+        [c.domain_id],
+      ),
+    );
+    if (hit) return tenantID;
+  }
+  return null;
+}
+
+/**
+ * The academy a verified console custom domain belongs to, for identity's custom-domain sign-in
+ * (ADR-0014 §4). Null when the host isn't one.
+ */
+export const customHostTenant = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/custom-host-tenant" },
+  async (req: { host: string }): Promise<{ tenantId: string | null }> =>
+    guard(async () => ({ tenantId: await tenantByCustomHost(req.host) })),
+);
+
+/**
+ * Background re-check (cron, every 10 min): each domain added in the last 72 hours that isn't
+ * live yet. System runs are not audited per check — the owner's own "Check DNS" is.
+ */
+export const sweepCustomDomains = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/custom-domains/sweep" },
+  async (): Promise<{ checked: number }> =>
+    guard(async () => {
+      const orm = await getOrm();
+      const due = await withGlobal(orm, (em) =>
+        em.execute<{ domain_id: string; tenant_id: string }[]>(
+          `SELECT domain_id, tenant_id FROM custom_domain_index
+            WHERE created_at > now() - make_interval(hours => ?) ORDER BY created_at LIMIT 500`,
+          [RECHECK_HOURS],
+        ),
+      );
+      const deps = liveDeps();
+      let checked = 0;
+      for (const d of due) {
+        const tenant = { tenantID: toPublicId("tenant", d.tenant_id) };
+        try {
+          const [row] = await withTenant(orm, tenant, (em) =>
+            em.execute<{ live_at: Date | null }[]>(
+              `SELECT live_at FROM custom_domains WHERE id = ?`,
+              [d.domain_id],
+            ),
+          );
+          if (!row || row.live_at) continue;
+          await refreshDomain(tenant, d.domain_id, deps);
+          checked++;
+        } catch (e) {
+          // One stuck domain (or a host another workspace verified) never stops the sweep.
+          warn("tenancy: custom domain re-check failed", {
+            error: e instanceof Error ? e.name : "unknown",
+          });
+        }
+      }
+      return { checked };
     }),
 );

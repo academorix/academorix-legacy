@@ -20,6 +20,36 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
+ * Dark-mode field borders (WCAG 1.4.11, row 3.7). The shared theme keeps fields borderless and
+ * filled, and in dark mode the filled field barely separates from the page, so inputs, selects,
+ * textareas, checkboxes and radios read as blank space. The console draws a 1px edge in the
+ * muted tone (>= 3:1 against both the page and the field fill; the theme's `border` token is
+ * only ~1.7:1 and is not used), brighter on hover and in the accent on focus. Console-only: the
+ * light mode, the landing and the app stay as the shared theme defines them.
+ * scripts/dark-field-borders.test.mjs gates these contrasts against the dark palette.
+ */
+.dark,
+[data-theme="dark"] {
+  --field-border-width: 1px;
+  --field-border: var(--muted);
+  --field-border-hover: var(--foreground);
+  --field-border-focus: var(--accent);
+}
+
+/*
+ * The Academorix product mark (row 20.4): fixed brand colours, never the academy's. `--mark` is
+ * tenant-owned (the academy accent), so the wordmark reads this instead: brand primitives from
+ * @academorix/brand/tokens.css, which the tenant runtime never rewrites.
+ */
+:root {
+  --brand-mark: var(--grass-volt);
+}
+.dark,
+[data-theme="dark"] {
+  --brand-mark: var(--volt);
+}
+
+/*
  * Fonts are self-hosted through @fontsource (imported in src/main.tsx) under their family
  * names; point the brand's font variables at them. Everything else (colours, radius,
  * motion, elevation) comes from the brand tokens unchanged.
@@ -100,11 +130,25 @@ body {
   font: var(--display);
   letter-spacing: var(--display-letter-spacing);
   text-transform: uppercase;
+  /* Arabic: the display face (Changa via --font-display) upright — no case, no tracking, a taller line. */
+  &:lang(ar) {
+    font-style: normal;
+    line-height: 1.3;
+    text-transform: none;
+    letter-spacing: 0;
+  }
 }
 @utility type-title {
   font: var(--title);
   letter-spacing: var(--title-letter-spacing);
   text-transform: uppercase;
+  /* Arabic: the display face (Changa via --font-display) upright — no case, no tracking, a taller line. */
+  &:lang(ar) {
+    font-style: normal;
+    line-height: 1.3;
+    text-transform: none;
+    letter-spacing: 0;
+  }
 }
 @utility type-h1 {
   font: var(--h1);
@@ -180,7 +224,7 @@ body {
 }
 
 /*
- * Bidi (TASKS.md → RTL rules). Content that is inherently left-to-right keeps its own order
+ * Bidi (docs/standards/console-conventions.md → RTL rules). Content that is inherently left-to-right keeps its own order
  * inside Arabic: keyboard shortcuts (⌘K, not K⌘), phone numbers (digit groups would otherwise
  * run right-to-left), emails and URLs — in inputs and in links. `unicode-bidi: isolate` keeps
  * each one from reordering the Arabic sentence around it. Labels, placeholders' fields and
@@ -452,7 +496,8 @@ body {
   --surface-hover: color-mix(in oklab, var(--foreground) 6%, var(--surface));
   --surface-selected: color-mix(in oklab, var(--accent) 28%, var(--surface));
 }
-.dark {
+.dark,
+[data-theme="dark"] {
   --surface-hover: color-mix(in oklab, var(--foreground) 9%, var(--surface));
   --surface-selected: color-mix(in oklab, var(--accent) 24%, var(--surface));
 }
@@ -462,41 +507,22 @@ body {
 }
 
 /*
- * Settings domain accents (spec 056): one accent colour per settings domain, used in the hero
- * band (4px bar, 10% tint background). Each colour must have at least 4.5:1 contrast against
- * --foreground on its 10% tint (checked in theming test).
+ * Settings domain accents (spec 056): the 4px bar on a settings page hero. Decorative only;
+ * the page title carries the meaning.
  */
 :root {
-  /* Account: volt brand colour (already WCAG-AA on chalk, safe on a soft tint) */
   --settings-accent-account: var(--volt);
-  /* People: grass-volt (warmer green for people/team contexts) */
   --settings-accent-people: var(--grass-volt);
-  /* Money: amber (financial, warm tone) */
   --settings-accent-money: var(--amber);
-  /* Communication: ink (neutral, communications/channels) */
   --settings-accent-communication: var(--ink);
-  /* Safety: signal (alert, safeguarding/security) */
   --settings-accent-safety: var(--signal);
-  /* Data: graphite (neutral data/settings) */
   --settings-accent-data: var(--graphite);
 }
-.dark {
-  /* Dark theme: the brand colours stay the same; volt and grass-volt are bright enough
-     on a dark 10% tint, amber/signal are adjusted slightly for dark-mode contrast. */
-  --settings-accent-account: var(--volt);
-  --settings-accent-people: var(--grass-volt);
-  --settings-accent-money: oklch(0.75 0.15 75); /* lighter amber for dark mode */
+.dark,
+[data-theme="dark"] {
+  /* ink and graphite vanish on a dark surface. */
   --settings-accent-communication: var(--chalk);
-  --settings-accent-safety: oklch(0.7 0.18 25); /* lighter signal red for dark mode */
   --settings-accent-data: var(--chalk);
-}
-@theme inline {
-  --color-settings-accent-account: var(--settings-accent-account);
-  --color-settings-accent-people: var(--settings-accent-people);
-  --color-settings-accent-money: var(--settings-accent-money);
-  --color-settings-accent-communication: var(--settings-accent-communication);
-  --color-settings-accent-safety: var(--settings-accent-safety);
-  --color-settings-accent-data: var(--settings-accent-data);
 }
 
 /* HeroUI paints hover at 50% default and selected at 10% surface — selection was invisible. */
@@ -578,4 +604,54 @@ body {
 }
 .loading-delayed {
   animation: loading-delayed-in 100ms ease-out 150ms both;
+}
+
+/*
+ * Polish baseline (row 3.17), set once for the whole console.
+ *
+ * Reduced motion: HeroUI's own components honour `motion-reduce`, but the console's Tailwind
+ * `transition-*` / `animate-*` utilities and its own keyframes do not. Under the OS setting every
+ * drawer, toast, hover and skeleton change lands at once; progress indicators keep turning
+ * (slowly), because a frozen spinner reads as a hang.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  :is(.spinner, .spinner *, [role="progressbar"] *, .button[data-pending]::before) {
+    animation-duration: 2s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/*
+ * Visible focus for every keyboard stop HeroUI does not style itself (plain links, row buttons,
+ * `tabIndex` cards). `:where` keeps it at zero specificity, so a component's own focus ring
+ * always wins and only the bare ones fall back to this one.
+ */
+@layer base {
+  :where(
+    a[href],
+    button,
+    summary,
+    [role="button"],
+    [role="link"],
+    [tabindex]:not([tabindex="-1"])
+  ):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+/* Figures line up: digits in table cells and description lists take equal widths, so amounts,
+   counts and times align down a column (`type-data` does the same for inline figures). */
+@layer base {
+  :is(.table__cell, dd) {
+    font-variant-numeric: tabular-nums;
+  }
 }

@@ -105,6 +105,11 @@ translation or round-trip problem; `pnpm test` runs the same checks without writ
 | `seed/library.ndjson`             | the resource library, EN + AR (posts, guides, templates, webinars, help articles, changelog: 52) + 26 `translation.metadata`                         | `--missing` |
 | `seed/case-studies-drafts.ndjson` | 3 **illustrative** case studies as unpublished drafts (`drafts.caseStudy-…`, `status: draft`, `illustrative: true`). Never publish them as they are. | `--missing` |
 
+`pnpm seed:help` writes `seed/help.ndjson` (import with `--missing`): the in-app help library —
+18 console nav sections + 3 persona apps as `helpCategory`, 81 console page topics + 14 mobile
+persona-tab topics as `helpTopic`, each in EN / AR / RU, built from the console page-help and tab
+story copy in `packages/figentra/i18n/locales`. After the import editors own them in the Studio.
+
 Arabic page copy comes from the dictionaries in `apps/web/lib/marketing/content/ar/*` (English
 text → Arabic; titleMarks keyed by English title). Library documents are translated as whole
 documents (`apps/web/lib/marketing/content/library/*`, same slug, `-ar` id suffix). Legal drafts

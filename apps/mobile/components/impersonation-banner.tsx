@@ -1,5 +1,5 @@
 import { useExitSupportSession, useSupportSession } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Button, useThemeColor } from "heroui-native";
 import { Headset, ShieldAlert } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";

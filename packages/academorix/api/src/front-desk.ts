@@ -107,6 +107,8 @@ export interface DeskCheckInInput extends Idempotent {
   eventId: Id<"event">;
   athleteIds: readonly Id<"athlete">[];
   stage: DeskStage;
+  /** When the desk saw it (offline replay); the server bounds it to 12 h past / 5 min future. */
+  observedAt?: string;
 }
 
 export interface WalkInMatch {
@@ -147,6 +149,31 @@ export interface VisitorLog {
 }
 
 export interface CheckInVisitorInput extends Idempotent, VisitorDraft {}
+
+/** A check-in gate (attendance's `gates`): a door / reader at a branch. */
+export interface CheckInGate {
+  id: string;
+  label: string;
+  scopePath: string;
+}
+
+/** A band / card / QR read at a gate — the staff phone (NFC or camera) or a fixed reader. */
+export interface GateCheckInInput extends Idempotent {
+  /** The credential's UID as read (any case, with or without `:` separators). */
+  uid: string;
+  gateId: string;
+}
+
+/** checked_in · already (repeat tap / marked) · no_session · refused (lost / revoked band). */
+export type GateCheckInOutcome = "checked_in" | "already" | "no_session" | "refused";
+
+export interface GateCheckInResult {
+  outcome: GateCheckInOutcome;
+  holderKind: string;
+  holderId: string;
+  eventId: string | null;
+  credentialStatus: string;
+}
 
 export interface DayPassVenueView extends DayPassVenue {
   date: IsoDate;
@@ -285,6 +312,10 @@ export interface FrontDeskApi {
   /** Pickup at the desk: safety's `verifyPickup` rules (unknown person ⇒ blocked + alert). */
   deskVerifyPickup(input: VerifyPickupInput): Promise<VerifyPickupResult>;
   walkInLookup(query: { q: string }): Promise<readonly WalkInMatch[]>;
+  /** Active gates the caller can see (attendance `GET /attendance/gates`). */
+  checkInGates(): Promise<readonly CheckInGate[]>;
+  /** A tap at a gate: marks the holder present on today's session (`POST /attendance/check-in`). */
+  gateCheckIn(input: GateCheckInInput): Promise<GateCheckInResult>;
 
   // visitors + day passes
   visitorLog(query?: { date?: IsoDate }): Promise<VisitorLog>;

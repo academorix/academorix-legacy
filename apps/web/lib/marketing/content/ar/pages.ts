@@ -93,13 +93,7 @@ export const STRINGS: Record<string, string> = {
   "One thing to work on next": "أمر واحد للعمل عليه لاحقاً",
   "A weekly digest, EN or AR": "ملخّص أسبوعي، بالعربية أو الإنجليزية",
   "Explore Academorix AI": "استكشف ذكاء Academorix",
-  "Estimate the difference": "قدّر الفرق",
-  "What would a calmer week be worth?": "كم يساوي أسبوع أهدأ؟",
-  "Move the sliders to your academy. The maths and its assumptions are right there — nothing hidden, nothing promised.":
-    "حرّك المؤشرات لتناسب أكاديميتك. الحساب وافتراضاته أمامك — لا شيء مخفي، ولا وعود.",
   AED: "AED",
-  "Illustrative estimate only — not a quote or a guarantee. Your results depend on how your academy runs today.":
-    "تقدير توضيحي فقط — ليس عرض سعر ولا ضماناً. نتائجك تعتمد على طريقة عمل أكاديميتك اليوم.",
   "Why switch": "لماذا الانتقال",
   "Academorix vs the usual toolkit": "Academorix مقابل الأدوات المعتادة",
   "Most academies run on spreadsheets and group chats, or on gym software built for memberships rather than athletes.":
@@ -282,6 +276,13 @@ export const STRINGS: Record<string, string> = {
     "سجّل الدخول بالحساب الذي دعتك به أكاديميتك",
   "Tell us what works and what doesn't — we read every report":
     "أخبرنا بما ينجح وما لا ينجح — فنحن نقرأ كل بلاغ",
+  Desktop: "سطح المكتب",
+  "The console on your desktop": "لوحة التحكم على جهازك المكتبي",
+  "For academy staff: the same console as the web, in its own window, with automatic updates. Check a download against its SHA-256 checksum before you install it.":
+    "لفريق الأكاديمية: لوحة التحكم نفسها التي على الويب، في نافذتها الخاصة، مع تحديثات تلقائية. تحقّق من الملف الذي نزّلته بمقارنته ببصمة SHA-256 الخاصة به قبل تثبيته.",
+  "SHA-256": "SHA-256",
+  "The desktop app for macOS, Windows and Linux is coming soon. Until then, the console works in any modern browser.":
+    "تطبيق سطح المكتب لأنظمة macOS وWindows وLinux قادم قريباً. وإلى ذلك الحين، تعمل لوحة التحكم في أي متصفح حديث.",
   "Talk to sales, get help, or find out how safeguarding concerns are handled.":
     "تحدّث إلى المبيعات، أو احصل على المساعدة، أو اعرف كيف تُعالَج مخاوف الحماية.",
   "Talk to us": "تحدّث إلينا",
@@ -333,6 +334,7 @@ export const STRINGS: Record<string, string> = {
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */
 export const MARKS: Record<string, string> = {
+  "The console on your desktop": "جهازك المكتبي",
   "Try it free, then grow into it": "انمُ معه",
   "Every sport. One academy.": "واحدة",
   "From sign-up to receipt, one thread": "خيط واحد",

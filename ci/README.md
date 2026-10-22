@@ -1,12 +1,12 @@
 # CI
 
-The CI host is not decided yet (docs/STATUS.md §6, 🔒). The pipeline is written as **GitHub Actions**
+The CI host is not decided yet (REMAINING-TASKS.md 13.13, 🔒). The pipeline is written as **GitHub Actions**
 in `.github/workflows/`; everything a job actually does is a `pnpm` script, so porting to
 GitLab CI is a translation of triggers, caching and the secret step — not of logic.
 
 | Workflow        | Trigger                   | Does                                                                                                                                                                                                                  |
 | --------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`        | PR, push to `main`        | the figentra platform gate (`figentra/enterprise-ci-cd` `gate.yml@v1`): `figentra validate` → `collect` → `plan` → verify per affected member. What each member runs is declared in its `figentra.yaml` (console, web, studio, pitch, services); previews, staging and production promotion follow from the same manifests once the platform's build/deploy workflows are published. Locally: `figentra ci` |
+| `ci.yml`        | PR, push to `main`        | the figentra platform gate (`figentra/platform` `gate.yml@v1`): `figentra validate` → `collect` → `plan` → verify per affected member. What each member runs is declared in its `figentra.yaml` (console, web, studio, pitch, services); previews, staging and production promotion follow from the same manifests once the platform's build/deploy workflows are published. Locally: `figentra ci` |
 | `backend.yml`   | PR, push to `main`, manual | `encore test`, then the Encore Cloud staging rollout (unchanged until the platform's Wave 3)                                                                                                                         |
 | `api-e2e.yml`   | see file                  | API end-to-end suite (unchanged)                                                                                                                                                                                       |
 | `release.yml`   | push to `main`; manual    | push: changesets "Version Packages" PR only. Manual: EAS Build production (env `mobile-production`) → EAS Submit. Web members and the backend are not deployed here any more                                         |
@@ -18,7 +18,14 @@ policy; a manifest can never relax it).
 Domains and the full pipeline picture: `docs/staging.md`.
 
 Scripts in this folder: `scripts/console-bundle-budget.mjs` (`pnpm budget:console`) — gzip budget
-for the console build, set at measured size + 10% on 2026-09-28.
+for the console build (initial load, total tripwire, largest chunk; numbers and their history in
+`scripts/console-bundle-budget.json`). Chained onto the console `build` script, so the CI `build` check
+fails when the initial load goes over. Owner decision 2026-10-18 (row 3.8): the initial budget is locked
+at the current size and ratchets down 5 % per console release — `pnpm version-packages` runs `--ratchet`,
+so the "Version Packages" PR carries the lower budget; `--lock` after a build tightens it to the measured
+size (never raises it).
+`scripts/console-no-fixtures.mjs` — scans `apps/console/dist` for fixture/demo markers; chained onto the console `build` script, so every build (and the CI `build` check) fails on a hit.
+`scripts/check-query-keys.mjs` — ratchet against hand-written query keys (`queryKey: [...]`, `get/setQueryData([...])`) and `newIdempotencyKey()` outside `generated/` (row 14.7); today's sites are frozen in `scripts/query-keys-baseline.json`, which may only shrink (`--write` after moving a file onto generated hooks). Part of the api, console, mobile and operator `lint`.
 
 **App-owned vs manifest-owned config.** A file the tool also reads outside CI stays in the app and the
 platform only validates it: `wrangler.jsonc`, `open-next.config.ts`, `tests/e2e/playwright.config.ts`
@@ -27,8 +34,9 @@ platform only validates it: `wrangler.jsonc`, `open-next.config.ts`, `tests/e2e/
 `build.out_dir`, no secret-looking `vars`). What only CI reads lives in the member's `figentra.yaml`:
 the Lighthouse budgets under `checks.config.lighthouse` (there is no `lighthouserc.json` any more), the
 axe routes under `checks.config.a11y` (`package: @academorix/e2e` — the `a11y` / `a11y-rtl` Playwright
-projects in `tests/e2e/a11y/`). The console size budget is still the script above until the platform plans
-`size` from `check-size`.
+projects in `tests/e2e/a11y/`). The gate's `size` check runs size-limit
+over the console build with the total and largest-chunk budgets from `apps/console/figentra.yaml`
+(`checks.config.size`); the initial-load budget stays in the script above, run by `build`.
 
 ## Secrets
 
@@ -49,7 +57,7 @@ Connect API key, Play service account) are uploaded to EAS by a human, not kept 
 2. Cloudflare API token from the `Academorix` account (Workers + DNS edit) and `CLOUDFLARE_ACCOUNT_ID`
    into Infisical `/ci` (`staging` and `prod`). The Workers (`academorix-web`, `academorix-web-staging`,
    `academorix-console`, `academorix-console-staging`) are created by the first deploy.
-3. Infisical: machine identity with **OIDC auth** trusting this repo (`repo:academorix/academorix:*`),
+3. Infisical: machine identity with **OIDC auth** trusting this repo (`repo:figentra/academorix:*`),
    read access to `/ci`; set the repo variables `INFISICAL_IDENTITY_ID`, `INFISICAL_PROJECT_SLUG` (and `TURBO_TEAM`).
 4. GitHub environments: `production` (**required reviewer** — gates every production deploy) and
    `mobile-production` (**required reviewers** — the EAS Build approval gate). `staging` needs none.

@@ -1,6 +1,7 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { AdminAthleteDetail, GuardianView } from "@academorix/api";
 import { useSetConsents, useUpsertGuardianLink } from "@academorix/api/react";
-import { channelLabel, CONSENT_KINDS, initials, type ConsentKind } from "@academorix/domain";
+import { channelLabel, CONSENT_KINDS, type ConsentKind } from "@academorix/domain";
 import { ChevronRight, CircleCheck, CircleXmark, Envelope, Handset, Plus } from "@gravity-ui/icons";
 import { Button, Switch } from "@heroui/react";
 import { errorSentence, notify } from "@/components/platform/notify";
@@ -12,7 +13,7 @@ import { useT } from "@/lib/i18n";
 import { StackedDrawer, useStackedOverlay } from "../drawer";
 import { CreateFlow } from "../flows/create-flow";
 import { formatDate } from "../format";
-import { InitialsAvatar } from "../ui";
+import { RoleAvatar } from "../role-avatar";
 import {
   GUARDIAN_STACK_ID,
   GuardianBadges,
@@ -75,9 +76,12 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
         {t("console.athletes.guardians.hint")}
       </TabHeader>
       {detail.guardians.length === 0 ? (
-        <p className="type-small rounded-md bg-surface-secondary px-3 py-3 text-muted">
-          {t("console.athletes.guardians.empty")}
-        </p>
+        <EmptyState
+          className="py-6"
+          pictogram="guardian"
+          title={t("console.athletes.guardians.empty")}
+          why={t("console.athletes.guardians.emptyWhy")}
+        />
       ) : (
         <ul className="space-y-3">
           {detail.guardians.map((g) => (
@@ -88,7 +92,7 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
                 type="button"
                 onClick={() => openGuardian(g)}
               >
-                <InitialsAvatar className="size-10 shrink-0 text-sm" text={initials(g.user)} />
+                <RoleAvatar className="size-10" name={name(g)} role="guardian" />
                 <span className="min-w-0 flex-1 space-y-1.5">
                   <span className="flex flex-wrap items-center gap-2 font-semibold">
                     {name(g)}
@@ -268,7 +272,12 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
           : t("console.athletes.consents.byGuardianFamily")}
       </TabHeader>
       {detail.guardians.length === 0 ? (
-        <p className="type-small text-muted">{t("console.athletes.guardians.empty")}</p>
+        <EmptyState
+          className="py-6"
+          pictogram="guardian"
+          title={t("console.athletes.guardians.empty")}
+          why={t("console.athletes.consents.emptyWhy")}
+        />
       ) : (
         <div className="space-y-3">
           {detail.guardians.map((g) => (
@@ -300,9 +309,11 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
                         isSelected={pending[`${g.userId}-${k}`] ?? g.consents[k]}
                         onChange={(on) => record(g, k, on)}
                       >
-                        <Switch.Control>
-                          <Switch.Thumb />
-                        </Switch.Control>
+                        <Switch.Content>
+                          <Switch.Control>
+                            <Switch.Thumb />
+                          </Switch.Control>
+                        </Switch.Content>
                       </Switch>
                     ) : (
                       <Granted on={g.consents[k]} />

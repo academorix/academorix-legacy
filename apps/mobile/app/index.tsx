@@ -2,6 +2,7 @@ import { useMySecurity, useOnboardingSummary } from "@academorix/api/react";
 import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
 
+import { HomeRedirect } from "@/lib/deep-link-runtime";
 import { useFirstRunFlag } from "@/lib/first-run-store";
 import { PERSONAS } from "@/lib/persona";
 import { useSession } from "@/lib/session";
@@ -30,6 +31,8 @@ export default function Index() {
     if (seen === null) return null; // reading the device flag
     return <Redirect href={seen ? "/sign-in" : "/welcome"} />;
   }
+  // A platform operator suspended the academy (row 2.41): explain before anything else loads.
+  if (me?.academySuspended) return <Redirect href="/suspended" />;
   // First run (spec 057 §6.3): academy pick → personal journey → arrival → home. Wait for the
   // summary and the device flag so nothing flashes before home.
   const multi = (me?.memberships.length ?? 0) >= 2;
@@ -43,5 +46,6 @@ export default function Index() {
   if (summary.data?.personal.autoOpen) return <Redirect href="/onboarding" />;
   if (summary.data?.arrival?.autoOpen)
     return <Redirect href={{ pathname: "/onboarding", params: { journey: "arrival" } }} />;
-  return <Redirect href={PERSONAS[persona].root} />;
+  // A link or notification opened before sign-in resumes here (spec 050, 16.4).
+  return <HomeRedirect home={PERSONAS[persona].root} />;
 }

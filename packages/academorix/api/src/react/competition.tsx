@@ -89,3 +89,7 @@ export const useFixture = (id: Id<"fixture"> | null | undefined) => {
 export const useCreateCompetition = () => useCompetitionWrite("createCompetition");
 export const useEnterFixtureResult = () => useCompetitionWrite("enterFixtureResult");
 export const useRescheduleFixture = () => useCompetitionWrite("rescheduleFixture");
+export const useCancelFixture = () => useCompetitionWrite("cancelFixture");
+export const useArchiveCompetition = () => useCompetitionWrite("archiveCompetition");
+export const useAddCompetitionEntry = () => useCompetitionWrite("addCompetitionEntry");
+export const useWithdrawCompetitionEntry = () => useCompetitionWrite("withdrawCompetitionEntry");

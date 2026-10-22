@@ -7,12 +7,15 @@
  * is "2 months free" shown per month, with per-athlete overage above each plan's allowance and
  * an online payment fee per plan.
  *
- * Every amount is integer minor units, per currency (not FX-converted at runtime). AED comes from
- * the platform price list in `@academorix/domain` (`ACADEMY_PLANS`); SAR uses the same numbers;
- * USD is authored from the AED peg (÷ 3.6725, whole dollars; yearly = monthly × 10 ÷ 12, rounded
- * down). Plan names and limits (athletes, branches, staff logins), the trial length and the trial
- * plan come from the same module, so the landing cannot drift from what the backend enforces. The
- * overage rate, payment fee and storage are landing-only commercial terms, authored here.
+ * Every amount is integer minor units, per currency (not FX-converted at runtime). AED, SAR and
+ * the Gulf currencies (QAR / KWD / BHD / OMR, owner decision 2026-10-18) come from the price book
+ * version in force in `@academorix/domain` (`PRICE_BOOK_VERSIONS`), the same list academies are
+ * billed on; USD is authored from the AED peg (÷ 3.6725, whole dollars; yearly = monthly × 10 ÷
+ * 12, rounded down). Plan names and limits (athletes, branches, staff logins), the trial length
+ * and the trial plan come from the same module, so the landing cannot drift from what the backend
+ * enforces; so do the payment fee and storage (row 20.40, `scripts/pricing-catalogue.test.mjs`
+ * checks it). The
+ * overage rate is a landing-only commercial term, authored here.
  *
  * Figentra Technologies FZ-LLC is not VAT-registered: wherever prices are shown, the copy says
  * VAT is not currently charged (`VAT_NOTE`).
@@ -23,27 +26,65 @@ import {
   MOST_POPULAR_PLAN,
   TRIAL_DAYS,
   TRIAL_PLAN,
-  academyPlanAnnualMonthlyPrice,
-  academyPlanMonthlyPrice,
+  priceBookVersionAt,
+  quotedMonthlyMinor,
+  quotedPeriodMinor,
   type AcademyPlanId,
+  type PriceQuote,
 } from "@academorix/domain";
 
 import { START_TRIAL_HREF } from "../../site";
 import type { PageDoc, PriceTable, PricingCell } from "../schema";
 
-/** Minor units per currency, e.g. `p(3_00, 3_00, 1_00)` = AED 3 / SAR 3 / USD 1. */
-const p = (AED: number, SAR: number, USD: number): PriceTable => ({ AED, SAR, USD });
+/** The currencies the price book carries for the Gulf (`high`) book, in the page's order. */
+const BOOK_CURRENCIES = ["AED", "SAR", "QAR", "KWD", "BHD", "OMR"] as const;
 
-/** A plan's monthly price: AED (and SAR) from the platform price list, `usd` in cents. */
-const monthly = (plan: AcademyPlanId, usd: number): PriceTable => {
-  const aed = academyPlanMonthlyPrice(plan).amountMinor;
-  return p(aed, aed, usd);
+/** The price book version in force when the page is built. */
+const BOOK_VERSION = priceBookVersionAt(new Date()).version;
+
+/** A price table from the price book (`amount` per quote) plus the authored `usd` in cents. */
+const fromBook = (usd: number, amount: (q: PriceQuote) => number | null): PriceTable => {
+  const table: PriceTable = { AED: 0, SAR: 0, USD: usd };
+  for (const currency of BOOK_CURRENCIES) {
+    const minor = amount({ book: "high", version: BOOK_VERSION, currency });
+    if (minor === null) throw new Error(`price book v${BOOK_VERSION} has no ${currency} price`);
+    table[currency] = minor;
+  }
+  return table;
 };
 
-/** A plan's per-month price on yearly billing: AED (and SAR) from the price list, `usd` in cents. */
-const yearly = (plan: AcademyPlanId, usd: number): PriceTable => {
-  const aed = academyPlanAnnualMonthlyPrice(plan).amountMinor;
-  return p(aed, aed, usd);
+/** A plan's monthly price from the price book, `usd` in cents. */
+const monthly = (plan: AcademyPlanId, usd: number): PriceTable =>
+  fromBook(usd, (q) => quotedMonthlyMinor(q, plan));
+
+/** A plan's per-month price on yearly billing (a year of the book's price / 12), `usd` in cents. */
+const yearly = (plan: AcademyPlanId, usd: number): PriceTable =>
+  fromBook(usd, (q) => {
+    const year = quotedPeriodMinor(q, plan, "year");
+    return year === null ? null : year / 12;
+  });
+
+/** Gulf overage points beside AED / SAR, in minor units (three decimals for KWD / BHD / OMR). */
+type Gulf = Pick<Required<PriceTable>, "QAR" | "KWD" | "BHD" | "OMR">;
+
+/** Per-athlete overage, a landing-only commercial term: AED (= SAR), the Gulf points (row 5.16) and USD. */
+const p = (aed: number, gulf: Gulf, USD: number): PriceTable => ({
+  AED: aed,
+  SAR: aed,
+  ...gulf,
+  USD,
+});
+
+/** A plan's file storage in GB from the platform price list (null = unlimited). */
+const storageGb = (plan: AcademyPlanId): number | null => {
+  const bytes = ACADEMY_PLANS[plan].storageBytes;
+  return bytes === null ? null : bytes / 1024 ** 3;
+};
+
+/** A plan's monthly AI credits from the platform price list ("2,000", "Unlimited"). */
+const aiCredits = (plan: AcademyPlanId): string => {
+  const n = ACADEMY_PLANS[plan].aiCreditsPerMonth;
+  return n === null ? "Unlimited" : n.toLocaleString("en-US");
 };
 
 /** "1 branch" / "2 branches". */
@@ -96,7 +137,7 @@ export const PRICING_PAGES: PageDoc[] = [
     title: "Pricing",
     seo: {
       title: "Pricing",
-      description: `Four plans for sports academies, Starter to Enterprise, in AED, SAR or USD, and a ${TRIAL_DAYS}-day free trial. Coach, family and athlete apps in every plan.`,
+      description: `Four plans for sports academies, Starter to Enterprise, in Gulf currencies or USD, and a ${TRIAL_DAYS}-day free trial. Coach, family and athlete apps in every plan.`,
     },
     sections: [
       {
@@ -124,6 +165,30 @@ export const PRICING_PAGES: PageDoc[] = [
             taxNote: "Prices in Saudi riyals.",
           },
           {
+            currency: "QAR",
+            label: "QAR",
+            region: "Qatar",
+            taxNote: "Prices in Qatari riyals.",
+          },
+          {
+            currency: "KWD",
+            label: "KWD",
+            region: "Kuwait",
+            taxNote: "Prices in Kuwaiti dinars.",
+          },
+          {
+            currency: "BHD",
+            label: "BHD",
+            region: "Bahrain",
+            taxNote: "Prices in Bahraini dinars.",
+          },
+          {
+            currency: "OMR",
+            label: "OMR",
+            region: "Oman",
+            taxNote: "Prices in Omani rials.",
+          },
+          {
             currency: "USD",
             label: "USD",
             region: "Other regions",
@@ -138,9 +203,9 @@ export const PRICING_PAGES: PageDoc[] = [
             monthly: monthly("starter", 68_00),
             yearly: yearly("starter", 56_00),
             ...limits("starter"),
-            overage: p(3_00, 3_00, 1_00),
-            paymentFeeBps: 150,
-            storageGb: 10,
+            overage: p(3_00, { QAR: 3_00, KWD: 250, BHD: 310, OMR: 310 }, 1_00),
+            paymentFeeBps: ACADEMY_PLANS.starter.payFeeBps,
+            storageGb: storageGb("starter"),
             features: [
               "Schedule & attendance",
               "Family, coach & athlete apps",
@@ -150,7 +215,7 @@ export const PRICING_PAGES: PageDoc[] = [
               "Memberships & payment plans",
               "Coach Studio (tactics)",
               "Your crest & colours in the apps",
-              "AI assistants",
+              "AI assistants (beta)",
               "Email support",
             ],
             cta: { label: "Start free trial", href: `${START_TRIAL_HREF}?plan=starter` },
@@ -162,9 +227,9 @@ export const PRICING_PAGES: PageDoc[] = [
             monthly: monthly("pro", 122_00),
             yearly: yearly("pro", 101_00),
             ...limits("pro"),
-            overage: p(2_00, 2_00, 50),
-            paymentFeeBps: 100,
-            storageGb: 50,
+            overage: p(2_00, { QAR: 2_00, KWD: 170, BHD: 200, OMR: 210 }, 50),
+            paymentFeeBps: ACADEMY_PLANS.pro.payFeeBps,
+            storageGb: storageGb("pro"),
             features: [
               "Everything in Starter",
               "Trials, leads & waitlist",
@@ -185,9 +250,9 @@ export const PRICING_PAGES: PageDoc[] = [
             monthly: monthly("business", 218_00),
             yearly: yearly("business", 181_00),
             ...limits("business"),
-            overage: p(1_50, 1_50, 40),
-            paymentFeeBps: 75,
-            storageGb: 200,
+            overage: p(1_50, { QAR: 1_50, KWD: 130, BHD: 150, OMR: 160 }, 40),
+            paymentFeeBps: ACADEMY_PLANS.business.payFeeBps,
+            storageGb: storageGb("business"),
             features: [
               "Everything in Pro",
               "Multi-branch & regions",
@@ -210,7 +275,7 @@ export const PRICING_PAGES: PageDoc[] = [
             ...limits("enterprise"),
             overage: null,
             paymentFeeBps: null,
-            storageGb: null,
+            storageGb: storageGb("enterprise"),
             features: [
               "Everything in Business",
               "SSO & choice of data location",
@@ -288,7 +353,10 @@ export const PRICING_PAGES: PageDoc[] = [
             rows: [
               row("Trials, leads & waitlist", false, true, true, true),
               row("Private sessions", false, true, true, true),
-              row("AI assistants", true, true, true, true),
+              row(
+                "AI credits a month (beta)",
+                ...(["starter", "pro", "business", "enterprise"] as const).map(aiCredits),
+              ),
               row("Reports", "Basic", "Full", "Full + export", "Custom"),
               row("Footbar & wearables", false, "Add-on", "Add-on", true),
             ],
@@ -379,7 +447,7 @@ export const PRICING_PAGES: PageDoc[] = [
           },
           {
             q: "Which currency will we be billed in, and is VAT included?",
-            a: `Academies in the UAE are billed in AED, in Saudi Arabia in SAR, and elsewhere in USD. ${VAT_NOTE}`,
+            a: `Academies are billed in their local currency in the UAE (AED), Saudi Arabia (SAR), Qatar (QAR), Kuwait (KWD), Bahrain (BHD) and Oman (OMR), and elsewhere in USD. ${VAT_NOTE}`,
           },
           {
             q: "Is there a setup fee?",

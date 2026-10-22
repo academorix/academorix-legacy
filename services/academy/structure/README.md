@@ -1,7 +1,10 @@
-# structure — organizations, branches, seasons
+# structure — organizations, branches, regions
 
-Organization hierarchy and season management. A team IS a scope node (tenancy owns
-the tree); structure keeps the profile, seasons, registration windows and age rules.
+Organization hierarchy read model. A team IS a scope node (tenancy owns the tree); structure
+keeps a profile mirror. **Seasons, registration windows, age rules and the rollover are owned by
+tenancy** (`services/platform/tenancy`: `console.ts`, `seasons-rules.ts`) — one `structure_seasons`,
+the one the console, `tenantContext` and `season-changed` use (row 2.40; migration
+`2_drop_seasons` removed this service's unused copies).
 
 ## Run
 
@@ -17,23 +20,16 @@ pnpm --filter @academorix/backend test  # includes structure.*
 | `structure_regions` | no | tax/currency zones |
 | `structure_organizations` | no | multi-academy groups |
 | `structure_branches` | no | locations |
-| `structure_seasons` | no | containers for teams |
-| `structure_registration_windows` | no | enrollment periods |
-| `structure_age_rules` | no | eligibility cut-offs |
-| `structure_team_profiles` | no | local read model |
+| `structure_team_profiles` | no | local read model; `season_id` is tenancy's season |
+| `structure_custom_attributes` | no | academy-defined enrollment fields (row 2.52b); values live in people's enrollment `attributes`; archived, never deleted |
 
 ## Events
 
 - `structure-changed` (organization/branch/team created/moved)
-- `season-changed` (season created/status changed)
-- `window-changed` (registration window open/changed/closed)
-- `age-rule-changed` (age rule created/updated)
 
 ## Endpoints
 
 - `adminStructure` — list organizations and regions
-- `adminSeasons` — list seasons
-- `createSeason` — create a new season
-- `updateSeasonStatus` — transition season status
-- `upsertRegistrationWindow` — create/update registration window
-- `upsertAgeRule` — create/update age rule
+- `listCustomAttributes` / `createCustomAttribute` / `updateCustomAttribute` / `archiveCustomAttribute` —
+  custom fields (`/structure/custom-attributes`); reads: any member, writes: `structure.edit`, idempotent + audited
+- private demo-world writers / purge / coverage (`demo-data.ts`, `demo-purge.ts`)

@@ -1,5 +1,9 @@
+import type { AvatarRole } from "@academorix/domain";
 import { Avatar as HeroAvatar } from "heroui-native";
 
+import { cachedImageSource } from "@/lib/image-cache";
+
+import { RoleAvatar } from "./role-avatar";
 import { Image } from "./styled";
 
 /**
@@ -7,33 +11,38 @@ import { Image } from "./styled";
  * library size only picks the fallback's base type scale.
  */
 const SIZES = {
-  sm: { hero: "sm", box: "size-8", text: "text-xs" },
-  md: { hero: "md", box: "size-11", text: "text-sm" },
-  lg: { hero: "lg", box: "size-16", text: "text-xl" },
-  xl: { hero: "lg", box: "size-24", text: "text-3xl" },
+  sm: { hero: "sm", box: "size-8" },
+  md: { hero: "md", box: "size-11" },
+  lg: { hero: "lg", box: "size-16" },
+  xl: { hero: "lg", box: "size-24" },
 } as const;
 
 /**
- * Photo when we have one (and photo consent allows), else deterministic initials. Rendered by
- * HeroUI Native's `Avatar`, so a photo that fails to load falls back to the initials.
+ * Photo when we have one (and photo consent allows), else the branded role avatar (ACA-503).
+ * Rendered by HeroUI Native's `Avatar`, so a photo that fails to load falls back to the role
+ * avatar too. The accessible name is always the person's name.
  */
 export function Avatar({
   firstName,
   lastName,
+  role,
   photoUrl,
   size = "md",
   seed,
 }: {
   firstName: string;
   lastName: string;
+  /** Which branded default to show without a photo — `avatarRoleFor(role | persona)`. */
+  role: AvatarRole;
   photoUrl?: string | null;
   size?: keyof typeof SIZES;
   seed?: string;
 }) {
   const s = SIZES[size];
-  const label = `${firstName} ${lastName}`;
-  // Initials stay neutral: programme colours are for tags, calendar tabs and chart series only.
+  const label = `${firstName} ${lastName}`.trim();
+  // The default avatar is per role, not per person: no seeded colours.
   void seed;
+  if (!photoUrl) return <RoleAvatar name={label} role={role} className={s.box} />;
   return (
     <HeroAvatar
       size={s.hero}
@@ -44,18 +53,13 @@ export function Avatar({
       accessible
       accessibilityRole="image"
       accessibilityLabel={label}
-      className={`${s.box} rounded-full ${photoUrl ? "bg-surface-secondary" : "border border-border bg-surface-tertiary"}`}
+      className={`${s.box} rounded-full bg-surface-secondary`}
     >
-      {photoUrl ? (
-        <HeroAvatar.Image source={{ uri: photoUrl }} asChild>
-          <Image className="size-full" contentFit="cover" />
-        </HeroAvatar.Image>
-      ) : null}
-      <HeroAvatar.Fallback
-        animation="disabled"
-        classNames={{ text: `font-body-semibold text-foreground ${s.text}` }}
-      >
-        {`${firstName.charAt(0)}${lastName.charAt(0)}`}
+      <HeroAvatar.Image source={cachedImageSource(photoUrl)} asChild>
+        <Image className="size-full" contentFit="cover" />
+      </HeroAvatar.Image>
+      <HeroAvatar.Fallback animation="disabled">
+        <RoleAvatar name={label} role={role} className="size-full" decorative />
       </HeroAvatar.Fallback>
     </HeroAvatar>
   );

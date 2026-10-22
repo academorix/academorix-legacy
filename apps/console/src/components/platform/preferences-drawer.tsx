@@ -14,7 +14,9 @@ import { useTheme } from "@/lib/theme";
 import { SupportConfirmDialog } from "@/components/help/confirm-dialog";
 import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 
+import { ChoiceCards, DensityPreview, ModePreview, SidebarPreview } from "./choice-cards";
 import { notify } from "./notify";
+import { PrinterPreferences } from "./printer-preferences";
 
 import {
   usePreferences,
@@ -27,7 +29,8 @@ import {
 /*
  * The one Preferences drawer (a bottom sheet on phones) (spec 051 D4, plan §5): appearance, density, sidebar, language,
  * digits, date, time and time zone. Opened from the account menu and the command palette. Choices apply at
- * once; there is nothing to save.
+ * once; there is nothing to save. Visual choices (mode, density, sidebar) are illustrated choice cards
+ * (row 20.34).
  */
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
@@ -112,14 +115,14 @@ export function PreferencesDrawer({
             hint={modeLocked ? t("theming.mode.locked") : undefined}
             label={t("theming.mode.label")}
           >
-            <ViewSegment<"light" | "dark" | "system">
+            <ChoiceCards<"light" | "dark" | "system">
               ariaLabel={t("theming.mode.label")}
+              isDisabled={modeLocked}
               options={(["light", "dark", "system"] as const).map((id) => ({
                 id,
                 label: t(`theming.mode.${id}`),
-                isDisabled: modeLocked,
+                preview: <ModePreview mode={id} />,
               }))}
-              size="sm"
               value={output.mode}
               onChange={(mode) => setAppearance({ mode })}
             />
@@ -134,13 +137,13 @@ export function PreferencesDrawer({
             hint={t("setting.appearance.density.description")}
             label={t("setting.appearance.density")}
           >
-            <ViewSegment<Density>
+            <ChoiceCards<Density>
               ariaLabel={t("setting.appearance.density")}
               options={(["comfortable", "compact", "dense"] as const).map((id) => ({
                 id,
                 label: opt(`setting.option.density.${id}`, id),
+                preview: <DensityPreview density={id} />,
               }))}
-              size="sm"
               value={prefs.density}
               onChange={(v) => setPreference("density", v)}
             />
@@ -149,13 +152,13 @@ export function PreferencesDrawer({
             hint={t("setting.appearance.sidebar.description")}
             label={t("setting.appearance.sidebar")}
           >
-            <ViewSegment<SidebarMode>
+            <ChoiceCards<SidebarMode>
               ariaLabel={t("setting.appearance.sidebar")}
               options={(["auto", "expanded", "collapsed"] as const).map((id) => ({
                 id,
                 label: opt(`setting.option.sidebar.${id}`, id),
+                preview: <SidebarPreview mode={id} />,
               }))}
-              size="sm"
               value={prefs.sidebar}
               onChange={(v) => setPreference("sidebar", v)}
             />
@@ -165,7 +168,10 @@ export function PreferencesDrawer({
               className="w-full"
               hideLabel
               label={t("setting.appearance.locale")}
-              options={languages.map((l) => ({ id: l.code, label: l.nativeLabel }))}
+              options={languages.map((l) => ({
+                id: l.code,
+                label: l.beta ? `${l.nativeLabel} · ${t("common.languageBeta")}` : l.nativeLabel,
+              }))}
               value={locale}
               onChange={(id) => id && setLocale(id as AcademorixLocale)}
             />
@@ -217,6 +223,7 @@ export function PreferencesDrawer({
               onChange={(id) => setPreference("timezone", id ?? "academy")}
             />
           </Row>
+          <PrinterPreferences />
           {toursOn ? (
             <>
               <Row hint={t("tours.prefs.autoplay.hint")} label={t("tours.prefs.autoplay")}>
@@ -230,9 +237,11 @@ export function PreferencesDrawer({
                     )
                   }
                 >
-                  <Switch.Control>
-                    <Switch.Thumb />
-                  </Switch.Control>
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                  </Switch.Content>
                 </Switch>
               </Row>
               <Row hint={t("tours.prefs.replay.hint")} label={t("tours.prefs.title")}>

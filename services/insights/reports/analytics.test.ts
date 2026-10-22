@@ -213,3 +213,133 @@ describe("refund metrics (refund-changed read model)", () => {
     expect(f.refunds.amountMinor.value).toBe(0);
   });
 });
+
+describe("multi-currency (row 2.48): a second-region branch billing in SAR", () => {
+  it("is listed in its own currency, never added to the AED figures", async () => {
+    const before = await reports.financeStats({}, { authData: w.finance });
+    const invoiceId = newPublicId("invoice");
+    const sar = (kind: "issued" | "paid", due: number) =>
+      reports.ingestInvoice({
+        version: 1,
+        dedupeKey: `sar:${invoiceId}:${kind}`,
+        tenantId: w.tenantId,
+        kind,
+        invoiceId,
+        number: "INV-SAR-1",
+        payerUserId: w.payerUserId,
+        athleteId: w.marina.athletes[0]!,
+        scopePath: w.branch2.path,
+        total: { amountMinor: 50_000, currency: "SAR" },
+        amountDue: { amountMinor: due, currency: "SAR" },
+        dueOn: isoDay(-14),
+        dayOffset: 0,
+        occurredAt: new Date().toISOString(),
+      });
+    await sar("issued", 50_000);
+    await sar("paid", 20_000); // 300.00 SAR in, 200.00 still due (not yet overdue)
+
+    const f = await reports.financeStats({}, { authData: w.finance });
+    expect(f.currency).toBe("AED");
+    expect(f.invoiced.value).toBe(before.invoiced.value);
+    expect(f.collected.value).toBe(before.collected.value);
+    expect(f.overdue.value).toBe(before.overdue.value);
+    expect(f.otherCurrencies).toEqual([
+      { currency: "SAR", invoicedMinor: 50_000, collectedMinor: 30_000, overdueMinor: 0 },
+    ]);
+
+    // A view filter on the AED branch leaves the SAR branch's money out.
+    const b1 = await reports.financeStats({ branchScopeId: w.branch1.id }, { authData: w.finance });
+    expect(b1.otherCurrencies).toEqual([]);
+  });
+});
+
+describe("multi-currency (row 2.48, decision D-2): AED + SAR branches with frozen reporting amounts", () => {
+  // 500.00 SAR at 0.97933333 AED/SAR → 489.67 AED, frozen by commerce when the money moved.
+  // The reports never recompute a rate: they take exactly these frozen amounts.
+  const fx = { currency: "AED", rate: 0.97933333, source: "ecb", fetchedAt: isoDay(1) };
+
+  it("adds the SAR branch's money into the AED totals at the frozen rate", async () => {
+    const x = await reportsWorld("rptfx");
+    const before = await reports.financeStats({}, { authData: x.finance });
+    const invoiceId = newPublicId("invoice");
+    const sar = (kind: "issued" | "paid", due: number, dueAed: number) =>
+      reports.ingestInvoice({
+        version: 1,
+        dedupeKey: `sarfx:${invoiceId}:${kind}`,
+        tenantId: x.tenantId,
+        kind,
+        invoiceId,
+        number: "INV-SAR-FX",
+        payerUserId: x.payerUserId,
+        athleteId: x.marina.athletes[0]!,
+        scopePath: x.branch2.path,
+        total: { amountMinor: 50_000, currency: "SAR" },
+        amountDue: { amountMinor: due, currency: "SAR" },
+        dueOn: isoDay(10),
+        dayOffset: 0,
+        // 30_000 SAR collected: its frozen 29_380 AED comes off the frozen 48_967 AED due.
+        reporting: { ...fx, totalMinor: 48_967, amountDueMinor: dueAed },
+        occurredAt: new Date().toISOString(),
+      });
+    await sar("issued", 50_000, 48_967);
+    await sar("paid", 20_000, 19_587);
+
+    const f = await reports.financeStats({}, { authData: x.finance });
+    expect(f.currency).toBe("AED");
+    expect(f.invoiced.value).toBe((before.invoiced.value ?? 0) + 48_967);
+    expect(f.collected.value).toBe((before.collected.value ?? 0) + 29_380);
+    // Converted money is out of the other-currency list: it counts in the AED figures already.
+    expect(f.otherCurrencies).toEqual(before.otherCurrencies);
+  });
+
+  it("a SAR refund frozen into AED counts in the AED refunds", async () => {
+    const x = await reportsWorld("rptfy");
+    const before = await reports.financeStats({}, { authData: x.finance });
+    const refundId = newPublicId("refund");
+    await onRefundChanged({
+      version: 1,
+      dedupeKey: `refund-processed:${refundId}`,
+      tenantId: x.tenantId,
+      kind: "processed",
+      refundId,
+      orderId: null,
+      invoiceId: x.invoiceIds["INV-1"]!,
+      payerUserId: x.payerUserId,
+      amount: { amountMinor: 10_000, currency: "SAR" },
+      destination: "card",
+      reporting: { ...fx, amountMinor: 9_793 },
+      occurredAt: new Date().toISOString(),
+    });
+    const f = await reports.financeStats({}, { authData: x.finance });
+    expect(f.refunds.amountMinor.value).toBe((before.refunds.amountMinor.value ?? 0) + 9_793);
+  });
+
+  it("with no rate frozen the money stays apart, in its own currency", async () => {
+    const x = await reportsWorld("rptfz");
+    const before = await reports.financeStats({}, { authData: x.finance });
+    const invoiceId = newPublicId("invoice");
+    await reports.ingestInvoice({
+      version: 1,
+      dedupeKey: `nofx:${invoiceId}:issued`,
+      tenantId: x.tenantId,
+      kind: "issued",
+      invoiceId,
+      number: "INV-SAR-NOFX",
+      payerUserId: x.payerUserId,
+      athleteId: x.marina.athletes[0]!,
+      scopePath: x.branch2.path,
+      total: { amountMinor: 25_000, currency: "SAR" },
+      amountDue: { amountMinor: 25_000, currency: "SAR" },
+      dueOn: isoDay(-10), // not yet due: overdue stays out of the assertion
+      dayOffset: 0,
+      reporting: null, // an old row, or a currency with no rate: never recomputed
+      occurredAt: new Date().toISOString(),
+    });
+    const f = await reports.financeStats({}, { authData: x.finance });
+    expect(f.invoiced.value).toBe(before.invoiced.value);
+    expect(f.otherCurrencies).toEqual([
+      ...before.otherCurrencies,
+      { currency: "SAR", invoicedMinor: 25_000, collectedMinor: 0, overdueMinor: 0 },
+    ]);
+  });
+});

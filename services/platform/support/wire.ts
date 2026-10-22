@@ -103,6 +103,81 @@ export interface OperatorGrantWire {
   expiresAt: string;
 }
 
+/** One academy's plan + Stripe Billing state for the ops console (ADR-0015). No person, no Stripe id. */
+export interface OperatorSubscriptionWire {
+  tenantId: string;
+  name: string;
+  slug: string;
+  plan: string | null;
+  planStatus: string | null;
+  trialEndsAt: string | null;
+  interval: string | null;
+  billingStatus: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  lastPaymentFailedAt: string | null;
+  /** `country_mismatch` while ops must review the billing country (row 20.17). */
+  reviewFlag?: string | null;
+  reviewNote?: string | null;
+}
+
+/** Customer academies only (demo academies excluded). Money in minor units of `currency`. */
+export interface OperatorRevenueSummaryWire {
+  currency: string;
+  /** Base plan price only (extra athletes and Enterprise contracts are not in it). */
+  mrrMinor: number;
+  arrMinor: number;
+  customers: number;
+  trialing: number;
+  trialsEndingSoon: number;
+  paying: number;
+  readOnly: number;
+  pastDue: number;
+  cancelling: number;
+}
+
+/** One academy's Academorix Pay state for the ops console's Payments module (ADR-0015). No person. */
+export interface OperatorPaymentsWire {
+  tenantId: string;
+  name: string;
+  slug: string;
+  /** not_started · onboarding · restricted · active (Stripe Connect). */
+  connectState: "not_started" | "onboarding" | "restricted" | "active";
+  /** `acct_…` masked to its last 4. */
+  accountRef: string | null;
+  country: string | null;
+  chargesEnabled: boolean;
+  payoutsEnabled: boolean;
+  /** Stripe requirements still due (count only). */
+  currentlyDueCount: number;
+  /** Last 30 days of succeeded direct charges, per currency; fees gross of refunds. */
+  fees30d: OperatorFeeTotalWire[];
+  openDisputes: number;
+  nextEvidenceDueBy: string | null;
+  /** False when the academy's payments could not be read; the other fields are then empty. */
+  available: boolean;
+}
+
+export interface OperatorFeeTotalWire {
+  currency: string;
+  charges: number;
+  chargedMinor: number;
+  feeMinor: number;
+}
+
+/** Payments tiles over customer academies; fees per currency (never summed across currencies). */
+export interface OperatorPaymentsSummaryWire {
+  academies: number;
+  active: number;
+  /** Onboarding or restricted: started, not yet taking charges and paying out. */
+  pending: number;
+  notStarted: number;
+  openDisputes: number;
+  /** Academies with an open dispute whose evidence is due within 3 days. */
+  evidenceDueSoon: number;
+  fees30d: OperatorFeeTotalWire[];
+}
+
 export interface EnteredSessionWire {
   sessionId: string;
   /**
@@ -134,6 +209,51 @@ export interface SupportTicketWire {
   id: string;
   createdAt: string;
   status: string;
+}
+
+/** A ticket in a list ("My requests" / the operator queue). */
+export interface SupportTicketSummaryWire {
+  /** `stk_…` */
+  id: string;
+  /** open | waiting_on_member | resolved | closed */
+  status: string;
+  category: string;
+  surface: string;
+  route: string;
+  /** First 120 characters of the opening message. */
+  preview: string;
+  createdAt: string;
+  updatedAt: string;
+  closedAt: string | null;
+  /** Whether the caller filed it (owners / admins also see the academy's other tickets). */
+  mine: boolean;
+  /** What the caller may do now (server's answer; the client never recomputes it). */
+  can: { reply: boolean; close: boolean };
+}
+
+export interface SupportTicketMessageWire {
+  /** `stm_…`, or the ticket id for the opening message. */
+  id: string;
+  authorKind: "member" | "operator";
+  authorName: string;
+  body: string;
+  /** `fil_…` platform/files ids, never URLs. */
+  fileRefs: string[];
+  createdAt: string;
+}
+
+export interface SupportTicketDetailWire {
+  ticket: SupportTicketSummaryWire;
+  /** Oldest first; the opening message is the first entry. */
+  messages: SupportTicketMessageWire[];
+}
+
+/** The operator queue's row: the summary plus the academy it belongs to. */
+export interface OperatorTicketWire extends SupportTicketSummaryWire {
+  tenantId: string;
+  userId: string;
+  appVersion: string;
+  locale: string;
 }
 
 export interface IntercomIdentityWire {

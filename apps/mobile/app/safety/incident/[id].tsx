@@ -1,12 +1,13 @@
 import type { IncidentView } from "@academorix/api";
 import { useAdvanceRtp, useIncident, useSignOffIncident } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, TextArea, TextField, useToast } from "heroui-native";
+import { Button, FieldError, TextArea, TextField } from "heroui-native";
 import { Brain, ChevronsRight, CircleCheck, MessageCircleWarning } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { Callout } from "@/components/safety/callout";
 import { INCIDENT_KIND_KEYS } from "@/components/safety/domain-labels";
 import { INCIDENT_STATUS, errorText } from "@/components/safety/labels";

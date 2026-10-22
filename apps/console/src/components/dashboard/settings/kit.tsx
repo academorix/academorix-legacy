@@ -8,6 +8,7 @@ import { Link, useBlocker } from "react-router";
 
 import type { SettingsValues } from "@academorix/api";
 
+import { useFieldErrors } from "@/components/platform/use-field-errors";
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { Field } from "../crud/resource-form";
 import type { FieldValue, FormField, FormValues } from "../crud/types";
@@ -15,7 +16,7 @@ import { useDiscardSpec } from "../drawer";
 import { TitleWithHelp } from "../help/page-help";
 import { useT } from "@/lib/i18n";
 
-import { SETTINGS_HELP } from "./registry-help";
+import { SETTINGS_DOMAIN } from "./registry-help";
 
 /*
  * Settings page kit (Shopify-admin style): a centred narrow column, card sections with a
@@ -30,98 +31,42 @@ export function SettingsPage({
   actions,
   children,
   itemId,
-  hero,
 }: {
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
+  /** A registry id: its settings domain colours the hero's accent bar (spec 056). */
   itemId?: string;
-  hero?: { illustration?: ReactNode; helpHref?: string; videoHref?: string };
 }) {
   const t = useT();
-  const help = itemId ? SETTINGS_HELP[itemId] : undefined;
+  const domain = itemId ? SETTINGS_DOMAIN[itemId] : undefined;
+  const header = (
+    <header className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0">
+        <TitleWithHelp>
+          <h1 className="type-h2">{title}</h1>
+        </TitleWithHelp>
+        {description ? <p className="type-small mt-1 text-muted">{description}</p> : null}
+      </div>
+      {actions}
+    </header>
+  );
 
   return (
     <div className="mx-auto w-full max-w-[720px] space-y-5 px-4 py-6 sm:px-6">
       <title>{t("console.settings.kit.documentTitle", { title })}</title>
-      {help ? (
+      {domain ? (
         <div className="overflow-hidden rounded-xl border border-separator bg-surface">
-          {/* 4px accent bar */}
           <div
+            aria-hidden
             className="h-1"
-            style={{ backgroundColor: `var(--settings-accent-${help.domain})` }}
+            style={{ backgroundColor: `var(--settings-accent-${domain})` }}
           />
-          <div className="flex items-start gap-4 p-4 sm:p-5">
-            <div className="min-w-0 flex-1">
-              <header className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <TitleWithHelp>
-                    <h1 className="type-h2">{title}</h1>
-                  </TitleWithHelp>
-                  {description ? <p className="type-small mt-1 text-muted">{description}</p> : null}
-                </div>
-                {actions}
-              </header>
-              {/* Learn more / Watch video links */}
-              <div className="mt-3 flex flex-wrap gap-3">
-                {help.helpPath ? (
-                  <a
-                    className="type-small text-link hover:underline focus-visible:outline-2 focus-visible:outline-focus"
-                    href={hero?.helpHref ?? help.helpPath}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                  >
-                    {t("console.settings.hero.learnMore")}
-                  </a>
-                ) : null}
-                {(hero?.videoHref ?? help.videoUrl) ? (
-                  <a
-                    className="type-small text-link hover:underline focus-visible:outline-2 focus-visible:outline-focus"
-                    href={hero?.videoHref ?? help.videoUrl}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                  >
-                    {t("console.settings.hero.watchVideo")}
-                  </a>
-                ) : null}
-              </div>
-            </div>
-            {/* Illustration slot */}
-            <div
-              aria-hidden
-              className="hidden size-20 shrink-0 items-center justify-center rounded-lg sm:flex"
-              style={{
-                backgroundColor: `color-mix(in oklab, var(--settings-accent-${help.domain}) 10%, var(--background))`,
-              }}
-            >
-              {hero?.illustration ? (
-                hero.illustration
-              ) : (
-                /* Placeholder: domain monogram (first 1–2 letters, capitalized) until real illustrations */
-                <span
-                  className="type-title"
-                  style={{
-                    color: `var(--settings-accent-${help.domain})`,
-                    opacity: 0.7,
-                  }}
-                >
-                  {help.domain.charAt(0).toUpperCase()}
-                </span>
-              )}
-            </div>
-          </div>
+          <div className="p-4 sm:p-5">{header}</div>
         </div>
       ) : (
-        <header className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <TitleWithHelp>
-              <h1 className="type-h2">{title}</h1>
-            </TitleWithHelp>
-            {description ? <p className="type-small mt-1 text-muted">{description}</p> : null}
-          </div>
-          {actions}
-        </header>
+        header
       )}
       {children}
     </div>
@@ -349,6 +294,7 @@ export function useSettingsDraft(key: string | null, defaults: SettingsValues) {
   const t = useT();
   const update = useUpdate<{ id: string; values: SettingsValues }, HttpError>();
   const [draft, setDraft] = useState<SettingsValues>({});
+  const fe = useFieldErrors();
 
   // A different scope / page starts clean.
   useEffect(() => setDraft({}), [key]);
@@ -370,18 +316,29 @@ export function useSettingsDraft(key: string | null, defaults: SettingsValues) {
     baseline,
     dirty,
     saving: update.mutation.isPending,
-    set: (name: string, value: FieldValue) =>
-      setDraft((d) => ({ ...d, [name]: value as SettingsValues[string] })),
-    discard: () => setDraft({}),
+    errors: fe.errors,
+    set: (name: string, value: FieldValue) => {
+      setDraft((d) => ({ ...d, [name]: value as SettingsValues[string] }));
+      fe.clear(name);
+    },
+    discard: () => {
+      setDraft({});
+      fe.clear();
+    },
     save: async (message = t("console.settings.kit.saved")) => {
       if (!key) return;
-      await update.mutateAsync({
-        resource: "scope-settings",
-        id: key,
-        values: { values: { ...draft } },
-        successNotification: () => ({ type: "success", message }),
-      });
-      setDraft({});
+      try {
+        await update.mutateAsync({
+          resource: "scope-settings",
+          id: key,
+          values: { values: { ...draft } },
+          successNotification: () => ({ type: "success", message }),
+        });
+        setDraft({});
+      } catch (e) {
+        fe.capture(e);
+        throw e;
+      }
     },
   };
 }

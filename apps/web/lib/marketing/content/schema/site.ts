@@ -117,6 +117,9 @@ export interface ConsentCopy {
   analyticsDescription: string;
   replay: string;
   replayDescription: string;
+  /** Shown only when an ad pixel (Meta, Google Ads) is configured. */
+  advertising: string;
+  advertisingDescription: string;
   save: string;
   acceptAll: string;
   rejectAll: string;
@@ -421,24 +424,6 @@ export interface UiLabels {
     cellTitle: string;
     /** `{day}`. */
     cellEmpty: string;
-  };
-  roi: {
-    yourAcademy: string;
-    activeAthletes: string;
-    averageFee: string;
-    adminHours: string;
-    latePayments: string;
-    estimatedMonthly: string;
-    estimateSubtitle: string;
-    adminHoursBack: string;
-    /** `{hours}`. */
-    hoursValue: string;
-    lateRecovered: string;
-    /** `{amount}`. */
-    lateNow: string;
-    assumptions: string;
-    /** `{adminPct}`, `{hourly}`, `{recoveredPct}`, `{weeks}`. */
-    assumptionsBody: string;
   };
   timeline: { play: string; pause: string };
   sports: {

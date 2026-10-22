@@ -1,5 +1,9 @@
 import { taxRegimeFor } from "./commerce/tax";
-import type { NotificationCategory, NotificationChannel } from "./notifications";
+import {
+  DEFAULT_QUIET_HOURS,
+  type NotificationCategory,
+  type NotificationChannel,
+} from "./notifications";
 import type { Role } from "./people";
 import type { SignupCountry } from "./signup";
 import type { SportKey } from "./sports";
@@ -10,8 +14,9 @@ import type { SportKey } from "./sports";
  *
  *   personal  every member, first sign-in, any surface: language → appearance →
  *             notifications → preferences → security → (celebration)
- *   academy   the founder after sign-up, console only: profile → sports → branding →
- *             structure → staff → fees → sample → (celebration)
+ *   academy   the founder after sign-up, console only — the one journey (owner asks
+ *             2026-10-17 §5): security → plan → profile (with language and appearance) →
+ *             sports → branding → structure → staff → fees → sample → (finish page)
  *   arrival   every member after the personal journey, mobile only (spec 057 §6.3): profile,
  *             then the persona steps their roles call for (children, athlete, roster, frontDesk)
  *
@@ -35,10 +40,14 @@ export const PERSONAL_STEPS = [
 export type PersonalStepId = (typeof PERSONAL_STEPS)[number];
 
 /**
- * The essentials, in dependency order: sports before structure (teams need a sport), structure
- * before staff (a coach is invited to teams), fees after the country is known.
+ * The essentials, in dependency order: security first (a passkey / 2FA guards the money moments
+ * later in the journey), the plan the founder came for, then sports before structure (teams need
+ * a sport), structure before staff (a coach is invited to teams), fees after the country is known.
+ * The founder's personal preferences fold into `profile`; their personal run never auto-opens.
  */
 export const ACADEMY_STEPS = [
+  "security",
+  "plan",
   "profile",
   "sports",
   "branding",
@@ -268,14 +277,14 @@ export function onboardingNotificationDefaults(): Record<
   ) as Record<NotificationCategory, Partial<Record<NotificationChannel, boolean>>>;
 }
 
-export const ONBOARDING_QUIET_HOURS = { enabled: true, start: "21:00", end: "07:00" } as const;
+export const ONBOARDING_QUIET_HOURS = DEFAULT_QUIET_HOURS;
 
 // --- personal: appearance ------------------------------------------------------------------
 
 /**
  * Colour presets, identified by their neutral Product Names (spec 043 §8.6: Sky, Mint, Lavender,
  * Coral, Cobalt, Indigo, Crimson, Tangerine, Emerald, Ink). `academy` is the identity preset (the
- * academy's own colours). INTEGRATION(043): the token files and swatch images come from
+ * academy's own colours). The token files and swatch images come from
  * `@academorix/theming/presets`; the hex here is only the swatch dot beside the text label.
  */
 export const COLOUR_PRESETS = [
@@ -315,6 +324,64 @@ export function onboardingTax(country: SignupCountry | string): {
   return { rateBps: r.rateBps, taxNumberRequired: r.rateBps > 0, zatca: r.eInvoicing === "zatca" };
 }
 
+// --- academy: VAT registration (owner asks 2026-10-17 §5) -------------------------------------
+
+/** Whether the academy charges VAT. Only `registered` asks for a number. */
+export const VAT_STATUSES = ["registered", "not_registered", "exempt"] as const;
+export type VatStatus = (typeof VAT_STATUSES)[number];
+export const isVatStatus = (v: unknown): v is VatStatus => VAT_STATUSES.some((s) => s === v);
+
+/**
+ * VAT / tax registration number formats, after `normaliseVatNumber`. Countries without VAT
+ * (QA, KW) have no rule: the step doesn't ask for a number there.
+ *   AE  TRN, 15 digits starting 100      SA  15 digits, first and last digit 3
+ *   BH  15 digits                         EG  9-digit tax registration number
+ *   OM  VATIN, "OM" + 10 digits
+ */
+const VAT_NUMBER_RULES: Readonly<Record<string, RegExp>> = {
+  AE: /^100\d{12}$/,
+  SA: /^3\d{13}3$/,
+  BH: /^\d{15}$/,
+  EG: /^\d{9}$/,
+  OM: /^OM\d{10}$/,
+};
+
+/** Spaces and dashes are presentation; letters compare upper-case. */
+export const normaliseVatNumber = (raw: string): string => raw.replace(/[\s-]/g, "").toUpperCase();
+
+/** True when an academy in `country` can register for VAT (the step offers the status choice). */
+export const vatRegistrable = (country: string): boolean => country in VAT_NUMBER_RULES;
+
+/** A VAT number in the country's format; false for a country without VAT. */
+export function vatNumberValid(country: string, raw: string): boolean {
+  const rule = VAT_NUMBER_RULES[country];
+  return rule ? rule.test(normaliseVatNumber(raw)) : false;
+}
+
+// --- academy: staff invites (owner asks 2026-10-17 §5, Linear-style) ---------------------------
+
+const INVITE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Split pasted text into invite emails: commas, semicolons, spaces and new lines separate;
+ * `Name <a@b.co>` keeps the address; lower-cased and de-duplicated in order. Anything that
+ * isn't an address comes back in `invalid` so the field can show it.
+ */
+export function parseInviteEmails(text: string): { emails: string[]; invalid: string[] } {
+  const emails: string[] = [];
+  const invalid: string[] = [];
+  // `Name <a@b.co>` (a pasted address-book entry) → just the address.
+  const plain = text.replace(/[^,;\n<]*<([^<>]+)>/g, " $1 ");
+  for (const part of plain.split(/[,;\s]+/)) {
+    const raw = part.trim();
+    if (!raw) continue;
+    const email = raw.toLowerCase();
+    if (!INVITE_EMAIL.test(email)) invalid.push(raw);
+    else if (!emails.includes(email)) emails.push(email);
+  }
+  return { emails, invalid };
+}
+
 /** Payment methods the fees step offers (the Payments settings page's own values). */
 export const ONBOARDING_PAYMENT_METHODS = ["card", "apple_pay", "bank_transfer", "cash"] as const;
 export type OnboardingPaymentMethod = (typeof ONBOARDING_PAYMENT_METHODS)[number];
@@ -343,6 +410,26 @@ export const STRUCTURE_TEMPLATES: Readonly<Record<SportKey, StructureTemplate>> 
   swimming: { sport: "swimming", ageGroups: YOUTH, defaults: ["U8", "U10", "U12"], capacity: 10 },
   tennis: { sport: "tennis", ageGroups: YOUTH, defaults: ["U8", "U10", "U12"], capacity: 8 },
   karate: { sport: "karate", ageGroups: YOUTH, defaults: ["U8", "U12", "U16"], capacity: 16 },
+  volleyball: {
+    sport: "volleyball",
+    ageGroups: YOUTH,
+    defaults: ["U12", "U14", "U16"],
+    capacity: 12,
+  },
+  handball: { sport: "handball", ageGroups: YOUTH, defaults: ["U10", "U12", "U14"], capacity: 14 },
+  padel: { sport: "padel", ageGroups: YOUTH, defaults: ["U10", "U14", "Adults"], capacity: 8 },
+  athletics: {
+    sport: "athletics",
+    ageGroups: YOUTH,
+    defaults: ["U10", "U12", "U14"],
+    capacity: 20,
+  },
+  gymnastics: {
+    sport: "gymnastics",
+    ageGroups: YOUTH,
+    defaults: ["U6", "U8", "U10"],
+    capacity: 12,
+  },
   generic: { sport: "generic", ageGroups: YOUTH, defaults: ["U10", "U14"], capacity: 15 },
 };
 
@@ -360,6 +447,65 @@ export function templateTeams(
     for (const g of STRUCTURE_TEMPLATES[p.sport].ageGroups)
       if (p.ageGroups.includes(g) && out.length < max) out.push({ sport: p.sport, ageGroup: g });
   return out;
+}
+
+/** A structure proposed from a description ("Describe it", row 20.10) — a draft, never applied as is. */
+export interface StructureDraft {
+  branches: string[];
+  /** null: keep the default season name. */
+  seasonName: string | null;
+  sports: { sport: SportKey; ageGroups: string[] }[];
+}
+
+export const STRUCTURE_DESCRIPTION_MAX = 1000;
+const DRAFT_MAX_BRANCHES = 10;
+const DRAFT_NAME_MAX = 80;
+
+const cleanName = (v: unknown): string | null =>
+  typeof v === "string" && v.trim() ? v.trim().replace(/\s+/g, " ").slice(0, DRAFT_NAME_MAX) : null;
+
+/**
+ * Parse the model's structure JSON (`{"branches": [string], "seasonName": string|null,
+ * "sports": [{"sport": key, "ageGroups": [string]}]}`) and keep only what the templates allow —
+ * known sports (never `generic`), their own age groups in template order, distinct branch names.
+ * Returns null when nothing usable came back (the step falls back to manual mode).
+ */
+export function parseStructureDraft(text: string): StructureDraft | null {
+  const json = text.match(/\{[\s\S]*\}/)?.[0];
+  let raw: { branches?: unknown; seasonName?: unknown; sports?: unknown };
+  try {
+    raw = json ? (JSON.parse(json) as typeof raw) : {};
+  } catch {
+    return null;
+  }
+  const branches: string[] = [];
+  for (const b of Array.isArray(raw.branches) ? raw.branches : []) {
+    const n = cleanName(b);
+    if (n && !branches.some((x) => x.toLowerCase() === n.toLowerCase())) branches.push(n);
+  }
+  const sports: StructureDraft["sports"] = [];
+  for (const s of Array.isArray(raw.sports) ? raw.sports : []) {
+    const r = (s ?? {}) as { sport?: unknown; ageGroups?: unknown };
+    const key = typeof r.sport === "string" ? r.sport.trim().toLowerCase() : "";
+    if (key === "generic" || !Object.hasOwn(STRUCTURE_TEMPLATES, key)) continue;
+    if (sports.some((x) => x.sport === key)) continue;
+    const tpl = STRUCTURE_TEMPLATES[key as SportKey];
+    const asked = Array.isArray(r.ageGroups)
+      ? r.ageGroups
+          .filter((g): g is string => typeof g === "string")
+          .map((g) => g.trim().toUpperCase())
+      : [];
+    sports.push({
+      sport: tpl.sport,
+      ageGroups: tpl.ageGroups.filter((g) => asked.includes(g.toUpperCase())),
+    });
+  }
+  if (!branches.length && !sports.length) return null;
+  return {
+    branches: branches.slice(0, DRAFT_MAX_BRANCHES),
+    seasonName: cleanName(raw.seasonName)?.slice(0, 40) ?? null,
+    sports,
+  };
 }
 
 /**

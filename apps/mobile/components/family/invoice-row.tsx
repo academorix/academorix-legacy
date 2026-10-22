@@ -22,6 +22,7 @@ export function InvoiceRow({ invoice, childName }: { invoice: Invoice; childName
   const overdue = invoice.status === "overdue";
   return (
     <PressableFeedback
+      testID={`payments.invoice.${invoice.id}`}
       accessibilityRole="button"
       accessibilityLabel={`Invoice ${invoice.number}${childName ? ` for ${childName}` : ""}, ${amount}, ${t(s.labelKey)}`}
       onPress={() => router.push({ pathname: "/invoices/[id]", params: { id: invoice.id } })}

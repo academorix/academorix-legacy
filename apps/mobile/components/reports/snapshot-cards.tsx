@@ -8,6 +8,7 @@ import { Text, View } from "react-native";
 import { Section } from "@/components/ui/section";
 import { KpiCard } from "@/components/viz/kpi-card";
 import { useT } from "@/lib/i18n";
+import { kpiTrend, type KpiTrend } from "@/lib/kpi-trend";
 import type { T } from "@/lib/message";
 
 /**
@@ -21,22 +22,31 @@ const pct = (x: number | null) => (x === null ? "—" : `${Math.round(x * 100)}%
 
 export function snapshotTiles(s: OwnerSnapshot, t: T) {
   const a = s.attendance;
+  const trend = kpiTrend(a.delta);
   const tiles: {
     key: string;
     label: string;
     value: string;
     detail: string;
     tone?: "danger" | "warning";
+    trend?: { direction: KpiTrend["direction"]; text: string };
   }[] = [
     {
       key: "attendance",
       label: t("mobile.reports.snapshot.attendance"),
       value: pct(a.rate30d),
       detail: t("mobile.reports.snapshot.attendanceDetail", {
-        delta: a.delta === null ? "none" : `${a.delta > 0 ? "+" : ""}${a.delta}`,
+        // The change is on the TrendChip (and in its spoken label), not repeated in the detail.
+        delta: "none",
         atRisk: a.atRisk,
       }),
       tone: a.atRisk ? "warning" : undefined,
+      trend: trend
+        ? {
+            direction: trend.direction,
+            text: t("mobile.reports.snapshot.deltaPts", { delta: trend.delta }),
+          }
+        : undefined,
     },
   ];
   if (s.collections)
@@ -89,6 +99,7 @@ export function SnapshotCards() {
               detail={tile.detail}
               label={tile.label}
               tone={tile.tone}
+              trend={tile.trend}
               value={tile.value}
             />
           ))}

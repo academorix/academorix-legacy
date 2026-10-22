@@ -1,7 +1,7 @@
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
-import { info } from "encore.dev/log";
-import { attendance, commerce, people, scheduling, tenancy } from "~encore/clients";
+import { info, warn } from "encore.dev/log";
+import { attendance, commerce, notifications, people, scheduling, tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -64,6 +64,17 @@ const PLURAL: Record<string, string> = {
   register: "registers",
 };
 
+/**
+ * Records the seed creates for `size` — the progress bar's total (rows 20.3 / 20.14): an optional
+ * branch, a season, a plan, then per squad its node, athletes and session, and one register.
+ */
+export function sampleRecordTotal(size: SampleEngineSize, withBranch: boolean): number {
+  if (size === "none") return 0;
+  const squads = size === "full" ? 2 : 1;
+  const perSquad = size === "full" ? 6 : 3;
+  return (withBranch ? 1 : 0) + 2 + squads * (perSquad + 2) + 1;
+}
+
 async function record(tenantId: string, recordId: string, service: string, kind: string) {
   await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
     em.execute(
@@ -76,17 +87,32 @@ async function record(tenantId: string, recordId: string, service: string, kind:
 
 export const seedSampleTenant = api(
   { expose: false, auth: true, method: "POST", path: "/internal/tenancy/sample/seed" },
-  async (req: { size: SampleEngineSize }): Promise<SampleEngineResult> =>
+  async (req: { size: SampleEngineSize; jobId?: string | null }): Promise<SampleEngineResult> =>
     guard(async () => {
       const a = tenantCaller();
       if (!["none", "minimal", "full"].includes(req.size))
         throw APIError.invalidArgument("size must be none, minimal or full");
       const counts: Record<string, number> = {};
       if (req.size === "none") return { counts };
+      let done = 0;
+      let total: number | null = null;
+      // Progress on the member's background job; best effort — a missed tick never fails the seed.
+      const tick = async () => {
+        done++;
+        if (!req.jobId) return;
+        await notifications
+          .updateBackgroundJob({ jobId: req.jobId, done, total })
+          .catch((e: unknown) =>
+            warn("tenancy: sample progress not reported", {
+              error: e instanceof Error ? e.message : String(e),
+            }),
+          );
+      };
       const note = async (id: string, service: string, kind: string) => {
         await record(a.tenantID, id, service, kind);
         const k = PLURAL[kind] ?? kind;
         counts[k] = (counts[k] ?? 0) + 1;
+        await tick();
       };
       const key = (...p: string[]) => `sample-${a.tenantID}-${p.join("-")}`.slice(0, 128);
       const orm = await getOrm();
@@ -102,6 +128,7 @@ export const seedSampleTenant = api(
           "Choose your academy's sports before loading sample data",
         );
       const currency = tenant.reportingCurrency;
+      total = sampleRecordTotal(req.size, levels.includes("branch"));
       const squads = req.size === "full" ? 2 : 1;
       const perSquad = req.size === "full" ? 6 : 3;
       const now = Date.now();
@@ -281,6 +308,7 @@ export const seedSampleTenant = api(
             ),
           });
           counts.registers = (counts.registers ?? 0) + 1;
+          await tick();
         }
       }
       info("tenancy: sample data loaded", { size: req.size, counts, today });

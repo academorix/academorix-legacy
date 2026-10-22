@@ -41,7 +41,7 @@ One declaration, one store, one resolution rule and one audit trail for every se
 | `GET /settings/scopes` | the switcher: academy, nodes under the caller's grants, Me (+ platform for operators) |
 | `GET /settings/history/:key?scope=` | `settings.tenant.view` |
 | `POST /internal/settings/effective`, `/read-secret` | other services (AuthData of the request) |
-| `POST /internal/settings/import-042`, `/compare-042` | INTEGRATION(042): the first move of 042's override tables |
+| `POST /internal/settings/import-042`, `/compare-042` | the system move of 042's override tables; marketing also writes through it |
 
 Consumers read through `services/lib/settings-client.ts` (per-tenant cache, invalidated by
 `settings-changed`, 10-minute stale fallback, then Registry defaults).
@@ -52,7 +52,7 @@ Consumers read through `services/lib/settings-client.ts` (per-tenant cache, inva
 | --- | --- | --- |
 | `SettingsEnvelopeKey` | secret | keyring `<kid>:<base64 32 bytes>[,…]` sealing each academy's data key; unset in local / test ⇒ the non-secret development key |
 
-## INTEGRATION points (other specs built in parallel)
+## Cross-spec points
 
 - **042** `services/platform/config/settings.ts` declares `modules.<key>`, `platform.status` and
   `platform.release.policy`; `internal.ts`

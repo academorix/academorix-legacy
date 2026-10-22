@@ -1,5 +1,3 @@
-import type { Iso, IsoDate } from "@academorix/domain";
-
 // API wire types use plain strings for Encore compatibility
 
 // --- Organizations ---
@@ -53,56 +51,6 @@ export interface TeamSummaryWire {
   enrolled: number;
   seasonId: string | null;
   status: string;
-}
-
-// --- Seasons ---
-
-export interface SeasonWire {
-  id: string;
-  organizationScopeId: string;
-  name: string;
-  status: string;
-  startsOn: IsoDate;
-  endsOn: IsoDate;
-  ageCutoff: IsoDate;
-  canManage: boolean;
-}
-
-export interface SeasonDetailWire extends SeasonWire {
-  windows: RegistrationWindowWire[];
-  ageRules: AgeRuleWire[];
-  teams: TeamSummaryWire[];
-  allowedTransitions: string[];
-  blockedReasons: Record<string, string | null>;
-}
-
-// --- Registration windows ---
-
-export interface RegistrationWindowWire {
-  id: string;
-  seasonId: string;
-  teamId: string | null;
-  name: string;
-  opensAt: Iso;
-  closesAt: Iso;
-  capacity: number | null;
-  registered: number;
-  scope: string;
-  state: string; // scheduled | open | full | closed
-  canManage: boolean;
-  blockedReason: string | null;
-}
-
-// --- Age rules ---
-
-export interface AgeRuleWire {
-  id: string;
-  seasonId: string;
-  ageGroup: string;
-  cutoff: IsoDate;
-  minAge: number | null;
-  maxAge: number;
-  canManage: boolean;
 }
 
 // --- Structure tree ---

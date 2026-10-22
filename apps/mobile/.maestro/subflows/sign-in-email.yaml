@@ -21,7 +21,7 @@ appId: app.academorix.mobile
     timeout: 30000
 - tapOn:
     id: "signIn.password"
-- inputText: ${DEMO_PASSWORD}
+- inputText: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
 - hideKeyboard
 - tapOn:
     id: "signIn.submit"

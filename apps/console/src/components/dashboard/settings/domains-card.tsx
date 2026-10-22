@@ -1,25 +1,95 @@
-import { isApiError, newIdempotencyKey, type CustomDomainView } from "@academorix/api";
+import {
+  isApiError,
+  newIdempotencyKey,
+  type CustomDomainPurpose,
+  type CustomDomainStage,
+  type CustomDomainView,
+} from "@academorix/api";
 import {
   useAddCustomDomain,
   useCustomDomains,
   useRemoveCustomDomain,
   useVerifyCustomDomain,
 } from "@academorix/api/react";
-import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
+import { CircleCheck, CircleDashed, Clock } from "@gravity-ui/icons";
+import {
+  Button,
+  Description,
+  FieldError,
+  Input,
+  Label,
+  Radio,
+  RadioGroup,
+  TextField,
+} from "@heroui/react";
 import { useState } from "react";
 
-import { CopyValue, EmptyState, LifecycleChip, notify } from "@/components/platform";
+import {
+  ActivityTimeline,
+  CopyValue,
+  EmptyState,
+  LifecycleChip,
+  notify,
+  type ActivityEntry,
+} from "@/components/platform";
 import { useI18n } from "@/lib/i18n";
 
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { ErrorNote, RowsSkeleton } from "../ui";
 
 /*
- * Settings → Domains → Custom domain (S.12, BL 3.1, TASKLIST 3.6): add a hostname the academy
- * owns (`POST /tenancy/domains`), copy the two DNS records it needs — a TXT record proving
- * ownership and a CNAME to Academorix — then "Check DNS" (`PUT …/verify`) until it is verified;
- * remove it any time (`DELETE`). Owners and admins (`settings.tenant.edit`) manage domains.
+ * Settings → Domains → Custom domain, Resend-style (S.12, BL 3.1, rows 20.15 / 20.27, ADR 0014
+ * §7): add a subdomain the academy owns (`POST /tenancy/domains`), copy the DNS records it needs
+ * — a TXT record proving ownership and a CNAME to Academorix — each with its own status, then
+ * "Check DNS" (`PUT …/verify`); the server also re-checks in the background. The timeline shows
+ * Added → DNS verified → Certificate issued → Live. Remove it any time (`DELETE`). Owners and
+ * admins (`settings.tenant.edit`) manage domains. A domain serves the console or the academy
+ * website (ADR-0021 §4); each purpose has its own CNAME target, shown in its records.
  */
+
+const STAGES: readonly CustomDomainStage[] = [
+  "added",
+  "dns_verified",
+  "certificate_issued",
+  "live",
+];
+
+function StageChip({ stage }: { stage: CustomDomainStage }) {
+  const { t } = useI18n();
+  if (stage === "live")
+    return <LifecycleChip label={t("console.settings.domains.status.live")} status="active" />;
+  if (stage === "added")
+    return <LifecycleChip label={t("console.settings.domains.status.pending")} status="pending" />;
+  return <LifecycleChip label={t("console.settings.domains.status.issuing")} status="processing" />;
+}
+
+function DomainTimeline({ d, format }: { d: CustomDomainView; format: (iso: string) => string }) {
+  const { t } = useI18n();
+  const reached = STAGES.indexOf(d.stage);
+  const at: Record<CustomDomainStage, string | null> = {
+    added: d.createdAt,
+    dns_verified: d.verifiedAt,
+    certificate_issued: d.certificateIssuedAt,
+    live: d.liveAt,
+  };
+  const entries: ActivityEntry[] = STAGES.map((s, i) => {
+    const done = i <= reached;
+    const when = at[s];
+    return {
+      id: s,
+      icon: done ? <CircleCheck /> : i === reached + 1 ? <Clock /> : <CircleDashed />,
+      status: done ? "success" : i === reached + 1 ? "current" : "muted",
+      title: t.dynamic(`console.settings.domains.stage.${s}`, s),
+      meta: done && when ? format(when) : undefined,
+    };
+  });
+  return (
+    <ActivityTimeline
+      entries={entries}
+      label={t("console.settings.domains.timeline", { host: d.hostname })}
+    />
+  );
+}
 
 export function CustomDomainsBody() {
   const { t, formatLocale } = useI18n();
@@ -28,10 +98,12 @@ export function CustomDomainsBody() {
   const verify = useVerifyCustomDomain();
   const remove = useRemoveCustomDomain();
   const [hostname, setHostname] = useState("");
+  const [purpose, setPurpose] = useState<CustomDomainPurpose>("console");
   const [hostError, setHostError] = useState<string | null>(null);
   const [idem, setIdem] = useState(newIdempotencyKey);
   const [confirm, setConfirm] = useState<CustomDomainView | null>(null);
   const time = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium", timeStyle: "short" });
+  const format = (iso: string) => time.format(new Date(iso));
 
   if (list.isPending)
     return (
@@ -47,17 +119,24 @@ export function CustomDomainsBody() {
 
   const submit = async () => {
     try {
-      await add.mutateAsync({ hostname: hostname.trim(), idempotencyKey: idem });
+      await add.mutateAsync({
+        hostname: hostname.trim(),
+        purpose,
+        // One key per purpose: switching the choice after a failed add is a different request.
+        idempotencyKey: `${idem}:${purpose}`,
+      });
       setHostname("");
       setIdem(newIdempotencyKey());
     } catch (e) {
-      // The server names the field (`invalid` / `duplicate`): show it on the input.
+      // The server names the field (`invalid` / `apex` / `duplicate`): show it on the input.
       const field = isApiError(e) ? e.details.find((d) => d.field === "hostname") : undefined;
       if (field)
         setHostError(
           field.message === "duplicate"
             ? t("console.settings.domains.hostnameDuplicate")
-            : t("console.settings.domains.hostnameInvalid"),
+            : field.message === "apex"
+              ? t("console.settings.domains.hostnameApex")
+              : t("console.settings.domains.hostnameInvalid"),
         );
       else notify.apiError(e);
     }
@@ -66,7 +145,9 @@ export function CustomDomainsBody() {
   const check = async (d: CustomDomainView) => {
     try {
       const r = await verify.mutateAsync({ domainId: d.id });
-      if (r.status === "verified")
+      if (r.stage === "live")
+        notify.success(t("console.settings.domains.live", { host: r.hostname }));
+      else if (r.status === "verified")
         notify.success(t("console.settings.domains.verified", { host: r.hostname }));
       else
         notify.warning(
@@ -88,93 +169,94 @@ export function CustomDomainsBody() {
         />
       ) : (
         list.data.domains.map((d) => (
-          <section key={d.id} aria-label={d.hostname} className="space-y-3 px-4 py-4 sm:px-5">
+          <section key={d.id} aria-label={d.hostname} className="space-y-4 px-4 py-4 sm:px-5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="min-w-0 flex-1 truncate font-medium" dir="ltr">
                 {d.hostname}
               </span>
-              {d.status === "verified" ? (
-                <>
-                  <LifecycleChip
-                    label={t("console.settings.domains.status.verified")}
-                    status="active"
-                  />
-                  {d.tls === "active" ? (
-                    <LifecycleChip
-                      label={t("console.settings.domains.tls.active")}
-                      status="active"
-                    />
-                  ) : d.tls === "pending_tls" ? (
-                    <LifecycleChip
-                      label={t("console.settings.domains.tls.pending")}
-                      status="pending"
-                    />
-                  ) : d.tls === "failed" ? (
-                    <LifecycleChip
-                      label={t("console.settings.domains.tls.failed")}
-                      status="inactive"
-                    />
-                  ) : (
-                    <span className="type-small text-muted">
-                      {t("console.settings.domains.tls.notConfigured")}
-                    </span>
-                  )}
-                </>
-              ) : (
-                <LifecycleChip
-                  label={t("console.settings.domains.status.pending")}
-                  status="pending"
-                />
-              )}
+              <span className="type-small text-muted">
+                {t.dynamic(`console.settings.domains.serves.${d.purpose}`, d.purpose)}
+              </span>
+              <StageChip stage={d.stage} />
             </div>
-            {d.status === "pending" ? (
-              <>
-                <p className="type-small text-muted">
-                  {t("console.settings.domains.instructions")}
-                </p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <CopyValue label={t("console.settings.domains.txtName")} value={d.txtName} />
-                  <CopyValue label={t("console.settings.domains.txtValue")} value={d.txtValue} />
-                  <CopyValue label={t("console.settings.domains.cnameName")} value={d.hostname} />
-                  <CopyValue
-                    label={t("console.settings.domains.cnameValue")}
-                    value={list.data.target}
-                  />
-                </div>
-                {d.lastProblem ? (
+
+            <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
+              <div className="min-w-0 space-y-3">
+                {d.stage !== "live" ? (
+                  <p className="type-small text-muted">
+                    {t("console.settings.domains.instructions")}
+                  </p>
+                ) : null}
+                <ul aria-label={t("console.settings.domains.records")} className="space-y-3">
+                  {d.records.map((r) => (
+                    <li
+                      key={r.purpose}
+                      className="space-y-2 rounded-lg border border-separator p-3"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="type-small rounded bg-surface-secondary px-1.5 py-0.5 font-mono">
+                          {r.type}
+                        </span>
+                        <span className="type-small min-w-0 flex-1 text-muted">
+                          {t.dynamic(`console.settings.domains.purpose.${r.purpose}`, r.purpose)}
+                        </span>
+                        <LifecycleChip
+                          label={t.dynamic(`console.settings.domains.record.${r.status}`, r.status)}
+                          status={r.status === "verified" ? "active" : "pending"}
+                        />
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <CopyValue
+                          label={t("console.settings.domains.recordName")}
+                          value={r.name}
+                        />
+                        <CopyValue
+                          label={t("console.settings.domains.recordValue")}
+                          value={r.value}
+                        />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                {d.stage === "added" && d.lastProblem ? (
                   <p className="type-small text-warning" role="status">
                     {t.dynamic(`console.settings.domains.problem.${d.lastProblem}`, d.lastProblem)}
                     {d.lastCheckedAt
                       ? ` ${t("console.settings.domains.checkedAt", {
-                          time: time.format(new Date(d.lastCheckedAt)),
+                          time: format(d.lastCheckedAt),
                         })}`
                       : ""}
                   </p>
                 ) : null}
-              </>
-            ) : (
-              <>
-                <p className="type-small text-muted">
-                  {t("console.settings.domains.verifiedOn", {
-                    time: d.verifiedAt ? time.format(new Date(d.verifiedAt)) : "—",
-                  })}
-                </p>
-                {d.tls === "failed" && d.tlsError && (
+                {d.certificateProblem ? (
                   <p className="type-small text-warning" role="status">
-                    {d.tlsError}
+                    {t("console.settings.domains.certificateProblem", {
+                      reason: d.certificateProblem,
+                    })}
                   </p>
-                )}
-              </>
-            )}
+                ) : d.stage === "dns_verified" || d.stage === "certificate_issued" ? (
+                  <p className="type-small text-muted" role="status">
+                    {t("console.settings.domains.certificatePending")}
+                  </p>
+                ) : null}
+                {d.stage !== "live" ? (
+                  <p className="type-small text-muted">{t("console.settings.domains.autoCheck")}</p>
+                ) : null}
+              </div>
+              <DomainTimeline d={d} format={format} />
+            </div>
+
             <div className="flex flex-wrap gap-2">
-              <Button
-                isPending={verify.isPending && verify.variables?.domainId === d.id}
-                size="sm"
-                variant="secondary"
-                onPress={() => void check(d)}
-              >
-                {t("console.settings.domains.check")}
-              </Button>
+              {d.stage !== "live" ? (
+                <Button
+                  isPending={verify.isPending && verify.variables?.domainId === d.id}
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => void check(d)}
+                >
+                  {t("console.settings.domains.check")}
+                </Button>
+              ) : null}
               <Button
                 aria-label={t("console.settings.domains.removeLabel", { host: d.hostname })}
                 size="sm"
@@ -189,12 +271,32 @@ export function CustomDomainsBody() {
       )}
 
       <form
-        className="grid gap-3 px-4 py-4 sm:grid-cols-[1fr_auto] sm:items-end sm:px-5"
+        className="grid gap-3 px-4 py-4 sm:grid-cols-[1fr_auto] sm:items-start sm:px-5"
         onSubmit={(e) => {
           e.preventDefault();
           if (hostname.trim()) void submit();
         }}
       >
+        <RadioGroup
+          className="sm:col-span-2"
+          value={purpose}
+          onChange={(v) => setPurpose(v === "website" ? "website" : "console")}
+        >
+          <Label>{t("console.settings.domains.purposeLabel")}</Label>
+          {(["console", "website"] as const).map((k) => (
+            <Radio key={k} value={k}>
+              <Radio.Content>
+                <Radio.Control>
+                  <Radio.Indicator />
+                </Radio.Control>
+                <Label>{t.dynamic(`console.settings.domains.serves.${k}`, k)}</Label>
+                <Description>
+                  {t.dynamic(`console.settings.domains.servesHelp.${k}`, k)}
+                </Description>
+              </Radio.Content>
+            </Radio>
+          ))}
+        </RadioGroup>
         <TextField
           isRequired
           isInvalid={hostError !== null}
@@ -210,9 +312,15 @@ export function CustomDomainsBody() {
             inputMode="url"
             placeholder={t("console.settings.domains.hostnamePlaceholder")}
           />
+          <Description>{t("console.settings.domains.hostnameHelp")}</Description>
           <FieldError>{hostError}</FieldError>
         </TextField>
-        <Button isDisabled={!hostname.trim()} isPending={add.isPending} type="submit">
+        <Button
+          className="sm:mt-6"
+          isDisabled={!hostname.trim()}
+          isPending={add.isPending}
+          type="submit"
+        >
           {t("console.settings.domains.add")}
         </Button>
       </form>

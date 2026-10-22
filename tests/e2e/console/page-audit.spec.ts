@@ -18,8 +18,8 @@ import { storageStatePath, type ConsolePersona } from "../support/personas";
  *   404       "Page not found"
  *
  * Plus console errors / uncaught page errors, and horizontal overflow at 375 / 390 / 768 /
- * 1024 / 1440 (owner only). Results → tests/e2e/.cache/page-audit/<persona>.json (outside test-results, which every run clears); the table in
- * TASKS.md "Console page audit" is written from them.
+ * 1024 / 1440 (owner only). Results → tests/e2e/.cache/page-audit/<persona>.json (outside test-results, which every run clears); the console page audit
+ * is written from them.
  */
 
 const AUDIT = process.env.E2E_AUDIT === "1";
@@ -169,7 +169,7 @@ export const AUDIT_ROUTES: readonly string[] = [
   // Settings
   "/settings",
   "/settings/organization",
-  "/settings/organization/entities/new",
+  "/settings/invoicing/entities/new",
   "/settings/organization/academies/new",
   "/settings/profile",
   "/settings/general",
@@ -307,7 +307,7 @@ for (const persona of personasToRun) {
       await context.close();
       expect(rows.length).toBe(AUDIT_ROUTES.length);
       // The coach: a gated route shows the calm no-access note — never a blank page or a
-      // crash. (The owner / front-desk tables are reviewed by hand in TASKS.md.)
+      // crash. (The owner / front-desk tables are reviewed by hand.)
       if (persona === "consoleCoach")
         expect(
           rows

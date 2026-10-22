@@ -1,12 +1,13 @@
 import type { AdminTeamRow } from "@academorix/api";
 import {
+  useAdminSeasons,
   useAdminStaff,
   useSaveTeam,
   useSendBroadcast,
   useTenantContext,
 } from "@academorix/api/react";
 import { sport } from "@academorix/domain";
-import { Archive, Bell, Eye, Pencil, PersonPlus } from "@gravity-ui/icons";
+import { Archive, ArrowUpFromLine, Bell, Eye, Pencil, PersonPlus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
@@ -118,6 +119,12 @@ export function TeamsView() {
   const rows = teams.rows ?? [];
   const sports = [...new Set(rows.map((r) => r.team.sportKey))];
   const branches = [...new Set(rows.map((r) => r.branchName))].sort();
+  const seasons = useAdminSeasons();
+  const seasonName = useMemo(
+    () => new Map(seasons.data?.seasons.map((s) => [s.season.id, s.season.name] as const)),
+    [seasons.data],
+  );
+  const seasonIds = [...new Set(rows.flatMap((r) => (r.team.seasonId ? [r.team.seasonId] : [])))];
 
   /** Archive through `saveTeam` (status `archived`), keeping the coaches. */
   const archive = async (sel: readonly AdminTeamRow[]) => {
@@ -251,6 +258,17 @@ export function TeamsView() {
         value: (r) => r.branchName,
       },
       {
+        id: "season",
+        header: t("console.athletes.rosters.season"),
+        sortable: true,
+        card: "field",
+        value: (r) => (r.team.seasonId && seasonName.get(r.team.seasonId)) || "",
+        cell: (r) => {
+          const name = r.team.seasonId && seasonName.get(r.team.seasonId);
+          return name || <span className="text-muted">{t("console.teams.form.noSeason")}</span>;
+        },
+      },
+      {
         id: "coach",
         header: t("console.onb.staff.role.head_coach"),
         sortable: true,
@@ -300,7 +318,7 @@ export function TeamsView() {
           ),
       },
     ],
-    [overlay, t],
+    [overlay, seasonName, t],
   );
 
   return (
@@ -317,6 +335,18 @@ export function TeamsView() {
                 onPress: () => void navigate("/teams/new"),
               }
             : undefined
+        }
+        secondary={
+          canEdit ? (
+            <Button
+              className="max-sm:flex-1"
+              variant="secondary"
+              onPress={() => void navigate("/teams/import")}
+            >
+              <ArrowUpFromLine aria-hidden className="size-4" />
+              {t("console.teams.import.action")}
+            </Button>
+          ) : undefined
         }
         status="live"
         title={t("console.teams.title")}
@@ -374,6 +404,13 @@ export function TeamsView() {
             allLabel: t("console.teams.allBranches"),
             options: branches.map((b) => ({ id: b, label: b })),
             match: (r, v) => r.branchName === v,
+          },
+          {
+            id: "season",
+            label: t("console.athletes.rosters.season"),
+            allLabel: t("console.teams.allSeasons"),
+            options: seasonIds.map((id) => ({ id, label: seasonName.get(id) ?? id })),
+            match: (r, v) => r.team.seasonId === v,
           },
         ]}
         displayId={(r) => r.team.id}

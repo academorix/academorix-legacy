@@ -1,12 +1,13 @@
 import { isApiError } from "@academorix/api";
 import { useFamilyEnrollment, useRespondOffer } from "@academorix/api/react";
 import { formatMoney, type OfferId } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Label, TextArea, TextField, useToast } from "heroui-native";
+import { Button, Label, TextArea, TextField } from "heroui-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Pill } from "@/components/ui/pill";
 import { ListSkeleton } from "@/components/ui/screen";

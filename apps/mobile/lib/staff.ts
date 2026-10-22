@@ -1,0 +1,60 @@
+import type { ModuleKey } from "@academorix/api";
+import type { Grant, Role } from "@academorix/domain";
+
+/*
+ * Mobile staff mode (spec 054 D2, D3). The `staff` persona has one tab set; which tabs show comes
+ * from the Workspace Profiles held through `me.grants`. Presentation only: every action is still
+ * decided by the server's own flags (D4), and `can` only hides entry points.
+ */
+
+export type WorkspaceProfile = "manager" | "desk" | "back_office";
+
+const PROFILE_OF: Partial<Record<Role, WorkspaceProfile>> = {
+  owner: "manager",
+  admin: "manager",
+  branch_manager: "manager",
+  front_desk: "desk",
+  finance: "back_office",
+  medical: "back_office",
+};
+
+/** The Workspace Profiles a member holds in the active academy; several give the union of tabs. */
+export function workspaceProfiles(me: {
+  grants: readonly Pick<Grant, "role">[];
+}): Set<WorkspaceProfile> {
+  const out = new Set<WorkspaceProfile>();
+  for (const g of me.grants) {
+    const p = PROFILE_OF[g.role];
+    if (p) out.add(p);
+  }
+  return out;
+}
+
+export type StaffTab = "today" | "desk" | "athletes" | "incidents" | "inbox" | "me";
+
+/**
+ * The tabs under `/staff`, in display order. Today, Inbox and Me show for every profile; Desk for
+ * `desk`; Athletes for `manager` and `desk`, and for `back_office` only with
+ * `medical.clearance.manage`; Incidents for `manager` (row 15.10, wave 1). A tab whose module is
+ * off is dropped.
+ */
+export function staffTabs(
+  profiles: ReadonlySet<WorkspaceProfile>,
+  can: (permission: string) => boolean,
+  moduleOn: (key: ModuleKey) => boolean,
+): StaffTab[] {
+  if (profiles.size === 0) return [];
+  const manager = profiles.has("manager");
+  const desk = profiles.has("desk");
+  const tabs: StaffTab[] = ["today"];
+  if (desk && moduleOn("frontDesk")) tabs.push("desk");
+  if (
+    (manager || desk || (profiles.has("back_office") && can("medical.clearance.manage"))) &&
+    moduleOn("athletes")
+  ) {
+    tabs.push("athletes");
+  }
+  if (manager && moduleOn("incidents")) tabs.push("incidents");
+  tabs.push("inbox", "me");
+  return tabs;
+}

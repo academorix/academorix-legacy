@@ -79,6 +79,11 @@ export interface AttendanceSheet {
   submittedBy: Id<"staff"> | null;
   submittedAt: Iso | null;
   confirmedBy: Id<"staff"> | null;
+  /** Sent back for correction (2.61): when and the reviewer's note; cleared on resubmit. */
+  rejectedAt?: Iso | null;
+  rejectReason?: string | null;
+  /** The server's answer: may this caller confirm or send it back (head coach / manager). */
+  canConfirm?: boolean;
   /** Optimistic-lock version; a stale save is rejected. */
   version: number;
 }

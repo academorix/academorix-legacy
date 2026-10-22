@@ -1,5 +1,5 @@
 import { isApiError } from "@academorix/api";
-import { useAddDocument, useAthlete } from "@academorix/api/react";
+import { useAddDocument, useAthlete, useReplaceDocument } from "@academorix/api/react";
 import {
   DOCUMENT_TYPES,
   toIsoDate,
@@ -7,12 +7,13 @@ import {
   type DocumentType,
   type Id,
 } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Description, FieldError, Input, Label, TextField, useToast } from "heroui-native";
+import { Button, Description, FieldError, Input, Label, TextField } from "heroui-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { DOCUMENT_TYPE_OPTIONS } from "@/components/athlete-profile/labels";
 import { PhotoField } from "@/components/shared/photo-field";
 import { rememberPendingUpload } from "@/lib/media";
@@ -28,14 +29,29 @@ import { validationMessage } from "@/lib/validation-messages";
  * record is what the academy checks eligibility against; attaching the scan itself arrives
  * with the Documents & Media module (§10.10), and the academy verifies the record meanwhile.
  * A native formSheet route (HeroUI sheets render beneath pushed screens).
+ *
+ * With `replaces` (an expired / expiring / rejected record), it sends a new copy instead: the
+ * old record is archived and kept in the history, and the new one must be in date (row 2.62).
  */
 export default function NewDocument() {
   const { t } = useI18n();
-  const { athleteId } = useLocalSearchParams<{ athleteId: Id<"athlete"> }>();
+  const {
+    athleteId,
+    replaces,
+    type: replacedType,
+  } = useLocalSearchParams<{
+    athleteId: Id<"athlete">;
+    replaces?: Id<"document">;
+    type?: DocumentType;
+  }>();
   const athlete = useAthlete(athleteId);
   const add = useAddDocument();
+  const replace = useReplaceDocument();
+  const pending = add.isPending || replace.isPending;
   const { toast } = useToast();
-  const [type, setType] = useState<DocumentType>("passport");
+  const [type, setType] = useState<DocumentType>(
+    replacedType && replacedType in DOCUMENT_TYPES ? replacedType : "passport",
+  );
   const [label, setLabel] = useState("");
   const [number, setNumber] = useState("");
   const [issuedOn, setIssuedOn] = useState("");
@@ -51,9 +67,14 @@ export default function NewDocument() {
     issuedOn: issuedOn.trim() || null,
     expiresOn: expiresOn.trim() || null,
   };
-  const problem = validationMessage(t, validateDocumentDraft(draft, toIsoDate(new Date())));
-  const showProblem = submitted ? (problem ?? serverError) : null;
+  const todayIso = toIsoDate(new Date());
   const expires = DOCUMENT_TYPES[type].expires;
+  const problem =
+    validationMessage(t, validateDocumentDraft(draft, todayIso)) ??
+    (replaces && expires && (draft.expiresOn ?? "") <= todayIso
+      ? t("mobile.documents.replace.inDate")
+      : null);
+  const showProblem = submitted ? (problem ?? serverError) : null;
   const firstName = athlete.data?.athlete.firstName ?? t("mobile.documents.new.childFallback");
 
   const save = async () => {
@@ -64,14 +85,18 @@ export default function NewDocument() {
       return;
     }
     try {
-      const doc = await add.mutateAsync({ athleteId, ...draft });
+      const doc = replaces
+        ? await replace.mutateAsync({ documentId: replaces, ...draft })
+        : await add.mutateAsync({ athleteId, ...draft });
       // No storage yet: the scan stays on this phone, indexed by the record it belongs to.
       if (scan) rememberPendingUpload(`document:${doc.id}`, scan);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({
         variant: "success",
-        label: t("mobile.documents.new.added"),
-        description: t("mobile.documents.new.addedDesc"),
+        label: t(replaces ? "mobile.documents.replace.done" : "mobile.documents.new.added"),
+        description: t(
+          replaces ? "mobile.documents.replace.doneDesc" : "mobile.documents.new.addedDesc",
+        ),
       });
       router.back();
     } catch (e) {
@@ -91,7 +116,9 @@ export default function NewDocument() {
         keyboardShouldPersistTaps="handled"
       >
         <View className="gap-1">
-          <Title>{t("mobile.documents.new.title")}</Title>
+          <Title>
+            {t(replaces ? "mobile.documents.replace.title" : "mobile.documents.new.title")}
+          </Title>
           <Text className="font-body text-sm text-muted">
             {t("mobile.documents.new.forChild", { name: firstName })}
           </Text>
@@ -181,13 +208,13 @@ export default function NewDocument() {
 
         <Button
           size="lg"
-          isDisabled={add.isPending}
+          isDisabled={pending}
           onPress={() => void save()}
           accessibilityLabel={t("mobile.documents.new.save")}
         >
-          {add.isPending ? <ButtonSpinner /> : null}
+          {pending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
-            {add.isPending ? t("mobile.documents.new.saving") : t("mobile.documents.new.save")}
+            {pending ? t("mobile.documents.new.saving") : t("mobile.documents.new.save")}
           </Button.Label>
         </Button>
       </ScrollView>

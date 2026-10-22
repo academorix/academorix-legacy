@@ -62,7 +62,14 @@ describe("tax policy", () => {
       buyer: null,
       rateBps: 1500,
       lines: [
-        { name: "x", quantity: 1, unitMinor: 1_150, discountMinor: 0, netMinor: 1_000, taxMinor: 150 },
+        {
+          name: "x",
+          quantity: 1,
+          unitMinor: 1_150,
+          discountMinor: 0,
+          netMinor: 1_000,
+          taxMinor: 150,
+        },
       ],
     });
     expect(d.totals).toEqual({ net: "10.00", vat: "1.50", total: "11.50" });

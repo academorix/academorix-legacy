@@ -5,8 +5,16 @@
  * a side fields on that format.
  */
 import { sport } from "../sports";
-import type { Formation, FormationArea, FormationSlot } from "./formations";
-import { SURFACES, type FormatKey } from "./surfaces";
+import {
+  formation,
+  formationArea,
+  formationsFor,
+  type Formation,
+  type FormationArea,
+  type FormationSlot,
+} from "./formations";
+import type { BoardContent } from "./schema";
+import { SURFACES, surface as surfaceOf, type FormatKey } from "./surfaces";
 
 export interface FormationDraft {
   sportKey: string;
@@ -56,4 +64,49 @@ export function checkFormationDraft(d: FormationDraft): string | null {
       return "slot positions are between 0 and 1";
   }
   return null;
+}
+
+const SLOT_ID = /^[a-z0-9_-]{1,12}$/;
+const unit = (v: number) => Math.min(1, Math.max(0, Math.round(v * 1000) / 1000));
+
+/**
+ * "Save as formation": the board's own players (home tokens) as a draft — the inverse of
+ * `placeFormation`, so saving and re-placing lands every token where it was. The area
+ * follows the formation already on the board, else the format's first built-in. Run
+ * `checkFormationDraft` on the result before saving (the slot count may not fit).
+ */
+export function formationDraftFromBoard(
+  b: BoardContent,
+  input: { sportKey: string; name: string; custom?: readonly Formation[] },
+): FormationDraft | null {
+  if (!b.surfaceId) return null;
+  const s = surfaceOf(b.surfaceId);
+  const placed = formation(b.formationId, input.custom);
+  const area: FormationArea =
+    (placed?.format === s.format ? placed.area : formationsFor(s.format)[0]?.area) ?? "full";
+  const a = formationArea(s, area);
+  const insetX = a.w * 0.03;
+  const insetY = a.h * 0.05;
+  const used = new Set<string>();
+  const slots = b.tokens
+    .filter((t) => t.kind === "player")
+    .map((t, i): FormationSlot => {
+      let id = t.slotId && SLOT_ID.test(t.slotId) && !used.has(t.slotId) ? t.slotId : `s${i + 1}`;
+      for (let n = i + 2; used.has(id); n++) id = `s${n}`;
+      used.add(id);
+      return {
+        id,
+        role: (t.role ?? t.label).trim().slice(0, 4) || "P",
+        depth: unit((t.x - a.x - insetX) / (a.w - 2 * insetX)),
+        lateral: unit((t.y - a.y - insetY) / (a.h - 2 * insetY)),
+      };
+    });
+  return {
+    sportKey: input.sportKey,
+    format: s.format,
+    name: input.name.trim(),
+    area,
+    phase: "shape",
+    slots,
+  };
 }

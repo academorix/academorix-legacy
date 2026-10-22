@@ -1,0 +1,163 @@
+import { aiFailureOf, assistantLocale, type StudioAiProposal } from "@academorix/api";
+import { useProposeStudioBoardChanges } from "@academorix/api/react";
+import type { BoardContent, StudioAiOp } from "@academorix/domain";
+import * as Haptics from "@/lib/haptics";
+import { Button, Input, TextField } from "heroui-native";
+import { Send, Sparkles, X } from "lucide-react-native";
+import { useRef, useState } from "react";
+import { Text, View } from "react-native";
+
+import { AiResult, type AiRunState } from "@/components/ai/ai-result";
+import { Icon } from "@/components/ui/icon";
+import { Pill } from "@/components/ui/pill";
+import { Card } from "@/components/ui/section";
+import { useI18n } from "@/lib/i18n";
+import { useToast } from "@/lib/toast";
+
+/*
+ * Studio AI on mobile (plan §77, the console's StudioAiBar): AI Proposal → Preview → Apply /
+ * Reject. The coach describes a change; the server answers with typed ops validated against this
+ * board plus a preview, which the screen draws in place of the board (read-only) until the coach
+ * decides. Apply hands the ops back (one undoable edit, saved like any other); Reject discards.
+ * Nothing is saved from here.
+ */
+export function StudioAiPanel({
+  content,
+  onPreview,
+  onApply,
+  onClose,
+}: {
+  /** The board on screen (unsaved edits included). */
+  content: BoardContent;
+  /** Show this board instead of the real one (null = stop previewing). */
+  onPreview: (preview: BoardContent | null) => void;
+  onApply: (ops: readonly StudioAiOp[]) => void;
+  onClose: () => void;
+}) {
+  const { t, locale } = useI18n();
+  const { toast } = useToast();
+  const propose = useProposeStudioBoardChanges();
+  const [draft, setDraft] = useState("");
+  const [state, setState] = useState<AiRunState>({ status: "idle" });
+  const [proposal, setProposal] = useState<StudioAiProposal | null>(null);
+  const last = useRef("");
+
+  const discard = () => {
+    setProposal(null);
+    onPreview(null);
+  };
+  const ask = (instruction: string) => {
+    if (!instruction || propose.isPending) return;
+    last.current = instruction;
+    discard();
+    setState({ status: "running" });
+    propose.mutate(
+      { content, instruction, locale: assistantLocale(locale) },
+      {
+        onSuccess: (p) => {
+          setState({ status: "idle" });
+          setProposal(p);
+          onPreview(p.ops.length ? p.preview : null);
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        },
+        onError: (e) => {
+          setState({ status: "failed", failure: aiFailureOf(e) });
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        },
+      },
+    );
+  };
+  const apply = () => {
+    if (!proposal) return;
+    onApply(proposal.ops);
+    discard();
+    setDraft("");
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    toast.show({ variant: "success", label: t("mobile.studio.ai.applied") });
+  };
+
+  return (
+    <Card className="gap-3">
+      <View className="flex-row items-center justify-between gap-2">
+        <View className="flex-row items-center gap-1.5">
+          <Icon as={Sparkles} size={16} color="accent" />
+          <Text accessibilityRole="header" className="font-heading text-base text-foreground">
+            {t("mobile.studio.ai.title")}
+          </Text>
+        </View>
+        <Button
+          isIconOnly
+          size="sm"
+          variant="ghost"
+          accessibilityLabel={t("mobile.studio.ai.close")}
+          onPress={() => {
+            discard();
+            onClose();
+          }}
+        >
+          <Icon as={X} size={16} />
+        </Button>
+      </View>
+
+      <AiResult state={state} onRetry={() => ask(last.current)} />
+
+      {proposal ? (
+        <View accessibilityLiveRegion="polite" className="gap-2">
+          <View className="self-start">
+            <Pill label={t("mobile.studio.ai.label")} icon={null} />
+          </View>
+          {proposal.ops.length ? (
+            <>
+              <Text className="font-body text-sm text-foreground">
+                {proposal.summary || t("mobile.studio.ai.noSummary")}
+              </Text>
+              <Text className="font-body text-xs text-muted">
+                {t("mobile.studio.ai.changes", { n: proposal.ops.length })}
+                {proposal.skipped
+                  ? ` · ${t("mobile.studio.ai.skipped", { n: proposal.skipped })}`
+                  : ""}
+              </Text>
+              <View className="flex-row gap-2">
+                <Button size="sm" onPress={apply}>
+                  <Button.Label className="font-body-semibold">
+                    {t("mobile.studio.ai.apply")}
+                  </Button.Label>
+                </Button>
+                <Button size="sm" variant="secondary" onPress={discard}>
+                  <Button.Label className="font-body-semibold">
+                    {t("mobile.studio.ai.reject")}
+                  </Button.Label>
+                </Button>
+              </View>
+            </>
+          ) : (
+            <Text className="font-body text-sm text-muted">{t("mobile.studio.ai.empty")}</Text>
+          )}
+        </View>
+      ) : null}
+
+      <View className="flex-row items-end gap-2">
+        <TextField className="flex-1">
+          <Input
+            value={draft}
+            onChangeText={setDraft}
+            maxLength={500}
+            placeholder={t("mobile.studio.ai.placeholder")}
+            accessibilityLabel={t("mobile.studio.ai.input")}
+            returnKeyType="send"
+            onSubmitEditing={() => ask(draft.trim())}
+            className="font-body"
+          />
+        </TextField>
+        <Button
+          isIconOnly
+          accessibilityLabel={t("mobile.studio.ai.send")}
+          isDisabled={!draft.trim() || propose.isPending}
+          onPress={() => ask(draft.trim())}
+        >
+          <Icon as={Send} mirror size={18} />
+        </Button>
+      </View>
+    </Card>
+  );
+}

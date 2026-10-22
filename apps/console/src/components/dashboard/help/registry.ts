@@ -66,6 +66,7 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   "check-in": ["/attendance/check-in", ["registers", "reception", "safety-settings"]],
   "attendance-analytics": ["/attendance/analytics", ["registers", "reports", "teams"]],
   studio: ["/studio", ["drills", "teams", "calendar"]],
+  "development-overview": ["/development/overview", ["progress", "assessments", "goals"]],
   performance: ["/development/performance", ["goals", "pathways", "athletes"]],
   "team-load": ["/development/team-load", ["footbar-suggestions", "performance", "medical"]],
   "footbar-suggestions": ["/development/suggestions", ["team-load", "performance", "goals"]],
@@ -140,6 +141,10 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   "marketing-automations": [
     "/marketing/automations",
     ["marketing-audiences", "marketing-templates", "marketing-campaigns"],
+  ],
+  "marketing-short-links": [
+    "/marketing/short-links",
+    ["marketing-campaigns", "marketing-reports", "marketing-settings"],
   ],
   reports: ["/reports", ["finance-overview", "attendance-analytics", "marketing-reports"]],
   settings: ["/settings", ["structure", "sports", "plans"]],

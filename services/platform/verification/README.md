@@ -12,6 +12,9 @@ KYC orchestration (backlog 17.4, first slice). Didit is the first provider behin
 | `POST /verification/requests` | owner / admin asks a member to verify (staff onboarding, guardian step-up; 17.6) |
 | `GET /verification/badges?userIds=` | verified yes / no + when, for members (display only, never grants access) |
 | `POST /verification/cases/:id/appeal` | the subject asks for another look at a rejection (once, 30 days) |
+| `POST /verification/business` | owner / admin opens (or reuses) the academy's KYB case; the caller is linked as authorized representative |
+| `GET /verification/business` | owner / admin: the latest KYB case and its linked people with their check status |
+| `POST /verification/business/parties` | owner / admin links a member (director, officer, shareholder, UBO, representative); required roles get their own `business_payouts` KYC case |
 | `POST /verification/webhooks/didit` | public, signed; moves the case forward, audited; a terminal result publishes `verification-case-decided` v1 |
 | `GET /verification/review/queue` | reviewer: cases awaiting review, all academies, oldest first (17.5) |
 | `GET /verification/review/cases/:id` | reviewer: case, attempts, decision history; the read is audited |
@@ -24,13 +27,18 @@ Reviewers (17.5) are platform operators with the roster capability `verification
 `operator_roster`; `support` does not imply it) who signed in with a second factor. Everyone else gets
 `not_found`. Decisions are append-only (`verification_reviews`).
 
-Not built yet (rest of 17.4): Didit KYB adapter and parent / linked-person aggregation,
-guardian-led cases for a minor and the console / mobile UI for requests and badges (17.6), academy
+KYB: a business case (`subject_kind = organization`) is verified only when Didit verifies the entity
+AND every required person (`KYB_REQUIRED_ROLES`: representative, UBO) verified their own case
+(`aggregateKyb`); until then it waits as `in_progress` / `linked_persons_pending`, and a failed
+person sends it to review. Re-aggregation runs on each linked person's webhook and reviewer decision.
+
+Not built yet (rest of 17.4): registry / document party sources and non-member officers (invite),
+Pay activation reading the KYB case (17.6), guardian-led cases for a minor and the console / mobile UI for requests and badges (17.6), academy
 KYB before Pay activation (needs the KYB adapter), the console screen for the review queue (17.5).
 The retention period (`EVIDENCE_RETENTION_DAYS`, 30) is a default pending 17.1 / 17.2. The Didit webhook signature scheme and endpoints must be
 re-checked against Didit's current docs before the first live call (17.2).
 
-Owner: set `DiditApiKey`, `DiditWebhookSecret`, `DiditKycWorkflowId` per environment, and register
+Owner: set `DiditApiKey`, `DiditWebhookSecret`, `DiditKycWorkflowId`, `DiditKybWorkflowId` per environment, and register
 `https://api.academorix.com/verification/webhooks/didit` in the Didit console.
 
 ## Kill switch and launch gate (17.7)

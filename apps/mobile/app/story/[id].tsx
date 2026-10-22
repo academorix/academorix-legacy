@@ -1,6 +1,6 @@
 import { useTrack } from "@academorix/analytics/native";
 import { isStoryAvailable, STORY_INTERVAL_MS } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Button } from "heroui-native";
 import { X } from "lucide-react-native";
@@ -21,10 +21,10 @@ import {
   cancelAnimation,
   Easing,
   runOnJS,
-  useReducedMotion,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { useReducedMotion } from "@/lib/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { usePrimerOffer } from "@/components/notifications/push-primer";

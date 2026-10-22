@@ -3,6 +3,7 @@ import { resourceAncestors } from "@academorix/domain";
 import { clsx } from "clsx";
 import { useMemo } from "react";
 
+import { EmptyState } from "@/components/platform/empty-state";
 import { useT } from "@/lib/i18n";
 
 import { LazyVenueMap, type VenuePin } from "../map";
@@ -103,8 +104,13 @@ export function MapView({
         </header>
         <ul className="min-h-0 flex-1 divide-y divide-separator overflow-y-auto">
           {list.length === 0 ? (
-            <li className="type-small px-4 py-6 text-center text-muted">
-              {t("console.ops.schedule.map.emptyHere")}
+            <li>
+              <EmptyState
+                className="px-4 py-6"
+                pictogram="venue"
+                title={t("console.ops.schedule.map.emptyHere")}
+                why={t("console.ops.schedule.map.emptyHereWhy")}
+              />
             </li>
           ) : (
             list.map((s) => (

@@ -59,9 +59,7 @@ describe("defineSettings + validateDefinition", () => {
   it("allows distinctAcrossNodes only on a node-writable string", () => {
     const node = { scopes: ["tenant", "node"] as const, permission: { tenant: "x", node: "x" } };
     expect(() =>
-      buildRegistry([
-        defineSettings("s", { "a.b": spec({ ...node, distinctAcrossNodes: true }) }),
-      ]),
+      buildRegistry([defineSettings("s", { "a.b": spec({ ...node, distinctAcrossNodes: true }) })]),
     ).toThrow(/distinctAcrossNodes/);
     expect(() =>
       buildRegistry([

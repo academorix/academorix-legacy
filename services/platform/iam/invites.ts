@@ -129,12 +129,12 @@ async function pendingCount(em: EntityManager, tenantUuid: string) {
   return rows[0]?.n ?? 0;
 }
 
-/** Room for one more staff login: existing logins + open invites against the plan. */
-async function assertInviteRoom(em: EntityManager, tenantUuid: string) {
+/** Room for `adding` more staff logins: existing logins + open invites against the plan. */
+export async function assertInviteRoom(em: EntityManager, tenantUuid: string, adding = 1) {
   const { plan, status } = await tenancy.planLimits();
   if (!plan) return;
   const used = (await staffLoginUserIds(em)).size + (await pendingCount(em, tenantUuid));
-  assertPlanRoom(plan, "staffLogins", used, 1, status);
+  assertPlanRoom(plan, "staffLogins", used, adding, status);
 }
 
 /** `GET /iam/invites` — pending and past invites, and the plan's staff-login room. */
@@ -172,115 +172,124 @@ export const createStaffInvite = api(
   async (
     req: Idem & { email: string; name?: string; role: string; teamIds?: string[] },
   ): Promise<StaffInviteWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const email = normEmail(req.email);
-      if (!EMAIL.test(email)) throw APIError.invalidArgument("Enter a valid email address");
-      // The name is optional (onboarding invites by email only; invitees set their own). The
-      // stored name falls back to the address's local part until they accept.
-      const given = (req.name ?? "").trim();
-      if (given && (given.length < 2 || given.length > 80))
-        throw APIError.invalidArgument("Keep their name between 2 and 80 characters");
-      const name = given || email.split("@")[0]!;
-      if (!(INVITE_ROLES as readonly string[]).includes(req.role))
-        throw APIError.invalidArgument("Invite a coach, head coach or front-desk member");
-      const role = req.role as InviteRole;
-      const teamIds = [...new Set(req.teamIds ?? [])];
-      for (const t of teamIds) fromPublicId("team", t);
-      return idempotent(
-        idempotencyStore,
-        { tenant: a.tenantID, op: "createStaffInvite", key: req.idempotencyKey },
-        async () => {
-          const root = await tenancy.rootScope();
-          requirePermission(a, "iam.grants.manage", root.path);
-          // The academy's business type sets the grantable roles (decision D-1): a gym has no
-          // head coach. The tenant comes from AuthData, never the request.
-          const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
-          if (!businessTypeOf(profile?.businessType ?? "academy").defaultRoles.includes(role))
-            throw APIError.invalidArgument("This role isn't available for your type of business");
-          // No team chosen (the team is optional): the role is held academy-wide until an
-          // admin narrows it to teams, the same scope front desk gets.
-          const scopes =
-            role === "front_desk" || teamIds.length === 0
-              ? [root]
-              : await Promise.all(
-                  teamIds.map((t) =>
-                    tenancy.resolveScope({ scopeId: toPublicId("scope", fromPublicId("team", t)) }),
-                  ),
-                );
-          if (role !== "front_desk" && teamIds.length > 0 && scopes.some((s) => s.type !== "team"))
-            throw APIError.invalidArgument("That isn't a team");
-          const token = `${a.tenantID}.${randomBytes(24).toString("base64url")}`;
-          const now = new Date();
-          const row = await withTenant(await getOrm(), a, async (em) => {
-            const tenantUuid = fromPublicId("tenant", a.tenantID);
-            const dup = await em.execute<{ n: number }[]>(
-              `SELECT count(*)::int AS n FROM staff_invites
-                WHERE tenant_id = ?::uuid AND email = ? AND status = 'pending' AND expires_at > now()`,
-              [tenantUuid, email],
+    guard(() => inviteStaffAs(tenantCaller(), req, req.idempotencyKey)),
+);
+
+/**
+ * One staff invite as `a` — the body of `POST /iam/invites`, shared with the CSV import
+ * (row 12.28) so both apply the same role, plan-room, duplicate and audit rules.
+ */
+export async function inviteStaffAs(
+  a: AuthData & { tenantID: string },
+  req: { email: string; name?: string; role: string; teamIds?: string[] },
+  idempotencyKey: string,
+): Promise<StaffInviteWire> {
+  const email = normEmail(req.email);
+  if (!EMAIL.test(email)) throw APIError.invalidArgument("Enter a valid email address");
+  // The name is optional (onboarding invites by email only; invitees set their own). The
+  // stored name falls back to the address's local part until they accept.
+  const given = (req.name ?? "").trim();
+  if (given && (given.length < 2 || given.length > 80))
+    throw APIError.invalidArgument("Keep their name between 2 and 80 characters");
+  const name = given || email.split("@")[0]!;
+  if (!(INVITE_ROLES as readonly string[]).includes(req.role))
+    throw APIError.invalidArgument("Invite a coach, head coach or front-desk member");
+  const role = req.role as InviteRole;
+  const teamIds = [...new Set(req.teamIds ?? [])];
+  for (const t of teamIds) fromPublicId("team", t);
+  return idempotent(
+    idempotencyStore,
+    { tenant: a.tenantID, op: "createStaffInvite", key: idempotencyKey },
+    async () => {
+      const root = await tenancy.rootScope();
+      requirePermission(a, "iam.grants.manage", root.path);
+      // The academy's business type sets the grantable roles (decision D-1): a gym has no
+      // head coach. The tenant comes from AuthData, never the request.
+      const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
+      if (!businessTypeOf(profile?.businessType ?? "academy").defaultRoles.includes(role))
+        throw APIError.invalidArgument("This role isn't available for your type of business");
+      // No team chosen (the team is optional): the role is held academy-wide until an
+      // admin narrows it to teams, the same scope front desk gets.
+      const scopes =
+        role === "front_desk" || teamIds.length === 0
+          ? [root]
+          : await Promise.all(
+              teamIds.map((t) =>
+                tenancy.resolveScope({ scopeId: toPublicId("scope", fromPublicId("team", t)) }),
+              ),
             );
-            if ((dup[0]?.n ?? 0) > 0)
-              throw APIError.alreadyExists("There is already an open invite for that email");
-            await assertInviteRoom(em, tenantUuid);
-            const id = newPublicId("staffInvite");
-            const rows = await em.execute<InviteRow[]>(
-              `INSERT INTO staff_invites (id, tenant_id, email, name, role, scope_ids, token_hash, status,
+      if (role !== "front_desk" && teamIds.length > 0 && scopes.some((s) => s.type !== "team"))
+        throw APIError.invalidArgument("That isn't a team");
+      const token = `${a.tenantID}.${randomBytes(24).toString("base64url")}`;
+      const now = new Date();
+      const row = await withTenant(await getOrm(), a, async (em) => {
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
+        const dup = await em.execute<{ n: number }[]>(
+          `SELECT count(*)::int AS n FROM staff_invites
+                WHERE tenant_id = ?::uuid AND email = ? AND status = 'pending' AND expires_at > now()`,
+          [tenantUuid, email],
+        );
+        if ((dup[0]?.n ?? 0) > 0)
+          throw APIError.alreadyExists("There is already an open invite for that email");
+        await assertInviteRoom(em, tenantUuid);
+        const id = newPublicId("staffInvite");
+        const rows = await em.execute<InviteRow[]>(
+          `INSERT INTO staff_invites (id, tenant_id, email, name, role, scope_ids, token_hash, status,
                  invited_by, invited_by_name, created_at, expires_at)
                VALUES (?, ?, ?, ?, ?, ?::text[], ?, 'pending',
                  ?, ?, ?, ?)
                RETURNING ${COLS}`,
-              [
-                fromPublicId("staffInvite", id),
-                tenantUuid,
-                email,
-                name,
-                role,
-                `{${scopes.map((s) => s.id).join(",")}}`,
-                hash(token),
-                fromPublicId("user", a.userID),
-                a.displayName,
-                now,
-                new Date(now.getTime() + TTL_DAYS * DAY),
-              ],
-            );
-            return rows[0]!;
-          });
-          const link = `${consoleUrl()}/invite/accept?token=${encodeURIComponent(token)}`;
-          if (appMeta().environment.cloud === "local") devOutbox.set(email, token);
-          const academy = await academyFor(a.tenantID);
-          const mail = await renderEmail("staff-invite", {
-            academy: { name: academy.name, logoUrl: academy.logoUrl },
-            inviterName: a.displayName,
-            inviteeFirstName: given ? given.split(/\s+/)[0] || given : "",
+          [
+            fromPublicId("staffInvite", id),
+            tenantUuid,
+            email,
+            name,
             role,
-            acceptUrl: link,
-            expiresInDays: TTL_DAYS,
-            locale: academy.locale,
-          });
-          const r = await notifications
-            .sendTransactionalEmail({
-              to: email,
-              ...mail,
-              idempotencyKey: `staff-invite-${row.id}`,
-            })
-            .catch(() => ({ status: "failed" as const }));
-          if (r.status !== "sent")
-            warn("staff invite email not sent", { status: r.status, invite: row.id });
-          await recordAudit(a, a.tenantID, {
-            action: "staff_invite.created",
-            scopePath: root.path,
-            target: { type: "staff_invite", id: toPublicId("staffInvite", row.id), label: role },
-            changes: [
-              { field: "role", after: role, class: "public" },
-              { field: "email", after: email, class: "pii" },
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
-          return wire(row);
-        },
-      );
-    }),
-);
+            `{${scopes.map((s) => s.id).join(",")}}`,
+            hash(token),
+            fromPublicId("user", a.userID),
+            a.displayName,
+            now,
+            new Date(now.getTime() + TTL_DAYS * DAY),
+          ],
+        );
+        return rows[0]!;
+      });
+      const link = `${consoleUrl()}/invite/accept?token=${encodeURIComponent(token)}`;
+      if (appMeta().environment.cloud === "local") devOutbox.set(email, token);
+      const academy = await academyFor(a.tenantID);
+      const mail = await renderEmail("staff-invite", {
+        academy: { name: academy.name, logoUrl: academy.logoUrl },
+        inviterName: a.displayName,
+        inviteeFirstName: given ? given.split(/\s+/)[0] || given : "",
+        role,
+        acceptUrl: link,
+        expiresInDays: TTL_DAYS,
+        locale: academy.locale,
+      });
+      const r = await notifications
+        .sendTransactionalEmail({
+          to: email,
+          ...mail,
+          idempotencyKey: `staff-invite-${row.id}`,
+        })
+        .catch(() => ({ status: "failed" as const }));
+      if (r.status !== "sent")
+        warn("staff invite email not sent", { status: r.status, invite: row.id });
+      await recordAudit(a, a.tenantID, {
+        action: "staff_invite.created",
+        scopePath: root.path,
+        target: { type: "staff_invite", id: toPublicId("staffInvite", row.id), label: role },
+        changes: [
+          { field: "role", after: role, class: "public" },
+          { field: "email", after: email, class: "pii" },
+        ],
+        idempotencyKey,
+      });
+      return wire(row);
+    },
+  );
+}
 
 /** The inviting academy's name, crest and language for the invite email (best effort). */
 async function academyFor(

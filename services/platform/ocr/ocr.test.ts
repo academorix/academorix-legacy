@@ -1,6 +1,6 @@
 import type { DocumentExtractionProvider, ExtractedField } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { files, ocr, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -8,6 +8,7 @@ import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { careFiles } from "../files/bucket";
 import { onFileUploaded } from "../files/scan";
 import { OcrFieldRow, OcrJobRow } from "./entities";
+import { ocrJobQueued } from "./events";
 import { runExtraction } from "./extract";
 import { getOrm } from "./orm";
 import { runOcrSweep } from "./retention";
@@ -216,20 +217,26 @@ describe("ocr", () => {
   });
 
   it("retry re-queues a failed read; a second retry is a no-op; a live job can't be retried", async () => {
-    const j = await submit(A, fileA);
-    await expect(
-      ocr.retryJob({ idempotencyKey: idem(), id: j.id }, { authData: B }),
-    ).rejects.toMatchObject({ code: "not_found" });
-    await runExtraction(queued(A, j.id), null);
-    const again = await ocr.retryJob({ idempotencyKey: idem(), id: j.id }, { authData: A });
-    expect(again).toMatchObject({ status: "queued", failureReason: null });
-    expect((await ocr.retryJob({ idempotencyKey: idem(), id: j.id }, { authData: A })).status).toBe(
-      "queued",
-    );
-    await runExtraction(queued(A, j.id), fake);
-    await expect(
-      ocr.retryJob({ idempotencyKey: idem(), id: j.id }, { authData: A }),
-    ).rejects.toMatchObject({ code: "failed_precondition" });
+    // The test drives extraction itself; the live ocr-extract subscription would race it for the claim.
+    const publish = vi.spyOn(ocrJobQueued, "publish").mockResolvedValue("msg");
+    try {
+      const j = await submit(A, fileA);
+      await expect(
+        ocr.retryJob({ idempotencyKey: idem(), id: j.id }, { authData: B }),
+      ).rejects.toMatchObject({ code: "not_found" });
+      await runExtraction(queued(A, j.id), null);
+      const again = await ocr.retryJob({ idempotencyKey: idem(), id: j.id }, { authData: A });
+      expect(again).toMatchObject({ status: "queued", failureReason: null });
+      expect(
+        (await ocr.retryJob({ idempotencyKey: idem(), id: j.id }, { authData: A })).status,
+      ).toBe("queued");
+      await runExtraction(queued(A, j.id), fake);
+      await expect(
+        ocr.retryJob({ idempotencyKey: idem(), id: j.id }, { authData: A }),
+      ).rejects.toMatchObject({ code: "failed_precondition" });
+    } finally {
+      publish.mockRestore();
+    }
   });
 
   it("sweep: expires a review past its window, then purges its values after retention", async () => {

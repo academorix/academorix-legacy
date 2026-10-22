@@ -45,31 +45,31 @@ export default function StaffAthletes() {
             />
           ) : (
             <View className="gap-2">
-            <RowGroup>
-              {items.map((row, n) => (
-                <LinkRow
-                  key={row.athlete.id}
-                  first={n === 0}
-                  icon={Users}
-                  title={`${row.athlete.firstName} ${row.athlete.lastName}`}
-                  detail={[
-                    t("mobile.staff.athletes.age", { age: row.age }),
-                    ...row.teams.map((team) => team.name),
-                  ].join(" · ")}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/staff/athlete/[id]",
-                      params: { id: row.athlete.id },
-                    })
-                  }
-                />
-              ))}
-            </RowGroup>
-            {total > items.length ? (
-              <Text className="px-1 font-body text-sm text-muted">
-                {t("mobile.staff.athletes.more", { count: total - items.length })}
-              </Text>
-            ) : null}
+              <RowGroup>
+                {items.map((row, n) => (
+                  <LinkRow
+                    key={row.athlete.id}
+                    first={n === 0}
+                    icon={Users}
+                    title={`${row.athlete.firstName} ${row.athlete.lastName}`}
+                    detail={[
+                      t("mobile.staff.athletes.age", { age: row.age }),
+                      ...row.teams.map((team) => team.name),
+                    ].join(" · ")}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/staff/athlete/[id]",
+                        params: { id: row.athlete.id },
+                      })
+                    }
+                  />
+                ))}
+              </RowGroup>
+              {total > items.length ? (
+                <Text className="px-1 font-body text-sm text-muted">
+                  {t("mobile.staff.athletes.more", { count: total - items.length })}
+                </Text>
+              ) : null}
             </View>
           )
         }

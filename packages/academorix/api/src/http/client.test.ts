@@ -425,7 +425,7 @@ describe("createHttpClient — session plumbing", () => {
               email: "sara@elite.academy",
               name: "Sara Haddad",
               description: "Coach and parent",
-              personas: ["coach", "family", "not-a-persona"],
+              personas: ["coach", "family", "staff", "not-a-persona"],
               consoleRole: null,
             },
           ],
@@ -444,7 +444,7 @@ describe("createHttpClient — session plumbing", () => {
         email: "sara@elite.academy",
         name: "Sara Haddad",
         description: "Coach and parent",
-        personas: ["coach", "family"],
+        personas: ["coach", "family", "staff"],
       },
     ]);
     expect(calls[0]!.url).toBe(`${BASE}/dev/demo-accounts`);

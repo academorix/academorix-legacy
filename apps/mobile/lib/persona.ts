@@ -29,7 +29,6 @@ export const PERSONAS: Record<Persona, PersonaMeta> = {
     root: "/athlete",
     sf: "figure.run",
   },
-  // shortcut: app/staff lands in spec 054 wave 1; until then the http client drops "staff" from `me`.
   staff: {
     labelKey: "mobile.labels.persona.staff.label",
     descriptionKey: "mobile.labels.persona.staff.description",
@@ -37,3 +36,19 @@ export const PERSONAS: Record<Persona, PersonaMeta> = {
     sf: "person.badge.key",
   },
 };
+
+/** Where this device remembers the persona for an academy (OD-2: per academy). SecureStore-safe. */
+export const personaStoreKey = (tenantId: string): string =>
+  `academorix.persona.${tenantId}`.replace(/[^\w.-]/g, "_");
+
+/**
+ * Spec 054 OD-2: open the persona this device remembered for the academy if the member still
+ * holds it; otherwise the first one, with `picked: false` when there is a choice to ask once.
+ */
+export function resolvePersona(
+  personas: readonly Persona[],
+  remembered: string | null,
+): { persona: Persona | null; picked: boolean } {
+  const hit = personas.find((p) => p === remembered);
+  return { persona: hit ?? personas[0] ?? null, picked: hit !== undefined || personas.length <= 1 };
+}

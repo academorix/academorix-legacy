@@ -49,8 +49,8 @@ import { systemActor, writeOp, type Tx } from "../op";
  * runs in a `writeOp` keyed by the message, under the per-athlete advisory lock the funding
  * engine (E.10) takes too. Ids only — no names reach these tables.
  *
- * INTEGRATION(spec 058 E.10): booking_fundings rows are written by the funding engine; until it
- * lands, no funding exists and every handler here is a no-op.
+ * booking_fundings rows are written by the funding engine (`funding.ts`, E.10); a cancel through
+ * its `releaseFunding` and one through `session-booking-changed` post the same txn keys.
  * INTEGRATION(spec 058 E.16): a chargeable mark without a reservation (`consume_direct`) becomes an
  * extra session there; this consumer leaves it alone.
  * INTEGRATION(spec 058 E.22): PAYG money on cancel / academy cancel (refund or keep) is applied
@@ -79,7 +79,7 @@ const LIVE = new Set<FundingRow["status"]>(["held", "reserved"]);
 /** One writer per athlete's units at a time — the same lock the funding engine takes. */
 export const lockAthleteUnits = (tx: Tx, athleteId: string) =>
   tx.em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
-    `${tx.tenantID}|entitlements|${athleteId}`,
+    `${tx.tenantID}|athlete-units|${athleteId}`,
   ]);
 
 /**

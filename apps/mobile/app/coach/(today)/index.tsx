@@ -15,6 +15,7 @@ import { ProgrammeTag } from "@/components/brand/programme-tag";
 import { EventDetailPane } from "@/components/event/event-detail";
 import { EventCard } from "@/components/event-card";
 import { FrontDeskEntry } from "@/components/front-desk/front-desk-entry";
+import { CoachPrivateSessions } from "@/components/private-sessions/coach-private-sessions";
 import { SnapshotCards } from "@/components/reports/snapshot-cards";
 import { DetailPlaceholder, MasterDetail, useIsWide } from "@/components/ui/adaptive";
 import { Icon } from "@/components/ui/icon";
@@ -365,6 +366,8 @@ export default function CoachToday() {
                 </Text>
               )}
             </Section>
+
+            <CoachPrivateSessions now={now} />
 
             <WeekLink count={d.upcoming.length} />
 

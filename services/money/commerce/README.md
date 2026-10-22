@@ -137,6 +137,11 @@ Publishes (outbox, at-least-once): `invoice-changed` v1, `refund-changed` v1, `w
 `audit-recorded` v1. Subscribes: `athlete-registered` (people → membership + first invoice),
 `booking-created` / `booking-cancelled` (facilities → hire order + `attachBookingOrder`, void when
 cancelled unpaid), its own `invoice-changed` (paid → `facilities.confirmBookingPayment`).
+Session units (`entitlements/consumption.ts`, spec 058 E.14 / E.15): `attendance-recorded` /
+`attendance-corrected` (consume, or the locked no-show / excused rule; a correction reverses the
+applied txn and re-applies; a replay or older revision is a no-op), `session-booking-changed`
+cancelled (release before the locked deadline, else the late-cancel rule) and `session-changed`
+cancelled (academy cancel: release, plus a make-up lot under a `make_up` policy).
 
 ## Crons
 

@@ -73,6 +73,33 @@ describe("commerce isolation", () => {
     ).not.toContain(orderA.invoiceId);
   });
 
+  it("desk: lists one payer's invoices without finance.manage, never another academy's", async () => {
+    const mine = await commerce.adminInvoices(
+      { payerUserId: A.family.userID },
+      { authData: A.frontDesk },
+    );
+    expect(mine.invoices.map((i) => i.id)).toContain(orderA.invoiceId);
+    expect(mine.invoices.every((i) => i.payerUserId === A.family.userID)).toBe(true);
+    // Without a payer filter the desk can't browse the invoice list.
+    await expect(commerce.adminInvoices({}, { authData: A.frontDesk })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    // A's payer id sent to B (tenant from the session) answers nothing.
+    expect(
+      (await commerce.adminInvoices({ payerUserId: A.family.userID }, { authData: B.frontDesk }))
+        .invoices,
+    ).toEqual([]);
+    expect(
+      (await commerce.adminPayers({ q: "" }, { authData: B.frontDesk })).payers.map(
+        (p) => p.userId,
+      ),
+    ).not.toContain(A.family.userID);
+    // A family member holds neither permission.
+    await expect(
+      commerce.adminInvoices({ payerUserId: A.family.userID }, { authData: A.family }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+  });
+
   it("get: B reading A's order / invoice is not_found", async () => {
     await expect(
       commerce.adminOrder({ id: orderA.id }, { authData: B.owner }),
@@ -147,7 +174,7 @@ describe("commerce isolation", () => {
       (await commerce.adminWallets({ authData: B.finance })).wallets.map((w) => w.payer.userId),
     ).not.toContain(A.family.userID);
     expect(
-      (await commerce.adminPayers({ authData: B.owner })).payers.map((p) => p.userId),
+      (await commerce.adminPayers({}, { authData: B.owner })).payers.map((p) => p.userId),
     ).not.toContain(A.family.userID);
     expect((await commerce.adminMemberships({}, { authData: B.owner })).rows).toEqual([]);
   });

@@ -71,7 +71,7 @@ export const seedMoney: DemoAreaSeed = async (ctx) => {
   await block("payers", async () => {
     const sara = ctx.userId(GUARDIAN);
     const khalid = ctx.userId(CO_GUARDIAN);
-    const all = (await commerce.adminPayers(karim)).payers.filter(
+    const all = (await commerce.adminPayers({}, karim)).payers.filter(
       (p) => p.children.length > 0 && p.userId !== khalid,
     );
     const first = all.find((p) => p.userId === sara);

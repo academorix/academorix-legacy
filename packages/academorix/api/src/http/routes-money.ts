@@ -225,7 +225,10 @@ export const MONEY_ROUTES: HttpRoutes = {
     service: "commerce",
     endpoint: "GET /commerce/admin/invoices",
     impl: (c) => async (q) =>
-      wire((await c.enc.commerce.adminInvoices({ status: q?.status })).invoices),
+      wire(
+        (await c.enc.commerce.adminInvoices({ status: q?.status, payerUserId: q?.payerUserId }))
+          .invoices,
+      ),
   },
   issueInvoice: {
     service: "commerce",
@@ -316,7 +319,8 @@ export const MONEY_ROUTES: HttpRoutes = {
   adminPayers: {
     service: "commerce",
     endpoint: "GET /commerce/admin/payers",
-    impl: (c) => async () => wire((await c.enc.commerce.adminPayers()).payers),
+    impl: (c) => async (q) =>
+      wire((await c.enc.commerce.adminPayers({ q: q?.q, limit: q?.limit })).payers),
   },
   adminProducts: {
     service: "commerce",

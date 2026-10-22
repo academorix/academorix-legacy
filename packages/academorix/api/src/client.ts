@@ -412,7 +412,11 @@ export interface AcademorixClient
   adminOverview(): Promise<AdminOverview>;
   adminAthletes(query?: AdminAthleteQuery): Promise<readonly AdminAthleteRow[]>;
   adminTeams(): Promise<readonly AdminTeamRow[]>;
-  adminInvoices(query?: { status?: InvoiceStatus }): Promise<readonly AdminInvoiceRow[]>;
+  /** `payerUserId` narrows to one payer; the desk (`payments.record_desk`) must pass it. */
+  adminInvoices(query?: {
+    status?: InvoiceStatus;
+    payerUserId?: Id<"user">;
+  }): Promise<readonly AdminInvoiceRow[]>;
   adminEvents(query: {
     from: string;
     to: string;

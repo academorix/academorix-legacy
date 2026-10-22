@@ -170,9 +170,12 @@ export const useAdminProducts = () => {
     staleTime: 5 * 60_000,
   });
 };
-export const useAdminPayers = () => {
+export const useAdminPayers = (q?: { q?: string; limit?: number }) => {
   const api = useApi();
-  return useQuery({ queryKey: commerceKeys.payers, queryFn: () => api.adminPayers() });
+  return useQuery({
+    queryKey: [...commerceKeys.payers, q ?? {}],
+    queryFn: () => api.adminPayers(q),
+  });
 };
 /** Live pricing preview for a draft (discounts, sibling rule, VAT per line, issuer). */
 export const useOrderQuote = (draft: OrderDraft | null) => {

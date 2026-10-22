@@ -398,6 +398,7 @@ function Coaches({ detail }: { detail: EventDetail }) {
               className="flex-row items-center gap-3"
             >
               <Avatar
+                role="coach"
                 firstName={first}
                 lastName={rest.join(" ")}
                 photoUrl={c.avatarUrl}

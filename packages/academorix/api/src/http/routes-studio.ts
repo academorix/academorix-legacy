@@ -51,6 +51,18 @@ export const STUDIO_ROUTES: HttpRoutes = {
     endpoint: "POST /studio/boards",
     impl: (c) => (i) => wire(c.enc.studio.saveStudioBoard(w(i))),
   },
+  recordStudioBoardBatches: {
+    service: "studio",
+    endpoint: "POST /studio/boards/:id/batches",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.studio.recordStudioBoardBatches(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          batches: w(i.batches),
+        }),
+      ),
+  },
+
   proposeStudioBoardChanges: {
     service: "studio",
     endpoint: "POST /studio/ai/proposals",
@@ -207,9 +219,7 @@ export const STUDIO_ROUTES: HttpRoutes = {
     service: "studio",
     endpoint: "PUT /studio/map-events/:id/void",
     impl: (c) => (i) =>
-      wire(
-        c.enc.studio.voidMapEvent(i.id, { idempotencyKey: i.idempotencyKey, voided: i.voided }),
-      ),
+      wire(c.enc.studio.voidMapEvent(i.id, { idempotencyKey: i.idempotencyKey, voided: i.voided })),
   },
   teamEventMap: {
     service: "studio",

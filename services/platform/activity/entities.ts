@@ -17,6 +17,13 @@ export interface AttachmentJson {
   sizeBytes: number;
 }
 
+/** Where a board comment is pinned (X.76): a point in board metres, optionally an element. */
+export interface AnchorJson {
+  elementId: string | null;
+  x: number;
+  y: number;
+}
+
 export const CommentRow = defineEntity({
   name: "CommentRow",
   tableName: "activity_comments",
@@ -33,6 +40,8 @@ export const CommentRow = defineEntity({
     body: p.text(),
     mentions: p.json<MentionJson[]>(),
     attachments: p.json<AttachmentJson[]>(),
+    /** Board comments only: the pin on the board (null elsewhere and on replies). */
+    anchor: p.json<AnchorJson>().nullable(),
     pinnedAt: ts().nullable(),
     pinnedBy: p.text().nullable(),
     resolvedAt: ts().nullable(),

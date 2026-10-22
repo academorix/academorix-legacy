@@ -49,6 +49,14 @@ export {
   sanitizeProps,
   scrubLabel,
 } from "./core/redact";
+export {
+  scrubBreadcrumb,
+  scrubErrorEvent,
+  scrubMessage,
+  scrubUrl,
+  type ScrubbableBreadcrumb,
+  type ScrubbableEvent,
+} from "./core/error-scrub";
 export { MASKED_REPLAY_CONFIG, REPLAY_BLOCKED_ROUTES, replayAllowedOn } from "./core/replay";
 export {
   createAnalytics,

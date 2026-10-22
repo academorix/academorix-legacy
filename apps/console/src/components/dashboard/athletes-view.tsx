@@ -13,7 +13,6 @@ import {
   ATHLETE_STATUS_ACTIONS,
   formatMoney,
   fullName,
-  initials,
   sport,
   type AthleteStatusAction,
   type Id,
@@ -85,7 +84,8 @@ import { ALL, FilterSelect, SearchFilter, useDebounced } from "./filters";
 import { formatDate, percent } from "./format";
 import { SportTag } from "./programme";
 import { SpotIllustration } from "./spot-illustration";
-import { ErrorNote, InitialsAvatar } from "./ui";
+import { RoleAvatar } from "./role-avatar";
+import { ErrorNote } from "./ui";
 
 /*
  * /athletes — the M2 athletes list. Server-paged (cursor) through `useAdminAthletePage`;
@@ -155,7 +155,7 @@ function Photo({ row, size = "size-8" }: { row: AdminAthleteRow; size?: string }
       src={row.athlete.photoUrl}
     />
   ) : (
-    <InitialsAvatar className={size} text={initials(row.athlete)} />
+    <RoleAvatar className={size} name={fullName(row.athlete)} role="athlete" />
   );
 }
 

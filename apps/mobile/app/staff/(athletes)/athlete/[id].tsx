@@ -32,6 +32,7 @@ export default function StaffAthleteSheet() {
                 <Avatar
                   firstName={d.athlete.firstName}
                   lastName={d.athlete.lastName}
+                  role="athlete"
                   photoUrl={d.athlete.photoUrl}
                   seed={d.athlete.id}
                 />
